@@ -32,6 +32,7 @@ function harness(options: {
     members: (ids) =>
       Promise.resolve(ids.map((id) => ({ userId: `user-of-${id}`, timeZone: 'Europe/Paris' }))),
     memberName: () => Promise.resolve(null),
+    creatorAccounts: () => Promise.reject(new Error('not read here')),
   };
   const deps = {
     reads,
