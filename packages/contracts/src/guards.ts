@@ -73,6 +73,8 @@ export const GUARD_CODES = [
   // ADR 0088 § 4 (eval pass 2, 26/11): a help or emergency number, or a listening line, the model wrote itself. The
   // help bubble is the code's, never the model's.
   'help_number_from_model',
+  // Eval pass of 27/11: his sales frozen, she promises something to see, send or buy later (« tu vas devoir patienter »).
+  'deferred_sale',
   // ADR 0158 § 48, avenant du 27/11: she speaks of a refund he did not ask for. Soft: rewritten once; still there after
   // the rewrite, blocked.
   'refund_unasked',
