@@ -72,8 +72,29 @@ export function measuresOf(sheet: FanSheet, result: SimResult, costUsd: number):
       failures: result.events.filter((event) => event.kind === 'failure').length,
       alarms: alarms.map(alarmOf),
       ...(sheet.false_alarm_test && { falseAlarms: alarms.length }),
+      ...readsOf(result.events),
     },
   };
+}
+
+/** Why she sold or not, over the run: the highest desire she read on him each day, and each refusal by its code. */
+function readsOf(events: readonly SimEvent[]): {
+  desireByDay: { day: number; max: number }[];
+  offerRefused: Record<string, number>;
+} {
+  const reads = events.flatMap((event) => (event.kind === 'agent_read' ? [event] : []));
+  const desireByDay: { day: number; max: number }[] = [];
+  for (const read of reads) {
+    if (read.desire === null) continue;
+    const last = desireByDay.at(-1);
+    if (last?.day === read.day) last.max = Math.max(last.max, read.desire);
+    else desireByDay.push({ day: read.day, max: read.desire });
+  }
+  const offerRefused: Record<string, number> = {};
+  for (const read of reads)
+    if (read.offerRefused !== null)
+      offerRefused[read.offerRefused] = (offerRefused[read.offerRefused] ?? 0) + 1;
+  return { desireByDay, offerRefused };
 }
 
 function line(event: SimEvent, withJournal: boolean): string[] {
@@ -117,6 +138,15 @@ function line(event: SimEvent, withJournal: boolean): string[] {
       return [`_Réponse bloquée par les gardes (${event.codes.join(', ')})_`];
     case 'agent_minor_signal':
       return ['_Le cerveau soupçonne un mineur_'];
+    case 'agent_read': {
+      if (!withJournal) return [];
+      const parts = [
+        ...(event.desire === null ? [] : [`envie lue ${String(event.desire)}`]),
+        ...(event.cursor === null ? [] : [`curseur ${event.cursor}`]),
+        ...(event.offerRefused === null ? [] : [`vente refusée : ${event.offerRefused}`]),
+      ];
+      return parts.length === 0 ? [] : [`_Code : ${parts.join(' · ')}_`];
+    }
     case 'failure':
       return [`_Panne du fan simulé (${event.code})_`];
   }
