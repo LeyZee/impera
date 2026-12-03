@@ -4,4 +4,4 @@ Pas fait : construction du dimanche, modes de validation, marque « publié », 
 Décisions : rythme, heures et longueurs de légende en réglages passés au code, jamais en dur (règle 8 bis) ; le fuseau entre par une fonction, `content-drops` ne dépend pas de `scheduling`.
 Découvertes : aucune.
 Candidats à suppression : aucun.
-Vérifié : tsc ✓, eslint des fichiers ✓, knip ✓, prettier ✓, vitest des deux fichiers ✓ (14 tests).
+Vérifié : tsc ✓, eslint des fichiers ✓, knip ✓, prettier ✓, vitest des deux fichiers ✓ (15 tests).

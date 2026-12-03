@@ -129,10 +129,27 @@ describe('her Reveal week (ADR 0136, CR-08 lot b)', () => {
       videos: [media('hot', 1, true, 'f1', 'explicit'), media('fine', 2, true, 'f2', 'suggestive')],
     });
     const states = plan.outputs.filter((output) => output.output === 'story').map((o) => [o.fileId, o.state]);
+    // The video that may go out takes the first day; the explicit one only shows when nothing else is left.
     expect(states).toEqual([
-      ['f1', 'too_explicit_for_public'],
       ['f2', 'planned'],
+      ['f1', 'too_explicit_for_public'],
     ]);
+  });
+
+  it('never lets an old explicit video hold a slot ahead of one that may go out', () => {
+    const plan = planRevealWeek({
+      ...WEEK_DAYS,
+      settings: { ...SETTINGS, videosPerWeek: 1 },
+      sessions: [],
+      videos: [
+        media('old-hot', 1, true, 'f1', 'hardcore'),
+        media('waits', 2, false, 'f3'),
+        media('fine', 3, true, 'f2'),
+      ],
+    });
+    expect(
+      plan.outputs.filter((output) => output.output === 'story').map((o) => [o.fileId, o.state]),
+    ).toEqual([['f2', 'planned']]);
   });
 
   it('takes each media once', () => {

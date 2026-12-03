@@ -99,16 +99,22 @@ function afterLives(at: Date, lives: readonly LiveWindow[]): { at: Date; moved: 
   return { at: current, moved };
 }
 
-/** The described ones first, each group the oldest first: a session that waits never pushes back a ready one. */
-function queue(media: readonly PlannableMedia[]): PlannableMedia[] {
-  return [...media].sort(
-    (a, b) => Number(b.described) - Number(a.described) || a.droppedAt.getTime() - b.droppedAt.getTime(),
-  );
-}
-
 /** Whether a media may go out where anyone can see it. */
 function fitForPublic(media: Pick<PlannableMedia, 'intensity'>): boolean {
   return media.intensity !== null && PUBLIC_INTENSITIES.includes(media.intensity);
+}
+
+/**
+ * The order a kind of media is taken in, each group the oldest first: the described ones before those that wait, so a
+ * session that waits never pushes back a ready one. For a public output, a media too explicit for it comes last: it
+ * only shows when nothing else is left, and never holds a slot each week ahead of a video that may go out.
+ */
+function queue(media: readonly PlannableMedia[], audience: RevealAudience): PlannableMedia[] {
+  const rank = (item: PlannableMedia): number => {
+    if (!item.described) return 1;
+    return audience === 'public' && !fitForPublic(item) ? 2 : 0;
+  };
+  return [...media].sort((a, b) => rank(a) - rank(b) || a.droppedAt.getTime() - b.droppedAt.getTime());
 }
 
 /**
@@ -137,7 +143,7 @@ export function planRevealWeek(input: {
     return audience === 'public' && !fitForPublic(media) ? 'too_explicit_for_public' : 'planned';
   };
 
-  const sessions = queue(input.sessions);
+  const sessions = queue(input.sessions, 'subscribers');
   for (const offset of spreadDays(settings.shootsPerWeek)) {
     const day = input.days[offset];
     if (day === undefined) continue;
@@ -160,7 +166,7 @@ export function planRevealWeek(input: {
     });
   }
 
-  const videos = queue(input.videos);
+  const videos = queue(input.videos, 'public');
   for (const offset of spreadDays(settings.videosPerWeek)) {
     const day = input.days[offset];
     if (day === undefined) continue;
