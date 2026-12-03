@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { LlmRoleSchema } from './enums';
+import { MeetingTierSettingsSchema } from './meeting-tiers';
 import { StaircaseSettingSchema } from './step-price';
 import { FanTiersSettingSchema } from './to-talk';
 
@@ -68,5 +69,7 @@ export const CreatorSettingsSchema = z.object({
   timeWaster: TimeWasterSettingSchema.optional(),
   /** The staircase of her scripts' paid steps (ADR 0098, avenant du 27/11/2026), set by the owner; empty, all off. */
   staircase: StaircaseSettingSchema.prefault({}),
+  /** When a fan asking to see her moves up a tier (guide 26/11), set by the owner; absent, nobody past the second. */
+  meetingTiers: MeetingTierSettingsSchema.optional(),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;

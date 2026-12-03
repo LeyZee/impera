@@ -3,6 +3,7 @@ import {
   FAN_CARD_FIELDS,
   FanIdSchema,
   type CopilotAssist,
+  type CopilotCam,
   type FanCardEntry,
   type FanCardValue,
   type FanCardView,
@@ -55,6 +56,7 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     openCrm: vi.fn(),
     pickTab: vi.fn(),
     toggleDiscover: vi.fn(),
+    toggleCams: vi.fn(),
     toggleTranslation: vi.fn(),
     showSignals: vi.fn(),
     place: vi.fn(),
@@ -87,6 +89,8 @@ const onCard = (
     signalsOpen?: boolean;
     sold?: Sold | null;
     next?: NextFan | null;
+    cams?: readonly CopilotCam[];
+    camsOpen?: boolean;
   } = {},
 ): PanelScreen => ({
   kind: 'conversation',
@@ -104,6 +108,8 @@ const onCard = (
   signalsOpen: patch.signalsOpen ?? false,
   sold: patch.sold ?? null,
   next: patch.next ?? null,
+  cams: patch.cams ?? [],
+  camsOpen: patch.camsOpen ?? false,
   now: patch.now ?? now,
 });
 type PanelScreenStanding = Extract<PanelScreen, { kind: 'conversation' }>['standing'];
@@ -1504,5 +1510,73 @@ describe('the French of a draft in another language', () => {
     expect(draw(onCard(card({}), [], { draft: used })).root.querySelector('.cp-translation')).toBeNull();
     const uneven = ready({ ...spanish, translation: ['coucou'] });
     expect(draw(onCard(card({}), [], { draft: uneven })).root.querySelector('.cp-translation')).toBeNull();
+  });
+});
+
+describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', () => {
+  /* Invented data (ADR 0010). */
+  const today = (hour: number): string =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour).toISOString();
+  const cam = (over: Partial<CopilotCam> = {}): CopilotCam => ({
+    startsAt: today(21),
+    endsAt: today(22),
+    camKind: 'sexual',
+    instagram: 'pseudo.invente',
+    ...over,
+  });
+  const at = (screen: Parameters<typeof onCard>[2]): HTMLElement =>
+    draw(onCard(card({}), [], { draft: ready(), standing: standingOf({}, 'hot'), ...screen })).root;
+
+  it('says nothing when he has no cam paid', () => {
+    expect(at({}).querySelector('.cp-cam')).toBeNull();
+    expect(at({ cams: [] }).querySelector('.cp-cam')).toBeNull();
+  });
+
+  it('says its kind, today first, and his Instagram pseudo as it is, never a link', () => {
+    const root = at({ cams: [cam()] });
+    const plate = root.querySelector('.cp-cam');
+    expect([...root.children].map((node) => node.className).slice(0, 3)).toEqual([
+      'cp-band',
+      'cp-cam',
+      'cp-draft',
+    ]);
+    expect(plate?.querySelector('.cp-cam__over')?.textContent).toBe('📹 Cam payée');
+    expect(plate?.querySelector('.cp-cam__kind')?.textContent).toBe('Visio sexuelle');
+    expect(plate?.querySelector('.cp-cam__today')?.textContent).toBe('aujourd’hui');
+    expect(plate?.querySelector('.cp-cam__handle')?.textContent).toBe('pseudo.invente');
+    expect(plate?.querySelector('a')).toBeNull();
+    expect(plate?.querySelector('.cp-cam__label')?.textContent).toBe('Insta du fan');
+  });
+
+  it('asks for his pseudo when not given, and says the hour is set with her', () => {
+    const plate = at({ cams: [cam({ instagram: null, startsAt: null, endsAt: null })] }).querySelector(
+      '.cp-cam',
+    );
+    expect(plate?.querySelector('.cp-cam__missing')?.textContent).toBe('à lui demander');
+    expect(plate?.querySelector('.cp-cam__when')?.textContent).toBe('l’heure se cale avec elle');
+  });
+
+  it('shows the next one and folds the others, keeping the fold as he left it', () => {
+    const { root, actions } = draw(
+      onCard(card({}), [], {
+        draft: ready(),
+        cams: [cam(), cam({ camKind: 'dressed' }), cam({ camKind: null })],
+      }),
+    );
+    expect(root.querySelector('.cp-cam__over')?.textContent).toBe('📹 Cam payée · la prochaine');
+    const fold = root.querySelector<HTMLDetailsElement>('.cp-cam__others');
+    expect(fold?.open).toBe(false);
+    expect(fold?.querySelector('summary')?.textContent).toBe('+2 autres cams');
+    expect([...(fold?.querySelectorAll('.cp-cam__kind') ?? [])].map((node) => node.textContent)).toEqual([
+      'Visio habillée',
+      'Appel',
+    ]);
+    if (fold === null) throw new Error('no fold');
+    fold.open = true;
+    fold.dispatchEvent(new Event('toggle'));
+    expect(actions.toggleCams).toHaveBeenCalledWith(true);
+    const opened = draw(onCard(card({}), [], { draft: ready(), cams: [cam(), cam()], camsOpen: true })).root;
+    expect(opened.querySelector<HTMLDetailsElement>('.cp-cam__others')?.open).toBe(true);
+    expect(opened.querySelector('.cp-cam__others summary')?.textContent).toBe('+1 autre cam');
   });
 });

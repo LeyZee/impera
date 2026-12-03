@@ -1562,6 +1562,13 @@
       "when": 1796314268466,
       "tag": "0293_fan_signs",
       "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1796316317221,
+      "tag": "0294_meeting_answered",
+      "breakpoints": true
     }
   ]
 }
