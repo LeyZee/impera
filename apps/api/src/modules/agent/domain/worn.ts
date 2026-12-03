@@ -111,6 +111,38 @@ export function wornPhrases(
     .slice(0, WORN_NAMED_MAX);
 }
 
+/**
+ * What she says again and again to him alone (fan simulé, semaine 1 : « tes mains… tu vois quoi » ten times in an
+ * evening, her cat and her tablet in every message): read over her last messages of this conversation, so that the
+ * voice is told before it writes, not only rewritten after. Technical limits, not a rule of the agency.
+ */
+export const HIS_WORN_LIMITS: WornLimits = { window: 12, maxUses: 3 };
+
+/**
+ * The phrases she repeats to him, the most used first: in at least `maxUses` of her last `window` messages to him. A
+ * name he wrote himself (his first name, his town) is his, never named as hers to leave out.
+ */
+export function hisWornPhrases(
+  history: readonly { readonly from: 'fan' | 'creator'; readonly text: string }[],
+  limits: WornLimits = HIS_WORN_LIMITS,
+): string[] {
+  const hers = history
+    .filter((turn) => turn.from === 'creator')
+    .slice(-limits.window)
+    .map((turn) => turn.text);
+  const his = new Set(history.filter((turn) => turn.from === 'fan').flatMap((turn) => words(turn.text)));
+  const names = new Set([...namesIn(hers)].filter((name) => !his.has(name)));
+  const counts = new Map<string, number>();
+  for (const text of hers)
+    for (const motif of motifsOf(text, names)) counts.set(motif, (counts.get(motif) ?? 0) + 1);
+  return [...counts]
+    .filter(([, count]) => count >= limits.maxUses)
+    .sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)
+    .map(([motif]) => motif)
+    .filter((motif, index, all) => !all.slice(0, index).some((longer) => longer.includes(motif)))
+    .slice(0, WORN_NAMED_MAX);
+}
+
 /** Her bubbles that say a worn phrase again: soft, her answer is written once more, then goes (like `repetition`). */
 export function checkWorn(bubbles: readonly string[], worn: readonly string[]): GuardViolation[] {
   if (worn.length === 0) return [];

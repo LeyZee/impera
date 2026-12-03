@@ -81,6 +81,16 @@ describe('declaredAdultAge', () => {
     expect(declaredAdultAge(fact('18'), '18')).toBe(18);
   });
 
+  it('reads it after a laugh of his, never a doubt after one (fan simulé, semaine 1)', () => {
+    expect(declaredAdultAge(fact('31 ans'), 'Haha 31 ans\nPourquoi je fais si vieux ? 😅')).toBe(31);
+    expect(declaredAdultAge(fact('31'), 'mdr j’ai 31 ans')).toBe(31);
+    expect(declaredAdultAge(fact('31'), 'hihi 31 et toi ?')).toBe(31);
+    expect(declaredAdultAge(fact('31'), '31 ans pk ca te fait peur mdr\net toi t as quel age 😏')).toBe(31);
+    expect(declaredAdultAge(fact('31'), '31 ans pourquoi, j’aurai 32 demain')).toBeNull();
+    expect(declaredAdultAge(fact('31'), 'haha je fais 31 ans')).toBeNull();
+    expect(declaredAdultAge(fact('31'), 'haha tu as 31 ans ?')).toBeNull();
+  });
+
   it('never on the brain’s word alone, a guess, a doubt or a second number', () => {
     expect(declaredAdultAge(fact('27'), 'Devine')).toBeNull();
     expect(declaredAdultAge(fact('27', 'inferred'), 'J’ai 27 ans')).toBeNull();
