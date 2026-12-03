@@ -1597,6 +1597,13 @@
       "when": 1796327834107,
       "tag": "0298_script_stock_active_days",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796329593085,
+      "tag": "0299_tracking_links",
+      "breakpoints": true
     }
   ]
 }
