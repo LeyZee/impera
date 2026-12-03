@@ -264,7 +264,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Ouvre la notification de l’alerte, ou Suivi › Alertes.',
+            do: 'Ouvre la notification de l’alerte, ou À répondre › Alertes.',
             see: 'la conversation et la raison de l’alerte.',
           },
           {
@@ -305,6 +305,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         rule: [
           'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à Lyah.',
           'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
+          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
         ],
         never: [
           'Le cadenas : c’est le code qui a coupé Lyah (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
@@ -554,7 +555,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Au moindre doute sur son âge, Lyah n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
         steps: [
           {
-            do: 'Suivi, la fiche du fan, « Limites du fan ».',
+            do: 'À répondre, la fiche du fan, « Limites du fan ».',
             see: '« Âge contesté », en ambre.',
           },
           {
@@ -625,7 +626,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi Lyah n’a pas répondu à ce fan ?',
-        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. Le Suivi dit laquelle.',
+        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. À répondre le dit sur sa ligne.',
       },
       {
         q: 'Pourquoi elle ne lui vend rien ?',
@@ -653,7 +654,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     lead: 'Tu fais tourner l’équipe : le planning, les rapports, la qualité des réponses.',
     day: [
       { title: 'Le matin', text: 'Dashboard : urgences et objectif du jour, puis le planning.' },
-      { title: 'Pendant les shifts', text: 'Suivi : les conversations où un humain est demandé.' },
+      { title: 'Pendant les shifts', text: 'À répondre : les fans qui attendent, et ceux sans Lyah.' },
       { title: 'Le soir', text: 'Valider les rapports de fin de shift, en lot.' },
     ],
     guides: [
@@ -761,7 +762,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Lyah s’arrête d’elle-même sur un fan sensible et attend un humain.',
         steps: [
           {
-            do: 'Ouvre l’alerte depuis sa notification ou Suivi › Alertes.',
+            do: 'Ouvre l’alerte depuis sa notification ou À répondre › Alertes.',
             see: 'la conversation et la raison.',
           },
           {
@@ -795,6 +796,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         rule: [
           'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à Lyah.',
           'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
+          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
         ],
         never: [
           'Le cadenas : c’est le code qui a coupé Lyah (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
@@ -826,7 +828,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Au moindre doute sur son âge, Lyah n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
         steps: [
           {
-            do: 'Suivi, la fiche du fan, « Limites du fan ».',
+            do: 'À répondre, la fiche du fan, « Limites du fan ».',
             see: '« Âge contesté », en ambre.',
           },
           {
@@ -878,7 +880,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi Lyah n’a pas répondu à ce fan ?',
-        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. Le Suivi dit laquelle.',
+        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. À répondre le dit sur sa ligne.',
       },
       {
         q: 'Je donne une prime ?',

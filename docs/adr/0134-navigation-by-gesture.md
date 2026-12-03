@@ -108,3 +108,7 @@ Charles a validé la carte proposée le 16/11 à 15h37 (heure de Paris).
 ## Avenant du 03/12/2026 : Fans quitte Suivi
 
 Décision de Charles du 27/11/2026 (« ok maquette », écran des fans) : la liste des fans n'est plus un sous-onglet de Suivi (§ 5) mais le premier onglet de la fiche de chaque créatrice (ADR 0149, avenant du même jour). Suivi garde Conversations et Alertes. L'adresse `/suivi/fans` mène à Créatrices › Fans.
+
+## Avenant du 03/12/2026 (bis) : Suivi devient « À répondre » pour l'agence
+
+Même décision du 27/11/2026 (écran des fans, v3) : dans le menu du propriétaire et du manager actif, Suivi s'appelle « À répondre » (le mot vit dans la table des menus, `RailPlan.labels`, lue aussi par le popup de l'extension). Son premier onglet, « Fans » à l'adresse `/suivi`, réunit toutes les créatrices qu'il suit et ne montre que les fans « Sans réponse » puis « Sans IA », avec la capsule IA ; le sélecteur de créatrice ne s'y applique pas. Les conversations passent à `/suivi/conversations` ; une adresse `/suivi?conversation=…` y mène, pour que les liens gardés marchent toujours (§ 10). Alertes ne bouge pas. La pastille du menu compte les fans « Sans réponse », la même lecture que la pastille de l'onglet Fans d'une créatrice. Le chatteur et l'opérateur gardent Suivi tel qu'il était.
