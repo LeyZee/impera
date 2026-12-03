@@ -207,7 +207,7 @@ async function crmPersona(): Promise<PersonaForModels> {
 
 const persona = values['persona-from-crm']
   ? await crmPersona()
-  : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.7.0.yaml'), 'utf8'), 'Elena', today);
+  : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
 const judgeArg = z.enum(JUDGE_CHOICES).optional().safeParse(values.judge);
 if (!judgeArg.success) {
   console.error(`evals --judge : ${JUDGE_CHOICES.join(' ou ')}.`);
