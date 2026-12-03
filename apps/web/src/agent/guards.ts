@@ -56,4 +56,5 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
     'une vente promise pour plus tard (« patiente un peu avant que je te montre ») à un fan aux ventes gelées',
   refund_unasked: 'un remboursement évoqué alors que le fan n’en demande pas',
   refund_promise: 'un remboursement promis ou décidé par elle (« je te rembourse »), qui se demande à Reveal',
+  custom_unasked: 'une cam ou une vidéo sur mesure proposée alors que le fan n’en demande pas',
 };
