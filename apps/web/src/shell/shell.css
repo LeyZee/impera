@@ -2087,6 +2087,11 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-faint);
 }
+.nv-help-install__note a {
+  color: var(--nv-ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* /aide/extension (ADR 0067): what the extension offers today, in tiles that answer the pointer. */
 .nv-help-ext__intro {
   display: grid;
