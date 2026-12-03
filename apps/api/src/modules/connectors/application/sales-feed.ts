@@ -35,6 +35,7 @@ import {
   dailyStatsRows,
   statsCallAllowed,
   type DailyStatsStore,
+  type LinkedAccount,
 } from '../domain/daily-stats';
 import {
   SalesFeedAccountUnprocessable,
@@ -75,6 +76,7 @@ import {
 } from '../domain/sales-feed';
 import { SALES_FEED_ERROR_MESSAGES, salesFeedMessage } from '../domain/sales-feed-messages';
 import type { TeamImportStore } from '../domain/team-import';
+import { trackingLinkDayRows, trackingLinkRows } from '../domain/tracking-links';
 
 import { copyAvatarFrom } from './avatar-copy';
 import { createTeamImport, type TeamImport } from './team-import';
@@ -346,6 +348,60 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     await deps.dailyStats?.countCall(platform, calendarDayAt(clock.now(), timeZone));
   }
 
+  /**
+   * The tracking links of the key's models and their days (ADR 0177 § 6), under the reserve of the day's calls: one
+   * call for the links and their totals, one for the days of the range. A refused key speaks for the whole feed; any
+   * other failure leaves the feed as it is, and the next hour reads the same days again.
+   */
+  async function readTrackingLinks(
+    store: DailyStatsStore,
+    platform: Platform,
+    feed: PlatformSalesFeed,
+    range: DateRange,
+    day: string,
+    accounts: ReadonlyMap<string, LinkedAccount>,
+    stored: StoredSalesFeedKey,
+    logger: JobLogger,
+    correlationId: string,
+  ): Promise<void> {
+    const skipped = async (failure: SalesFeedFailure): Promise<void> => {
+      if (failure.kind === 'refused') {
+        await onFailure(platform, stored, failure, logger, correlationId);
+        return;
+      }
+      logger.warn(
+        {
+          platform,
+          reason: 'tracking_links_unread',
+          kind: failure.kind,
+          ...(failure.kind === 'unexpected_answer' ? { detail: failure.detail } : {}),
+        },
+        'tracking links not read this time: the feed is left as it is',
+      );
+    };
+    if (!statsCallAllowed(await store.callsOn(platform, day))) {
+      logger.warn({ platform, day }, 'tracking links not read: the day’s reserve of calls is reached');
+      return;
+    }
+    await store.countCall(platform, day);
+    const listed = await feed.trackingLinks();
+    if (!listed.ok) return skipped(listed.failure);
+    if (!statsCallAllowed(await store.callsOn(platform, day))) {
+      logger.warn({ platform, day }, 'tracking link days not read: the day’s reserve of calls is reached');
+      return;
+    }
+    await store.countCall(platform, day);
+    const read = await feed.trackingLinkDays(range);
+    if (!read.ok) return skipped(read.failure);
+    const links = trackingLinkRows(platform, listed.value, accounts);
+    const days = trackingLinkDayRows(platform, read.value, links);
+    await store.recordTrackingLinks(links, days, clock.now());
+    logger.info(
+      { platform, from: range.from, to: range.to, links: links.length, days: days.length },
+      'tracking links read',
+    );
+  }
+
   async function readStatsOne(
     store: DailyStatsStore,
     stored: StoredSalesFeedKey,
@@ -417,6 +473,10 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       { platform, from: range.from, to: range.to, rows: chatterRows.length },
       'chatter statistics read',
     );
+
+    // The tracking links and their days (ADR 0177 § 6): two more calls, counted and kept under the same reserve. They
+    // only serve steering: missed, the rest of the reading stays, and the next hour reads the same days again.
+    await readTrackingLinks(store, platform, feed, range, day, links, stored, logger, correlationId);
   }
 
   /** The feed of the saved key, or `null` when there is none that works. */

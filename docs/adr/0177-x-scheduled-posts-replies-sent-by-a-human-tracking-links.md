@@ -45,7 +45,8 @@ Vérifié le 03/12/2026 (documentation développeur de X, documentation de xAI, 
 
 ### 4. La légende
 
-- Le modèle de langage n'écrit que la légende, à partir de la description validée du média (ADR 0083), dans un prompt versionné `voice/x-post` avec son schéma de sortie, qui ne lit de la persona que **les panneaux publics** (comme l'ADR 0122 § 2). Il ne choisit ni le média, ni l'heure.
+- Le modèle de langage n'écrit que la légende, à partir de la description validée du média (ADR 0083), dans un prompt versionné `voice/x-post` avec son schéma de sortie, qui lit la fiche de la créatrice (sa persona active), mais seulement **ses panneaux publics** : sa voix, son ton, ce qu'elle montre en public (comme l'ADR 0122 § 2). Il ne choisit ni le média, ni l'heure.
+- **Ses exemples** (demande de Charles du 03/12 : les posts X doivent reprendre la fiche et la voix de la créatrice, nourris de ses exemples) : une banque d'exemples « post X », par créatrice et par version de persona, remplie par l'agence avec des posts qu'elle aurait écrits. Le prompt en lit quelques-uns à chaque légende. Entraîner gagne un mode « Post X », comme le mode « Post du canal » de l'ADR 0080 : on y génère une légende sur un média, on la valide, la corrige ou la refuse, et les corrections rejoignent la banque. Rien ne part sur X depuis le Playground.
 - **Garde X, dans le code** : la garde Instagram des légendes (ADR 0057 § 6 : aucune plateforme adulte, aucune adresse, aucun prix, aucun « lien en bio »), plus `public_explicit` et `ai_disclosure`, `meeting_promise`, `love_declaration`, `contact_info`, `discount` ; au plus 280 caractères, au plus deux mots-dièse, aucune mention d'un autre compte ; jamais deux fois la même légende (comparaison normalisée). Une légende refusée est redemandée une fois, puis le post passe en ambre ; elle ne part jamais telle quelle.
 - **Aucune adresse dans un post** : le lien de suivi vit dans la bio du compte, posée à la main.
 - Rien de sexuel où quelqu'un est présenté comme mineur, souvenir ou comparaison compris : la garde du chatting s'applique, sans exception.
@@ -64,6 +65,7 @@ Vérifié le 03/12/2026 (documentation développeur de X, documentation de xAI, 
 - Un **relevé par lien et par jour** est gardé. Le couple lien et jour est unique : une relecture remplace le relevé du jour, un job rejoué n'écrit rien deux fois. Un jour sans activité n'est pas écrit (Reveal l'omet). Un lien créé avant le 11/09/2026 garde ses clics d'avant dans son total seul, jamais répartis sur des jours inventés.
 - Chaque lien porte un **endroit**, choisi par le propriétaire dans une liste fermée du code : Instagram, TikTok, X, Telegram, Reddit, autre. Un lien sans endroit s'affiche « à renseigner », et aucune attribution n'est fabriquée. Le nom que Reveal donne au lien n'est qu'une aide au choix, jamais une règle.
 - Ces relevés nourrissent l'entonnoir d'acquisition de l'ADR 0120 § 5 : les nouveaux abonnés et le chiffre **par endroit**. Ce sont des totaux de Reveal, sans aucune donnée de fan.
+- Le montant d'un lien de suivi est le seul chiffre d'argent gardé hors du registre des ventes : il est lu par le propriétaire seul, jamais par un manager, un chatteur ou la créatrice.
 - L'écran qui les montre suit sa maquette (Nuit/Jour, PC/téléphone, OK de Design, feu vert de Charles) ; la lecture et la route d'API viennent d'abord.
 
 ### 7. Ce qui reste à la main
