@@ -723,9 +723,9 @@ interface FanContext extends FanStats {
   readonly cardAge?: number;
   /** His card's age was stated by him or noted by a human, not only guessed: an adult one confirms his age. */
   readonly cardAgeStated?: boolean;
-  /** The lines of his card (`KycSlot`) with an active value, and when the latest of them was learned (« fan repris »). */
+  /** The lines of his card (`KycSlot`) with an active value, and when each of them was learned (« fan repris »). */
   readonly kycKnown?: readonly string[];
-  readonly kycLearnedAt?: Date | null;
+  readonly kycLearnedAt?: readonly Date[];
 }
 
 /** A fact as the brief proposes it: its category is the model's word until `conversations` reads it (P3-02). */

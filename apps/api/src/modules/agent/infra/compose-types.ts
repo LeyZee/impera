@@ -31,6 +31,7 @@ import type { GuardSettings, GuardViolation } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer, MeetingReason } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
+import type { ResumedKycSettings } from '../domain/resumed';
 import type { SaleTroubleOutcome, SaleTroubleSeen } from '../domain/sale-trouble';
 import type { ScriptTurn } from '../domain/script-turn';
 import type { SexualizationDecision, SexualizationLimits } from '../domain/sexualization';
@@ -50,6 +51,8 @@ import type { VoiceExample } from './calibration-record';
 /** Who she is for the models: one persona, read by the composition root. */
 export interface ComposerPersona {
   readonly creatorName: string;
+  /** A fan resumed (`strategies.kyc.resumed_*`, « fan repris »): her count a day and her detour's form; absent, none. */
+  readonly resumedKyc?: ResumedKycSettings;
   readonly personaSheet: string;
   readonly guardSettings: GuardSettings;
   /** False: her answer goes out as one message (`behavior.split_messages`). Absent: as the voice wrote it. */

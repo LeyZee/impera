@@ -118,97 +118,102 @@ describe('resumedModeOf', () => {
     expect(resumedModeOf({ resumed: null }, now, TZ)).toBeUndefined();
   });
 
-  it('says his card incomplete while a line she may ask has no value', () => {
+  it('says his card incomplete while a line she may ask has no value; with no setting, nothing left today', () => {
     const resumed = { platformSince: null };
     expect(resumedModeOf({ resumed, kycKnown: ['first_name'] }, now, TZ)).toEqual({
       cardIncomplete: true,
-      learnedToday: false,
+      linesLeftToday: 0,
       ageOpen: true,
     });
     const full = ['first_name', 'location', 'age', 'job', 'hobbies', 'situation'];
     expect(resumedModeOf({ resumed, kycKnown: full }, now, TZ)?.cardIncomplete).toBe(false);
   });
 
-  it('says a line learned today on her clock, not one learned yesterday', () => {
+  it('counts the lines learned today on her clock against her setting, and carries her detour', () => {
     const resumed = { platformSince: null };
+    const settings = { linesPerDay: 3, detour: 'une forme inventée' };
     const morning = new Date('2026-12-03T06:00:00Z');
-    expect(resumedModeOf({ resumed, kycLearnedAt: morning }, now, TZ)?.learnedToday).toBe(true);
-    expect(resumedModeOf({ resumed, kycLearnedAt: yesterday }, now, TZ)?.learnedToday).toBe(false);
     // 23:30 in Paris on the 2nd is still yesterday on her clock at 16:00 on the 3rd.
+    const lateYesterday = new Date('2026-12-02T22:30:00Z');
+    const mode = resumedModeOf(
+      { resumed, kycLearnedAt: [morning, yesterday, lateYesterday] },
+      now,
+      TZ,
+      settings,
+    );
+    expect(mode?.linesLeftToday).toBe(2);
+    expect(mode?.detour).toBe('une forme inventée');
     expect(
-      resumedModeOf({ resumed, kycLearnedAt: new Date('2026-12-02T22:30:00Z') }, now, TZ)?.learnedToday,
-    ).toBe(false);
+      resumedModeOf({ resumed, kycLearnedAt: [morning, morning, morning, morning] }, now, TZ, settings)
+        ?.linesLeftToday,
+    ).toBe(0);
   });
 });
 
-describe('withResumedKyc: one line of his card a day at most', () => {
+describe('withResumedKyc: the lines of his card her setting leaves today', () => {
   const brief = { kycMissing: ['Prénom', 'Localisation', 'Âge'], replyBrief: 'x' };
+  const mode = (linesLeftToday: number, ageOpen: boolean) => ({
+    cardIncomplete: true,
+    linesLeftToday,
+    ageOpen,
+  });
 
   it('leaves a fan who is not resumed as read', () => {
     expect(withResumedKyc(brief, undefined)).toBe(brief);
   });
 
-  it('keeps one line only, the first the brain names', () => {
-    expect(withResumedKyc(brief, { cardIncomplete: true, learnedToday: false, ageOpen: false })).toEqual({
-      kycMissing: ['Prénom'],
-      replyBrief: 'x',
-    });
+  it('keeps the first lines the brain names, as many as are left today', () => {
+    expect(withResumedKyc(brief, mode(1, false))).toEqual({ kycMissing: ['Prénom'], replyBrief: 'x' });
+    expect(withResumedKyc(brief, mode(2, false)).kycMissing).toEqual(['Prénom', 'Localisation']);
   });
 
-  it('keeps his age whenever his card lacks it, even after a line learned today (fil Trous, 03/12)', () => {
-    expect(
-      withResumedKyc(brief, { cardIncomplete: true, learnedToday: false, ageOpen: true }).kycMissing,
-    ).toEqual(['Âge', 'Prénom']);
-    expect(
-      withResumedKyc(brief, { cardIncomplete: true, learnedToday: true, ageOpen: true }).kycMissing,
-    ).toEqual(['Âge']);
-    expect(
-      withResumedKyc({ kycMissing: ['age'] }, { cardIncomplete: true, learnedToday: true, ageOpen: true })
-        .kycMissing,
-    ).toEqual(['age']);
+  it('keeps his age whenever his card lacks it, even with nothing left today (fil Trous, 03/12)', () => {
+    expect(withResumedKyc(brief, mode(1, true)).kycMissing).toEqual(['Âge', 'Prénom']);
+    expect(withResumedKyc(brief, mode(0, true)).kycMissing).toEqual(['Âge']);
+    expect(withResumedKyc({ kycMissing: ['age'] }, mode(0, true)).kycMissing).toEqual(['age']);
   });
 
-  it('keeps none once a line was learned today', () => {
-    expect(
-      withResumedKyc(brief, { cardIncomplete: true, learnedToday: true, ageOpen: false }).kycMissing,
-    ).toEqual([]);
+  it('keeps none with nothing left today and his age known', () => {
+    expect(withResumedKyc(brief, mode(0, false)).kycMissing).toEqual([]);
   });
 });
 
 describe('the mode « fan repris » in the situation', () => {
   const situation = { now, relationshipStartedAt: longAgo, timeZone: TZ, spentCents: 0 };
+  const resumed = (linesLeftToday: number, ageOpen: boolean, detour?: string) => ({
+    cardIncomplete: true,
+    linesLeftToday,
+    ageOpen,
+    ...(detour !== undefined && { detour }),
+  });
 
   it('tells her she knows him, keeps the tone and never asks a stranger’s question', () => {
-    const text = describeSituation({
-      ...situation,
-      resumed: { cardIncomplete: true, learnedToday: false, ageOpen: false },
-    });
+    const text = describeSituation({ ...situation, resumed: resumed(1, false) });
     expect(text).toContain('Elle le connaît déjà');
     expect(text).toContain('question d’inconnue');
-    expect(text).toContain('par détour');
+    expect(text).toContain('par détour,');
+    expect(text).toContain('1 chose au plus');
     expect(describeSituation(situation)).not.toContain('Elle le connaît déjà');
   });
 
-  it('lets her seek his age by a detour any day while his card lacks it', () => {
-    const open = describeSituation({
-      ...situation,
-      resumed: { cardIncomplete: true, learnedToday: true, ageOpen: true },
-    });
-    expect(open).toContain('Son âge, elle ne le connaît pas encore');
-    expect(open).toContain('son âge mis à part');
-    const known = describeSituation({
-      ...situation,
-      resumed: { cardIncomplete: true, learnedToday: true, ageOpen: false },
-    });
-    expect(known).not.toContain('Son âge, elle ne le connaît pas encore');
+  it('says the detour’s form only as her persona gives it', () => {
+    expect(describeSituation({ ...situation, resumed: resumed(2, false, 'une forme inventée') })).toContain(
+      'par détour (une forme inventée)',
+    );
   });
 
-  it('tells her to seek nothing more once a line was learned today', () => {
-    const text = describeSituation({
-      ...situation,
-      resumed: { cardIncomplete: true, learnedToday: true, ageOpen: false },
-    });
-    expect(text).toContain('rien d’autre avant demain');
+  it('lets her seek his age by a detour any day while his card lacks it', () => {
+    const open = describeSituation({ ...situation, resumed: resumed(0, true) });
+    expect(open).toContain('Son âge, elle ne le connaît pas encore');
+    expect(open).toContain('son âge mis à part');
+    expect(describeSituation({ ...situation, resumed: resumed(0, false) })).not.toContain(
+      'Son âge, elle ne le connaît pas encore',
+    );
+  });
+
+  it('tells her to seek nothing new with nothing left today', () => {
+    const text = describeSituation({ ...situation, resumed: resumed(0, false) });
+    expect(text).toContain('elle ne cherche rien de nouveau sur lui');
     expect(text).not.toContain('par détour');
   });
 });

@@ -260,6 +260,7 @@ export function composerFields(
       guardSettings,
       splitMessages: persona.splitMessages,
       playsJealous: persona.playsJealous,
+      resumedKyc: persona.resumedKyc,
       ...(profileBio !== null && profileBio.trim() !== '' && { profileBio }),
       ...(baseStyle !== null && {
         agencyStyle: { publicStyle: baseStyle.publicStyle, privateStyle: baseStyle.privateStyle },

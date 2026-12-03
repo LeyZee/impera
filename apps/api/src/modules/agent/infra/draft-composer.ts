@@ -65,6 +65,7 @@ import type { OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
   resumedModeOf,
+  type ResumedKycSettings,
   type RelationshipStart,
   type ResumedFacts,
   type ResumedMode,
@@ -120,8 +121,9 @@ function meetingTiersOf(input: { readonly fan: { readonly meetingTiers?: Meeting
 function relationshipOfFan(
   input: Pick<AgentComposeInput, 'fan' | 'now'>,
   timeZone: string,
+  settings: ResumedKycSettings | undefined,
 ): RelationshipStart & { resumed?: ResumedMode } {
-  const mode = resumedModeOf(input.fan, input.now, timeZone);
+  const mode = resumedModeOf(input.fan, input.now, timeZone, settings);
   return { ...relationshipStartOf(input.fan, input.now), ...(mode !== undefined && { resumed: mode }) };
 }
 
@@ -182,7 +184,7 @@ export interface AgentComposeInput {
     readonly resumed?: ResumedFacts | null;
     /** The lines of his card (`KycSlot`) with a value, and when the latest was learned: his mode when resumed. */
     readonly kycKnown?: readonly string[];
-    readonly kycLearnedAt?: Date | null;
+    readonly kycLearnedAt?: readonly Date[];
     /**
      * His tier in « Fans » (`fanTierOf`, the owner's thresholds), when the caller reads it: good, very good or whale
      * makes him eligible to a sexting without a sale (Charles 26/11); absent or `null`, she is warm as with everyone
@@ -926,7 +928,7 @@ async function quietTurn(
     situation: {
       now: input.now,
       timeZone,
-      ...relationshipOfFan(input, timeZone),
+      ...relationshipOfFan(input, timeZone, her.deps.persona.resumedKyc),
       spentCents: input.fan.spentMinor,
       ...(input.hours !== undefined && { night: input.hours.night }),
     },
@@ -1385,7 +1387,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         situation: {
           now: input.now,
           timeZone,
-          ...relationshipOfFan(input, timeZone),
+          ...relationshipOfFan(input, timeZone, withHer.persona.resumedKyc),
           spentCents: input.fan.spentMinor,
           ...(input.hours !== undefined && { night: input.hours.night }),
         },

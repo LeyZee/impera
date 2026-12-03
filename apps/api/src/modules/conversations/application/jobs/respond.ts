@@ -147,7 +147,7 @@ export function fanNotesOf(
   readonly cardAge?: number;
   readonly cardAgeStated?: boolean;
   readonly kycKnown: string[];
-  readonly kycLearnedAt: Date | null;
+  readonly kycLearnedAt: Date[];
 } {
   // His age on the card, in digits (the card refuses anything else): the youngest when several are active. A guessed
   // age counts as much as a confirmed one: under 18, the doubt goes against him (relecture Bilan, #784).
@@ -157,14 +157,14 @@ export function fanNotesOf(
     const digits = fact.key === 'age' ? /^\s*(\d{1,2})\s*(?:ans?)?\s*$/u.exec(fact.value)?.[1] : undefined;
     return digits === undefined ? [] : [{ years: Number(digits), stated: statedAge(fact, history) }];
   });
-  // The lines of his card with a value, and when the latest was learned: a fan resumed learns one a day (« fan repris »).
+  // The lines of his card with a value, and when each was learned: a fan resumed learns what her persona allows a day.
   const kyc = facts.filter(
     (fact) => fact.value.trim() !== '' && KycSlotSchema.options.some((slot) => slot === fact.key),
   );
   const learned = kyc.flatMap((fact) => (fact.observedAt === undefined ? [] : [fact.observedAt.getTime()]));
   return {
     kycKnown: [...new Set(kyc.map((fact) => fact.key))],
-    kycLearnedAt: learned.length === 0 ? null : new Date(Math.max(...learned)),
+    kycLearnedAt: learned.map((at) => new Date(at)),
     notes: facts.filter((fact) => !isBrainOnlyFact(fact)).map(noteLine),
     brainNotes: facts.filter(isBrainOnlyFact).map(noteLine),
     ...(ages.length > 0 && {

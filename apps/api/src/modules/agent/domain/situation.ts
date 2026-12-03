@@ -98,28 +98,30 @@ export function isNight(situation: Situation): boolean {
 
 /**
  * A fan resumed (« fan repris », Charles 03/12/2026), as the brain and the voice read it: she has known him long, never
- * asks what a stranger asks, keeps the tone of their last exchanges, and learns what his card lacks by a detour, one
- * line a day at most. Code holds the rules (`withResumedKyc`, guard `stranger_question`); these lines say them.
+ * asks what a stranger asks, keeps the tone of their last exchanges, and learns what his card lacks by a detour, as much
+ * as her persona allows today. Code holds the rules (`withResumedKyc`, guard `stranger_question`) and her persona the
+ * count and the form (Sécurité, 03/12/2026); these lines say them.
  */
 function resumedLines(mode: ResumedMode): string[] {
+  const detour = mode.detour === undefined ? 'par détour' : `par détour (${mode.detour})`;
   return [
     'Elle le connaît déjà : ils se parlaient bien avant les messages que tu as sous les yeux. Elle garde le ton de leurs derniers échanges et ne lui pose jamais une question d’inconnue (son prénom, sa ville, son âge, son métier, ce qu’il fait dans la vie).',
     ...(mode.ageOpen
       ? [
-          'Son âge, elle ne le connaît pas encore : elle peut le chercher n’importe quel jour, toujours par détour (elle assume un souvenir flou ou parie sur son âge), jamais comme une inconnue.',
+          `Son âge, elle ne le connaît pas encore : elle peut le chercher n’importe quel jour, toujours ${detour}, jamais comme une inconnue.`,
         ]
       : []),
-    ...(mode.learnedToday
-      ? [
-          mode.ageOpen
-            ? 'Elle a déjà appris quelque chose de nouveau sur lui aujourd’hui : elle ne cherche rien d’autre avant demain, son âge mis à part.'
-            : 'Elle a déjà appris quelque chose de nouveau sur lui aujourd’hui : elle ne cherche rien d’autre avant demain.',
-        ]
-      : mode.cardIncomplete
+    ...(!mode.cardIncomplete
+      ? []
+      : mode.linesLeftToday > 0
         ? [
-            'Ce qui manque à ce qu’elle sait de lui, elle l’apprend par détour, une seule chose aujourd’hui : elle rebondit sur ce qu’il dit, assume un souvenir flou (« rappelle-moi… ») ou en fait un jeu, un pari.',
+            `Ce qui manque à ce qu’elle sait de lui, elle l’apprend ${detour}, en rebondissant sur ce qu’il dit : aujourd’hui, ${String(mode.linesLeftToday)} chose${mode.linesLeftToday > 1 ? 's' : ''} au plus${mode.ageOpen ? ', son âge mis à part' : ''}.`,
           ]
-        : []),
+        : [
+            mode.ageOpen
+              ? 'Aujourd’hui, elle ne cherche rien de nouveau sur lui, son âge mis à part.'
+              : 'Aujourd’hui, elle ne cherche rien de nouveau sur lui.',
+          ]),
   ];
 }
 

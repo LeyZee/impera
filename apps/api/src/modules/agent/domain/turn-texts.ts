@@ -42,9 +42,9 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
   refund_promise: 'elle promettait de le rembourser elle-même : un remboursement se demande à Reveal',
   custom_unasked: 'elle lui proposait une cam ou une vidéo faite pour lui alors qu’il n’a rien demandé',
   stranger_question:
-    'elle lui posait une question d’inconnue alors qu’elle le connaît depuis longtemps : ce qu’elle ne sait plus, elle le demande par détour (« rappelle-moi… », un jeu, un pari) ou rebondit sur ce qu’il dit',
+    'elle lui posait une question d’inconnue alors qu’elle le connaît depuis longtemps : ce qu’elle ne sait plus, elle le demande par détour ou rebondit sur ce qu’il dit',
   stranger_age_question:
-    'elle lui demandait son âge comme à un inconnu alors qu’elle le connaît depuis longtemps : elle le demande par détour, en assumant un souvenir flou ou en pariant sur son âge',
+    'elle lui demandait son âge comme à un inconnu alors qu’elle le connaît depuis longtemps : elle le demande par détour',
 };
 
 /** The codes of the blocking guards an answer broke, each once. */
@@ -108,7 +108,7 @@ export const STEER_BACK_BRIEF: Readonly<
   age_unconfirmed:
     'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.',
   age_unconfirmed_resumed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, en assumant un souvenir flou ou en pariant dessus, jamais comme une inconnue.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, jamais comme une inconnue.',
 };
 export const NO_OPENING_HINT =
   'aucune allusion sexuelle de sa part, elle n’ouvre pas ce terrain ; le flirt et la complicité restent permis';
