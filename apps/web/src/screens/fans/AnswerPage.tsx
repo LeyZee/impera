@@ -70,8 +70,9 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
         </Skeleton>
       ) : items.length === 0 ? (
         <p className="fa-empty">
-          Personne n’attend, et l’IA répond à chaque fan{many ? ' de tes créatrices' : ''}. Tous leurs fans
-          sont dans l’onglet Fans de chaque créatrice.
+          {many
+            ? 'L’IA répond à chaque fan de tes créatrices. Tous leurs fans sont dans l’onglet Fans de chacune.'
+            : 'L’IA répond à chacun de ses fans. Tous ses fans sont dans l’onglet Fans de sa fiche.'}
         </p>
       ) : (
         <>
@@ -110,9 +111,9 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
   return (
     <Page className={open === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader
-        eyebrow={AGENCY_SUIVI}
-        title="Fans"
-        lead="Les fans qui attendent une réponse, puis ceux que l’IA ne suit pas, toutes tes créatrices ensemble."
+        title={AGENCY_SUIVI}
+        // One short line, as every tab of a section has one (COH-01): the verdict below is the answer.
+        lead="Qui attend, puis qui n’a pas l’IA, toutes tes créatrices."
         tabs={nav}
       />
       {creators.isSuccess && creators.data.length === 0 ? (
@@ -141,22 +142,18 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
             list
           ) : (
             <div className="tr-layout tr-is-reading fa-layout">
-              <div className="tr-side fa-side">
-                <Link
-                  className="nv-btn nv-btn--soft nv-btn--sm fa-all"
-                  to="/creatrices"
-                  search={creatorsSearch('fans', open.creatorId)}
-                >
-                  Tous les fans de {nameOf(open.creatorId)}
-                </Link>
-                {list}
-              </div>
+              <div className="tr-side fa-side">{list}</div>
               <Reader
                 key={open.conversationId}
                 creatorId={open.creatorId}
                 conversationId={open.conversationId}
                 canDecide
-                backLabel="À répondre"
+                backLabel={AGENCY_SUIVI}
+                creatorLink={
+                  <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', open.creatorId)}>
+                    {nameOf(open.creatorId)} · Tous ses fans ›
+                  </Link>
+                }
                 onClose={() => {
                   setOpen(null);
                 }}

@@ -1184,7 +1184,6 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   // Recette visuelle 16/11 (T1, T2, T3): the section above the title, the open tab as the title, the tabs on a row of
   // their own (never in the actions), and one width for every tab of a section.
   it.each([
-    ['/suivi', 'À répondre', 'Fans', 'wide', owner],
     ['/suivi/conversations', 'À répondre', 'Conversations', 'wide', owner],
     ['/suivi/alertes', 'À répondre', 'Alertes', 'wide', owner],
     ['/entrainer/playground', 'Entraîner', 'Chatting', 'wide', owner],

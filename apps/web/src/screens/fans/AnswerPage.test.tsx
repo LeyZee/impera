@@ -116,6 +116,8 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
     const verdict = (await screen.findByText('2 fans attendent une réponse.')).closest('.fa-verdict');
     expect(verdict?.className).toContain('fa-verdict--bad');
     expect(verdict?.textContent).toContain('Personne ne répond à nico.r');
+    // The page is called as the menu calls it.
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('À répondre');
     const lines = await screen.findAllByRole('button', { name: /: ouvrir sa conversation$/u });
     expect(lines.map((line) => line.getAttribute('aria-label'))).toEqual([
       'nico.r : ouvrir sa conversation',
@@ -148,8 +150,6 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
     serve(CALM);
     show();
     expect(await screen.findByText('Personne n’attend de réponse.')).toBeDefined();
-    expect(
-      screen.getByText(/Personne n’attend, et l’IA répond à chaque fan de tes créatrices/u),
-    ).toBeDefined();
+    expect(screen.getByText(/^L’IA répond à chaque fan de tes créatrices/u)).toBeDefined();
   });
 });
