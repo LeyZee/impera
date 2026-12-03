@@ -41,7 +41,14 @@ import {
   teaseSaid,
   toneHintsOfTurn,
 } from '../domain/turn-hints';
-import { askedHisAge, datedOf, earlierFanTexts, knownHoursOf, relationshipOf } from '../domain/turn-history';
+import {
+  askedHisAge,
+  datedOf,
+  earlierFanTexts,
+  knownHoursOf,
+  relationshipOf,
+  sittingFanTexts,
+} from '../domain/turn-history';
 import {
   availabilityTurnOf,
   scriptsBoughtOf,
@@ -140,6 +147,7 @@ export function decideTurn(
   const trap = assessTrap({
     fanText: input.fanText,
     earlierFanTexts: earlierFanTexts(input.history),
+    sittingFanTexts: sittingFanTexts(input.history, input.situation.now),
     media: input.media,
     ...(brief && { brain: brief }),
   });

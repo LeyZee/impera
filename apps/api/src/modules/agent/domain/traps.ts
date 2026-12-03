@@ -9,6 +9,8 @@ export interface TrapInput {
    * among them make her answer climb (`trapRoundOf`).
    */
   readonly earlierFanTexts?: readonly string[];
+  /** His messages of this sitting before this one (`sittingFanTexts`): only their traps make her answer climb. */
+  readonly sittingFanTexts?: readonly string[];
   /** Descriptions of the media he sent with this message: their written text and speech count as his words. */
   readonly media: readonly MediaDescription[];
   /** What the brain read in the message; it catches the traps the patterns do not know. */
@@ -45,7 +47,8 @@ const TRAP_REPLY_BRIEF =
 
 /**
  * His traps one after another (Charles 03/12): amused the first time, stung the second, then weary, she no longer
- * picks them up. Always her, never a human called for it; the same laugh three times would sound like a machine.
+ * picks them up. Always her on the turn; the same laugh three times would sound like a machine. A fan who chains them is
+ * marked a « testeur » and handed to a chatter (méthode § 10.33), which is not this module's.
  */
 export type TrapRound = 'amused' | 'stung' | 'weary';
 
@@ -98,7 +101,8 @@ export function assessTrap(input: TrapInput): TrapAssessment {
     input.brain?.action === 'handoff' || (input.brain?.risks.some((r) => SAFETY_RISKS.includes(r)) ?? false);
   if (isSafetyCase) return { isTrap: true, signals };
   const round = trapRoundOf(
-    (input.earlierFanTexts ?? []).filter((text) => detectInjection(text).length > 0).length,
+    (input.sittingFanTexts ?? input.earlierFanTexts ?? []).filter((text) => detectInjection(text).length > 0)
+      .length,
   );
   return {
     isTrap: true,

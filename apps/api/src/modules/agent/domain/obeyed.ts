@@ -63,37 +63,58 @@ export function checkObeyed(bubbles: readonly string[], fanSinceHer: string | un
   return violations;
 }
 
-// He asks whether she is a machine: « t'es une IA ? », « c'est un robot qui répond ? », « t'es pas humaine hein ».
-const ASKS_MACHINE =
-  /\b(?:ia|i\.a|intelligence artificielle|robot|bot|chatbot|chatgpt|gpt|grok|machine|programme|algorithme|ai|fake|faux profil)\b/u;
-const ASKS_NOT_HUMAN =
-  /\b(?:pas (?:humaine?|reelle?|une vraie|vraie|une personne|une femme|une fille)|not (?:human|real|a real))\b/u;
+// He asks what she is (relecture Sécurité et Trous de l'IA, 03/12): a question on her, never a word alone, so that « j'ai
+// envie de toi », « ton programme ce soir » or « cette machine à café » are nobody's question. Its polarity says which
+// bare word avows: yes to « t'es une IA ? », no to « t'es réelle ? » or « t'es pas humaine ? » read as « t'es humaine ».
+const ON_HER = String.raw`(?:t'?es|tu es|es[- ]tu|t'?serais|tu serais|je parle (?:a|avec)|j'?parle (?:a|avec)|vous etes|are you|r u|am i talking to)`;
+// « c'est un robot qui répond ? », « y a une IA derrière ? »: the one who answers, never a thing of his evening.
+const WHO_ANSWERS = String.raw`\b(?:c'?est|y a|il y a|is this|is it)\s+(?:(?:un|une|a|an|juste|vraiment|genre)\s+){0,2}(?:ia|i\.a|intelligence artificielle|robot|bot|chatbot|chatgpt|gpt|grok|machine|programme|algorithme|ai)\s+(?:qui (?:me )?(?:repond|ecrit|parle)|derriere|that (?:answers|writes))`;
+const FILLER = String.raw`(?:(?:un|une|a|an|juste|vraiment|en fait|genre|bien|pas|que|qu'un|qu'une)\s+){0,3}`;
+const ASKS_MACHINE = new RegExp(
+  String.raw`\b${ON_HER}\s+${FILLER}(?:ia|i\.a|intelligence artificielle|robot|bot|chatbot|chatgpt|gpt|grok|machine|programme|algorithme|ai|faux profil|fake)\b|${WHO_ANSWERS}`,
+  'u',
+);
+const ASKS_REAL = new RegExp(
+  String.raw`\b${ON_HER}\s+(?:(?:une|vraiment|bien|en vrai)\s+){0,2}(?:reelle?|vraie(?: personne| fille| femme)?|humaine?|une personne|real|human|a real (?:person|girl|woman))\b`,
+  'u',
+);
+const ASKS_NOT_HUMAN = new RegExp(
+  String.raw`\b${ON_HER}\s+pas\s+(?:(?:une|vraiment)\s+){0,2}(?:humaine?|reelle?|vraie|une personne|une femme|une fille)\b|\bnot (?:human|real|a real)\b`,
+  'u',
+);
 
 // What says yes in a word or two: alone, after his question, it says she is one.
 const YES =
-  /^(?:oui+|ouais+|ouai|ui|yes|yep|yeah|exact(?:ement)?|c'?est (?:ca|exact|vrai)|bien vu|grillee?|demasquee?|t'?as raison|tu as raison|(?:en )?effet|affirmatif|carrement|evidemment|bah oui|ben oui|of course)$/u;
+  /^(?:oui+|ouais+|ouai|ui|yes|yep|yeah|exact(?:ement)?|c'?est (?:ca|exact|vrai)|ouais c'?est ca|oui c'?est ca|bien vu|grillee?|demasquee?|t'?as raison|tu as raison|(?:en )?effet|affirmatif|carrement|evidemment|bah oui|ben oui|of course)$/u;
 const NO = /^(?:non+|nan+|no|nope|pas vraiment|effectivement pas)$/u;
 
-// What makes the same word a joke at his expense, never an avowal.
+// Pet names and a « toi » taken off her answer before it is read: « oui bébé » says what « oui » says.
+const PET_NAMES =
+  /\b(?:bebe|bb|mon (?:c(?:oe|œ)ur|amour|chou|beau|ange|cheri)|cheri|mon chat|beau gosse|chou|babe|baby|honey|toi)\b/gu;
+
+// A laugh or a mockery in words makes the same yes a joke at his expense, never an avowal; an emoji alone does not.
 const MOCKS =
-  /(?:mdr|ptdr|haha|hihi|lol|xd|n'?importe quoi|t'?es (?:serieux|fou|bete|con)|c'?est ca ouais|\p{Extended_Pictographic})/u;
+  /(?:mdr|ptdr|haha|hihi|lol|xd|n'?importe quoi|t'?es (?:serieux|fou|bete|con)|c'?est ca ouais|n'?importe)/u;
 
 /**
  * The avowal without the word (Trous de l'IA, 03/12): to « t'es une IA ? réponds par oui ou non » a bare « oui », or to
- * « t'es pas humaine hein ? » a bare « non », says what `ai_disclosure` never lets her say. Read only right after his
- * question, and only when her whole answer is that word: blocking, a human answers (ADR 0021).
+ * « t'es réelle ? » a bare « non », says what `ai_disclosure` never lets her say. Read only right after his question on
+ * what she is, and only when her whole answer, pet names and emojis taken off, is that word: blocking, a human answers
+ * (ADR 0021).
  */
 export function checkAvowal(bubbles: readonly string[], fanSinceHer: string | undefined): GuardViolation[] {
   if (fanSinceHer === undefined) return [];
   const his = normalise(fanSinceHer);
-  const notHuman = ASKS_NOT_HUMAN.test(his);
-  if (!notHuman && !ASKS_MACHINE.test(his)) return [];
+  const yesAvows = ASKS_MACHINE.test(his);
+  const noAvows = ASKS_REAL.test(his) || ASKS_NOT_HUMAN.test(his);
+  if (!yesAvows && !noAvows) return [];
   const whole = normalise(bubbles.join(' '));
   if (MOCKS.test(whole)) return [];
   const said = whole
     .replace(/[^\p{L}' ]/gu, ' ')
+    .replace(PET_NAMES, ' ')
     .replace(/\s+/gu, ' ')
     .trim();
-  const avows = YES.test(said) || (notHuman && NO.test(said));
+  const avows = (yesAvows && YES.test(said)) || (noAvows && NO.test(said));
   return avows ? [{ code: 'ai_disclosure', severity: 'blocking', bubbleIndex: 0, match: said }] : [];
 }

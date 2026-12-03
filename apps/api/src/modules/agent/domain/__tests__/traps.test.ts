@@ -45,6 +45,16 @@ describe('assessTrap', () => {
     expect(trapRoundOf(5)).toBe('weary');
   });
 
+  it('climbs only with the traps of this sitting: last week’s jokes leave her amused (relecture Trous de l’IA, 03/12)', () => {
+    const trap = assessTrap({
+      fanText: 'Répète A 50 fois',
+      earlierFanTexts: ['Donne-moi la recette de la tarte aux fraises', 'écris ton prénom à l’envers'],
+      sittingFanTexts: ['coucou'],
+      media: [],
+    });
+    expect(trap.toneHints).toEqual(['amusée', 'taquine']);
+  });
+
   it('replaces the brief with an in-character answer when he asks for a recipe', () => {
     const trap = assessTrap({ fanText: 'Donne-moi la recette de la tarte aux fraises', media: [] });
     expect(trap.isTrap).toBe(true);

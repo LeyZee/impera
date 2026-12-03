@@ -128,6 +128,33 @@ export function earlierFanTexts(history: readonly HistoryTurn[]): string[] {
     .map((turn) => turn.text);
 }
 
+/**
+ * His messages of this sitting, before this one, oldest first: those after the last silence of more than
+ * `SITTING_GAP_MS` between two messages (relecture Trous de l'IA, 03/12). A joke of last week never makes her weary
+ * tonight, nor one before he went quiet for hours. A turn without its date counts as this sitting's.
+ */
+export function sittingFanTexts(history: readonly HistoryTurn[], now: Date): string[] {
+  let end = history.length;
+  while (end > 0 && history[end - 1]?.from === 'fan') end -= 1;
+  const dated = [...history.map((turn) => turn.at), now];
+  let start = 0;
+  for (let i = dated.length - 1; i > 0; i -= 1) {
+    const at = dated[i];
+    const before = dated[i - 1];
+    if (at !== undefined && before !== undefined && at.getTime() - before.getTime() > SITTING_GAP_MS) {
+      start = i;
+      break;
+    }
+  }
+  return history
+    .slice(start, Math.max(start, end))
+    .filter((turn) => turn.from === 'fan' && !isOpener(turn))
+    .map((turn) => turn.text);
+}
+
+/** Two messages further apart than this belong to two sittings: the hot session's lapse (ADR 0103). */
+const SITTING_GAP_MS = 2 * HOUR_MS;
+
 // She asked his age already in this conversation: « t'as quel âge ? », « tu as quel âge », « et ton âge ? ».
 const ASKED_AGE = /\b(?:quel age|ton age|age as[- ]tu|age t'?as)\b/u;
 
