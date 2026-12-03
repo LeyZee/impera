@@ -19,9 +19,13 @@ describe('periodic jobs', () => {
     }
   });
 
-  it('keeps of Telegram only the channels’ polling: the alerts ring by Impera notifications (27/11/2026)', () => {
+  it('keeps of Telegram only the channels: their week, their posts and the polling; the alerts ring by Impera notifications (27/11/2026)', () => {
     const tasks = parsedCronJobs().map((item) => item.task);
-    expect(tasks.filter((task) => task.startsWith('telegram.'))).toEqual(['telegram.dispatch_polls']);
+    expect(tasks.filter((task) => task.startsWith('telegram.'))).toEqual([
+      'telegram.channel_week',
+      'telegram.channel_send',
+      'telegram.dispatch_polls',
+    ]);
     expect(tasks).toEqual(expect.arrayContaining(['alerts.agency', 'alerts.remind_safety']));
   });
 
