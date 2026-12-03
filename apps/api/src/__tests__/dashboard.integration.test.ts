@@ -776,7 +776,7 @@ describe('GET /v1/dashboard', () => {
     const hers = await todosOf(await signIn(server, chatter.email, chatter.password));
     expect(hers.items.map((t) => [t.creatorName, t.conversationId])).toEqual([['Inès', arthur]]);
     expect(hers.creators).toEqual([{ creatorId: ines, name: 'Inès', todos: 1, grave: 0 }]);
-    expect(await todosOf(operatorCookie)).toEqual({ items: [], creators: [] });
+    expect(await todosOf(operatorCookie)).toEqual({ items: [], creators: [], aiOutage: null });
     // A team chatter of Inès reads only the conversations routed to him: her queue is not his, even Arthur's.
     const routedChatter = {
       email: 'ines-routed@example.test',
