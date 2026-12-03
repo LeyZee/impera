@@ -28,6 +28,7 @@ import {
   eq,
   inArray,
   lockMemberPeriod,
+  onCreatorList,
   schema,
   sql,
   SNAPSHOT_READ,
@@ -252,6 +253,23 @@ const readerIn = async (tx: Transaction, userId: string, scope: TeamScope): Prom
   memberId: await ownMemberId(tx, userId),
 });
 
+/**
+ * The reader in one creator (Charles, 27/11/2026): an active manager is the agency for the creators of his list only
+ * (`onCreatorList`, as the feedbacks and her sales). Off her list he reads and writes as any member there: the reports
+ * of his own shifts, never a colleague's, and he reviews nothing.
+ */
+const readerInCreator = async (
+  tx: Transaction,
+  userId: string,
+  scope: TeamScope,
+  creatorId: string,
+): Promise<Reader> => {
+  const reader = await readerIn(tx, userId, scope);
+  return scope === 'agency' && !(await onCreatorList(tx, userId, creatorId))
+    ? { ...reader, scope: 'self' }
+    : reader;
+};
+
 /** The instants a period covers in the agency's zone: from its first midnight to the next period's. */
 function periodSpan(period: PayPeriod, timeZone: string): { from: Date; to: Date } {
   return {
@@ -280,7 +298,7 @@ export function createDrizzleShiftReportStore(
     const creatorId = await creatorOfUnscoped(adminDb, shiftReports, id);
     if (creatorId === null) throw new ShiftReportNotFound();
     return withTenantMember(db, creatorId, userId, async (tx, scope) =>
-      fn(tx, await readerIn(tx, userId, scope)),
+      fn(tx, await readerInCreator(tx, userId, scope, creatorId)),
     );
   }
 
@@ -331,11 +349,14 @@ export function createDrizzleShiftReportStore(
       const creatorId = await creatorOfUnscoped(adminDb, shifts, shiftId);
       if (creatorId === null) throw new ShiftNotFound();
       return withTenantMember(db, creatorId, actor, async (tx, scope) => {
-        const reader = await readerIn(tx, actor, scope);
+        const reader = await readerInCreator(tx, actor, scope, creatorId);
         const shift = await shiftOf(tx, shiftId);
         if (shift === null || shift.cancelled) throw new ShiftNotFound();
-        // A colleague asked in a swap reads the shift offered, never its report.
-        if (!isAgency(reader) && shift.memberId !== reader.memberId) throw new ShiftReportForbidden();
+        // A colleague asked in a swap reads the shift offered, never its report. A manager off her list is told
+        // nothing exists, as for a feedback there.
+        if (!isAgency(reader) && shift.memberId !== reader.memberId) {
+          throw scope === 'agency' ? new ShiftNotFound() : new ShiftReportForbidden();
+        }
         const [account] = await tx
           .select(accountColumns)
           .from(platformAccounts)
@@ -368,7 +389,7 @@ export function createDrizzleShiftReportStore(
       const creatorId = await creatorOfUnscoped(adminDb, shifts, report.shiftId);
       if (creatorId === null) throw new ShiftNotFound();
       return withTenantMember(db, creatorId, actor.userId, async (tx, scope) => {
-        const reader = await readerIn(tx, actor.userId, scope);
+        const reader = await readerInCreator(tx, actor.userId, scope, creatorId);
         /** The same report sent again is given back; the same id with other values is refused. */
         const replay = async (): Promise<{
           report: StoredShiftReport;
@@ -601,8 +622,7 @@ export function createDrizzleShiftReportStore(
         async (tx, scope) => {
           const reader = await readerIn(tx, actor, scope);
           // Anyone else than the agency reads their own: a colleague's shift a swap shows is never a line here.
-          const own = isAgency(reader) ? null : reader.memberId;
-          if (!isAgency(reader) && own === null) {
+          if (!isAgency(reader) && reader.memberId === null) {
             return { reports: [], shifts: [], accounts: [], members: [], reader };
           }
           const span = period === null ? null : periodSpan(period, await agencyTimeZone(tx));
@@ -610,6 +630,11 @@ export function createDrizzleShiftReportStore(
           const shiftRows: StoredShift[] = [];
           const accounts: StoredAccount[] = [];
           for (const creatorId of creatorIds) {
+            // A manager reads the whole of the creators of his list; elsewhere his own shifts, as any member.
+            const whole =
+              isAgency(reader) && (scope !== 'agency' || (await onCreatorList(tx, actor, creatorId)));
+            const own = whole ? null : reader.memberId;
+            if (!whole && own === null) continue;
             await enterCreator(tx, creatorId, creatorIds);
             const read = (
               await tx
