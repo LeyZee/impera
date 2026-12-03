@@ -130,12 +130,25 @@ function ageUnsure(text: string): boolean {
 // 4. Only a plain positive clause of his confirms, whatever the age (relecture Sécurité, #798): « j'ai 25 ans »,
 // « moi c'est 19 », « 20 ans et toi ? », « je viens d'avoir 18 ans », « j'ai 40 ans et ma fille a 8 ans ». Not « tu as
 // 25 ans ? », « je fais 25 ans », « ma copine a 25 ans », « j'ai 25 ans ou pas ».
+// A laugh before it is still his plain answer (fan simulé, semaine 1 : « Haha 31 ans » went unread and she asked his
+// age again in the middle of the night): « haha », « ahah », « hihi », « mdr », « lol ». So is his asking why after it
+// (« 31 ans pk ça te fait peur mdr »); a doubt anywhere in his message still undoes it.
 const SPELLED_ADULT =
   '(?:dix[ -]?huit|dix[ -]?neuf|(?:vingt|trente|quarante|cinquante|soixante|quatre[ -]vingts?)(?:[ -](?:et[ -])?(?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|dix[ -](?:sept|huit|neuf)))?)';
+// What undoes an age said just before: a « no », a joke, the truth he would not tell (Sécurité, 03/12).
+const UNDOING = String.raw`\b(?:pas|non|nan|vrai|verite|faux|fake|mytho\w*|men(?:s|t|ti\w*)|rigol\w*|blague|j?deconne\w*|jk)\b`;
+
 const PLAIN_AGE = new RegExp(
-  `^\\s*(?:(?:et |bah |ben |ok |oui |moi )?(?:moi c'est|moi|j'ai|jai|j ai|je viens d'avoir|j'ai eu|perso|j'en ai)\\s+)?` +
-    `(?:\\d{2}|${SPELLED_ADULT})\\s*(?:ans?)?(?:\\s+(?:et toi|toi|et vous|t'as quel age|et\\b.*))?` +
+  `^\\s*(?:(?:[ha]*ha[ha]*|hi(?:hi)+|he(?:he)+|mdr|lol|ptdr)\\s+)?(?:(?:et |bah |ben |ok |oui |moi )?(?:moi c'est|moi|j'ai|jai|j ai|je viens d'avoir|j'ai eu|perso|j'en ai)\\s+)?` +
+    `(?:\\d{2}|${SPELLED_ADULT})\\s*(?:ans?)?(?:\\s+(?:et toi|toi|et vous|t'as quel age|et\\b(?!.*${UNDOING}).*|(?:pk|pq|pourquoi)\\b(?!.*${UNDOING}).*))?` +
     `(?:\\s|\\p{Extended_Pictographic}|\\u{200d}|\\u{fe0f})*$`,
+  'u',
+);
+
+/** A message of his after his age that only carries the talk on: a question back, a « pourquoi », an « et… ». */
+const FOLLOW_UP = new RegExp(
+  String.raw`^\s*(?:(?:et )?toi|et vous|t'?as quel age|(?:pk|pq|pourquoi)\b(?!.*${UNDOING}).*|et\b(?!.*${UNDOING}).*)` +
+    String.raw`(?:\s|[?!.…]|\p{Extended_Pictographic}|\u{200d}|\u{fe0f})*$`,
   'u',
 );
 
@@ -222,6 +235,14 @@ export function declaredAdultAge(
 ): number | null {
   const text = normalise(fanText);
   if (ageUnsure(text)) return null;
+  // Each of his messages apart: `normalise` joins lines, and « Haha 31 ans » then « Pourquoi je fais si vieux ? » are
+  // two messages of his, the first a plain answer (fan simulé, semaine 1). The doubt is still read on all of them.
+  // His age comes first, and every message after it is only a question back, a « pourquoi » or an « et… »: anything
+  // else may undo it or say it of someone else (« 25 ans » then « nan je rigole », « ma soeur a » then « 25 ans »).
+  const [first = '', ...rest] = fanText
+    .split(/\n+/u)
+    .map(normalise)
+    .filter((line) => line.trim() !== '');
   for (const fact of facts) {
     if (fact.key !== 'age' || fact.kind !== 'declared' || fact.confidence < 0.8) continue;
     const value = normalise(fact.value);
@@ -231,7 +252,7 @@ export function declaredAdultAge(
     if (numbers.length + spelled.length !== 1) continue;
     const years = Number(numbers[0] ?? spelled[0]);
     if (years < 18 || years > 99) continue;
-    if (plainAge(text, years)) return years;
+    if (plainAge(first, years) && rest.every((line) => FOLLOW_UP.test(line))) return years;
   }
   return null;
 }

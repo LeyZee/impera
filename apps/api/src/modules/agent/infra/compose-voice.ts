@@ -23,10 +23,10 @@ import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkWelcome } from '../domain/sexualization';
-import { withoutEmojiIfDue } from '../domain/turn-briefs';
+import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
-import { blockingCodes, rewriteHint } from '../domain/turn-texts';
-import { checkWorn } from '../domain/worn';
+import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../domain/turn-texts';
+import { checkWorn, hisWornPhrases } from '../domain/worn';
 
 import type { ComposedTurn, ComposerPersona } from './compose-types';
 
@@ -90,6 +90,17 @@ export function voiceStepOf(turn: ScriptTurn | undefined): VoiceScriptStep | und
   };
 }
 
+/** Her messages since his last one, the latest last: what a follow-up must not say again. */
+function unansweredOf(
+  history: readonly { readonly from: 'fan' | 'creator'; readonly text: string }[],
+): string[] {
+  const lastHis = history.findLastIndex((turn) => turn.from === 'fan');
+  return history
+    .slice(lastHis + 1)
+    .map((turn) => turn.text)
+    .filter((text) => text.trim() !== '');
+}
+
 /**
  * A follow-up: the voice from the code's brief, then every guard, the explicit one whatever his age. No trap, cursor
  * or offer to decide: there is no new message of his.
@@ -105,9 +116,16 @@ export async function writeFollowUp(
   languages: readonly Language[],
   sexual = false,
 ): Promise<ComposedTurn> {
-  // A follow-up: nothing of his awaits, one bubble.
+  // A follow-up: nothing of his awaits, one bubble. What she already wrote him since his last message, and what she
+  // keeps saying to him, told before she writes: two follow-ups in a row never say the same (fan simulé, semaine 1).
+  const unanswered = unansweredOf(base.history);
+  const worn = hisWornPhrases(base.history);
+  const told = withHints(brief, [
+    ...(unanswered.length === 0 ? [] : [unansweredHint(unanswered)]),
+    ...(worn.length === 0 ? [] : [hisWornHint(worn)]),
+  ]);
   const voiceInput: VoiceInput = voiceTraced(
-    { ...base, brief: withoutEmojiIfDue(brief, base.history, persona.guardSettings), maxBubbles: 1 },
+    { ...base, brief: withoutEmojiIfDue(told, base.history, persona.guardSettings), maxBubbles: 1 },
     exampleIds,
   );
   const voice = await gateway.voice(voiceInput);

@@ -12,9 +12,11 @@ import {
 } from '@impera/db';
 
 import { calendarDayIn } from '../../../scheduling/pure';
-import { canTickDay, DAY_DEFAULTS, targetOf } from '../../domain/day';
+import { canTickDay, daySettingsOf, targetOf } from '../../domain/day';
 import { CreatorWeekForbidden, DayItemLate } from '../../domain/errors';
 import type { DayTickStore } from '../../domain/ports';
+
+import { rhythmIn } from './rhythm-store';
 
 const ticks = schema.creatorDayTicks;
 
@@ -47,7 +49,7 @@ export function createDrizzleDayTickStore(db: Database): DayTickStore {
           const item = DayItemSchema.safeParse(row.item);
           if (item.success) counts[item.data] = row.done;
         }
-        return { day: shown, today, timeZone, done: counts };
+        return { day: shown, today, timeZone, done: counts, rhythm: await rhythmIn(tx, creatorId) };
       }),
 
     teamDays: (creatorId, userId, from, to, now) =>
@@ -72,14 +74,14 @@ export function createDrizzleDayTickStore(db: Database): DayTickStore {
           days.set(row.day, counts);
         }
         const timeZone = await zoneOf(tx, creatorId);
-        return { today: calendarDayIn(now, timeZone), timeZone, days };
+        return { today: calendarDayIn(now, timeZone), timeZone, rhythm: await rhythmIn(tx, creatorId), days };
       }),
 
     write: (userId, day, item, done, now) =>
       withCreatorAccount(db, userId, async (tx, creatorId) => {
         if (!canTickDay(day, await todayOf(tx, creatorId, now))) throw new DayItemLate();
-        // What she did counts up to what the line asks: a tap too many changes nothing.
-        const count = Math.min(done, targetOf(item, DAY_DEFAULTS));
+        // What she did counts up to what the line asks, by her rhythm: a tap too many changes nothing.
+        const count = Math.min(done, targetOf(item, daySettingsOf(await rhythmIn(tx, creatorId))));
         await tx
           .insert(ticks)
           .values({ creatorId, day, item, done: count, createdBy: userId, updatedBy: userId })

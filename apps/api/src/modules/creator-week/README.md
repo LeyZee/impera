@@ -8,10 +8,10 @@ Chaque dimanche à 18 h dans son fuseau, le code calcule sa **semaine** suivante
 
 ## Ce que le code calcule (règles pures, `domain/plan.ts`)
 
-- **Les besoins** (§ 4, avenant du 20/11) : chaque script demandé et sans dépôt, dû avant la fin de la semaine, ou « Ton prochain script » quand aucun n'est demandé ni arrivé depuis quatorze jours ; les séances boudoir qui manquent pour 3 (stock déduit), chacune avec sa fiche (post du feed, média de Mass DM, photos « cadeaux ») ; les vidéos du jour qui manquent pour 7 et les stories qui manquent pour 7, chacune en une seule ligne coupée entre les jours. « Livrer ma semaine » demande en plus un média de Mass DM par séance. Les idées n'entrent qu'avec elles : rien n'est inventé.
+- **Les besoins** (§ 4, avenant du 20/11) : chaque script demandé et sans dépôt, dû avant la fin de la semaine, ou « Ton prochain script » quand aucun n'est demandé ni arrivé depuis quatorze jours ; les séances boudoir qui manquent pour 3 (stock déduit), chacune avec sa fiche (post du feed, média de Mass DM, et les photos « cadeaux » qui manquent à son coffre, réparties entre ses séances) ; les vidéos du jour qui manquent pour 7 et les stories qui manquent pour 7, chacune en une seule ligne coupée entre les jours. « Livrer ma semaine » demande en plus un média de Mass DM par séance. Les idées n'entrent qu'avec elles : rien n'est inventé. Depuis l'audit du 03/12, son Instagram aussi : les posts, les Reels et les photos de sa journée pour ses stories qui manquent pour sa semaine (son rythme × 7, stock déduit), chacun en une ligne coupée entre ses jours, les photos de sa journée en dernier.
 - **La charge plafonnée** (§ 5) : chaque ligne va, dans l'ordre (script, feed, Relance, idées, stories), sur le jour qui a le plus de place, sans dépasser sa capacité ; les stories se coupent entre deux jours. Ce qui ne tient pas passe à la semaine d'après, et l'agence le voit (`deferred`).
 - **Ses jours** (§ 1) : ceux qu'elle a gardés la semaine d'avant, tels qu'elle les a déplacés ; sinon les jours de ses dispos les plus longues ; sinon mercredi et samedi. Jamais plus que le nombre demandé.
-- **Les réglages** (`WEEK_DEFAULTS`, fixés par bon sens le 20/11) : 2 jours de 4 h ; un script 1 h 30, une séance 45 min, une vidéo 30 min, une story 10 min ; échéance le dimanche à 23 h.
+- **Les réglages** viennent de son **rythme** (`weekSettingsOf`, audit du 03/12) : un réglage par créatrice que le propriétaire saisit (`creator_rhythms`), jamais une valeur du code public (règle 8 bis). Sans rythme, aucune semaine n'est proposée pour elle et le job le dit (`withoutRhythm`). L'échéance reste le dimanche à 23 h (§ 9).
 
 ## Qui lit, qui écrit (migration 0237)
 
@@ -27,7 +27,9 @@ Chaque dimanche à 18 h dans son fuseau, le code calcule sa **semaine** suivante
 - `GET /v1/creator-space/week?week=` (créatrice) : ses jours de tournage et leurs lignes, sa livraison ligne par ligne ; vide avant la validation.
 - `POST /v1/creator-space/week/accept` (créatrice) : « Accepter ma semaine », chaque tâche par ses propres règles ; rejouable.
 - `PUT /v1/creator-space/shoot-items/:id` (créatrice) : une ligne tournée, ou reprise.
-- `GET /v1/creator-space/day?day=` (créatrice) : « Ma journée », aujourd'hui dans son fuseau sans `day` ; l'essentiel du jour d'abord, puis le bonus (`domain/day.ts`, `DAY_DEFAULTS`).
+- `GET /v1/creator-space/day?day=` (créatrice) : « Ma journée », aujourd'hui dans son fuseau sans `day` ; l'essentiel du jour d'abord, puis le bonus (`domain/day.ts`, `daySettingsOf` de son rythme ; sans rythme, rien n'est demandé).
 - `PUT /v1/creator-space/day/:day/items/:item` (créatrice) : combien elle en a fait, de 0 à ce que la ligne demande (au-delà, compté jusqu'à la ligne) ; le jour même ou le lendemain, sinon 422 `day_item_late_unprocessable` ; rejouable. Sur son compte seul (`withCreatorAccount`), jamais par le rôle de service ; `creator_day_ticks` (migration 0243) se lit par son équipe.
+
+- `GET /v1/creators/:creatorId/rhythm` (propriétaire, manager actif qui l'a sur sa liste) et `PUT` (propriétaire seul, audité `creator_rhythm.update`, `null` l'éteint) : son **rythme** (`creator_rhythms`, migration du 03/12), le seul réglage que lisent sa semaine, sa journée et son coffre (`rhythmIn`, exporté pour `content-drops` par la racine de composition). Pas encore d'écran : il attend sa maquette.
 
 Une semaine se nomme par son lundi ; n'importe quel jour de la semaine lit la même.

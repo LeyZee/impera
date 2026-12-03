@@ -97,6 +97,7 @@ function store(
           minimumPayoutMinor: 1_500,
           nextMinimum: null,
           payoutDelayBusinessDays: null,
+          saleOwnerAboveMinor: null,
           lateUnlock: { afterSendHours: null, decisiveHours: null },
         },
         ...view,
@@ -119,6 +120,7 @@ describe('createPayrollStatementReads (ADR 0026 § 1, ADR 0105 § 4, decision A)
         minimumPayoutMinor: 1_500,
         nextMinimum: null,
         payoutDelayBusinessDays: 1,
+        saleOwnerAboveMinor: null,
         lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     });
