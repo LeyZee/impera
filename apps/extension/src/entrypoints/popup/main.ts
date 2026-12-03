@@ -379,12 +379,14 @@ const LINK_FAILURES: Readonly<Record<'page' | 'typed', Readonly<Record<LinkFailu
     signed_out: 'Connecte-toi au CRM dans cet onglet, puis clique sur Relier.',
     down: 'Le CRM ne répond pas : vérifie qu’il est lancé, puis réessaie.',
     not_crm: 'Cette adresse ne répond pas comme un CRM Impera. Recharge la page et réessaie.',
+    storage: 'Ton navigateur n’a pas pu enregistrer cette adresse. Réessaie.',
   },
   typed: {
     denied: 'Ton navigateur n’a pas autorisé ce site. Enregistre à nouveau et accepte sa question.',
     signed_out: 'Connecte-toi d’abord au CRM à cette adresse, puis enregistre-la.',
     down: 'Le CRM ne répond pas : vérifie qu’il est lancé, puis réessaie.',
     not_crm: 'Cette adresse ne répond pas comme un CRM Impera.',
+    storage: 'Ton navigateur n’a pas pu enregistrer cette adresse. Réessaie.',
   },
 };
 
@@ -400,7 +402,13 @@ function linkTo(next: string, from: 'page' | 'typed'): void {
     readSession: (at) => readCrmSession(at),
     saved: activeOrigin,
     save: saveOrigin,
-    forget: () => ask({ type: 'popup/unlink' }),
+    // The service worker answers `{ ok: true }` once forgotten; anything else is a failure the popup shows.
+    forget: async () => {
+      const answer = await ask({ type: 'popup/unlink' });
+      if (typeof answer !== 'object' || answer === null || !('ok' in answer) || answer.ok !== true) {
+        throw new Error('unlink failed');
+      }
+    },
     builtIn: BUILT_IN_CRM,
   });
   show({ kind: 'loading' });

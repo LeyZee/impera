@@ -3,10 +3,10 @@ import { browser } from 'wxt/browser';
 
 /**
  * The person's watch link (VEI-01 « Relier l'extension », ADR 0066 § 7): the code pasted once in the popup's « Relier »,
- * kept in `chrome.storage.local` and read by the service worker alone. The browser does not wall that area off from the
- * extension's content scripts (`setAccessLevel` applies to `storage.session` only): what keeps it there is that the
- * extension's only content script, the reader on instagram.com, never touches storage, which `build.test.ts` checks
- * on the built bundle. The popup hands the code over and never reads it back. Removing the link in the CRM makes it
+ * kept in `chrome.storage.local` and read by the service worker alone. The browser opens that area to content scripts by
+ * default: the service worker closes it to them at each start (`setAccessLevel`, trusted contexts only), and the
+ * extension's only content script, the reader on instagram.com, never touches storage anyway, which `build.test.ts`
+ * checks on the built bundle. The popup hands the code over and never reads it back. Removing the link in the CRM makes it
  * worthless: the next call answers 401, and the popup offers to paste a new code.
  */
 

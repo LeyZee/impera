@@ -123,6 +123,37 @@ describe('linkCrm', () => {
     expect(fromLocal.remove).not.toHaveBeenCalled();
   });
 
+  it('forgets the old link before it saves the new address', async () => {
+    const order: string[] = [];
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      forget: vi.fn(() => {
+        order.push('forget');
+        return Promise.resolve();
+      }),
+      save: vi.fn(() => {
+        order.push('save');
+        return Promise.resolve();
+      }),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'linked' });
+    expect(order).toEqual(['forget', 'save']);
+  });
+
+  it('says so when the browser cannot forget the old link, and saves nothing', async () => {
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      forget: vi.fn(() => Promise.reject(new Error('quota'))),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+    expect(d.save).not.toHaveBeenCalled();
+  });
+
+  it('says so when the browser cannot save the address, instead of leaving the popup waiting', async () => {
+    const d = deps({ save: vi.fn(() => Promise.reject(new Error('quota'))) });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+  });
+
   it('keeps the old site when the new one fails', async () => {
     const d = deps({
       saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),

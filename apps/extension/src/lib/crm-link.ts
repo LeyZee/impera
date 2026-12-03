@@ -5,13 +5,17 @@ import type { CrmSession } from './session';
  * Linking the extension to a CRM (ADR 0067, amendement du 19/11 § 5): the browser is asked for that site alone, then
  * the CRM must answer `/v1/me` with an open session. Only then is the address saved; else nothing is, and the site is
  * given back if it was not already allowed. A new address forgets what the old one held, and gives back the old site
- * (avis Sécurité du 19/11).
+ * (avis Sécurité du 19/11): the old link is forgotten before the new address is saved, and a browser that cannot store
+ * either says so (`storage`) instead of leaving the popup waiting.
  * The session check does not tell a CRM from a site that imitates one: it only keeps the extension off a CRM where the
  * person is not signed in. What protects is elsewhere: the host shown in full, the first link only, the link code.
  */
 
-/** `down`: nothing answers, or the CRM answers unwell (5xx): the address may be right, the CRM is not up (EXT-04). */
-export type LinkFailure = 'denied' | 'signed_out' | 'down' | 'not_crm';
+/**
+ * `down`: nothing answers, or the CRM answers unwell (5xx): the address may be right, the CRM is not up (EXT-04).
+ * `storage`: the browser refused to forget the old link or to save the address.
+ */
+export type LinkFailure = 'denied' | 'signed_out' | 'down' | 'not_crm' | 'storage';
 
 export type Linked =
   { readonly state: 'linked' } | { readonly state: 'failed'; readonly failure: LinkFailure };
@@ -28,8 +32,8 @@ export interface LinkDeps {
   readonly readSession: (origin: string) => Promise<CrmSession>;
   readonly saved: () => Promise<string | null>;
   readonly save: (origin: string) => Promise<void>;
-  /** Forgets the link code and what the syncs left, tied to the old address. */
-  readonly forget: () => Promise<unknown>;
+  /** Forgets the link code and what the syncs left, tied to the old address; rejects when the browser could not. */
+  readonly forget: () => Promise<void>;
   /** The address a hosted build was made for: its leave comes with the manifest and is never given back. */
   readonly builtIn: string | null;
 }
@@ -50,15 +54,19 @@ export function linkCrm(next: string, deps: LinkDeps): Promise<Linked> {
       const down = session.kind === 'server_down' || session.kind === 'unreachable';
       return { state: 'failed', failure: signedOut ? 'signed_out' : down ? 'down' : 'not_crm' };
     }
-    const saved = await deps.saved();
-    if (saved !== null && saved !== next) {
-      await deps.forget();
-      // The site left behind is given back too, unless the manifest grants it (avis Sécurité du 19/11 sur #870).
-      if (!isGrantedAtInstall(saved) && saved !== deps.builtIn) {
-        await deps.remove({ origins: [permissionPatternOf(saved)] }).catch(() => false);
+    try {
+      const saved = await deps.saved();
+      if (saved !== null && saved !== next) {
+        await deps.forget();
+        // The site left behind is given back too, unless the manifest grants it (avis Sécurité du 19/11 sur #870).
+        if (!isGrantedAtInstall(saved) && saved !== deps.builtIn) {
+          await deps.remove({ origins: [permissionPatternOf(saved)] }).catch(() => false);
+        }
       }
+      await deps.save(next);
+    } catch {
+      return { state: 'failed', failure: 'storage' };
     }
-    await deps.save(next);
     return { state: 'linked' };
   })();
 }
