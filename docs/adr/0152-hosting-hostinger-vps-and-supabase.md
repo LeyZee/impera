@@ -6,6 +6,8 @@ Remplace : l'ADR 0027 sur le lieu (le VPS Hetzner) et l'ADR 0005 sur la base de 
 Précise : l'ADR 0028 (sauvegarde chiffrée), l'ADR 0037 (coffres des factures), l'ADR 0087 (trois rôles en base) et l'ADR 0067 (adresse du CRM intégrée à l'extension).
 Avenant : 20/11/2026, le projet de production est le projet Supabase déjà créé, pas une organisation à part (§ 9).
 
+Avenant : 27/11/2026, tout le stockage objet chez Scaleway, en deux régions ; le connecteur d'assistant reste autorisé sur l'organisation Supabase, au choix de Charles (§ 10).
+
 ## Contexte
 
 Rien n'est déployé. Le CRM tourne seulement sur le PC de Charles, avec Docker, Postgres et `pnpm dev:crm`. Pour ouvrir Impera aux chatteurs et aux créatrices, il faut une adresse en https joignable de partout, allumée en permanence.
@@ -100,6 +102,13 @@ L'organisation à part avait un seul but : qu'aucun outil branché pendant le d�
 - **Les essais du pooler** (`migrate`, `LISTEN/NOTIFY` de la file de jobs, budget de connexions) se jouent sur ce projet **avant** la mise en ligne, depuis le PC de Charles ou depuis le serveur.
 
 Ce que l'avenant coûte, dit en clair : les essais et la production partagent un historique (journaux de Supabase, sauvegardes du jour prises pendant les essais). Ces traces ne contiennent aucune donnée réelle, puisque les essais n'en utilisent jamais. La rétention des sauvegardes de Supabase est notée avant la première donnée réelle. Le risque qui reste est celui du compte Supabase de Charles : sa double authentification est obligatoire. Ces points entrent dans l'audit de sécurité d'avant ouverture, vérifiés par des requêtes de lecture que Charles lance lui-même.
+
+### 10. Avenant du 27/11/2026 : Scaleway pour le stockage, et le connecteur gardé
+
+Deux choix de Charles, écrits le 27/11 au moment de la mise en ligne.
+
+- **Le stockage objet est chez Scaleway, pas chez Hetzner.** Partout où le § 4 dit Hetzner Object Storage (sauvegardes de la nuit, coffre principal des factures, médias), lire Scaleway Object Storage, dans l'Union européenne, chaque usage dans son propre projet avec ses propres clés. Le coffre principal des factures et sa seconde copie sont chez le même fournisseur mais dans **deux régions** distinctes, Paris pour le principal et Amsterdam pour la copie, chacun avec le verrou d'objets activé à la création. La configuration refuse toujours en production deux coffres sur le même hôte ; deux régions ont deux hôtes. Le prix de ce choix, dit en clair : une panne ou une fermeture de compte chez ce seul fournisseur toucherait les deux copies des factures. L'ADR 0037 § 6 demandait deux fournisseurs ; cet avenant l'amende sur ce point.
+- **Le connecteur d'assistant reste autorisé sur l'organisation Supabase.** Charles l'a décidé le 27/11 : l'organisation porte aussi d'autres projets à lui, et il accepte que l'assistant garde l'accès. La première puce du § 9 (« plus aucun outil n'a accès au compte ») ne s'applique donc plus au connecteur. Tout le reste du § 9 tient : clés et secret JWT régénérés, API de données et Realtime coupés, SSL imposé, réseau limité au serveur, rôles à mots de passe neufs posés par Charles, `postgres` hors de toute variable. Une suppression en base reste soumise à son mot écrit, quel que soit l'outil.
 
 ## Conséquences
 

@@ -22,7 +22,7 @@ Rien n'envoie à un fan tant que `connector_config.writes` n'est pas ouvert pour
 
 Le tout est décrit par `docker-compose.prod.yml`. L'API n'a pas de domaine : le navigateur l'atteint par `https://<domaine>/v1/`, à travers le nginx de `web`.
 
-**Réseau sortant de l'API et du worker : les buckets des factures.** Le worker envoie chaque PDF chez Hetzner puis chez OVHcloud, et l'API les relit pour un téléchargement (ADR 0037 ; § 4.3 ci-dessous). Si un hôte est coupé, le job réessaie environ une heure puis alerte le propriétaire ; le téléchargement lit l'autre copie.
+**Réseau sortant de l'API et du worker : les buckets des factures.** Le worker envoie chaque PDF au coffre principal puis à sa copie (chez Scaleway, à Paris puis à Amsterdam, ADR 0152 § 10), et l'API les relit pour un téléchargement (ADR 0037 ; § 4.3 ci-dessous). Si un hôte est coupé, le job réessaie environ une heure puis alerte le propriétaire ; le téléchargement lit l'autre copie.
 
 **Réseau sortant du worker : la BCE.** Le job `payroll.fetch_exchange_rates` lit chaque heure, à la 7ᵉ minute, les taux de référence de la BCE sur `https://www.ecb.europa.eu` (ADR 0033). La requête part en HTTPS, sans clé, et n'envoie aucune donnée de l'agence. Si un pare-feu coupe cet hôte, le job échoue à chaque passage et n'écrit rien. Les brouillons gardent le dernier taux connu. Une clôture est refusée (`exchange_rate_missing_conflict`) dès que le dernier taux date de plus de quatre jours avant la fin de la quinzaine. Rien n'est payé sur un taux deviné. Quand l'hôte revient, le passage suivant rattrape les jours manqués, sur 90 jours au plus.
 
@@ -239,6 +239,8 @@ Charles déclenche le déploiement après la fusion d'une PR dans `main` (Coolif
 4. Noter l'incident (`docs/sessions/LOG.md`, section Incidents).
 
 ## 4. Sauvegardes
+
+> Avenant du 27/11/2026 (ADR 0152 § 10) : tout le stockage objet de ce chapitre est chez **Scaleway** Object Storage. Là où il dit Hetzner, lire Scaleway (un projet et une clé par usage, comme écrit) ; la seconde copie des factures est chez Scaleway en région Amsterdam, au lieu d'OVHcloud, le coffre principal en région Paris. Le reste ne change pas.
 
 - **Sauvegarde du jour de Supabase** : une par jour, gardée chez Supabase selon son plan ; `restore.md` § A. Le retour à n'importe quel instant (PITR) est une option payante, une décision d'argent de Charles (ADR 0152 § 2).
 - **Export quotidien chiffré hors Supabase**, la sauvegarde de référence (ADR 0028, service `backup`) : chaque nuit à 3 h, heure de Paris, un dump complet, relu avant envoi, chiffré pour une clé publique, envoyé chez Hetzner. Chaque export laisse une ligne dans `backup_runs`. Le propriétaire peut aussi demander un export tout de suite (Réglages › Sauvegardes, « Relancer la sauvegarde maintenant ») : l'API inscrit seulement la demande dans `backup_requests`, et le service `backup` la prend dans les 30 secondes pour lancer le même `export.sh` ; rien ne tourne dans l'API ni dans le worker. Restauration et essai trimestriel : `restore.md` § B et § C.
