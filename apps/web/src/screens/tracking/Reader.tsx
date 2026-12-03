@@ -5,6 +5,9 @@ import { Fragment, useEffect, useRef, useState, type JSX } from 'react';
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
 import { FanSheet } from './FanSheet';
+import { AgeStop, isAgeMuted } from './age/AgeStop';
+import { AlertContext } from './age/AlertContext';
+import { ChatterAge } from './age/ChatterAge';
 import {
   approveDraft,
   ConversationClosed,
@@ -62,6 +65,7 @@ const NOTE_MAX = 300;
 export function Reader({
   creatorId,
   conversationId,
+  alertAt = null,
   canDecide,
   selfScope = false,
   stopAhead = false,
@@ -72,6 +76,8 @@ export function Reader({
 }: {
   creatorId: string;
   conversationId: string;
+  /** The instant of the message that alerted on his age (ADR 0178): opened on it, with its context. */
+  alertAt?: string | null;
   /** Owners and chatters decide; a creator reads. */
   canDecide: boolean;
   /** A team member whose scope is `self` (a chatter): see `TrackingPage`. */
@@ -174,6 +180,7 @@ export function Reader({
           stale={query.isError}
           onRetry={() => void query.refetch()}
           creatorId={creatorId}
+          alertAt={alertAt}
           canDecide={canDecide}
           selfScope={selfScope}
           stopAhead={stopAhead}
@@ -212,6 +219,7 @@ function Loaded({
   stale,
   onRetry,
   creatorId,
+  alertAt,
   canDecide,
   selfScope,
   stopAhead,
@@ -227,6 +235,7 @@ function Loaded({
   /** Reads the thread again, when it is stale. */
   onRetry: () => void;
   creatorId: string;
+  alertAt: string | null;
   canDecide: boolean;
   selfScope: boolean;
   stopAhead: boolean;
@@ -283,6 +292,19 @@ function Loaded({
   // A fan whose age is in doubt is not given back before his age is confirmed: the server refuses it (IA-01).
   const flags = useFanFlags(creatorId, detail.fanId);
   const ageInDoubt = isHuman && flags.data !== undefined && isAgeDisputed(flags.data.flags);
+  const client = useQueryClient();
+  // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
+  const chatterAge =
+    canDecide && selfScope && flags.data !== undefined ? (
+      <ChatterAge
+        creatorId={creatorId}
+        fanId={detail.fanId}
+        flags={flags.data.flags}
+        onChanged={(view) => {
+          client.setQueryData(['fan-flags', creatorId, detail.fanId], view);
+        }}
+      />
+    ) : null;
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
   const grave = isHuman ? graveHandoffOf(read) : null;
   const [confirming, setConfirming] = useState(false);
@@ -423,6 +445,13 @@ function Loaded({
         <p className="tr-warn tr-line" role="status">
           {outdated}
         </p>
+      )}
+      {/* His age waits on a person (ADR 0178): nobody writes to him, said before anything else. */}
+      {flags.data !== undefined && isAgeMuted(flags.data.flags) ? (
+        <AgeStop flags={flags.data.flags}>{chatterAge}</AgeStop>
+      ) : null}
+      {alertAt === null ? null : (
+        <AlertContext creatorId={creatorId} conversationId={detail.id} at={alertAt} />
       )}
       {/* Never shown to a creator: her inbox is the agency's (ADR 0063). */}
       {detail.careSince === null || !canDecide ? null : (
@@ -568,6 +597,7 @@ function Loaded({
           )}
           <div ref={endRef} />
         </div>
+        {flags.data !== undefined && !isAgeMuted(flags.data.flags) ? chatterAge : null}
       </div>
       {/* The draft waiting for a person, pinned under the thread with its buttons: never scrolled away with it. */}
       {pending === null ? null : (

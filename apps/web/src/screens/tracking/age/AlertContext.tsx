@@ -1,0 +1,73 @@
+import type { MessageView } from '@impera/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, type JSX } from 'react';
+
+import { clockAt, dayOf, longDay, readerZone } from '@/scheduling/time';
+import { AroundRefused, fetchAround } from '@/screens/dashboard/minor/api';
+
+/** The message that alerted: the inbound one written at that instant, else the last inbound before it. */
+export function alertingOf(items: readonly MessageView[], at: string): string | null {
+  const time = Date.parse(at);
+  let found: MessageView | null = null;
+  for (const message of items) {
+    if (message.direction !== 'inbound') continue;
+    if (Date.parse(message.platformCreatedAt) <= time) found = message;
+  }
+  return found?.id ?? null;
+}
+
+/**
+ * The conversation opened on the message that raised a doubt on his age (Charles, 03/12: « directement au message qui a
+ * posé problème, avec le contexte »; scene 6): the messages around it, the one that alerted circled with its hour. For
+ * the owner and the managers of her; anyone else is refused by the server and sees nothing here. His words stay in
+ * this screen.
+ */
+export function AlertContext({
+  creatorId,
+  conversationId,
+  at,
+}: {
+  creatorId: string;
+  conversationId: string;
+  at: string;
+}): JSX.Element | null {
+  const query = useQuery({
+    queryKey: ['messages-around', creatorId, conversationId, at],
+    queryFn: () => fetchAround(creatorId, conversationId, at),
+    retry: (count, error) => !(error instanceof AroundRefused) && count < 2,
+  });
+  const hitRef = useRef<HTMLLIElement>(null);
+  const items = query.data ?? [];
+  const hit = alertingOf(items, at);
+  useEffect(() => {
+    hitRef.current?.scrollIntoView({ block: 'center' });
+  }, [hit]);
+  if (query.data === undefined || items.length === 0) return null;
+  const zone = readerZone();
+  return (
+    <section className="ag-context" aria-label="Le message qui a alerté, avec son contexte">
+      <p className="ag-cap">
+        <i />
+        Ouverte sur le message qui a alerté · ses mots ne sortent pas d’ici
+        <i />
+      </p>
+      <ol className="ag-thread">
+        {items.map((message) => {
+          const isHit = message.id === hit;
+          return (
+            <li
+              key={message.id}
+              ref={isHit ? hitRef : undefined}
+              className={`ag-msg ag-msg--${message.direction === 'inbound' ? 'in' : 'out'}${isHit ? ' is-hit' : ''}`}
+            >
+              {isHit ? (
+                <span className="ag-hit">{`Le message qui a alerté · ${longDay(dayOf(message.platformCreatedAt, zone))}, ${clockAt(message.platformCreatedAt, zone)}`}</span>
+              ) : null}
+              <span className="ag-bubble">{message.text === '' ? '(média)' : message.text}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

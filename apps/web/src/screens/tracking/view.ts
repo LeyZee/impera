@@ -319,19 +319,30 @@ export interface TrackingSearch {
    * even outside her 200 latest conversations and her « À traiter ».
    */
   readonly creatrice?: string;
+  /**
+   * The instant of the message that raised a doubt on his age (ADR 0178, scene 6): the reader opens on it, circled,
+   * with the messages around. Kept only with its creator, since the context is read under her.
+   */
+  readonly alerte?: string;
 }
 
 const isId = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f-]{36}$/iu.test(value);
+
+const isInstant = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/u.test(value) &&
+  !Number.isNaN(Date.parse(value));
 
 /**
  * Anything else in the address is ignored: a broken link opens the list, never an error.
  * A creator alone opens nothing.
  */
 export function parseTrackingSearch(search: Record<string, unknown>): TrackingSearch {
-  const { conversation, creatrice } = search;
+  const { conversation, creatrice, alerte } = search;
   if (!isId(conversation)) return {};
-  return isId(creatrice) ? { conversation, creatrice } : { conversation };
+  if (!isId(creatrice)) return { conversation };
+  return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }
 
 /** The most bubbles of a draft, and the longest bubble: what the server accepts (`ApproveDraftBodySchema`). */

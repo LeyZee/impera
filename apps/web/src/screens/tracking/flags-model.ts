@@ -2,6 +2,7 @@ import {
   AGE_DISPUTE_FORBIDDEN,
   AGE_DISPUTE_REASON_INVALID,
   ApiErrorSchema,
+  MINOR_REPORTED,
   SPENDING_LIMIT_MAX_MINOR,
   type FanFlags,
   type SalesFreezeReason,
@@ -143,6 +144,9 @@ export function flagError(status: number, body: unknown): string {
   // A disputed age (SUIVI-04): the refusal says which rule, not « not accepted as is ».
   if (code === AGE_DISPUTE_FORBIDDEN)
     return 'Seuls le propriétaire et les managers confirment un âge contesté : rien n’a changé.';
+  // « Bloquer et signaler » decided (ADR 0178): no false alarm after it.
+  if (code === MINOR_REPORTED)
+    return '« Bloquer et signaler » est décidé pour lui : son âge ne se confirme plus.';
   if (code === AGE_DISPUTE_REASON_INVALID) return 'Écris pourquoi tu confirmes son âge : rien n’a changé.';
   if (status === 404) return 'Ce fan n’existe plus.';
   // A creator has no switch: a 403 is a member this fan's conversation is not open to (EQ-13).

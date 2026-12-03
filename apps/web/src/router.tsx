@@ -417,7 +417,7 @@ const tracking = createRoute({
   path: '/suivi',
   validateSearch: parseTrackingSearch,
   component: function Tracking() {
-    const { conversation, creatrice } = tracking.useSearch();
+    const { conversation, creatrice, alerte } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
@@ -429,6 +429,7 @@ const tracking = createRoute({
     const props = {
       selected: conversation ?? null,
       selectedCreator: creatrice ?? null,
+      alertAt: alerte ?? null,
       onSelect: (id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } }),
       canDecide: user.role !== 'creator',
       // Only the owner adds a creator (Créatrices): no one else is asked to (DASH-13).

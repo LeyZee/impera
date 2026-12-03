@@ -16,6 +16,7 @@ import { AgencyInsightsPanel } from './agency/AgencyInsights';
 import { SteeringPanel } from './agency/Steering';
 import type { AgencySelection } from './agency/period';
 import { agentRuns, litParts } from './logic';
+import { MinorCases } from './minor/MinorCases';
 import type { Fan, Period, Todo, Tone } from './model';
 import { Section, TONE_COLOR, useFloatingTip } from './parts';
 import { useDashboard, type DashboardView } from './useDashboard';
@@ -376,7 +377,11 @@ function Loaded({
       </header>
 
       {/* Read top to bottom (recette visuelle 16/11, PIL-01 and PIL-04): her agent's state and what waits for a human,
-          then the figures, then what the agency runs. */}
+          then the figures, then what the agency runs. A fan whose age waits on a person comes before all (ADR 0178). */}
+      <MinorCases
+        creators={[{ id: creatorId, displayName: data.creator.name }]}
+        enabled={agency !== undefined || forOwner}
+      />
       {agentHero}
 
       {/* What she has not answered yet, the owner answering in her place (INS-05): here while one ends soon, else under

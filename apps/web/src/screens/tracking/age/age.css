@@ -1,0 +1,127 @@
+/* « Ne lui écris pas. » et la conversation ouverte au message qui a alerté (ADR 0178, scènes 6, 12, 14). */
+.ag-stop {
+  --_c: var(--nv-danger);
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: var(--nv-radius-lg);
+  background: color-mix(in srgb, var(--_c) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_c) 40%, transparent);
+}
+.ag-stop--doubt {
+  --_c: var(--nv-warning);
+}
+.ag-stop__i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--_c);
+}
+.ag-stop__i svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.ag-stop--doubt .ag-stop__i svg {
+  stroke: var(--nv-abyss);
+}
+.ag-stop > div {
+  display: grid;
+  gap: 4px;
+}
+.ag-stop b {
+  font-size: var(--nv-text-headline);
+  line-height: 22px;
+}
+.ag-stop span {
+  font-size: var(--nv-text-footnote);
+  line-height: 19px;
+  color: var(--nv-ink-muted);
+}
+.ag-chatter {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 6px;
+}
+.ag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ag-quiet {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: 18px;
+  color: var(--nv-ink-faint);
+}
+.ag-error {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  color: var(--nv-danger);
+}
+.ag-context {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}
+.ag-cap {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+}
+.ag-cap i {
+  flex: 1;
+  height: 1px;
+  background: var(--nv-hairline);
+}
+.ag-thread {
+  display: grid;
+  gap: 8px;
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.ag-msg {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.ag-msg--out {
+  justify-items: end;
+}
+.ag-bubble {
+  max-width: 78%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--nv-fill-soft);
+  font-size: var(--nv-text-callout);
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ag-msg--out .ag-bubble {
+  background: color-mix(in srgb, var(--nv-series-5, #8a6fd6) 22%, var(--nv-fill-soft));
+}
+.ag-msg.is-hit .ag-bubble {
+  box-shadow: inset 0 0 0 1.5px var(--nv-danger);
+}
+.ag-hit {
+  font-size: var(--nv-text-caption);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--nv-danger);
+}

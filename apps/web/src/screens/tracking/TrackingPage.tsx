@@ -68,6 +68,7 @@ const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, A
 export function TrackingPage({
   selected,
   selectedCreator = null,
+  alertAt = null,
   onSelect,
   canDecide,
   canAddCreator,
@@ -84,6 +85,8 @@ export function TrackingPage({
   selected: string | null;
   /** The creator the link names for it (`&creatrice=<id>`), read first when she is one of this account's. */
   selectedCreator?: string | null;
+  /** The instant of the message that alerted on his age (`&alerte=`): the reader opens on it (ADR 0178). */
+  alertAt?: string | null;
   onSelect: (conversationId: string | null) => void;
   /** Owners and chatters decide on drafts and take over; a creator reads. */
   canDecide: boolean;
@@ -455,6 +458,7 @@ export function TrackingPage({
               key={selected}
               creatorId={open}
               conversationId={selected}
+              alertAt={open === selectedCreator ? alertAt : null}
               canDecide={canDecide}
               selfScope={selfScope}
               stopAhead={isStopped(open)}
