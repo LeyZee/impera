@@ -32,17 +32,24 @@ overrides:
   '@hono/node-server': 2.1.5
   express-rate-limit: 8.7.2
   encodeurl: 2.0.1
-  # Quarantine (14 days) for the tree of @sentry/node 11.11.0 (OPS-18): its bundler plugins take glob ^14.0.3, whose
-  # 14.0.6 (12/11/2026) and minimatch 11.0.9 (16/11/2026) are too recent; these passed it on 20/11/2026. Remove each
-  # once the newer one is 14 days old.
-  glob@14: 14.0.4
-  minimatch@11: 11.0.5
+  # Quarantine (14 days) for the tree of @sentry/node 11.11.0 (OPS-18): its bundler plugins take glob ^14.0.3. 11.0.5
+  # carries GHSA-cf2h-pxjq-68xw (fixed in 11.0.7); 11.0.9 (16/11/2026) and glob 14.0.6 (12/11/2026) passed the
+  # quarantine on 03/12/2026, while minimatch 11.0.10 (30/11) and glob 14.0.7 (29/11) have not. Remove each once the
+  # newer one is 14 days old.
+  glob@14: 14.0.6
+  minimatch@11: 11.0.9
 
 auditConfig:
   ignoreGhsas:
     # braces (via micromatch, in eslint-plugin-boundaries and knip): no patched version exists. Denial of service
     # on deeply nested brace patterns; only our own lint and knip globs reach it, never untrusted input.
     - GHSA-vfj7-8cjw-p6xm
+    # cross-spawn < 7.1.0 (via eslint, foreground-child and @modelcontextprotocol/sdk, a runtime dependency of
+    # apps/api): command injection when spawning Windows batch files. Out of reach: the server runs on Linux, and
+    # nothing in apps or packages uses the SDK's stdio client transport (no StdioClientTransport); adding one before
+    # the fix needs this line gone first. The fix, 7.1.0, is of 28/11/2026 and still in quarantine (14 days): on
+    # 12/12/2026, remove this line and add `cross-spawn@7: 7.1.x` above.
+    - GHSA-ghv9-86vm-4v8m
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
 # lefthook installs the git hooks.

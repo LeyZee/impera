@@ -1,6 +1,6 @@
 {
-  "id": "396fd2af-101f-45e5-8443-62f4236fcae6",
-  "prevId": "822b9374-af6b-4966-9edd-09f12b03f1ca",
+  "id": "2229fbcb-b518-43ea-b722-0fbc3b721667",
+  "prevId": "9380235e-8e39-4695-a5a4-2b3569b940db",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4590,6 +4590,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "opens_to": {
+          "name": "opens_to",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'agency'"
+        },
         "created_by": {
           "name": "created_by",
           "type": "text",
@@ -4684,6 +4691,10 @@
         "creator_availabilities_kind_check": {
           "name": "creator_availabilities_kind_check",
           "value": "\"creator_availabilities\".\"kind\" in ('weekly', 'once')"
+        },
+        "creator_availabilities_opens_to_check": {
+          "name": "creator_availabilities_opens_to_check",
+          "value": "\"creator_availabilities\".\"opens_to\" in ('agency', 'cam')"
         },
         "creator_availabilities_when_check": {
           "name": "creator_availabilities_when_check",
@@ -19306,6 +19317,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "session_reminder_minute": {
+          "name": "session_reminder_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1080
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -19374,6 +19392,10 @@
         "scheduling_settings_not_taken_delay_check": {
           "name": "scheduling_settings_not_taken_delay_check",
           "value": "\"scheduling_settings\".\"not_taken_delay_minutes\" is null or \"scheduling_settings\".\"not_taken_delay_minutes\" between 5 and 240"
+        },
+        "scheduling_settings_session_reminder_check": {
+          "name": "scheduling_settings_session_reminder_check",
+          "value": "\"scheduling_settings\".\"session_reminder_minute\" between 0 and 1439"
         },
         "scheduling_settings_report_gap_check": {
           "name": "scheduling_settings_report_gap_check",
@@ -21657,6 +21679,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "cam_starts_at": {
+          "name": "cam_starts_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cam_ends_at": {
+          "name": "cam_ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -21799,6 +21833,10 @@
         "custom_orders_deposit_check": {
           "name": "custom_orders_deposit_check",
           "value": "\"custom_orders\".\"deposit_minor\" is null or (\"custom_orders\".\"price_minor\" is not null and \"custom_orders\".\"deposit_minor\" between 0 and \"custom_orders\".\"price_minor\")"
+        },
+        "custom_orders_cam_check": {
+          "name": "custom_orders_cam_check",
+          "value": "(\"custom_orders\".\"cam_starts_at\" is null and \"custom_orders\".\"cam_ends_at\" is null) or \"custom_orders\".\"cam_ends_at\" > \"custom_orders\".\"cam_starts_at\""
         },
         "custom_orders_card_check": {
           "name": "custom_orders_card_check",
