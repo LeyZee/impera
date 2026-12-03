@@ -125,14 +125,13 @@ const REQUESTS: Readonly<
 };
 
 /**
- * What an active manager of A reaches of B, and only that: the whole team, its reports and its pay (ADR 0023, « le
+ * What an active manager of A reaches of B, and only that: the whole team and its pay (ADR 0023, « le
  * manager voit en plus toute l'équipe, la validation des rapports et des paies »), never B's fans, conversations nor
- * persona, nor her planning, which is that of the managers who have her on their list (Charles, 06/11). Exact: a route
+ * persona, nor her planning, nor the reports of her shifts and what they would earn, which are those of the managers
+ * who have her on their list (Charles, 06/11 and 27/11). Exact: a route
  * of B's content he would reach tomorrow fails the test.
  */
 const AGENCY_SCOPE: readonly string[] = [
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/report → 200',
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/report → 200 shows Béa, bea-inventee',
   'manager of A: GET /v1/scheduling/shifts/:shiftId/feedback → 200',
   'manager of A: GET /v1/team/members → 200 shows Bérénice',
   'manager of A: GET /v1/team/members/:memberId → 200',
@@ -142,8 +141,6 @@ const AGENCY_SCOPE: readonly string[] = [
   'manager of A: GET /v1/team/members/:memberId/notes → 200',
   'manager of A: POST /v1/team/members/:memberId/notes → 201',
   'manager of A: GET /v1/team/pay-rules → 200 shows Béa, bea-inventee',
-  // The commission a report would earn (reco 19): the same reach as the report and the commission above.
-  'manager of A: GET /v1/payroll/shifts/:shiftId/estimate → 200',
   // The game of a member on their file (ADR 0104 § 20): rank, streak and trophies of anyone of the team, read only,
   // with no amount; the same reach as the member's record above.
   'manager of A: GET /v1/rewards/members/:memberId/trophy-case → 200',
