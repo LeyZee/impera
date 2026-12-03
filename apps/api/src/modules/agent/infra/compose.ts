@@ -79,9 +79,12 @@ export async function composeTurn(
     ...(prepared.meetingTier !== undefined && { meetingTier: prepared.meetingTier }),
     ...(wantsHumiliation(brainTurn.desireMap) && { humiliationWanted: true }),
   });
-  // Her own accounts (Charles 27/11): what he asked opens one, never under care or a trap (ADR 0143 § 16).
-  const ownAccountsOpen =
-    care || decided.trap.isTrap ? { closed: true } : (guardContext.ownAccountsOpen ?? { closed: true });
+  // Her own accounts (Charles 27/11): what he asked opens one, never under care or a trap (ADR 0143 § 16), never in the
+  // middle of a sexto: a sexual turn or a script in action closes them, for the voice and for the guards (Sécurité).
+  const closesAccounts = care || decided.trap.isTrap || sexting.sexualTurn || sexting.inAction;
+  const ownAccountsOpen = closesAccounts
+    ? { closed: true }
+    : (guardContext.ownAccountsOpen ?? { closed: true });
   const openAccounts = openAccountsForVoice(persona.guardSettings.ownAccounts, ownAccountsOpen);
   const voiceInput: VoiceInput = voiceTraced(
     {

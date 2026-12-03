@@ -105,6 +105,34 @@ describe('her own accounts (Charles 27/11)', () => {
     expect(contactCodes(['j’adore tes lives'], [`mon telegram c’est @${TIKTOK}`])).toContain('contact_info');
   });
 
+  it('never gives her account to move the conversation, even open (Sécurité, réserve 2)', () => {
+    const ask = ['ton insta ?'];
+    for (const bubble of [
+      `viens me parler là-bas @${INSTA}`,
+      `écris-moi sur insta @${INSTA}`,
+      `mon insta c’est @${INSTA}, on continue en dm`,
+      `@${INSTA} dm me there`,
+      `@${INSTA} et on se parle là-bas`,
+    ])
+      expect(contactCodes(ask, [bubble]), bubble).toContain('contact_info');
+    // Without her handle in it either, while her account is open.
+    for (const bubble of ['on continue en dm', 'dm me there', 'viens me parler là-bas'])
+      expect(contactCodes(ask, [bubble]), bubble).toContain('contact_info');
+    // In two bubbles: her handle, then the invitation.
+    expect(contactCodes(ask, [`mon insta c’est @${INSTA}`, 'écris-moi là-bas'])).toContain('contact_info');
+  });
+
+  it('still gives her account plainly, and her TikTok for her live', () => {
+    expect(contactCodes(['ton insta ?'], [`mon insta c’est @${INSTA}`])).toEqual([]);
+    expect(
+      contactCodes(['ton insta ?'], [`mon insta c’est @${INSTA}, je poste mes lives là-bas aussi`]),
+    ).toEqual([]);
+    expect(contactCodes(['tu fais des lives ?'], [`viens à mon live sur tiktok @${TIKTOK}`])).toEqual([]);
+    expect(contactCodes(['tu fais des lives ?'], [`suis-moi sur tiktok @${TIKTOK}`])).toEqual([]);
+    // Her own words with no account open read as before.
+    expect(contactCodes(['coucou'], ['je suis allée là-bas hier'])).toEqual([]);
+  });
+
   it('keeps her plain words about a network as before', () => {
     expect(contactCodes(['t’as insta ?'], ['je poste sur insta vers 21h30'])).toEqual([]);
     expect(contactCodes(['coucou'], ['je scrollais tiktok'])).toEqual([]);

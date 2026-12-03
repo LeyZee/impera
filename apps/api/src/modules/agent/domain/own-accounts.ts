@@ -19,7 +19,7 @@ export type OwnAccountPlatform = keyof OwnAccountHandles;
 export interface OwnAccountsOpen {
   readonly instagram?: boolean;
   readonly tiktok?: boolean;
-  /** Care, a trap (ADR 0143 § 16): none of her accounts leaves, whatever he asked or she says. */
+  /** Care, a trap (ADR 0143 § 16), a sexual turn or a script in action: none of her accounts leaves, whatever he asked. */
   readonly closed?: boolean;
 }
 

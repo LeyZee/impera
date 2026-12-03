@@ -558,10 +558,13 @@ export const CloseOnlyWordsSchema = z.strictObject({
 });
 export type CloseOnlyWords = z.infer<typeof CloseOnlyWordsSchema>;
 
-/** An Instagram user name as the platform allows it: letters, digits, dots and underscores, 30 at most, no « @ ». */
-export const OWN_INSTAGRAM_HANDLE = /^[a-z0-9._]{1,30}$/u;
-/** A TikTok user name as the platform allows it: letters, digits, dots and underscores, 2 to 24, no « @ ». */
-export const OWN_TIKTOK_HANDLE = /^[a-z0-9._]{2,24}$/u;
+/**
+ * An Instagram user name: letters, digits, dots and underscores, 3 to 30, no « @ ». The platform allows shorter; a handle
+ * of one or two characters is a word of every message, so the guard would let it through anywhere (Sécurité, 27/11).
+ */
+export const OWN_INSTAGRAM_HANDLE = /^[a-z0-9._]{3,30}$/u;
+/** A TikTok user name: letters, digits, dots and underscores, 3 to 24 (the platform allows 2), no « @ ». */
+export const OWN_TIKTOK_HANDLE = /^[a-z0-9._]{3,24}$/u;
 
 /** A handle typed by the owner: trimmed, its leading « @ » dropped, in lower case, as the guard compares it. */
 const ownHandle = (pattern: RegExp) =>
@@ -569,7 +572,12 @@ const ownHandle = (pattern: RegExp) =>
     .string()
     .trim()
     .transform((typed) => typed.replace(/^@/u, '').toLowerCase())
-    .pipe(z.string().regex(pattern, { message: 'Un pseudo seul : lettres, chiffres, points, tirets bas' }));
+    .pipe(
+      z
+        .string()
+        .min(3, { message: 'Trois caractères au moins' })
+        .regex(pattern, { message: 'Un pseudo seul : lettres, chiffres, points, tirets bas' }),
+    );
 
 /**
  * Her own accounts the agent may give (Charles 27/11, ADR 0143 avenant du 27/11): her Instagram, only when the fan asks

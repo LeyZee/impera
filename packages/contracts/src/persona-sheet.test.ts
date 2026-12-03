@@ -304,6 +304,13 @@ describe('her own accounts (Charles 27/11)', () => {
     expect(withAccounts({ tiktok: 'a' }).success).toBe(false);
     expect(withAccounts({ snapchat: 'exemple' }).success).toBe(false);
   });
+
+  it('refuses a handle of fewer than three characters, on each network (Sécurité, 27/11)', () => {
+    for (const handle of ['ab', '@ab', 'x.'])
+      for (const network of ['instagram', 'tiktok'])
+        expect(withAccounts({ [network]: handle }).success, `${network} ${handle}`).toBe(false);
+    expect(withAccounts({ instagram: 'abc', tiktok: '@abc' }).success).toBe(true);
+  });
 });
 
 describe('her close-only words and her emoji streak (Charles 26/11)', () => {

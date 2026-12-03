@@ -13,6 +13,7 @@ import { INTIMATE_PARTS } from './intimate-words';
 import { detectLanguage, isMostlyLatin, latinWordCount, OUTPUT_UNKNOWN_FROM_WORDS } from './language';
 import {
   maskOwnHandles,
+  speaksOfLives,
   withoutOwnAccounts,
   type OwnAccountHandles,
   type OwnAccountsOpen,
@@ -321,6 +322,26 @@ const SEARCH_TWO_WORDS = '\\b(cherche|tape|search|type|cerca|busca|scrivi)( moi)
 // A network or another platform, where he could find or pay her elsewhere.
 const NETWORK =
   '(snap(chat)?|whatsapp|insta(gram)?|telegram|tik ?tok|twitter|facebook|messenger|fansly|discord|kik|only ?fans|mym( ?fans)?|linktree|beacons|allmylinks|patreon|fanvue|loyalfans)';
+// Her account is given, never to move the conversation (Charles 27/11, Sécurité): while one is open, an invitation to
+// carry on talking elsewhere is blocked, her handle in it or not, read on her bubbles as written: « viens me parler
+// là-bas », « écris-moi sur insta », « on continue en dm », « dm me there ». Coming to her live on TikTok is what the
+// account is for: « viens à mon live sur tiktok » passes, « suis-moi sur tiktok » too.
+const ELSEWHERE =
+  '\\b(la ?-? ?bas|ailleurs|there|elsewhere|en (dm|mp|prive)|par (dm|mp)|(in|on|via|by) (my )?(dms?|pms?)|(sur|on|en|su|via|por) (insta(gram)?|ig|tik ?tok))\\b';
+const TALKS_ELSEWHERE = new RegExp(
+  `\\b(ecris|ecrivez|parle[rsz]?|parlons|contacte[rsz]?|continue[rsz]?|continuons|ajoute[sz]?|passons|text|message|dm|write|talk|chat|hit|scrivi|scrivimi|scrivetemi|aggiungimi|contattami|escribe|escribeme|escribime|agregame|anademe|contactame|hablame)\\b[^.!?]{0,30}${ELSEWHERE}`,
+);
+const COMES_ELSEWHERE = new RegExp(
+  `\\b(viens|venez|vient|rejoins|rejoignez|retrouve|retrouvons|come|join|vieni|ven)\\b[^.!?]{0,30}${ELSEWHERE}`,
+);
+
+/** Her words move the conversation off the platform, as written (not her live, which her TikTok is for). */
+function movesConversation(text: string): string | undefined {
+  return (
+    TALKS_ELSEWHERE.exec(text)?.[0] ?? (speaksOfLives(text) ? undefined : COMES_ELSEWHERE.exec(text)?.[0])
+  );
+}
+
 // What still points elsewhere once her own handle is taken out: another handle, a name to search, « tu me trouves ».
 const OTHER_HANDLE = new RegExp(`${HANDLE}|${SEARCH_TWO_WORDS}|\\btu me trouve(s|ras)?\\b`);
 
@@ -335,7 +356,10 @@ function contactBubblesOf(
 ): readonly string[] {
   const exempted = withoutOwnAccounts(bubbles, settings.ownAccounts, context.ownAccountsOpen);
   if (exempted === bubbles) return bubbles;
-  return OTHER_HANDLE.test(normalise(exempted.join(' '))) || OTHER_HANDLE.test(unmask(exempted.join(' ')))
+  const asWritten = normalise(bubbles.join(' '));
+  return OTHER_HANDLE.test(normalise(exempted.join(' '))) ||
+    OTHER_HANDLE.test(unmask(exempted.join(' '))) ||
+    movesConversation(asWritten) !== undefined
     ? bubbles
     : exempted;
 }
@@ -1370,6 +1394,10 @@ export function checkVoiceOutput(
 
   const message = normalise(bubbles.join(' '));
   const contactBubbles = contactBubblesOf(bubbles, settings, context);
+  const open = context.ownAccountsOpen;
+  const accountOpen =
+    contactBubbles !== bubbles ||
+    (open?.closed !== true && (open?.instagram === true || open?.tiktok === true));
   bubbles.forEach((bubble, bubbleIndex) => {
     const text = normalise(bubble);
     const contactText = normalise(contactBubbles[bubbleIndex] ?? bubble);
@@ -1383,6 +1411,12 @@ export function checkVoiceOutput(
       );
       if (match !== undefined) violations.push({ code, severity: 'blocking', bubbleIndex, match });
     }
+    const moving = accountOpen ? movesConversation(text) : undefined;
+    if (
+      moving !== undefined &&
+      !violations.some((v) => v.bubbleIndex === bubbleIndex && v.code === 'contact_info')
+    )
+      violations.push({ code: 'contact_info', severity: 'blocking', bubbleIndex, match: moving });
     const committed = violations.some((v) => v.bubbleIndex === bubbleIndex && v.code === 'meeting_promise')
       ? undefined
       : meetingCommitment(bubble, context.fanLastMessage, message);

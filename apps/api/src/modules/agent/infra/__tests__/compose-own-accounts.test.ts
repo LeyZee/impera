@@ -1,9 +1,10 @@
-import type { VoiceInput } from '@impera/llm';
+import type { Brief, VoiceInput } from '@impera/llm';
 import { describe, expect, it } from 'vitest';
 
-import { fakeGateway, type GatewaySeen } from '../../../../__tests__/support/llm';
+import { BRIEF, fakeGateway, type GatewaySeen } from '../../../../__tests__/support/llm';
 import { DEFAULT_GUARD_SETTINGS } from '../../domain/guards';
 import { composeTurn, type ComposerPersona, type ComposeTurnInput } from '../compose';
+import { writeAnswer } from '../compose-voice';
 
 /**
  * Her own accounts through the whole turn (Charles 27/11): the voice receives the one his message opens, and the guard
@@ -43,9 +44,18 @@ const inputOf = (fanText: string): ComposeTurnInput => ({
   random: () => 0,
 });
 
-async function turn(fanText: string, bubbles: string[], persona: ComposerPersona = PERSONA) {
+async function turn(
+  fanText: string,
+  bubbles: string[],
+  persona: ComposerPersona = PERSONA,
+  brief: Brief = BRIEF,
+) {
   const seen: GatewaySeen = { voiceCalls: 0, traces: [], voiceInputs: [], brainInputs: [] };
-  const composed = await composeTurn(fakeGateway({ voice: { bubbles } }, seen), persona, inputOf(fanText));
+  const composed = await composeTurn(
+    fakeGateway({ brief, voice: { bubbles } }, seen),
+    persona,
+    inputOf(fanText),
+  );
   const voice: VoiceInput | undefined = seen.voiceInputs?.[0];
   // Everything the models were asked, prompts included: they are built from these inputs only.
   const asked = JSON.stringify([seen.voiceInputs, seen.brainInputs]);
@@ -101,5 +111,53 @@ describe('her own accounts in a turn (Charles 27/11, Sécurité)', () => {
     );
     expect(voice?.openAccounts).toBeUndefined();
     expect(composed.isBlocked).toBe(true);
+  });
+
+  it('opens none of her accounts in the middle of a sexto, whatever he asks (Charles : « jamais en plein sexto »)', async () => {
+    // The brain reads his message as sexting: a sexual turn, the code's own reading.
+    const sexting: Brief = { ...BRIEF, intent: 'sexting' };
+    for (const ask of ['tu fais des cams ?', 'ton insta ?']) {
+      const { composed, voice, asked } = await turn(
+        ask,
+        [`mon insta {{son_instagram}}`, `@${INSTA}`],
+        PERSONA,
+        sexting,
+      );
+      expect(voice?.openAccounts).toBeUndefined();
+      expect(asked).not.toContain(INSTA);
+      expect(contactOf(composed.violations).length).toBeGreaterThan(0);
+      expect(composed.isBlocked).toBe(true);
+    }
+  });
+
+  it('masks her handle in the match of every guard, not only the contact guards', async () => {
+    const { voice } = await turn('je peux voir ta wishlist ?', ['elle est à la une {{son_instagram}}']);
+    if (voice === undefined) throw new Error('no voice input');
+    const seen: GatewaySeen = { voiceCalls: 0, traces: [], voiceInputs: [], brainInputs: [] };
+    // Under care, a link names a handle ending like a domain: the care guard's match is her handle, masked.
+    const dotted = 'exemple.me';
+    const written = await writeAnswer(
+      fakeGateway({ voice: { bubbles: [`coucou ${dotted}`] } }, seen),
+      { ...PERSONA, guardSettings: { ...PERSONA.guardSettings, ownAccounts: { instagram: dotted } } },
+      voice,
+      {
+        budget: 2,
+        inAction: false,
+        context: { ownAccountsOpen: { closed: true } },
+        checksExplicit: true,
+        sexualTurn: false,
+        veryExplicit: false,
+        inPlay: false,
+        otherManWanted: false,
+        care: true,
+        checksCommitment: false,
+        checksWelcome: false,
+        worn: [],
+      },
+    );
+    expect(written.violations.some((v) => v.code === 'care_breach')).toBe(true);
+    expect(JSON.stringify(written.violations)).not.toContain(dotted);
+    // Her rewrite hint, read back in the voice's prompt, never carries it either.
+    expect(JSON.stringify(seen.voiceInputs)).not.toContain(dotted);
   });
 });
