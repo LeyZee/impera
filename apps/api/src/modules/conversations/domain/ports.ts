@@ -181,6 +181,8 @@ interface ConversationRepository {
   saveProjection(id: ConversationId, projection: ConversationProjection): Promise<void>;
   /** The creator's conversations in this mode. */
   idsInMode(mode: ConversationMode): Promise<readonly ConversationId[]>;
+  /** The creator's conversations in id order, after `after`: what the daily age sweep pages through. */
+  idsAfter(after: ConversationId | null, limit: number): Promise<readonly ConversationId[]>;
   /** The creator's conversations in this state, the one whose fan wrote first at the head. */
   idsInState(state: ConversationState): Promise<readonly ConversationId[]>;
   /**
@@ -222,6 +224,8 @@ interface MessageRepository {
   textsForDraft(draftId: DraftId): Promise<readonly string[]>;
   /** The conversation's last `limit` messages, oldest first: what the engine reads. */
   history(conversationId: ConversationId, limit: number): Promise<readonly HistoryMessage[]>;
+  /** The newest `limit` messages as the age watch reads them, oldest first: text and dates only. */
+  forAgeWatch(conversationId: ConversationId, limit: number): Promise<readonly AgeWatchMessage[]>;
   /**
    * Her last `limit` texts to all her fans, newest first, each with its conversation, the platform's automations left
    * out: what her worn phrases are counted on, across fans only (passe 2 du 26/11, Sécurité 27/11).
@@ -979,6 +983,36 @@ export interface CardReader {
  */
 export interface KeywordWatch {
   alertsIn(creatorId: CreatorId, text: string, now: Date): Promise<readonly ComposedAlert[]>;
+}
+
+/** A stored message as the age watch reads it: no id, no author. */
+interface AgeWatchMessage {
+  readonly direction: 'inbound' | 'outbound';
+  readonly text: string;
+  readonly at: Date;
+  /** When we stored it: a history read late is stored long after it was written. */
+  readonly storedAt: Date;
+}
+
+/**
+ * The safety net over his stored messages, implemented by the agent's adapter (in code, at no cost): what
+ * `conversation.check_age` reads whoever answers him and however his messages reached us. `signsIn` writes nothing and
+ * answers none once his age is in doubt or a person settled it; `dispute` sets his limits as the agent's turn does.
+ * Named by codes, never with his words.
+ */
+export interface AgeWatch {
+  signsIn(
+    creatorId: CreatorId,
+    fanId: FanId,
+    messages: readonly AgeWatchMessage[],
+  ): Promise<readonly string[]>;
+  dispute(
+    creatorId: CreatorId,
+    fanId: FanId,
+    signs: readonly string[],
+    correlationId: string,
+    now: Date,
+  ): Promise<void>;
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   revealSignature,
   type FakeCrm,
 } from './crm';
+import { TRACKING_LINKS, trackingDay } from './crm-tracking';
 
 const opened: FakeCrm[] = [];
 
@@ -304,6 +305,54 @@ describe('Reveal sales feed adapter', () => {
     expect(broken.ok).toBe(false);
     expect(!broken.ok && broken.failure.kind).toBe('unexpected_answer');
     expect((await reshaped.feed.chatterDailyStats(range)).ok).toBe(true);
+  });
+});
+
+describe('Reveal sales feed adapter, tracking links (ADR 0177 § 6)', () => {
+  it('reads the links with their totals in cents, and the days with activity of a range in their own shape', async () => {
+    const { feed } = setup();
+    const links = await feed.trackingLinks();
+    if (!links.ok) throw new Error('read failed');
+    expect(links.value.map((link) => [link.platformLinkId, link.platformModelId])).toEqual(
+      TRACKING_LINKS.map((link) => [link.trackingLinkId, link.modelId]),
+    );
+    for (const link of links.value) {
+      expect(link.paidSubscribers).toBeLessThanOrEqual(link.newSubscribers);
+      expect(Date.parse(link.createdAt)).not.toBeNaN();
+    }
+
+    const range = { from: '2026-10-20', to: '2026-10-21' };
+    const days = await feed.trackingLinkDays(range);
+    if (!days.ok) throw new Error('read failed');
+    const expected = TRACKING_LINKS.flatMap((link) =>
+      ['2026-10-20', '2026-10-21']
+        .filter((date) => date >= link.createdAt.slice(0, 10))
+        .map((date) => trackingDay(link, date))
+        .filter((day) => day.clicks > 0 || day.newSubscribers > 0 || day.revenueTtc > 0)
+        .map((day) => ({
+          date: day.date,
+          platformLinkId: link.trackingLinkId,
+          platformModelId: link.modelId,
+          clicks: day.clicks,
+          newSubscribers: day.newSubscribers,
+          revenueInclVat: day.revenueTtc,
+        })),
+    );
+    expect(days.value).toEqual(expected);
+  });
+
+  it('reads the tracking links as it reads the rest: a 429 waits, a refused key is refused', async () => {
+    const limited = setup();
+    limited.crm.rateLimit(1, 42);
+    expect(await limited.feed.trackingLinks()).toEqual({
+      ok: false,
+      failure: { kind: 'rate_limited', retryAfterMs: 42_000 },
+    });
+    const refused = setup('rvl_not_the_key_0000');
+    expect(await refused.feed.trackingLinkDays({ from: '2026-10-20', to: '2026-10-20' })).toEqual({
+      ok: false,
+      failure: { kind: 'refused', errorKind: 'unauthorized' },
+    });
   });
 });
 

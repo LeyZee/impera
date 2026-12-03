@@ -24,6 +24,7 @@ import { Dig, type DigItem } from './Dig';
 import { ObjectivesCard } from './Objectives';
 import { OwnerMoney } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
+import { RevealCutCard } from './RevealCut';
 import { DependencyCard, TrafficCard } from './Steering';
 import { UrgentCard } from './Urgent';
 import { NotYours, useAgencyInsights, useAgencySteering } from './api';
@@ -145,6 +146,7 @@ export function AgencyPage({
           </h2>
         </div>
         <div className="own-todo__body">
+          <RevealCutCard view={view} opensSettings={forOwner} />
           <UrgentCard opensTracking={opensTracking} />
           <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
           {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}

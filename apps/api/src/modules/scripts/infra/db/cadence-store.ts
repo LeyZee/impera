@@ -43,6 +43,7 @@ const NEVER_CHECKED: StoredCadence = {
   checkedAt: null,
   stockFloor: null,
   stockShare: null,
+  stockActiveDays: null,
   stock: null,
 };
 
@@ -57,6 +58,7 @@ const cadenceOf = (row: CadenceRow | undefined): StoredCadence =>
         checkedAt: row.checkedAt,
         stockFloor: row.stockFloor,
         stockShare: row.stockShare,
+        stockActiveDays: row.stockActiveDays,
         stock:
           row.stockCheckedAt === null ||
           row.stockActive === null ||
@@ -148,6 +150,7 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
           days: settings.days,
           ...(settings.stockFloor === undefined ? {} : { stockFloor: settings.stockFloor }),
           ...(settings.stockShare === undefined ? {} : { stockShare: settings.stockShare }),
+          ...(settings.stockActiveDays === undefined ? {} : { stockActiveDays: settings.stockActiveDays }),
         };
         const [row] = await tx
           .insert(cadences)
@@ -183,7 +186,12 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
     settings: (creatorId) =>
       inCreator(creatorId, async (tx) => {
         const [row] = await tx
-          .select({ days: cadences.days, stockFloor: cadences.stockFloor, stockShare: cadences.stockShare })
+          .select({
+            days: cadences.days,
+            stockFloor: cadences.stockFloor,
+            stockShare: cadences.stockShare,
+            stockActiveDays: cadences.stockActiveDays,
+          })
           .from(cadences)
           .where(eq(cadences.creatorId, creatorId));
         return (
@@ -191,6 +199,7 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
             days: SCRIPT_CADENCE_DEFAULT_DAYS,
             stockFloor: null,
             stockShare: null,
+            stockActiveDays: null,
           }
         );
       }),
