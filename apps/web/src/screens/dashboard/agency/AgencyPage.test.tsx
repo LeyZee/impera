@@ -246,6 +246,45 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(screen.queryByText(/Les 10 fans/u)).toBeNull();
   });
 
+  it('leaves the day’s ring empty without an objective, and says where to set it (audit 27/11)', async () => {
+    serve([CREATOR], {
+      steering: { status: 200, body: { ...STEERING, daily: { ...STEERING.daily, targetMinor: null } } },
+    });
+    show(agencyPage);
+    await screen.findByText(/Pas encore d’objectif ce mois-ci/u);
+    // A full ring would read « objectif atteint »: only the track is drawn.
+    expect(document.querySelector('.stg-gauge .nv-donut__track')).not.toBeNull();
+    expect(document.querySelectorAll('.stg-gauge .nv-donut__arc')).toHaveLength(0);
+  });
+
+  it('never says a share above 100 % when the buyers outnumber the new subscribers read (recette 27/11, C1)', async () => {
+    serve([CREATOR], {
+      steering: {
+        status: 200,
+        body: {
+          ...STEERING,
+          traffic: {
+            newSubscribers: 1,
+            wrote: 20,
+            firstPurchase: 15,
+            regular: 0,
+            previous: { newSubscribers: 0, wrote: 0, firstPurchase: 0, regular: 0 },
+          },
+        },
+      },
+    });
+    show(agencyPage);
+    await screen.findByText('fans ont acheté pour la première fois');
+    const path = document.querySelector('.stg-traffic');
+    expect(Array.from(path?.querySelectorAll('.nv-funnel__rate') ?? [], (rate) => rate.textContent)).toEqual([
+      '',
+      '',
+      '75 %',
+      '0 %',
+    ]);
+    expect(screen.getByText(/ce ne sont pas les mêmes fans/u)).toBeTruthy();
+  });
+
   it('names the payers who stopped, and opens the conversation of one Impera reads (ADR 0092 § 3)', async () => {
     serve();
     show(agencyPage);

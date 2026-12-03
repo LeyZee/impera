@@ -51,6 +51,11 @@ const bodiesFor = (
     confirm: null,
     idempotencyKey: newId(PlatformAccountIdSchema),
   },
+  'POST /v1/creators/:creatorId/vault/media/:platformMediaId/description': {
+    kind: 'validate',
+    platformAccountId: newId(PlatformAccountIdSchema),
+    descriptionId: newId(PlatformAccountIdSchema),
+  },
   'PUT /v1/fans/:id/flags': { flag: 'doNotContact', set: true, reason: 'Raison inventée pour le test' },
   'PUT /v1/fans/:id/card/:field': { items: ['Prénom inventé'] },
   'POST /v1/fans/:id/card/others/retract': { factId: '00000000-0000-4000-8000-000000000000' },
@@ -79,6 +84,8 @@ const bodiesFor = (
   'POST /v1/scheduling/shift-reports/:shiftReportId/reject': { version: 1, note: 'Note inventée' },
   'PATCH /v1/scheduling/shifts/:shiftId': { memberId: ids.member },
   'POST /v1/team/members/:memberId/notes': { body: 'Note inventée' },
+  'POST /v1/scheduling/shift-feedback/:shiftFeedbackId/incident': { step: 'seen' },
+  'POST /v1/team/review/shifts/:shiftId/seen': { creatorId: ids.creator },
   'PUT /v1/scheduling/shifts/:shiftId/feedback': {
     id: newId(ShiftFeedbackIdSchema),
     nothingToReport: true,
@@ -155,6 +162,7 @@ type Seeded =
   | 'member'
   | 'shift'
   | 'report'
+  | 'feedback'
   | 'user'
   | 'template';
 
@@ -178,6 +186,7 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
   textId: 'a contract text, agency-wide',
   sha256: 'a logo of the agency',
   file: 'a calendar feed token, read without a session',
+  step: 'a first step of the person’s own account, a closed word (SEC-18)',
   field: 'a field of the fan’s card, a closed code (ADR 0085)',
   day: 'a calendar day; the route reads the session’s own creator (her day, ADR 0140)',
   item: 'a line of her own day, a closed code (ADR 0140)',
@@ -190,8 +199,14 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
 const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/alerts/triggers/:id/seen': 'a trigger of the person’s own alerts',
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
+  'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
   'GET /v1/team/announcements/:announcementId/readers': 'an announcement to the team: announcements tests',
   'POST /v1/team/announcements/:announcementId/withdraw': 'an announcement to the team: announcements tests',
+  'POST /v1/team/departures/:departureId/cancel':
+    'a member’s departure, the owner’s only: team-departures tests',
+  'POST /v1/team/departures/:departureId/reveal-removed':
+    'a member’s departure, the owner’s only: team-departures tests',
   'DELETE /v1/scheduling/settings/versions/:id': 'an agency planning version',
   'DELETE /v1/scheduling/swap-requests/:shiftSwapRequestId': 'swap requests: leaves-swaps tests',
   'POST /v1/scheduling/swap-requests/:shiftSwapRequestId/answer': 'swap requests: leaves-swaps tests',
@@ -281,6 +296,7 @@ function seededFor(path: string, name: string): Seeded | undefined {
     memberId: 'member',
     shiftId: 'shift',
     shiftReportId: 'report',
+    shiftFeedbackId: 'feedback',
     userId: 'user',
     templateId: 'template',
   };
@@ -469,6 +485,19 @@ describe('no route lets the people of one creator reach another one (audit des t
       .from(schema.shiftReports)
       .where(eq(schema.shiftReports.id, report));
     if (shift === undefined) throw new Error('B’s shift was not seeded');
+    // A feedback of B's shift with its incident (trous béants n° 1): one of another creator answers as unknown.
+    const feedback = newId(ShiftFeedbackIdSchema);
+    await admin.insert(schema.shiftFeedbacks).values({
+      id: feedback,
+      creatorId: bea,
+      platformAccountId: beas,
+      shiftId: shift.id,
+      memberId: chatterOfB.id,
+      period: PERIOD,
+      nothingToReport: false,
+      incident: 'Incident inventé',
+      createdBy: chatterOfB.userId,
+    });
     const accountOfB = await account('bea-compte@example.test', 'creator', [bea]);
     const template = newId(ShiftTemplateIdSchema);
     await admin.insert(schema.shiftTemplates).values({
@@ -491,6 +520,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       member: chatterOfB.id,
       shift: shift.id,
       report,
+      feedback,
       user: accountOfB.userId,
       template,
     };

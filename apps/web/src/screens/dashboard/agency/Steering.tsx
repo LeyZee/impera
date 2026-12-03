@@ -42,8 +42,10 @@ const FUNNEL_MIN_FIRST = 30;
  */
 function DayGauge({ daily }: { daily: SteeringDaily }): JSX.Element {
   const target = daily.targetMinor ?? Math.max(daily.averageMinor, daily.todayMinor, 1);
-  const done = Math.min(target, Math.max(0, daily.todayMinor));
-  const projected = Math.min(target, Math.max(done, daily.projectedMinor ?? done));
+  // Without an objective the ring stays an empty track: a full ring reads « objectif atteint » (audit 27/11).
+  const done = daily.targetMinor === null ? 0 : Math.min(target, Math.max(0, daily.todayMinor));
+  const projected =
+    daily.targetMinor === null ? 0 : Math.min(target, Math.max(done, daily.projectedMinor ?? done));
   const onTrack =
     daily.targetMinor !== null && (daily.projectedMinor ?? daily.todayMinor) >= daily.targetMinor;
   const colour =
@@ -87,7 +89,7 @@ function dayVerdict(daily: SteeringDaily): {
   if (daily.targetMinor === null)
     return {
       tag: null,
-      text: 'Pose l’objectif du mois (période « Mois ») : celui du jour en découle.',
+      text: 'Pas encore d’objectif ce mois-ci. Fixe-le dans « Objectifs du mois », plus bas sur cette page : celui du jour en découle.',
       tone: 'neutral',
     };
   if (daily.todayMinor >= daily.targetMinor)
@@ -290,8 +292,11 @@ function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: Floating
     before.every((n) => n >= 0);
   const top = counts[0] ?? 0;
   const bought = traffic.firstPurchase;
-  // The answer first (Charles, 21/11: read at a glance): how many of the traffic end up paying.
-  const rate = top > 0 ? (bought / top) * 100 : null;
+  // The answer first (Charles, 21/11: read at a glance): how many of the traffic end up paying. Only when the
+  // buyers fit inside the traffic: more first buyers than new subscribers read means older subscribers bought too
+  // (or Reveal is read since a few days), and a share above 100 % would be a lie.
+  const nested = counts.every((count, i) => i === 0 || count <= (counts[i - 1] ?? 0));
+  const rate = top > 0 && bought <= top ? (bought / top) * 100 : null;
   return (
     <div className="nv-plate stg-traffic">
       <p className="stg-hero">
@@ -316,6 +321,12 @@ function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: Floating
         tip={tip}
       />
       <p className="stg-traffic__scale">Largeurs resserrées pour garder les petites étapes lisibles.</p>
+      {nested ? null : (
+        <p className="ins-note" role="note">
+          Une étape compte plus de fans que celle d’avant : ce ne sont pas les mêmes fans (des abonnés plus
+          anciens achètent aussi, ou Reveal n’est lu que depuis peu). Pas de taux entre ces deux étapes.
+        </p>
+      )}
       {traffic.wrote === null ? (
         <p className="ins-note" role="note">
           L’étape « Ont écrit » apparaîtra quand Impera lira les conversations (session Reveal capturée).

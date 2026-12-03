@@ -253,6 +253,30 @@ describe('Aujourd’hui', () => {
     expect(certificate?.getAttribute('href')).toBe('/moi/dossier');
   });
 
+  it('asks a chatter with no linked browser to install and link the extension (recette 27/11, G6)', async () => {
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': { current: null, next: null, ended: null },
+      '/v1/team/members': { members: MEMBERS },
+      '/v1/scheduling/settings': SCHEDULING_SETTINGS,
+      '/v1/trends/extension-links': { items: [] },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          body === undefined
+            ? new Response('null', { status: 404 })
+            : new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const line = (await screen.findByText('Installer et relier l’extension')).closest('a');
+    expect(line?.getAttribute('href')).toBe('/aide/extension');
+    expect(line?.textContent).toContain('avant ton premier shift');
+  });
+
   it('lists what the file still asks, the texts to accept and a document never filed, beside the reports (D-03)', async () => {
     vi.stubGlobal(
       'fetch',
@@ -410,6 +434,30 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Ton poste n’est pas encore ouvert : il s’ouvre un peu avant le début du shift.',
     );
+  });
+
+  it('opens the feedback of his last shift first when the check-in waits for it (retour léger, 26/11)', async () => {
+    serveCheckIn(
+      () => ({ current: null, next: mine(2, '2026-10-28T00:10:00Z', '2026-10-28T06:00:00Z'), ended: null }),
+      {
+        status: 409,
+        body: {
+          error: {
+            code: 'shift_check_in_feedback_due_conflict',
+            message: 'Retour d’abord',
+            details: { shiftId: id(150) },
+            requestId: 'r-2',
+          },
+        },
+      },
+    );
+    renderPage();
+    await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 });
+    screen.getByRole('button', { name: 'Je prends mon poste' }).click();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Fais d’abord le retour de ton shift précédent : 30 secondes, puis ton poste s’ouvre.',
+    );
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('holds the gesture on a shift of today not open yet, and says the minute it opens, in grey', async () => {

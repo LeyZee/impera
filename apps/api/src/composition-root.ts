@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
-import { JOB_PAYLOADS } from '@impera/contracts';
+import { CreatorIdSchema, JOB_PAYLOADS } from '@impera/contracts';
 import { createDbClient, withAdmin, type Database, type DbClient } from '@impera/db';
 import { createPersistentCallLog, DEFAULT_LLM_CONFIG, type LlmCallStore, type LlmGateway } from '@impera/llm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -30,7 +30,7 @@ import type { Logger } from './logger';
 import type { AccountingModule } from './modules/accounting';
 import type { AgentModule } from './modules/agent';
 import type { AlertsModule } from './modules/alerts';
-import { createAlertRouter } from './modules/alerts';
+import { createAgencyAlerts, createAlertRouter } from './modules/alerts';
 import type { BackupsModule } from './modules/backups';
 import type {
   AvatarPorts,
@@ -39,6 +39,7 @@ import type {
   LinkServiceReader,
   SalesFeedRegistry,
 } from './modules/connectors';
+import { confinePinnedGets } from './modules/connectors';
 import type { DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
@@ -285,7 +286,11 @@ export function breachCheckOf(config: Config, logger: Logger): PasswordBreachChe
 export async function createApp(config: Config, logger: Logger, options: AppOptions = {}): Promise<App> {
   // ADR 0075: in the recette sandbox, the guard goes on `fetch` before any module captures it.
   const sandbox = sandboxOf(config);
-  if (sandbox !== null) installSandboxGuard(sandbox, logger);
+  if (sandbox !== null) {
+    installSandboxGuard(sandbox, logger);
+    // The GETs that go through `node:https` rather than `fetch`: the link service, the avatars, the vault's files.
+    confinePinnedGets(true);
+  }
   const db = createDbClient(config.DATABASE_URL, { ...POOL_OPTIONS, max: config.DATABASE_POOL_MAX });
   const adminDb = createDbClient(config.DATABASE_SERVICE_URL, {
     ...POOL_OPTIONS,
@@ -400,7 +405,6 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const persona = wirePersona(shared);
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
   const telegram = await wireTelegram(shared, {
-    alerts: alerts.module,
     channelLinks: (creatorId) => redirectLinks.module.channelLinks(creatorId),
     channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
   });
@@ -423,7 +427,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorLimits: creatorLimits.module,
   });
-  const creatorMessages = wireCreatorMessages(shared, { allCreatorIds: persona.allCreatorIds });
+  // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
+  // wired below: one door for every reader.
+  const agencyTimeZone = (): Promise<string> =>
+    withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx));
+  const creatorMessages = wireCreatorMessages(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    notify: notifications.module.notify,
+    agencyTimeZone,
+  });
   const creatorDecisions = createCreatorDecisionsModule({
     db: shared.db,
     requireRole: shared.requireRole,
@@ -449,6 +461,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     },
     vision: options.dropVision ?? llm.gateway,
     brain: options.scriptBrain ?? llm.gateway,
+    // The types of the videos she sells are the owner's lines of her grid (ADR 0163 § 7), read by their module.
+    readyVideos: async (creatorId) =>
+      (await customOrders.module.gridOf(CreatorIdSchema.parse(creatorId)))?.readyVideos ?? [],
     ...(options.dropStorage !== undefined && { storage: options.dropStorage }),
     // Late bound: the captions read her described drops, and her drops tell them of each description.
     onDescribed: (creatorId, mediaAssetId, correlationId) =>
@@ -479,6 +494,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     requeue: invoiceRequeue,
     invoices: invoiceReadsForContractors,
     pay: payReadsForContractors,
+    notify: notifications.module.notify,
     ...(options.invoiceBuckets !== undefined && { invoiceBuckets: options.invoiceBuckets }),
     ...(options.payrollClock !== undefined && { now: options.payrollClock }),
   });
@@ -556,7 +572,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     conversations: conversations.module,
     payroll: payroll.module,
     scheduling: scheduling.module,
-    telegram: telegram.module,
+    pushOn: () => notifications.module.notify !== null,
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
   });
@@ -606,6 +622,24 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     telegram: telegram.module,
   };
 
+  /** The agency's alerts, or null (said once per run) while push is off: nothing else would ring. */
+  const agencyAlerts = (jobLogger: Logger): ReturnType<typeof createAgencyAlerts> | null => {
+    const notify = notifications.module.notify;
+    if (notify === null) {
+      jobLogger.warn('alerts: push is off, the agency’s alerts reach the Dashboard and the history only');
+      return null;
+    }
+    return createAgencyAlerts({
+      adminDb: adminDb.db,
+      agencyTimeZone: () => withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx)),
+      onShift: (creatorId, at) => scheduling.module.onShift(creatorId, at),
+      notify,
+      onFailure: (step, error) => {
+        jobLogger.error({ err: error, step }, 'alerts: a step failed, the others went on');
+      },
+    });
+  };
+
   // Each job has exactly one task, registered by the wiring of the module named in it (ADR 0047 § 3).
   const tasks: Record<JobWithTask, Task> = {
     ...conversations.tasks,
@@ -630,7 +664,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...creatorWeek.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal
-    // never waits for push: with push off the alerts reach Telegram only.
+    // never waits for push: with push off the alerts reach the history only.
     'owners.watch': defineTask(
       'owners.watch',
       JOB_PAYLOADS['owners.watch'],
@@ -644,7 +678,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         if (notify === null) return;
         await relayOwnerAlertsUnscoped(adminDb.db, {
           notify,
-          agencyTimeZone: () => withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx)),
+          agencyTimeZone,
         });
       },
     ),
@@ -656,12 +690,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       async (_payload, context) => {
         const notify = notifications.module.notify;
         if (notify === null) {
-          context.logger.warn('alerts: push is off, the alerts reach Telegram and the history only');
+          context.logger.warn('alerts: push is off, the alerts reach the history only');
           return;
         }
         const route = createAlertRouter({
           adminDb: adminDb.db,
-          agencyTimeZone: () => withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx)),
+          agencyTimeZone,
           onShift: (creatorId, at) => scheduling.module.onShift(creatorId, at),
           notify,
           onLinesUnread: (creatorId, error) => {
@@ -672,6 +706,31 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
           },
         });
         context.logger.info({ asked: await route(new Date()) }, 'alerts: routed');
+      },
+    ),
+    // 27/11/2026 (Telegram back to the channels only): the agency's alerts to the owners, and the safety relays nobody
+    // took, rung again every 5 minutes for an hour. Nothing while push is off.
+    'alerts.agency': defineTask(
+      'alerts.agency',
+      JOB_PAYLOADS['alerts.agency'],
+      logger,
+      async (_payload, context) => {
+        const agency = agencyAlerts(context.logger);
+        if (agency === null) return;
+        context.logger.info({ asked: await agency.route(new Date()) }, 'alerts: agency alerts routed');
+      },
+    ),
+    'alerts.remind_safety': defineTask(
+      'alerts.remind_safety',
+      JOB_PAYLOADS['alerts.remind_safety'],
+      logger,
+      async (_payload, context) => {
+        const agency = agencyAlerts(context.logger);
+        if (agency === null) return;
+        context.logger.info(
+          { asked: await agency.remindSafety(new Date()) },
+          'alerts: safety relays reminded',
+        );
       },
     ),
     'rate_limit.purge': defineTask(
@@ -711,9 +770,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       createPasswordResetRoutes({
         auth,
         adminDb: adminDb.db,
-        config,
         passwordBreaches,
-        privateChat: telegram.module?.privateChat ?? null,
       }),
       createClientErrorRoutes({ requireRole, reporter: errorReporter }),
       createOwnersRoutes({ adminDb: adminDb.db, requireRole, requireRecentLogin: shared.recentLogin }),

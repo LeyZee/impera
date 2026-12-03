@@ -299,7 +299,7 @@ describe('App and a forgotten password (SEC-05 lot 3)', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('opens the request form without a link, and goes back to the sign-in page without a word', async () => {
+  it('says where a link comes from without one, and goes back to the sign-in page without a word', async () => {
     serveMe(SIGNED_OUT);
     window.history.replaceState(null, '', '/mot-de-passe-oublie');
     render(<App />);
@@ -544,6 +544,8 @@ describe('App on the screens of a contractor’s file', () => {
     await vi.waitFor(() => {
       expect(window.location.pathname).toBe('/commissions/factures');
     });
+    // His own page at another address: nothing says it is not his (recette MED-10).
+    expect(screen.queryByText('Cette page n’est pas dans ton espace.')).toBeNull();
   });
 
   it('gives a manager his own invoices in Moi, and keeps a member’s file to the owner', async () => {

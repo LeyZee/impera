@@ -141,17 +141,6 @@ export interface AutomaticView {
   read(creatorId: CreatorId): Promise<{ readonly gate: AutomaticGate; readonly reading: LiveRateReading }>;
 }
 
-/** What the Dashboard shows of the Telegram alerts (module telegram, wired by the composition root). */
-export interface TelegramReading {
-  /** Urgent and important alerts of her night (20 h to 8 h in her time zone), or of the last one by day. */
-  readonly alertsTonight: number;
-  readonly urgentReachable: boolean;
-}
-
-export interface TelegramView {
-  read(creatorId: CreatorId): Promise<TelegramReading>;
-}
-
 /** What the sales panel reads of the platform's register (CRM-04 lot c), in one transaction of the reader. */
 export interface RevealSalesReading {
   /** The platforms of her accounts linked to the register, at least one. */
@@ -189,6 +178,10 @@ export interface CreatorOverviewFacts {
   readonly pausedUntil: DashboardFacts['pausedUntil'];
   readonly hoursNow: DashboardFacts['hoursNow'];
   readonly autoConversations: number;
+  /** One of her persona versions is active: without one her agent writes nothing (PRO1-03). */
+  readonly hasActivePersona: boolean;
+  /** The platforms where a session of one of her accounts expired (recette REV-05). */
+  readonly expiredSessions: readonly Platform[];
   /** Her open requests with nothing dropped, the first due first; empty for a scope of one's own (RLS). */
   readonly requests: readonly { readonly category: DropCategory; readonly dueOn: string }[];
   /** Member id to display name (the team's, read by the owner and an active manager). */

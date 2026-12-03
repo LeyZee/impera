@@ -10,9 +10,11 @@ import {
 } from '@impera/contracts';
 import { browser } from 'wxt/browser';
 
-import { readDraftView, readFanCard, readStanding, type CardRead } from '../../lib/copilot/api';
+import { readDraftView, readFanCard, readStanding, readToTalk, type CardRead } from '../../lib/copilot/api';
 import { newestOf } from '../../lib/copilot/card';
+import { nextFanOf, type NextFan } from '../../lib/copilot/next';
 import { openConversationOf } from '../../lib/copilot/open-conversation';
+import { SOLD_SHOWN_MS, soldBetween, type MoneySeen, type Sold } from '../../lib/copilot/sold';
 import { standingOf, withheldOf, type Standing } from '../../lib/copilot/standing';
 import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
 import { changedOrigin, DEFAULT_CRM_ADDRESS } from '../../lib/crm-address';
@@ -34,6 +36,8 @@ import { panelTabs, render, type DraftPart, type GestureDone, type PanelScreen, 
 const DRAFT_EVERY_MS = 5_000;
 const CARD_EVERY_MS = 30_000;
 const STANDING_EVERY_MS = 30_000;
+/** Who waits next (« Ensuite »): as often as where things stand with him. */
+const NEXT_EVERY_MS = 30_000;
 const LIGHT = window.matchMedia('(prefers-color-scheme: light)');
 
 function applyTheme(): void {
@@ -69,6 +73,8 @@ interface Gesture {
   readonly done: GestureDone | null;
   /** When the gesture was made: what it left stays a while after the draft leaves the CRM (EXT-23). */
   readonly doneAt: number;
+  /** What was sent to the CRM for it: sent again by « Compter ce geste » when it did not count (EXT-06). */
+  readonly body: CopilotVerdictBody | null;
 }
 let gesture: Gesture | null = null;
 /** The tab under the draft (Charles 21/11, piste C): for this conversation only, « L’essentiel » first. */
@@ -77,6 +83,15 @@ let tab: PanelTab = 'essentials';
 let discoverOpen = false;
 /** « Où on en est » past its three signals: for this conversation only (ADR 0141). */
 let signalsOpen = false;
+/** The French of a draft in another language, unfolded: kept for the whole shift, a chatter who needs it needs it on every draft. */
+let translationOpen = false;
+/** What he spent at the last read, to see a sale paid between two reads (maquette v4, cadre 9). */
+let moneySeen: MoneySeen | null = null;
+/** The last sale seen, said for a few seconds. */
+let sold: Sold | null = null;
+/** « Ensuite » (maquette v4): who of hers waits the longest past two minutes, read every 30 s. */
+let nextFan: NextFan | null = null;
+let nextReadAt = 0;
 let screen: PanelScreen = { kind: 'loading' };
 let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
@@ -93,6 +108,16 @@ async function count(draftId: DraftId, body: CopilotVerdictBody): Promise<void> 
   const sent = VerdictSentSchema.safeParse(answer);
   if (gesture?.draftId !== draftId || gesture.done === null) return;
   setGesture({ ...gesture, done: { ...gesture.done, sent: sent.success ? sent.data : 'unreachable' } });
+}
+
+/** « Compter ce geste »: the gesture that did not count, sent again while its draft waits (EXT-06). */
+function recount(): void {
+  const done = gesture?.done;
+  if (gesture === null || done == null || gesture.body === null) return;
+  if (done.sent !== 'unlinked' && done.sent !== 'unreachable') return;
+  if (view?.state !== 'ready' || view.draft.draftId !== gesture.draftId) return;
+  setGesture({ ...gesture, done: { ...done, sent: 'sending' } });
+  void count(gesture.draftId, gesture.body);
 }
 
 const copy = (text: string): Promise<boolean> =>
@@ -118,13 +143,15 @@ async function place(edited: boolean): Promise<void> {
   const [first] = bubbles;
   if (first === undefined) return;
   const copyFailed = await copy(first);
+  const body: CopilotVerdictBody = { kind: 'placed', creatorId: view.conversation.creatorId, edited };
   setGesture({
     ...gesture,
     mode: 'idle',
     done: { outcome: 'placed', bubbles, copied: 1, copyFailed, sent: 'sending' },
     doneAt: Date.now(),
+    body,
   });
-  await count(draftId, { kind: 'placed', creatorId: view.conversation.creatorId, edited });
+  await count(draftId, body);
 }
 
 /** `a` again, after a placing: the next bubble. The gesture was counted once, with the first. */
@@ -149,12 +176,17 @@ const actions = {
     // Kept without a redraw: the fold is already as he left it.
     discoverOpen = open;
   },
+  toggleTranslation: (open: boolean) => {
+    // Kept without a redraw: the fold is already as he left it.
+    translationOpen = open;
+  },
   showSignals: () => {
     signalsOpen = true;
     redraw();
   },
   place: (edited: boolean) => void place(edited),
   copyNext: () => void copyNext(),
+  recount,
   edit: () => {
     if (view?.state !== 'ready' || gesture?.done !== null || withheldOf(standing) !== null) return;
     setGesture({ ...gesture, mode: 'editing', text: view.draft.bubbles.join('\n') });
@@ -177,6 +209,12 @@ const actions = {
     if (view?.state !== 'ready' || gesture?.reason == null || gesture.done !== null) return;
     const { draftId, reason } = gesture;
     const trimmed = note.trim();
+    const body: CopilotVerdictBody = {
+      kind: 'rejected',
+      creatorId: view.conversation.creatorId,
+      reason,
+      ...(trimmed === '' ? {} : { note: trimmed.slice(0, 1000) }),
+    };
     setGesture({
       ...gesture,
       mode: 'idle',
@@ -188,13 +226,9 @@ const actions = {
         sent: 'sending',
       },
       doneAt: Date.now(),
+      body,
     });
-    void count(draftId, {
-      kind: 'rejected',
-      creatorId: view.conversation.creatorId,
-      reason,
-      ...(trimmed === '' ? {} : { note: trimmed.slice(0, 1000) }),
-    });
+    void count(draftId, body);
   },
   cancel: () => {
     if (gesture !== null) setGesture({ ...gesture, mode: 'idle', reason: null });
@@ -246,7 +280,18 @@ function leftPart(): DraftPart | null {
   const done = gesture?.done;
   if (gesture === null || done === null || done === undefined) return null;
   if (!keepsDone(done, gesture.doneAt, Date.now())) return null;
-  return { kind: 'ready', bubbles: done.bubbles, placed: true, mode: 'idle', text: '', reason: null, done };
+  return {
+    kind: 'ready',
+    bubbles: done.bubbles,
+    translation: null,
+    translationOpen: false,
+    placed: true,
+    pending: false,
+    mode: 'idle',
+    text: '',
+    reason: null,
+    done,
+  };
 }
 
 function draftPart(): DraftPart {
@@ -254,11 +299,22 @@ function draftPart(): DraftPart {
   if (view.state === 'writing') return leftPart() ?? { kind: 'writing' };
   const { draft } = view;
   if (gesture?.draftId !== draft.draftId)
-    gesture = { draftId: draft.draftId, mode: 'idle', text: '', reason: null, done: null, doneAt: 0 };
+    gesture = {
+      draftId: draft.draftId,
+      mode: 'idle',
+      text: '',
+      reason: null,
+      done: null,
+      doneAt: 0,
+      body: null,
+    };
   return {
     kind: 'ready',
     bubbles: draft.bubbles,
+    translation: draft.translation?.bubbles ?? null,
+    translationOpen,
     placed: draft.placedAt !== null,
+    pending: true,
     mode: gesture.mode,
     text: gesture.text,
     reason: gesture.reason,
@@ -291,6 +347,8 @@ function cardScreen(cardOn: boolean): PanelScreen {
     assist: view?.state === 'none' || view?.state === 'ready' ? (view.assist ?? null) : null,
     discoverOpen,
     signalsOpen,
+    sold: sold !== null && Date.now() - sold.seenAt < SOLD_SHOWN_MS ? sold : null,
+    next: nextFan,
     now: new Date(),
   };
 }
@@ -320,6 +378,8 @@ async function refresh(): Promise<void> {
     tab = 'essentials';
     discoverOpen = false;
     signalsOpen = false;
+    moneySeen = null;
+    sold = null;
   }
   if (conversationId === null) {
     show({ kind: 'no_conversation' });
@@ -335,14 +395,27 @@ async function refresh(): Promise<void> {
     show({ kind: 'unknown' });
     return;
   }
+  const offered = view?.state === 'none' || view?.state === 'ready' ? (view.assist?.sale ?? null) : null;
   view = read.view;
   const { creatorId, fanId, switches } = read.view.conversation;
+  const money = read.view.conversation.standing;
+  if (money !== null) {
+    const seen = { fanId, money };
+    sold = soldBetween(moneySeen, seen, offered, Date.now()) ?? sold;
+    moneySeen = seen;
+  }
   if (fan?.fanId !== fanId || fan.creatorId !== creatorId) {
     fan = { creatorId, fanId };
     card = null;
     standing = null;
     fanName = null;
     newSince = null;
+  }
+  if (Date.now() - nextReadAt >= NEXT_EVERY_MS) {
+    nextReadAt = Date.now();
+    const answer = await readToTalk(origin, creatorId);
+    if (mine !== turn) return;
+    nextFan = answer === null ? null : nextFanOf(answer, read.view.conversation.conversationId);
   }
   if (standing === null || Date.now() - standingReadAt >= STANDING_EVERY_MS) {
     const answer = await readStanding(origin, creatorId, read.view.conversation.conversationId, fanId);

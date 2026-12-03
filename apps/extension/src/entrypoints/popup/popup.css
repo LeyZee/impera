@@ -321,11 +321,6 @@ body {
   white-space: nowrap;
   border: 0;
 }
-.pp-code {
-  font-family: var(--nv-font-mono);
-  color: var(--nv-ink-muted);
-  overflow-wrap: anywhere;
-}
 
 /* ───────────── Shortcuts ───────────── */
 
@@ -522,6 +517,12 @@ body {
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-faint);
 }
+/* The way out a member cannot take alone, under the gesture he can (avis Design du 27/11). */
+.pp-sync__otherwise {
+  display: block;
+  margin-top: var(--nv-space-1);
+}
+
 .pp-hint--amber {
   color: var(--nv-warning);
 }

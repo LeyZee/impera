@@ -20,6 +20,7 @@ import { ReportPanel } from '@/reports/ReportPanel';
 import { MEMBER_STATUS, reportOf, toneOf, WITHOUT_PAY_EFFECT, withoutPayEffect } from '@/reports/model';
 import { useReopening, type ReportDraft } from '@/reports/reopen';
 import '@/reports/reports.css';
+import { MyReviewCard } from '@/review/MyReviewCard';
 import { MyProgressCard } from '@/rewards/MyProgressCard';
 import { RewardRevealGate } from '@/rewards/RewardRevealGate';
 import { ShiftChallengeCard } from '@/rewards/ShiftChallengeCard';
@@ -171,10 +172,13 @@ function Day({
             onReport={() => {
               if (heroShift !== null) onReport(heroShift.id);
             }}
+            onFeedbackDue={onReport}
           />
         ) : (
           <MyAwayCard status={away} />
         )}
+        {/* « Mon bilan » of the shift that just ended (ADR 0170 §§ 26 to 31): nothing while it has no remark. */}
+        {away === null && state.kind === 'ended' ? <MyReviewCard shift={state.shift} zone={zone} /> : null}
         {away === null && open !== null ? <ToTalkCard creatorId={open.creatorId} now={now} /> : null}
         {user.team === null ? null : <AnnouncementsCard zone={zone} today={today} />}
         <TodoCard user={user} reports={reports} heroShiftId={heroShift?.id ?? null} onReport={onReport} />
@@ -188,7 +192,7 @@ function Day({
         {/* Where he stands in the game, and the way to Moi › Trophées (ADR 0134, lot 1). */}
         <MyProgressCard user={user} />
         {/* What he earned since his last visit greets him here, never over a conversation (ADR 0104 § 12). */}
-        <RewardRevealGate user={user} />
+        <RewardRevealGate user={user} held={state.kind === 'soon' || state.kind === 'on'} />
         <MyReportsCard reports={reports} heroShiftId={heroShift?.id ?? null} zone={zone} onOpen={onReport} />
         {next === null ? null : <NextCard shift={next} now={now} zone={zone} today={today} />}
       </div>
@@ -220,6 +224,7 @@ function Hero({
   today,
   report,
   onReport,
+  onFeedbackDue,
 }: {
   state: DayState;
   now: Date;
@@ -227,6 +232,8 @@ function Hero({
   today: string;
   report: HeroReport;
   onReport: () => void;
+  /** The feedback of his last shift, owed before « Je prends mon poste » (retour léger, 26/11): it opens at once. */
+  onFeedbackDue: (shiftId: string) => void;
 }): JSX.Element {
   if (state.kind === 'none') {
     return (
@@ -352,7 +359,7 @@ function Hero({
               Faire mon rapport
             </button>
           ) : null}
-          {toTake ? <CheckIn shiftId={shift.id} /> : null}
+          {toTake ? <CheckIn shiftId={shift.id} onFeedbackDue={onFeedbackDue} /> : null}
           {/* The report or the check-in, when due, takes the light; otherwise Suivi does, the shift's work being there. */}
           <Link
             to="/suivi"
@@ -393,7 +400,13 @@ function Hero({
  * « Je prends mon poste » (EQ-12): one tap dates the real start of the shift, the server holding the window and the
  * member's own shift. A second tap answers the first instant; a refusal is said under the button, never in silence.
  */
-function CheckIn({ shiftId }: { shiftId: string }): JSX.Element {
+function CheckIn({
+  shiftId,
+  onFeedbackDue,
+}: {
+  shiftId: string;
+  onFeedbackDue: (shiftId: string) => void;
+}): JSX.Element {
   const refresh = useRefreshPlanning();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -406,6 +419,14 @@ function CheckIn({ shiftId }: { shiftId: string }): JSX.Element {
       await refresh();
       setBusy(false);
       return;
+    }
+    if (
+      outcome.kind === 'refused' &&
+      outcome.code === 'shift_check_in_feedback_due_conflict' &&
+      outcome.shiftId !== null
+    ) {
+      // The feedback of his last shift first: its panel opens, and the button waits for him to come back.
+      onFeedbackDue(outcome.shiftId);
     }
     setSaid(
       outcome.kind === 'refused'
