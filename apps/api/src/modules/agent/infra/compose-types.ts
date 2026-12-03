@@ -10,6 +10,7 @@ import type {
   MeetingTierSettings,
   ObjectionReplies,
   OpenCustomOrder,
+  VoiceExamplePair,
 } from '@impera/contracts';
 import type {
   AgencyStyleText,
@@ -80,6 +81,11 @@ export interface ComposerPersona {
   readonly spokenLanguages: readonly [Language, ...Language[]];
   /** Her messages per language, given to the voice only in the language it writes in (ADR 0168 § 3). */
   readonly languageExamples: LanguageExamples;
+  /**
+   * Her real exchanges by moment (audit du 03/12), carried by `languagesOf`: each turn shows the voice a few of the
+   * moment the brain read (`pickExamplePairs`). Absent or empty for a persona that has none.
+   */
+  readonly examplePairs?: readonly VoiceExamplePair[];
 }
 
 /** The languages of a persona that speaks French only. */
