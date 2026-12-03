@@ -10,7 +10,6 @@ export const DEMO_RHYTHM: CreatorRhythm = CreatorRhythmSchema.parse({
   massDmPerWeek: 3,
   scriptEveryDays: 14,
   scriptsInStock: 3,
-  giftsPerSession: 2,
   giftsInStock: 3,
   voiceBeepsInStock: 1,
   voiceRealsInStock: 2,

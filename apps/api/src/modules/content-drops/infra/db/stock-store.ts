@@ -8,7 +8,7 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import type { StockRow } from '../../application/stock';
+import { giftsInStockOf, type StockRow } from '../../application/stock';
 import { ContentDropForbidden } from '../../domain/errors';
 import type { ReadyVideoLines } from '../../domain/ports';
 
@@ -80,7 +80,14 @@ async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly
   }));
 }
 
-/** Her stock, read by herself (her RLS), by the owner, or by an active manager who has her on his list. */
+/**
+ * Her gifts in reserve as her coffre counts them, for the week's job (audit du 03/12): on the caller's transaction,
+ * the admin connection bounded to her; nothing written.
+ */
+export async function giftsInStockUnscoped(tx: Transaction, creatorId: string): Promise<number> {
+  return giftsInStockOf(await stockRowsIn(tx, creatorId));
+}
+
 /** Her media and her rhythm, read in the same transaction. */
 interface StockRead {
   readonly rows: readonly StockRow[];
