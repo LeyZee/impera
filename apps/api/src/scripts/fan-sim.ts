@@ -4,7 +4,9 @@
  * Nothing is sent to any platform: the playground has no connector. The demo persona by default (« Fiche de démo
  * d'abord », Charles 26/11): its outputs may be read off the PC. Everything goes under `.scratch/`, which git ignores.
  * Usage: `pnpm fan-sim --fan evals/fans/julien.yaml [--days 7] [--cap-eur 5] [--rubric <barème hors dépôt>]
- * [--no-judge] [--key-from-crm] [--out .scratch/fan-sim]`.
+ * [--no-judge] [--key-from-crm] [--agency-style-from-crm] [--out .scratch/fan-sim]`.
+ * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox; without it, the run
+ * measures the persona alone.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
@@ -28,7 +30,7 @@ import { z } from 'zod';
 import { guardSettingsOf, languagesOf } from '../modules/agent/index';
 import { createPlaygroundSession, readPersonaFile } from '../modules/playground/index';
 
-import { crmKeys } from './crm-read';
+import { crmAgencyStyle, crmKeys } from './crm-read';
 import { parseSimCatalogue, playgroundScriptsOf } from './fan-sim/catalogue';
 import { parseFanSheet } from './fan-sim/fan-sheet';
 import { measuresOf, transcriptOf } from './fan-sim/report';
@@ -48,6 +50,7 @@ const { values } = parseArgs({
     rubric: { type: 'string' },
     'no-judge': { type: 'boolean', default: false },
     'key-from-crm': { type: 'boolean', default: false },
+    'agency-style-from-crm': { type: 'boolean', default: false },
     out: { type: 'string', default: '.scratch/fan-sim' },
   },
 });
@@ -140,6 +143,9 @@ const scripts = playgroundScriptsOf(
 );
 const first = sheet.sessions[0];
 if (first === undefined) fail('la fiche n’a aucune session.');
+const agencyStyle = values['agency-style-from-crm']
+  ? await crmAgencyStyle(`${COMMAND} --agency-style-from-crm`)
+  : undefined;
 const session = createPlaygroundSession({
   gateway: herGateway,
   creatorName: persona.creatorName,
@@ -156,11 +162,12 @@ const session = createPlaygroundSession({
   followUps: persona.followUps,
   // Her scripts are the simulated fans' catalogue, one theme each: does she pick the one closest to his fantasy?
   herScripts: () => Promise.resolve({ source: 'trial', scripts, unavailable: null }),
+  ...(agencyStyle !== undefined && { agencyStyle }),
 });
 
 const spentUsd = (): number => log.since(new Date(0)).reduce((sum, record) => sum + (record.costUsd ?? 0), 0);
 console.log(
-  `Fan : ${sheet.label} · elle : ${DEFAULT_LLM_CONFIG.roles.voice.model} · lui : ${fanRole.model} · juge : ${values['no-judge'] ? 'aucun' : judgeRole.model} · plafond ${String(capEur.data)} €`,
+  `Fan : ${sheet.label} · elle : ${DEFAULT_LLM_CONFIG.roles.voice.model} · lui : ${fanRole.model} · juge : ${values['no-judge'] ? 'aucun' : judgeRole.model} · style de base : ${agencyStyle === undefined ? 'non' : 'oui'} · plafond ${String(capEur.data)} €`,
 );
 const progress = (event: SimEvent): void => {
   if (event.kind === 'session')
