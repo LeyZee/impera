@@ -2,7 +2,7 @@
 name: Evals
 
 # The evals smoke on the real xAI (about 3 € a run, each run capped at 6 €). Charles, 03/12/2026: no more run on each
-# merge (8 runs on 03/12 emptied the xAI allowance the live agent also draws on); once a night, started by
+# merge (8 runs on 03/12 emptied the allowance of the test key); once a night, started by
 # evals-nightly.yml only when the AI changed on main in the last 24 hours, and every Sunday evening. Its own workflow,
 # so that a merge on main never cuts a run already paid for: runs queue one after the other, none is cancelled.
 on:

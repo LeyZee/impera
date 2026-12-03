@@ -24,7 +24,7 @@ jobs:
       - name: Changes of the AI in the last 24 hours
         id: changes
         run: |
-          count=$(git log --since='24 hours ago' --format=%H origin/main -- \
+          count=$(git log --first-parent --since='24 hours ago' --format=%H origin/main -- \
             packages/llm apps/api/src/modules/agent apps/api/src/modules/persona personas evals \
             apps/api/src/scripts/evals.ts apps/api/src/scripts/evals | wc -l)
           echo "count=$count" >> "$GITHUB_OUTPUT"
