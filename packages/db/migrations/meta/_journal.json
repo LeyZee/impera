@@ -1581,7 +1581,7 @@
       "idx": 225,
       "version": "7",
       "when": 1796324537686,
-      "tag": "0296_script_stock_active_days",
+      "tag": "0298_script_stock_active_days",
       "breakpoints": true
     }
   ]
