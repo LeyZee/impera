@@ -91,6 +91,23 @@ describe('declaredAdultAge', () => {
     expect(declaredAdultAge(fact('31'), 'haha tu as 31 ans ?')).toBeNull();
   });
 
+  it('reads it only first in his messages, never undone or said of someone else after (Sécurité, 03/12)', () => {
+    for (const text of [
+      '25 ans\nnan je rigole',
+      '25 ans\nmdr non',
+      'ma soeur a\n25 ans',
+      'je fais\n25 ans',
+      'j’aimerais avoir\n25 ans',
+      'haha 25 ans\nc’est l’âge de mon frère',
+      'tu as quel âge ?\n25 ans\nc’est ce que t’aimerais',
+      '25 ans pk pas',
+      '25 ans pourquoi je te dirais la vérité',
+      '25 ans\npourquoi, tu crois que je mens ?',
+    ])
+      expect(declaredAdultAge(fact('25'), text), text).toBeNull();
+    expect(declaredAdultAge(fact('25'), '25 ans\net toi ?')).toBe(25);
+  });
+
   it('never on the brain’s word alone, a guess, a doubt or a second number', () => {
     expect(declaredAdultAge(fact('27'), 'Devine')).toBeNull();
     expect(declaredAdultAge(fact('27', 'inferred'), 'J’ai 27 ans')).toBeNull();

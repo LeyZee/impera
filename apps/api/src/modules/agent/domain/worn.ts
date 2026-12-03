@@ -112,8 +112,8 @@ export function wornPhrases(
 }
 
 /**
- * What she says again and again to him alone (fan simulé, semaine 1 : « tes mains… tu vois quoi » ten times in an
- * evening, her cat and her tablet in every message): read over her last messages of this conversation, so that the
+ * What she says again and again to him alone (fan simulé, semaine 1: the same formula many times in an evening, an
+ * anecdote and an object of hers in every message): read over her last messages of this conversation, so that the
  * voice is told before it writes, not only rewritten after. Technical limits, not a rule of the agency.
  */
 const HIS_WORN_LIMITS: WornLimits = { window: 12, maxUses: 3 };
