@@ -9,6 +9,7 @@ import {
   type CreatorTasksModule,
 } from '../modules/creator-tasks';
 import {
+  adjustmentIn,
   createCreatorWeekModule,
   rhythmIn,
   type CreatorWeekModule,
@@ -34,7 +35,7 @@ export function wireCreatorWeek(
 ): WiredCreatorWeek {
   const { adminDb } = shared;
   const facts: WeekFactsReader = {
-    facts: (creatorId, dueBy) =>
+    facts: (creatorId, dueBy, week) =>
       withAdmin(adminDb, async (tx) => {
         const read = await weekStockUnscoped(tx, creatorId, dueBy);
         return {
@@ -50,6 +51,7 @@ export function wireCreatorWeek(
           },
           lastScriptAt: read.lastScriptAt,
           rhythm: await rhythmIn(tx, creatorId),
+          adjustment: await adjustmentIn(tx, creatorId, week),
           scripts: read.scripts.map((script) => ({
             requestId: ContentRequestIdSchema.parse(script.requestId),
             name: script.name,

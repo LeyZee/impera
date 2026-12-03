@@ -263,7 +263,7 @@ export function ShootSection({
     <div className="sh-root">
       <header className="sh-head">
         <div className="sh-head__l">
-          <p className="sh-kick">Sa to-do de contenu</p>
+          <p className="nv-eyebrow">Sa to-do de contenu</p>
           <p className={`sh-verdict ${load.over > 0 ? 'is-warn' : 'is-ok'}`}>
             <span className="sh-verdict__orb" aria-hidden="true" />
             {load.over > 0
@@ -340,7 +340,7 @@ export function ShootSection({
       ) : null}
 
       <div className="sh-stats">
-        <section className="nv-plate sh-stat">
+        <section className="nv-plate nv-plate--pad sh-stat">
           <div className="sh-stat__k sh-stat__k--row">
             <span>Temps de tournage</span>
             <button
@@ -369,7 +369,9 @@ export function ShootSection({
 
       <section className="nv-plate sh-list" aria-labelledby="sh-todo-title">
         <div className="sh-list__h">
-          <h3 id="sh-todo-title">À tourner</h3>
+          <h3 className="nv-h3" id="sh-todo-title">
+            À tourner
+          </h3>
           <p>{mode.kind === 'week' ? weekWords(mode.week) : 'Chaque semaine'}</p>
         </div>
         <Group title="Pour ses abonnés" sub="payant, seuls des extraits sages en sortent" lines={paid}>
@@ -604,7 +606,7 @@ function Publications({ rhythm, lines }: { rhythm: CreatorRhythm; lines: readonl
   const all = sums.reduce((sum, one) => sum + one.total, 0);
   const shown = sums.find((one) => one.platform === open);
   return (
-    <section className="nv-plate sh-stat">
+    <section className="nv-plate nv-plate--pad sh-stat">
       <p className="sh-stat__k">Publications par semaine</p>
       <p className="sh-stat__v">
         {all}
@@ -1019,7 +1021,9 @@ function Tasks({
   return (
     <section className="nv-plate sh-list sh-tasks" aria-labelledby="sh-tasks-title">
       <div className="sh-list__h">
-        <h3 id="sh-tasks-title">Tâches libres</h3>
+        <h3 className="nv-h3" id="sh-tasks-title">
+          Tâches libres
+        </h3>
         <p>Ce qui ne se tourne pas, ou pas seulement</p>
       </div>
       {rhythmTasks.map((task, index) => (

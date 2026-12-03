@@ -11,7 +11,6 @@ import {
   eq,
   onCreatorList,
   schema,
-  withAdmin,
   withTenantMember,
   type Database,
   type Transaction,
@@ -78,7 +77,7 @@ export function createDrizzleRhythmStore(db: Database): RhythmStore {
 }
 
 /** One week of her to-do changed for that week only, in the caller's transaction; `null` while none. */
-async function adjustmentIn(
+export async function adjustmentIn(
   tx: Transaction,
   creatorId: string,
   week: string,
@@ -140,10 +139,3 @@ export function createDrizzleWeekAdjustmentStore(db: Database): WeekAdjustmentSt
       }),
   };
 }
-
-/** The week's job (`withAdmin`, every creator): her adjustment of `week`, `null` while none. */
-export const adjustmentOfUnscoped = (
-  adminDb: Database,
-  creatorId: string,
-  week: string,
-): Promise<WeekAdjustment | null> => withAdmin(adminDb, (tx) => adjustmentIn(tx, creatorId, week));

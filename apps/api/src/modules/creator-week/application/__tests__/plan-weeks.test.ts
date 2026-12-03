@@ -26,11 +26,11 @@ function deps(unreadable: ReadonlySet<string>, unset: ReadonlySet<string> = new 
               lastScriptAt: null,
               instagram: { posts: 0, reels: 0, stories: 0 },
               rhythm: unset.has(creatorId) ? null : DEMO_RHYTHM,
+              adjustment: null,
             }),
       shootDaysOf: () => Promise.resolve([]),
       dispoMinutes: () => Promise.resolve(new Map<number, number>()),
     },
-    adjustments: { forWeek: () => Promise.resolve(null) },
   };
 }
 

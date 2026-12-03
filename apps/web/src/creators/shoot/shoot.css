@@ -33,14 +33,6 @@
   min-width: 0;
   flex: 1 1 420px;
 }
-.sh-kick {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--nv-ink-faint);
-}
 .sh-verdict {
   display: flex;
   align-items: flex-start;
@@ -120,7 +112,6 @@
   align-items: start;
 }
 .sh-stat {
-  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -249,10 +240,6 @@
 }
 .sh-list__h h3 {
   margin: 0;
-  font-size: 17px;
-  line-height: 22px;
-  font-weight: 680;
-  letter-spacing: -0.012em;
 }
 .sh-list__h p {
   margin: 0;
@@ -469,8 +456,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 30px;
-  padding: 0 11px 0 4px;
+  height: 32px;
+  padding: 0 11px 0 5px;
   border: 0;
   border-radius: 999px;
   background: var(--nv-tile-fill-strong);
@@ -801,9 +788,6 @@
   .sh-verdict__sub,
   .sh-acts {
     margin-left: 0;
-  }
-  .sh-stat {
-    padding: 16px;
   }
   .sh-list__h,
   .sh-group__h {
