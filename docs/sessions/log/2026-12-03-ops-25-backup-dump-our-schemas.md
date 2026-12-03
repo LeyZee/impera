@@ -1,5 +1,5 @@
 # 2026-12-03 — OPS-25, la sauvegarde de la nuit ne vide que nos schémas — review
 Fait : l'export échouait chaque nuit à l'étape « dump » depuis la mise en ligne (le rôle propriétaire ne lit pas les schémas de l'hébergeur). `export.sh` nomme nos trois schémas ; `restore-check.sh` crée `btree_gist` et saute « CREATE SCHEMA public » ; la CI vérifie qu'un schéma étranger reste hors de l'export. `WORKER_HEARTBEAT_URL` enfin passé au service `worker` (il n'arrivait pas). Avenant de l'ADR 0152 (§ 10 : Scaleway pour le stockage, connecteur gardé) et note du runbook de déploiement § 4.
 Reste : relancer une sauvegarde après le déploiement de ce correctif ; la restauration d'essai.
-Puis : migration 0296, qui rejoue 0290 sautée en production.
+Puis : migration 0297, qui rejoue 0290 sautée en production et remet la vérification du fournisseur des copies de factures.
 Découvertes : `migrationStatus` (`/ready`) compte les migrations et la plus récente, pas leurs empreintes : une migration sautée ou étrangère passe inaperçue, une comparaison par empreinte la verrait. `restore.md` § B et § C disent encore OVHcloud et Hetzner par endroits ; l'avenant du runbook § 4 les couvre.

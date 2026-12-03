@@ -7,3 +7,8 @@ DO $$ BEGIN
     ALTER TABLE "scheduling_settings" ADD CONSTRAINT "scheduling_settings_session_reminder_check" CHECK ("scheduling_settings"."session_reminder_minute" between 0 and 1439);
   END IF;
 END $$;
+--> statement-breakpoint
+-- The same base also ran a migration that is not in this repository: it widened the invoice copies' provider check.
+-- Put back the check the schema declares (the table held no copy when this was written).
+ALTER TABLE "invoice_pdf_copies" DROP CONSTRAINT IF EXISTS "invoice_pdf_copies_provider_check";--> statement-breakpoint
+ALTER TABLE "invoice_pdf_copies" ADD CONSTRAINT "invoice_pdf_copies_provider_check" CHECK ("invoice_pdf_copies"."provider" = 'ovhcloud');

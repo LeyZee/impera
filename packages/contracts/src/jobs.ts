@@ -122,6 +122,8 @@ export const JOB_NAMES = [
   'connector.read_link_hours',
   'telegram.dispatch_polls',
   'telegram.poll_updates',
+  'telegram.channel_week',
+  'telegram.channel_send',
 ] as const;
 export const JobNameSchema = z.enum(JOB_NAMES);
 export type JobName = z.infer<typeof JobNameSchema>;
@@ -212,6 +214,8 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
   'telegram.dispatch_polls': 'Lecture de Telegram',
   'telegram.poll_updates': 'Réponses reçues sur Telegram',
+  'telegram.channel_week': 'Semaine du canal Telegram',
+  'telegram.channel_send': 'Posts du canal Telegram',
 };
 
 /**
@@ -827,6 +831,10 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.read_link_hours': 1,
   'telegram.dispatch_polls': 1,
   'telegram.poll_updates': 1,
+  // Each hour (ADR 0162): plans, refreshes and writes; replayable by its keys, the next run is the retry.
+  'telegram.channel_week': 1,
+  // Each minute: a post leaves `planned` before Telegram is called, so a retry never sends it twice.
+  'telegram.channel_send': 1,
 } as const satisfies Record<JobName, number>;
 
 /**
@@ -900,6 +908,7 @@ export const TenantJobSchema = z.enum([
   'media_insights',
   'link_hours',
   'drop_media',
+  'telegram_channel',
   'creator_decisions',
   'ask_scripts',
 ]);
