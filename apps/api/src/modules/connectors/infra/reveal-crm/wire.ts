@@ -145,3 +145,37 @@ export const RevealDeliverySchema = z.object({
   event: text,
   data: z.object({ cursor: bounded }),
 });
+
+/** `/v1/tracking-links`: the links of the models in the key's scope, with their totals (ADR 0177 § 6). */
+export const RevealTrackingLinksSchema = z.object({
+  currency: text,
+  data: z.array(
+    z.object({
+      trackingLinkId: text,
+      modelId: text,
+      name: z.string(),
+      createdAt: z.iso.datetime({ offset: true }),
+      clicks: cents,
+      newSubscribers: cents,
+      paidSubscribers: cents,
+      revenueTtc: cents,
+    }),
+  ),
+});
+
+/** `/v1/stats/tracking-links/daily`: a link's days with activity only (ADR 0177 § 6). */
+export const RevealTrackingLinkDailySchema = z.object({
+  /** The zone of its days: Reveal documents `Europe/Paris`. */
+  timezone: text.optional(),
+  currency: text,
+  data: z.array(
+    z.object({
+      date: day,
+      trackingLinkId: text,
+      modelId: text,
+      clicks: cents,
+      newSubscribers: cents,
+      revenueTtc: cents,
+    }),
+  ),
+});

@@ -181,6 +181,44 @@ export const PlatformChatterDailyStatSchema = z.object({
 });
 export type PlatformChatterDailyStat = z.infer<typeof PlatformChatterDailyStatSchema>;
 
+/**
+ * A tracking link of a creator account as the platform lists it (ADR 0177 § 6): its name, when it was made, and its
+ * totals since then. The paid subscribers are only in the total: never spread over days. Amounts in minor units.
+ */
+export const PlatformTrackingLinkSchema = z.object({
+  platformLinkId: z.string().min(1),
+  platformModelId: z.string().min(1),
+  name: z.string(),
+  createdAt: z.iso.datetime(),
+  clicks: count,
+  newSubscribers: count,
+  paidSubscribers: count,
+  revenueInclVat: count,
+});
+export type PlatformTrackingLink = z.infer<typeof PlatformTrackingLinkSchema>;
+
+/** One day of a tracking link (ADR 0177 § 6); a day without activity is not given. */
+export const PlatformTrackingLinkDaySchema = z.object({
+  date: z.iso.date(),
+  platformLinkId: z.string().min(1),
+  platformModelId: z.string().min(1),
+  clicks: count,
+  newSubscribers: count,
+  revenueInclVat: count,
+});
+export type PlatformTrackingLinkDay = z.infer<typeof PlatformTrackingLinkDaySchema>;
+
+/** Where a tracking link is placed, chosen by the owner (ADR 0177 § 6); a closed list, `null` until chosen. */
+export const TrackingLinkPlacementSchema = z.enum([
+  'instagram',
+  'tiktok',
+  'x',
+  'telegram',
+  'reddit',
+  'other',
+]);
+export type TrackingLinkPlacement = z.infer<typeof TrackingLinkPlacementSchema>;
+
 /** Why the feed stopped or a key was refused; each kind has one French sentence (connectors, `sales-feed-messages.ts`). */
 export const SalesFeedErrorKindSchema = z.enum([
   'malformed',
