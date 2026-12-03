@@ -1,7 +1,7 @@
 -- Charles 21/11 (Palier de rencontre): `meeting_answered` joins the closed list of event types, the journal of the
 -- reasons she gave a fan who asks to see her, and of her one tease, so that she never gives the same one twice. Her
 -- worn phrases (passe 2 du 26/11) read her last messages to all her fans: an index on her outbound messages, newest
--- first. Provisional number: Bilan assigns the final one. No row is touched.
+-- first. Provisional number (0287 was taken on main): Bilan assigns the final one. No row is touched.
 ALTER TABLE "conversation_events" DROP CONSTRAINT "conversation_events_type_check";--> statement-breakpoint
 ALTER TABLE "domain_events" DROP CONSTRAINT "domain_events_type_check";--> statement-breakpoint
 CREATE INDEX "messages_creator_outbound_recent_idx" ON "messages" USING btree ("creator_id","platform_created_at" DESC NULLS LAST) WHERE "messages"."direction" = 'outbound';--> statement-breakpoint
