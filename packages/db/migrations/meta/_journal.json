@@ -1545,8 +1545,29 @@
     {
       "idx": 220,
       "version": "7",
-      "when": 1796312953225,
-      "tag": "0288_meeting_answered",
+      "when": 1796312296609,
+      "tag": "0291_dispo_opens_to",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1796312308069,
+      "tag": "0292_cam_slot",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1796314268466,
+      "tag": "0293_fan_signs",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1796316317221,
+      "tag": "0294_meeting_answered",
       "breakpoints": true
     }
   ]
