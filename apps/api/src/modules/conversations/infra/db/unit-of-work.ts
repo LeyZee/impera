@@ -735,6 +735,18 @@ export interface CustomOrderStorePort {
       readonly at: Date;
     },
   ): Promise<void>;
+  /** His cams paid and still to give, for the copilot panel only (people, never the AI); without it, none. */
+  readonly paidCamsFor?: (
+    tx: DbTransaction,
+    who: { readonly creatorId: CreatorId; readonly fanId: FanId },
+  ) => Promise<
+    readonly {
+      readonly startsAt: Date | null;
+      readonly endsAt: Date | null;
+      readonly camKind: 'talk' | 'dressed' | 'sexual' | null;
+      readonly instagram: string | null;
+    }[]
+  >;
 }
 
 /** His custom order in this transaction, bound to her tenant. */

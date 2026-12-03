@@ -90,6 +90,7 @@ function viewOf(creatorId: CreatorId, read: CopilotRead, now: Date): CopilotDraf
     fanId: read.fanId,
     switches: read.switches,
     standing: read.standing,
+    cams: [...read.cams],
   };
   if (!read.switches.drafts) return { state: 'off', conversation };
   if (read.draft !== null)
