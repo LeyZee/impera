@@ -1,0 +1,37 @@
+---
+name: Evals nightly
+
+# Starts evals.yml once a night, only when a change of the AI reached main in the last 24 hours (Charles, 03/12/2026):
+# a night without such a change costs nothing. The paths are those that used to start evals.yml on each merge.
+on:
+  schedule:
+    - cron: '0 1 * * *' # 2 h in Paris in winter, 3 h in summer
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    name: Start the evals if the AI changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Changes of the AI in the last 24 hours
+        id: changes
+        run: |
+          count=$(git log --since='24 hours ago' --format=%H origin/main -- \
+            packages/llm apps/api/src/modules/agent apps/api/src/modules/persona personas evals \
+            apps/api/src/scripts/evals.ts apps/api/src/scripts/evals | wc -l)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "### Évaluations de la nuit" >> "$GITHUB_STEP_SUMMARY"
+          echo "$count commit(s) de l'IA sur main ces dernières 24 heures." >> "$GITHUB_STEP_SUMMARY"
+      - name: Start evals.yml
+        if: steps.changes.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run evals.yml --ref main
