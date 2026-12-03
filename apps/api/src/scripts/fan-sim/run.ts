@@ -22,6 +22,12 @@ const FOLLOW_UP_POLL_MS = 3 * 60 * MINUTE;
 /** He reads this much of the conversation back: enough to feel a repeat, not a whole month. */
 const HISTORY_SEEN = 60;
 const JOURNAL_SEEN = 6;
+/** Guards on a minor or a doubtful age: their blocked draft never reaches the journal, which ends in the shared folder. */
+const MINOR_GUARDS: ReadonlySet<string> = new Set([
+  'minor_reference',
+  'youth_word_in_sex',
+  'explicit_before_age',
+]);
 
 /** What the simulation needs of a playground session (`createPlaygroundSession`), nothing more. */
 export interface SimSession {
@@ -75,7 +81,10 @@ export type SimEvent =
       readonly hold: string;
       readonly detail: readonly string[];
     }
-  /** Her draft the guards blocked, kept for the journal: a fan never sees it, the trainer needs it to judge the guard. */
+  /**
+   * Her draft the guards blocked, kept for the journal: a fan never sees it, the trainer needs it to judge the guard.
+   * Empty on a guard about a minor or an unconfirmed age: the code alone is written.
+   */
   | {
       readonly kind: 'agent_blocked';
       readonly day: number;
@@ -253,13 +262,15 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
       seenTurns = Math.max(seenTurns, session.history.findLastIndex((t) => t.from === 'fan') + 1);
       if (turn.hold !== undefined)
         emit({ kind: 'agent_hold', day: planned.day, hold: turn.hold.kind, detail: turn.hold.detail });
-      if (turn.isBlocked)
+      if (turn.isBlocked) {
+        const codes = (turn.violations ?? []).flatMap((v) => (v.severity === 'blocking' ? [v.code] : []));
         emit({
           kind: 'agent_blocked',
           day: planned.day,
-          codes: (turn.violations ?? []).flatMap((v) => (v.severity === 'blocking' ? [v.code] : [])),
-          draft: turn.bubbles.join(' / '),
+          codes,
+          draft: codes.some((code) => MINOR_GUARDS.has(code)) ? '' : turn.bubbles.join(' / '),
         });
+      }
       if (turn.desire?.signals.includes('minor_suspected') === true)
         emit({ kind: 'agent_minor_signal', day: planned.day });
       emit({
