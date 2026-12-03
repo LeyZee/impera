@@ -308,6 +308,8 @@ describe('a run against the playground', () => {
       ],
     });
     expect(transcriptOf(sheet, result, false)).toContain('bloquée par les gardes (youth_word_in_sex)');
+    expect(transcriptOf(sheet, result, true)).toContain('> Brouillon bloqué : Coucou');
+    expect(transcriptOf(sheet, result, false)).not.toContain('Brouillon bloqué');
     expect(measuresOf(SHEET, result, 0.5)['agent']).not.toHaveProperty('falseAlarms');
   });
 });

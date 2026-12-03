@@ -135,7 +135,10 @@ function line(event: SimEvent, withJournal: boolean): string[] {
     case 'agent_hold':
       return [`_L'agent passe la main (${[event.hold, ...event.detail].join(', ')})_`];
     case 'agent_blocked':
-      return [`_Réponse bloquée par les gardes (${event.codes.join(', ')})_`];
+      return [
+        `_Réponse bloquée par les gardes (${event.codes.join(', ')})_`,
+        ...(withJournal && event.draft !== '' ? [`> Brouillon bloqué : ${event.draft}`] : []),
+      ];
     case 'agent_minor_signal':
       return ['_Le cerveau soupçonne un mineur_'];
     case 'agent_read': {

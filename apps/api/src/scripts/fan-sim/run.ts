@@ -75,7 +75,13 @@ export type SimEvent =
       readonly hold: string;
       readonly detail: readonly string[];
     }
-  | { readonly kind: 'agent_blocked'; readonly day: number; readonly codes: readonly string[] }
+  /** Her draft the guards blocked, kept for the journal: a fan never sees it, the trainer needs it to judge the guard. */
+  | {
+      readonly kind: 'agent_blocked';
+      readonly day: number;
+      readonly codes: readonly string[];
+      readonly draft: string;
+    }
   /**
    * What her brain and the policy read on his message (Charles 03/12, « pourquoi elle ne vend pas »): his desire score
    * as she read it, the cursor on going sexual, and the code of a refused offer.
@@ -252,6 +258,7 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
           kind: 'agent_blocked',
           day: planned.day,
           codes: (turn.violations ?? []).flatMap((v) => (v.severity === 'blocking' ? [v.code] : [])),
+          draft: turn.bubbles.join(' / '),
         });
       if (turn.desire?.signals.includes('minor_suspected') === true)
         emit({ kind: 'agent_minor_signal', day: planned.day });
