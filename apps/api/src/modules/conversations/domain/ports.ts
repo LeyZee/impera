@@ -1018,7 +1018,7 @@ export interface AgeWatch {
 }
 
 /** What the age watch read (ADR 0178): its signs, whether he said it himself, and the message that raised it. */
-export interface AgeWatchReading {
+interface AgeWatchReading {
   readonly signs: readonly string[];
   readonly strong: boolean;
   readonly at: Date;
