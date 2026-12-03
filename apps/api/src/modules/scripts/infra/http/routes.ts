@@ -319,6 +319,10 @@ export function createScriptRoutes(
       outcome: stored.outcome,
       skipped: [...stored.skipped],
       checkedAt: stored.checkedAt?.toISOString() ?? null,
+      stockFloor: stored.stockFloor,
+      stockShare: stored.stockShare,
+      stock:
+        stored.stock === null ? null : { ...stored.stock, checkedAt: stored.stock.checkedAt.toISOString() },
     });
 
     app.get(
@@ -349,7 +353,7 @@ export function createScriptRoutes(
       async (request) => {
         const { creatorId } = request.params;
         const userId = signedIn(request.user);
-        const stored = await cadence.store.setDays(creatorId, request.body.days, userId);
+        const stored = await cadence.store.set(creatorId, request.body, userId);
         if (stored === null) throw new ScriptCadenceCreatorNotFound();
         return cadenceView(creatorId, userId, stored);
       },
