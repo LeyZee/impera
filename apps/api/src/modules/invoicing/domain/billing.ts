@@ -98,7 +98,8 @@ export function issueDecision(facts: IssueFacts): IssueDecision {
   if (currentVersion === 0) return none('mandate_unpublished');
   if (acceptedVersion === null) return none('no_mandate');
   if (regime === null) return none('no_regime');
-  if (regime.validatedOn === null || regime.validatedOn > facts.day) return none('regime_not_validated');
+  // The accountant's validation of a regime is a note, no longer a gate (Charles, 21/11/2026): `regime_not_validated`
+  // stays in the vocabulary only for the decisions written before.
   // His record moved to another country since the regime was given (« ok pays », Charles, 01/11): another country's
   // mentions and VAT would be printed. The owner gives him a regime of his country, from today.
   if (!facts.regimesOfCountry.has(regime.id)) return none('regime_country_mismatch');
@@ -106,4 +107,30 @@ export function issueDecision(facts: IssueFacts): IssueDecision {
   if (!facts.identityVerified) return none('identity_unverified');
   if (facts.prefix === null) return none('prefix_missing');
   return { kind: 'issue', regime, warnings };
+}
+
+/** What stands in the way of an invoice: every reason `issueDecision` would give in turn, once the one before is settled. */
+export type IssueGap = Exclude<NoInvoiceReason, 'nothing_to_invoice'>;
+
+/**
+ * Every gap at once, in the order `issueDecision` gives them (recette PARC-01): the owner sees the whole list before his
+ * first transfer, not one gap at a time. The first is always the reason `issueDecision` gives; empty when it issues. What
+ * needs a regime to be judged (its country, the identity it prints) is judged only once there is one.
+ */
+export function issueGaps(facts: IssueFacts): IssueGap[] {
+  const gaps: IssueGap[] = [];
+  if (facts.agency === null) gaps.push('agency_missing');
+  if (facts.mandate.currentVersion === 0) gaps.push('mandate_unpublished');
+  else if (facts.mandate.acceptedVersion === null) gaps.push('no_mandate');
+  const assignment = regimeOn(facts.assignments, facts.day);
+  const regime =
+    assignment === null ? null : (facts.regimes.find((one) => one.id === assignment.regimeId) ?? null);
+  if (regime === null) gaps.push('no_regime');
+  else {
+    if (!facts.regimesOfCountry.has(regime.id)) gaps.push('regime_country_mismatch');
+    if (!identityComplete(facts.identity, regime)) gaps.push('identity_incomplete');
+  }
+  if (!facts.identityVerified) gaps.push('identity_unverified');
+  if (facts.prefix === null) gaps.push('prefix_missing');
+  return gaps;
 }

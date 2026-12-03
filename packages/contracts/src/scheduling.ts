@@ -174,6 +174,34 @@ export const SlotVersionSchema = z
 export type SlotVersion = z.infer<typeof SlotVersionSchema>;
 
 /**
+ * « Chatteur pas là » (ADR 0094 § 1, lot b), an agency setting (`GET` for the owner and an active manager, `PUT
+ * /v1/scheduling/not-taken-delay` for the owner, Réglages › Alertes): how many minutes after a shift's start its member,
+ * not having taken it, is told to the owner and the managers. `null`: the signal is off. Never written in the code.
+ */
+export const NOT_TAKEN_DELAY_MINUTES_MIN = 5;
+export const NOT_TAKEN_DELAY_MINUTES_MAX = 240;
+export const NotTakenDelaySchema = z.strictObject({
+  minutes: z.number().int().min(NOT_TAKEN_DELAY_MINUTES_MIN).max(NOT_TAKEN_DELAY_MINUTES_MAX).nullable(),
+});
+export type NotTakenDelay = z.infer<typeof NotTakenDelaySchema>;
+
+/**
+ * The daily reminder to reconnect the AI's platform session (décision de Charles du 27/11/2026, audit de robustesse
+ * R3), an agency setting (`GET` for the owner and an active manager, `PUT /v1/scheduling/session-reminder` for the
+ * owner, Réglages › Alertes): the minute of the agency's day when every owner is told to reconnect the accounts whose
+ * token will not last another day. 18 h by default, never off: Reveal's token dies 24 h after the login.
+ */
+export const SESSION_REMINDER_MINUTE_DEFAULT = 18 * 60;
+export const SessionReminderSchema = z.strictObject({
+  minute: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 60 - 1),
+});
+export type SessionReminder = z.infer<typeof SessionReminderSchema>;
+
+/**
  * The owner's planning settings (`GET`, `PUT /v1/scheduling/settings`). `versions` are the créneaux' versions, oldest
  * first: the one in force at the start of what is read (`at` for `GET`, the window of a planning or calendar read),
  * then those that take effect after it, within that window (every one ahead for `GET`). A week can so hold two
@@ -572,7 +600,11 @@ export const OnDutySchema = z.object({
   platformAccountId: PlatformAccountIdSchema,
   member: PlanningMemberSchema,
   shiftId: ShiftIdSchema,
+  /** Its planned start: from it, a member who has not taken his post is late (recette MAN-02). */
+  startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
+  /** When he said « Je prends mon poste » (EQ-12), or `null`: planned is not on post. */
+  checkedInAt: z.iso.datetime().nullable(),
 });
 export type OnDuty = z.infer<typeof OnDutySchema>;
 
@@ -980,6 +1012,7 @@ export const SCHEDULING_ERROR_CODES = [
   'leave_shifts_conflict',
   'leave_own_decision_forbidden',
   'leave_date_invalid',
+  'availability_conflict',
   'shift_swap_not_found',
   'shift_swap_conflict',
   'shift_swap_open_conflict',

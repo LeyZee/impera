@@ -20,7 +20,18 @@ import {
 import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX, type ReactNode } from 'react';
 
-import { CodeTag, Entries, Field, Fold, NumberInput, Picker, Segment, SwitchRow, TextArea } from './fields';
+import {
+  CodeTag,
+  Entries,
+  Field,
+  Fold,
+  NumberInput,
+  Picker,
+  Segment,
+  SwitchRow,
+  TextArea,
+  TextInput,
+} from './fields';
 import {
   collectOrAll,
   desireHint,
@@ -109,6 +120,24 @@ export function AgentBehaviorTab({ value: b, onChange }: TabProps<AgentBehavior>
         checked={b.split_messages}
         onChange={(v) => {
           set('split_messages', v);
+        }}
+      />
+      <SwitchRow
+        label="Elle peut jouer la jalouse"
+        path="behavior.plays_jealous"
+        detail="Quand il parle d’une autre femme. Désactivé : elle n’est pas jalouse."
+        checked={b.plays_jealous ?? false}
+        onChange={(v) => {
+          set('plays_jealous', v);
+        }}
+      />
+      <SwitchRow
+        label="Elle écrit des didascalies"
+        path="behavior.stage_directions"
+        detail="« *rougit* », « (rires) ». Désactivé : elle n’en écrit pas."
+        checked={b.stage_directions ?? false}
+        onChange={(v) => {
+          set('stage_directions', v);
         }}
       />
       <Field
@@ -709,7 +738,7 @@ export function NotificationsTab({
           label="Mots-clés d’alerte"
           labelHidden
           id={`${id}-kw`}
-          hint="Toujours actifs : un fan qui en écrit un met l’agent en pause pour lui et prévient un humain."
+          hint="Toujours actifs. Un fan qui en écrit un met l’agent en pause pour lui ; l’équipe et la créatrice sont prévenues, même la nuit. Pour un mot long, une faute de frappe ou le pluriel comptent aussi."
           path="notifications.alert_keywords"
         >
           <Entries
@@ -728,7 +757,7 @@ export function NotificationsTab({
 }
 
 const RULES: readonly {
-  readonly field: Exclude<keyof PersonaAgentRules, 'emojis_forbidden'>;
+  readonly field: Exclude<keyof PersonaAgentRules, 'emojis_forbidden' | 'close_only_words' | 'own_accounts'>;
   readonly label: string;
   readonly placeholder: string;
   readonly hint?: string;
@@ -755,6 +784,34 @@ const RULES: readonly {
     hint: 'Variantes comprises.',
     max: 120,
   },
+  {
+    field: 'degrading_words',
+    label: 'Les insultes qu’elle n’écrit jamais',
+    placeholder: 'Ajouter une insulte',
+    hint: 'Même dans le feu de l’action. Si le fan en emploie une envers elle, elle le recadre gentiment.',
+    max: 120,
+  },
+];
+
+/**
+ * Her own accounts (Charles 27/11): the only ones the guard lets out, exactly as typed here, each in its context. The
+ * rest of « sortie de Reveal » stays blocked.
+ */
+const OWN_ACCOUNTS: readonly {
+  readonly platform: 'instagram' | 'tiktok';
+  readonly label: string;
+  readonly hint: string;
+}[] = [
+  {
+    platform: 'instagram',
+    label: 'Son Instagram',
+    hint: 'Donné seulement si le fan le demande : pour voir sa wishlist en story à la une, ou pour une cam. Jamais de lui-même.',
+  },
+  {
+    platform: 'tiktok',
+    label: 'Son TikTok',
+    hint: 'Donné seulement pour ses lives. Tout autre pseudo, lien, Snap, Telegram, WhatsApp ou numéro reste bloqué.',
+  },
 ];
 
 /**
@@ -778,7 +835,7 @@ export function RulesTab({ value: r, onChange }: TabProps<PersonaAgentRules>): J
         >
           <Entries
             id={`${id}-${item.field}`}
-            values={r[item.field]}
+            values={r[item.field] ?? []}
             maxLength={item.max}
             placeholder={item.placeholder}
             onChange={(values) => {
@@ -804,6 +861,27 @@ export function RulesTab({ value: r, onChange }: TabProps<PersonaAgentRules>): J
           }}
         />
       </Field>
+      {OWN_ACCOUNTS.map((item) => (
+        <Field
+          key={item.platform}
+          label={item.label}
+          hint={item.hint}
+          id={`${id}-own-${item.platform}`}
+          path={`rules.own_accounts.${item.platform}`}
+        >
+          <TextInput
+            id={`${id}-own-${item.platform}`}
+            value={r.own_accounts?.[item.platform] ?? ''}
+            // Long enough to show a pasted link whole: the schema refuses it, never the field.
+            maxLength={120}
+            placeholder="Son pseudo, sans lien"
+            onChange={(typed) => {
+              const handle = typed.trim() === '' ? null : typed.trim();
+              onChange({ ...r, own_accounts: { ...r.own_accounts, [item.platform]: handle } });
+            }}
+          />
+        </Field>
+      ))}
     </Block>
   );
 }

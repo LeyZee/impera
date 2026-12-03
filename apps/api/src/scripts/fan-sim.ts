@@ -25,7 +25,7 @@ import {
 } from '@impera/llm';
 import { z } from 'zod';
 
-import { guardSettingsOf } from '../modules/agent/index';
+import { guardSettingsOf, languagesOf } from '../modules/agent/index';
 import { createPlaygroundSession, readPersonaFile } from '../modules/playground/index';
 
 import { crmKeys } from './crm-read';
@@ -131,7 +131,7 @@ const judgeGateway = createFanSimulationGateway({
 
 const today = new Date().toISOString().slice(0, 10);
 const persona = readPersonaFile(
-  readFileSync(resolve(ROOT, 'personas/demo/v0.5.0.yaml'), 'utf8'),
+  readFileSync(resolve(ROOT, 'personas/demo/v0.7.0.yaml'), 'utf8'),
   'Elena',
   today,
 );
@@ -146,7 +146,9 @@ const session = createPlaygroundSession({
   personaSheet: persona.personaSheet,
   guardSettings: guardSettingsOf(persona),
   splitMessages: persona.splitMessages,
+  playsJealous: persona.playsJealous,
   voiceExamples: [],
+  languages: languagesOf(persona),
   timeZone: 'Europe/Paris',
   now: () => sessionTime(first),
   offerLimits: persona.offerLimits,

@@ -1407,3 +1407,52 @@ button.sc-duty__one:active {
 .sc-decide .nv-btn {
   flex: none;
 }
+
+/* On a member's chip of « Ajouter un shift »: his week covers the hours (ADR 0171, trou 16). */
+.sc-cover {
+  margin-left: 2px;
+  font-size: var(--nv-text-caption);
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+}
+.sc-cover[data-cover='full'] {
+  color: var(--nv-success);
+}
+/* On the chosen chip the word takes the chip's own ink: the success ink does not read on its light fill. */
+[aria-checked='true'] > .sc-cover,
+[aria-checked='true'] > .sc-cover[data-cover='full'] {
+  color: inherit;
+}
+/* « 2 dispos » under the hours of a place to fill (ADR 0171, trou 16): the success ink, quiet. */
+.sc-slot__dispos {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  font-weight: 600;
+  color: var(--nv-success);
+  white-space: nowrap;
+}
+
+/* Planned, not on post (recette MAN-02): an avertissement, amber, in words. */
+.sc-duty__late {
+  flex-shrink: 0;
+  color: var(--nv-warning);
+  font-weight: 600;
+}
+/* On a phone the late words stay whole: the creator's name gives way (ellipsis) before them, and nothing of the strip
+   is wider than the screen (Design, 27/11). */
+.sc-duty,
+.sc-duty__list > li {
+  min-width: 0;
+  max-width: 100%;
+}
+.sc-duty__one:has(.sc-duty__late) {
+  overflow: hidden;
+}
+/* A delay is a warning, not an urgency: its dot and the shift's edge are amber like its words (Design, 27/11). */
+.sc-swatch--late,
+.sc-chip[data-late='true'] {
+  --sc-color: var(--nv-warning);
+}
+.sc-duty__one:has(.sc-duty__late) .sc-duty__where {
+  min-width: 0;
+}

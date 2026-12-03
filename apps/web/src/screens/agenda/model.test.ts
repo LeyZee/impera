@@ -29,6 +29,19 @@ const timedTask = (n: number, title: string, startsAt: string, endsAt: string) =
   });
 
 describe('her day (CR-05)', () => {
+  it('shows a fan’s cam booked on its day, in her time, as a row of her program (ADR 0159 § 5)', () => {
+    const agenda = agendaOf({
+      cams: [{ startsAt: '2026-11-04T20:15:00.000Z', endsAt: '2026-11-04T20:45:00.000Z', fanName: 'Nathan' }],
+    });
+    const plan = planOf(agenda, WEDNESDAY);
+    expect(plan.cams).toEqual([{ start: 21 * 60 + 15, end: 21 * 60 + 45, fanName: 'Nathan' }]);
+    expect(planOf(agenda, MONDAY).cams).toEqual([]);
+    expect(programOf(plan, null)).toContainEqual({
+      kind: 'cam',
+      cam: { start: 21 * 60 + 15, end: 21 * 60 + 45, fanName: 'Nathan' },
+    });
+  });
+
   it('lays out what is to tick, what is timed, her dispos and the suggestions of the day', () => {
     const plan = planOf(agendaOf(), WEDNESDAY);
     // The essential routine first, then by title.
@@ -80,6 +93,14 @@ describe('her day (CR-05)', () => {
     expect(momentOf(plan, 23 * 60)).toEqual({ kind: 'none' });
   });
 
+  it('never gives a task already ticked as the next one (MOD-06)', () => {
+    const plan = planOf(
+      agendaOf({ ticks: [{ taskId: live.id, day: WEDNESDAY, doneAt: '2026-11-04T08:00:00.000Z' }] }),
+      WEDNESDAY,
+    );
+    expect(momentOf(plan, 17 * 60)).toEqual({ kind: 'none' });
+  });
+
   it('gives her program with the free times between, open to the agency or not, and now', () => {
     const rows = programOf(planOf(agendaOf(), WEDNESDAY), 12 * 60 + 5);
     expect(
@@ -109,15 +130,15 @@ describe('her day (CR-05)', () => {
     });
     const rows = programOf(planOf(agendaOf({ tasks: [], availabilities: [thursdays] }), '2026-11-05'), null);
     expect(rows).toEqual([
-      { kind: 'free', start: 8 * 60, end: 14 * 60, open: false },
-      { kind: 'free', start: 14 * 60, end: 20 * 60, open: true },
-      { kind: 'free', start: 20 * 60, end: 24 * 60, open: false },
+      { kind: 'free', start: 8 * 60, end: 14 * 60, open: null },
+      { kind: 'free', start: 14 * 60, end: 20 * 60, open: 'agency' },
+      { kind: 'free', start: 20 * 60, end: 24 * 60, open: null },
     ]);
   });
 
   it('starts another day at 8 h, without a line for now', () => {
     const rows = programOf(planOf(agendaOf(), '2026-11-03'), null);
-    expect(rows).toEqual([{ kind: 'free', start: 8 * 60, end: 24 * 60, open: false }]);
+    expect(rows).toEqual([{ kind: 'free', start: 8 * 60, end: 24 * 60, open: null }]);
   });
 
   it('shows a task past midnight the day after too, from 0 h, ticked and counted on its day (CREA-02)', () => {

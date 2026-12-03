@@ -1,4 +1,5 @@
 import type {
+  AvailabilityOpensTo,
   AvailabilityView,
   CreatorAgenda,
   CreatorSuggestion,
@@ -43,12 +44,31 @@ export interface TimedTask extends DayTask {
   readonly length: number;
 }
 
+/** What a dispo is called on her screens, by what it opens to. */
+export const DISPO_TITLES: Readonly<Record<AvailabilityOpensTo, string>> = {
+  agency: 'Dispo pour l’agence',
+  cam: 'Dispo cam',
+};
+
 /** A dispo on one of her days, in minutes from her midnight. */
 export interface DayWindow {
   readonly id: string;
   readonly start: number;
   readonly end: number;
+  /** Open to the agency, or to a fan's cam. */
+  readonly opensTo: AvailabilityOpensTo;
 }
+
+/** A fan's cam booked in her dispo cam (ADR 0159 § 5), in minutes from her midnight: when only. */
+export interface DayCam {
+  readonly start: number;
+  readonly end: number;
+  /** His pseudo: she must know with whom (Charles, 27/11). */
+  readonly fanName: string;
+}
+
+/** What her agenda calls a booked cam: with whom, never a price. */
+export const camTitleOf = (cam: DayCam): string => `Cam avec ${cam.fanName}`;
 
 export interface DayPlan {
   readonly day: string;
@@ -59,6 +79,8 @@ export interface DayPlan {
   readonly windows: readonly DayWindow[];
   /** The agency's suggestions dated that day, still to decide. */
   readonly suggestions: readonly CreatorSuggestion[];
+  /** The fans' cams booked that start that day, by start. */
+  readonly cams: readonly DayCam[];
 }
 
 const done = (ticks: readonly CreatorTick[], taskId: string, day: string): boolean =>
@@ -103,7 +125,7 @@ export function windowsOn(
   const windows: DayWindow[] = [];
   const weekday = weekdayOf(day);
   const dayBefore = weekdayOf(addDays(day, -1));
-  for (const { id, when } of availabilities) {
+  for (const { id, when, opensTo } of availabilities) {
     if (when.kind === 'weekly') {
       const overnight = when.endMinute <= when.startMinute;
       if (when.weekday === weekday)
@@ -111,13 +133,19 @@ export function windowsOn(
           id,
           start: when.startMinute,
           end: overnight ? when.endMinute + MINUTES_PER_DAY : when.endMinute,
+          opensTo,
         });
       if (overnight && when.weekday === dayBefore && when.endMinute > 0)
-        windows.push({ id: `${id}:carried`, start: 0, end: when.endMinute });
+        windows.push({ id: `${id}:carried`, start: 0, end: when.endMinute, opensTo });
     } else if (dayOf(when.startsAt, zone) === day) {
-      windows.push({ id, start: minuteOf(when.startsAt, zone), end: minutesFrom(day, when.endsAt, zone) });
+      windows.push({
+        id,
+        start: minuteOf(when.startsAt, zone),
+        end: minutesFrom(day, when.endsAt, zone),
+        opensTo,
+      });
     } else if (carriedInto(when.startsAt, when.endsAt, day, zone)) {
-      windows.push({ id: `${id}:carried`, start: 0, end: minutesFrom(day, when.endsAt, zone) });
+      windows.push({ id: `${id}:carried`, start: 0, end: minutesFrom(day, when.endsAt, zone), opensTo });
     }
   }
   return windows.sort((a, b) => a.start - b.start);
@@ -190,6 +218,14 @@ export function planOf(agenda: CreatorAgenda, day: string): DayPlan {
     timed: timed.sort((a, b) => a.start - b.start || a.end - b.end),
     windows: windowsOn(agenda.availabilities, day, zone),
     suggestions: agenda.suggestions.filter((suggestion) => suggestedOn(suggestion, day, zone, agenda.today)),
+    cams: agenda.cams
+      .filter((cam) => dayOf(cam.startsAt, zone) === day)
+      .map((cam) => ({
+        start: minuteOf(cam.startsAt, zone),
+        end: minutesFrom(day, cam.endsAt, zone),
+        fanName: cam.fanName,
+      }))
+      .sort((a, b) => a.start - b.start),
   };
 }
 
@@ -228,7 +264,8 @@ export type Moment =
 export function momentOf(plan: DayPlan, now: number): Moment {
   const live = plan.timed.find((item) => item.start <= now && now < item.end);
   if (live !== undefined) return { kind: 'live', task: live.task, left: live.end - now };
-  const next = plan.timed.find((item) => item.start > now);
+  // A task she already ticked is not what comes next (recette MOD-06); one under way stays « en cours » (CREA-02).
+  const next = plan.timed.find((item) => !item.done && item.start > now);
   return next === undefined
     ? { kind: 'none' }
     : { kind: 'next', task: next.task, at: next.start, in: next.start - now };
@@ -244,7 +281,14 @@ export interface ProposedAt {
 export type ProgramRow =
   | { readonly kind: 'task'; readonly item: TimedTask }
   | { readonly kind: 'proposed'; readonly at: ProposedAt }
-  | { readonly kind: 'free'; readonly start: number; readonly end: number; readonly open: boolean }
+  | { readonly kind: 'cam'; readonly cam: DayCam }
+  | {
+      readonly kind: 'free';
+      readonly start: number;
+      readonly end: number;
+      /** Which dispo covers it: a cam's before the agency's; null, none. */
+      readonly open: AvailabilityOpensTo | null;
+    }
   | { readonly kind: 'now'; readonly at: number };
 
 /** The program starts at 8 h at the latest, and ends at midnight. */
@@ -273,9 +317,14 @@ export function programOf(
     const cuts = [...new Set([start, ...edges, to])].sort((a, b) => a - b);
     for (let index = 0; index + 1 < cuts.length; index += 1) {
       const [a, b] = [cuts[index] ?? start, cuts[index + 1] ?? to];
-      const open = plan.windows.some((window) => window.start < b && window.end > a);
+      const covering = plan.windows.filter((window) => window.start < b && window.end > a);
+      const open = covering.some((window) => window.opensTo === 'cam')
+        ? 'cam'
+        : covering.length > 0
+          ? 'agency'
+          : null;
       // A short stretch is not worth a row of its own, unless it is all of a dispo she opened.
-      if (b - a < SHORTEST_FREE && !open) continue;
+      if (b - a < SHORTEST_FREE && open === null) continue;
       const last = rows.at(-1);
       // Two stretches side by side that say the same thing are one row (a dispo after another, a short gap skipped).
       if (last?.kind === 'free' && last.end === a && last.open === open)
@@ -286,6 +335,7 @@ export function programOf(
   const placed = [
     ...plan.timed.map((item) => ({ start: item.start, end: item.end, row: { kind: 'task', item } as const })),
     ...proposed.map((at) => ({ start: at.start, end: at.end, row: { kind: 'proposed', at } as const })),
+    ...plan.cams.map((cam) => ({ start: cam.start, end: cam.end, row: { kind: 'cam', cam } as const })),
   ].sort((a, b) => a.start - b.start || a.end - b.end);
   let cursor = Math.min(PROGRAM_START, ...placed.map((one) => one.start));
   for (const one of placed) {
@@ -299,9 +349,11 @@ export function programOf(
       ? row.item.start
       : row.kind === 'proposed'
         ? row.at.start
-        : row.kind === 'free'
-          ? row.start
-          : 0;
+        : row.kind === 'cam'
+          ? row.cam.start
+          : row.kind === 'free'
+            ? row.start
+            : 0;
   if (now !== null && !plan.timed.some((item) => item.start <= now && now < item.end)) {
     const at = rows.findIndex((row) => startOf(row) >= now);
     rows.splice(at < 0 ? rows.length : at, 0, { kind: 'now', at: now });

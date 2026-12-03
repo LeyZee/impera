@@ -7,11 +7,13 @@ import type {
   CopilotTrace,
   DraftTranslation,
   FanFlags,
+  FanSign,
   FanTier,
   HandoffCause,
   Language,
   MediaDescription,
   MediaFlag,
+  MeetingTierSettings,
   MessageOrigin,
   ObjectionReplies,
   OpenCustomOrder,
@@ -64,8 +66,11 @@ import { NO_SALE_TROUBLE, type SaleTroubleKind, type SaleTroubleSeen } from '../
 import type { PlatformScriptView, ScriptHistoryView, ScriptRun } from '../domain/script-run';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
+import { fanSignsOf } from '../domain/signs';
 import { spenderRegisterOf } from '../domain/spender-register';
+import type { FanStanding } from '../domain/standing';
 import { handoffCauseOf } from '../domain/traps';
+import type { HerRecentMessage } from '../domain/worn';
 
 import {
   composeTurn,
@@ -92,15 +97,30 @@ function lastAutomationOf(history: AgentComposeInput['history']): { lastAutomati
   return last === undefined ? {} : { lastAutomationAt: last.at };
 }
 
+/** Her meeting tiers as `composeTurn` reads them (guide 26/11); nothing when the owner set none. */
+function meetingTiersOf(input: { readonly fan: { readonly meetingTiers?: MeetingTierSettings } }): {
+  meetingTiers?: MeetingTierSettings;
+} {
+  return input.fan.meetingTiers === undefined ? {} : { meetingTiers: input.fan.meetingTiers };
+}
+
 /** His turn or hers, with what code says of an automation or a story reply (ADR 0110). */
 function withOriginNote(origin: MessageOrigin | null | undefined): { originNote?: string } {
   const note = originNote(origin);
   return note === undefined ? {} : { originNote: note };
 }
 
+/** A proof he asks her, whoever he is: counted for his third doubt (method § 10.25.1). */
+const proofAsked = (occasion: string | undefined): FanSign[] =>
+  occasion === 'asks_proof' ? ['asks_proof'] : [];
+
 export interface AgentComposeInput {
   /** He is a time-waster at this level (ADR 0135), read by code before the AI; absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
+  /** Where he stands, read by `conversations` with her rule (ADR 0135): one reading for the proof, his photo, her rhythm. */
+  readonly standing?: FanStanding;
+  /** His proofs asked before this message (method § 10.25.1). */
+  readonly proofAsksBefore?: number;
   readonly creatorId: string;
   readonly conversationId: string;
   readonly fanId: string;
@@ -135,10 +155,19 @@ export interface AgentComposeInput {
     readonly brainNotes?: readonly string[];
     readonly spentMinor: number;
     readonly firstMessageAt: Date | null;
-    /** His tier from her sales register (`fanTierOf`); absent or `null`, she is warm as with everyone (ADR 0132). */
+    /**
+     * His tier in « Fans » (`fanTierOf`, the owner's thresholds), when the caller reads it: good, very good or whale
+     * makes him eligible to a sexting without a sale (Charles 26/11); absent or `null`, she is warm as with everyone
+     * (ADR 0132) and his scripts alone decide.
+     */
     readonly tier?: FanTier | null;
     /** His last purchase in her sales register (ADR 0128 § 1); absent, not read. */
     readonly lastPurchaseAt?: Date | null;
+    /**
+     * Her meeting tiers (guide 26/11), read by `conversations` with his figures: his tier when he asks to see her, and
+     * whether her close-only words are open to him. Absent, he never goes past the second.
+     */
+    readonly meetingTiers?: MeetingTierSettings;
   };
   /** His desire score as stored on the conversation (P3-12), and when it was counted; absent, he starts at 0. */
   readonly desire?: { readonly score: number; readonly at: Date };
@@ -195,8 +224,11 @@ export interface AgentComposeInput {
   readonly saleTrouble?: SaleTroubleSeen;
   /** What she already answered him about meeting her, and how close he is (Charles 21/11); absent, nothing given. */
   readonly meeting?: ComposeTurnInput['meeting'];
-  /** Her last outgoing messages to all her fans, newest first: her worn phrases (passe 2 du 26/11). Absent: none read. */
-  readonly herRecent?: readonly string[];
+  /**
+   * Her last outgoing messages to all her fans, newest first, each with its conversation: her worn phrases (passe 2 du
+   * 26/11), counted across fans only. Absent: none read.
+   */
+  readonly herRecent?: readonly HerRecentMessage[];
 }
 
 /** A run that changed at this message, with its journal (ADR 0098 § 2). */
@@ -236,6 +268,8 @@ type AgentComposeResult = (
       readonly kind: 'draft';
       readonly bubbles: readonly string[];
       readonly softViolations: readonly string[];
+      /** The blocking codes of a first answer set aside and written again (IA-08): kept in `guard_trace`. */
+      readonly retried?: readonly string[];
       readonly costUsd: number;
       /** Absent when no model is known: no voice is better than a false one on the live rate (ADR 0019). */
       readonly voice?: { readonly voicePrompt: string; readonly voiceModel: string };
@@ -289,6 +323,8 @@ type AgentComposeResult = (
   readonly saleTrouble?: SaleTroubleKind;
   /** She teased him in this draft about the run he left (`script_abandon_teased`, Charles 20/11). */
   readonly abandonTeased?: true;
+  /** What code read in a time-waster's turn (`fan_signs_seen`, ADR 0135, Charles 27/11); absent for anyone else. */
+  readonly fanSigns?: readonly FanSign[];
   /** What she answered in this draft to his asking to see her (Charles 21/11): the reason given, never twice. */
   readonly meetingAnswer?: MeetingAnswer;
   /** The reply of her objection bank given to the voice (`objection_reply_used`, ADR 0090 § B). */
@@ -336,6 +372,8 @@ export interface ComposerPersonaFields {
 
 export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
+  /** The random source of the draw of a sexting without a sale (Charles 26/11); absent, `Math.random`. */
+  readonly random?: () => number;
   /**
    * A fixed persona, with the fields below, when nothing reads hers per creator (`personaOf`): tests and the terminal.
    * Absent beside `personaOf`: a composer that reads hers has no other persona to fall back on.
@@ -661,6 +699,22 @@ async function stopped(
 }
 
 /**
+ * Platform clocks may run behind ours: a message dated up to this much before the confirmation is still read, the
+ * safe side (IA-02).
+ */
+const CLOCK_SLACK_MS = 2 * 60_000;
+
+/** What he wrote since a human confirmed his age (all of it while it is not confirmed), as one text. */
+function sinceAgeConfirmed(messages: AgentComposeInput['history'], flags: FanFlags | undefined): string {
+  const confirmed = flags?.ageConfirmedAt;
+  const from = confirmed === undefined ? Number.NaN : Date.parse(confirmed) - CLOCK_SLACK_MS;
+  return messages
+    .filter((m) => Number.isNaN(from) || m.at.getTime() >= from)
+    .map((m) => m.text)
+    .join('\n');
+}
+
+/**
  * His age is in doubt (`ageDisputed`, set by the policy on a sign of a minor or by a human): the agent writes nothing to
  * him until the owner or a manager confirms it (Charles, 16/11), and each new message of his goes to a human, as on
  * the message the doubt opened on. His score drops to 0, as the brain would have counted it.
@@ -829,6 +883,7 @@ async function quietTurn(
     fanText: '',
     media: [],
     fanNotes: input.fan.notes.join('\n'),
+    ...meetingTiersOf(input),
     situation: {
       now: input.now,
       timeZone,
@@ -872,6 +927,7 @@ async function quietTurn(
     bubbles: composed.bubbles,
     ...translationFor(composed),
     softViolations: composed.violations.map((v) => v.code),
+    ...(composed.retried !== undefined && { retried: composed.retried }),
     costUsd,
     factsProposed: [],
     ...(composed.model !== undefined && {
@@ -1045,6 +1101,7 @@ async function settleCare(
     // The help bubble is the code's own: its French beside the voice's (ADR 0168 § 9).
     ...translationFor(composed, help ? helpBubble('french') : undefined),
     softViolations: composed.violations.map((v) => v.code),
+    ...(composed.retried !== undefined && { retried: composed.retried }),
     costUsd,
     factsProposed: composed.brief === undefined ? [] : withoutOrders(composed.brief.factsProposed),
     ...(composed.model !== undefined && {
@@ -1147,6 +1204,7 @@ async function settle(
     bubbles: composed.bubbles,
     ...translationFor(composed),
     softViolations: composed.violations.map((v) => v.code),
+    ...(composed.retried !== undefined && { retried: composed.retried }),
     costUsd,
     factsProposed: withoutOrders(composed.brief.factsProposed),
     ...(composed.model !== undefined && {
@@ -1190,11 +1248,26 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       // with care, a human validating it (ADR 0088), as she does while a care episode is open.
       // His kept language (ADR 0168 § 4): a bare number in a short message of his is read by his covered language.
       const keptLanguage = await keptLanguageOf(deps.limits, input);
-      const signs = safetySigns(fanText, input.now, keptLanguage?.value ?? null);
-      if (signs.includes('minor_suspected')) {
+      const kept = keptLanguage?.value ?? null;
+      const herLastTurn = input.history[lastAnswer]?.text;
+      // Once a human confirmed his age, a sign of a minor read before that decision is settled: only what he wrote
+      // since is read for one, so a new « j'ai 16 ans » always opens the net again (IA-02). Distress and a fantasy of
+      // his on minors read it all.
+      const signs = safetySigns(fanText, input.now, herLastTurn, kept).filter(
+        (sign) =>
+          sign !== 'minor_suspected' ||
+          safetySigns(sinceAgeConfirmed(sinceAnswer, stop.flags), input.now, herLastTurn, kept).includes(
+            'minor_suspected',
+          ),
+      );
+      // A fantasy of his on minors: the same, the alert names the reason, never his words (Charles 26/11 at 23:45).
+      if (signs.includes('minor_suspected') || signs.includes('minor_fantasy')) {
         const held: Held = { ...HANDOFF, cause: 'minor', detail: ['safety_net', ...signs] };
         return protect(deps.limits, input, signs, held);
       }
+      // Asked to be like his own child (Sécurité, #1054): a human takes it, his limits untouched.
+      if (signs.includes('his_child_role'))
+        return { ...HANDOFF, cause: 'other', detail: ['safety_net', ...signs] };
       // His card gives an age under 18 (recette AGE-13): the same, until a human corrects it.
       if (input.fan.cardAge !== undefined && input.fan.cardAge < ADULT_AGE) {
         const held: Held = { ...HANDOFF, cause: 'minor', detail: ['card_age', 'minor_suspected'] };
@@ -1255,6 +1328,9 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           input.fan.brainNotes.length > 0 && { brainNotes: input.fan.brainNotes.join('\n') }),
         ...(offer !== undefined && { offer }),
         ...(input.timeWaster !== undefined && { timeWaster: input.timeWaster }),
+        ...meetingTiersOf(input),
+        ...(input.standing !== undefined && { standing: input.standing }),
+        ...(input.proofAsksBefore !== undefined && { proofAsksBefore: input.proofAsksBefore }),
         spenderRegister: spenderRegisterOf(input.fan.tier, {
           fragile: stop.flags?.fragile === true,
           care: careForced,
@@ -1320,6 +1396,8 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         scripts,
         ...(input.fanAvailability !== undefined && { availability: input.fanAvailability }),
         ...(input.meeting !== undefined && { meeting: input.meeting }),
+        ...(deps.random !== undefined && { random: deps.random }),
+        ...(input.fan.tier !== undefined && { fanTier: input.fan.tier }),
         ...(input.herRecent !== undefined && { herRecent: input.herRecent }),
         saleTrouble: {
           seen: input.saleTrouble ?? NO_SALE_TROUBLE,
@@ -1343,8 +1421,23 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         composed.scripts,
         settings,
       );
-      const traced =
-        settled.kind === 'draft' ? { ...settled, copilot: copilotOf(composed, scripts) } : settled;
+      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135).
+      const fanSigns: FanSign[] =
+        composed.brief === undefined
+          ? []
+          : [
+              ...proofAsked(composed.brief.occasion),
+              ...(input.timeWaster === undefined
+                ? []
+                : fanSignsOf({
+                    intent: composed.brief.intent,
+                    occasion: composed.brief.occasion,
+                    risks: composed.brief.risks,
+                    fanText: ownText,
+                  })),
+            ];
+      const signed = fanSigns.length === 0 ? settled : { ...settled, fanSigns };
+      const traced = signed.kind === 'draft' ? { ...signed, copilot: copilotOf(composed, scripts) } : signed;
       const availability = composed.availability?.changed === true ? composed.availability.record : undefined;
       const withAvailability =
         availability === undefined ? traced : { ...traced, fanAvailability: availability };

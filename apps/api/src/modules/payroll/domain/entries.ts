@@ -4,6 +4,7 @@ import {
   previousPayPeriod,
   type PayPeriod,
   type TeamMemberId,
+  type TeamRole,
 } from '@impera/contracts';
 
 import { PayrollForbidden } from '../../contractors/pure';
@@ -89,6 +90,15 @@ export function assertJoinedBy(joinedOn: string, period: PayPeriod): void {
 export function assertWritesPayOf(reader: PayReader, memberId: TeamMemberId): void {
   if (reader.memberId !== null && reader.memberId === memberId) throw new PayrollOwnForbidden();
   if (reader.scope === 'self') throw new PayrollForbidden();
+}
+
+/**
+ * A manager's penalty goes to a chatter, never to another manager (Charles, 27/11/2026): a manager's pay is the
+ * owner's to take from, like everything else about it.
+ */
+export function assertPenalises(reader: PayReader, target: { readonly teamRole: TeamRole }): void {
+  if (reader.scope === 'agency' && target.teamRole !== 'chatter')
+    throw new PayrollForbidden({ ownerOnly: true });
 }
 
 /**

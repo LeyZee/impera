@@ -1,4 +1,7 @@
 import type {
+  MemberAvailability,
+  SetAvailabilityBody,
+  TeamAvailability,
   ConversationId,
   CreatorAgencyRateList,
   AccountPayRulesId,
@@ -17,6 +20,8 @@ import type {
   PayPeriod,
   Platform,
   PlatformAccountId,
+  NotTakenDelay,
+  SessionReminder,
   ReportGapThreshold,
   ReportSignal,
   SchedulingSettings,
@@ -617,6 +622,14 @@ export interface ShiftReportStore {
   reportGap(actor: UserId): Promise<ReportGapThreshold>;
   /** The owner's, `forbidden` to anyone else. */
   saveReportGap(actor: Actor, threshold: ReportGapThreshold): Promise<ReportGapThreshold>;
+  /** « Chatteur pas là » (ADR 0094 § 1, lot b): the owner's delay, `null` while unset. */
+  notTakenDelay(actor: UserId): Promise<NotTakenDelay>;
+  /** The owner's, `forbidden` to anyone else. */
+  saveNotTakenDelay(actor: Actor, delay: NotTakenDelay): Promise<NotTakenDelay>;
+  /** The daily reminder to reconnect the AI's sessions (décision du 27/11/2026): the agency's minute, 18 h by default. */
+  sessionReminder(actor: UserId): Promise<SessionReminder>;
+  /** The owner's, `forbidden` to anyone else. */
+  saveSessionReminder(actor: Actor, reminder: SessionReminder): Promise<SessionReminder>;
 }
 
 /** An account's pay rules as stored (EQ-03): added only, never changed. */
@@ -658,7 +671,13 @@ export interface PayRulesStore {
     now: Date,
   ): Promise<{
     currentPeriod: PayPeriod;
-    accounts: { account: StoredAccount; rules: StoredPayRules[]; checkedPeriod: PayPeriod | null }[];
+    accounts: {
+      account: StoredAccount;
+      rules: StoredPayRules[];
+      checkedPeriod: PayPeriod | null;
+      /** The VAT its platform read on its sales of the last 30 days (recette PARC-10), the owner's alone. */
+      observedVatBps: number | null;
+    }[];
   }>;
   /** Owner; `created` is false when the same rules were already recorded. */
   create(actor: Actor, rules: NewPayRules, now: Date): Promise<{ rules: StoredPayRules; created: boolean }>;
@@ -916,4 +935,19 @@ export interface ReportReminderSource {
   candidatesUnscoped(now: Date): Promise<ShiftId[]>;
   /** One shift's facts, read again just before its reminder rings (§ 5); null when it no longer exists. */
   factsUnscoped(shiftId: ShiftId): Promise<ReportReminderFacts | null>;
+}
+
+/**
+ * A member's weeks of availability (ADR 0171, trou 16), under `withMember`: his own for any member, every active
+ * member's for the owner and an active manager. `set` writes a whole week, which replaces the one in force; the same
+ * `id` sent again is the same week.
+ */
+export interface AvailabilityStore {
+  mine(userId: string): Promise<MemberAvailability>;
+  team(userId: string): Promise<TeamAvailability>;
+  set(
+    actor: Actor,
+    memberId: TeamMemberId | 'self',
+    body: SetAvailabilityBody,
+  ): Promise<{ readonly value: MemberAvailability; readonly created: boolean }>;
 }

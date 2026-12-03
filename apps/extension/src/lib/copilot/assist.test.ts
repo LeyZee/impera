@@ -1,4 +1,9 @@
-import { CopilotAssistSchema, type CopilotAssist, type CopilotNextMove } from '@impera/contracts';
+import {
+  CopilotAssistSchema,
+  type CopilotAssist,
+  type CopilotNextMove,
+  type CopilotSaleBlock,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -57,6 +62,21 @@ describe('what the agent computed, said to the chatter (ADR 0141, lot a)', () =>
     ['hand_over', 'Rendre la main à un humain'],
   ] as const)('says the gesture %s as the server words it, in a neutral tone', (kind, label) => {
     expect(moveLines(move(kind, label), [], bare)).toEqual({ what: label, why: null, tone: 'neutral' });
+  });
+
+  it('says the moment to sell as the title, with the step and the price of the code (maquette v4, 27/11)', () => {
+    const { sale } = assist();
+    const offer = move('offer_step', 'Proposer «\u00a0Étape 3\u00a0» à 15 €');
+    const lines = moveLines(offer, [], { band: 'hot', sale, moment: 'good' });
+    expect(lines.tone).toBe('good');
+    expect(lines.what).toMatch(/^C’est le moment\u00a0: «\u00a0.+\u00a0» à \d+/u);
+    expect(lines.why).toBe('Désir chaud, étape 2 sur 4');
+    // Not before the code says the moment is good, nor without a step to offer.
+    expect(moveLines(offer, [], { band: 'hot', sale, moment: 'soon' }).tone).toBe('neutral');
+    expect(moveLines(offer, [], { band: 'hot', sale: null, moment: 'good' }).what).toBe(offer.label);
+    expect(moveLines(move('reply', 'Répondre'), [], { band: 'hot', sale, moment: 'good' }).tone).toBe(
+      'neutral',
+    );
   });
 
   // Design 16/11: the why of a proposal is the reason to propose, from what is known, no number invented.
@@ -217,7 +237,7 @@ describe('what the agent computed, said to the chatter (ADR 0141, lot a)', () =>
 });
 
 describe('the moment to sell (ADR 0141 § 4 bis)', () => {
-  const noSale = (block: 'low_desire' | 'risk' | 'cooldown') => ({
+  const noSale = (block: CopilotSaleBlock) => ({
     kind: 'no_sale' as const,
     label: 'Ne rien vendre',
     priceMinor: null,
@@ -351,5 +371,11 @@ describe('the moment to sell (ADR 0141 § 4 bis)', () => {
     expect(momentLine(moment, noSale('cooldown')).text).toBe(
       'Pas encore · Offre trop récente · il manque son désir',
     );
+  });
+
+  it('says why the engine sells nothing tonight when no condition names it (audit 27/11)', () => {
+    const tonight = { verdict: 'not_yet' as const, conditions: [] };
+    expect(momentLine(tonight, noSale('after_purchase')).text).toBe('Pas encore · Pause après achat');
+    expect(momentLine(tonight, noSale('he_came')).text).toBe('Pas encore · Il vient de jouir');
   });
 });

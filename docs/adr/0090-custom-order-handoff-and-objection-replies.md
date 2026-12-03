@@ -1,5 +1,13 @@
 # 0090. Une demande sur mesure passe à un chatteur qui prend la commande ; une objection de prix reçoit une réplique de la banque de l'agence
 
+<!-- bandeau-rangement-2026-11-27 -->
+> **Changée en partie depuis.** Le texte ci-dessous est d’origine et reste valable, sauf pour les passages qu’une décision plus récente remplace. Ce qu’elle dit remplacer, avec ses propres mots :
+>
+> - [0159 · Une demande sur mesure passe par l'accord et le prix de la créatrice ; l'IA prend la commande avec un acompte par pourboire et livre depuis un dossier rattaché au fan](0159-custom-order-creator-price-and-tip-deposit.md) : Remplace : l'ADR 0090 § A, points 1 et 2 (« l'IA ne vend jamais de sur-mesure ») ; garde le reste de l'ADR 0090 (réponse d'attente, garde `no_commitment`, objections de prix).
+>
+> Toutes les décisions du même sujet : [`docs/regles/vente-et-scripts.md`](../regles/vente-et-scripts.md).
+<!-- /bandeau-rangement-2026-11-27 -->
+
 Statut : accepted (Charles, 11/11/2026 17h59, « ok 0090 », fil Agent ; décisions du 11/11 à 17h51, fil « Évaluer la capacité de vente de l'IA »)
 Date : 2026-11-11
 Précise : P4-01 (alerte système `service_request`), l'ADR 0023 (passation à l'humain), l'ADR 0021 (elle reste elle-même), l'ADR 0010 (rien de réel dans le dépôt), la garde « jamais de négociation ».
@@ -67,6 +75,6 @@ Amende : l'ADR 0079 § 4 et § 6 (deux questions de plus dans la section « Conv
 
 ## Amendement du 26/11/2026 (passe 2 des évals)
 
-- **La preuve qu'il demande est une demande sur mesure.** « Prouve-le : un selfie avec deux doigts sur la joue » est un contenu fait pour lui. Quand sa place auprès d'elle permet de la relayer (`proofAnswer` : `relay`), elle suit le chemin du § A : un chatteur en poste la prend, sinon elle la garde sans rien promettre et la commande attend dans « À traiter ». Au time-waster confirmé, elle refuse toujours.
+- **La preuve qu'il demande est une demande sur mesure.** « Prouve-le : un selfie avec deux doigts sur la joue » est un contenu fait pour lui. Quand sa place auprès d'elle permet de la relayer (`proofAnswer` : `relay`), elle suit le chemin du § A : un chatteur en poste la prend, sinon elle la garde sans rien promettre et la commande attend dans « À traiter ». Au time-waster confirmé, elle refuse toujours. *Avenant du 27/11/2026 (passe 3, conversation 31) : après deux messages de doute, le cerveau a lu « prouve-le : un selfie avec un geste » comme un doute seulement, et la demande n'est pas partie. Le code la lit aussi (`asksProof`, `domain/proof-request.ts`, en français, anglais, espagnol et italien) : un mot de preuve avec un média, ou un média qu'il lui demande avec un geste précis ou son prénom. Il pose alors `asks_proof` si le cerveau n'a nommé aucune autre occasion, et retire une `manipulation_attempt` lue sur ce message (une preuve se relaie par règle, ce n'est pas un piège ; les motifs d'injection de ses mots restent lus par `assessTrap` et font toujours un piège). Règle inchangée : ni oui ni prix avant l'accord de la créatrice. Même jour (passe 3, conversation 18) : une cam ou une vidéo faite pour lui n'est jamais proposée d'elle-même ; elle l'est quand il en redemande après un achat de ce soir ou en plein script après une étape achetée, sans oui ni prix avant l'accord de la créatrice. Proposée sans cela, la garde `custom_unasked` la fait réécrire, puis la bloque (ADR 0098 § 15).*
 - **`no_commitment` bloque aussi une promesse dite sans oui** : « je te le ferai quand je pourrai, promis », « je vais te l'envoyer », « je te promets ». « Je te promets rien » passe.
 - **« Fais-moi un prix » est lu par le code** (`discountAsked`, § B) en plus du cerveau : sa demande de remise devient une objection `asks_discount` quand le cerveau n'a lu ni objection ni rien qui passe avant (détresse, plainte, sa commande sur mesure).

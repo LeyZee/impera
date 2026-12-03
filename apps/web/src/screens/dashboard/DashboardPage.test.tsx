@@ -292,26 +292,6 @@ describe('DashboardPage on the server’s data', () => {
       expect(location()).toBe('/reglages/modeles-ia');
     });
   });
-
-  it('says under the hero when nobody is warned at night', async () => {
-    serveDashboard({ status: 200, body: apiDashboard({ telegramCoverage: { urgentReachable: false } }) });
-    renderDashboard();
-    expect(await screen.findByText('Personne n’est prévenu la nuit')).toBeDefined();
-  });
-
-  it('offers the group to choose to the owner only, and tells anyone else who does (recette 05/11, PRO-08)', async () => {
-    serveDashboard({ status: 200, body: apiDashboard({ telegramCoverage: { urgentReachable: false } }) });
-    renderDashboard(false);
-    expect(await screen.findByText('Personne n’est prévenu la nuit')).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Choisir un groupe' })).toBeNull();
-    expect(
-      screen.getByText('Le propriétaire choisit ce groupe dans Réglages › Bots Telegram.'),
-    ).toBeDefined();
-    cleanup();
-    serveDashboard({ status: 200, body: apiDashboard({ telegramCoverage: { urgentReachable: false } }) });
-    renderDashboard(true);
-    expect(await screen.findByRole('link', { name: 'Choisir un groupe' })).toBeDefined();
-  });
 });
 
 /** A server that keeps her mode: `PUT /v1/agent/mode` changes what `GET /v1/dashboard` says next. */
@@ -955,6 +935,39 @@ describe('DashboardPage, the fold of the agent', () => {
     expect((await screen.findByRole('link', { name: 'Comment relier Reveal' })).getAttribute('href')).toBe(
       '/aide/reveal',
     );
+  });
+
+  it('beats the orb once at each read of Reveal, never when the read is cut (27/11/2026)', async () => {
+    const body = apiDashboard({ todos: [] });
+    serveDashboard({ status: 200, body });
+    renderDashboard(true);
+    await waitFor(() => {
+      expect(document.querySelector('.db-orb-beat')).not.toBeNull();
+    });
+
+    cleanup();
+    serveDashboard({
+      status: 200,
+      body: {
+        ...body,
+        reveal: { ...body.reveal, outage: { reason: 'format_changed', since: '2026-10-19T11:59:50Z' } },
+      },
+    });
+    renderDashboard(true);
+    const gesture = await screen.findByRole('link', { name: 'Voir qui est en poste' });
+    expect(gesture.getAttribute('href')).toBe('/equipe/planning');
+    expect(gesture.className).not.toContain('nv-btn--neon');
+    expect(document.querySelector('.db-orb-beat')).toBeNull();
+    // Nobody knows what waits while Reveal is unread: no calm line.
+    expect(screen.queryByText('Rien à traiter pour l’instant.')).toBeNull();
+  });
+
+  it('makes « Reconnecter Reveal » the strong gesture when the AI’s session died (27/11/2026)', async () => {
+    const body = apiDashboard();
+    serveDashboard({ status: 200, body: { ...body, reveal: { ...body.reveal, connected: false } } });
+    renderDashboard(true);
+    const gesture = await screen.findByRole('link', { name: 'Reconnecter Reveal' });
+    expect(gesture.className).toContain('nv-btn--neon');
   });
 
   it('shows an operator no AI budget of the agency, which he can set nothing of (recette visuelle 16/11, PIL-27)', async () => {

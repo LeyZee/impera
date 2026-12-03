@@ -26,6 +26,8 @@ import {
   notesBlock,
   customOrderBlock,
   profileBioBlock,
+  agencyStyleBlock,
+  publicStyleBlock,
   scriptsBlock,
   toMessages,
 } from './conversation-messages';
@@ -232,6 +234,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     voice(input) {
       const system = renderPrompt(prompts.voice, {
         creator_name: input.creatorName,
+        agency_style: agencyStyleBlock(input.agencyStyle),
         persona_sheet: input.personaSheet,
         profile_bio: profileBioBlock(input.profileBio),
         fan_notes: notesBlock(input.fanNotes),
@@ -243,6 +246,10 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.scriptStep,
           input.maxBubbles,
           input.waitingStep,
+          input.fantasy,
+          input.currentStepSheet,
+          input.boughtMediaSheet,
+          input.openAccounts,
         ),
         canary,
       });
@@ -390,6 +397,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     async instagramComment(input) {
       const system = renderPrompt(instagramCommentPrompt, {
         creator_name: input.creatorName,
+        agency_public_style: publicStyleBlock(input.publicStyle),
         persona_sheet: input.personaSheet,
         examples:
           input.examples.length === 0
@@ -491,7 +499,9 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           const config = deps.config.roles[role];
           return [
             { role, ref: { provider: config.provider, model: config.model } },
-            ...(config.fallback ? [{ role, ref: config.fallback }] : []),
+            ...(config.fallback
+              ? [{ role, ref: { provider: config.fallback.provider, model: config.fallback.model } }]
+              : []),
           ];
         })
         .find(({ ref }) => ref.provider === provider);

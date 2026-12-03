@@ -2,7 +2,7 @@ import type {
   ChannelFailure,
   ChannelResult,
   ChannelUpdate,
-  NotificationChannel,
+  BotChannel,
   OutgoingMessage,
 } from '../../domain/ports';
 import type { ChannelOutgoing } from '../../domain/week-ports';
@@ -25,9 +25,8 @@ export interface SentMessage extends OutgoingMessage {
  * Plays Telegram for the tests: knows the tokens it was given, records every message, and answers the next call
  * of a method with a scripted failure when one is queued. Nothing leaves the process.
  */
-export class FakeTelegram implements NotificationChannel {
+export class FakeTelegram implements BotChannel {
   readonly sent: SentMessage[] = [];
-  readonly edits: { chatId: string; messageId: number; text: string }[] = [];
   /** The posts of her channel (ADR 0162), as `FakeTelegramChannel`. */
   readonly published: (ChannelOutgoing & { readonly chatId: string; readonly messageId: number })[] = [];
   readonly updates: ChannelUpdate[] = [];
@@ -46,7 +45,7 @@ export class FakeTelegram implements NotificationChannel {
     this.known.delete(token);
   }
 
-  failNext(method: 'getMe' | 'getUpdates' | 'send' | 'edit' | 'publish', failure: ChannelFailure): void {
+  failNext(method: 'getMe' | 'getUpdates' | 'send' | 'publish', failure: ChannelFailure): void {
     const queue = this.failures.get(method) ?? [];
     queue.push(failure);
     this.failures.set(method, queue);
@@ -59,7 +58,7 @@ export class FakeTelegram implements NotificationChannel {
     return { ok: true, value: value() };
   }
 
-  getMe(token: string): ReturnType<NotificationChannel['getMe']> {
+  getMe(token: string): ReturnType<BotChannel['getMe']> {
     return Promise.resolve(
       this.check('getMe', token, () => {
         const bot = this.known.get(token);
@@ -69,17 +68,17 @@ export class FakeTelegram implements NotificationChannel {
     );
   }
 
-  deleteWebhook(token: string): ReturnType<NotificationChannel['deleteWebhook']> {
+  deleteWebhook(token: string): ReturnType<BotChannel['deleteWebhook']> {
     return Promise.resolve(this.check('deleteWebhook', token, () => null));
   }
 
-  getUpdates(token: string, offset: number): ReturnType<NotificationChannel['getUpdates']> {
+  getUpdates(token: string, offset: number): ReturnType<BotChannel['getUpdates']> {
     return Promise.resolve(
       this.check('getUpdates', token, () => this.updates.filter((update) => update.updateId >= offset)),
     );
   }
 
-  send(token: string, chatId: string, message: OutgoingMessage): ReturnType<NotificationChannel['send']> {
+  send(token: string, chatId: string, message: OutgoingMessage): ReturnType<BotChannel['send']> {
     return Promise.resolve(
       this.check('send', token, () => {
         const messageId = (this.nextMessageId += 1);
@@ -89,30 +88,12 @@ export class FakeTelegram implements NotificationChannel {
     );
   }
 
-  publish(
-    token: string,
-    chatId: string,
-    message: ChannelOutgoing,
-  ): ReturnType<NotificationChannel['publish']> {
+  publish(token: string, chatId: string, message: ChannelOutgoing): ReturnType<BotChannel['publish']> {
     return Promise.resolve(
       this.check('publish', token, () => {
         const messageId = (this.nextMessageId += 1);
         this.published.push({ ...message, chatId, messageId });
         return { messageId };
-      }),
-    );
-  }
-
-  edit(
-    token: string,
-    chatId: string,
-    messageId: number,
-    text: string,
-  ): ReturnType<NotificationChannel['edit']> {
-    return Promise.resolve(
-      this.check('edit', token, () => {
-        this.edits.push({ chatId, messageId, text });
-        return null;
       }),
     );
   }

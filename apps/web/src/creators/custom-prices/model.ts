@@ -23,6 +23,7 @@ export const FORMAT_LABELS: Readonly<Record<CustomFormat, string>> = {
   rating: 'Note de sa photo',
   call: 'Appel',
   video_call_talk: 'Visio pour parler',
+  video_call_dressed: 'Visio habillée',
   video_call_sexual: 'Visio sexuelle',
 };
 
@@ -33,6 +34,7 @@ export const FORMAT_HINTS: Readonly<Record<CustomFormat, string>> = {
   rating: 'Une note et quelques mots sur la photo qu’il envoie.',
   call: 'À la minute, payé en entier d’avance. Elle le passe elle-même.',
   video_call_talk: 'À la minute, payé en entier d’avance. Elle la passe elle-même.',
+  video_call_dressed: 'À la minute, payé en entier d’avance. Elle la passe elle-même, habillée.',
   video_call_sexual: 'À la minute, payé en entier d’avance. Elle la passe elle-même.',
 };
 
@@ -63,6 +65,19 @@ export function eurosOfMinor(minor: number | null): string {
 
 /** A price for a sentence: « 40 € », « 40,50 € ». */
 export const euros = (minor: number): string => `${eurosOfMinor(minor)} €`;
+
+/**
+ * What rounding the total to the euro added or took off the sum of its lines, so the detail adds up to the total
+ * (CODE-05): « −0,40 € », « +0,30 € »; `null` when the lines already make it.
+ */
+export function roundingLine(
+  totalMinor: number,
+  lines: readonly { readonly amountMinor: number }[],
+): string | null {
+  const gap = totalMinor - lines.reduce((sum, line) => sum + line.amountMinor, 0);
+  if (gap === 0) return null;
+  return `${gap < 0 ? '−' : '+'}${euros(Math.abs(gap))}`;
+}
 
 /** A whole number typed in a field (a percent, minutes), between `min` and `max`. Empty is none. */
 export function wholeOf(text: string, min: number, max: number): number | null | 'invalid' {
@@ -163,6 +178,9 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
     const extra = video ? percentOf(line.extraMinutePercent) : null;
     if (extra === 'invalid')
       problems.set(`${line.format}.extraMinutePercent`, `De 0 à ${String(CUSTOM_PERCENT_MAX)} %.`);
+    // A percent per minute beyond what is included says nothing without the minutes included (CODE-06).
+    if (video && typeof extra === 'number' && extra > 0 && included === null)
+      problems.set(`${line.format}.includedMinutes`, 'Dis combien de minutes sont comprises.');
     return {
       format: line.format,
       offered: line.offered,

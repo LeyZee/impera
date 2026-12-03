@@ -2,6 +2,7 @@ import {
   FAN_TIER_WORDS,
   REJECT_REASONS,
   type CopilotAssist,
+  type CopilotCam,
   type CopilotCut,
   type DesireBand,
   type FanCardEntry,
@@ -28,6 +29,7 @@ import {
   stepDots,
 } from '../../lib/copilot/assist';
 import { bandBadges, type Badge } from '../../lib/copilot/band';
+import { camKindWord, camWhen } from '../../lib/copilot/cam';
 import {
   entryOf,
   ESSENTIALS,
@@ -43,10 +45,13 @@ import {
   toDiscover,
   valueText,
 } from '../../lib/copilot/card';
+import { HEAT_MARK, heatOf, type Heat } from '../../lib/copilot/heat';
+import { waitWords, type NextFan } from '../../lib/copilot/next';
+import { SPARKS_WITHIN_MS, type Sold } from '../../lib/copilot/sold';
 import { REJECT_WORDS, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
 import type { VerdictSent } from '../../lib/copilot/verdict';
 import { h } from '../../lib/dom';
-import { icon, type IconName } from '../../lib/icons';
+import { flame, icon, type IconName } from '../../lib/icons';
 
 /**
  * One screen of the copilot side panel (ADR 0086). Pure: the same state draws the same nodes; main.ts follows the tab
@@ -95,6 +100,14 @@ export type PanelScreen =
       readonly discoverOpen: boolean;
       /** The band past its first three badges (§ 14). */
       readonly signalsOpen: boolean;
+      /** A sale paid seen in the last seconds (maquette v4, cadre 9); null otherwise or from an older caller. */
+      readonly sold?: Sold | null;
+      /** « Ensuite »: who of hers waits the longest past two minutes; null when nobody does or it is not read. */
+      readonly next?: NextFan | null;
+      /** His cams paid in full and still to give, soonest first (« ok maquette » du 03/12); none from an older caller. */
+      readonly cams?: readonly CopilotCam[];
+      /** « +N autre cam » unfolded. */
+      readonly camsOpen?: boolean;
       readonly now: Date;
     };
 
@@ -124,8 +137,17 @@ export type DraftPart =
   | {
       readonly kind: 'ready';
       readonly bubbles: readonly string[];
+      /**
+       * Her draft in French, one bubble per bubble of hers, when she writes to him in another language (ADR 0168 § 9);
+       * null in French. Read by the chatter, never copied nor sent.
+       */
+      readonly translation: readonly string[] | null;
+      /** The translation unfolded: folded by default, then as he left it. */
+      readonly translationOpen: boolean;
       /** Placed in Reveal by a chatter, waiting for what leaves (§ 5). */
       readonly placed: boolean;
+      /** Still waiting in the CRM: a gesture that did not count may be counted again (EXT-06). */
+      readonly pending: boolean;
       readonly mode: 'idle' | 'editing' | 'rejecting';
       /** The text being retouched, one bubble per line. */
       readonly text: string;
@@ -137,12 +159,17 @@ export interface PanelActions {
   readonly openCrm: () => void;
   readonly pickTab: (tab: PanelTab) => void;
   readonly toggleDiscover: (open: boolean) => void;
+  readonly toggleCams: (open: boolean) => void;
+  /** The French of a draft in another language, unfolded or folded. */
+  readonly toggleTranslation: (open: boolean) => void;
   /** « +N »: the signals past the first three badges. */
   readonly showSignals: () => void;
   /** `a`, or the retouched text with `e` (§ 4). */
   readonly place: (edited: boolean) => void;
   /** `a` again: the next bubble of what was placed. */
   readonly copyNext: () => void;
+  /** The gesture sent again, once the extension is linked or the CRM answers (EXT-06). */
+  readonly recount: () => void;
   readonly edit: () => void;
   readonly editText: (text: string) => void;
   readonly reject: () => void;
@@ -548,12 +575,15 @@ function statusBand(
   open: boolean,
   money: FanStanding | null,
   now: Date,
+  heat: Heat | null,
+  sparks = false,
 ): HTMLElement {
   const badges = h('div', { class: 'cp-badges', 'aria-label': 'Où on en est' });
   let calm = false;
   if (standing === null) badges.append(h('span', { class: 'cp-badges__wait', 'aria-busy': 'true' }, '…'));
   else {
-    const { badges: shown, hidden } = bandBadges(standing, assist, cut, open);
+    // His desire is said by the fire under the name when it is drawn, not by a badge as well.
+    const { badges: shown, hidden } = bandBadges(standing, assist, cut, open, heat === null);
     badges.append(...shown.map(badgeNode));
     // The CRM's light above the page, behind the band; gone as soon as something forbids or holds back (Design 16/11).
     calm = cut === null && shown.every(({ kind }) => kind === 'desire' || kind === 'signal');
@@ -591,7 +621,182 @@ function statusBand(
           ),
           money === null ? null : h('span', { class: 'cp-band__money' }, moneyWords(money, now)),
         );
-  return h('header', { class: 'cp-band', 'data-halo': calm ? 'true' : undefined }, who, badges);
+  return h(
+    'header',
+    { class: 'cp-band', 'data-halo': calm ? 'true' : undefined },
+    who,
+    badges,
+    ...(heat === null ? [] : heatRow(heat, sparks)),
+  );
+}
+
+/**
+ * « Ensuite », at the foot (maquette v4, 27/11): who waits the longest, in amber, and how many behind him. Information
+ * only: the chatter goes to him in Reveal himself.
+ */
+function nextFoot(next: NextFan): HTMLElement {
+  return h(
+    'footer',
+    { class: 'cp-next', 'aria-label': `Ensuite : ${next.name}, ${waitWords(next.waitingMinutes)}` },
+    h('span', { class: 'cp-next__label' }, 'Ensuite'),
+    h('span', { class: 'cp-next__name' }, next.name),
+    h('span', { class: 'cp-next__wait' }, waitWords(next.waitingMinutes)),
+    next.more === 0 ? null : h('span', { class: 'cp-next__more' }, `+${String(next.more)}`),
+  );
+}
+
+/** A sheaf of sparks out of the flame, fanned upward (maquette v4, cadre 9): fixed ways, nothing from data. */
+const SPARK_WAYS: readonly (readonly [number, number, number, number])[] = Array.from(
+  { length: 16 },
+  (_, index) => {
+    const angle = -Math.PI / 2 + (index - 7.5) * 0.2;
+    const reach = 34 + ((index * 7) % 5) * 6;
+    return [
+      Math.round(Math.cos(angle) * reach),
+      Math.round(Math.sin(angle) * reach),
+      ((index * 3) % 5) * 0.05,
+      3 + ((index * 5) % 4),
+    ] as const;
+  },
+);
+
+function sparksOf(): HTMLElement {
+  return h(
+    'span',
+    { class: 'nv-sparks', 'aria-hidden': 'true' },
+    ...SPARK_WAYS.map(([dx, dy, delay, size]) =>
+      h('i', {
+        class: 'nv-spark-dot',
+        style: `--dx:${String(dx)}px;--dy:${String(dy)}px;--d:${String(delay)}s;--s:${String(size)}px`,
+      }),
+    ),
+  );
+}
+
+/**
+ * « Vendu », for a few seconds under the band (maquette v4, cadre 9): what was sold, in the colour of sale, never a
+ * commission, nothing to click. What he spent in all is already in the band above (Design 27/11).
+ */
+/** One cam: its kind, then when, then his Instagram pseudo or « à lui demander ». */
+function camLines(cam: CopilotCam, now: Date): HTMLElement[] {
+  const when = camWhen(cam, now);
+  return [
+    h('p', { class: 'cp-cam__kind' }, camKindWord(cam)),
+    h(
+      'p',
+      { class: 'cp-cam__when' },
+      when.day === null ? null : h('span', { class: when.today ? 'cp-cam__today' : undefined }, when.day),
+      when.day === null ? null : ' · ',
+      when.hours,
+    ),
+    h(
+      'p',
+      { class: 'cp-cam__insta' },
+      h('span', { class: 'cp-cam__label' }, 'Insta du fan'),
+      // As it is, never a link, never kept by the panel (Sécurité 03/12); not given yet is his next gesture, not a fault.
+      cam.instagram === null
+        ? h('span', { class: 'cp-cam__missing' }, 'à lui demander')
+        : h('span', { class: 'cp-cam__handle' }, cam.instagram),
+    ),
+  ];
+}
+
+/**
+ * « 📹 Cam payée » (maquette « cam payée », « ok maquette » de Charles le 03/12): a calm plate under the band, the next
+ * cam he paid in full, the others folded under « +N autre cam ». Nothing when he has none.
+ */
+function camPlate(
+  cams: readonly CopilotCam[],
+  open: boolean,
+  now: Date,
+  actions: PanelActions,
+): HTMLElement | null {
+  const [first, ...others] = cams;
+  if (first === undefined) return null;
+  const fold =
+    others.length === 0
+      ? null
+      : h(
+          'details',
+          { class: 'nv-disclosure cp-cam__others', open },
+          h(
+            'summary',
+            {},
+            h(
+              'span',
+              { class: 'nv-disclosure__title' },
+              `+${String(others.length)} autre${others.length > 1 ? 's' : ''} cam${others.length > 1 ? 's' : ''}`,
+            ),
+          ),
+          h(
+            'div',
+            { class: 'nv-disclosure__body' },
+            ...others.map((cam) => h('div', { class: 'cp-cam__other' }, ...camLines(cam, now))),
+          ),
+        );
+  fold?.addEventListener('toggle', () => {
+    actions.toggleCams(fold.open);
+  });
+  return h(
+    'section',
+    { class: 'cp-cam', 'aria-label': 'Cam payée' },
+    h('p', { class: 'cp-cam__over' }, '📹 Cam payée', others.length === 0 ? null : ' · la prochaine'),
+    ...camLines(first, now),
+    fold,
+  );
+}
+
+function soldLine(sold: Sold): HTMLElement {
+  return h(
+    'section',
+    { class: 'cp-sold', role: 'status' },
+    h(
+      'p',
+      { class: 'cp-sold__title' },
+      'Vendu\u00a0: ',
+      sold.stepName === null ? null : `«\u00a0${sold.stepName}\u00a0», `,
+      h('span', { class: 'nv-num' }, eurosOf(sold.amountMinor)),
+    ),
+  );
+}
+
+/**
+ * His desire as fire, the whole width under his name (maquette v4, 27/11; design system `nv-heat`): the flame and the
+ * word take the colour of the tip of the fill; the line is the moment to sell. Never a figure.
+ */
+function heatRow(heat: Heat, sparks: boolean): HTMLElement[] {
+  const row = h(
+    'div',
+    {
+      class: 'nv-heat cp-band__heat',
+      role: 'img',
+      'aria-label': heat.label,
+      'data-lit': heat.lit ? 'true' : 'false',
+      'data-rest': heat.rest ? 'true' : undefined,
+      // While the sparks fly only the flame burns; the track and the word keep saying the truth (Design 27/11).
+      'data-party': sparks ? 'true' : undefined,
+      style: [
+        `--_w:${String(heat.level)}%`,
+        `--_wn:${String(heat.level)}`,
+        `--_m:${String(HEAT_MARK)}%`,
+        heat.color === null ? null : `--_c:${heat.color}`,
+      ]
+        .filter((part): part is string => part !== null)
+        .join(';'),
+    },
+    sparks ? sparksOf() : null,
+    flame(),
+    h(
+      'span',
+      { class: 'nv-heat__track', 'aria-hidden': 'true' },
+      h('span', { class: 'nv-heat__fill' }),
+      h('span', { class: 'nv-heat__mark' }),
+    ),
+    h('span', { class: 'nv-heat__word', 'aria-hidden': 'true' }, heat.word),
+  );
+  return heat.note === null
+    ? [row]
+    : [row, h('p', { class: 'nv-heat__note cp-band__heat', 'aria-hidden': 'true' }, heat.note)];
 }
 
 /**
@@ -603,6 +808,7 @@ function moveBand(
   assist: CopilotAssist | null,
   cut: CopilotCut | null,
   band: DesireBand | null,
+  fire = false,
 ): HTMLElement | null {
   if (cut !== null) {
     const { text, tone } = CUT_LINES[cut];
@@ -613,9 +819,18 @@ function moveBand(
     );
   }
   if (assist?.nextMove == null) return null;
-  const { what, why, tone } = moveLines(assist.nextMove, assist.reasons, { band, sale: assist.sale });
-  // The moment to sell takes the place of « pourquoi » when the server says it (§ 4 bis): not one block more.
-  const moment = assist.saleMoment == null ? null : momentLine(assist.saleMoment, assist.nextMove);
+  const { what, why, tone } = moveLines(assist.nextMove, assist.reasons, {
+    band,
+    sale: assist.sale,
+    moment: assist.saleMoment?.verdict ?? null,
+  });
+  // A plain « Répondre » says nothing the draft does not: with the fire on top saying his desire and what is missing,
+  // the core starts with the text (maquette v4, cadre 1).
+  if (fire && assist.nextMove.kind === 'reply' && why === null) return null;
+  // The moment to sell takes the place of « pourquoi » when the server says it (§ 4 bis): not one block more. When it
+  // is good, the title says it already; the line under it says why this step.
+  const moment =
+    assist.saleMoment == null || tone === 'good' ? null : momentLine(assist.saleMoment, assist.nextMove);
   return h(
     'section',
     { class: 'cp-move', 'data-tone': tone, 'data-move': assist.nextMove.kind, 'aria-label': 'Quoi faire' },
@@ -987,7 +1202,7 @@ const mediaLine = (price: number): HTMLElement =>
  * What a gesture left, in one or two quiet lines: the next step in Reveal, and whether it counted (§ 5, § 8). Several
  * bubbles go one at a time, as Reveal sends them (EXT-13): the next one waits on its button, under `a`.
  */
-function doneLines(done: GestureDone, salePrice: number | null): HTMLElement[] {
+function doneLines(done: GestureDone, salePrice: number | null, pending: boolean): HTMLElement[] {
   const lines: HTMLElement[] = [];
   const total = done.bubbles.length;
   if (done.outcome === 'rejected')
@@ -1041,6 +1256,19 @@ function doneLines(done: GestureDone, salePrice: number | null): HTMLElement[] {
   };
   const text = status[done.sent];
   if (text !== null) lines.push(h('p', { class: 'cp-draft__warn', role: 'status' }, text));
+  // Not counted, and the draft still waits: it can be counted once linked, or once the CRM answers (EXT-06).
+  if (pending && (done.sent === 'unlinked' || done.sent === 'unreachable'))
+    lines.push(
+      h(
+        'div',
+        { class: 'cp-draft__actions' },
+        h(
+          'button',
+          { type: 'button', class: 'nv-btn nv-btn--soft nv-btn--sm', 'data-gesture': 'recount' },
+          'Compter ce geste',
+        ),
+      ),
+    );
   return lines;
 }
 
@@ -1077,6 +1305,30 @@ const rowsOf = (text: string): number =>
       text.split('\n').reduce((rows, line) => rows + Math.max(1, Math.ceil(line.length / 32)), 0),
     ),
   );
+
+/**
+ * Under a draft that is not in French, its French, folded (ADR 0168 § 9): one muted line that opens plain lines, never
+ * bubbles, so nothing there looks like a text to place.
+ */
+function translationFold(lines: readonly string[], open: boolean, actions: PanelActions): HTMLElement {
+  const details = h(
+    'details',
+    { class: 'cp-discover cp-translation', 'data-group': 'translation', open },
+    h(
+      'summary',
+      {},
+      h('span', { class: 'cp-line-icon', 'aria-hidden': 'true' }, icon('languages', 16)),
+      h('span', {}, 'Traduction en français'),
+      h('span', { class: 'cp-group__chevron', 'aria-hidden': 'true' }, icon('chevronRight', 16)),
+    ),
+    h('ol', { class: 'cp-translation__lines' }, ...lines.map((line) => h('li', {}, line))),
+    h('p', { class: 'cp-translation__note' }, 'Pour toi seulement : c’est le brouillon du dessus qui part.'),
+  );
+  details.addEventListener('toggle', () => {
+    actions.toggleTranslation(details.open);
+  });
+  return details;
+}
 
 /** What « où on en est » forbids, as the draft reads it. */
 interface DraftStops {
@@ -1176,6 +1428,11 @@ function draftPart(
         : h('li', { class: 'cp-bubble' }, bubble),
     ),
   );
+  // Only next to the text it translates: a retouched or already used draft shows none.
+  const french =
+    draft.translation === null || draft.done !== null || draft.translation.length !== shown.length
+      ? null
+      : translationFold(draft.translation, draft.translationOpen, actions);
   if (draft.mode === 'rejecting') {
     const note = h('input', {
       type: 'text',
@@ -1189,6 +1446,7 @@ function draftPart(
     section.append(
       head,
       bubbles,
+      ...(french === null ? [] : [french]),
       h('p', { class: 'cp-draft__hint', id: 'cp-reject-question' }, 'Pourquoi tu le refuses ?'),
       h(
         'div',
@@ -1231,9 +1489,9 @@ function draftPart(
     );
     return section;
   }
-  section.append(head, bubbles);
+  section.append(head, bubbles, ...(french === null ? [] : [french]));
   if (draft.done !== null) {
-    section.append(...doneLines(draft.done, salePrice));
+    section.append(...doneLines(draft.done, salePrice, draft.pending));
     return section;
   }
   if (draft.placed) {
@@ -1327,6 +1585,7 @@ function wire(root: ParentNode, actions: PanelActions): void {
     actions.place(true);
   });
   on('copy-next', actions.copyNext);
+  on('recount', actions.recount);
   on('edit', actions.edit);
   on('reject', actions.reject);
   on('cancel', actions.cancel);
@@ -1425,6 +1684,8 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
   if (screen.kind === 'conversation') {
     const reading = readingOf(screen);
     const { cut, assist } = reading;
+    // A sale is never celebrated under a cut: the panel then says only the cut (§ 9).
+    const sold = cut === null ? (screen.sold ?? null) : null;
     // Under the core: the tabs, what he does not want, the open tab. With a long draft, the tab is what goes under the
     // fold, never the button.
     const under = lowerPart(screen, reading, actions);
@@ -1436,7 +1697,8 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     // by the draft when its own line already says it, otherwise by the sentence in the gesture's place, and the draft
     // then adds no line. It never lets the sale gesture through.
     const draftSaysCut = cut !== null && sameAsDraft(cut, screen.draft, withheld);
-    const move = draftSaysCut ? null : moveBand(assist, cut, screen.standing?.band ?? null);
+    const heat = heatOf({ standing: screen.standing, money: screen.money, assist, cut, now: screen.now });
+    const move = draftSaysCut ? null : moveBand(assist, cut, screen.standing?.band ?? null, heat !== null);
     const stops: DraftStops = {
       withheld,
       stops: screen.standing?.stops ?? [],
@@ -1453,8 +1715,16 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       screen.signalsOpen,
       screen.money,
       screen.now,
+      heat,
+      sold !== null && screen.now.getTime() - sold.seenAt < SPARKS_WITHIN_MS,
     );
-    const pinned = move === null ? [] : [move];
+    const cam = camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions);
+    const pinned = [
+      ...(sold === null ? [] : [soldLine(sold)]),
+      ...(move === null ? [] : [move]),
+      ...(cam === null ? [] : [cam]),
+    ];
+    const foot = screen.next == null ? [] : [nextFoot(screen.next)];
     const key = draftKey(screen.draft, stops);
     const shown = root.querySelector(':scope > .cp-draft');
     if (shown !== null && drawnDrafts.get(shown) === key) {
@@ -1462,9 +1732,9 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       // its text and its caret while the rest is drawn again (recette du 16/11, EXT-01).
       for (const child of [...root.children]) if (child !== shown) child.remove();
       shown.before(band, ...pinned);
-      shown.after(...under);
+      shown.after(...under, ...foot);
       if (body !== undefined) body.scrollTop = kept;
-      for (const node of [band, ...under, ...pinned]) wire(node, actions);
+      for (const node of [band, ...under, ...pinned, ...foot]) wire(node, actions);
       refocus(root, focused);
       return;
     }
@@ -1482,7 +1752,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       )
         for (const node of [draft, ...pinned]) node.dataset['fresh'] = 'true';
     }
-    root.replaceChildren(band, ...pinned, ...(draft === null ? [] : [draft]), ...under);
+    root.replaceChildren(band, ...pinned, ...(draft === null ? [] : [draft]), ...under, ...foot);
     // The panel draws over itself, without scrolling back up (§ 10).
     if (body !== undefined) body.scrollTop = kept;
     const typed = root.querySelector<HTMLInputElement>('.cp-draft__note');

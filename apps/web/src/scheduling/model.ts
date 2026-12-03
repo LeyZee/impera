@@ -71,6 +71,7 @@ export const ERROR_MESSAGES: Readonly<Record<SchedulingRefusalCode, string>> = {
     'Des shifts tombent encore pendant ce congé : donne-les à quelqu’un d’autre ou annule-les d’abord.',
   leave_own_decision_forbidden: 'Ton propre congé est validé par quelqu’un d’autre.',
   leave_date_invalid: 'Un congé commence aujourd’hui au plus tôt.',
+  availability_conflict: 'Ces dispos ont déjà été enregistrées autrement : elles sont relues.',
   shift_swap_not_found: 'Cet échange n’existe plus : la liste est relue.',
   shift_swap_conflict: 'Cet échange a déjà été proposé autrement : la liste est relue.',
   shift_swap_open_conflict: 'Tu as déjà proposé cet échange : il attend sa réponse.',
@@ -105,6 +106,7 @@ export const READ_AGAIN: ReadonlySet<SchedulingRefusalCode> = new Set<Scheduling
   'leave_request_not_found',
   'leave_request_conflict',
   'leave_decided_conflict',
+  'availability_conflict',
   'shift_swap_not_found',
   'shift_swap_conflict',
   'shift_swap_answered_conflict',
@@ -341,6 +343,21 @@ export function phaseOf(shift: Pick<Shift, 'startsAt' | 'endsAt'>, now: Date): P
 /** « reste 3 h 40 »: what is left of a shift under way, never less than a minute (CR-12, Charles 02/11 17h56). */
 export const leftOf = (shift: Pick<Shift, 'endsAt'>, now: Date): string =>
   `reste ${lengthOf(Math.max(60_000, new Date(shift.endsAt).getTime() - now.getTime()))}`;
+
+/**
+ * A shift under way that its member has not taken (recette MAN-02): planned is not on post. How long since it started,
+ * never less than a minute; `null` when it is not under way, or he took his post.
+ */
+export function lateCheckIn(
+  shift: Pick<Shift, 'startsAt' | 'endsAt' | 'checkedInAt'>,
+  now: Date,
+): number | null {
+  if (shift.checkedInAt !== null || phaseOf(shift, now) !== 'live') return null;
+  return Math.max(60_000, now.getTime() - new Date(shift.startsAt).getTime());
+}
+
+/** « prévu, pas encore en poste depuis 12 min », said where « en poste » would be. */
+export const lateWords = (lateMs: number): string => `prévu, pas encore en poste depuis ${lengthOf(lateMs)}`;
 
 /** A shift in one day of the grid. */
 export interface Chip {

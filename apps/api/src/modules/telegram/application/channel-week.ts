@@ -21,7 +21,7 @@ import type {
   ChannelPersonaSource,
   ChannelsStore,
   ChannelVoice,
-  NotificationChannel,
+  BotChannel,
 } from '../domain/ports';
 import {
   nextWeekOf,
@@ -55,7 +55,7 @@ export interface ChannelWeekDeps {
   readonly persona: ChannelPersonaSource;
   readonly voice: ChannelVoice;
   readonly week: ChannelWeekStore;
-  readonly telegram: NotificationChannel;
+  readonly telegram: BotChannel;
   readonly visuals: ChannelVisualsSource;
 }
 
@@ -98,13 +98,11 @@ function currentWeekOf(timeZone: string, now: Date): string {
  * has nothing yet (a channel switched on mid-week). Posts whose hour has passed are not planned.
  */
 export async function planWeeks(deps: ChannelWeekDeps, now: Date): Promise<number> {
-  const [records, creators] = await Promise.all([deps.channels.listChannels(), deps.bots.listCreators()]);
-  const zones = new Map(creators.map((creator) => [creator.id, creator.timezone]));
+  const records = await deps.channels.listChannels();
   let planned = 0;
   for (const record of records) {
-    const timeZone = zones.get(record.creatorId);
-    if (record.archived || record.chatId === null || record.config === null || timeZone === undefined)
-      continue;
+    const timeZone = record.timeZone;
+    if (record.archived || record.chatId === null || record.config === null) continue;
     const { config } = await channelConfigOf(deps, record.creatorId);
     const stock = await deps.visuals.telegramStock(record.creatorId);
     const weeks = [currentWeekOf(timeZone, now), weekToPlan(timeZone, now)].filter(
@@ -199,7 +197,7 @@ async function writeWithRetry(
  */
 export async function writeTexts(deps: ChannelWeekDeps, now: Date): Promise<number> {
   let written = 0;
-  for (const creatorId of await liveChannelCreators(deps)) {
+  for (const { creatorId } of await liveChannels(deps)) {
     const posts = await deps.week.toWrite(creatorId, new Date(now.getTime() + WRITE_AHEAD_MS), BATCH);
     for (const post of posts) {
       const result = await writeWithRetry(deps, post, null);
@@ -211,11 +209,14 @@ export async function writeTexts(deps: ChannelWeekDeps, now: Date): Promise<numb
 }
 
 /** The creators whose channel is plugged in: the week's store is read one creator at a time (`withTenantJob`). */
-async function liveChannelCreators(deps: ChannelWeekDeps): Promise<readonly CreatorId[]> {
+/** The creators whose channel is set and not archived, with their time zone. */
+async function liveChannels(
+  deps: ChannelWeekDeps,
+): Promise<readonly { readonly creatorId: CreatorId; readonly timeZone: string }[]> {
   const records = await deps.channels.listChannels();
   return records
     .filter((record) => !record.archived && record.chatId !== null)
-    .map((record) => record.creatorId);
+    .map((record) => ({ creatorId: record.creatorId, timeZone: record.timeZone }));
 }
 
 /**
@@ -223,18 +224,17 @@ async function liveChannelCreators(deps: ChannelWeekDeps): Promise<readonly Crea
  * the next writing pass writes them again with what is known then. Run every hour; it acts in her 18 h hour only.
  */
 export async function refreshEve(deps: ChannelWeekDeps, now: Date): Promise<number> {
-  const creators = await deps.bots.listCreators();
   let emptied = 0;
-  for (const creator of creators) {
-    const today = calendarDayIn(now, creator.timezone);
-    const from = wallClockToInstant(today, REFRESH_MINUTE, creator.timezone);
+  for (const { creatorId, timeZone } of await liveChannels(deps)) {
+    const today = calendarDayIn(now, timeZone);
+    const from = wallClockToInstant(today, REFRESH_MINUTE, timeZone);
     if (now < from || now.getTime() - from.getTime() >= 60 * 60 * 1000) continue;
     const tomorrow = addDays(today, 1);
-    const week = await deps.week.week(creator.id, addDays(tomorrow, 1 - isoWeekday(tomorrow)));
+    const week = await deps.week.week(creatorId, addDays(tomorrow, 1 - isoWeekday(tomorrow)));
     for (const post of week) {
       if (post.day !== tomorrow || post.state !== 'planned' || post.draft === null) continue;
       if (!needsRefresh(post.theme, post.locked)) continue;
-      if (await deps.week.update(creator.id, post.id, { draft: null })) emptied += 1;
+      if (await deps.week.update(creatorId, post.id, { draft: null })) emptied += 1;
     }
   }
   return emptied;
@@ -338,10 +338,7 @@ async function sendOne(
 
 export async function sendDue(deps: ChannelWeekDeps, now: Date): Promise<number> {
   let sent = 0;
-  const zones = new Map((await deps.bots.listCreators()).map((creator) => [creator.id, creator.timezone]));
-  for (const creatorId of await liveChannelCreators(deps)) {
-    const timeZone = zones.get(creatorId);
-    if (timeZone === undefined) continue;
+  for (const { creatorId, timeZone } of await liveChannels(deps)) {
     const due = await deps.week.due(creatorId, now, BATCH);
     for (const post of due) await sendOne(deps, post, now, timeZone);
     sent += due.length;

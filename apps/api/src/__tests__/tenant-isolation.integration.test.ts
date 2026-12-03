@@ -51,6 +51,11 @@ const bodiesFor = (
     confirm: null,
     idempotencyKey: newId(PlatformAccountIdSchema),
   },
+  'POST /v1/creators/:creatorId/vault/media/:platformMediaId/description': {
+    kind: 'validate',
+    platformAccountId: newId(PlatformAccountIdSchema),
+    descriptionId: newId(PlatformAccountIdSchema),
+  },
   'PUT /v1/fans/:id/flags': { flag: 'doNotContact', set: true, reason: 'Raison inventée pour le test' },
   'PUT /v1/fans/:id/card/:field': { items: ['Prénom inventé'] },
   'POST /v1/fans/:id/card/others/retract': { factId: '00000000-0000-4000-8000-000000000000' },
@@ -80,6 +85,7 @@ const bodiesFor = (
   'PATCH /v1/scheduling/shifts/:shiftId': { memberId: ids.member },
   'POST /v1/team/members/:memberId/notes': { body: 'Note inventée' },
   'POST /v1/scheduling/shift-feedback/:shiftFeedbackId/incident': { step: 'seen' },
+  'POST /v1/team/review/shifts/:shiftId/seen': { creatorId: ids.creator },
   'PUT /v1/scheduling/shifts/:shiftId/feedback': {
     id: newId(ShiftFeedbackIdSchema),
     nothingToReport: true,
@@ -119,14 +125,13 @@ const REQUESTS: Readonly<
 };
 
 /**
- * What an active manager of A reaches of B, and only that: the whole team, its reports and its pay (ADR 0023, « le
+ * What an active manager of A reaches of B, and only that: the whole team and its pay (ADR 0023, « le
  * manager voit en plus toute l'équipe, la validation des rapports et des paies »), never B's fans, conversations nor
- * persona, nor her planning, which is that of the managers who have her on their list (Charles, 06/11). Exact: a route
+ * persona, nor her planning, nor the reports of her shifts and what they would earn, which are those of the managers
+ * who have her on their list (Charles, 06/11 and 27/11). Exact: a route
  * of B's content he would reach tomorrow fails the test.
  */
 const AGENCY_SCOPE: readonly string[] = [
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/report → 200',
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/report → 200 shows Béa, bea-inventee',
   'manager of A: GET /v1/scheduling/shifts/:shiftId/feedback → 200',
   'manager of A: GET /v1/team/members → 200 shows Bérénice',
   'manager of A: GET /v1/team/members/:memberId → 200',
@@ -136,8 +141,6 @@ const AGENCY_SCOPE: readonly string[] = [
   'manager of A: GET /v1/team/members/:memberId/notes → 200',
   'manager of A: POST /v1/team/members/:memberId/notes → 201',
   'manager of A: GET /v1/team/pay-rules → 200 shows Béa, bea-inventee',
-  // The commission a report would earn (reco 19): the same reach as the report and the commission above.
-  'manager of A: GET /v1/payroll/shifts/:shiftId/estimate → 200',
   // The game of a member on their file (ADR 0104 § 20): rank, streak and trophies of anyone of the team, read only,
   // with no amount; the same reach as the member's record above.
   'manager of A: GET /v1/rewards/members/:memberId/trophy-case → 200',
@@ -180,6 +183,7 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
   textId: 'a contract text, agency-wide',
   sha256: 'a logo of the agency',
   file: 'a calendar feed token, read without a session',
+  step: 'a first step of the person’s own account, a closed word (SEC-18)',
   field: 'a field of the fan’s card, a closed code (ADR 0085)',
   day: 'a calendar day; the route reads the session’s own creator (her day, ADR 0140)',
   item: 'a line of her own day, a closed code (ADR 0140)',
@@ -192,8 +196,14 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
 const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/alerts/triggers/:id/seen': 'a trigger of the person’s own alerts',
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
+  'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
   'GET /v1/team/announcements/:announcementId/readers': 'an announcement to the team: announcements tests',
   'POST /v1/team/announcements/:announcementId/withdraw': 'an announcement to the team: announcements tests',
+  'POST /v1/team/departures/:departureId/cancel':
+    'a member’s departure, the owner’s only: team-departures tests',
+  'POST /v1/team/departures/:departureId/reveal-removed':
+    'a member’s departure, the owner’s only: team-departures tests',
   'DELETE /v1/scheduling/settings/versions/:id': 'an agency planning version',
   'DELETE /v1/scheduling/swap-requests/:shiftSwapRequestId': 'swap requests: leaves-swaps tests',
   'POST /v1/scheduling/swap-requests/:shiftSwapRequestId/answer': 'swap requests: leaves-swaps tests',

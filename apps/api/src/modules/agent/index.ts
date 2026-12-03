@@ -1,8 +1,9 @@
-import type { KycSlot, Language } from '@impera/contracts';
+import type { AgencyStyleContent, KycSlot, Language } from '@impera/contracts';
 import { loadPrompt, type LlmGateway } from '@impera/llm';
 
 import type { FansModule } from '../fans';
 
+import { keywordAlerts, noticeOf, type AlertNotice } from './domain/alerts';
 import { activePersonaForModels, type ActivePersonaSource } from './infra/active-persona';
 import { createBubbleGuard, type AgentBubbleGuard } from './infra/bubble-guard';
 import { pickVoiceExamples, type VoiceExample } from './infra/calibration-record';
@@ -16,11 +17,12 @@ import {
   type ScriptSource,
 } from './infra/draft-composer';
 import { createFanLimits } from './infra/fan-limits';
-import { guardSettingsOf, type PersonaForModels } from './infra/persona-file';
+import { guardSettingsOf, languagesOf, type PersonaForModels } from './infra/persona-file';
 
 /** Public entry point of the `agent` module (ADR 0002). Other modules import this file only. */
 export {
   checkVoiceOutput,
+  checkYouthWords,
   DEFAULT_GUARD_SETTINGS,
   isBlocked,
   type GuardSettings,
@@ -28,6 +30,14 @@ export {
 } from './domain/guards';
 /** @public The one reading of a persona's limits, for `scripts` too (SC-02, ADR 0056 § 1): whole words, plurals folded. */
 export { touchesTerm } from './domain/guards';
+/** @public The emoji rule (Charles 26/11), pure, for another surface of hers (her public replies): the chat's own reading. */
+export {
+  checkEmojiUse,
+  DEFAULT_EMOJI_STREAK_MAX,
+  emojisIn,
+  type EmojiUse,
+  type EmojiViolation,
+} from './domain/emojis';
 export type { TrapAssessment } from './domain/traps';
 /** @public The policy, read by `pnpm evals` on the same path as a real fan (and by the composer at P6-01). */
 export { holdDecision, type HoldDecision } from './domain/hold';
@@ -36,7 +46,7 @@ export { withoutOrders } from './domain/injection';
 /** The safety net in code, read by `conversation.respond` to answer a fan in distress out of her hours (ADR 0088). */
 export { safetySigns } from './domain/safety-net';
 export { declaredAdultAge } from './domain/sexualization';
-export { fanStanding } from './domain/standing';
+export { fanStanding, type FanStanding } from './domain/standing';
 export {
   slowedReplyAt,
   timeWasterLevel,
@@ -93,17 +103,29 @@ export { CalibrationRecordSchema, createJsonlCalibrationStore } from './infra/js
 export {
   asSent,
   composeTurn,
+  FRENCH_ONLY,
   guardContextOf,
   withExamples,
   type ComposedTurn,
+  type ComposerPersona,
   type OfferInput,
   type ScriptsInput,
 } from './infra/compose';
-export { guardSettingsOf, readPersonaFile, type PersonaForModels } from './infra/persona-file';
+/** @public What a turn reads of the conversation: `conversations` loads it, the playground keeps no more (audit 27/11). */
+export { HISTORY_WINDOW } from './domain/turn-history';
+/** @public His register from his tier (ADR 0132 § 7): the playground chooses it as the composer does. */
+export { spenderRegisterOf } from './domain/spender-register';
+export {
+  guardSettingsOf,
+  languagesOf,
+  readPersonaFile,
+  type PersonaForModels,
+  type PersonaLanguages,
+} from './infra/persona-file';
 /** @public Her active persona version, the port the composition root wires to `persona` (ADR 0010, 0022). */
 export { activePersonaForModels, type ActivePersonaSource } from './infra/active-persona';
 /** @public Her scripts as the agent reads them (ADR 0098), for the adapter the composition root builds. */
-export type { ScriptSource } from './infra/draft-composer';
+export type { ComposerPersonaFields, ScriptSource } from './infra/draft-composer';
 export type { PlatformScriptView as AgentScriptView, ScriptHistoryView } from './domain/script-run';
 /** @public The playground plays trial scripts by the same rules (ADR 0103 § 15-17): its fictive purchase and refusal. */
 export { applyScriptRunEvent, paidWaiting, type ScriptRun } from './domain/script-run';
@@ -177,18 +199,51 @@ export interface DraftComposerStartOptions {
   readonly voiceExamplesOf?: (creatorId: string) => Promise<readonly VoiceExample[]>;
   /** Her bank could not be read: she wrote from her sheet alone, the log says so. */
   readonly onExamplesUnread?: (event: { readonly creatorId: string }) => void;
+  /**
+   * The agency's active base style (ADR 0173, `persona` module), read at each draft: its texts before her sheet, its
+   * form under hers. `null`: none. A failed read writes without it, never stops the draft.
+   */
+  readonly baseStyleOf?: BaseStyleSource;
+}
+
+/** Reads the agency's active base style (ADR 0173); `null` without one. */
+export type BaseStyleSource = () => Promise<AgencyStyleContent | null>;
+
+/** The active base style, or none when there is none or it cannot be read: a draft never waits on it. */
+export async function baseStyleOrNone(
+  source: BaseStyleSource | undefined,
+): Promise<AgencyStyleContent | null> {
+  if (source === undefined) return null;
+  try {
+    return await source();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @public The public part of the agency's base style (ADR 0173), for her public replies (Instagram comments): trimmed, `null`
+ * when empty, absent or unreadable. The private part never leaves the chat.
+ */
+export async function publicBaseStyleOf(source: BaseStyleSource): Promise<string | null> {
+  const style = await baseStyleOrNone(source);
+  const text = style?.publicStyle.trim() ?? '';
+  return text === '' ? null : text;
 }
 
 /**
  * Her fields for the composer, from her persona: her sheet, her own sample replies in it (P5-01), and the examples of
  * her bank chosen as the playground chooses them (ADR 0102 § 2): what the owner sees there is what a fan receives.
+ * The playground and the simulated fans read her through it too (audit du 27/11): one reading, never a copy.
  */
-function composerFields(
+export function composerFields(
   persona: PersonaForModels,
   bank: readonly VoiceExample[],
   profileBio: string | null = null,
+  baseStyle: AgencyStyleContent | null = null,
 ): ComposerPersonaFields {
-  const guardSettings = guardSettingsOf(persona);
+  // Her persona's form first, then the base style's, then the code's (ADR 0173).
+  const guardSettings = guardSettingsOf(persona, baseStyle?.form);
   // Each turn takes the twelve this fan may read among them (`examplesForTurn`): his age decides the explicit ones.
   const examples = pickVoiceExamples(bank, guardSettings, bank.length);
   return {
@@ -197,10 +252,13 @@ function composerFields(
       personaSheet: persona.personaSheet,
       guardSettings,
       splitMessages: persona.splitMessages,
+      playsJealous: persona.playsJealous,
       ...(profileBio !== null && profileBio.trim() !== '' && { profileBio }),
+      ...(baseStyle !== null && {
+        agencyStyle: { publicStyle: baseStyle.publicStyle, privateStyle: baseStyle.privateStyle },
+      }),
       ...(examples.length > 0 && { voiceExamples: examples }),
-      ...(persona.spokenLanguages !== undefined && { spokenLanguages: persona.spokenLanguages }),
-      ...(persona.languageExamples !== undefined && { languageExamples: persona.languageExamples }),
+      ...languagesOf(persona),
     },
     offerLimits: persona.offerLimits,
     sexualizationLimits: persona.sexualizationLimits,
@@ -237,7 +295,13 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
       const persona = await activePersonaForModels(options.activePersona, creatorId, now);
       if (persona === null) return null;
       const profileBio = await (options.profileBioOf?.(creatorId) ?? Promise.resolve(null)).catch(() => null);
-      return composerFields(persona, await bankOf(options, creatorId, persona.versionId), profileBio);
+      const baseStyle = await baseStyleOrNone(options.baseStyleOf);
+      return composerFields(
+        persona,
+        await bankOf(options, creatorId, persona.versionId),
+        profileBio,
+        baseStyle,
+      );
     },
     timeZoneOf: options.timeZoneOf,
     voicePrompt: loadPrompt('voice').header.version,
@@ -284,6 +348,27 @@ export function startFollowUpPlan(options: {
   return {
     delaysHours: async (creatorId) =>
       (await activePersonaForModels(options.activePersona, creatorId, now()))?.followUps.delaysHours ?? [],
+  };
+}
+
+/**
+ * Her alert words read in what he wrote (P4-01), in code and at no cost: her active persona's words (always on, they
+ * pause the agent in its own turn) and her own alerts' words. What `conversation.watch_keywords` reads while the agent
+ * does not answer him: each one only lets a human know. Without an active version, her own alerts' words still count.
+ * A failed read throws: the job tries again. @public Wired by the composition root on the `conversations` module.
+ */
+export function startKeywordWatch(options: {
+  readonly activePersona: ActivePersonaSource;
+  readonly alertsOf: NonNullable<DraftComposerDeps['alertsOf']>;
+}): {
+  alertsIn(creatorId: string, text: string, now: Date): Promise<readonly AlertNotice[]>;
+} {
+  return {
+    alertsIn: async (creatorId, text, now) => {
+      const persona = await activePersonaForModels(options.activePersona, creatorId, now);
+      const settings = await options.alertsOf(creatorId);
+      return keywordAlerts(text, persona?.alertKeywords ?? [], settings).map(noticeOf);
+    },
   };
 }
 

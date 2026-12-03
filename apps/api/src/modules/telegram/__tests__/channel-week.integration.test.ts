@@ -115,12 +115,10 @@ describe('her channel’s week on Postgres', () => {
     });
     module = createTelegramModule({
       bots: store.bots,
-      deliveries: store.deliveries,
       channels: createPostgresChannelsStore(test.service.db),
       channel: telegram,
       channelLinks: () => Promise.resolve([link]),
       clock: { now: () => now },
-      webOrigin: 'https://crm.example.test',
       channelWriter: {
         persona: () =>
           Promise.resolve({

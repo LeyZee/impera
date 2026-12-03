@@ -22,7 +22,7 @@ Rien n'envoie à un fan tant que `connector_config.writes` n'est pas ouvert pour
 
 Le tout est décrit par `docker-compose.prod.yml`. L'API n'a pas de domaine : le navigateur l'atteint par `https://<domaine>/v1/`, à travers le nginx de `web`.
 
-**Réseau sortant de l'API et du worker : les buckets des factures.** Le worker envoie chaque PDF chez Hetzner puis chez OVHcloud, et l'API les relit pour un téléchargement (ADR 0037 ; § 4.3 ci-dessous). Si un hôte est coupé, le job réessaie environ une heure puis alerte le propriétaire ; le téléchargement lit l'autre copie.
+**Réseau sortant de l'API et du worker : les buckets des factures.** Le worker envoie chaque PDF au coffre principal puis à sa copie (chez Scaleway, à Paris puis à Amsterdam, ADR 0152 § 10), et l'API les relit pour un téléchargement (ADR 0037 ; § 4.3 ci-dessous). Si un hôte est coupé, le job réessaie environ une heure puis alerte le propriétaire ; le téléchargement lit l'autre copie.
 
 **Réseau sortant du worker : la BCE.** Le job `payroll.fetch_exchange_rates` lit chaque heure, à la 7ᵉ minute, les taux de référence de la BCE sur `https://www.ecb.europa.eu` (ADR 0033). La requête part en HTTPS, sans clé, et n'envoie aucune donnée de l'agence. Si un pare-feu coupe cet hôte, le job échoue à chaque passage et n'écrit rien. Les brouillons gardent le dernier taux connu. Une clôture est refusée (`exchange_rate_missing_conflict`) dès que le dernier taux date de plus de quatre jours avant la fin de la quinzaine. Rien n'est payé sur un taux deviné. Quand l'hôte revient, le passage suivant rattrape les jours manqués, sur 90 jours au plus.
 
@@ -178,6 +178,7 @@ Toutes dans Coolify → Environment Variables, marquées « secret » quand c'es
 | `BACKUP_*` | § 4.1 ; sans elles, l'export de la nuit échoue et l'alerte le signale |
 | `S3_*` | § 4.4 ; sans elles, la créatrice ne peut pas envoyer de fichier (l'envoi répond « réessaie dans un moment ») |
 | `SENTRY_DSN` | **obligatoire** : le DSN du projet Sentry de la région UE (`https://<clé>@<hôte>.de.sentry.io/<projet>`), créé par Charles ; sans lui l'API et le worker refusent de démarrer. Ce qui part et ce qui ne part jamais : `operations.md` § Observabilité |
+| `WORKER_HEARTBEAT_URL` | sur `worker` seulement, l'adresse de ping du contrôle créé au § 1.6, étape 2, saisie par Charles dans Coolify et jamais écrite dans le dépôt. Vide : rien ne sort, mais un worker arrêté ne prévient personne. En `https` en production, sans identifiants dans l'adresse, sinon le worker refuse de démarrer |
 | `LINK_SERVICE_ORIGIN` | facultatif : l'origine du service de redirection lu par le connecteur de liens, `https://<domaine>` et rien après, saisie par Charles dans Coolify et jamais écrite dans le dépôt. Vide : le connecteur de liens est éteint, rien d'autre ne casse. Présente mais invalide (port, chemin, adresse IP, `localhost`, identifiants) : l'API et le worker refusent de démarrer (ADR 0120 § 3) |
 | `LANGFUSE_*`, `VAPID_*` | facultatifs, vides tant que le service n'existe pas |
 
@@ -217,9 +218,10 @@ node dist/scripts/persona-load.js /data/persona/persona.yaml --activate
 Hors du serveur, pour qu'une panne du VPS se voie (ADR 0152 § 7) :
 
 1. **Disponibilité** : un service de surveillance extérieur, gratuit au départ (UptimeRobot, ou un équivalent que Charles préfère), interroge toutes les 5 minutes `https://app.<domaine>/healthz` (le nginx de `web`, mot-clé `ok`) et prévient Charles par e-mail ou Telegram. Le compte du service a la double authentification ; il ne connaît que l'adresse publique. `/health` et `/ready` de l'API ne sont pas exposés par nginx : tant qu'ils ne le sont pas, une API arrêtée derrière un `web` vivant se voit dans Coolify (statut du service, redémarrages) et par les alertes de l'application, pas par ce service.
-2. **Disque** : Coolify → Notifications (e-mail ou Telegram), puis Servers → le serveur → seuil d'alerte du disque à 80 %. Les vidéos du worker demandent 30 Go libres (§ 4.4).
-3. **Connexions SSH refusées** : `sudo fail2ban-client status sshd` à chaque revue hebdomadaire ; un nombre d'adresses bloquées qui s'envole, ou une connexion réussie inconnue dans `last -a`, se traite comme un incident (`incident.md`).
-4. Charles met Coolify à jour lui-même (rappel mensuel), après avoir lu ses notes de version.
+2. **Battement du worker** (OPS-22) : le seul signal qui voit un worker arrêté, figé ou coupé de la base, les trois cas où plus aucune alerte de l'application ne peut sonner. Chez un service de type « dead man's switch » (Healthchecks.io, gratuit, ou un équivalent que Charles préfère ; double authentification sur le compte), Charles crée un contrôle : période 5 minutes, délai de grâce 5 minutes, alerte par e-mail à lui et à Luca. Le service donne une adresse de ping, que Charles colle dans Coolify sur `worker` seulement, en `WORKER_HEARTBEAT_URL`, jamais ailleurs (qui la connaît peut battre à la place du worker). Le worker y envoie un `GET` au plus une fois par minute, juste après avoir écrit son battement en base. Vérifier après le déploiement : le contrôle passe au vert dans les deux minutes ; arrêter `worker` dans Coolify fait partir l'e-mail une dizaine de minutes plus tard (le redémarrer ensuite). Réseau sortant : l'hôte du service doit être joignable depuis le conteneur `worker`.
+3. **Disque** : Coolify → Notifications (e-mail ou Telegram), puis Servers → le serveur → seuil d'alerte du disque à 80 %. Les vidéos du worker demandent 30 Go libres (§ 4.4).
+4. **Connexions SSH refusées** : `sudo fail2ban-client status sshd` à chaque revue hebdomadaire ; un nombre d'adresses bloquées qui s'envole, ou une connexion réussie inconnue dans `last -a`, se traite comme un incident (`incident.md`).
+5. Charles met Coolify à jour lui-même (rappel mensuel), après avoir lu ses notes de version.
 
 ## 2. Mettre à jour
 
@@ -237,6 +239,8 @@ Charles déclenche le déploiement après la fusion d'une PR dans `main` (Coolif
 4. Noter l'incident (`docs/sessions/LOG.md`, section Incidents).
 
 ## 4. Sauvegardes
+
+> Avenant du 27/11/2026 (ADR 0152 § 10) : tout le stockage objet de ce chapitre est chez **Scaleway** Object Storage. Là où il dit Hetzner, lire Scaleway (un projet et une clé par usage, comme écrit) ; la seconde copie des factures est chez Scaleway en région Amsterdam, au lieu d'OVHcloud, le coffre principal en région Paris. Le reste ne change pas.
 
 - **Sauvegarde du jour de Supabase** : une par jour, gardée chez Supabase selon son plan ; `restore.md` § A. Le retour à n'importe quel instant (PITR) est une option payante, une décision d'argent de Charles (ADR 0152 § 2).
 - **Export quotidien chiffré hors Supabase**, la sauvegarde de référence (ADR 0028, service `backup`) : chaque nuit à 3 h, heure de Paris, un dump complet, relu avant envoi, chiffré pour une clé publique, envoyé chez Hetzner. Chaque export laisse une ligne dans `backup_runs`. Le propriétaire peut aussi demander un export tout de suite (Réglages › Sauvegardes, « Relancer la sauvegarde maintenant ») : l'API inscrit seulement la demande dans `backup_requests`, et le service `backup` la prend dans les 30 secondes pour lancer le même `export.sh` ; rien ne tourne dans l'API ni dans le worker. Restauration et essai trimestriel : `restore.md` § B et § C.

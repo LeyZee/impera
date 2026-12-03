@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AgentHoursNowSchema } from './agent-hours';
 import { AutomaticGateSchema } from './automatic';
 import { PlatformSchema } from './enums';
-import { HandoffCauseSchema } from './events';
+import { ConnectionDownReasonSchema, HandoffCauseSchema } from './events';
 import { ConversationIdSchema, CreatorIdSchema, FanIdSchema, TeamMemberIdSchema } from './ids';
 
 /**
@@ -95,6 +95,11 @@ export const DashboardTodoSchema = z.object({
   waitingMinutes: count,
   conversationId: ConversationIdSchema,
   fanId: FanIdSchema,
+  /**
+   * An `llm_unavailable` line once a voice model answers again (IA-07): no longer an outage, a person gives these fans
+   * back to the agent. Absent otherwise.
+   */
+  voiceBack: z.literal(true).optional(),
 });
 export type DashboardTodo = z.infer<typeof DashboardTodoSchema>;
 
@@ -230,6 +235,11 @@ export const DashboardSchema = z.object({
      * (worker stopped, polls failing). The screen says « en retard », not « connectée ».
      */
     late: z.boolean(),
+    /**
+     * The AI's read of Reveal told cut to the owners (`connection_state_changed`, `reveal_read`, 27/11/2026): its cause
+     * and since when, or `null` while it reads.
+     */
+    outage: z.object({ reason: ConnectionDownReasonSchema, since: at }).nullable().default(null),
     conversations: count,
   }),
   voice: z.object({
@@ -264,14 +274,7 @@ export const DashboardSchema = z.object({
   guards: z.object({
     /** Handoffs of her day, by cause: every cause, 0 included. */
     today: z.record(HandoffCauseSchema, count),
-    /** Urgent and important Telegram alerts of her night (or of the last one, by day); null when Telegram is off. */
-    telegramAlertsTonight: count.nullable(),
   }),
-  /**
-   * Whether a Telegram group gets her urgent alerts, as Réglages › Bots Telegram computes it. Null when Telegram is off
-   * (no encryption key): the screen sends to Réglages › Bots Telegram instead of saying no urgent alert gets through.
-   */
-  telegramCoverage: z.object({ urgentReachable: z.boolean() }).nullable(),
   budget: z.object({
     /**
      * The day's AI spend, every creator together: the cap is one for the whole CRM. Null for a creator: the agency's

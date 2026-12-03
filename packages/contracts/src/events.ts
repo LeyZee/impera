@@ -29,6 +29,7 @@ import {
   MessageIdSchema,
   PlatformAccountIdSchema,
   SalesLineIdSchema,
+  ShiftIdSchema,
   TeamMemberIdSchema,
   UserIdSchema,
 } from './ids';
@@ -40,6 +41,7 @@ import {
   InvoicePdfPlaceSchema,
   PayoutBlockSchema,
 } from './invoices';
+import { MeetingReasonSchema } from './meeting-tiers';
 import { CurrencySchema } from './money';
 import { BankedObjectionKindSchema, ObjectionReplyIdSchema } from './objections';
 import { PayPeriodSchema } from './pay-periods';
@@ -129,6 +131,24 @@ const controlPayload = z.object({
 });
 
 /** What went wrong with a sale of his that she answers once before a human (ADR 0156 § 4 and § 7). */
+/**
+ * The signs of a tiresome time-waster that code reads in his turn (ADR 0135, Charles 27/11), and his apology, which
+ * brings him back to « slowed ». Codes only, never his words.
+ */
+export const FAN_SIGNS = [
+  'proof_again',
+  'haggles',
+  'free_after_refusal',
+  'pressure',
+  'contact_insistence',
+  'purchase_promise',
+  'apologised',
+  /** He asks a proof she is real, whoever he is (§ 10.25.1): counted for the third doubt, never a sign alone. */
+  'asks_proof',
+] as const;
+export const FanSignSchema = z.enum(FAN_SIGNS);
+export type FanSign = z.infer<typeof FanSignSchema>;
+
 export const SALE_TROUBLE_KINDS = ['payment_help', 'purchase_complaint'] as const;
 export type SaleTroubleKind = (typeof SALE_TROUBLE_KINDS)[number];
 
@@ -252,6 +272,7 @@ export const EVENT_TYPES = [
   'objection_reply_used',
   'reply_skipped',
   'reply_deferred',
+  'fan_signs_seen',
   'desire_scored',
   'fan_availability_changed',
   'care_opened',
@@ -272,6 +293,7 @@ export const EVENT_TYPES = [
   'scripts_exhausted',
   'sale_trouble',
   'script_abandon_teased',
+  'meeting_answered',
   'offer_proposed',
   'session_state_changed',
   'budget_threshold_crossed',
@@ -294,6 +316,8 @@ export const EVENT_TYPES = [
   'sales_feed_mismatch',
   'agency_share_mismatch',
   'agency_share_changed',
+  'account_uncovered',
+  'shift_not_taken',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -313,17 +337,34 @@ export const SALES_FEED_MISMATCH_DAYS_MAX = 500;
 
 /**
  * The services whose outage `connection_state_changed` tells (Telegram P3-12): the AI providers of Réglages › Modèles
- * IA and the sales register of Reveal. Venice, a fallback, is not watched; `meta` enters with its publisher (PUB-02).
+ * IA, the sales register of Reveal, and the AI's read of Reveal's messages (`reveal_read`, décision de Charles du
+ * 27/11/2026: the agent goes mute when it no longer reads). Venice, a fallback, is not watched; `meta` enters with its
+ * publisher (PUB-02).
  */
-export const CONNECTION_SERVICES = ['xai', 'mistral', 'google', 'elevenlabs', 'reveal_crm'] as const;
+export const CONNECTION_SERVICES = [
+  'xai',
+  'mistral',
+  'google',
+  'elevenlabs',
+  'reveal_crm',
+  'reveal_read',
+] as const;
 export const ConnectionServiceSchema = z.enum(CONNECTION_SERVICES);
 export type ConnectionService = z.infer<typeof ConnectionServiceSchema>;
 
 /**
  * Why a service is down: its key refused (401/403, a permission or a model withdrawn), its credit low or spent, or no
- * answer for long enough (`unreachable`). No source tells an expired key from a refused one: both are `refused`.
+ * answer for long enough (`unreachable`). No source tells an expired key from a refused one: both are `refused`. The
+ * read of a platform adds two of its own: its answers no longer have the shape the connector knows
+ * (`format_changed`), or the AI's session on it died (`session_expired`).
  */
-export const ConnectionDownReasonSchema = z.enum(['refused', 'low_credit', 'unreachable']);
+export const ConnectionDownReasonSchema = z.enum([
+  'refused',
+  'low_credit',
+  'unreachable',
+  'format_changed',
+  'session_expired',
+]);
 export type ConnectionDownReason = z.infer<typeof ConnectionDownReasonSchema>;
 
 /** What a publisher saw of a service; the outbox keeps only the transitions (`publishConnectionState`). */
@@ -416,6 +457,8 @@ export const EVENT_PAYLOADS = {
    * turn (ADR 0135 § 6), the same way.
    */
   reply_deferred: z.object({ reason: z.enum(['outside_hours', 'time_waster']), until: z.iso.datetime() }),
+  /** What code read in a time-waster's turn (ADR 0135, Charles 27/11): codes only, never his words. */
+  fan_signs_seen: z.object({ signs: z.array(FanSignSchema).min(1).max(FAN_SIGNS.length) }),
   /**
    * The engine's desire score of the fan changed (P3-12): written with the result it came with, only when it moved.
    * The conversation projects the last one; `before` is the stored score cooled down to that moment, `null` for the
@@ -482,6 +525,14 @@ export const EVENT_PAYLOADS = {
    * it once on a hot message of his: one per tease, on the run he left, so that she never says it more than due.
    */
   script_abandon_teased: scriptPayload,
+  /**
+   * He asked to see her and her draft gave him a reason, or the one tease once every reason of his tier was given
+   * (`reason: null`), Charles 21/11: the journal `meeting` reads, so that she never gives the same reason twice.
+   */
+  meeting_answered: z.strictObject({
+    conversationId: ConversationIdSchema,
+    reason: MeetingReasonSchema.nullable(),
+  }),
   /**
    * Something sold outside the scripts was put forward by the agent (ADR 0150 §§ 12–14): what she offers around her
    * practice (`practice_offer`, ADR 0143 § 10). `custom_order` and `service_request` are read from their own events.
@@ -707,6 +758,37 @@ export const EVENT_PAYLOADS = {
       .max(SALES_FEED_MISMATCH_DAYS_MAX),
   }),
   /**
+   * ADR 0094 § 1 (lot a), « compte sans personne »: a créneau of the planning began on this account with no chatter in
+   * post and the agent not answering in Automatique, while a fan wrote to the account in the 24 hours before. Published
+   * once per account and créneau (unique index); the zone is the planning's, to say the créneau's hours. For the
+   * owner and the managers only: never a chatter, never her.
+   */
+  account_uncovered: z.strictObject({
+    creatorId: CreatorIdSchema,
+    platform: PlatformSchema,
+    platformAccountId: PlatformAccountIdSchema,
+    slotStartsAt: z.iso.datetime(),
+    slotEndsAt: z.iso.datetime(),
+    timeZone: z.string().min(1),
+  }),
+  /**
+   * ADR 0094 § 1 (lot b), « chatteur pas là »: a shift began on this account the agency's delay ago (Réglages ›
+   * Planning) and its member, active, has not taken it (« Je prends mon poste », EQ-12, `shifts.checked_in_at`).
+   * Published once per shift (unique index); the member's display name says who, the zone is the planning's, to say
+   * the shift's hours. For the owner and the managers only: never a chatter, never her.
+   */
+  shift_not_taken: z.strictObject({
+    creatorId: CreatorIdSchema,
+    platform: PlatformSchema,
+    platformAccountId: PlatformAccountIdSchema,
+    shiftId: ShiftIdSchema,
+    memberId: TeamMemberIdSchema,
+    memberName: z.string().min(1).max(120),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    timeZone: z.string().min(1),
+  }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -797,6 +879,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('objection_reply_used'),
   typedEvent('reply_skipped'),
   typedEvent('reply_deferred'),
+  typedEvent('fan_signs_seen'),
   typedEvent('desire_scored'),
   typedEvent('fan_availability_changed'),
   typedEvent('care_opened'),
@@ -817,6 +900,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('scripts_exhausted'),
   typedEvent('sale_trouble'),
   typedEvent('script_abandon_teased'),
+  typedEvent('meeting_answered'),
   typedEvent('offer_proposed'),
   typedEvent('session_state_changed'),
   typedEvent('budget_threshold_crossed'),
@@ -839,6 +923,8 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('sales_feed_mismatch'),
   typedEvent('agency_share_mismatch'),
   typedEvent('agency_share_changed'),
+  typedEvent('account_uncovered'),
+  typedEvent('shift_not_taken'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),

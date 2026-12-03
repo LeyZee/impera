@@ -49,8 +49,11 @@ export interface CreatorSetupFacts {
   readonly hasLinkedReveal: boolean;
   /** Her own account. */
   readonly access: Invitation;
-  /** An urgent alert reaches a group for her now; `null` when Telegram is off (no key). */
-  readonly telegramReachable: boolean | null;
+  /**
+   * An owner has a device that accepted the notifications, so her urgent alerts ring someone at night (27/11/2026,
+   * Telegram back to the channels only); `null` when this server sends no notification.
+   */
+  readonly nightAlertsReach: boolean | null;
   /** Her agent hours stored; `false` follows the defaults. */
   readonly hasOwnHours: boolean;
   /** A shift not cancelled on one of her accounts, ending in the last 14 days or later. */
@@ -98,9 +101,9 @@ export function creatorSetup(facts: CreatorSetupFacts): CreatorSetupStep[] {
         : null,
     ),
     step(
-      'telegram',
-      doneIf(facts.telegramReachable === true),
-      facts.telegramReachable === null ? { kind: 'telegram_off' } : null,
+      'night_alerts',
+      doneIf(facts.nightAlertsReach === true),
+      facts.nightAlertsReach === null ? { kind: 'push_off' } : null,
     ),
     // The defaults are a choice the agency may keep: done, and said so, never a step that cannot be ticked.
     step('agent_hours', 'done', facts.hasOwnHours ? null : { kind: 'default_hours' }),
@@ -131,8 +134,8 @@ export interface MemberSetupFacts {
   readonly hasShift: boolean;
   /** A chatter, or a manager with a rate or a share of the team's net in force: his pay is invoiced. */
   readonly paid: boolean;
-  /** What stops his first invoice today, `null` when it could go out (`invoiceReadiness`). */
-  readonly billing: Exclude<InvoiceNotIssuedReason, 'no_invoice_to_credit'> | null;
+  /** What stops his first invoice or transfer today, every gap at once, none when both could go (`invoiceGaps`). */
+  readonly billing: readonly Exclude<InvoiceNotIssuedReason, 'no_invoice_to_credit'>[];
 }
 
 export function memberSetup(facts: MemberSetupFacts): MemberSetupStep[] {
@@ -148,11 +151,12 @@ export function memberSetup(facts: MemberSetupFacts): MemberSetupStep[] {
   if (facts.teamRole === 'chatter') steps.push(step('first_shift', doneIf(facts.hasShift)));
   // Learnt on the 16th when paying otherwise: what stops his first invoice, and so who has to act.
   if (facts.paid) {
+    const [first] = facts.billing;
     steps.push(
       step(
         'billing',
-        doneIf(facts.billing === null),
-        facts.billing === null ? null : { kind: 'billing', reason: facts.billing },
+        doneIf(first === undefined),
+        first === undefined ? null : { kind: 'billing', reason: first, reasons: [...facts.billing] },
       ),
     );
   }

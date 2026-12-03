@@ -3,6 +3,7 @@ import {
   CopilotSwitchesSchema,
   CopilotVerdictResultSchema,
   CreatorIdSchema,
+  CustomOrderIdSchema,
   ExtensionLinkCreatedSchema,
   newId,
   PlatformAccountIdSchema,
@@ -332,6 +333,49 @@ describe('copilot panel (ADR 0086)', () => {
     const other = await draftOf('Hugo', onShift.cookie, `?creatorId=${ines.creatorId}`);
     expect([other.status, other.code]).toEqual([403, 'creator_forbidden']);
     expect((await draftOf('Hugo', onShift.cookie)).view).toEqual({ state: 'unknown' });
+  });
+
+  it('shows his paid cam with his Instagram to the chatter on shift, nothing before payment (ADR 0159 § 5)', async () => {
+    await seed(nora, 'Sami');
+    const before = await readyDraft('Sami', ownerCookie);
+    expect(before.conversation.cams).toEqual([]);
+    const order = {
+      creatorId: nora.creatorId,
+      fanId: before.conversation.fanId,
+      format: 'video_call_talk',
+      minutes: 15,
+      lastInboundMessageId: 'm-Sami',
+      priceMinor: 1000,
+      depositMinor: 1000,
+    };
+    // Agreed but not paid: nothing to show.
+    await test.admin.db.insert(schema.customOrders).values({
+      ...order,
+      id: newId(CustomOrderIdSchema),
+      state: 'creator_yes',
+      details: { instagram: 'pseudo.invente' },
+    });
+    expect((await readyDraft('Sami', ownerCookie)).conversation.cams).toEqual([]);
+    const startsAt = new Date(Date.now() + 2 * 60 * MINUTE);
+    await test.admin.db.insert(schema.customOrders).values({
+      ...order,
+      id: newId(CustomOrderIdSchema),
+      state: 'deposit_paid',
+      details: { instagram: 'pseudo.invente' },
+      camStartsAt: startsAt,
+      camEndsAt: new Date(startsAt.getTime() + 15 * MINUTE),
+    });
+    const cam = {
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 15 * MINUTE).toISOString(),
+      camKind: 'talk',
+      instagram: 'pseudo.invente',
+    };
+    const onShift = await chatter({ from: -30, to: 60 });
+    expect((await readyDraft('Sami', onShift.cookie)).conversation.cams).toEqual([cam]);
+    const away = await chatter();
+    const refused = await draftOf('Sami', away.cookie);
+    expect([refused.status, refused.view]).toEqual([403, null]);
   });
 
   it('records a placing with the link once, and the draft stays pending until what left decides', async () => {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { KYC_SLOT_LABELS, KycSlotSchema, type KycSlot } from './fans';
+import { MEETING_TIER_MAX } from './meeting-tiers';
 import { normaliseWords } from './normalise';
 
 /**
@@ -310,6 +311,11 @@ export const PersonaLimitsSchema = z.strictObject({
   never_show: entries(120, 100),
   never_say: entries(120, 200, guardWord),
   disgusts: entries(120, 200, guardWord),
+  /**
+   * The degrading insults she never writes to him, even in the heat (Charles 26/11, guard `degrading_word`): the list is
+   * hers or the agency's, kept in her file, never in the repository. Absent: none checked.
+   */
+  degrading_words: entries(120, 200, guardWord).optional(),
 });
 
 export const PERSONA_EMOJIS_MAX = 20;
@@ -540,7 +546,57 @@ export type SampleReply = z.infer<typeof SampleReplySchema>;
  * The strict rules of « Réglages de l'agent » (ADR 0079 § 4): her limits as lists of words, and the emojis she never
  * uses. Guards load them; the sheet's free answers (« Zones interdites ») are only read by the model.
  */
-export const PersonaAgentRulesSchema = PersonaLimitsSchema.extend({ emojis_forbidden: emojiList });
+export const CLOSE_ONLY_WORD_GROUPS_MAX = 20;
+
+/**
+ * Words she keeps for fans close to her (Charles 26/11, ADR 0158 § O): written to a fan whose meeting tier is below
+ * `min_tier`, her answer is refused (guard `close_only_word`). Read as the other guard words: normalised, whole word.
+ */
+export const CloseOnlyWordsSchema = z.strictObject({
+  words: entries(120, 50, guardWord).min(1),
+  min_tier: z.int().min(1).max(MEETING_TIER_MAX),
+});
+export type CloseOnlyWords = z.infer<typeof CloseOnlyWordsSchema>;
+
+/**
+ * An Instagram user name: letters, digits, dots and underscores, 3 to 30, no « @ ». The platform allows shorter; a handle
+ * of one or two characters is a word of every message, so the guard would let it through anywhere (Sécurité, 27/11).
+ */
+export const OWN_INSTAGRAM_HANDLE = /^[a-z0-9._]{3,30}$/u;
+/** A TikTok user name: letters, digits, dots and underscores, 3 to 24 (the platform allows 2), no « @ ». */
+export const OWN_TIKTOK_HANDLE = /^[a-z0-9._]{3,24}$/u;
+
+/** A handle typed by the owner: trimmed, its leading « @ » dropped, in lower case, as the guard compares it. */
+const ownHandle = (pattern: RegExp) =>
+  z
+    .string()
+    .trim()
+    .transform((typed) => typed.replace(/^@/u, '').toLowerCase())
+    .pipe(
+      z
+        .string()
+        .min(3, { message: 'Trois caractères au moins' })
+        .regex(pattern, { message: 'Un pseudo seul : lettres, chiffres, points, tirets bas' }),
+    );
+
+/**
+ * Her own accounts the agent may give (Charles 27/11, ADR 0143 avenant du 27/11): her Instagram, only when the fan asks
+ * for it (her wishlist in a story highlight, a cam), and her TikTok, for her lives. Real data typed by the owner in the
+ * CRM: never in the repository, a test or a versioned prompt. Each absent or null: none is ever given.
+ */
+export const OwnAccountsSchema = z.strictObject({
+  instagram: ownHandle(OWN_INSTAGRAM_HANDLE).nullable().optional(),
+  tiktok: ownHandle(OWN_TIKTOK_HANDLE).nullable().optional(),
+});
+export type OwnAccounts = z.infer<typeof OwnAccountsSchema>;
+
+export const PersonaAgentRulesSchema = PersonaLimitsSchema.extend({
+  emojis_forbidden: emojiList,
+  /** Absent or empty: no word of hers is kept for close fans. */
+  close_only_words: z.array(CloseOnlyWordsSchema).max(CLOSE_ONLY_WORD_GROUPS_MAX).optional(),
+  /** Absent: she gives no account of hers. */
+  own_accounts: OwnAccountsSchema.optional(),
+});
 export type PersonaAgentRules = z.infer<typeof PersonaAgentRulesSchema>;
 
 /** How much of each block she filled, from 0 to 1: a block counts by the share of its fields that hold something. */

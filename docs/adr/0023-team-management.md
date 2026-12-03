@@ -36,6 +36,8 @@ Chaque module suit `docs/architecture/modules.md`. Aucune de ces fonctions ne pa
 
 Pas de nouveau rôle d'accès. Le chatteur et le manager sont des `operator` (`creator_ids` borne leurs créatrices) ; le rôle d'équipe (`team_members.team_role`) dit ce qu'un manager voit en plus : toute l'équipe, la validation des rapports et des paies jusqu'à « validée ». Seul l'`owner` marque une paie « payée ». La `creator` voit sa routine, ses revenus, ses factures et qui est en poste, jamais une conversation ni un fan.
 
+> Avenant du 03/12/2026 (décisions de Charles des 27/11 et 03/12, fiches SEC-19 et SEC-20) : ce qu'un manager voit en plus se borne aux créatrices de sa liste. Les rapports de fin de shift : ceux de ses créatrices. Les relevés de commissions : ceux dont toutes les créatrices sont dans sa liste, lus et validés ; les autres sont au propriétaire. Son malus ne vise qu'un chatteur.
+
 ### Une seule source de revenus par compte
 
 Pour chaque compte plateforme, la paie lit **une** source par période : les montants **déclarés** dans les rapports de fin de shift validés, ou les ventes **détectées** par le connecteur. Le choix est un réglage du compte, il ne change qu'à une frontière de période. Une même vente ne peut donc jamais compter deux fois. Tant que le connecteur Reveal n'écrit pas les ventes, tous les comptes sont en « déclaré ».
@@ -103,6 +105,10 @@ Un onglet **Équipe** (Membres, Planning, Rapports, Paie) pour le propriétaire 
 ### Ordre
 
 Lot 0 (cet ADR, le glossaire, les fiches) → 1 Équipe → 2 Planning → 3 Rapports, paie, factures, puis import de l'historique → 4 Hybride (après la capture Reveal et les clés) → 5 PWA de la créatrice → ensuite, les autres fonctions d'Imperium, reprises elles aussi : facturation des créatrices et pénalités de retard, rapprochement bancaire, ventes Telegram Stars, trafic des liens, coaching, gamification. Les lots 1 à 3 n'attendent que du code.
+
+**Amendement du 21/11/2026 (Charles).** La validation d'un régime par le comptable n'est plus une condition d'émission. Charles l'a retirée : « Il n'y a vraiment pas besoin. J'ai peur que ça me bloque. » Le propriétaire peut toujours noter le jour où le comptable a validé un régime, mais aucune facture ne l'attend, ni dans le domaine (`issueDecision`) ni dans la base (migration 0282, fonction `keep_invoice`). Le reste ne change pas : mandat accepté, régime du pays de la fiche affecté au jour d'émission, dossier complet et vérifié. Un régime mal rédigé imprime de mauvaises mentions ; on les corrige par une facture rectificative (ADR 0040).
+
+**Amendement du 27/11/2026 (Charles).** La validation du comptable disparaît aussi de l'écran : « je préfère la retirer vu que mon agent IA va me servir de comptable désormais ». Réglages › Facturation ne montre plus ni pastille « Validé », ni ligne « Validation », ni bouton « Noter la validation » ; le dossier du membre ne dit plus rien du comptable. La colonne et la route restent, sans écran, pour ne rien effacer ; un régime se lit tel qu'il a été écrit.
 
 ## Conséquences
 
