@@ -1,7 +1,7 @@
 -- Audit du 03/12 (systèmes cœur). Her rhythm: one setting per creator the owner enters, read by her coffre, her week
 -- and her day; never a value of the public code (CLAUDE.md, rule 8 bis). Her week asks her Instagram too (posts,
 -- Reels, photos of her days for her stories). And the owner's threshold of the sales to decide: above it, he alone
--- decides a sale; null, it is off. Number provisional, given by Bilan.
+-- decides a sale; null, it is off. Number 0301 given by Bilan (03/12), idx and prevId set again at the final sync.
 CREATE TABLE "creator_rhythms" (
 	"creator_id" uuid PRIMARY KEY NOT NULL,
 	"rhythm" jsonb,
