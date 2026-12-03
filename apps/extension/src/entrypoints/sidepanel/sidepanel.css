@@ -362,6 +362,64 @@ body {
   font-weight: 600;
   color: var(--nv-sale);
 }
+/* « 📹 Cam payée » (« ok maquette » de Charles le 03/12): a calm plate, no colour of sale nor of warning; today in strong
+   ink, his Instagram pseudo in mono, selectable at once, never a link; « à lui demander » pale, never amber. */
+.cp-cam {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--nv-space-1) var(--cp-gutter) 0;
+  padding: var(--nv-space-2) 10px;
+  border-radius: var(--nv-radius-sm);
+  background: color-mix(in srgb, var(--nv-ink) 6%, transparent);
+}
+.cp-cam p {
+  margin: 0;
+}
+.cp-cam__over {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.cp-cam__kind {
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cp-cam__when,
+.cp-cam__insta {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cp-cam__today {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cp-cam__insta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+}
+.cp-cam__handle {
+  font-family: var(--nv-font-mono);
+  color: var(--nv-ink);
+  user-select: all;
+}
+.cp-cam__missing {
+  color: var(--nv-ink-faint);
+}
+.cp-cam__others {
+  margin-top: var(--nv-space-1);
+}
+.cp-cam__other {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
 /* The moment to sell (maquette v4, 27/11): the step and its price as the title, on a soft plate of success, rising in. */
 .cp-move[data-tone='good'] {
   margin: var(--nv-space-1) var(--cp-gutter) 0;
