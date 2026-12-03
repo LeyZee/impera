@@ -269,6 +269,8 @@ jobs:
           $COMPOSE run --rm --no-deps --entrypoint sh backup -c \
             'eval "$(sed -n "/^hex_to_base64()/,/^}/p" /app/export.sh)"; hex_to_base64 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' |
             grep -Fx '47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='
+          # A schema of the host (Supabase's auth, storage…, ADR 0152): the export names our schemas, so it never reads it.
+          docker compose exec -T postgres psql -U nirvana_admin -d impera -c 'create schema host_only; create table host_only.t (i int)'
           $COMPOSE run --rm --no-deps --entrypoint age-keygen backup > backup-out/identity.txt
           recipient=$(grep -o 'age1[0-9a-z]*' backup-out/identity.txt)
           $COMPOSE run --rm --no-deps -v "$PWD/backup-out:/out" -e BACKUP_TARGET=local -e BACKUP_LOCAL_DIR=/out \
@@ -279,6 +281,8 @@ jobs:
             /out/identity.txt postgres://nirvana_admin:change-me@postgres:5432/impera_restore
           docker compose exec -T postgres psql -U nirvana_admin -d impera -Atc \
             "select count(*) from backup_runs where status = 'succeeded'" | grep -x 1
+          docker compose exec -T postgres psql -U nirvana_admin -d impera_restore -Atc \
+            "select count(*) from pg_namespace where nspname = 'host_only'" | grep -x 0
       - name: Logs
         if: failure()
         run: $COMPOSE logs --no-color

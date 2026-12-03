@@ -1,0 +1,21 @@
+# OPS-25 La sauvegarde de la nuit ne vide que nos schémas
+Statut : review
+Phase : exploitation
+Dépend de : ADR 0028, ADR 0152 § 2 et § 10, OPS-02
+Branche : claude/project-thread-nnqahk (branche imposée par la session)
+
+## Objectif
+L'export de la nuit réussit sur la base de production. Depuis la mise en ligne, chaque export s'arrêtait à l'étape « dump » : `pg_dump` de toute la base, lancé avec le rôle propriétaire, doit verrouiller chaque table, et les schémas de l'hébergeur (`auth`, `storage`, `realtime`, `vault`) ne lui sont pas lisibles.
+
+## Contexte à lire
+`ops/db-export/export.sh`, `ops/db-export/restore-check.sh`, `docs/runbooks/restore.md` § B et § C, job CI « Backup export and restore ».
+
+## Fait
+- `export.sh` nomme nos schémas (`public`, `graphile_worker`, `drizzle`) : ni schéma, ni extension, ni publication, ni déclencheur d'événement de l'hébergeur dans l'export.
+- `restore-check.sh` crée `btree_gist` avant la restauration et laisse de côté l'entrée « CREATE SCHEMA public » de l'export (toute base l'a déjà). Une restauration d'un ancien export complet passe toujours.
+- La CI crée un schéma `host_only` avant l'export et vérifie qu'il n'est pas dans la base restaurée.
+- Essai local sur Postgres 17 : l'export complet avec un rôle non superutilisateur échoue comme en production ; l'export par schémas passe, et sa restauration aussi.
+
+## Reste
+- Après déploiement : relancer une sauvegarde depuis Réglages › Sauvegardes et voir une ligne réussie.
+- La restauration d'essai (`restore.md` § C).
