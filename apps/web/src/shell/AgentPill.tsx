@@ -92,7 +92,7 @@ export function AgentPill(): JSX.Element {
       search={shown === null ? {} : { creatrice: shown }}
       className={`nv-rail__agent${live !== null && several ? ' nv-rail__agent--named' : ''}`}
       data-tone={pill.tone}
-      data-reveal={reveal === 'cut' ? 'cut' : undefined}
+      data-urgent={reveal === 'cut' || aiOutage !== null ? 'true' : undefined}
       title={title}
       aria-label={title}
     >

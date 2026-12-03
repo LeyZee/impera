@@ -116,7 +116,7 @@ describe('AgentPill', () => {
     });
     expect(pill.textContent).toBe('Reveal coupé');
     expect(pill.dataset['tone']).toBe('bad');
-    expect(pill.dataset['reveal']).toBe('cut');
+    expect(pill.dataset['urgent']).toBe('true');
     expect(pill.querySelector('.nv-rail__beat')).toBeNull();
     // The phone's bar has no pill: a red dot on the Dashboard's tab says it there.
     expect(screen.getByRole('img', { name: 'Lecture de Reveal coupée' })).not.toBeNull();
@@ -278,6 +278,8 @@ describe('AgentPill', () => {
       expect(pill.textContent).toBe('IA indisponible');
     });
     expect(pill.dataset['tone']).toBe('bad');
+    // One face for an urgency in the bar (Design, 03/12/2026): the same as a cut read of Reveal.
+    expect(pill.dataset['urgent']).toBe('true');
     expect(pill.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
     expect(pill.getAttribute('aria-label')).toMatch(
       /^Agent : IA indisponible depuis 14\sh\s05, un humain répond\. Voir le Dashboard\.$/u,
@@ -333,7 +335,7 @@ describe('AgentPill', () => {
     });
     expect(pill.textContent).toBe('Reveal en retard');
     expect(pill.dataset['tone']).toBe('warn');
-    expect(pill.dataset['reveal']).toBeUndefined();
+    expect(pill.dataset['urgent']).toBeUndefined();
   });
 
   it('says a read cut by Reveal itself in red, the session still held (27/11/2026)', async () => {

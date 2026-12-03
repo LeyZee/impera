@@ -2718,12 +2718,13 @@ label.nv-notif__row {
     animation: none;
   }
 }
-/* The read of Reveal cut (27/11/2026): red, a slow pulse on every screen; still under reduced motion. */
-.nv-rail__agent[data-reveal='cut'] {
+/* An urgency in the bar has one face (Design, 03/12/2026): the read of Reveal cut (27/11/2026) or the AI down, red
+   tint, ink text, a slow pulse on every screen; still under reduced motion. */
+.nv-rail__agent[data-urgent='true'] {
   color: var(--nv-ink);
   background: color-mix(in srgb, var(--nv-danger) 14%, transparent);
 }
-.nv-rail__agent[data-reveal='cut'] .nv-dot::after {
+.nv-rail__agent[data-urgent='true'] .nv-dot::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -2743,7 +2744,7 @@ label.nv-notif__row {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nv-rail__agent[data-reveal='cut'] .nv-dot::after {
+  .nv-rail__agent[data-urgent='true'] .nv-dot::after {
     animation: none !important;
   }
 }
