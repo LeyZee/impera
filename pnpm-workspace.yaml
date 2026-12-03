@@ -44,9 +44,11 @@ auditConfig:
     # braces (via micromatch, in eslint-plugin-boundaries and knip): no patched version exists. Denial of service
     # on deeply nested brace patterns; only our own lint and knip globs reach it, never untrusted input.
     - GHSA-vfj7-8cjw-p6xm
-    # cross-spawn < 7.1.0 (via eslint): command injection when spawning Windows batch files from untrusted arguments.
-    # Only our lint reaches it, with our own arguments, never untrusted input. The fix, 7.1.0, is of 28/11/2026 and
-    # still in quarantine (14 days): on 12/12/2026, remove this line and add `cross-spawn@7: 7.1.x` above.
+    # cross-spawn < 7.1.0 (via eslint, foreground-child and @modelcontextprotocol/sdk, a runtime dependency of
+    # apps/api): command injection when spawning Windows batch files. Out of reach: the server runs on Linux, and
+    # nothing in apps or packages uses the SDK's stdio client transport (no StdioClientTransport); adding one before
+    # the fix needs this line gone first. The fix, 7.1.0, is of 28/11/2026 and still in quarantine (14 days): on
+    # 12/12/2026, remove this line and add `cross-spawn@7: 7.1.x` above.
     - GHSA-ghv9-86vm-4v8m
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
