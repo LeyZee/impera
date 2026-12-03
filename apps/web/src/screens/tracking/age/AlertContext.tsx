@@ -63,7 +63,11 @@ export function AlertContext({
               {isHit ? (
                 <span className="ag-hit">{`Le message qui a alerté · ${longDay(dayOf(message.platformCreatedAt, zone))}, ${clockAt(message.platformCreatedAt, zone)}`}</span>
               ) : null}
-              <span className="ag-bubble">{message.text === '' ? '(média)' : message.text}</span>
+              <span
+                className={`nv-bubble nv-bubble--${message.direction === 'inbound' ? 'fan' : 'creator'} ag-bubble`}
+              >
+                {message.text === '' ? '(média)' : message.text}
+              </span>
             </li>
           );
         })}

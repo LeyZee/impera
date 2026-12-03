@@ -44,19 +44,10 @@
 }
 .mc-kick {
   margin: 0 0 2px;
-  font-size: var(--nv-text-caption);
-  line-height: 16px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--_c);
 }
 .mc-h {
   margin: 0;
-  font-size: var(--nv-text-title-2);
-  line-height: 28px;
-  font-weight: 680;
-  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .mc-lead {
@@ -70,8 +61,6 @@
   margin: 0 0 6px;
   font-size: var(--nv-text-caption);
   font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--nv-ink-faint);
 }
 .mc-cols {
@@ -182,7 +171,7 @@
 }
 .mc-n {
   background: var(--nv-danger);
-  color: #fff;
+  color: var(--nv-on-neon);
 }
 .mc-n[data-tone='warn'] {
   background: var(--nv-warning);
@@ -282,7 +271,7 @@
 }
 .mc-step.is-done .mc-step__n {
   background: var(--nv-switch-on);
-  color: #fff;
+  color: var(--nv-on-neon);
 }
 .mc-step.is-now {
   box-shadow: inset 0 0 0 1.5px var(--nv-ink);
@@ -292,8 +281,6 @@
 }
 .mc-step h3 {
   margin: 4px 0 2px;
-  font-size: var(--nv-text-headline);
-  line-height: 22px;
 }
 .mc-step p {
   margin: 0;

@@ -178,8 +178,8 @@ function CaseCard({
           aria-hidden="true"
         />
         <div>
-          <p className="mc-kick">{kickerOf(stage, creatorName)}</p>
-          <h2 className="mc-h">{headlineOf(item, zone)}</h2>
+          <p className="nv-eyebrow mc-kick">{kickerOf(stage, creatorName)}</p>
+          <h2 className="nv-h2 mc-h">{headlineOf(item, zone)}</h2>
           <p className="mc-lead">{leadOf(stage)}</p>
         </div>
       </div>
@@ -487,7 +487,7 @@ function Guide({
         <li className={`mc-step ${stage === 'blocking' ? 'is-now' : 'is-done'}`}>
           <span className="mc-step__n">{stage === 'blocking' ? '1' : <Icon d={ICONS.ok} />}</span>
           <div>
-            <h3>Bloque-le dans Reveal</h3>
+            <h3 className="nv-h3">Bloque-le dans Reveal</h3>
             {stage === 'blocking' ? (
               <>
                 <p>
@@ -517,7 +517,7 @@ function Guide({
         >
           <span className="mc-step__n">{stage === 'done' ? <Icon d={ICONS.ok} /> : '2'}</span>
           <div>
-            <h3>Signale-le au support de Reveal</h3>
+            <h3 className="nv-h3">Signale-le au support de Reveal</h3>
             {stage === 'blocking' ? (
               <p>
                 Reveal n’a pas de bouton pour signaler : le message est déjà prêt, tu n’auras qu’à le copier.
@@ -560,7 +560,7 @@ function Guide({
           <li className="mc-step is-later">
             <span className="mc-step__n">3</span>
             <div>
-              <h3>C’est gardé</h3>
+              <h3 className="nv-h3">C’est gardé</h3>
               <p>
                 La date et ton nom s’inscrivent sur sa fiche. La conversation n’est jamais supprimée : elle
                 sert de preuve.
