@@ -195,11 +195,20 @@ export function createDrizzlePayrollRuleStore(
         const current = payPeriodOfDay(await today(tx));
         const [row] = await tx.select().from(payrollSettings).where(eq(payrollSettings.id, 1));
         const before = row?.payoutDelayBusinessDays ?? null;
-        if (before === body.payoutDelayBusinessDays) return settingsFor(tx, current);
+        const lateBefore = {
+          afterSendHours: row?.lateUnlockAfterSendHours ?? null,
+          decisiveHours: row?.lateUnlockDecisiveHours ?? null,
+        };
+        const lateAfter = body.lateUnlock ?? lateBefore;
+        const lateChanged =
+          lateAfter.afterSendHours !== lateBefore.afterSendHours ||
+          lateAfter.decisiveHours !== lateBefore.decisiveHours;
+        if (before === body.payoutDelayBusinessDays && !lateChanged) return settingsFor(tx, current);
 
-        // The delay is announced, never computed: it changes no statement and enqueues nothing.
         const values = {
           payoutDelayBusinessDays: body.payoutDelayBusinessDays,
+          lateUnlockAfterSendHours: lateAfter.afterSendHours,
+          lateUnlockDecisiveHours: lateAfter.decisiveHours,
           updatedBy: actor.userId,
           updatedAt: now(),
         };
@@ -208,13 +217,27 @@ export function createDrizzlePayrollRuleStore(
             .insert(payrollSettings)
             .values({ id: 1, minimumPayoutMinor: DEFAULT_MINIMUM_PAYOUT_MINOR, ...values });
         else await tx.update(payrollSettings).set(values).where(eq(payrollSettings.id, 1));
-        await audit(
-          tx,
-          actor,
-          'payroll_settings.update',
-          { kind: 'payroll_settings', id: '1' },
-          { payoutDelayBusinessDays: { from: before, to: body.payoutDelayBusinessDays } },
-        );
+        if (before !== body.payoutDelayBusinessDays) {
+          await audit(
+            tx,
+            actor,
+            'payroll_settings.update',
+            { kind: 'payroll_settings', id: '1' },
+            { payoutDelayBusinessDays: { from: before, to: body.payoutDelayBusinessDays } },
+          );
+        }
+        if (lateChanged) {
+          await audit(
+            tx,
+            actor,
+            'payroll_settings.late_unlock',
+            { kind: 'payroll_settings', id: '1' },
+            { from: lateBefore, to: lateAfter },
+          );
+        }
+        // The delay is announced, never computed: it changes no statement. The windows say whose a PPV bought after
+        // its sender's shift is (ADR 0101 § 26): every draft is computed again; a closed period does not move.
+        if (lateChanged) await enqueueAll(tx, await draftPeriods(tx, null));
         return settingsFor(tx, current);
       }),
   };
