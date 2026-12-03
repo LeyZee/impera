@@ -1,5 +1,5 @@
 # SEC-18 La première connexion survit à un rechargement
-Statut : review
+Statut : done
 Phase : exploitation
 Dépend de : ADR 0046 (avenant du 27/11/2026), SEC-02
 Branche : claude/project-thread-bfbfaz (branche imposée par la session)
@@ -29,4 +29,4 @@ Recette du 27/11, parcours de première connexion (hors dépôt) ; `docs/adr/004
 - Un mauvais mot de passe sur l'activation compte maintenant dans les refus du compte (alerte au cinquième).
 
 ## Résultat
-Code, tests et docs faits. Restent : les captures validées par Design ; idx du journal à recaler si une autre migration fusionne avant.
+Fusionnée le 27/11/2026 (PR #1085), captures validées par Design.
