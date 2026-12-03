@@ -1,0 +1,7 @@
+# 2026-12-03 — Relecture de l'âge dans les messages enregistrés — review
+Fait : le filet de sécurité relit en code ce qui est enregistré d'une conversation, qui que ce soit qui réponde et quelle que soit l'arrivée des messages. `agent/domain/age-scan.ts` (lecture message par message et par salve, avec le tour d'elle qui précède), `agent/infra/age-watch.ts` (limites du fan, langue gardée, ce qu'une personne a tranché), jobs `conversation.check_age` (à chaque message du fan, et lecture entière après des messages lus après coup) et `conversation.sweep_age` (chaque jour, toutes les conversations), `fans.ageConfirmedByHumanAt`. Au signe : brouillons ouverts expirés, `handoff_requested` de cause `minor`, âge mis en doute.
+Pas fait : la suite demandée par Charles le 03/12 (forte suspicion : sourdine, alerte, « Bloquer et signaler ») : décision écrite d'abord, puis écran avec Design. Prévenir l'équipe quand un humain tient déjà la conversation (aujourd'hui : le doute se lit sur les limites du fan).
+Décisions : constat d'audit, corrigé sans nouvelle demande. Un nombre seul de 10 à 17 qu'elle n'a pas demandé n'est pas lu comme un âge dans l'enregistré (il l'est dans un tour en direct) : à confirmer par les fils Agent et Bilan.
+Découvertes : `conversation.send` ne relit pas les limites du fan avant d'envoyer ; la relecture expire donc les brouillons ouverts elle-même.
+Candidats à suppression : aucun.
+Vérifié : unitaires age-scan ; intégration age-watch (historique lu après coup, message en direct, âge tranché par une personne, passage quotidien) ; pnpm check.

@@ -212,6 +212,25 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           origin: row.origin === null ? null : MessageOriginSchema.parse(row.origin),
         }));
       },
+      async forAgeWatch(conversationId, limit) {
+        const rows = await tx
+          .select({
+            direction: schema.messages.direction,
+            text: schema.messages.text,
+            at: schema.messages.platformCreatedAt,
+            storedAt: schema.messages.createdAt,
+          })
+          .from(schema.messages)
+          .where(eq(schema.messages.conversationId, conversationId))
+          .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+          .limit(limit);
+        return rows.reverse().map((row) => ({
+          direction: MessageDirectionSchema.parse(row.direction),
+          text: row.text,
+          at: row.at,
+          storedAt: row.storedAt,
+        }));
+      },
       async herRecent(limit) {
         const rows = await tx
           .select({ conversationId: schema.messages.conversationId, text: schema.messages.text })

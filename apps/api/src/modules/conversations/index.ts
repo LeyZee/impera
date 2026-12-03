@@ -5,6 +5,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createConversationCommands, type ConversationCommands } from './application/commands';
 import { createAfterSaleJob } from './application/jobs/after-sale';
+import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
@@ -15,6 +16,7 @@ import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
 import { createConversationReads, type ConversationReads } from './application/reads';
 import type {
+  AgeWatch,
   AlertNames,
   BubbleGuard,
   CardReader,
@@ -30,6 +32,7 @@ import type {
   ReplyHours,
   TypingRhythm,
 } from './domain/ports';
+import { createDrizzleAgeSweep } from './infra/db/age-sweep';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
@@ -48,6 +51,7 @@ export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
 export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
 export type {
+  AgeWatch,
   BubbleGuard,
   CardReader,
   Clock,
@@ -102,6 +106,10 @@ export interface ConversationsModule extends ConversationCommands {
     readCard(payload: JobPayload<'fans.read_card'>, logger: JobLogger): Promise<void>;
     /** `conversation.watch_keywords`: her alert words read in what he wrote while the agent does not answer him. */
     watchKeywords(payload: JobPayload<'conversation.watch_keywords'>, logger: JobLogger): Promise<void>;
+    /** `conversation.check_age`: the safety net read over his stored messages, whoever answers him. */
+    checkAge(payload: JobPayload<'conversation.check_age'>, logger: JobLogger): Promise<void>;
+    /** Once a day: every stored conversation read again by the age watch. */
+    sweepAge(logger: JobLogger): Promise<void>;
     followUp(payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void>;
     /** `conversation.after_sale` (ADR 0156 § 2): a step he bought or a tip wakes his conversation for her word after it. */
     afterSale(payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void>;
@@ -137,6 +145,8 @@ export interface ConversationsDeps {
    * in the agent's own turn.
    */
   readonly keywordWatch?: KeywordWatch;
+  /** The safety net read over his stored messages; without it, his age is read in the agent's turn only. */
+  readonly ageWatch?: AgeWatch;
   /** Her follow-up delays (P3-10, agent module's adapter); without it, no follow-up is scheduled. */
   readonly followUps?: FollowUpPlan;
   /** Her typing rhythm between bubbles (agent module's adapter); without it, her bubbles leave one after the other. */
@@ -249,6 +259,19 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
               return Promise.resolve();
             }
           : createWatchKeywordsJob({ uow, clock, watch: deps.keywordWatch }),
+      checkAge:
+        deps.ageWatch === undefined
+          ? () => Promise.resolve()
+          : createCheckAgeJob({ uow, clock, watch: deps.ageWatch }),
+      sweepAge:
+        deps.ageWatch === undefined
+          ? () => Promise.resolve()
+          : createSweepAgeJob({
+              uow,
+              clock,
+              watch: deps.ageWatch,
+              conversations: createDrizzleAgeSweep(deps.adminDb),
+            }),
       followUp: createFollowUpJob({
         uow,
         clock,
