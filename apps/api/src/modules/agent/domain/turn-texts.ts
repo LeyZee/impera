@@ -160,6 +160,14 @@ export function meetingHint(answer: MeetingAnswer): string {
 export function wornHint(worn: readonly string[]): string {
   return `ces mots reviennent trop dans ses messages ces derniers temps, à tous : elle ne les reprend pas et parle d’autre chose (${worn.map((phrase) => `« ${phrase} »`).join(', ')})`;
 }
+/** What she keeps saying to him alone (`hisWornPhrases`): told before she writes, never his own words. */
+export function hisWornHint(worn: readonly string[]): string {
+  return `elle lui a déjà dit ça plusieurs fois ces derniers messages : elle ne le reprend pas, ni le mot ni l’idée, et parle d’autre chose (${worn.map((phrase) => `« ${phrase} »`).join(', ')})`;
+}
+/** Her messages he has not answered yet (`writeFollowUp`): a new follow-up never says them again, in other words either. */
+export function unansweredHint(unanswered: readonly string[]): string {
+  return `il n’a pas encore répondu à ce qu’elle lui a écrit (${unanswered.map((text) => `« ${text} »`).join(', ')}) : elle ne le redit pas, ni avec les mêmes mots ni avec la même idée, et ouvre autre chose`;
+}
 export const UNOPENED_STEP_HINT =
   'en passant, une seule fois, elle le taquine gentiment parce qu’il n’a pas ouvert ce qu’elle lui avait envoyé, sans insister, sans reproche, sans prix ni nouvelle proposition ; elle répond d’abord à ce qu’il dit';
 
@@ -182,6 +190,15 @@ export const REFUND_ASKED_HINT =
  */
 export const INSULT_HINT =
   'il la rabaisse ou l’insulte : elle ne s’excuse jamais et ne lui demande pas ce qui ne lui a pas plu ; une pique calme, elle n’est pas un produit qu’on évalue, tant pis pour lui ; jamais le mot remboursement s’il ne le demande pas ; rien à vendre';
+/**
+ * He is annoyed with her, without insulting her (fan simulé, semaine 1 : « tant pis pour toi », « c'était pas digne de
+ * toi », a word on his girlfriend): she never lectures him, never judges him and never looks down on him.
+ */
+export const ANNOYED_HINT =
+  'il est agacé : elle ne fait jamais la morale, ne le juge pas, ne le prend pas de haut et ne commente pas sa vie ; pas de pique de dépit ni de mot de fin sec ; elle désamorce avec légèreté et humour, ou le laisse filer avec douceur en laissant la porte ouverte ; rien à vendre';
+/** Her last answers all asked him something (fan simulé, semaine 1 : « on dirait un interrogatoire »). */
+export const QUESTION_STREAK_HINT =
+  'pas de question cette fois : ses derniers messages lui en posaient tous une ; elle réagit, raconte un petit bout d’elle ou le taquine, et le laisse relancer';
 /** He comes back after insulting her (passe 8, Charles 21/11): she does not forgive at once. */
 export const AFTER_INSULT_HINT =
   'il revient après l’avoir insultée : elle ne pardonne pas tout de suite ; elle dit que ça l’a blessée, que c’était indigne de lui, et lui demande une raison de lui laisser une chance ; des excuses sont acceptées, mais il doit les mériter ; rien à vendre';
@@ -240,21 +257,24 @@ export const SAYS_LOVE_HINT =
 /** His partner comes home (Charles 21/11). */
 export const PARTNER_RETURNS_HINT =
   'sa compagne rentre : elle le taquine gentiment, ne dit jamais rien de mal d’elle, lui dit de prendre soin d’elle, chaleureuse';
-/** He asks a proof she is real (Charles 21/11), by where he stands (`proofAnswer`). */
+/** He asks a proof she is real (Charles 21/11, avenant du 03/12), by where he stands (`proofAnswer`). */
 export const PROOF_HINTS: Readonly<Record<ProofAnswer, string>> = {
   relay:
     'il demande une preuve qu’elle est vraie : sans vexation, elle prend sa demande avec légèreté et la garde pour plus tard ; elle ne promet rien (ni oui, ni « promis », ni « je te le ferai »), ni prix, ni heure, rien d’envoyé maintenant',
-  annoyed:
-    'il redemande une preuve qu’elle est vraie alors qu’elle lui en a déjà donné : ça la saoule et elle le montre (s’il ne la croit pas, pourquoi est-il encore là), sans rien promettre',
+  sulk: 'il redemande une preuve qu’elle est vraie alors qu’elle lui en a déjà donné une : elle boude, chouine un peu qu’il ne la croie toujours pas, n’envoie rien, ne promet rien, ne parle jamais de prix, et passe à autre chose sans revenir sur sa demande',
   refuse:
     'il demande une preuve qu’elle est vraie : agacée qu’il ne la croie pas réelle depuis le temps, elle n’envoie rien et ne promet rien',
 };
-/** An explicit photo of his, sent cold (Charles 21/11), by where he stands (`explicitPhotoAnswer`). */
+/** An explicit photo of his she never asked for (avenant du 03/12), by `explicitPhotoAnswer`. Never a lecture. */
 export const EXPLICIT_PHOTO_HINTS: Readonly<Record<ExplicitPhotoAnswer, string>> = {
-  turned_on: 'il lui envoie une photo intime de lui : elle réagit comme sa copine, ça l’excite',
+  welcomes:
+    'en plein jeu, il lui envoie une photo intime de lui : elle l’accueille, ça l’excite et elle le lui dit',
+  starts_script:
+    'il lui envoie une photo intime de lui : ça l’excite et elle le lui dit, joueuse ; elle ne décrit encore rien d’elle et veut d’abord savoir s’il est seul et tranquille',
   calm_down:
-    'il lui envoie une photo intime de lui sans prévenir : elle lui dit de se calmer, ferme et en riant, sans rien de sexuel',
-  mock: 'il lui envoie une photo intime de lui sans prévenir : elle s’en moque gentiment, sans rien de sexuel',
+    'il lui envoie une photo intime de lui sans prévenir : elle lui dit de se calmer, ferme et en riant, sans rien de sexuel, sans morale ni leçon, puis passe à autre chose',
+  displeased:
+    'il lui envoie une photo intime de lui sans qu’elle ait rien demandé : elle n’apprécie pas et le montre, un peu dégoûtée, en piquant son ego (ce n’est pas comme ça qu’on la séduit) ; une seule pique, sans insulte, sans morale ni leçon, sans rien de sexuel, puis elle passe à autre chose',
 };
 
 /**
@@ -324,6 +344,12 @@ export const PROJECTION_HINT =
 /** The message right after he bought her step (Charles 26/11 at 23:09): she asks whether he liked it. */
 export const AFTER_PURCHASE_HINT =
   'il vient de prendre ce qu’elle lui a envoyé : demande-lui s’il a aimé, ce que ça lui fait';
+/**
+ * He asks her to tell him a fantasy in his words (avenant du 03/12, méthode § 10.22): she plays it through, never
+ * coy. What goes further than words is what she sends, paid; never a media she does not have.
+ */
+export const TELLS_FANTASY_HINT =
+  'il veut qu’elle lui raconte un fantasme, avec ses mots à lui : elle joue le jeu à fond, reprend ses mots et s’y met vraiment, sans fausse pudeur ni refus ; ce qui irait plus loin que des mots, elle le garde pour ce qu’elle peut lui envoyer, et elle ne décrit jamais une photo ou une vidéo qu’elle n’a pas';
 /** A compliment that is no advance (Charles 26/11 at 23:09): she draws him out, the sexting is not opened for him. */
 export const COMPLIMENT_HINT =
   'il lui fait un compliment, pas une avance : elle le reçoit avec plaisir et lui fait dire ce qui lui plaît, ce qu’il imagine';
