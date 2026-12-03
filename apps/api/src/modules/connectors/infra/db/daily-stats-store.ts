@@ -7,6 +7,8 @@ const {
   creators,
   platformChatterDailyStats,
   platformDailyStats,
+  platformTrackingLinkDays,
+  platformTrackingLinks,
   salesFeedCursors,
   salesFeedModels,
   salesFeedStatsCalls,
@@ -151,6 +153,64 @@ export function createDrizzleDailyStatsStore(db: Database, adminDb: Database): D
                   platformChatterDailyStats.platformAccountId,
                   platformChatterDailyStats.platformChatterId,
                   platformChatterDailyStats.day,
+                ],
+                set: values,
+              });
+          }
+        });
+      }
+    },
+
+    recordTrackingLinks: async (links, days, readAt) => {
+      const daysByCreator = byCreator(days);
+      for (const [creatorId, hers] of byCreator(links)) {
+        await withTenantJob(db, creatorId, 'daily_stats', async (tx) => {
+          for (const link of hers) {
+            const values = {
+              name: link.name,
+              clicks: link.clicks,
+              newSubscribers: link.newSubscribers,
+              paidSubscribers: link.paidSubscribers,
+              revenueInclVat: link.revenueInclVat,
+              readAt,
+            };
+            await tx
+              .insert(platformTrackingLinks)
+              .values({
+                platform: link.platform,
+                platformLinkId: link.platformLinkId,
+                platformAccountId: link.platformAccountId,
+                creatorId,
+                linkCreatedAt: link.createdAt,
+                ...values,
+              })
+              .onConflictDoUpdate({
+                target: [platformTrackingLinks.platform, platformTrackingLinks.platformLinkId],
+                // The platform's last word on the totals; the owner's `placement` is never written here (ADR 0177 § 6).
+                set: values,
+              });
+          }
+          for (const day of daysByCreator.get(creatorId) ?? []) {
+            const values = {
+              clicks: day.clicks,
+              newSubscribers: day.newSubscribers,
+              revenueInclVat: day.revenueInclVat,
+              readAt,
+            };
+            await tx
+              .insert(platformTrackingLinkDays)
+              .values({
+                platform: day.platform,
+                platformLinkId: day.platformLinkId,
+                creatorId,
+                day: day.day,
+                ...values,
+              })
+              .onConflictDoUpdate({
+                target: [
+                  platformTrackingLinkDays.platform,
+                  platformTrackingLinkDays.platformLinkId,
+                  platformTrackingLinkDays.day,
                 ],
                 set: values,
               });
