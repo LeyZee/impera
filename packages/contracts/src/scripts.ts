@@ -594,19 +594,20 @@ export const ScriptCadenceSkipSchema = z.strictObject({
 export type ScriptCadenceSkip = z.infer<typeof ScriptCadenceSkipSchema>;
 
 /**
- * Her stock of scripts (ADR 0128 § C): an active buyer (a step bought in the last `SCRIPT_STOCK_ACTIVE_DAYS` days) is
+ * Her stock of scripts (ADR 0128 § C): an active buyer (a step bought in the last days the owner typed) is
  * short when fewer families than the floor are still new to him; past the share of active buyers short, or with no
  * playable script at all, the cadence asks her next script now, origin `stock`. Floor and share are the owner's, typed
  * by him in the CRM: either left empty, nobody is ever counted short and only « no playable script » asks (rule 8 bis).
  */
-export const SCRIPT_STOCK_ACTIVE_DAYS = 30;
+/** How many days back a step bought makes an active buyer: the owner's; empty, no buyer is active (rule 8 bis). */
+export const ScriptStockActiveDaysSchema = z.number().int().min(1).max(365);
 export const ScriptStockFloorSchema = z.number().int().min(1).max(10);
 /** In % of her active buyers. */
 export const ScriptStockShareSchema = z.number().int().min(1).max(100);
 
 /** What the hourly job counted the last time (ADR 0128 § 17). */
 export const ScriptStockSchema = z.strictObject({
-  /** Her buyers with a step bought in the last 30 days. */
+  /** Her buyers with a step bought in the days the owner typed (0 while none is typed). */
   active: z.number().int().nonnegative(),
   /** Those of them under the floor. */
   short: z.number().int().nonnegative(),
@@ -623,6 +624,7 @@ export const ScriptCadenceSchema = z.strictObject({
   /** `null`: not typed, the share rule is off. */
   stockFloor: ScriptStockFloorSchema.nullable().default(null),
   stockShare: ScriptStockShareSchema.nullable().default(null),
+  stockActiveDays: ScriptStockActiveDaysSchema.nullable().default(null),
   /** `null` until the job first counted her stock. */
   stock: ScriptStockSchema.nullable().default(null),
   /** The due day of her last script asked by the cadence; `null` before the first. */
@@ -639,6 +641,7 @@ export const SetScriptCadenceBodySchema = z.strictObject({
   /** Left out: as it is; `null`: emptied, the share rule off. */
   stockFloor: ScriptStockFloorSchema.nullable().optional(),
   stockShare: ScriptStockShareSchema.nullable().optional(),
+  stockActiveDays: ScriptStockActiveDaysSchema.nullable().optional(),
 });
 export type SetScriptCadenceBody = z.infer<typeof SetScriptCadenceBodySchema>;
 

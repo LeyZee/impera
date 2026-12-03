@@ -1587,7 +1587,21 @@
     {
       "idx": 226,
       "version": "7",
-      "when": 1796327910134,
+      "when": 1796326360144,
+      "tag": "0297_session_reminder_repair",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1796327834107,
+      "tag": "0298_script_stock_active_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1796329883657,
       "tag": "0301_creator_rhythm",
       "breakpoints": true
     }

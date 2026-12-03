@@ -139,6 +139,13 @@ Un script se dépose depuis sa demande, qui porte la version figée de sa struct
 - `scripts` : ses scripts demandés et déposés, avec le nom de la structure (version figée), le moment fixé par la demande, le nombre d'étapes et de ponts, l'état et le jour demandé.
 - `scriptSteps` : les étapes de la version figée d'un de ses scripts, texte de l'agence ; `null` pour un dépôt qui n'est pas un script à elle.
 
+## La semaine Reveal planifiée (ADR 0136, CR-08 lot b1)
+
+- `domain/reveal-plan.ts` : le plan pur d'une semaine, sans I/O. Les séances sont réservées aux abonnés, une au plus par jour, la plus ancienne d'abord, et une séance sans description validée attend derrière les prêtes. La vidéo du feed vidéo et la story du même jour partent ensemble, publiques toutes les deux (§ 11, Charles, 03/12). Une sortie qui tombe pendant un live est décalée à sa fin. Un jour sans média est nommé pour l'alerte. Le rythme et les heures sont des réglages que le CRM donne (CLAUDE.md, règle 8 bis) ; le fuseau arrive par une fonction (`instantOf`), le module ne dépend pas de `scheduling`.
+- Garde « jamais explicite en public » : une vidéo dont la description validée dit plus que `suggestive`, ou qui n'est pas encore décrite, passe `too_explicit_for_public` ou attend, et ne part jamais.
+- `domain/reveal-caption.ts` : les gardes d'une légende. Longueur (réglage), une question ouverte, aucun prix ni lien, jamais deux fois la même légende (comparaison pliée), aucune nudité sur une sortie publique (`nudityIn`), plus chaque garde du chatting que le câblage lui passe (`ai_disclosure`, `meeting_promise`…).
+- Rien de ceci n'écrit vers Reveal : le connecteur (lot a, fil Bilan) et la validation par le propriétaire viennent ensuite, et aucune vraie publication ne part sans le mot écrit de Charles.
+
 ## Routes
 
 - `GET /v1/creator-space/content` (créatrice) : ses demandes (la plus proche d'abord) et ses 100 derniers dépôts non retirés.
