@@ -184,3 +184,4 @@ Date : AAAA-MM-JJ
 | 0172 | Des fans simulés testent l'agent sur des semaines fictives | proposed (précise 0009, 0103) |
 | 0173 | Style de base de l'agence en base, la fiche le complète | accepted (précise 0158 § O) |
 | 0176 | Telegram ne sert plus qu'aux canaux des créatrices ; les alertes passent par les notifications d'Impera | accepted (remplace 0020 ; amende 0046 § 8, 0059, 0068, 0080, 0088 § 5, 0150 ; acceptée le 27/11, code fusionné par #1052) |
+| 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
