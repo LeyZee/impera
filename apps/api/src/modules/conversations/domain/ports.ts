@@ -1,6 +1,7 @@
 import type {
   Actor,
   FanStanding,
+  FanSign,
   FanTier,
   FanTiersSetting,
   StaircaseSetting,
@@ -304,6 +305,11 @@ interface EventWriter {
    * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.
    */
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
+  /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
+  fanSignsSince(
+    conversationId: ConversationId,
+    since: Date,
+  ): Promise<readonly { readonly sign: FanSign; readonly at: Date }[]>;
   /**
    * Whether the team already knows no script is left for him (ADR 0150 § 9): a `scripts_exhausted` with no
    * `script_started` since. The episode lives in his journal, never in memory.
@@ -697,6 +703,10 @@ export interface ProposedFact {
 export interface ComposeInput {
   /** He is a time-waster at this level (ADR 0135), as code read it before the AI: she writes short, busy, kind. */
   readonly timeWaster?: 'slowed' | 'dormant';
+  /** Where he stands (ADR 0135), read once by code with her rule: the proof, his photo and her rhythm agree. */
+  readonly standing?: 'payer' | 'new' | 'time_waster' | 'proven_time_waster';
+  /** His proofs asked before this message (method § 10.25.1). */
+  readonly proofAsksBefore?: number;
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
   readonly fanId: FanId;
@@ -848,6 +858,8 @@ export type ComposeResult =
       readonly saleTrouble?: SaleTroubleKind;
       /** She teased him about the run he left: one `script_abandon_teased` on that run (Charles 20/11). */
       readonly abandonTeased?: true;
+      /** What code read in a time-waster's turn (ADR 0135): journaled as `fan_signs_seen`. */
+      readonly fanSigns?: readonly FanSign[];
       /** The reply of her objection bank this draft was written with: one `objection_reply_used` (ADR 0090 § B). */
       readonly objectionReply?: { readonly objection: BankedObjectionKind; readonly replyId: string };
       readonly scriptRun?: ComposedScriptRun;
@@ -877,6 +889,7 @@ export type ComposeResult =
       readonly desire?: ComposedDesire;
       readonly fanAvailability?: FanAvailabilityRecord;
       readonly alerts?: readonly ComposedAlert[];
+      readonly fanSigns?: readonly FanSign[];
       readonly customOrderOpened?: true;
       readonly customOrderTurn?: KeptCustomOrderTurn;
       readonly scriptsExhausted?: true;

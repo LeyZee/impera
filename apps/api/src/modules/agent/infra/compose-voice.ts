@@ -18,6 +18,7 @@ import {
   type GuardViolation,
 } from '../domain/guards';
 import { translationOf } from '../domain/language';
+import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkWelcome } from '../domain/sexualization';
 import { withoutEmojiIfDue } from '../domain/turn-briefs';
@@ -181,8 +182,14 @@ export async function writeAnswer(
 ): Promise<WrittenAnswer> {
   const attempt = async (asked: VoiceInput) => {
     const voice = await gateway.voice(asked);
-    const written = voice.ok ? fitBubbles(voice.value.output.bubbles, guards.budget) : [];
-    const violations = [
+    // The voice writes her accounts as tokens; code puts her handle in, from her active version, only for an account
+    // open now (Sécurité, 27/11). The guards read the answer as it leaves: a token left blocks it.
+    const written = resolveAccountTokens(
+      voice.ok ? fitBubbles(voice.value.output.bubbles, guards.budget) : [],
+      persona.guardSettings.ownAccounts,
+      guards.context.ownAccountsOpen,
+    );
+    const found = [
       ...checkVoiceOutput(
         written,
         guards.inAction
@@ -206,6 +213,14 @@ export async function writeAnswer(
       ...(guards.checksWelcome ? checkWelcome(written) : []),
       ...checkWorn(written, guards.worn),
     ];
+    // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
+    // reaches the voice's prompt; her handle never does.
+    const handles = persona.guardSettings.ownAccounts;
+    const violations = found.map((violation) =>
+      violation.match === undefined
+        ? violation
+        : { ...violation, match: maskOwnHandles(violation.match, handles) },
+    );
     return { voice, written, violations };
   };
   const first = await attempt(voiceInput);

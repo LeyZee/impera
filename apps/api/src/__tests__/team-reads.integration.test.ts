@@ -158,11 +158,8 @@ describe('Lectures pour une autre porte : shifts, rapports et relevés (ADR 0026
     expect((await reads().shiftReports(as('owner'), 'all', null)).map((one) => one.memberName)).toEqual([
       'Lou',
     ]);
-    // The reports are the whole agency's for a manager (ADR 0023); a chatter reads his own.
-    expect((await reads().shiftReports(as(iris), 'all', P1)).map((one) => one.memberName)).toEqual([
-      'Théo',
-      'Lou',
-    ]);
+    // A manager reads the reports of the creators of his list (Iris has Anna, not Béa); a chatter reads his own.
+    expect((await reads().shiftReports(as(iris), 'all', P1)).map((one) => one.memberName)).toEqual(['Théo']);
     expect((await reads().shiftReports(as(theo), 'all', P1)).map((one) => one.memberName)).toEqual(['Théo']);
   });
 
