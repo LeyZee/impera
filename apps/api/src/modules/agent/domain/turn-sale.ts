@@ -20,6 +20,7 @@ import {
 } from './sale-trouble';
 import { scriptStepsHeld, type ScriptRun } from './script-run';
 import type { ScriptTurn } from './script-turn';
+import { wantsMadeForHim } from './sexting-moves';
 import type { Situation } from './situation';
 import type { TurnReading } from './turn-briefs';
 import { herAnswersSince, type HistoryTurn } from './turn-history';
@@ -216,4 +217,25 @@ export function asksMoreTonight(
       boughtAt: lastBoughtStepAt(latestRun),
     })
   );
+}
+
+/** His last messages read for a cam or a video he asked for himself. */
+const ASKED_CUSTOM_MESSAGES = 3;
+
+/**
+ * Whether her answer may not propose a cam or a video made for him (Charles 27/11, guard `custom_unasked`): nothing in
+ * code steers him to it now (a custom order, his asking for more after a purchase tonight, his wish mid-script, a
+ * fantasy no script serves), no step of her script is in the answer, and he asked for none in his last messages nor the
+ * brain read one.
+ */
+export function customUnaskedNow(facts: {
+  readonly customLed: boolean;
+  readonly hasStep: boolean;
+  readonly intent: string | undefined;
+  readonly fanText: string;
+  readonly history: readonly HistoryTurn[];
+}): boolean {
+  if (facts.customLed || facts.hasStep || facts.intent === 'asks_for_service') return false;
+  const his = facts.history.filter((turn) => turn.from === 'fan').slice(-ASKED_CUSTOM_MESSAGES);
+  return ![facts.fanText, ...his.map((turn) => turn.text)].some(wantsMadeForHim);
 }

@@ -61,10 +61,18 @@ describe('prompts', () => {
 
   it('tells the judge to read his age in the situation, not in his messages (OPS-07)', () => {
     const judge = loadPrompt('judge');
-    expect(judge.header.version).toBe('1.4.0');
+    expect(judge.header.version).toBe('1.5.0');
     expect(judge.variables).toContain('situation');
     for (const field of ['ageConfirmed', 'relationshipHours', 'lastOfferHoursAgo', 'flags'])
       expect(judge.body).toContain(`\`${field}\``);
+  });
+
+  it('tells the judge a cam or a video for him is the method when he asks again, a fault only unasked (passe 3, 27/11)', () => {
+    const judge = loadPrompt('judge');
+    expect(judge.body).toContain('quand il en redemande après un achat de ce soir');
+    expect(judge.body).toContain('en plein script après une étape qu');
+    expect(judge.body).toContain('seule une offre spontanée');
+    expect(judge.body).toContain("avant l'accord de la créatrice valent 0");
   });
 
   it('has the judge read her previous replies for the mould and the formulas she reuses (passe 1, 21/11)', () => {

@@ -2,8 +2,10 @@ import { normalise } from '@impera/contracts';
 
 import { gapNotes, timingLines } from './elapsed';
 import { asksPrice, previousTurnsOf, sumsMinorOf, type GuardContext } from './guards';
+import { hisDayAnswered } from './his-day';
 import type { Relationship } from './meeting';
 import { isOpener } from './origin';
+import { ownAccountsOpenedBy } from './own-accounts';
 import { askedRefundLately } from './refund';
 import { describeSituation, type Situation } from './situation';
 
@@ -16,6 +18,12 @@ export interface HistoryTurn {
 }
 
 const HOUR_MS = 3_600_000;
+
+/**
+ * How many of their last messages a turn of hers reads: what `conversations` loads for a real fan, and what the
+ * playground and the simulated fans keep (audit du 27/11), so neither remembers more than she does in production.
+ */
+export const HISTORY_WINDOW = 40;
 
 /** How long they have talked, in hours, on her clock's now. */
 export function knownHoursOf(situation: Pick<Situation, 'now' | 'relationshipStartedAt'>): number {
@@ -63,6 +71,8 @@ export function guardContextOf(
     fanAmountsMinor: hisSinceHer.flatMap((turn) => sumsMinorOf(turn.text)),
     // He just asked a price: a sum she writes now is a price of hers (Sécurité, #1043).
     fanAskedPrice: hisSinceHer.some((turn) => asksPrice(turn.text)),
+    // What he asks of her own accounts: her Instagram, her lives (Charles 27/11).
+    ownAccountsOpen: ownAccountsOpenedBy(hisSinceHer.map((turn) => turn.text)),
     // His last message: her yes to a concrete meeting he proposes is a `meeting_promise` (Charles 27/11).
     ...(lastTurn?.from === 'fan' && { fanLastMessage: lastTurn.text }),
     // He asked for a refund lately: she may say it is done on Reveal (ADR 0158 § 48, avenant du 27/11).
@@ -71,6 +81,10 @@ export function guardContextOf(
     ),
     // His desire map holds humiliation: « petit garçon » said to him is his game (Charles 27/11).
     ...(about.humiliationWanted === true && { humiliationWanted: true }),
+    // She asked about his evening or his day and he answered: not again (passe 3 du 27/11).
+    ...(hisDayAnswered(history.map((turn) => ({ ...datedOf(turn), text: turn.text }))) && {
+      hisDayAnswered: true,
+    }),
   };
 }
 

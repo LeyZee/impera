@@ -32,6 +32,7 @@ import {
   assertOpenBeforeLocks,
   assertPayment,
   assertGivesPayOf,
+  assertPenalises,
   assertWritesPayOf,
   isOpenFor,
   penaltyCancelledFrom,
@@ -357,7 +358,8 @@ export function createDrizzlePayrollEntryStore(
 
     createPenalty: (actor, body) =>
       withMember(db, actor.userId, async (tx, scope) => {
-        assertWritesPayOf(await readerOf(tx, actor.userId, scope), body.memberId);
+        const reader = await readerOf(tx, actor.userId, scope);
+        assertWritesPayOf(reader, body.memberId);
         const fixed = body.amount.kind === 'fixed' ? body.amount.amountMinor : null;
         const bps = body.amount.kind === 'percent' ? body.amount.bps : null;
         const replay = async () => {
@@ -378,6 +380,7 @@ export function createDrizzlePayrollEntryStore(
         if (sent !== null) return sent;
 
         const member = await paidMemberOn(tx, reads, body.memberId, body.fromPeriod);
+        assertPenalises(reader, member);
         const current = await currentIn(tx);
         assertOpenBeforeLocks(await factsOf(tx, member, current), body.fromPeriod);
         await lockFrom(tx, member.id, body.fromPeriod, current);
@@ -416,10 +419,13 @@ export function createDrizzlePayrollEntryStore(
         const [found] = await tx.select().from(penalties).where(eq(penalties.id, id));
         if (found === undefined) throw new PenaltyNotFound();
         const penalty = penaltyOfRow(found);
-        assertWritesPayOf(await readerOf(tx, actor.userId, scope), penalty.memberId);
+        const reader = await readerOf(tx, actor.userId, scope);
+        assertWritesPayOf(reader, penalty.memberId);
+        const member = await memberOn(tx, reads, penalty.memberId, penalty.fromPeriod);
+        // Nor does a manager cancel the penalty the owner gave another manager.
+        assertPenalises(reader, member);
         if (penalty.cancellation !== null) return penalty;
 
-        const member = await memberOn(tx, reads, penalty.memberId, penalty.fromPeriod);
         const current = await currentIn(tx);
         // Read before the locks to know which to take, then again under them: a validation that came in between only
         // moves the start later, to periods the transaction holds already or after today's.

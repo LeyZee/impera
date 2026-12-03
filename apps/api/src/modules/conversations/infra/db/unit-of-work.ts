@@ -475,6 +475,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
                 : [],
           );
       },
+      async fanSignsSince(conversationId, since) {
+        const rows = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'fan_signs_seen'),
+              sql`${schema.conversationEvents.createdAt} > ${since.toISOString()}`,
+            ),
+          )
+          .orderBy(schema.conversationEvents.seq);
+        return rows
+          .map(toStoredEvent)
+          .flatMap(({ body, at }) =>
+            body.type === 'fan_signs_seen' ? body.payload.signs.map((sign) => ({ sign, at })) : [],
+          );
+      },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx
           .select({ type: schema.conversationEvents.type })
@@ -735,6 +753,18 @@ export interface CustomOrderStorePort {
       readonly at: Date;
     },
   ): Promise<void>;
+  /** His cams paid and still to give, for the copilot panel only (people, never the AI); without it, none. */
+  readonly paidCamsFor?: (
+    tx: DbTransaction,
+    who: { readonly creatorId: CreatorId; readonly fanId: FanId },
+  ) => Promise<
+    readonly {
+      readonly startsAt: Date | null;
+      readonly endsAt: Date | null;
+      readonly camKind: 'talk' | 'dressed' | 'sexual' | null;
+      readonly instagram: string | null;
+    }[]
+  >;
 }
 
 /** His custom order in this transaction, bound to her tenant. */
