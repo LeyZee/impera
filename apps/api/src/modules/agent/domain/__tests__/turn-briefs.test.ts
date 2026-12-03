@@ -23,6 +23,7 @@ import {
   COMPLIMENT_BRIEF,
   FLIRT_HINT,
   NO_EMOJI_HINT,
+  QUESTION_STREAK_HINT,
   NO_OPENING_HINT,
   STEER_BACK_BRIEF,
   SUGGESTIVE_HINT,
@@ -164,5 +165,23 @@ describe('the brief as code reshapes it', () => {
       NO_EMOJI_HINT,
     ]);
     expect(withoutEmojiIfDue(READ, emojis.slice(2), DEFAULT_GUARD_SETTINGS)).toBe(READ);
+  });
+
+  it('asks no question once her last answers all asked him one, so it never reads as an interrogation', () => {
+    const asking = [
+      { from: 'creator' as const, text: 'Et toi, tu fais quoi' },
+      { from: 'fan' as const, text: 'Je bosse' },
+      { from: 'creator' as const, text: 'Dans quoi ?' },
+      { from: 'fan' as const, text: 'La logistique' },
+      { from: 'creator' as const, text: 'Ça te plaît ?' },
+      { from: 'fan' as const, text: 'Bof' },
+      { from: 'creator' as const, text: 'Pourquoi ?' },
+      { from: 'fan' as const, text: 'Trop de stress' },
+    ];
+    expect(withoutEmojiIfDue(READ, asking, DEFAULT_GUARD_SETTINGS).toneHints).toEqual([
+      'légère',
+      QUESTION_STREAK_HINT,
+    ]);
+    expect(withoutEmojiIfDue(READ, asking.slice(0, 6), DEFAULT_GUARD_SETTINGS)).toBe(READ);
   });
 });
