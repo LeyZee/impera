@@ -154,7 +154,10 @@ export function FansSheet({
     <Panel className="fa-panel">
       {verdict === null ? null : (
         <div className={`fa-verdict fa-verdict--${verdict.tone}`} role="status">
-          <span className="fa-verdict__orb" aria-hidden="true" />
+          <span
+            className={`nv-orb nv-tone--${verdict.tone === 'good' ? 'ok' : verdict.tone}`}
+            aria-hidden="true"
+          />
           <div>
             <p className="fa-verdict__text">{verdict.text}</p>
             {verdict.sub === null ? null : <p className="fa-verdict__sub">{verdict.sub}</p>}
@@ -359,9 +362,9 @@ function Line({
     <>
       <span className="fa-fan">
         <span className="fa-name">
-          {name}
+          <span className="fa-name__text">{name}</span>
           {shown.map((state) => (
-            <span key={state} className={`nv-tag fa-tag fa-tag--${STATE_WORDS[state].tone}`}>
+            <span key={state} className={`nv-tag nv-tag--tint fa-tag fa-tag--${STATE_WORDS[state].tone}`}>
               {STATE_WORDS[state].label}
             </span>
           ))}
@@ -435,7 +438,7 @@ function AiCapsule({
             <rect x="5" y="11" width="14" height="9" rx="2" />
             <path d="M8 11V8a4 4 0 0 1 8 0v3" />
           </svg>
-          <span className="fa-lock__tip" role="tooltip" id={tip}>
+          <span className="nv-tip nv-glass" role="tooltip" id={tip}>
             {why}
           </span>
         </span>
