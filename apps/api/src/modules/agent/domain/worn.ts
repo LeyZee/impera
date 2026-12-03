@@ -116,7 +116,7 @@ export function wornPhrases(
  * evening, her cat and her tablet in every message): read over her last messages of this conversation, so that the
  * voice is told before it writes, not only rewritten after. Technical limits, not a rule of the agency.
  */
-export const HIS_WORN_LIMITS: WornLimits = { window: 12, maxUses: 3 };
+const HIS_WORN_LIMITS: WornLimits = { window: 12, maxUses: 3 };
 
 /**
  * The phrases she repeats to him, the most used first: in at least `maxUses` of her last `window` messages to him. A

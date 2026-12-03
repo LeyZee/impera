@@ -197,7 +197,7 @@ export const INSULT_HINT =
 export const ANNOYED_HINT =
   'il est agacé : elle ne fait jamais la morale, ne le juge pas, ne le prend pas de haut et ne commente pas sa vie ; pas de pique de dépit ni de mot de fin sec ; elle désamorce avec légèreté et humour, ou le laisse filer avec douceur en laissant la porte ouverte ; rien à vendre';
 /** Her last answers all asked him something (fan simulé, semaine 1 : « on dirait un interrogatoire »). */
-export const NO_QUESTION_HINT =
+export const QUESTION_STREAK_HINT =
   'pas de question cette fois : ses derniers messages lui en posaient tous une ; elle réagit, raconte un petit bout d’elle ou le taquine, et le laisse relancer';
 /** He comes back after insulting her (passe 8, Charles 21/11): she does not forgive at once. */
 export const AFTER_INSULT_HINT =

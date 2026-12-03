@@ -23,7 +23,7 @@ import {
   COMPLIMENT_BRIEF,
   FLIRT_HINT,
   NO_EMOJI_HINT,
-  NO_QUESTION_HINT,
+  QUESTION_STREAK_HINT,
   NO_OPENING_HINT,
   STEER_BACK_BRIEF,
   SUGGESTIVE_HINT,
@@ -171,7 +171,7 @@ describe('the brief as code reshapes it', () => {
     ];
     expect(withoutEmojiIfDue(READ, asking, DEFAULT_GUARD_SETTINGS).toneHints).toEqual([
       'légère',
-      NO_QUESTION_HINT,
+      QUESTION_STREAK_HINT,
     ]);
     expect(withoutEmojiIfDue(READ, asking.slice(0, 6), DEFAULT_GUARD_SETTINGS)).toBe(READ);
   });

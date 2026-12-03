@@ -15,7 +15,7 @@ import {
   COMPLIMENT_TONE_HINTS,
   FLIRT_HINT,
   NO_EMOJI_HINT,
-  NO_QUESTION_HINT,
+  QUESTION_STREAK_HINT,
   NO_OPENING_HINT,
   refusedOfferBrief,
   STEER_BACK_BRIEF,
@@ -102,11 +102,11 @@ export function withHints<B extends ShapedBrief>(brief: B, hints: readonly strin
  * Her last answers that all asked him something before she has none (fan simulé, semaine 1 : a question in every
  * message reads as « un interrogatoire »). A technical pace, not a rule of the agency.
  */
-export const QUESTION_STREAK_MAX = 3;
+const QUESTION_STREAK_MAX = 3;
 
 /**
  * The brief with `NO_EMOJI_HINT` when her emoji streak is reached, so the guard never asks a paid rewrite for it, and
- * with `NO_QUESTION_HINT` when her last answers all asked him something.
+ * with `QUESTION_STREAK_HINT` when her last answers all asked him something.
  */
 export function withoutEmojiIfDue<B extends ShapedBrief>(
   brief: B,
@@ -122,7 +122,7 @@ export function withoutEmojiIfDue<B extends ShapedBrief>(
     ...(emojiStreakReached(turns, settings.emojiStreakMax ?? DEFAULT_EMOJI_STREAK_MAX)
       ? [NO_EMOJI_HINT]
       : []),
-    ...(questioning ? [NO_QUESTION_HINT] : []),
+    ...(questioning ? [QUESTION_STREAK_HINT] : []),
   ];
   return hints.length === 0 ? brief : withHints(brief, hints);
 }
