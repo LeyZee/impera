@@ -18,7 +18,12 @@ export function ExtensionAddressRecovery(): JSX.Element {
     <div className="nv-ext-recovery">
       <div className="nv-ext-recovery__address">
         <code ref={shown}>{address}</code>
-        <CopyButton text={address} label="Copier l’adresse d’Impera" shown={shown} />
+        <CopyButton
+          text={address}
+          label="Copier l’adresse d’Impera"
+          copiedLabel="Adresse copiée"
+          shown={shown}
+        />
       </div>
       <ol className="nv-help-install__steps">
         <li>Ouvre l’extension : l’icône Impera, en haut à droite.</li>

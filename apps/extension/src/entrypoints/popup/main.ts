@@ -382,7 +382,7 @@ const LINK_FAILURES: Readonly<Record<'page' | 'typed', Readonly<Record<LinkFailu
     not_crm: 'Cette adresse ne répond pas comme un CRM Impera. Recharge la page et réessaie.',
     storage: 'Ton navigateur n’a pas pu enregistrer cette adresse, rien n’a changé. Réessaie.',
     storage_unlinked:
-      'Ton navigateur n’a pas pu enregistrer cette adresse, et l’ancien lien est déjà oublié. Réessaie, puis relie à nouveau l’extension.',
+      'L’adresse n’a pas été enregistrée, et l’extension n’est plus reliée. Réessaie, puis relie-la à nouveau.',
   },
   typed: {
     denied: 'Ton navigateur n’a pas autorisé ce site. Enregistre à nouveau et accepte sa question.',
@@ -391,7 +391,7 @@ const LINK_FAILURES: Readonly<Record<'page' | 'typed', Readonly<Record<LinkFailu
     not_crm: 'Cette adresse ne répond pas comme un CRM Impera.',
     storage: 'Ton navigateur n’a pas pu enregistrer cette adresse, rien n’a changé. Réessaie.',
     storage_unlinked:
-      'Ton navigateur n’a pas pu enregistrer cette adresse, et l’ancien lien est déjà oublié. Réessaie, puis relie à nouveau l’extension.',
+      'L’adresse n’a pas été enregistrée, et l’extension n’est plus reliée. Réessaie, puis relie-la à nouveau.',
   },
 };
 

@@ -10,10 +10,13 @@ const COPY_FEEDBACK_MS = 3_000;
 export function CopyButton({
   text,
   label,
+  copiedLabel = 'Copié',
   shown,
 }: {
   text: string;
   label: string;
+  /** What the button says for a moment once the copy happened. */
+  copiedLabel?: string;
   shown: RefObject<HTMLElement | null>;
 }): JSX.Element {
   const [state, setState] = useState<'idle' | 'copied' | 'selected'>('idle');
@@ -45,7 +48,7 @@ export function CopyButton({
         }
       }}
     >
-      {state === 'copied' ? 'Copié' : state === 'selected' ? 'Sélectionné : copie-le à la main' : label}
+      {state === 'copied' ? copiedLabel : state === 'selected' ? 'Sélectionné : copie-le à la main' : label}
     </button>
   );
 }

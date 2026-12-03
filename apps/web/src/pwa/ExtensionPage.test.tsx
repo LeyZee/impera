@@ -183,6 +183,15 @@ describe('ExtensionPage', () => {
     expect(screen.getByRole('button', { name: 'Copier l’adresse d’Impera' })).toBeDefined();
   });
 
+  it('says « Adresse copiée » for a moment once the address is copied', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await renderAs(CHROME);
+    screen.getByRole('button', { name: 'Copier l’adresse d’Impera' }).click();
+    expect(await screen.findByRole('button', { name: 'Adresse copiée' })).toBeDefined();
+    expect(writeText).toHaveBeenCalledWith(window.location.origin);
+  });
+
   it('anchors the download and the copilot for the pages that link to them', async () => {
     await renderAs(CHROME);
     expect(document.getElementById('telecharger-extension')).not.toBeNull();
