@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { BriefIntentSchema } from './brief';
 import { ObjectionRepliesSchema } from './objections';
 import {
   ageOn,
@@ -363,6 +364,21 @@ export const LanguageExamplesSchema = z.partialRecord(
 );
 export type LanguageExamples = z.infer<typeof LanguageExamplesSchema>;
 
+/** The most exchanges of her bank, and the longest side of one (audit de personnalité du 03/12). */
+export const VOICE_EXAMPLE_PAIRS_MAX = 150;
+export const VOICE_EXAMPLE_PAIR_MAX_CHARS = 400;
+
+/**
+ * One real exchange of hers (audit de personnalité du 03/12): what a fan wrote and what she answered, filed under the
+ * moment it shows, by the same intents the brain reads (`BRIEF_INTENTS`). Typed by the owner, never in the repository.
+ */
+export const VoiceExamplePairSchema = z.strictObject({
+  situation: BriefIntentSchema,
+  fan: z.string().trim().min(1).max(VOICE_EXAMPLE_PAIR_MAX_CHARS),
+  reply: z.string().trim().min(1).max(VOICE_EXAMPLE_PAIR_MAX_CHARS),
+});
+export type VoiceExamplePair = z.infer<typeof VoiceExamplePairSchema>;
+
 /** « Réglages de l'agent » (ADR 0079 § 4): versioned with the sheet, applied by the code, never a question of hers. */
 export const PersonaAgentSettingsSchema = z.strictObject({
   strategies: PersonaStrategiesSchema,
@@ -374,6 +390,8 @@ export const PersonaAgentSettingsSchema = z.strictObject({
   objection_replies: ObjectionRepliesSchema.default({}),
   /** Her messages per language (ADR 0168 § 3): the voice reads those of the language it writes in, only. */
   language_examples: LanguageExamplesSchema.default({}),
+  /** Her real exchanges by moment (audit du 03/12): code shows the voice a few of the moment, as « he writes / she answers ». */
+  voice_examples: z.array(VoiceExamplePairSchema).max(VOICE_EXAMPLE_PAIRS_MAX).default([]),
 });
 export type PersonaAgentSettings = z.infer<typeof PersonaAgentSettingsSchema>;
 
@@ -683,6 +701,7 @@ export function personaSheetFromV1(v1: Persona): ConvertedPersona {
       rules: { ...v1.limits, emojis_forbidden: w?.emojis_forbidden ?? [] },
       objection_replies: {},
       language_examples: {},
+      voice_examples: [],
     },
   };
   return { persona, moved };

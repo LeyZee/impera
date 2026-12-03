@@ -4,6 +4,7 @@ import type { LlmGateway, VoiceInput } from '@impera/llm';
 import { availabilityChanged } from '../domain/availability';
 import { bubbleBudget, type BubbleBudget } from '../domain/bubbles';
 import { desireMoved } from '../domain/desire';
+import { examplePairId, pickExamplePairs } from '../domain/example-pairs';
 import { wantsHumiliation } from '../domain/fantasy-match';
 import { isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
@@ -87,12 +88,22 @@ export async function composeTurn(
     ? { closed: true }
     : (guardContext.ownAccountsOpen ?? { closed: true });
   const openAccounts = openAccountsForVoice(persona.guardSettings.ownAccounts, ownAccountsOpen);
+  // Her voice shown, not described (audit du 03/12): a few of her exchanges of his moment, as his age allows.
+  const pairs = pickExamplePairs(persona.examplePairs ?? [], {
+    ...(brief !== undefined && { intent: brief.intent }),
+    explicitAllowed: decided.ageConfirmed && !decided.noExplicit && !care,
+    guardSettings: persona.guardSettings,
+    turn: input.history.length,
+  });
+  const bubbleChars = persona.guardSettings.bubbleCharsTarget;
   const voiceInput: VoiceInput = voiceTraced(
     {
       ...prepared.base,
       language: prepared.voiceLanguage,
       brief: decided.voiceBrief,
       maxBubbles: budget,
+      ...(bubbleChars !== undefined && { bubbleChars }),
+      ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
       ...(decided.objectionReply !== undefined && { objectionReply: decided.objectionReply.text }),
       ...(scriptStep !== undefined && { scriptStep }),
       ...(waitingStep !== undefined && { waitingStep }),
@@ -102,7 +113,7 @@ export async function composeTurn(
         sexting.boughtMediaSheet !== undefined && { boughtMediaSheet: sexting.boughtMediaSheet }),
       ...(openAccounts.length > 0 && { openAccounts }),
     },
-    prepared.exampleIds,
+    [...prepared.exampleIds, ...pairs.map((pair) => examplePairId(pair.index))],
   );
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,

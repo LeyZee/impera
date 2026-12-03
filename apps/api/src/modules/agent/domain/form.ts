@@ -73,15 +73,19 @@ export function checkForm(bubbles: readonly string[], settings: FormSettings): F
 
 /**
  * Her form, layer by layer (ADR 0173): the first layer that sets a rule wins, her persona before her agency's base
- * style, then the code's default. The emoji streak is read the same way.
+ * style, then the code's default. The emoji streak and her bubble length are read the same way.
  */
 export function resolveForm(layers: readonly VoiceFormSettings[]): {
   readonly form: FormSettings;
   readonly emojiStreakMax?: number;
+  readonly bubbleCharsTarget?: number;
+  readonly bubbleCharsMax?: number;
 } {
   const first = <K extends keyof VoiceFormSettings>(key: K): VoiceFormSettings[K] | undefined =>
     layers.find((layer) => layer[key] !== undefined)?.[key];
   const emojiStreakMax = first('emoji_streak_max');
+  const bubbleCharsTarget = first('bubble_chars_target');
+  const bubbleCharsMax = first('bubble_chars_max');
   return {
     form: {
       capitalization: first('capitalization') ?? DEFAULT_FORM_SETTINGS.capitalization,
@@ -89,5 +93,7 @@ export function resolveForm(layers: readonly VoiceFormSettings[]): {
       markSpacing: first('mark_spacing') ?? DEFAULT_FORM_SETTINGS.markSpacing,
     },
     ...(emojiStreakMax !== undefined && { emojiStreakMax }),
+    ...(bubbleCharsTarget !== undefined && { bubbleCharsTarget }),
+    ...(bubbleCharsMax !== undefined && { bubbleCharsMax }),
   };
 }

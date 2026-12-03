@@ -251,6 +251,13 @@ export interface VoiceInput extends ConversationInput {
   readonly waitingStep?: VoiceWaitingStep;
   /** The most bubbles she may write this turn, decided by code (1 to 3). Absent, the prompt's own rule. */
   readonly maxBubbles?: number;
+  /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
+  readonly bubbleChars?: number;
+  /**
+   * A few of her real exchanges chosen by code for this moment (audit du 03/12), each pair in typed blocks before the
+   * brief. Absent or empty: no section.
+   */
+  readonly examplePairs?: readonly VoiceExamplePairText[];
   /** His fantasy to play on, or not to promise (Charles 26/11), each in a typed block after the brief. Absent, none. */
   readonly fantasy?: VoiceFantasy;
   /**
@@ -275,6 +282,12 @@ export interface VoiceInput extends ConversationInput {
    * wins where they differ. Absent or both empty: no section.
    */
   readonly agencyStyle?: AgencyStyleText;
+}
+
+/** One real exchange of hers as the voice reads it: what a fan wrote, what she answered. */
+export interface VoiceExamplePairText {
+  readonly fan: string;
+  readonly reply: string;
 }
 
 /** One of her own accounts, by its platform only: its handle never enters a prompt. */
