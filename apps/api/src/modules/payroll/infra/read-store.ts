@@ -56,6 +56,7 @@ import {
   settingsFor,
   type PayInputReads,
 } from './snapshot';
+import { managerReach } from './statement-reach';
 
 const {
   bonuses,
@@ -215,10 +216,12 @@ export function createDrizzlePayrollReadStore(
           .select({ period: sql`min(${payPeriodClosings.period})::text` })
           .from(payPeriodClosings);
         const [blockRow] = await tx.select().from(payPeriodBlocks).where(eq(payPeriodBlocks.period, period));
+        // An active manager reads the statements of the creators of his own list, and his own (`managerReach`).
+        const reach = scope === 'agency' ? await managerReach(tx, userId, own?.id ?? null) : undefined;
         const statementRows = await tx
           .select()
           .from(commissionStatements)
-          .where(eq(commissionStatements.period, period))
+          .where(and(eq(commissionStatements.period, period), reach))
           .orderBy(commissionStatements.memberId);
         const lineRows =
           statementRows.length === 0
@@ -281,6 +284,7 @@ export function createDrizzlePayrollReadStore(
                 gate.notIssuedReasonsUnscoped(
                   admin,
                   unissued.map((row) => ({ memberId: row.memberId, statementId: row.id })),
+                  today,
                 ),
               );
 
@@ -402,6 +406,8 @@ export function createDrizzlePayrollReadStore(
           .from(teamMembers)
           .where(eq(teamMembers.userId, userId));
         const reader = { scope, memberId: own === undefined ? null : TeamMemberIdSchema.parse(own.id) };
+        // The counts and sums of an active manager are those of the statements he reaches (`managerReach`).
+        const reach = scope === 'agency' ? await managerReach(tx, userId, own?.id ?? null) : undefined;
         const rows = await tx
           .select({
             period: payPeriods.period,
@@ -426,7 +432,7 @@ export function createDrizzlePayrollReadStore(
             },
           })
           .from(payPeriods)
-          .leftJoin(commissionStatements, eq(commissionStatements.period, payPeriods.period))
+          .leftJoin(commissionStatements, and(eq(commissionStatements.period, payPeriods.period), reach))
           .leftJoin(payPeriodClosings, eq(payPeriodClosings.period, payPeriods.period))
           .leftJoin(payPeriodBlocks, eq(payPeriodBlocks.period, payPeriods.period))
           .where(before === null ? undefined : sql`${payPeriods.period} < ${before}`)

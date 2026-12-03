@@ -1534,6 +1534,34 @@
       "when": 1795793057119,
       "tag": "0287_first_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1795793106031,
+      "tag": "0290_session_reminder",
+      "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1796312296609,
+      "tag": "0291_dispo_opens_to",
+      "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1796312308069,
+      "tag": "0292_cam_slot",
+      "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1796314268466,
+      "tag": "0293_fan_signs",
+      "breakpoints": true
     }
   ]
 }
