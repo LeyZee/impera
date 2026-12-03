@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   newId,
+  PlatformAccountIdSchema,
   ScriptCadenceSchema,
   ScriptStructureIdSchema,
   ScriptStructureSchema,
@@ -378,7 +381,28 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
     const second = await create(structure('Seconde'));
     await setQueue(nora, [first.id, second.id]);
     await run('2026-11-05T10:00:00Z');
-    // No account, no script on Reveal: nothing to offer, no buyer.
+    // No account linked yet: an empty catalogue says nothing of her stock, nothing is counted.
+    expect((await cadence(manager, nora)).stock).toBeNull();
+    // Her account synchronised, with one script not validated: nothing to offer, no buyer.
+    const account = newId(PlatformAccountIdSchema);
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: account, creatorId: nora, platform: 'reveal', handle: 'creatrice_stock_test' });
+    const syncedAt = new Date('2026-11-05T09:00:00Z');
+    await test.admin.db.insert(schema.platformScripts).values({
+      id: randomUUID(),
+      creatorId: nora,
+      platformAccountId: account,
+      platformScriptRef: 'script-invente-stock',
+      name: 'Script inventé',
+      moment: null,
+      fingerprint: 'f'.repeat(64),
+      active: true,
+      deactivatedAt: null,
+      syncedAt,
+      versionAt: syncedAt,
+    });
+    await run('2026-11-05T11:00:00Z');
     expect((await cadence(manager, nora)).stock).toMatchObject({ active: 0, short: 0, playable: 0 });
     const asked = () =>
       test.admin.db

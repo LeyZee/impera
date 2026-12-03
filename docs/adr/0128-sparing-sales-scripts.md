@@ -112,4 +112,4 @@ Négatives :
 3. Délai avant de rejouer le même script : 14 jours par défaut, réglable de 7 à 60 (§ 10).
 4. Stock : la demande de script est avancée quand trop d'acheteurs actifs sont à court, plancher et part saisis par le propriétaire (§§ 15–16).
 
-> Avenant du 03/12/2026 (règle 8 bis, dépôt public) : le plancher et la part du stock n'ont plus de valeur par défaut dans le code ni ici. Le propriétaire les saisit dans l'écran de la cadence ; tant que l'un des deux est vide, personne n'est compté à court et seule l'absence de tout script jouable avance la demande. Les colonnes sont nullables (migration 0294).
+> Avenant du 03/12/2026 (règle 8 bis, dépôt public) : le plancher et la part du stock n'ont plus de valeur par défaut dans le code ni ici. Le propriétaire les saisit dans l'écran de la cadence ; plancher vide, personne n'est compté à court ; part vide, les acheteurs à court sont comptés et affichés mais ne déclenchent rien. Dans les deux cas, seule l'absence de tout script jouable dans ses langues avance la demande, et rien n'est compté tant qu'aucun de ses comptes n'a de script synchronisé. Les colonnes sont nullables (migration 0294).

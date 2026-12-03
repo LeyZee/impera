@@ -82,13 +82,16 @@ function familyOf(script: PlatformScriptView): string {
 }
 
 /**
- * The families of her playable scripts written in his language (ADR 0168 § 8): what « enough scripts to sell » counts,
- * a family once, never a version in another language. Played or not by him: this is her stock in his language.
+ * The families of her playable scripts written in one of these languages (ADR 0168 § 8), none given: in any. What
+ * « enough scripts to sell » counts, a family once, never once per language. Played or not: her stock in them.
  */
-export function playableFamiliesIn(catalogue: readonly PlatformScriptView[], language: Language): number {
-  return new Set(
-    catalogue.filter((script) => languageOfScript(script) === language && isPlayable(script)).map(familyOf),
-  ).size;
+export function playableFamiliesIn(
+  catalogue: readonly PlatformScriptView[],
+  languages: readonly Language[],
+): number {
+  const speaks = (script: PlatformScriptView) =>
+    languages.length === 0 || languages.includes(languageOfScript(script));
+  return new Set(catalogue.filter((script) => speaks(script) && isPlayable(script)).map(familyOf)).size;
 }
 
 /** Validated, clear of her limits, and with no fault: a script that may ever be offered. */
