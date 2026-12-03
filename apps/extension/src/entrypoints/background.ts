@@ -93,9 +93,10 @@ const POST_LINKS = [
 const BADGE = { watching: '#3b3048', amber: '#ffa340', amberInk: '#1d1612' } as const;
 
 export default defineBackground(() => {
-  // The link code and the CRM address live in `storage.local`, which the browser opens to content scripts by default:
-  // it is closed to them here, at every start of the service worker (idempotent). A browser too old for it keeps the
-  // first wall, a content script that never touches storage (`build.test.ts`).
+  // A second wall around the link code and the CRM address in `storage.local`, which Chrome opens to content scripts by
+  // default « but this behavior can be changed by calling storage.local.setAccessLevel() » (developer.chrome.com,
+  // chrome.storage, « Local »). Set at every start of the service worker (idempotent). The first wall stays the one
+  // tested: the only content script never touches storage (`build.test.ts`); a browser that refuses the call keeps it.
   void browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => undefined);
 
   /* ---- State, one change at a time ---- */

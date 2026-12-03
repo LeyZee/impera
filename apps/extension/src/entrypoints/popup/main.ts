@@ -13,7 +13,7 @@ import {
 } from '../../lib/crm-address';
 import { linkCrm, type LinkFailure } from '../../lib/crm-link';
 import { GUIDE_PATH, linkOfferOf, type LinkOffer } from '../../lib/crm-link-page';
-import { activeOrigin, ADDRESS_KEY, BUILT_IN_CRM, saveOrigin } from '../../lib/crm-origin-store';
+import { activeOrigin, BUILT_IN_CRM, saveOrigin } from '../../lib/crm-origin-store';
 import { readCrmSession } from '../../lib/session';
 import { placeOf } from '../../lib/tab';
 import {
@@ -65,7 +65,8 @@ let screen: Screen = { kind: 'loading' };
 let previous: Screen = screen;
 
 function show(next: Screen): void {
-  if (next.kind !== 'address') previous = next;
+  // « Retour » from the address screen leads to a screen that stays, never a wait or a question already answered.
+  if (next.kind !== 'address' && next.kind !== 'loading' && next.kind !== 'change-crm') previous = next;
   screen = next;
   if (root === null) return;
   render(
@@ -379,16 +380,28 @@ const LINK_FAILURES: Readonly<Record<'page' | 'typed', Readonly<Record<LinkFailu
     signed_out: 'Connecte-toi au CRM dans cet onglet, puis clique sur Relier.',
     down: 'Le CRM ne répond pas : vérifie qu’il est lancé, puis réessaie.',
     not_crm: 'Cette adresse ne répond pas comme un CRM Impera. Recharge la page et réessaie.',
-    storage: 'Ton navigateur n’a pas pu enregistrer cette adresse. Réessaie.',
+    storage: 'Ton navigateur n’a pas pu enregistrer cette adresse, rien n’a changé. Réessaie.',
+    storage_unlinked:
+      'Ton navigateur n’a pas pu enregistrer cette adresse, et l’ancien lien est déjà oublié. Réessaie, puis relie à nouveau l’extension.',
   },
   typed: {
     denied: 'Ton navigateur n’a pas autorisé ce site. Enregistre à nouveau et accepte sa question.',
     signed_out: 'Connecte-toi d’abord au CRM à cette adresse, puis enregistre-la.',
     down: 'Le CRM ne répond pas : vérifie qu’il est lancé, puis réessaie.',
     not_crm: 'Cette adresse ne répond pas comme un CRM Impera.',
-    storage: 'Ton navigateur n’a pas pu enregistrer cette adresse. Réessaie.',
+    storage: 'Ton navigateur n’a pas pu enregistrer cette adresse, rien n’a changé. Réessaie.',
+    storage_unlinked:
+      'Ton navigateur n’a pas pu enregistrer cette adresse, et l’ancien lien est déjà oublié. Réessaie, puis relie à nouveau l’extension.',
   },
 };
+
+/** The service worker answers `{ ok: true }` once the link is forgotten; anything else is a failure the popup shows. */
+async function forgetPreviousLink(): Promise<void> {
+  const answer = await ask({ type: 'popup/unlink' });
+  if (typeof answer !== 'object' || answer === null || !('ok' in answer) || answer.ok !== true) {
+    throw new Error('unlink failed');
+  }
+}
 
 /** How long « Extension reliée » stays before the popup's home. */
 const LINKED_MS = 1400;
@@ -400,15 +413,9 @@ function linkTo(next: string, from: 'page' | 'typed'): void {
     request: (pattern) => browser.permissions.request(pattern),
     remove: (pattern) => browser.permissions.remove(pattern),
     readSession: (at) => readCrmSession(at),
-    saved: activeOrigin,
+    saved: () => activeOrigin(BUILT_IN_CRM, false),
     save: saveOrigin,
-    // The service worker answers `{ ok: true }` once forgotten; anything else is a failure the popup shows.
-    forget: async () => {
-      const answer = await ask({ type: 'popup/unlink' });
-      if (typeof answer !== 'object' || answer === null || !('ok' in answer) || answer.ok !== true) {
-        throw new Error('unlink failed');
-      }
-    },
+    forget: forgetPreviousLink,
     builtIn: BUILT_IN_CRM,
   });
   show({ kind: 'loading' });
@@ -455,32 +462,42 @@ function saveAddress(value: string): void {
 }
 
 /**
- * « Revenir à l'adresse d'origine »: the link with the other CRM is forgotten and the browser's leave on its site given
- * back, then the built-in address is in force again (§ 5).
+ * To an address the extension already trusts (the built-in one, or this computer's): the link with the CRM left is
+ * forgotten, the address saved, then the browser's leave on the site left given back (§ 5). A browser that cannot
+ * forget or save says so on the address screen, with what was lost.
  */
-function revertCrm(): void {
-  if (BUILT_IN_CRM === null) return;
-  const builtIn = BUILT_IN_CRM;
+function switchKnownAddress(next: string): void {
   const left = origin;
   show({ kind: 'loading' });
   void (async () => {
-    await ask({ type: 'popup/unlink' });
-    if (!isGrantedAtInstall(left)) {
+    let forgot = false;
+    try {
+      await forgetPreviousLink();
+      forgot = true;
+      await saveOrigin(next);
+    } catch {
+      const error = LINK_FAILURES.typed[forgot ? 'storage_unlinked' : 'storage'];
+      show({ kind: 'address', draft: shortAddress(next), error, first: false });
+      return;
+    }
+    if (left !== next && left !== BUILT_IN_CRM && !isGrantedAtInstall(left)) {
       await browser.permissions.remove({ origins: [permissionPatternOf(left)] }).catch(() => false);
     }
-    await saveOrigin(builtIn).catch(() => undefined);
-    origin = builtIn;
+    origin = next;
+    welcome = false;
+    offer = null;
     await refresh();
   })();
 }
 
-/** Back to the developer's address, offered in a development build only: this computer, saved as before. */
+/** « Revenir à l'adresse d'origine »: the built-in address is in force again (ADR 0067, second amendement, § 5). */
+function revertCrm(): void {
+  if (BUILT_IN_CRM !== null) switchKnownAddress(BUILT_IN_CRM);
+}
+
+/** Back to the developer's address, offered in a development build only: this computer. */
 function resetAddress(): void {
-  origin = DEFAULT_CRM_ADDRESS;
-  welcome = false;
-  offer = null;
-  void browser.storage.local.set({ [ADDRESS_KEY]: DEFAULT_CRM_ADDRESS }).then(() => refresh());
-  show({ kind: 'loading' });
+  switchKnownAddress(DEFAULT_CRM_ADDRESS);
 }
 
 /** This window, read at once: `sidePanel.open` must run in the click itself, before any await (ADR 0086 § 1). */
