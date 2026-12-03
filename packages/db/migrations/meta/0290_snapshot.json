@@ -1,6 +1,6 @@
 {
   "id": "90ffe721-d1b9-4da0-b80f-6407d5be6a32",
-  "prevId": "d857c43f-2e5f-47c7-8103-4875cb282c1d",
+  "prevId": "822b9374-af6b-4966-9edd-09f12b03f1ca",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1228,6 +1228,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "backup_codes_kept_at": {
+          "name": "backup_codes_kept_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "welcomed_at": {
+          "name": "welcomed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -19294,13 +19306,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "session_reminder_minute": {
-          "name": "session_reminder_minute",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1080
-        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -19313,6 +19318,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "session_reminder_minute": {
+          "name": "session_reminder_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1080
         }
       },
       "indexes": {},
@@ -19370,13 +19382,13 @@
           "name": "scheduling_settings_not_taken_delay_check",
           "value": "\"scheduling_settings\".\"not_taken_delay_minutes\" is null or \"scheduling_settings\".\"not_taken_delay_minutes\" between 5 and 240"
         },
-        "scheduling_settings_session_reminder_check": {
-          "name": "scheduling_settings_session_reminder_check",
-          "value": "\"scheduling_settings\".\"session_reminder_minute\" between 0 and 1439"
-        },
         "scheduling_settings_report_gap_check": {
           "name": "scheduling_settings_report_gap_check",
           "value": "\"scheduling_settings\".\"report_gap_bps\" between 0 and 10000 and \"scheduling_settings\".\"report_gap_minor\" between 0 and 100000"
+        },
+        "scheduling_settings_session_reminder_check": {
+          "name": "scheduling_settings_session_reminder_check",
+          "value": "\"scheduling_settings\".\"session_reminder_minute\" between 0 and 1439"
         }
       },
       "isRLSEnabled": false
