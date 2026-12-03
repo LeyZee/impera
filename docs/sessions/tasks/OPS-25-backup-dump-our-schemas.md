@@ -14,6 +14,7 @@ L'export de la nuit réussit sur la base de production. Depuis la mise en ligne,
 - `export.sh` nomme nos schémas (`public`, `graphile_worker`, `drizzle`) : ni schéma, ni extension, ni publication, ni déclencheur d'événement de l'hébergeur dans l'export.
 - `restore-check.sh` crée `btree_gist` avant la restauration et laisse de côté l'entrée « CREATE SCHEMA public » de l'export (toute base l'a déjà). Une restauration d'un ancien export complet passe toujours.
 - La CI crée un schéma `host_only` avant l'export et vérifie qu'il n'est pas dans la base restaurée.
+- `docker-compose.prod.yml` passe `WORKER_HEARTBEAT_URL` au service `worker` (et à lui seul) : sans cette ligne, l'adresse saisie dans Coolify n'arrivait jamais au worker (OPS-22). La CI le vérifie.
 - Essai local sur Postgres 17 : l'export complet avec un rôle non superutilisateur échoue comme en production ; l'export par schémas passe, et sa restauration aussi.
 
 ## Reste

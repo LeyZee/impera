@@ -114,6 +114,9 @@ services:
       # Graphile Worker runs on the service pool: one connection per job at once, one to LISTEN, and room for the
       # worker's own reads (deploy.md § 1.1, budget). WORKER_CONCURRENCY + 3 at the defaults.
       DATABASE_SERVICE_POOL_MAX: ${WORKER_DATABASE_SERVICE_POOL_MAX:-8}
+      # The ping of the outside watcher (OPS-22, deploy.md § 1.6): on the worker only, whoever knows it can beat in its
+      # place. Empty: nothing leaves, and a stopped worker warns no one.
+      WORKER_HEARTBEAT_URL: ${WORKER_HEARTBEAT_URL:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped

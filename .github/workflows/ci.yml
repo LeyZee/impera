@@ -259,6 +259,14 @@ jobs:
             fi
           done
           $COMPOSE --profile ops run --rm --no-deps ops printenv DATABASE_ADMIN_URL >/dev/null
+      # The outside watcher's ping (OPS-22) reaches the worker, and only it: set in Coolify, it must not stay unread.
+      - name: The worker's heartbeat ping only on the worker
+        run: |
+          $COMPOSE exec -T worker printenv WORKER_HEARTBEAT_URL >/dev/null
+          if $COMPOSE exec -T api printenv WORKER_HEARTBEAT_URL >/dev/null; then
+            echo "api receives WORKER_HEARTBEAT_URL" >&2
+            exit 1
+          fi
       # The daily export (ADR 0028) end to end, but to a folder instead of the bucket: dump, check, encrypt, then a
       # restore into an empty database with the queue emptied, and the same row counts.
       - name: Backup export and restore
