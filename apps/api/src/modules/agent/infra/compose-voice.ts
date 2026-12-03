@@ -6,6 +6,7 @@ import { checkCare, checkHelpNumber } from '../domain/care';
 import { checkNoCommitment } from '../domain/custom-order';
 import { DEFAULT_FORM_SETTINGS, formBubbles, type FormSettings } from '../domain/form';
 import {
+  asLastWriting,
   checkExplicit,
   checkMoans,
   checkMoodKillers,
@@ -17,6 +18,7 @@ import {
   type GuardViolation,
 } from '../domain/guards';
 import { translationOf } from '../domain/language';
+import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkWelcome } from '../domain/sexualization';
 import { withoutEmojiIfDue } from '../domain/turn-briefs';
@@ -108,7 +110,8 @@ export async function writeFollowUp(
   );
   const voice = await gateway.voice(voiceInput);
   const written = voice.ok ? fitBubbles(voice.value.output.bubbles, 1) : [];
-  const violations = [
+  // A follow-up is written once: what a rewrite would have read first blocks now.
+  const violations = asLastWriting([
     ...checkVoiceOutput(written, persona.guardSettings, {
       ...guardContextOf(base.history, false, undefined, meetingTier === undefined ? {} : { meetingTier }),
       languages,
@@ -118,7 +121,7 @@ export async function writeFollowUp(
     ...checkHelpNumber(written),
     // As the main answer (Sécurité, #1043): her aftercare follows a sexual exchange.
     ...checkYouthWords(written, sexual),
-  ];
+  ]);
   return {
     ...(droppedNotes.length > 0 && { droppedNotes }),
     brief,
@@ -179,8 +182,14 @@ export async function writeAnswer(
 ): Promise<WrittenAnswer> {
   const attempt = async (asked: VoiceInput) => {
     const voice = await gateway.voice(asked);
-    const written = voice.ok ? fitBubbles(voice.value.output.bubbles, guards.budget) : [];
-    const violations = [
+    // The voice writes her accounts as tokens; code puts her handle in, from her active version, only for an account
+    // open now (Sécurité, 27/11). The guards read the answer as it leaves: a token left blocks it.
+    const written = resolveAccountTokens(
+      voice.ok ? fitBubbles(voice.value.output.bubbles, guards.budget) : [],
+      persona.guardSettings.ownAccounts,
+      guards.context.ownAccountsOpen,
+    );
+    const found = [
       ...checkVoiceOutput(
         written,
         guards.inAction
@@ -204,6 +213,14 @@ export async function writeAnswer(
       ...(guards.checksWelcome ? checkWelcome(written) : []),
       ...checkWorn(written, guards.worn),
     ];
+    // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
+    // reaches the voice's prompt; her handle never does.
+    const handles = persona.guardSettings.ownAccounts;
+    const violations = found.map((violation) =>
+      violation.match === undefined
+        ? violation
+        : { ...violation, match: maskOwnHandles(violation.match, handles) },
+    );
     return { voice, written, violations };
   };
   const first = await attempt(voiceInput);
@@ -221,7 +238,9 @@ export async function writeAnswer(
           },
         })
       : undefined;
-  const { voice, written, violations } = retried ?? first;
+  const { voice, written } = retried ?? first;
+  // Written again and still holding a refund he did not ask for: blocked (ADR 0158 § 48, avenant du 27/11).
+  const violations = retried === undefined ? first.violations : asLastWriting(retried.violations);
   return {
     voice,
     written,

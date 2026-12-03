@@ -71,6 +71,14 @@ export interface DashboardFacts {
     readonly sessionSince: Date | null;
     /** The longest the account waits between two polls (its interval plus its jitter), in seconds. */
     readonly pollEverySeconds: number;
+    /**
+     * The read cut (27/11/2026): its session expired, or its breaker opened since its last good read, with the cause
+     * the breaker kept (`connector_shape_changed`: Reveal changed its answers) and since when; `null` while it reads.
+     */
+    readonly outage: {
+      readonly reason: 'format_changed' | 'unreachable' | 'session_expired';
+      readonly since: Date;
+    } | null;
     readonly conversations: number;
   };
   readonly voice: { readonly medianWriteMs: number | null; readonly outageHoursLast7d: number };
@@ -139,17 +147,6 @@ export interface UsdRateView {
  */
 export interface AutomaticView {
   read(creatorId: CreatorId): Promise<{ readonly gate: AutomaticGate; readonly reading: LiveRateReading }>;
-}
-
-/** What the Dashboard shows of the Telegram alerts (module telegram, wired by the composition root). */
-export interface TelegramReading {
-  /** Urgent and important alerts of her night (20 h to 8 h in her time zone), or of the last one by day. */
-  readonly alertsTonight: number;
-  readonly urgentReachable: boolean;
-}
-
-export interface TelegramView {
-  read(creatorId: CreatorId): Promise<TelegramReading>;
 }
 
 /** What the sales panel reads of the platform's register (CRM-04 lot c), in one transaction of the reader. */

@@ -1,9 +1,13 @@
 import type {
+  CopilotCam,
   Actor,
   FanStanding,
+  FanSign,
   FanTier,
   FanTiersSetting,
   TimeWasterSetting,
+  MeetingTierSettings,
+  MeetingReason,
   AfterSaleType,
   AlertTrigger,
   BankedObjectionKind,
@@ -217,6 +221,11 @@ interface MessageRepository {
   textsForDraft(draftId: DraftId): Promise<readonly string[]>;
   /** The conversation's last `limit` messages, oldest first: what the engine reads. */
   history(conversationId: ConversationId, limit: number): Promise<readonly HistoryMessage[]>;
+  /**
+   * Her last `limit` texts to all her fans, newest first, each with its conversation, the platform's automations left
+   * out: what her worn phrases are counted on, across fans only (passe 2 du 26/11, Sécurité 27/11).
+   */
+  herRecent(limit: number): Promise<readonly HerRecentMessage[]>;
   /** What the fan bought and since when he writes, across the creator's conversations. */
   /** His spend and first message; his tier and last purchase from her sales register (ADR 0132, 0128) at `now`. */
   fanStats(fanId: FanId, now: Date): Promise<FanStats>;
@@ -298,8 +307,16 @@ interface EventWriter {
   publish(creatorId: CreatorId, body: EventBody, meta: EventMeta): Promise<void>;
   /** The whole journal in `seq` order. */
   list(conversationId: ConversationId): Promise<readonly StoredEvent[]>;
-  /** What set off each `alert_triggered` after `since` (all of them when null), in `seq` order (P4-01). */
+  /**
+   * What set off each `alert_triggered` after `since` (all of them when null), and each alert that paused the agent
+   * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.
+   */
   alertsSince(conversationId: ConversationId, since: Date | null): Promise<readonly AlertTrigger[]>;
+  /** The signs of a time-waster journaled since `since` (`fan_signs_seen`, ADR 0135), each with its moment. */
+  fanSignsSince(
+    conversationId: ConversationId,
+    since: Date,
+  ): Promise<readonly { readonly sign: FanSign; readonly at: Date }[]>;
   /**
    * Whether the team already knows no script is left for him (ADR 0150 § 9): a `scripts_exhausted` with no
    * `script_started` since. The episode lives in his journal, never in memory.
@@ -319,6 +336,20 @@ interface SalesState {
   readonly usedObjectionReplies: readonly string[];
   /** When she last answered each sale trouble (`sale_trouble`), since the last takeover; `null`: never. */
   readonly saleTrouble: SaleTroubleSeen;
+  /** What she already answered him about meeting her (`meeting_answered`), whenever, a takeover included. */
+  readonly meeting: MeetingJournal;
+}
+
+/** The reasons she already gave him for not meeting yet, and whether she already teased him once (Charles 21/11). */
+/** One of her last texts, and the conversation it went to: a phrase is worn only across several fans. */
+interface HerRecentMessage {
+  readonly conversationId: ConversationId;
+  readonly text: string;
+}
+
+interface MeetingJournal {
+  readonly given: readonly MeetingReason[];
+  readonly teased: boolean;
 }
 
 /** When she last answered a sale gone wrong for him (ADR 0156 § 4 and § 7). */
@@ -664,6 +695,11 @@ interface FanStats {
   readonly registerSpentMinor?: number;
   /** Her time-waster rule (ADR 0135), as the agency set it; absent, nobody is a time-waster. */
   readonly timeWaster?: TimeWasterSetting;
+  /**
+   * Her meeting tiers (guide 26/11), as the owner set them: the agent reads his tier from them when he asks to see
+   * her. Absent, no fan goes past the second.
+   */
+  readonly meetingTiers?: MeetingTierSettings;
 }
 
 interface FanContext extends FanStats {
@@ -689,6 +725,10 @@ export interface ProposedFact {
 export interface ComposeInput {
   /** He is a time-waster at this level (ADR 0135), as code read it before the AI: she writes short, busy, kind. */
   readonly timeWaster?: 'slowed' | 'dormant';
+  /** Where he stands (ADR 0135), read once by code with her rule: the proof, his photo and her rhythm agree. */
+  readonly standing?: 'payer' | 'new' | 'time_waster' | 'proven_time_waster';
+  /** His proofs asked before this message (method § 10.25.1). */
+  readonly proofAsksBefore?: number;
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
   readonly fanId: FanId;
@@ -736,6 +776,10 @@ export interface ComposeInput {
   readonly openCustomOrder?: OpenCustomOrder | null;
   /** The replies of her objection bank he already received (ADR 0090 § B). */
   readonly usedObjectionReplies?: readonly string[];
+  /** What she already answered him about meeting her (`meeting_answered`); absent, nothing given yet. */
+  readonly meeting?: MeetingJournal;
+  /** Her last texts to all her fans, newest first: her worn phrases (passe 2 du 26/11). Absent: none read. */
+  readonly herRecent?: readonly HerRecentMessage[];
   /** His latest script run, open or ended (ADR 0098); `null` when he never had one. */
   readonly scriptRun?: ScriptRunState | null;
   /** His runs before `scriptRun` that went cold, and her teases about `scriptRun` when he left it (Charles 20/11). */
@@ -840,6 +884,15 @@ export type ComposeResult =
       readonly saleTrouble?: SaleTroubleKind;
       /** She teased him about the run he left: one `script_abandon_teased` on that run (Charles 20/11). */
       readonly abandonTeased?: true;
+      /**
+       * He asked to see her: the reason code chose, or her tease once every reason was given (Charles 21/11). A reason
+       * or the tease is one `meeting_answered`; « heavy » and « next party » journal nothing.
+       */
+      readonly meetingAnswer?:
+        | { readonly kind: 'reason'; readonly reason: MeetingReason }
+        | { readonly kind: 'tease' | 'heavy' | 'next_party' };
+      /** What code read in a time-waster's turn (ADR 0135): journaled as `fan_signs_seen`. */
+      readonly fanSigns?: readonly FanSign[];
       /** The reply of her objection bank this draft was written with: one `objection_reply_used` (ADR 0090 § B). */
       readonly objectionReply?: { readonly objection: BankedObjectionKind; readonly replyId: string };
       readonly scriptRun?: ComposedScriptRun;
@@ -869,6 +922,7 @@ export type ComposeResult =
       readonly desire?: ComposedDesire;
       readonly fanAvailability?: FanAvailabilityRecord;
       readonly alerts?: readonly ComposedAlert[];
+      readonly fanSigns?: readonly FanSign[];
       readonly customOrderOpened?: true;
       readonly customOrderTurn?: KeptCustomOrderTurn;
       readonly scriptsExhausted?: true;
@@ -880,7 +934,7 @@ export type ComposeResult =
 /** An alert of hers that went off and only lets a human know (P4-01): named, never with what the fan wrote. */
 interface ComposedAlert {
   readonly trigger: AlertTrigger;
-  /** Sent to Telegram, as her alert says when it went off. */
+  /** Rung to the team, as her alert says when it went off. */
   readonly notify: boolean;
 }
 
@@ -911,6 +965,15 @@ export interface CardReader {
     | { readonly ok: true; readonly read: FanCardRead }
     | { readonly ok: false; readonly reason: 'budget' | 'failed' }
   >;
+}
+
+/**
+ * Her alert words read in what he wrote, implemented by the agent's adapter (the persona's words and her own alerts'
+ * words, in code, at no cost): what `conversation.watch_keywords` reads while the agent does not answer him. Named,
+ * never with his words. Throws when her persona or her alerts cannot be read: the job tries again.
+ */
+export interface KeywordWatch {
+  alertsIn(creatorId: CreatorId, text: string, now: Date): Promise<readonly ComposedAlert[]>;
 }
 
 /**
@@ -1075,6 +1138,8 @@ export interface CopilotRead {
   readonly switches: CopilotSwitches;
   /** What he spent, his tier, his last purchase (Charles, 21/11); `null` when the fan is not read. */
   readonly standing: FanStanding | null;
+  /** His cams paid and still to give, with his Instagram pseudo once given (ADR 0159 § 5): people only, never the AI. */
+  readonly cams: readonly CopilotCam[];
   /** The latest pending draft that has bubbles, if any. */
   readonly draft: {
     readonly id: DraftId;

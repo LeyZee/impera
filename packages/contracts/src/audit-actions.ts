@@ -253,6 +253,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   }),
   'auth.session_closed': access('a fermé une de ses sessions'),
   'auth.backup_codes_regenerated': access('a régénéré ses codes de secours'),
+  'auth.backup_codes_shown_again': access('a revu ses codes de secours avant de les dire notés'),
   'auth.passkey_added': access('a ajouté une clé d’accès'),
   'auth.passkey_removed': access('a retiré une clé d’accès'),
   'auth.passkeys_removed': action(
@@ -595,6 +596,11 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'agent',
     none,
     (_d, c) => `a changé les paliers de dépense des fans de ${c.creator(c.entityId)}`,
+  ),
+  'creator.meeting_tiers': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les paliers de rencontre de ${c.creator(c.entityId)}`,
   ),
   'automatic.on': agent('a allumé l’Automatique'),
   'conversation.takeover': agent('a pris la main sur une conversation'),

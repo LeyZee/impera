@@ -3,6 +3,7 @@ import { loadPrompt, type LlmGateway } from '@impera/llm';
 
 import type { FansModule } from '../fans';
 
+import { keywordAlerts, noticeOf, type AlertNotice } from './domain/alerts';
 import { activePersonaForModels, type ActivePersonaSource } from './infra/active-persona';
 import { createBubbleGuard, type AgentBubbleGuard } from './infra/bubble-guard';
 import { pickVoiceExamples, type VoiceExample } from './infra/calibration-record';
@@ -45,7 +46,7 @@ export { withoutOrders } from './domain/injection';
 /** The safety net in code, read by `conversation.respond` to answer a fan in distress out of her hours (ADR 0088). */
 export { safetySigns } from './domain/safety-net';
 export { declaredAdultAge } from './domain/sexualization';
-export { fanStanding } from './domain/standing';
+export { fanStanding, type FanStanding } from './domain/standing';
 export {
   slowedReplyAt,
   timeWasterLevel,
@@ -106,9 +107,14 @@ export {
   guardContextOf,
   withExamples,
   type ComposedTurn,
+  type ComposerPersona,
   type OfferInput,
   type ScriptsInput,
 } from './infra/compose';
+/** @public What a turn reads of the conversation: `conversations` loads it, the playground keeps no more (audit 27/11). */
+export { HISTORY_WINDOW } from './domain/turn-history';
+/** @public His register from his tier (ADR 0132 § 7): the playground chooses it as the composer does. */
+export { spenderRegisterOf } from './domain/spender-register';
 export {
   guardSettingsOf,
   languagesOf,
@@ -119,7 +125,7 @@ export {
 /** @public Her active persona version, the port the composition root wires to `persona` (ADR 0010, 0022). */
 export { activePersonaForModels, type ActivePersonaSource } from './infra/active-persona';
 /** @public Her scripts as the agent reads them (ADR 0098), for the adapter the composition root builds. */
-export type { ScriptSource } from './infra/draft-composer';
+export type { ComposerPersonaFields, ScriptSource } from './infra/draft-composer';
 export type { PlatformScriptView as AgentScriptView, ScriptHistoryView } from './domain/script-run';
 /** @public The playground plays trial scripts by the same rules (ADR 0103 § 15-17): its fictive purchase and refusal. */
 export { applyScriptRunEvent, paidWaiting, type ScriptRun } from './domain/script-run';
@@ -204,7 +210,9 @@ export interface DraftComposerStartOptions {
 export type BaseStyleSource = () => Promise<AgencyStyleContent | null>;
 
 /** The active base style, or none when there is none or it cannot be read: a draft never waits on it. */
-async function baseStyleOrNone(source: BaseStyleSource | undefined): Promise<AgencyStyleContent | null> {
+export async function baseStyleOrNone(
+  source: BaseStyleSource | undefined,
+): Promise<AgencyStyleContent | null> {
   if (source === undefined) return null;
   try {
     return await source();
@@ -226,8 +234,9 @@ export async function publicBaseStyleOf(source: BaseStyleSource): Promise<string
 /**
  * Her fields for the composer, from her persona: her sheet, her own sample replies in it (P5-01), and the examples of
  * her bank chosen as the playground chooses them (ADR 0102 § 2): what the owner sees there is what a fan receives.
+ * The playground and the simulated fans read her through it too (audit du 27/11): one reading, never a copy.
  */
-function composerFields(
+export function composerFields(
   persona: PersonaForModels,
   bank: readonly VoiceExample[],
   profileBio: string | null = null,
@@ -339,6 +348,27 @@ export function startFollowUpPlan(options: {
   return {
     delaysHours: async (creatorId) =>
       (await activePersonaForModels(options.activePersona, creatorId, now()))?.followUps.delaysHours ?? [],
+  };
+}
+
+/**
+ * Her alert words read in what he wrote (P4-01), in code and at no cost: her active persona's words (always on, they
+ * pause the agent in its own turn) and her own alerts' words. What `conversation.watch_keywords` reads while the agent
+ * does not answer him: each one only lets a human know. Without an active version, her own alerts' words still count.
+ * A failed read throws: the job tries again. @public Wired by the composition root on the `conversations` module.
+ */
+export function startKeywordWatch(options: {
+  readonly activePersona: ActivePersonaSource;
+  readonly alertsOf: NonNullable<DraftComposerDeps['alertsOf']>;
+}): {
+  alertsIn(creatorId: string, text: string, now: Date): Promise<readonly AlertNotice[]>;
+} {
+  return {
+    alertsIn: async (creatorId, text, now) => {
+      const persona = await activePersonaForModels(options.activePersona, creatorId, now);
+      const settings = await options.alertsOf(creatorId);
+      return keywordAlerts(text, persona?.alertKeywords ?? [], settings).map(noticeOf);
+    },
   };
 }
 

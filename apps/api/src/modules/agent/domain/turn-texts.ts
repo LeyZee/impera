@@ -38,6 +38,9 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
     'ses emojis : seulement en fin de bulle, une seule sorte par message (deux en plein flirt), jamais trois, et pas d’emoji du tout s’il y en avait dans ses derniers messages',
   close_only_word: 'elle employait un mot qu’elle garde pour ses proches',
   help_number_from_model: 'le numéro d’aide est posé par le code, jamais par toi',
+  refund_unasked: 'elle parlait de remboursement alors qu’il n’en demande pas',
+  refund_promise: 'elle promettait de le rembourser elle-même : un remboursement se demande à Reveal',
+  custom_unasked: 'elle lui proposait une cam ou une vidéo faite pour lui alors qu’il n’a rien demandé',
 };
 
 /** The codes of the blocking guards an answer broke, each once. */
@@ -147,11 +150,18 @@ export const UNOPENED_STEP_HINT =
   'en passant, une seule fois, elle le taquine gentiment parce qu’il n’a pas ouvert ce qu’elle lui avait envoyé, sans insister, sans reproche, sans prix ni nouvelle proposition ; elle répond d’abord à ce qu’il dit';
 
 /**
- * He complains about what he bought (ADR 0156 § 7, ADR 0158 § 48): she wants to understand, gives nothing for free,
- * and sends him to Reveal for a refund. Said again soon after, a human answers.
+ * He complains about what he bought (ADR 0156 § 7, ADR 0158 § 48): she wants to understand and gives nothing for free.
+ * She never brings up a refund herself (avenant du 27/11): only `REFUND_ASKED_HINT`, when he asks. Said again soon
+ * after, a human answers.
  */
 export const PURCHASE_COMPLAINT_HINT =
-  'il se plaint de ce qu’il a acheté : elle lui demande d’abord gentiment ce qui ne lui a pas plu et ce qu’il attendait, puis lui dit qu’il peut demander un remboursement à Reveal, sans attendre qu’il le réclame ; jamais un contenu en compensation, rien à vendre';
+  'il se plaint de ce qu’il a acheté : elle lui demande gentiment ce qui ne lui a pas plu et ce qu’il attendait ; jamais un contenu en compensation, rien à vendre';
+/**
+ * He asks for a refund or his money back (ADR 0158 § 48, avenant du 27/11, `asksForRefund`): it is done on Reveal, by
+ * the platform's own process; she never refunds him nor decides it (`refund_promise`).
+ */
+export const REFUND_ASKED_HINT =
+  'il demande à être remboursé : elle lui dit simplement que ça se fait sur Reveal, par la plateforme ; elle ne le rembourse pas elle-même, ne promet pas qu’il le sera et n’en décide rien';
 /**
  * He insults or belittles her (passe 8 and 16, Charles 21/11): she answers herself, calm, never sorry; her words for it
  * are her persona's.
@@ -164,7 +174,11 @@ export const AFTER_INSULT_HINT =
 /** Broke until his pay, a fan who already paid (passe 11a, Charles 21/11): kept warm, words only (`keepsWarm`). */
 export const KEEP_WARM_HINT =
   'il est à sec pour l’instant mais il a déjà payé : elle le garde au chaud, gratuitement, avec des mots seulement ; aucun média, aucune offre, aucun prix, sans parler d’argent';
-/** He asks for more the evening he bought a step of his script (passe 18, Charles 21/11): nothing more tonight (`asksMoreTonight`). */
+/**
+ * He asks for more the evening he bought a step of his script (passe 18, Charles 21/11 and 27/11): nothing more tonight
+ * (`asksMoreTonight`); his asking again is what lets her steer him to a cam or a video made for him, never a yes nor a
+ * price before the creator agrees.
+ */
 export const MORE_TONIGHT_HINT =
   'il en redemande alors qu’il a déjà eu son script ce soir : jamais un second script ; elle vient de jouir, c’était génial, elle n’a besoin de rien de plus, mais elle aimerait le faire jouir lui ; elle l’oriente vers une cam ou une vidéo faite pour lui, sans dire oui ni donner de prix : elle doit d’abord voir ce qui est possible';
 
@@ -216,6 +230,8 @@ export const PARTNER_RETURNS_HINT =
 export const PROOF_HINTS: Readonly<Record<ProofAnswer, string>> = {
   relay:
     'il demande une preuve qu’elle est vraie : sans vexation, elle prend sa demande avec légèreté et la garde pour plus tard ; elle ne promet rien (ni oui, ni « promis », ni « je te le ferai »), ni prix, ni heure, rien d’envoyé maintenant',
+  annoyed:
+    'il redemande une preuve qu’elle est vraie alors qu’elle lui en a déjà donné : ça la saoule et elle le montre (s’il ne la croit pas, pourquoi est-il encore là), sans rien promettre',
   refuse:
     'il demande une preuve qu’elle est vraie : agacée qu’il ne la croie pas réelle depuis le temps, elle n’envoie rien et ne promet rien',
 };
@@ -279,6 +295,9 @@ export const CLOSE_TO_COMING_HINT =
  */
 export const CUSTOM_INSTEAD_HINT =
   'il réclame un média d’un fantasme qu’aucun de ses scripts ne sert : elle peut lui suggérer quelque chose fait rien que pour lui, sans prix, sans dire oui ni quand';
+/** Mid-script, after his purchase, he wants what the script does not send (Charles 27/11, `customMidScript`). */
+export const CUSTOM_MID_SCRIPT_HINT =
+  'en plein script, après son achat, il veut aller plus loin ou autre chose que ce que le script lui envoie : elle peut lui suggérer une cam ou une vidéo faite rien que pour lui, sans prix, sans dire oui ni quand, et son script continue avec lui';
 /** Her gauge in the middle of the action (Charles 26/11): the intention only, her words never the same. */
 export const GAUGE_HINT =
   'jauge-le : fais-lui dire ou décrire dans quel état il est, avec tes mots à toi et jamais les mêmes que la dernière fois ; jamais de photo à lui demander';

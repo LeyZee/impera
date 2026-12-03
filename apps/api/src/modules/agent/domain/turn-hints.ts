@@ -3,8 +3,10 @@ import type { FanAvailabilityRecord } from '@impera/contracts';
 import type { AbandonTease } from './abandon';
 import type { TimeWasterLevel } from './attention';
 import { asksAvailability, type ScriptStart } from './availability';
+import { HIS_DAY_ANSWERED_HINT } from './his-day';
 import type { MeetingAnswer } from './meeting';
 import { paceHints } from './pace';
+import { asksForRefund } from './refund';
 import type { RefusalMove } from './refusal';
 import { asksSchoolRole } from './safety-net';
 import { insistsForMore, mentionsOtherWoman } from './sexting-moves';
@@ -22,6 +24,7 @@ import {
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
   CUSTOM_INSTEAD_HINT,
+  CUSTOM_MID_SCRIPT_HINT,
   DEGRADING_FROM_HIM_HINT,
   DISAPPOINTED_MEDIA_HINT,
   EXPLICIT_PHOTO_HINTS,
@@ -54,6 +57,7 @@ import {
   PROJECTION_HINT,
   PROOF_HINTS,
   PURCHASE_COMPLAINT_HINT,
+  REFUND_ASKED_HINT,
   REFUSAL_HINTS,
   REGISTER_HINTS,
   SAYS_LOVE_HINT,
@@ -136,6 +140,8 @@ export function occasionHintsOf(
     readonly care: boolean;
     readonly customOrder: boolean;
     readonly standing: FanStanding;
+    /** His proofs asked before this message (§ 10.25.1). */
+    readonly proofAsksBefore?: number;
     readonly ageConfirmed: boolean;
     readonly noExplicit: boolean;
   },
@@ -147,8 +153,10 @@ export function occasionHintsOf(
         ...(brief.occasion === 'says_love' ? [SAYS_LOVE_HINT] : []),
         ...(brief.occasion === 'partner_returns' ? [PARTNER_RETURNS_HINT] : []),
         // Relayed, her answer is the custom order's: no hint of her own beside it.
-        ...(brief.occasion === 'asks_proof' && !facts.customOrder
-          ? [PROOF_HINTS[proofAnswer(facts.standing)]]
+        // Relayed, her answer is the custom order's; asked again, her weariness is said beside it (§ 10.25.1).
+        ...(brief.occasion === 'asks_proof' &&
+        (!facts.customOrder || proofAnswer(facts.standing, facts.proofAsksBefore) === 'annoyed')
+          ? [PROOF_HINTS[proofAnswer(facts.standing, facts.proofAsksBefore)]]
           : []),
         ...(brief.occasion === 'unsolicited_explicit'
           ? [
@@ -168,6 +176,8 @@ export interface TurnHintFacts {
   readonly farewell: FarewellKind | null;
   readonly asking: boolean;
   readonly paced: readonly string[];
+  /** She asked about his evening or his day and he answered, or he told it (`hisDayAnswered`, passe 3 du 27/11). */
+  readonly dayAnswered: boolean;
   readonly reminds: boolean;
   readonly meeting: MeetingAnswer | undefined;
   /** He insults or belittles her, or comes back after: her stance, whatever else she answers (Charles 21/11). */
@@ -210,6 +220,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       : WORK_TEASE_HINTS[facts.workPhase];
   return [
     ...facts.paced,
+    ...(facts.dayAnswered && !care ? [HIS_DAY_ANSWERED_HINT] : []),
     ...(facts.reminds ? [UNOPENED_STEP_HINT] : []),
     ...(facts.meeting === undefined ? [] : [meetingHint(facts.meeting)]),
     ...(facts.insulted ? [INSULT_HINT] : facts.afterInsult ? [AFTER_INSULT_HINT] : []),
@@ -236,7 +247,11 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(sexting.holdsBack ? [CLOSE_TO_COMING_HINT] : []),
     ...(sexting.gauge ? [GAUGE_HINT] : []),
     ...(sexting.projection ? [PROJECTION_HINT] : []),
-    ...(sexting.suggestsCustom ? [CUSTOM_INSTEAD_HINT] : []),
+    ...(sexting.customMidScript && !facts.moreTonight
+      ? [CUSTOM_MID_SCRIPT_HINT]
+      : sexting.suggestsCustom
+        ? [CUSTOM_INSTEAD_HINT]
+        : []),
     ...(sexting.opensItHerself ? [ONE_NOTCH_HINT] : []),
     ...(register === null ? [] : [REGISTER_HINTS[register]]),
     ...(register !== null && running !== null ? [NOT_SHOWN_YET_HINT] : []),
@@ -246,6 +261,8 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       : [SPENDER_REGISTER_HINTS[facts.spenderRegister]]),
     ...(facts.hasWaitingStep ? [PAYMENT_HELP_HINT] : []),
     ...(facts.complaint ? [PURCHASE_COMPLAINT_HINT, DISAPPOINTED_MEDIA_HINT] : []),
+    // Only when he asks, never on her own (ADR 0158 § 48, avenant du 27/11).
+    ...(!care && asksForRefund(facts.fanText) ? [REFUND_ASKED_HINT] : []),
     ...(facts.complaint && insistsForMore(facts.fanText) ? [INSISTS_FOR_MORE_HINT] : []),
     ...(facts.refusal === null ? [] : [REFUSAL_HINTS[facts.refusal]]),
     ...(facts.teases === null ? [] : [ABANDON_HINTS[facts.teases]]),

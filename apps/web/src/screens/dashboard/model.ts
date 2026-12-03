@@ -1,7 +1,5 @@
 import type { CreatorId, FanId } from '@impera/contracts';
 
-import type { TelegramNight } from '@/settings/telegram/NightBanner';
-
 /**
  * What the Dashboard shows, in the shape the screen needs: `GET /v1/dashboard` written in French (`live.ts`). Nothing
  * stands in for it: before any creator, the screen asks for one (DASH-13).
@@ -77,7 +75,9 @@ export interface AgentState {
    * Where the action leads, when it is a page and not the first todo (« Poser la clé » › Réglages, « Comment relier
    * Reveal » › its guide, ADM-18). Both are the owner's alone.
    */
-  readonly actionTo?: '/reglages/modeles-ia' | '/aide/reveal';
+  readonly actionTo?: '/reglages/modeles-ia' | '/aide/reveal' | '/equipe/planning';
+  /** The action is the screen's gesture, in the main button (a read of Reveal cut: « Reconnecter Reveal »). */
+  readonly actionStrong?: true;
   /** The lead read by whoever cannot open `actionTo` (Réglages is the owner's alone): who does it, and where. */
   readonly leadWithoutAction?: string;
   /**
@@ -89,6 +89,14 @@ export interface AgentState {
   readonly foldTitle: string;
   readonly foldSummary: string;
   readonly cards: readonly AgentCard[];
+  /** The read of Reveal at a glance, by the title (27/11/2026): its tone, its last read, since when it is cut. */
+  readonly beat?: RevealBeat;
+}
+
+export interface RevealBeat {
+  readonly tone: 'ok' | 'warn' | 'bad';
+  readonly lastReadAt: string | null;
+  readonly cutSince: string | null;
 }
 
 /** A figure the corpus says moves sales, against the period before. */
@@ -178,8 +186,6 @@ export interface Dashboard {
    * left out for want of one (`usdNote`). Absent when no dollar sale falls in the period, and on sample data.
    */
   readonly usdNote?: string;
-  /** Telegram's coverage of her night (`telegramNightOf`); absent on sample data. */
-  readonly telegram?: TelegramNight;
   /** What is the agency's, not hers: said once, apart from her agent's health (`AgencyStrip`). */
   readonly agency: AgencyState;
 }

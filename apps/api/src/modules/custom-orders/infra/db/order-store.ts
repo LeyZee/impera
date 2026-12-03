@@ -1,12 +1,18 @@
 import {
+  CustomDetailsSchema,
+  CustomFormatSchema,
   CustomOrderIdSchema,
+  camKindOf,
+  isPerMinute,
+  type CamKind,
+  type CustomOrderId,
   OpenCustomOrderSchema,
   newId,
   type CreatorId,
   type FanId,
   type OpenCustomOrder,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, type Transaction } from '@impera/db';
+import { and, eq, inArray, schema, sql, type Transaction } from '@impera/db';
 
 import type { CustomOrderTurn } from '../../domain/turn';
 
@@ -40,6 +46,65 @@ export interface CustomOrderStore {
    * null after a decline). A turn with nothing about an order, or a message already recorded, changes nothing.
    */
   record(tx: Transaction, record: CustomOrderRecord): Promise<void>;
+  /**
+   * His calls and video calls paid in full and not given yet (ADR 0159 § 5), soonest first, for the chatter on shift:
+   * when, the kind, and his Instagram pseudo once given. For people only: never handed to the AI.
+   */
+  paidCamsFor(
+    tx: Transaction,
+    who: { readonly creatorId: CreatorId; readonly fanId: FanId },
+  ): Promise<readonly PaidCam[]>;
+}
+
+/** @public A cam he paid, as the copilot panel shows it to the chatter on shift. */
+export interface PaidCam {
+  readonly startsAt: Date | null;
+  readonly endsAt: Date | null;
+  readonly camKind: CamKind | null;
+  readonly instagram: string | null;
+}
+
+/** At most this many paid cams read for one fan. */
+const PAID_CAMS_MAX = 10;
+
+/** @public His cam she said yes to and he has not paid yet: what the agent may propose a slot for. */
+export interface AgreedCam {
+  readonly orderId: CustomOrderId;
+  /** A video call's kind; null for a voice call. */
+  readonly camKind: CamKind | null;
+  readonly minutes: number;
+}
+
+/**
+ * His latest call or video call in `creator_yes` (ADR 0159 § 5): her yes given, not paid yet. Before her yes there is
+ * none, so no slot can ever be proposed to him (Charles, 26/11 : « toujours avec l'accord de la modèle »).
+ */
+export async function agreedCamOf(
+  tx: Transaction,
+  creatorId: CreatorId,
+  fanId: FanId,
+): Promise<AgreedCam | null> {
+  const rows = await tx
+    .select({ id: customOrders.id, format: customOrders.format, minutes: customOrders.minutes })
+    .from(customOrders)
+    .where(
+      and(
+        eq(customOrders.creatorId, creatorId),
+        eq(customOrders.fanId, fanId),
+        eq(customOrders.state, 'creator_yes'),
+      ),
+    )
+    .orderBy(sql`${customOrders.decidedAt} desc nulls last`);
+  for (const row of rows) {
+    const format = CustomFormatSchema.safeParse(row.format);
+    if (!format.success || !isPerMinute(format.data) || row.minutes === null) continue;
+    return {
+      orderId: CustomOrderIdSchema.parse(row.id),
+      camKind: camKindOf(format.data),
+      minutes: row.minutes,
+    };
+  }
+  return null;
 }
 
 async function openRow(tx: Transaction, creatorId: CreatorId, fanId: FanId) {
@@ -75,6 +140,40 @@ async function alreadyRecorded(tx: Transaction, record: CustomOrderRecord): Prom
 
 export function createDrizzleCustomOrderStore(): CustomOrderStore {
   return {
+    async paidCamsFor(tx, { creatorId, fanId }) {
+      const rows = await tx
+        .select({
+          format: customOrders.format,
+          details: customOrders.details,
+          startsAt: customOrders.camStartsAt,
+          endsAt: customOrders.camEndsAt,
+        })
+        .from(customOrders)
+        .where(
+          and(
+            eq(customOrders.creatorId, creatorId),
+            eq(customOrders.fanId, fanId),
+            eq(customOrders.state, 'deposit_paid'),
+          ),
+        )
+        .orderBy(sql`${customOrders.camStartsAt} asc nulls last, ${customOrders.updatedAt} desc`)
+        .limit(PAID_CAMS_MAX * 2);
+      return rows
+        .flatMap((row) => {
+          const format = CustomFormatSchema.safeParse(row.format);
+          if (!format.success || !isPerMinute(format.data)) return [];
+          const details = CustomDetailsSchema.safeParse(row.details);
+          return [
+            {
+              startsAt: row.startsAt,
+              endsAt: row.endsAt,
+              camKind: camKindOf(format.data),
+              instagram: details.success ? (details.data.instagram ?? null) : null,
+            },
+          ];
+        })
+        .slice(0, PAID_CAMS_MAX);
+    },
     async openFor(tx, { creatorId, fanId }) {
       const row = await openRow(tx, creatorId, fanId);
       // Written by this module only, but a row is still a boundary: parsed by the contract.
