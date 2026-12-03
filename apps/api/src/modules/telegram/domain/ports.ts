@@ -12,6 +12,8 @@ import type {
   RedirectLink,
 } from '@impera/contracts';
 
+import type { ChannelOutgoing } from './week-ports';
+
 /** Ports of the module (ADR 0020, ADR 0080). The Postgres store seals tokens with CREDENTIALS_ENCRYPTION_KEYS. */
 
 export interface BotRecord {
@@ -162,6 +164,12 @@ export interface BotChannel {
     telegramChatId: string,
     message: OutgoingMessage,
   ): Promise<ChannelResult<{ readonly messageId: number }>>;
+  /** ADR 0162: a post of her channel, a text, a photo, a video with its caption, or a poll. */
+  publish(
+    token: string,
+    telegramChatId: string,
+    message: ChannelOutgoing,
+  ): Promise<ChannelResult<{ readonly messageId: number }>>;
 }
 
 /** The creator's channel as stored (ADR 0080): her setting, whole; the channel column is the setting's own. */
@@ -172,6 +180,10 @@ export interface ChannelRecord {
   /** Null when the stored setting no longer reads: her chat still counts as hers. */
   readonly config: TelegramChannelConfig | null;
   readonly archived: boolean;
+  /** Her time zone, for the hours of her channel's week (ADR 0162). */
+  readonly timeZone: string;
+  /** Her display name, for the owners' preview of a post (ADR 0162 § 3.2). */
+  readonly creatorName: string;
 }
 
 /** The creators' channels, as the admin role; each save writes `audit_log`. */

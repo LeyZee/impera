@@ -1,6 +1,6 @@
 {
-  "id": "da0592c7-b7ba-499d-ba68-e32ee7e36df3",
-  "prevId": "6000b4c9-bfd6-4f99-b5df-2e21ce24d1b3",
+  "id": "220ebdbf-6e65-4265-bc27-41a97e4fc573",
+  "prevId": "506ffc97-3650-4e81-b984-2c8d101bdfe1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1939,6 +1939,13 @@
           "to": ["public"],
           "using": "\"content_drop_files\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'drop_media'"
         },
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"content_drop_files\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
         "team_insert": {
           "name": "team_insert",
           "as": "PERMISSIVE",
@@ -2284,6 +2291,13 @@
           "for": "SELECT",
           "to": ["public"],
           "using": "\"content_drops\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'drop_media'"
+        },
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"content_drops\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
         },
         "team_insert": {
           "name": "team_insert",
@@ -22374,6 +22388,13 @@
           "to": ["public"],
           "using": "\"platform_script_step_media\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency')"
         },
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_script_step_media\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
         "creator_closed": {
           "name": "creator_closed",
           "as": "RESTRICTIVE",
@@ -26048,6 +26069,306 @@
         "telegram_bots_last_poll_error_check": {
           "name": "telegram_bots_last_poll_error_check",
           "value": "\"telegram_bots\".\"last_poll_error\" in ('token_shape', 'token_refused', 'bot_exists', 'bot_mismatch', 'bot_conflict', 'chat_unreachable', 'rate_limited', 'unreachable', 'routes_version_conflict', 'chat_removed')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.telegram_channel_posts": {
+      "name": "telegram_channel_posts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "week": {
+          "name": "week",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_key": {
+          "name": "plan_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_from": {
+          "name": "window_from",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_until": {
+          "name": "window_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "draft": {
+          "name": "draft",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "why": {
+          "name": "why",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repost": {
+          "name": "repost",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'planned'"
+        },
+        "locked": {
+          "name": "locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "review": {
+          "name": "review",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_by": {
+          "name": "reviewed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replaces_id": {
+          "name": "replaces_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telegram_message_id": {
+          "name": "telegram_message_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reactions": {
+          "name": "reactions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clicks": {
+          "name": "clicks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "telegram_channel_posts_due_idx": {
+          "name": "telegram_channel_posts_due_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "telegram_channel_posts_week_idx": {
+          "name": "telegram_channel_posts_week_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "week",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "telegram_channel_posts_creator_id_creators_id_fk": {
+          "name": "telegram_channel_posts_creator_id_creators_id_fk",
+          "tableFrom": "telegram_channel_posts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "telegram_channel_posts_reviewed_by_user_id_fk": {
+          "name": "telegram_channel_posts_reviewed_by_user_id_fk",
+          "tableFrom": "telegram_channel_posts",
+          "tableTo": "user",
+          "columnsFrom": ["reviewed_by"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "telegram_channel_posts_plan_key_unique": {
+          "name": "telegram_channel_posts_plan_key_unique",
+          "nullsNotDistinct": false,
+          "columns": ["creator_id", "plan_key"]
+        }
+      },
+      "policies": {
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
+        "telegram_channel_insert": {
+          "name": "telegram_channel_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
+        "telegram_channel_update": {
+          "name": "telegram_channel_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'",
+          "withCheck": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        }
+      },
+      "checkConstraints": {
+        "telegram_channel_posts_role_check": {
+          "name": "telegram_channel_posts_role_check",
+          "value": "\"telegram_channel_posts\".\"role\" in ('main', 'engagement')"
+        },
+        "telegram_channel_posts_kind_check": {
+          "name": "telegram_channel_posts_kind_check",
+          "value": "\"telegram_channel_posts\".\"kind\" in ('text', 'photo', 'poll', 'main')"
+        },
+        "telegram_channel_posts_theme_check": {
+          "name": "telegram_channel_posts_theme_check",
+          "value": "\"telegram_channel_posts\".\"theme\" in ('girly', 'passion', 'chat', 'news', 'poll', 'evening')"
+        },
+        "telegram_channel_posts_state_check": {
+          "name": "telegram_channel_posts_state_check",
+          "value": "\"telegram_channel_posts\".\"state\" in ('planned', 'sent', 'removed', 'skipped', 'failed')"
+        },
+        "telegram_channel_posts_week_check": {
+          "name": "telegram_channel_posts_week_check",
+          "value": "extract(isodow from \"telegram_channel_posts\".\"week\") = 1"
+        },
+        "telegram_channel_posts_window_check": {
+          "name": "telegram_channel_posts_window_check",
+          "value": "\"telegram_channel_posts\".\"window_from\" between 0 and 1439 and \"telegram_channel_posts\".\"window_until\" between \"telegram_channel_posts\".\"window_from\" and 1439"
+        },
+        "telegram_channel_posts_sent_check": {
+          "name": "telegram_channel_posts_sent_check",
+          "value": "(\"telegram_channel_posts\".\"state\" = 'sent') = (\"telegram_channel_posts\".\"sent_at\" is not null)"
         }
       },
       "isRLSEnabled": false
