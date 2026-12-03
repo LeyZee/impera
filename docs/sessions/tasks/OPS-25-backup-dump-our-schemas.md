@@ -17,6 +17,8 @@ L'export de la nuit réussit sur la base de production. Depuis la mise en ligne,
 - `docker-compose.prod.yml` passe `WORKER_HEARTBEAT_URL` au service `worker` (et à lui seul) : sans cette ligne, l'adresse saisie dans Coolify n'arrivait jamais au worker (OPS-22). La CI le vérifie.
 - Essai local sur Postgres 17 : l'export complet avec un rôle non superutilisateur échoue comme en production ; l'export par schémas passe, et sa restauration aussi.
 
+- Migration 0297 : la base de production avait enregistré une migration plus récente que 0290, venue d'une construction hors de `main` ; Drizzle n'applique que les migrations plus récentes que la dernière enregistrée, et 0290 (heure du rappel de session) a été sautée. 0297 la rejoue sans rien changer là où elle avait passé, et remet la vérification du fournisseur des copies de factures que cette migration étrangère avait élargie (table vide). Comparaison en lecture seule de la base de production avec `main` : colonnes, index, fonctions, politiques, déclencheurs et sécurité par ligne identiques, seule cette vérification différait. Essai sur Postgres 17 : état de production simulé, puis deux passages.
+
 ## Reste
 - Après déploiement : relancer une sauvegarde depuis Réglages › Sauvegardes et voir une ligne réussie.
 - La restauration d'essai (`restore.md` § C).

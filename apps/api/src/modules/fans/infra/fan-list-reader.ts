@@ -1,6 +1,7 @@
 import {
   AGENCY_PERIOD_DAYS,
   ConversationIdSchema,
+  CurrencySchema,
   DomainError,
   FAN_FOLD_FROM,
   FAN_FOLD_TO,
@@ -8,11 +9,13 @@ import {
   FanIdSchema,
   foldPseudonym,
   type CreatorId,
+  type FanHold,
   type FanHolder,
   type FanListItem,
   type FanListPage,
   type FanListQuery,
   type FanListState,
+  type FanPurchase,
   type UserId,
 } from '@impera/contracts';
 import { sql, withTenantMember, type Database } from '@impera/db';
@@ -85,11 +88,28 @@ const RowSchema = z.object({
   state: z.string().nullable(),
   care_since: instant,
   holder_name: z.string().nullable(),
+  last_purchase_minor: z.coerce.number().int().nullable(),
+  last_purchase_currency: CurrencySchema.nullable(),
+  hold_type: z.enum(['takeover_started', 'handoff_requested']).nullable(),
+  hold_at: instant,
+  hold_away: z.boolean().nullable(),
+  scripts_played: z.coerce.number().int(),
+  scripts_bought: z.coerce.number().int(),
   sort_key: z.coerce.string(),
 });
 type Row = z.infer<typeof RowSchema>;
 
 const TotalSchema = z.array(z.object({ total: z.coerce.number().int().nonnegative() }));
+const CountsSchema = z.array(
+  z.object({
+    unanswered: z.coerce.number().int().nonnegative(),
+    no_ai: z.coerce.number().int().nonnegative(),
+  }),
+);
+
+/** Whether his last message waits for an answer from us, on a row of `r`. */
+const UNANSWERED: SQL = sql`(r.last_inbound_at is not null
+  and (r.last_outbound_at is null or r.last_outbound_at < r.last_inbound_at))`;
 
 /** Upper and lower case accented letters to their plain lower letter (Postgres's `lower` may leave « É » as it is). */
 const FOLD_FROM = FAN_FOLD_FROM + FAN_FOLD_FROM.toUpperCase();
@@ -113,6 +133,26 @@ function statesOf(row: Row): FanListState[] {
   ];
 }
 
+function holdOf(row: Row, holder: FanHolder): FanHold | null {
+  if (holder !== 'human' || row.hold_at === null) return null;
+  return {
+    by: row.hold_type === 'handoff_requested' ? 'code' : 'member',
+    since: row.hold_at.toISOString(),
+    away: row.hold_type === 'takeover_started' && row.hold_away === true,
+  };
+}
+
+function purchaseOf(row: Row): FanPurchase | null {
+  if (row.last_paid_at === null || row.last_purchase_minor === null || row.last_purchase_currency === null)
+    return null;
+  if (row.last_purchase_minor <= 0) return null;
+  return {
+    at: row.last_paid_at.toISOString(),
+    amountMinor: row.last_purchase_minor,
+    currency: row.last_purchase_currency,
+  };
+}
+
 function itemOf(row: Row): FanListItem {
   const unanswered =
     row.last_inbound_at !== null &&
@@ -130,6 +170,10 @@ function itemOf(row: Row): FanListItem {
     holderName: holder === 'human' ? row.holder_name : null,
     conversationId: row.conversation_id,
     unanswered,
+    waitingSince: unanswered ? (row.last_message_at?.toISOString() ?? null) : null,
+    lastPurchase: purchaseOf(row),
+    hold: holdOf(row, holder),
+    scripts: { played: row.scripts_played, bought: row.scripts_bought },
     states: statesOf(row),
   };
 }
@@ -150,18 +194,25 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
             : sql`(case when ${column} >= 0 then (${column} * ${rate} + 500000) / 1000000
                        else -((-${column} * ${rate} + 500000) / 1000000) end)`;
         const key: SQL =
-          sort === 'paid'
-            ? sql`(r.eur_${sql.raw(query.filter === 'big_payers' ? 'period' : 'ever')}::bigint
+          sort === 'waiting'
+            ? // Those who wait first, the oldest wait at the top (its time negated); then the others, the latest message
+              // first, every one of them below any wait (an instant in microseconds is far under 4·10^15 apart).
+              sql`(case when ${UNANSWERED} and r.last_message_at is not null
+                         then -(extract(epoch from r.last_message_at) * 1000000)::bigint
+                         else coalesce((extract(epoch from r.last_message_at) * 1000000)::bigint - 4000000000000000,
+                                       -9000000000000000) end)`
+            : sort === 'paid'
+              ? sql`(r.eur_${sql.raw(query.filter === 'big_payers' ? 'period' : 'ever')}::bigint
                   + ${usdInEur(sql.raw(`r.usd_${query.filter === 'big_payers' ? 'period' : 'ever'}::bigint`))})`
-            : sql`coalesce((extract(epoch from ${sql.raw(sort === 'last_message' ? 'r.last_message_at' : 'r.last_paid_at')}) * 1000000)::bigint, -1)`;
+              : sql`coalesce((extract(epoch from ${sql.raw(sort === 'last_message' ? 'r.last_message_at' : 'r.last_paid_at')}) * 1000000)::bigint, -1)`;
         const filter: SQL = {
           all: sql`true`,
           big_payers: sql`(r.eur_period > 0 or r.usd_period > 0)`,
           lapsed: sql`(r.eur_ever > 0 or r.usd_ever > 0) and r.last_paid_at < ${lapsedBefore.toISOString()}::timestamptz`,
           payers: sql`(r.eur_ever > 0 or r.usd_ever > 0)`,
           never_paid: sql`r.last_paid_at is null`,
-          unanswered: sql`r.last_inbound_at is not null
-                          and (r.last_outbound_at is null or r.last_outbound_at < r.last_inbound_at)`,
+          unanswered: UNANSWERED,
+          no_ai: sql`r.state = 'human'`,
         }[query.filter];
         const wanted = query.q === undefined ? '' : foldPseudonym(query.q);
         const search: SQL =
@@ -184,14 +235,28 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
                    coalesce(sum(gross) filter (where currency = 'USD'), 0) as usd_ever,
                    coalesce(sum(gross) filter (where currency = 'EUR' and occurred_at >= ${periodStart.toISOString()}::timestamptz), 0) as eur_period,
                    coalesce(sum(gross) filter (where currency = 'USD' and occurred_at >= ${periodStart.toISOString()}::timestamptz), 0) as usd_period,
-                   max(occurred_at) filter (where gross > 0) as last_paid_at
+                   max(occurred_at) filter (where gross > 0) as last_paid_at,
+                   (array_agg(gross order by occurred_at desc) filter (where gross > 0))[1] as last_purchase_minor,
+                   (array_agg(currency order by occurred_at desc) filter (where gross > 0))[1] as last_purchase_currency
               from net group by account, fan),
           r as (
             select f.id, f.display_name, f.first_seen_at, f.flags,
                    coalesce(p.eur_ever, 0) as eur_ever, coalesce(p.usd_ever, 0) as usd_ever,
                    coalesce(p.eur_period, 0) as eur_period, coalesce(p.usd_period, 0) as usd_period,
-                   p.last_paid_at, c.id as conversation_id, c.last_inbound_at, c.last_outbound_at, c.mode, c.state,
-                   c.care_since, u.name as holder_name,
+                   p.last_paid_at, p.last_purchase_minor, p.last_purchase_currency,
+                   c.id as conversation_id, c.last_inbound_at, c.last_outbound_at, c.mode, c.state,
+                   c.care_since, coalesce(u.name, hu.name) as holder_name,
+                   h.type as hold_type, h.created_at as hold_at,
+                   -- The member who took him is a chatter with no shift under way on her now: nobody answers him.
+                   (h.type = 'takeover_started' and exists (
+                      select 1 from team_members tm
+                       where tm.user_id = h.user_id and tm.team_role = 'chatter')
+                    and not exists (
+                      select 1 from shifts s join team_members tm on tm.id = s.member_id
+                       where tm.user_id = h.user_id and s.creator_id = ${creatorId}::uuid and s.cancelled_at is null
+                         and s.starts_at <= ${now.toISOString()}::timestamptz
+                         and s.ends_at > ${now.toISOString()}::timestamptz)) as hold_away,
+                   coalesce(sr.played, 0) as scripts_played, coalesce(sr.bought, 0) as scripts_bought,
                    -- His last message at the platform's own time: a catch-up of the connector reads late, never anew.
                    coalesce(c.last_inbound_message_at, c.last_inbound_at) as last_message_at
               from fans f
@@ -203,6 +268,19 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
                   from conversations c where c.fan_id = f.id
                  order by c.updated_at desc, c.id desc limit 1) c on true
               left join "user" u on u.id = c.routed_to_user_id
+              -- Who cut the agent off, while a human holds him: the last control event that handed him over.
+              left join lateral (
+                select e.type, e.created_at, e.payload->>'userId' as user_id
+                  from conversation_events e
+                 where c.state = 'human' and e.conversation_id = c.id
+                   and e.type in ('takeover_started', 'handoff_requested')
+                 order by e.seq desc limit 1) h on true
+              left join "user" hu on hu.id = h.user_id
+              left join lateral (
+                select count(*) as played,
+                       count(*) filter (where exists (
+                         select 1 from jsonb_array_elements(sr.steps) step where step->>'outcome' = 'bought')) as bought
+                  from script_runs sr where sr.conversation_id = c.id) sr on true
              where f.creator_id = ${creatorId}::uuid)`;
         const after = decodeCursor(query.cursor);
         const page = RowSchema.array().parse(
@@ -218,6 +296,14 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
         const [count] = TotalSchema.parse(
           (await tx.execute(sql`${rows} select count(*) as total from r where ${filter} and ${search}`)).rows,
         );
+        const [counts] = CountsSchema.parse(
+          (
+            await tx.execute(sql`${rows}
+              select count(*) filter (where ${UNANSWERED}) as unanswered,
+                     count(*) filter (where r.state = 'human') as no_ai
+                from r`)
+          ).rows,
+        );
         const items = page.slice(0, query.limit);
         const last = items.at(-1);
         return {
@@ -226,6 +312,7 @@ export function createFanListReader(db: Database, usdRateMicrosOf: UsdRateMicros
             page.length > query.limit && last !== undefined ? encodeCursor(last.sort_key, last.id) : null,
           total: count?.total ?? 0,
           sharedFansKnown: false,
+          counts: { unanswered: counts?.unanswered ?? 0, noAi: counts?.no_ai ?? 0 },
         };
       });
     },

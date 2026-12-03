@@ -1,0 +1,192 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { FansSheet } from './FansSheet';
+
+/* An invented creator and invented fans: no real person. */
+const LEA = '0192f3a0-0000-7000-8000-0000000000c1';
+const TOM_CONVERSATION = '0192f3a0-0000-7000-8000-0000000000d1';
+const NICO_CONVERSATION = '0192f3a0-0000-7000-8000-0000000000d2';
+const MATHIS_CONVERSATION = '0192f3a0-0000-7000-8000-0000000000d3';
+const MINUTE = 60_000;
+const ago = (minutes: number): string => new Date(Date.now() - minutes * MINUTE).toISOString();
+
+const fan = (n: number, displayName: string, patch: Record<string, unknown> = {}) => ({
+  fanId: `0192f3a0-0000-7000-8000-${String(n).padStart(12, '0')}`,
+  displayName,
+  firstSeenAt: ago(30 * 24 * 60),
+  lastMessageAt: ago(60),
+  lastPaidAt: null,
+  paidPeriod: { eurMinor: 0, usdMinor: 0 },
+  paidEver: { eurMinor: 0, usdMinor: 0 },
+  holder: 'agent',
+  holderName: null,
+  conversationId: null,
+  unanswered: false,
+  waitingSince: null,
+  lastPurchase: null,
+  hold: null,
+  scripts: { played: 0, bought: 0 },
+  states: [],
+  ...patch,
+});
+
+const PAGE = {
+  items: [
+    fan(1, 'nico.r', {
+      holder: 'human',
+      holderName: 'Hugo',
+      conversationId: NICO_CONVERSATION,
+      unanswered: true,
+      waitingSince: ago(22),
+      hold: { by: 'member', since: ago(80), away: true },
+      paidEver: { eurMinor: 12_000, usdMinor: 0 },
+    }),
+    fan(2, 'tom_bzh', {
+      conversationId: TOM_CONVERSATION,
+      paidEver: { eurMinor: 4500, usdMinor: 0 },
+      lastPurchase: { at: ago(2 * 24 * 60), amountMinor: 2500, currency: 'EUR' },
+      scripts: { played: 2, bought: 1 },
+    }),
+    fan(3, 'mathis', {
+      holder: 'human',
+      conversationId: MATHIS_CONVERSATION,
+      hold: { by: 'code', since: ago(120), away: false },
+      states: ['age_disputed'],
+    }),
+  ],
+  nextCursor: null,
+  total: 3,
+  sharedFansKnown: false,
+  counts: { unanswered: 1, noAi: 2 },
+};
+
+interface Call {
+  readonly url: string;
+  readonly method: string;
+}
+
+/** Holds the server's answer to the POSTs until `open()` is called: what the screen shows before it answers. */
+let gate: Promise<void> = Promise.resolve();
+let open: () => void = () => undefined;
+const holdPosts = (): void => {
+  gate = new Promise((resolve) => {
+    open = resolve;
+  });
+};
+
+function serve(): Call[] {
+  const calls: Call[] = [];
+  gate = Promise.resolve();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url, method: init?.method ?? 'GET' });
+      if (url.startsWith('/v1/fans?')) return Promise.resolve(new Response(JSON.stringify(PAGE)));
+      if (init?.method === 'POST') return gate.then(() => new Response(null, { status: 204 }));
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    }),
+  );
+  return calls;
+}
+
+function renderSheet(): void {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <FansSheet creatorId={LEA} creatorName="Léa" />
+    </QueryClientProvider>,
+  );
+}
+
+const lineOf = async (name: string): Promise<HTMLElement> => {
+  const button = await screen.findByRole('button', { name: `${name} : ouvrir sa conversation` });
+  const line = button.closest('li');
+  if (line === null) throw new Error(`no line for ${name}`);
+  return line;
+};
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
+  it('says first who waits with nobody to answer him, then each fan with his figures', async () => {
+    const calls = serve();
+    renderSheet();
+    const verdict = (await screen.findByText(/^nico\.r attend depuis 22/u)).closest('.fa-verdict');
+    expect(verdict?.className).toContain('fa-verdict--bad');
+    expect(verdict?.textContent).toContain('Personne ne lui répond');
+    // Who waits first, by default; the counts on their chips.
+    expect(calls[0]?.url).toContain('sort=waiting');
+    expect(screen.getByRole('button', { name: /^Sans réponse/u }).textContent).toBe('Sans réponse 1');
+    expect(screen.getByRole('button', { name: /^Sans IA/u }).textContent).toBe('Sans IA 2');
+
+    const nico = await lineOf('nico.r');
+    expect(within(nico).getByText('Hugo a la main, mais n’est plus en poste')).toBeDefined();
+    expect(nico.querySelector('.fa-wait')?.className).toContain('fa-wait--bad');
+    expect(nico.querySelector('.fa-wait')?.textContent).toBe('22\u00a0min');
+    const tom = await lineOf('tom_bzh');
+    expect(within(tom).getByText('L’IA répond')).toBeDefined();
+    expect(tom.querySelector('.fa-last')?.textContent).toBe('25\u00a0€ · il y a 2\u00a0j');
+    expect(within(tom).getByText('1 sur 2')).toBeDefined();
+    expect(within(tom).getByText('Répondu')).toBeDefined();
+  });
+
+  it('cuts the agent off with the capsule, and « Annuler » gives him back', async () => {
+    const calls = serve();
+    renderSheet();
+    const tom = await lineOf('tom_bzh');
+    const capsule = within(tom).getByRole('switch', { name: 'L’IA répond à tom_bzh : la couper' });
+    expect(capsule).toHaveProperty('checked', true);
+    holdPosts();
+    fireEvent.click(capsule);
+    // His line says it at once, before the server answers.
+    expect(await within(await lineOf('tom_bzh')).findByText('Toi, à l’instant')).toBeDefined();
+    open();
+    await screen.findByText('IA coupée sur tom_bzh.');
+    expect(calls).toContainEqual({
+      url: `/v1/conversations/${TOM_CONVERSATION}/takeover?creatorId=${LEA}`,
+      method: 'POST',
+    });
+    const undo = screen.getByRole('button', {
+      name: /^Annuler/u,
+    });
+    fireEvent.click(undo);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
+        method: 'POST',
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('IA coupée sur tom_bzh.')).toBeNull();
+    });
+  });
+
+  it('gives back with the capsule a fan a member holds, and locks the one the code cut', async () => {
+    const calls = serve();
+    renderSheet();
+    const nico = await lineOf('nico.r');
+    fireEvent.click(
+      within(nico).getByRole('switch', { name: 'L’IA ne répond pas à nico.r : la lui rendre' }),
+    );
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        url: `/v1/conversations/${NICO_CONVERSATION}/release?creatorId=${LEA}`,
+        method: 'POST',
+      });
+    });
+    // Given back: nothing to undo.
+    expect(screen.queryByText(/^IA coupée sur/u)).toBeNull();
+
+    const mathis = await lineOf('mathis');
+    expect(within(mathis).queryByRole('switch')).toBeNull();
+    const lock = within(mathis).getByRole('img', { name: 'IA coupée par le code pour mathis' });
+    expect(within(mathis).getByRole('tooltip').textContent).toContain('Son âge est à vérifier');
+    expect(lock.getAttribute('aria-describedby')).toBe(within(mathis).getByRole('tooltip').id);
+  });
+});
