@@ -1,5 +1,5 @@
 {
-  "id": "e84b0d43-8406-46a7-a5ea-3e164e15c986",
+  "id": "506ffc97-3650-4e81-b984-2c8d101bdfe1",
   "prevId": "e4be42a3-68b5-4c5e-979e-dbedf67eb1a4",
   "version": "7",
   "dialect": "postgresql",
@@ -3560,12 +3560,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "relaunches_message_id": {
-          "name": "relaunches_message_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "idempotency_key": {
           "name": "idempotency_key",
           "type": "text",
@@ -3636,15 +3630,6 @@
           "tableFrom": "drafts",
           "tableTo": "user",
           "columnsFrom": ["placed_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "drafts_relaunches_message_id_messages_id_fk": {
-          "name": "drafts_relaunches_message_id_messages_id_fk",
-          "tableFrom": "drafts",
-          "tableTo": "messages",
-          "columnsFrom": ["relaunches_message_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -13948,7 +13933,7 @@
         },
         "pay_period_held_sales_reason_check": {
           "name": "pay_period_held_sales_reason_check",
-          "value": "\"pay_period_held_sales\".\"reason\" in ('chatter_unlinked', 'off_shift', 'late_unlock_contested', 'status_unknown', 'refund_before_register', 'refund_before_base')"
+          "value": "\"pay_period_held_sales\".\"reason\" in ('chatter_unlinked', 'off_shift', 'status_unknown', 'refund_before_register', 'refund_before_base')"
         }
       },
       "isRLSEnabled": false
@@ -14792,7 +14777,7 @@
         },
         "pay_sale_decisions_reason_check": {
           "name": "pay_sale_decisions_reason_check",
-          "value": "\"pay_sale_decisions\".\"reason\" is null or \"pay_sale_decisions\".\"reason\" in ('chatter_unlinked', 'off_shift', 'late_unlock_contested', 'status_unknown', 'refund_before_register', 'refund_before_base')"
+          "value": "\"pay_sale_decisions\".\"reason\" is null or \"pay_sale_decisions\".\"reason\" in ('chatter_unlinked', 'off_shift', 'status_unknown', 'refund_before_register', 'refund_before_base')"
         },
         "pay_sale_decisions_revision_check": {
           "name": "pay_sale_decisions_revision_check",
@@ -15166,18 +15151,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "late_unlock_after_send_hours": {
-          "name": "late_unlock_after_send_hours",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "late_unlock_decisive_hours": {
-          "name": "late_unlock_decisive_hours",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -15242,10 +15215,6 @@
         "payroll_settings_payout_delay_check": {
           "name": "payroll_settings_payout_delay_check",
           "value": "\"payroll_settings\".\"payout_delay_business_days\" is null or \"payroll_settings\".\"payout_delay_business_days\" between 1 and 30"
-        },
-        "payroll_settings_late_unlock_check": {
-          "name": "payroll_settings_late_unlock_check",
-          "value": "(\"payroll_settings\".\"late_unlock_after_send_hours\" is null or \"payroll_settings\".\"late_unlock_after_send_hours\" between 1 and 336) and (\"payroll_settings\".\"late_unlock_decisive_hours\" is null or \"payroll_settings\".\"late_unlock_decisive_hours\" between 1 and 168)"
         }
       },
       "isRLSEnabled": false
