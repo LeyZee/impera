@@ -81,6 +81,7 @@ let gesture: Gesture | null = null;
 let tab: PanelTab = 'essentials';
 /** « N à découvrir » open (Design 16/11, lot 0141-3): for this conversation only. */
 let discoverOpen = false;
+let camsOpen = false;
 /** « Où on en est » past its three signals: for this conversation only (ADR 0141). */
 let signalsOpen = false;
 /** The French of a draft in another language, unfolded: kept for the whole shift, a chatter who needs it needs it on every draft. */
@@ -171,6 +172,10 @@ const actions = {
     if (next === tab) return;
     tab = next;
     redraw();
+  },
+  toggleCams: (open: boolean) => {
+    // Kept without a redraw: the fold is already as he left it.
+    camsOpen = open;
   },
   toggleDiscover: (open: boolean) => {
     // Kept without a redraw: the fold is already as he left it.
@@ -336,6 +341,9 @@ function cardScreen(cardOn: boolean): PanelScreen {
     kind: 'conversation',
     fanName,
     money: view?.conversation.standing ?? null,
+    // His Instagram pseudo lives in this answer only: never stored, never sent on (Sécurité 03/12).
+    cams: view?.conversation.cams ?? [],
+    camsOpen,
     standing,
     cardOn,
     opensCreators: opensCreators === true,
@@ -377,6 +385,7 @@ async function refresh(): Promise<void> {
     gesture = null;
     tab = 'essentials';
     discoverOpen = false;
+    camsOpen = false;
     signalsOpen = false;
     moneySeen = null;
     sold = null;

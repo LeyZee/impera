@@ -33,7 +33,7 @@ import { createCustomOrderRoutes, createCustomPriceRoutes, type RequireRole } fr
 /** @public A cam's slot as the code proposes it. */
 export type { CamSlot } from './domain/cam';
 /** @public His orders for the agent's turn: read and written in the turn's own transaction, under her RLS. */
-export type { AgreedCam, CustomOrderRecord, CustomOrderStore } from './infra/db/order-store';
+export type { AgreedCam, CustomOrderRecord, CustomOrderStore, PaidCam } from './infra/db/order-store';
 
 export interface CustomOrdersModule {
   readonly name: 'custom-orders';

@@ -2,6 +2,7 @@ import {
   FAN_TIER_WORDS,
   REJECT_REASONS,
   type CopilotAssist,
+  type CopilotCam,
   type CopilotCut,
   type DesireBand,
   type FanCardEntry,
@@ -28,6 +29,7 @@ import {
   stepDots,
 } from '../../lib/copilot/assist';
 import { bandBadges, type Badge } from '../../lib/copilot/band';
+import { camKindWord, camWhen } from '../../lib/copilot/cam';
 import {
   entryOf,
   ESSENTIALS,
@@ -102,6 +104,10 @@ export type PanelScreen =
       readonly sold?: Sold | null;
       /** « Ensuite »: who of hers waits the longest past two minutes; null when nobody does or it is not read. */
       readonly next?: NextFan | null;
+      /** His cams paid in full and still to give, soonest first (« ok maquette » du 03/12); none from an older caller. */
+      readonly cams?: readonly CopilotCam[];
+      /** « +N autre cam » unfolded. */
+      readonly camsOpen?: boolean;
       readonly now: Date;
     };
 
@@ -153,6 +159,7 @@ export interface PanelActions {
   readonly openCrm: () => void;
   readonly pickTab: (tab: PanelTab) => void;
   readonly toggleDiscover: (open: boolean) => void;
+  readonly toggleCams: (open: boolean) => void;
   /** The French of a draft in another language, unfolded or folded. */
   readonly toggleTranslation: (open: boolean) => void;
   /** « +N »: the signals past the first three badges. */
@@ -670,6 +677,75 @@ function sparksOf(): HTMLElement {
  * « Vendu », for a few seconds under the band (maquette v4, cadre 9): what was sold, in the colour of sale, never a
  * commission, nothing to click. What he spent in all is already in the band above (Design 27/11).
  */
+/** One cam: its kind, then when, then his Instagram pseudo or « à lui demander ». */
+function camLines(cam: CopilotCam, now: Date): HTMLElement[] {
+  const when = camWhen(cam, now);
+  return [
+    h('p', { class: 'cp-cam__kind' }, camKindWord(cam)),
+    h(
+      'p',
+      { class: 'cp-cam__when' },
+      when.day === null ? null : h('span', { class: when.today ? 'cp-cam__today' : undefined }, when.day),
+      when.day === null ? null : ' · ',
+      when.hours,
+    ),
+    h(
+      'p',
+      { class: 'cp-cam__insta' },
+      h('span', { class: 'cp-cam__label' }, 'Insta du fan'),
+      // As it is, never a link, never kept by the panel (Sécurité 03/12); not given yet is his next gesture, not a fault.
+      cam.instagram === null
+        ? h('span', { class: 'cp-cam__missing' }, 'à lui demander')
+        : h('span', { class: 'cp-cam__handle' }, cam.instagram),
+    ),
+  ];
+}
+
+/**
+ * « 📹 Cam payée » (maquette « cam payée », « ok maquette » de Charles le 03/12): a calm plate under the band, the next
+ * cam he paid in full, the others folded under « +N autre cam ». Nothing when he has none.
+ */
+function camPlate(
+  cams: readonly CopilotCam[],
+  open: boolean,
+  now: Date,
+  actions: PanelActions,
+): HTMLElement | null {
+  const [first, ...others] = cams;
+  if (first === undefined) return null;
+  const fold =
+    others.length === 0
+      ? null
+      : h(
+          'details',
+          { class: 'nv-disclosure cp-cam__others', open },
+          h(
+            'summary',
+            {},
+            h(
+              'span',
+              { class: 'nv-disclosure__title' },
+              `+${String(others.length)} autre${others.length > 1 ? 's' : ''} cam${others.length > 1 ? 's' : ''}`,
+            ),
+          ),
+          h(
+            'div',
+            { class: 'nv-disclosure__body' },
+            ...others.map((cam) => h('div', { class: 'cp-cam__other' }, ...camLines(cam, now))),
+          ),
+        );
+  fold?.addEventListener('toggle', () => {
+    actions.toggleCams(fold.open);
+  });
+  return h(
+    'section',
+    { class: 'cp-cam', 'aria-label': 'Cam payée' },
+    h('p', { class: 'cp-cam__over' }, '📹 Cam payée', others.length === 0 ? null : ' · la prochaine'),
+    ...camLines(first, now),
+    fold,
+  );
+}
+
 function soldLine(sold: Sold): HTMLElement {
   return h(
     'section',
@@ -1642,7 +1718,12 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       heat,
       sold !== null && screen.now.getTime() - sold.seenAt < SPARKS_WITHIN_MS,
     );
-    const pinned = [...(sold === null ? [] : [soldLine(sold)]), ...(move === null ? [] : [move])];
+    const cam = camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions);
+    const pinned = [
+      ...(sold === null ? [] : [soldLine(sold)]),
+      ...(move === null ? [] : [move]),
+      ...(cam === null ? [] : [cam]),
+    ];
     const foot = screen.next == null ? [] : [nextFoot(screen.next)];
     const key = draftKey(screen.draft, stops);
     const shown = root.querySelector(':scope > .cp-draft');
