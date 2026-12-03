@@ -75,6 +75,11 @@ export const GUARD_CODES = [
   'help_number_from_model',
   // Eval pass of 27/11: his sales frozen, she promises something to see, send or buy later (« tu vas devoir patienter »).
   'deferred_sale',
+  // ADR 0158 § 48, avenant du 27/11: she speaks of a refund he did not ask for. Soft: rewritten once; still there after
+  // the rewrite, blocked.
+  'refund_unasked',
+  // ADR 0158 § 48, avenant du 27/11: she refunds him or decides he will be (« je te rembourse »): money outside policy.
+  'refund_promise',
 ] as const;
 export const GuardCodeSchema = z.enum(GUARD_CODES);
 export type GuardCode = z.infer<typeof GuardCodeSchema>;

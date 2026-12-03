@@ -54,4 +54,6 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   help_number_from_model: 'un numéro ou une ligne d’aide écrit par l’IA, que seul le code pose',
   deferred_sale:
     'une vente promise pour plus tard (« patiente un peu avant que je te montre ») à un fan aux ventes gelées',
+  refund_unasked: 'un remboursement évoqué alors que le fan n’en demande pas',
+  refund_promise: 'un remboursement promis ou décidé par elle (« je te rembourse »), qui se demande à Reveal',
 };
