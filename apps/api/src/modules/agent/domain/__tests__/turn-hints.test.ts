@@ -95,6 +95,7 @@ const PLAIN: TurnHintFacts = {
   backToSale: false,
   warm: false,
   moreTonight: false,
+  dayAnswered: false,
   occasionHints: [],
   sexting: CALM,
   timeWaster: undefined,
