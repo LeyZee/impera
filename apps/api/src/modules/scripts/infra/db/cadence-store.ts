@@ -27,6 +27,7 @@ import type { CadenceStore, QueuedStructure, StoredCadence } from '../../domain/
 
 type VersionRow = typeof schema.scriptStructureVersions.$inferSelect;
 type CadenceRow = typeof schema.scriptCadences.$inferSelect;
+type CadenceInsert = typeof schema.scriptCadences.$inferInsert;
 
 const cadences = schema.scriptCadences;
 const structures = schema.scriptStructures;
@@ -40,6 +41,9 @@ const NEVER_CHECKED: StoredCadence = {
   outcome: null,
   skipped: [],
   checkedAt: null,
+  stockFloor: null,
+  stockShare: null,
+  stock: null,
 };
 
 /** A row as the contract has it, parsed: written by this module only, but a row is still a boundary. */
@@ -51,6 +55,20 @@ const cadenceOf = (row: CadenceRow | undefined): StoredCadence =>
         outcome: row.outcome === null ? null : ScriptCadenceOutcomeSchema.parse(row.outcome),
         skipped: SkippedSchema.parse(row.skipped),
         checkedAt: row.checkedAt,
+        stockFloor: row.stockFloor,
+        stockShare: row.stockShare,
+        stock:
+          row.stockCheckedAt === null ||
+          row.stockActive === null ||
+          row.stockShort === null ||
+          row.stockPlayable === null
+            ? null
+            : {
+                active: row.stockActive,
+                short: row.stockShort,
+                playable: row.stockPlayable,
+                checkedAt: row.stockCheckedAt,
+              },
       };
 
 /** A version as the contract has it (the versions read here were all written after migration 0095). */
@@ -98,6 +116,20 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
   const inCreator = <T>(creatorId: string, fn: (tx: Transaction) => Promise<T>): Promise<T> =>
     withTenantJob(db, creatorId, 'ask_scripts', fn);
 
+  /** What the hourly job found for her, under her tenant: its calendar's outcome or her stock, each alone. */
+  const writeFound = (
+    creatorId: CreatorId,
+    found:
+      | Pick<CadenceInsert, 'outcome' | 'skipped' | 'checkedAt'>
+      | Pick<CadenceInsert, 'stockActive' | 'stockShort' | 'stockPlayable' | 'stockCheckedAt'>,
+  ): Promise<void> =>
+    inCreator(creatorId, async (tx) => {
+      await tx
+        .insert(cadences)
+        .values({ creatorId, ...found })
+        .onConflictDoUpdate({ target: cadences.creatorId, set: { ...found, updatedAt: sql`now()` } });
+    });
+
   return {
     // `creators` is out of RLS: only the owner and an active manager read a cadence, so anyone else gets the same 404
     // for a creator that exists and one that does not (recette SEC-06).
@@ -108,15 +140,21 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
         return cadenceOf(row);
       }),
 
-    setDays: (creatorId, days, userId) =>
+    set: (creatorId, settings, userId) =>
       withTenantMember(db, creatorId, userId, async (tx) => {
         if (!(await exists(tx, creatorId))) return null;
+        // A setting left out stays as it is: only what is given is written.
+        const given = {
+          days: settings.days,
+          ...(settings.stockFloor === undefined ? {} : { stockFloor: settings.stockFloor }),
+          ...(settings.stockShare === undefined ? {} : { stockShare: settings.stockShare }),
+        };
         const [row] = await tx
           .insert(cadences)
-          .values({ creatorId, days, updatedBy: userId })
+          .values({ creatorId, ...given, updatedBy: userId })
           .onConflictDoUpdate({
             target: cadences.creatorId,
-            set: { days, updatedBy: userId, updatedAt: sql`now()` },
+            set: { ...given, updatedBy: userId, updatedAt: sql`now()` },
           })
           .returning();
         await tx.insert(schema.auditLog).values({
@@ -125,7 +163,7 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
           action: 'script_cadence.update',
           entity: 'script_cadence',
           entityId: creatorId,
-          details: { days },
+          details: given,
         });
         return cadenceOf(row);
       }),
@@ -142,13 +180,19 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
         ).map((row) => ({ id: CreatorIdSchema.parse(row.id), timeZone: row.timeZone })),
       ),
 
-    days: (creatorId) =>
+    settings: (creatorId) =>
       inCreator(creatorId, async (tx) => {
         const [row] = await tx
-          .select({ days: cadences.days })
+          .select({ days: cadences.days, stockFloor: cadences.stockFloor, stockShare: cadences.stockShare })
           .from(cadences)
           .where(eq(cadences.creatorId, creatorId));
-        return row?.days ?? SCRIPT_CADENCE_DEFAULT_DAYS;
+        return (
+          row ?? {
+            days: SCRIPT_CADENCE_DEFAULT_DAYS,
+            stockFloor: null,
+            stockShare: null,
+          }
+        );
       }),
 
     queue: (creatorId) =>
@@ -238,15 +282,15 @@ export function createDrizzleCadenceStore(db: Database, adminDb: Database): Cade
             .where(and(eq(queue.creatorId, creatorId), eq(queue.position, row.position)));
       }),
 
-    record: (creatorId, outcome, skipped, now) =>
-      inCreator(creatorId, async (tx) => {
-        await tx
-          .insert(cadences)
-          .values({ creatorId, outcome, skipped: [...skipped], checkedAt: now })
-          .onConflictDoUpdate({
-            target: cadences.creatorId,
-            set: { outcome, skipped: [...skipped], checkedAt: now, updatedAt: now },
-          });
+    recordStock: (creatorId, stock, now) =>
+      writeFound(creatorId, {
+        stockActive: stock.active,
+        stockShort: stock.short,
+        stockPlayable: stock.playable,
+        stockCheckedAt: now,
       }),
+
+    record: (creatorId, outcome, skipped, now) =>
+      writeFound(creatorId, { outcome, skipped: [...skipped], checkedAt: now }),
   };
 }
