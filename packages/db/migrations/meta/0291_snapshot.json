@@ -1,6 +1,6 @@
 {
-  "id": "eaffea72-f306-4380-bbf4-314913709892",
-  "prevId": "822b9374-af6b-4966-9edd-09f12b03f1ca",
+  "id": "b104bff2-e8e8-4a02-a582-4198bf8b1ee7",
+  "prevId": "90ffe721-d1b9-4da0-b80f-6407d5be6a32",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -19317,6 +19317,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "session_reminder_minute": {
+          "name": "session_reminder_minute",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1080
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -19385,6 +19392,10 @@
         "scheduling_settings_not_taken_delay_check": {
           "name": "scheduling_settings_not_taken_delay_check",
           "value": "\"scheduling_settings\".\"not_taken_delay_minutes\" is null or \"scheduling_settings\".\"not_taken_delay_minutes\" between 5 and 240"
+        },
+        "scheduling_settings_session_reminder_check": {
+          "name": "scheduling_settings_session_reminder_check",
+          "value": "\"scheduling_settings\".\"session_reminder_minute\" between 0 and 1439"
         },
         "scheduling_settings_report_gap_check": {
           "name": "scheduling_settings_report_gap_check",
