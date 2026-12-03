@@ -7,7 +7,7 @@ import { clockAt, readerZone } from '@/scheduling/time';
 export const STATE_LABELS: Readonly<Record<ConversationState, string>> = {
   idle: 'Rien à faire',
   pending: 'Message reçu',
-  drafting: 'L’agent écrit',
+  drafting: 'Lyah écrit',
   awaiting_approval: 'À valider',
   sending: 'Envoi en cours',
   human: 'Un humain répond',
@@ -55,7 +55,7 @@ export const HANDS: readonly Hand[] = ['yours', 'agent', 'care', 'quiet'];
 
 export const HAND_TITLES: Readonly<Record<Hand, string>> = {
   yours: 'À toi',
-  agent: 'L’agent s’en occupe',
+  agent: 'Lyah s’en occupe',
   care: 'Mode soin',
   quiet: 'Rien à faire',
 };
@@ -195,8 +195,8 @@ export function sharedMode(lines: readonly Line[]): ConversationMode | null {
 
 /** What the mode means for the person reading, in one sentence. */
 export const MODE_MEANINGS: Readonly<Record<ConversationMode, string>> = {
-  copilot: 'En copilote : chaque réponse de l’agent attend ton accord.',
-  auto: 'En automatique : l’agent répond seul.',
+  copilot: 'En copilote : chaque réponse de Lyah attend ton accord.',
+  auto: 'En automatique : Lyah répond seule.',
 };
 
 /** The emoji of a desire band that says something, before its word (D-03: a category is an emoji). */
@@ -257,8 +257,8 @@ export function onlyConversations<T extends { readonly conversation: Conversatio
  */
 export function outageWords(outage: { readonly since: string | null }, timeZone: string): string {
   return outage.since === null
-    ? 'IA indisponible, un humain répond.'
-    : `IA indisponible depuis ${clockAt(outage.since, timeZone)}, un humain répond.`;
+    ? 'Lyah indisponible, un humain répond.'
+    : `Lyah indisponible depuis ${clockAt(outage.since, timeZone)}, un humain répond.`;
 }
 
 /** The clock an outage is said at: her creators' zone when they share one, the reader's otherwise (A9). */

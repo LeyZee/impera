@@ -85,7 +85,7 @@ const cut = (text: string, max: number): string => (text.length <= max ? text : 
 
 /** The gesture, said the same way each time: the bot's account, never one's own (P2-02). */
 const GESTURE =
-  'Dans le profil Chrome de l’IA, reconnecte le « bot » sur Reveal, puis « Synchroniser » dans l’extension.';
+  'Dans le profil Chrome de Lyah, reconnecte le « bot » sur Reveal, puis « Synchroniser » dans l’extension.';
 
 function messageOf(
   clock: SessionReminderClock,
@@ -98,10 +98,10 @@ function messageOf(
   const expiresAt = clock.expiresAt;
   const when =
     clock.state === 'expired' || (expiresAt !== null && expiresAt.getTime() <= now.getTime())
-      ? `La session ${platform} de l’IA a expiré : l’IA ne lit plus rien.`
+      ? `La session ${platform} de Lyah a expiré : Lyah ne lit plus rien.`
       : expiresAt === null
-        ? `La session ${platform} de l’IA ne dit pas quand elle expire.`
-        : `La session ${platform} de l’IA expire à ${clockText(expiresAt, timeZone)}.`;
+        ? `La session ${platform} de Lyah ne dit pas quand elle expire.`
+        : `La session ${platform} de Lyah expire à ${clockText(expiresAt, timeZone)}.`;
   return {
     title: cut(`${clock.creatorName} · ${subject}`, PUSH_TITLE_MAX),
     body: cut(`${when} ${GESTURE}`, PUSH_BODY_MAX),

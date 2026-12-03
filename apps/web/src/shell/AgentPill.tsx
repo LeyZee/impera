@@ -11,7 +11,7 @@ import { useAiOutage } from '@/screens/tracking/outage';
 import { outageWords } from '@/screens/tracking/view';
 
 const TITLE = {
-  unavailable: 'Le serveur ne répond pas : mode de l’agent inconnu. Ouvrir le Dashboard.',
+  unavailable: 'Le serveur ne répond pas : mode de Lyah inconnu. Ouvrir le Dashboard.',
   empty: 'Aucune créatrice encore : pas d’agent à suivre. Ouvrir le Dashboard.',
 } as const;
 
@@ -54,7 +54,7 @@ export function AgentPill(): JSX.Element {
     reveal === 'cut'
       ? { label: 'Reveal coupé', tone: 'bad', live: false }
       : aiOutage !== null
-        ? { label: 'IA indisponible', tone: 'bad', live: false }
+        ? { label: 'Lyah indisponible', tone: 'bad', live: false }
         : reveal === 'late'
           ? { label: 'Reveal en retard', tone: 'warn', live: false }
           : said === null
@@ -74,18 +74,18 @@ export function AgentPill(): JSX.Element {
   const modeName = live !== null && several ? `${live.creatorName} · ${modePill.label}` : modePill.label;
   const title =
     view.source === 'loading'
-      ? 'Agent : lecture en cours.'
+      ? 'Lyah : lecture en cours.'
       : view.source === 'unavailable' || view.source === 'empty'
         ? TITLE[view.source]
         : reveal === 'cut'
-          ? `Agent : ${modeName}. La lecture de Reveal est coupée : l’IA ne lit plus les fans. Voir le Dashboard.`
+          ? `Lyah : ${modeName}. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Voir le Dashboard.`
           : aiOutage !== null
-            ? `Agent : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Voir le Dashboard.`
+            ? `Lyah : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Voir le Dashboard.`
             : reveal === 'late'
-              ? `Agent : ${modeName}. Reveal est lu avec du retard. Voir le Dashboard.`
+              ? `Lyah : ${modeName}. Reveal est lu avec du retard. Voir le Dashboard.`
               : stalled !== null && live?.mode !== 'stop'
-                ? `Agent : ${label}, mais rien ne tourne : ${stalled}. Voir le Dashboard.`
-                : `Agent : ${label}. Le changer sur le Dashboard.`;
+                ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Voir le Dashboard.`
+                : `Lyah : ${label}. Le changer sur le Dashboard.`;
   return (
     <Link
       to="/"

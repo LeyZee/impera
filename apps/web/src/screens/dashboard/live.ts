@@ -32,7 +32,7 @@ const KIND_LABEL: Readonly<Record<DashboardTodo['kind'], string>> = {
 
 /** A line's name; an outage over says so (IA-07): never « IA indisponible » above « L’IA répond de nouveau ». */
 const kindLabelOf = (todo: DashboardTodo): string =>
-  todo.kind === 'llm_unavailable' && todo.voiceBack === true ? 'IA de retour' : KIND_LABEL[todo.kind];
+  todo.kind === 'llm_unavailable' && todo.voiceBack === true ? 'Lyah de retour' : KIND_LABEL[todo.kind];
 
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n > 1 ? many : one}`;
 
@@ -319,8 +319,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       ? {
           budgetNote:
             budgetTone === 'bad'
-              ? `Le budget IA du jour est atteint (${euroCents(spent)} sur ${eur(budget.cap)}) : l’agent ne propose plus rien jusqu’à demain.`
-              : `À ${euroCents(spent)} sur ${eur(budget.cap)} de budget IA, l’agent s’arrêtera bientôt.`,
+              ? `Le budget IA du jour est atteint (${euroCents(spent)} sur ${eur(budget.cap)}) : Lyah ne propose plus rien jusqu’à demain.`
+              : `À ${euroCents(spent)} sur ${eur(budget.cap)} de budget IA, Lyah s’arrêtera bientôt.`,
         }
       : {}),
   };
@@ -338,7 +338,7 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       ...base,
       tone: 'idle',
       headline: 'La messagerie Reveal n’est **pas encore reliée**',
-      lead: `${salesLinked}L’agent commencera à lire les conversations dès que la session Reveal sera capturée depuis l’extension.${alsoVoice}`,
+      lead: `${salesLinked}Lyah commencera à lire les conversations dès que la session Reveal sera capturée depuis l’extension.${alsoVoice}`,
       // The way to do it exists: its guide, offered to the owner, who alone captures the session (ADM-18).
       action: 'Comment relier Reveal',
       actionTo: '/aide/reveal',
@@ -353,7 +353,7 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       ...base,
       tone: 'bad',
       headline: 'La lecture de Reveal est **coupée**',
-      lead: `La session Reveal de l’IA a expiré.${lastClock} Dans le profil Chrome de l’IA, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.${alsoVoice}`,
+      lead: `La session Reveal de Lyah a expiré.${lastClock} Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.${alsoVoice}`,
       action: 'Reconnecter Reveal',
       actionTo: '/aide/reveal',
       actionStrong: true,
@@ -363,8 +363,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   if (reveal.outage !== null) {
     const cause =
       reveal.outage.reason === 'format_changed'
-        ? 'Reveal a changé sa façon de répondre : l’IA ne lit plus les fans et ne leur répond plus.'
-        : 'Reveal ne répond plus : l’IA ne lit plus les fans et ne leur répond plus.';
+        ? 'Reveal a changé sa façon de répondre : Lyah ne lit plus les fans et ne leur répond plus.'
+        : 'Reveal ne répond plus : Lyah ne lit plus les fans et ne leur répond plus.';
     return {
       ...base,
       tone: 'bad',
@@ -424,7 +424,7 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
           ? `Aucun modèle IA n’a répondu : ${down === 1 ? 'un fan attend' : `${fansWaiting(down)} attendent`} un chatteur.`
           : '',
     action: 'Voir l’urgence',
-    foldTitle: 'L’agent fonctionne normalement',
+    foldTitle: 'Lyah fonctionne normalement',
   };
 }
 
@@ -499,7 +499,7 @@ function countsOf(figures: { readonly sales: number; readonly refunds: number })
 }
 
 const SELLER_NAME: Readonly<Record<Exclude<RevealSeller['kind'], 'member'>, string>> = {
-  agent: 'L’agent',
+  agent: 'Lyah',
   unlinked: 'Chatteur non relié',
   none: 'Sans chatteur',
 };
@@ -577,7 +577,7 @@ function agencyOf({ budget }: ApiDashboard): AgencyState {
         : {
             tone,
             value: `${euroCents(spent)} sur ${eur(budget.cap)}`,
-            sub: `alerte à ${eur(budget.alertAt)}, l’agent s’arrête à ${eur(budget.cap)}`,
+            sub: `alerte à ${eur(budget.alertAt)}, Lyah s’arrête à ${eur(budget.cap)}`,
             gauge: {
               value: budget.cap > 0 ? Math.min(100, Math.round((spent / budget.cap) * 100)) : 0,
               mark: budget.cap > 0 ? Math.round((budget.alertAt / budget.cap) * 100) : 0,

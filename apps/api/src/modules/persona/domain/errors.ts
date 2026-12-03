@@ -82,7 +82,7 @@ export class PersonaSampleReplyUnprocessable extends DomainError {
   constructor(faults: readonly PersonaSampleReplyFault[]) {
     super(
       'persona_sample_reply_unprocessable' satisfies PersonaErrorCode,
-      'Une réponse type contient ce que l’agent n’a jamais le droit d’écrire : corrige-la avant d’enregistrer',
+      'Une réponse type contient ce que Lyah n’a jamais le droit d’écrire : corrige-la avant d’enregistrer',
       {
         details: {
           faults: faults.map(({ index, code }) => ({ index, code })),

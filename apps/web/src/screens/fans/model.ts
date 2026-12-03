@@ -19,12 +19,12 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
     payers: 'Payeurs',
     never_paid: 'N’ont jamais payé',
     unanswered: 'Sans réponse',
-    no_ai: 'Sans IA',
+    no_ai: 'Sans Lyah',
   };
   return labels[filter];
 }
 
-/** « Sans réponse » and « Sans IA » first, after « Tous »: the two counts the verdict reads (écran des fans, 27/11). */
+/** « Sans réponse » and « Sans Lyah » first, after « Tous »: the two counts the verdict reads (écran des fans, 27/11). */
 export const FILTERS: readonly FanListFilter[] = [
   'all',
   'unanswered',
@@ -43,7 +43,7 @@ export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
   payers: 'Aucun fan n’a encore payé.',
   never_paid: 'Tous ses fans ont déjà payé.',
   unanswered: 'Personne n’attend de réponse.',
-  no_ai: 'L’IA répond à tous ses fans.',
+  no_ai: 'Lyah répond à tous ses fans.',
 };
 
 export const SORT_LABELS: Readonly<Record<FanListSort, string>> = {
@@ -82,7 +82,7 @@ export function shownStates(states: readonly FanListState[]): {
 
 export function holderLine(item: Pick<FanListItem, 'holder' | 'holderName'>): string {
   const words: Readonly<Record<FanHolder, string>> = {
-    agent: 'Agent',
+    agent: 'Lyah',
     copilot: 'Copilote',
     human: item.holderName ?? 'Un humain',
     none: '—',
@@ -141,8 +141,8 @@ export function whoLine(
   item: Pick<FanListItem, 'holder' | 'holderName' | 'hold'>,
   now: Date,
 ): { readonly text: string; readonly tone: Tone | null } {
-  if (item.holder === 'agent') return { text: 'L’IA répond', tone: null };
-  if (item.holder === 'copilot') return { text: 'L’IA, un chatteur valide', tone: null };
+  if (item.holder === 'agent') return { text: 'Lyah répond', tone: null };
+  if (item.holder === 'copilot') return { text: 'Lyah, un chatteur valide', tone: null };
   if (item.holder === 'none') return { text: 'Pas encore de conversation', tone: null };
   const hold = item.hold;
   if (hold?.by === 'code')
@@ -201,8 +201,8 @@ export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' |
 /** Why a capsule is locked, as its tip says it. */
 export function lockWhy(item: Pick<FanListItem, 'states'>): string {
   return item.states.includes('age_disputed')
-    ? 'Son âge est à vérifier : l’IA ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
-    : 'C’est le code qui a coupé l’IA. Ouvre sa conversation et relis-la avant de la lui rendre.';
+    ? 'Son âge est à vérifier : Lyah ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
+    : 'C’est le code qui a coupé Lyah. Ouvre sa conversation et relis-la avant de la lui rendre.';
 }
 
 /**
@@ -215,7 +215,7 @@ export function verdictOf(
 ): { readonly tone: 'bad' | 'warn' | 'good'; readonly text: string; readonly sub: string | null } {
   const { unanswered, noAi } = page.counts;
   const noAiLine =
-    noAi === 0 ? null : noAi === 1 ? '1 fan est sans IA.' : `${String(noAi)} fans sont sans IA.`;
+    noAi === 0 ? null : noAi === 1 ? '1 fan est sans Lyah.' : `${String(noAi)} fans sont sans Lyah.`;
   if (unanswered === 0) return { tone: 'good', text: 'Personne n’attend de réponse.', sub: noAiLine };
   const waiting = page.items.filter((item) => item.waitingSince !== null);
   const forgotten = waiting.filter((item) => waitOf(item, now).tone === 'bad');
@@ -231,7 +231,7 @@ export function verdictOf(
       : forgotten.length > 1
         ? `${String(forgotten.length)} d’entre eux n’ont personne pour leur répondre.`
         : unanswered === 1
-          ? 'Personne ne lui répond : ouvre-le, ou rends-le à l’IA.'
-          : `Personne ne répond à ${alone.displayName} : ouvre-le, ou rends-le à l’IA.`;
+          ? 'Personne ne lui répond : ouvre-le, ou rends-le à Lyah.'
+          : `Personne ne répond à ${alone.displayName} : ouvre-le, ou rends-le à Lyah.`;
   return { tone: forgotten.length > 0 ? 'bad' : 'warn', text, sub };
 }

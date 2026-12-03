@@ -132,7 +132,7 @@ describe('Jours modifiés (ADR 0148 § 3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une plage' }));
     // 0 h to 4 h: 0 h to 1 h is the night before's slot, 1 h to 4 h is beyond her week.
     expect(flat((await screen.findByRole('note')).textContent)).toBe(
-      'Ce jour-là, l’IA répondra aussi de 1 h à 4 h, hors de sa semaine type.',
+      'Ce jour-là, Lyah répondra aussi de 1 h à 4 h, hors de sa semaine type.',
     );
   });
 });

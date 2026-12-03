@@ -35,29 +35,28 @@ const MINUTE_MS = 60_000;
 
 /** Why it waits for a human, and what the agent does meanwhile: one sentence per kind (revue 08, Clarté). */
 const WHY: Readonly<Record<WaitingConversation['kind'], string>> = {
-  minor: 'Il a peut-être moins de 18 ans. L’agent ne lui écrit plus.',
-  non_consent: 'Un message ou un média pose une question de consentement. L’agent ne lui écrit plus.',
-  distress: 'Il semble en détresse. L’agent ne lui écrit plus, un humain doit lui répondre.',
-  meeting: 'Il veut la rencontrer. L’agent attend qu’un humain réponde.',
-  manipulation: 'Il essaie de faire sortir l’agent de son rôle. L’agent attend un humain.',
-  guard: 'Une garde a bloqué la réponse. L’agent attend un humain.',
+  minor: 'Il a peut-être moins de 18 ans. Lyah ne lui écrit plus.',
+  non_consent: 'Un message ou un média pose une question de consentement. Lyah ne lui écrit plus.',
+  distress: 'Il semble en détresse. Lyah ne lui écrit plus, un humain doit lui répondre.',
+  meeting: 'Il veut la rencontrer. Lyah attend qu’un humain réponde.',
+  manipulation: 'Il essaie de faire sortir Lyah de son rôle. Lyah attend un humain.',
+  guard: 'Une garde a bloqué la réponse. Lyah attend un humain.',
   budget: 'Le plafond IA du jour est atteint. Un chatteur prend le relais.',
-  keyword: 'Il a écrit un mot-clé d’alerte. L’agent attend un humain.',
+  keyword: 'Il a écrit un mot-clé d’alerte. Lyah attend un humain.',
   llm_unavailable: 'Aucun modèle IA n’a répondu. Un chatteur prend le relais.',
-  other: 'L’agent a passé la main. Un humain doit lui répondre.',
-  custom_alert: 'Une de ses alertes personnalisées a sonné. L’agent attend un humain.',
+  other: 'Lyah a passé la main. Un humain doit lui répondre.',
+  custom_alert: 'Une de ses alertes personnalisées a sonné. Lyah attend un humain.',
   identity_doubt: 'Le fan doute que ce soit vraiment elle. Un chatteur en poste lui répond.',
   persona_inactive:
     // Read by a chatter or a manager too, who cannot activate one (recette CHT-13, MAN-01): the sentence says who can.
-    'Elle n’a pas de persona active : l’agent n’écrit rien. Le propriétaire en active une dans Créatrices › Persona.',
-  custom_order:
-    'Il demande quelque chose fait pour lui : un humain prend la commande, l’agent ne promet rien.',
+    'Elle n’a pas de persona active : Lyah n’écrit rien. Le propriétaire en active une dans Créatrices › Persona.',
+  custom_order: 'Il demande quelque chose fait pour lui : un humain prend la commande, Lyah ne promet rien.',
   sale_trouble:
     'Une vente coince encore : il n’arrive pas à ouvrir son achat, ou il se plaint à nouveau de ce qu’il a acheté. Un humain doit lui répondre.',
   awaiting_approval: 'Un brouillon attend d’être validé depuis plus de 10 minutes.',
-  send_failed: 'Un message n’a pas pu partir. L’agent ne réessaie plus, un humain doit le renvoyer.',
+  send_failed: 'Un message n’a pas pu partir. Lyah ne réessaie plus, un humain doit le renvoyer.',
   unanswered: 'Son dernier message attend depuis plus de 30 minutes, sans brouillon ni réponse en cours.',
-  fragile_proposed: 'L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.',
+  fragile_proposed: 'Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.',
 };
 
 /** A fan the platform gives no name (an empty pseudonym): the same words as Suivi, never an empty title. */
@@ -118,7 +117,7 @@ const GRAVE: ReadonlySet<WaitingConversation['kind']> = new Set(['minor', 'non_c
  * A fan held because no model answered, once a model answered a real call after he was handed over (IA-07, recette
  * 27/11 A9): the outage is over, his line says to give him back to the agent. It goes once nobody is held for it any more.
  */
-const VOICE_BACK_WHY = 'L’IA répond de nouveau : rends la main à ces fans.';
+const VOICE_BACK_WHY = 'Lyah répond de nouveau : rends la main à ces fans.';
 
 /**
  * Whether a fan held for an outage since `since` may be told the AI is back (recette 27/11, A9): the models answer now

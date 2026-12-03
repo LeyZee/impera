@@ -32,7 +32,7 @@ export function todoLabel(todo: DashboardTodo): string {
   if (todo.kind === 'unanswered') return 'Sans réponse';
   if (todo.kind === 'fragile_proposed') return 'Le marquer fragile ?';
   // The outage is over (IA-07): never « IA indisponible » above « L’IA répond de nouveau ».
-  if (todo.kind === 'llm_unavailable' && todo.voiceBack === true) return 'IA de retour';
+  if (todo.kind === 'llm_unavailable' && todo.voiceBack === true) return 'Lyah de retour';
   return CAUSE_LABELS[todo.kind];
 }
 
@@ -113,19 +113,19 @@ function alertNote(trigger: AlertTrigger): string {
       ? 'Alerte personnalisée'
       : `Alerte « ${SYSTEM_ALERT_LABELS[trigger.alert.code]} »`;
   const word = trigger.keyword === undefined ? '' : ` (mot « ${trigger.keyword} »)`;
-  return `${name}${word} : l’agent continue`;
+  return `${name}${word} : Lyah continue`;
 }
 
 /** The note an event leaves in the thread, or null for the events the messages already show. */
 function noteOf(event: ConversationEventView, timeZone: string): string | null {
   if (event.type === 'handoff_requested')
     return withReason(
-      `L’agent passe la main (${handoffCauseLabel(event.payload.cause, event.payload.trigger?.keyword)})`,
+      `Lyah passe la main (${handoffCauseLabel(event.payload.cause, event.payload.trigger?.keyword)})`,
       event.payload.reason,
     );
   if (event.type === 'takeover_started') return withReason('Un humain reprend la main', event.payload.reason);
   if (event.type === 'alert_triggered') return alertNote(event.payload.trigger);
-  if (event.type === 'takeover_ended') return 'La main revient à l’agent';
+  if (event.type === 'takeover_ended') return 'La main revient à Lyah';
   if (event.type === 'draft_rejected') return withReason('Brouillon refusé', event.payload.reason);
   if (event.type === 'draft_expired') return withReason('Brouillon abandonné', event.payload.reason);
   if (event.type === 'send_failed' && event.payload.isFinal === true)
@@ -138,7 +138,7 @@ function noteOf(event: ConversationEventView, timeZone: string): string | null {
   if (event.type === 'reply_skipped')
     return event.payload.reason === 'llm_unavailable'
       ? 'Aucune IA n’a répondu : pas de brouillon pour ce message'
-      : 'L’agent n’a rien à répondre à ce message';
+      : 'Lyah n’a rien à répondre à ce message';
   if (event.type === 'reply_deferred')
     return `Hors de ses heures : la réponse attend l’ouverture de son créneau, ${openingWords(event.payload.until, event.createdAt, timeZone)}`;
   return null;

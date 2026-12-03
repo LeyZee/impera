@@ -229,7 +229,7 @@ describe('Créatrices › Scripts, les descriptions (SC-04 lot c3)', () => {
     expect(within(region).getByText('Offert')).toBeDefined();
     expect(within(region).getByText(/Elle cite un montant/u)).toBeDefined();
     expect(within(region).getByText('Son ressenti : Ma préférée')).toBeDefined();
-    expect(within(region).getByText('L’IA n’est pas sûre')).toBeDefined();
+    expect(within(region).getByText('Lyah n’est pas sûre')).toBeDefined();
     expect(within(region).getByText('Alerte de sécurité')).toBeDefined();
     // Held back by the code: never under « Tout valider », validated alone.
     expect(within(region).getAllByRole('button', { name: 'Tout valider' })).toHaveLength(1);
@@ -413,7 +413,7 @@ describe('Créatrices › Scripts, les descriptions (SC-04 lot c3)', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Relire les descriptions' }));
     const region = await screen.findByRole('region', { name: 'Descriptions de S012' });
-    expect(within(region).getByText('L’IA n’a pas pu décrire 1 média : à toi de le relancer')).toBeDefined();
+    expect(within(region).getByText('Lyah n’a pas pu décrire 1 média : à toi de le relancer')).toBeDefined();
     expect(within(region).getByText(/Elle ne réessaie plus d’elle-même/u)).toBeDefined();
     fireEvent.click(within(region).getByRole('button', { name: 'Réessayer' }));
     await waitFor(() => {

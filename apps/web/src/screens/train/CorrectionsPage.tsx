@@ -237,7 +237,7 @@ function CorrectionCard({
       {item.note === null ? null : <p className="co-card__note">« {item.note} »</p>}
       {diff === null ? (
         <section className="co-side" aria-label="Avant">
-          <h3 className="nv-eyebrow co-side__title">L’agent avait écrit</h3>
+          <h3 className="nv-eyebrow co-side__title">Lyah avait écrit</h3>
           {item.before.map((bubble, index) => (
             <p key={index} className="co-side__bubble">
               {bubble}
@@ -247,7 +247,7 @@ function CorrectionCard({
       ) : (
         <div className="co-card__sides">
           <section className="co-side" aria-label="Avant">
-            <h3 className="nv-eyebrow co-side__title">L’agent avait écrit</h3>
+            <h3 className="nv-eyebrow co-side__title">Lyah avait écrit</h3>
             <p className="co-side__bubble">
               <Parts parts={diff.before} mark="del" />
             </p>

@@ -169,12 +169,12 @@ export function creatorsLine(
 export function pauseLine(pausesAgent: boolean, notify = true): string {
   if (notify) {
     return pausesAgent
-      ? 'Met l’agent en pause sur ce fan et passe la main à un humain'
-      : 'Prévient sans mettre l’agent en pause';
+      ? 'Met Lyah en pause sur ce fan et passe la main à un humain'
+      : 'Prévient sans mettre Lyah en pause';
   }
   return pausesAgent
-    ? 'Met l’agent en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.'
-    : 'Ne prévient personne, l’agent continue. Gardée dans l’historique du Suivi.';
+    ? 'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.'
+    : 'Ne prévient personne, Lyah continue. Gardée dans l’historique du Suivi.';
 }
 
 /**
@@ -200,7 +200,7 @@ export const SYSTEM_ALERTS: Readonly<
 > = {
   keyword: {
     title: 'Mots-clés de la persona',
-    what: 'Un fan écrit un des mots-clés de sa persona : l’agent se met en pause et un humain est prévenu.',
+    what: 'Un fan écrit un des mots-clés de sa persona : Lyah se met en pause et un humain est prévenu.',
   },
   service_request: {
     title: 'Demande de service',
@@ -245,7 +245,7 @@ export function systemLine(
 export const testCostLine = (draft: Pick<AlertDraft, 'phrase'>): string =>
   draft.phrase.trim() === ''
     ? 'Les mots-clés se testent sans IA.'
-    : 'La phrase se teste par l’IA : un appel au modèle, compté dans le budget du jour.';
+    : 'La phrase se teste par Lyah : un appel au modèle, compté dans le budget du jour.';
 
 /**
  * The creator whose active persona reads the phrase (recette M13): the one she picked, while it is still among the
@@ -328,12 +328,12 @@ export function testVerdict(sent: AlertTestBody, result: AlertTestResult, pauses
         : `${result.keywords.length === 1 ? 'Mot-clé trouvé' : 'Mots-clés trouvés'} : ${quoted(result.keywords)}.`,
     );
   }
-  if (result.phraseMatched === true) lines.push('L’IA reconnaît la situation de la phrase.');
-  if (result.phraseMatched === false) lines.push('L’IA ne reconnaît pas la situation de la phrase.');
+  if (result.phraseMatched === true) lines.push('Lyah reconnaît la situation de la phrase.');
+  if (result.phraseMatched === false) lines.push('Lyah ne reconnaît pas la situation de la phrase.');
   const unread = sent.alert.phrase !== null && result.phraseMatched === null;
   const headline = rings
     ? pausesAgent
-      ? 'Elle sonnerait, et mettrait l’agent en pause pour ce fan.'
+      ? 'Elle sonnerait, et mettrait Lyah en pause pour ce fan.'
       : 'Elle sonnerait.'
     : unread
       ? 'La phrase n’a pas pu être lue.'

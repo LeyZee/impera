@@ -94,9 +94,9 @@ const OUTPUTS: Readonly<Record<SentDrop['category'], string>> = {
   telegram_post: 'À publier sur son canal Telegram, dans cet ordre.',
   whale_gift: 'À ranger dans Reveal, dossier des cadeaux : offert à un gros fan, jamais revendu.',
   voice_beep:
-    'À ranger dans Reveal, dossier des vocaux de l’IA : envoyé à un fan qui la croit un robot, jamais vendu.',
+    'À ranger dans Reveal, dossier des vocaux de Lyah : envoyé à un fan qui la croit un robot, jamais vendu.',
   voice_real:
-    'À ranger dans Reveal, dossier des vocaux de l’IA : la preuve qu’elle est bien réelle, jamais vendue.',
+    'À ranger dans Reveal, dossier des vocaux de Lyah : la preuve qu’elle est bien réelle, jamais vendue.',
   sale_video:
     'À ranger dans Reveal, dossier des vidéos à vendre : vendue au prix de la grille, jamais offerte.',
 };

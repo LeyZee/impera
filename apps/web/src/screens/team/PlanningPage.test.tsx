@@ -1665,17 +1665,17 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     await waitFor(() => {
-      expect(text(row)).toContain('IA automatique · jour et nuit');
+      expect(text(row)).toContain('Lyah automatique · jour et nuit');
     });
     // Wednesday's night still has an hour with nobody after Théo (5 h – 6 h): the only one left to fill; the agent
     // holds the 19 others alone (ADR 0048 § 1), as the server's count does.
     expect(cornerLines()).toEqual(['1 shift · 6 h', '1 place à pourvoir']);
     expect(within(row).getAllByRole('button', { name: /^À pourvoir/u })).toHaveLength(1);
-    expect(within(row).getAllByRole('img', { name: /, l’IA seule$/u })).toHaveLength(19);
+    expect(within(row).getAllByRole('img', { name: /, Lyah seule$/u })).toHaveLength(19);
     expect(screen.getByRole('region', { name: 'Charge de la semaine' }).textContent).toContain('Théo');
     const cover = screen.getByRole('region', { name: 'Couverture des comptes de la semaine' });
     expect(text(cover)).toContain('Nora Vidal, @nora sur Reveal');
-    expect(text(cover)).toContain('IA seule 162 h');
+    expect(text(cover)).toContain('Lyah seule 162 h');
   });
 
   it('says « Aucun compte à couvrir. » when the agency has no account, never a bare title (recette EQP-12)', async () => {
@@ -1690,7 +1690,7 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     expect(cover.querySelector('ul')).toBeNull();
   });
 
-  it('never says « IA seule » on a créneau that wants two chatters: the agent stands for none (ADR 0049 § 2)', async () => {
+  it('never says « Lyah seule » on a créneau that wants two chatters: the agent stands for none (ADR 0049 § 2)', async () => {
     const base = settingsOf();
     const [version] = base.versions;
     if (version === undefined) throw new Error('no version');
@@ -1704,11 +1704,11 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     await waitFor(() => {
-      expect(text(row)).toContain('IA automatique · jour et nuit');
+      expect(text(row)).toContain('Lyah automatique · jour et nuit');
     });
     // Wednesday's hour after Théo, and two places on each noon from Wednesday to Sunday; the agent holds the rest.
     expect(cornerLines()).toEqual(['1 shift · 6 h', '11 places à pourvoir']);
-    expect(within(row).getAllByRole('img', { name: /, l’IA seule$/u })).toHaveLength(14);
+    expect(within(row).getAllByRole('img', { name: /, Lyah seule$/u })).toHaveLength(14);
   });
 
   it('leaves a créneau to fill in Copilote, the agent said in its name', async () => {
@@ -1716,12 +1716,12 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     await waitFor(() => {
-      expect(text(row)).toContain('IA copilote · jour et nuit');
+      expect(text(row)).toContain('Lyah copilote · jour et nuit');
     });
     expect(cornerLines()).toEqual(['1 shift · 6 h', '20 places à pourvoir']);
     const fill = within(row).getAllByRole('button', { name: /^À pourvoir/u })[0];
     expect(text(fill ?? null).length).toBeGreaterThan(0);
-    expect(fill?.getAttribute('aria-label')).toMatch(/ ; l’IA en copilote$/u);
+    expect(fill?.getAttribute('aria-label')).toMatch(/ ; Lyah en copilote$/u);
   });
 
   it('reads the week on the agency’s créneaux when they start after midnight, Sunday’s last one whole', async () => {
@@ -1737,7 +1737,7 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
       ).toHaveLength(0);
     });
     expect(
-      within(row).getAllByRole('img', { name: /^20\s?h\s?–\s?2\s?h, l’IA seule$/u }).length,
+      within(row).getAllByRole('img', { name: /^20\s?h\s?–\s?2\s?h, Lyah seule$/u }).length,
     ).toBeGreaterThan(0);
   });
 

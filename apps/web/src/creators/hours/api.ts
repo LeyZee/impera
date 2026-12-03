@@ -20,7 +20,7 @@ export type HoursErrorKind = 'session_expired' | 'forbidden' | 'not_found' | 're
 
 export const HOURS_ERRORS: Readonly<Record<HoursErrorKind, string>> = {
   session_expired: 'Ta session a expiré. Reconnecte-toi.',
-  forbidden: 'Seul le compte propriétaire règle les heures de l’agent.',
+  forbidden: 'Seul le compte propriétaire règle les heures de Lyah.',
   not_found: 'Cette créatrice n’existe plus.',
   refused: 'Ces heures ne passent pas : une ligne est à corriger.',
   unavailable: 'Le serveur ne répond pas. Réessaie dans un instant.',

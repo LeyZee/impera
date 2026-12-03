@@ -101,7 +101,7 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     ).toEqual(['Identité et informations de base (1)', 'Style de conversation (2)', 'Relations (1)']);
 
     expect(panel('Relations').getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(tab('Réglages de l’agent'));
+    fireEvent.click(tab('Réglages de Lyah'));
     fireEvent.click(within(missing).getByRole('button', { name: 'Relations (1)' }));
     expect(tab('Sa fiche').getAttribute('aria-selected')).toBe('true');
     expect(panel('Relations').getAttribute('aria-expanded')).toBe('true');
@@ -114,7 +114,7 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     await serve([500, {}]);
     render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
     await screen.findByLabelText('Surnom');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Sa fiche', 'Réglages de l’agent']);
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Sa fiche', 'Réglages de Lyah']);
     const toggles = screen.getAllByRole('button', { expanded: false });
     expect(toggles.map((t) => t.querySelector('.ps-sheet-panel__title')?.textContent)).toEqual([
       'Mode de vie',
@@ -128,7 +128,7 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     expect(screen.getByLabelText('Zones interdites')).toBeDefined();
     expect(panel('Identité et informations de base').textContent).toContain('14/15');
 
-    fireEvent.click(tab('Réglages de l’agent'));
+    fireEvent.click(tab('Réglages de Lyah'));
     const settings = screen.getByRole('tabpanel');
     expect([...settings.querySelectorAll('.ps-block__title')].map((t) => t.firstChild?.textContent)).toEqual([
       'Stratégies',
@@ -147,7 +147,7 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     fireEvent.change(screen.getByLabelText('Passions'), { target: { value: 'La danse' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer une version' }));
 
-    const refused = 'L’agent ne les enverrait pas : ligne 2 (un aveu d’IA). Corrige ou retire cette ligne.';
+    const refused = 'Lyah ne les enverrait pas : ligne 2 (un aveu d’IA). Corrige ou retire cette ligne.';
     expect(await screen.findByText(refused)).toBeDefined();
     expect(screen.getByText('1 champ à corriger')).toBeDefined();
     expect(within(tab('Sa fiche')).getByLabelText('1 à corriger')).toBeDefined();
@@ -283,7 +283,7 @@ describe('Créatrices › Persona, recette 28/10', () => {
   it('says the agent writes with her active version, and nothing without one (recette G4)', async () => {
     await serveVersions([SUMMARY], () => [500, {}]);
     render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
-    const note = await screen.findByText(/C’est avec elle que l’agent écrit ses brouillons/u);
+    const note = await screen.findByText(/C’est avec elle que Lyah écrit ses brouillons/u);
     expect(note.textContent).toContain('Version active\u00a0: 0.2.0.');
     expect(note.textContent).not.toMatch(/persona fixée sur le serveur/u);
   });
@@ -318,7 +318,7 @@ describe('Créatrices › Persona, recette 28/10', () => {
     });
     render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
     fireEvent.change(await screen.findByLabelText('Passions'), { target: { value: 'La danse' } });
-    fireEvent.click(tab('Réglages de l’agent'));
+    fireEvent.click(tab('Réglages de Lyah'));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer une version' }));
     await waitFor(() => {
       expect(saved).toBe(true);
@@ -327,7 +327,7 @@ describe('Créatrices › Persona, recette 28/10', () => {
       expect(fake.mock.calls.filter(([url]) => url === `/v1/creators/${CREATOR}/persona`)).toHaveLength(2);
     });
     expect(
-      (await screen.findByRole('tab', { name: /^Réglages de l’agent/u })).getAttribute('aria-selected'),
+      (await screen.findByRole('tab', { name: /^Réglages de Lyah/u })).getAttribute('aria-selected'),
     ).toBe('true');
   });
 

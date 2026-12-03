@@ -66,7 +66,7 @@ export type CreatorTab = CreatorSheet;
 const TAB_LABELS: Readonly<Record<CreatorTabName, string>> = {
   fans: 'Fans',
   persona: 'Persona',
-  ai: 'IA',
+  ai: 'Lyah',
   media: 'Médias',
   scripts: 'Scripts',
   agenda: 'Agenda',

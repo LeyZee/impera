@@ -271,7 +271,7 @@ describe('Playground', () => {
   it('asks for a key before anything, with no start offered and nothing to send', async () => {
     answer = serve({ ...BASE, voice: { reachable: false } });
     open();
-    expect(await screen.findByText('Ajoute une clé pour que l’agent réponde')).toBeTruthy();
+    expect(await screen.findByText('Ajoute une clé pour que Lyah réponde')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ouvrir Modèles IA' }).getAttribute('href')).toBe(
       '/reglages/modeles-ia',
     );

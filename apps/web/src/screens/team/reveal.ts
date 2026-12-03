@@ -96,7 +96,7 @@ export function optionsOf(row: TeamImportRow, members: readonly TeamMember[]): C
     for (const member of gone)
       options.push({ value: `member:${member.id}`, label: departedLabel(member.displayName) });
   }
-  if (row.actions.includes('link_agent')) options.push({ value: 'agent', label: 'L’agent' });
+  if (row.actions.includes('link_agent')) options.push({ value: 'agent', label: 'Lyah' });
   if (row.actions.includes('invite')) options.push({ value: 'invite', label: 'Inviter dans l’équipe' });
   if (row.actions.includes('link_none')) options.push({ value: 'none', label: 'Personne' });
   return options;
@@ -135,7 +135,7 @@ export function removedLine(row: TeamImportRow, platform: string): string | null
 /** « L’agent », « Personne », or the member's name: the link as the row says it. */
 export function linkLabel(row: TeamImportRow): string {
   if (row.link === null || row.link.kind === 'none') return 'Personne';
-  return row.link.kind === 'agent' ? 'L’agent' : row.link.memberDisplayName;
+  return row.link.kind === 'agent' ? 'Lyah' : row.link.memberDisplayName;
 }
 
 /**

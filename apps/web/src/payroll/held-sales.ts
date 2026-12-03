@@ -66,7 +66,7 @@ export function saleWhen(sale: HeldSale, timeZone: string): string {
 
 /** Who sold, as a gesture's sheet recalls it under the sale's instant: a member, an unlinked chatter or the agent. */
 export function saleSellerText(sale: HeldSale, member: { readonly name: string } | null): string {
-  if (sale.byAgent) return 'vendue par l’IA';
+  if (sale.byAgent) return 'vendue par Lyah';
   return `vendue par ${member?.name ?? 'un chatteur'}`;
 }
 
@@ -87,7 +87,7 @@ export function notePlaceholder(outcome: SaleDecisionOutcome, why: SaleExcludeRe
       return 'Shift prolongé d’une heure, prévenu par message.';
     case 'exclude':
       return why === 'agent_decisive'
-        ? 'Le fan a payé juste après le message de l’IA.'
+        ? 'Le fan a payé juste après le message de Lyah.'
         : 'Vente faite par la créatrice elle-même.';
     case 'give':
       return 'Le fan a été convaincu pendant son shift.';
@@ -229,7 +229,7 @@ export function decidedWhyText(sale: Pick<HeldSale, 'decision' | 'given' | 'excl
   if (sale.decision === 'give' && sale.given !== null)
     return `Pourquoi${NBSP}: «${NBSP}${sale.given.note}${NBSP}»`;
   if (sale.decision === 'exclude' && sale.excludeReason === 'agent_decisive')
-    return 'L’IA a été décisive : la vente compte pour l’agent dans le Dashboard, jamais en paie.';
+    return 'Lyah a été décisive : la vente compte pour elle dans le Dashboard, jamais en paie.';
   return null;
 }
 

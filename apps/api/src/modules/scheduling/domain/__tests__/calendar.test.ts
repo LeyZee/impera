@@ -199,7 +199,7 @@ describe('the créneaux to fill (ADR 0045 § 2, ADR 0048 § 1, ADR 0049 § 2)', 
     expect(across('auto')).toEqual(copilot);
   });
 
-  it('says « IA seule » on what is left of a créneau under way once its shift is over', () => {
+  it('says « Lyah seule » on what is left of a créneau under way once its shift is over', () => {
     // 6–12 in Paris: a shift 6:00–8:00 is over at 9:00; the agent answers the rest from 8:00 in Automatique.
     const { toFill, aiAlone } = slotsToFill({
       settings: SETTINGS,

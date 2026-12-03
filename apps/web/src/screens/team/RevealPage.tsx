@@ -107,7 +107,7 @@ export function RevealPage({
     <PageHeader
       eyebrow="Équipe"
       title={screenLabel('/equipe/reveal')}
-      lead={`Relie chaque compte de l’équipe ${name} à un membre, à l’agent ou à personne.`}
+      lead={`Relie chaque compte de l’équipe ${name} à un membre, à Lyah ou à personne.`}
       tabs={<TeamNav />}
     />
   );

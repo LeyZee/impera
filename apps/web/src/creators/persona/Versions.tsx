@@ -47,7 +47,7 @@ export function Versions({
         <p className="ps-muted ps-versions__lead">
           {canActivate
             ? 'Réactiver une version plus ancienne la remet en service pour tous ses fans. Rien n’est effacé : tu peux revenir à n’importe laquelle.'
-            : 'Seul le propriétaire choisit la version avec laquelle l’agent écrit.'}
+            : 'Seul le propriétaire choisit la version avec laquelle Lyah écrit.'}
         </p>
         <ul className="ps-versions__list">
           {versions.map((version) => (

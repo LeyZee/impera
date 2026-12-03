@@ -1674,8 +1674,8 @@ describe('Paie › Quinzaine › Ventes en attente (CRM-03 lot b4b)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Écarter' }));
     expect(text(dialog)).toContain('Choisis une raison.');
     expect(writes).toEqual([]);
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'L’IA a été décisive' }));
-    expect(text(dialog)).toContain('La vente comptera pour l’IA dans le Dashboard, jamais en paie');
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Lyah a été décisive' }));
+    expect(text(dialog)).toContain('La vente comptera pour Lyah dans le Dashboard, jamais en paie');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Écarter' }));
     expect(text(await within(dialog).findByRole('alert'))).toBe(
       'Cette vente n’attend plus de décision dans cette quinzaine : la liste est relue.',
@@ -1942,7 +1942,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     expect(text(within(panel).getByText(/Aujourd’hui/u))).toBe('Aujourd’hui · lundi 2 novembre');
     expect(within(panel).getByRole('button', { name: 'Jour suivant' })).toHaveProperty('disabled', true);
     const card = await within(panel).findByText(/vendue par/u);
-    expect(text(card)).toContain('vendue par l’IA');
+    expect(text(card)).toContain('vendue par Lyah');
     // In a list of sales the gesture stays plain: red is for the one a held line waits for.
     expect(within(panel).getByRole('button', { name: 'Donner à…' }).className).toContain('nv-btn--plain');
     fireEvent.click(within(panel).getByRole('button', { name: 'Donner à…' }));
@@ -1954,7 +1954,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
         .map((one) => one.getAttribute('aria-checked')),
     ).toEqual(['false', 'false']);
     expect(within(dialog).queryByRole('radio', { name: 'Partager' })).toBeNull();
-    expect(text(dialog)).toContain('Une vente de l’IA se donne entière : elle ne se partage pas.');
+    expect(text(dialog)).toContain('Une vente de Lyah se donne entière : elle ne se partage pas.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Donner' }));
     expect(text(dialog)).toContain('Choisis le membre qui a convaincu le fan.');
     expect(text(dialog)).toContain('Obligatoire : le membre la lira sur son relevé.');

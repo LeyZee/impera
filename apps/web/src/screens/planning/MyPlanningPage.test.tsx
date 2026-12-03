@@ -936,10 +936,10 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(calendars[0]).toBe('2026-10-25T23:00:00.000Z/2026-11-01T23:00:00.000Z');
     expect(text(screen.getByText(/^Qui chatte quand dans l’équipe/u))).toContain('Paris');
     const row = within(grid).getByRole('row', { name: /Nora Vidal/u });
-    expect(text(row)).toContain('IA automatique · jour et nuit');
+    expect(text(row)).toContain('Lyah automatique · jour et nuit');
     // His own shift reads « Toi », at the agency's hour, under way with what is left of it; a shift across two
     // créneaux is drawn on both, its hours kept, after « … » on the second (ADR 0049 § 1).
-    expect(text(row)).toContain('Toi, 23 h – 5 h, en poste, reste 4 h ; l’IA en automatique');
+    expect(text(row)).toContain('Toi, 23 h – 5 h, en poste, reste 4 h ; Lyah en automatique');
     expect(text(row)).toContain('Toi… 23 h – 5 hreste 4 h');
     // Wednesday's first créneau reads it again, not as a copy: a phone shows that day alone, and its edge breathes.
     const live = [...row.querySelectorAll('.cal-chip[data-phase="live"]')];
@@ -951,8 +951,8 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(text(cont)).toBe('Basilesuite');
     expect(cont?.getAttribute('data-carried')).toBe('true');
     // Nobody but the agent, in Automatique: « IA seule », said in words too.
-    expect(text(row)).toContain('18 h – 0 h, l’IA seule');
-    expect(within(row).getAllByText('IA seule').length).toBeGreaterThan(0);
+    expect(text(row)).toContain('18 h – 0 h, Lyah seule');
+    expect(within(row).getAllByText('Lyah seule').length).toBeGreaterThan(0);
     // A chatter reads an empty créneau ahead « Libre », in the legend too.
     expect(document.querySelector('.cal-legend__keys')?.textContent).toContain('Libre');
     // « Mes congés » and « Mes échanges » under it, as wide as the calendar.
@@ -972,7 +972,7 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     const wednesday = within(month).getByRole('button', { name: /^mercredi 28 octobre/u });
     // Théo's night runs on into Wednesday: two shifts that day, one his.
     expect(wednesday.getAttribute('aria-label')).toBe(
-      'mercredi 28 octobre : 2 shifts, dont le tien, l’IA seule sur 1 créneau',
+      'mercredi 28 octobre : 2 shifts, dont le tien, Lyah seule sur 1 créneau',
     );
     const tuesday = within(month).getByRole('button', { name: /^mardi 27 octobre/u });
     expect(tuesday.getAttribute('aria-label')).toContain('ton shift');
@@ -980,8 +980,8 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     fireEvent.click(wednesday);
     expect(wednesday.getAttribute('aria-pressed')).toBe('true');
     const detail = screen.getByRole('region', { name: 'mercredi 28 octobre' });
-    expect(text(detail)).toContain('Basile, 8 h – 14 h ; l’IA en automatique');
-    expect(text(detail)).toContain('l’IA seule');
+    expect(text(detail)).toContain('Basile, 8 h – 14 h ; Lyah en automatique');
+    expect(text(detail)).toContain('Lyah seule');
   });
 
   it('brings a member’s shifts forward from the legend', async () => {

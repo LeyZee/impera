@@ -100,7 +100,7 @@ export function ModeControl({
       <div
         className="nv-seg nv-glass nv-glass--thin db-mode"
         role="radiogroup"
-        aria-label="Mode de l’agent"
+        aria-label="Mode de Lyah"
         data-tone={mode === 'stop' ? 'danger' : undefined}
         ref={ref}
         onKeyDown={onKeyDown}
@@ -117,8 +117,8 @@ export function ModeControl({
           {...tip.bind({
             title: locked ? 'Automatique : verrouillé' : 'Automatique',
             text: locked
-              ? 'L’agent enverrait seul, sans validation. Il s’ouvre quand tout ceci est rempli :'
-              : 'L’agent envoie seul, sans validation, dans les limites réglées.',
+              ? 'Lyah enverrait seule, sans validation. Il s’ouvre quand tout ceci est rempli :'
+              : 'Lyah envoie seule, sans validation, dans les limites réglées.',
             ...(locked ? { rows: missingRows(automatic) } : {}),
             ...noteFor('auto'),
           })}
@@ -151,7 +151,7 @@ export function ModeControl({
           aria-disabled={blocked('copilot')}
           {...tip.bind({
             title: 'Copilote',
-            text: 'L’agent écrit, un chatteur valide chaque message dans Reveal avant qu’il parte.',
+            text: 'Lyah écrit, un chatteur valide chaque message dans Reveal avant qu’il parte.',
             ...noteFor('copilot'),
           })}
           onClick={() => {
@@ -174,7 +174,7 @@ export function ModeControl({
           aria-disabled={blocked('stop')}
           {...tip.bind({
             title: 'Arrêt',
-            text: 'L’agent n’écrit plus rien. Les chatteurs reprennent comme avant.',
+            text: 'Lyah n’écrit plus rien. Les chatteurs reprennent comme avant.',
             ...noteFor('stop'),
           })}
           onClick={() => {
@@ -280,7 +280,7 @@ function StopDialog({
         onKeyDown={keepTabInside}
       >
         <h3 className="nv-h2" id="db-stop-title">
-          Arrêter l’agent ?
+          Arrêter Lyah ?
         </h3>
         <p>Plus aucun message ne part au nom de {creatorName}, ni proposé ni envoyé.</p>
         <ul>
@@ -293,7 +293,7 @@ function StopDialog({
             Annuler
           </button>
           <button type="button" className="nv-btn nv-btn--soft nv-btn--destructive" onClick={onConfirm}>
-            Arrêter l’agent
+            Arrêter Lyah
           </button>
         </div>
       </div>

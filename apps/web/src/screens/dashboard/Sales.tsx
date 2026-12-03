@@ -15,7 +15,7 @@ import { CountUp, type FloatingTip } from './parts';
 import { Ring } from '@/shell/figures/figures';
 
 const SUB: Record<Period, string> = {
-  day: 'cumulé depuis minuit, l’agent hier en pointillés',
+  day: 'cumulé depuis minuit, Lyah hier en pointillés',
   week: 'les 7 derniers jours',
   month: 'les 30 derniers jours',
 };
@@ -116,7 +116,7 @@ export function SalesPanel({
       <div className="db-big nv-plate">
         <div className="db-big__row">
           <div className="nv-figure">
-            <span className="nv-figure__label">Vendu par l’agent</span>
+            <span className="nv-figure__label">Vendu par Lyah</span>
             <CountUp className="nv-figure__value" value={sales.agent} format={formatEur} />
             <span className="nv-figure__note">
               <span className={`nv-delta nv-delta--${change >= 0 ? 'better' : 'worse'}`}>
@@ -130,13 +130,13 @@ export function SalesPanel({
             {...tip.bind({
               title: 'Qui a vendu',
               rows: [
-                ['Agent', eur(sales.agent)],
+                ['Lyah', eur(sales.agent)],
                 ['Chatteurs', eur(sales.chatters)],
                 ['Total', eur(sales.agent + sales.chatters)],
               ],
             })}
           >
-            <Ring share={share / 100} label={`${String(share)} % vendu par l’agent`}>
+            <Ring share={share / 100} label={`${String(share)} % vendu par Lyah`}>
               <CountUp value={share} format={formatPercent} />
               <span className="nv-ring__sub">agent</span>
             </Ring>
@@ -151,7 +151,7 @@ export function SalesPanel({
               </span>
               <span className="nv-legend__item" hidden={sales.series.past === undefined}>
                 <i className="nv-legend__key nv-legend__key--past" />
-                Agent hier
+                Lyah hier
               </span>
             </div>
           </div>
@@ -231,7 +231,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
           viewBox={`0 0 ${String(width)} ${String(height)}`}
           height={height}
           role="img"
-          aria-label="Ventes de l’agent et des chatteurs"
+          aria-label="Ventes de Lyah et des chatteurs"
         >
           {ticks.map((value) => (
             <g key={value}>

@@ -17,7 +17,7 @@ import type {
 export const REASON_LABELS: Readonly<Record<DescriptionReviewReason, string>> = {
   back_reference: 'Renvoie à un autre média',
   not_alone: 'Quelqu’un d’autre apparaît',
-  unsure: 'L’IA n’est pas sûre',
+  unsure: 'Lyah n’est pas sûre',
   flagged: 'Alerte de sécurité',
 };
 
@@ -121,8 +121,8 @@ export function standingLine(review: DropDescriptionsReview): string {
   // Given up by the AI: nothing comes by itself, the line says what is the agency's to do.
   if (failed > 0)
     return failed === 1
-      ? 'L’IA n’a pas pu décrire 1 média : à toi de le relancer'
-      : `L’IA n’a pas pu décrire ${String(failed)} médias : à toi de les relancer`;
+      ? 'Lyah n’a pas pu décrire 1 média : à toi de le relancer'
+      : `Lyah n’a pas pu décrire ${String(failed)} médias : à toi de les relancer`;
   if (undescribed > 0)
     return undescribed === 1
       ? '1 média attend sa description'

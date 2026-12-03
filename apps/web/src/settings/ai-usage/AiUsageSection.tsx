@@ -215,7 +215,7 @@ function CreditCard({
       </p>
       {card.mode === 'credits' && card.quotaRefusedAt !== null ? (
         <p className="cia-credit__runway cia-credit__refused">
-          Le service refuse les appels faute de crédits depuis {refusedText(card.quotaRefusedAt)} : l’agent
+          Le service refuse les appels faute de crédits depuis {refusedText(card.quotaRefusedAt)} : Lyah
           répond avec son modèle de repli.
         </p>
       ) : null}
@@ -619,7 +619,7 @@ export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } 
 
       <Section
         title="Prévisionnel"
-        sub="ce que l’IA coûtera ce mois-ci et le suivant, au rythme réel des derniers jours, face aux ventes"
+        sub="ce que Lyah coûtera ce mois-ci et le suivant, au rythme réel des derniers jours, face aux ventes"
         index={2}
       >
         <Forecast forecast={usage.forecast} days={usage.days} today={usage.today.day} tip={tip} />

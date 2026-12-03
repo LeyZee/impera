@@ -61,9 +61,7 @@ describe('Réglages › Modèles IA', () => {
     vi.mocked(fetchOverview).mockResolvedValue(refused);
     render(<ServicesSection />);
     expect(
-      await screen.findByText(
-        'L’agent n’écrit plus : xAI refuse la clé de Grok et aucun relais n’est branché.',
-      ),
+      await screen.findByText('Lyah n’écrit plus : xAI refuse la clé de Grok et aucun relais n’est branché.'),
     ).toBeTruthy();
     expect(screen.getByText('Clé refusée')).toBeTruthy();
     expect(screen.queryByText(/Seul Mistral, s’il est branché/)).toBeNull();

@@ -95,7 +95,7 @@ export function conditionLabel(
 ): { readonly kind: string; readonly text: string } {
   if (condition === null) return { kind: 'À régler', text: 'Dis quand prendre cette branche' };
   if (condition.kind === 'none') return { kind: 'Par défaut', text: 'Quand aucune autre ne s’applique' };
-  if (condition.kind === 'text') return { kind: 'Lu par l’IA', text: condition.text };
+  if (condition.kind === 'text') return { kind: 'Lu par Lyah', text: condition.text };
   const rule = condition.rule;
   if (rule.kind === 'spent_at_least')
     return { kind: 'Dépense', text: `A déjà dépensé ${priceLabel(rule.amountMinor)} ou plus chez elle` };
@@ -158,7 +158,7 @@ const GAP_TEXTS: Readonly<Record<PreparedScriptGap['code'], string>> = {
     'prix pas plus haut que l’étape payante d’avant\u00a0: monte le prix de cette branche',
   media_twice: 'le même média est vendu deux fois',
   disgust: 'un texte touche une de ses limites',
-  condition_text_missing: 'la phrase que l’IA vérifie est vide',
+  condition_text_missing: 'la phrase que Lyah vérifie est vide',
 };
 
 /** « Étape 2, branche 1 : aucun média », and for a limit, the entry of her persona touched, as she wrote it. */

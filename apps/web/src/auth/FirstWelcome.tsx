@@ -297,7 +297,7 @@ function ManagerWelcome({
         <Step
           n={2}
           title="Suivi, pendant les shifts"
-          text="Les conversations en direct, et la main à reprendre quand l’IA s’arrête."
+          text="Les conversations en direct, et la main à reprendre quand Lyah s’arrête."
           action="Ouvrir"
           onClick={() => {
             onGo('/suivi');
@@ -319,7 +319,7 @@ function ManagerWelcome({
           <ul>
             <li>Valider les rapports</li>
             <li>Poser un malus</li>
-            <li>Rendre la main à l’IA</li>
+            <li>Rendre la main à Lyah</li>
           </ul>
         </div>
         <div className="fw__col nv-tile">

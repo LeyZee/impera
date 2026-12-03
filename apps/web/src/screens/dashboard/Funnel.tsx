@@ -22,7 +22,7 @@ export const AGENT_PATH: readonly FunnelLabel[] = [
   {
     name: 'Conversation chaude',
     hint: 'la conversation est sexualisée',
-    meaning: 'Le fan a sexualisé, ou l’agent l’a fait après le délai réglé.',
+    meaning: 'Le fan a sexualisé, ou Lyah l’a fait après le délai réglé.',
   },
   {
     name: '1re offre envoyée',

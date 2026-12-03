@@ -515,7 +515,7 @@ describe('TrackingPage', () => {
     expect(queue.textContent).toContain('19 min');
     fireEvent.click(within(queue).getByRole('button'));
     expect(await screen.findByText('Salut, ça va ?')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Rendre la main à l’agent' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Rendre la main à Lyah' })).toBeDefined();
   });
 
   it('asks before giving back a grave handoff, with the focus on the safe choice (PRO-26)', async () => {
@@ -534,13 +534,13 @@ describe('TrackingPage', () => {
       ],
     });
     renderPage(OPEN);
-    const giveBack = await screen.findByRole('button', { name: 'Rendre la main à l’agent' });
+    const giveBack = await screen.findByRole('button', { name: 'Rendre la main à Lyah' });
     fireEvent.click(giveBack);
     const keep = await screen.findByRole('button', { name: 'Garder la main' });
     expect(screen.getByRole('button', { name: 'J’ai vérifié, rendre la main' })).toBeDefined();
     expect(document.activeElement).toBe(keep);
     fireEvent.click(keep);
-    const back = screen.getByRole('button', { name: 'Rendre la main à l’agent' });
+    const back = screen.getByRole('button', { name: 'Rendre la main à Lyah' });
     expect(document.activeElement).toBe(back);
   });
 
@@ -553,7 +553,7 @@ describe('TrackingPage', () => {
     });
     renderPage(OPEN);
     expect(await screen.findByText(/confirme d’abord qu’il est majeur/)).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Rendre la main à l’agent' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rendre la main à Lyah' })).toBeNull();
   });
 
   it('shows the three gravest of « À traiter », and the others on demand', async () => {
@@ -605,7 +605,7 @@ describe('TrackingPage', () => {
     const queue = await screen.findByRole('list', { name: 'À traiter' });
     const rows = within(queue).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining('IA indisponible · 4 fans'),
+      expect.stringContaining('Lyah indisponible · 4 fans'),
       expect.stringContaining('Brouillon à valider'),
     ]);
     expect(rows[0]?.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
@@ -632,12 +632,12 @@ describe('TrackingPage', () => {
       command: () => ({ status: 204 }),
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à l’agent (3)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à Lyah (3)' }));
     expect(await screen.findByText('Main rendue à 3 fans.')).toBeDefined();
     expect(posted.map(({ action }) => action)).toEqual(['release', 'release', 'release']);
   });
 
-  it('says the outage while it lasts, never « IA de retour », and offers no hand back (recette 27/11, A9, PARC-04)', async () => {
+  it('says the outage while it lasts, never « Lyah de retour », and offers no hand back (recette 27/11, A9, PARC-04)', async () => {
     const [first] = apiDashboard().todos;
     if (first === undefined) throw new Error('the fake dashboard has a todo');
     const items = [1, 2].map((n) => ({
@@ -656,14 +656,16 @@ describe('TrackingPage', () => {
       todos: { status: 200, body: { items, creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } } },
     });
     renderPage();
-    expect(await screen.findByText(/^IA indisponible depuis 14\sh\s05, un humain répond\.$/u)).toBeDefined();
+    expect(
+      await screen.findByText(/^Lyah indisponible depuis 14\sh\s05, un humain répond\.$/u),
+    ).toBeDefined();
     const queue = await screen.findByRole('list', { name: 'À traiter' });
-    expect(within(queue).getAllByRole('listitem')[0]?.textContent).toContain('IA indisponible · 2 fans');
-    expect(screen.queryByText(/IA de retour/u)).toBeNull();
-    expect(screen.queryByRole('button', { name: /Rendre la main à l’agent \(/u })).toBeNull();
+    expect(within(queue).getAllByRole('listitem')[0]?.textContent).toContain('Lyah indisponible · 2 fans');
+    expect(screen.queryByText(/Lyah de retour/u)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Rendre la main à Lyah \(/u })).toBeNull();
     // Nothing under the title: the mode's promise would be false, and the banner says the outage once.
     expect(screen.queryByText(/En copilote/u)).toBeNull();
-    expect(screen.getAllByText(/IA indisponible depuis/u)).toHaveLength(1);
+    expect(screen.getAllByText(/Lyah indisponible depuis/u)).toHaveLength(1);
   });
 
   it('narrows the list to the fans of a group on a click, and gives it back whole (recette 27/11, G14, PRO-10)', async () => {
@@ -690,7 +692,7 @@ describe('TrackingPage', () => {
     await waitFor(() => {
       expect(within(list).getAllByRole('listitem')).toHaveLength(3);
     });
-    const group = screen.getByRole('button', { name: /^IA de retour\s*· 2 fans/u });
+    const group = screen.getByRole('button', { name: /^Lyah de retour\s*· 2 fans/u });
     fireEvent.click(group);
     expect(group.getAttribute('aria-pressed')).toBe('true');
     expect(
@@ -699,7 +701,7 @@ describe('TrackingPage', () => {
         .map((row) => row.textContent),
     ).toEqual([expect.stringContaining('Fan 1'), expect.stringContaining('Fan 2')]);
     // Said under the group pressed, where the eye is, not under the phone's tab bar.
-    const note = screen.getByText(/Seulement les 2 fans de « IA de retour »/u);
+    const note = screen.getByText(/Seulement les 2 fans de « Lyah de retour »/u);
     expect(group.closest('li')?.contains(note)).toBe(true);
     // Nothing opens: the list is narrowed, the reader stays where it was.
     expect(screen.getByText(/Choisis une conversation à gauche/u)).toBeDefined();
@@ -729,7 +731,7 @@ describe('TrackingPage', () => {
     });
     renderPage('/suivi', true, true, true);
     await screen.findByRole('list', { name: 'À traiter' });
-    expect(screen.queryByRole('button', { name: /Rendre la main à l’agent \(/u })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Rendre la main à Lyah \(/u })).toBeNull();
   });
 
   it('says where a conversation opens while none is', async () => {
@@ -922,7 +924,7 @@ describe('the reader of Suivi', () => {
       },
     });
     renderPage(OPEN);
-    expect(await screen.findByText('L’IA est coupée pour Léa.')).toBeDefined();
+    expect(await screen.findByText('Lyah est coupée pour Léa.')).toBeDefined();
     expect(screen.queryByText(/L’arrêt d’urgence est actif/u)).toBeNull();
   });
 
@@ -997,7 +999,7 @@ describe('the reader of Suivi', () => {
       detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
     });
     renderPage(OPEN);
-    fireEvent.change(await screen.findByLabelText(/Note pour l’agent/u), {
+    fireEvent.change(await screen.findByLabelText(/Note pour Lyah/u), {
       target: { value: '  Il fête son anniversaire le 12 mars  ' },
     });
     // The button beside the note says it goes with it.
@@ -1013,8 +1015,8 @@ describe('the reader of Suivi', () => {
       detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
     });
     renderPage(OPEN);
-    expect((await screen.findByLabelText(/Note pour l’agent/u)).getAttribute('maxlength')).toBe('300');
-    fireEvent.click(screen.getByRole('button', { name: 'Rendre la main à l’agent' }));
+    expect((await screen.findByLabelText(/Note pour Lyah/u)).getAttribute('maxlength')).toBe('300');
+    fireEvent.click(screen.getByRole('button', { name: 'Rendre la main à Lyah' }));
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'release', body: {} }]);
     });
@@ -1146,7 +1148,7 @@ describe('the reader of Suivi', () => {
       tone: 'warn',
       kind: 'fragile_proposed',
       title: 'Fan 1',
-      why: 'Il est très attaché et semble en détresse. L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.',
+      why: 'Il est très attaché et semble en détresse. Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.',
       at: '2026-10-17T19:00:00Z',
       waitingMinutes: 60,
       conversationId: fan.id,
@@ -1211,7 +1213,7 @@ describe('the reader of Suivi', () => {
               tone: 'warn',
               kind: 'fragile_proposed',
               title: 'Fan 1',
-              why: 'Il est très attaché et dépense de plus en plus vite. L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.',
+              why: 'Il est très attaché et dépense de plus en plus vite. Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.',
               at: '2026-10-17T19:00:00Z',
               waitingMinutes: 60,
               conversationId: fan.id,
@@ -1509,7 +1511,7 @@ describe('the reader of Suivi', () => {
     expect(await screen.findByText('Âge contesté', { selector: '.tr-alert--stop strong' })).toBeDefined();
     expect(screen.getByText('Âge contesté', { selector: '.tr-limit__label' }).className).toContain('tr-bad');
     expect(screen.getByText('Âge contesté', { selector: '.tr-limits__sum' }).className).toContain('tr-bad');
-    expect(screen.getByText(/l’agent a relevé un signe de minorité/u)).toBeDefined();
+    expect(screen.getByText(/Lyah a relevé un signe de minorité/u)).toBeDefined();
     expect(screen.queryByText(/Pas encore confirmé/u)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer son âge' }));
     expect(screen.getByText(/Ça lève la contestation/u)).toBeDefined();
@@ -1519,7 +1521,7 @@ describe('the reader of Suivi', () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting({ state: 'human' }) }) });
     renderPage(OPEN);
     expect(
-      await screen.findByText('Un humain a la main : rends-la à l’agent pour décider de ce brouillon.'),
+      await screen.findByText('Un humain a la main : rends-la à Lyah pour décider de ce brouillon.'),
     ).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
   });
@@ -1776,7 +1778,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(mine.textContent).toContain('Fan 1');
     expect(mine.textContent).toContain('Sans réponse');
     expect(mine.querySelector('.tr-unread')?.getAttribute('aria-label')).toBe('2 sans réponse');
-    expect(screen.getByRole('list', { name: 'L’agent s’en occupe' }).textContent).toContain('Fan 2');
+    expect(screen.getByRole('list', { name: 'Lyah s’en occupe' }).textContent).toContain('Fan 2');
     const quiet = screen.getByRole('list', { name: 'Rien à faire' });
     expect(quiet.textContent).toContain('Fan 3');
     // The group says the state: no pill repeats it on its lines.
@@ -1812,9 +1814,9 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage(OPEN, true, false, true);
-    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à l’agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à Lyah' }));
     // A non-breaking space keeps « : » on its word's line (the matcher reads it as a space).
-    const gone = await screen.findByText('Main rendue à l’agent pour Fan 1 : ta note est gardée.');
+    const gone = await screen.findByText('Main rendue à Lyah pour Fan 1 : ta note est gardée.');
     expect(gone.textContent).toContain('Fan 1\u00a0:');
     expect(screen.queryByText('Cette conversation n’est pas dans la liste.')).toBeNull();
     expect(screen.queryByText(/n’est plus ouverte pour toi/u)).toBeNull();
@@ -1842,9 +1844,9 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     renderPage(OPEN, true, false, true);
     // His own hand is said to him.
     expect(await screen.findByText(/Tu as la main\. Tu réponds dans Reveal/u)).toBeDefined();
-    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à l’agent' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à Lyah' }));
     expect(await screen.findByRole('button', { name: 'Reprendre la main' })).toBeDefined();
-    expect(screen.queryByText(/Main rendue à l’agent pour/u)).toBeNull();
+    expect(screen.queryByText(/Main rendue à Lyah pour/u)).toBeNull();
     expect(released).toBe(true);
   });
 
@@ -1907,7 +1909,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
       },
     });
     renderPage(OPEN, true, false, true);
-    expect(await screen.findByRole('button', { name: 'Rendre la main à l’agent' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Rendre la main à Lyah' })).toBeDefined();
     expect(screen.queryByText(/C’est à lui de la rendre/u)).toBeNull();
   });
 

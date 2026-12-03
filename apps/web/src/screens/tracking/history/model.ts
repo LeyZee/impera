@@ -107,7 +107,7 @@ export interface KnownAlert {
 }
 
 /** The heading of the agent's safety stops in the alert filter. */
-export const SAFETY_GROUP = 'Sécurité de l’agent';
+export const SAFETY_GROUP = 'Sécurité de Lyah';
 
 /**
  * The alerts the filter offers: the system's, the agent's safety, then hers by name; an archived one stays while it has lines. With one

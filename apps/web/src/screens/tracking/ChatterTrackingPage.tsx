@@ -121,7 +121,7 @@ function NothingListed(): JSX.Element {
       }
     >
       Pendant ton shift, toutes les conversations de ta créatrice arrivent ici, ce qui attend une réponse en
-      tête. Tu y valides les brouillons de l’agent ; tu réponds aux fans dans Reveal.
+      tête. Tu y valides les brouillons de Lyah ; tu réponds aux fans dans Reveal.
     </Empty>
   );
 }

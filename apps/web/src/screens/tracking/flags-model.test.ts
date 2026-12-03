@@ -73,10 +73,10 @@ describe('the fan’s limits', () => {
     // Disputed (a sign of a minor): who may lift it is said to anyone who may not (SUIVI-04).
     const disputed = { ageDisputed: { since: '2026-10-22T10:00:00.000Z', by: 'policy' } } as const;
     expect(ageLine(disputed)).toBe(
-      'Contesté le 22 octobre : l’agent a relevé un signe de minorité. Rien d’explicite. Seuls le propriétaire et les managers peuvent le confirmer.',
+      'Contesté le 22 octobre : Lyah a relevé un signe de minorité. Rien d’explicite. Seuls le propriétaire et les managers peuvent le confirmer.',
     );
     expect(ageLine(disputed, true)).toBe(
-      'Contesté le 22 octobre : l’agent a relevé un signe de minorité. Rien d’explicite.',
+      'Contesté le 22 octobre : Lyah a relevé un signe de minorité. Rien d’explicite.',
     );
   });
 
@@ -84,7 +84,7 @@ describe('the fan’s limits', () => {
     const byAgent = { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'policy' as const } };
     const byHuman = { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'human' as const } };
     expect(ageLine(byAgent, true)).toBe(
-      'Contesté le 28 octobre : l’agent a relevé un signe de minorité. Rien d’explicite.',
+      'Contesté le 28 octobre : Lyah a relevé un signe de minorité. Rien d’explicite.',
     );
     expect(ageLine(byHuman, true)).toBe('Contesté le 28 octobre par un humain. Rien d’explicite.');
     expect(flagsSummary({ ...byAgent, doNotContact: true })).toBe('Âge contesté · ne plus lui écrire');
@@ -155,7 +155,7 @@ describe('the fan’s limits', () => {
       ['care', 'Fan fragile'],
       ['care', 'Plafond de 50\u00a0€'],
     ]);
-    expect(alerts[0]?.text).toContain('ni l’agent ni toi');
+    expect(alerts[0]?.text).toContain('ni Lyah ni toi');
     expect(alerts[1]?.text).toContain('Depuis le 1er novembre : il allait mal.');
     // A disputed age already says « rien d’explicite »: not twice.
     expect(

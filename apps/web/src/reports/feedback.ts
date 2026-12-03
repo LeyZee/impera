@@ -140,7 +140,7 @@ export const SIGNAL_CATEGORIES: Readonly<
   fan_request: { label: 'Demande d’un fan', kind: 1, content: 3 },
   missing_script: { label: 'Script manquant', kind: 2, content: 1 },
   missing_content: { label: 'Contenu manquant', kind: 3, content: 2 },
-  agent: { label: 'L’agent', kind: 4, content: 5 },
+  agent: { label: 'Lyah', kind: 4, content: 5 },
   idea: { label: 'Une idée', kind: 5, content: 4 },
   other: { label: 'Autre', kind: 6, content: 10 },
 };

@@ -553,7 +553,7 @@ function Undescribed({
   return (
     <>
       <p className="sx-note" data-tone="warn">
-        L’IA n’a pas pu la décrire, après plusieurs essais. Elle ne réessaie plus d’elle-même.
+        Lyah n’a pas pu la décrire, après plusieurs essais. Elle ne réessaie plus d’elle-même.
       </p>
       <div className="sx-actions">
         <button
