@@ -3,3 +3,5 @@ Fait : l'export échouait chaque nuit à l'étape « dump » depuis la mise en l
 Reste : relancer une sauvegarde après le déploiement de ce correctif ; la restauration d'essai.
 Puis : migration 0297, qui rejoue 0290 sautée en production et remet la vérification du fournisseur des copies de factures.
 Découvertes : `migrationStatus` (`/ready`) compte les migrations et la plus récente, pas leurs empreintes : une migration sautée ou étrangère passe inaperçue, une comparaison par empreinte la verrait. `restore.md` § B et § C disent encore OVHcloud et Hetzner par endroits ; l'avenant du runbook § 4 les couvre.
+
+Puis : le certificat de Supabase monté en lecture seule par `docker-compose.prod.yml` sur `api`, `worker`, `migrate`, `ops` et `backup` (Coolify n'ajoute pas de montage à une ressource Docker Compose) ; la CI vérifie le montage avec un fichier de remplacement ; `deploy.md` § 1.2 étape 4 à jour.
