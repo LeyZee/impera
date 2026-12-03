@@ -53,7 +53,6 @@ import {
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
-import { FansPage } from './screens/fans/FansPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
 import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
 import { MyFilePage } from './screens/me/MyFilePage';
@@ -383,8 +382,9 @@ const traffic = createRoute({
     return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} />;
   },
 });
-// Suivi › Fans: every fan of a creator (ADR 0124), the owner's and an active manager's, a sub-tab of Suivi (ADR 0134
-// § 5). Anyone else is sent back to his own Suivi.
+// Suivi › Fans became the first tab of each creator (écran des fans, maquette validée le 27/11): its address leads
+// there, the creator the selector is set on kept (ADR 0134 § 10: shared links keep working). Anyone who does not read
+// her fans is sent back to his own Suivi.
 const fansList = createRoute({
   getParentRoute: () => rootRoute,
   path: '/suivi/fans',
@@ -393,10 +393,13 @@ const fansList = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
       throw redirect({ to: '/suivi', replace: true, state: { notice: NOT_YOURS } });
     }
-  },
-  component: function Fans() {
-    const { user } = rootRoute.useRouteContext();
-    return <FansPage nav={<SuiviNav fans />} scoped={useScopedCreator(scopesCreators(user))} />;
+    const chosen = CreatorIdSchema.safeParse(scopedCreatorId());
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: '/creatrices',
+      search: creatorsSearch('fans', chosen.success ? chosen.data : null),
+      replace: true,
+    });
   },
 });
 // The address Fans had as a section of its own: shared links and bookmarks keep working (ADR 0134 § 10).
@@ -436,7 +439,7 @@ const tracking = createRoute({
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
     ) : (
-      <TrackingPage {...props} only={scoped} nav={<SuiviNav fans={readsFans(user)} />} />
+      <TrackingPage {...props} only={scoped} nav={<SuiviNav />} />
     );
   },
 });
@@ -464,7 +467,7 @@ const trackingAlerts = createRoute({
         onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide={user.role !== 'creator'}
         isOwner={user.role === 'owner'}
-        nav={<SuiviNav fans={readsFans(user)} />}
+        nav={<SuiviNav />}
       />
     );
   },

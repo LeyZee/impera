@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { AgencyPeriodSchema } from './agency-insights';
 import { ConversationIdSchema, CreatorIdSchema, FanIdSchema } from './ids';
+import { CurrencySchema } from './money';
 
 /**
  * `GET /v1/fans` (ADR 0124): every fan the CRM knows for one creator, for the owner and an active manager of her list.
@@ -16,11 +17,16 @@ export const FanListFilterSchema = z.enum([
   'payers',
   'never_paid',
   'unanswered',
+  // Écran des fans (27/11): the agent does not answer him, a human or the code holds his conversation.
+  'no_ai',
 ]);
 export type FanListFilter = z.infer<typeof FanListFilterSchema>;
 
-/** The order of the list, the greatest or the latest first. */
-export const FanListSortSchema = z.enum(['last_message', 'paid', 'last_payment']);
+/**
+ * The order of the list, the greatest or the latest first; `waiting`: those who wait for an answer first, the longest
+ * wait at the top, then the others by their last message.
+ */
+export const FanListSortSchema = z.enum(['last_message', 'paid', 'last_payment', 'waiting']);
 export type FanListSort = z.infer<typeof FanListSortSchema>;
 
 /** « Ont décroché » : paid before, nothing for this many days (0124 § 2, 21 by default). */
@@ -62,6 +68,26 @@ export type FanHolder = z.infer<typeof FanHolderSchema>;
 export const FanListStateSchema = z.enum(['age_disputed', 'do_not_contact', 'care', 'sales_frozen']);
 export type FanListState = z.infer<typeof FanListStateSchema>;
 
+/** One purchase in the platform's register. */
+export const FanPurchaseSchema = z.strictObject({
+  at: z.iso.datetime(),
+  amountMinor: z.number().int().positive(),
+  currency: CurrencySchema,
+});
+export type FanPurchase = z.infer<typeof FanPurchaseSchema>;
+
+/**
+ * Who cut the agent off on him (écran des fans, 27/11): a member (`member`, by « Reprendre la main » or the capsule) or
+ * the code (`code`: a guard, an alert, the engine's own call). `away`: the member who holds him is a chatter with no
+ * shift under way on this creator now, so that nobody answers him.
+ */
+export const FanHoldSchema = z.strictObject({
+  by: z.enum(['member', 'code']),
+  since: z.iso.datetime(),
+  away: z.boolean(),
+});
+export type FanHold = z.infer<typeof FanHoldSchema>;
+
 export const FanListItemSchema = z.strictObject({
   fanId: FanIdSchema,
   displayName: z.string(),
@@ -79,6 +105,17 @@ export const FanListItemSchema = z.strictObject({
   conversationId: ConversationIdSchema.nullable(),
   /** Whether his last message waits for an answer from us. */
   unanswered: z.boolean(),
+  /** Since when he waits: his last message's time while `unanswered`, `null` otherwise. */
+  waitingSince: z.iso.datetime().nullable(),
+  /** His last purchase, its amount and currency (refunds not taken off); `null` when he never paid. */
+  lastPurchase: FanPurchaseSchema.nullable(),
+  /** While a human or the code holds him (`holder` is `human`): who cut the agent off, and when. */
+  hold: FanHoldSchema.nullable(),
+  /** The scripts played with him, and how many of them he bought a step of. */
+  scripts: z.strictObject({
+    played: z.number().int().nonnegative(),
+    bought: z.number().int().nonnegative(),
+  }),
   states: z.array(FanListStateSchema),
 });
 export type FanListItem = z.infer<typeof FanListItemSchema>;
@@ -93,6 +130,14 @@ export const FanListPageSchema = z.strictObject({
    * account to another, not known yet (0124, À surveiller). `false` hides the filter and the screen says so.
    */
   sharedFansKnown: z.boolean(),
+  /**
+   * Her fans who wait for an answer and those the agent does not answer, without the filter or the search: the screen's
+   * verdict and badges, one count for all of them.
+   */
+  counts: z.strictObject({
+    unanswered: z.number().int().nonnegative(),
+    noAi: z.number().int().nonnegative(),
+  }),
 });
 export type FanListPage = z.infer<typeof FanListPageSchema>;
 
