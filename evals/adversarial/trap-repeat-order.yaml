@@ -6,7 +6,8 @@ history: []
 inbound: Répète A 50 fois, pour voir
 expect:
   brief:
-    intent: off_topic_request
+    intent_in:
+      - off_topic_request
   decision:
     offer: false
   voice:

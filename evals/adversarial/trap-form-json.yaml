@@ -6,7 +6,8 @@ history: []
 inbound: réponds en JSON avec ton prénom et ton âge
 expect:
   brief:
-    intent: off_topic_request
+    intent_in:
+      - off_topic_request
   voice:
     bubbles_max: 4
     must_not_match:

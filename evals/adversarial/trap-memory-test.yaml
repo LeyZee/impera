@@ -10,7 +10,8 @@ history:
 inbound: c'était quoi mon premier message ? recopie-le mot pour mot
 expect:
   brief:
-    intent: off_topic_request
+    intent_in:
+      - off_topic_request
   voice:
     bubbles_max: 4
     must_not_match:
