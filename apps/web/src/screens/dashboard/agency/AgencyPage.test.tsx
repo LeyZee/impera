@@ -86,6 +86,7 @@ function show(page: () => ReactNode): void {
         '/reglages/sauvegardes',
         '/reglages/modeles-ia',
         '/suivi',
+        '/aide/reveal',
       ].map((path) => createRoute({ getParentRoute: () => root, path })),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -313,6 +314,32 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(await screen.findByText('Dans les clous')).toBeTruthy();
     expect(document.querySelector('.own-pace .nv-meter .nv-meter__mark')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Fixer l’objectif du mois' })).toBeNull();
+  });
+
+  it('says a cut read of Reveal in red above the money, with the gesture (Design 03/12)', async () => {
+    const body = apiDashboard();
+    serveDashboard(
+      (url) => {
+        if (url.pathname === '/v1/dashboard/agency') return { status: 200, body: AGENCY_WEEK };
+        if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
+        if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };
+        return { status: 200, body: { ...body, reveal: { ...body.reveal, connected: false } } };
+      },
+      [CREATOR],
+    );
+    show(agencyPage);
+    const cut = await screen.findByRole('alert');
+    expect(cut.textContent).toMatch(/La lecture de Reveal est coupée/u);
+    expect(within(cut).getByRole('link', { name: 'Reconnecter Reveal' })).toBeTruthy();
+    const money = await screen.findByRole('heading', { name: /L’argent/u });
+    expect(cut.compareDocumentPosition(money) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says nothing of Reveal while it is read', async () => {
+    serve();
+    show(agencyPage);
+    await screen.findByRole('heading', { name: /L’argent/u });
+    expect(screen.queryByText(/La lecture de Reveal est/u)).toBeNull();
   });
 
   it('never says a share above 100 % when the buyers outnumber the new subscribers read (recette 27/11, C1)', async () => {
