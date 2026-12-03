@@ -20,6 +20,7 @@ import { useCreatorDay } from './day-api';
 import { tallyOf } from './day-model';
 import { timedSuggestionsOf } from './grid';
 import {
+  camTitleOf,
   closedTickWords,
   firstOf,
   momentOf,
@@ -616,7 +617,7 @@ function Program({
               <button
                 type="button"
                 className="ag-free"
-                data-open={row.open ? 'true' : undefined}
+                data-open={row.open ?? undefined}
                 aria-label={`Libre de ${clockOf(row.start)} à ${endClockOf(row.end)} : ajouter une tâche`}
                 onClick={() => {
                   actions.onAdd({
@@ -631,7 +632,9 @@ function Program({
                   <span className="nv-num">
                     {clockOf(row.start)} – {endClockOf(row.end)}
                   </span>
-                  {row.open ? <em>dispo pour l’agence</em> : null}
+                  {row.open === null ? null : (
+                    <em>{row.open === 'cam' ? 'dispo cam' : 'dispo pour l’agence'}</em>
+                  )}
                 </span>
                 <svg viewBox="0 0 16 16" aria-hidden="true" className="ag-icon">
                   <path d="M8 3v10M3 8h10" />
@@ -641,6 +644,31 @@ function Program({
           );
         if (row.kind === 'proposed')
           return <ProposedRow key={row.at.suggestion.id} at={row.at} onOpen={onSuggestion} />;
+        if (row.kind === 'cam') {
+          const { cam } = row;
+          const past = nowMinute !== null && cam.end <= nowMinute;
+          // A fan's cam booked in her dispo cam (ADR 0159 § 5): when, on Instagram, never who nor a price.
+          return (
+            <li key={`cam-${String(cam.start)}`} className="ag-row" data-past={past ? 'true' : undefined}>
+              <span className="ag-time nv-num">
+                <b>{clockOf(cam.start)}</b>
+                <span>{clockOf(cam.end)}</span>
+              </span>
+              <div className="ag-slot ag-cam" data-opens-to="cam">
+                <span className="ag-mark" aria-hidden="true">
+                  📹
+                </span>
+                <div className="ag-task__body">
+                  <b>{camTitleOf(cam)}</b>
+                  <span className="ag-meta">
+                    <span>Sur Instagram, c’est toi qui l’appelles</span>
+                    <span className="nv-num">{lengthOf((cam.end - cam.start) * MINUTE_MS)}</span>
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        }
         const { item } = row;
         const liveAt =
           nowMinute !== null && item.start <= nowMinute && nowMinute < item.end ? nowMinute : null;
