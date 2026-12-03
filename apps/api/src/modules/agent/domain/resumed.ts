@@ -55,7 +55,7 @@ export interface ResumedKycSettings {
 }
 
 /** Nothing set: she seeks nothing new on his card but his age, and her detour has no form of its own. */
-export const NO_RESUMED_KYC: ResumedKycSettings = { linesPerDay: 0 };
+const NO_RESUMED_KYC: ResumedKycSettings = { linesPerDay: 0 };
 
 /** The mode « fan repris » of a turn: what his card lacks, and what she may still seek today on her clock. */
 export interface ResumedMode {
