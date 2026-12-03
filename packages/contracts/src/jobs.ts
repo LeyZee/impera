@@ -48,6 +48,8 @@ export const JOB_NAMES = [
   'conversation.record_facts',
   'conversation.reopen',
   'conversation.watch_keywords',
+  'conversation.check_age',
+  'conversation.sweep_age',
   'conversation.release_unavailable',
   'conversation.settle_placed',
   'connector.dispatch',
@@ -140,6 +142,8 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.record_facts': 'Mémoire des fans',
   'conversation.reopen': 'Reprise à l’ouverture de ses heures',
   'conversation.watch_keywords': 'Mots d’alerte lus quand l’IA ne répond pas',
+  'conversation.check_age': 'Âge du fan relu dans ses messages enregistrés',
+  'conversation.sweep_age': 'Âge des fans relu dans les conversations enregistrées',
   'conversation.release_unavailable': 'Conversations rendues par un membre absent',
   'conversation.settle_placed': 'Brouillons placés dans Reveal',
   'connector.dispatch': 'Lecture des comptes Reveal',
@@ -282,6 +286,13 @@ export const JOB_PAYLOADS = {
    * and she are told; nothing is paused or sent.
    */
   'conversation.watch_keywords': conversationJob,
+  /**
+   * The safety net read over his stored messages, whoever answers him: after a live message of his (the recent ones),
+   * or after messages read late (`whole`: all of them, once they have settled). One per conversation and per reach.
+   */
+  'conversation.check_age': conversationJob.extend({ whole: z.boolean() }),
+  /** Once a day: every stored conversation is read again by the age watch. */
+  'conversation.sweep_age': z.object({}),
   /** Each minute: the conversations still held by a member who is no longer `active` are handed back (EQ-13). */
   'conversation.release_unavailable': z.object({}),
   /**
@@ -706,6 +717,9 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.record_facts': 3,
   'conversation.reopen': 3,
   'conversation.watch_keywords': 3,
+  'conversation.check_age': 3,
+  // Each day: the next run is the retry.
+  'conversation.sweep_age': 1,
   // Each minute: the next run is the retry.
   'conversation.release_unavailable': 1,
   'conversation.settle_placed': 3,
@@ -880,6 +894,11 @@ export function accountQueueNameFor(platformAccountId: string): `account:${strin
 /** The one waiting `media.describe_vault` of an account (ADR 0113 § 5): a sync, a lot or the hour never stack two. */
 export function vaultDescribeJobKey(platformAccountId: string): string {
   return `media.describe_vault:${platformAccountId}`;
+}
+
+/** The one age check of a conversation per reach: a whole read never replaces, nor is replaced by, a recent one. */
+export function checkAgeJobKey(conversationId: string, whole: boolean): string {
+  return `conversation.check_age:${whole ? 'whole' : 'recent'}:${conversationId}`;
 }
 
 export function jobKeyFor(job: JobName, conversationId: string): string {
