@@ -578,14 +578,12 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     renderApp(owner, '/suivi/alertes');
     expect(await suiviTabs()).toEqual([
       { label: 'Conversations', current: false },
-      { label: 'Fans', current: false },
       { label: 'Alertes', current: true },
     ]);
     cleanup();
     renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
     expect(await suiviTabs()).toEqual([
       { label: 'Conversations', current: true },
-      { label: 'Fans', current: false },
       { label: 'Alertes', current: false },
     ]);
   });
@@ -605,17 +603,13 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     });
   });
 
-  it('opens Fans as a view of Suivi, the address it had as a section leading there (ADR 0134 §§ 5, 10)', async () => {
+  it('leads Fans, by both its old addresses, to the first tab of her sheet (écran des fans, 27/11)', async () => {
     const router = renderApp(owner, '/fans');
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/suivi/fans');
+      expect(router.state.location.pathname).toBe('/creatrices');
     });
-    expect(await suiviTabs()).toEqual([
-      { label: 'Conversations', current: false },
-      { label: 'Fans', current: true },
-      { label: 'Alertes', current: false },
-    ]);
-    // Lit under Suivi in the rail: Fans is no tab of its own any more.
+    expect(router.state.location.search).toEqual({ onglet: 'fans' });
+    // Fans is no tab of the rail, nor of Suivi any more.
     expect(tabs()).not.toContain('Fans');
   });
 

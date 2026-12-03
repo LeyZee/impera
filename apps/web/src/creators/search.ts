@@ -14,7 +14,7 @@ import { useSyncExternalStore } from 'react';
  * eleven tabs before them are read by `legacyCreatorsSearch` and redirected.
  */
 export interface CreatorsSearch {
-  readonly onglet?: 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
+  readonly onglet?: 'fans' | 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
   /** The view inside the tab; the tab's first view leaves it out. */
   readonly vue?: 'depots' | 'impera' | 'a-copier' | 'structures' | 'sur-mesure' | 'idees' | 'demandes';
   readonly creatrice?: CreatorId;
@@ -37,8 +37,20 @@ export interface CreatorsSearch {
 export const CREATOR_GONE =
   'Créatrice archivée ou introuvable : une archivée se rouvre depuis « Archivées ».';
 
-/** The seven tabs of a creator's sheet, in their order (ADR 0149 § 1). Her links are Trafic's (`/trafic`). */
-export const CREATOR_TABS = ['persona', 'ai', 'media', 'scripts', 'agenda', 'alerts', 'account'] as const;
+/**
+ * The tabs of a creator's sheet, in their order (ADR 0149 § 1): her fans first since the écran des fans (maquette
+ * validée le 27/11), then the seven. Her links are Trafic's (`/trafic`).
+ */
+export const CREATOR_TABS = [
+  'fans',
+  'persona',
+  'ai',
+  'media',
+  'scripts',
+  'agenda',
+  'alerts',
+  'account',
+] as const;
 export type CreatorTabName = (typeof CREATOR_TABS)[number];
 
 /**
@@ -48,6 +60,7 @@ export type CreatorTabName = (typeof CREATOR_TABS)[number];
  * each names its card there.
  */
 export type CreatorSheet =
+  | 'fans'
   | 'persona'
   | 'hours'
   | 'vault'
@@ -67,6 +80,7 @@ export type CreatorSheet =
   | 'profile';
 
 const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
+  fans: 'fans',
   persona: 'persona',
   hours: 'ai',
   vault: 'media',
@@ -90,6 +104,7 @@ const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
 export const tabOf = (sheet: CreatorSheet): CreatorTabName => TAB_OF[sheet];
 
 const TAB_SLUGS = {
+  fans: 'fans',
   persona: 'persona',
   ai: 'ia',
   media: 'medias',
@@ -123,6 +138,7 @@ export const accountCardId = (sheet: CreatorSheet): string | undefined => ACCOUN
 
 const ALL_SHEETS: readonly CreatorSheet[] = [
   'persona',
+  'fans',
   'hours',
   'vault',
   'content',
@@ -147,13 +163,26 @@ const ALL_SHEETS: readonly CreatorSheet[] = [
  * her ideas of the day (VEI-02, ADR 0060 § 5), what the agency asks of her (MED-09), her custom orders read only
  * (ADR 0159) and her persona to read, never to change (trou béant 18, Charles 21/11: « lecture seule pour le manager
  * actif »); the persona alone for anyone
- * else. Her redirect links are no sheet: Trafic holds them. The first one is where Créatrices opens: her
- * persona for the owner, Médias for an active manager (ADR 0149 § 1).
+ * else; her fans to both (ADR 0124; écran des fans, 27/11), the first tab of her sheet. Her redirect links are no
+ * sheet: Trafic holds them. The first one is where Créatrices opens: her persona for the owner, Médias for an active
+ * manager (ADR 0149 § 1); the tab left open last then reopens (§ 2).
  */
 export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly CreatorSheet[] {
   if (user.role === 'owner') return ALL_SHEETS;
   return user.teamScope === 'agency'
-    ? ['vault', 'content', 'stock', 'scripts', 'copy', 'custom', 'agenda', 'ideas', 'requests', 'persona']
+    ? [
+        'vault',
+        'content',
+        'stock',
+        'scripts',
+        'copy',
+        'custom',
+        'agenda',
+        'ideas',
+        'requests',
+        'persona',
+        'fans',
+      ]
     : ['persona'];
 }
 
@@ -202,6 +231,7 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
 /** The sheet an address opens; Compte (`compte`) is one page, named by its last card. */
 export function sheetOf(search: CreatorsSearch): CreatorSheet {
   const { onglet: tab, vue: view } = search;
+  if (tab === 'fans') return 'fans';
   if (tab === undefined || tab === 'persona') return 'persona';
   if (tab === 'ia') return 'hours';
   if (tab === 'medias') return view === 'depots' ? 'content' : view === 'impera' ? 'stock' : 'vault';

@@ -169,6 +169,7 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
       checkedAt: null,
       stockFloor: null,
       stockShare: null,
+      stockActiveDays: null,
       stock: null,
     });
     expect((await setDays(manager, sasha, 10)).statusCode).toBe(403);
@@ -374,10 +375,18 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
       });
     expect((await put({ days: 14, stockFloor: 0 })).statusCode).toBe(400);
     expect((await put({ days: 14, stockShare: 101 })).statusCode).toBe(400);
-    expect((await put({ days: 14, stockFloor: 3, stockShare: 40 })).statusCode).toBe(200);
+    expect((await put({ days: 14, stockActiveDays: 0 })).statusCode).toBe(400);
+    expect((await put({ days: 14, stockFloor: 3, stockShare: 40, stockActiveDays: 21 })).statusCode).toBe(
+      200,
+    );
     // A setting left out stays as it is.
     expect((await put({ days: 14 })).statusCode).toBe(200);
-    expect(await cadence(manager, nora)).toMatchObject({ stockFloor: 3, stockShare: 40, stock: null });
+    expect(await cadence(manager, nora)).toMatchObject({
+      stockFloor: 3,
+      stockShare: 40,
+      stockActiveDays: 21,
+      stock: null,
+    });
     // Emptied by the owner: the share rule is off again.
     expect((await put({ days: 14, stockFloor: null, stockShare: null })).statusCode).toBe(200);
     expect(await cadence(manager, nora)).toMatchObject({ stockFloor: null, stockShare: null });
