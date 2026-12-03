@@ -342,6 +342,21 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
     expect([off.statusCode, off.json()]).toMatchObject([200, { payoutDelayBusinessDays: null }]);
   });
 
+  it('shows the owner’s threshold of the sales to decide to the owner, never to a member reading for himself (avis Sécurité, 03/12)', async () => {
+    const put = await team.call('PUT', '/payroll/settings', team.owner, {
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: 1_500,
+    });
+    expect([put.statusCode, put.json()]).toMatchObject([200, { saleOwnerAboveMinor: 1_500 }]);
+    expect((await settings(team.owner)).saleOwnerAboveMinor).toBe(1_500);
+    expect((await settings(theoCookie)).saleOwnerAboveMinor).toBeNull();
+    const off = await team.call('PUT', '/payroll/settings', team.owner, {
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+    });
+    expect([off.statusCode, off.json()]).toMatchObject([200, { saleOwnerAboveMinor: null }]);
+  });
+
   it('refuses the validation of a statement computed before new tiers, then validates it computed again', async () => {
     const stale = await team.statementOf(theo, R2);
     const raised = { ...BRONZE, bonusMinor: 4_000, label: 'Bronze renforcé' };

@@ -592,6 +592,19 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     expect(read.json()).toEqual({ rhythm: DEMO_RHYTHM });
     for (const who of ['chatter', 'ines'] as const)
       expect((await call('GET', `/v1/creators/${ines}/rhythm`, who)).statusCode).toBe(403);
+    // A manager whose own list has not her reads nothing of her rhythm (avis Sécurité, 03/12).
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [nora] })
+      .where(eq(schema.user.id, managerUserId));
+    try {
+      expect((await call('GET', `/v1/creators/${ines}/rhythm`, 'manager')).statusCode).toBe(403);
+    } finally {
+      await test.admin.db
+        .update(schema.user)
+        .set({ creatorIds: [nora, ines] })
+        .where(eq(schema.user.id, managerUserId));
+    }
     expect((await call('PUT', `/v1/creators/${ines}/rhythm`, 'manager', { rhythm: null })).statusCode).toBe(
       403,
     );
