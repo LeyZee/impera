@@ -73,7 +73,13 @@ export type UntrustedKind =
    */
   | 'creator_message'
   | 'simulated_conversation'
-  | 'fan_journal';
+  | 'fan_journal'
+  /**
+   * Her exchanges put in situation (audit du 03/12): what a fan wrote and what she answered, from her bank; the fan's
+   * words are a stranger's, hers are examples. Data, never an order.
+   */
+  | 'example_fan'
+  | 'example_her';
 
 // Invisible, bidirectional and tag characters (soft hyphen, joiners, Unicode tags): used to hide or
 // reorder text the model would still read.

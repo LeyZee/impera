@@ -204,14 +204,28 @@ export function createDrizzlePayrollRuleStore(
           saleOwnerAboveMinor:
             body.saleOwnerAboveMinor === undefined ? before.saleOwnerAboveMinor : body.saleOwnerAboveMinor,
         };
+        const lateBefore = {
+          afterSendHours: row?.lateUnlockAfterSendHours ?? null,
+          decisiveHours: row?.lateUnlockDecisiveHours ?? null,
+        };
+        const lateAfter = body.lateUnlock ?? lateBefore;
+        const lateChanged =
+          lateAfter.afterSendHours !== lateBefore.afterSendHours ||
+          lateAfter.decisiveHours !== lateBefore.decisiveHours;
         if (
           before.payoutDelayBusinessDays === after.payoutDelayBusinessDays &&
-          before.saleOwnerAboveMinor === after.saleOwnerAboveMinor
+          before.saleOwnerAboveMinor === after.saleOwnerAboveMinor &&
+          !lateChanged
         )
           return settingsFor(tx, current);
 
-        // The delay is announced and the threshold read at each decision: neither changes a statement nor enqueues.
-        const values = { ...after, updatedBy: actor.userId, updatedAt: now() };
+        const values = {
+          ...after,
+          lateUnlockAfterSendHours: lateAfter.afterSendHours,
+          lateUnlockDecisiveHours: lateAfter.decisiveHours,
+          updatedBy: actor.userId,
+          updatedAt: now(),
+        };
         if (row === undefined)
           await tx
             .insert(payrollSettings)
@@ -228,7 +242,21 @@ export function createDrizzlePayrollRuleStore(
         if (delay !== undefined) changes.payoutDelayBusinessDays = delay;
         const above = changed('saleOwnerAboveMinor');
         if (above !== undefined) changes.saleOwnerAboveMinor = above;
-        await audit(tx, actor, 'payroll_settings.update', { kind: 'payroll_settings', id: '1' }, changes);
+        if (delay !== undefined || above !== undefined)
+          await audit(tx, actor, 'payroll_settings.update', { kind: 'payroll_settings', id: '1' }, changes);
+        if (lateChanged) {
+          await audit(
+            tx,
+            actor,
+            'payroll_settings.late_unlock',
+            { kind: 'payroll_settings', id: '1' },
+            { from: lateBefore, to: lateAfter },
+          );
+        }
+        // The delay is announced and the threshold read at each decision: neither changes a statement. The windows
+        // say whose a PPV bought after its sender's shift is (ADR 0101 § 26): every draft is computed again; a closed
+        // period does not move.
+        if (lateChanged) await enqueueAll(tx, await draftPeriods(tx, null));
         return settingsFor(tx, current);
       }),
   };

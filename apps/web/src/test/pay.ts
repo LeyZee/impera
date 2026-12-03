@@ -250,6 +250,7 @@ export function periodOf(
       nextMinimum: null,
       payoutDelayBusinessDays: null,
       saleOwnerAboveMinor: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     },
     summary: {
       statements: {

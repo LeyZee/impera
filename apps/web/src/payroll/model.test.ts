@@ -422,6 +422,7 @@ describe('a period in the list', () => {
         nextMinimum: null,
         payoutDelayBusinessDays: null,
         saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
     // Nothing is summed in the browser (ADR 0047 § 2): the figures are the server's, beside the period's state.
@@ -813,6 +814,7 @@ describe('the export of a period', () => {
         nextMinimum: null,
         payoutDelayBusinessDays: null,
         saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
     const csv = statementsCsv(
@@ -872,6 +874,7 @@ describe('the export of a period', () => {
         nextMinimum: null,
         payoutDelayBusinessDays: null,
         saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
     const [head, , total] = statementsCsv(
@@ -912,6 +915,7 @@ describe('the export of a period', () => {
         nextMinimum: null,
         payoutDelayBusinessDays: null,
         saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
     const [, account] = statementsCsv(
@@ -939,6 +943,7 @@ describe('the export of a period', () => {
         nextMinimum: null,
         payoutDelayBusinessDays: null,
         saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
     const lines = (name: string) =>
@@ -1052,6 +1057,7 @@ describe('the dollar’s rate before a closing', () => {
       nextMinimum: null,
       payoutDelayBusinessDays: null,
       saleOwnerAboveMinor: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     },
     ...patch,
   });

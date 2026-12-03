@@ -133,7 +133,12 @@ function serve(): void {
         case '/v1/team/members':
           return json({ members: [mine] });
         case '/v1/payroll/settings':
-          return json({ minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: delay });
+          return json({
+            minimumPayoutMinor: 1_500,
+            nextMinimum: null,
+            payoutDelayBusinessDays: delay,
+            lateUnlock: { afterSendHours: null, decisiveHours: null },
+          });
         case '/v1/scheduling/settings':
           return json(SCHEDULING_SETTINGS);
         case '/v1/scheduling/shift-reports':

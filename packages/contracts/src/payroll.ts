@@ -65,6 +65,13 @@ export const CARRY_OVER_RANK_MAX = 2;
 /** The longest payout delay the owner may announce to the team (PAIE-32), in business days. */
 export const PAYOUT_DELAY_MAX_BUSINESS_DAYS = 30;
 
+/**
+ * The widest windows the owner may set for a PPV unlocked after its sender's shift (ADR 0101 § 26), in hours: bounds
+ * against a typing slip, never the agency's values, which only the owner enters (CLAUDE.md § 8 bis).
+ */
+export const LATE_UNLOCK_AFTER_SEND_MAX_HOURS = 336;
+export const LATE_UNLOCK_DECISIVE_MAX_HOURS = 168;
+
 /** Exchange rates in millionths of a euro for one unit of the currency: 1 000 000 is one euro. */
 export const RATE_MICROS_SCALE = 1_000_000;
 
@@ -157,6 +164,21 @@ const PayoutDelaySchema = z.number().int().min(1).max(PAYOUT_DELAY_MAX_BUSINESS_
  * period that has not begun). `payoutDelayBusinessDays`: the usual delay between validation and payout that Commissions
  * shows each member (PAIE-32), `null` while the owner announces none; never written in the code.
  */
+/**
+ * The owner's two windows of a PPV unlocked after its sender's shift (ADR 0101 §§ 23–26), in hours, `null` while unset:
+ * `afterSendHours`, how long after its sending such a PPV still counts for its sender (unset, the rule is off and the
+ * sale stays to decide); `decisiveHours`, how long before the purchase the AI's relaunch of that very PPV makes the
+ * sale the AI's, and a human's message makes it to decide (unset, any message after the shift makes it to decide).
+ */
+export const LateUnlockWindowsSchema = z.object({
+  afterSendHours: z.number().int().min(1).max(LATE_UNLOCK_AFTER_SEND_MAX_HOURS).nullable(),
+  decisiveHours: z.number().int().min(1).max(LATE_UNLOCK_DECISIVE_MAX_HOURS).nullable(),
+});
+export type LateUnlockWindows = z.infer<typeof LateUnlockWindowsSchema>;
+
+/** No window set: the rule is off (ADR 0101 § 26). */
+export const LATE_UNLOCK_OFF: LateUnlockWindows = { afterSendHours: null, decisiveHours: null };
+
 export const PayrollSettingsSchema = z.object({
   minimumPayoutMinor: MinimumPayoutMinorSchema,
   nextMinimum: z
@@ -169,16 +191,19 @@ export const PayrollSettingsSchema = z.object({
    * A setting, never written in the code (CLAUDE.md, rule 8 bis).
    */
   saleOwnerAboveMinor: SaleOwnerThresholdSchema.nullable().default(null),
+  lateUnlock: LateUnlockWindowsSchema,
 });
 export type PayrollSettings = z.infer<typeof PayrollSettingsSchema>;
 
 /**
- * `PUT /v1/payroll/settings` (owner): the payout delay announced to the team (PAIE-32), `null` announcing none; and,
- * when sent, the threshold over which a sale is the owner's to settle, `null` turning it off. Left out, it stays.
+ * `PUT /v1/payroll/settings` (owner): the payout delay announced to the team (PAIE-32), `null` announcing none; when
+ * sent, the threshold over which a sale is the owner's to settle, `null` turning it off; and, when given, the windows
+ * of a PPV unlocked after its sender's shift (ADR 0101 § 26). Each one left out stays as it is.
  */
 export const UpdatePayrollSettingsBodySchema = z.object({
   payoutDelayBusinessDays: PayoutDelaySchema.nullable(),
   saleOwnerAboveMinor: SaleOwnerThresholdSchema.nullable().optional(),
+  lateUnlock: LateUnlockWindowsSchema.optional(),
 });
 export type UpdatePayrollSettingsBody = z.infer<typeof UpdatePayrollSettingsBodySchema>;
 
@@ -1015,6 +1040,8 @@ export function mayValidateStatement(
  * §§ 3, 5, 7), most telling first:
  * - `chatter_unlinked`: a chatter the owner has not linked to a member yet;
  * - `off_shift`: a member neither on shift nor in their margin at the sale's instant (ADR 0025);
+ * - `late_unlock_contested`: a member's PPV bought after their shift, but a human wrote to the fan after it ended,
+ *   before the purchase (ADR 0101 § 25): the validator says who was decisive;
  * - `status_unknown`: a status the platform added that Impera does not know;
  * - `refund_before_register`: a refund whose sale is older than the register;
  * - `refund_before_base`: a refund whose sale was in a period the account was still paid on its reports (the chain of
@@ -1023,6 +1050,7 @@ export function mayValidateStatement(
 export const SALE_HELD_REASONS = [
   'chatter_unlinked',
   'off_shift',
+  'late_unlock_contested',
   'status_unknown',
   'refund_before_register',
   'refund_before_base',

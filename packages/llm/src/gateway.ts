@@ -27,6 +27,7 @@ import {
   customOrderBlock,
   profileBioBlock,
   agencyStyleBlock,
+  examplePairsBlock,
   publicStyleBlock,
   scriptsBlock,
   toMessages,
@@ -238,6 +239,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         persona_sheet: input.personaSheet,
         profile_bio: profileBioBlock(input.profileBio),
         fan_notes: notesBlock(input.fanNotes),
+        her_examples: examplePairsBlock(input.examplePairs),
         situation: input.situation ?? 'Pas d’information sur le moment.',
         language: describeLanguage(input.language),
         brief: describeBrief(
@@ -250,6 +252,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.currentStepSheet,
           input.boughtMediaSheet,
           input.openAccounts,
+          input.bubbleChars,
         ),
         canary,
       });

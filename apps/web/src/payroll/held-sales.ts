@@ -159,6 +159,8 @@ export function heldReasonText(
       if (member !== null && sale.memberLeftOn !== null)
         return departedText(sale, member.name, sale.memberLeftOn, timeZone);
       return `${member?.name ?? 'Son chatteur'} n’était ni en poste ni dans sa marge d’accès à l’heure de la vente.`;
+    case 'late_unlock_contested':
+      return `PPV de ${member?.name ?? 'son chatteur'}, acheté après son shift, mais quelqu’un d’autre a écrit au fan avant l’achat : dis qui a été décisif.`;
     case 'status_unknown':
       return `${platformName(sale.platform)} lui donne un statut qu’Impera ne connaît pas encore.`;
     case 'refund_before_register':

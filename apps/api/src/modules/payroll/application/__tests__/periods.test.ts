@@ -112,6 +112,7 @@ const read = (
             nextMinimum: null,
             payoutDelayBusinessDays: null,
             saleOwnerAboveMinor: null,
+            lateUnlock: { afterSendHours: null, decisiveHours: null },
           },
         }),
       periods: () => Promise.reject(new Error('not read here')),
