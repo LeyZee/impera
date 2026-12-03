@@ -8,6 +8,7 @@ import {
   SalesFeedCheckVerdictSchema,
   SalesFeedErrorKindSchema,
   SalesFeedStateSchema,
+  TrackingLinkPlacementSchema,
 } from '@impera/contracts';
 import { sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import {
@@ -580,6 +581,110 @@ export const platformChatterDailyStats = pgTable(
     }),
     // The hourly reading writes her days under the app role, one creator at a time (`withTenantJob`, ADR 0087 lot c):
     // an upsert reads the day it writes over, hence the read. No account's session sets `app.job`.
+    pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: dailyStatsJob(t.creatorId),
+      withCheck: dailyStatsJob(t.creatorId),
+    }),
+  ],
+);
+
+/** The owner's reading of a creator's tracking links: her creator, the owner's scope, never a creator's account. */
+const ownerReadsHers = (creatorId: AnyColumn): SQL =>
+  sql`${notCreatorAccount} and ${creatorId} = ${currentCreator} and ${currentScope} = 'owner'`;
+
+/**
+ * The platform's tracking links of a creator account (ADR 0177 § 6): their name, when they were made, their totals
+ * since then (euro cents, ADR 0011), and the place the owner chose (`placement`, `null` until chosen: « à renseigner »,
+ * no attribution made up). Written by `connector.read_daily_stats` alone, under the app role, one creator at a time
+ * (`withTenantJob(…, 'daily_stats', …)`), which never touches `placement`. Read by the owner alone, inside
+ * `withTenantMember` of her creator: the money of a source is steering, not a manager's view.
+ */
+export const platformTrackingLinks = pgTable(
+  'platform_tracking_links',
+  {
+    platform: enumText('platform').notNull(),
+    /** The platform's id of the link. */
+    platformLinkId: text('platform_link_id').notNull(),
+    platformAccountId: uuid('platform_account_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    name: text('name').notNull(),
+    linkCreatedAt: timestampTz('link_created_at').notNull(),
+    clicks: integer('clicks').notNull(),
+    newSubscribers: integer('new_subscribers').notNull(),
+    paidSubscribers: integer('paid_subscribers').notNull(),
+    revenueInclVat: integer('revenue_incl_vat').notNull(),
+    placement: enumText('placement'),
+    readAt: timestampTz('read_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'platform_tracking_links_pk', columns: [t.platform, t.platformLinkId] }),
+    unique('platform_tracking_links_link_creator_unique').on(t.platform, t.platformLinkId, t.creatorId),
+    foreignKey({
+      name: 'platform_tracking_links_account_creator_fk',
+      columns: [t.platformAccountId, t.creatorId],
+      foreignColumns: [platformAccounts.id, platformAccounts.creatorId],
+    }),
+    index('platform_tracking_links_creator_idx').on(t.creatorId),
+    enumCheck('platform_tracking_links', t.platform, PlatformSchema.options),
+    enumCheck('platform_tracking_links', t.placement, TrackingLinkPlacementSchema.options),
+    check(
+      'platform_tracking_links_counts_check',
+      sql`${t.clicks} >= 0 and ${t.newSubscribers} >= 0 and ${t.paidSubscribers} >= 0 and ${t.revenueInclVat} >= 0`,
+    ),
+    pgPolicy('tracking_links_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
+    pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: dailyStatsJob(t.creatorId),
+      withCheck: dailyStatsJob(t.creatorId),
+    }),
+  ],
+);
+
+/**
+ * A day of a platform tracking link with activity (ADR 0177 § 6): clicks, new subscribers and the amount (euro cents),
+ * the platform's last word on the day. The paid subscribers are in the link's total only, never spread over days.
+ * Written and read as `platform_tracking_links`: by the hourly reading under the app role, read by the owner alone.
+ */
+export const platformTrackingLinkDays = pgTable(
+  'platform_tracking_link_days',
+  {
+    platform: enumText('platform').notNull(),
+    platformLinkId: text('platform_link_id').notNull(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    /** The platform's day, in its own zone (`salesFeedTimeZone`). */
+    day: date('day').notNull(),
+    clicks: integer('clicks').notNull(),
+    newSubscribers: integer('new_subscribers').notNull(),
+    revenueInclVat: integer('revenue_incl_vat').notNull(),
+    readAt: timestampTz('read_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'platform_tracking_link_days_pk', columns: [t.platform, t.platformLinkId, t.day] }),
+    foreignKey({
+      name: 'platform_tracking_link_days_link_fk',
+      columns: [t.platform, t.platformLinkId, t.creatorId],
+      foreignColumns: [
+        platformTrackingLinks.platform,
+        platformTrackingLinks.platformLinkId,
+        platformTrackingLinks.creatorId,
+      ],
+    }),
+    index('platform_tracking_link_days_creator_day_idx').on(t.creatorId, t.day),
+    enumCheck('platform_tracking_link_days', t.platform, PlatformSchema.options),
+    check(
+      'platform_tracking_link_days_counts_check',
+      sql`${t.clicks} >= 0 and ${t.newSubscribers} >= 0 and ${t.revenueInclVat} >= 0`,
+    ),
+    pgPolicy('tracking_link_days_read', { for: 'select', using: ownerReadsHers(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_insert', { for: 'insert', withCheck: dailyStatsJob(t.creatorId) }),
     pgPolicy('job_update', {

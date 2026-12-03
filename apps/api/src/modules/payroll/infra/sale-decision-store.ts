@@ -40,9 +40,11 @@ import {
   PaySaleOutcomeConflict,
   PaySaleRecipientConflict,
   PayrollOwnForbidden,
+  PaySaleOwnerForbidden,
 } from '../domain/errors';
 import type { PayrollSaleDecisionStore } from '../domain/ports';
 import type { MemberForPay } from '../domain/recalculation';
+import { ownerSettlesSale } from '../domain/sale-owner-threshold';
 import {
   saleKeyOf,
   salesToDecide,
@@ -54,12 +56,38 @@ import {
   type SaleToDecide,
 } from '../domain/sales';
 
+import { latestRateOf } from './latest-rate';
 import { enqueuePayRecalculation } from './recalculation-queue';
 import { readPeriodSales, type PeriodSales } from './sales-reads';
 import { closingsSpan, type PayInputReads } from './snapshot';
 import { audit } from './writes';
 
-const { commissionStatements, payPeriodClosings, paySaleDecisions, paySaleSignals, teamMembers } = schema;
+const {
+  commissionStatements,
+  payPeriodClosings,
+  payrollSettings,
+  paySaleDecisions,
+  paySaleSignals,
+  teamMembers,
+} = schema;
+
+/**
+ * Whether a sale's net goes over the threshold the owner entered (Charles, 27/11/2026; audit du 03/12): his alone to
+ * settle. Read in the decision's transaction; no threshold, no rule.
+ */
+async function overOwnerThreshold(
+  tx: Transaction,
+  line: { readonly netMinor: number; readonly currency: 'EUR' | 'USD' },
+): Promise<boolean> {
+  const [row] = await tx
+    .select({ above: payrollSettings.saleOwnerAboveMinor })
+    .from(payrollSettings)
+    .where(eq(payrollSettings.id, 1));
+  const threshold = row?.above ?? null;
+  if (threshold === null) return false;
+  const rate = line.currency === 'EUR' ? null : await latestRateOf(tx, line.currency);
+  return ownerSettlesSale(line, threshold, rate?.rateMicros ?? null);
+}
 
 const decisionOfRow = (row: typeof paySaleDecisions.$inferSelect): PaySaleDecision =>
   PaySaleDecisionSchema.parse({
@@ -398,6 +426,8 @@ export function createDrizzleSaleDecisionStore(db: Database, reads: PayInputRead
         if (own !== null && paysOwn(own, authorMemberId, body.recipientMemberId, target.decision)) {
           throw new PayrollOwnForbidden();
         }
+        // Over the owner's threshold, a sale is his to settle (Charles, 27/11/2026; audit du 03/12).
+        if (scope !== 'owner' && (await overOwnerThreshold(tx, line))) throw new PaySaleOwnerForbidden();
         if (body.outcome === 'give') {
           const barred = await barredOf(tx, reads, body.period, own);
           const shared = (body.shareBp ?? SALE_WHOLE_BP) < SALE_WHOLE_BP;

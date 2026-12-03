@@ -4,6 +4,9 @@ import { PayoutBlockSchema } from './invoices';
 import { PAY_AMOUNT_MAX_MINOR } from './money';
 import { PayPeriodSchema } from './pay-periods';
 import {
+  LATE_UNLOCK_AFTER_SEND_MAX_HOURS,
+  LATE_UNLOCK_DECISIVE_MAX_HOURS,
+  LATE_UNLOCK_OFF,
   BonusTierSetSchema,
   canonicalExchangeRates,
   carryOverRank,
@@ -398,7 +401,12 @@ describe('a blocked period', () => {
       statements: [],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        lateUnlock: LATE_UNLOCK_OFF,
+      },
       summary: {
         statements: { draft: 0, validated: 0, paid: 0, carried: 0 },
         netMinor: 0,
@@ -491,13 +499,57 @@ describe('the payout minimum and delay (PAIE-22, PAIE-32)', () => {
         false,
       );
     }
+    const settings = {
+      minimumPayoutMinor: 1_500,
+      nextMinimum: null,
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+      lateUnlock: LATE_UNLOCK_OFF,
+    };
+    expect(PayrollSettingsSchema.parse(settings)).toEqual(settings);
+  });
+
+  it('takes the windows of a PPV bought after the shift in whole hours within their bounds, or none (ADR 0101 § 26)', () => {
+    const body = (lateUnlock: unknown) =>
+      UpdatePayrollSettingsBodySchema.safeParse({ payoutDelayBusinessDays: null, lateUnlock }).success;
+    expect(body(undefined)).toBe(true);
+    expect(body(LATE_UNLOCK_OFF)).toBe(true);
+    expect(body({ afterSendHours: 1, decisiveHours: 1 })).toBe(true);
     expect(
-      PayrollSettingsSchema.parse({
-        minimumPayoutMinor: 1_500,
-        nextMinimum: null,
-        payoutDelayBusinessDays: null,
+      body({
+        afterSendHours: LATE_UNLOCK_AFTER_SEND_MAX_HOURS,
+        decisiveHours: LATE_UNLOCK_DECISIVE_MAX_HOURS,
       }),
-    ).toEqual({ minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null });
+    ).toBe(true);
+    for (const wrong of [
+      { afterSendHours: 0, decisiveHours: null },
+      { afterSendHours: LATE_UNLOCK_AFTER_SEND_MAX_HOURS + 1, decisiveHours: null },
+      { afterSendHours: 2.5, decisiveHours: null },
+      { afterSendHours: null, decisiveHours: LATE_UNLOCK_DECISIVE_MAX_HOURS + 1 },
+      { afterSendHours: null },
+    ]) {
+      expect(body(wrong)).toBe(false);
+    }
+  });
+
+  it('takes a threshold for the owner’s sales in whole cents, kept when left out, off with null', () => {
+    expect(UpdatePayrollSettingsBodySchema.parse({ payoutDelayBusinessDays: null })).toEqual({
+      payoutDelayBusinessDays: null,
+    });
+    for (const value of [0, 12_345, null])
+      expect(
+        UpdatePayrollSettingsBodySchema.safeParse({
+          payoutDelayBusinessDays: null,
+          saleOwnerAboveMinor: value,
+        }).success,
+      ).toBe(true);
+    for (const wrong of [-1, 2.5, '100'])
+      expect(
+        UpdatePayrollSettingsBodySchema.safeParse({
+          payoutDelayBusinessDays: null,
+          saleOwnerAboveMinor: wrong,
+        }).success,
+      ).toBe(false);
   });
 });
 

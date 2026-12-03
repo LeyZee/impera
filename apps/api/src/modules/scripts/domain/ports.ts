@@ -115,12 +115,13 @@ export interface StoredCadence {
   readonly checkedAt: Date | null;
   readonly stockFloor: number | null;
   readonly stockShare: number | null;
+  readonly stockActiveDays: number | null;
   readonly stock: CountedStock | null;
 }
 
 /** Her stock as the hourly job counted it (ADR 0128 § 17): counts only, never a fan. */
 export interface StockCount {
-  /** Her buyers with a step bought in the last 30 days. */
+  /** Her buyers with a step bought in the days the owner typed (0 while none is typed). */
   readonly active: number;
   /** Those of them with fewer families new to them than her floor. */
   readonly short: number;
@@ -137,13 +138,18 @@ interface CadenceSettings {
   readonly days: number;
   readonly stockFloor?: number | null | undefined;
   readonly stockShare?: number | null | undefined;
+  readonly stockActiveDays?: number | null | undefined;
 }
 
 /**
- * Her stock with her floor (ADR 0128 § 15), read by the composition root from the agent (the families new to each
+ * Her stock with her floor and the days that make a buyer active (ADR 0128 § 15), `null` days: no buyer is active, read by the composition root from the agent (the families new to each
  * active buyer) and the conversations (her runs): `null` when it could not be read, and the job asks nothing for it.
  */
-export type StockOf = (creatorId: CreatorId, floor: number, now: Date) => Promise<StockCount | null>;
+export type StockOf = (
+  creatorId: CreatorId,
+  settings: { readonly floor: number; readonly activeDays: number | null },
+  now: Date,
+) => Promise<StockCount | null>;
 
 /**
  * Each creator's script cadence (SC-02, ADR 0056 § 2). `read` and `set` run as the signed-in account
@@ -162,6 +168,7 @@ export interface CadenceStore {
     readonly days: number;
     readonly stockFloor: number | null;
     readonly stockShare: number | null;
+    readonly stockActiveDays: number | null;
   }>;
   /** What the job counted of her stock this time. */
   recordStock(creatorId: CreatorId, stock: StockCount, now: Date): Promise<void>;

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { JSX } from 'react';
 
-import type { Section } from './nav';
+import type { RailKind, Section } from './nav';
 
 import { useReports } from '@/reports/api';
 import { awaitsDecision } from '@/reports/model';
 import { useNow } from '@/scheduling/useNow';
+import { waitingQuery } from '@/screens/fans/api';
 import { useValidateCount } from '@/screens/pay/data';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 
@@ -28,6 +29,13 @@ function Count({ count, label }: { count: number; label: string }): JSX.Element 
       <span className="sr-only">{`, ${label}`}</span>
     </>
   );
+}
+
+/** « À répondre » for the agency (écran des fans): its fans « Sans réponse », as its verdict and her tabs count them. */
+function AnswerCount(): JSX.Element | null {
+  const waiting = useQuery(waitingQuery);
+  const count = waiting.data?.counts.unanswered ?? 0;
+  return <Count count={count} label={plural(count, 'fan sans réponse', 'fans sans réponse')} />;
 }
 
 function SuiviCount(): JSX.Element | null {
@@ -55,7 +63,15 @@ const COUNTS: Partial<Record<Section, () => JSX.Element | null>> = {
   '/paie': PayCount,
 };
 
-export function RailCount({ section }: { section: Section }): JSX.Element | null {
+export function RailCount({
+  section,
+  kind,
+}: {
+  section: Section;
+  /** The menu's kind: Suivi is « À répondre » for the owner and an active manager. */
+  kind?: RailKind;
+}): JSX.Element | null {
+  if (section === '/suivi' && (kind === 'owner' || kind === 'manager')) return <AnswerCount />;
   const Read = COUNTS[section];
   return Read === undefined ? null : <Read />;
 }

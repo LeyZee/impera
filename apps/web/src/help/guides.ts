@@ -264,7 +264,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Ouvre la notification de l’alerte, ou Suivi › Alertes.',
+            do: 'Ouvre la notification de l’alerte, ou À répondre › Alertes.',
             see: 'la conversation et la raison de l’alerte.',
           },
           {
@@ -279,6 +279,36 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         never: [
           'Doute sur l’âge : rendre la main ne suffit pas. L’IA n’écrit rien tant que toi ou un manager n’avez pas confirmé son âge, avec une raison, sur la fiche du fan.',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
+        ],
+      },
+      {
+        id: 'couper-l-ia-sur-un-fan',
+        icon: 'creators',
+        title: 'Couper ou rendre l’IA sur un fan',
+        summary: 'La capsule de Créatrices › Fans',
+        minutes: '1 min',
+        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper l’IA ou la lui rendre.',
+        steps: [
+          {
+            do: 'Créatrices, la créatrice, onglet « Fans ».',
+            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans IA » les comptent.',
+          },
+          {
+            do: 'La capsule au bout de sa ligne, allumée en vert.',
+            see: '« IA coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
+          },
+          {
+            do: 'Fini : la capsule éteinte de sa ligne.',
+            see: 'elle repasse au vert ; l’IA reprend à son prochain message.',
+          },
+        ],
+        rule: [
+          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à l’IA.',
+          'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
+          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans IA, avec la même capsule.',
+        ],
+        never: [
+          'Le cadenas : c’est le code qui a coupé l’IA (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
         ],
       },
       {
@@ -525,7 +555,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Au moindre doute sur son âge, l’IA n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
         steps: [
           {
-            do: 'Suivi, la fiche du fan, « Limites du fan ».',
+            do: 'À répondre, la fiche du fan, « Limites du fan ».',
             see: '« Âge contesté », en ambre.',
           },
           {
@@ -592,7 +622,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi l’IA n’a pas répondu à ce fan ?',
-        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. Le Suivi dit laquelle.',
+        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. À répondre le dit sur sa ligne.',
       },
       {
         q: 'Pourquoi elle ne lui vend rien ?',
@@ -620,7 +650,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     lead: 'Tu fais tourner l’équipe : le planning, les rapports, la qualité des réponses.',
     day: [
       { title: 'Le matin', text: 'Dashboard : urgences et objectif du jour, puis le planning.' },
-      { title: 'Pendant les shifts', text: 'Suivi : les conversations où un humain est demandé.' },
+      { title: 'Pendant les shifts', text: 'À répondre : les fans qui attendent, et ceux sans IA.' },
       { title: 'Le soir', text: 'Valider les rapports de fin de shift, en lot.' },
     ],
     guides: [
@@ -728,7 +758,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'L’IA s’arrête d’elle-même sur un fan sensible et attend un humain.',
         steps: [
           {
-            do: 'Ouvre l’alerte depuis sa notification ou Suivi › Alertes.',
+            do: 'Ouvre l’alerte depuis sa notification ou À répondre › Alertes.',
             see: 'la conversation et la raison.',
           },
           {
@@ -737,6 +767,36 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: ['Doute sur l’âge : rendre la main ne suffit pas, vois « Un fan à l’âge douteux ».'],
+      },
+      {
+        id: 'couper-l-ia-sur-un-fan',
+        icon: 'creators',
+        title: 'Couper ou rendre l’IA sur un fan',
+        summary: 'La capsule de Créatrices › Fans',
+        minutes: '1 min',
+        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper l’IA ou la lui rendre.',
+        steps: [
+          {
+            do: 'Créatrices, la créatrice, onglet « Fans ».',
+            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans IA » les comptent.',
+          },
+          {
+            do: 'La capsule au bout de sa ligne, allumée en vert.',
+            see: '« IA coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
+          },
+          {
+            do: 'Fini : la capsule éteinte de sa ligne.',
+            see: 'elle repasse au vert ; l’IA reprend à son prochain message.',
+          },
+        ],
+        rule: [
+          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à l’IA.',
+          'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
+          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans IA, avec la même capsule.',
+        ],
+        never: [
+          'Le cadenas : c’est le code qui a coupé l’IA (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
+        ],
       },
       {
         id: 'une-annonce-a-l-equipe',
@@ -764,7 +824,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Au moindre doute sur son âge, l’IA n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
         steps: [
           {
-            do: 'Suivi, la fiche du fan, « Limites du fan ».',
+            do: 'À répondre, la fiche du fan, « Limites du fan ».',
             see: '« Âge contesté », en ambre.',
           },
           {
@@ -812,7 +872,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi l’IA n’a pas répondu à ce fan ?',
-        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. Le Suivi dit laquelle.',
+        a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. À répondre le dit sur sa ligne.',
       },
       {
         q: 'Je donne une prime ?',

@@ -10,7 +10,7 @@ import {
 
 import type { HerWeekFrame, HerWeekRead, WeekAgendaStore } from '../../creator-tasks';
 import { addDays, wallClockToInstant } from '../../scheduling/pure';
-import { DAY_DEFAULTS, dayLines } from '../domain/day';
+import { dayLines, daySettingsOf } from '../domain/day';
 import { deliveryAsks, deliveryDue } from '../domain/plan';
 import type { AcceptSuggestion, DayTickStore, WeekFactsReader } from '../domain/ports';
 
@@ -29,6 +29,9 @@ const CATEGORY: Readonly<Record<WeekNeed, DropCategory | null>> = {
   mass_dm: 'mass_dm',
   idea: null,
   reveal_story: 'reveal_story',
+  instagram_post: 'instagram_post',
+  instagram_reel: 'instagram_reel',
+  instagram_story: 'instagram_story',
 };
 
 /**
@@ -167,7 +170,7 @@ export async function creatorProgress(
   );
   const days = Array.from({ length: 7 }, (_, offset) => {
     const day = addDays(week, offset);
-    const lines = dayLines(DAY_DEFAULTS, {
+    const lines = dayLines(daySettingsOf(ticked.rhythm), {
       ticked: ticked.days.get(day) ?? {},
       videos: videosFor(day, ticked.today, cover),
     });

@@ -5,6 +5,8 @@ import {
   type PlatformDailyStat,
 } from '@impera/contracts';
 
+import type { TrackingLinkDayRow, TrackingLinkRow } from './tracking-links';
+
 /**
  * The daily photo of a platform's statistics (ADR 0081), pure: which days an hourly reading asks, whether the
  * agency's quota still allows a call, and the rows kept of an answer. No amount is kept: the money stays in the
@@ -174,4 +176,13 @@ export interface DailyStatsStore {
   record(platform: Platform, rows: readonly DailyStatsRow[], readAt: Date, full: boolean): Promise<void>;
   /** Writes each row by chatter over the one of its day (ADR 0092 § 1), the platform's last word as for the photo. */
   recordChatters(rows: readonly ChatterStatsRow[], readAt: Date): Promise<void>;
+  /**
+   * Writes each tracking link over its last reading (ADR 0177 § 6), then each of its days over the one of that day:
+   * the platform's last word. The place the owner chose for a link is never touched.
+   */
+  recordTrackingLinks(
+    links: readonly TrackingLinkRow[],
+    days: readonly TrackingLinkDayRow[],
+    readAt: Date,
+  ): Promise<void>;
 }

@@ -1,12 +1,15 @@
 import {
   ConversationIdSchema,
   CreatorIdSchema,
+  EventIdSchema,
   FanIdSchema,
   FanListPageSchema,
+  FanWaitingPageSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
   SalesLineIdSchema,
+  ScriptRunIdSchema,
   TeamMemberIdSchema,
   type CreatorId,
   type FanId,
@@ -199,12 +202,47 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     await member(chatter, 'chatter');
     await person('creator', 'creator', [creatorId]);
 
-    // Élodie: a big payer this month, the agent holds her conversation, waiting for our answer.
-    await conversation(await fan('fan_elodie', 'Élodie'), { inbound: 1, outbound: 2, mode: 'auto' });
+    // Élodie: a big payer this month, the agent holds her conversation, waiting for our answer; two scripts played
+    // with her, a step of one bought.
+    const elodieConversation = await conversation(await fan('fan_elodie', 'Élodie'), {
+      inbound: 1,
+      outbound: 2,
+      mode: 'auto',
+    });
+    const step = (outcome: string) => ({
+      stepIndex: 0,
+      kind: 'paid',
+      outcome,
+      priceMinor: 1000,
+      sentAt: new Date(now - 5 * DAY).toISOString(),
+      at: new Date(now - 5 * DAY).toISOString(),
+    });
+    await test.admin.db.insert(schema.scriptRuns).values([
+      {
+        id: newId(ScriptRunIdSchema),
+        creatorId,
+        conversationId: elodieConversation,
+        scriptRef: 'script_test_1',
+        status: 'bought_out',
+        steps: [step('bought')],
+        startedAt: new Date(now - 6 * DAY),
+        endedAt: new Date(now - 5 * DAY),
+      },
+      {
+        id: newId(ScriptRunIdSchema),
+        creatorId,
+        conversationId: elodieConversation,
+        scriptRef: 'script_test_2',
+        status: 'refused',
+        steps: [step('refused')],
+        startedAt: new Date(now - 4 * DAY),
+        endedAt: new Date(now - 4 * DAY),
+      },
+    ]);
     await sale('fan_elodie', 'sale_e1', 3, 5000);
     await sale('fan_elodie', 'sale_e2', 40, 2000);
     // Bruno: paid long ago, then nothing (lapsed); a refund taken off; age disputed and nothing to write to him.
-    await conversation(
+    const brunoConversation = await conversation(
       await fan('fan_bruno', 'Bruno', {
         flags: {
           ageDisputed: { since: new Date(now - DAY).toISOString(), by: 'policy' },
@@ -213,6 +251,18 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       }),
       { inbound: 30, outbound: 29, state: 'human', routedTo: chatter },
     );
+    // The chatter took him by hand, and has no shift under way on her: nobody answers him.
+    await test.admin.db.insert(schema.conversationEvents).values({
+      id: newId(EventIdSchema),
+      creatorId,
+      conversationId: brunoConversation,
+      seq: 1,
+      type: 'takeover_started',
+      payload: { conversationId: brunoConversation, userId: chatter },
+      actor: `human:${chatter}`,
+      correlationId: 'test-takeover',
+      createdAt: new Date(now - 2 * DAY),
+    });
     await sale('fan_bruno', 'sale_b1', 50, 3000);
     await sale('fan_bruno', 'sale_b2', 45, 1000);
     await sale('fan_bruno', 'sale_b2', 44, 1000, { event: 'refund' });
@@ -288,6 +338,43 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     expect((await list('filter=lapsed')).total).toBe(1);
   });
 
+  it('says since when he waits, his last purchase, who cut the agent off and the scripts played (écran des fans)', async () => {
+    const page = await list('');
+    const by = new Map(page.items.map((item) => [item.displayName, item]));
+    expect(by.get('Élodie')).toMatchObject({
+      waitingSince: new Date(now - DAY).toISOString(),
+      lastPurchase: { amountMinor: 5000, currency: 'EUR', at: new Date(now - 3 * DAY).toISOString() },
+      hold: null,
+      scripts: { played: 2, bought: 1 },
+    });
+    expect(by.get('Dan')?.waitingSince).toBe(new Date(now - 5 * DAY).toISOString());
+    // His refunded purchase is no purchase: the one before it is his last.
+    expect(by.get('Bruno')).toMatchObject({
+      waitingSince: null,
+      lastPurchase: { amountMinor: 3000, currency: 'EUR' },
+      hold: { by: 'member', since: new Date(now - 2 * DAY).toISOString(), away: true },
+      scripts: { played: 0, bought: 0 },
+    });
+    expect(by.get('Ève')).toMatchObject({ lastPurchase: null, hold: null, waitingSince: null });
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1 });
+    // The counts are hers, whatever the filter or the search.
+    expect((await list('filter=payers&q=zzz')).counts).toEqual({ unanswered: 2, noAi: 1 });
+  });
+
+  it('filters those the agent does not answer, and puts the longest wait first', async () => {
+    expect(await names('filter=no_ai')).toEqual(['Bruno']);
+    expect(await names('sort=waiting')).toEqual(['Dan', 'Élodie', 'Chloé', 'Bruno', 'Ève']);
+    const first = await list('sort=waiting&limit=3');
+    const rest = await list(`sort=waiting&limit=3&cursor=${first.nextCursor ?? ''}`);
+    expect([...first.items, ...rest.items].map((item) => item.displayName)).toEqual([
+      'Dan',
+      'Élodie',
+      'Chloé',
+      'Bruno',
+      'Ève',
+    ]);
+  });
+
   it('searches his pseudonym without minding accents or case', async () => {
     expect(await names('q=elo')).toEqual(['Élodie']);
     expect(await names('q=ÉVE')).toEqual(['Ève']);
@@ -320,5 +407,33 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     // Her own list for the other manager: one fan, never hers.
     const other = await get('otherManager', `creatorId=${otherCreatorId}`);
     expect(FanListPageSchema.parse(other.json()).items.map((item) => item.displayName)).toEqual(['Autre']);
+  });
+
+  it('gathers « À répondre » across her creators: who waits first, then who has no agent, never another manager’s', async () => {
+    const waiting = (who: Who) =>
+      server.inject({
+        method: 'GET',
+        url: '/v1/fans/waiting',
+        headers: { origin: DASHBOARD_ORIGIN, cookie: cookies.get(who) },
+      });
+    const owner = await waiting('owner');
+    expect(owner.statusCode, owner.body).toBe(200);
+    const page = FanWaitingPageSchema.parse(owner.json());
+    expect(page.items.map((item) => [item.displayName, item.creatorId])).toEqual([
+      ['Dan', creatorId],
+      ['Élodie', creatorId],
+      ['Bruno', creatorId],
+    ]);
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1 });
+    expect(page.perCreator).toContainEqual({ creatorId, unanswered: 2, noAi: 1 });
+    expect(page.perCreator).toContainEqual({ creatorId: otherCreatorId, unanswered: 0, noAi: 0 });
+    // A manager reads his list only; the other manager none of hers.
+    const mine = FanWaitingPageSchema.parse((await waiting('manager')).json());
+    expect(mine.perCreator.map((one) => one.creatorId)).toEqual([creatorId]);
+    const others = FanWaitingPageSchema.parse((await waiting('otherManager')).json());
+    expect(others.items).toEqual([]);
+    expect(others.perCreator.map((one) => one.creatorId)).toEqual([otherCreatorId]);
+    expect((await waiting('chatter')).statusCode).toBe(403);
+    expect((await waiting('creator')).statusCode).toBe(403);
   });
 });

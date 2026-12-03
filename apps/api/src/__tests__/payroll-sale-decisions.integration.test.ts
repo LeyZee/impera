@@ -237,6 +237,25 @@ describe('Équipe › Paie : la décision du valideur sur une vente en attente (
     expect(await team.audited('pay_sale_decision.create')).toBe(0);
   });
 
+  it('keeps a sale over the owner’s threshold for him alone, and lets a manager settle it again once the threshold is off', async () => {
+    const { cookie: mila } = await team.addMember('mila@example.test', 'Mila', 'manager');
+    // Invented threshold (CLAUDE.md, rule 8 bis): under the sale's net of 2 000.
+    const set = (saleOwnerAboveMinor: number | null) =>
+      team.call('PUT', '/payroll/settings', team.owner, {
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor,
+      });
+    expect((await set(1_500)).statusCode).toBe(200);
+    const over = await decide({ period: P1, sale: 'sale_new', outcome: 'exclude' }, mila);
+    expect(over.statusCode).toBe(403);
+    expect(team.refusal(over).code).toBe('pay_sale_owner_forbidden');
+    expect(await team.audited('pay_sale_decision.create')).toBe(0);
+    // Off again, the threshold refuses nothing: the next refusal is the outcome's, not the owner's.
+    expect((await set(null)).statusCode).toBe(200);
+    const off = await decide({ period: P1, sale: 'sale_new', outcome: 'count' }, mila);
+    expect(team.refusal(off).code).toBe('pay_sale_outcome_conflict');
+  });
+
   it('counts a sale off shift for its member once decided, and a decision sent again gives back the same one', async () => {
     const id = newId(PaySaleDecisionIdSchema);
     const first = await decide({

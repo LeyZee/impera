@@ -1,7 +1,11 @@
 import { DAY_TARGET_MAX } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { canTickDay, DAY_DEFAULTS, dayLines, isTicked, targetOf } from '../day';
+import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
+import { canTickDay, dayLines, daySettingsOf, isTicked, targetOf } from '../day';
+
+/** The demo creator's rhythm (never a real one, CLAUDE.md rule 8 bis). */
+const DAY_DEFAULTS = daySettingsOf(DEMO_RHYTHM);
 
 const NONE = { ticked: {}, videos: 0 };
 

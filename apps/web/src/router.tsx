@@ -53,7 +53,7 @@ import {
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
-import { FansPage } from './screens/fans/FansPage';
+import { AnswerPage } from './screens/fans/AnswerPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
 import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
 import { MyFilePage } from './screens/me/MyFilePage';
@@ -98,7 +98,7 @@ import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
 import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
 import { TodayPage } from './screens/today/TodayPage';
 import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
-import { readsFans, SuiviNav } from './screens/tracking/SuiviNav';
+import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
 import { AlertHistoryPage } from './screens/tracking/history/AlertHistoryPage';
 import { parseTrackingSearch } from './screens/tracking/view';
@@ -383,8 +383,9 @@ const traffic = createRoute({
     return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} />;
   },
 });
-// Suivi › Fans: every fan of a creator (ADR 0124), the owner's and an active manager's, a sub-tab of Suivi (ADR 0134
-// § 5). Anyone else is sent back to his own Suivi.
+// Suivi › Fans became the first tab of each creator (écran des fans, maquette validée le 27/11): its address leads
+// there, the creator the selector is set on kept (ADR 0134 § 10: shared links keep working). Anyone who does not read
+// her fans is sent back to his own Suivi.
 const fansList = createRoute({
   getParentRoute: () => rootRoute,
   path: '/suivi/fans',
@@ -393,10 +394,13 @@ const fansList = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
       throw redirect({ to: '/suivi', replace: true, state: { notice: NOT_YOURS } });
     }
-  },
-  component: function Fans() {
-    const { user } = rootRoute.useRouteContext();
-    return <FansPage nav={<SuiviNav fans />} scoped={useScopedCreator(scopesCreators(user))} />;
+    const chosen = CreatorIdSchema.safeParse(scopedCreatorId());
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: '/creatrices',
+      search: creatorsSearch('fans', chosen.success ? chosen.data : null),
+      replace: true,
+    });
   },
 });
 // The address Fans had as a section of its own: shared links and bookmarks keep working (ADR 0134 § 10).
@@ -409,10 +413,24 @@ const fansOld = createRoute({
   },
 });
 
+/** Whether Suivi is « À répondre » for this account: the owner's and an active manager's menus (écran des fans). */
+function agencyTracking(user: Me): boolean {
+  const kind = railOf(user).kind;
+  return kind === 'owner' || kind === 'manager';
+}
+
 const tracking = createRoute({
   getParentRoute: () => rootRoute,
   path: '/suivi',
   validateSearch: parseTrackingSearch,
+  // For the agency, Suivi opens on « À répondre » (écran des fans, 27/11) and the conversations have their own address:
+  // a link to one of them keeps working (ADR 0134 § 10).
+  beforeLoad: ({ context, search }) => {
+    if (agencyTracking(context.user) && search.conversation !== undefined) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/suivi/conversations', search, replace: true });
+    }
+  },
   component: function Tracking() {
     const { conversation, creatrice } = tracking.useSearch();
     const navigate = tracking.useNavigate();
@@ -432,11 +450,45 @@ const tracking = createRoute({
       canAddCreator: user.role === 'owner',
       liftsStop: user.role === 'owner',
     };
+    if (agencyTracking(user))
+      return <AnswerPage nav={<SuiviNav agency />} canAddCreator={user.role === 'owner'} />;
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
     ) : (
-      <TrackingPage {...props} only={scoped} nav={<SuiviNav fans={readsFans(user)} />} />
+      <TrackingPage {...props} only={scoped} nav={<SuiviNav />} />
+    );
+  },
+});
+/** The conversations of Suivi, for the agency, now that « À répondre » opens the section. */
+const trackingConversations = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/suivi/conversations',
+  validateSearch: parseTrackingSearch,
+  beforeLoad: ({ context, search }) => {
+    if (!agencyTracking(context.user)) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/suivi', search, replace: true });
+    }
+  },
+  component: function TrackingConversations() {
+    const { conversation, creatrice } = trackingConversations.useSearch();
+    const navigate = trackingConversations.useNavigate();
+    const chosen = useScopedCreator(true);
+    const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
+    const { user } = rootRoute.useRouteContext();
+    return (
+      <TrackingPage
+        selected={conversation ?? null}
+        selectedCreator={creatrice ?? null}
+        onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
+        canDecide
+        canAddCreator={user.role === 'owner'}
+        liftsStop={user.role === 'owner'}
+        only={scoped}
+        nav={<SuiviNav agency />}
+        section={AGENCY_SUIVI}
+      />
     );
   },
 });
@@ -464,7 +516,8 @@ const trackingAlerts = createRoute({
         onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide={user.role !== 'creator'}
         isOwner={user.role === 'owner'}
-        nav={<SuiviNav fans={readsFans(user)} />}
+        nav={<SuiviNav agency={agencyTracking(user)} />}
+        section={agencyTracking(user) ? AGENCY_SUIVI : 'Suivi'}
       />
     );
   },
@@ -1355,6 +1408,7 @@ const routeTree = rootRoute.addChildren([
   scriptStructures,
   train.addChildren([trainIndex, playground, channelPost, corrections, tests]),
   tracking,
+  trackingConversations,
   trackingAlerts,
   traffic,
   fansList,

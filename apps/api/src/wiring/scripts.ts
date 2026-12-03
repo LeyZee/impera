@@ -2,7 +2,6 @@ import {
   JOB_PAYLOADS,
   LanguageSchema,
   PlatformAccountIdSchema,
-  SCRIPT_STOCK_ACTIVE_DAYS,
   ScriptStructureIdSchema,
   asPersonaV2,
   type CreatorId,
@@ -49,9 +48,15 @@ export function wireScripts(
    * never a fan. `null` (nothing counted, nothing asked) while no account of hers is linked or none of her scripts is
    * synchronised yet: an empty catalogue there says nothing of her stock.
    */
-  const stockOf = async (creatorId: CreatorId, floor: number, now: Date) => {
-    const since = new Date(now.getTime() - SCRIPT_STOCK_ACTIVE_DAYS * 86_400_000);
-    const { accounts, buyers } = await scriptBuyersForJob(shared.db, creatorId, since);
+  const stockOf = async (
+    creatorId: CreatorId,
+    { floor, activeDays }: { readonly floor: number; readonly activeDays: number | null },
+    now: Date,
+  ) => {
+    // No days typed by the owner: no buyer is active (rule 8 bis), only her playable scripts are counted.
+    const since = new Date(now.getTime() - (activeDays ?? 0) * 86_400_000);
+    const { accounts, buyers: found } = await scriptBuyersForJob(shared.db, creatorId, since);
+    const buyers = activeDays === null ? [] : found;
     const catalogues = new Map<string, AgentScriptView[]>();
     let synchronised = 0;
     for (const account of accounts) {

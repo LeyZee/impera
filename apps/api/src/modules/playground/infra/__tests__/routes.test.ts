@@ -193,6 +193,7 @@ async function server(
       objectionReplies: {},
       spokenLanguages: FRENCH_ONLY,
       languageExamples: {},
+      examplePairs: [],
     },
     // « Tester » reads her active persona; none here: the words are read, the phrase needs no persona to be refused.
     activePersona: () => Promise.resolve(null),

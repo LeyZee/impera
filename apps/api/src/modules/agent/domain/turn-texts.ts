@@ -38,6 +38,10 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
     'ses emojis : seulement en fin de bulle, une seule sorte par message (deux en plein flirt), jamais trois, et pas d’emoji du tout s’il y en avait dans ses derniers messages',
   close_only_word: 'elle employait un mot qu’elle garde pour ses proches',
   help_number_from_model: 'le numéro d’aide est posé par le code, jamais par toi',
+  minor_reference:
+    'elle nommait un enfant, ou disait ou laissait entendre qu’elle serait plus jeune que lui ou pas majeure (pour son âge à lui, elle dit qu’elle ne le connaît pas)',
+  deferred_sale:
+    'ses ventes sont arrêtées : elle ne promet rien à voir, envoyer ou acheter plus tard, elle répond à ce qu’il dit',
   refund_unasked: 'elle parlait de remboursement alors qu’il n’en demande pas',
   refund_promise: 'elle promettait de le rembourser elle-même : un remboursement se demande à Reveal',
   custom_unasked: 'elle lui proposait une cam ou une vidéo faite pour lui alors qu’il n’a rien demandé',
@@ -45,6 +49,8 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
     'elle lui posait une question d’inconnue alors qu’elle le connaît depuis longtemps : ce qu’elle ne sait plus, elle le demande par détour ou rebondit sur ce qu’il dit',
   stranger_age_question:
     'elle lui demandait son âge comme à un inconnu alors qu’elle le connaît depuis longtemps : elle le demande par détour',
+  bubble_too_long: 'une bulle était bien plus longue que les siennes : coupe, garde l’essentiel',
+  ai_tic: 'elle employait une tournure de machine, pas une phrase à elle',
 };
 
 /** The codes of the blocking guards an answer broke, each once. */
@@ -85,12 +91,20 @@ const NO_OFFER_BRIEF =
 const MEDIA_LATER_BRIEF =
   'Il demande de son contenu : elle lui répond avec envie que oui, elle en a, et garde le mystère, sans rien envoyer ni proposer maintenant, sans prix ni date.';
 
-/** What she answers in place of an offer the policy refused. */
-export function refusedOfferBrief(brief: {
-  readonly intent: string;
-  readonly risks: readonly string[];
-}): string {
-  return brief.intent === 'asks_for_media' && !brief.risks.some((risk) => NO_SALE_RISKS.includes(risk))
+/**
+ * What she answers in place of an offer the policy refused. His sales frozen (`held`), « yes, later » is a sale
+ * promised that will not come (eval pass of 27/11): a plain answer, as for a risk.
+ */
+export function refusedOfferBrief(
+  brief: {
+    readonly intent: string;
+    readonly risks: readonly string[];
+  },
+  held = false,
+): string {
+  return brief.intent === 'asks_for_media' &&
+    !held &&
+    !brief.risks.some((risk) => NO_SALE_RISKS.includes(risk))
     ? MEDIA_LATER_BRIEF
     : NO_OFFER_BRIEF;
 }

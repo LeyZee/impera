@@ -156,6 +156,11 @@ export interface FlagStore {
     event: FlagWrite,
   ): Promise<{ flags: FanFlags; scope: TeamScope | null }>;
   /**
+   * When a person last confirmed his age (`fan_flag_set` written by a human), `null` when none did: the policy's own
+   * confirmation (his adult statement) is not one.
+   */
+  ageConfirmedByHumanAt(creatorId: CreatorId, fanId: FanId): Promise<Date | null>;
+  /**
    * A person sets aside the AI's proposal to mark him « fragile » (ADR 0085 § 9, lot b2): `fan_fragile_dismissed`,
    * written as that person, in a transaction that checks the fan is hers (`FanNotFound` otherwise). Returns when.
    */

@@ -63,7 +63,15 @@ export interface RailPlan {
   readonly phone: readonly CrmSection[];
   /** What the extension's popup offers, four at most, each in this menu (ADR 0066 § 6). */
   readonly shortcuts: readonly CrmSection[];
+  /** A section this menu calls by another name than `CRM_SECTION_LABELS` (Suivi is « À répondre » for the agency). */
+  readonly labels?: Readonly<Partial<Record<CrmSection, string>>>;
 }
+
+/**
+ * Suivi for the owner and an active manager (écran des fans, maquette validée le 27/11): its first screen is « À
+ * répondre », the fans who wait or have no agent across every creator they follow. A chatter keeps « Suivi ».
+ */
+const AGENCY_LABELS = { '/suivi': 'À répondre' } as const;
 
 export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
   owner: {
@@ -82,6 +90,7 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     settings: true,
     phone: ['/', '/suivi', '/creatrices', '/equipe'],
     shortcuts: ['/', '/suivi', '/equipe', '/creatrices'],
+    labels: AGENCY_LABELS,
   },
   manager: {
     sections: [
@@ -100,6 +109,7 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     settings: false,
     phone: ['/', '/suivi', '/creatrices', '/equipe'],
     shortcuts: ['/', '/suivi', '/equipe', '/paie'],
+    labels: AGENCY_LABELS,
   },
   chatter: {
     sections: [
@@ -141,6 +151,11 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     shortcuts: ['/aujourdhui', '/agenda', '/ventes', '/moi'],
   },
 };
+
+/** What a menu calls a section: its own word when it has one, the shared one otherwise. */
+export function crmSectionLabel(kind: RailKind, section: CrmSection): string {
+  return CRM_RAILS[kind].labels?.[section] ?? CRM_SECTION_LABELS[section];
+}
 
 /** The popup shows four shortcuts at most (ADR 0066 § 6). */
 export const POPUP_SHORTCUTS_MAX = 4;

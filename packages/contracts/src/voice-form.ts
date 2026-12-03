@@ -19,6 +19,12 @@ export type MarkSpacing = z.infer<typeof MarkSpacingSchema>;
 /** The bounds of the emoji streak (`emoji_streak_max`): her last N answers with one, the next has none. */
 export const EMOJI_STREAK_BOUNDS = [1, 10] as const;
 
+/**
+ * The bounds of her bubble length in characters (audit de personnalité du 03/12): what the owner may type as her usual
+ * length (`bubble_chars_target`) and her longest (`bubble_chars_max`). Bounds of a field, never a length of hers.
+ */
+export const BUBBLE_CHARS_BOUNDS = [10, 400] as const;
+
 /** Her form settings, each optional: absent, the next layer decides (persona, then base style, then code). */
 export const VoiceFormSettingsSchema = z.strictObject({
   capitalization: CapitalizationSchema.optional(),
@@ -27,5 +33,9 @@ export const VoiceFormSettingsSchema = z.strictObject({
   mark_spacing: MarkSpacingSchema.optional(),
   /** Her last this-many answers all carried an emoji: the next one carries none (guard `emoji_misuse`). */
   emoji_streak_max: z.int().min(EMOJI_STREAK_BOUNDS[0]).max(EMOJI_STREAK_BOUNDS[1]).optional(),
+  /** Her usual bubble, in characters: the voice is told to write around it. */
+  bubble_chars_target: z.int().min(BUBBLE_CHARS_BOUNDS[0]).max(BUBBLE_CHARS_BOUNDS[1]).optional(),
+  /** Her longest bubble, in characters: a longer one is written once more (guard `bubble_too_long`). */
+  bubble_chars_max: z.int().min(BUBBLE_CHARS_BOUNDS[0]).max(BUBBLE_CHARS_BOUNDS[1]).optional(),
 });
 export type VoiceFormSettings = z.infer<typeof VoiceFormSettingsSchema>;

@@ -1,4 +1,4 @@
-# Publication : feed, Mass DM, Instagram, canal Telegram, idées
+# Publication : feed, Mass DM, Instagram, X, canal Telegram, idées
 
 Ce qui part en public et en masse, qui le prépare, qui le valide.
 
@@ -25,5 +25,6 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0137** · [Le Mass DM part seul : une annonce à tous après chaque publication du feed, un réveil avec un média demandé exprès quand plus personne ne parle](../adr/0137-mass-dm-after-a-post-and-wake-up.md) — acceptée
   - précisée ou complétée par : [0140](../adr/0140-creator-week-shoot-days-and-delivery.md), [0145](../adr/0145-vault-folders-by-role.md), [0149](../adr/0149-creator-sheet-in-seven-tabs.md)
 - **0151** · [Les idées apprennent ses goûts et ce qui marche : un profil de goûts tenu par le code, un dosage entre valeur sûre, variation et nouveauté, une mesure rapportée à son audience](../adr/0151-ideas-learn-her-taste-and-what-works.md) — acceptée
+- **0177** · [X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte](../adr/0177-x-scheduled-posts-replies-sent-by-a-human-tracking-links.md) — proposée
 
 Retour au [sommaire des règles](README.md).

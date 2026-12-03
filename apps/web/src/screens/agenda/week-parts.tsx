@@ -126,7 +126,10 @@ export function Icon({ name }: { name: ColorKind | 'drop' }): JSX.Element {
           <rect className="wk-icon__fill" x="3.5" y="6" width="17" height="12" rx="2.5" />
           <path d="m4.5 7.5 7.5 5.5 7.5-5.5" />
         </>
-      ) : name === 'instagram' ? (
+      ) : name === 'instagram' ||
+        name === 'instagram_post' ||
+        name === 'instagram_reel' ||
+        name === 'instagram_story' ? (
         <>
           <rect className="wk-icon__fill" x="4" y="4" width="16" height="16" rx="4.5" />
           <circle cx="12" cy="12" r="3.6" />

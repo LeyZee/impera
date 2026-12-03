@@ -1,9 +1,18 @@
-import { FanListPageSchema, type FanListPage, type FanListQuery } from '@impera/contracts';
+import {
+  FanListPageSchema,
+  FanWaitingPageSchema,
+  type FanListPage,
+  type FanListQuery,
+  type FanWaitingPage,
+} from '@impera/contracts';
 import {
   keepPreviousData,
+  queryOptions,
   useInfiniteQuery,
+  useQuery,
   type InfiniteData,
   type UseInfiniteQueryResult,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 
 /**
@@ -86,7 +95,40 @@ export function useFans(
     initialPageParam: FIRST_PAGE,
     getNextPageParam: (last) => last.nextCursor,
     placeholderData: keepPreviousData,
+    // Who waits changes by the minute: the list is read again on its own, as Suivi is.
+    refetchInterval: 30_000,
     retry: (count, error) => fansErrorKind(error) === 'unavailable' && count < 1,
     retryDelay: 400,
   });
+}
+
+async function fetchWaiting(): Promise<FanWaitingPage> {
+  let response: Response;
+  try {
+    response = await fetch('/v1/fans/waiting', { credentials: 'include' });
+  } catch {
+    throw new FansError('unavailable', 'GET /v1/fans/waiting: network');
+  }
+  if (response.status === 401) throw new FansError('session_expired', 'GET /v1/fans/waiting: 401');
+  if (response.status === 403) throw new FansError('forbidden', 'GET /v1/fans/waiting: 403');
+  if (!response.ok) throw new FansError('unavailable', `GET /v1/fans/waiting: ${String(response.status)}`);
+  const parsed = FanWaitingPageSchema.safeParse(await response.json());
+  if (!parsed.success) throw new FansError('unavailable', 'GET /v1/fans/waiting: unexpected answer');
+  return parsed.data;
+}
+
+/**
+ * « À répondre » (écran des fans): who waits and who has no agent, across every creator the reader follows. One query
+ * for the screen, the rail's badge and the badge of her Fans tab: one number, never two.
+ */
+export const waitingQuery = queryOptions({
+  queryKey: ['fans-waiting'],
+  queryFn: fetchWaiting,
+  refetchInterval: 30_000,
+  retry: (count, error) => fansErrorKind(error) === 'unavailable' && count < 1,
+  retryDelay: 400,
+});
+
+export function useWaiting(enabled = true): UseQueryResult<FanWaitingPage> {
+  return useQuery({ ...waitingQuery, enabled });
 }

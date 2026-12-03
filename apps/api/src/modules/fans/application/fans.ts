@@ -130,6 +130,8 @@ export interface FansService {
     fanId: FanId,
     userId: UserId,
   ): Promise<{ flags: FanFlags; mayConfirmDisputedAge: boolean }>;
+  /** When a person last confirmed his age, `null` when none did (his own adult statement is not one). */
+  ageConfirmedByHumanAt(creatorId: CreatorId, fanId: FanId): Promise<Date | null>;
   /**
    * Sets one limit; writes `fan_flag_set` only when it changed. Returns his limits after, and whether the author may
    * confirm a disputed age, read in the same transaction.
@@ -252,6 +254,7 @@ export function createFansService(
         })
         .then(({ flags }) => flags);
     },
+    ageConfirmedByHumanAt: (creatorId, fanId) => flagStore.ageConfirmedByHumanAt(creatorId, fanId),
     confirmDeclaredAge: (creatorId, fanId, at, command) => {
       return flagStore
         .change(creatorId, fanId, (flags) => withDeclaredAge(flags, at), {

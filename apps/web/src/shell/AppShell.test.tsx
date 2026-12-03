@@ -101,9 +101,10 @@ describe('the rail of each role', () => {
   it('gives the owner his tabs in the order of ADR 0024, under Chatting and Agence', async () => {
     renderApp(owner, '/');
     await screen.findByText('Chatting');
+    // Suivi is « À répondre » for the agency (écran des fans, 27/11).
     expect(tabs()).toEqual([
       'Dashboard',
-      'Suivi',
+      'À répondre',
       'Entraîner',
       'Créatrices',
       'Équipe',
@@ -204,7 +205,7 @@ describe('the rail of each role', () => {
     });
     expect(tabs()).toEqual([
       'Dashboard',
-      'Suivi',
+      'À répondre',
       'Entraîner',
       'Créatrices',
       'Équipe',
@@ -559,8 +560,10 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
 });
 
 describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
-  const suiviTabs = async (): Promise<{ readonly label: string; readonly current: boolean }[]> =>
-    within(await screen.findByRole('navigation', { name: 'Suivi' }))
+  const suiviTabs = async (
+    section = 'À répondre',
+  ): Promise<{ readonly label: string; readonly current: boolean }[]> =>
+    within(await screen.findByRole('navigation', { name: section }))
       .getAllByRole('link')
       .map((link) => ({ label: link.textContent, current: link.getAttribute('aria-current') === 'page' }));
 
@@ -577,15 +580,24 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
   it('is a view of Suivi for the owner and a manager, lit alone on its own address', async () => {
     renderApp(owner, '/suivi/alertes');
     expect(await suiviTabs()).toEqual([
-      { label: 'Conversations', current: false },
       { label: 'Fans', current: false },
+      { label: 'Conversations', current: false },
       { label: 'Alertes', current: true },
     ]);
     cleanup();
-    renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
+    // A link to a conversation keeps working: it opens under Conversations (écran des fans, 27/11).
+    const router = renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
     expect(await suiviTabs()).toEqual([
-      { label: 'Conversations', current: true },
       { label: 'Fans', current: false },
+      { label: 'Conversations', current: true },
+      { label: 'Alertes', current: false },
+    ]);
+    expect(router.state.location.pathname).toBe('/suivi/conversations');
+    cleanup();
+    renderApp(owner, '/suivi');
+    expect(await suiviTabs()).toEqual([
+      { label: 'Fans', current: true },
+      { label: 'Conversations', current: false },
       { label: 'Alertes', current: false },
     ]);
   });
@@ -605,17 +617,13 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     });
   });
 
-  it('opens Fans as a view of Suivi, the address it had as a section leading there (ADR 0134 §§ 5, 10)', async () => {
+  it('leads Fans, by both its old addresses, to the first tab of her sheet (écran des fans, 27/11)', async () => {
     const router = renderApp(owner, '/fans');
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/suivi/fans');
+      expect(router.state.location.pathname).toBe('/creatrices');
     });
-    expect(await suiviTabs()).toEqual([
-      { label: 'Conversations', current: false },
-      { label: 'Fans', current: true },
-      { label: 'Alertes', current: false },
-    ]);
-    // Lit under Suivi in the rail: Fans is no tab of its own any more.
+    expect(router.state.location.search).toEqual({ onglet: 'fans' });
+    // Fans is no tab of the rail, nor of Suivi any more.
     expect(tabs()).not.toContain('Fans');
   });
 
@@ -1176,8 +1184,8 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   // Recette visuelle 16/11 (T1, T2, T3): the section above the title, the open tab as the title, the tabs on a row of
   // their own (never in the actions), and one width for every tab of a section.
   it.each([
-    ['/suivi', 'Suivi', 'Conversations', 'wide', owner],
-    ['/suivi/alertes', 'Suivi', 'Alertes', 'wide', owner],
+    ['/suivi/conversations', 'À répondre', 'Conversations', 'wide', owner],
+    ['/suivi/alertes', 'À répondre', 'Alertes', 'wide', owner],
     ['/entrainer/playground', 'Entraîner', 'Chatting', 'wide', owner],
     ['/entrainer/canal', 'Entraîner', 'Post du canal', 'wide', owner],
     ['/equipe/planning', 'Équipe', 'Planning', 'wide', owner],
