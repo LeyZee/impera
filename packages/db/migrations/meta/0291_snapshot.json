@@ -1,6 +1,6 @@
 {
-  "id": "99a9a743-88a8-467a-8632-bfb0490aa686",
-  "prevId": "d857c43f-2e5f-47c7-8103-4875cb282c1d",
+  "id": "396fd2af-101f-45e5-8443-62f4236fcae6",
+  "prevId": "822b9374-af6b-4966-9edd-09f12b03f1ca",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1228,6 +1228,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "backup_codes_kept_at": {
+          "name": "backup_codes_kept_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "welcomed_at": {
+          "name": "welcomed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

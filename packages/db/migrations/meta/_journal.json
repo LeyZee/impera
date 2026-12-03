@@ -1531,7 +1531,14 @@
     {
       "idx": 218,
       "version": "7",
-      "when": 1795794565640,
+      "when": 1795793057119,
+      "tag": "0287_first_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1796310452460,
       "tag": "0291_fan_signs",
       "breakpoints": true
     }
