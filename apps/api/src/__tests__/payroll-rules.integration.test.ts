@@ -90,6 +90,7 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
       minimumPayoutMinor: 1_500,
       nextMinimum: null,
       payoutDelayBusinessDays: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     });
     const none = await team.call('GET', '/payroll/exchange-rates', team.owner);
     expect([none.statusCode, none.json()]).toEqual([200, { usd: null }]);
@@ -207,6 +208,7 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
       minimumPayoutMinor: 1_500,
       nextMinimum: null,
       payoutDelayBusinessDays: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     });
 
     expect((await team.validate(team.owner, theo, R1)).statusCode).toBe(200);
@@ -287,6 +289,7 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
       minimumPayoutMinor: 1_500,
       nextMinimum: { fromPeriod: ahead, minimumPayoutMinor: 50_000 },
       payoutDelayBusinessDays: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     });
     expect(await team.jobsFor(R1)).toEqual([]);
     expect(await team.jobsFor(R2)).toEqual([]);
