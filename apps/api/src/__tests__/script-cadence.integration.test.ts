@@ -360,6 +360,11 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
       await app.modules.persona.creators.create({ displayName: 'Nora', timezone: 'Europe/Paris' })
     ).id;
     await activateDemoPersona(app, nora);
+    // A manager reads only the creators on her list.
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [lina, sasha, nora] })
+      .where(eq(schema.user.email, MANAGER.email));
     const put = (payload: object) =>
       server.inject({
         method: 'PUT',
