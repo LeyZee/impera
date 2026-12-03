@@ -1,13 +1,15 @@
 import { calendarDayAt, nextScriptDue, type CreatorId } from '@impera/contracts';
 
-import { chooseStructure, scriptReason } from '../domain/cadence';
+import { chooseStructure, scriptReason, stockAskDue } from '../domain/cadence';
 import { disgustBlocks } from '../domain/disgusts';
-import type { CadenceStore, LimitsOf, ScriptRequests } from '../domain/ports';
+import type { CadenceStore, LimitsOf, QueuedStructure, ScriptRequests, StockOf } from '../domain/ports';
 
 export interface AskScriptsDeps {
   readonly cadences: CadenceStore;
   readonly requests: ScriptRequests;
   readonly limitsOf: LimitsOf;
+  /** Her stock (ADR 0128 § C). Absent: the stock is not counted and asks nothing (a test of the calendar alone). */
+  readonly stockOf?: StockOf;
   /** Told each creator whose run failed, with its cause, for the job's log: the count alone says nothing of why. */
   readonly onFailure?: (creatorId: CreatorId, error: unknown) => void;
 }
@@ -27,7 +29,8 @@ type CreatorOutcome = 'asked' | 'warned' | 'not_due';
  * (`nextScriptDue`, her own day), the first structure of her queue that touches none of her active persona's limits is
  * frozen and asked of her, then leaves her queue. Each step is replayable: the request is one per due day, a structure
  * already asked still in her queue (a run cut between the two) leaves it at the next run. One creator failing does not
- * stop the others: the next hour takes her again.
+ * stop the others: the next hour takes her again. Not due, her next script is asked now, origin `stock`, when her stock
+ * says so (ADR 0128 § 16): never while another script asked of her waits, nor before the last one was due.
  */
 export async function askScripts(deps: AskScriptsDeps, now: Date): Promise<AskScriptsRun> {
   let asked = 0;
@@ -58,11 +61,50 @@ async function askOne(
   // A run cut after the request and before the queue: the structure asked leaves it now.
   if (last !== null && lastStructure !== null)
     await cadences.dequeue(creatorId, lastStructure.structureId, last.askedAt);
-  const due = nextScriptDue(last?.dueOn ?? null, await cadences.days(creatorId), today);
-  if (due === null) return 'not_due';
+  const { days, stockFloor, stockShare } = await cadences.settings(creatorId);
+  // Counted each hour, due or not: her screen shows the stock of the day (§ 17).
+  const stockWants = await stockAsks(deps, creatorId, { floor: stockFloor, share: stockShare }, now);
+  const due = nextScriptDue(last?.dueOn ?? null, days, today);
+  if (due !== null) return askNext(deps, creatorId, { due, origin: 'cadence', lastStructure }, now);
+  if (!stockWants) return 'not_due';
+  // Never two at once, and never before the last one asked was due: she has had the time to drop it (§ 16).
+  if (last !== null && last.dueOn > today) return 'not_due';
+  if (await requests.awaiting(creatorId)) return 'not_due';
+  const stockDue = nextScriptDue(null, days, today);
+  if (stockDue === null) return 'not_due';
+  return askNext(deps, creatorId, { due: stockDue, origin: 'stock', lastStructure }, now);
+}
 
+/** Counts her stock and keeps what it found for her screen; whether it asks her next script now. */
+async function stockAsks(
+  deps: AskScriptsDeps,
+  creatorId: CreatorId,
+  settings: { readonly floor: number | null; readonly share: number | null },
+  now: Date,
+): Promise<boolean> {
+  if (deps.stockOf === undefined) return false;
+  // A stock that could not be read asks nothing and never stops her calendar.
+  // No floor typed: nobody is short, the stock is still counted for her screen and for « no playable script ».
+  const stock = await deps.stockOf(creatorId, settings.floor ?? 0, now).catch(() => null);
+  if (stock === null) return false;
+  await deps.cadences.recordStock(creatorId, stock, now);
+  return stockAskDue(stock, settings.share);
+}
+
+/** The first structure of her queue clear of her limits, frozen and asked of her, then out of her queue. */
+async function askNext(
+  deps: AskScriptsDeps,
+  creatorId: CreatorId,
+  ask: {
+    readonly due: string;
+    readonly origin: 'cadence' | 'stock';
+    readonly lastStructure: QueuedStructure | null;
+  },
+  now: Date,
+): Promise<CreatorOutcome> {
+  const { cadences, requests } = deps;
   const limits = await deps.limitsOf(creatorId);
-  const choice = chooseStructure(await cadences.queue(creatorId), lastStructure, limits);
+  const choice = chooseStructure(await cadences.queue(creatorId), ask.lastStructure, limits);
   if (choice.outcome !== 'asked' && choice.outcome !== 'reused') {
     await cadences.record(creatorId, choice.outcome, choice.skipped, now);
     return 'warned';
@@ -83,10 +125,11 @@ async function askOne(
   }
   await requests.ask({
     creatorId,
-    dueOn: due,
+    dueOn: ask.due,
     reason: scriptReason(version.name),
     structureId: choice.structureId,
     structureVersionId: version.id,
+    ...(ask.origin === 'stock' ? { origin: 'stock' } : {}),
   });
   if (choice.outcome === 'asked') await cadences.dequeue(creatorId, choice.structureId, null);
   await cadences.record(creatorId, choice.outcome, choice.skipped, now);

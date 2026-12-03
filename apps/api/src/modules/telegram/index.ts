@@ -11,6 +11,17 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { TelegramApi } from './application/api';
 import { channelView, saveChannel } from './application/channel';
 import { tryChannelPost } from './application/channel-post';
+import {
+  applyGesture,
+  channelWeek,
+  planWeeks,
+  previewDue,
+  refreshEve,
+  sendDue,
+  validateWeek,
+  writeTexts,
+  type ChannelWeekDeps,
+} from './application/channel-week';
 import { dispatchPolls, pollBot } from './application/poll';
 import {
   addBot,
@@ -29,13 +40,16 @@ import type {
   ChannelPersonaSource,
   ChannelsStore,
 } from './domain/ports';
+import type { ChannelPreview, ChannelVisualsSource, ChannelWeekStore } from './domain/week-ports';
 import { channelVoiceOf } from './infra/channel-voice';
+import { createChannelWeekStore } from './infra/channel-week.store';
 import { createPostgresChannelsStore } from './infra/channels.store';
 import { createPostgresTelegramStore, type ResealReport } from './infra/postgres.store';
 import { createTelegramRoutes, type TelegramRoutesOptions } from './infra/routes';
 import { createTelegramApi } from './infra/telegram-api';
 
 export type { ChannelLinksSource, ChannelPersonaSource } from './domain/ports';
+export type { ChannelPreview, ChannelVisualsSource } from './domain/week-ports';
 
 export interface TelegramDeps {
   readonly bots: BotsStore;
@@ -49,6 +63,11 @@ export interface TelegramDeps {
   readonly resealTokens?: () => Promise<ResealReport>;
   /** ADR 0080 § 5: her persona and the voice that write her channel's posts; without them, nothing is written. */
   readonly channelWriter?: ChannelWriter;
+  /** ADR 0162: her channel's week and the visuals the code allows; without them, nothing is planned or sent. */
+  readonly channelWeek?: ChannelWeekStore;
+  readonly channelVisuals?: ChannelVisualsSource;
+  /** ADR 0162 § 3.2: the owners' notification before a post leaves; without it, no preview. */
+  readonly channelPreview?: ChannelPreview;
 }
 
 /** Her persona with her guards (from `agent`) and the gateway's voice, wired by the composition root. */
@@ -61,6 +80,10 @@ interface ChannelWriter {
 interface TelegramJobs {
   dispatchPolls(): Promise<number>;
   pollUpdates(botId: TelegramBotId, waitSeconds: number): Promise<void>;
+  /** ADR 0162, hourly: plans the weeks, refreshes the day before, writes the texts ahead. */
+  channelWeek(): Promise<number>;
+  /** ADR 0162, each minute: the posts whose hour has come. */
+  channelSend(): Promise<number>;
 }
 
 export interface TelegramModule extends TelegramApi {
@@ -78,6 +101,25 @@ export function createTelegramModule(deps: TelegramDeps): TelegramModule {
   const channels = deps.channels;
   const links = deps.channelLinks === undefined ? {} : { links: deps.channelLinks };
   const writer = deps.channelWriter;
+  const weekDeps: ChannelWeekDeps | null =
+    channels === undefined ||
+    writer === undefined ||
+    deps.channelWeek === undefined ||
+    deps.channelVisuals === undefined
+      ? null
+      : {
+          bots: deps.bots,
+          channels,
+          ...links,
+          persona: writer.persona,
+          voice: channelVoiceOf(writer.gateway),
+          week: deps.channelWeek,
+          telegram: deps.channel,
+          visuals: deps.channelVisuals,
+          ...(deps.channelPreview !== undefined && { preview: deps.channelPreview }),
+        };
+  const withWeek = <T>(run: (week: ChannelWeekDeps) => Promise<T>): Promise<T> =>
+    weekDeps === null ? Promise.reject(new TelegramChannelsUnavailable()) : run(weekDeps);
   const api: TelegramApi = {
     overview: () => overview(base),
     addBot: (token) => addBot(base, token),
@@ -103,6 +145,11 @@ export function createTelegramModule(deps: TelegramDeps): TelegramModule {
               creatorId,
               body,
             ),
+    channelWeek: (creatorId, week) => withWeek((wd) => channelWeek(wd, creatorId, week)),
+    channelGesture: (creatorId, postId, gesture, reviewer) =>
+      withWeek((wd) => applyGesture(wd, creatorId, postId, gesture, reviewer, clock.now())),
+    validateChannelWeek: (creatorId, week, reviewer) =>
+      withWeek((wd) => validateWeek(wd, creatorId, week, reviewer, clock.now())),
   };
   return {
     ...api,
@@ -110,6 +157,20 @@ export function createTelegramModule(deps: TelegramDeps): TelegramModule {
     jobs: {
       dispatchPolls: () => dispatchPolls(base),
       pollUpdates: (botId, waitSeconds) => pollBot({ ...base, clock }, botId, waitSeconds),
+      channelWeek: async () => {
+        if (weekDeps === null) return 0;
+        const now = clock.now();
+        const planned = await planWeeks(weekDeps, now);
+        const emptied = await refreshEve(weekDeps, now);
+        return planned + emptied + (await writeTexts(weekDeps, now));
+      },
+      channelSend: async () => {
+        if (weekDeps === null) return 0;
+        const now = clock.now();
+        // The owners hear of what leaves soon before what is due leaves.
+        await previewDue(weekDeps, now);
+        return sendDue(weekDeps, now);
+      },
     },
     start: () => deps.resealTokens?.() ?? Promise.resolve({ rewritten: 0, unreadable: [] }),
     routes: (options) => createTelegramRoutes(api, options),
@@ -118,12 +179,18 @@ export function createTelegramModule(deps: TelegramDeps): TelegramModule {
 
 export interface TelegramStartOptions {
   readonly adminDb: Database;
+  /** The app role: her channel's week, one creator at a time (`withTenantJob`, ADR 0162). */
+  readonly db: Database;
   /** CREDENTIALS_ENCRYPTION_KEYS: the bot tokens are sealed with the AI service keys' encryption keys. */
   readonly encryptionKeys: string;
   /** Tokens no listed key opens, found at start: the caller logs them (the old key was dropped too early). */
   readonly onUnreadableTokens: (bots: readonly string[]) => void;
   readonly channelWriter?: ChannelWriter;
   readonly channelLinks?: ChannelLinksSource;
+  /** ADR 0162: her visuals the code allows on her channel (the media module). */
+  readonly channelVisuals?: ChannelVisualsSource;
+  /** ADR 0162 § 3.2: the owners' notification before a post leaves (the `alerts` and `notifications` modules). */
+  readonly channelPreview?: ChannelPreview;
 }
 
 /** Builds the module on Postgres and the Telegram Bot API, and re-seals the tokens of a past rotation. */
@@ -135,6 +202,9 @@ export async function startTelegramModule(options: TelegramStartOptions): Promis
   const module = createTelegramModule({
     bots: store.bots,
     channels: createPostgresChannelsStore(options.adminDb),
+    channelWeek: createChannelWeekStore(options.db),
+    ...(options.channelVisuals !== undefined && { channelVisuals: options.channelVisuals }),
+    ...(options.channelPreview !== undefined && { channelPreview: options.channelPreview }),
     channel: createTelegramApi({ fetch }),
     resealTokens: store.resealTokens,
     ...(options.channelWriter !== undefined && { channelWriter: options.channelWriter }),

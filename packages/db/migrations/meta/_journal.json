@@ -1569,6 +1569,20 @@
       "when": 1796316317221,
       "tag": "0294_meeting_answered",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796322027239,
+      "tag": "0295_script_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796324609625,
+      "tag": "0296_telegram_channel_posts",
+      "breakpoints": true
     }
   ]
 }

@@ -1194,7 +1194,8 @@ async function momentIn(tx: Transaction, creatorId: string, versionId: string): 
 /**
  * The script the cadence asks of her (SC-02, ADR 0056 § 2), written by `scripts.ask_scripts` under the owner's role:
  * origin `cadence`, no author, with the version frozen for it. One per due day (`content_requests_cadence_unique`): a
- * replay writes nothing more.
+ * replay writes nothing more. Origin `stock` when her stock ran low (ADR 0128 § 16): the job asks it only while no
+ * script asked of her waits (`awaitingScript`), so a replay finds that one and asks nothing.
  */
 export async function requestScript(adminDb: Database, request: ScriptContentRequest): Promise<void> {
   await withAdmin(adminDb, async (tx) => {
@@ -1209,7 +1210,7 @@ export async function requestScript(adminDb: Database, request: ScriptContentReq
         structureId: request.structureId,
         structureVersionId: request.structureVersionId,
         moment: await momentIn(tx, request.creatorId, request.structureVersionId),
-        origin: 'cadence',
+        origin: request.origin ?? 'cadence',
         createdBy: null,
       })
       .onConflictDoNothing();
@@ -1224,14 +1225,40 @@ async function lastScriptIn(tx: Transaction, creatorId: string): Promise<AskedSc
       createdAt: contentRequests.createdAt,
     })
     .from(contentRequests)
-    .where(and(eq(contentRequests.creatorId, creatorId), eq(contentRequests.origin, 'cadence')))
+    // A script asked for her stock starts the calendar again (ADR 0128 § 16): the next is due `days` after it.
+    .where(
+      and(eq(contentRequests.creatorId, creatorId), inArray(contentRequests.origin, ['cadence', 'stock'])),
+    )
     .orderBy(sql`${contentRequests.dueOn} desc`)
     .limit(1);
   if (row?.structureId == null) return null;
   return { dueOn: row.dueOn, structureId: row.structureId, askedAt: row.createdAt };
 }
 
-/** Her last script asked by the cadence, whatever became of it; `null` before the first. For the hourly job. */
+/**
+ * Whether a script asked of her, whoever asked it, is still open with nothing dropped for it (ADR 0128 § 16): a drop
+ * she is still filling answers nothing yet, one withdrawn or blocked opens it again. For the hourly job.
+ */
+export async function awaitingScript(adminDb: Database, creatorId: string): Promise<boolean> {
+  return withAdmin(adminDb, async (tx) => {
+    const [row] = await tx
+      .select({ id: contentRequests.id })
+      .from(contentRequests)
+      .where(
+        and(
+          eq(contentRequests.creatorId, creatorId),
+          eq(contentRequests.category, 'script'),
+          eq(contentRequests.state, 'open'),
+          sql`not exists (select 1 from ${contentDrops} where ${contentDrops.requestId} = ${contentRequests.id}
+            and ${contentDrops.state} not in ('filling', 'blocked', 'withdrawn'))`,
+        ),
+      )
+      .limit(1);
+    return row !== undefined;
+  });
+}
+
+/** Her last script asked by the cadence or for her stock, whatever became of it; `null` before the first. For the hourly job. */
 export async function lastScriptRequest(adminDb: Database, creatorId: string): Promise<AskedScript | null> {
   return withAdmin(adminDb, (tx) => lastScriptIn(tx, creatorId));
 }

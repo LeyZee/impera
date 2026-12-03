@@ -91,4 +91,6 @@ export const TELEGRAM_JOB_PAYLOADS = {
     /** Long poll while the screen waits for a channel; 0 for the minute round. */
     waitSeconds: z.number().int().min(0).max(25),
   }),
+  'telegram.channel_week': z.object({}),
+  'telegram.channel_send': z.object({}),
 } as const;
