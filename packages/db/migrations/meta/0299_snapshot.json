@@ -1,6 +1,6 @@
 {
   "id": "261696d4-5beb-47cb-ba06-1448580e4b0c",
-  "prevId": "6000b4c9-bfd6-4f99-b5df-2e21ce24d1b3",
+  "prevId": "e4be42a3-68b5-4c5e-979e-dbedf67eb1a4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1939,6 +1939,13 @@
           "to": ["public"],
           "using": "\"content_drop_files\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'drop_media'"
         },
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"content_drop_files\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
         "team_insert": {
           "name": "team_insert",
           "as": "PERMISSIVE",
@@ -2284,6 +2291,13 @@
           "for": "SELECT",
           "to": ["public"],
           "using": "\"content_drops\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'drop_media'"
+        },
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"content_drops\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
         },
         "team_insert": {
           "name": "team_insert",
@@ -17535,326 +17549,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.platform_tracking_link_days": {
-      "name": "platform_tracking_link_days",
-      "schema": "",
-      "columns": {
-        "platform": {
-          "name": "platform",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "platform_link_id": {
-          "name": "platform_link_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clicks": {
-          "name": "clicks",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "new_subscribers": {
-          "name": "new_subscribers",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revenue_incl_vat": {
-          "name": "revenue_incl_vat",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "platform_tracking_link_days_creator_day_idx": {
-          "name": "platform_tracking_link_days_creator_day_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "platform_tracking_link_days_creator_id_creators_id_fk": {
-          "name": "platform_tracking_link_days_creator_id_creators_id_fk",
-          "tableFrom": "platform_tracking_link_days",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "platform_tracking_link_days_link_fk": {
-          "name": "platform_tracking_link_days_link_fk",
-          "tableFrom": "platform_tracking_link_days",
-          "tableTo": "platform_tracking_links",
-          "columnsFrom": ["platform", "platform_link_id", "creator_id"],
-          "columnsTo": ["platform", "platform_link_id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "platform_tracking_link_days_pk": {
-          "name": "platform_tracking_link_days_pk",
-          "columns": ["platform", "platform_link_id", "day"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {
-        "tracking_link_days_read": {
-          "name": "tracking_link_days_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
-        },
-        "job_read": {
-          "name": "job_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
-        },
-        "job_insert": {
-          "name": "job_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
-        },
-        "job_update": {
-          "name": "job_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
-          "withCheck": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
-        }
-      },
-      "checkConstraints": {
-        "platform_tracking_link_days_platform_check": {
-          "name": "platform_tracking_link_days_platform_check",
-          "value": "\"platform_tracking_link_days\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
-        },
-        "platform_tracking_link_days_counts_check": {
-          "name": "platform_tracking_link_days_counts_check",
-          "value": "\"platform_tracking_link_days\".\"clicks\" >= 0 and \"platform_tracking_link_days\".\"new_subscribers\" >= 0 and \"platform_tracking_link_days\".\"revenue_incl_vat\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.platform_tracking_links": {
-      "name": "platform_tracking_links",
-      "schema": "",
-      "columns": {
-        "platform": {
-          "name": "platform",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "platform_link_id": {
-          "name": "platform_link_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "platform_account_id": {
-          "name": "platform_account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "link_created_at": {
-          "name": "link_created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clicks": {
-          "name": "clicks",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "new_subscribers": {
-          "name": "new_subscribers",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "paid_subscribers": {
-          "name": "paid_subscribers",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revenue_incl_vat": {
-          "name": "revenue_incl_vat",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "placement": {
-          "name": "placement",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "platform_tracking_links_creator_idx": {
-          "name": "platform_tracking_links_creator_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "platform_tracking_links_creator_id_creators_id_fk": {
-          "name": "platform_tracking_links_creator_id_creators_id_fk",
-          "tableFrom": "platform_tracking_links",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "platform_tracking_links_account_creator_fk": {
-          "name": "platform_tracking_links_account_creator_fk",
-          "tableFrom": "platform_tracking_links",
-          "tableTo": "platform_accounts",
-          "columnsFrom": ["platform_account_id", "creator_id"],
-          "columnsTo": ["id", "creator_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "platform_tracking_links_pk": {
-          "name": "platform_tracking_links_pk",
-          "columns": ["platform", "platform_link_id"]
-        }
-      },
-      "uniqueConstraints": {
-        "platform_tracking_links_link_creator_unique": {
-          "name": "platform_tracking_links_link_creator_unique",
-          "nullsNotDistinct": false,
-          "columns": ["platform", "platform_link_id", "creator_id"]
-        }
-      },
-      "policies": {
-        "tracking_links_read": {
-          "name": "tracking_links_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
-        },
-        "job_read": {
-          "name": "job_read",
-          "as": "PERMISSIVE",
-          "for": "SELECT",
-          "to": ["public"],
-          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
-        },
-        "job_insert": {
-          "name": "job_insert",
-          "as": "PERMISSIVE",
-          "for": "INSERT",
-          "to": ["public"],
-          "withCheck": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
-        },
-        "job_update": {
-          "name": "job_update",
-          "as": "PERMISSIVE",
-          "for": "UPDATE",
-          "to": ["public"],
-          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
-          "withCheck": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
-        }
-      },
-      "checkConstraints": {
-        "platform_tracking_links_platform_check": {
-          "name": "platform_tracking_links_platform_check",
-          "value": "\"platform_tracking_links\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
-        },
-        "platform_tracking_links_placement_check": {
-          "name": "platform_tracking_links_placement_check",
-          "value": "\"platform_tracking_links\".\"placement\" in ('instagram', 'tiktok', 'x', 'telegram', 'reddit', 'other')"
-        },
-        "platform_tracking_links_counts_check": {
-          "name": "platform_tracking_links_counts_check",
-          "value": "\"platform_tracking_links\".\"clicks\" >= 0 and \"platform_tracking_links\".\"new_subscribers\" >= 0 and \"platform_tracking_links\".\"paid_subscribers\" >= 0 and \"platform_tracking_links\".\"revenue_incl_vat\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.sales_feed_chatter_reviews": {
       "name": "sales_feed_chatter_reviews",
       "schema": "",
@@ -22694,6 +22388,13 @@
           "to": ["public"],
           "using": "\"platform_script_step_media\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency')"
         },
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_script_step_media\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
         "creator_closed": {
           "name": "creator_closed",
           "as": "RESTRICTIVE",
@@ -26362,6 +26063,306 @@
       },
       "isRLSEnabled": false
     },
+    "public.telegram_channel_posts": {
+      "name": "telegram_channel_posts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "week": {
+          "name": "week",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_key": {
+          "name": "plan_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_from": {
+          "name": "window_from",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "window_until": {
+          "name": "window_until",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "at": {
+          "name": "at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "draft": {
+          "name": "draft",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "media_id": {
+          "name": "media_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "why": {
+          "name": "why",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "repost": {
+          "name": "repost",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'planned'"
+        },
+        "locked": {
+          "name": "locked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "review": {
+          "name": "review",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reviewed_by": {
+          "name": "reviewed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replaces_id": {
+          "name": "replaces_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telegram_message_id": {
+          "name": "telegram_message_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reactions": {
+          "name": "reactions",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clicks": {
+          "name": "clicks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "telegram_channel_posts_due_idx": {
+          "name": "telegram_channel_posts_due_idx",
+          "columns": [
+            {
+              "expression": "state",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "telegram_channel_posts_week_idx": {
+          "name": "telegram_channel_posts_week_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "week",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "telegram_channel_posts_creator_id_creators_id_fk": {
+          "name": "telegram_channel_posts_creator_id_creators_id_fk",
+          "tableFrom": "telegram_channel_posts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "telegram_channel_posts_reviewed_by_user_id_fk": {
+          "name": "telegram_channel_posts_reviewed_by_user_id_fk",
+          "tableFrom": "telegram_channel_posts",
+          "tableTo": "user",
+          "columnsFrom": ["reviewed_by"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "telegram_channel_posts_plan_key_unique": {
+          "name": "telegram_channel_posts_plan_key_unique",
+          "nullsNotDistinct": false,
+          "columns": ["creator_id", "plan_key"]
+        }
+      },
+      "policies": {
+        "telegram_channel_read": {
+          "name": "telegram_channel_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
+        "telegram_channel_insert": {
+          "name": "telegram_channel_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        },
+        "telegram_channel_update": {
+          "name": "telegram_channel_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'",
+          "withCheck": "\"telegram_channel_posts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'telegram_channel'"
+        }
+      },
+      "checkConstraints": {
+        "telegram_channel_posts_role_check": {
+          "name": "telegram_channel_posts_role_check",
+          "value": "\"telegram_channel_posts\".\"role\" in ('main', 'engagement')"
+        },
+        "telegram_channel_posts_kind_check": {
+          "name": "telegram_channel_posts_kind_check",
+          "value": "\"telegram_channel_posts\".\"kind\" in ('text', 'photo', 'poll', 'main')"
+        },
+        "telegram_channel_posts_theme_check": {
+          "name": "telegram_channel_posts_theme_check",
+          "value": "\"telegram_channel_posts\".\"theme\" in ('girly', 'passion', 'chat', 'news', 'poll', 'evening')"
+        },
+        "telegram_channel_posts_state_check": {
+          "name": "telegram_channel_posts_state_check",
+          "value": "\"telegram_channel_posts\".\"state\" in ('planned', 'sent', 'removed', 'skipped', 'failed')"
+        },
+        "telegram_channel_posts_week_check": {
+          "name": "telegram_channel_posts_week_check",
+          "value": "extract(isodow from \"telegram_channel_posts\".\"week\") = 1"
+        },
+        "telegram_channel_posts_window_check": {
+          "name": "telegram_channel_posts_window_check",
+          "value": "\"telegram_channel_posts\".\"window_from\" between 0 and 1439 and \"telegram_channel_posts\".\"window_until\" between \"telegram_channel_posts\".\"window_from\" and 1439"
+        },
+        "telegram_channel_posts_sent_check": {
+          "name": "telegram_channel_posts_sent_check",
+          "value": "(\"telegram_channel_posts\".\"state\" = 'sent') = (\"telegram_channel_posts\".\"sent_at\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.telegram_channels": {
       "name": "telegram_channels",
       "schema": "",
@@ -28495,6 +28496,326 @@
         "trend_signals_reading_check": {
           "name": "trend_signals_reading_check",
           "value": "(\"trend_signals\".\"source\" = 'passive_capture') = (\"trend_signals\".\"reading_id\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_tracking_link_days": {
+      "name": "platform_tracking_link_days",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_link_id": {
+          "name": "platform_link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clicks": {
+          "name": "clicks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_subscribers": {
+          "name": "new_subscribers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revenue_incl_vat": {
+          "name": "revenue_incl_vat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_tracking_link_days_creator_day_idx": {
+          "name": "platform_tracking_link_days_creator_day_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_tracking_link_days_creator_id_creators_id_fk": {
+          "name": "platform_tracking_link_days_creator_id_creators_id_fk",
+          "tableFrom": "platform_tracking_link_days",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "platform_tracking_link_days_link_fk": {
+          "name": "platform_tracking_link_days_link_fk",
+          "tableFrom": "platform_tracking_link_days",
+          "tableTo": "platform_tracking_links",
+          "columnsFrom": ["platform", "platform_link_id", "creator_id"],
+          "columnsTo": ["platform", "platform_link_id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "platform_tracking_link_days_pk": {
+          "name": "platform_tracking_link_days_pk",
+          "columns": ["platform", "platform_link_id", "day"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tracking_link_days_read": {
+          "name": "tracking_link_days_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
+          "withCheck": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        }
+      },
+      "checkConstraints": {
+        "platform_tracking_link_days_platform_check": {
+          "name": "platform_tracking_link_days_platform_check",
+          "value": "\"platform_tracking_link_days\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "platform_tracking_link_days_counts_check": {
+          "name": "platform_tracking_link_days_counts_check",
+          "value": "\"platform_tracking_link_days\".\"clicks\" >= 0 and \"platform_tracking_link_days\".\"new_subscribers\" >= 0 and \"platform_tracking_link_days\".\"revenue_incl_vat\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_tracking_links": {
+      "name": "platform_tracking_links",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_link_id": {
+          "name": "platform_link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_account_id": {
+          "name": "platform_account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_created_at": {
+          "name": "link_created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clicks": {
+          "name": "clicks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_subscribers": {
+          "name": "new_subscribers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_subscribers": {
+          "name": "paid_subscribers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revenue_incl_vat": {
+          "name": "revenue_incl_vat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "placement": {
+          "name": "placement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_tracking_links_creator_idx": {
+          "name": "platform_tracking_links_creator_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_tracking_links_creator_id_creators_id_fk": {
+          "name": "platform_tracking_links_creator_id_creators_id_fk",
+          "tableFrom": "platform_tracking_links",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "platform_tracking_links_account_creator_fk": {
+          "name": "platform_tracking_links_account_creator_fk",
+          "tableFrom": "platform_tracking_links",
+          "tableTo": "platform_accounts",
+          "columnsFrom": ["platform_account_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "platform_tracking_links_pk": {
+          "name": "platform_tracking_links_pk",
+          "columns": ["platform", "platform_link_id"]
+        }
+      },
+      "uniqueConstraints": {
+        "platform_tracking_links_link_creator_unique": {
+          "name": "platform_tracking_links_link_creator_unique",
+          "nullsNotDistinct": false,
+          "columns": ["platform", "platform_link_id", "creator_id"]
+        }
+      },
+      "policies": {
+        "tracking_links_read": {
+          "name": "tracking_links_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
+          "withCheck": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        }
+      },
+      "checkConstraints": {
+        "platform_tracking_links_platform_check": {
+          "name": "platform_tracking_links_platform_check",
+          "value": "\"platform_tracking_links\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "platform_tracking_links_placement_check": {
+          "name": "platform_tracking_links_placement_check",
+          "value": "\"platform_tracking_links\".\"placement\" in ('instagram', 'tiktok', 'x', 'telegram', 'reddit', 'other')"
+        },
+        "platform_tracking_links_counts_check": {
+          "name": "platform_tracking_links_counts_check",
+          "value": "\"platform_tracking_links\".\"clicks\" >= 0 and \"platform_tracking_links\".\"new_subscribers\" >= 0 and \"platform_tracking_links\".\"paid_subscribers\" >= 0 and \"platform_tracking_links\".\"revenue_incl_vat\" >= 0"
         }
       },
       "isRLSEnabled": false

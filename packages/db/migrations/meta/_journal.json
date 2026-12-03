@@ -1580,6 +1580,13 @@
     {
       "idx": 225,
       "version": "7",
+      "when": 1796324609625,
+      "tag": "0296_telegram_channel_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
       "when": 1796325089577,
       "tag": "0299_tracking_links",
       "breakpoints": true
