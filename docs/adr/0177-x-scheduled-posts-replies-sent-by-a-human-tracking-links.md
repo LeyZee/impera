@@ -74,6 +74,7 @@ Vérifié le 03/12/2026 (documentation développeur de X, documentation de xAI, 
 - **Le volume** (demande de Charles du 03/12 : « faire du volume ») : un nombre de propositions par jour que le propriétaire saisit, étalées sur la journée, jamais en rafale. Les comptes listés peuvent être du milieu ou **grand public** (actualité, information, humour).
 - **La fraîcheur** : un commentaire compte surtout dans les premières minutes d'un post. Impera relit les comptes listés à intervalles bornés et met en tête les posts les plus récents ; une proposition trop vieille sort de la file d'elle-même.
 - **Sous un compte grand public**, la garde est plus stricte : rien de sexuel ni de suggestif, aucune adresse, aucun nom de plateforme, aucune mention d'un abonnement ; un commentaire drôle, piquant ou juste, dans sa voix. Sous un compte du milieu, la garde X du § 4 suffit.
+- **Plusieurs personnes peuvent poster** (Charles le 03/12 : le propriétaire, la créatrice, ou les deux). Une proposition prise par l'une disparaît de la file de l'autre, et Impera garde qui a posté quoi et à quelle heure : jamais deux commentaires du compte sous le même post.
 - La garde `repeated_reply` de l'ADR 0122 § 3 s'applique : jamais deux commentaires identiques ou presque le même jour.
 - Le coût de lecture (API de X ou recherche de Grok) est affiché avant d'allumer, selon le nombre de comptes et l'intervalle choisis.
 - Les mêmes comptes nourrissent la veille d'idées de posts (ADR 0060), sous sa propre décision de coût.
