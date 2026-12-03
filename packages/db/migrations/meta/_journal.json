@@ -1534,6 +1534,13 @@
       "when": 1795793057119,
       "tag": "0287_first_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1795793106031,
+      "tag": "0290_session_reminder",
+      "breakpoints": true
     }
   ]
 }
