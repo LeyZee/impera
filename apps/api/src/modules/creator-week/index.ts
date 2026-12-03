@@ -8,7 +8,11 @@ import { planWeeks, type PlanWeeksRun } from './application/plan-weeks';
 import type { AcceptSuggestion, WeekFactsReader } from './domain/ports';
 import { createDrizzleDayTickStore } from './infra/db/day-store';
 import { createDrizzleWeekDraftStore } from './infra/db/draft-store';
-import { createDrizzleRhythmStore } from './infra/db/rhythm-store';
+import {
+  adjustmentOfUnscoped,
+  createDrizzleRhythmStore,
+  createDrizzleWeekAdjustmentStore,
+} from './infra/db/rhythm-store';
 import { createWeekRoutes, type RequireRole } from './infra/http/routes';
 
 export type { WeekFactsReader } from './domain/ports';
@@ -48,12 +52,25 @@ export function createCreatorWeekModule(deps: CreatorWeekDeps): CreatorWeekModul
       drafts,
       days: createDrizzleDayTickStore(deps.db),
       rhythms: createDrizzleRhythmStore(deps.db),
+      adjustments: createDrizzleWeekAdjustmentStore(deps.db),
       agenda: deps.agenda,
       accept: deps.accept,
       facts: deps.facts,
       requireRole: deps.requireRole,
       ...(deps.clock !== undefined && { clock: deps.clock }),
     }),
-    jobs: { plan: (now) => planWeeks({ drafts, facts: deps.facts }, now) },
+    jobs: {
+      plan: (now) =>
+        planWeeks(
+          {
+            drafts,
+            facts: deps.facts,
+            adjustments: {
+              forWeek: (creatorId, week) => adjustmentOfUnscoped(deps.adminDb, creatorId, week),
+            },
+          },
+          now,
+        ),
+    },
   };
 }

@@ -1604,6 +1604,13 @@
       "when": 1796329883657,
       "tag": "0301_creator_rhythm",
       "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1796333003071,
+      "tag": "0302_creator_week_adjustment",
+      "breakpoints": true
     }
   ]
 }

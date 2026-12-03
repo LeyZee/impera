@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ContentOutputsSchema, FreeTasksSchema } from './content-template';
 import { ShootBriefSchema, SuggestionStateSchema } from './creator-tasks';
 import {
   ContentRequestIdSchema,
@@ -348,6 +349,15 @@ export const CreatorRhythmSchema = z.strictObject({
   minutesPerInstagramPost: minutes,
   minutesPerInstagramReel: minutes,
   minutesPerInstagramStory: minutes,
+  /**
+   * Her to-do of content (onglet « Tournage », 03/12): the Reels a day that never recede when her week is too full;
+   * absent, all of them may. A setting of the owner, never a value of the code.
+   */
+  instagramReelsKeptPerDay: perDay.optional(),
+  /** Where each medium of her to-do goes out (`content-template`); absent, the screen shows each medium's rules. */
+  outputs: ContentOutputsSchema.optional(),
+  /** Her free tasks, each week (« Poster ses commentaires X »); absent, none. */
+  tasks: FreeTasksSchema.optional(),
 });
 export type CreatorRhythm = z.infer<typeof CreatorRhythmSchema>;
 
@@ -358,3 +368,57 @@ export type CreatorRhythmView = z.infer<typeof CreatorRhythmViewSchema>;
 /** `PUT /v1/creators/:creatorId/rhythm` (owner): her whole rhythm, or `null` to ask nothing of her. */
 export const PutCreatorRhythmBodySchema = z.strictObject({ rhythm: CreatorRhythmSchema.nullable() });
 export type PutCreatorRhythmBody = z.infer<typeof PutCreatorRhythmBodySchema>;
+
+/*
+ * One week of her to-do changed for that week only (onglet « Tournage », 03/12): « cette semaine seulement ». What it
+ * names replaces her rhythm for that week, as weekly totals; what it leaves out stays her rhythm. Her free tasks of
+ * that week join her rhythm's.
+ */
+const perWeekOf = (max: number) => z.number().int().min(0).max(max);
+
+export const WeekAdjustmentSchema = z.strictObject({
+  sessionsPerWeek: perWeekOf(7).optional(),
+  feedVideosPerWeek: perWeekOf(70).optional(),
+  instagramPostsPerWeek: perWeekOf(70).optional(),
+  instagramReelsPerWeek: perWeekOf(70).optional(),
+  instagramStoriesPerWeek: perWeekOf(70).optional(),
+  shootDayMinutes: z.number().int().min(30).max(720).optional(),
+  tasks: FreeTasksSchema.optional(),
+});
+export type WeekAdjustment = z.infer<typeof WeekAdjustmentSchema>;
+
+/** `GET /v1/creators/:creatorId/weeks/:week/adjustment` (owner, active manager on her list): `null` while none. */
+export const WeekAdjustmentViewSchema = z.strictObject({ adjustment: WeekAdjustmentSchema.nullable() });
+export type WeekAdjustmentView = z.infer<typeof WeekAdjustmentViewSchema>;
+
+/** `PUT /v1/creators/:creatorId/weeks/:week/adjustment` (owner): the whole adjustment, or `null` to go back to her rhythm. */
+export const PutWeekAdjustmentBodySchema = z.strictObject({ adjustment: WeekAdjustmentSchema.nullable() });
+export type PutWeekAdjustmentBody = z.infer<typeof PutWeekAdjustmentBodySchema>;
+
+/** An adjustment names a Monday: any other day is refused (422). */
+export const WEEK_ADJUSTMENT_UNPROCESSABLE = 'week_adjustment_unprocessable';
+
+/** Her week's totals: her rhythm, as an adjustment of that week changes it. */
+export interface WeekTotals {
+  readonly sessions: number;
+  readonly feedVideos: number;
+  readonly instagramPosts: number;
+  readonly instagramReels: number;
+  readonly instagramStories: number;
+  /** The Reels that never recede (`instagramReelsKeptPerDay`), never more than those asked. */
+  readonly instagramReelsKept: number;
+  readonly shootDayMinutes: number;
+}
+
+export function weekTotalsOf(rhythm: CreatorRhythm, adjustment: WeekAdjustment | null): WeekTotals {
+  const reels = adjustment?.instagramReelsPerWeek ?? rhythm.instagramReelsPerDay * 7;
+  return {
+    sessions: adjustment?.sessionsPerWeek ?? rhythm.sessionsPerWeek,
+    feedVideos: adjustment?.feedVideosPerWeek ?? rhythm.feedVideosPerDay * 7,
+    instagramPosts: adjustment?.instagramPostsPerWeek ?? rhythm.instagramPostsPerDay * 7,
+    instagramReels: reels,
+    instagramStories: adjustment?.instagramStoriesPerWeek ?? rhythm.instagramStoriesPerDay * 7,
+    instagramReelsKept: Math.min(reels, (rhythm.instagramReelsKeptPerDay ?? 0) * 7),
+    shootDayMinutes: adjustment?.shootDayMinutes ?? rhythm.shootDayMinutes,
+  };
+}

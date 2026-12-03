@@ -683,6 +683,12 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
       ? `a réglé le rythme de ${c.creator(c.entityId)}`
       : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
   ),
+  // Onglet « Tournage » (03/12): one week of her to-do changed for that week only.
+  'creator_week.adjust': action('agent', z.object({ week: day, set: z.boolean() }), (d, c) =>
+    d.set
+      ? `a ajusté la semaine du ${d.week} de ${c.creator(c.entityId)}`
+      : `a remis la semaine du ${d.week} de ${c.creator(c.entityId)} sur son rythme`,
+  ),
   'telegram_channel.save': action(
     'agent',
     none,

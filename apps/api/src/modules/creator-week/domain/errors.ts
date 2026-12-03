@@ -4,6 +4,7 @@ import {
   CREATOR_WEEK_VALIDATED_CONFLICT,
   DAY_ITEM_LATE_UNPROCESSABLE,
   DomainError,
+  WEEK_ADJUSTMENT_UNPROCESSABLE,
 } from '@impera/contracts';
 
 /** No week computed for her yet, or a week of a creator out of the member's reach. */
@@ -43,5 +44,12 @@ export class CreatorWeekForbidden extends DomainError {
 export class DayItemLate extends DomainError {
   constructor() {
     super(DAY_ITEM_LATE_UNPROCESSABLE, 'Ta journée se coche le jour même ou le lendemain');
+  }
+}
+
+/** A week of her to-do names her Monday; any other day is refused. */
+export class WeekAdjustmentInvalid extends DomainError {
+  constructor() {
+    super(WEEK_ADJUSTMENT_UNPROCESSABLE, 'Une semaine se nomme par son lundi');
   }
 }

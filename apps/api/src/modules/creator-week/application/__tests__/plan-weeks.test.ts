@@ -30,6 +30,7 @@ function deps(unreadable: ReadonlySet<string>, unset: ReadonlySet<string> = new 
       shootDaysOf: () => Promise.resolve([]),
       dispoMinutes: () => Promise.resolve(new Map<number, number>()),
     },
+    adjustments: { forWeek: () => Promise.resolve(null) },
   };
 }
 

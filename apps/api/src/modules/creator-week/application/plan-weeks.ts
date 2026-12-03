@@ -1,4 +1,4 @@
-import { WeekPlanSchema, type WeekPlan } from '@impera/contracts';
+import { WeekPlanSchema, type WeekAdjustment, type WeekPlan } from '@impera/contracts';
 
 import { addDays, calendarDayIn } from '../../scheduling/pure';
 import {
@@ -15,6 +15,8 @@ import type { DraftOutcome, WeekDraftStore, WeekFactsReader } from '../domain/po
 export interface PlanWeeksDeps {
   readonly drafts: Pick<WeekDraftStore, 'creators' | 'saveDraft'>;
   readonly facts: Pick<WeekFactsReader, 'facts' | 'shootDaysOf' | 'dispoMinutes'>;
+  /** Her week changed for that week only (onglet « Tournage », 03/12), `null` while none. */
+  readonly adjustments: { forWeek(creatorId: string, week: string): Promise<WeekAdjustment | null> };
   /** Tests only: settings in place of her rhythm. */
   readonly settings?: WeekSettings;
 }
@@ -33,24 +35,30 @@ export interface PlanWeeksRun {
  * when the owner entered no rhythm for her (audit du 03/12).
  */
 async function computeWeek(
-  deps: Pick<PlanWeeksDeps, 'facts' | 'settings'>,
+  deps: Pick<PlanWeeksDeps, 'facts' | 'settings' | 'adjustments'>,
   creatorId: string,
   timeZone: string,
   week: string,
 ): Promise<WeekPlan | null> {
-  const [read, previous, dispo] = await Promise.all([
+  const [read, previous, dispo, adjustment] = await Promise.all([
     deps.facts.facts(creatorId, addDays(week, 6)),
     deps.facts.shootDaysOf(creatorId, addDays(week, -7)),
     deps.facts.dispoMinutes(creatorId),
+    deps.adjustments.forWeek(creatorId, week),
   ]);
-  const settings = deps.settings ?? (read.rhythm === null ? null : weekSettingsOf(read.rhythm));
+  const settings = deps.settings ?? (read.rhythm === null ? null : weekSettingsOf(read.rhythm, adjustment));
   if (settings === null) return null;
   const facts = {
     ...read,
     lastScriptOn: read.lastScriptAt === null ? null : calendarDayIn(read.lastScriptAt, timeZone),
   };
   const days = chooseShootDays(week, previous, dispo, settings.shootDays);
-  const packed = packWeek(weekNeeds(facts, week, settings), days, settings.capacityMinutes);
+  const packed = packWeek(
+    weekNeeds(facts, week, settings),
+    days,
+    settings.capacityMinutes,
+    settings.reelsKept,
+  );
   return WeekPlanSchema.parse({
     shootDays: packed.shootDays,
     deferred: packed.deferred,
