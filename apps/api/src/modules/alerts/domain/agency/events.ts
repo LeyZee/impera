@@ -21,6 +21,42 @@ import type { ScannedEvent, Signal } from './signals';
  * blocking the others.
  */
 
+// A fan's limits (ADR 0178): only what says a strong suspicion or a manager's decision; his pseudo is not in it.
+const FanFlagSetSchema = z.object({
+  flag: z.string(),
+  flags: z.object({
+    ageDisputed: z
+      .object({
+        strong: z.literal(true).optional().catch(undefined),
+        alert: z
+          .object({ conversationId: ConversationIdSchema.optional().catch(undefined) })
+          .optional()
+          .catch(undefined),
+      })
+      .optional()
+      .catch(undefined),
+    minorReport: z.object({ blockedAt: z.string().optional() }).optional().catch(undefined),
+  }),
+  decidedAs: z.enum(['owner', 'manager']).optional().catch(undefined),
+  lifted: z.enum(['doubt', 'strong']).optional().catch(undefined),
+});
+
+/** What a change of a fan's limits says to the owners (ADR 0178 § 4), or `null` for any other change. */
+function minorCaseOf(payload: unknown): Signal | null {
+  const parsed = FanFlagSetSchema.safeParse(payload);
+  if (!parsed.success) return null;
+  const { flag, flags, decidedAs, lifted } = parsed.data;
+  const conversationId = flags.ageDisputed?.alert?.conversationId ?? null;
+  if (flag === 'ageDisputed' && flags.ageDisputed?.strong === true && flags.minorReport === undefined)
+    return { kind: 'minor_case', what: 'strong', lifted: null, conversationId };
+  if (decidedAs !== 'manager') return null;
+  if (flag === 'minorReport' && flags.minorReport?.blockedAt === undefined)
+    return { kind: 'minor_case', what: 'reported_by_manager', lifted: null, conversationId };
+  if (flag === 'ageConfirmedAt' && lifted !== undefined)
+    return { kind: 'minor_case', what: 'lifted_by_manager', lifted, conversationId: null };
+  return null;
+}
+
 const HandoffSchema = z.object({
   conversationId: ConversationIdSchema.optional().catch(undefined),
   cause: HandoffCauseSchema.optional().catch(undefined),
@@ -273,6 +309,8 @@ function signalOf(type: string, payload: unknown): Signal | null {
         ? { kind: 'connection_down', service: data.service, reason: data.reason }
         : { kind: 'connection_back', service: data.service };
     }
+    case 'fan_flag_set':
+      return minorCaseOf(payload);
     case 'security_alert': {
       const parsed = SecurityAlertPayloadSchema.safeParse(payload);
       if (!parsed.success) return null;

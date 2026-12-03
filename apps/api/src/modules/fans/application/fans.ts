@@ -9,8 +9,10 @@ import {
   type FanId,
   type KycSlot,
   type Language,
+  type AgeCase,
   type TeamScope,
   type UserId,
+  UserIdSchema,
 } from '@impera/contracts';
 
 import { cardOf, planCardEdit, planOtherRetraction, type Card, type CardEdit } from '../domain/card';
@@ -34,6 +36,11 @@ import type {
 } from '../domain/fan';
 import {
   withAgeDisputed,
+  withLiftDecision,
+  withLiftRequest,
+  withMinorReportStep,
+  withMinorSuspicion,
+  type MinorSuspicion,
   withDeclaredAge,
   withFlag,
   withFlagIfUnset,
@@ -43,6 +50,14 @@ import {
   type FlagAuthor,
   type FlagChange,
 } from '../domain/flags';
+
+/** A person's command about a fan whose age is in doubt (ADR 0178): always a person, never the policy. */
+interface PersonCommand {
+  readonly author: `human:${string}`;
+  readonly correlationId: string;
+}
+
+const personOf = (author: `human:${string}`): UserId => UserIdSchema.parse(author.slice('human:'.length));
 
 /** Who changes a limit and why; the author is the event's actor (P3-02). */
 interface FlagCommand {
@@ -168,6 +183,42 @@ export interface FansService {
     fanId: FanId,
     command: { readonly author: `human:${string}`; readonly correlationId: string },
   ): Promise<Date>;
+  /**
+   * A sign of a minor, or a person, puts his age in doubt or raises the doubt to a strong suspicion (ADR 0178 § 1),
+   * with the message that raised it. Nothing once « Bloquer et signaler » was decided.
+   */
+  suspectMinor(
+    creatorId: CreatorId,
+    fanId: FanId,
+    suspicion: MinorSuspicion,
+    command: FlagCommand,
+  ): Promise<FanFlags>;
+  /** « Bloquer et signaler » decided, then each step ticked (ADR 0178 § 3): the owner or a manager of hers. */
+  reportMinor(
+    creatorId: CreatorId,
+    fanId: FanId,
+    step: 'decide' | 'blocked' | 'reported',
+    command: PersonCommand,
+  ): Promise<FlagsAfter>;
+  /** A chatter asks for the doubt to be lifted, with a reason (ADR 0178 § 5). */
+  requestAgeLift(
+    creatorId: CreatorId,
+    fanId: FanId,
+    reason: string,
+    command: PersonCommand,
+  ): Promise<FlagsAfter>;
+  /** The owner or a manager accepts or refuses a chatter's request (ADR 0178 § 5). */
+  decideAgeLift(
+    creatorId: CreatorId,
+    fanId: FanId,
+    accept: boolean,
+    command: PersonCommand,
+  ): Promise<FlagsAfter>;
+  /**
+   * The fans of hers whose age waits on a person, for « À toi » (ADR 0178 § 2); `null` when the reader is neither the
+   * owner nor an active manager.
+   */
+  ageCases(creatorId: CreatorId, userId: UserId): Promise<AgeCase[] | null>;
 }
 
 export function createFansService(
@@ -175,8 +226,10 @@ export function createFansService(
   facts: FactStore,
   flagStore: FlagStore,
   now: () => Date = () => new Date(),
+  ageCases: (creatorId: CreatorId, userId: UserId) => Promise<AgeCase[] | null> = () => Promise.resolve(null),
 ): FansService {
   return {
+    ageCases,
     upsertFanByPlatformId: (sighting) => store.upsert(sighting, newId(FanIdSchema)),
     getFan: (creatorId, id) => store.get(creatorId, id),
     language: (creatorId, fanId) => store.language(creatorId, fanId),
@@ -266,5 +319,51 @@ export function createFansService(
         .then(after);
     },
     dismissFragile: (creatorId, fanId, command) => flagStore.dismissFragile(creatorId, fanId, command),
+    suspectMinor: (creatorId, fanId, suspicion, command) =>
+      flagStore
+        .change(creatorId, fanId, (flags) => withMinorSuspicion(flags, suspicion, now()), {
+          type: 'fan_flag_set',
+          flag: 'ageDisputed',
+          ...command,
+        })
+        .then(({ flags }) => flags),
+    reportMinor: (creatorId, fanId, step, command) => {
+      const userId = personOf(command.author);
+      return flagStore
+        .change(
+          creatorId,
+          fanId,
+          (flags, scope) => withMinorReportStep(flags, step, { scope, userId }, now()),
+          { type: 'fan_flag_set', flag: 'minorReport', ...command },
+        )
+        .then(after);
+    },
+    requestAgeLift: (creatorId, fanId, reason, command) => {
+      const by = personOf(command.author);
+      return flagStore
+        .change(creatorId, fanId, (flags) => withLiftRequest(flags, { by, reason }, now()), {
+          type: 'fan_flag_set',
+          flag: 'ageLiftRequest',
+          reason: reason.trim().slice(0, 500),
+          ...command,
+        })
+        .then(after);
+    },
+    decideAgeLift: async (creatorId, fanId, accept, command) => {
+      const userId = personOf(command.author);
+      // The chatter's reason goes with the event: who confirmed is the decider, why is what the chatter wrote.
+      const asked = (await flagStore.read(creatorId, fanId)).ageLiftRequest?.reason;
+      const reason = asked === undefined ? {} : { reason: asked };
+      return flagStore
+        .change(
+          creatorId,
+          fanId,
+          (flags, scope) => withLiftDecision(flags, accept, { scope, userId }, now()),
+          accept
+            ? { type: 'fan_flag_set', flag: 'ageConfirmedAt', ...reason, ...command }
+            : { type: 'fan_flag_cleared', flag: 'ageLiftRequest', ...reason, ...command },
+        )
+        .then(after);
+    },
   };
 }

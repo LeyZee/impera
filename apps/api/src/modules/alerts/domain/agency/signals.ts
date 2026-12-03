@@ -27,6 +27,17 @@ type AgencyTopic = 'urgent' | 'important' | 'info';
 
 export type Signal =
   | {
+      /**
+       * A fan whose age is in doubt (ADR 0178): a strong suspicion Impera cut by itself (`strong`), or a manager's
+       * decision the owners are told of (« Bloquer et signaler », or a doubt or a strong suspicion lifted). Never the
+       * fan, never his words.
+       */
+      readonly kind: 'minor_case';
+      readonly what: 'strong' | 'reported_by_manager' | 'lifted_by_manager';
+      readonly lifted: 'doubt' | 'strong' | null;
+      readonly conversationId: ConversationId | null;
+    }
+  | {
       readonly kind: 'handoff';
       readonly conversationId: ConversationId | null;
       /** `null` for an event written before the cause existed (#54): it ranks as important. */

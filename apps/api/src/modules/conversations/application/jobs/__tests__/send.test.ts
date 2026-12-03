@@ -5,7 +5,9 @@ import {
   DraftIdSchema,
   FanIdSchema,
   PlatformAccountIdSchema,
+  UserIdSchema,
   type DraftStatus,
+  type FanFlags,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -59,7 +61,7 @@ interface StatusChange {
   readonly decision: DraftDecision | undefined;
 }
 
-function world(send: OutboundSender['sendText']) {
+function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}) {
   const changes: StatusChange[] = [];
   const failures: { readonly error: string; readonly isFinal: boolean | undefined }[] = [];
   let current: Conversation = conversation;
@@ -116,7 +118,7 @@ function world(send: OutboundSender['sendText']) {
       salesState: unused,
     },
     jobs: { enqueue: () => Promise.resolve() },
-    gate: { blockedReason: () => Promise.resolve(null), fanFlags: unused },
+    gate: { blockedReason: () => Promise.resolve(null), fanFlags: () => Promise.resolve(flags) },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },
     automatic: { personaActive: unused, decided: unused, latestBlindTest: unused, recordBlindTest: unused },
     audit: { record: unused },
@@ -167,5 +169,41 @@ describe('conversation.send', () => {
     expect(changes).toEqual([{ status: 'failed', decision: undefined }]);
     expect(failures.at(-1)).toEqual({ error: 'connector_transient', isFinal: true });
     expect(failures.filter((failure) => failure.isFinal === true)).toHaveLength(1);
+  });
+
+  describe('his age in doubt (ADR 0178 § 2)', () => {
+    const dispute = { since: '2026-11-20T20:59:30.000Z', by: 'policy' } as const;
+    const doubt: FanFlags = { ageDisputed: dispute };
+    const cases: readonly [string, FanFlags | null][] = [
+      ['a doubt', doubt],
+      ['a strong suspicion', { ageDisputed: { ...dispute, strong: true } }],
+      [
+        '« Bloquer et signaler » decided',
+        {
+          ...doubt,
+          minorReport: {
+            decidedAt: '2026-11-20T20:59:40.000Z',
+            decidedBy: UserIdSchema.parse('0199f2a0-0000-7000-8000-0000000000e1'),
+          },
+        },
+      ],
+      ['limits that cannot be read', null],
+    ];
+    it.each(cases)(
+      '%s: the approved draft expires and nothing leaves, whoever approved it',
+      async (_name, flags) => {
+        let sent = 0;
+        const { changes, run } = world(() => {
+          sent += 1;
+          return Promise.resolve({
+            messageRef: { platform: 'reveal', id: 'msg_1' },
+            sentAt: now.toISOString(),
+          });
+        }, flags);
+        await run(1);
+        expect(sent).toBe(0);
+        expect(changes.map((change) => change.status)).toEqual(['expired']);
+      },
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { FanIdSchema } from './ids';
+import { ConversationIdSchema, FanIdSchema, UserIdSchema } from './ids';
 
 /**
  * What she tries to learn about a fan (P3-02): the lines of the agency's notes canvas on Reveal, as they are.
@@ -47,6 +47,45 @@ export const SalesFreezeReasonSchema = z.enum(['money_trouble', 'spending_limit'
 export type SalesFreezeReason = z.infer<typeof SalesFreezeReasonSchema>;
 
 /**
+ * Why his age went in doubt, as a form, never his words (ADR 0178): he said he is under 18 (`said_minor`), an indirect
+ * sign (`age_sign`: a class, a birth year, a number alone), his card's age (`card_age`), a fantasy on minors
+ * (`minor_fantasy`), or a person of the team (`team`).
+ */
+export const AgeAlertReasonSchema = z.enum(['said_minor', 'age_sign', 'card_age', 'minor_fantasy', 'team']);
+export type AgeAlertReason = z.infer<typeof AgeAlertReasonSchema>;
+
+/** The message that raised a doubt on his age: its conversation and its date on the platform. */
+export const AgeAlertSchema = z
+  .object({
+    reason: AgeAlertReasonSchema,
+    conversationId: ConversationIdSchema.exactOptional(),
+    /** When he wrote it on the platform; absent when no message raised it (his card, a person). */
+    at: z.iso.datetime().exactOptional(),
+    /** Read late, in a stored history: the card says both dates (scene 9). */
+    readLate: z.literal(true).exactOptional(),
+  })
+  .strict();
+export type AgeAlert = z.infer<typeof AgeAlertSchema>;
+
+/** « Bloquer et signaler »: decided, then blocked in Reveal, then reported to Reveal's support, each by a person. */
+export const MinorReportSchema = z
+  .object({
+    decidedAt: z.iso.datetime(),
+    decidedBy: UserIdSchema,
+    blockedAt: z.iso.datetime().exactOptional(),
+    blockedBy: UserIdSchema.exactOptional(),
+    reportedAt: z.iso.datetime().exactOptional(),
+    reportedBy: UserIdSchema.exactOptional(),
+  })
+  .strict();
+export type MinorReport = z.infer<typeof MinorReportSchema>;
+
+export const AgeLiftRequestSchema = z
+  .object({ at: z.iso.datetime(), by: UserIdSchema, reason: z.string().trim().min(1).max(500) })
+  .strict();
+export type AgeLiftRequest = z.infer<typeof AgeLiftRequestSchema>;
+
+/**
  * Limits of a fan (`fans.flags`), read by the policy before any offer. Written by the policy when it detects a
  * risk, or by a human, never by a model alone; each change is a `domain_events` line with its author.
  */
@@ -58,7 +97,29 @@ export const FanFlagsSchema = z
      * His age was taken back (a sign of a minor, or a human): his own statement no longer confirms it. Set with each
      * removal of `ageConfirmedAt`, lifted only by a human (P3-09).
      */
-    ageDisputed: z.object({ since: z.iso.datetime(), by: z.enum(['policy', 'human']) }).exactOptional(),
+    ageDisputed: z
+      .object({
+        since: z.iso.datetime(),
+        by: z.enum(['policy', 'human']),
+        /**
+         * A strong suspicion (decision of 03/12/2026, ADR 0178): he said himself, in so many words, an age under 18 or
+         * that he is a minor. A doubt may become one, never the other way round.
+         */
+        strong: z.literal(true).exactOptional(),
+        /** What raised it, and where: the card opens the conversation on that message. Never his words. */
+        alert: AgeAlertSchema.exactOptional(),
+      })
+      .exactOptional(),
+    /**
+     * « Bloquer et signaler » (ADR 0178): who decided it and when, then each step a person ticks by hand, since Impera
+     * cannot see Reveal. Never lifted: he stays muted in Impera.
+     */
+    minorReport: MinorReportSchema.exactOptional(),
+    /**
+     * A chatter asks for his doubt to be lifted, with a reason (ADR 0178 § 5): the owner or a manager accepts or
+     * refuses it. Never a lift by itself.
+     */
+    ageLiftRequest: AgeLiftRequestSchema.exactOptional(),
     /** No offer, no sulking, no sales follow-up. */
     salesFrozen: z.object({ reason: SalesFreezeReasonSchema, since: z.iso.datetime() }).exactOptional(),
     /** A ceiling he set himself, in cents. */
@@ -79,9 +140,14 @@ export type FanFlagName = z.infer<typeof FanFlagNameSchema>;
 
 /**
  * The limits a person or the policy lifts directly. Not `ageDisputed`: a dispute ends only when the owner or an active
- * manager confirms his age, with a reason (SUIVI-04); lifting it alone would let anyone confirm him after.
+ * manager confirms his age, with a reason (SUIVI-04); lifting it alone would let anyone confirm him after. Neither the
+ * trace of « Bloquer et signaler » nor a chatter's request: their own routes (ADR 0178).
  */
-export const ClearableFanFlagNameSchema = FanFlagNameSchema.exclude(['ageDisputed']);
+export const ClearableFanFlagNameSchema = FanFlagNameSchema.exclude([
+  'ageDisputed',
+  'minorReport',
+  'ageLiftRequest',
+]);
 export type ClearableFanFlagName = z.infer<typeof ClearableFanFlagNameSchema>;
 
 /**
@@ -142,3 +208,52 @@ export type SetFanFlagBody = z.infer<typeof SetFanFlagBodySchema>;
  */
 export const FragileDismissalSchema = z.object({ fanId: FanIdSchema, dismissedAt: z.iso.datetime() });
 export type FragileDismissal = z.infer<typeof FragileDismissalSchema>;
+
+/**
+ * Refusals around a fan whose age is in doubt (ADR 0178): his age is not in doubt (409), « Bloquer et signaler » was
+ * decided, so no false alarm and no request (409), a strong suspicion is not lifted on a chatter's request (409), a
+ * step ticked before the decision (409).
+ */
+export const AGE_NOT_DISPUTED = 'age_not_disputed_conflict';
+export const MINOR_REPORTED = 'minor_reported_conflict';
+export const AGE_LIFT_REQUEST_STRONG = 'age_lift_request_strong_conflict';
+export const AGE_LIFT_REQUEST_MISSING = 'age_lift_request_missing_conflict';
+export const MINOR_REPORT_STEP = 'minor_report_step_conflict';
+
+/**
+ * `POST /v1/fans/:id/minor-report` (ADR 0178 § 3), owner or a manager of her: `decide` is the press on « Bloquer et
+ * signaler » (or « C'est un mineur » on a doubt), `blocked` and `reported` the two steps ticked by hand.
+ */
+export const MinorReportBodySchema = z.object({ step: z.enum(['decide', 'blocked', 'reported']) });
+export type MinorReportBody = z.infer<typeof MinorReportBodySchema>;
+
+/** `POST /v1/fans/:id/age-doubt`: a chatter who reads his conversation signals a doubt on his age; it cuts at once. */
+export const AgeDoubtBodySchema = z.object({ reason: flagReason });
+export type AgeDoubtBody = z.infer<typeof AgeDoubtBodySchema>;
+
+/** `POST /v1/fans/:id/age-lift-request`: a chatter asks for the doubt to be lifted, with his reason. */
+export const AgeLiftRequestBodySchema = z.object({ reason: z.string().trim().min(1).max(500) });
+export type AgeLiftRequestBody = z.infer<typeof AgeLiftRequestBodySchema>;
+
+/** `POST /v1/fans/:id/age-lift-request/decision`: the owner or a manager accepts (the doubt is lifted) or refuses. */
+export const AgeLiftDecisionBodySchema = z.object({ accept: z.boolean() });
+export type AgeLiftDecisionBody = z.infer<typeof AgeLiftDecisionBodySchema>;
+
+/**
+ * One fan whose age waits on a person (`GET /v1/fans/age-cases`, ADR 0178): his age in doubt, or « Bloquer et
+ * signaler » decided and not yet ticked to the end. His pseudo and her account's handle on the platform, for the
+ * message to Reveal's support; never his words.
+ */
+export const AgeCaseSchema = z.object({
+  fanId: FanIdSchema,
+  pseudo: z.string(),
+  /** Her account on the platform, as the platform names it (`lea.demo`), never her first name of the card. */
+  accountHandle: z.string(),
+  flags: FanFlagsSchema,
+  /** Who asked for the lift, as the team knows him; absent without a request. */
+  requestedByName: z.string().exactOptional(),
+});
+export type AgeCase = z.infer<typeof AgeCaseSchema>;
+
+export const AgeCasesSchema = z.object({ cases: z.array(AgeCaseSchema) });
+export type AgeCases = z.infer<typeof AgeCasesSchema>;

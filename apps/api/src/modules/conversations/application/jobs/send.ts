@@ -21,7 +21,14 @@ import type {
   TypingRhythm,
   UnitOfWork,
 } from '../../domain/ports';
-import { bubbleIdempotencyKey, canSend, fanAwaitsAnswer, stepCutBy } from '../../domain/rules';
+import {
+  AGE_MUTED_REASON,
+  ageMuted,
+  bubbleIdempotencyKey,
+  canSend,
+  fanAwaitsAnswer,
+  stepCutBy,
+} from '../../domain/rules';
 import { MAX_SEND_ATTEMPTS } from '../../domain/state-machine';
 import { scheduleFollowUp } from '../follow-ups';
 import { appendEvent, lockConversation, setDraftStatus } from '../journal';
@@ -79,9 +86,15 @@ export function createSendJob({ uow, clock, sender, followUps, typing }: SendDep
       lastInboundAt: conversation.lastInboundAt,
     };
     const blocked = beforeSending ? await tx.gate.blockedReason(conversation) : null;
-    if (blocked === null && canSend(check)) return { conversation, draft };
+    // His age in doubt: nothing leaves, whoever approved it (ADR 0178 § 2); a person decides, the agent does not resume.
+    const muted = beforeSending && blocked === null && ageMuted(await tx.gate.fanFlags(conversation));
+    if (blocked === null && !muted && canSend(check)) return { conversation, draft };
     const at = meta(payload);
-    const reason = blocked === null ? 'Plus valable à l’envoi' : BLOCKED_EXPIRY_REASONS[blocked];
+    const reason = muted
+      ? AGE_MUTED_REASON
+      : blocked === null
+        ? 'Plus valable à l’envoi'
+        : BLOCKED_EXPIRY_REASONS[blocked];
     // Stopped before anything answered the fan: the conversation waits again, so the resume answers him (MOT-03).
     const leavesFanWaiting = blocked !== null && fanAwaitsAnswer(conversation);
     await appendEvent(

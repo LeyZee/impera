@@ -9,6 +9,8 @@ import {
   DomainError,
   DraftIdSchema,
   MessageViewSchema,
+  MessagesAroundQuerySchema,
+  MessagesAroundSchema,
   AgentModeResultSchema,
   BlindTestResultSchema,
   pageOf,
@@ -168,6 +170,28 @@ export function createConversationRoutes(
           },
         );
         return { items: [...page.items], nextCursor: page.nextCursor };
+      },
+    );
+
+    app.get(
+      '/conversations/:id/messages/around',
+      {
+        ...read,
+        schema: {
+          params: ConversationParamsSchema,
+          querystring: CreatorQuerySchema.extend(MessagesAroundQuerySchema.shape),
+          response: { 200: MessagesAroundSchema },
+        },
+      },
+      async (request) => {
+        const { creatorId, at } = request.query;
+        const items = await reads.messagesAround(
+          viewerAt(request),
+          creatorId,
+          request.params.id,
+          new Date(at),
+        );
+        return { items };
       },
     );
 

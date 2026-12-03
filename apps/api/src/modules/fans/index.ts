@@ -4,11 +4,13 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createFansService, type FansService } from './application/fans';
 import { factRetentionCutoff } from './domain/facts';
+import { createAgeCasesReader } from './infra/age-cases-reader';
 import { createDrizzleFactPurge } from './infra/fact-purge';
 import { createDrizzleFactStore } from './infra/fact-store';
 import { createFanListReader, type UsdRateMicrosOf } from './infra/fan-list-reader';
 import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
+import { createAgeRoutes } from './infra/http/age-routes';
 import { createCardRoutes } from './infra/http/card-routes';
 import {
   createFlagRoutes,
@@ -68,6 +70,8 @@ export function createFansModule(deps: FansDeps): FansModule {
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
     createDrizzleFlagStore(deps.db),
+    undefined,
+    createAgeCasesReader(deps.db),
   );
   return {
     name: 'fans',
@@ -83,6 +87,7 @@ export function createFansModule(deps: FansDeps): FansModule {
       async (app) => {
         await app.register(createListRoutes(createFanListReader(deps.db, usdRateMicrosOf), requireRole));
         await app.register(createFlagRoutes(service, requireRole, undefined, fanAccess));
+        await app.register(createAgeRoutes(service, requireRole, fanAccess));
         await app.register(createCardRoutes(service, requireRole, fanAccess));
         await app.register(createLanguageRoutes(service, requireRole, personaLanguagesOf, fanAccess));
         await app.register(

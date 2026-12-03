@@ -181,6 +181,7 @@ export interface DraftComposerStartOptions {
     | 'confirmDeclaredAge'
     | 'language'
     | 'keepDetectedLanguage'
+    | 'suspectMinor'
   >;
   /** A note of hers kept out of the prompt (it looked like an order): a chatter's real note would vanish unseen. */
   readonly onDroppedNotes?: DraftComposerDeps['onDroppedNotes'];

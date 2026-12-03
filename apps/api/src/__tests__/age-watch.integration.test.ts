@@ -199,10 +199,14 @@ describe('conversation.check_age', () => {
     await check(conversationId, true);
 
     const after = await fanOf(conversationId);
-    expect(after.flags.ageDisputed).toBeDefined();
+    // He said it himself: a strong suspicion, opened on that message, read late (ADR 0178).
+    expect(after.flags.ageDisputed).toMatchObject({
+      strong: true,
+      alert: { reason: 'said_minor', conversationId, at: later(0).toISOString(), readLate: true },
+    });
     expect(after.state).toBe('human');
     expect(await handoffs(conversationId)).toEqual([
-      { conversationId, cause: 'minor', detail: ['stored_messages', 'minor_suspected'] },
+      { conversationId, cause: 'minor', detail: ['stored_messages', 'minor_suspected', 'said_minor'] },
     ]);
   });
 

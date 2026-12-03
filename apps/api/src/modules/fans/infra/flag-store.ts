@@ -21,7 +21,7 @@ import {
 
 import { FanNotFound } from '../domain/errors';
 import type { FlagStore } from '../domain/fan';
-import type { FlagAuthor } from '../domain/flags';
+import { decisionOf, type FlagAuthor } from '../domain/flags';
 
 async function readFlags(
   tx: Transaction,
@@ -72,6 +72,7 @@ export function createDrizzleFlagStore(db: Database): FlagStore {
           flag: event.flag,
           flags: after,
           ...(event.reason !== undefined && { reason: event.reason }),
+          ...decisionOf(before, after, scope),
         };
         await tx.insert(schema.domainEvents).values({
           id: newId(EventIdSchema),

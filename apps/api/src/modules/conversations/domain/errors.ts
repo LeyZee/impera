@@ -44,7 +44,7 @@ export class AgeInDoubtConflict extends DomainError {
   constructor() {
     super(
       'age_in_doubt_conflict',
-      'Son âge est en doute : l’IA ne lui écrit plus tant que le propriétaire ou un manager ne l’a pas confirmé',
+      'Son âge est en doute : personne ne lui écrit, ni l’IA ni les chatteurs, tant que le propriétaire ou un manager n’a pas tranché',
     );
   }
 }
