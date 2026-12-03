@@ -412,13 +412,30 @@ body {
 .cp-cam__missing {
   color: var(--nv-ink-faint);
 }
+/* The fold weighs less than the cam it follows and keeps the plate's left edge (Design 03/12). */
 .cp-cam__others {
   margin-top: var(--nv-space-1);
+}
+.cp-cam__others > summary {
+  min-height: 28px;
+  padding: 0;
+}
+.cp-cam__others .nv-disclosure__title {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.cp-cam__others .nv-disclosure__body {
+  padding: 0;
 }
 .cp-cam__other {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  margin-top: var(--nv-space-2);
+  padding-top: var(--nv-space-2);
+  border-top: 1px solid var(--nv-hairline);
 }
 /* The moment to sell (maquette v4, 27/11): the step and its price as the title, on a soft plate of success, rising in. */
 .cp-move[data-tone='good'] {
