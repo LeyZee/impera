@@ -211,8 +211,9 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
           creatorName: row.creatorName,
           sessionState: SessionStateSchema.parse(row.sessionState),
           sessionUpdatedAt: row.sessionUpdatedAt,
-          // The stored session's owner wins; the register's link only fills the gap before the first « Sync ».
-          modelId: row.sessionOwner ?? row.linkedModelId,
+          // The stored session's owner wins; the register's link only names the model of an account never synced
+          // (`none`): an account whose session was emptied (`expired`, identity given back) is not guessed at.
+          modelId: row.sessionOwner ?? (row.sessionState === 'none' ? row.linkedModelId : null),
         }));
       }),
 

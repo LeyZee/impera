@@ -657,6 +657,13 @@ describe('connectors module (P0-06)', () => {
       200,
     );
     expect(await listed()).toMatchObject({ sessionState: 'valid', modelId: 'model-test-first' });
+
+    // A session emptied (identity given back, `expired`): the register's link is not a guess for it.
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ sessionOwner: null, sessionCiphertext: null, sessionState: 'expired' })
+      .where(eq(schema.platformAccounts.id, id));
+    expect(await listed()).toMatchObject({ sessionState: 'expired', modelId: null });
   });
 
   it('dates the session only when it is new: the same one sent again does not hide a late read (recette 28/10)', async () => {
