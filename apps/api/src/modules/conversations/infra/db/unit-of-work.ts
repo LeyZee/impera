@@ -35,7 +35,7 @@ import { z } from 'zod';
 
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
-import { agentRulesFor, fanStanding } from './fan-standing';
+import { agentRulesFor, fanResumed, fanStanding } from './fan-standing';
 import { heldBy } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
@@ -242,9 +242,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         // His tier and last purchase from her sales register (ADR 0132 § 1), the figures « Fans » shows.
         const standing = await fanStanding(tx, CreatorIdSchema.parse(creatorId), fanId, now);
         const rules = await agentRulesFor(tx, CreatorIdSchema.parse(creatorId));
+        const first = firstMessageAt === null ? null : new Date(firstMessageAt);
+        // His conversation existed before Impera (« fan repris »): his seniority is never his first message here.
+        const resumed = await fanResumed(tx, CreatorIdSchema.parse(creatorId), fanId, first);
         return {
           spentMinor: totals?.spentMinor ?? 0,
-          firstMessageAt: firstMessageAt === null ? null : new Date(firstMessageAt),
+          firstMessageAt: first,
+          ...(resumed !== undefined && { resumed }),
           ...(standing !== null && {
             tier: standing.tier,
             lastPurchaseAt: standing.lastPurchaseAt === null ? null : new Date(standing.lastPurchaseAt),

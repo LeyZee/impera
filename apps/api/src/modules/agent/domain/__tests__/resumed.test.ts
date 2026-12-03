@@ -1,0 +1,209 @@
+import type { MeetingTierSettings } from '@impera/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { relationshipTier } from '../meeting';
+import {
+  checkStrangerQuestions,
+  knownHoursFrom,
+  relationshipStartOf,
+  resumedModeOf,
+  withResumedKyc,
+} from '../resumed';
+import { sexualizationDecision, type SexualizationLimits } from '../sexualization';
+import { describeSituation } from '../situation';
+import { fanStanding } from '../standing';
+import { knownHoursOf, relationshipOf } from '../turn-history';
+
+/** « Fan repris » (Charles, 03/12/2026). Every value is invented: no delay, threshold or phrase of the method. */
+const now = new Date('2026-12-03T15:00:00Z');
+const yesterday = new Date('2026-12-02T15:00:00Z');
+const longAgo = new Date('2026-05-10T15:00:00Z');
+const TZ = 'Europe/Paris';
+const tiers: MeetingTierSettings = { newFanHours: 11, closeFanHours: 222, veryCloseFanHours: 3_333 };
+const limits: SexualizationLimits = {
+  initiateAfterHours: 77,
+  minHoursBeforeFollowing: 55,
+  minDesireToOpen: 0,
+};
+
+describe('relationshipStartOf', () => {
+  it('dates a fan who is not resumed from his first message, and from now with none', () => {
+    expect(relationshipStartOf({ firstMessageAt: yesterday }, now)).toEqual({
+      relationshipStartedAt: yesterday,
+    });
+    expect(relationshipStartOf({ firstMessageAt: null, resumed: null }, now)).toEqual({
+      relationshipStartedAt: now,
+    });
+  });
+
+  it('dates a fan resumed from the platform’s date, never his first message Impera holds', () => {
+    expect(
+      relationshipStartOf({ firstMessageAt: yesterday, resumed: { platformSince: longAgo } }, now),
+    ).toEqual({
+      relationshipStartedAt: longAgo,
+    });
+    // His first message is older still: the earlier of the two.
+    expect(
+      relationshipStartOf({ firstMessageAt: longAgo, resumed: { platformSince: yesterday } }, now),
+    ).toEqual({
+      relationshipStartedAt: longAgo,
+    });
+  });
+
+  it('holds a fan resumed without a date as known long, past any delay', () => {
+    const start = relationshipStartOf({ firstMessageAt: yesterday, resumed: { platformSince: null } }, now);
+    expect(start.longKnown).toBe(true);
+    expect(knownHoursFrom({ now, ...start })).toBe(Number.POSITIVE_INFINITY);
+    expect(knownHoursOf({ now, ...start })).toBe(Number.POSITIVE_INFINITY);
+    expect(knownHoursFrom({ now, relationshipStartedAt: yesterday })).toBe(24);
+  });
+});
+
+describe('what reads their seniority treats a fan resumed as known long', () => {
+  const resumed: { now: Date; relationshipStartedAt: Date; longKnown: true } = {
+    now,
+    relationshipStartedAt: yesterday,
+    longKnown: true,
+  };
+  const fresh = { now, relationshipStartedAt: yesterday };
+
+  it('his meeting tier climbs as a close fan’s, never as a new one’s', () => {
+    expect(relationshipTier(relationshipOf({ ...resumed, spentCents: 1 }), tiers)).toBe(5);
+    expect(relationshipTier(relationshipOf({ ...resumed, spentCents: 0 }), tiers)).toBe(2);
+    expect(relationshipTier(relationshipOf({ ...fresh, spentCents: 0 }), tiers)).toBe(2);
+    expect(relationshipTier(relationshipOf({ ...fresh, spentCents: 1 }), tiers)).toBe(3);
+  });
+
+  it('the delays before sexualising are passed, and his adult age is still required', () => {
+    const context = { ageConfirmed: true, noExplicit: false, fanSexualizes: true, desire: 1, limits };
+    expect(sexualizationDecision({ ...context, relationshipHours: knownHoursOf(resumed) })).toEqual({
+      kind: 'free',
+    });
+    expect(sexualizationDecision({ ...context, relationshipHours: knownHoursOf(fresh) })).toEqual({
+      kind: 'steer_back',
+      reason: 'too_early',
+    });
+    // Never his age: a fan resumed with no confirmed age is steered back as anyone.
+    expect(
+      sexualizationDecision({ ...context, ageConfirmed: false, relationshipHours: knownHoursOf(resumed) }),
+    ).toEqual({ kind: 'steer_back', reason: 'age_unconfirmed' });
+    expect(
+      sexualizationDecision({ ...context, noExplicit: true, relationshipHours: knownHoursOf(resumed) }),
+    ).toEqual({ kind: 'suggestive_only' });
+  });
+
+  it('his time-waster standing counts him as known long', () => {
+    const facts = { now, spentCents: 0, unenteredScripts: 4 };
+    const rule = { minUnenteredScripts: 2, provenHours: 999 };
+    expect(fanStanding({ ...facts, knownHours: knownHoursOf(resumed) }, rule)).toBe('proven_time_waster');
+    expect(fanStanding({ ...facts, knownHours: knownHoursOf(fresh) }, rule)).toBe('time_waster');
+  });
+
+  it('« ils se parlent depuis » never says a day for a fan known long', () => {
+    const situation = { ...resumed, timeZone: TZ, spentCents: 0 };
+    expect(describeSituation(situation)).toContain('Ils se parlent depuis longtemps.');
+    expect(describeSituation({ ...fresh, timeZone: TZ, spentCents: 0 })).toContain(
+      'Ils se parlent depuis 24 h.',
+    );
+  });
+});
+
+describe('resumedModeOf', () => {
+  it('is nothing for a fan who is not resumed', () => {
+    expect(resumedModeOf({ kycKnown: [] }, now, TZ)).toBeUndefined();
+    expect(resumedModeOf({ resumed: null }, now, TZ)).toBeUndefined();
+  });
+
+  it('says his card incomplete while a line she may ask has no value', () => {
+    const resumed = { platformSince: null };
+    expect(resumedModeOf({ resumed, kycKnown: ['first_name'] }, now, TZ)).toEqual({
+      cardIncomplete: true,
+      learnedToday: false,
+    });
+    const full = ['first_name', 'location', 'age', 'job', 'hobbies', 'situation'];
+    expect(resumedModeOf({ resumed, kycKnown: full }, now, TZ)?.cardIncomplete).toBe(false);
+  });
+
+  it('says a line learned today on her clock, not one learned yesterday', () => {
+    const resumed = { platformSince: null };
+    const morning = new Date('2026-12-03T06:00:00Z');
+    expect(resumedModeOf({ resumed, kycLearnedAt: morning }, now, TZ)?.learnedToday).toBe(true);
+    expect(resumedModeOf({ resumed, kycLearnedAt: yesterday }, now, TZ)?.learnedToday).toBe(false);
+    // 23:30 in Paris on the 2nd is still yesterday on her clock at 16:00 on the 3rd.
+    expect(
+      resumedModeOf({ resumed, kycLearnedAt: new Date('2026-12-02T22:30:00Z') }, now, TZ)?.learnedToday,
+    ).toBe(false);
+  });
+});
+
+describe('withResumedKyc: one line of his card a day at most', () => {
+  const brief = { kycMissing: ['Prénom', 'Localisation', 'Âge'], replyBrief: 'x' };
+
+  it('leaves a fan who is not resumed as read', () => {
+    expect(withResumedKyc(brief, undefined)).toBe(brief);
+  });
+
+  it('keeps one line only, the first the brain names', () => {
+    expect(withResumedKyc(brief, { cardIncomplete: true, learnedToday: false })).toEqual({
+      kycMissing: ['Prénom'],
+      replyBrief: 'x',
+    });
+  });
+
+  it('keeps none once a line was learned today', () => {
+    expect(withResumedKyc(brief, { cardIncomplete: true, learnedToday: true }).kycMissing).toEqual([]);
+  });
+});
+
+describe('the mode « fan repris » in the situation', () => {
+  const situation = { now, relationshipStartedAt: longAgo, timeZone: TZ, spentCents: 0 };
+
+  it('tells her she knows him, keeps the tone and never asks a stranger’s question', () => {
+    const text = describeSituation({ ...situation, resumed: { cardIncomplete: true, learnedToday: false } });
+    expect(text).toContain('Elle le connaît déjà');
+    expect(text).toContain('question d’inconnue');
+    expect(text).toContain('par détour');
+    expect(describeSituation(situation)).not.toContain('Elle le connaît déjà');
+  });
+
+  it('tells her to seek nothing more once a line was learned today', () => {
+    const text = describeSituation({ ...situation, resumed: { cardIncomplete: true, learnedToday: true } });
+    expect(text).toContain('rien d’autre avant demain');
+    expect(text).not.toContain('par détour');
+  });
+});
+
+describe('checkStrangerQuestions (garde stranger_question)', () => {
+  it.each([
+    'c’est quoi ton prénom ?',
+    'Tu t’appelles comment au fait ?',
+    't’habites où ?',
+    'Tu viens d’où toi ?',
+    't’as quel âge ?',
+    'Quel âge tu as ?',
+    'et tu fais quoi dans la vie ?',
+    'tu bosses dans quoi ?',
+    'c’est quoi ton métier ?',
+    'how old are you?',
+  ])('finds a stranger’s question put cold: %s', (text) => {
+    expect(checkStrangerQuestions(['coucou 😘', text])).toEqual([
+      expect.objectContaining({ code: 'stranger_question', severity: 'soft', bubbleIndex: 1 }),
+    ]);
+  });
+
+  it.each([
+    'rappelle-moi ton prénom, j’ai un trou 🙈',
+    'tu fais quoi déjà dans la vie ?',
+    'je parie que t’as quel âge… 30 ?',
+    'devine d’où tu viens selon moi',
+    'tu as passé une bonne journée ?',
+    'ton boulot ça va mieux depuis lundi ?',
+    'tu habites toujours près de la mer ?',
+  ])('lets a detour or a question of someone who knows him through: %s', (text) => {
+    expect(checkStrangerQuestions([text])).toEqual([]);
+  });
+
+  it('never lets a detour in one sentence cover a cold question in another', () => {
+    expect(checkStrangerQuestions(['rappelle-moi ce que tu m’as dit. Et t’as quel âge ?'])).toHaveLength(1);
+  });
+});

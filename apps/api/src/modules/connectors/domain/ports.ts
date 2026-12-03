@@ -10,6 +10,7 @@ import type {
 
 import type { PlatformConnector } from './platform-connector';
 import type { BreakerState } from './rhythm';
+import type { SeniorityReading } from './seniority';
 
 export interface Clock {
   now(): Date;
@@ -22,6 +23,11 @@ export interface ConnectorAccount extends BreakerState {
   readonly platform: Platform;
   readonly sessionState: SessionState;
   readonly lastPollAt: Date | null;
+  /**
+   * Impera's first read of the account (« fan repris », 03/12/2026): a conversation that started before it was followed
+   * by people first. `null` or absent until the first poll went through.
+   */
+  readonly firstPollAt?: Date | null;
   /** When her profile's bio was last read (ADR 0154); `null` or absent: never. */
   readonly profileBioReadAt?: Date | null;
   readonly config: ConnectorConfig;
@@ -196,6 +202,24 @@ export type IngestMessage = (input: {
   catchUp: boolean;
   correlationId: string;
 }) => Promise<{ isNew: boolean }>;
+
+/** A fan of one of her accounts, as the platform names him. */
+export interface PlatformFanKey {
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformFanId: string;
+}
+
+/**
+ * The fans' seniority as read once on the platform (« fan repris », 03/12/2026), kept by the `fans` module and injected
+ * by the composition root, as `ingest` is.
+ */
+export interface FanSeniorityStore {
+  /** His seniority was never read and he is stored: the platform is asked once per fan, ever. */
+  seniorityUnread(key: PlatformFanKey): Promise<boolean>;
+  /** Keeps the reading, the first time only. */
+  recordSeniority(key: PlatformFanKey, seniority: SeniorityReading): Promise<void>;
+}
 
 /** What a job handler logs through; the composition root passes the job's own logger. */
 export interface JobLogger {

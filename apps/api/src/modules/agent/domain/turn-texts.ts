@@ -41,6 +41,8 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
   refund_unasked: 'elle parlait de remboursement alors qu’il n’en demande pas',
   refund_promise: 'elle promettait de le rembourser elle-même : un remboursement se demande à Reveal',
   custom_unasked: 'elle lui proposait une cam ou une vidéo faite pour lui alors qu’il n’a rien demandé',
+  stranger_question:
+    'elle lui posait une question d’inconnue alors qu’elle le connaît depuis longtemps : ce qu’elle ne sait plus, elle le demande par détour (« rappelle-moi… », un jeu, un pari) ou rebondit sur ce qu’il dit',
 };
 
 /** The codes of the blocking guards an answer broke, each once. */

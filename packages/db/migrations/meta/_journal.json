@@ -1569,6 +1569,13 @@
       "when": 1796316317221,
       "tag": "0294_meeting_answered",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1796324125848,
+      "tag": "0295_resumed_fans",
+      "breakpoints": true
     }
   ]
 }

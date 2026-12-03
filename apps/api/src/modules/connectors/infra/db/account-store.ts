@@ -45,6 +45,7 @@ function toAccount(row: typeof schema.platformAccounts.$inferSelect): ConnectorA
     platform: PlatformSchema.parse(row.platform),
     sessionState: SessionStateSchema.parse(row.sessionState),
     lastPollAt: row.lastPollAt,
+    firstPollAt: row.firstPollAt,
     profileBioReadAt: row.profileBioReadAt,
     consecutiveErrors: row.consecutiveErrors,
     pausedUntil: row.pausedUntil,
@@ -224,7 +225,13 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
       withTenant(db, creatorId, async (tx) => {
         await tx
           .update(schema.platformAccounts)
-          .set({ lastPollAt: at, consecutiveErrors: 0, pausedUntil: null })
+          // Her account's first read is kept once (« fan repris »): never moved by a later poll.
+          .set({
+            lastPollAt: at,
+            firstPollAt: sql`coalesce(${schema.platformAccounts.firstPollAt}, ${at.toISOString()}::timestamptz)`,
+            consecutiveErrors: 0,
+            pausedUntil: null,
+          })
           .where(byId(id));
       }),
 

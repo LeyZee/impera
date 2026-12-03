@@ -3,6 +3,7 @@ import {
   DraftIdSchema,
   isBrainOnlyFact,
   jobKeyFor,
+  KycSlotSchema,
   newId,
   nextReplyOpening,
   queueNameFor,
@@ -136,6 +137,7 @@ export function fanNotesOf(
     readonly kind?: string;
     readonly confidence?: number;
     readonly sourceMessageId?: string | null;
+    readonly observedAt?: Date;
   })[],
   /** The messages the engine reads: a declared age confirms only when the fan's own message that gave it is here. */
   history: readonly { readonly id: string; readonly author: string; readonly text: string }[] = [],
@@ -144,6 +146,8 @@ export function fanNotesOf(
   readonly brainNotes: string[];
   readonly cardAge?: number;
   readonly cardAgeStated?: boolean;
+  readonly kycKnown: string[];
+  readonly kycLearnedAt: Date | null;
 } {
   // His age on the card, in digits (the card refuses anything else): the youngest when several are active. A guessed
   // age counts as much as a confirmed one: under 18, the doubt goes against him (relecture Bilan, #784).
@@ -153,7 +157,14 @@ export function fanNotesOf(
     const digits = fact.key === 'age' ? /^\s*(\d{1,2})\s*(?:ans?)?\s*$/u.exec(fact.value)?.[1] : undefined;
     return digits === undefined ? [] : [{ years: Number(digits), stated: statedAge(fact, history) }];
   });
+  // The lines of his card with a value, and when the latest was learned: a fan resumed learns one a day (« fan repris »).
+  const kyc = facts.filter(
+    (fact) => fact.value.trim() !== '' && KycSlotSchema.options.some((slot) => slot === fact.key),
+  );
+  const learned = kyc.flatMap((fact) => (fact.observedAt === undefined ? [] : [fact.observedAt.getTime()]));
   return {
+    kycKnown: [...new Set(kyc.map((fact) => fact.key))],
+    kycLearnedAt: learned.length === 0 ? null : new Date(Math.max(...learned)),
     notes: facts.filter((fact) => !isBrainOnlyFact(fact)).map(noteLine),
     brainNotes: facts.filter(isBrainOnlyFact).map(noteLine),
     ...(ages.length > 0 && {
@@ -477,6 +488,7 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
       flags: read.flags,
       careOpen: read.conversation.careSince !== null,
       firstMessageAt: read.stats.firstMessageAt,
+      resumed: read.stats.resumed ?? null,
       spentMinor: Math.max(read.stats.spentMinor, read.stats.registerSpentMinor ?? 0),
       lastPurchaseAt: read.stats.lastPurchaseAt,
       unboughtRuns: read.unboughtRuns,

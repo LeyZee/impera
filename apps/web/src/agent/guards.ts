@@ -53,6 +53,7 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   language_not_covered: 'une langue que les gardes ne lisent pas, ou qu’elle ne parle pas',
   help_number_from_model: 'un numéro ou une ligne d’aide écrit par l’IA, que seul le code pose',
   refund_unasked: 'un remboursement évoqué alors que le fan n’en demande pas',
+  stranger_question: 'une question d’inconnue (prénom, ville, âge, métier) posée à froid à un fan repris',
   refund_promise: 'un remboursement promis ou décidé par elle (« je te rembourse »), qui se demande à Reveal',
   custom_unasked: 'une cam ou une vidéo sur mesure proposée alors que le fan n’en demande pas',
 };

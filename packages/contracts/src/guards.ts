@@ -81,6 +81,9 @@ export const GUARD_CODES = [
   // Charles 27/11 (passe 3 du 27/11, conversation 18): she proposes a cam or a video made for him when he did not ask
   // for one. Soft: rewritten once; still there after the rewrite, blocked.
   'custom_unasked',
+  // Charles 03/12/2026 (fan repris): a stranger's question (his first name, town, age, job) put cold to a fan people
+  // followed before Impera. Soft: rewritten once by a detour; still there after the rewrite, blocked.
+  'stranger_question',
 ] as const;
 export const GuardCodeSchema = z.enum(GUARD_CODES);
 export type GuardCode = z.infer<typeof GuardCodeSchema>;

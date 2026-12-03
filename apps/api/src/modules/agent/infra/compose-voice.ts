@@ -19,6 +19,7 @@ import {
 } from '../domain/guards';
 import { translationOf } from '../domain/language';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
+import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkWelcome } from '../domain/sexualization';
 import { withoutEmojiIfDue } from '../domain/turn-briefs';
@@ -157,6 +158,8 @@ export interface AnswerGuards {
   readonly checksCommitment: boolean;
   readonly checksWelcome: boolean;
   readonly worn: readonly string[];
+  /** He is resumed (« fan repris », 03/12/2026): a stranger's question put cold is read (`stranger_question`). */
+  readonly resumed?: boolean;
 }
 
 /** The written answer, as the guards read it once she wrote again if she had to. */
@@ -212,6 +215,8 @@ export async function writeAnswer(
       ...(guards.checksCommitment ? checkNoCommitment(written) : []),
       ...(guards.checksWelcome ? checkWelcome(written) : []),
       ...checkWorn(written, guards.worn),
+      // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
+      ...(guards.resumed === true ? checkStrangerQuestions(written) : []),
     ];
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
     // reaches the voice's prompt; her handle never does.

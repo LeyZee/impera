@@ -138,6 +138,7 @@ export async function composeTurn(
     // answer (passe 2 du 26/11, conversation 21).
     checksWelcome: decided.sexualization?.kind === 'no_opening' && !care && !slowsByRule,
     worn: decided.worn,
+    ...(input.situation.resumed !== undefined && { resumed: true }),
   });
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
 }

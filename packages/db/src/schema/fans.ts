@@ -1,6 +1,6 @@
 import { FAN_LANGUAGE_SOURCES, LANGUAGES } from '@impera/contracts';
 import { sql } from 'drizzle-orm';
-import { check, index, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
 import { creatorReadsOnly, enumCheck, id, tenantPolicy, timestampTz } from './columns';
@@ -38,6 +38,18 @@ export const fans = pgTable(
     languageSource: text('language_source'),
     languageSetBy: text('language_set_by').references(() => user.id),
     languageSetAt: timestampTz('language_set_at'),
+    /**
+     * His seniority with her as the platform gives it (« fan repris », 03/12/2026): his first subscription, else when
+     * the conversation started there. Read once, at his first read by the poll; `null` until read or when unknown.
+     */
+    platformSince: timestampTz('platform_since'),
+    /**
+     * His conversation existed before Impera first read her account (« fan repris »): set by that one read, never by a
+     * model. `null` until read.
+     */
+    resumed: boolean('resumed'),
+    /** When his seniority was read on the platform: one read per fan, ever; `null`, not read yet. */
+    seniorityReadAt: timestampTz('seniority_read_at'),
   },
   (t) => [
     unique('fans_platform_fan_unique').on(t.platformAccountId, t.platformFanId),

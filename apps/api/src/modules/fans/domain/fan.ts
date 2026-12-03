@@ -49,8 +49,29 @@ export interface LanguageActor {
   readonly ip: string;
 }
 
+/** A fan as the platform names him on one of her accounts. */
+export interface PlatformFanKey {
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformFanId: string;
+}
+
+/**
+ * His seniority as read once on the platform (« fan repris », 03/12/2026): his first subscription, else when his
+ * conversation started there (`null`: the platform says neither), and whether his conversation started before Impera
+ * first read her account.
+ */
+export interface FanSeniority {
+  readonly platformSince: Date | null;
+  readonly resumed: boolean;
+}
+
 /** Storage port, implemented in `infra/` with `withTenant`. */
 export interface FanStore {
+  /** His seniority was never read and he is stored: the platform is asked once per fan, ever. */
+  seniorityUnread(key: PlatformFanKey): Promise<boolean>;
+  /** Keeps his seniority as just read, once: a fan already read keeps his first reading. */
+  recordSeniority(key: PlatformFanKey, seniority: FanSeniority, at: Date): Promise<void>;
   /** Creates the fan on first sight, otherwise refreshes its name and `last_seen_at`; idempotent. */
   upsert(sighting: FanSighting, newId: FanId): Promise<Fan>;
   get(creatorId: CreatorId, id: FanId): Promise<Fan | null>;

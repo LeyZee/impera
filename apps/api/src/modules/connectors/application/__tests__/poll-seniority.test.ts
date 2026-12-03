@@ -1,0 +1,162 @@
+import {
+  ConnectorConfigSchema,
+  CreatorIdSchema,
+  PlatformAccountIdSchema,
+  type ConversationSeniority,
+  type ConversationSnapshot,
+} from '@impera/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { ConnectorError } from '../../domain/platform-connector';
+import type { AccountStore, ConnectorAccount, FanSeniorityStore, PlatformFanKey } from '../../domain/ports';
+import type { SeniorityReading } from '../../domain/seniority';
+import { FakeConnector } from '../../infra/fake/FakeConnector';
+import { createPollJob } from '../poll';
+
+/** « Fan repris » (03/12/2026): each fan's seniority read once by the poll. Invented fans and dates. */
+const hers = CreatorIdSchema.parse('0199f2a0-0000-7000-8000-0000000000d1');
+const accountId = PlatformAccountIdSchema.parse('0199f2a0-0000-7000-8000-0000000000d2');
+const now = new Date('2026-12-03T12:00:00Z');
+const firstPollAt = new Date('2026-11-30T09:00:00Z');
+const longAgo = '2026-05-01T10:00:00.000Z';
+
+/** A platform that dates each conversation and reads a fan's subscription from his conversation's stats. */
+class SeniorityConnector extends FakeConnector {
+  override readonly capabilities = { ...new FakeConnector().capabilities, fanProfile: true };
+  startedAt: string | undefined = longAgo;
+  subscribedAt: string | null = longAgo;
+  failure: ConnectorError | null = null;
+  reads = 0;
+
+  override async listConversations(opts: { since?: Date; limit?: number }): Promise<ConversationSnapshot[]> {
+    const listed = await super.listConversations(opts);
+    const { startedAt } = this;
+    return startedAt === undefined ? listed : listed.map((snapshot) => ({ ...snapshot, startedAt }));
+  }
+
+  getConversationSeniority(): Promise<ConversationSeniority> {
+    this.reads += 1;
+    return this.failure === null
+      ? Promise.resolve({ subscribedAt: this.subscribedAt })
+      : Promise.reject(this.failure);
+  }
+}
+
+const unused = (): Promise<never> => Promise.reject(new Error('not used by this job'));
+
+function setup(options: { unread?: boolean; firstPollAt?: Date | null } = {}) {
+  const held: ConnectorAccount = {
+    id: accountId,
+    creatorId: hers,
+    platform: 'reveal',
+    sessionState: 'valid',
+    lastPollAt: null,
+    firstPollAt: options.firstPollAt === undefined ? firstPollAt : options.firstPollAt,
+    consecutiveErrors: 0,
+    pausedUntil: null,
+    config: ConnectorConfigSchema.parse({}),
+  };
+  const accounts: AccountStore = {
+    listPollable: unused,
+    creatorOf: unused,
+    listSyncable: unused,
+    get: () => Promise.resolve(held),
+    sessionOf: unused,
+    recordPoll: () => Promise.resolve(),
+    recordProfileBio: () => Promise.resolve(),
+    profileBioOf: unused,
+    recordFailure: () => Promise.resolve(),
+    setSessionState: () => Promise.resolve(),
+    storeSession: unused,
+    recordRefusedSession: unused,
+    publish: unused,
+  };
+  const recorded: { key: PlatformFanKey; reading: SeniorityReading }[] = [];
+  const seniority: FanSeniorityStore = {
+    seniorityUnread: () => Promise.resolve(options.unread ?? true),
+    recordSeniority: (key, reading) => {
+      recorded.push({ key, reading });
+      return Promise.resolve();
+    },
+  };
+  const connector = new SeniorityConnector({ now: () => now });
+  connector.enqueueInbound({
+    conversationId: 'conv_a',
+    fanId: 'fan_a',
+    fanDisplayName: 'Fan A',
+    text: 'coucou',
+  });
+  const job = createPollJob({
+    accounts,
+    resolver: { platforms: ['reveal'], forAccount: () => Promise.resolve(connector) },
+    ingest: () => Promise.resolve({ isNew: true }),
+    clock: { now: () => now },
+    seniority,
+  });
+  const run = () =>
+    job(
+      { creatorId: hers, platformAccountId: accountId, correlationId: 'seniority' },
+      { info: () => undefined, warn: () => undefined },
+    );
+  return { connector, recorded, run };
+}
+
+describe('the poll reads each fan’s seniority once (fan repris)', () => {
+  it('keeps his first subscription and says him resumed when his conversation started before her first read', async () => {
+    const { connector, recorded, run } = setup();
+    await run();
+    expect(connector.reads).toBe(1);
+    expect(recorded).toEqual([
+      {
+        key: { creatorId: hers, platformAccountId: accountId, platformFanId: 'fan_a' },
+        reading: { platformSince: new Date(longAgo), resumed: true },
+      },
+    ]);
+  });
+
+  it('never asks the platform again for a fan already read', async () => {
+    const { connector, recorded, run } = setup({ unread: false });
+    await run();
+    expect(connector.reads).toBe(0);
+    expect(recorded).toEqual([]);
+  });
+
+  it('takes this very poll as her first read when none went through yet', async () => {
+    // Her first read: a conversation there already, even an hour old, was followed by people first.
+    const first = setup({ firstPollAt: null });
+    first.connector.startedAt = '2026-12-03T11:00:00.000Z';
+    await first.run();
+    expect(first.recorded[0]?.reading.resumed).toBe(true);
+    // After it: a conversation that started since is not resumed, however old his subscription.
+    const later = setup();
+    later.connector.startedAt = '2026-12-01T11:00:00.000Z';
+    await later.run();
+    expect(later.recorded[0]?.reading).toEqual({ platformSince: new Date(longAgo), resumed: false });
+  });
+
+  it('keeps nothing on a failed read, and stops the poll on an expired session', async () => {
+    const failed = setup();
+    failed.connector.failure = new ConnectorError('transient', 'down');
+    await failed.run();
+    expect(failed.recorded).toEqual([]);
+    const expired = setup();
+    expired.connector.failure = new ConnectorError('session_expired', 'gone');
+    await expired.run();
+    expect(expired.recorded).toEqual([]);
+  });
+
+  it('reads the conversation’s start alone on a platform without the stats, and nothing when neither is said', async () => {
+    const plain = setup();
+    Object.assign(plain.connector, { capabilities: { ...plain.connector.capabilities, fanProfile: false } });
+    await plain.run();
+    expect(plain.connector.reads).toBe(0);
+    expect(plain.recorded[0]?.reading).toEqual({ platformSince: new Date(longAgo), resumed: true });
+    const silent = setup();
+    Object.assign(silent.connector, {
+      capabilities: { ...silent.connector.capabilities, fanProfile: false },
+    });
+    silent.connector.startedAt = undefined;
+    await silent.run();
+    expect(silent.recorded).toEqual([]);
+  });
+});
