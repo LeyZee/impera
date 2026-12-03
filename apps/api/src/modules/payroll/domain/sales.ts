@@ -217,7 +217,7 @@ export interface LateUnlockSettings {
 }
 
 /** A paid message of the conversation that may have carried the PPV: same price, same currency, before the purchase. */
-export interface PpvSendForPay {
+interface PpvSendForPay {
   readonly sentAt: Date;
   /** When the AI relaunched this very message (ADR 0101 § 27), from the drafts that name it. */
   readonly aiRelaunchesAt: readonly Date[];

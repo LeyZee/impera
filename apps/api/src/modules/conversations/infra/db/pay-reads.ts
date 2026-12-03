@@ -16,7 +16,7 @@ export interface PpvSaleQuery {
 }
 
 /** A paid message that may have carried the PPV, and when the AI relaunched it (ADR 0101 § 27). */
-export interface PpvSendRead {
+interface PpvSendRead {
   readonly sentAt: Date;
   readonly aiRelaunchesAt: readonly Date[];
 }
