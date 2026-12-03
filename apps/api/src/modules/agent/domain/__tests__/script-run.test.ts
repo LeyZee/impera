@@ -8,6 +8,7 @@ import {
   openScriptRun,
   permittedScripts,
   platformScriptFaults,
+  fanScriptStock,
   playableFamiliesIn,
   playedScriptRefs,
   reconcileScriptRun,
@@ -241,9 +242,26 @@ describe('his language (ADR 0168 § 8)', () => {
       SHOWER_EN,
       { ...SHOWER_EN, scriptRef: 'broken-en', family: 'broken', steps: [] },
     ];
-    expect(playableFamiliesIn(versions, 'french')).toBe(1);
-    expect(playableFamiliesIn(versions, 'english')).toBe(2);
-    expect(playableFamiliesIn(versions, 'italian')).toBe(0);
+    expect(playableFamiliesIn(versions, ['french'])).toBe(1);
+    expect(playableFamiliesIn(versions, ['english'])).toBe(2);
+    expect(playableFamiliesIn(versions, ['italian'])).toBe(0);
+    // Each of her languages, a family counted once; none known: any language.
+    expect(playableFamiliesIn(versions, ['french', 'english'])).toBe(2);
+    expect(playableFamiliesIn(versions, ['italian', 'french'])).toBe(1);
+    expect(playableFamiliesIn(versions, [])).toBe(2);
+  });
+
+  it('counts his stock: her families new to him, a family spent in every language once one version ran', () => {
+    const versions = [
+      FR,
+      EN,
+      SHOWER_EN,
+      { ...SHOWER_EN, scriptRef: 'broken-en', family: 'broken', steps: [] },
+    ];
+    expect(fanScriptStock(versions, { played: new Set(), language: 'english' })).toBe(2);
+    expect(fanScriptStock(versions, { played: new Set(['lingerie-fr']), language: 'english' })).toBe(1);
+    expect(fanScriptStock(versions, { played: new Set(['gone']), language: 'french' })).toBe(1);
+    expect(fanScriptStock(versions, { played: new Set(), language: 'italian' })).toBe(0);
   });
 });
 

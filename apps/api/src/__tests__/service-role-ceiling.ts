@@ -16,7 +16,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // through the owner's gesture; +1 for its re-sealing after a rotation of the encryption keys (ops command); +1 for
   // the hourly reading of the links' hours, which asks which creators have an attached link (identifiers only).
   'modules/connectors': 40,
-  'modules/content-drops': 14,
+  // +1 for the cadence's hourly job (ADR 0128 § 16), which asks, creator by creator, whether a script asked of her still
+  // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
+  'modules/content-drops': 15,
   'modules/contractors': 6,
   'modules/conversations': 1,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,

@@ -85,19 +85,47 @@ function familyOf(script: PlatformScriptView): string {
 }
 
 /**
- * The families of her playable scripts written in his language (ADR 0168 § 8): what « enough scripts to sell » counts,
- * a family once, never a version in another language. Played or not by him: this is her stock in his language.
+ * The families of her playable scripts written in one of these languages (ADR 0168 § 8), none given: in any. What
+ * « enough scripts to sell » counts, a family once, never once per language. Played or not: her stock in them.
  */
-export function playableFamiliesIn(catalogue: readonly PlatformScriptView[], language: Language): number {
+export function playableFamiliesIn(
+  catalogue: readonly PlatformScriptView[],
+  languages: readonly Language[],
+): number {
+  const speaks = (script: PlatformScriptView) =>
+    languages.length === 0 || languages.includes(languageOfScript(script));
+  return new Set(catalogue.filter((script) => speaks(script) && isPlayable(script)).map(familyOf)).size;
+}
+
+/** Validated, clear of her limits, and with no fault: a script that may ever be offered. */
+function isPlayable(script: PlatformScriptView): boolean {
+  return (
+    script.mediaValidated &&
+    script.descriptionValidated &&
+    !script.touchesLimits &&
+    platformScriptFaults(script).length === 0
+  );
+}
+
+/**
+ * His stock (ADR 0128 § 15): the families of her playable scripts in his language that are still new to him, by day
+ * or by night, a family once. `played`: the scripts already run with him. A family he had one version of is spent in
+ * every language. Read by the cadence's hourly job, never by the composer, which keeps `permittedScripts`.
+ */
+export function fanScriptStock(
+  catalogue: readonly PlatformScriptView[],
+  options: { readonly played: ReadonlySet<string>; readonly language: Language },
+): number {
+  const familyByRef = new Map(catalogue.map((script) => [script.scriptRef, familyOf(script)]));
+  const playedFamilies = new Set([...options.played].map((ref) => familyByRef.get(ref) ?? ref));
   return new Set(
     catalogue
       .filter(
         (script) =>
-          languageOfScript(script) === language &&
-          script.mediaValidated &&
-          script.descriptionValidated &&
-          !script.touchesLimits &&
-          platformScriptFaults(script).length === 0,
+          languageOfScript(script) === options.language &&
+          !options.played.has(script.scriptRef) &&
+          !playedFamilies.has(familyOf(script)) &&
+          isPlayable(script),
       )
       .map(familyOf),
   ).size;
@@ -394,10 +422,7 @@ export function permittedScripts(
       !played.has(script.scriptRef) &&
       !playedFamilies.has(familyOf(script)) &&
       !script.steps.some((step) => step.mediaRefs.some((ref) => received.has(ref))) &&
-      script.mediaValidated &&
-      script.descriptionValidated &&
-      !script.touchesLimits &&
-      platformScriptFaults(script).length === 0 &&
+      isPlayable(script) &&
       firstPaidStepFits(script, options.pricing),
   );
 }
