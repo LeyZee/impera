@@ -41,6 +41,18 @@ function standingOf(dropState: string, outAt: Date | null): StockStanding {
   return dropState === 'scheduled' ? 'scheduled' : 'stock';
 }
 
+/** A gift the coffre counts (ADR 0163 § 2): described soft or suggestive; one not described yet or said nude is not. */
+const provenGift = (row: Pick<StockRow, 'category' | 'intensity'>): boolean =>
+  row.category === 'whale_gift' && row.intensity !== null && PROVEN_GIFT_INTENSITIES.has(row.intensity);
+
+/**
+ * Her gifts in reserve, counted exactly as her coffre counts them (audit du 03/12): the week asks what the coffre lacks,
+ * one count for both.
+ */
+export function giftsInStockOf(rows: readonly StockRow[]): number {
+  return rows.filter((row) => provenGift(row) && standingOf(row.dropState, row.outAt) === 'stock').length;
+}
+
 /**
  * Her stock by use (ADR 0163 § 3): each category counted against its rule, and her newest media. A gift is counted
  * only once described soft or suggestive; one said nude is shown, flagged, and never counted (§ 2). What each category
@@ -53,13 +65,7 @@ export function contentStockOf(
 ): ContentStock {
   const rules = stockRulesOf(rhythm);
   const unproven = new Set(
-    rows
-      .filter(
-        (row) =>
-          row.category === 'whale_gift' &&
-          (row.intensity === null || !PROVEN_GIFT_INTENSITIES.has(row.intensity)),
-      )
-      .map((row) => row.fileId),
+    rows.filter((row) => row.category === 'whale_gift' && !provenGift(row)).map((row) => row.fileId),
   );
   const media: StockMedium[] = rows.map((row) => {
     const category = DropCategorySchema.parse(row.category);
