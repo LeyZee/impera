@@ -150,6 +150,7 @@ describe('her own accounts in a turn (Charles 27/11, Sécurité)', () => {
         inPlay: false,
         otherManWanted: false,
         care: true,
+        salesHeld: false,
         checksCommitment: false,
         checksWelcome: false,
         worn: [],

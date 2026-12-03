@@ -321,6 +321,7 @@ export function createScriptRoutes(
       checkedAt: stored.checkedAt?.toISOString() ?? null,
       stockFloor: stored.stockFloor,
       stockShare: stored.stockShare,
+      stockActiveDays: stored.stockActiveDays,
       stock:
         stored.stock === null ? null : { ...stored.stock, checkedAt: stored.stock.checkedAt.toISOString() },
     });
