@@ -70,10 +70,12 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(scopesCreators({ role: 'creator', teamScope: 'self' })).toBe(false);
   });
 
-  it('applies to the Dashboard, Suivi, Fans and Créatrices', () => {
-    expect(['/', '/suivi', '/suivi/fans', '/creatrices', '/entrainer/corrections'].every(isScoped)).toBe(
-      true,
-    );
+  it('applies to the Dashboard, Suivi’s conversations, Fans and Créatrices, never to « À répondre »', () => {
+    expect(
+      ['/', '/suivi/conversations', '/suivi/fans', '/creatrices', '/entrainer/corrections'].every(isScoped),
+    ).toBe(true);
+    // « À répondre » gathers every creator (écran des fans, 27/11).
+    expect(isScoped('/suivi')).toBe(false);
     expect(isScoped('/paie')).toBe(false);
   });
 
