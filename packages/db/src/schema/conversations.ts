@@ -171,6 +171,9 @@ export const drafts = pgTable(
     check('drafts_placed_check', sql`(${t.placedBy} is null) = (${t.placedAt} is null)`),
     unique('drafts_idempotency_key_unique').on(t.idempotencyKey),
     index('drafts_conversation_idx').on(t.conversationId, t.createdAt.desc()),
+    index('drafts_relaunches_message_id_idx')
+      .on(t.relaunchesMessageId)
+      .where(sql`${t.relaunchesMessageId} is not null`),
     tenantPolicy(t.creatorId),
     closedToCreator(),
   ],

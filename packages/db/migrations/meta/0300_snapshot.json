@@ -3601,6 +3601,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "drafts_relaunches_message_id_idx": {
+          "name": "drafts_relaunches_message_id_idx",
+          "columns": [
+            {
+              "expression": "relaunches_message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"drafts\".\"relaunches_message_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
