@@ -1663,6 +1663,7 @@ export const REWRITTEN_SOFT: readonly GuardCode[] = [
   'refund_unasked',
   'custom_unasked',
   'stranger_question',
+  'stranger_age_question',
 ];
 
 /**

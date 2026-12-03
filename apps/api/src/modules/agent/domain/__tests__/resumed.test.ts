@@ -1,6 +1,7 @@
 import type { MeetingTierSettings } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { asLastWriting, wantsRewrite } from '../guards';
 import { relationshipTier } from '../meeting';
 import {
   checkStrangerQuestions,
@@ -67,8 +68,11 @@ describe('what reads their seniority treats a fan resumed as known long', () => 
   };
   const fresh = { now, relationshipStartedAt: yesterday };
 
-  it('his meeting tier climbs as a close fan’s, never as a new one’s', () => {
-    expect(relationshipTier(relationshipOf({ ...resumed, spentCents: 1 }), tiers)).toBe(5);
+  it('his meeting tier climbs as a close fan’s, never as a new one’s, and stops below the closest without a date', () => {
+    // « Inconnu » is not « the oldest » (fil Trous, 03/12): paid, he stops just below the very close tier.
+    expect(relationshipTier(relationshipOf({ ...resumed, spentCents: 1 }), tiers)).toBe(4);
+    const dated = { now, relationshipStartedAt: longAgo };
+    expect(relationshipTier(relationshipOf({ ...dated, spentCents: 1 }), tiers)).toBe(5);
     expect(relationshipTier(relationshipOf({ ...resumed, spentCents: 0 }), tiers)).toBe(2);
     expect(relationshipTier(relationshipOf({ ...fresh, spentCents: 0 }), tiers)).toBe(2);
     expect(relationshipTier(relationshipOf({ ...fresh, spentCents: 1 }), tiers)).toBe(3);
@@ -119,6 +123,7 @@ describe('resumedModeOf', () => {
     expect(resumedModeOf({ resumed, kycKnown: ['first_name'] }, now, TZ)).toEqual({
       cardIncomplete: true,
       learnedToday: false,
+      ageOpen: true,
     });
     const full = ['first_name', 'location', 'age', 'job', 'hobbies', 'situation'];
     expect(resumedModeOf({ resumed, kycKnown: full }, now, TZ)?.cardIncomplete).toBe(false);
@@ -144,14 +149,29 @@ describe('withResumedKyc: one line of his card a day at most', () => {
   });
 
   it('keeps one line only, the first the brain names', () => {
-    expect(withResumedKyc(brief, { cardIncomplete: true, learnedToday: false })).toEqual({
+    expect(withResumedKyc(brief, { cardIncomplete: true, learnedToday: false, ageOpen: false })).toEqual({
       kycMissing: ['Prénom'],
       replyBrief: 'x',
     });
   });
 
+  it('keeps his age whenever his card lacks it, even after a line learned today (fil Trous, 03/12)', () => {
+    expect(
+      withResumedKyc(brief, { cardIncomplete: true, learnedToday: false, ageOpen: true }).kycMissing,
+    ).toEqual(['Âge', 'Prénom']);
+    expect(
+      withResumedKyc(brief, { cardIncomplete: true, learnedToday: true, ageOpen: true }).kycMissing,
+    ).toEqual(['Âge']);
+    expect(
+      withResumedKyc({ kycMissing: ['age'] }, { cardIncomplete: true, learnedToday: true, ageOpen: true })
+        .kycMissing,
+    ).toEqual(['age']);
+  });
+
   it('keeps none once a line was learned today', () => {
-    expect(withResumedKyc(brief, { cardIncomplete: true, learnedToday: true }).kycMissing).toEqual([]);
+    expect(
+      withResumedKyc(brief, { cardIncomplete: true, learnedToday: true, ageOpen: false }).kycMissing,
+    ).toEqual([]);
   });
 });
 
@@ -159,15 +179,35 @@ describe('the mode « fan repris » in the situation', () => {
   const situation = { now, relationshipStartedAt: longAgo, timeZone: TZ, spentCents: 0 };
 
   it('tells her she knows him, keeps the tone and never asks a stranger’s question', () => {
-    const text = describeSituation({ ...situation, resumed: { cardIncomplete: true, learnedToday: false } });
+    const text = describeSituation({
+      ...situation,
+      resumed: { cardIncomplete: true, learnedToday: false, ageOpen: false },
+    });
     expect(text).toContain('Elle le connaît déjà');
     expect(text).toContain('question d’inconnue');
     expect(text).toContain('par détour');
     expect(describeSituation(situation)).not.toContain('Elle le connaît déjà');
   });
 
+  it('lets her seek his age by a detour any day while his card lacks it', () => {
+    const open = describeSituation({
+      ...situation,
+      resumed: { cardIncomplete: true, learnedToday: true, ageOpen: true },
+    });
+    expect(open).toContain('Son âge, elle ne le connaît pas encore');
+    expect(open).toContain('son âge mis à part');
+    const known = describeSituation({
+      ...situation,
+      resumed: { cardIncomplete: true, learnedToday: true, ageOpen: false },
+    });
+    expect(known).not.toContain('Son âge, elle ne le connaît pas encore');
+  });
+
   it('tells her to seek nothing more once a line was learned today', () => {
-    const text = describeSituation({ ...situation, resumed: { cardIncomplete: true, learnedToday: true } });
+    const text = describeSituation({
+      ...situation,
+      resumed: { cardIncomplete: true, learnedToday: true, ageOpen: false },
+    });
     expect(text).toContain('rien d’autre avant demain');
     expect(text).not.toContain('par détour');
   });
@@ -186,7 +226,7 @@ describe('checkStrangerQuestions (garde stranger_question)', () => {
     'c’est quoi ton métier ?',
     'how old are you?',
   ])('finds a stranger’s question put cold: %s', (text) => {
-    expect(checkStrangerQuestions(['coucou 😘', text])).toEqual([
+    expect(checkStrangerQuestions(['coucou 😘', text], false)).toEqual([
       expect.objectContaining({ code: 'stranger_question', severity: 'soft', bubbleIndex: 1 }),
     ]);
   });
@@ -200,10 +240,37 @@ describe('checkStrangerQuestions (garde stranger_question)', () => {
     'ton boulot ça va mieux depuis lundi ?',
     'tu habites toujours près de la mer ?',
   ])('lets a detour or a question of someone who knows him through: %s', (text) => {
-    expect(checkStrangerQuestions([text])).toEqual([]);
+    expect(checkStrangerQuestions([text], false)).toEqual([]);
+    expect(checkStrangerQuestions([text], true)).toEqual([]);
+  });
+
+  it('rewrites his age asked cold once, never blocking, while his card lacks it (fil Trous, 03/12)', () => {
+    expect(checkStrangerQuestions(['t’as quel âge ?'], true)).toEqual([
+      expect.objectContaining({ code: 'stranger_age_question', severity: 'soft', bubbleIndex: 0 }),
+    ]);
+    // A first name asked cold stays the blocking-after-rewrite guard, his age open or not.
+    expect(checkStrangerQuestions(['c’est quoi ton prénom ?'], true)).toEqual([
+      expect.objectContaining({ code: 'stranger_question' }),
+    ]);
+  });
+
+  it('a fan resumed without an age who goes too fast: his age asked cold is written again, then goes', () => {
+    const cold = checkStrangerQuestions(['haha doucement toi… t’as quel âge ?'], true);
+    expect(wantsRewrite(cold)).toBe(true);
+    expect(asLastWriting(cold)).toEqual([expect.objectContaining({ severity: 'soft' })]);
+    // With his age on his card, asking it again blocks after the rewrite, as any stranger's question.
+    expect(asLastWriting(checkStrangerQuestions(['t’as quel âge ?'], false))).toEqual([
+      expect.objectContaining({ code: 'stranger_question', severity: 'blocking' }),
+    ]);
+  });
+
+  it('keeps « déjà » and « again » as a detour: « t’habites où déjà » is one', () => {
+    expect(checkStrangerQuestions(['t’habites où déjà ?', 'where do you live again?'], false)).toEqual([]);
   });
 
   it('never lets a detour in one sentence cover a cold question in another', () => {
-    expect(checkStrangerQuestions(['rappelle-moi ce que tu m’as dit. Et t’as quel âge ?'])).toHaveLength(1);
+    expect(
+      checkStrangerQuestions(['rappelle-moi ce que tu m’as dit. Et t’as quel âge ?'], false),
+    ).toHaveLength(1);
   });
 });

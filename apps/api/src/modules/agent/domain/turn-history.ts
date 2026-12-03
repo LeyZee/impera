@@ -38,7 +38,11 @@ export function knownHoursOf(
 export function relationshipOf(
   situation: Pick<Situation, 'now' | 'relationshipStartedAt' | 'longKnown' | 'spentCents'>,
 ): Relationship {
-  return { knownHours: knownHoursOf(situation), hasBought: situation.spentCents > 0 };
+  return {
+    knownHours: knownHoursOf(situation),
+    hasBought: situation.spentCents > 0,
+    ...(situation.longKnown === true && { seniorityUnknown: true }),
+  };
 }
 
 /**

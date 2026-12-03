@@ -104,9 +104,16 @@ export function isNight(situation: Situation): boolean {
 function resumedLines(mode: ResumedMode): string[] {
   return [
     'Elle le connaît déjà : ils se parlaient bien avant les messages que tu as sous les yeux. Elle garde le ton de leurs derniers échanges et ne lui pose jamais une question d’inconnue (son prénom, sa ville, son âge, son métier, ce qu’il fait dans la vie).',
+    ...(mode.ageOpen
+      ? [
+          'Son âge, elle ne le connaît pas encore : elle peut le chercher n’importe quel jour, toujours par détour (elle assume un souvenir flou ou parie sur son âge), jamais comme une inconnue.',
+        ]
+      : []),
     ...(mode.learnedToday
       ? [
-          'Elle a déjà appris quelque chose de nouveau sur lui aujourd’hui : elle ne cherche rien d’autre avant demain.',
+          mode.ageOpen
+            ? 'Elle a déjà appris quelque chose de nouveau sur lui aujourd’hui : elle ne cherche rien d’autre avant demain, son âge mis à part.'
+            : 'Elle a déjà appris quelque chose de nouveau sur lui aujourd’hui : elle ne cherche rien d’autre avant demain.',
         ]
       : mode.cardIncomplete
         ? [

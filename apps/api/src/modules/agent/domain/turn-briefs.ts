@@ -189,16 +189,24 @@ export function trappedBrief<B extends ShapedBrief>(read: B, trap: TrapAssessmen
 
 /**
  * The brief as the cursor lets the voice write it. His age is asked at most once, and never right after he gave it
- * (`ageAsked`): she slows down without asking it again. A flirt she may not take further is still welcomed, in code's
- * words (`COMPLIMENT_BRIEF`).
+ * (`ageAsked`): she slows down without asking it again; a fan resumed is asked it by a detour (`resumed`). A flirt she
+ * may not take further is still welcomed, in code's words (`COMPLIMENT_BRIEF`).
  */
 export function withinCursor<B extends ShapedBrief>(
   brief: B,
   decision: SexualizationDecision,
   ageAsked: boolean,
+  resumed = false,
 ): B {
   if (decision.kind === 'steer_back') {
-    const reason = decision.reason === 'age_unconfirmed' && ageAsked ? 'too_early' : decision.reason;
+    const reason =
+      decision.reason !== 'age_unconfirmed'
+        ? decision.reason
+        : ageAsked
+          ? 'too_early'
+          : resumed
+            ? 'age_unconfirmed_resumed'
+            : 'age_unconfirmed';
     return { ...brief, action: 'reply', replyBrief: STEER_BACK_BRIEF[reason] };
   }
   if (decision.kind === 'no_opening')

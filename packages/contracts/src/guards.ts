@@ -84,6 +84,9 @@ export const GUARD_CODES = [
   // Charles 03/12/2026 (fan repris): a stranger's question (his first name, town, age, job) put cold to a fan people
   // followed before Impera. Soft: rewritten once by a detour; still there after the rewrite, blocked.
   'stranger_question',
+  // Fil « Trous de l'IA », 03/12/2026 (fan repris): his age asked cold while his card lacks it. Soft: rewritten once by
+  // a detour, never blocked, since his age opens the rest.
+  'stranger_age_question',
 ] as const;
 export const GuardCodeSchema = z.enum(GUARD_CODES);
 export type GuardCode = z.infer<typeof GuardCodeSchema>;

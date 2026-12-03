@@ -57,4 +57,5 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   custom_unasked: 'une cam ou une vidéo sur mesure proposée alors que le fan n’en demande pas',
   stranger_question:
     'une question de premier contact (prénom, ville, âge, métier) posée à un fan repris, qui la connaît déjà',
+  stranger_age_question: 'son âge demandé à froid à un fan repris, au lieu d’un détour (souvenir flou, pari)',
 };

@@ -1,4 +1,4 @@
-import { KYC_ASKABLE, normalise } from '@impera/contracts';
+import { KYC_ASKABLE, KYC_SLOT_LABELS, normalise } from '@impera/contracts';
 
 import type { GuardViolation } from './guards';
 
@@ -47,8 +47,13 @@ export function knownHoursFrom(start: RelationshipStart & { readonly now: Date }
 export interface ResumedMode {
   /** A line she may ask (`KYC_ASKABLE`) has no value on his card: she learns it by a detour. */
   readonly cardIncomplete: boolean;
-  /** A line of his card was learned today, on her clock: she seeks no other one before tomorrow. */
+  /** A line of his card was learned today, on her clock: she seeks no other one before tomorrow, his age aside. */
   readonly learnedToday: boolean;
+  /**
+   * His age is not on his card (fil « Trous de l'IA », 03/12/2026): the one line that opens the rest. She may seek it
+   * any day, by a detour, outside the one line a day; a cold question about it is rewritten once, never blocked.
+   */
+  readonly ageOpen: boolean;
 }
 
 /** Her calendar day at `at`, on her clock. */
@@ -80,24 +85,40 @@ export function resumedModeOf(
   return {
     cardIncomplete: KYC_ASKABLE.some((slot) => !known.has(slot)),
     learnedToday: learnedAt !== null && dayOf(learnedAt, timeZone) === dayOf(now, timeZone),
+    ageOpen: !known.has('age'),
   };
 }
 
+/** His age's line, as the brain names it: by its slot or by its canvas line (« Âge »). */
+const AGE_LINES: ReadonlySet<string> = new Set(['age', KYC_SLOT_LABELS.age.toLowerCase()]);
+const isAgeLine = (slot: string): boolean => AGE_LINES.has(slot.trim().toLowerCase());
+
 /**
  * The brain's reading for a fan resumed (rule of code, not of the prompt): one line of his card to learn at most, the
- * first it names, and none once a line was learned today. Not resumed: as read.
+ * first it names, and none once a line was learned today. His age, while his card lacks it, stays outside that count:
+ * it is kept whenever the brain names it, today or not. Not resumed: as read.
  */
 export function withResumedKyc<T extends { readonly kycMissing: readonly string[] }>(
   brief: T,
   mode: ResumedMode | undefined,
 ): T {
   if (mode === undefined) return brief;
-  return { ...brief, kycMissing: mode.learnedToday ? [] : brief.kycMissing.slice(0, 1) };
+  const age = mode.ageOpen ? brief.kycMissing.filter(isAgeLine).slice(0, 1) : [];
+  const others = mode.learnedToday ? [] : brief.kycMissing.filter((slot) => !isAgeLine(slot)).slice(0, 1);
+  return { ...brief, kycMissing: [...age, ...others] };
 }
+
+/** His age asked cold (normalised text): read apart, since his card may still lack it (`ageOpen`). */
+const AGE_QUESTIONS: readonly RegExp[] = [
+  /\b(?:tu as|t'as|t as|as[- ]tu) quel age\b/u,
+  /\bquel age (?:tu as|t'as|as[- ]tu|avez[- ]vous)\b/u,
+  /\b(?:c'est quoi|quel est) ton age\b/u,
+  /\bhow old are you\b/u,
+];
 
 /**
  * What a stranger asks (normalised text), in the four guarded languages' two main ones: his first name, his town, his
- * age, his job. Only asked cold; a detour of hers lets it through (below).
+ * job. Only asked cold; a detour of hers lets it through (below).
  */
 const STRANGER_QUESTIONS: readonly RegExp[] = [
   // His first name.
@@ -108,10 +129,6 @@ const STRANGER_QUESTIONS: readonly RegExp[] = [
   /\b(?:tu|t') ?(?:habites|vis|viens|es) (?:ou|d'ou|dans quelle ville|de quelle ville|de quel coin)\b/u,
   /\b(?:ou|d'ou) (?:tu habites|tu vis|tu viens|t'habites|t'es|tu es|habites[- ]tu|vis[- ]tu|viens[- ]tu)\b/u,
   /\b(?:c'est quoi|quelle est) ta ville\b/u,
-  // His age.
-  /\b(?:tu as|t'as|t as|as[- ]tu) quel age\b/u,
-  /\bquel age (?:tu as|t'as|as[- ]tu|avez[- ]vous)\b/u,
-  /\b(?:c'est quoi|quel est) ton age\b/u,
   // His job.
   /\btu fais quoi (?:dans la vie|comme (?:metier|travail|taf|boulot|job))\b/u,
   /\bqu'est[- ]ce que tu fais dans la vie\b/u,
@@ -120,7 +137,6 @@ const STRANGER_QUESTIONS: readonly RegExp[] = [
   // English.
   /\bwhat(?:'s| is) your name\b/u,
   /\bwhere (?:are you from|do you live)\b/u,
-  /\bhow old are you\b/u,
   /\bwhat do you do (?:for a living|for work)\b/u,
 ];
 
@@ -136,12 +152,27 @@ const SENTENCES = /[^.!?…\n]+[.!?…]*/gu;
 
 /**
  * A question a stranger asks, put cold to a fan resumed (garde `stranger_question`, Charles 03/12/2026): soft, written
- * again once told why, and blocked if the second writing still asks it. Read only for a fan resumed.
+ * again once told why, and blocked if the second writing still asks it. His age asked cold while his card lacks it
+ * (`ageOpen`) is `stranger_age_question`: rewritten once by a detour, never blocked, since his age opens the rest (fil
+ * « Trous de l'IA », 03/12/2026). With his age on his card, asking it again is a stranger's question like the others.
+ * Read only for a fan resumed.
  */
-export function checkStrangerQuestions(bubbles: readonly string[]): GuardViolation[] {
+export function checkStrangerQuestions(bubbles: readonly string[], ageOpen: boolean): GuardViolation[] {
   return bubbles.flatMap((bubble, bubbleIndex): GuardViolation[] => {
     for (const sentence of normalise(bubble).match(SENTENCES) ?? []) {
       if (DETOUR.test(sentence)) continue;
+      for (const pattern of AGE_QUESTIONS) {
+        const found = pattern.exec(sentence);
+        if (found !== null)
+          return [
+            {
+              code: ageOpen ? 'stranger_age_question' : 'stranger_question',
+              severity: 'soft',
+              bubbleIndex,
+              match: found[0],
+            },
+          ];
+      }
       for (const pattern of STRANGER_QUESTIONS) {
         const found = pattern.exec(sentence);
         if (found !== null)

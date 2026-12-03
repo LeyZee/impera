@@ -239,7 +239,8 @@ describe('voice guards (P3-13)', () => {
       ...checkNoCommitment(['ok je te fais ça demain']).map((v) => v.code),
       ...checkWelcome(['Tu y vas un peu fort, non']).map((v) => v.code),
       ...checkPlaceNames(['Dimanche à Valbrume'], ['valbrume']).map((v) => v.code),
-      ...checkStrangerQuestions(['t’as quel âge ?']).map((v) => v.code),
+      ...checkStrangerQuestions(['t’as quel âge ?'], false).map((v) => v.code),
+      ...checkStrangerQuestions(['t’as quel âge ?'], true).map((v) => v.code),
     ]);
     const known: readonly string[] = GUARD_CODES;
     expect([...emitted].filter((code) => !known.includes(code))).toEqual([]);

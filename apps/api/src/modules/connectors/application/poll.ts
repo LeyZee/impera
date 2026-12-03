@@ -62,6 +62,14 @@ async function refreshProfileBio(
 }
 
 /**
+ * At most this many reads of a conversation's stats in one poll (Sécurité, relecture de #1117): the first poll of an
+ * account lists every conversation of the last day, and one read each would burst the platform. The fans left are read
+ * at a later poll that sees them move; meanwhile `conversations` reads its own signals. A technical pace, not a rule of
+ * the agency.
+ */
+export const SENIORITY_READS_PER_POLL = 20;
+
+/**
  * His seniority, read once per fan after his messages were ingested (« fan repris », 03/12/2026): his conversation's
  * start comes with the list, his first subscription with one read of the conversation's stats, never more. A read that
  * fails keeps nothing, and the next poll that sees him move asks again; an expired session stops the poll.
@@ -73,6 +81,7 @@ async function readSeniority(
   snapshot: ConversationSnapshot,
   firstReadAt: Date,
   logger: JobLogger,
+  budget: { reads: number },
 ): Promise<void> {
   const key = {
     creatorId: account.creatorId,
@@ -82,6 +91,10 @@ async function readSeniority(
   if (!(await store.seniorityUnread(key))) return;
   let subscribedAt: Date | null = null;
   if (connector.capabilities.fanProfile && connector.getConversationSeniority !== undefined) {
+    // The poll's reads spent: nothing is kept, he is read at a later poll (a reading without his subscription would be
+    // kept for good).
+    if (budget.reads <= 0) return;
+    budget.reads -= 1;
     try {
       const read = await connector.getConversationSeniority(snapshot.ref);
       subscribedAt = read.subscribedAt === null ? null : new Date(read.subscribedAt);
@@ -160,6 +173,7 @@ export function createPollJob(deps: AccountJobDeps) {
       let created = 0;
       // Impera's first read of her account: this poll when none went through yet (« fan repris »).
       const firstReadAt = account.firstPollAt ?? now;
+      const seniorityBudget = { reads: SENIORITY_READS_PER_POLL };
       for (const snapshot of snapshots) {
         created += await ingestConversation(connector, deps.ingest, account, snapshot, {
           since,
@@ -169,7 +183,15 @@ export function createPollJob(deps: AccountJobDeps) {
           catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
         });
         if (deps.seniority !== undefined)
-          await readSeniority(connector, deps.seniority, account, snapshot, firstReadAt, logger);
+          await readSeniority(
+            connector,
+            deps.seniority,
+            account,
+            snapshot,
+            firstReadAt,
+            logger,
+            seniorityBudget,
+          );
       }
       await deps.accounts.recordPoll(account.creatorId, account.id, now);
       logger.info({ platformAccountId: account.id, conversations: snapshots.length, created }, 'poll: done');

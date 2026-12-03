@@ -11,7 +11,7 @@ import { ConnectorError } from '../../domain/platform-connector';
 import type { AccountStore, ConnectorAccount, FanSeniorityStore, PlatformFanKey } from '../../domain/ports';
 import type { SeniorityReading } from '../../domain/seniority';
 import { FakeConnector } from '../../infra/fake/FakeConnector';
-import { createPollJob } from '../poll';
+import { createPollJob, SENIORITY_READS_PER_POLL } from '../poll';
 
 /** « Fan repris » (03/12/2026): each fan's seniority read once by the poll. Invented fans and dates. */
 const hers = CreatorIdSchema.parse('0199f2a0-0000-7000-8000-0000000000d1');
@@ -44,7 +44,7 @@ class SeniorityConnector extends FakeConnector {
 
 const unused = (): Promise<never> => Promise.reject(new Error('not used by this job'));
 
-function setup(options: { unread?: boolean; firstPollAt?: Date | null } = {}) {
+function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: number } = {}) {
   const held: ConnectorAccount = {
     id: accountId,
     creatorId: hers,
@@ -86,6 +86,13 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null } = {}) {
     fanDisplayName: 'Fan A',
     text: 'coucou',
   });
+  for (let index = 1; index < (options.fans ?? 1); index += 1)
+    connector.enqueueInbound({
+      conversationId: `conv_${String(index)}`,
+      fanId: `fan_${String(index)}`,
+      fanDisplayName: `Fan ${String(index)}`,
+      text: 'coucou',
+    });
   const job = createPollJob({
     accounts,
     resolver: { platforms: ['reveal'], forAccount: () => Promise.resolve(connector) },
@@ -158,5 +165,13 @@ describe('the poll reads each fan’s seniority once (fan repris)', () => {
     silent.connector.startedAt = undefined;
     await silent.run();
     expect(silent.recorded).toEqual([]);
+  });
+
+  it('reads the stats of a bounded number of fans per poll, the others at a later poll', async () => {
+    const { connector, recorded, run } = setup({ fans: SENIORITY_READS_PER_POLL + 5 });
+    await run();
+    expect(connector.reads).toBe(SENIORITY_READS_PER_POLL);
+    // Past the bound nothing is kept: a reading without his subscription would stay for good.
+    expect(recorded).toHaveLength(SENIORITY_READS_PER_POLL);
   });
 });
