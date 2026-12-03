@@ -186,6 +186,8 @@ export interface ScriptContentRequest {
   readonly reason: string;
   readonly structureId: string;
   readonly structureVersionId: string;
+  /** `stock`: asked ahead of the calendar for her stock (ADR 0128 § 16). Absent: `cadence`. */
+  readonly origin?: 'cadence' | 'stock';
 }
 
 /** Her last script asked by the cadence: its due day, its structure, when it was asked. */
