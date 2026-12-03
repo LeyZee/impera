@@ -194,12 +194,35 @@ export function createDrizzlePayrollRuleStore(
         assertSetsTeamRules({ scope });
         const current = payPeriodOfDay(await today(tx));
         const [row] = await tx.select().from(payrollSettings).where(eq(payrollSettings.id, 1));
-        const before = row?.payoutDelayBusinessDays ?? null;
-        if (before === body.payoutDelayBusinessDays) return settingsFor(tx, current);
-
-        // The delay is announced, never computed: it changes no statement and enqueues nothing.
-        const values = {
+        const before = {
+          payoutDelayBusinessDays: row?.payoutDelayBusinessDays ?? null,
+          saleOwnerAboveMinor: row?.saleOwnerAboveMinor ?? null,
+        };
+        // Left out of the body, the threshold stays (audit du 03/12): the delay's screen never sends it.
+        const after = {
           payoutDelayBusinessDays: body.payoutDelayBusinessDays,
+          saleOwnerAboveMinor:
+            body.saleOwnerAboveMinor === undefined ? before.saleOwnerAboveMinor : body.saleOwnerAboveMinor,
+        };
+        const lateBefore = {
+          afterSendHours: row?.lateUnlockAfterSendHours ?? null,
+          decisiveHours: row?.lateUnlockDecisiveHours ?? null,
+        };
+        const lateAfter = body.lateUnlock ?? lateBefore;
+        const lateChanged =
+          lateAfter.afterSendHours !== lateBefore.afterSendHours ||
+          lateAfter.decisiveHours !== lateBefore.decisiveHours;
+        if (
+          before.payoutDelayBusinessDays === after.payoutDelayBusinessDays &&
+          before.saleOwnerAboveMinor === after.saleOwnerAboveMinor &&
+          !lateChanged
+        )
+          return settingsFor(tx, current);
+
+        const values = {
+          ...after,
+          lateUnlockAfterSendHours: lateAfter.afterSendHours,
+          lateUnlockDecisiveHours: lateAfter.decisiveHours,
           updatedBy: actor.userId,
           updatedAt: now(),
         };
@@ -208,13 +231,32 @@ export function createDrizzlePayrollRuleStore(
             .insert(payrollSettings)
             .values({ id: 1, minimumPayoutMinor: DEFAULT_MINIMUM_PAYOUT_MINOR, ...values });
         else await tx.update(payrollSettings).set(values).where(eq(payrollSettings.id, 1));
-        await audit(
-          tx,
-          actor,
-          'payroll_settings.update',
-          { kind: 'payroll_settings', id: '1' },
-          { payoutDelayBusinessDays: { from: before, to: body.payoutDelayBusinessDays } },
-        );
+        interface Change {
+          readonly from: number | null;
+          readonly to: number | null;
+        }
+        const changed = (key: keyof typeof before): Change | undefined =>
+          before[key] === after[key] ? undefined : { from: before[key], to: after[key] };
+        const changes: { payoutDelayBusinessDays?: Change; saleOwnerAboveMinor?: Change } = {};
+        const delay = changed('payoutDelayBusinessDays');
+        if (delay !== undefined) changes.payoutDelayBusinessDays = delay;
+        const above = changed('saleOwnerAboveMinor');
+        if (above !== undefined) changes.saleOwnerAboveMinor = above;
+        if (delay !== undefined || above !== undefined)
+          await audit(tx, actor, 'payroll_settings.update', { kind: 'payroll_settings', id: '1' }, changes);
+        if (lateChanged) {
+          await audit(
+            tx,
+            actor,
+            'payroll_settings.late_unlock',
+            { kind: 'payroll_settings', id: '1' },
+            { from: lateBefore, to: lateAfter },
+          );
+        }
+        // The delay is announced and the threshold read at each decision: neither changes a statement. The windows
+        // say whose a PPV bought after its sender's shift is (ADR 0101 § 26): every draft is computed again; a closed
+        // period does not move.
+        if (lateChanged) await enqueueAll(tx, await draftPeriods(tx, null));
         return settingsFor(tx, current);
       }),
   };

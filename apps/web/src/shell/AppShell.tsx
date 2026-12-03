@@ -377,7 +377,7 @@ export function RailNav({
     >
       <NavIcon name={item.icon} />
       <span className="nv-rail__label">{item.label}</span>
-      <RailCount section={item.to} />
+      <RailCount section={item.to} kind={rail.kind} />
       {item.to === '/' ? <RevealCutMark /> : null}
     </Link>
   );
@@ -446,7 +446,7 @@ export function RailNav({
               figures themselves are in the sheet (ADR 0134 § 8). */}
           <span className="nv-rail__under">
             {more.map((item) => (
-              <RailCount key={item.to} section={item.to} />
+              <RailCount key={item.to} section={item.to} kind={rail.kind} />
             ))}
           </span>
         </button>

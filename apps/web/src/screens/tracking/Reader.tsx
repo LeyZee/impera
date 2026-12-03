@@ -1,6 +1,6 @@
 import type { DraftView } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useEffect, useRef, useState, type JSX } from 'react';
+import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { CareBanner } from './CareBanner';
 import { useFanFlags } from './FanLimits';
@@ -73,6 +73,7 @@ export function Reader({
   onReleased,
   onClosedToYou,
   backLabel = 'Toutes les conversations',
+  creatorLink,
 }: {
   creatorId: string;
   conversationId: string;
@@ -97,6 +98,11 @@ export function Reader({
   onClosedToYou?: (() => void) | undefined;
   /** Where the phone's back button leads: the list the reader was opened from. */
   backLabel?: string | undefined;
+  /**
+   * Under his name, the creator he writes to and the way to all her fans: « À répondre » mixes her creators (écran
+   * des fans). Nothing elsewhere.
+   */
+  creatorLink?: ReactNode;
 }): JSX.Element {
   const key = ['conversation', creatorId, conversationId];
   const query = useQuery({
@@ -187,6 +193,7 @@ export function Reader({
           settle={settle}
           released={released}
           sheetBeside={beside}
+          creatorLink={creatorLink}
         />
       )}
     </section>
@@ -226,6 +233,7 @@ function Loaded({
   settle,
   released,
   sheetBeside,
+  creatorLink,
 }: {
   /** The way back to the list, kept with the fan's name at the top of the screen on a phone. */
   back: JSX.Element;
@@ -244,6 +252,7 @@ function Loaded({
   released: ((fan: string) => Promise<boolean>) | undefined;
   /** On a wide screen his sheet has its own column beside the reader (`useThreeColumns`): not drawn here again. */
   sheetBeside: boolean;
+  creatorLink: ReactNode;
 }): JSX.Element {
   const { detail } = read;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
@@ -400,6 +409,7 @@ function Loaded({
           </span>
           <span className="tr-reader__who">
             <h2 className="nv-h3">{name}</h2>
+            {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
               <span className={`nv-status ${situation.pill}`}>
                 <span className="nv-status__dot" />

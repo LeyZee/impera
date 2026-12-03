@@ -6,13 +6,14 @@ import {
   DropStateSchema,
   STOCK_MEDIA_LIMIT,
   type ContentStock,
+  type CreatorRhythm,
   type StockDescriptionState,
   type StockMedium,
   type StockStanding,
 } from '@impera/contracts';
 
 import { PROVEN_GIFT_INTENSITIES } from '../domain/reserved';
-import { STOCK_ORDER, stockCategory, type StockCounts } from '../domain/stock';
+import { STOCK_ORDER, stockCategory, stockRulesOf, type StockCounts } from '../domain/stock';
 
 /** A medium of hers as the store reads it, before it is checked (CLAUDE.md rule 6: Zod at the border). */
 export interface StockRow {
@@ -42,9 +43,15 @@ function standingOf(dropState: string, outAt: Date | null): StockStanding {
 
 /**
  * Her stock by use (ADR 0163 § 3): each category counted against its rule, and her newest media. A gift is counted
- * only once described soft or suggestive; one said nude is shown, flagged, and never counted (§ 2).
+ * only once described soft or suggestive; one said nude is shown, flagged, and never counted (§ 2). What each category
+ * asks comes from her rhythm (audit du 03/12); without one nothing is asked.
  */
-export function contentStockOf(rows: readonly StockRow[], now: Date): ContentStock {
+export function contentStockOf(
+  rows: readonly StockRow[],
+  rhythm: CreatorRhythm | null,
+  now: Date,
+): ContentStock {
+  const rules = stockRulesOf(rhythm);
   const unproven = new Set(
     rows
       .filter(
@@ -93,7 +100,7 @@ export function contentStockOf(rows: readonly StockRow[], now: Date): ContentSto
       outDrops7: drops('out', true).size,
       outFiles7: files('out', true),
     };
-    return stockCategory(category, counts);
+    return stockCategory(category, counts, rules);
   });
   return { asOf: now.toISOString(), categories, media: media.slice(0, STOCK_MEDIA_LIMIT) };
 }

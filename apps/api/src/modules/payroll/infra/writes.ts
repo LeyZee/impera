@@ -19,6 +19,7 @@ type AuditedAction =
   | 'collective_goal.create'
   | 'payout_minimum.create'
   | 'payroll_settings.update'
+  | 'payroll_settings.late_unlock'
   | 'pay_sale_decision.create'
   | 'pay_sale_signal.create'
   | 'sale_claim.create'

@@ -93,7 +93,13 @@ function store(
         statements,
         bonusTierSets: [],
         collectiveGoals: [],
-        settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+        settings: {
+          minimumPayoutMinor: 1_500,
+          nextMinimum: null,
+          payoutDelayBusinessDays: null,
+          saleOwnerAboveMinor: null,
+          lateUnlock: { afterSendHours: null, decisiveHours: null },
+        },
         ...view,
       });
     },
@@ -110,7 +116,13 @@ describe('createPayrollStatementReads (ADR 0026 § 1, ADR 0105 § 4, decision A)
     const closedAt = '2025-03-17T10:00:00.000Z';
     const period = store([stored(second, 3_000), stored(first, 1_600)], {
       closing: { period: P1, exchangeRates: [], closedBy: owner.userId, closedAt },
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 1 },
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: 1,
+        saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
+      },
     });
     const read = await createPayrollStatementReads(period.fake).periodState(owner, P1);
     expect(period.asked).toEqual([owner.userId]);

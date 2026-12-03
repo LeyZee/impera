@@ -62,6 +62,7 @@
   "pay_sale_decision_conflict": 409,
   "pay_sale_not_found": 404,
   "pay_sale_outcome_conflict": 409,
+  "pay_sale_owner_forbidden": 403,
   "pay_sale_recipient_conflict": 409,
   "pay_sale_signal_conflict": 409,
   "pay_sale_signal_not_found": 404,
