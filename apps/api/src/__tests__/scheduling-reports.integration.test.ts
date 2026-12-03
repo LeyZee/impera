@@ -1056,4 +1056,39 @@ describe('Équipe › Rapports de fin de shift (/v1/scheduling, EQ-03, ADR 0023)
       expect(await checkedOf(owner, annaMain)).toBeNull();
     });
   });
+
+  it('bounds a manager to the creators of his list: elsewhere his own shifts, never a colleague’s', async () => {
+    const inesDeclared = newId(PlatformAccountIdSchema);
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: inesDeclared, creatorId: ines, platform: 'reveal', handle: 'ines-bis-inventee' });
+    await rulesFor(inesDeclared, ines, 'declared');
+    const basileThere = await shiftOn(basile, ines, inesDeclared, ...morningOf(-5));
+    const irisThere = await shiftOn(iris, ines, inesDeclared, ...morningOf(-6));
+    const basileReport = reportOf(await make(basileCookie, basileThere, 4_000));
+
+    // Iris follows Anna, not Inès: a colleague's shift there does not exist for her, and she reviews nothing in it.
+    const hidden = await call('GET', `/scheduling/shifts/${basileThere}/report`, irisCookie);
+    expect([hidden.statusCode, codeOf(hidden)]).toEqual([404, 'shift_not_found']);
+    const irisOpen = await list(irisCookie);
+    expect(irisOpen.reports.map((one) => one.id)).not.toContain(basileReport.id);
+    expect(irisOpen.shifts.map((one) => one.id)).not.toContain(basileThere);
+    expect(await validate(irisCookie, [basileReport])).toEqual([
+      { outcome: 'refused', id: basileReport.id, code: 'shift_report_forbidden' },
+    ]);
+    const sentBack = await call('POST', `/scheduling/shift-reports/${basileReport.id}/reject`, irisCookie, {
+      version: basileReport.version,
+      note: 'À revoir',
+    });
+    expect(sentBack.statusCode).toBe(403);
+
+    // Her own shift there is hers as any member's: she makes its report and reads it.
+    const own = reportOf(await make(irisCookie, irisThere, 1_000));
+    expect((await list(irisCookie)).reports.map((one) => one.id)).toContain(own.id);
+
+    // Nora follows both: the whole of Inès is hers to read and review.
+    expect((await list(noraCookie)).reports.map((one) => one.id)).toContain(basileReport.id);
+    const [validated] = await validate(noraCookie, [basileReport]);
+    expect(validated).toMatchObject({ outcome: 'validated', report: { status: 'validated' } });
+  });
 });

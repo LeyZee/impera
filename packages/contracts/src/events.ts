@@ -130,6 +130,24 @@ const controlPayload = z.object({
 });
 
 /** What went wrong with a sale of his that she answers once before a human (ADR 0156 § 4 and § 7). */
+/**
+ * The signs of a tiresome time-waster that code reads in his turn (ADR 0135, Charles 27/11), and his apology, which
+ * brings him back to « slowed ». Codes only, never his words.
+ */
+export const FAN_SIGNS = [
+  'proof_again',
+  'haggles',
+  'free_after_refusal',
+  'pressure',
+  'contact_insistence',
+  'purchase_promise',
+  'apologised',
+  /** He asks a proof she is real, whoever he is (§ 10.25.1): counted for the third doubt, never a sign alone. */
+  'asks_proof',
+] as const;
+export const FanSignSchema = z.enum(FAN_SIGNS);
+export type FanSign = z.infer<typeof FanSignSchema>;
+
 export const SALE_TROUBLE_KINDS = ['payment_help', 'purchase_complaint'] as const;
 export type SaleTroubleKind = (typeof SALE_TROUBLE_KINDS)[number];
 
@@ -253,6 +271,7 @@ export const EVENT_TYPES = [
   'objection_reply_used',
   'reply_skipped',
   'reply_deferred',
+  'fan_signs_seen',
   'desire_scored',
   'fan_availability_changed',
   'care_opened',
@@ -316,17 +335,34 @@ export const SALES_FEED_MISMATCH_DAYS_MAX = 500;
 
 /**
  * The services whose outage `connection_state_changed` tells (Telegram P3-12): the AI providers of Réglages › Modèles
- * IA and the sales register of Reveal. Venice, a fallback, is not watched; `meta` enters with its publisher (PUB-02).
+ * IA, the sales register of Reveal, and the AI's read of Reveal's messages (`reveal_read`, décision de Charles du
+ * 27/11/2026: the agent goes mute when it no longer reads). Venice, a fallback, is not watched; `meta` enters with its
+ * publisher (PUB-02).
  */
-export const CONNECTION_SERVICES = ['xai', 'mistral', 'google', 'elevenlabs', 'reveal_crm'] as const;
+export const CONNECTION_SERVICES = [
+  'xai',
+  'mistral',
+  'google',
+  'elevenlabs',
+  'reveal_crm',
+  'reveal_read',
+] as const;
 export const ConnectionServiceSchema = z.enum(CONNECTION_SERVICES);
 export type ConnectionService = z.infer<typeof ConnectionServiceSchema>;
 
 /**
  * Why a service is down: its key refused (401/403, a permission or a model withdrawn), its credit low or spent, or no
- * answer for long enough (`unreachable`). No source tells an expired key from a refused one: both are `refused`.
+ * answer for long enough (`unreachable`). No source tells an expired key from a refused one: both are `refused`. The
+ * read of a platform adds two of its own: its answers no longer have the shape the connector knows
+ * (`format_changed`), or the AI's session on it died (`session_expired`).
  */
-export const ConnectionDownReasonSchema = z.enum(['refused', 'low_credit', 'unreachable']);
+export const ConnectionDownReasonSchema = z.enum([
+  'refused',
+  'low_credit',
+  'unreachable',
+  'format_changed',
+  'session_expired',
+]);
 export type ConnectionDownReason = z.infer<typeof ConnectionDownReasonSchema>;
 
 /** What a publisher saw of a service; the outbox keeps only the transitions (`publishConnectionState`). */
@@ -419,6 +455,8 @@ export const EVENT_PAYLOADS = {
    * turn (ADR 0135 § 6), the same way.
    */
   reply_deferred: z.object({ reason: z.enum(['outside_hours', 'time_waster']), until: z.iso.datetime() }),
+  /** What code read in a time-waster's turn (ADR 0135, Charles 27/11): codes only, never his words. */
+  fan_signs_seen: z.object({ signs: z.array(FanSignSchema).min(1).max(FAN_SIGNS.length) }),
   /**
    * The engine's desire score of the fan changed (P3-12): written with the result it came with, only when it moved.
    * The conversation projects the last one; `before` is the stored score cooled down to that moment, `null` for the
@@ -831,6 +869,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('objection_reply_used'),
   typedEvent('reply_skipped'),
   typedEvent('reply_deferred'),
+  typedEvent('fan_signs_seen'),
   typedEvent('desire_scored'),
   typedEvent('fan_availability_changed'),
   typedEvent('care_opened'),

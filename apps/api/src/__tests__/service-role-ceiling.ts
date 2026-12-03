@@ -22,7 +22,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
   'modules/creator-messages': 1,
-  'modules/creator-tasks': 1,
+  // A fan's cam looks for room in her dispos cam and her tasks (ADR 0159 § 5): one creator per call, read only, every
+  // query bounded by her `creator_id`; those tables have no policy for the server's own reads.
+  'modules/creator-tasks': 2,
   'modules/creator-week': 2,
   // The agent's turn reads the creator's own custom price grid (ADR 0159): one creator per call, read only.
   'modules/custom-orders': 1,
@@ -46,7 +48,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // message to publish one event per account and créneau.
   // +1 for « chatteur pas là » (ADR 0094 § 1, lot b): its job reads the agency's delay and every creator's shifts begun
   // that long ago, never taken, to publish one event per shift; it writes nothing but the outbox.
-  'modules/scheduling': 32,
+  // +1 for the daily reminder to reconnect the AI's sessions (OPS-24): its job reads the agency's hour and clock, one
+  // row of settings, for no person.
+  'modules/scheduling': 33,
   'modules/scripts': 11,
   'modules/supervision': 2,
   // +1 for a departure at its hour (ADR 0166 § 2): the owners in office, read only, so that a departure never depends
