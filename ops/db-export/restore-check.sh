@@ -37,7 +37,11 @@ started=$(date +%s)
 # An export made before the rename holds nirvana.dump (ADR 0062).
 dump="$work/impera.dump"
 [ -f "$dump" ] || dump="$work/nirvana.dump" # ADR 0062
-pg_restore --no-owner --exit-on-error --single-transaction --dbname="$target" "$dump"
+# An export names its schemas (export.sh): its « CREATE SCHEMA public » would meet the public schema every base already
+# has, so that one entry stays out. The extension our tables need comes first, where the base keeps its extensions.
+sql -c 'create extension if not exists btree_gist'
+pg_restore --list "$dump" | grep -Ev '^[0-9]+; [0-9]+ [0-9]+ SCHEMA - public ' >"$work/restore.list"
+pg_restore --no-owner --exit-on-error --single-transaction --use-list="$work/restore.list" --dbname="$target" "$dump"
 rm -f "$dump"
 
 # Every queued or scheduled job of production goes: a worker on this copy must have nothing to send.

@@ -40,6 +40,21 @@ export const SetCopilotSwitchesBodySchema = z
   .strictObject({ fanCard: z.boolean().exactOptional(), drafts: z.boolean().exactOptional() })
   .refine((body) => body.fanCard !== undefined || body.drafts !== undefined, { message: 'Rien à changer' });
 
+/**
+ * A cam he paid in full and she has not given yet (ADR 0159 § 5), for the chatter on shift: when, its kind, and his
+ * Instagram pseudo once he gave it, so nobody asks him twice (Charles, 27/11). Shown to people only, never to the AI.
+ */
+export const CopilotCamSchema = z.strictObject({
+  /** Its slot; null when no dispo cam had room and the hour is set with her. */
+  startsAt: z.iso.datetime().nullable(),
+  endsAt: z.iso.datetime().nullable(),
+  /** A video call's kind; null for a voice call. */
+  camKind: z.enum(['talk', 'dressed', 'sexual']).nullable(),
+  /** His Instagram pseudo, as he gave it; null when not given yet. */
+  instagram: z.string().nullable(),
+});
+export type CopilotCam = z.infer<typeof CopilotCamSchema>;
+
 /** Which conversation of Impera the open one is: the panel reads the fan's card and the conversation by these ids. */
 export const CopilotConversationSchema = z.strictObject({
   creatorId: CreatorIdSchema,
@@ -51,6 +66,8 @@ export const CopilotConversationSchema = z.strictObject({
    * server that does not send it yet reads as unknown.
    */
   standing: FanStandingSchema.nullable().default(null),
+  /** His cams paid and still to give, soonest first; a server that does not send them yet reads as none. */
+  cams: z.array(CopilotCamSchema).max(10).default([]),
 });
 
 const DraftBubblesSchema = z.array(z.string().trim().min(1).max(2_000)).min(1).max(10);

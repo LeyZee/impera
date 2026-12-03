@@ -1,4 +1,5 @@
 import type {
+  CopilotCam,
   Actor,
   FanStanding,
   FanSign,
@@ -1137,6 +1138,8 @@ export interface CopilotRead {
   readonly switches: CopilotSwitches;
   /** What he spent, his tier, his last purchase (Charles, 21/11); `null` when the fan is not read. */
   readonly standing: FanStanding | null;
+  /** His cams paid and still to give, with his Instagram pseudo once given (ADR 0159 § 5): people only, never the AI. */
+  readonly cams: readonly CopilotCam[];
   /** The latest pending draft that has bubbles, if any. */
   readonly draft: {
     readonly id: DraftId;

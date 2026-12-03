@@ -107,6 +107,11 @@ describe('Équipe › Paie : la validation qui clôture la quinzaine (EQ-04, ADR
     ({ member: theo, cookie: theoCookie } = await addMember('theo@example.test', 'Théo'));
     ({ member: lea } = await addMember('lea@example.test', 'Léa'));
     ({ member: mona, cookie: monaCookie } = await addMember('mona@example.test', 'Mona', 'manager'));
+    // Mona follows both creators: a manager validates the statements of the creators of her list (03/12/2026).
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [team.anna, team.bea] })
+      .where(eq(schema.user.id, mona.userId));
   });
 
   afterAll(() => team.close());
