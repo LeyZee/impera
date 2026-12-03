@@ -208,7 +208,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       if (deps.copilot !== undefined)
         await createCopilotRoutes({
           ...deps.copilot,
-          reader: createDrizzleCopilotReader(deps.db),
+          reader: createDrizzleCopilotReader(deps.db, undefined, deps.customOrders?.paidCamsFor),
           gestures: { uow, clock, commands },
           requireRole: deps.requireRole,
         })(app, options);
