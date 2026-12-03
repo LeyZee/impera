@@ -280,11 +280,9 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     });
     // Never a story to shoot: her Reveal story is the feed's video (Charles, 27/11).
     expect(lines.filter((line) => line.need === 'reveal_story')).toEqual([]);
-    // Her two days are full: Instagram, ranked last, yields to the next week, never a Reveal need (audit du 03/12).
-    expect(computed.plan.deferred.map((item) => [item.need, item.count])).toEqual([
-      ['instagram_reel', 1],
-      ['instagram_story', 26],
-    ]);
+    // Her two days are full: her posed photos yield first to the next week, never a Reveal need (audit du 03/12,
+    // order of the « Tournage » tab, 03/12).
+    expect(computed.plan.deferred.map((item) => [item.need, item.count])).toEqual([['instagram_post', 7]]);
     expect(computed.plan.dueAt).toBe(wallClockToInstant(addDays(week, 6), 23 * 60, PARIS).toISOString());
     // Replayed in the same evening: refreshed, never doubled.
     expect(await app.modules.creatorWeek.jobs.plan(new Date(sundayEvening.getTime() + 3_600_000))).toEqual({
