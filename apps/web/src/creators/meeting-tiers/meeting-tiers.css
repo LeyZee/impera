@@ -1,0 +1,30 @@
+/* Créatrices › Compte › Paliers de rencontre (guide 26/11): a number and its unit, side by side, wrapped when narrow. */
+.mt-duration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.mt-amount {
+  flex: 0 0 5.5rem;
+  width: 5.5rem;
+}
+/* Under the fields, discreet: « Pas encore réglé » while nothing is saved, and what a week and a month are. */
+.mt-note {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1) var(--nv-space-3);
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+/* Wider columns than the tiers of her fans: each holds a number and three units. */
+.mt-fields {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: end;
+}
+/* A compact unit choice, so that it stays beside its number on a computer (three columns of about 350 px). */
+.mt-duration .nv-seg__opt {
+  padding: 0 var(--nv-space-2);
+}
