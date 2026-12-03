@@ -633,6 +633,32 @@ describe('connectors module (P0-06)', () => {
     expect(listed.body).not.toContain('reveal-bearer-');
   });
 
+  it('lists, before the first sync, the model the sales register links to the account, then the session owner', async () => {
+    const id = await account('first-sync', 'none');
+    const listed = async () => {
+      const response = await server.inject({
+        method: 'GET',
+        url: '/v1/connector/accounts?platform=reveal',
+        headers: { 'x-extension-link': ownerLink },
+      });
+      expect(response.statusCode, response.body).toBe(200);
+      return ConnectorAccountsSchema.parse(response.json()).accounts.find((entry) => entry.id === id);
+    };
+    expect(await listed()).toMatchObject({ sessionState: 'none', modelId: null });
+
+    // A brand-new account the register already links: its model is named before any session (first « Sync »).
+    await test.admin.db
+      .insert(schema.salesFeedModels)
+      .values({ platform: 'reveal', platformModelId: 'model-test-first', platformAccountId: id, creatorId });
+    expect(await listed()).toMatchObject({ sessionState: 'none', modelId: 'model-test-first' });
+
+    // Once synced, the stored session's owner is the one named.
+    expect((await sync(id, revealSession('reveal-bearer-first-nnnn', 'model-test-first'))).statusCode).toBe(
+      200,
+    );
+    expect(await listed()).toMatchObject({ sessionState: 'valid', modelId: 'model-test-first' });
+  });
+
   it('dates the session only when it is new: the same one sent again does not hide a late read (recette 28/10)', async () => {
     const id = await account('resent', 'none');
     const send = async (session: string) => {

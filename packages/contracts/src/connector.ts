@@ -421,8 +421,9 @@ export const ConnectorAccountChoiceSchema = z.object({
   sessionState: SessionStateSchema,
   sessionUpdatedAt: z.iso.datetime().nullable(),
   /**
-   * The platform's id of the model the stored session speaks for, `null` before the first « Sync » (ADR 0147 § 4): the
-   * extension sends a session to the one account whose model the tab names. The owner's link only, never logged.
+   * The platform's id of the model the stored session speaks for; before the first « Sync », the model the sales register
+   * links to the account; `null` when neither is known (ADR 0147 § 4): the extension sends a session to the one account
+   * whose model the tab names. The owner's link only, never logged.
    */
   modelId: z.string().nullable().optional(),
 });

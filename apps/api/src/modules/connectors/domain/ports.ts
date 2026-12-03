@@ -163,7 +163,10 @@ interface SyncableAccount {
   readonly creatorName: string;
   readonly sessionState: SessionState;
   readonly sessionUpdatedAt: Date | null;
-  /** The platform's id of the model the stored session speaks for (`session_owner`); `null` before the first « Sync ». */
+  /**
+   * The platform's id of the model the stored session speaks for (`session_owner`); before the first « Sync », the model
+   * the sales register links to the account; `null` when neither is known.
+   */
   readonly modelId: string | null;
 }
 
