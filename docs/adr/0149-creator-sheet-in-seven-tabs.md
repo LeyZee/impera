@@ -70,3 +70,7 @@ Il demande aussi que les alertes de pilotage d'un compte (plus de script à envo
 - **Garder la section Scripts de l'ADR 0134 et seulement séparer Médias et Scripts** : un clic de moins vers les scripts, mais deux logiques de rangement dans le même menu (par geste pour les scripts, par créatrice pour le reste), ce qui est précisément ce qui perd Charles.
 - **Laisser les alertes dans Réglages, réglées pour toutes les créatrices à la fois** : moins d'écrans, mais on ne peut ni mettre une alerte en sourdine pour une seule créatrice ni dire qui la reçoit.
 - **Laisser l'agence régler les notifications de la créatrice** : refusé par Charles. Ce qu'elle reçoit sur son téléphone est son affaire.
+
+## Avenant du 03/12/2026 : l'onglet Fans en premier
+
+Décision de Charles du 27/11/2026 (« ok maquette », écran des fans) : la fiche gagne un huitième onglet, « Fans », placé en premier (`onglet=fans`), pour le propriétaire et les managers actifs. Les sept autres ne bougent pas. Une adresse sans onglet ouvre toujours la persona pour le propriétaire et Médias pour un manager ; l'onglet laissé ouvert en dernier reprend ensuite (§ 2).
