@@ -31,7 +31,7 @@ const instant = z.union([z.date(), z.string()]).transform((value) => new Date(va
 const SendRowSchema = z.object({
   sale_key: z.string(),
   sent_at: instant,
-  relaunches: z.array(instant).nullable(),
+  relaunches: z.array(instant),
 });
 const WriteRowSchema = z.object({ sale_key: z.string(), written_at: instant });
 
@@ -70,7 +70,7 @@ export async function ppvSendsForPay(
     const sent = await tx.execute(sql`
       with ${asked}
       select a.sale_key, m.platform_created_at as sent_at,
-             (select array_agg(r.platform_created_at order by r.platform_created_at)
+             (select coalesce(jsonb_agg(r.platform_created_at order by r.platform_created_at), '[]'::jsonb)
                 from messages r
                 join drafts d on d.id = r.draft_id
                where d.relaunches_message_id = m.id and r.direction = 'outbound' and r.author = 'ai') as relaunches
@@ -85,7 +85,7 @@ export async function ppvSendsForPay(
     for (const row of sent.rows) {
       const one = SendRowSchema.parse(row);
       const list = sends.get(one.sale_key) ?? [];
-      list.push({ sentAt: one.sent_at, aiRelaunchesAt: one.relaunches ?? [] });
+      list.push({ sentAt: one.sent_at, aiRelaunchesAt: one.relaunches });
       sends.set(one.sale_key, list);
     }
     const written = await tx.execute(sql`
