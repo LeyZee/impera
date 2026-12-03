@@ -5,6 +5,7 @@ import type {
   BotChannel,
   OutgoingMessage,
 } from '../../domain/ports';
+import type { ChannelOutgoing } from '../../domain/week-ports';
 
 /**
  * Fictitious bot tokens, shaped like @BotFather's. Built at run time so that no literal in the repository looks like
@@ -26,6 +27,8 @@ export interface SentMessage extends OutgoingMessage {
  */
 export class FakeTelegram implements BotChannel {
   readonly sent: SentMessage[] = [];
+  /** The posts of her channel (ADR 0162), as `FakeTelegramChannel`. */
+  readonly published: (ChannelOutgoing & { readonly chatId: string; readonly messageId: number })[] = [];
   readonly updates: ChannelUpdate[] = [];
   private readonly failures = new Map<string, ChannelFailure[]>();
   private readonly known = new Map<
@@ -42,7 +45,7 @@ export class FakeTelegram implements BotChannel {
     this.known.delete(token);
   }
 
-  failNext(method: 'getMe' | 'getUpdates' | 'send', failure: ChannelFailure): void {
+  failNext(method: 'getMe' | 'getUpdates' | 'send' | 'publish', failure: ChannelFailure): void {
     const queue = this.failures.get(method) ?? [];
     queue.push(failure);
     this.failures.set(method, queue);
@@ -80,6 +83,16 @@ export class FakeTelegram implements BotChannel {
       this.check('send', token, () => {
         const messageId = (this.nextMessageId += 1);
         this.sent.push({ ...message, chatId, messageId });
+        return { messageId };
+      }),
+    );
+  }
+
+  publish(token: string, chatId: string, message: ChannelOutgoing): ReturnType<BotChannel['publish']> {
+    return Promise.resolve(
+      this.check('publish', token, () => {
+        const messageId = (this.nextMessageId += 1);
+        this.published.push({ ...message, chatId, messageId });
         return { messageId };
       }),
     );

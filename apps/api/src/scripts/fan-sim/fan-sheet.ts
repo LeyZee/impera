@@ -1,3 +1,4 @@
+import { MediaDescriptionSchema } from '@impera/contracts';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
@@ -23,6 +24,19 @@ const SessionSchema = z
     note: z.string().min(1).optional(),
     /** His money for her this month is set to this, on his payday or after a bad surprise. */
     money_eur: z.number().nonnegative().optional(),
+    /**
+     * A media he sends with his first message of the session, as the vision model would describe it: invented, so
+     * her answer to an unasked photo of his is tested without any real image.
+     */
+    sends: z
+      .object({
+        kind: z.enum(['image', 'video']),
+        description: z.string().min(1).max(800),
+        intensity: MediaDescriptionSchema.shape.intensity,
+        anatomy: MediaDescriptionSchema.shape.anatomyVisible.default([]),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type FanSession = z.infer<typeof SessionSchema>;

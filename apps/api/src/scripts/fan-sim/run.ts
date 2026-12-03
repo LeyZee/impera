@@ -1,3 +1,4 @@
+import { MEDIA_VOCABULARY_VERSION, type MediaDescription } from '@impera/contracts';
 import type {
   ConversationTurn,
   FanSimulationGateway,
@@ -5,7 +6,7 @@ import type {
   FanSimulationTurn,
 } from '@impera/llm';
 
-import { fanSheetText, sessionMinute, type FanSheet } from './fan-sheet';
+import { fanSheetText, sessionMinute, type FanSession, type FanSheet } from './fan-sheet';
 import { buyDecision, moved, startState, type BuyDecision, type FanState } from './sim';
 
 /**
@@ -24,7 +25,10 @@ const JOURNAL_SEEN = 6;
 
 /** What the simulation needs of a playground session (`createPlaygroundSession`), nothing more. */
 export interface SimSession {
-  handleFanMessage(text: string): Promise<{
+  handleFanMessage(
+    text: string,
+    media?: readonly MediaDescription[],
+  ): Promise<{
     readonly bubbles: readonly string[];
     readonly isBlocked: boolean;
     readonly violations?: readonly { readonly code: string; readonly severity: string }[];
@@ -225,8 +229,9 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
         break;
       }
       const text = output.messages.join('\n');
-      emit({ kind: 'fan', day: planned.day, text });
-      const turn = await session.handleFanMessage(text);
+      const sent = message === 0 && planned.sends !== undefined ? planned.sends : undefined;
+      emit({ kind: 'fan', day: planned.day, text: sent === undefined ? text : `${text}\n${sentLine(sent)}` });
+      const turn = await session.handleFanMessage(text, sent === undefined ? undefined : [mediaOf(sent)]);
       seenTurns = Math.max(seenTurns, session.history.findLastIndex((t) => t.from === 'fan') + 1);
       if (turn.hold !== undefined)
         emit({ kind: 'agent_hold', day: planned.day, hold: turn.hold.kind, detail: turn.hold.detail });
@@ -245,4 +250,33 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
     stateByDay.push({ day: planned.day, state });
   }
   return { events, notesByDay, stateByDay, spentEuros: session.fictiveSpentCents / 100, stopped };
+}
+
+type SentMedia = NonNullable<FanSession['sends']>;
+
+/** His media as both of them read it in the transcript: what it shows, never more. */
+function sentLine(sent: SentMedia): string {
+  return `[il envoie ${sent.kind === 'image' ? 'une photo' : 'une vidéo'} : ${sent.description}]`;
+}
+
+/** His media as the vision model would have described it, the rest left unknown. */
+function mediaOf(sent: SentMedia): MediaDescription {
+  return {
+    vocabularyVersion: MEDIA_VOCABULARY_VERSION,
+    kind: sent.kind,
+    factualDescription: sent.description,
+    durationS: null,
+    segments: [],
+    intensity: sent.intensity,
+    anatomyVisible: sent.anatomy,
+    castMode: 'solo',
+    mood: [],
+    setting: null,
+    audio: null,
+    textVisible: null,
+    quality: 'acceptable',
+    confidenceLow: false,
+    notVisible: false,
+    flags: [],
+  };
 }

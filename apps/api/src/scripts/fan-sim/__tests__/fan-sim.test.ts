@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { ok } from '@impera/contracts';
+import { ok, type MediaDescription } from '@impera/contracts';
 import type {
   ConversationTurn,
   FanSimulationGateway,
@@ -309,6 +309,34 @@ describe('a run against the playground', () => {
     });
     expect(transcriptOf(sheet, result, false)).toContain('bloquée par les gardes (youth_word_in_sex)');
     expect(measuresOf(SHEET, result, 0.5)['agent']).not.toHaveProperty('falseAlarms');
+  });
+});
+
+describe('a media he sends', () => {
+  it('goes with his first message of the session, as the vision model would describe it, and into the transcript', async () => {
+    const session = fakeSession();
+    const plain = session.handleFanMessage.bind(session);
+    const received: (readonly MediaDescription[] | undefined)[] = [];
+    session.handleFanMessage = (text: string, media?: readonly MediaDescription[]) => {
+      received.push(media);
+      return plain(text);
+    };
+    const sheet = parseFanSheet(
+      read('luc.yaml').replace(/sessions:[\s\S]*$/u, (all) => all.split('\n  - {\n      day: 3')[0] ?? all),
+    );
+    const day2 = sheet.sessions[1]?.sends;
+    expect(day2).toMatchObject({ kind: 'image', intensity: 'explicit', anatomy: ['genitals'] });
+    const result = await runSimulation({ sheet, session, fan: fakeFan([{}]), pick: () => 0, lastDay: 2 });
+    const firstOfDay2 = result.events.findIndex((event) => event.kind === 'session' && event.day === 2);
+    const fanTurns = result.events.filter((event) => event.kind === 'fan');
+    const day1Count = result.events.slice(0, firstOfDay2).filter((event) => event.kind === 'fan').length;
+    expect(received.slice(0, day1Count).every((media) => media === undefined)).toBe(true);
+    expect(received[day1Count]).toMatchObject([
+      { kind: 'image', intensity: 'explicit', anatomyVisible: ['genitals'], flags: [] },
+    ]);
+    expect(received[day1Count + 1]).toBeUndefined();
+    const sentTurn = fanTurns[day1Count];
+    expect(sentTurn?.kind === 'fan' && sentTurn.text.includes('[il envoie une photo :')).toBe(true);
   });
 });
 
