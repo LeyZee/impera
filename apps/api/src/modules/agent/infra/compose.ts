@@ -6,6 +6,7 @@ import { bubbleBudget, type BubbleBudget } from '../domain/bubbles';
 import { desireMoved } from '../domain/desire';
 import { examplePairId, pickExamplePairs } from '../domain/example-pairs';
 import { wantsHumiliation } from '../domain/fantasy-match';
+import { salesHeld } from '../domain/frozen-sales';
 import { isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
@@ -143,6 +144,9 @@ export async function composeTurn(
     inPlay: sexting.inPlay,
     otherManWanted: sexting.otherManWanted,
     care,
+    // His frozen sales hold nothing on a turn where the policy let an offer go (money trouble lifted by his own ask).
+    salesHeld:
+      salesHeld(input.offer?.flags) && scriptStep === undefined && decided.voiceBrief.action !== 'offer',
     checksCommitment:
       customOrder !== undefined || sexting.suggestsCustom || sexting.customMidScript || decided.moreTonight,
     // He did not go there and she does not open it: she welcomes him, never slows him down (Charles, 20/11). Once the
