@@ -48,6 +48,7 @@ export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
 export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
 export { ppvSendsForPay } from './infra/db/pay-reads';
+export { unpaidPpvsForRelaunch } from './infra/db/relaunch-reads';
 export type {
   BubbleGuard,
   CardReader,

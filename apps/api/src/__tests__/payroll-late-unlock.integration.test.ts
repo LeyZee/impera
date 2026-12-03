@@ -5,9 +5,11 @@ import {
   FanIdSchema,
   HeldSalesSchema,
   MessageIdSchema,
+  PlatformScriptIdSchema,
   newId,
   PayPeriodSchema,
   SalesLineIdSchema,
+  ScriptRunIdSchema,
   ShiftIdSchema,
   type TeamMember,
 } from '@impera/contracts';
@@ -15,7 +17,7 @@ import { and, eq, schema } from '@impera/db';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
-import { ppvSendsForPay } from '../modules/conversations';
+import { ppvSendsForPay, unpaidPpvsForRelaunch } from '../modules/conversations';
 
 import { startPayrollTeam, type PayrollTeam } from './support/payroll-team';
 
@@ -66,7 +68,14 @@ describe('Équipe › Paie : le PPV débloqué après le shift (ADR 0101 §§ 23
   let messageNumber = 0;
   const message = async (
     conversationId: string,
-    values: { at: string; author: 'human' | 'ai'; price?: number; draftId?: string },
+    values: {
+      at: string;
+      author: 'human' | 'ai';
+      price?: number;
+      draftId?: string;
+      media?: readonly string[];
+      paid?: boolean;
+    },
   ) => {
     messageNumber += 1;
     const [row] = await team.test.admin.db
@@ -84,6 +93,12 @@ describe('Équipe › Paie : le PPV débloqué après le shift (ADR 0101 §§ 23
         currency: values.price === undefined ? null : 'EUR',
         platformCreatedAt: new Date(values.at),
         ...(values.draftId !== undefined && { draftId: values.draftId }),
+        platformMedia: (values.media ?? []).map((ref) => ({
+          ref: { platform: 'reveal' as const, id: ref },
+          kind: 'image' as const,
+          isLocked: true,
+        })),
+        isPaid: values.paid ?? false,
       })
       .returning({ id: schema.messages.id });
     if (row === undefined) throw new Error('no message');
@@ -289,6 +304,111 @@ describe('Équipe › Paie : le PPV débloqué après le shift (ADR 0101 §§ 23
     expect(await held()).toEqual([
       ['sale_contested', 'late_unlock_contested'],
       ['sale_unknown', 'off_shift'],
+    ]);
+  });
+
+  it('tells the AI which unpaid PPV is a script’s, and never one it cannot tell (ADR 0101 § 27)', async () => {
+    const db = team.test.admin.db;
+    const conversation = await fan(9);
+    // In her catalogue: a step of a script carries this media.
+    const scriptId = newId(PlatformScriptIdSchema);
+    await db.insert(schema.platformScripts).values({
+      id: scriptId,
+      creatorId: team.anna,
+      platformAccountId: team.annas,
+      platformScriptRef: 'script_test_1',
+      name: 'Script inventé',
+      fingerprint: 'fingerprint_test',
+      syncedAt: new Date('2025-05-01T00:00:00Z'),
+      versionAt: new Date('2025-05-01T00:00:00Z'),
+    });
+    await db.insert(schema.platformScriptSteps).values({
+      platformScriptId: scriptId,
+      creatorId: team.anna,
+      position: 0,
+      platformStepRef: 'step_test_1',
+      platformIndex: 0,
+      name: 'Étape inventée',
+      text: '',
+      priceMinor: 2_500,
+      currency: 'EUR',
+    });
+    await db.insert(schema.platformScriptStepMedia).values({
+      platformScriptId: scriptId,
+      creatorId: team.anna,
+      position: 0,
+      role: 'sold',
+      rank: 0,
+      platformMediaRef: 'media_of_script',
+      kind: 'image',
+    });
+    const fromCatalogue = await message(conversation, {
+      at: '2025-05-06T10:00:00Z',
+      author: 'human',
+      price: 2_500,
+      media: ['media_of_script'],
+    });
+    // A step of his own script run, sent at the same price a minute apart.
+    await db.insert(schema.scriptRuns).values({
+      id: newId(ScriptRunIdSchema),
+      creatorId: team.anna,
+      conversationId: conversation,
+      scriptRef: 'script_test_2',
+      status: 'refused',
+      steps: [
+        {
+          stepIndex: 1,
+          kind: 'paid',
+          outcome: 'sent',
+          priceMinor: 3_000,
+          sentAt: '2025-05-06T11:01:00.000Z',
+          at: '2025-05-06T11:01:00.000Z',
+        },
+      ],
+      startedAt: new Date('2025-05-06T10:55:00Z'),
+      endedAt: new Date('2025-05-06T12:00:00Z'),
+    });
+    const fromRun = await message(conversation, {
+      at: '2025-05-06T11:00:00Z',
+      author: 'ai',
+      price: 3_000,
+      media: ['media_of_run'],
+    });
+    const unknown = await message(conversation, {
+      at: '2025-05-06T12:00:00Z',
+      author: 'human',
+      price: 1_000,
+    });
+    const free = await message(conversation, {
+      at: '2025-05-06T13:00:00Z',
+      author: 'human',
+      price: 1_800,
+      media: ['media_free'],
+    });
+    await relaunch(conversation, free, '2025-05-06T14:00:00Z');
+    // Bought, or out of the window: not read.
+    await message(conversation, {
+      at: '2025-05-06T13:30:00Z',
+      author: 'human',
+      price: 1_200,
+      media: ['media_bought'],
+      paid: true,
+    });
+    await message(conversation, {
+      at: '2025-05-04T13:00:00Z',
+      author: 'human',
+      price: 900,
+      media: ['media_old'],
+    });
+
+    const read = await db.transaction((tx) =>
+      unpaidPpvsForRelaunch(tx, conversation, new Date('2025-05-05T00:00:00Z'), 5),
+    );
+    expect(read.map((one) => [one.messageId, one.inScript, one.relaunched])).toEqual([
+      [free, false, true],
+      [unknown, null, false],
+      [fromRun, true, false],
+      [fromCatalogue, true, false],
     ]);
   });
 
