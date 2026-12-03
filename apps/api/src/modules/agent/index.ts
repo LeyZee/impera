@@ -5,6 +5,7 @@ import type { FansModule } from '../fans';
 
 import { keywordAlerts, noticeOf, type AlertNotice } from './domain/alerts';
 import { activePersonaForModels, type ActivePersonaSource } from './infra/active-persona';
+import { createAgeWatch, type AgeWatchAdapter, type AgeWatchFans } from './infra/age-watch';
 import { createBubbleGuard, type AgentBubbleGuard } from './infra/bubble-guard';
 import { pickVoiceExamples, type VoiceExample } from './infra/calibration-record';
 import { createCardReader, type AgentCardReader } from './infra/card-reader';
@@ -376,6 +377,14 @@ export function startKeywordWatch(options: {
       return keywordAlerts(text, persona?.alertKeywords ?? [], settings).map(noticeOf);
     },
   };
+}
+
+/**
+ * The safety net over his stored messages, whoever answers him and however they reached us (`conversation.check_age`):
+ * in code, at no cost. @public Wired by the composition root on the `conversations` module.
+ */
+export function startAgeWatch(options: { readonly fans: AgeWatchFans }): AgeWatchAdapter {
+  return createAgeWatch(options.fans);
 }
 
 /**

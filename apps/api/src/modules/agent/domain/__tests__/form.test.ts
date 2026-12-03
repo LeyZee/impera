@@ -82,6 +82,25 @@ describe('her form, guarded and resolved', () => {
     });
   });
 
+  it('takes her bubble length from the first layer that sets it, never from the default', () => {
+    expect(
+      resolveForm([{ bubble_chars_target: 40 }, { bubble_chars_target: 90, bubble_chars_max: 150 }]),
+    ).toEqual({
+      form: DEFAULT_FORM_SETTINGS,
+      bubbleCharsTarget: 40,
+      bubbleCharsMax: 150,
+    });
+  });
+
+  it('has a bubble much longer than hers rewritten, not only noted (audit du 03/12)', () => {
+    const settings = { ...DEFAULT_GUARD_SETTINGS, maxBubbleChars: 30 };
+    const violations = checkVoiceOutput(['une bulle bien trop longue pour elle, vraiment'], settings, {
+      previousTurns: [],
+    });
+    expect(violations.map((v) => v.code)).toContain('bubble_too_long');
+    expect(wantsRewrite(violations)).toBe(true);
+  });
+
   it('never lets « mdr », « ahah » or « lol » through, stretched or not', () => {
     for (const laugh of ['ahah t’es bête', 'AHAHAH', 'ahahah ok', 'lol', 'loool non', 'mdr']) {
       expect(checkVoiceOutput([laugh], DEFAULT_GUARD_SETTINGS).map((v) => v.code)).toContain(

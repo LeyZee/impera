@@ -15,6 +15,7 @@ import {
 } from '@impera/contracts';
 import { useId, useState, type JSX } from 'react';
 
+import { LateUnlock } from './LateUnlock';
 import { MinimumPayout } from './MinimumPayout';
 import { PayoutDelay } from './PayoutDelay';
 import { ReportGap } from './ReportGap';
@@ -137,6 +138,7 @@ export function PayRulesSection(): JSX.Element {
       </p>
       <MinimumPayout />
       <PayoutDelay />
+      <LateUnlock />
       <ReportGap />
       {missing.length === 0 ? null : (
         <div className="rp-notice nv-enter" data-tone="warn" style={{ '--nv-i': 1 }}>

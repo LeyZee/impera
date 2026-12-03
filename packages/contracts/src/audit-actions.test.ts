@@ -389,6 +389,16 @@ const MONEY: readonly MoneyCase[] = [
     label: 'a retiré le délai de versement annoncé, a retiré son seuil des ventes à trancher',
   },
   {
+    action: 'payroll_settings.late_unlock',
+    entity: 'payroll_settings',
+    entityId: '1',
+    details: {
+      from: { afterSendHours: null, decisiveHours: null },
+      to: { afterSendHours: 30, decisiveHours: 1 },
+    },
+    label: 'a réglé les ventes après le shift : fenêtre après l’envoi 30 heures, relance décisive 1 heure',
+  },
+  {
     action: 'pay_sale_decision.create',
     entity: 'pay_sale_decision',
     entityId: ID,

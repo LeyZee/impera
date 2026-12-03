@@ -906,6 +906,17 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
       return parts.length === 0 ? 'a enregistré les réglages de la paie' : parts.join(', ');
     },
   ),
+  'payroll_settings.late_unlock': action(
+    'money',
+    z.object({
+      from: z.object({ afterSendHours: count.nullable(), decisiveHours: count.nullable() }),
+      to: z.object({ afterSendHours: count.nullable(), decisiveHours: count.nullable() }),
+    }),
+    (d) => {
+      const hours = (value: number | null) => (value === null ? 'aucune' : plural(value, 'heure', 'heures'));
+      return `a réglé les ventes après le shift : fenêtre après l’envoi ${hours(d.to.afterSendHours)}, relance décisive ${hours(d.to.decisiveHours)}`;
+    },
+  ),
   'pay_sale_decision.create': action(
     'money',
     z.object({ period, outcome: code, recipientMemberId: id.optional(), shareBp: count.optional() }),

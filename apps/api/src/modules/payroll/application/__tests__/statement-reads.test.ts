@@ -98,6 +98,7 @@ function store(
           nextMinimum: null,
           payoutDelayBusinessDays: null,
           saleOwnerAboveMinor: null,
+          lateUnlock: { afterSendHours: null, decisiveHours: null },
         },
         ...view,
       });
@@ -120,6 +121,7 @@ describe('createPayrollStatementReads (ADR 0026 § 1, ADR 0105 § 4, decision A)
         nextMinimum: null,
         payoutDelayBusinessDays: 1,
         saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     });
     const read = await createPayrollStatementReads(period.fake).periodState(owner, P1);

@@ -163,7 +163,8 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     expect(statsCalls()).toBe(before + 1);
     // The days by chatter are one more call, counted with the first (ADR 0092 § 1).
     expect(chatterCalls()).toBe(1);
-    expect(await counted()).toBe(2);
+    // The tracking links and their days are two more (ADR 0177 § 6).
+    expect(await counted()).toBe(4);
     const rows = await photo();
     expect(rows.map((row) => row.day)).toEqual([addDays(today, -10), today]);
     expect(rows[1]).toMatchObject({
@@ -201,11 +202,52 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     expect(Object.keys(rows[1] ?? {}).filter((key) => /revenue|amount|minor|fan/iu.test(key))).toEqual([]);
   });
 
+  it('keeps the tracking links of the linked model and their days, read by the owner alone (ADR 0177 § 6)', async () => {
+    const links = await test.admin.db
+      .select()
+      .from(schema.platformTrackingLinks)
+      .orderBy(schema.platformTrackingLinks.platformLinkId);
+    // The second model is not linked: its link is never kept.
+    expect(links.map((link) => [link.platformLinkId, link.creatorId, link.placement])).toEqual([
+      ['link_test_insta', nora, null],
+      ['link_test_tiktok', nora, null],
+    ]);
+    const days = await test.admin.db.select().from(schema.platformTrackingLinkDays);
+    expect(days.length).toBeGreaterThan(0);
+    expect(days.every((row) => row.creatorId === nora && row.day >= addDays(today, -30))).toBe(true);
+
+    const seen = async (userId: string) =>
+      (
+        await withTenantMember(app.db.db, nora, userId, (tx) =>
+          tx.execute<{ n: number }>(sql`select count(*)::int as n from platform_tracking_links`),
+        )
+      ).rows[0]?.n;
+    expect(await seen(ownerId)).toBe(2);
+    // The money of a source is the owner's steering: no manager, chatter nor creator reads it.
+    expect(await seen(users.manager)).toBe(0);
+    expect(await seen(users.chatter)).toBe(0);
+    expect(await seen(users.creator)).toBe(0);
+  });
+
+  it('never writes over the place the owner chose for a link', async () => {
+    await test.admin.db
+      .update(schema.platformTrackingLinks)
+      .set({ placement: 'instagram' })
+      .where(eq(schema.platformTrackingLinks.platformLinkId, 'link_test_insta'));
+    await run();
+    const [link] = await test.admin.db
+      .select({ placement: schema.platformTrackingLinks.placement })
+      .from(schema.platformTrackingLinks)
+      .where(eq(schema.platformTrackingLinks.platformLinkId, 'link_test_insta'));
+    expect(link?.placement).toBe('instagram');
+  });
+
   it('reads today and yesterday after that, each day written over', async () => {
     crm.sell({ id: 'sale_stats_05', createdAt: at(today) });
     crm.sell({ id: 'sale_stats_06', createdAt: at(addDays(today, -10)) });
     await run();
-    expect(await counted()).toBe(4);
+    // One more reading ran in the test before (four calls).
+    expect(await counted()).toBe(12);
     const rows = await photo();
     expect(rows.map((row) => [row.day, row.ppvPurchased])).toEqual([
       [addDays(today, -10), 1],
@@ -225,7 +267,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
       payload: { from: addDays(today, -2), to: addDays(today, -1), export: null },
     });
     expect(checked.statusCode).toBe(200);
-    expect(await counted()).toBe(6);
+    expect(await counted()).toBe(14);
   });
 
   it('keeps the days by account and leaves the feed alone when the call by chatter alone fails', async () => {
@@ -260,7 +302,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     await run();
     expect((await photo()).find((row) => row.day === today)?.ppvPurchased).toBe(3);
     expect(await chatterPhoto()).toEqual(before);
-    expect(await counted()).toBe(8);
+    expect(await counted()).toBe(16);
     expect(await signals()).toBe(signalsBefore);
     expect(await feedState()).toEqual(stateBefore);
 
@@ -274,7 +316,7 @@ describe('daily statistics of the platform (ADR 0081)', () => {
     // The next hour reads the same days again.
     await run();
     expect((await chatterPhoto()).find((row) => row.day === today)?.ppvPurchased).toBe(3);
-    expect(await counted()).toBe(12);
+    expect(await counted()).toBe(22);
   });
 
   it('calls no more once fewer than 100 of the day’s 500 calls are left', async () => {
