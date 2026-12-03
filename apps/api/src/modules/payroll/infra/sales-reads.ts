@@ -31,6 +31,8 @@ import {
   salesLeftHeld,
   salesWaitingBefore,
   type AccountSourceForPay,
+  type LateUnlockSettings,
+  type PpvSaleFacts,
   type RegisteredSale,
   type SaleAuthorForPay,
   type SaleDecisionForPay,
@@ -40,7 +42,7 @@ import {
   type ShiftForPay,
 } from '../domain/sales';
 
-const { payPeriodClosings, payPeriodSales, paySaleDecisions } = schema;
+const { payPeriodClosings, payPeriodSales, paySaleDecisions, payrollSettings } = schema;
 
 /** A line of the platform's register as the sales feed gives it to pay (connectors' `PaySaleLine`, CRM-03). */
 interface SaleLineRead extends SaleKey {
@@ -55,6 +57,10 @@ interface SaleLineRead extends SaleKey {
   readonly currency: Currency;
   /** Signed: a refund is negative. */
   readonly netMinor: number;
+  /** The fan's id at the platform, `null` without an account: to find the paid message of a PPV (ADR 0101 § 23). */
+  readonly platformFanId: string | null;
+  /** What the fan paid for the sale, VAT included; `null` for a refund whose sale is older than the register. */
+  readonly saleGrossInclVatMinor: number | null;
   /** Whose it is by the owner's link (a refund is its sale's); more fields may come with it, pay keeps these. */
   readonly author:
     | {
@@ -104,6 +110,25 @@ export interface PaySalesReads {
   readonly linesRecordedBetween: ReadLines;
   readonly linesRelinkedBetween: ReadLines;
   readonly linesOfSales: (tx: Transaction, keys: SaleLinesOfKeys) => Promise<readonly SaleLineRead[]>;
+  /**
+   * What the conversations say of some members' PPVs (ADR 0101 §§ 23–25), keyed as asked: the paid messages that may
+   * have carried each, with the AI's relaunches of them, and the humans' writes, within `afterSendHours` before it.
+   */
+  readonly ppvSends: (
+    tx: Transaction,
+    sales: readonly PpvSaleAsked[],
+    afterSendHours: number,
+  ) => Promise<ReadonlyMap<string, PpvSaleFacts>>;
+}
+
+/** A member's PPV pay asks the conversations about (conversations' `PpvSaleQuery`). */
+interface PpvSaleAsked {
+  readonly key: string;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformFanId: string;
+  readonly saleAt: Date;
+  readonly priceMinor: number;
+  readonly currency: Currency;
 }
 
 /** Whose policies a read runs under: the job's admin connection, or the validating member creator by creator. */
@@ -348,6 +373,39 @@ async function pendingSales(
   });
 }
 
+/** The owner's windows of a PPV unlocked after its sender's shift (ADR 0101 § 26); none set, the rule is off. */
+async function lateUnlockSettings(tx: Transaction): Promise<LateUnlockSettings> {
+  const [row] = await tx
+    .select({
+      afterSendHours: payrollSettings.lateUnlockAfterSendHours,
+      decisiveHours: payrollSettings.lateUnlockDecisiveHours,
+    })
+    .from(payrollSettings);
+  return { afterSendHours: row?.afterSendHours ?? null, decisiveHours: row?.decisiveHours ?? null };
+}
+
+/**
+ * The lines whose PPV the late-unlock rule may give back to its sender (ADR 0101 § 23), as the conversations are asked
+ * about them: a member's PPV with its instant, its fan and its price. A refund asks for its sale: they share the key.
+ */
+function ppvAsked(read: readonly SaleLineRead[]): PpvSaleAsked[] {
+  const asked = new Map<string, PpvSaleAsked>();
+  for (const one of read) {
+    if (one.saleType !== 'ppv' || one.author.kind !== 'member') continue;
+    if (one.saleOccurredAt === null || one.platformFanId === null || one.saleGrossInclVatMinor === null)
+      continue;
+    asked.set(saleIdOf(one), {
+      key: saleIdOf(one),
+      platformAccountId: one.platformAccountId,
+      platformFanId: one.platformFanId,
+      saleAt: one.saleOccurredAt,
+      priceMinor: one.saleGrossInclVatMinor,
+      currency: one.currency,
+    });
+  }
+  return [...asked.values()];
+}
+
 /** What the closing of `period` registered: a closed period counts it again without reading the register. */
 async function registeredIn(tx: Transaction, period: PayPeriod): Promise<Map<string, RegisteredSale[]>> {
   return byKeyOf(await tx.select().from(payPeriodSales).where(eq(payPeriodSales.period, period)));
@@ -397,6 +455,9 @@ export async function readPeriodSales(
     to: new Date(Date.parse(`${nextPayPeriod(period)}T00:00:00.000Z`) + DAY_MS),
   };
 
+  const lateUnlock = await lateUnlockSettings(tx);
+  const lookBack = (lateUnlock.afterSendHours ?? 0) * 60 * 60 * 1000;
+  const ppvSends = new Map<string, PpvSaleFacts>();
   const lines = new Map<string, SaleForPay>();
   const sources: AccountSourceForPay[] = [];
   const shifts: ShiftForPay[] = [];
@@ -434,8 +495,17 @@ export async function readPeriodSales(
       lines.set(saleKeyOf(line), line);
       if (line.saleOccurredAt !== null) instants.push(line.saleOccurredAt.getTime());
     }
+    if (lateUnlock.afterSendHours !== null) {
+      const asked = ppvAsked(read);
+      if (asked.length > 0) {
+        for (const [key, facts] of await reads.ppvSends(tx, asked, lateUnlock.afterSendHours)) {
+          ppvSends.set(key, facts);
+        }
+      }
+    }
     if (instants.length > 0) {
-      const from = new Date(Math.min(...instants) - SHIFT_SLACK_MS);
+      // The shifts around the sales, and those a PPV bought after its sender's shift may have been sent in (§ 23).
+      const from = new Date(Math.min(...instants) - SHIFT_SLACK_MS - lookBack);
       const to = new Date(Math.max(...instants) + SHIFT_SLACK_MS);
       shifts.push(...(await reads.shifts(tx, accounts, from, to)));
     }
@@ -457,6 +527,8 @@ export async function readPeriodSales(
       sources,
       shifts,
       accessMarginMinutes: await reads.accessMarginMinutes(tx),
+      lateUnlock,
+      ppvSends,
     },
     creatorOfAccount,
   };

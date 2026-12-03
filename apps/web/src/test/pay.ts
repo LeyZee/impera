@@ -245,7 +245,12 @@ export function periodOf(
     statements,
     bonusTiers: null,
     collectiveGoal: null,
-    settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+    settings: {
+      minimumPayoutMinor: 1_500,
+      nextMinimum: null,
+      payoutDelayBusinessDays: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
+    },
     summary: {
       statements: {
         draft: count((one) => one.status === 'draft'),

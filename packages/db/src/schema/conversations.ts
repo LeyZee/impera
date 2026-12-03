@@ -158,6 +158,11 @@ export const drafts = pgTable(
      */
     placedBy: text('placed_by').references(() => user.id),
     placedAt: timestampTz('placed_at'),
+    /**
+     * The paid message, outside any script, this draft relaunches (ADR 0101 § 27): what pay reads to know the AI was
+     * decisive on a PPV bought after its sender's shift (§ 24). Null for any other draft.
+     */
+    relaunchesMessageId: uuid('relaunches_message_id').references((): AnyPgColumn => messages.id),
     idempotencyKey: text('idempotency_key').notNull(),
     createdAt: createdAt(),
   },

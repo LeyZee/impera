@@ -194,6 +194,40 @@ export interface SalesSnapshot {
   /** The shifts covering the sales' instants, with the margin around them. */
   readonly shifts: readonly ShiftForPay[];
   readonly accessMarginMinutes: number;
+  /**
+   * The owner's windows of a PPV unlocked after its sender's shift (ADR 0101 §§ 23–26); absent, the rule is off and
+   * such a sale is held as before.
+   */
+  readonly lateUnlock?: LateUnlockSettings;
+  /**
+   * By `saleIdOf`: what the conversation says of a PPV whose sender was off shift at its purchase (ADR 0101 §§ 23–25),
+   * read only for those; absent, nothing is known and the sale is held as before.
+   */
+  readonly ppvSends?: ReadonlyMap<string, PpvSaleFacts>;
+}
+
+/**
+ * The owner's two windows (ADR 0101 § 26), in hours, never written in the code: how long after its sending a PPV
+ * bought off its sender's shift still counts for them (`afterSendHours`, `null`: the rule is off), and how long before
+ * a purchase a relaunch is decisive (`decisiveHours`, `null`: any message after the shift leaves the sale to decide).
+ */
+export interface LateUnlockSettings {
+  readonly afterSendHours: number | null;
+  readonly decisiveHours: number | null;
+}
+
+/** A paid message of the conversation that may have carried the PPV: same price, same currency, before the purchase. */
+export interface PpvSendForPay {
+  readonly sentAt: Date;
+  /** When the AI relaunched this very message (ADR 0101 § 27), from the drafts that name it. */
+  readonly aiRelaunchesAt: readonly Date[];
+}
+
+/** What pay reads of the PPV's conversation (ADR 0101 §§ 23–25): the paid messages that match it, and the humans' writes. */
+export interface PpvSaleFacts {
+  readonly sends: readonly PpvSendForPay[];
+  /** When a human wrote to the fan in this conversation, between the oldest send read and the purchase. */
+  readonly humanWritesAt: readonly Date[];
 }
 
 /** No account reads its sales: what every period had before CRM-03, and has while no account is `detected`. */
@@ -227,6 +261,11 @@ export type SaleAttribution =
   | { readonly kind: 'held'; readonly reason: SaleHeldReason }
   /** Nobody's, and nothing to act on: the agent's, or without a chatter (ADR 0050 § 8). */
   | { readonly kind: 'nobody' }
+  /**
+   * A member's PPV the AI was decisive on after their shift (ADR 0101 § 24): nobody's in pay, the validator may still
+   * count it for its sender or give it.
+   */
+  | { readonly kind: 'agent_decisive' }
   /** Not pay's to count on the platform's net: the account's reports pay that period (`gross_chain`). */
   | { readonly kind: 'outside' };
 
@@ -278,6 +317,65 @@ function onShiftAt(
   return shifts.some(
     (shift) => shift.memberId === memberId && covers(shift, accessMarginMinutes, platformAccountId, at),
   );
+}
+
+const HOUR_MS = 3_600_000;
+
+/** What ADR 0101 §§ 23–25 make of a member's PPV bought off their shift: theirs, the AI's, to decide, or unknown (`null`). */
+type LateUnlock = 'sender' | 'agent' | 'contested' | null;
+
+/**
+ * Whose a member's PPV bought off their shift is (ADR 0101 §§ 23–26), from the paid message that carried it:
+ * - the rule off (no window after the sending), nothing read, no such message or two of them in the window, or a
+ *   sending none of the sender's shifts on the account covered: unknown, the sale stays held as before;
+ * - a human wrote after the end of the sender's shift (margin included) and within the decisive window before the
+ *   purchase, or with no decisive window set at all: to decide;
+ * - the AI relaunched this very message within the decisive window before the purchase: the AI's;
+ * - otherwise the sender's.
+ * The code never pays on a guess: whatever is in doubt is left to the validator.
+ */
+function lateUnlockOf(
+  line: SaleForPay,
+  sales: SalesSnapshot,
+  senderId: TeamMemberId,
+  saleAt: Date,
+): LateUnlock {
+  const afterSendHours = sales.lateUnlock?.afterSendHours ?? null;
+  if (afterSendHours === null || line.saleType !== 'ppv') return null;
+  const facts = sales.ppvSends?.get(saleIdOf(line));
+  if (facts === undefined) return null;
+  const purchase = saleAt.getTime();
+  const opens = purchase - afterSendHours * HOUR_MS;
+  const sends = facts.sends.filter((one) => {
+    const at = one.sentAt.getTime();
+    return opens <= at && at <= purchase;
+  });
+  const [send] = sends;
+  if (send === undefined || sends.length !== 1) return null;
+  const margin = sales.accessMarginMinutes * MINUTE_MS;
+  const covering = sales.shifts.filter(
+    (shift) =>
+      shift.memberId === senderId &&
+      covers(shift, sales.accessMarginMinutes, line.platformAccountId, send.sentAt),
+  );
+  if (covering.length === 0) return null;
+  const coverageEnds = Math.max(
+    ...covering.map((shift) => shift.endsAt.getTime() + (shift.stopped ? 0 : margin)),
+  );
+  const sentAt = send.sentAt.getTime();
+  const decisiveHours = sales.lateUnlock?.decisiveHours ?? null;
+  const decisiveFrom = decisiveHours === null ? Number.NEGATIVE_INFINITY : purchase - decisiveHours * HOUR_MS;
+  const humans = facts.humanWritesAt.some((one) => {
+    const at = one.getTime();
+    return at > coverageEnds && at >= decisiveFrom && at <= purchase;
+  });
+  const relaunched = send.aiRelaunchesAt.some((one) => {
+    const at = one.getTime();
+    return at > sentAt && at >= decisiveFrom && at <= purchase;
+  });
+  if (humans) return 'contested';
+  if (relaunched) return decisiveHours === null ? 'contested' : 'agent';
+  return 'sender';
 }
 
 /** The link's version of the line's chatter: a member's or the agent's, `null` for a chatter not linked or none. */
@@ -381,8 +479,8 @@ function registeredAttribution(paid: readonly RegisteredSale[]): SaleAttribution
  * - the agent's is nobody's otherwise;
  * - the validator's decision comes next: excluded, nobody's; counted, the member it was counted for, while the link
  *   still gives that member;
- * - then a chatter not linked is held, a member off shift is held, an unknown status is held, and a member on shift
- *   is paid.
+ * - then a chatter not linked is held; a member off shift is held, unless their PPV was unlocked after their shift
+ *   (ADR 0101 §§ 23–26: theirs, the AI's, or held to decide); an unknown status is held, and a member on shift is paid.
  * A refund follows its sale's author, instant and decision.
  */
 export function saleAttribution(line: SaleForPay, sales: SalesSnapshot): SaleAttribution {
@@ -428,7 +526,11 @@ export function saleAttribution(line: SaleForPay, sales: SalesSnapshot): SaleAtt
       line.saleOccurredAt,
     )
   ) {
-    return { kind: 'held', reason: 'off_shift' };
+    const late = lateUnlockOf(line, sales, author.memberId, line.saleOccurredAt);
+    if (late === null) return { kind: 'held', reason: 'off_shift' };
+    if (late === 'contested') return { kind: 'held', reason: 'late_unlock_contested' };
+    if (line.status === 'other') return { kind: 'held', reason: 'status_unknown' };
+    if (late === 'agent') return { kind: 'agent_decisive' };
   }
   if (line.status === 'other') return { kind: 'held', reason: 'status_unknown' };
   return { kind: 'member', memberId: author.memberId, linkVersion: author.linkVersion };
@@ -450,13 +552,17 @@ export function saleDecisionsOpen(line: SaleForPay, sales: SalesSnapshot): reado
   let open: readonly SaleDecisionOutcome[];
   if (undecided.kind === 'held') {
     open =
-      undecided.reason === 'off_shift' || undecided.reason === 'status_unknown'
+      undecided.reason === 'off_shift' ||
+      undecided.reason === 'status_unknown' ||
+      undecided.reason === 'late_unlock_contested'
         ? ['count', 'exclude', ...giving]
         : ['exclude'];
   } else if (undecided.kind === 'member' || undecided.kind === 'shared') {
     const paid = line.event === 'refund' && sales.registered.has(saleKeyOf({ ...line, event: 'sale' }));
     if (paid) return [];
     open = ['exclude', ...giving];
+  } else if (undecided.kind === 'agent_decisive') {
+    open = ['count', ...giving];
   } else if (undecided.kind === 'nobody' && line.author.kind === 'agent') {
     open = giving;
   } else {
