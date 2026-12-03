@@ -32,7 +32,6 @@ import type {
   ReplyHours,
   TypingRhythm,
 } from './domain/ports';
-import { createDrizzleAgeSweep } from './infra/db/age-sweep';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
@@ -147,6 +146,8 @@ export interface ConversationsDeps {
   readonly keywordWatch?: KeywordWatch;
   /** The safety net read over his stored messages; without it, his age is read in the agent's turn only. */
   readonly ageWatch?: AgeWatch;
+  /** Every creator that is not archived: what the daily age sweep goes through, each in her own transactions. */
+  readonly everyCreator?: () => Promise<readonly CreatorId[]>;
   /** Her follow-up delays (P3-10, agent module's adapter); without it, no follow-up is scheduled. */
   readonly followUps?: FollowUpPlan;
   /** Her typing rhythm between bubbles (agent module's adapter); without it, her bubbles leave one after the other. */
@@ -264,14 +265,9 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
           ? () => Promise.resolve()
           : createCheckAgeJob({ uow, clock, watch: deps.ageWatch }),
       sweepAge:
-        deps.ageWatch === undefined
+        deps.ageWatch === undefined || deps.everyCreator === undefined
           ? () => Promise.resolve()
-          : createSweepAgeJob({
-              uow,
-              clock,
-              watch: deps.ageWatch,
-              conversations: createDrizzleAgeSweep(deps.adminDb),
-            }),
+          : createSweepAgeJob({ uow, clock, watch: deps.ageWatch, everyCreator: deps.everyCreator }),
       followUp: createFollowUpJob({
         uow,
         clock,

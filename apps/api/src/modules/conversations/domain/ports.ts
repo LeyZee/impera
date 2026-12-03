@@ -181,6 +181,8 @@ interface ConversationRepository {
   saveProjection(id: ConversationId, projection: ConversationProjection): Promise<void>;
   /** The creator's conversations in this mode. */
   idsInMode(mode: ConversationMode): Promise<readonly ConversationId[]>;
+  /** The creator's conversations in id order, after `after`: what the daily age sweep pages through. */
+  idsAfter(after: ConversationId | null, limit: number): Promise<readonly ConversationId[]>;
   /** The creator's conversations in this state, the one whose fan wrote first at the head. */
   idsInState(state: ConversationState): Promise<readonly ConversationId[]>;
   /**
@@ -1011,17 +1013,6 @@ export interface AgeWatch {
     correlationId: string,
     now: Date,
   ): Promise<void>;
-}
-
-/**
- * The conversations the age watch reads again, across creators on the admin connection (the sweep runs for no
- * creator): archived creators left out, in a stable order, after `after`.
- */
-export interface AgeSweepList {
-  list(
-    after: ConversationId | null,
-    limit: number,
-  ): Promise<readonly { readonly creatorId: CreatorId; readonly conversationId: ConversationId }[]>;
 }
 
 /**

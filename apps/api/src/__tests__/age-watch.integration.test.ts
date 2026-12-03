@@ -179,6 +179,7 @@ describe('conversation.check_age', () => {
       voice: { voicePrompt: 'voice@test', voiceModel: 'model-test' },
       guard: PASS_GUARD,
       ageWatch: startAgeWatch({ fans }),
+      everyCreator: () => Promise.resolve([creatorId]),
       clock,
     });
   });

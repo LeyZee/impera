@@ -1,6 +1,6 @@
 import type { ConversationId, CreatorId, JobPayload } from '@impera/contracts';
 
-import type { AgeSweepList, AgeWatch, Clock, JobLogger, UnitOfWork } from '../../domain/ports';
+import type { AgeWatch, Clock, JobLogger, UnitOfWork } from '../../domain/ports';
 import { nextState } from '../../domain/state-machine';
 import { expireOpenDrafts } from '../commands';
 import { appendEvent } from '../journal';
@@ -82,28 +82,36 @@ export function createCheckAgeJob(deps: CheckAgeDeps) {
 
 /**
  * `conversation.sweep_age`, once a day: every stored conversation read again by the age watch, so that what was stored
- * before a rule existed is read by it too. Each conversation is its own transactions; one that fails never holds the
- * others back, the next day takes it again.
+ * before a rule existed is read by it too. Creator by creator, each in its own transactions (no read across creators);
+ * a conversation that fails never holds the others back, the next day takes it again.
  */
-export function createSweepAgeJob(deps: CheckAgeDeps & { readonly conversations: AgeSweepList }) {
+export function createSweepAgeJob(
+  deps: CheckAgeDeps & { readonly everyCreator: () => Promise<readonly CreatorId[]> },
+) {
   return async (logger: JobLogger): Promise<void> => {
-    let after: ConversationId | null = null;
     let read = 0;
     let held = 0;
     let failed = 0;
-    for (;;) {
-      const page = await deps.conversations.list(after, SWEEP_PAGE);
-      for (const target of page) {
-        try {
-          if (await checkOne(deps, target, true, `sweep_age:${target.conversationId}`, logger)) held += 1;
-        } catch {
-          failed += 1;
+    for (const creatorId of await deps.everyCreator()) {
+      let after: ConversationId | null = null;
+      for (;;) {
+        const from: ConversationId | null = after;
+        const page: readonly ConversationId[] = await deps.uow.inTenant(creatorId, (tx) =>
+          tx.conversations.idsAfter(from, SWEEP_PAGE),
+        );
+        for (const conversationId of page) {
+          try {
+            const target = { creatorId, conversationId };
+            if (await checkOne(deps, target, true, `sweep_age:${conversationId}`, logger)) held += 1;
+          } catch {
+            failed += 1;
+          }
+          read += 1;
         }
-        read += 1;
+        const last = page.at(-1);
+        if (last === undefined || page.length < SWEEP_PAGE) break;
+        after = last;
       }
-      const last = page.at(-1);
-      if (last === undefined || page.length < SWEEP_PAGE) break;
-      after = last.conversationId;
     }
     if (failed > 0) logger.warn({ failed }, 'sweep_age: conversations that could not be read');
     logger.info({ read, held }, 'sweep_age: stored conversations read by the age watch');

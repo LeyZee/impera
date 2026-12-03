@@ -54,6 +54,7 @@ export function wireConversations(
     cardReader: agent.cardReader,
     keywordWatch: agent.keywordWatch,
     ageWatch: agent.ageWatch,
+    everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
     ...(agent.followUps !== undefined && { followUps: agent.followUps }),
     typing: {
       delaysMs: bubbleDelays,

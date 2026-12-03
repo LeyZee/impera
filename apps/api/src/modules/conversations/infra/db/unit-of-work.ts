@@ -99,6 +99,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .orderBy(schema.conversations.id);
         return rows.map((row) => ConversationIdSchema.parse(row.id));
       },
+      async idsAfter(after, limit) {
+        const rows = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(after === null ? undefined : sql`${schema.conversations.id} > ${after}`)
+          .orderBy(schema.conversations.id)
+          .limit(limit);
+        return rows.map((row) => ConversationIdSchema.parse(row.id));
+      },
       async idsInState(state) {
         const rows = await tx
           .select({ id: schema.conversations.id })
