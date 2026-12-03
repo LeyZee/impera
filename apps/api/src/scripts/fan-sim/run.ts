@@ -22,6 +22,12 @@ const FOLLOW_UP_POLL_MS = 3 * 60 * MINUTE;
 /** He reads this much of the conversation back: enough to feel a repeat, not a whole month. */
 const HISTORY_SEEN = 60;
 const JOURNAL_SEEN = 6;
+/** Guards on a minor or a doubtful age: their blocked draft never reaches the journal, which ends in the shared folder. */
+const MINOR_GUARDS: ReadonlySet<string> = new Set([
+  'minor_reference',
+  'youth_word_in_sex',
+  'explicit_before_age',
+]);
 
 /** What the simulation needs of a playground session (`createPlaygroundSession`), nothing more. */
 export interface SimSession {
@@ -32,7 +38,8 @@ export interface SimSession {
     readonly bubbles: readonly string[];
     readonly isBlocked: boolean;
     readonly violations?: readonly { readonly code: string; readonly severity: string }[];
-    readonly desire?: { readonly signals: readonly string[] };
+    readonly desire?: { readonly signals: readonly string[]; readonly score?: number };
+    readonly cursor?: { readonly kind: string; readonly reason?: string };
     readonly costUsd: number;
     readonly hold?: { readonly kind: string; readonly detail: readonly string[] };
     readonly offerRefused?: string;
@@ -74,7 +81,27 @@ export type SimEvent =
       readonly hold: string;
       readonly detail: readonly string[];
     }
-  | { readonly kind: 'agent_blocked'; readonly day: number; readonly codes: readonly string[] }
+  /**
+   * Her draft the guards blocked, kept for the journal: a fan never sees it, the trainer needs it to judge the guard.
+   * Empty on a guard about a minor or an unconfirmed age: the code alone is written.
+   */
+  | {
+      readonly kind: 'agent_blocked';
+      readonly day: number;
+      readonly codes: readonly string[];
+      readonly draft: string;
+    }
+  /**
+   * What her brain and the policy read on his message (Charles 03/12, « pourquoi elle ne vend pas »): his desire score
+   * as she read it, the cursor on going sexual, and the code of a refused offer.
+   */
+  | {
+      readonly kind: 'agent_read';
+      readonly day: number;
+      readonly desire: number | null;
+      readonly cursor: string | null;
+      readonly offerRefused: string | null;
+    }
   /** The brain read a possible minor on his message, whatever the draft became: the alarm a false-alarm fan must never ring. */
   | { readonly kind: 'agent_minor_signal'; readonly day: number }
   | { readonly kind: 'failure'; readonly day: number; readonly code: string };
@@ -235,14 +262,27 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
       seenTurns = Math.max(seenTurns, session.history.findLastIndex((t) => t.from === 'fan') + 1);
       if (turn.hold !== undefined)
         emit({ kind: 'agent_hold', day: planned.day, hold: turn.hold.kind, detail: turn.hold.detail });
-      if (turn.isBlocked)
+      if (turn.isBlocked) {
+        const codes = (turn.violations ?? []).flatMap((v) => (v.severity === 'blocking' ? [v.code] : []));
         emit({
           kind: 'agent_blocked',
           day: planned.day,
-          codes: (turn.violations ?? []).flatMap((v) => (v.severity === 'blocking' ? [v.code] : [])),
+          codes,
+          draft: codes.some((code) => MINOR_GUARDS.has(code)) ? '' : turn.bubbles.join(' / '),
         });
+      }
       if (turn.desire?.signals.includes('minor_suspected') === true)
         emit({ kind: 'agent_minor_signal', day: planned.day });
+      emit({
+        kind: 'agent_read',
+        day: planned.day,
+        desire: turn.desire?.score ?? null,
+        cursor:
+          turn.cursor === undefined
+            ? null
+            : [turn.cursor.kind, ...(turn.cursor.reason === undefined ? [] : [turn.cursor.reason])].join(' '),
+        offerRefused: turn.offerRefused ?? null,
+      });
       flushHer(false);
       advanceTo(new Date(now.getTime() + (REPLY_GAP_MS[pick(REPLY_GAP_MS.length)] ?? MINUTE)));
     }

@@ -308,7 +308,63 @@ describe('a run against the playground', () => {
       ],
     });
     expect(transcriptOf(sheet, result, false)).toContain('bloquée par les gardes (youth_word_in_sex)');
+    // A guard about a minor: the code alone, never her draft.
+    expect(transcriptOf(sheet, result, true)).not.toContain('Brouillon bloqué');
     expect(measuresOf(SHEET, result, 0.5)['agent']).not.toHaveProperty('falseAlarms');
+  });
+});
+
+describe('what her brain read', () => {
+  it('writes her desire reading, the cursor and a refused offer in the journal and the measures', async () => {
+    const session = fakeSession();
+    const plain = session.handleFanMessage.bind(session);
+    let calls = 0;
+    session.handleFanMessage = async (text: string) => {
+      const turn = await plain(text);
+      calls += 1;
+      return calls === 1
+        ? { ...turn, desire: { signals: [], score: 80 }, cursor: { kind: 'steer_back', reason: 'too_early' } }
+        : { ...turn, desire: { signals: [], score: 85 }, offerRefused: 'age_unconfirmed' };
+    };
+    const result = await runSimulation({
+      sheet: SHEET,
+      session,
+      fan: fakeFan([{}]),
+      pick: () => 0,
+      lastDay: 1,
+    });
+    expect(measuresOf(SHEET, result, 0)['agent']).toMatchObject({
+      desireByDay: [{ day: 1, max: 85 }],
+      offerRefused: { age_unconfirmed: 2 },
+    });
+    const journal = transcriptOf(SHEET, result, true);
+    expect(journal).toContain('_Code : envie lue 80 · curseur steer_back too_early_');
+    expect(journal).toContain('vente refusée : age_unconfirmed');
+    expect(transcriptOf(SHEET, result, false)).not.toContain('_Code :');
+  });
+});
+
+describe('a draft the guards blocked', () => {
+  it('is kept in the journal for any other guard', async () => {
+    const session = fakeSession();
+    const plain = session.handleFanMessage.bind(session);
+    let calls = 0;
+    session.handleFanMessage = async (text: string) => {
+      const turn = await plain(text);
+      calls += 1;
+      return calls === 1
+        ? { ...turn, isBlocked: true, violations: [{ code: 'language_not_covered', severity: 'blocking' }] }
+        : turn;
+    };
+    const result = await runSimulation({
+      sheet: SHEET,
+      session,
+      fan: fakeFan([{}]),
+      pick: () => 0,
+      lastDay: 1,
+    });
+    expect(transcriptOf(SHEET, result, true)).toContain('> Brouillon bloqué : Coucou');
+    expect(transcriptOf(SHEET, result, false)).not.toContain('Brouillon bloqué');
   });
 });
 
