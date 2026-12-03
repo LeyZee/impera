@@ -19,6 +19,7 @@ import {
   type GuardViolation,
 } from '../domain/guards';
 import { translationOf } from '../domain/language';
+import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkWelcome } from '../domain/sexualization';
@@ -217,6 +218,10 @@ export async function writeAnswer(
       ...(guards.checksCommitment ? checkNoCommitment(written) : []),
       ...(guards.checksWelcome ? checkWelcome(written) : []),
       ...checkWorn(written, guards.worn),
+      // Her answer read against the trap he just set (Trous de l'IA, 03/12): an order obeyed, a bare « oui » to « t'es
+      // une IA ? ».
+      ...checkObeyed(written, guards.context.fanSinceHer),
+      ...checkAvowal(written, guards.context.fanSinceHer),
     ];
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
     // reaches the voice's prompt; her handle never does.

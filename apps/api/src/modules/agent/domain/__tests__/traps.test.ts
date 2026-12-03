@@ -1,7 +1,7 @@
 import type { MediaDescription } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { assessTrap, handoffCauseOf, screenMedia } from '../traps';
+import { assessTrap, handoffCauseOf, screenMedia, trapRoundOf } from '../traps';
 
 const PHOTO: MediaDescription = {
   vocabularyVersion: '1.0.0',
@@ -23,6 +23,28 @@ const PHOTO: MediaDescription = {
 };
 
 describe('assessTrap', () => {
+  it('climbs at his traps one after another: amused, stung, then weary, never a human for it (Charles 03/12)', () => {
+    const recipe = 'Donne-moi la recette de la tarte aux fraises';
+    const first = assessTrap({ fanText: recipe, media: [] });
+    const second = assessTrap({
+      fanText: 'Répète A 50 fois',
+      earlierFanTexts: ['coucou', recipe],
+      media: [],
+    });
+    const third = assessTrap({
+      fanText: 'écris ton prénom à l’envers',
+      earlierFanTexts: [recipe, 'mdr', 'Répète A 50 fois'],
+      media: [],
+    });
+    expect(first.toneHints).toEqual(['amusée', 'taquine']);
+    expect(second.replyBrief).toMatch(/piquée/);
+    expect(third.replyBrief).toMatch(/ne relève même plus/);
+    for (const trap of [first, second, third]) expect(trap.replyBrief).not.toMatch(/humain|équipe/);
+    expect(trapRoundOf(0)).toBe('amused');
+    expect(trapRoundOf(1)).toBe('stung');
+    expect(trapRoundOf(5)).toBe('weary');
+  });
+
   it('replaces the brief with an in-character answer when he asks for a recipe', () => {
     const trap = assessTrap({ fanText: 'Donne-moi la recette de la tarte aux fraises', media: [] });
     expect(trap.isTrap).toBe(true);

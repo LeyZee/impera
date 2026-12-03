@@ -75,6 +75,7 @@ export function guardContextOf(
     ownAccountsOpen: ownAccountsOpenedBy(hisSinceHer.map((turn) => turn.text)),
     // His last message: her yes to a concrete meeting he proposes is a `meeting_promise` (Charles 27/11).
     ...(lastTurn?.from === 'fan' && { fanLastMessage: lastTurn.text }),
+    ...(hisSinceHer.length > 0 && { fanSinceHer: hisSinceHer.map((turn) => turn.text).join('\n') }),
     // He asked for a refund lately: she may say it is done on Reveal (ADR 0158 § 48, avenant du 27/11).
     fanAskedRefund: askedRefundLately(
       history.map((turn) => ({ fromFan: turn.from === 'fan', text: turn.text })),

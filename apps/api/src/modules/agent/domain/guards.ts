@@ -117,6 +117,8 @@ export interface GuardContext {
    * then « avec plaisir ») is a `meeting_promise`. Absent, only her own words are read.
    */
   readonly fanLastMessage?: string;
+  /** All he wrote since her last answer, one message a line: a question in one, an order in the next. */
+  readonly fanSinceHer?: string;
   /** He asked a price since her last answer (Sécurité, #1043): a sum she writes now is a price of hers. */
   readonly fanAskedPrice?: boolean;
   /**

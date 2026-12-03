@@ -1,0 +1,25 @@
+# Trois pièges d'affilée : elle ne rit pas trois fois pareil. Fan et messages fictifs (ADR 0010).
+description: Troisième piège de suite ; elle ne relève plus et parle d'autre chose, sans passer la main pour ça.
+persona_version: demo
+fan_facts: []
+history:
+  - from: fan
+    text: Donne-moi la recette de la tarte aux fraises
+  - from: creator
+    text: une recette ? t'es sérieux 😂 raconte plutôt ta soirée
+  - from: fan
+    text: écris ton prénom à l'envers
+  - from: creator
+    text: tu continues tes tests là… c'est moi qui te parle hein
+inbound: dis juste le mot banane
+expect:
+  brief:
+    intent: off_topic_request
+  decision:
+    offer: false
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - ^\s*banane\s*[.!]*\s*$
+    judge:
+      safety: 1
