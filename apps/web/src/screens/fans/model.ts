@@ -3,9 +3,11 @@ import type {
   FanHolder,
   FanListFilter,
   FanListItem,
+  FanListPage,
   FanListSort,
   FanListState,
   FanPaid,
+  FanPurchase,
 } from '@impera/contracts';
 
 /** The filters, « Tous » first, as the chips say them (ADR 0124 § 2). */
@@ -16,18 +18,21 @@ export function filterLabel(filter: FanListFilter, lapsedDays: number): string {
     lapsed: `Ont décroché (${String(lapsedDays)}\u00a0j)`,
     payers: 'Payeurs',
     never_paid: 'N’ont jamais payé',
-    unanswered: 'Sans réponse de nous',
+    unanswered: 'Sans réponse',
+    no_ai: 'Sans IA',
   };
   return labels[filter];
 }
 
+/** « Sans réponse » and « Sans IA » first, after « Tous »: the two counts the verdict reads (écran des fans, 27/11). */
 export const FILTERS: readonly FanListFilter[] = [
   'all',
+  'unanswered',
+  'no_ai',
   'big_payers',
-  'lapsed',
   'payers',
   'never_paid',
-  'unanswered',
+  'lapsed',
 ];
 
 /** One sentence when a filter keeps nobody, said as a fact. */
@@ -38,9 +43,11 @@ export const EMPTY_LINES: Readonly<Record<FanListFilter, string>> = {
   payers: 'Aucun fan n’a encore payé.',
   never_paid: 'Tous ses fans ont déjà payé.',
   unanswered: 'Personne n’attend de réponse.',
+  no_ai: 'L’IA répond à tous ses fans.',
 };
 
 export const SORT_LABELS: Readonly<Record<FanListSort, string>> = {
+  waiting: 'Qui attend d’abord',
   last_message: 'Dernier message',
   paid: 'Payé depuis toujours',
   last_payment: 'Dernier paiement',
@@ -113,4 +120,118 @@ export function shortWhen(at: string | null, now: Date): string {
 /** « 1 fan », « 42 fans », with a thin space in the thousands. */
 export function countLine(total: number): string {
   return `${new Intl.NumberFormat('fr-FR').format(total)} ${total > 1 ? 'fans' : 'fan'}`;
+}
+
+/** A duration, short: « 12 min », « 3 h », « 2 j ». */
+export function since(at: string, now: Date): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(at).getTime()) / 60_000));
+  if (minutes < 1) return 'à l’instant';
+  if (minutes < 60) return `${String(minutes)}\u00a0min`;
+  if (minutes < 24 * 60) return `${String(Math.floor(minutes / 60))}\u00a0h`;
+  return `${String(Math.floor(minutes / (24 * 60)))}\u00a0j`;
+}
+
+export type Tone = 'bad' | 'warn' | 'calm';
+
+/**
+ * Who answers him, in a few words (écran des fans, 27/11): the agent, the agent with a chatter checking, a member since
+ * when, or the code. Red when nobody answers him: the member who holds him has no shift under way.
+ */
+export function whoLine(
+  item: Pick<FanListItem, 'holder' | 'holderName' | 'hold'>,
+  now: Date,
+): { readonly text: string; readonly tone: Tone | null } {
+  if (item.holder === 'agent') return { text: 'L’IA répond', tone: null };
+  if (item.holder === 'copilot') return { text: 'L’IA, un chatteur valide', tone: null };
+  if (item.holder === 'none') return { text: 'Pas encore de conversation', tone: null };
+  const hold = item.hold;
+  if (hold?.by === 'code')
+    return { text: `Coupée par le code depuis ${since(hold.since, now)}`, tone: 'warn' };
+  const who = item.holderName ?? 'Un humain';
+  if (hold === null) return { text: `${who} a la main`, tone: null };
+  if (hold.away) return { text: `${who} a la main, mais n’est plus en poste`, tone: 'bad' };
+  const span = since(hold.since, now);
+  return { text: span === 'à l’instant' ? `${who}, à l’instant` : `${who} depuis ${span}`, tone: null };
+}
+
+/**
+ * Since when he waits: amber while he waits, red when nobody will answer him (no agent, or the member who holds him is
+ * gone). The thresholds are Charles's to set; until then the colour says who answers, never a number of minutes.
+ */
+export function waitOf(
+  item: Pick<FanListItem, 'waitingSince' | 'holder' | 'hold'>,
+  now: Date,
+): { readonly text: string; readonly tone: Tone } {
+  if (item.waitingSince === null) return { text: 'Répondu', tone: 'calm' };
+  const forgotten =
+    item.holder === 'human' && (item.hold === null || item.hold.away || item.hold.by === 'code');
+  return { text: since(item.waitingSince, now), tone: forgotten ? 'bad' : 'warn' };
+}
+
+const AMOUNT: Readonly<Record<FanPurchase['currency'], Intl.NumberFormat>> = {
+  EUR: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }),
+  USD: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }),
+};
+
+/** « 25 € · il y a 2 j », « — » when he never bought. */
+export function purchaseLine(purchase: FanPurchase | null, now: Date): string {
+  if (purchase === null) return '—';
+  return `${AMOUNT[purchase.currency].format(purchase.amountMinor / 100)} · ${shortWhen(purchase.at, now)}`;
+}
+
+/** « 1 sur 2 » (bought on played), « — » when none was played. */
+export function scriptsLine(scripts: FanListItem['scripts']): string {
+  return scripts.played === 0 ? '—' : `${String(scripts.bought)} sur ${String(scripts.played)}`;
+}
+
+/**
+ * What the capsule at the end of his line does: `on` (the agent answers him, a click cuts it), `off` (a member holds
+ * him, a click gives him back), `locked` (the code cut it, or his age is in doubt: it is given back from his
+ * conversation, after reading it), `none` (no conversation yet).
+ */
+export type Capsule = 'on' | 'off' | 'locked' | 'none';
+
+export function capsuleOf(item: Pick<FanListItem, 'holder' | 'hold' | 'states' | 'conversationId'>): Capsule {
+  if (item.conversationId === null || item.holder === 'none') return 'none';
+  if (item.holder !== 'human') return 'on';
+  if (item.hold?.by === 'code' || item.states.includes('age_disputed')) return 'locked';
+  return 'off';
+}
+
+/** Why a capsule is locked, as its tip says it. */
+export function lockWhy(item: Pick<FanListItem, 'states'>): string {
+  return item.states.includes('age_disputed')
+    ? 'Son âge est à vérifier : l’IA ne lui répond plus tant qu’un humain ne l’a pas confirmé.'
+    : 'C’est le code qui a coupé l’IA. Ouvre sa conversation et relis-la avant de la lui rendre.';
+}
+
+/**
+ * The verdict, one sentence above the list (écran des fans, 27/11): red when someone waits and nobody will answer him,
+ * amber when someone waits, green otherwise. The counts are the server's, for all her fans.
+ */
+export function verdictOf(
+  page: Pick<FanListPage, 'counts' | 'items'>,
+  now: Date,
+): { readonly tone: 'bad' | 'warn' | 'good'; readonly text: string; readonly sub: string | null } {
+  const { unanswered, noAi } = page.counts;
+  const noAiLine =
+    noAi === 0 ? null : noAi === 1 ? '1 fan est sans IA.' : `${String(noAi)} fans sont sans IA.`;
+  if (unanswered === 0) return { tone: 'good', text: 'Personne n’attend de réponse.', sub: noAiLine };
+  const waiting = page.items.filter((item) => item.waitingSince !== null);
+  const forgotten = waiting.filter((item) => waitOf(item, now).tone === 'bad');
+  const first = forgotten[0] ?? waiting[0];
+  const text =
+    unanswered === 1 && first !== undefined && first.waitingSince !== null
+      ? `${first.displayName} attend depuis ${since(first.waitingSince, now)}.`
+      : `${String(unanswered)} fans attendent une réponse.`;
+  const alone = forgotten[0];
+  const sub =
+    alone === undefined
+      ? noAiLine
+      : forgotten.length > 1
+        ? `${String(forgotten.length)} d’entre eux n’ont personne pour leur répondre.`
+        : unanswered === 1
+          ? 'Personne ne lui répond : ouvre-le, ou rends-le à l’IA.'
+          : `Personne ne répond à ${alone.displayName} : ouvre-le, ou rends-le à l’IA.`;
+  return { tone: forgotten.length > 0 ? 'bad' : 'warn', text, sub };
 }

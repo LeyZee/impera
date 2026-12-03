@@ -17,17 +17,16 @@ export function readsFans(me: { readonly role: string; readonly teamScope: strin
 }
 
 /**
- * Suivi's views (ADR 0024, P4-01, ADR 0134 § 5): the conversations, every fan of a creator for those who read them,
- * and the alerts, sub-views and no new tab of the rail. Without a count: the alerts are no inbox, what asks for a hand
+ * Suivi's views (ADR 0024, P4-01, ADR 0134 § 5): the conversations and the alerts, sub-views and no new tab of the
+ * rail. Every fan of a creator is the first tab of her sheet in Créatrices since the écran des fans (27/11). Without a count: the alerts are no inbox, what asks for a hand
  * is in « À traiter ».
  */
-export function SuiviNav({ fans }: { fans: boolean }): JSX.Element {
+export function SuiviNav(): JSX.Element {
   return (
     <SubNav
       label="Suivi"
       items={[
         { to: '/suivi', label: screenLabel('/suivi') },
-        ...(fans ? [{ to: '/suivi/fans' as const, label: screenLabel('/suivi/fans') }] : []),
         { to: '/suivi/alertes', label: screenLabel('/suivi/alertes') },
       ]}
     />

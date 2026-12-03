@@ -1,0 +1,2 @@
+ALTER TABLE "script_cadences" ADD COLUMN "stock_active_days" smallint;--> statement-breakpoint
+ALTER TABLE "script_cadences" ADD CONSTRAINT "script_cadences_stock_active_days_check" CHECK ("script_cadences"."stock_active_days" between 1 and 365);

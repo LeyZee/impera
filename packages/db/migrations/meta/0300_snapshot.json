@@ -1,6 +1,6 @@
 {
-  "id": "1b07a52d-5379-4894-a208-2d1d63bd3a92",
-  "prevId": "506ffc97-3650-4e81-b984-2c8d101bdfe1",
+  "id": "264f17c4-4b7e-472b-bba6-b006a46234c4",
+  "prevId": "220ebdbf-6e65-4265-bc27-41a97e4fc573",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -23048,6 +23048,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "stock_active_days": {
+          "name": "stock_active_days",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "stock_active": {
           "name": "stock_active",
           "type": "integer",
@@ -23186,6 +23192,10 @@
         "script_cadences_stock_share_check": {
           "name": "script_cadences_stock_share_check",
           "value": "\"script_cadences\".\"stock_share\" between 1 and 100"
+        },
+        "script_cadences_stock_active_days_check": {
+          "name": "script_cadences_stock_active_days_check",
+          "value": "\"script_cadences\".\"stock_active_days\" between 1 and 365"
         },
         "script_cadences_stock_check": {
           "name": "script_cadences_stock_check",

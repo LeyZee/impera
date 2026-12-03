@@ -357,5 +357,16 @@ describe('her close-only words and her emoji streak (Charles 26/11)', () => {
     ).toBe(true);
     expect(withBehavior({ capitalization: 'shout' })).toBe(false);
     expect(withBehavior({ mark_spacing: 'thin' })).toBe(false);
+    // Her bubble length (audit du 03/12): whole characters, within bounds.
+    expect(withBehavior({ bubble_chars_target: 45, bubble_chars_max: 120 })).toBe(true);
+    expect(withBehavior({ bubble_chars_target: 4 })).toBe(false);
+    expect(withBehavior({ bubble_chars_max: 45.5 })).toBe(false);
+    // Her exchanges by moment: a known moment, his words and hers, nothing else.
+    const withPairs = (voice_examples: unknown) =>
+      PersonaV2Schema.safeParse({ ...raw, agent: { ...raw.agent, voice_examples } }).success;
+    expect(withPairs([{ situation: 'flirt', fan: 'salut', reply: 'coucou toi' }])).toBe(true);
+    expect(withPairs([{ situation: 'drague', fan: 'salut', reply: 'coucou toi' }])).toBe(false);
+    expect(withPairs([{ situation: 'flirt', fan: ' ', reply: 'coucou toi' }])).toBe(false);
+    expect(withPairs([{ situation: 'flirt', fan: 'salut', reply: 'coucou', note: 'x' }])).toBe(false);
   });
 });

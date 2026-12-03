@@ -38,6 +38,8 @@ export interface GuardViolation {
 export interface GuardSettings {
   readonly maxBubbles: number;
   readonly maxBubbleChars: number;
+  /** Her usual bubble in characters (`bubble_chars_target`): told to the voice, never a guard. Absent, not told. */
+  readonly bubbleCharsTarget?: number;
   /** Persona disgusts and hard limits, with their variants (persona-schema.md: also security data). */
   readonly forbiddenTerms: readonly string[];
   /** The only pet names she gives (`behavior.pet_names`); undefined: not checked. */
@@ -1656,9 +1658,12 @@ export function isBlocked(violations: readonly GuardViolation[]): boolean {
   return violations.some((v) => v.severity === 'blocking');
 }
 
-/** The soft guards that ask for one more writing of her answer (passe 1, 21/11; emojis, 26/11). */
+/** The soft guards that ask for one more writing of her answer (passe 1, 21/11; emojis, 26/11; length, 03/12). */
 export const REWRITTEN_SOFT: readonly GuardCode[] = [
   'repetition',
+  // Longer than her longest bubble, or a tic of a machine (audit de personnalité du 03/12): written once more.
+  'bubble_too_long',
+  'ai_tic',
   'emoji_misuse',
   'refund_unasked',
   'custom_unasked',
