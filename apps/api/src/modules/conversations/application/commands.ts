@@ -4,6 +4,7 @@ import {
   ConversationIdSchema,
   DomainError,
   cardReadRunAt,
+  checkAgeJobKey,
   jobKeyFor,
   MessageIdSchema,
   newId,
@@ -180,6 +181,8 @@ export interface CommandDeps {
 }
 
 const NEW_FAN_MESSAGE = 'Nouveau message du fan';
+/** Messages read late come in a batch: the whole conversation is read once, this long after the last of them. */
+const LATE_READ_SETTLE_MS = 60_000;
 const TAKEN_OVER = 'Conversation reprise par un humain';
 const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
 const NOTHING_SENT = 'Placé dans Reveal, rien envoyé dans les 15 minutes';
@@ -244,7 +247,7 @@ async function settleSentByHand(
  * Closes every draft still open: they answer a conversation that has moved on. A placed draft of which something
  * already left is decided by it (ADR 0086 § 5); any other expires.
  */
-async function expireOpenDrafts(
+export async function expireOpenDrafts(
   tx: Transaction,
   conversation: Conversation,
   reason: string,
@@ -492,6 +495,23 @@ export function createConversationCommands({
           }
           if (isFresh) await watchKeywords(tx, conversation, input.correlationId, at);
         }
+        // His age is read in what is stored, whoever answers him: his recent messages at once after a live one, the
+        // whole conversation once messages read late have settled (a turn of hers read late changes how his is read).
+        const late = input.catchUp === true;
+        if (isInbound || late)
+          await tx.jobs.enqueue(
+            'conversation.check_age',
+            {
+              creatorId: input.creatorId,
+              conversationId: conversation.id,
+              correlationId: input.correlationId,
+              whole: late,
+            },
+            {
+              jobKey: checkAgeJobKey(conversation.id, late),
+              runAt: late ? new Date(at.getTime() + LATE_READ_SETTLE_MS) : at,
+            },
+          );
         return { conversationId: conversation.id, isNew: true };
       });
       if (decided.settled) await afterDecision(input.creatorId, input.correlationId);

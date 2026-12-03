@@ -99,6 +99,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .orderBy(schema.conversations.id);
         return rows.map((row) => ConversationIdSchema.parse(row.id));
       },
+      async idsAfter(after, limit) {
+        const rows = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(after === null ? undefined : sql`${schema.conversations.id} > ${after}`)
+          .orderBy(schema.conversations.id)
+          .limit(limit);
+        return rows.map((row) => ConversationIdSchema.parse(row.id));
+      },
       async idsInState(state) {
         const rows = await tx
           .select({ id: schema.conversations.id })
@@ -210,6 +219,25 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
             isLocked: media.isLocked,
           })),
           origin: row.origin === null ? null : MessageOriginSchema.parse(row.origin),
+        }));
+      },
+      async forAgeWatch(conversationId, limit) {
+        const rows = await tx
+          .select({
+            direction: schema.messages.direction,
+            text: schema.messages.text,
+            at: schema.messages.platformCreatedAt,
+            storedAt: schema.messages.createdAt,
+          })
+          .from(schema.messages)
+          .where(eq(schema.messages.conversationId, conversationId))
+          .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+          .limit(limit);
+        return rows.reverse().map((row) => ({
+          direction: MessageDirectionSchema.parse(row.direction),
+          text: row.text,
+          at: row.at,
+          storedAt: row.storedAt,
         }));
       },
       async herRecent(limit) {
