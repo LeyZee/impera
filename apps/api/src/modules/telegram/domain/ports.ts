@@ -182,6 +182,8 @@ export interface ChannelRecord {
   readonly archived: boolean;
   /** Her time zone, for the hours of her channel's week (ADR 0162). */
   readonly timeZone: string;
+  /** Her display name, for the owners' preview of a post (ADR 0162 § 3.2). */
+  readonly creatorName: string;
 }
 
 /** The creators' channels, as the admin role; each save writes `audit_log`. */

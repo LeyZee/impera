@@ -8,6 +8,7 @@ import { channelWriterPersona } from '../modules/agent';
 import {
   startTelegramModule,
   type ChannelLinksSource,
+  type ChannelPreview,
   type ChannelVisualsSource,
   type ChannelPersonaSource,
   type TelegramModule,
@@ -53,6 +54,8 @@ export async function wireTelegram(
     readonly channelLinks?: ChannelLinksSource;
     /** Her channel's visuals, kept by the content drops (ADR 0162 § 5.2). */
     readonly channelVisuals?: ChannelVisualsSource;
+    /** The owners' notification before a post of her channel leaves (ADR 0162 § 3.2). */
+    readonly channelPreview?: ChannelPreview;
   },
 ): Promise<WiredTelegram> {
   const { config, db, adminDb, logger, requireRole, recentLogin } = shared;
@@ -65,6 +68,7 @@ export async function wireTelegram(
           db,
           ...(deps.channelLinks !== undefined && { channelLinks: deps.channelLinks }),
           ...(deps.channelVisuals !== undefined && { channelVisuals: deps.channelVisuals }),
+          ...(deps.channelPreview !== undefined && { channelPreview: deps.channelPreview }),
           encryptionKeys: credentialKeys,
           onUnreadableTokens: (bots) => {
             logger.error({ bots }, 'Telegram bot tokens unreadable with CREDENTIALS_ENCRYPTION_KEYS');

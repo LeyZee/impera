@@ -1,5 +1,6 @@
 import type {
   ChannelPlannedPost,
+  PushMessage,
   ChannelPlannedPostId,
   ChannelPostDraft,
   ChannelPostState,
@@ -101,3 +102,12 @@ export interface ChannelVisualsSource {
     mediaIds: readonly string[],
   ): Promise<Readonly<Record<string, { dropId: string; fileId: string }>>>;
 }
+
+/**
+ * ADR 0162 § 3.2 (avenant du 03/12/2026): a notification to every owner (`agency_alert`), built by the composition
+ * root on the `alerts` and `notifications` modules. Returns how many were asked; 0 while push is off.
+ */
+export type ChannelPreview = (
+  notice: { readonly objectKey: string; readonly message: PushMessage },
+  at: Date,
+) => Promise<number>;

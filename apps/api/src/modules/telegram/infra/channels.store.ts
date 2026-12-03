@@ -32,6 +32,7 @@ interface ChannelRow {
   config: unknown;
   archivedAt: Date | null;
   timezone: string;
+  displayName: string;
 }
 
 /**
@@ -68,6 +69,7 @@ function toRecord(row: ChannelRow): ChannelRecord | null {
     config: config.success ? { ...config.data, chatId } : null,
     archived: row.archivedAt !== null,
     timeZone: row.timezone,
+    creatorName: row.displayName,
   };
 }
 
@@ -77,6 +79,7 @@ const rowColumns = {
   config: channels.config,
   archivedAt: schema.creators.archivedAt,
   timezone: schema.creators.timezone,
+  displayName: schema.creators.displayName,
 };
 
 /**

@@ -34,11 +34,13 @@ import {
 import type {
   ChannelFile,
   ChannelOutgoing,
+  ChannelPreview,
   ChannelVisualsSource,
   ChannelWeekStore,
   NewPlannedPost,
   WeekPostChange,
 } from '../domain/week-ports';
+import { previewKey, previewMessage, previewsDue } from '../domain/week-preview';
 import { gestureRefusal, locksPost } from '../domain/week-review';
 
 import { channelConfigOf } from './channel';
@@ -57,6 +59,8 @@ export interface ChannelWeekDeps {
   readonly week: ChannelWeekStore;
   readonly telegram: BotChannel;
   readonly visuals: ChannelVisualsSource;
+  /** The owners' notification before a post leaves; without it (push off, tests), no preview. */
+  readonly preview?: ChannelPreview;
 }
 
 /** What each theme asks of the voice, as the code's own words in the advice block (never an instruction to lift). */
@@ -209,14 +213,64 @@ export async function writeTexts(deps: ChannelWeekDeps, now: Date): Promise<numb
 }
 
 /** The creators whose channel is plugged in: the week's store is read one creator at a time (`withTenantJob`). */
-/** The creators whose channel is set and not archived, with their time zone. */
+/** The creators whose channel is set and not archived, with their time zone and name. */
 async function liveChannels(
   deps: ChannelWeekDeps,
-): Promise<readonly { readonly creatorId: CreatorId; readonly timeZone: string }[]> {
+): Promise<
+  readonly { readonly creatorId: CreatorId; readonly timeZone: string; readonly creatorName: string }[]
+> {
   const records = await deps.channels.listChannels();
   return records
     .filter((record) => !record.archived && record.chatId !== null)
-    .map((record) => ({ creatorId: record.creatorId, timeZone: record.timeZone }));
+    .map((record) => ({
+      creatorId: record.creatorId,
+      timeZone: record.timeZone,
+      creatorName: record.creatorName,
+    }));
+}
+
+/**
+ * ADR 0162 § 3.2 (avenant du 03/12/2026), each minute before the sending: the owners hear of each post nobody read yet,
+ * `previewMinutes` before its hour, while publishing is on. Keyed by the post: a replay or the next minute asks nothing
+ * more. Returns the notifications asked.
+ */
+export async function previewDue(deps: ChannelWeekDeps, now: Date): Promise<number> {
+  const preview = deps.preview;
+  if (preview === undefined) return 0;
+  let asked = 0;
+  for (const { creatorId, timeZone, creatorName } of await liveChannels(deps)) {
+    const { config } = await channelConfigOf(deps, creatorId);
+    if (!config.publishing) continue;
+    const today = calendarDayIn(now, timeZone);
+    const monday = addDays(today, 1 - isoWeekday(today));
+    // Across Sunday night, the coming hour may hold Monday's first post.
+    const posts = [
+      ...(await deps.week.week(creatorId, monday)),
+      ...(await deps.week.week(creatorId, addDays(monday, 7))),
+    ];
+    const due = previewsDue(
+      posts.map((post) => ({ ...post, at: new Date(post.at) })),
+      now,
+      config.previewMinutes,
+    );
+    for (const post of due) {
+      asked += await preview(
+        {
+          objectKey: previewKey(post.id),
+          message: previewMessage({
+            creatorId,
+            creatorName,
+            kind: post.kind,
+            at: post.at,
+            timeZone,
+            publishWithoutValidation: config.publishWithoutValidation,
+          }),
+        },
+        now,
+      );
+    }
+  }
+  return asked;
 }
 
 /**

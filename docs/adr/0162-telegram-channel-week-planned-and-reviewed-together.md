@@ -40,7 +40,7 @@ Ce que Telegram permet, vérifié le 21/11/2026 :
 4. **Retirer ne laisse pas de trou** : le code propose aussitôt un autre post pour la même fenêtre, à relire comme les autres. Un post n'est vraiment sauté que si le remplaçant est retiré à son tour.
 5. **Rien n'attend personne** : un post que personne n'a relu part à son heure. La relecture est un droit, jamais une condition. L'interrupteur « Publier sans validation » de l'ADR 0080 § 2.6 reste : éteint, un post non validé ne part pas (pour la mise en route, ou une créatrice qu'on veut tenir de près).
 6. **Les textes d'actualité sont rafraîchis la veille** : un post dont le thème dépend du moment (actualité d'une passion, nouvelle séance) est réécrit la veille à 18 h, avec ce qu'on sait alors. Un texte **validé ou modifié à la main n'est jamais réécrit** par le code.
-7. L'aperçu une heure avant dans le groupe Info de l'agence (ADR 0080 § 2.2) reste, et les gestes restent possibles jusqu'à l'heure.
+7. L'aperçu une heure avant dans le groupe Info de l'agence (ADR 0080 § 2.2) reste, et les gestes restent possibles jusqu'à l'heure. *Avenant du 03/12/2026 : depuis que Telegram ne sert plus que les canaux (décision du 27/11/2026), l'aperçu est une notification Impera à chaque propriétaire (motif `agency_alert` : hors plafond, gardée pendant ses heures calmes), seulement pour un post que personne n'a relu, seulement quand « Publier sur son canal » est allumé, une fois par post ; elle dit le nom de la créatrice et l'heure, jamais le texte, et ouvre sa carte « Son canal Telegram ».*
 8. L'écran de la revue s'appelle **« Ma semaine à valider »**. Il accueille d'abord le canal Telegram ; les Mass DM Reveal (ADR 0137) et les publications Reveal (ADR 0136) y entreront quand ils seront codés, au lieu d'avoir chacun leur écran.
 
 ### 4. Ce que l'IA sait, et jusqu'où elle invente
@@ -119,3 +119,9 @@ Négatives, à surveiller :
 - **Lot T2** (écran, après maquette validée par Charles) : « Ma semaine à valider » au téléphone et sur PC, lignes de « Ma journée ».
 - **Lot T3** : kit de démarrage du bot.
 - **Lot T4** : recherche hebdomadaire sur ses passions ; stories en un geste.
+
+## Avenant du 03/12/2026
+
+- L'aperçu passe du groupe Info à une notification Impera aux propriétaires (§ 7 ci-dessus).
+- « Publier sur son canal » (réglage `publishing`, éteint par défaut) est un interrupteur de la carte « Son canal Telegram », que le propriétaire allume lui-même ; tant qu'il est éteint, aucun post ne part et aucun aperçu n'est envoyé.
+- Le kit du bot (lot T3) est la feuille aux trois étapes de Réglages › Bots Telegram ; le guide « Publier sur son canal Telegram » de l'aide du propriétaire la complète, replié à côté de cet écran.

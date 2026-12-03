@@ -67,6 +67,7 @@ describe('her channel’s week on Postgres', () => {
     kind: 'video' as const,
     description: 'Une nouvelle lingerie noire',
   };
+  const previews: string[] = [];
   const place = { dropId: newId(CreatorIdSchema), fileId: newId(CreatorIdSchema) };
   const visuals: ChannelVisualsSource = {
     eveningCandidates: (creatorId) => Promise.resolve(creatorId === nora ? [visual] : []),
@@ -131,6 +132,10 @@ describe('her channel’s week on Postgres', () => {
       },
       channelWeek: createChannelWeekStore(test.app.db),
       channelVisuals: visuals,
+      channelPreview: (notice) => {
+        previews.push(notice.objectKey);
+        return Promise.resolve(1);
+      },
     });
     telegram.addBot(FAKE_TOKEN, 'agence_bot');
     const added = await module.addBot(FAKE_TOKEN);
@@ -275,6 +280,10 @@ describe('her channel’s week on Postgres', () => {
     );
     if (main === undefined) throw new Error('no main post');
     expect(main.mediaId === null ? undefined : week.thumbnails[main.mediaId]).toEqual(place);
+    // Ten minutes before: the owners hear of it (the preview is 60 minutes by default), and a replay asks nothing more.
+    now = new Date(new Date(main.at).getTime() - 10 * 60_000);
+    await module.jobs.channelSend();
+    await module.jobs.channelSend();
     now = new Date(new Date(main.at).getTime() + 30_000);
     await module.jobs.channelSend();
     await module.jobs.channelSend();
@@ -287,6 +296,10 @@ describe('her channel’s week on Postgres', () => {
       .from(schema.telegramChannelPosts)
       .where(eq(schema.telegramChannelPosts.id, main.id));
     expect(row?.state).toBe('sent');
+    // Told to the owners before it left, never a post of Léa, whose publishing is off.
+    expect(previews).toContain(`telegram-channel-preview:${main.id}`);
+    const leaPosts = (await weekOf(lea, '2026-11-23')).posts.map((post) => post.id);
+    expect(previews.some((key) => leaPosts.some((id) => key.endsWith(id)))).toBe(false);
   });
 
   it('never sends again a post whose answer was lost, and says so', async () => {

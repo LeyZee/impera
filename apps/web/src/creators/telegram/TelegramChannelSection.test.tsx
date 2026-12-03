@@ -201,6 +201,22 @@ describe('Créatrices › Canal Telegram (ADR 0080 § 6)', () => {
     expect(SaveTelegramChannelBodySchema.parse(puts[0]).config.examples).toEqual(['Ce soir je suis là ✨']);
   });
 
+  it('keeps her channel silent until the owner switches publishing on, and says it goes out in public', async () => {
+    const puts = serve({ put: (body) => ({ status: 200, body: echo(body) }) });
+    renderSection();
+    choose(await screen.findByRole('combobox', { name: 'Son canal' }), /Canal de Nora/u);
+    const publishing = screen.getByRole('switch', { name: /Publier sur son canal/u });
+    expect(publishing).toHaveProperty('checked', false);
+    expect(screen.getByText(/rien ne part sur son canal public/u)).toBeTruthy();
+    fireEvent.click(publishing);
+    expect(screen.getByText(/partent sur son canal public/u)).toBeTruthy();
+    fireEvent.click(save());
+    await waitFor(() => {
+      expect(puts).toHaveLength(1);
+    });
+    expect(SaveTelegramChannelBodySchema.parse(puts[0]).config.publishing).toBe(true);
+  });
+
   it('makes a new slot an engagement post, and refuses a second main post on a day', async () => {
     serve({});
     renderSection();
