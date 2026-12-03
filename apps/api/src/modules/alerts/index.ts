@@ -1,5 +1,5 @@
 /** Public entry point of the `alerts` module (P4-01). Other modules import this file only. */
-import type { CreatorId, NotificationOutcome, NotificationRequest } from '@impera/contracts';
+import type { CreatorId, NotificationOutcome, NotificationRequest, PushMessage } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
@@ -93,6 +93,45 @@ export function createSessionReminders(deps: SessionReminderWiring): (now: Date)
       },
       now,
     );
+}
+
+export interface OwnersNotifyWiring {
+  readonly adminDb: Database;
+  readonly agencyTimeZone: () => Promise<string>;
+  readonly notify: (request: NotificationRequest, at: Date) => Promise<NotificationOutcome>;
+  readonly onFailure?: (step: string, error: unknown) => void;
+}
+
+/**
+ * A notice to every owner as an agency alert (`agency_alert`: outside the daily cap, held in the quiet hours), each on
+ * their own clock: the preview of a post of a creator's channel (ADR 0162 § 3.2, avenant du 03/12/2026). An owner not
+ * told is logged, the others are told all the same. Returns the notifications asked.
+ */
+export function createOwnersNotify(
+  deps: OwnersNotifyWiring,
+): (notice: { readonly objectKey: string; readonly message: PushMessage }, at: Date) => Promise<number> {
+  const reads = createRouterReads(deps.adminDb, deps.agencyTimeZone);
+  return async (notice, at) => {
+    let asked = 0;
+    for (const owner of await reads.owners()) {
+      try {
+        await deps.notify(
+          {
+            userId: owner.userId,
+            reason: 'agency_alert',
+            objectKey: notice.objectKey,
+            timeZone: owner.timeZone,
+            message: notice.message,
+          },
+          at,
+        );
+        asked += 1;
+      } catch (error) {
+        deps.onFailure?.('notify', error);
+      }
+    }
+    return asked;
+  };
 }
 
 /** `alerts.route` (ADR 0150 lot 2): built by the composition root once `notifications` and `scheduling` exist. */

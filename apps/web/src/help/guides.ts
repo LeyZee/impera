@@ -429,6 +429,46 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
       },
       {
+        id: 'publier-sur-son-canal',
+        icon: 'creators',
+        title: 'Publier sur son canal Telegram',
+        summary: 'Un bot, son canal, puis sa semaine relue',
+        minutes: '10 min',
+        why: 'Impera prépare chaque samedi sa semaine de posts et les publie à leur heure sur son canal. Tu relis, elle n’a rien à faire.',
+        steps: [
+          {
+            do: 'Réglages › Bots Telegram : « Ajouter un bot ». Suis les trois étapes : le créer avec @BotFather, coller son jeton, puis le faire administrateur de son canal avec le droit de publier.',
+            see: 'son canal dans la liste du bot, sans avertissement en ambre.',
+          },
+          {
+            do: 'Créatrices › sa fiche › Compte › Son canal Telegram : choisis son canal dans « Son canal », règle les créneaux et le lien, puis « Enregistrer ».',
+            see: 'le rythme de ses posts sous le titre, et « La semaine du canal » juste en dessous.',
+          },
+          {
+            do: 'Relis « La semaine du canal » : ouvre un post pour le valider, modifier son texte, changer son visuel, le réécrire avec un conseil ou le retirer.',
+            see: 'en haut, combien de posts restent à relire et quand part le prochain.',
+          },
+          {
+            do: 'Quand sa semaine te va, allume « Publier sur son canal », puis « Enregistrer ».',
+            see: 'l’interrupteur vert, et une notification avant chaque post que personne n’a relu.',
+          },
+        ],
+        rule: [
+          'Rien ne part tant que « Publier sur son canal » est éteint : c’est toi qui l’allumes.',
+          'Son canal est public : tout ce qui part est vu par tous ses abonnés.',
+          'Avec « Publier sans validation » allumé, un post non relu part quand même à son heure.',
+        ],
+        never: [
+          'Coller le jeton du bot ailleurs que dans Réglages › Bots Telegram : ni dans un message, ni dans un fichier partagé.',
+          'Brancher le canal d’une créatrice sur la fiche d’une autre.',
+        ],
+        stuck: [
+          'Son canal n’apparaît pas : le bot n’est pas encore administrateur du canal, ou n’a pas le droit de publier.',
+          'Un post dit « Le bot ne peut pas publier sur le canal » : redonne-lui le droit de publier dans Telegram.',
+          'Plus rien ne part : Réglages › Bots Telegram, « Remplacer le jeton ».',
+        ],
+      },
+      {
         id: 'reconnecter-reveal',
         icon: 'puzzle',
         title: 'Reconnecter Reveal',
@@ -589,7 +629,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Je peux changer le prix qu’elle propose ?',
-        a: 'Non. Le prix vient du code, dans la fourchette de la créatrice. « Réécrire avec une consigne » ne change que le ton et le contenu.',
+        a: 'Non. Le prix est celui de l’étape du script ; le code décide seulement si l’étape suivante peut partir (toujours plus chère que la dernière qu’il a prise). « Réécrire avec une consigne » ne change que le ton et le contenu.',
       },
       {
         q: 'Son canal Telegram ne publie plus rien ?',
