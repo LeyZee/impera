@@ -15,6 +15,7 @@ import {
   COMPLIMENT_TONE_HINTS,
   FLIRT_HINT,
   NO_EMOJI_HINT,
+  QUESTION_STREAK_HINT,
   NO_OPENING_HINT,
   refusedOfferBrief,
   STEER_BACK_BRIEF,
@@ -97,16 +98,33 @@ export function withHints<B extends ShapedBrief>(brief: B, hints: readonly strin
   return { ...brief, toneHints: [...brief.toneHints, ...hints] };
 }
 
-/** The brief with `NO_EMOJI_HINT` when her emoji streak is reached, so the guard never asks a paid rewrite for it. */
+/**
+ * Her last answers that all asked him something before she has none (fan simulé, semaine 1 : a question in every
+ * message reads as « un interrogatoire »). A technical pace, not a rule of the agency.
+ */
+const QUESTION_STREAK_MAX = 3;
+
+/**
+ * The brief with `NO_EMOJI_HINT` when her emoji streak is reached, so the guard never asks a paid rewrite for it, and
+ * with `QUESTION_STREAK_HINT` when her last answers all asked him something.
+ */
 export function withoutEmojiIfDue<B extends ShapedBrief>(
   brief: B,
   history: readonly HistoryTurn[],
   settings: GuardSettings,
 ): B {
   const turns = previousTurnsOf(history.map((turn) => ({ fromFan: turn.from === 'fan', text: turn.text })));
-  return emojiStreakReached(turns, settings.emojiStreakMax ?? DEFAULT_EMOJI_STREAK_MAX)
-    ? { ...brief, toneHints: [...brief.toneHints, NO_EMOJI_HINT] }
-    : brief;
+  const asked = turns.slice(-QUESTION_STREAK_MAX);
+  const questioning =
+    asked.length === QUESTION_STREAK_MAX &&
+    asked.every((turn) => turn.some((bubble) => bubble.includes('?')));
+  const hints = [
+    ...(emojiStreakReached(turns, settings.emojiStreakMax ?? DEFAULT_EMOJI_STREAK_MAX)
+      ? [NO_EMOJI_HINT]
+      : []),
+    ...(questioning ? [QUESTION_STREAK_HINT] : []),
+  ];
+  return hints.length === 0 ? brief : withHints(brief, hints);
 }
 
 /** What the voice writes for a follow-up: decided by code, never by the brain (CLAUDE.md rule 3). */
