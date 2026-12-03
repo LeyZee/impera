@@ -86,6 +86,8 @@ export function useFans(
     initialPageParam: FIRST_PAGE,
     getNextPageParam: (last) => last.nextCursor,
     placeholderData: keepPreviousData,
+    // Who waits changes by the minute: the list is read again on its own, as Suivi is.
+    refetchInterval: 30_000,
     retry: (count, error) => fansErrorKind(error) === 'unavailable' && count < 1,
     retryDelay: 400,
   });

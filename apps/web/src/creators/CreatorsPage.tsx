@@ -43,11 +43,13 @@ import {
   type CreatorTabName,
 } from './search';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
+import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
 import './sheet.css';
 
 import { AgentSwitch } from '@/agent/AgentSwitch';
 import { canSwitch, withPersona } from '@/agent/state';
+import { FansSheet } from '@/screens/fans/FansSheet';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { StructuresView } from '@/scripts/StructuresPage';
 import { CreatorSetupBlock } from '@/setup/SetupBlocks';
@@ -62,6 +64,7 @@ export type CreatorTab = CreatorSheet;
 
 /** What each tab of her sheet is called (ADR 0149 § 1). */
 const TAB_LABELS: Readonly<Record<CreatorTabName, string>> = {
+  fans: 'Fans',
   persona: 'Persona',
   ai: 'IA',
   media: 'Médias',
@@ -291,6 +294,10 @@ export function CreatorsPage({
     }
     if (listing)
       return <CreatorsList creators={creators} sheet={shown} isOwner={isOwner} switches={canSwitch(user)} />;
+    if (shown === 'fans' && current !== undefined) {
+      // Her fans first (écran des fans, 27/11): who waits, who answers him, and the capsule of the agent.
+      return <FansSheet key={current.id} creatorId={current.id} creatorName={current.displayName} />;
+    }
     if (shown === 'agenda' && current !== undefined) {
       return (
         <AgendaSection
@@ -443,6 +450,7 @@ export function CreatorsPage({
           </div>
           <div id={accountCardId('telegram')} className="cr-account__card">
             <TelegramChannelSection creatorId={current.id} onDirty={setTelegramDirty} />
+            <ChannelWeekSection creatorId={current.id} timeZone={current.timezone} />
           </div>
         </div>
       );
@@ -470,7 +478,7 @@ export function CreatorsPage({
       />
     );
   };
-  // The seven tabs of her sheet, in the header like every section's sub-tabs (NAV-10); they say where one is. Each
+  // The tabs of her sheet (her fans, then the seven), in the header like every section's sub-tabs (NAV-10); they say where one is. Each
   // opens on the first of its views this member opens.
   const switchShown = sheets.length > 1 && current !== undefined && !showForm && query.isSuccess;
   const tabs = CREATOR_TABS.flatMap((name) => {

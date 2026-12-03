@@ -282,6 +282,35 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
       },
       {
+        id: 'couper-l-ia-sur-un-fan',
+        icon: 'creators',
+        title: 'Couper ou rendre l’IA sur un fan',
+        summary: 'La capsule de Créatrices › Fans',
+        minutes: '1 min',
+        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper l’IA ou la lui rendre.',
+        steps: [
+          {
+            do: 'Créatrices, la créatrice, onglet « Fans ».',
+            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans IA » les comptent.',
+          },
+          {
+            do: 'La capsule au bout de sa ligne, allumée en vert.',
+            see: '« IA coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
+          },
+          {
+            do: 'Fini : la capsule éteinte de sa ligne.',
+            see: 'elle repasse au vert ; l’IA reprend à son prochain message.',
+          },
+        ],
+        rule: [
+          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à l’IA.',
+          'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
+        ],
+        never: [
+          'Le cadenas : c’est le code qui a coupé l’IA (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
+        ],
+      },
+      {
         id: 'une-demande-sur-mesure',
         icon: 'creators',
         title: 'Une demande sur mesure',
@@ -397,6 +426,46 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         stuck: [
           'Jeton perdu ou montré par erreur : « Révoquer », puis crée-en un autre.',
           'L’agent dit « non autorisé » : le jeton a expiré ou a été révoqué ; crée-en un nouveau.',
+        ],
+      },
+      {
+        id: 'publier-sur-son-canal',
+        icon: 'creators',
+        title: 'Publier sur son canal Telegram',
+        summary: 'Un bot, son canal, puis sa semaine relue',
+        minutes: '10 min',
+        why: 'Impera prépare chaque samedi sa semaine de posts et les publie à leur heure sur son canal. Tu relis, elle n’a rien à faire.',
+        steps: [
+          {
+            do: 'Réglages › Bots Telegram : « Ajouter un bot ». Suis les trois étapes : le créer avec @BotFather, coller son jeton, puis le faire administrateur de son canal avec le droit de publier.',
+            see: 'son canal dans la liste du bot, sans avertissement en ambre.',
+          },
+          {
+            do: 'Créatrices › sa fiche › Compte › Son canal Telegram : choisis son canal dans « Son canal », règle les créneaux et le lien, puis « Enregistrer ».',
+            see: 'le rythme de ses posts sous le titre, et « La semaine du canal » juste en dessous.',
+          },
+          {
+            do: 'Relis « La semaine du canal » : ouvre un post pour le valider, modifier son texte, changer son visuel, le réécrire avec un conseil ou le retirer.',
+            see: 'en haut, combien de posts restent à relire et quand part le prochain.',
+          },
+          {
+            do: 'Quand sa semaine te va, allume « Publier sur son canal », puis « Enregistrer ».',
+            see: 'l’interrupteur vert, et une notification avant chaque post que personne n’a relu.',
+          },
+        ],
+        rule: [
+          'Rien ne part tant que « Publier sur son canal » est éteint : c’est toi qui l’allumes.',
+          'Son canal est public : tout ce qui part est vu par tous ses abonnés.',
+          'Avec « Publier sans validation » allumé, un post non relu part quand même à son heure.',
+        ],
+        never: [
+          'Coller le jeton du bot ailleurs que dans Réglages › Bots Telegram : ni dans un message, ni dans un fichier partagé.',
+          'Brancher le canal d’une créatrice sur la fiche d’une autre.',
+        ],
+        stuck: [
+          'Son canal n’apparaît pas : le bot n’est pas encore administrateur du canal, ou n’a pas le droit de publier.',
+          'Un post dit « Le bot ne peut pas publier sur le canal » : redonne-lui le droit de publier dans Telegram.',
+          'Plus rien ne part : Réglages › Bots Telegram, « Remplacer le jeton ».',
         ],
       },
       {
@@ -697,6 +766,35 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: ['Doute sur l’âge : rendre la main ne suffit pas, vois « Un fan à l’âge douteux ».'],
+      },
+      {
+        id: 'couper-l-ia-sur-un-fan',
+        icon: 'creators',
+        title: 'Couper ou rendre l’IA sur un fan',
+        summary: 'La capsule de Créatrices › Fans',
+        minutes: '1 min',
+        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper l’IA ou la lui rendre.',
+        steps: [
+          {
+            do: 'Créatrices, la créatrice, onglet « Fans ».',
+            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans IA » les comptent.',
+          },
+          {
+            do: 'La capsule au bout de sa ligne, allumée en vert.',
+            see: '« IA coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
+          },
+          {
+            do: 'Fini : la capsule éteinte de sa ligne.',
+            see: 'elle repasse au vert ; l’IA reprend à son prochain message.',
+          },
+        ],
+        rule: [
+          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à l’IA.',
+          'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
+        ],
+        never: [
+          'Le cadenas : c’est le code qui a coupé l’IA (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
+        ],
       },
       {
         id: 'une-annonce-a-l-equipe',
