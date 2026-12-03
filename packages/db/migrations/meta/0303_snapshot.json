@@ -1,6 +1,6 @@
 {
-  "id": "d1b9ca42-6447-4ed0-abe0-0bd5eb3cbd66",
-  "prevId": "36c988c0-3e86-4cb5-9626-a3406f07e85c",
+  "id": "1560f998-f4a3-490b-8821-511a302000d4",
+  "prevId": "85e2b646-637a-4b0f-9dd8-38ab6bee8d5e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3560,6 +3560,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "relaunches_message_id": {
+          "name": "relaunches_message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "idempotency_key": {
           "name": "idempotency_key",
           "type": "text",
@@ -3592,6 +3598,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "drafts_relaunches_message_id_idx": {
+          "name": "drafts_relaunches_message_id_idx",
+          "columns": [
+            {
+              "expression": "relaunches_message_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"drafts\".\"relaunches_message_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3630,6 +3652,15 @@
           "tableFrom": "drafts",
           "tableTo": "user",
           "columnsFrom": ["placed_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "drafts_relaunches_message_id_messages_id_fk": {
+          "name": "drafts_relaunches_message_id_messages_id_fk",
+          "tableFrom": "drafts",
+          "tableTo": "messages",
+          "columnsFrom": ["relaunches_message_id"],
           "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -14139,7 +14170,7 @@
         },
         "pay_period_held_sales_reason_check": {
           "name": "pay_period_held_sales_reason_check",
-          "value": "\"pay_period_held_sales\".\"reason\" in ('chatter_unlinked', 'off_shift', 'status_unknown', 'refund_before_register', 'refund_before_base')"
+          "value": "\"pay_period_held_sales\".\"reason\" in ('chatter_unlinked', 'off_shift', 'late_unlock_contested', 'status_unknown', 'refund_before_register', 'refund_before_base')"
         }
       },
       "isRLSEnabled": false
@@ -14983,7 +15014,7 @@
         },
         "pay_sale_decisions_reason_check": {
           "name": "pay_sale_decisions_reason_check",
-          "value": "\"pay_sale_decisions\".\"reason\" is null or \"pay_sale_decisions\".\"reason\" in ('chatter_unlinked', 'off_shift', 'status_unknown', 'refund_before_register', 'refund_before_base')"
+          "value": "\"pay_sale_decisions\".\"reason\" is null or \"pay_sale_decisions\".\"reason\" in ('chatter_unlinked', 'off_shift', 'late_unlock_contested', 'status_unknown', 'refund_before_register', 'refund_before_base')"
         },
         "pay_sale_decisions_revision_check": {
           "name": "pay_sale_decisions_revision_check",
@@ -15363,6 +15394,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "late_unlock_after_send_hours": {
+          "name": "late_unlock_after_send_hours",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "late_unlock_decisive_hours": {
+          "name": "late_unlock_decisive_hours",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -15431,6 +15474,10 @@
         "payroll_settings_sale_owner_above_check": {
           "name": "payroll_settings_sale_owner_above_check",
           "value": "\"payroll_settings\".\"sale_owner_above_minor\" is null or \"payroll_settings\".\"sale_owner_above_minor\" between 0 and 5000000"
+        },
+        "payroll_settings_late_unlock_check": {
+          "name": "payroll_settings_late_unlock_check",
+          "value": "(\"payroll_settings\".\"late_unlock_after_send_hours\" is null or \"payroll_settings\".\"late_unlock_after_send_hours\" between 1 and 336) and (\"payroll_settings\".\"late_unlock_decisive_hours\" is null or \"payroll_settings\".\"late_unlock_decisive_hours\" between 1 and 168)"
         }
       },
       "isRLSEnabled": false
@@ -17761,6 +17808,326 @@
         "platform_sales_quarantine_amounts_check": {
           "name": "platform_sales_quarantine_amounts_check",
           "value": "\"platform_sales_quarantine\".\"agency_minor\" >= 0 and \"platform_sales_quarantine\".\"creator_minor\" >= 0 and \"platform_sales_quarantine\".\"net_minor\" <= \"platform_sales_quarantine\".\"gross_excl_vat_minor\" and \"platform_sales_quarantine\".\"gross_excl_vat_minor\" <= \"platform_sales_quarantine\".\"gross_incl_vat_minor\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_tracking_link_days": {
+      "name": "platform_tracking_link_days",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_link_id": {
+          "name": "platform_link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clicks": {
+          "name": "clicks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_subscribers": {
+          "name": "new_subscribers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revenue_incl_vat": {
+          "name": "revenue_incl_vat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_tracking_link_days_creator_day_idx": {
+          "name": "platform_tracking_link_days_creator_day_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_tracking_link_days_creator_id_creators_id_fk": {
+          "name": "platform_tracking_link_days_creator_id_creators_id_fk",
+          "tableFrom": "platform_tracking_link_days",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "platform_tracking_link_days_link_fk": {
+          "name": "platform_tracking_link_days_link_fk",
+          "tableFrom": "platform_tracking_link_days",
+          "tableTo": "platform_tracking_links",
+          "columnsFrom": ["platform", "platform_link_id", "creator_id"],
+          "columnsTo": ["platform", "platform_link_id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "platform_tracking_link_days_pk": {
+          "name": "platform_tracking_link_days_pk",
+          "columns": ["platform", "platform_link_id", "day"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "tracking_link_days_read": {
+          "name": "tracking_link_days_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
+          "withCheck": "\"platform_tracking_link_days\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        }
+      },
+      "checkConstraints": {
+        "platform_tracking_link_days_platform_check": {
+          "name": "platform_tracking_link_days_platform_check",
+          "value": "\"platform_tracking_link_days\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "platform_tracking_link_days_counts_check": {
+          "name": "platform_tracking_link_days_counts_check",
+          "value": "\"platform_tracking_link_days\".\"clicks\" >= 0 and \"platform_tracking_link_days\".\"new_subscribers\" >= 0 and \"platform_tracking_link_days\".\"revenue_incl_vat\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_tracking_links": {
+      "name": "platform_tracking_links",
+      "schema": "",
+      "columns": {
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_link_id": {
+          "name": "platform_link_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform_account_id": {
+          "name": "platform_account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "link_created_at": {
+          "name": "link_created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clicks": {
+          "name": "clicks",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "new_subscribers": {
+          "name": "new_subscribers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_subscribers": {
+          "name": "paid_subscribers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revenue_incl_vat": {
+          "name": "revenue_incl_vat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "placement": {
+          "name": "placement",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_tracking_links_creator_idx": {
+          "name": "platform_tracking_links_creator_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_tracking_links_creator_id_creators_id_fk": {
+          "name": "platform_tracking_links_creator_id_creators_id_fk",
+          "tableFrom": "platform_tracking_links",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "platform_tracking_links_account_creator_fk": {
+          "name": "platform_tracking_links_account_creator_fk",
+          "tableFrom": "platform_tracking_links",
+          "tableTo": "platform_accounts",
+          "columnsFrom": ["platform_account_id", "creator_id"],
+          "columnsTo": ["id", "creator_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "platform_tracking_links_pk": {
+          "name": "platform_tracking_links_pk",
+          "columns": ["platform", "platform_link_id"]
+        }
+      },
+      "uniqueConstraints": {
+        "platform_tracking_links_link_creator_unique": {
+          "name": "platform_tracking_links_link_creator_unique",
+          "nullsNotDistinct": false,
+          "columns": ["platform", "platform_link_id", "creator_id"]
+        }
+      },
+      "policies": {
+        "tracking_links_read": {
+          "name": "tracking_links_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator' and \"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "job_read": {
+          "name": "job_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_insert": {
+          "name": "job_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        },
+        "job_update": {
+          "name": "job_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'",
+          "withCheck": "\"platform_tracking_links\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and nullif(current_setting('app.job', true), '') = 'daily_stats'"
+        }
+      },
+      "checkConstraints": {
+        "platform_tracking_links_platform_check": {
+          "name": "platform_tracking_links_platform_check",
+          "value": "\"platform_tracking_links\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "platform_tracking_links_placement_check": {
+          "name": "platform_tracking_links_placement_check",
+          "value": "\"platform_tracking_links\".\"placement\" in ('instagram', 'tiktok', 'x', 'telegram', 'reddit', 'other')"
+        },
+        "platform_tracking_links_counts_check": {
+          "name": "platform_tracking_links_counts_check",
+          "value": "\"platform_tracking_links\".\"clicks\" >= 0 and \"platform_tracking_links\".\"new_subscribers\" >= 0 and \"platform_tracking_links\".\"paid_subscribers\" >= 0 and \"platform_tracking_links\".\"revenue_incl_vat\" >= 0"
         }
       },
       "isRLSEnabled": false
