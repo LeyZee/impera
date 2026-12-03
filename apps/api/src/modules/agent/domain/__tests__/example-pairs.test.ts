@@ -10,7 +10,13 @@ const pair = (situation: VoiceExamplePair['situation'], n: number): VoiceExample
   fan: `message ${String(n)}`,
   reply: `réponse ${String(n)}`,
 });
-const base = { explicitAllowed: false, guardSettings: DEFAULT_GUARD_SETTINGS, turn: 0 };
+const base = {
+  explicitAllowed: false,
+  language: 'french',
+  defaultLanguage: 'french',
+  guardSettings: DEFAULT_GUARD_SETTINGS,
+  turn: 0,
+} as const;
 
 describe('pickExamplePairs', () => {
   it('shows the exchanges of his moment first, then her everyday ones up to the minimum', () => {
@@ -54,6 +60,28 @@ describe('pickExamplePairs', () => {
     expect(
       pickExamplePairs(bank, { ...base, guardSettings: settings, intent: 'flirt' }).map((c) => c.index),
     ).toEqual([1]);
+  });
+
+  it('shows only exchanges in the language she writes, hers first by default (ADR 0168 § 3)', () => {
+    const bank: VoiceExamplePair[] = [
+      pair('flirt', 0),
+      { situation: 'flirt', language: 'english', fan: 'hey you', reply: 'hey there' },
+    ];
+    expect(
+      pickExamplePairs(bank, { ...base, intent: 'flirt', language: 'english' }).map((c) => c.index),
+    ).toEqual([1]);
+    expect(pickExamplePairs(bank, { ...base, intent: 'flirt' }).map((c) => c.index)).toEqual([0]);
+    expect(pickExamplePairs(bank, { ...base, intent: 'flirt', language: 'italian' })).toEqual([]);
+  });
+
+  it('never shows an exchange whose fan side names a minor, whatever she answered', () => {
+    const bank: VoiceExamplePair[] = [
+      { situation: 'small_talk', fan: 'je suis encore au lycée moi, lycéen', reply: 'ah oui ?' },
+      { situation: 'asks_personal_contact', fan: 'donne moi ton snap', reply: 'je reste ici moi' },
+    ];
+    expect(pickExamplePairs(bank, { ...base, intent: 'asks_personal_contact' }).map((c) => c.index)).toEqual([
+      1,
+    ]);
   });
 
   it('names each exchange apart from her corrections in the call log', () => {

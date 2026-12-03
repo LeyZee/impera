@@ -374,6 +374,8 @@ export const VOICE_EXAMPLE_PAIR_MAX_CHARS = 400;
  */
 export const VoiceExamplePairSchema = z.strictObject({
   situation: BriefIntentSchema,
+  /** The language of the exchange; absent, her first spoken language. Shown only when she writes in it (ADR 0168 § 3). */
+  language: z.enum(LANGUAGES).optional(),
   fan: z.string().trim().min(1).max(VOICE_EXAMPLE_PAIR_MAX_CHARS),
   reply: z.string().trim().min(1).max(VOICE_EXAMPLE_PAIR_MAX_CHARS),
 });

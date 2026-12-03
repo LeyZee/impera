@@ -92,6 +92,8 @@ export async function composeTurn(
   const pairs = pickExamplePairs(persona.examplePairs ?? [], {
     ...(brief !== undefined && { intent: brief.intent }),
     explicitAllowed: decided.ageConfirmed && !decided.noExplicit && !care,
+    language: prepared.voiceLanguage.reply,
+    defaultLanguage: persona.spokenLanguages[0],
     guardSettings: persona.guardSettings,
     turn: input.history.length,
   });

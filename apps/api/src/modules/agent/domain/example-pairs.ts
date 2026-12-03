@@ -1,6 +1,6 @@
-import type { BriefIntent, VoiceExamplePair } from '@impera/contracts';
+import type { BriefIntent, Language, VoiceExamplePair } from '@impera/contracts';
 
-import { checkExplicit, checkVoiceOutput, isBlocked, type GuardSettings } from './guards';
+import { checkExplicit, checkVoiceOutput, checkYouthWords, isBlocked, type GuardSettings } from './guards';
 
 /**
  * Her voice shown, not described (audit de personnalité du 03/12): a few of her real exchanges, chosen by code for the
@@ -25,6 +25,10 @@ export interface ExamplePairsFor {
   readonly explicitAllowed: boolean;
   /** Her hard guards: an exchange they would block is never shown, as for her bank of corrections (ADR 0102 § 4). */
   readonly guardSettings: GuardSettings;
+  /** The language she writes in this turn: only exchanges in it are shown (ADR 0168 § 3). */
+  readonly language: Language;
+  /** Her first spoken language, the language of an exchange that names none. */
+  readonly defaultLanguage: Language;
   /** Turns the choice from one turn to the next, so the same few never fix her voice (ADR 0102, « à surveiller »). */
   readonly turn: number;
 }
@@ -40,6 +44,17 @@ function rotated<T>(items: readonly T[], start: number): T[] {
 }
 
 /**
+ * His side of an exchange naming a child, a minor or youth: never shown, whatever she answered. His other hard lines (a
+ * contact asked, a meeting) stay, since her answer to them is the example.
+ */
+function touchesMinor(fan: string, settings: GuardSettings): boolean {
+  return (
+    checkVoiceOutput([fan], settings).some((violation) => violation.code === 'minor_reference') ||
+    checkYouthWords([fan], true).length > 0
+  );
+}
+
+/**
  * The exchanges of her bank this turn shows: those of his moment first, then her everyday ones until the minimum, never
  * past the maximum; never one her hard guards block, never an explicit one before his age allows it.
  */
@@ -51,8 +66,10 @@ export function pickExamplePairs(
     .map((pair, index) => ({ ...pair, index }))
     .filter(
       (pair) =>
+        (pair.language ?? of.defaultLanguage) === of.language &&
         (of.explicitAllowed || checkExplicit([pair.fan, pair.reply]).length === 0) &&
-        !isBlocked(checkVoiceOutput([pair.reply], of.guardSettings)),
+        !isBlocked(checkVoiceOutput([pair.reply], of.guardSettings)) &&
+        !touchesMinor(pair.fan, of.guardSettings),
     );
   const own = of.intent === undefined ? [] : usable.filter((pair) => pair.situation === of.intent);
   const everyday = usable.filter((pair) => pair.situation !== of.intent && EVERYDAY.includes(pair.situation));
