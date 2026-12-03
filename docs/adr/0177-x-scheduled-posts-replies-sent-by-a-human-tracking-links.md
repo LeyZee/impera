@@ -34,6 +34,7 @@ Vérifié le 03/12/2026 (documentation développeur de X, documentation de xAI, 
 - Les posts X entrent dans le plan de la semaine (ADR 0057 § 3, ADR 0136) comme une sortie de plus : nombre par jour et heures réglés par créatrice, au plus un plafond par jour que le propriétaire saisit (absent : la sortie X est éteinte).
 - Le serveur garde chaque post prévu et l'envoie à son heure par un job rejouable. Chaque envoi porte sa clé d'idempotence ; une reprise relit d'abord les posts récents du compte et ne republie jamais à l'aveugle. Un échec passe en ambre avec sa raison.
 - **Qui valide** : comme le feed (ADR 0136 § 6). « À valider » par défaut et obligatoire pendant les deux premières semaines ; puis, par réglage du propriétaire seul, « Automatique avec droit de retrait », où le post peut être retiré ou sa légende corrigée jusqu'à une heure avant. La créatrice voit tout ce qui est prévu et garde son droit de regard.
+- **Le rythme** (demande de Charles du 03/12) : un nombre minimum de posts par jour et un créneau du soir réservé à un post avec photo ou vidéo, les autres pouvant être du texte seul dans sa voix (une question, une humeur). Le minimum, le plafond et les heures sont des réglages que le propriétaire saisit ; aucun n'est écrit dans le code.
 - **Le premier vrai post** attend le mot écrit de Charles. Avant, tout se joue contre `FakeX`.
 - Un compteur du code tient les envois du jour par compte ; le plan ne dépasse jamais le plafond saisi. Le plafond de dépense, lui, se règle dans la console de X par le propriétaire.
 
@@ -58,6 +59,24 @@ Vérifié le 03/12/2026 (documentation développeur de X, documentation de xAI, 
 - **Aucune réponse ne part par l'API.** La réponse préparée attend dans le CRM. Un bouton « Répondre sur X » ouvre X, sur le commentaire, avec le texte déjà écrit (lien d'intention de X) ; la personne relit et appuie elle-même sur « Répondre », puis marque « Envoyé » dans Impera. Elle peut corriger ou refuser, et ces notes nourrissent la banque d'exemples comme l'ADR 0122 § 4.
 - **Amende l'ADR 0122 § 5** : il n'y a pas de passage en autonome pour X, tant que X n'a pas donné son accord écrit à l'agence pour un robot de réponse. Si cet accord vient, une nouvelle ADR le décide.
 - Masquer une réponse hostile (l'API le permet) n'est pas dans ce lot.
+
+### 5 bis. L'appel vers Reveal sous un post qui décolle
+
+- Le connecteur relit les chiffres publics de chaque post de la créatrice (vues, « j'aime », reposts, réponses) quelques heures après sa sortie, puis à intervalles bornés, et les compare à la médiane de ses posts récents (règle de l'ADR 0082 § 1).
+- Un post qui dépasse la médiane d'un **facteur que le propriétaire saisit** (absent : l'appel est éteint) reçoit **une seule réponse de la créatrice sous son propre post**, publiée par l'API : une phrase courte dans sa voix et son lien de suivi X. Répondre à son propre post est permis par X ; c'est le seul cas où le connecteur écrit une adresse, et le code l'ajoute, jamais le modèle.
+- Une fois par post au plus, avec sa clé d'idempotence ; jamais sous un post qui parle d'un doute d'âge ou d'une détresse dans ses réponses ; la phrase passe la garde X du § 4.
+
+### 5 ter. Commenter chez d'autres comptes : proposé, jamais posté par Impera
+
+- Le propriétaire saisit dans le CRM une liste de **comptes d'inspiration et de comptes où se montrer** ; ces noms sont des données réelles, jamais dans le dépôt, un prompt d'éval ou un fil de discussion.
+- Chaque jour, Impera lit les posts récents de ces comptes (par l'API de X ou la recherche de Grok, au moins cher des deux, coût affiché avant d'allumer) et propose quelques posts où un commentaire de la créatrice aurait du sens, avec un brouillon dans sa voix qui passe la garde X.
+- **Un humain poste lui-même**, par le même bouton que le § 5 (lien d'intention de X). Les règles de X interdisent les réponses automatiques non sollicitées et l'API les refuse : Impera ne poste jamais sous le post d'un autre.
+- **Le volume** (demande de Charles du 03/12 : « faire du volume ») : un nombre de propositions par jour que le propriétaire saisit, étalées sur la journée, jamais en rafale. Les comptes listés peuvent être du milieu ou **grand public** (actualité, information, humour).
+- **La fraîcheur** : un commentaire compte surtout dans les premières minutes d'un post. Impera relit les comptes listés à intervalles bornés et met en tête les posts les plus récents ; une proposition trop vieille sort de la file d'elle-même.
+- **Sous un compte grand public**, la garde est plus stricte : rien de sexuel ni de suggestif, aucune adresse, aucun nom de plateforme, aucune mention d'un abonnement ; un commentaire drôle, piquant ou juste, dans sa voix. Sous un compte du milieu, la garde X du § 4 suffit.
+- La garde `repeated_reply` de l'ADR 0122 § 3 s'applique : jamais deux commentaires identiques ou presque le même jour.
+- Le coût de lecture (API de X ou recherche de Grok) est affiché avant d'allumer, selon le nombre de comptes et l'intervalle choisis.
+- Les mêmes comptes nourrissent la veille d'idées de posts (ADR 0060), sous sa propre décision de coût.
 
 ### 6. Les liens de suivi de Reveal
 
@@ -92,6 +111,6 @@ Négatives, à surveiller :
 - **Un robot qui répond seul aux commentaires** : refusé par l'API sans mention, demande un accord écrit de X, et met le compte en danger.
 - **Suivre, aimer, envoyer des messages privés ou répondre chez les autres automatiquement** : contraire aux règles de X, fait fermer les comptes.
 - **L'IA de chatting dans les messages privés de X** : la vente se fait sur Reveal, où sont l'agent et ses gardes ; les dupliquer sur X coûte pour rien.
-- **Une adresse dans chaque post** : beaucoup plus chère par l'API, et le lien de suivi de la bio suffit.
 - **Un outil tiers de programmation** : un fournisseur de plus qui verrait les médias, quand l'API officielle suffit (comme l'ADR 0057).
-- **La veille par la recherche de X dans Grok, dans ce lot** : payée à l'article lu, utile seulement quand la créatrice publie déjà régulièrement ; elle viendra par sa propre décision, coût annoncé avant.
+- **Un robot qui commente sous les posts des autres** : interdit par les règles de X et refusé par l'API ; le § 5 ter le remplace par des propositions qu'un humain poste.
+- **Une adresse dans chaque post** pour pousser vers Reveal : remplacée par l'appel du § 5 bis, sous les seuls posts qui décollent.
