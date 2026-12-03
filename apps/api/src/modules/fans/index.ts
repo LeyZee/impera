@@ -38,7 +38,8 @@ export interface FansModule extends FansService {
    * request; all of them when she has none, or without it). `fanAccess` (the `conversations` module) lets a member
    * whose scope is `self` read, never write, the sheet of a fan of a creator his window opens or of a conversation he
    * holds, each read in the audit log (ADR 0025). `/fans?creatorId=…`, every fan of a creator for the agency (ADR
-   * 0124), his dollars brought to euros for the order at pay's last rate (`usdRateMicrosOf`, none without it).
+   * 0124), his dollars brought to euros for the order at pay's last rate (`usdRateMicrosOf`, none without it), and
+   * `/fans/waiting`, « À répondre » across every creator the reader follows (the owner's: `allCreatorIds`).
    */
   routes(
     requireRole: RequireRole,
@@ -46,6 +47,7 @@ export interface FansModule extends FansService {
     fanAccess?: FanAccess,
     usdRateMicrosOf?: UsdRateMicrosOf,
     personaLanguagesOf?: PersonaLanguagesOf,
+    allCreatorIds?: () => Promise<readonly CreatorId[]>,
   ): FastifyPluginAsyncZod;
 }
 
@@ -79,9 +81,12 @@ export function createFansModule(deps: FansDeps): FansModule {
         fanAccess = noFanAccess,
         usdRateMicrosOf = () => Promise.resolve(null),
         personaLanguagesOf = () => Promise.resolve([]),
+        allCreatorIds = () => Promise.resolve([]),
       ) =>
       async (app) => {
-        await app.register(createListRoutes(createFanListReader(deps.db, usdRateMicrosOf), requireRole));
+        await app.register(
+          createListRoutes(createFanListReader(deps.db, usdRateMicrosOf), requireRole, allCreatorIds),
+        );
         await app.register(createFlagRoutes(service, requireRole, undefined, fanAccess));
         await app.register(createCardRoutes(service, requireRole, fanAccess));
         await app.register(createLanguageRoutes(service, requireRole, personaLanguagesOf, fanAccess));

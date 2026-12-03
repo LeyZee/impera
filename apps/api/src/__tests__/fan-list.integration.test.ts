@@ -4,6 +4,7 @@ import {
   EventIdSchema,
   FanIdSchema,
   FanListPageSchema,
+  FanWaitingPageSchema,
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -406,5 +407,33 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     // Her own list for the other manager: one fan, never hers.
     const other = await get('otherManager', `creatorId=${otherCreatorId}`);
     expect(FanListPageSchema.parse(other.json()).items.map((item) => item.displayName)).toEqual(['Autre']);
+  });
+
+  it('gathers « À répondre » across her creators: who waits first, then who has no agent, never another manager’s', async () => {
+    const waiting = (who: Who) =>
+      server.inject({
+        method: 'GET',
+        url: '/v1/fans/waiting',
+        headers: { origin: DASHBOARD_ORIGIN, cookie: cookies.get(who) },
+      });
+    const owner = await waiting('owner');
+    expect(owner.statusCode, owner.body).toBe(200);
+    const page = FanWaitingPageSchema.parse(owner.json());
+    expect(page.items.map((item) => [item.displayName, item.creatorId])).toEqual([
+      ['Dan', creatorId],
+      ['Élodie', creatorId],
+      ['Bruno', creatorId],
+    ]);
+    expect(page.counts).toEqual({ unanswered: 2, noAi: 1 });
+    expect(page.perCreator).toContainEqual({ creatorId, unanswered: 2, noAi: 1 });
+    expect(page.perCreator).toContainEqual({ creatorId: otherCreatorId, unanswered: 0, noAi: 0 });
+    // A manager reads his list only; the other manager none of hers.
+    const mine = FanWaitingPageSchema.parse((await waiting('manager')).json());
+    expect(mine.perCreator.map((one) => one.creatorId)).toEqual([creatorId]);
+    const others = FanWaitingPageSchema.parse((await waiting('otherManager')).json());
+    expect(others.items).toEqual([]);
+    expect(others.perCreator.map((one) => one.creatorId)).toEqual([otherCreatorId]);
+    expect((await waiting('chatter')).statusCode).toBe(403);
+    expect((await waiting('creator')).statusCode).toBe(403);
   });
 });

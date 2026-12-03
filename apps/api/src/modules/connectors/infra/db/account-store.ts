@@ -186,10 +186,20 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
             creatorName: schema.creators.displayName,
             sessionState: schema.platformAccounts.sessionState,
             sessionUpdatedAt: schema.platformAccounts.sessionUpdatedAt,
-            modelId: schema.platformAccounts.sessionOwner,
+            sessionOwner: schema.platformAccounts.sessionOwner,
+            linkedModelId: schema.salesFeedModels.platformModelId,
           })
           .from(schema.platformAccounts)
           .innerJoin(schema.creators, eq(schema.creators.id, schema.platformAccounts.creatorId))
+          // The sales register's link (one model per account at most): before the first « Sync » the account's model is
+          // already known there, so the extension can pick it on a tab that holds several models (ADR 0147 § 4).
+          .leftJoin(
+            schema.salesFeedModels,
+            and(
+              eq(schema.salesFeedModels.platformAccountId, schema.platformAccounts.id),
+              eq(schema.salesFeedModels.platform, schema.platformAccounts.platform),
+            ),
+          )
           .where(
             and(eq(schema.platformAccounts.platform, platform), sql`${schema.creators.archivedAt} is null`),
           )
@@ -201,7 +211,9 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
           creatorName: row.creatorName,
           sessionState: SessionStateSchema.parse(row.sessionState),
           sessionUpdatedAt: row.sessionUpdatedAt,
-          modelId: row.modelId,
+          // The stored session's owner wins; the register's link only names the model of an account never synced
+          // (`none`): an account whose session was emptied (`expired`, identity given back) is not guessed at.
+          modelId: row.sessionOwner ?? (row.sessionState === 'none' ? row.linkedModelId : null),
         }));
       }),
 
