@@ -69,6 +69,7 @@ import {
   type PayInputReads,
   type ReadSnapshot,
 } from './snapshot';
+import { managerReach } from './statement-reach';
 import { audit } from './writes';
 
 const {
@@ -408,7 +409,13 @@ export function createDrizzlePayrollValidationStore(
           })
           .from(commissionStatements)
           .innerJoin(payPeriods, eq(payPeriods.period, commissionStatements.period))
-          .where(eq(commissionStatements.id, statementId));
+          // An active manager validates the statements he reaches (`managerReach`): another one is not found.
+          .where(
+            and(
+              eq(commissionStatements.id, statementId),
+              scope === 'agency' ? await managerReach(tx, actor.userId, own?.id ?? null) : undefined,
+            ),
+          );
         if (row === undefined) throw new CommissionStatementNotFound();
         const head: StatementHead = {
           memberId: TeamMemberIdSchema.parse(row.memberId),

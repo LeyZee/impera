@@ -36,6 +36,8 @@ Chaque module suit `docs/architecture/modules.md`. Aucune de ces fonctions ne pa
 
 Pas de nouveau rôle d'accès. Le chatteur et le manager sont des `operator` (`creator_ids` borne leurs créatrices) ; le rôle d'équipe (`team_members.team_role`) dit ce qu'un manager voit en plus : toute l'équipe, la validation des rapports et des paies jusqu'à « validée ». Seul l'`owner` marque une paie « payée ». La `creator` voit sa routine, ses revenus, ses factures et qui est en poste, jamais une conversation ni un fan.
 
+> Avenant du 03/12/2026 (décisions de Charles des 27/11 et 03/12, fiches SEC-19 et SEC-20) : ce qu'un manager voit en plus se borne aux créatrices de sa liste. Les rapports de fin de shift : ceux de ses créatrices. Les relevés de commissions : ceux dont toutes les créatrices sont dans sa liste, lus et validés ; les autres sont au propriétaire. Son malus ne vise qu'un chatteur.
+
 ### Une seule source de revenus par compte
 
 Pour chaque compte plateforme, la paie lit **une** source par période : les montants **déclarés** dans les rapports de fin de shift validés, ou les ventes **détectées** par le connecteur. Le choix est un réglage du compte, il ne change qu'à une frontière de période. Une même vente ne peut donc jamais compter deux fois. Tant que le connecteur Reveal n'écrit pas les ventes, tous les comptes sont en « déclaré ».

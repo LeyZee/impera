@@ -11,6 +11,7 @@ import { openAccountsForVoice } from '../domain/own-accounts';
 import { screenMedia } from '../domain/traps';
 import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
+import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
 
 import { askBrain, type BrainTurn } from './compose-brain';
@@ -106,7 +107,23 @@ export async function composeTurn(
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
     inAction: sexting.inAction,
-    context: { ...guardContext, ownAccountsOpen, languages: guardLanguages(persona) },
+    context: {
+      ...guardContext,
+      // A cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, 18).
+      ...(customUnaskedNow({
+        customLed:
+          customOrder !== undefined ||
+          sexting.suggestsCustom ||
+          sexting.customMidScript ||
+          decided.moreTonight,
+        hasStep: scriptStep !== undefined || waitingStep !== undefined,
+        intent: brief?.intent,
+        fanText: input.fanText,
+        history: input.history,
+      }) && { customUnasked: true }),
+      ownAccountsOpen,
+      languages: guardLanguages(persona),
+    },
     checksExplicit: !(decided.ageConfirmed && !decided.noExplicit && !care),
     sexualTurn: sexting.sexualTurn,
     veryExplicit: sexting.register === 'very_explicit',
