@@ -10,6 +10,9 @@ export const NEED_WORDS: Readonly<Record<WeekNeed, string>> = {
   mass_dm: 'Pour les Mass DM',
   idea: 'Idées',
   reveal_story: 'Stories',
+  instagram_post: 'Posts Instagram',
+  instagram_reel: 'Reels Instagram',
+  instagram_story: 'Photos de ta journée',
 };
 
 /** The day her eyes go to first: today's or the next shooting day not done; else the last one. */

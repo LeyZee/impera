@@ -39,6 +39,8 @@ const bodiesFor = (
   ids: Readonly<Record<Seeded, string>>,
 ): Readonly<Record<string, Record<string, unknown>>> => ({
   'POST /v1/conversations/:id/mode': { mode: 'auto' },
+  // Her rhythm (audit du 03/12): turning it off is the smallest valid body, refused before any write.
+  'PUT /v1/creators/:creatorId/rhythm': { rhythm: null },
   // The vault by choice (ADR 0145 § 5): the owner's alone, so A's people stop at the guard, B's account or not.
   'PUT /v1/creators/:creatorId/vault/choices': {
     platformAccountId: newId(PlatformAccountIdSchema),

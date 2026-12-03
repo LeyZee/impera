@@ -421,6 +421,7 @@ describe('a period in the list', () => {
         minimumPayoutMinor: 1_500,
         nextMinimum: null,
         payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
         lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
@@ -812,6 +813,7 @@ describe('the export of a period', () => {
         minimumPayoutMinor: 1_500,
         nextMinimum: null,
         payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
         lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
@@ -871,6 +873,7 @@ describe('the export of a period', () => {
         minimumPayoutMinor: 1_500,
         nextMinimum: null,
         payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
         lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
@@ -911,6 +914,7 @@ describe('the export of a period', () => {
         minimumPayoutMinor: 1_500,
         nextMinimum: null,
         payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
         lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
@@ -938,6 +942,7 @@ describe('the export of a period', () => {
         minimumPayoutMinor: 1_500,
         nextMinimum: null,
         payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
         lateUnlock: { afterSendHours: null, decisiveHours: null },
       },
     };
@@ -1051,6 +1056,7 @@ describe('the dollar’s rate before a closing', () => {
       minimumPayoutMinor: 1_500,
       nextMinimum: null,
       payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
       lateUnlock: { afterSendHours: null, decisiveHours: null },
     },
     ...patch,

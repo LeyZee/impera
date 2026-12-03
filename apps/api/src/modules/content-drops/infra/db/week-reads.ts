@@ -42,6 +42,11 @@ export async function weekStockUnscoped(
         eq(contentDrops.creatorId, creatorId),
         inArray(contentDrops.state, [...IN_STOCK]),
         sql`${contentDrops.exportedAt} is null`,
+        // A drop with a medium asked again (« À refaire ») is not usable until replaced (audit du 03/12).
+        sql`not exists (
+          select 1 from content_drop_files f
+           where f.drop_id = ${contentDrops.id} and f.replaced_at is null and f.redo_sentence is not null
+        )`,
       ),
     )
     .groupBy(contentDrops.category);

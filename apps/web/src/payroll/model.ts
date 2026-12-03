@@ -750,6 +750,8 @@ export function payRefusalText(refusal: PayRefusal, names: RefusalNames): string
       return 'Cette vente ne peut pas aller à ce membre : seul un membre en poste au moment de la vente la reçoit, et une vente de l’IA se donne entière. La liste est relue.';
     case 'payroll_own_forbidden':
       return 'Personne ne décide de sa propre paie : un autre s’en charge.';
+    case 'pay_sale_owner_forbidden':
+      return 'Cette vente dépasse le seuil du propriétaire : c’est à lui de trancher.';
     case 'payroll_forbidden':
       return 'Seul le propriétaire peut le faire.';
     case 'bonus_conflict':

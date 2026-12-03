@@ -1,10 +1,10 @@
-import type { ContentRequestId, WeekNeed, WeekPlanDay, WeekPlanItem } from '@impera/contracts';
+import type { ContentRequestId, CreatorRhythm, WeekNeed, WeekPlanDay, WeekPlanItem } from '@impera/contracts';
 
 import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../../scheduling/pure';
 
 /**
- * The agency's settings of her week (ADR 0140 § 1, § 4, § 5, § 9), with the code's values by default. The ADR makes
- * each of them a setting per creator; until the setting's screen exists, these are the values every week reads.
+ * The agency's settings of her week (ADR 0140 § 1, § 4, § 5, § 9), read from her rhythm (`weekSettingsOf`): a setting
+ * the owner enters per creator, never a value of this public code (CLAUDE.md, rule 8 bis; audit du 03/12).
  */
 export interface WeekSettings {
   /** How many shooting days the agency asks of her (§ 1.3): never more are proposed. */
@@ -21,27 +21,42 @@ export interface WeekSettings {
   readonly giftsPerSession: number;
   /** The estimated shooting time of one of each need (§ 5). */
   readonly minutes: Readonly<Record<WeekNeed, number>>;
-  /** The delivery's weekday (7 Sunday) and minute of her day (23 h) (§ 9). */
-  readonly dueWeekday: number;
-  readonly dueMinute: number;
+  /** Her Instagram a week (audit du 03/12): posts, Reels and photos of her days for her stories. */
+  readonly instagramPerWeek: { readonly posts: number; readonly reels: number; readonly stories: number };
 }
 
-/**
- * Charles's rhythm (20/11): 3 boudoir sessions, a video a day for the public feed, a script every two weeks; no story
- * of her own since 27/11, her Reveal story is the feed's video (ADR 0136 § 11), so it costs her no minute. Chosen by
- * common sense and told to him: two days of 4 h; a script 1 h 30, a session 1 h, a video 5 min; 2 gift photos a session.
- */
-export const WEEK_DEFAULTS: WeekSettings = {
-  shootDays: 2,
-  capacityMinutes: 240,
-  sessionsPerWeek: 3,
-  videosPerWeek: 7,
-  scriptEveryDays: 14,
-  giftsPerSession: 2,
-  minutes: { script: 90, feed_shoot: 60, feed_video: 5, mass_dm: 0, idea: 45, reveal_story: 0 },
-  dueWeekday: 7,
-  dueMinute: 23 * 60,
-};
+/** The delivery's deadline (§ 9): her Sunday at 23 h, as ADR 0140 fixes it. */
+const DUE_WEEKDAY = 7;
+const DUE_MINUTE = 23 * 60;
+
+/** Her week's settings from her rhythm (audit du 03/12): one setting per creator, read by her coffre and her day too. */
+export function weekSettingsOf(rhythm: CreatorRhythm): WeekSettings {
+  return {
+    shootDays: rhythm.shootDays,
+    capacityMinutes: rhythm.shootDayMinutes,
+    sessionsPerWeek: rhythm.sessionsPerWeek,
+    videosPerWeek: rhythm.feedVideosPerDay * 7,
+    scriptEveryDays: rhythm.scriptEveryDays,
+    giftsPerSession: rhythm.giftsPerSession,
+    minutes: {
+      script: rhythm.minutesPerScript,
+      feed_shoot: rhythm.minutesPerSession,
+      feed_video: rhythm.minutesPerVideo,
+      // Brought back from her session, and her story rides on the feed's video: no minute of their own.
+      mass_dm: 0,
+      idea: rhythm.minutesPerIdea,
+      reveal_story: 0,
+      instagram_post: rhythm.minutesPerInstagramPost,
+      instagram_reel: rhythm.minutesPerInstagramReel,
+      instagram_story: rhythm.minutesPerInstagramStory,
+    },
+    instagramPerWeek: {
+      posts: rhythm.instagramPostsPerDay * 7,
+      reels: rhythm.instagramReelsPerDay * 7,
+      stories: rhythm.instagramStoriesPerDay * 7,
+    },
+  };
+}
 
 /** Her shooting days when she never had any and opens no dispo: Wednesday and Saturday, then the others. */
 const FALLBACK_WEEKDAYS = [3, 6, 2, 4, 5, 1, 7] as const;
@@ -51,9 +66,12 @@ const RANK: Readonly<Record<WeekNeed, number>> = {
   script: 0,
   feed_shoot: 1,
   feed_video: 2,
-  mass_dm: 3,
-  idea: 4,
-  reveal_story: 5,
+  instagram_post: 3,
+  instagram_reel: 4,
+  mass_dm: 5,
+  idea: 6,
+  reveal_story: 7,
+  instagram_story: 8,
 };
 
 /** What the week is computed on, read by the code from her real figures, never by a model (§ 4, § 14). */
@@ -64,6 +82,8 @@ export interface WeekFacts {
   readonly scripts: readonly { readonly requestId: ContentRequestId; readonly name: string | null }[];
   /** The day her last script arrived, in her zone; `null` when none ever did. */
   readonly lastScriptOn: string | null;
+  /** Her Instagram drops received and not out yet (audit du 03/12). */
+  readonly instagram: { readonly posts: number; readonly reels: number; readonly stories: number };
 }
 
 /** Her sheets, written by the code (§ 14: without the AI, the week leaves all the same). */
@@ -72,6 +92,11 @@ const SHEETS = {
   next_script: 'Un nouveau script à tourner : l’agence t’envoie ses étapes avant ton jour de tournage.',
   feed_video:
     'Courtes et sexy, une par jour, pour le feed vidéo public de Reveal : c’est ce qui fait venir de nouveaux fans. Jamais sur Instagram, c’est trop chaud pour lui.',
+  instagram_post:
+    'Des photos pour ton profil Instagram, qui donnent envie de te suivre. Sage : Instagram ne pardonne pas. Jamais une photo de Reveal.',
+  instagram_reel: 'Un Reel court, pour tester une idée. On garde ce qui marche. Rien de Reveal.',
+  instagram_story:
+    'Des photos de ta journée, prises au fil de la semaine : un café, une balade, tes coulisses, ce qui te rend proche. Elles nourrissent tes stories Instagram. Rien d’osé, rien de Reveal.',
 } as const;
 
 /** A boudoir session's sheet: everything it feeds, so that she brings back each piece in one sitting. */
@@ -89,6 +114,10 @@ const sessionSheet = (gifts: number): string =>
 /** « 1 vidéo du jour », « 7 vidéos du jour »: the label of a line cut by count (a story line of an older week too). */
 function countLabel(need: WeekNeed, count: number): string {
   if (need === 'feed_video') return count === 1 ? '1 vidéo du jour' : `${String(count)} vidéos du jour`;
+  if (need === 'instagram_post') return count === 1 ? '1 post Instagram' : `${String(count)} posts Instagram`;
+  if (need === 'instagram_reel') return count === 1 ? '1 Reel Instagram' : `${String(count)} Reels Instagram`;
+  if (need === 'instagram_story')
+    return count === 1 ? '1 photo de ta journée' : `${String(count)} photos de ta journée`;
   return count === 1 ? '1 story' : `${String(count)} stories`;
 }
 
@@ -98,11 +127,7 @@ function countLabel(need: WeekNeed, count: number): string {
  * one line. No story: her Reveal story is the feed's video. A session feeds its Mass DM and the gifts too, said on its sheet. The ideas join
  * when they do: none is ever made up here.
  */
-export function weekNeeds(
-  facts: WeekFacts,
-  week: string,
-  settings: WeekSettings = WEEK_DEFAULTS,
-): WeekPlanItem[] {
+export function weekNeeds(facts: WeekFacts, week: string, settings: WeekSettings): WeekPlanItem[] {
   const items: WeekPlanItem[] = facts.scripts.map((script) => ({
     need: 'script',
     label: script.name === null ? 'Ton prochain script' : `Script « ${script.name} »`.slice(0, 120),
@@ -143,6 +168,26 @@ export function weekNeeds(
       count: videos,
       requestId: null,
     });
+  // Her Instagram (audit du 03/12): what her week of posts, Reels and stories lacks, each as one line cut across days.
+  const instagram = [
+    ['instagram_post', settings.instagramPerWeek.posts, facts.instagram.posts],
+    ['instagram_reel', settings.instagramPerWeek.reels, facts.instagram.reels],
+    ['instagram_story', settings.instagramPerWeek.stories, facts.instagram.stories],
+  ] as const;
+  for (const [need, asked, inStock] of instagram) {
+    const each = settings.minutes[need];
+    // A line holds at most 50 of it and 600 minutes (the contract); the rest is asked the week after.
+    const count = Math.min(50, Math.floor(600 / each), Math.max(0, asked - inStock));
+    if (count > 0)
+      items.push({
+        need,
+        label: countLabel(need, count),
+        sheet: SHEETS[need],
+        minutes: each * count,
+        count,
+        requestId: null,
+      });
+  }
   // Stable: the order within a rank is the order above (the oldest script first).
   return items
     .map((item, index) => ({ item, index }))
@@ -244,8 +289,8 @@ export function chooseShootDays(
 }
 
 /** The delivery's deadline (§ 9): her Sunday of the week at 23 h, in her zone. */
-export function deliveryDue(week: string, timeZone: string, settings: WeekSettings = WEEK_DEFAULTS): Date {
-  return wallClockToInstant(addDays(week, settings.dueWeekday - 1), settings.dueMinute, timeZone);
+export function deliveryDue(week: string, timeZone: string): Date {
+  return wallClockToInstant(addDays(week, DUE_WEEKDAY - 1), DUE_MINUTE, timeZone);
 }
 
 /** When the week after is computed (ADR 0042 § 5, the Sunday brief): her Sunday at 18 h. */
