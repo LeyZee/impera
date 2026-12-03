@@ -24,3 +24,7 @@
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   align-items: end;
 }
+/* A compact unit choice, so that it stays beside its number on a computer (three columns of about 350 px). */
+.mt-duration .nv-seg__opt {
+  padding: 0 var(--nv-space-2);
+}
