@@ -848,6 +848,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         // The order of the list of fans in euros: dollars at pay's last ECB rate, as the Dashboard ranks them.
         async (userId) => (await payroll.module.latestRate(userId, 'USD'))?.rateMicros ?? null,
         agent.personaLanguagesOf,
+        persona.allCreatorIds,
       ),
       ...team.routes,
       ...scheduling.routes,

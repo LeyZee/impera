@@ -28,6 +28,7 @@ import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../../mo
 import { buildServer, type Server } from '../../server';
 import { testConfig } from '../support/config';
 import { jpegOf, sendWhole, startMediaStore, type MediaStore } from '../support/media-store';
+import { DEMO_RHYTHM } from '../support/rhythm';
 import { DASHBOARD_ORIGIN, signIn } from '../support/sign-in';
 
 const PASSWORD = 'une phrase de passe assez longue';
@@ -157,6 +158,11 @@ describe('a model’s day, from her invitation to her accepted week', () => {
       password: PASSWORD,
     });
     cookies.owner = await signIn(server, 'owner@recette.test', PASSWORD);
+    // Their rhythm, entered by the owner (audit du 03/12): a demo one, never a real creator's.
+    for (const creatorId of [nora, ines]) {
+      const set = await call('PUT', `/v1/creators/${creatorId}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM });
+      expect(set.statusCode, set.body).toBe(200);
+    }
   });
 
   afterAll(async () => {
@@ -290,6 +296,7 @@ describe('a model’s day, from her invitation to her accepted week', () => {
       wallClockToInstant(addDays(week, -1), 19 * 60, PARIS),
     );
     expect(planned.failed).toEqual([]);
+    expect(planned.withoutRhythm).toEqual([]);
     const draft = AgencyCreatorWeekSchema.parse(
       (await call('GET', `/v1/creators/${nora}/weeks/${week}`, 'owner')).json(),
     );

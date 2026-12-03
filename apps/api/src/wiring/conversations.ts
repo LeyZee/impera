@@ -53,6 +53,8 @@ export function wireConversations(
     composer: agent.composer,
     cardReader: agent.cardReader,
     keywordWatch: agent.keywordWatch,
+    ageWatch: agent.ageWatch,
+    everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
     ...(agent.followUps !== undefined && { followUps: agent.followUps }),
     typing: {
       delaysMs: bubbleDelays,
@@ -121,6 +123,18 @@ export function wireConversations(
         JOB_PAYLOADS['conversation.watch_keywords'],
         logger,
         (payload, context) => module.jobs.watchKeywords(payload, context.logger),
+      ),
+      'conversation.check_age': defineTask(
+        'conversation.check_age',
+        JOB_PAYLOADS['conversation.check_age'],
+        logger,
+        (payload, context) => module.jobs.checkAge(payload, context.logger),
+      ),
+      'conversation.sweep_age': defineTask(
+        'conversation.sweep_age',
+        JOB_PAYLOADS['conversation.sweep_age'],
+        logger,
+        (_payload, context) => module.jobs.sweepAge(context.logger),
       ),
       'conversation.reopen': defineTask(
         'conversation.reopen',

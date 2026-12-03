@@ -64,6 +64,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_unavailable'] },
   },
+  // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
+  // next run reads everything anyway.
+  {
+    task: 'conversation.sweep_age',
+    match: '20 10 * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.sweep_age'] },
+  },
   // Re-checks the saved AI service keys (ADR 0016): credit, revoked keys, recovery after a refusal. No backfill:
   // the next run checks everything anyway.
   {

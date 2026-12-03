@@ -1,6 +1,6 @@
 import {
   CRM_RAILS,
-  CRM_SECTION_LABELS,
+  crmSectionLabel,
   railKindOf,
   type CrmSection,
   type Me,
@@ -137,7 +137,7 @@ export function shortcutIconOf(section: CrmSection): ShortcutIcon {
 export function shortcutsFor(kind: Kind): readonly Shortcut[] {
   return CRM_RAILS[kind].shortcuts.map((section) => ({
     path: section,
-    label: CRM_SECTION_LABELS[section],
+    label: crmSectionLabel(kind, section),
     icon: shortcutIconOf(section),
   }));
 }

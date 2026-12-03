@@ -40,6 +40,10 @@ export const DEFAULT_COLORS: Readonly<Record<ColorKind, Swatch>> = {
   mass_dm: 'vert',
   idea: 'citron',
   instagram: 'lilas',
+  // What she shoots for Instagram wears Instagram's colour (audit du 03/12).
+  instagram_post: 'lilas',
+  instagram_reel: 'lilas',
+  instagram_story: 'lilas',
   telegram: 'citron',
 };
 

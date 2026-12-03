@@ -1,8 +1,9 @@
-import type { DropCategory, StockCategory, StockStatus } from '@impera/contracts';
+import type { CreatorRhythm, DropCategory, StockCategory, StockStatus } from '@impera/contracts';
 
 /*
- * Coffre Impera (ADR 0163): what she dropped, by use, against the rhythm the agency asks of her. The rhythm and the
- * days of advance are values of code (CLAUDE.md, rule 3), never of a prompt nor of a screen.
+ * Coffre Impera (ADR 0163): what she dropped, by use, against the rhythm the agency asks of her. Her rhythm and its
+ * days of advance are her owner's setting (audit du 03/12), read here by code (CLAUDE.md, rules 3 and 8 bis), never by
+ * a prompt.
  */
 
 /**
@@ -25,26 +26,55 @@ export type StockRule =
 
 const WEEK = 7;
 
-/** The rhythm asked of her (Charles, 21/11): 7 days of advance for Reveal, 3 for Instagram. */
-export const STOCK_RULES: Readonly<Record<DropCategory, StockRule>> = {
-  feed_video: { mode: 'days', unit: 'file', perDay: 1, targetDays: 7 },
-  feed_shoot: { mode: 'days', unit: 'drop', perDay: 3 / WEEK, targetDays: 7 },
-  // Her story is the feed's video with a caption of its own (Charles, 27/11): nothing more to shoot, shown only.
-  reveal_story: { mode: 'bonus', unit: 'file' },
-  mass_dm: { mode: 'days', unit: 'file', perDay: 3 / WEEK, targetDays: 7 },
-  // Three complete scripts, media and prices ready, for the AI to speak (ADR 0145; Charles, 27/11: three, not four).
-  script: { mode: 'count', unit: 'drop', target: 3 },
-  whale_gift: { mode: 'count', unit: 'file', target: 3 },
-  // What the AI answers with in her real voice (Charles, 21/11): one beep, two proofs.
-  voice_beep: { mode: 'count', unit: 'file', target: 1 },
-  voice_real: { mode: 'count', unit: 'file', target: 2 },
-  // No stock asked yet (Charles, 21/11: « pas encore décidé »): shown, never lacking.
-  sale_video: { mode: 'bonus', unit: 'file' },
-  instagram_post: { mode: 'days', unit: 'file', perDay: 2, targetDays: 3 },
-  instagram_reel: { mode: 'days', unit: 'file', perDay: 1, targetDays: 3 },
-  instagram_story: { mode: 'days', unit: 'file', perDay: 4, targetDays: 3 },
-  telegram_post: { mode: 'bonus', unit: 'file' },
-};
+/** Nothing asked of her: shown, never lacking. */
+const BONUS: StockRule = { mode: 'bonus', unit: 'file' };
+
+/**
+ * Her coffre's rules from her rhythm (audit du 03/12): what each category asks is a setting per creator the owner
+ * enters, never a value of this public code (CLAUDE.md, rule 8 bis). Without a rhythm nothing is asked: every category
+ * is shown, none lacking. A pace of zero asks nothing either.
+ */
+export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<DropCategory, StockRule>> {
+  const days = (unit: 'drop' | 'file', perDay: number, targetDays: number): StockRule =>
+    perDay > 0 ? { mode: 'days', unit, perDay, targetDays } : BONUS;
+  const count = (unit: 'drop' | 'file', target: number): StockRule =>
+    target > 0 ? { mode: 'count', unit, target } : BONUS;
+  if (rhythm === null)
+    return {
+      feed_video: BONUS,
+      feed_shoot: BONUS,
+      reveal_story: BONUS,
+      mass_dm: BONUS,
+      script: BONUS,
+      whale_gift: BONUS,
+      voice_beep: BONUS,
+      voice_real: BONUS,
+      sale_video: BONUS,
+      instagram_post: BONUS,
+      instagram_reel: BONUS,
+      instagram_story: BONUS,
+      telegram_post: BONUS,
+    };
+  return {
+    feed_video: days('file', rhythm.feedVideosPerDay, rhythm.revealDaysAhead),
+    feed_shoot: days('drop', rhythm.sessionsPerWeek / WEEK, rhythm.revealDaysAhead),
+    // Her story is the feed's video with a caption of its own (Charles, 27/11): nothing more to shoot, shown only.
+    reveal_story: BONUS,
+    mass_dm: days('file', rhythm.massDmPerWeek / WEEK, rhythm.revealDaysAhead),
+    // Complete scripts, media and prices ready, for the AI to speak (ADR 0145).
+    script: count('drop', rhythm.scriptsInStock),
+    whale_gift: count('file', rhythm.giftsInStock),
+    // What the AI answers with in her real voice (Charles, 21/11).
+    voice_beep: count('file', rhythm.voiceBeepsInStock),
+    voice_real: count('file', rhythm.voiceRealsInStock),
+    // No stock asked yet (Charles, 21/11: « pas encore décidé »): shown, never lacking.
+    sale_video: BONUS,
+    instagram_post: days('file', rhythm.instagramPostsPerDay, rhythm.instagramDaysAhead),
+    instagram_reel: days('file', rhythm.instagramReelsPerDay, rhythm.instagramDaysAhead),
+    instagram_story: days('file', rhythm.instagramStoriesPerDay, rhythm.instagramDaysAhead),
+    telegram_post: BONUS,
+  };
+}
 
 /** Where a category goes out, for the screen's groups (Reveal, Instagram, Telegram). */
 const STOCK_PLATFORM_OF: Readonly<Record<DropCategory, StockCategory['platform']>> = {
@@ -104,8 +134,12 @@ export function statusOf(value: number, target: number): StockStatus {
 const round1 = (value: number): number => Math.floor(value * 10) / 10;
 
 /** A category of her stock, its stock read against its rule (ADR 0163 § 3). Pure. */
-export function stockCategory(category: DropCategory, counts: StockCounts): StockCategory {
-  const rule = STOCK_RULES[category];
+export function stockCategory(
+  category: DropCategory,
+  counts: StockCounts,
+  rules: Readonly<Record<DropCategory, StockRule>>,
+): StockCategory {
+  const rule = rules[category];
   const units = rule.unit === 'drop' ? counts.stockDrops : counts.stockFiles;
   const base = {
     category,

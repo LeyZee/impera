@@ -90,6 +90,8 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
       minimumPayoutMinor: 1_500,
       nextMinimum: null,
       payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     });
     const none = await team.call('GET', '/payroll/exchange-rates', team.owner);
     expect([none.statusCode, none.json()]).toEqual([200, { usd: null }]);
@@ -207,6 +209,8 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
       minimumPayoutMinor: 1_500,
       nextMinimum: null,
       payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     });
 
     expect((await team.validate(team.owner, theo, R1)).statusCode).toBe(200);
@@ -287,6 +291,8 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
       minimumPayoutMinor: 1_500,
       nextMinimum: { fromPeriod: ahead, minimumPayoutMinor: 50_000 },
       payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
     });
     expect(await team.jobsFor(R1)).toEqual([]);
     expect(await team.jobsFor(R2)).toEqual([]);
@@ -337,6 +343,21 @@ describe('Équipe › Paie : paliers, objectif collectif, minimum et délai de v
     expect(row).toMatchObject({ minimumPayoutMinor: 1_500, payoutDelayBusinessDays: 3 });
     const off = await team.call('PUT', '/payroll/settings', team.owner, { payoutDelayBusinessDays: null });
     expect([off.statusCode, off.json()]).toMatchObject([200, { payoutDelayBusinessDays: null }]);
+  });
+
+  it('shows the owner’s threshold of the sales to decide to the owner, never to a member reading for himself (avis Sécurité, 03/12)', async () => {
+    const put = await team.call('PUT', '/payroll/settings', team.owner, {
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: 1_500,
+    });
+    expect([put.statusCode, put.json()]).toMatchObject([200, { saleOwnerAboveMinor: 1_500 }]);
+    expect((await settings(team.owner)).saleOwnerAboveMinor).toBe(1_500);
+    expect((await settings(theoCookie)).saleOwnerAboveMinor).toBeNull();
+    const off = await team.call('PUT', '/payroll/settings', team.owner, {
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+    });
+    expect([off.statusCode, off.json()]).toMatchObject([200, { saleOwnerAboveMinor: null }]);
   });
 
   it('refuses the validation of a statement computed before new tiers, then validates it computed again', async () => {

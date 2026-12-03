@@ -71,6 +71,13 @@ export interface PaySaleLine {
    * what its sale gave, so it is negative.
    */
   readonly netMinor: number;
+  /** The fan's id at the platform (a refund's is its sale's), never his pseudo; `null` without an account. */
+  readonly platformFanId: string | null;
+  /**
+   * What the fan paid for the sale, VAT included, always positive (a refund's is its sale's, `null` when its sale is
+   * older than the register): what pay matches with the paid message that carried a PPV (ADR 0101 § 23).
+   */
+  readonly saleGrossInclVatMinor: number | null;
   readonly author: PaySaleAuthor;
 }
 
@@ -108,6 +115,8 @@ const RowSchema = z.object({
   recorded_at: instant,
   currency: CurrencySchema,
   net_minor: z.coerce.number().int(),
+  platform_fan_id: z.string().nullable(),
+  sale_gross_incl_vat_minor: z.coerce.number().int().nullable(),
   platform_chatter_id: z.string().nullable(),
   kind: z.enum(['member', 'agent']).nullable(),
   member_id: TeamMemberIdSchema.nullable(),
@@ -142,6 +151,8 @@ function lineOf(row: Row, timeZone: string): PaySaleLine {
     recordedAt: row.recorded_at,
     currency: row.currency,
     netMinor: row.event === 'refund' ? -row.net_minor : row.net_minor,
+    platformFanId: row.platform_fan_id,
+    saleGrossInclVatMinor: row.sale_gross_incl_vat_minor,
     author: authorOf(row),
   };
 }
@@ -156,7 +167,9 @@ async function read(
   const result = await tx.execute(sql`
     select l.platform, l.platform_sale_id, l.event, l.sale_type, l.status, l.platform_account_id, l.occurred_at,
            case when l.event = 'sale' then l.occurred_at else s.occurred_at end as sale_occurred_at,
-           l.recorded_at, l.currency, l.net_minor,
+           l.recorded_at, l.currency, l.net_minor, l.platform_fan_id,
+           case when l.event = 'sale' then l.gross_incl_vat_minor else s.gross_incl_vat_minor end
+             as sale_gross_incl_vat_minor,
            ${lineChatter} as platform_chatter_id,
            c.kind, c.member_id, c.link_version, c.link_version_at
       from platform_sales l
