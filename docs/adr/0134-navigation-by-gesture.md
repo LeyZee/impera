@@ -104,3 +104,7 @@ Charles a validé la carte proposée le 16/11 à 15h37 (heure de Paris).
 - **Garder la carte et ajouter des raccourcis** (palette `Ctrl+K`, dernière créatrice retenue, onglets regroupés) : moins cher, mais cache le désordre sans le régler et n'aide presque pas sur téléphone. La recherche `Ctrl+K` reste prévue plus tard, en complément.
 - **Un menu personnalisable par épingles** : chaque membre aurait un menu différent, ce qui complique formation et support, pour des réglages de plus à maintenir.
 - **Le Coffre et les scripts sur la fiche créatrice** : logique par objet, mais c'est le chemin le plus long pour le geste le plus fréquent.
+
+## Avenant du 03/12/2026 : Fans quitte Suivi
+
+Décision de Charles du 27/11/2026 (« ok maquette », écran des fans) : la liste des fans n'est plus un sous-onglet de Suivi (§ 5) mais le premier onglet de la fiche de chaque créatrice (ADR 0149, avenant du même jour). Suivi garde Conversations et Alertes. L'adresse `/suivi/fans` mène à Créatrices › Fans.
