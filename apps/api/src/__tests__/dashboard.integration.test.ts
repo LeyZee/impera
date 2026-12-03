@@ -807,6 +807,7 @@ describe('GET /v1/dashboard', () => {
     expect(await todosOf(await signIn(server, routedChatter.email, routedChatter.password))).toEqual({
       items: [],
       creators: [],
+      aiOutage: null,
     });
     expect((await call('/v1/dashboard/todos', creatorCookie)).statusCode).toBe(403);
     expect((await call('/v1/dashboard/todos')).statusCode).toBe(401);
