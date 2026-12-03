@@ -206,7 +206,8 @@ Branche : task/<id>-<slug>
 | SEC-16 | Le rôle de service cesse de grandir : test de plafond par module, puis réduction (ADR 0087, lots b et c) | exploitation | en cours | SEC-10, ADR 0087 |
 | SEC-17 | Durée d'une session selon le rôle : propriétaire 48 h sans activité et 7 jours, créatrice 7 jours et 30 jours, les autres 12 h et 7 jours | exploitation | in_progress | ADR 0046, ADR 0160, SEC-03 |
 | SEC-18 | Première connexion : même clé après un rechargement, étape reprise, codes de secours et accueil retenus par le serveur | exploitation | done | ADR 0046, recette du 27/11 |
-| SEC-19 | Manager borné aux créatrices de sa liste dans les rapports de fin de shift ; malus d'un manager aux chatteurs seuls | exploitation | review | ADR 0081 § 5, décision du 27/11 |
+| SEC-19 | Manager borné aux créatrices de sa liste dans les rapports de fin de shift ; malus d'un manager aux chatteurs seuls | exploitation | done | ADR 0081 § 5, décision du 27/11 |
+| SEC-20 | Manager borné aux relevés de commissions dont toutes les créatrices sont dans sa liste (lecture, décomptes, validation) | exploitation | review | SEC-19, décision du 03/12 |
 | REC-CREA-01 | Bac à sable : grosses requêtes de vision et transcription | recette | done | ADR 0075, recette créatrice du 11/11/2026 |
 | ARC-01 | Les sommes et la prévision de quinzaine rendues par le serveur | exploitation | done | ADR 0047 |
 | ARC-02 | L'assemblage module par module | exploitation | done | ADR 0047 |
