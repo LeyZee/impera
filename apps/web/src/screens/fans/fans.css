@@ -409,3 +409,14 @@
     translate: none;
   }
 }
+
+/* « À répondre »: her name before who answers him, the lines mixing her creators; the way to all her fans above the
+ * list while a conversation is open. */
+.fa-creator {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.fa-all {
+  align-self: flex-start;
+  margin-bottom: var(--nv-space-3);
+}

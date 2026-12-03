@@ -209,10 +209,14 @@ export function lockWhy(item: Pick<FanListItem, 'states'>): string {
  * The verdict, one sentence above the list (écran des fans, 27/11): red when someone waits and nobody will answer him,
  * amber when someone waits, green otherwise. The counts are the server's, for all her fans.
  */
-export function verdictOf(
-  page: Pick<FanListPage, 'counts' | 'items'>,
-  now: Date,
-): { readonly tone: 'bad' | 'warn' | 'good'; readonly text: string; readonly sub: string | null } {
+/** The sentence above a list of fans: its colour, then what it says. */
+export interface Verdict {
+  readonly tone: 'bad' | 'warn' | 'good';
+  readonly text: string;
+  readonly sub: string | null;
+}
+
+export function verdictOf(page: Pick<FanListPage, 'counts' | 'items'>, now: Date): Verdict {
   const { unanswered, noAi } = page.counts;
   const noAiLine =
     noAi === 0 ? null : noAi === 1 ? '1 fan est sans IA.' : `${String(noAi)} fans sont sans IA.`;

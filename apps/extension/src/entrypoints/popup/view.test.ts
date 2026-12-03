@@ -113,7 +113,8 @@ describe('popup', () => {
       watch: null,
       sync: null,
     });
-    buttonNamed(root, 'Suivi').click();
+    // The owner's menu calls Suivi « À répondre » (écran des fans, 27/11): the popup says it as the CRM does.
+    buttonNamed(root, 'À répondre').click();
     root.querySelector<HTMLButtonElement>('.pp-account')?.click();
     expect(actions.open).toHaveBeenNthCalledWith(1, '/suivi');
     expect(actions.open).toHaveBeenNthCalledWith(2, '/reglages/securite');

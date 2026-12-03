@@ -152,3 +152,31 @@ export function foldPseudonym(text: string): string {
 /** The accented lower-case letters and their plain letter, one for one, for the server's `translate`. */
 export const FAN_FOLD_FROM = 'àáâãäåāçćčèéêëēėęìíîïīįñńòóôõöøōùúûüūýÿžźżšśłđ';
 export const FAN_FOLD_TO = 'aaaaaaaccceeeeeeeiiiiiinnooooooouuuuuyyzzzssld';
+
+/** The most lines « À répondre » shows for one creator, each of its two lists: past it, her own tab holds the rest. */
+export const FAN_WAITING_PER_CREATOR_MAX = 50;
+
+/** A line of « À répondre »: a fan of hers, with her id so that the screen names her and opens her tab. */
+export const FanWaitingItemSchema = FanListItemSchema.extend({ creatorId: CreatorIdSchema });
+export type FanWaitingItem = z.infer<typeof FanWaitingItemSchema>;
+
+/**
+ * `GET /v1/fans/waiting` (écran des fans, « À répondre »): across every creator the reader follows, the fans who wait
+ * for an answer, then those the agent does not answer, who waits longest first. `perCreator` holds the counts of each
+ * creator's own chips (her tab's badge), `counts` their sum.
+ */
+export const FanWaitingPageSchema = z.strictObject({
+  items: z.array(FanWaitingItemSchema),
+  counts: z.strictObject({
+    unanswered: z.number().int().nonnegative(),
+    noAi: z.number().int().nonnegative(),
+  }),
+  perCreator: z.array(
+    z.strictObject({
+      creatorId: CreatorIdSchema,
+      unanswered: z.number().int().nonnegative(),
+      noAi: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type FanWaitingPage = z.infer<typeof FanWaitingPageSchema>;
