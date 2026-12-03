@@ -597,6 +597,11 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     none,
     (_d, c) => `a changé les paliers de dépense des fans de ${c.creator(c.entityId)}`,
   ),
+  'creator.staircase': action(
+    'agent',
+    none,
+    (_d, c) => `a changé le plafond au lancement des scripts de ${c.creator(c.entityId)}`,
+  ),
   'creator.meeting_tiers': action(
     'agent',
     none,

@@ -1573,8 +1573,22 @@
     {
       "idx": 224,
       "version": "7",
-      "when": 1796324125848,
-      "tag": "0295_resumed_fans",
+      "when": 1796322027239,
+      "tag": "0295_script_stock",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1796324609625,
+      "tag": "0296_telegram_channel_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1796327732035,
+      "tag": "0297_resumed_fans",
       "breakpoints": true
     }
   ]

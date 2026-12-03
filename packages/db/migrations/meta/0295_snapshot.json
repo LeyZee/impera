@@ -1,5 +1,5 @@
 {
-  "id": "562727f0-bcd7-4533-aec0-99f740882e36",
+  "id": "6000b4c9-bfd6-4f99-b5df-2e21ce24d1b3",
   "prevId": "9f243ad7-d5cd-4311-a74c-23162efb646c",
   "version": "7",
   "dialect": "postgresql",
@@ -6828,24 +6828,6 @@
         },
         "language_set_at": {
           "name": "language_set_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "platform_since": {
-          "name": "platform_since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "resumed": {
-          "name": "resumed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "seniority_read_at": {
-          "name": "seniority_read_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -22986,6 +22968,42 @@
           "primaryKey": false,
           "notNull": false
         },
+        "stock_floor": {
+          "name": "stock_floor",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_share": {
+          "name": "stock_share",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_active": {
+          "name": "stock_active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_short": {
+          "name": "stock_short",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_playable": {
+          "name": "stock_playable",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stock_checked_at": {
+          "name": "stock_checked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "updated_by": {
           "name": "updated_by",
           "type": "text",
@@ -23092,6 +23110,18 @@
         "script_cadences_outcome_check": {
           "name": "script_cadences_outcome_check",
           "value": "\"script_cadences\".\"outcome\" in ('asked', 'reused', 'queue_empty', 'no_persona', 'blocked')"
+        },
+        "script_cadences_stock_floor_check": {
+          "name": "script_cadences_stock_floor_check",
+          "value": "\"script_cadences\".\"stock_floor\" between 1 and 10"
+        },
+        "script_cadences_stock_share_check": {
+          "name": "script_cadences_stock_share_check",
+          "value": "\"script_cadences\".\"stock_share\" between 1 and 100"
+        },
+        "script_cadences_stock_check": {
+          "name": "script_cadences_stock_check",
+          "value": "(\"script_cadences\".\"stock_checked_at\" is null) = (\"script_cadences\".\"stock_active\" is null)\n        and (\"script_cadences\".\"stock_checked_at\" is null) = (\"script_cadences\".\"stock_short\" is null)\n        and (\"script_cadences\".\"stock_checked_at\" is null) = (\"script_cadences\".\"stock_playable\" is null)\n        and (\"script_cadences\".\"stock_short\" is null or \"script_cadences\".\"stock_short\" between 0 and \"script_cadences\".\"stock_active\")\n        and (\"script_cadences\".\"stock_playable\" is null or \"script_cadences\".\"stock_playable\" >= 0)"
         }
       },
       "isRLSEnabled": false
@@ -27158,12 +27188,6 @@
         },
         "last_poll_at": {
           "name": "last_poll_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "first_poll_at": {
-          "name": "first_poll_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

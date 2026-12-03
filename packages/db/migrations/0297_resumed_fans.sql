@@ -1,6 +1,6 @@
 -- « Fan repris » (03/12/2026): a fan whose conversation existed before Impera first read her account was followed by
 -- people first, and his seniority is not his first message Impera holds. Three nullable columns on `fans` (his seniority
--- as the platform gives it, the verdict, when it was read: one read per fan) and the account's first read. Number 0295
+-- as the platform gives it, the verdict, when it was read: one read per fan) and the account's first read. Number 0297
 -- provisional, assigned by Bilan at merge. Additive: no row is removed, no column changes type.
 -- The row policies of "fans" and "platform_accounts" apply as they are (her creator only; a creator account never writes
 -- them); the column grants below say explicitly that the application role reads and writes them, as 0273 did.

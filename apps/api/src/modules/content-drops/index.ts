@@ -32,6 +32,7 @@ import type {
 import { createFileCleaner } from './infra/cleaning/cleaner';
 import { createScratchRoom } from './infra/cleaning/room';
 import { createThumbnailer } from './infra/cleaning/thumbnail';
+import { createChannelVisualsReader, type ChannelVisualsReader } from './infra/db/channel-visuals';
 import { dropsOfMedium, mediaOfDrop, type DropOfMedium } from './infra/db/described-drops';
 import { createDrizzleDescriptionBacklog } from './infra/db/description-backlog';
 import { createDrizzleDescriptionQueue } from './infra/db/description-queue';
@@ -48,6 +49,7 @@ import {
   createDrizzleAgencyContentStore,
   createDrizzleCreatorContentStore,
   createDrizzleReceiptStore,
+  awaitingScript,
   lastScriptRequest,
   lastScriptRequestFor,
   requestFromIdea,
@@ -139,6 +141,11 @@ export interface ContentDropsModule {
     scriptSteps(creatorId: string, reader: ContentReader, dropId: string): Promise<ScriptSteps | null>;
   };
   /**
+   * Her Telegram channel's visuals (ADR 0162 § 5.2), for the Telegram module's jobs through the composition root: the
+   * media it may send, public and never in a script nor sold, and their files. Read in her creator, under the app role.
+   */
+  readonly channelVisuals: ChannelVisualsReader;
+  /**
    * What the AI sends from her coffre (ADR 0163 § 7), for the agent: a voice or a whale gift not sent to this fan yet,
    * and the send noted once the platform confirmed it (replayable). Never a medium's key nor its address.
    */
@@ -147,6 +154,8 @@ export interface ContentDropsModule {
   readonly scriptRequests: {
     ask(request: ScriptContentRequest): Promise<void>;
     last(creatorId: string): Promise<AskedScript | null>;
+    /** Whether a script asked of her is still open with nothing dropped (ADR 0128 § 16). */
+    awaiting(creatorId: string): Promise<boolean>;
     /** The same for a member of her team, under row-level security: `null` for anyone outside it. */
     lastFor(creatorId: string, userId: string): Promise<AskedScript | null>;
   };
@@ -209,6 +218,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
   const scriptReads = { store: agency, versions: deps.scriptVersions };
   return {
     name: 'content-drops',
+    channelVisuals: createChannelVisualsReader(deps.db, storage, scratchDir),
     routes: async (app) => {
       await app.register(
         createContentDropRoutes(
@@ -331,6 +341,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
     scriptRequests: {
       ask: (request) => requestScript(deps.adminDb, request),
       last: (creatorId) => lastScriptRequest(deps.adminDb, creatorId),
+      awaiting: (creatorId) => awaitingScript(deps.adminDb, creatorId),
       lastFor: (creatorId, userId) => lastScriptRequestFor(deps.db, creatorId, userId),
     },
   };

@@ -30,7 +30,12 @@ import type { Logger } from './logger';
 import type { AccountingModule } from './modules/accounting';
 import type { AgentModule } from './modules/agent';
 import type { AlertsModule } from './modules/alerts';
-import { createAgencyAlerts, createAlertRouter, createSessionReminders } from './modules/alerts';
+import {
+  createAgencyAlerts,
+  createAlertRouter,
+  createOwnersNotify,
+  createSessionReminders,
+} from './modules/alerts';
 import type { BackupsModule } from './modules/backups';
 import type {
   AvatarPorts,
@@ -406,10 +411,6 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const persona = wirePersona(shared);
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
-  const telegram = await wireTelegram(shared, {
-    channelLinks: (creatorId) => redirectLinks.module.channelLinks(creatorId),
-    channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
-  });
   const team = wireTeam(shared, {
     persona: persona.module,
     connectors: connectors.module,
@@ -477,6 +478,24 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     activePersona: persona.activePersona,
     asking: creatorDecisions.asking,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
+  });
+  const telegram = await wireTelegram(shared, {
+    channelLinks: (creatorId) => redirectLinks.module.channelLinks(creatorId),
+    channelVisuals: contentDrops.module.channelVisuals,
+    // ADR 0162 § 3.2: the owners hear of a post before it leaves, by an Impera notification; nothing while push is off.
+    channelPreview: (notice, at) => {
+      const notify = notifications.module.notify;
+      if (notify === null) return Promise.resolve(0);
+      return createOwnersNotify({
+        adminDb: adminDb.db,
+        agencyTimeZone,
+        notify,
+        onFailure: (step, error) => {
+          logger.error({ err: error, step }, 'telegram: a channel preview was not told to an owner');
+        },
+      })(notice, at);
+    },
+    channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
   });
   // Her vault's files read by the connectors, described as her drops are, reduced by the drops' pictures (ADR 0113).
   const vaultDescriptions = wireVaultDescriptions(shared, {

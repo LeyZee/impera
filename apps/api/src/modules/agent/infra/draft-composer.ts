@@ -9,6 +9,7 @@ import type {
   FanFlags,
   FanSign,
   FanTier,
+  StaircaseSetting,
   HandoffCause,
   Language,
   MediaDescription,
@@ -190,6 +191,13 @@ export interface AgentComposeInput {
     readonly tier?: FanTier | null;
     /** His last purchase in her sales register (ADR 0128 § 1); absent, not read. */
     readonly lastPurchaseAt?: Date | null;
+    /**
+     * His biggest single paid message, in cents (ADR 0098, avenant du 27/11/2026): the cap of a script's first paid
+     * step. `null` never bought; absent, not read: no cap.
+     */
+    readonly biggestPurchaseMinor?: number | null;
+    /** The agency's staircase settings for her (ADR 0098, avenant du 27/11/2026); absent, only the strict rise. */
+    readonly staircase?: StaircaseSetting;
     /**
      * Her meeting tiers (guide 26/11), read by `conversations` with his figures: his tier when he asks to see her, and
      * whether her close-only words are open to him. Absent, he never goes past the second.
@@ -498,6 +506,10 @@ async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): 
     history: null,
     latest: input.scriptRun ?? null,
     countsHisMessage: (input.waited ?? 0) === 0,
+    pricing: {
+      biggestPurchaseMinor: input.fan.biggestPurchaseMinor ?? null,
+      ...(input.fan.staircase !== undefined && { setting: input.fan.staircase }),
+    },
     ...(input.scriptAbandon !== undefined && {
       earlier: input.scriptAbandon.earlier,
       teased: input.scriptAbandon.teased,

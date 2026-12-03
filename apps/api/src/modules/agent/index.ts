@@ -129,7 +129,13 @@ export { activePersonaForModels, type ActivePersonaSource } from './infra/active
 export type { ComposerPersonaFields, ScriptSource } from './infra/draft-composer';
 export type { PlatformScriptView as AgentScriptView, ScriptHistoryView } from './domain/script-run';
 /** @public The playground plays trial scripts by the same rules (ADR 0103 § 15-17): its fictive purchase and refusal. */
-export { applyScriptRunEvent, paidWaiting, type ScriptRun } from './domain/script-run';
+export {
+  applyScriptRunEvent,
+  fanScriptStock,
+  paidWaiting,
+  playableFamiliesIn,
+  type ScriptRun,
+} from './domain/script-run';
 
 /** @public Her persona and guards for a post of her Telegram channel (ADR 0080 § 5), the `telegram` port. */
 export { channelWriterPersona } from './infra/channel-persona';

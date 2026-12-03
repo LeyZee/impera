@@ -593,10 +593,38 @@ export const ScriptCadenceSkipSchema = z.strictObject({
 });
 export type ScriptCadenceSkip = z.infer<typeof ScriptCadenceSkipSchema>;
 
+/**
+ * Her stock of scripts (ADR 0128 § C): an active buyer (a step bought in the last `SCRIPT_STOCK_ACTIVE_DAYS` days) is
+ * short when fewer families than the floor are still new to him; past the share of active buyers short, or with no
+ * playable script at all, the cadence asks her next script now, origin `stock`. Floor and share are the owner's, typed
+ * by him in the CRM: either left empty, nobody is ever counted short and only « no playable script » asks (rule 8 bis).
+ */
+export const SCRIPT_STOCK_ACTIVE_DAYS = 30;
+export const ScriptStockFloorSchema = z.number().int().min(1).max(10);
+/** In % of her active buyers. */
+export const ScriptStockShareSchema = z.number().int().min(1).max(100);
+
+/** What the hourly job counted the last time (ADR 0128 § 17). */
+export const ScriptStockSchema = z.strictObject({
+  /** Her buyers with a step bought in the last 30 days. */
+  active: z.number().int().nonnegative(),
+  /** Those of them under the floor. */
+  short: z.number().int().nonnegative(),
+  /** Her playable families in French, whoever they were played with: 0 is « aucun script à proposer ». */
+  playable: z.number().int().nonnegative(),
+  checkedAt: z.iso.datetime({ offset: true }),
+});
+export type ScriptStock = z.infer<typeof ScriptStockSchema>;
+
 /** `GET` and `PUT /v1/creators/:creatorId/script-cadence`: her cadence, and what it last did. */
 export const ScriptCadenceSchema = z.strictObject({
   creatorId: CreatorIdSchema,
   days: ScriptCadenceDaysSchema,
+  /** `null`: not typed, the share rule is off. */
+  stockFloor: ScriptStockFloorSchema.nullable().default(null),
+  stockShare: ScriptStockShareSchema.nullable().default(null),
+  /** `null` until the job first counted her stock. */
+  stock: ScriptStockSchema.nullable().default(null),
   /** The due day of her last script asked by the cadence; `null` before the first. */
   lastDueOn: z.iso.date().nullable(),
   /** `null` until the cadence first looked at her. */
@@ -606,7 +634,12 @@ export const ScriptCadenceSchema = z.strictObject({
 });
 export type ScriptCadence = z.infer<typeof ScriptCadenceSchema>;
 
-export const SetScriptCadenceBodySchema = z.strictObject({ days: ScriptCadenceDaysSchema });
+export const SetScriptCadenceBodySchema = z.strictObject({
+  days: ScriptCadenceDaysSchema,
+  /** Left out: as it is; `null`: emptied, the share rule off. */
+  stockFloor: ScriptStockFloorSchema.nullable().optional(),
+  stockShare: ScriptStockShareSchema.nullable().optional(),
+});
 export type SetScriptCadenceBody = z.infer<typeof SetScriptCadenceBodySchema>;
 
 /** `day` (`YYYY-MM-DD`) moved by `by` days. */
@@ -774,7 +807,6 @@ export type ScriptIdentityView = z.infer<typeof ScriptIdentityViewSchema>;
 export const PLATFORM_SCRIPT_WARNING_CODES = [
   /** Path by path (ADR 0112 § 14): more than twice the paid step before it on some path. */
   'price_more_than_double',
-  'price_above_ceiling',
   /** A step with branches and none by default (ADR 0112 § 14): on a fan no condition fits, the run ends `no_branch`. */
   'step_without_default',
 ] as const;
