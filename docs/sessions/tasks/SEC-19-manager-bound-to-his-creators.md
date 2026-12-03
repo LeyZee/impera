@@ -1,5 +1,5 @@
 # SEC-19 Le manager borné aux créatrices de sa liste, le malus aux chatteurs
-Statut : review
+Statut : done
 Phase : exploitation
 Dépend de : ADR 0081 § 5 (liste du manager), EQ-03, EQ-04
 Branche : claude/project-thread-bfbfaz (branche imposée par la session)
@@ -27,4 +27,4 @@ Les relevés de paie : un relevé appartient à un membre, pas à une créatrice
 - Hors de sa liste, le lecteur est ramené au périmètre d'un membre dans le code ; les politiques de la base restent celles d'un manager actif, comme pour les retours de shift.
 
 ## Résultat
-Code et tests faits. Restent : la décision sur les relevés de paie ; la liste « Pour » de l'écran des malus.
+Fusionnée (PR #1102). Les relevés de paie : SEC-20. Reste la liste « Pour » de l'écran des malus.
