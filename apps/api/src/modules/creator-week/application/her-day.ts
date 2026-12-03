@@ -32,6 +32,9 @@ export async function herDay(
   return {
     day: read.day,
     today: read.today,
-    lines: dayLines(daySettingsOf(read.rhythm), { ticked: read.done, videos: videosFor(read.day, read.today, cover) }),
+    lines: dayLines(daySettingsOf(read.rhythm), {
+      ticked: read.done,
+      videos: videosFor(read.day, read.today, cover),
+    }),
   };
 }

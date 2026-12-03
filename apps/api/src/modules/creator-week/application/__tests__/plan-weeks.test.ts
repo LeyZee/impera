@@ -24,6 +24,7 @@ function deps(unreadable: ReadonlySet<string>, unset: ReadonlySet<string> = new 
               stock: { sessions: 0, videos: 0, stories: 0 },
               scripts: [],
               lastScriptAt: null,
+              instagram: { posts: 0, reels: 0, stories: 0 },
               rhythm: unset.has(creatorId) ? null : DEMO_RHYTHM,
             }),
       shootDaysOf: () => Promise.resolve([]),

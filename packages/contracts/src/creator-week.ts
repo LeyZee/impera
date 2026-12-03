@@ -22,7 +22,18 @@ import { CalendarDaySchema } from './team-members';
  * first, then the feed, the media of Relance, the agency's ideas, the stories. `mass_dm` and `idea` are in the
  * contract from the start; the week asks none of them until the Mass DM plan and the ideas join it.
  */
-export const WEEK_NEEDS = ['script', 'feed_shoot', 'feed_video', 'mass_dm', 'idea', 'reveal_story'] as const;
+export const WEEK_NEEDS = [
+  'script',
+  'feed_shoot',
+  'feed_video',
+  'mass_dm',
+  'idea',
+  'reveal_story',
+  // Her Instagram, asked by her week too (audit du 03/12): posts and Reels shot, photos of her days for her stories.
+  'instagram_post',
+  'instagram_reel',
+  'instagram_story',
+] as const;
 export const WeekNeedSchema = z.enum(WEEK_NEEDS);
 export type WeekNeed = z.infer<typeof WeekNeedSchema>;
 
@@ -333,6 +344,10 @@ export const CreatorRhythmSchema = z.strictObject({
   minutesPerSession: minutes,
   minutesPerVideo: minutes,
   minutesPerIdea: minutes,
+  /** Instagram: the estimated time of one post, one Reel, one photo of her day for a story. */
+  minutesPerInstagramPost: minutes,
+  minutesPerInstagramReel: minutes,
+  minutesPerInstagramStory: minutes,
 });
 export type CreatorRhythm = z.infer<typeof CreatorRhythmSchema>;
 

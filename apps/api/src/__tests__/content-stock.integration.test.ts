@@ -72,7 +72,12 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
     manager: '',
     chatter: '',
   };
-  const call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, who: keyof typeof cookies, body?: object) =>
+  const call = (
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT',
+    url: string,
+    who: keyof typeof cookies,
+    body?: object,
+  ) =>
     server.inject({
       method,
       url,

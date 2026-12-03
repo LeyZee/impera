@@ -592,17 +592,17 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     expect(read.json()).toEqual({ rhythm: DEMO_RHYTHM });
     for (const who of ['chatter', 'ines'] as const)
       expect((await call('GET', `/v1/creators/${ines}/rhythm`, who)).statusCode).toBe(403);
-    expect(
-      (await call('PUT', `/v1/creators/${ines}/rhythm`, 'manager', { rhythm: null })).statusCode,
-    ).toBe(403);
+    expect((await call('PUT', `/v1/creators/${ines}/rhythm`, 'manager', { rhythm: null })).statusCode).toBe(
+      403,
+    );
     // The same rhythm again writes nothing; turned off, it is audited once.
     const before = await test.admin.db
       .select()
       .from(schema.auditLog)
       .where(eq(schema.auditLog.action, 'creator_rhythm.update'));
-    expect((await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM })).statusCode).toBe(
-      200,
-    );
+    expect(
+      (await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM })).statusCode,
+    ).toBe(200);
     const off = await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: null });
     expect(off.json()).toEqual({ rhythm: null });
     const after = await test.admin.db

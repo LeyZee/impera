@@ -116,7 +116,10 @@ export class PayrollOwnForbidden extends DomainError {
 /** A sale whose net goes over the owner's threshold (Charles, 27/11/2026): his alone to settle. */
 export class PaySaleOwnerForbidden extends DomainError {
   constructor() {
-    super('pay_sale_owner_forbidden', 'Cette vente dépasse le seuil du propriétaire : c’est à lui de trancher');
+    super(
+      'pay_sale_owner_forbidden',
+      'Cette vente dépasse le seuil du propriétaire : c’est à lui de trancher',
+    );
   }
 }
 

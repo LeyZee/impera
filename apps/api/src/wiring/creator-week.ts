@@ -43,6 +43,11 @@ export function wireCreatorWeek(
             videos: read.stock.feed_video ?? 0,
             stories: read.stock.reveal_story ?? 0,
           },
+          instagram: {
+            posts: read.stock.instagram_post ?? 0,
+            reels: read.stock.instagram_reel ?? 0,
+            stories: read.stock.instagram_story ?? 0,
+          },
           lastScriptAt: read.lastScriptAt,
           rhythm: await rhythmIn(tx, creatorId),
           scripts: read.scripts.map((script) => ({

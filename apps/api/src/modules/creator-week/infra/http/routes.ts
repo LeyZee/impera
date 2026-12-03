@@ -144,7 +144,11 @@ export function createWeekRoutes(deps: WeekRoutesDeps): FastifyPluginAsyncZod {
         },
       },
       async (request) => ({
-        rhythm: await deps.rhythms.write(request.params.creatorId, signedIn(request.user), request.body.rhythm),
+        rhythm: await deps.rhythms.write(
+          request.params.creatorId,
+          signedIn(request.user),
+          request.body.rhythm,
+        ),
       }),
     );
 

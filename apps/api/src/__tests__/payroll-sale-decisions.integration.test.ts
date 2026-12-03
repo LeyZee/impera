@@ -241,7 +241,10 @@ describe('Équipe › Paie : la décision du valideur sur une vente en attente (
     const { cookie: mila } = await team.addMember('mila@example.test', 'Mila', 'manager');
     // Invented threshold (CLAUDE.md, rule 8 bis): under the sale's net of 2 000.
     const set = (saleOwnerAboveMinor: number | null) =>
-      team.call('PUT', '/payroll/settings', team.owner, { payoutDelayBusinessDays: null, saleOwnerAboveMinor });
+      team.call('PUT', '/payroll/settings', team.owner, {
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor,
+      });
     expect((await set(1_500)).statusCode).toBe(200);
     const over = await decide({ period: P1, sale: 'sale_new', outcome: 'exclude' }, mila);
     expect(over.statusCode).toBe(403);

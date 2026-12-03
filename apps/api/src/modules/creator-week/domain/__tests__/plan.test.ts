@@ -29,7 +29,9 @@ const facts = (
   stock: { sessions: number; videos: number; stories: number },
   scripts: { requestId: ReturnType<typeof request>; name: string | null }[] = [],
   lastScriptOn: string | null = RECENT,
-) => ({ stock, scripts, lastScriptOn });
+  // Her Instagram held by default, so that each test reads its own lines (the demo rhythm's week of it).
+  instagram = { posts: 14, reels: 7, stories: 28 },
+) => ({ stock, scripts, lastScriptOn, instagram });
 
 describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', () => {
   it('asks each script, the boudoir sessions the stock lacks, the daily videos as one line, never a story (Charles, 27/11)', () => {
@@ -89,6 +91,36 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
       ['mass_dm', 2],
       ['feed_video', 7],
     ]);
+  });
+});
+
+describe('her Instagram, asked by her week too (audit du 03/12)', () => {
+  it('asks the posts, Reels and photos of her days her week lacks, each as one line, the stories last', () => {
+    const needs = weekNeeds(
+      facts({ sessions: 3, videos: 7, stories: 0 }, [], RECENT, { posts: 10, reels: 7, stories: 3 }),
+      WEEK,
+      SETTINGS,
+    );
+    expect(needs.map((item) => [item.need, item.label, item.count, item.minutes])).toEqual([
+      ['instagram_post', '4 posts Instagram', 4, 40],
+      ['instagram_story', '25 photos de ta journée', 25, 50],
+    ]);
+  });
+
+  it('asks nothing of a network her rhythm leaves at zero', () => {
+    const quiet = weekSettingsOf({
+      ...DEMO_RHYTHM,
+      instagramPostsPerDay: 0,
+      instagramReelsPerDay: 0,
+      instagramStoriesPerDay: 0,
+    });
+    expect(
+      weekNeeds(
+        facts({ sessions: 3, videos: 7, stories: 0 }, [], RECENT, { posts: 0, reels: 0, stories: 0 }),
+        WEEK,
+        quiet,
+      ),
+    ).toEqual([]);
   });
 });
 

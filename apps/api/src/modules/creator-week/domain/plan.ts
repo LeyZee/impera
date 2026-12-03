@@ -1,10 +1,4 @@
-import type {
-  ContentRequestId,
-  CreatorRhythm,
-  WeekNeed,
-  WeekPlanDay,
-  WeekPlanItem,
-} from '@impera/contracts';
+import type { ContentRequestId, CreatorRhythm, WeekNeed, WeekPlanDay, WeekPlanItem } from '@impera/contracts';
 
 import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../../scheduling/pure';
 
@@ -27,6 +21,8 @@ export interface WeekSettings {
   readonly giftsPerSession: number;
   /** The estimated shooting time of one of each need (§ 5). */
   readonly minutes: Readonly<Record<WeekNeed, number>>;
+  /** Her Instagram a week (audit du 03/12): posts, Reels and photos of her days for her stories. */
+  readonly instagramPerWeek: { readonly posts: number; readonly reels: number; readonly stories: number };
 }
 
 /** The delivery's deadline (§ 9): her Sunday at 23 h, as ADR 0140 fixes it. */
@@ -50,6 +46,14 @@ export function weekSettingsOf(rhythm: CreatorRhythm): WeekSettings {
       mass_dm: 0,
       idea: rhythm.minutesPerIdea,
       reveal_story: 0,
+      instagram_post: rhythm.minutesPerInstagramPost,
+      instagram_reel: rhythm.minutesPerInstagramReel,
+      instagram_story: rhythm.minutesPerInstagramStory,
+    },
+    instagramPerWeek: {
+      posts: rhythm.instagramPostsPerDay * 7,
+      reels: rhythm.instagramReelsPerDay * 7,
+      stories: rhythm.instagramStoriesPerDay * 7,
     },
   };
 }
@@ -62,9 +66,12 @@ const RANK: Readonly<Record<WeekNeed, number>> = {
   script: 0,
   feed_shoot: 1,
   feed_video: 2,
-  mass_dm: 3,
-  idea: 4,
-  reveal_story: 5,
+  instagram_post: 3,
+  instagram_reel: 4,
+  mass_dm: 5,
+  idea: 6,
+  reveal_story: 7,
+  instagram_story: 8,
 };
 
 /** What the week is computed on, read by the code from her real figures, never by a model (§ 4, § 14). */
@@ -75,6 +82,8 @@ export interface WeekFacts {
   readonly scripts: readonly { readonly requestId: ContentRequestId; readonly name: string | null }[];
   /** The day her last script arrived, in her zone; `null` when none ever did. */
   readonly lastScriptOn: string | null;
+  /** Her Instagram drops received and not out yet (audit du 03/12). */
+  readonly instagram: { readonly posts: number; readonly reels: number; readonly stories: number };
 }
 
 /** Her sheets, written by the code (§ 14: without the AI, the week leaves all the same). */
@@ -83,6 +92,11 @@ const SHEETS = {
   next_script: 'Un nouveau script à tourner : l’agence t’envoie ses étapes avant ton jour de tournage.',
   feed_video:
     'Courtes et sexy, une par jour, pour le feed vidéo public de Reveal : c’est ce qui fait venir de nouveaux fans. Jamais sur Instagram, c’est trop chaud pour lui.',
+  instagram_post:
+    'Des photos pour ton profil Instagram, qui donnent envie de te suivre. Sage : Instagram ne pardonne pas. Jamais une photo de Reveal.',
+  instagram_reel: 'Un Reel court, pour tester une idée. On garde ce qui marche. Rien de Reveal.',
+  instagram_story:
+    'Des photos de ta journée, prises au fil de la semaine : un café, une balade, tes coulisses, ce qui te rend proche. Elles nourrissent tes stories Instagram. Rien d’osé, rien de Reveal.',
 } as const;
 
 /** A boudoir session's sheet: everything it feeds, so that she brings back each piece in one sitting. */
@@ -100,6 +114,10 @@ const sessionSheet = (gifts: number): string =>
 /** « 1 vidéo du jour », « 7 vidéos du jour »: the label of a line cut by count (a story line of an older week too). */
 function countLabel(need: WeekNeed, count: number): string {
   if (need === 'feed_video') return count === 1 ? '1 vidéo du jour' : `${String(count)} vidéos du jour`;
+  if (need === 'instagram_post') return count === 1 ? '1 post Instagram' : `${String(count)} posts Instagram`;
+  if (need === 'instagram_reel') return count === 1 ? '1 Reel Instagram' : `${String(count)} Reels Instagram`;
+  if (need === 'instagram_story')
+    return count === 1 ? '1 photo de ta journée' : `${String(count)} photos de ta journée`;
   return count === 1 ? '1 story' : `${String(count)} stories`;
 }
 
@@ -150,6 +168,26 @@ export function weekNeeds(facts: WeekFacts, week: string, settings: WeekSettings
       count: videos,
       requestId: null,
     });
+  // Her Instagram (audit du 03/12): what her week of posts, Reels and stories lacks, each as one line cut across days.
+  const instagram = [
+    ['instagram_post', settings.instagramPerWeek.posts, facts.instagram.posts],
+    ['instagram_reel', settings.instagramPerWeek.reels, facts.instagram.reels],
+    ['instagram_story', settings.instagramPerWeek.stories, facts.instagram.stories],
+  ] as const;
+  for (const [need, asked, inStock] of instagram) {
+    const each = settings.minutes[need];
+    // A line holds at most 50 of it and 600 minutes (the contract); the rest is asked the week after.
+    const count = Math.min(50, Math.floor(600 / each), Math.max(0, asked - inStock));
+    if (count > 0)
+      items.push({
+        need,
+        label: countLabel(need, count),
+        sheet: SHEETS[need],
+        minutes: each * count,
+        count,
+        requestId: null,
+      });
+  }
   // Stable: the order within a rank is the order above (the oldest script first).
   return items
     .map((item, index) => ({ item, index }))

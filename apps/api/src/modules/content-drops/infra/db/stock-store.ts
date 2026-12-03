@@ -82,7 +82,7 @@ async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly
 
 /** Her stock, read by herself (her RLS), by the owner, or by an active manager who has her on his list. */
 /** Her media and her rhythm, read in the same transaction. */
-export interface StockRead {
+interface StockRead {
   readonly rows: readonly StockRow[];
   readonly rhythm: CreatorRhythm | null;
 }

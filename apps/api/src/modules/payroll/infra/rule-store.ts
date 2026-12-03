@@ -217,7 +217,10 @@ export function createDrizzlePayrollRuleStore(
             .insert(payrollSettings)
             .values({ id: 1, minimumPayoutMinor: DEFAULT_MINIMUM_PAYOUT_MINOR, ...values });
         else await tx.update(payrollSettings).set(values).where(eq(payrollSettings.id, 1));
-        type Change = { readonly from: number | null; readonly to: number | null };
+        interface Change {
+          readonly from: number | null;
+          readonly to: number | null;
+        }
         const changed = (key: keyof typeof before): Change | undefined =>
           before[key] === after[key] ? undefined : { from: before[key], to: after[key] };
         const changes: { payoutDelayBusinessDays?: Change; saleOwnerAboveMinor?: Change } = {};

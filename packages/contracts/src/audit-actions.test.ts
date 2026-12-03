@@ -382,7 +382,10 @@ const MONEY: readonly MoneyCase[] = [
     action: 'payroll_settings.update',
     entity: 'payroll_settings',
     entityId: '1',
-    details: { payoutDelayBusinessDays: { from: 2, to: null }, saleOwnerAboveMinor: { from: 12345, to: null } },
+    details: {
+      payoutDelayBusinessDays: { from: 2, to: null },
+      saleOwnerAboveMinor: { from: 12345, to: null },
+    },
     label: 'a retiré le délai de versement annoncé, a retiré son seuil des ventes à trancher',
   },
   {

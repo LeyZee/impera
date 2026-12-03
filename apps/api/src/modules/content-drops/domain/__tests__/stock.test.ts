@@ -30,13 +30,16 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
   it('asks nothing of a creator without a rhythm, and nothing of a pace set to zero (audit du 03/12)', () => {
     const none = stockRulesOf(null);
     for (const category of DROP_CATEGORIES) expect(none[category].mode).toBe('bonus');
-    expect(categoryWith('feed_video', counts(), none)).toMatchObject({ status: 'ok', lacking: 0, target: null });
+    expect(categoryWith('feed_video', counts(), none)).toMatchObject({
+      status: 'ok',
+      lacking: 0,
+      target: null,
+    });
     const still = stockRulesOf({ ...DEMO_RHYTHM, instagramReelsPerDay: 0, voiceBeepsInStock: 0 });
     expect(still.instagram_reel.mode).toBe('bonus');
     expect(still.voice_beep.mode).toBe('bonus');
     expect(still.instagram_post.mode).toBe('days');
   });
-
 
   it('has a rule and a place on screen for every category', () => {
     expect([...STOCK_ORDER].sort()).toEqual([...DROP_CATEGORIES].sort());

@@ -27,4 +27,7 @@ export const DEMO_RHYTHM: CreatorRhythm = CreatorRhythmSchema.parse({
   minutesPerSession: 60,
   minutesPerVideo: 5,
   minutesPerIdea: 45,
+  minutesPerInstagramPost: 10,
+  minutesPerInstagramReel: 15,
+  minutesPerInstagramStory: 2,
 });

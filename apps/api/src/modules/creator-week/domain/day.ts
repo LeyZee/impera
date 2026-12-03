@@ -35,7 +35,14 @@ export interface DaySettings {
  */
 export function daySettingsOf(rhythm: CreatorRhythm | null): DaySettings {
   if (rhythm === null)
-    return { revealVideos: 0, instaStories: 0, instaPosts: 0, instaReels: 0, telegramWritten: 0, telegramVideos: 0 };
+    return {
+      revealVideos: 0,
+      instaStories: 0,
+      instaPosts: 0,
+      instaReels: 0,
+      telegramWritten: 0,
+      telegramVideos: 0,
+    };
   return {
     revealVideos: rhythm.feedVideosPerDay,
     instaStories: rhythm.instagramStoriesPerDay,
@@ -81,7 +88,7 @@ const RULES: Readonly<Record<DayItem, ItemRule>> = {
     target: (s) => s.revealVideos,
     label: (n) => (n === 1 ? 'Ta vidéo du jour sur Reveal' : `${String(n)} vidéos du jour sur Reveal`),
     sheet:
-      'Une vidéo du feed dans ton coffre : Impera la publie pour toi sur le fil vidéo public de Reveal. Elle reste sur Reveal, jamais sur Instagram.',
+      'Une vidéo du feed dans ton coffre : l’agence la publie pour toi sur le fil vidéo public de Reveal. Elle reste sur Reveal, jamais sur Instagram.',
   },
   insta_cta_story: {
     platform: 'instagram',

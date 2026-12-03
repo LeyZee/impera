@@ -43,8 +43,8 @@ import {
   PaySaleOwnerForbidden,
 } from '../domain/errors';
 import type { PayrollSaleDecisionStore } from '../domain/ports';
-import { ownerSettlesSale } from '../domain/sale-owner-threshold';
 import type { MemberForPay } from '../domain/recalculation';
+import { ownerSettlesSale } from '../domain/sale-owner-threshold';
 import {
   saleKeyOf,
   salesToDecide,
@@ -62,8 +62,14 @@ import { readPeriodSales, type PeriodSales } from './sales-reads';
 import { closingsSpan, type PayInputReads } from './snapshot';
 import { audit } from './writes';
 
-const { commissionStatements, payPeriodClosings, payrollSettings, paySaleDecisions, paySaleSignals, teamMembers } =
-  schema;
+const {
+  commissionStatements,
+  payPeriodClosings,
+  payrollSettings,
+  paySaleDecisions,
+  paySaleSignals,
+  teamMembers,
+} = schema;
 
 /**
  * Whether a sale's net goes over the threshold the owner entered (Charles, 27/11/2026; audit du 03/12): his alone to

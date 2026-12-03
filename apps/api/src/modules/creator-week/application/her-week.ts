@@ -29,6 +29,9 @@ const CATEGORY: Readonly<Record<WeekNeed, DropCategory | null>> = {
   mass_dm: 'mass_dm',
   idea: null,
   reveal_story: 'reveal_story',
+  instagram_post: 'instagram_post',
+  instagram_reel: 'instagram_reel',
+  instagram_story: 'instagram_story',
 };
 
 /**

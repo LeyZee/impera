@@ -678,13 +678,10 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     (_d, c) => `a changé l’envoi d’une alerte de ${c.creator(c.entityId)}`,
   ),
   // Audit du 03/12: her rhythm, one setting per creator, read by her coffre, her week and her day.
-  'creator_rhythm.update': action(
-    'agent',
-    z.object({ set: z.boolean() }),
-    (d, c) =>
-      d.set
-        ? `a réglé le rythme de ${c.creator(c.entityId)}`
-        : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
+  'creator_rhythm.update': action('agent', z.object({ set: z.boolean() }), (d, c) =>
+    d.set
+      ? `a réglé le rythme de ${c.creator(c.entityId)}`
+      : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
   ),
   'telegram_channel.save': action(
     'agent',
