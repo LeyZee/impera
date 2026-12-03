@@ -1,10 +1,16 @@
-import type { ContentRequestId, WeekNeed, WeekPlanDay, WeekPlanItem } from '@impera/contracts';
+import type {
+  ContentRequestId,
+  CreatorRhythm,
+  WeekNeed,
+  WeekPlanDay,
+  WeekPlanItem,
+} from '@impera/contracts';
 
 import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../../scheduling/pure';
 
 /**
- * The agency's settings of her week (ADR 0140 § 1, § 4, § 5, § 9), with the code's values by default. The ADR makes
- * each of them a setting per creator; until the setting's screen exists, these are the values every week reads.
+ * The agency's settings of her week (ADR 0140 § 1, § 4, § 5, § 9), read from her rhythm (`weekSettingsOf`): a setting
+ * the owner enters per creator, never a value of this public code (CLAUDE.md, rule 8 bis; audit du 03/12).
  */
 export interface WeekSettings {
   /** How many shooting days the agency asks of her (§ 1.3): never more are proposed. */
@@ -21,27 +27,32 @@ export interface WeekSettings {
   readonly giftsPerSession: number;
   /** The estimated shooting time of one of each need (§ 5). */
   readonly minutes: Readonly<Record<WeekNeed, number>>;
-  /** The delivery's weekday (7 Sunday) and minute of her day (23 h) (§ 9). */
-  readonly dueWeekday: number;
-  readonly dueMinute: number;
 }
 
-/**
- * Charles's rhythm (20/11): 3 boudoir sessions, a video a day for the public feed, a script every two weeks; no story
- * of her own since 27/11, her Reveal story is the feed's video (ADR 0136 § 11), so it costs her no minute. Chosen by
- * common sense and told to him: two days of 4 h; a script 1 h 30, a session 1 h, a video 5 min; 2 gift photos a session.
- */
-export const WEEK_DEFAULTS: WeekSettings = {
-  shootDays: 2,
-  capacityMinutes: 240,
-  sessionsPerWeek: 3,
-  videosPerWeek: 7,
-  scriptEveryDays: 14,
-  giftsPerSession: 2,
-  minutes: { script: 90, feed_shoot: 60, feed_video: 5, mass_dm: 0, idea: 45, reveal_story: 0 },
-  dueWeekday: 7,
-  dueMinute: 23 * 60,
-};
+/** The delivery's deadline (§ 9): her Sunday at 23 h, as ADR 0140 fixes it. */
+const DUE_WEEKDAY = 7;
+const DUE_MINUTE = 23 * 60;
+
+/** Her week's settings from her rhythm (audit du 03/12): one setting per creator, read by her coffre and her day too. */
+export function weekSettingsOf(rhythm: CreatorRhythm): WeekSettings {
+  return {
+    shootDays: rhythm.shootDays,
+    capacityMinutes: rhythm.shootDayMinutes,
+    sessionsPerWeek: rhythm.sessionsPerWeek,
+    videosPerWeek: rhythm.feedVideosPerDay * 7,
+    scriptEveryDays: rhythm.scriptEveryDays,
+    giftsPerSession: rhythm.giftsPerSession,
+    minutes: {
+      script: rhythm.minutesPerScript,
+      feed_shoot: rhythm.minutesPerSession,
+      feed_video: rhythm.minutesPerVideo,
+      // Brought back from her session, and her story rides on the feed's video: no minute of their own.
+      mass_dm: 0,
+      idea: rhythm.minutesPerIdea,
+      reveal_story: 0,
+    },
+  };
+}
 
 /** Her shooting days when she never had any and opens no dispo: Wednesday and Saturday, then the others. */
 const FALLBACK_WEEKDAYS = [3, 6, 2, 4, 5, 1, 7] as const;
@@ -98,11 +109,7 @@ function countLabel(need: WeekNeed, count: number): string {
  * one line. No story: her Reveal story is the feed's video. A session feeds its Mass DM and the gifts too, said on its sheet. The ideas join
  * when they do: none is ever made up here.
  */
-export function weekNeeds(
-  facts: WeekFacts,
-  week: string,
-  settings: WeekSettings = WEEK_DEFAULTS,
-): WeekPlanItem[] {
+export function weekNeeds(facts: WeekFacts, week: string, settings: WeekSettings): WeekPlanItem[] {
   const items: WeekPlanItem[] = facts.scripts.map((script) => ({
     need: 'script',
     label: script.name === null ? 'Ton prochain script' : `Script « ${script.name} »`.slice(0, 120),
@@ -244,8 +251,8 @@ export function chooseShootDays(
 }
 
 /** The delivery's deadline (§ 9): her Sunday of the week at 23 h, in her zone. */
-export function deliveryDue(week: string, timeZone: string, settings: WeekSettings = WEEK_DEFAULTS): Date {
-  return wallClockToInstant(addDays(week, settings.dueWeekday - 1), settings.dueMinute, timeZone);
+export function deliveryDue(week: string, timeZone: string): Date {
+  return wallClockToInstant(addDays(week, DUE_WEEKDAY - 1), DUE_MINUTE, timeZone);
 }
 
 /** When the week after is computed (ADR 0042 § 5, the Sunday brief): her Sunday at 18 h. */

@@ -284,3 +284,62 @@ export const CreatorProgressSchema = z.strictObject({
   delivery: HerDeliverySchema.nullable(),
 });
 export type CreatorProgress = z.infer<typeof CreatorProgressSchema>;
+
+/*
+ * Her rhythm (audit du 03/12/2026): what the agency asks of her each week and each day, and the advance her coffre
+ * should hold, as ONE setting per creator that the owner enters, read by her coffre, her week, her day and, later, the
+ * publication. Never written in the code (CLAUDE.md, rule 8 bis: the repository is public and the rhythm is the
+ * agency's method). Without one, nothing is asked of her: her coffre shows what she has, her week and her day ask
+ * nothing.
+ */
+const perWeek = z.number().int().min(0).max(21);
+const perDay = z.number().int().min(0).max(10);
+const inStock = z.number().int().min(0).max(30);
+const daysAhead = z.number().int().min(1).max(30);
+const minutes = z.number().int().min(1).max(600);
+
+export const CreatorRhythmSchema = z.strictObject({
+  /** Reveal: boudoir sessions a week, one a day at most. */
+  sessionsPerWeek: z.number().int().min(0).max(7),
+  /** Reveal: videos of the public video feed a day (her story rides on it). */
+  feedVideosPerDay: perDay,
+  /** Reveal: media for the Mass DM a week. */
+  massDmPerWeek: perWeek,
+  /** Reveal: a new script every so many days. */
+  scriptEveryDays: z.number().int().min(1).max(90),
+  /** Reveal: complete scripts the AI should have in reserve. */
+  scriptsInStock: inStock,
+  /** Reveal: photos kept from each session for the gifts to the whales, and the gifts kept in reserve. */
+  giftsPerSession: perDay,
+  giftsInStock: inStock,
+  /** Reveal: her voice in reserve, the beep and the real ones. */
+  voiceBeepsInStock: inStock,
+  voiceRealsInStock: inStock,
+  /** Reveal: the days of advance her coffre should hold. */
+  revealDaysAhead: daysAhead,
+  /** Instagram, a day: posts, trial Reels, stories (the one that leads to Reveal included). */
+  instagramPostsPerDay: perDay,
+  instagramReelsPerDay: perDay,
+  instagramStoriesPerDay: perDay,
+  instagramDaysAhead: daysAhead,
+  /** Telegram, a day: written posts, and the evening one with the video of the day. */
+  telegramWrittenPerDay: perDay,
+  telegramVideosPerDay: perDay,
+  /** Her shooting days a week, and the minutes each one holds. */
+  shootDays: z.number().int().min(1).max(SHOOT_DAYS_MAX),
+  shootDayMinutes: z.number().int().min(30).max(720),
+  /** The estimated shooting time of one of each. */
+  minutesPerScript: minutes,
+  minutesPerSession: minutes,
+  minutesPerVideo: minutes,
+  minutesPerIdea: minutes,
+});
+export type CreatorRhythm = z.infer<typeof CreatorRhythmSchema>;
+
+/** `GET /v1/creators/:creatorId/rhythm` (owner, active manager on her list): her rhythm, `null` while none is entered. */
+export const CreatorRhythmViewSchema = z.strictObject({ rhythm: CreatorRhythmSchema.nullable() });
+export type CreatorRhythmView = z.infer<typeof CreatorRhythmViewSchema>;
+
+/** `PUT /v1/creators/:creatorId/rhythm` (owner): her whole rhythm, or `null` to ask nothing of her. */
+export const PutCreatorRhythmBodySchema = z.strictObject({ rhythm: CreatorRhythmSchema.nullable() });
+export type PutCreatorRhythmBody = z.infer<typeof PutCreatorRhythmBodySchema>;

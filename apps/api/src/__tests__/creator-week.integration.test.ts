@@ -25,6 +25,7 @@ import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../modul
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { DEMO_RHYTHM } from './support/rhythm';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -133,6 +134,11 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     noraUserId = noraAccount.userId;
     cookies.nora = noraAccount.cookie;
     cookies.ines = (await account('ines@example.test', { role: 'creator', creatorIds: [ines] })).cookie;
+    // Their rhythm, entered by the owner (audit du 03/12): a demo one, never a real creator's.
+    for (const creatorId of [nora, ines]) {
+      const set = await call('PUT', `/v1/creators/${creatorId}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM });
+      expect(set.statusCode, set.body).toBe(200);
+    }
 
     // A script asked of her, due in the week, and the stock: one boudoir session, two stories, one already out.
     const structureId = randomUUID();
@@ -242,12 +248,14 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     ).toEqual({
       outcomes: {},
       failed: [],
+      withoutRhythm: [],
     });
     const none = await call('GET', `/v1/creators/${nora}/weeks/${week}`, 'owner');
     expect(none.statusCode).toBe(204);
     expect(await app.modules.creatorWeek.jobs.plan(sundayEvening)).toEqual({
       outcomes: { written: 2 },
       failed: [],
+      withoutRhythm: [],
     });
     const computed = await draft();
     expect(computed.state).toBe('draft');
@@ -278,6 +286,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     expect(await app.modules.creatorWeek.jobs.plan(new Date(sundayEvening.getTime() + 3_600_000))).toEqual({
       outcomes: { refreshed: 2 },
       failed: [],
+      withoutRhythm: [],
     });
     expect(await test.admin.db.select().from(schema.creatorWeeks)).toHaveLength(2);
   });
@@ -575,5 +584,34 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
         .where(eq(schema.user.id, managerUserId));
     }
     expect((await call('GET', `/v1/creators/${nora}/progress?week=nope`, 'owner')).statusCode).toBe(400);
+  });
+
+  it('keeps her rhythm the owner’s to enter, read by her team, and asks nothing without one (audit du 03/12)', async () => {
+    const read = await call('GET', `/v1/creators/${ines}/rhythm`, 'manager');
+    expect(read.statusCode, read.body).toBe(200);
+    expect(read.json()).toEqual({ rhythm: DEMO_RHYTHM });
+    for (const who of ['chatter', 'ines'] as const)
+      expect((await call('GET', `/v1/creators/${ines}/rhythm`, who)).statusCode).toBe(403);
+    expect(
+      (await call('PUT', `/v1/creators/${ines}/rhythm`, 'manager', { rhythm: null })).statusCode,
+    ).toBe(403);
+    // The same rhythm again writes nothing; turned off, it is audited once.
+    const before = await test.admin.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'creator_rhythm.update'));
+    expect((await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM })).statusCode).toBe(
+      200,
+    );
+    const off = await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: null });
+    expect(off.json()).toEqual({ rhythm: null });
+    const after = await test.admin.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'creator_rhythm.update'));
+    expect(after.length - before.length).toBe(1);
+    // Her day asks nothing without a rhythm.
+    const day = HerDaySchema.parse((await call('GET', '/v1/creator-space/day', 'ines')).json());
+    expect(day.lines.every((line) => line.target === 0)).toBe(true);
   });
 });

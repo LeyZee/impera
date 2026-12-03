@@ -210,6 +210,8 @@ export const payrollSettings = pgTable(
     minimumPayoutMinor: integer('minimum_payout_minor').notNull(),
     /** PAIE-32: business days between validation and payout, as announced to the team; null announces none. */
     payoutDelayBusinessDays: smallint('payout_delay_business_days'),
+    /** Audit du 03/12: a sale's net, in euro cents, over which only the owner settles it; null turns the rule off. */
+    saleOwnerAboveMinor: integer('sale_owner_above_minor'),
     updatedBy: text('updated_by')
       .notNull()
       .references(() => user.id),
@@ -221,6 +223,10 @@ export const payrollSettings = pgTable(
     check(
       'payroll_settings_payout_delay_check',
       sql`${t.payoutDelayBusinessDays} is null or ${t.payoutDelayBusinessDays} between 1 and ${payoutDelayMax}`,
+    ),
+    check(
+      'payroll_settings_sale_owner_above_check',
+      sql`${t.saleOwnerAboveMinor} is null or ${t.saleOwnerAboveMinor} between 0 and ${amountMax}`,
     ),
     pgPolicy('team_read', { for: 'select', using: anyMember }),
     pgPolicy('owner_insert', {

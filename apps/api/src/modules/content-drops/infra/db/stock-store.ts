@@ -1,4 +1,4 @@
-import { DESCRIPTION_TRIES, type ReadyVideoTypes } from '@impera/contracts';
+import { DESCRIPTION_TRIES, type CreatorRhythm, type ReadyVideoTypes } from '@impera/contracts';
 import {
   onCreatorList,
   sql,
@@ -16,8 +16,8 @@ const readsTeam = (scope: string): boolean => scope === 'owner' || scope === 'ag
 
 /**
  * Coffre Impera (ADR 0163): each medium of hers still alive in a drop that reached the agency, with where it stands
- * and its description. A file counts when it is kept or a duplicate, not replaced, in a drop not withdrawn (relecture
- * Médias). The newest first; the application counts all of them and keeps the newest for the screen.
+ * and its description. A file counts when it is kept or a duplicate, not replaced nor asked again (« À refaire »), in a
+ * drop not withdrawn (relecture Médias). The newest first; the application counts all of them and keeps the newest for the screen.
  */
 async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly StockRow[]> {
   const rows = await tx.execute<{
@@ -55,6 +55,8 @@ async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly
        and d.state in ('received', 'ready', 'scheduled', 'published')
        and f.state in ('kept', 'duplicate')
        and f.replaced_at is null
+       -- A medium the team asked again is not usable until she sends its replacement (audit du 03/12).
+       and f.redo_sentence is null
      order by d.created_at desc, f.position
   `);
   return rows.rows.map((row) => ({
@@ -79,9 +81,18 @@ async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly
 }
 
 /** Her stock, read by herself (her RLS), by the owner, or by an active manager who has her on his list. */
+/** Her media and her rhythm, read in the same transaction. */
+export interface StockRead {
+  readonly rows: readonly StockRow[];
+  readonly rhythm: CreatorRhythm | null;
+}
+
+/** Her rhythm in the caller's transaction (`creator-week`'s, plugged by the composition root): `null` without one. */
+export type RhythmIn = (tx: Transaction, creatorId: string) => Promise<CreatorRhythm | null>;
+
 export interface StockStore {
-  forCreator(userId: string): Promise<readonly StockRow[]>;
-  forTeam(creatorId: string, userId: string): Promise<readonly StockRow[]>;
+  forCreator(userId: string): Promise<StockRead>;
+  forTeam(creatorId: string, userId: string): Promise<StockRead>;
   /** The types a video to sell may take (ADR 0163 § 7), for her drop: the owner's lines still offered, names only. */
   readyTypesForCreator(userId: string): Promise<ReadyVideoTypes>;
   /** The same for the team that drops for her, under the same door as her stock. */
@@ -97,7 +108,12 @@ const typesOf = async (readyVideos: ReadyVideoLines, creatorId: string): Promise
 export function createDrizzleStockStore(
   db: Database,
   readyVideos: ReadyVideoLines = () => Promise.resolve([]),
+  rhythmIn: RhythmIn = () => Promise.resolve(null),
 ): StockStore {
+  const readIn = async (tx: Transaction, creatorId: string): Promise<StockRead> => ({
+    rows: await stockRowsIn(tx, creatorId),
+    rhythm: await rhythmIn(tx, creatorId),
+  });
   const teamDoor = (creatorId: string, userId: string): Promise<void> =>
     withTenantMember(db, creatorId, userId, async (tx, scope) => {
       if (!readsTeam(scope)) throw new ContentDropForbidden();
@@ -114,14 +130,14 @@ export function createDrizzleStockStore(
       await teamDoor(creatorId, userId);
       return typesOf(readyVideos, creatorId);
     },
-    forCreator: (userId) => withCreatorAccount(db, userId, (tx, creatorId) => stockRowsIn(tx, creatorId)),
+    forCreator: (userId) => withCreatorAccount(db, userId, readIn),
     forTeam: (creatorId, userId) =>
       withTenantMember(db, creatorId, userId, async (tx, scope) => {
         if (!readsTeam(scope)) throw new ContentDropForbidden();
         // An active manager reaches only the creators on his own list (Sécurité, as on the links and the vault).
         if (scope === 'agency' && !(await onCreatorList(tx, userId, creatorId)))
           throw new ContentDropForbidden();
-        return stockRowsIn(tx, creatorId);
+        return readIn(tx, creatorId);
       }),
   };
 }

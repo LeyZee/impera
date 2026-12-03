@@ -1,9 +1,9 @@
 import { ContentRequestIdSchema, WeekPlanSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
 import { frameId, lineId } from '../ids';
 import {
-  WEEK_DEFAULTS,
   chooseShootDays,
   daysInWeek,
   deliveryAsks,
@@ -11,6 +11,7 @@ import {
   mondayOf,
   packWeek,
   weekNeeds,
+  weekSettingsOf,
   weekToPlan,
 } from '../plan';
 
@@ -19,6 +20,9 @@ const WEEK = '2026-11-23';
 const PARIS = 'Europe/Paris';
 const request = (n: number) =>
   ContentRequestIdSchema.parse(`00000000-0000-4000-8000-00000000000${String(n)}`);
+
+/** The demo creator's rhythm (never a real one, CLAUDE.md rule 8 bis). */
+const SETTINGS = weekSettingsOf(DEMO_RHYTHM);
 
 const RECENT = '2026-11-16';
 const facts = (
@@ -32,6 +36,7 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
     const needs = weekNeeds(
       facts({ sessions: 1, videos: 2, stories: 4 }, [{ requestId: request(1), name: 'La douche' }]),
       WEEK,
+      SETTINGS,
     );
     expect(needs.map((item) => [item.need, item.label, item.count, item.minutes])).toEqual([
       ['script', 'Script « La douche »', 1, 90],
@@ -43,7 +48,7 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
   });
 
   it('says on a session’s sheet all it feeds: its post, its Mass DM, the gifts never nude', () => {
-    const [session] = weekNeeds(facts({ sessions: 2, videos: 7, stories: 7 }), WEEK);
+    const [session] = weekNeeds(facts({ sessions: 2, videos: 7, stories: 7 }), WEEK, SETTINGS);
     expect(session?.sheet).toContain('Mass DM');
     expect(session?.sheet).toContain(
       '2 jolies photos sexy rien que pour les cadeaux, jamais publiées, jamais nues.',
@@ -51,12 +56,12 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
   });
 
   it('asks nothing a full stock covers, and never makes up an idea', () => {
-    expect(weekNeeds(facts({ sessions: 3, videos: 9, stories: 9 }), WEEK)).toEqual([]);
+    expect(weekNeeds(facts({ sessions: 3, videos: 9, stories: 9 }), WEEK, SETTINGS)).toEqual([]);
   });
 
   it('asks the next script when none arrived for two weeks and none is asked', () => {
     const due = (lastScriptOn: string | null) =>
-      weekNeeds(facts({ sessions: 3, videos: 7, stories: 7 }, [], lastScriptOn), WEEK);
+      weekNeeds(facts({ sessions: 3, videos: 7, stories: 7 }, [], lastScriptOn), WEEK, SETTINGS);
     expect(due('2026-11-09').map((item) => [item.need, item.label, item.requestId])).toEqual([
       ['script', 'Ton prochain script', null],
     ]);
@@ -67,6 +72,7 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
       weekNeeds(
         facts({ sessions: 3, videos: 7, stories: 7 }, [{ requestId: request(2), name: null }], null),
         WEEK,
+        SETTINGS,
       ).map((item) => item.label),
     ).toEqual(['Ton prochain script']);
   });
@@ -93,6 +99,7 @@ describe('her lines laid on her days (ADR 0140 § 5)', () => {
       { requestId: request(2), name: 'Deux' },
     ]),
     WEEK,
+    SETTINGS,
   );
 
   it('spreads the week over her days, the scripts first, and moves what does not fit to the week after', () => {
@@ -178,7 +185,7 @@ describe('the week’s dates (ADR 0140 § 2 and § 9)', () => {
 describe('a week the contract takes, with ids a replay finds again (ADR 0140 § 19)', () => {
   it('parses the plan the code builds with the default settings', () => {
     const packed = packWeek(
-      weekNeeds(facts({ sessions: 0, videos: 0, stories: 0 }), WEEK),
+      weekNeeds(facts({ sessions: 0, videos: 0, stories: 0 }), WEEK, SETTINGS),
       ['2026-11-25', '2026-11-28'],
       240,
     );
@@ -187,7 +194,7 @@ describe('a week the contract takes, with ids a replay finds again (ADR 0140 § 
         ...packed,
         dueAt: deliveryDue(WEEK, PARIS).toISOString(),
         stock: { sessions: 0, videos: 0, stories: 0 },
-        capacityMinutes: WEEK_DEFAULTS.capacityMinutes,
+        capacityMinutes: SETTINGS.capacityMinutes,
       }),
     ).not.toThrow();
   });

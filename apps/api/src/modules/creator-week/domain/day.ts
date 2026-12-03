@@ -1,10 +1,18 @@
-import { DAY_ITEMS, DAY_TARGET_MAX, type DayItem, type DayLine, type DayPlatform } from '@impera/contracts';
+import {
+  DAY_ITEMS,
+  DAY_TARGET_MAX,
+  type CreatorRhythm,
+  type DayItem,
+  type DayLine,
+  type DayPlatform,
+} from '@impera/contracts';
 
 import { addDays } from '../../scheduling/pure';
 
 /**
  * Her day (ADR 0140, second avenant of 20/11/2026): what she posts each day, dictated by Charles (20/11), as lists she
- * ticks, her video of the day done by her coffre (avenant du 27/11). Nothing here is ever published. Until her own settings come, these are the values every day reads.
+ * ticks, her video of the day done by her coffre (avenant du 27/11). Nothing here is ever published. Her settings come
+ * from her rhythm (`daySettingsOf`).
  */
 export interface DaySettings {
   /** Her video of the day on Reveal's public video feed (one a day), never on Instagram. */
@@ -21,15 +29,22 @@ export interface DaySettings {
   readonly telegramVideos: number;
 }
 
-/** Charles's rhythm (20/11). */
-export const DAY_DEFAULTS: DaySettings = {
-  revealVideos: 1,
-  instaStories: 4,
-  instaPosts: 2,
-  instaReels: 1,
-  telegramWritten: 2,
-  telegramVideos: 1,
-};
+/**
+ * Her day's settings from her rhythm (audit du 03/12): a setting per creator the owner enters, never a value of this
+ * public code (CLAUDE.md, rule 8 bis). Without one, her day asks nothing.
+ */
+export function daySettingsOf(rhythm: CreatorRhythm | null): DaySettings {
+  if (rhythm === null)
+    return { revealVideos: 0, instaStories: 0, instaPosts: 0, instaReels: 0, telegramWritten: 0, telegramVideos: 0 };
+  return {
+    revealVideos: rhythm.feedVideosPerDay,
+    instaStories: rhythm.instagramStoriesPerDay,
+    instaPosts: rhythm.instagramPostsPerDay,
+    instaReels: rhythm.instagramReelsPerDay,
+    telegramWritten: rhythm.telegramWrittenPerDay,
+    telegramVideos: rhythm.telegramVideosPerDay,
+  };
+}
 
 interface ItemRule {
   readonly platform: DayPlatform;
@@ -72,7 +87,8 @@ const RULES: Readonly<Record<DayItem, ItemRule>> = {
     platform: 'instagram',
     essential: true,
     source: 'tick',
-    target: () => 1,
+    // One of her stories, as long as any is asked of her.
+    target: (s) => Math.min(1, s.instaStories),
     label: () => 'Ta story qui mène à Reveal',
     sheet:
       'La plus importante de la journée sur Instagram : c’est elle qui fait venir tes nouveaux abonnés. Une photo sage qui donne envie d’en voir plus, une phrase qui intrigue, et le sticker lien vers ta page Reveal. Rien d’osé : Instagram ne pardonne pas.',

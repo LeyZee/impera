@@ -372,6 +372,20 @@ const MONEY: readonly MoneyCase[] = [
     label: 'a mis le délai de versement à 1 jour ouvré',
   },
   {
+    action: 'payroll_settings.update',
+    entity: 'payroll_settings',
+    entityId: '1',
+    details: { saleOwnerAboveMinor: { from: null, to: 12345 } },
+    label: 'a mis son seuil des ventes à trancher à 123,45 €',
+  },
+  {
+    action: 'payroll_settings.update',
+    entity: 'payroll_settings',
+    entityId: '1',
+    details: { payoutDelayBusinessDays: { from: 2, to: null }, saleOwnerAboveMinor: { from: 12345, to: null } },
+    label: 'a retiré le délai de versement annoncé, a retiré son seuil des ventes à trancher',
+  },
+  {
     action: 'pay_sale_decision.create',
     entity: 'pay_sale_decision',
     entityId: ID,

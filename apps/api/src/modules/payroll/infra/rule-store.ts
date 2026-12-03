@@ -194,27 +194,38 @@ export function createDrizzlePayrollRuleStore(
         assertSetsTeamRules({ scope });
         const current = payPeriodOfDay(await today(tx));
         const [row] = await tx.select().from(payrollSettings).where(eq(payrollSettings.id, 1));
-        const before = row?.payoutDelayBusinessDays ?? null;
-        if (before === body.payoutDelayBusinessDays) return settingsFor(tx, current);
-
-        // The delay is announced, never computed: it changes no statement and enqueues nothing.
-        const values = {
-          payoutDelayBusinessDays: body.payoutDelayBusinessDays,
-          updatedBy: actor.userId,
-          updatedAt: now(),
+        const before = {
+          payoutDelayBusinessDays: row?.payoutDelayBusinessDays ?? null,
+          saleOwnerAboveMinor: row?.saleOwnerAboveMinor ?? null,
         };
+        // Left out of the body, the threshold stays (audit du 03/12): the delay's screen never sends it.
+        const after = {
+          payoutDelayBusinessDays: body.payoutDelayBusinessDays,
+          saleOwnerAboveMinor:
+            body.saleOwnerAboveMinor === undefined ? before.saleOwnerAboveMinor : body.saleOwnerAboveMinor,
+        };
+        if (
+          before.payoutDelayBusinessDays === after.payoutDelayBusinessDays &&
+          before.saleOwnerAboveMinor === after.saleOwnerAboveMinor
+        )
+          return settingsFor(tx, current);
+
+        // The delay is announced and the threshold read at each decision: neither changes a statement nor enqueues.
+        const values = { ...after, updatedBy: actor.userId, updatedAt: now() };
         if (row === undefined)
           await tx
             .insert(payrollSettings)
             .values({ id: 1, minimumPayoutMinor: DEFAULT_MINIMUM_PAYOUT_MINOR, ...values });
         else await tx.update(payrollSettings).set(values).where(eq(payrollSettings.id, 1));
-        await audit(
-          tx,
-          actor,
-          'payroll_settings.update',
-          { kind: 'payroll_settings', id: '1' },
-          { payoutDelayBusinessDays: { from: before, to: body.payoutDelayBusinessDays } },
-        );
+        type Change = { readonly from: number | null; readonly to: number | null };
+        const changed = (key: keyof typeof before): Change | undefined =>
+          before[key] === after[key] ? undefined : { from: before[key], to: after[key] };
+        const changes: { payoutDelayBusinessDays?: Change; saleOwnerAboveMinor?: Change } = {};
+        const delay = changed('payoutDelayBusinessDays');
+        if (delay !== undefined) changes.payoutDelayBusinessDays = delay;
+        const above = changed('saleOwnerAboveMinor');
+        if (above !== undefined) changes.saleOwnerAboveMinor = above;
+        await audit(tx, actor, 'payroll_settings.update', { kind: 'payroll_settings', id: '1' }, changes);
         return settingsFor(tx, current);
       }),
   };

@@ -68,3 +68,41 @@ export const creatorWeeks = pgTable(
     }),
   ],
 );
+
+const ofHer = (creatorId: PgColumn): SQL =>
+  sql`current_setting('app.account_role', true) = 'creator' and ${creatorId} = ${currentCreator}`;
+
+/*
+ * Her rhythm (audit du 03/12/2026): one setting per creator, `CreatorRhythmSchema` parsed on write and on read, entered
+ * by the owner, read by her team, by herself (her coffre and her day) and by the week's job (`withAdmin`). No row: the
+ * agency asks nothing of her. Never deleted: the owner's `PUT` of `null` keeps the row, its `rhythm` null.
+ */
+export const creatorRhythms = pgTable(
+  'creator_rhythms',
+  {
+    creatorId: uuid('creator_id')
+      .primaryKey()
+      .references(() => creators.id),
+    /** `CreatorRhythmSchema`, or null while the owner asks nothing of her. */
+    rhythm: jsonb('rhythm'),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check('creator_rhythms_rhythm_check', sql`${t.rhythm} is null or jsonb_typeof(${t.rhythm}) = 'object'`),
+    pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
+    pgPolicy('creator_read', { for: 'select', using: ofHer(t.creatorId) }),
+    pgPolicy('owner_insert', {
+      for: 'insert',
+      withCheck: sql`${ofHerOwner(t.creatorId)} and ${t.updatedBy} = ${currentUser}`,
+    }),
+    pgPolicy('owner_update', {
+      for: 'update',
+      using: ofHerOwner(t.creatorId),
+      withCheck: sql`${ofHerOwner(t.creatorId)} and ${t.updatedBy} = ${currentUser}`,
+    }),
+  ],
+);

@@ -1,7 +1,7 @@
 import type { HerDay } from '@impera/contracts';
 
 import { addDays, wallClockToInstant } from '../../scheduling/pure';
-import { DAY_DEFAULTS, dayLines } from '../domain/day';
+import { dayLines, daySettingsOf } from '../domain/day';
 import type { DayTickStore, VideoCover, WeekFactsReader } from '../domain/ports';
 
 export interface HerDayDeps {
@@ -16,7 +16,7 @@ export interface HerDayDeps {
 export const videosFor = (day: string, today: string, cover: VideoCover): number =>
   Math.max(cover.byDay.get(day) ?? 0, day === today ? cover.inStock : 0);
 
-/** Her day as she reads it (ADR 0140, second avenant): the code's rhythm, what she ticked, what her coffre holds. */
+/** Her day as she reads it (ADR 0140, second avenant): her rhythm, what she ticked, what her coffre holds. */
 export async function herDay(
   deps: HerDayDeps,
   userId: string,
@@ -32,6 +32,6 @@ export async function herDay(
   return {
     day: read.day,
     today: read.today,
-    lines: dayLines(DAY_DEFAULTS, { ticked: read.done, videos: videosFor(read.day, read.today, cover) }),
+    lines: dayLines(daySettingsOf(read.rhythm), { ticked: read.done, videos: videosFor(read.day, read.today, cover) }),
   };
 }

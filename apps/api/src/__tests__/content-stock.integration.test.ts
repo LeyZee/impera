@@ -26,6 +26,7 @@ import { createLogger } from '../logger';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { DEMO_RHYTHM } from './support/rhythm';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -71,7 +72,7 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
     manager: '',
     chatter: '',
   };
-  const call = (method: 'GET' | 'POST' | 'PATCH', url: string, who: keyof typeof cookies, body?: object) =>
+  const call = (method: 'GET' | 'POST' | 'PATCH' | 'PUT', url: string, who: keyof typeof cookies, body?: object) =>
     server.inject({
       method,
       url,
@@ -179,6 +180,9 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
     });
     users.owner = owner.userId;
     cookies.owner = await signIn(server, 'owner@example.test', PASSWORD);
+    // Her rhythm, entered by the owner (audit du 03/12): a demo one, never a real creator's.
+    const set = await call('PUT', `/v1/creators/${nora}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM });
+    expect(set.statusCode, set.body).toBe(200);
     for (const teamRole of ['manager', 'chatter'] as const) {
       const member = await account(`${teamRole}@example.test`, {
         role: 'operator',
@@ -234,6 +238,12 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
       withdrawnAt: new Date(),
     });
     hers = await drop(ines, users.ines, 'feed_video', ['soft']);
+    // A feed video the team asked again (« À refaire »): out of her stock until she sends its replacement.
+    const redone = await drop(nora, users.nora, 'feed_video', ['soft']);
+    await test.admin.db
+      .update(schema.contentDropFiles)
+      .set({ redoSentence: 'Phrase inventée : à refaire', redoAt: new Date(), redoBy: users.owner })
+      .where(eq(schema.contentDropFiles.dropId, redone.dropId));
   });
 
   afterAll(async () => {
@@ -268,7 +278,8 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
     expect(category('feed_video')).toMatchObject({ stockUnits: 2, target: 7, lacking: 5, status: 'low' });
     expect(category('feed_shoot')).toMatchObject({ stockUnits: 0, outUnits7: 1, status: 'empty' });
     expect(category('whale_gift')).toMatchObject({ mode: 'count', stockUnits: 1, lacking: 2 });
-    // Seven media of hers: two videos, two gift photos, three of the session; the withdrawn one and Ines's are not.
+    // Seven media of hers: two videos, two gift photos, three of the session; the withdrawn one, the one to redo and
+    // Ines's are not.
     expect(stock.media).toHaveLength(7);
     expect(stock.media.some((one) => one.fileId === hers.fileIds[0])).toBe(false);
     const byFile = new Map(stock.media.map((one) => [one.fileId, one]));

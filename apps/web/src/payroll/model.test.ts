@@ -417,7 +417,7 @@ describe('a period in the list', () => {
       statements: [],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, saleOwnerAboveMinor: null },
     };
     // Nothing is summed in the browser (ADR 0047 § 2): the figures are the server's, beside the period's state.
     expect(periodHeadOf(period)).toEqual({
@@ -803,7 +803,7 @@ describe('the export of a period', () => {
       statements: [statement()],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, saleOwnerAboveMinor: null },
     };
     const csv = statementsCsv(
       period,
@@ -857,7 +857,7 @@ describe('the export of a period', () => {
       ],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, saleOwnerAboveMinor: null },
     };
     const [head, , total] = statementsCsv(
       period,
@@ -892,7 +892,7 @@ describe('the export of a period', () => {
       statements: [statement({ lines: [onNet] })],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, saleOwnerAboveMinor: null },
     };
     const [, account] = statementsCsv(
       period,
@@ -914,7 +914,7 @@ describe('the export of a period', () => {
       statements: [statement({ penaltiesMinor: 500 })],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, saleOwnerAboveMinor: null },
     };
     const lines = (name: string) =>
       statementsCsv(
@@ -1022,7 +1022,7 @@ describe('the dollar’s rate before a closing', () => {
     ],
     bonusTiers: null,
     collectiveGoal: null,
-    settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+    settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, saleOwnerAboveMinor: null },
     ...patch,
   });
 

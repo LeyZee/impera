@@ -144,6 +144,9 @@ export const PAYOUT_MINIMUM_MAX_MINOR = 500_000;
 const MinimumPayoutMinorSchema = z.number().int().min(0).max(PAY_AMOUNT_MAX_MINOR);
 const NewMinimumPayoutMinorSchema = MinimumPayoutMinorSchema.max(PAYOUT_MINIMUM_MAX_MINOR);
 
+/** A threshold on a sale's net, in euro cents: any whole amount pay may hold. */
+const SaleOwnerThresholdSchema = z.number().int().min(0).max(PAY_AMOUNT_MAX_MINOR);
+
 /** Business days between a statement's validation and its payout, as the owner announces it (PAIE-32). */
 const PayoutDelaySchema = z.number().int().min(1).max(PAYOUT_DELAY_MAX_BUSINESS_DAYS);
 
@@ -160,12 +163,22 @@ export const PayrollSettingsSchema = z.object({
     .object({ fromPeriod: PayPeriodSchema, minimumPayoutMinor: MinimumPayoutMinorSchema })
     .nullable(),
   payoutDelayBusinessDays: PayoutDelaySchema.nullable(),
+  /**
+   * The net of a sale, in euro cents, over which only the owner settles it (Charles, 27/11/2026: a manager settles the
+   * gaps, the big ones come back to the owner); `null` while the owner enters none, and a manager settles every sale.
+   * A setting, never written in the code (CLAUDE.md, rule 8 bis).
+   */
+  saleOwnerAboveMinor: SaleOwnerThresholdSchema.nullable().default(null),
 });
 export type PayrollSettings = z.infer<typeof PayrollSettingsSchema>;
 
-/** `PUT /v1/payroll/settings` (owner): the payout delay announced to the team (PAIE-32); `null` announces none. */
+/**
+ * `PUT /v1/payroll/settings` (owner): the payout delay announced to the team (PAIE-32), `null` announcing none; and,
+ * when sent, the threshold over which a sale is the owner's to settle, `null` turning it off. Left out, it stays.
+ */
 export const UpdatePayrollSettingsBodySchema = z.object({
   payoutDelayBusinessDays: PayoutDelaySchema.nullable(),
+  saleOwnerAboveMinor: SaleOwnerThresholdSchema.nullable().optional(),
 });
 export type UpdatePayrollSettingsBody = z.infer<typeof UpdatePayrollSettingsBodySchema>;
 
@@ -1500,6 +1513,7 @@ export type MyFigures = z.infer<typeof MyFiguresSchema>;
  * `cursor_invalid` 400, a page cursor the periods' list did not give ;
  * `payroll_entries_too_many_unprocessable` 422, more than `PAYROLL_ENTRIES_MAX` entries of a kind in one period ;
  * `payroll_own_forbidden` 403, one's own statement, bonus, penalty, adjustment or sale ;
+ * `pay_sale_owner_forbidden` 403, a manager settling a sale whose net goes over the owner's threshold ;
  * `payroll_forbidden` 403, a member who is not the owner nor an active manager writing or reading the latest rate, or
  * a manager doing what only the owner does.
  */
@@ -1549,6 +1563,7 @@ export const PAYROLL_ERROR_CODES = [
   'cursor_invalid',
   'payroll_entries_too_many_unprocessable',
   'payroll_own_forbidden',
+  'pay_sale_owner_forbidden',
   'payroll_forbidden',
 ] as const;
 export type PayrollErrorCode = (typeof PAYROLL_ERROR_CODES)[number];

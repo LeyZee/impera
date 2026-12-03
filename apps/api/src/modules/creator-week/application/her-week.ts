@@ -10,7 +10,7 @@ import {
 
 import type { HerWeekFrame, HerWeekRead, WeekAgendaStore } from '../../creator-tasks';
 import { addDays, wallClockToInstant } from '../../scheduling/pure';
-import { DAY_DEFAULTS, dayLines } from '../domain/day';
+import { dayLines, daySettingsOf } from '../domain/day';
 import { deliveryAsks, deliveryDue } from '../domain/plan';
 import type { AcceptSuggestion, DayTickStore, WeekFactsReader } from '../domain/ports';
 
@@ -167,7 +167,7 @@ export async function creatorProgress(
   );
   const days = Array.from({ length: 7 }, (_, offset) => {
     const day = addDays(week, offset);
-    const lines = dayLines(DAY_DEFAULTS, {
+    const lines = dayLines(daySettingsOf(ticked.rhythm), {
       ticked: ticked.days.get(day) ?? {},
       videos: videosFor(day, ticked.today, cover),
     });

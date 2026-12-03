@@ -1,7 +1,20 @@
 import { DROP_CATEGORIES } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { STOCK_ORDER, STOCK_RULES, platformDays, statusOf, stockCategory, type StockCounts } from '../stock';
+import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
+import {
+  STOCK_ORDER,
+  platformDays,
+  statusOf,
+  stockCategory as categoryWith,
+  stockRulesOf,
+  type StockCounts,
+} from '../stock';
+
+/** The demo creator's rhythm (never a real one, CLAUDE.md rule 8 bis). */
+const STOCK_RULES = stockRulesOf(DEMO_RHYTHM);
+const stockCategory = (category: Parameters<typeof categoryWith>[0], read: StockCounts) =>
+  categoryWith(category, read, STOCK_RULES);
 
 const counts = (over: Partial<StockCounts> = {}): StockCounts => ({
   stockDrops: 0,
@@ -14,6 +27,17 @@ const counts = (over: Partial<StockCounts> = {}): StockCounts => ({
 });
 
 describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 0163)', () => {
+  it('asks nothing of a creator without a rhythm, and nothing of a pace set to zero (audit du 03/12)', () => {
+    const none = stockRulesOf(null);
+    for (const category of DROP_CATEGORIES) expect(none[category].mode).toBe('bonus');
+    expect(categoryWith('feed_video', counts(), none)).toMatchObject({ status: 'ok', lacking: 0, target: null });
+    const still = stockRulesOf({ ...DEMO_RHYTHM, instagramReelsPerDay: 0, voiceBeepsInStock: 0 });
+    expect(still.instagram_reel.mode).toBe('bonus');
+    expect(still.voice_beep.mode).toBe('bonus');
+    expect(still.instagram_post.mode).toBe('days');
+  });
+
+
   it('has a rule and a place on screen for every category', () => {
     expect([...STOCK_ORDER].sort()).toEqual([...DROP_CATEGORIES].sort());
     for (const category of DROP_CATEGORIES) expect(STOCK_RULES[category]).toBeDefined();

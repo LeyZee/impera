@@ -497,7 +497,28 @@ describe('the payout minimum and delay (PAIE-22, PAIE-32)', () => {
         nextMinimum: null,
         payoutDelayBusinessDays: null,
       }),
-    ).toEqual({ minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null });
+    ).toEqual({
+      minimumPayoutMinor: 1_500,
+      nextMinimum: null,
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+    });
+  });
+
+  it('takes a threshold for the owner’s sales in whole cents, kept when left out, off with null', () => {
+    expect(UpdatePayrollSettingsBodySchema.parse({ payoutDelayBusinessDays: null })).toEqual({
+      payoutDelayBusinessDays: null,
+    });
+    for (const value of [0, 12_345, null])
+      expect(
+        UpdatePayrollSettingsBodySchema.safeParse({ payoutDelayBusinessDays: null, saleOwnerAboveMinor: value })
+          .success,
+      ).toBe(true);
+    for (const wrong of [-1, 2.5, '100'])
+      expect(
+        UpdatePayrollSettingsBodySchema.safeParse({ payoutDelayBusinessDays: null, saleOwnerAboveMinor: wrong })
+          .success,
+      ).toBe(false);
   });
 });
 

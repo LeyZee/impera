@@ -10,6 +10,7 @@ import {
 } from '../modules/creator-tasks';
 import {
   createCreatorWeekModule,
+  rhythmIn,
   type CreatorWeekModule,
   type WeekFactsReader,
 } from '../modules/creator-week';
@@ -43,6 +44,7 @@ export function wireCreatorWeek(
             stories: read.stock.reveal_story ?? 0,
           },
           lastScriptAt: read.lastScriptAt,
+          rhythm: await rhythmIn(tx, creatorId),
           scripts: read.scripts.map((script) => ({
             requestId: ContentRequestIdSchema.parse(script.requestId),
             name: script.name,
@@ -87,6 +89,11 @@ export function wireCreatorWeek(
           const run = await module.jobs.plan(new Date());
           if (run.failed.length > 0)
             context.logger.warn({ failed: run.failed }, 'creator-week: weeks that could not be computed');
+          if (run.withoutRhythm.length > 0)
+            context.logger.warn(
+              { withoutRhythm: run.withoutRhythm },
+              'creator-week: creators without a rhythm, nothing asked of them',
+            );
           context.logger.info(run.outcomes, 'creator-week: weeks computed');
         },
       ),

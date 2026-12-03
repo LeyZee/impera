@@ -113,6 +113,13 @@ export class PayrollOwnForbidden extends DomainError {
   }
 }
 
+/** A sale whose net goes over the owner's threshold (Charles, 27/11/2026): his alone to settle. */
+export class PaySaleOwnerForbidden extends DomainError {
+  constructor() {
+    super('pay_sale_owner_forbidden', 'Cette vente dépasse le seuil du propriétaire : c’est à lui de trancher');
+  }
+}
+
 /** Validating what is not a draft, paying what is not validated (once), correcting a draft. */
 export class CommissionStatementStatusConflict extends DomainError {
   constructor(message = 'Ce relevé n’est plus un brouillon') {
