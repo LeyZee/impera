@@ -171,8 +171,11 @@ export function createPollJob(deps: AccountJobDeps) {
           : new Date(account.lastPollAt.getTime() - POLL_OVERLAP_SECONDS * 1_000);
       const snapshots = await connector.listConversations({ since });
       let created = 0;
-      // Impera's first read of her account: this poll when none went through yet (« fan repris »).
+      // Impera's first read of her account: this poll when none went through yet (« fan repris »), kept before anything
+      // is ingested, so an answer this poll sets off already reads his messages as older than it (relecture Bilan).
       const firstReadAt = account.firstPollAt ?? now;
+      if ((account.firstPollAt ?? null) === null)
+        await deps.accounts.recordFirstRead(account.creatorId, account.id, firstReadAt);
       const seniorityBudget = { reads: SENIORITY_READS_PER_POLL };
       for (const snapshot of snapshots) {
         created += await ingestConversation(connector, deps.ingest, account, snapshot, {

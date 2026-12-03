@@ -56,6 +56,9 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
     pausedUntil: null,
     config: ConnectorConfigSchema.parse({}),
   };
+  const firstRead: Date[] = [];
+  /** How many first reads were kept when each message was ingested. */
+  const firstReadsAtIngest: number[] = [];
   const accounts: AccountStore = {
     listPollable: unused,
     creatorOf: unused,
@@ -63,6 +66,10 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
     get: () => Promise.resolve(held),
     sessionOf: unused,
     recordPoll: () => Promise.resolve(),
+    recordFirstRead: (_c, _i, at) => {
+      firstRead.push(at);
+      return Promise.resolve();
+    },
     recordProfileBio: () => Promise.resolve(),
     profileBioOf: unused,
     recordFailure: () => Promise.resolve(),
@@ -96,7 +103,10 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
   const job = createPollJob({
     accounts,
     resolver: { platforms: ['reveal'], forAccount: () => Promise.resolve(connector) },
-    ingest: () => Promise.resolve({ isNew: true }),
+    ingest: () => {
+      firstReadsAtIngest.push(firstRead.length);
+      return Promise.resolve({ isNew: true });
+    },
     clock: { now: () => now },
     seniority,
   });
@@ -105,7 +115,7 @@ function setup(options: { unread?: boolean; firstPollAt?: Date | null; fans?: nu
       { creatorId: hers, platformAccountId: accountId, correlationId: 'seniority' },
       { info: () => undefined, warn: () => undefined },
     );
-  return { connector, recorded, run };
+  return { connector, recorded, run, firstRead, firstReadsAtIngest };
 }
 
 describe('the poll reads each fan’s seniority once (fan repris)', () => {
@@ -173,5 +183,16 @@ describe('the poll reads each fan’s seniority once (fan repris)', () => {
     expect(connector.reads).toBe(SENIORITY_READS_PER_POLL);
     // Past the bound nothing is kept: a reading without his subscription would stay for good.
     expect(recorded).toHaveLength(SENIORITY_READS_PER_POLL);
+  });
+
+  it('keeps her account’s first read before its first poll ingests anything, once (relecture Bilan)', async () => {
+    // The answer a message of this poll sets off already reads him older than her first read: never « nouveau ».
+    const first = setup({ firstPollAt: null });
+    await first.run();
+    expect(first.firstRead).toEqual([now]);
+    expect(first.firstReadsAtIngest).toEqual([1]);
+    const later = setup();
+    await later.run();
+    expect(later.firstRead).toEqual([]);
   });
 });

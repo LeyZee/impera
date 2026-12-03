@@ -100,6 +100,11 @@ export interface AccountStore {
   /** The encrypted session, or `null`. */
   sessionOf(creatorId: CreatorId, id: PlatformAccountId): Promise<Buffer | null>;
   recordPoll(creatorId: CreatorId, id: PlatformAccountId, at: Date): Promise<void>;
+  /**
+   * Her account's first read, kept once before its first poll ingests anything (« fan repris », relecture Bilan de
+   * #1117): a fan's message read by that poll is then dated before it, and his first answer already knows him resumed.
+   */
+  recordFirstRead(creatorId: CreatorId, id: PlatformAccountId, at: Date): Promise<void>;
   /** Her bio as just read on her profile (ADR 0154), and when: an empty one is kept as empty. */
   recordProfileBio(creatorId: CreatorId, id: PlatformAccountId, bio: string, at: Date): Promise<void>;
   /** Her bio last read on any of her accounts, the most recent read first (ADR 0154); `null`: none read or empty. */

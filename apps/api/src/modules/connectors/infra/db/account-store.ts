@@ -235,6 +235,16 @@ export function createDrizzleAccountStore(db: Database, adminDb: Database): Acco
           .where(byId(id));
       }),
 
+    recordFirstRead: (creatorId, id, at) =>
+      withTenant(db, creatorId, async (tx) => {
+        await tx
+          .update(schema.platformAccounts)
+          .set({
+            firstPollAt: sql`coalesce(${schema.platformAccounts.firstPollAt}, ${at.toISOString()}::timestamptz)`,
+          })
+          .where(byId(id));
+      }),
+
     recordProfileBio: (creatorId, id, bio, at) =>
       withTenant(db, creatorId, async (tx) => {
         await tx
