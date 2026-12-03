@@ -64,6 +64,8 @@ const rules = (n: number, accountN: number, fromPeriod: string, patch: Record<st
 });
 
 let answer: { status: number; body: unknown };
+/** No window of a PPV bought after the shift set (ADR 0101 § 26). */
+const OFF = { afterSendHours: null, decisiveHours: null };
 let settings: Record<string, unknown>;
 /** The threshold of a report against its platform (ADR 0073 § 3). */
 let threshold: Record<string, unknown>;
@@ -121,7 +123,7 @@ const plain = (text: string | null | undefined): string => (text ?? '').replaceA
 beforeEach(() => {
   writes.length = 0;
   gate = Promise.resolve();
-  settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null };
+  settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, lateUnlock: OFF };
   threshold = { bps: 100, minor: 500 };
   answer = { status: 201, body: rules(9, 2, '2026-10-16') };
   serve();
@@ -275,7 +277,7 @@ describe('Réglages › Règles de paie', () => {
     confirmIdentity.mockImplementation(() => {
       answer = {
         status: 200,
-        body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3 },
+        body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF },
       };
       return Promise.resolve('ok');
     });
@@ -386,6 +388,7 @@ describe('Réglages › Règles de paie', () => {
       minimumPayoutMinor: 1_500,
       nextMinimum: { fromPeriod: '2026-12-01', minimumPayoutMinor: 0 },
       payoutDelayBusinessDays: null,
+      lateUnlock: OFF,
     };
     renderSection();
     expect(plain((await screen.findByText(/^Puis/u)).textContent)).toBe(
@@ -393,10 +396,59 @@ describe('Réglages › Règles de paie', () => {
     );
   });
 
+  it('sets the windows of a PPV bought after the shift, with the delay as it stands (ADR 0101 § 26)', async () => {
+    answer = {
+      status: 200,
+      body: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        lateUnlock: { afterSendHours: 30, decisiveHours: 3 },
+      },
+    };
+    renderSection();
+    const card = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
+    if (card === null) throw new Error('No card');
+    expect(await within(card).findByText('Chaque vente est à décider')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Changer' }));
+    const dialog = screen.getByRole('dialog', { name: 'PPV acheté après le shift' });
+    const after = within(dialog).getByLabelText('Heures après l’envoi');
+    const decisive = within(dialog).getByLabelText('Heures de relance décisive');
+    fireEvent.change(after, { target: { value: '0' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(within(dialog).getByText('Un nombre entier d’heures, de 1 à 336.')).toBeTruthy();
+    expect(writes).toEqual([]);
+    fireEvent.change(after, { target: { value: '30' } });
+    fireEvent.change(decisive, { target: { value: '3' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    await vi.waitFor(() => {
+      expect(writes).toEqual([
+        {
+          path: '/v1/payroll/settings',
+          body: { payoutDelayBusinessDays: null, lateUnlock: { afterSendHours: 30, decisiveHours: 3 } },
+        },
+      ]);
+    });
+
+    cleanup();
+    writes.length = 0;
+    settings = {
+      minimumPayoutMinor: 1_500,
+      nextMinimum: null,
+      payoutDelayBusinessDays: null,
+      lateUnlock: { afterSendHours: 30, decisiveHours: 3 },
+    };
+    renderSection();
+    const set = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
+    if (set === null) throw new Error('No card');
+    expect(await within(set).findByText('À son envoyeur pendant 30 heures après l’envoi')).toBeTruthy();
+    expect(within(set).getByText(/moins de 3 heures avant l’achat, la vente va à l’IA/u)).toBeTruthy();
+  });
+
   it('announces a payout delay the owner sets, and withdraws it', async () => {
     answer = {
       status: 200,
-      body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3 },
+      body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF },
     };
     renderSection();
     const delay = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
@@ -426,7 +478,7 @@ describe('Réglages › Règles de paie', () => {
 
     cleanup();
     writes.length = 0;
-    settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3 };
+    settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF };
     renderSection();
     const set = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
     if (set === null) throw new Error('No delay');

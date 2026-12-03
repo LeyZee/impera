@@ -107,7 +107,12 @@ const read = (
           bonusTierSets: [],
           collectiveGoals: [],
           agency: { timeZone: 'Europe/Paris', today: '2025-03-19' },
-          settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+          settings: {
+            minimumPayoutMinor: 1_500,
+            nextMinimum: null,
+            payoutDelayBusinessDays: null,
+            lateUnlock: { afterSendHours: null, decisiveHours: null },
+          },
         }),
       periods: () => Promise.reject(new Error('not read here')),
       entries: () => Promise.reject(new Error('not read here')),

@@ -8,6 +8,7 @@ import {
   startBubbleGuard,
   startCardReader,
   startDraftComposer,
+  startAgeWatch,
   startFollowUpPlan,
   startKeywordWatch,
   startKycSlots,
@@ -17,7 +18,13 @@ import {
 } from '../modules/agent';
 import type { AlertsModule } from '../modules/alerts';
 import type { ConnectorsModule } from '../modules/connectors';
-import type { BubbleGuard, CardReader, DraftComposer, KeywordWatch } from '../modules/conversations';
+import type {
+  AgeWatch,
+  BubbleGuard,
+  CardReader,
+  DraftComposer,
+  KeywordWatch,
+} from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { FansModule } from '../modules/fans';
 import type { PersonaModule } from '../modules/persona';
@@ -36,6 +43,8 @@ export interface WiredAgent {
   readonly guard: BubbleGuard;
   /** Her alert words read in what he wrote while the agent does not answer him, in code: no gateway. */
   readonly keywordWatch: KeywordWatch;
+  /** The safety net read over his stored messages, whoever answers him, in code: no gateway. */
+  readonly ageWatch: AgeWatch;
   /** His card read in his messages (ADR 0085 § 7), on the app's gateway, whoever answers him. */
   readonly cardReader: CardReader;
   /** The canvas lines her active persona collects, for « À apprendre » in the Suivi (P5-01); every line without one. */
@@ -150,6 +159,7 @@ export function wireAgent(
     followUps,
     guard,
     keywordWatch: startKeywordWatch({ activePersona, alertsOf }),
+    ageWatch: startAgeWatch({ fans: deps.fans }),
     cardReader: startCardReader({
       gateway: deps.llm.gateway,
       onDroppedNotes: (event) => {
