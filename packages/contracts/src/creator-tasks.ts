@@ -269,7 +269,20 @@ export const AvailabilityWhenSchema = z
   );
 export type AvailabilityWhen = z.infer<typeof AvailabilityWhenSchema>;
 
-export const AvailabilitySchema = z.strictObject({ id: AvailabilityIdSchema, when: AvailabilityWhenSchema });
+/**
+ * What a dispo is open to: the agency (its suggestions fall in it), or a fan's cam (ADR 0159 § 5, Charles 21/11 and
+ * 26/11): the AI proposes a cam only in one of these, after her yes, and the hour holds once he paid in full.
+ */
+export const AVAILABILITY_OPENS_TO = ['agency', 'cam'] as const;
+export const AvailabilityOpensToSchema = z.enum(AVAILABILITY_OPENS_TO);
+export type AvailabilityOpensTo = z.infer<typeof AvailabilityOpensToSchema>;
+
+/** A dispo; one saved before cams existed is the agency's. */
+export const AvailabilitySchema = z.strictObject({
+  id: AvailabilityIdSchema,
+  when: AvailabilityWhenSchema,
+  opensTo: AvailabilityOpensToSchema.default('agency'),
+});
 export type AvailabilityView = z.infer<typeof AvailabilitySchema>;
 
 /** `POST /v1/creator-space/availabilities` (creator): a dispo, its id drawn by her phone like a task's. */
@@ -335,6 +348,15 @@ export const CreatorAgendaQuerySchema = z
   );
 export type CreatorAgendaQuery = z.infer<typeof CreatorAgendaQuerySchema>;
 
+/** A fan's cam booked with her, as her agenda shows it: its slot only. */
+/** A fan's cam booked with her: when, and with whom by his pseudo, as she reads her fans (ADR 0042); never the price. */
+export const BookedCamSchema = z.strictObject({
+  startsAt: z.iso.datetime(),
+  endsAt: z.iso.datetime(),
+  fanName: z.string(),
+});
+export type BookedCam = z.infer<typeof BookedCamSchema>;
+
 export const CreatorAgendaSchema = z.strictObject({
   /** Her zone, which every day of the answer is read in. */
   timeZone: z.string(),
@@ -346,6 +368,8 @@ export const CreatorAgendaSchema = z.strictObject({
   /** Her suggestions still to decide, of the weeks the days read meet. */
   suggestions: z.array(CreatorSuggestionSchema),
   streak: CreatorStreakSchema,
+  /** The fans' cams booked in her dispos cam that meet the days read (ADR 0159 § 5): when and with which fan (Charles, 27/11), never what price. */
+  cams: z.array(BookedCamSchema).default([]),
 });
 export type CreatorAgenda = z.infer<typeof CreatorAgendaSchema>;
 

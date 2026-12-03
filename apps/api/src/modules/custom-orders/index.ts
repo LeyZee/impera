@@ -1,6 +1,6 @@
 /** Public entry point of the `custom-orders` module (ADR 0159). Other modules import this file only. */
-import type { CreatorId, CustomPriceGrid } from '@impera/contracts';
-import type { Database } from '@impera/db';
+import type { CreatorId, CustomPriceGrid, FanId } from '@impera/contracts';
+import { withTenant, type Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 /** @public The agent's turn on a custom request (ADR 0159 § A.1–A.2 bis); wired by the agent module. */
@@ -14,13 +14,26 @@ export type {
   CustomOrderTurn,
   CustomOrderTurnInput,
 } from './domain/turn';
-import { createDrizzleCustomOrderAgencyStore } from './infra/db/agency-store';
+import { camSlotOf, type CamSlot } from './domain/cam';
+import {
+  bookedCams,
+  bookedCamsBetween,
+  createDrizzleCustomOrderAgencyStore,
+  type CamAgenda,
+} from './infra/db/agency-store';
 import { createCustomPriceGridReader, createDrizzleCustomPriceGridStore } from './infra/db/grid-store';
-import { createDrizzleCustomOrderStore, type CustomOrderStore } from './infra/db/order-store';
+import {
+  agreedCamOf,
+  createDrizzleCustomOrderStore,
+  type AgreedCam,
+  type CustomOrderStore,
+} from './infra/db/order-store';
 import { createCustomOrderRoutes, createCustomPriceRoutes, type RequireRole } from './infra/http/routes';
 
+/** @public A cam's slot as the code proposes it. */
+export type { CamSlot } from './domain/cam';
 /** @public His orders for the agent's turn: read and written in the turn's own transaction, under her RLS. */
-export type { CustomOrderRecord, CustomOrderStore } from './infra/db/order-store';
+export type { AgreedCam, CustomOrderRecord, CustomOrderStore } from './infra/db/order-store';
 
 export interface CustomOrdersModule {
   readonly name: 'custom-orders';
@@ -30,6 +43,22 @@ export interface CustomOrdersModule {
   readonly gridOf: (creatorId: CreatorId) => Promise<CustomPriceGrid | null>;
   /** His open order and what the turn decided about it (ADR 0159 § A), in the turn's transaction. */
   readonly orders: CustomOrderStore;
+  /**
+   * His cam she said yes to and the slot it would take now in her dispos cam (ADR 0159 § 5): soon (« tout de suite »)
+   * or later, or `slot` null when none has room. Null when she has not said yes to a cam of his: no hour ever goes to
+   * him before her yes. Read only, under her tenant: the slot is booked with his full payment.
+   */
+  readonly camProposal: (
+    creatorId: CreatorId,
+    fanId: FanId,
+    now: Date,
+  ) => Promise<{ readonly cam: AgreedCam; readonly slot: CamSlot | null } | null>;
+  /** Her cams booked with fans that meet `[from, to)`, for her agenda: when and the fan's pseudo, under her tenant. */
+  readonly bookedCamsOf: (
+    creatorId: string,
+    from: Date,
+    to: Date,
+  ) => Promise<readonly { readonly startsAt: Date; readonly endsAt: Date; readonly fanName: string }[]>;
 }
 
 export interface CustomOrdersDeps {
@@ -39,12 +68,17 @@ export interface CustomOrdersDeps {
   readonly adminDb: Database;
   /** The owner's gate on the routes. */
   readonly requireRole: RequireRole;
+  /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`), for a cam's slot. */
+  readonly camAgenda: CamAgenda;
 }
 
 export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersModule {
   const store = createDrizzleCustomPriceGridStore(deps.db);
   const prices = createCustomPriceRoutes(store, deps.requireRole);
-  const orders = createCustomOrderRoutes(createDrizzleCustomOrderAgencyStore(deps.db), deps.requireRole);
+  const orders = createCustomOrderRoutes(
+    createDrizzleCustomOrderAgencyStore(deps.db, deps.camAgenda),
+    deps.requireRole,
+  );
   return {
     name: 'custom-orders',
     routes: async (app, options) => {
@@ -53,5 +87,21 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     },
     gridOf: createCustomPriceGridReader(deps.adminDb),
     orders: createDrizzleCustomOrderStore(),
+    bookedCamsOf: (creatorId, from, to) =>
+      withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
+    camProposal: async (creatorId, fanId, now) => {
+      const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
+      if (cam === null) return null;
+      const slot = await camSlotOf(
+        {
+          room: (ask) => deps.camAgenda.room(creatorId, ask),
+          absence: (at) => deps.camAgenda.absence(creatorId, at),
+          booked: () => withTenant(deps.db, creatorId, (tx) => bookedCams(tx, creatorId, now)),
+        },
+        cam.minutes,
+        now,
+      );
+      return { cam, slot };
+    },
   };
 }
