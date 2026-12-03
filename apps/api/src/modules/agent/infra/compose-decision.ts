@@ -5,6 +5,7 @@ import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
+import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
@@ -34,6 +35,7 @@ import {
 import {
   asksAvailabilityNow,
   farewellNow,
+  explicitPhotoAnswerOf,
   occasionHintsOf,
   pacedHints,
   teaseSaid,
@@ -56,8 +58,8 @@ import {
 } from '../domain/turn-sale';
 import { boughtOutNow, scriptMayAct, scriptsTurnOf, type WaitingStep } from '../domain/turn-scripts';
 import { runFactsOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
-import { wornHint, type FarewellKind } from '../domain/turn-texts';
-import { wornPhrases } from '../domain/worn';
+import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
+import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
 import type { BrainTurn } from './compose-brain';
 import { customOrderOf } from './compose-custom-order';
@@ -176,8 +178,7 @@ export function decideTurn(
   const standing = input.standing ?? fanStanding({ ...standingFacts, proofAsksBefore }, input.standingLimits);
   // A proof he asks of her (« un selfie avec deux doigts sur la joue »), relayed by where he stands: made for him, so a
   // custom order the team takes; she never promises it herself (passe 2 du 26/11, conversation 31).
-  const proofRelayed =
-    brief?.occasion === 'asks_proof' && proofAnswer(standing, proofAsksBefore) !== 'refuse';
+  const proofRelayed = brief?.occasion === 'asks_proof' && proofAnswer(standing, proofAsksBefore) === 'relay';
   // The care mode (ADR 0088) comes before any sale: no custom order, no objection reply, no script step.
   const care = typeof input.care === 'function' ? input.care(brief) : input.care === true;
   const { customOrder, customOrderKept } = customOrderOf({
@@ -192,9 +193,17 @@ export function decideTurn(
   });
   const objectionReply = objectionReplyOf(brief, care, trapped, input.objections);
   const sexAllowed = sexAllowedOf(brief, { ageConfirmed, noExplicit, care, trapped });
+  // Her card on him holds what she asks of every fan: the brain names nothing missing (avenant du 03/12).
+  const knowsHim = brief?.kycMissing.length === 0;
+  // His explicit photo, from a payer she knows, sexualizes like his words: it may start her script (avenant du 03/12).
+  const photoOpens =
+    brief?.occasion === 'unsolicited_explicit' &&
+    explicitPhotoAnswerOf({ standing, ageConfirmed, noExplicit, knowsHim, inSexting: false }) ===
+      'starts_script';
   const moment = availabilityTurnOf({
     brief,
     fanText: input.fanText,
+    photoOpens,
     history: input.history,
     situation,
     previous: input.availability,
@@ -354,6 +363,9 @@ export function decideTurn(
       meeting,
       insulted,
       afterInsult: !insulted && brief?.returnsAfterInsult === true,
+      annoyed: brief?.sentiment === 'frustrated',
+      // Her cursor still rules: held back, she does not tell it (`steer_back`).
+      tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
       playsJealous: persona.playsJealous === true,
       workPhase: work?.phase,
       noSale,
@@ -367,6 +379,8 @@ export function decideTurn(
         proofAsksBefore,
         ageConfirmed,
         noExplicit,
+        knowsHim,
+        inSexting: sexting.inPlay || sexting.running !== null,
       }),
       sexting,
       timeWaster: input.timeWaster,
@@ -378,8 +392,14 @@ export function decideTurn(
     }),
   );
   // Her anecdotes and questions worn across her fans: named to the voice, and read again on what it wrote.
-  const worn = wornPhrases(input.herRecent ?? [], persona.wornLimits);
-  const wornBrief: Brief = worn.length === 0 ? voiceBriefRead : withHints(voiceBriefRead, [wornHint(worn)]);
+  const acrossFans = wornPhrases(input.herRecent ?? [], persona.wornLimits);
+  // What she keeps saying to him alone, told before she writes (fan simulé, semaine 1).
+  const toHim = hisWornPhrases(input.history).filter((motif) => !acrossFans.includes(motif));
+  const worn = [...acrossFans, ...toHim];
+  const wornBrief: Brief = withHints(voiceBriefRead, [
+    ...(acrossFans.length === 0 ? [] : [wornHint(acrossFans)]),
+    ...(toHim.length === 0 ? [] : [hisWornHint(toHim)]),
+  ]);
   const voiceBrief = withoutEmojiIfDue(wornBrief, input.history, persona.guardSettings);
   return {
     trap,

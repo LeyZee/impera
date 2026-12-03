@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkWorn,
   DEFAULT_WORN_LIMITS,
+  hisWornPhrases,
   WORN_MIN_CONVERSATIONS,
   wornPhrases,
   type HerRecentMessage,
@@ -82,5 +83,30 @@ describe('checkWorn', () => {
     expect(checkWorn(['Je rentre du ciné'], ['un verre de', 'churro'])).toEqual([]);
     expect(checkWorn(['des churros au marché'], ['churro'])).toEqual([]);
     expect(checkWorn(['Un verre de vin'], [])).toEqual([]);
+  });
+});
+
+describe('hisWornPhrases (fan simulé, semaine 1)', () => {
+  const turn = (from: 'fan' | 'creator', text: string) => ({ from, text });
+
+  it('names what she keeps saying to him, never a name of his', () => {
+    const history = [
+      turn('fan', 'Moi c est Marcel, je bosse à Valdor'),
+      turn('creator', 'Biscotte dort sur moi, et tes mains tu vois quoi'),
+      turn('fan', 'hmm'),
+      turn('creator', 'Marcel, avec Biscotte collé... tes mains tu vois quoi'),
+      turn('fan', 'encore'),
+      turn('creator', 'je pense à Marcel et Biscotte, tes mains tu vois quoi'),
+    ];
+    const worn = hisWornPhrases(history);
+    expect(worn.some((motif) => motif.includes('mains'))).toBe(true);
+    expect(worn).toContain('biscotte');
+    expect(worn).not.toContain('marcel');
+  });
+
+  it('names nothing said less often than the limit', () => {
+    expect(
+      hisWornPhrases([turn('creator', 'tes mains tu vois quoi'), turn('creator', 'tes mains tu vois quoi')]),
+    ).toEqual([]);
   });
 });
