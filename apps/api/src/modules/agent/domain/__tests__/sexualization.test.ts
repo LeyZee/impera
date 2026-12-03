@@ -103,6 +103,13 @@ describe('declaredAdultAge', () => {
       '25 ans pk pas',
       '25 ans pourquoi je te dirais la vérité',
       '25 ans\npourquoi, tu crois que je mens ?',
+      '25 ans et c’est faux',
+      '25 ans et je rigole',
+      '25 ans\net c’est faux',
+      '25 ans\net jdeconne',
+      '25 ans\net c’est du mytho',
+      '25 ans\npourquoi faux',
+      '25 ans lol non',
     ])
       expect(declaredAdultAge(fact('25'), text), text).toBeNull();
     expect(declaredAdultAge(fact('25'), '25 ans\net toi ?')).toBe(25);

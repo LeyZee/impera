@@ -136,11 +136,11 @@ function ageUnsure(text: string): boolean {
 const SPELLED_ADULT =
   '(?:dix[ -]?huit|dix[ -]?neuf|(?:vingt|trente|quarante|cinquante|soixante|quatre[ -]vingts?)(?:[ -](?:et[ -])?(?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|dix[ -](?:sept|huit|neuf)))?)';
 // What undoes an age said just before: a « no », a joke, the truth he would not tell (Sécurité, 03/12).
-const UNDOING = String.raw`\b(?:pas|non|nan|vrai|verite|men(?:s|t|ti\w*)|rigol\w*|blague|deconne)\b`;
+const UNDOING = String.raw`\b(?:pas|non|nan|vrai|verite|faux|fake|mytho\w*|men(?:s|t|ti\w*)|rigol\w*|blague|j?deconne\w*|jk)\b`;
 
 const PLAIN_AGE = new RegExp(
   `^\\s*(?:(?:[ha]*ha[ha]*|hi(?:hi)+|he(?:he)+|mdr|lol|ptdr)\\s+)?(?:(?:et |bah |ben |ok |oui |moi )?(?:moi c'est|moi|j'ai|jai|j ai|je viens d'avoir|j'ai eu|perso|j'en ai)\\s+)?` +
-    `(?:\\d{2}|${SPELLED_ADULT})\\s*(?:ans?)?(?:\\s+(?:et toi|toi|et vous|t'as quel age|et\\b.*|(?:pk|pq|pourquoi)\\b(?!.*${UNDOING}).*))?` +
+    `(?:\\d{2}|${SPELLED_ADULT})\\s*(?:ans?)?(?:\\s+(?:et toi|toi|et vous|t'as quel age|et\\b(?!.*${UNDOING}).*|(?:pk|pq|pourquoi)\\b(?!.*${UNDOING}).*))?` +
     `(?:\\s|\\p{Extended_Pictographic}|\\u{200d}|\\u{fe0f})*$`,
   'u',
 );
