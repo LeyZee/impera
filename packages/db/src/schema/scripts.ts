@@ -231,6 +231,15 @@ export const scriptCadences = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     checkedAt: timestampTz('checked_at'),
+    /** ADR 0128 § C: under this many families new to him, an active buyer is short. The owner's, typed by him; null: off. */
+    stockFloor: smallint('stock_floor'),
+    /** In %: past this share of her active buyers short, her next script is asked now. The owner's, typed by him; null: off. */
+    stockShare: smallint('stock_share'),
+    /** What the hourly job counted (§ 17): all four null until it first counted her stock. */
+    stockActive: integer('stock_active'),
+    stockShort: integer('stock_short'),
+    stockPlayable: integer('stock_playable'),
+    stockCheckedAt: timestampTz('stock_checked_at'),
     updatedBy: text('updated_by').references(() => user.id),
     updatedAt: updatedAt(),
   },
@@ -242,6 +251,16 @@ export const scriptCadences = pgTable(
     check('script_cadences_skipped_check', sql`jsonb_typeof(${t.skipped}) = 'array'`),
     check('script_cadences_checked_check', sql`(${t.outcome} is null) = (${t.checkedAt} is null)`),
     enumCheck('script_cadences', t.outcome, SCRIPT_CADENCE_OUTCOMES),
+    check('script_cadences_stock_floor_check', sql`${t.stockFloor} between 1 and 10`),
+    check('script_cadences_stock_share_check', sql`${t.stockShare} between 1 and 100`),
+    check(
+      'script_cadences_stock_check',
+      sql`(${t.stockCheckedAt} is null) = (${t.stockActive} is null)
+        and (${t.stockCheckedAt} is null) = (${t.stockShort} is null)
+        and (${t.stockCheckedAt} is null) = (${t.stockPlayable} is null)
+        and (${t.stockShort} is null or ${t.stockShort} between 0 and ${t.stockActive})
+        and (${t.stockPlayable} is null or ${t.stockPlayable} >= 0)`,
+    ),
     pgPolicy('team_read', {
       for: 'select',
       using: sql`${t.creatorId} = ${currentCreator} and ${readsTeam}`,

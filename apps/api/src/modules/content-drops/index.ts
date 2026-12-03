@@ -49,6 +49,7 @@ import {
   createDrizzleAgencyContentStore,
   createDrizzleCreatorContentStore,
   createDrizzleReceiptStore,
+  awaitingScript,
   lastScriptRequest,
   lastScriptRequestFor,
   requestFromIdea,
@@ -153,6 +154,8 @@ export interface ContentDropsModule {
   readonly scriptRequests: {
     ask(request: ScriptContentRequest): Promise<void>;
     last(creatorId: string): Promise<AskedScript | null>;
+    /** Whether a script asked of her is still open with nothing dropped (ADR 0128 § 16). */
+    awaiting(creatorId: string): Promise<boolean>;
     /** The same for a member of her team, under row-level security: `null` for anyone outside it. */
     lastFor(creatorId: string, userId: string): Promise<AskedScript | null>;
   };
@@ -338,6 +341,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
     scriptRequests: {
       ask: (request) => requestScript(deps.adminDb, request),
       last: (creatorId) => lastScriptRequest(deps.adminDb, creatorId),
+      awaiting: (creatorId) => awaitingScript(deps.adminDb, creatorId),
       lastFor: (creatorId, userId) => lastScriptRequestFor(deps.db, creatorId, userId),
     },
   };

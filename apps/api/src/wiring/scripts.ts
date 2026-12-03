@@ -1,12 +1,22 @@
-import { JOB_PAYLOADS, ScriptStructureIdSchema, asPersonaV2 } from '@impera/contracts';
+import {
+  JOB_PAYLOADS,
+  LanguageSchema,
+  PlatformAccountIdSchema,
+  SCRIPT_STOCK_ACTIVE_DAYS,
+  ScriptStructureIdSchema,
+  asPersonaV2,
+  type CreatorId,
+} from '@impera/contracts';
 
 import { defineTask } from '../jobs';
+import { fanScriptStock, playableFamiliesIn, type AgentScriptView } from '../modules/agent';
 import { PlatformReadUnavailable, salesFeedTimeZone, type ConnectorsModule } from '../modules/connectors';
 import type { ContentDropsModule } from '../modules/content-drops';
-import { scriptRunsForTeam } from '../modules/conversations';
+import { scriptBuyersForJob, scriptRunsForTeam } from '../modules/conversations';
 import type { PersonaModule } from '../modules/persona';
 import { createScriptsModule, type ScriptsModule } from '../modules/scripts';
 
+import { agentScriptViewOf } from './agent-scripts';
 import type { Routes, Shared, TasksOf } from './shared';
 
 type AskedScriptRow = Awaited<ReturnType<ContentDropsModule['scriptRequests']['last']>>;
@@ -33,6 +43,44 @@ export function wireScripts(
     readonly now?: () => Date;
   },
 ): WiredScripts {
+  /**
+   * Her stock (ADR 0128 § 15): for each active buyer, the families of her playable scripts on his account in his
+   * language still new to him; her playable families in the languages she speaks on all her accounts. Counts only,
+   * never a fan. `null` (nothing counted, nothing asked) while no account of hers is linked or none of her scripts is
+   * synchronised yet: an empty catalogue there says nothing of her stock.
+   */
+  const stockOf = async (creatorId: CreatorId, floor: number, now: Date) => {
+    const since = new Date(now.getTime() - SCRIPT_STOCK_ACTIVE_DAYS * 86_400_000);
+    const { accounts, buyers } = await scriptBuyersForJob(shared.db, creatorId, since);
+    const catalogues = new Map<string, AgentScriptView[]>();
+    let synchronised = 0;
+    for (const account of accounts) {
+      const scripts = await module.forJobs.accountScripts(creatorId, PlatformAccountIdSchema.parse(account));
+      synchronised += scripts.length;
+      catalogues.set(
+        account,
+        scripts.flatMap((script) => agentScriptViewOf(script) ?? []),
+      );
+    }
+    if (synchronised === 0) return null;
+    // Her languages, in her order (ADR 0168); none known (no active persona): her scripts in any language count.
+    const active = await deps.persona.versions.active(creatorId);
+    const spoken = active === null ? [] : asPersonaV2(active.persona).sheet.identity.spoken_languages;
+    const short = buyers.filter((buyer) => {
+      const language = LanguageSchema.safeParse(buyer.language);
+      // A buyer of no known language is counted in her first language (French without one), as the agent answers him.
+      const stock = fanScriptStock(catalogues.get(buyer.platformAccountId) ?? [], {
+        played: new Set(buyer.played),
+        language: language.success ? language.data : (spoken[0] ?? 'french'),
+      });
+      return stock < floor;
+    }).length;
+    return {
+      active: buyers.length,
+      short,
+      playable: playableFamiliesIn([...catalogues.values()].flat(), spoken),
+    };
+  };
   const asked = (last: AskedScriptRow | null) =>
     last === null ? null : { ...last, structureId: ScriptStructureIdSchema.parse(last.structureId) };
   const module = createScriptsModule({
@@ -45,9 +93,11 @@ export function wireScripts(
       // Her strict rules, wherever the format keeps them (ADR 0079 § 4).
       return active === null ? null : asPersonaV2(active.persona).agent.rules;
     },
+    stockOf,
     requests: {
       ask: (request) => deps.contentDrops.scriptRequests.ask(request),
       last: async (creatorId) => asked(await deps.contentDrops.scriptRequests.last(creatorId)),
+      awaiting: (creatorId) => deps.contentDrops.scriptRequests.awaiting(creatorId),
       lastFor: async (creatorId, userId) =>
         asked(await deps.contentDrops.scriptRequests.lastFor(creatorId, userId)),
     },
