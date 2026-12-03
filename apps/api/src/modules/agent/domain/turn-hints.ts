@@ -3,6 +3,7 @@ import type { FanAvailabilityRecord } from '@impera/contracts';
 import type { AbandonTease } from './abandon';
 import type { TimeWasterLevel } from './attention';
 import { asksAvailability, type ScriptStart } from './availability';
+import { HIS_DAY_ANSWERED_HINT } from './his-day';
 import type { MeetingAnswer } from './meeting';
 import { paceHints } from './pace';
 import { asksForRefund } from './refund';
@@ -175,6 +176,8 @@ export interface TurnHintFacts {
   readonly farewell: FarewellKind | null;
   readonly asking: boolean;
   readonly paced: readonly string[];
+  /** She asked about his evening or his day and he answered, or he told it (`hisDayAnswered`, passe 3 du 27/11). */
+  readonly dayAnswered: boolean;
   readonly reminds: boolean;
   readonly meeting: MeetingAnswer | undefined;
   /** He insults or belittles her, or comes back after: her stance, whatever else she answers (Charles 21/11). */
@@ -217,6 +220,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       : WORK_TEASE_HINTS[facts.workPhase];
   return [
     ...facts.paced,
+    ...(facts.dayAnswered && !care ? [HIS_DAY_ANSWERED_HINT] : []),
     ...(facts.reminds ? [UNOPENED_STEP_HINT] : []),
     ...(facts.meeting === undefined ? [] : [meetingHint(facts.meeting)]),
     ...(facts.insulted ? [INSULT_HINT] : facts.afterInsult ? [AFTER_INSULT_HINT] : []),
