@@ -7,7 +7,7 @@ import type {
 } from '@impera/contracts';
 
 import { disgustBlocks } from './disgusts';
-import type { QueuedStructure } from './ports';
+import type { QueuedStructure, StockCount } from './ports';
 
 /** What the cadence decides for one creator whose script is due: the structure to ask, and those passed over. */
 export type CadenceChoice =
@@ -58,4 +58,14 @@ export function chooseStructure(
 /** The request's sentence, as she reads it on her screen (160 characters at most). */
 export function scriptReason(name: string): string {
   return `Ton prochain script : ${name}`.slice(0, 160);
+}
+
+/**
+ * Whether her stock asks her next script now (ADR 0128 § 16): no playable script at all (« aucun script à proposer »,
+ * trou 14 du 21/11), or more of her active buyers short than the share the owner typed. At the share exactly, not yet.
+ */
+export function stockAskDue(stock: StockCount, share: number | null): boolean {
+  if (stock.playable === 0) return true;
+  // No share typed by the owner: the share rule is off (rule 8 bis), only an empty stock asks.
+  return share !== null && stock.active > 0 && stock.short * 100 > share * stock.active;
 }

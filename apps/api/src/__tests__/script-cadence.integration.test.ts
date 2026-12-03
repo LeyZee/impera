@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   newId,
+  PlatformAccountIdSchema,
   ScriptCadenceSchema,
   ScriptStructureIdSchema,
   ScriptStructureSchema,
@@ -164,6 +167,9 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
       outcome: null,
       skipped: [],
       checkedAt: null,
+      stockFloor: null,
+      stockShare: null,
+      stock: null,
     });
     expect((await setDays(manager, sasha, 10)).statusCode).toBe(403);
     expect((await setDays(owner, sasha, 0)).statusCode).toBe(400);
@@ -347,5 +353,86 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
       .from(schema.scriptCadences)
       .where(eq(schema.scriptCadences.creatorId, mila));
     expect(row).toBeUndefined();
+  });
+
+  it('counts her stock each hour, and asks her next script ahead of the calendar once none can be offered (ADR 0128 § C)', async () => {
+    const nora = (
+      await app.modules.persona.creators.create({ displayName: 'Nora', timezone: 'Europe/Paris' })
+    ).id;
+    await activateDemoPersona(app, nora);
+    // A manager reads only the creators on her list.
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [lina, sasha, nora] })
+      .where(eq(schema.user.email, MANAGER.email));
+    const put = (payload: object) =>
+      server.inject({
+        method: 'PUT',
+        url: `/v1/creators/${nora}/script-cadence`,
+        headers: owner,
+        payload,
+      });
+    expect((await put({ days: 14, stockFloor: 0 })).statusCode).toBe(400);
+    expect((await put({ days: 14, stockShare: 101 })).statusCode).toBe(400);
+    expect((await put({ days: 14, stockFloor: 3, stockShare: 40 })).statusCode).toBe(200);
+    // A setting left out stays as it is.
+    expect((await put({ days: 14 })).statusCode).toBe(200);
+    expect(await cadence(manager, nora)).toMatchObject({ stockFloor: 3, stockShare: 40, stock: null });
+    // Emptied by the owner: the share rule is off again.
+    expect((await put({ days: 14, stockFloor: null, stockShare: null })).statusCode).toBe(200);
+    expect(await cadence(manager, nora)).toMatchObject({ stockFloor: null, stockShare: null });
+
+    const first = await create(structure('Première'));
+    const second = await create(structure('Seconde'));
+    await setQueue(nora, [first.id, second.id]);
+    await run('2026-11-05T10:00:00Z');
+    // No account linked yet: an empty catalogue says nothing of her stock, nothing is counted.
+    expect((await cadence(manager, nora)).stock).toBeNull();
+    // Her account synchronised, with one script not validated: nothing to offer, no buyer.
+    const account = newId(PlatformAccountIdSchema);
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: account, creatorId: nora, platform: 'reveal', handle: 'creatrice_stock_test' });
+    const syncedAt = new Date('2026-11-05T09:00:00Z');
+    await test.admin.db.insert(schema.platformScripts).values({
+      id: randomUUID(),
+      creatorId: nora,
+      platformAccountId: account,
+      platformScriptRef: 'script-invente-stock',
+      name: 'Script inventé',
+      moment: null,
+      fingerprint: 'f'.repeat(64),
+      active: true,
+      deactivatedAt: null,
+      syncedAt,
+      versionAt: syncedAt,
+    });
+    await run('2026-11-05T11:00:00Z');
+    expect((await cadence(manager, nora)).stock).toMatchObject({ active: 0, short: 0, playable: 0 });
+    const asked = () =>
+      test.admin.db
+        .select({
+          origin: schema.contentRequests.origin,
+          dueOn: schema.contentRequests.dueOn,
+          structureId: schema.contentRequests.structureId,
+        })
+        .from(schema.contentRequests)
+        .where(eq(schema.contentRequests.creatorId, nora))
+        .orderBy(schema.contentRequests.dueOn);
+    // Her script asked waits: never a second one, even past its due day.
+    await run('2026-11-13T10:00:00Z');
+    expect(await asked()).toEqual([{ origin: 'cadence', dueOn: '2026-11-12', structureId: first.id }]);
+    // Cancelled by the agency: none waits any more, and her stock asks the next one now.
+    await test.admin.db
+      .update(schema.contentRequests)
+      .set({ state: 'cancelled', decidedAt: new Date('2026-11-13T10:30:00Z') })
+      .where(eq(schema.contentRequests.creatorId, nora));
+    await run('2026-11-13T11:00:00Z');
+    expect(await asked()).toEqual([
+      { origin: 'cadence', dueOn: '2026-11-12', structureId: first.id },
+      { origin: 'stock', dueOn: '2026-11-20', structureId: second.id },
+    ]);
+    // It starts her calendar again.
+    expect((await cadence(manager, nora)).lastDueOn).toBe('2026-11-20');
   });
 });
