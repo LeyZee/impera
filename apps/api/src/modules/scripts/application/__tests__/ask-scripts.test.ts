@@ -89,6 +89,7 @@ function world(options: {
         days: 14,
         stockFloor: 3,
         stockShare: options.share === undefined ? 40 : options.share,
+        stockActiveDays: 21,
       }),
     queue: () => Promise.resolve(queue.map(entry)),
     usable: (_creator, structureId) => Promise.resolve(library.has(structureId) ? entry(structureId) : null),

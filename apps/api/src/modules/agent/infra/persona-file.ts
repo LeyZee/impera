@@ -15,6 +15,7 @@ import {
   type PersonaSheet,
   type PersonaStrategies,
   type StoredPersona,
+  type VoiceExamplePair,
   type VoiceFormSettings,
 } from '@impera/contracts';
 import { parse, stringify } from 'yaml';
@@ -86,12 +87,16 @@ export interface PersonaForModels {
   readonly spokenLanguages: readonly [Language, ...Language[]];
   /** Her messages per language (`agent.language_examples`), read by the voice only in that language (ADR 0168 § 3). */
   readonly languageExamples: LanguageExamples;
+  /** Her real exchanges by moment (`agent.voice_examples`, audit du 03/12): code shows the voice a few each turn. */
+  readonly examplePairs: readonly VoiceExamplePair[];
 }
 
 /** Her languages and her messages in each, as every caller of `composeTurn` gives them (ADR 0168). */
 export interface PersonaLanguages {
   readonly spokenLanguages: readonly [Language, ...Language[]];
   readonly languageExamples: LanguageExamples;
+  /** Her real exchanges by moment (audit du 03/12), carried with her languages so no caller forgets them. */
+  readonly examplePairs?: readonly VoiceExamplePair[];
 }
 
 /**
@@ -99,7 +104,11 @@ export interface PersonaLanguages {
  * them made her answer in French only (l1-l3 of the evals failed for that).
  */
 export function languagesOf(persona: PersonaForModels): PersonaLanguages {
-  return { spokenLanguages: persona.spokenLanguages, languageExamples: persona.languageExamples };
+  return {
+    spokenLanguages: persona.spokenLanguages,
+    languageExamples: persona.languageExamples,
+    examplePairs: persona.examplePairs,
+  };
 }
 
 const isPlaceholder = (value: string): boolean => value.startsWith('<');
@@ -247,6 +256,7 @@ export function personaForModels(
     objectionReplies: agent.objection_replies,
     spokenLanguages: spokenOf(sheet.identity.spoken_languages),
     languageExamples: agent.language_examples,
+    examplePairs: agent.voice_examples,
   };
 }
 
@@ -268,12 +278,21 @@ function ownAccountsOf(typed: OwnAccounts | undefined): { ownAccounts?: OwnAccou
 
 /** Her form settings as her persona sets them: only those she set, so a lower layer decides the rest. */
 function formOf(behavior: VoiceFormSettings): VoiceFormSettings {
-  const { capitalization, strip_final_period, mark_spacing, emoji_streak_max } = behavior;
+  const {
+    capitalization,
+    strip_final_period,
+    mark_spacing,
+    emoji_streak_max,
+    bubble_chars_target,
+    bubble_chars_max,
+  } = behavior;
   return {
     ...(capitalization !== undefined && { capitalization }),
     ...(strip_final_period !== undefined && { strip_final_period }),
     ...(mark_spacing !== undefined && { mark_spacing }),
     ...(emoji_streak_max !== undefined && { emoji_streak_max }),
+    ...(bubble_chars_target !== undefined && { bubble_chars_target }),
+    ...(bubble_chars_max !== undefined && { bubble_chars_max }),
   };
 }
 
@@ -282,9 +301,15 @@ function formOf(behavior: VoiceFormSettings): VoiceFormSettings {
  * first, then her agency's base style's (ADR 0173), then the code's.
  */
 export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormSettings = {}): GuardSettings {
-  const { form, emojiStreakMax } = resolveForm([persona.form ?? {}, baseStyle]);
+  const { form, emojiStreakMax, bubbleCharsTarget, bubbleCharsMax } = resolveForm([
+    persona.form ?? {},
+    baseStyle,
+  ]);
   return {
     ...DEFAULT_GUARD_SETTINGS,
+    // Her longest bubble (audit du 03/12): her persona, then the base style, then the code's default.
+    ...(bubbleCharsMax !== undefined && { maxBubbleChars: bubbleCharsMax }),
+    ...(bubbleCharsTarget !== undefined && { bubbleCharsTarget }),
     forbiddenTerms: persona.forbiddenTerms,
     forbiddenEmojis: persona.forbiddenEmojis,
     ...(persona.neverDo !== undefined && persona.neverDo.length > 0 && { neverDo: persona.neverDo }),

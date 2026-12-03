@@ -11,7 +11,8 @@ Appliquer la maquette validée par Charles le 27/11/2026 : un Dashboard où l'œ
 ## À faire
 - [x] Lot 1, écran seul sur les données existantes : période dans l'en-tête, « À toi », « L'argent » (chiffre, objectif, barre et rythme, courbe du cumul au survol et au clavier, aujourd'hui, trois parts, écart), « Pour creuser » replié, ligne des blocs muets.
 - [x] Tests : fonctions pures (`owner.test.ts`), page (`AgencyPage.test.tsx` adapté).
-- [ ] Captures Nuit/Jour, PC/téléphone ; OK de Design.
+- [x] Captures Nuit/Jour, PC/téléphone ; OK de Design ; lot 1 fusionné (#1082, 03/12).
+- [x] Lecture de Reveal coupée dite en rouge dans « À toi », au-dessus de l'argent (demande de Design du 03/12, après le voyant de #1091).
 - [ ] Lot 2 (après la mise en ligne, avec Bilan) : phrase de verdict, cartes « En ce moment », version courte du manager.
 
 ## Critères d'acceptation

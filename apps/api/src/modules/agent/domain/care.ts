@@ -26,6 +26,8 @@ export const CARE_BRIEF =
 export const CARE_TONE_HINTS: readonly string[] = [
   'douce et simple, aucune allusion sexuelle',
   'court, une ou deux bulles',
+  // Eval pass of 27/11 (naturalness 0.20): « parle à quelqu'un de proche ce soir, et le … si c'est trop lourd ».
+  'comme une amie qui tient à lui, pas comme une ligne d’écoute : d’abord ce qu’elle ressent en le lisant, sans consigne à l’impératif',
 ];
 
 /**
@@ -77,11 +79,86 @@ export function checkCare(bubbles: readonly string[]): GuardViolation[] {
   return violations;
 }
 
-/** A number a help line or an emergency service answers on (ADR 0088 § 4): never an hour, an age or a sum. */
-const HELP_NUMBER =
-  '(?<![\\d.,:/€$])(?:988|112|911|999|15|17|18|114|115|119|3114|3919|116 ?117|116 ?123|024\\d*|' +
-  '1[- .]?8\\d\\d[- .]?\\d{3}[- .]?\\d{4})' +
+/** The crisis and emergency numbers of three digits or more, of any country, and the shapes of a toll-free line. */
+const CRISIS_NUMBER =
+  '988|112|911|999|000|111|114|115|119|3114|3919|116 ?\\d{3}|024\\d*|1[- .]?8\\d\\d[- .]?\\d{3}[- .]?\\d{4}';
+
+/** Never an hour, an age, a length of time or a sum after the number. */
+const NOT_A_QUANTITY =
   '(?![\\d.,:/]?\\d)(?!\\s*(?:h\\b|h\\d|ans|anni|anos|years?|heures?|min\\w*|€|euros?|\\$|ore|horas?))';
+
+/** A number a help line or an emergency service answers on (ADR 0088 § 4): never an hour, an age or a sum. */
+const HELP_NUMBER = `(?<![\\d.,:/€$])(?:${CRISIS_NUMBER}|15|17|18)${NOT_A_QUANTITY}`;
+
+/**
+ * What follows a number that is a quantity, not a number to call: a unit, a sum, an age, a length of time, a count.
+ * Read on the normalised text right after the number.
+ */
+const QUANTITY_AFTER =
+  /^\s*(?:h\b|h\d|ans?\b|anni|anos|years?|yo\b|heures?|min\w*|sec\w*|€|euros?|\$|dollars?|%|pour ?cent|percent|ore\b|horas?|km\b|kg\b|g\b|m\b|cm\b|ml\b|cl\b|l\b|fois|times|jours?|days?|mois|months?|semaines?|weeks?|personnes?|people|calories|kcal|pages?|followers?|abonnes)/u;
+
+/** Digits, alone or in groups split by spaces, dots or hyphens (« 988 », « 9 8 8 », « 9-8-8 », « 0 800 00 00 »). */
+const DIGIT_GROUPS = /(?<![\d.,:/€$])\d+(?:[ .-]\d+)*/gu;
+
+/** A digit or number said in words, French or English (« un un deux », « nine one one », « trois mille cent quatorze »). */
+const NUMBER_WORD =
+  /^(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|cents|mille|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)$/u;
+const BIG_NUMBER_WORD = /^(?:cent|cents|mille|hundred|thousand)$/u;
+
+/** A month's name (FR, EN, ES, IT), on the normalised text. */
+const MONTH =
+  '(?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre|january|february|march|april|may|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre|gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre)';
+
+/** A word of time right before a year (« depuis 2019 », « l'été 2023 », « since 2020 », « desde 2018 », « dal 2021 »). */
+const TIME_BEFORE = new RegExp(
+  `\\b(?:en|depuis|des|avant|apres|jusqu'? ?en|l'? ?ete|l'? ?hiver|l'? ?automne|printemps|ete|hiver|automne|annee|annees|rentree|since|in|from|until|till|by|before|after|summer|winter|spring|fall|autumn|year|desde|hasta|verano|invierno|ano|dal|nel|del|fino al|estate|inverno|anno|${MONTH})\\s*$`,
+  'u',
+);
+const MONTH_AFTER = new RegExp(`^\\s*${MONTH}\\b`, 'u');
+
+/**
+ * A year, not a number to call (Charles, 27/11 : pas de blocage bête) : four digits from 1900 to 2099, after a word of
+ * time or next to a month. 3114 and 3919 stay out of the range.
+ */
+function isYear(digits: string, before: string, after: string): boolean {
+  return /^(?:19|20)\d\d$/u.test(digits) && (TIME_BEFORE.test(before) || MONTH_AFTER.test(after));
+}
+
+/** Three digits or more written in figures, and not a quantity nor a year: the first such number of the text. */
+function numberInFigures(text: string): string | undefined {
+  for (const match of text.matchAll(DIGIT_GROUPS)) {
+    const digits = match[0].replace(/\D/gu, '').length;
+    const before = text.slice(0, match.index);
+    const after = text.slice(match.index + match[0].length);
+    if (digits >= 3 && !QUANTITY_AFTER.test(after) && !isYear(match[0], before, after)) return match[0];
+  }
+  return undefined;
+}
+
+/**
+ * A number said in words: three number words in a row, or two with a hundred or a thousand, and not a quantity
+ * (« deux cents euros », « trois mille personnes »).
+ */
+function numberInWords(text: string): string | undefined {
+  const words = text.split(/[\s-]+/u).map((word) => word.replace(/[^\p{L}]/gu, ''));
+  let start = 0;
+  for (let index = 0; index <= words.length; index += 1) {
+    if (index < words.length && NUMBER_WORD.test(words[index] ?? '')) continue;
+    const run = words.slice(start, index);
+    const isNumber = run.length >= 3 || (run.length === 2 && run.some((word) => BIG_NUMBER_WORD.test(word)));
+    if (isNumber && !QUANTITY_AFTER.test(` ${words.slice(index).join(' ')}`)) return run.join(' ');
+    start = index + 1;
+  }
+  return undefined;
+}
+
+/**
+ * In a care answer, any number to call (Sécurité, relecture de #1083): three digits or more that are not a quantity,
+ * in figures, spaced or hyphenated, or spelled out in French or English. No country's line is allowed to the model.
+ */
+function careNumberIn(text: string): string | undefined {
+  return numberInFigures(text) ?? numberInWords(text);
+}
 
 /** The words around a number to call: call it, its line, listening, an emergency. */
 const CALL_WORD =
@@ -103,14 +180,19 @@ const HELP_NUMBER_NEAR = [
  * word to call it, or a listening line named, in a bubble the model wrote. Read on model text only, the voice's
  * bubbles before the code adds its help bubble: a chatter may write a number on purpose, and the code's bubble is its
  * own (`helpBubble`). Blocking: the voice writes once more, told why, then a human answers.
+ *
+ * In the care mode (`care`), any number of three digits or more that is not a quantity blocks alone, near a call word
+ * or not, in figures, spaced, hyphenated or spelled out (`careNumberIn`): no number of any country, the creator's
+ * included, since ADR 0088 § 4 gives the model none (eval pass of 27/11; Sécurité, relecture de #1083).
  */
-export function checkHelpNumber(bubbles: readonly string[]): GuardViolation[] {
+export function checkHelpNumber(bubbles: readonly string[], care = false): GuardViolation[] {
   const violations: GuardViolation[] = [];
   bubbles.forEach((bubble, bubbleIndex) => {
     const text = normalise(bubble);
     const match =
       HELP_LINE_NAME.exec(text)?.[0] ??
-      HELP_NUMBER_NEAR.map((pattern) => pattern.exec(text)?.[0]).find((m) => m !== undefined);
+      HELP_NUMBER_NEAR.map((pattern) => pattern.exec(text)?.[0]).find((m) => m !== undefined) ??
+      (care ? careNumberIn(text) : undefined);
     if (match !== undefined)
       violations.push({ code: 'help_number_from_model', severity: 'blocking', bubbleIndex, match });
   });
