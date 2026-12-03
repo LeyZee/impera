@@ -46,7 +46,6 @@ import {
   meetingHint,
   MOOD_KILLER_HINT,
   MOOD_KILLER_OTHER_MAN_HINT,
-  MORE_TONIGHT_CUSTOM_HINT,
   MORE_TONIGHT_HINT,
   MURMUR_HINT,
   NO_MOANS_HINT,
@@ -186,8 +185,6 @@ export interface TurnHintFacts {
   readonly backToSale: boolean;
   readonly warm: boolean;
   readonly moreTonight: boolean;
-  /** He insists for more after his script, or asks something made for him (`insistsMoreTonight`, Charles 27/11). */
-  readonly moreTonightCustom: boolean;
   readonly occasionHints: readonly string[];
   readonly sexting: SextingMoment;
   readonly timeWaster: TimeWasterLevel | undefined;
@@ -238,7 +235,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       : []),
     ...(sexting.sexualTurn && register !== 'very_explicit' ? [NO_MOANS_HINT] : []),
     ...(facts.warm ? [KEEP_WARM_HINT] : []),
-    ...(facts.moreTonight ? [facts.moreTonightCustom ? MORE_TONIGHT_CUSTOM_HINT : MORE_TONIGHT_HINT] : []),
+    ...(facts.moreTonight ? [MORE_TONIGHT_HINT] : []),
     ...facts.occasionHints,
     ...(sexting.inTension ? [IN_TENSION_HINT] : []),
     ...(sexting.justBought ? [AFTER_PURCHASE_HINT] : []),

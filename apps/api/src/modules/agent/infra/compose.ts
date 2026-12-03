@@ -99,13 +99,13 @@ export async function composeTurn(
         ...(prepared.meetingTier !== undefined && { meetingTier: prepared.meetingTier }),
         ...(wantsHumiliation(brainTurn.desireMap) && { humiliationWanted: true }),
       }),
-      // A cam or a video made for him is never volunteered (Charles 27/11, passe 3 du 27/11, conversation 18).
+      // A cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, 18).
       ...(customUnaskedNow({
         customLed:
           customOrder !== undefined ||
           sexting.suggestsCustom ||
           sexting.customMidScript ||
-          decided.moreTonightCustom,
+          decided.moreTonight,
         hasStep: scriptStep !== undefined || waitingStep !== undefined,
         intent: brief?.intent,
         fanText: input.fanText,

@@ -48,7 +48,6 @@ import {
 } from '../domain/turn-moment';
 import {
   asksMoreTonight,
-  insistsMoreTonight,
   objectionReplyOf,
   offerRefusedOf,
   saleMovesOf,
@@ -114,8 +113,6 @@ export interface DecidedTurn {
   readonly farewell: FarewellKind | null;
   readonly teases: AbandonTease | null;
   readonly moreTonight: boolean;
-  /** He insists for more after his script, or asks something made for him: she may steer him to it (Charles 27/11). */
-  readonly moreTonightCustom: boolean;
   readonly sexting: SextingMoment;
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
@@ -304,9 +301,6 @@ export function decideTurn(
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
   const moreTonight = asksMoreTonight(brief, input.offer, hasScriptStep, input.scripts?.latest);
-  // A cam or a video made for him is never volunteered: only when he insists or asks for it (passe 3 du 27/11, 18).
-  const moreTonightCustom =
-    moreTonight && insistsMoreTonight(input.fanText, input.history, input.scripts?.latest);
   const sexting = sextingMomentOf({
     brief,
     fanText: input.fanText,
@@ -356,7 +350,6 @@ export function decideTurn(
       backToSale: free?.backToSale === true,
       warm,
       moreTonight,
-      moreTonightCustom,
       occasionHints: occasionHintsOf(brief, {
         care,
         customOrder: customOrder !== undefined,
@@ -400,7 +393,6 @@ export function decideTurn(
     farewell,
     teases,
     moreTonight,
-    moreTonightCustom,
     sexting,
     fantasy,
     worn,

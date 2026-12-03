@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { asLastWriting, checkVoiceOutput, DEFAULT_GUARD_SETTINGS, wantsRewrite } from '../guards';
-import { openScriptRun, type ScriptRun } from '../script-run';
-import { customUnaskedNow, insistsMoreTonight } from '../turn-sale';
+import { customUnaskedNow } from '../turn-sale';
 
 // Invented, sober messages (ADR 0010).
-const NOW = new Date('2026-11-27T22:00:00Z');
-const BOUGHT_AT = new Date('2026-11-27T21:00:00Z');
-const bought: ScriptRun = {
-  ...openScriptRun('script-demo', new Date('2026-11-27T20:30:00Z')),
-  status: 'bought_out',
-  steps: [
-    { stepIndex: 0, kind: 'paid', outcome: 'bought', priceMinor: 1_000, sentAt: BOUGHT_AT, at: BOUGHT_AT },
-  ],
-};
-
-describe('a cam or a video made for him is never volunteered (Charles 27/11, passe 3 du 27/11, conversation 18)', () => {
+describe('a cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, conversation 18)', () => {
   it('is a soft guard when he did not ask: rewritten once, then blocked', () => {
     const offered = checkVoiceOutput(
       ['Moi je suis comblée', 'mais une cam rien que nous deux, je regarde si c’est possible'],
@@ -56,32 +45,11 @@ describe('a cam or a video made for him is never volunteered (Charles 27/11, pas
     expect(customUnaskedNow(base)).toBe(true);
     expect(customUnaskedNow({ ...base, fanText: 'tu fais des cams ?' })).toBe(false);
     expect(customUnaskedNow({ ...base, intent: 'asks_for_service' })).toBe(false);
+    // His asking for more after a purchase tonight (`asksMoreTonight`), mid-script, a custom order: code leads to it.
     expect(customUnaskedNow({ ...base, customLed: true })).toBe(false);
     expect(customUnaskedNow({ ...base, hasStep: true })).toBe(false);
     expect(customUnaskedNow({ ...base, history: [{ from: 'fan', text: 'une vidéo perso un jour ?' }] })).toBe(
       false,
     );
-  });
-
-  it('reads his insisting after his script: an earlier ask since his purchase, or a cam asked now', () => {
-    const asked = [
-      {
-        from: 'fan' as const,
-        text: 'T’as encore quelque chose pour moi',
-        at: new Date('2026-11-27T21:40:00Z'),
-      },
-      { from: 'creator' as const, text: 'Je suis comblée moi', at: new Date('2026-11-27T21:41:00Z') },
-      { from: 'fan' as const, text: 'Allez', at: NOW },
-    ];
-    expect(insistsMoreTonight('Allez', asked, bought)).toBe(true);
-    // His first ask, nothing before: no steer.
-    expect(insistsMoreTonight('T’as encore quelque chose pour moi', asked.slice(0, 1), bought)).toBe(false);
-    // An ask from before his purchase does not count.
-    const before = asked.map((turn, index) =>
-      index === 0 ? { ...turn, at: new Date('2026-11-27T20:00:00Z') } : turn,
-    );
-    expect(insistsMoreTonight('Allez', before, bought)).toBe(false);
-    expect(insistsMoreTonight('Et en cam ce soir ?', [], bought)).toBe(true);
-    expect(insistsMoreTonight('Allez', asked, null)).toBe(false);
   });
 });
