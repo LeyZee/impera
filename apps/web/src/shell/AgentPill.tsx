@@ -43,49 +43,65 @@ export function AgentPill(): JSX.Element {
   // its dot. An Arrêt someone chose stays said by its mode.
   const aiOutage = useAiOutage(live !== null && live.mode !== 'stop');
   const modePill = pillOf(live?.mode ?? null, stalled === null);
+  // The read of Reveal says itself in the bar of every screen (27/11/2026): cut in red before the outage (a cut read
+  // is what the team acts on first), late in amber after it, the mode after.
+  const reveal = live?.mode === 'stop' ? 'ok' : (live?.reveal ?? 'ok');
   const pill: {
     readonly label: string;
     readonly tone: 'ok' | 'warn' | 'bad' | 'unknown';
     readonly live: boolean;
   } =
-    aiOutage !== null
-      ? { label: 'IA indisponible', tone: 'bad', live: false }
-      : said === null
-        ? modePill
-        : {
-            label: said,
-            tone:
-              status === 'no_persona' || status === 'no_scripts' || status === 'session_expired'
-                ? 'warn'
-                : 'unknown',
-            live: false,
-          };
+    reveal === 'cut'
+      ? { label: 'Reveal coupé', tone: 'bad', live: false }
+      : aiOutage !== null
+        ? { label: 'IA indisponible', tone: 'bad', live: false }
+        : reveal === 'late'
+          ? { label: 'Reveal en retard', tone: 'warn', live: false }
+          : said === null
+            ? modePill
+            : {
+                label: said,
+                tone:
+                  status === 'no_persona' || status === 'no_scripts' || status === 'session_expired'
+                    ? 'warn'
+                    : 'unknown',
+                live: false,
+              };
   const several = (useCreators().data?.length ?? 0) >= 2;
   const mode = view.source === 'loading' ? '…' : view.source === 'empty' ? 'Sans créatrice' : pill.label;
   const label = live !== null && several ? `${live.creatorName} · ${mode}` : mode;
+  // The title keeps the mode the pill gives up to the read of Reveal.
+  const modeName = live !== null && several ? `${live.creatorName} · ${modePill.label}` : modePill.label;
   const title =
     view.source === 'loading'
       ? 'Agent : lecture en cours.'
       : view.source === 'unavailable' || view.source === 'empty'
         ? TITLE[view.source]
-        : aiOutage !== null
-          ? `Agent : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Voir le Dashboard.`
-          : stalled !== null && live?.mode !== 'stop'
-            ? `Agent : ${label}, mais rien ne tourne : ${stalled}. Voir le Dashboard.`
-            : `Agent : ${label}. Le changer sur le Dashboard.`;
+        : reveal === 'cut'
+          ? `Agent : ${modeName}. La lecture de Reveal est coupée : l’IA ne lit plus les fans. Voir le Dashboard.`
+          : aiOutage !== null
+            ? `Agent : ${live !== null && several ? `${live.creatorName} · ` : ''}${outageWords(aiOutage, aiOutage.zone)} Voir le Dashboard.`
+            : reveal === 'late'
+              ? `Agent : ${modeName}. Reveal est lu avec du retard. Voir le Dashboard.`
+              : stalled !== null && live?.mode !== 'stop'
+                ? `Agent : ${label}, mais rien ne tourne : ${stalled}. Voir le Dashboard.`
+                : `Agent : ${label}. Le changer sur le Dashboard.`;
   return (
     <Link
       to="/"
       search={shown === null ? {} : { creatrice: shown }}
       className={`nv-rail__agent${live !== null && several ? ' nv-rail__agent--named' : ''}`}
       data-tone={pill.tone}
+      data-reveal={reveal === 'cut' ? 'cut' : undefined}
       title={title}
       aria-label={title}
     >
-      <span
-        className={`nv-dot${pill.tone === 'unknown' ? '' : ` nv-tone--${pill.tone}`}${pill.live ? ' nv-dot--live' : ''}`}
-        aria-hidden="true"
-      />
+      {/* Running, the dot beats once at each read of Reveal (Charles, 27/11/2026), never in a loop. */}
+      <span className={`nv-dot${pill.tone === 'unknown' ? '' : ` nv-tone--${pill.tone}`}`} aria-hidden="true">
+        {pill.live && live?.lastReadAt != null ? (
+          <span key={live.lastReadAt} className="nv-rail__beat" />
+        ) : null}
+      </span>
       {/* Her name above, what runs under it (recette 27/11): a long state never cuts the name to one letter. A name
           wider than the pill is cut with « … », its title keeping it whole (recette 05/11, PRO-12). */}
       {live !== null && several ? (

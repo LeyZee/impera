@@ -12,7 +12,7 @@ import { ShortReplies } from './ReplyLines';
 import { SuggestionCard, UndatedSuggestions } from './SuggestionCard';
 import { AGENDA_KEY, archiveAvailability } from './api';
 import { CategoryMark } from './category';
-import { planOf, proposedRoutinesOf, type DayWindow } from './model';
+import { camTitleOf, DISPO_TITLES, planOf, proposedRoutinesOf, type DayWindow } from './model';
 import { repliesOn } from './replies';
 
 import { clockOf, dayNumber, weekOf } from '@/scheduling/time';
@@ -140,6 +140,20 @@ export function WeekList({
                   </button>
                 ))}
                 {cards(dated)}
+                {plan.cams.map((cam) => (
+                  // A fan's cam booked in her dispo cam: when and with whom (ADR 0159 § 5).
+                  <span
+                    key={`cam-${String(cam.start)}`}
+                    className="ag-dispo ag-dispo--booked"
+                    data-opens-to="cam"
+                  >
+                    <span aria-hidden="true">📹</span>
+                    <b>{camTitleOf(cam)}</b>{' '}
+                    <span className="nv-num">
+                      {clockOf(cam.start)} – {clockOf(cam.end % 1440)}
+                    </span>
+                  </span>
+                ))}
                 {plan.windows.map((window) => (
                   <Dispo key={window.id} window={window} />
                 ))}
@@ -153,15 +167,15 @@ export function WeekList({
   );
 }
 
-/** « Dispo pour l'agence 14 h – 20 h », and how to take it back. A weekly dispo goes for every week. */
+/** « Dispo pour l'agence 14 h – 20 h » or « Dispo cam 21 h – 23 h », and how to take it back. A weekly dispo goes for every week. */
 function Dispo({ window }: { window: DayWindow }): JSX.Element {
   const client = useQueryClient();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <span className="ag-dispo">
+    <span className="ag-dispo" data-opens-to={window.opensTo}>
       <i aria-hidden="true" />
-      Dispo pour l’agence{' '}
+      {DISPO_TITLES[window.opensTo]}{' '}
       <span className="nv-num">
         {clockOf(window.start)} – {clockOf(window.end)}
       </span>
