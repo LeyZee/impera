@@ -61,9 +61,14 @@ async function askOne(
   // A run cut after the request and before the queue: the structure asked leaves it now.
   if (last !== null && lastStructure !== null)
     await cadences.dequeue(creatorId, lastStructure.structureId, last.askedAt);
-  const { days, stockFloor, stockShare } = await cadences.settings(creatorId);
+  const { days, stockFloor, stockShare, stockActiveDays } = await cadences.settings(creatorId);
   // Counted each hour, due or not: her screen shows the stock of the day (§ 17).
-  const stockWants = await stockAsks(deps, creatorId, { floor: stockFloor, share: stockShare }, now);
+  const stockWants = await stockAsks(
+    deps,
+    creatorId,
+    { floor: stockFloor, share: stockShare, activeDays: stockActiveDays },
+    now,
+  );
   const due = nextScriptDue(last?.dueOn ?? null, days, today);
   if (due !== null) return askNext(deps, creatorId, { due, origin: 'cadence', lastStructure }, now);
   if (!stockWants) return 'not_due';
@@ -79,13 +84,19 @@ async function askOne(
 async function stockAsks(
   deps: AskScriptsDeps,
   creatorId: CreatorId,
-  settings: { readonly floor: number | null; readonly share: number | null },
+  settings: {
+    readonly floor: number | null;
+    readonly share: number | null;
+    readonly activeDays: number | null;
+  },
   now: Date,
 ): Promise<boolean> {
   if (deps.stockOf === undefined) return false;
   // A stock that could not be read asks nothing and never stops her calendar.
-  // No floor typed: nobody is short, the stock is still counted for her screen and for « no playable script ».
-  const stock = await deps.stockOf(creatorId, settings.floor ?? 0, now).catch(() => null);
+  // No floor or no days typed: nobody is short, the stock is still counted for her screen and « no playable script ».
+  const stock = await deps
+    .stockOf(creatorId, { floor: settings.floor ?? 0, activeDays: settings.activeDays }, now)
+    .catch(() => null);
   if (stock === null) return false;
   await deps.cadences.recordStock(creatorId, stock, now);
   return stockAskDue(stock, settings.share);

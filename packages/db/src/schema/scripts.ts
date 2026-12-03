@@ -235,6 +235,8 @@ export const scriptCadences = pgTable(
     stockFloor: smallint('stock_floor'),
     /** In %: past this share of her active buyers short, her next script is asked now. The owner's, typed by him; null: off. */
     stockShare: smallint('stock_share'),
+    /** A step bought in these last days makes an active buyer. The owner's, typed by him; null: no buyer is active. */
+    stockActiveDays: smallint('stock_active_days'),
     /** What the hourly job counted (§ 17): all four null until it first counted her stock. */
     stockActive: integer('stock_active'),
     stockShort: integer('stock_short'),
@@ -253,6 +255,7 @@ export const scriptCadences = pgTable(
     enumCheck('script_cadences', t.outcome, SCRIPT_CADENCE_OUTCOMES),
     check('script_cadences_stock_floor_check', sql`${t.stockFloor} between 1 and 10`),
     check('script_cadences_stock_share_check', sql`${t.stockShare} between 1 and 100`),
+    check('script_cadences_stock_active_days_check', sql`${t.stockActiveDays} between 1 and 365`),
     check(
       'script_cadences_stock_check',
       sql`(${t.stockCheckedAt} is null) = (${t.stockActive} is null)
