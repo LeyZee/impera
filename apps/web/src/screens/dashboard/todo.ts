@@ -1,10 +1,20 @@
-import type { OnDuty, ShiftReport } from '@impera/contracts';
+import {
+  payRulesFor,
+  type AccountPayRulesList,
+  type CreatorAgencyRateList,
+  type CreatorId,
+  type OnDuty,
+  type ShiftReport,
+} from '@impera/contracts';
 
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
+import { sharesOffRate } from '@/creators/rate/model';
 import { awaitsDecision, gapWaits, hasGap } from '@/reports/model';
 import { lateCheckIn, lateWords } from '@/scheduling/model';
+import { platformName } from '@/scheduling/model';
+import { vatGapOf } from '@/settings/pay/PayRulesSection';
 import { firstPayoutSummary, gapCount, type FirstPayoutGaps } from '@/setup/first-payout';
 
 /**
@@ -18,7 +28,13 @@ export type TodoTone = 'danger' | 'warn' | 'neutral';
 
 /** Where a line is settled; a line of documents leads to each member's file instead. */
 export type TodoTarget =
-  '/paie/factures' | '/paie/quinzaine' | '/equipe/rapports' | '/equipe/planning' | '/reglages/sauvegardes';
+  | '/paie/factures'
+  | '/paie/quinzaine'
+  | '/equipe/rapports'
+  | '/equipe/planning'
+  | '/reglages/sauvegardes'
+  | '/reglages/regles-de-paie'
+  | '/creatrices';
 
 export interface TodoItem {
   readonly key: string;
@@ -32,6 +48,8 @@ export interface TodoItem {
   /** The members whose documents wait, each opening his file. */
   readonly members: readonly { readonly memberId: string; readonly name: string }[];
   readonly more: boolean;
+  /** With `/creatrices`: whose sheet it opens (her Compte, where her percentage is set). */
+  readonly creatorId?: CreatorId;
 }
 
 const plural = (count: number, one: string, many: string): string =>
@@ -127,6 +145,100 @@ export function lateItems(onDuty: readonly OnDuty[], now: Date, delayMinutes: nu
   });
 }
 
+const percent = (bps: number): string =>
+  `${(bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
+
+/**
+ * A money gap the agency must settle (L01-16): an account whose rules say another VAT than the one its platform reads.
+ * Pay follows the platform (Charles, 04/12); the line sends the owner to correct the rules: one amber line, naming the
+ * account when it is alone, counting them when there are several.
+ */
+export function vatGapItems(list: AccountPayRulesList | undefined): TodoItem[] {
+  if (list === undefined) return [];
+  const gaps = list.accounts.flatMap((entry) => {
+    const gap = vatGapOf(
+      payRulesFor(entry.rules, list.currentPeriod),
+      entry.account.platform,
+      entry.observedVatBps,
+    );
+    return gap === null ? [] : [{ entry, gap, platform: platformName(entry.account.platform) }];
+  });
+  const [only] = gaps;
+  if (only === undefined) return [];
+  const common = {
+    tone: 'warn',
+    to: '/reglages/regles-de-paie',
+    where: 'Règles de paie',
+    members: [],
+    more: false,
+  } as const;
+  if (gaps.length > 1) {
+    // Several accounts: one line for them all (avis Design, #1156), so that money never takes the card's every place.
+    const platforms = new Set(gaps.map((one) => one.platform));
+    const platform = platforms.size === 1 ? only.platform : 'la plateforme';
+    return [
+      {
+        ...common,
+        key: 'vat',
+        title: `TVA différente de ${platform} sur ${String(gaps.length)} comptes`,
+        detail: ['La paie prend la TVA lue. Corrige tes règles pour qu’elles disent la même chose.'],
+      },
+    ];
+  }
+  return [
+    {
+      ...common,
+      key: `vat-${only.entry.account.id}`,
+      title: `TVA de ${only.entry.account.creatorName} : ${only.platform} lit ${percent(only.gap.read)}, tes règles ${percent(only.gap.rules)}`,
+      detail: [
+        `La paie prend celle de ${only.platform}. Corrige tes règles pour qu’elles disent la même chose.`,
+      ],
+    },
+  ];
+}
+
+/**
+ * Her share at the platform apart from her percentage (L01-16, ADR 0054 § 6), as the server reads it: one amber line,
+ * to her Compte where the percentage is set when she is alone, counting them to Créatrices when there are several.
+ */
+export function agencyShareItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly list: CreatorAgencyRateList | undefined;
+  }[],
+): TodoItem[] {
+  const off = lists.filter(({ list }) => list !== undefined && sharesOffRate(list).length > 0);
+  const [only] = off;
+  if (only === undefined) return [];
+  const common = {
+    tone: 'warn',
+    detail: ['Vérifie le partage chez Reveal ou règle un nouveau pourcentage.'],
+    to: '/creatrices',
+    members: [],
+    more: false,
+  } as const;
+  // Several creators: one line for them all (avis Design, #1156), to the list of Créatrices.
+  return off.length > 1
+    ? [
+        {
+          ...common,
+          key: 'share',
+          title: `Part de l’agence : écart avec Reveal sur ${String(off.length)} créatrices`,
+          where: 'Créatrices',
+        },
+      ]
+    : [
+        {
+          ...common,
+          key: `share-${only.creatorId}`,
+          title: `Part de l’agence de ${only.name} : écart avec Reveal sur 30 jours`,
+          where: 'Sa fiche',
+          creatorId: only.creatorId,
+        },
+      ];
+}
+
 /** How many lines the card shows before « Et N autres »: the figures stay close under it on a busy day. */
 export const TODO_SHOWN = 4;
 
@@ -137,10 +249,12 @@ export function todoItems(
   reports: readonly TodoItem[],
   firstPayout: TodoItem | null = null,
   late: readonly TodoItem[] = [],
+  money: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
     // Someone missing on a shift under way comes first among the warnings: it costs now.
     ...late,
+    ...money,
     ...(firstPayout === null ? [] : [firstPayout]),
     ...paperwork.map((line, index): TodoItem => ({
       key: `paper-${String(index)}`,

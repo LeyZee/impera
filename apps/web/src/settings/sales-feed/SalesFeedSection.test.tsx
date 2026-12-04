@@ -316,6 +316,22 @@ describe('Réglages › Plateformes', () => {
     ).toBeTruthy();
   });
 
+  it('says a model linked to an archived creator’s account, and offers nothing to confirm (recette L01-24)', async () => {
+    const before = overview();
+    serve({
+      [`GET ${BASE}`]: ok({ feeds: [status()] }),
+      // Lune's account is no longer offered: her creator is archived.
+      [`GET ${BASE}/reveal`]: ok({
+        ...before,
+        accounts: before.accounts.filter((account) => account.platformAccountId !== ACCOUNT_LUNE),
+      }),
+    });
+    renderSection();
+    expect(await screen.findByText('Créatrice archivée')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirmer le compte de Lune (@lune)' })).toBeNull();
+    expect(screen.queryByText('Relié par pseudo identique')).toBeNull();
+  });
+
   it('confirms a link the handle posed by posing the same account again', async () => {
     const fetch = serve({
       [`GET ${BASE}`]: ok({ feeds: [status()] }),

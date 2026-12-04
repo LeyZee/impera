@@ -720,7 +720,7 @@ describe('the refunds one by one (ADR 0092 § 4)', () => {
 describe('the month’s revenue objectives (ADR 0092 § 6)', () => {
   const NOV = { from: '2026-11-01', to: '2026-11-10' };
 
-  it('carries each revenue to the month’s end at its pace, and sums the objectives set', () => {
+  it('carries each revenue to the month’s end at its pace, sums the objectives set, and leaves out a creator without one (L01-51)', () => {
     const read = objectivesOf(
       NOV,
       [
@@ -741,8 +741,9 @@ describe('the month’s revenue objectives (ADR 0092 § 6)', () => {
         { creatorId: MAYA, objectiveMinor: null, revenueMinor: 20_000, projectedMinor: 60_000 },
       ],
       objectiveMinor: 300_000,
-      revenueMinor: 120_000,
-      projectedMinor: 360_000,
+      // Maya has no objective: her sales stay out of the agency's gauge.
+      revenueMinor: 100_000,
+      projectedMinor: 300_000,
     });
   });
 

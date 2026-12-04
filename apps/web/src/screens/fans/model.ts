@@ -145,8 +145,14 @@ export function whoLine(
   if (item.holder === 'copilot') return { text: 'Lyah, un chatteur valide', tone: null };
   if (item.holder === 'none') return { text: 'Pas encore de conversation', tone: null };
   const hold = item.hold;
-  if (hold?.by === 'code')
-    return { text: `Coupée par le code depuis ${since(hold.since, now)}`, tone: 'warn' };
+  if (hold?.by === 'code') {
+    // « depuis à l'instant » never (L01-37).
+    const span = since(hold.since, now);
+    return {
+      text: span === 'à l’instant' ? 'Coupée par le code à l’instant' : `Coupée par le code depuis ${span}`,
+      tone: 'warn',
+    };
+  }
   const who = item.holderName ?? 'Un humain';
   if (hold === null) return { text: `${who} a la main`, tone: null };
   if (hold.away) return { text: `${who} a la main, mais n’est plus en poste`, tone: 'bad' };
