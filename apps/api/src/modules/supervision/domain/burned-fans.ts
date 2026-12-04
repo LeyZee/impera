@@ -1,5 +1,4 @@
 import {
-  calendarDayAt,
   type BurnedFansSetting,
   type BurnReason,
   type BurnTally,
@@ -40,6 +39,11 @@ export interface BurnFan {
   readonly messages: readonly BurnMessage[];
   readonly purchases: readonly Date[];
   readonly refundAsks: readonly Date[];
+  /**
+   * What the reader did not load of his older history (before its look-back): how many messages he wrote then and on
+   * how many days. Enough to know whether he was already acquired; the reader stays bounded (Sécurité, #1176).
+   */
+  readonly before: { readonly fanMessages: number; readonly fanDays: number };
   /**
    * A fan nobody may be blamed for losing (the definition's exclusions): sales frozen for money trouble or distress,
    * a doubt on his age or a minor's report, nothing to be written to him, a care episode open. Read as of now.
@@ -112,13 +116,55 @@ export interface FanBurnReading {
   readonly burns: readonly (Burn & { readonly author: BurnAuthor | null })[];
 }
 
+/** One formatter per zone: a new `Intl.DateTimeFormat` per message cost seconds on an agency's worth of fans. */
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+function dayOf(at: Date, timeZone: string): string {
+  let format = dayFormats.get(timeZone);
+  if (format === undefined) {
+    format = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    dayFormats.set(timeZone, format);
+  }
+  return format.format(at);
+}
+
+/** His messages' instants in time order and, for each, how many different days he had written on up to it. */
+interface HisCount {
+  readonly times: readonly number[];
+  readonly daysUpTo: readonly number[];
+}
+const hisCounts = new WeakMap<BurnFan, HisCount>();
+function hisCount(fan: BurnFan, timeZone: string): HisCount {
+  const known = hisCounts.get(fan);
+  if (known !== undefined) return known;
+  const times: number[] = [];
+  const daysUpTo: number[] = [];
+  const seen = new Set<string>();
+  for (const one of fan.messages) {
+    if (one.side !== 'fan') continue;
+    seen.add(dayOf(one.at, timeZone));
+    times.push(one.at.getTime());
+    daysUpTo.push(seen.size);
+  }
+  const count = { times, daysUpTo };
+  hisCounts.set(fan, count);
+  return count;
+}
+
 /** Whether he was acquired at `at`: a purchase before, or enough of his messages on enough days (her setting). */
 function acquiredAt(fan: BurnFan, at: Date, setting: BurnedFansSetting, timeZone: string): boolean {
   const time = at.getTime();
   if (fan.purchases.some((one) => one.getTime() <= time)) return true;
-  const his = fan.messages.filter((one) => one.side === 'fan' && one.at.getTime() <= time);
-  if (his.length < setting.acquiredMinMessages) return false;
-  return new Set(his.map((one) => calendarDayAt(one.at, timeZone))).size >= setting.acquiredMinDays;
+  const { times, daysUpTo } = hisCount(fan, timeZone);
+  let upTo = 0;
+  while (upTo < times.length && (times[upTo] ?? Infinity) <= time) upTo += 1;
+  if (fan.before.fanMessages + upTo < setting.acquiredMinMessages) return false;
+  // The look-back starts at a day's start in her zone: the days before and after never overlap.
+  return fan.before.fanDays + (upTo === 0 ? 0 : (daysUpTo[upTo - 1] ?? 0)) >= setting.acquiredMinDays;
 }
 
 /**

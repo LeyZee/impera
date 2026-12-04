@@ -27,6 +27,14 @@ export function BurnedFansCard({ burned }: { burned: AgencyBurnedFans }): JSX.El
             <li key={row.key} className="own-burn__row" data-chatter={row.chatter ? '' : undefined}>
               <span className="own-burn__who">{row.label}</span>
               <span className="own-burn__rate">{rate === null ? '—' : `${String(rate)} %`}</span>
+              {/* One scale for every line, 0 to 100 %: the eye compares the AI, the team and each chatter. */}
+              <span className="ins-rank__bar own-burn__bar" aria-hidden="true">
+                <span
+                  style={{
+                    '--_w': `${String(rate === null || rate === 0 ? 0 : Math.max(2, Math.min(100, rate)))}%`,
+                  }}
+                />
+              </span>
               <span className="own-burn__detail">
                 {row.tally.held === 0 ? 'aucun fan acquis suivi sur la période' : burnDetail(row.tally)}
               </span>

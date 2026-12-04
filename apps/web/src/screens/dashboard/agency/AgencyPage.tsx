@@ -368,7 +368,11 @@ function digItems({
       title: 'Fans brûlés',
       icon: icon('burned'),
       answer: burnedLine(burned),
-      silent: 'les fans brûlés (règle à saisir, ou aucun fan acquis suivi sur la période)',
+      // Only a read that answered may say « règle à saisir »: a failed or pending one names nothing (Design, #1176).
+      silent:
+        burned === undefined
+          ? ''
+          : 'les fans brûlés (règle à saisir, ou aucun fan acquis suivi sur la période)',
       body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
     },
   );

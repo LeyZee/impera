@@ -11,9 +11,10 @@
 }
 .own-burn__row {
   display: grid;
-  grid-template-columns: minmax(96px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     'who rate'
+    'bar bar'
     'detail detail';
   gap: var(--nv-space-1) var(--nv-space-3);
   padding: var(--nv-space-3) 0;
@@ -35,6 +36,9 @@
   grid-area: rate;
   color: var(--nv-ink);
   font-weight: 600;
+}
+.own-burn__bar {
+  grid-area: bar;
 }
 .own-burn__detail {
   grid-area: detail;

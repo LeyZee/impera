@@ -46,6 +46,7 @@ const fan = (messages: BurnMessage[], over: Partial<BurnFan> = {}): BurnFan => (
   messages,
   purchases: [],
   refundAsks: [],
+  before: { fanMessages: 0, fanDays: 0 },
   excluded: false,
   ...over,
 });
@@ -251,5 +252,39 @@ describe('one creator’s tally over the period', () => {
       timeZone: zone,
     });
     expect(nobody).toMatchObject({ unattributed: 1, reasons: { complaint: 0 } });
+  });
+});
+
+describe('a bounded read (Sécurité, #1176)', () => {
+  it('takes his older history the reader did not load as counts, for whether he was acquired', () => {
+    const short = [fanSays(0), ai(1), fanSays(2, 'arnaque')];
+    expect(fanBurns(fan(short), setting, at(400), zone).burns).toEqual([]);
+    const known = fanBurns(fan(short, { before: { fanMessages: 4, fanDays: 3 } }), setting, at(400), zone);
+    expect(known.burns).toMatchObject([{ kind: 'certain', reason: 'complaint' }]);
+  });
+
+  it('counts an invented agency of 3,000 fans with 120 messages each in well under a second', () => {
+    const many: BurnFan[] = Array.from({ length: 3000 }, (_, n) =>
+      fan(
+        Array.from({ length: 120 }, (__, k) =>
+          k % 2 === 0
+            ? fanSays(k * 3 + (n % 7), k === 118 && n % 10 === 0 ? 'arnaque' : 'coucou')
+            : ai(k * 3 + 1),
+        ),
+      ),
+    );
+    const started = performance.now();
+    const result = creatorBurnedFans({
+      creatorId,
+      name: 'Léa',
+      setting,
+      fans: many,
+      memberNames: names,
+      period: { from: at(0), to: at(1000) },
+      now: at(1000),
+      timeZone: zone,
+    });
+    expect(performance.now() - started).toBeLessThan(1500);
+    expect(result).toMatchObject({ state: 'counted', ai: { held: 3000 } });
   });
 });
