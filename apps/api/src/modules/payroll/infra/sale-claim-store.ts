@@ -28,6 +28,7 @@ import {
   type Database,
   type Transaction,
 } from '@impera/db';
+import { z } from 'zod';
 
 import { PayrollForbidden } from '../../contractors/pure';
 import {
@@ -44,7 +45,15 @@ import { ownMemberOf } from './sale-decision-store';
 import type { PayInputReads } from './snapshot';
 import { audit } from './writes';
 
-const { payPeriodClosings, paySaleClaimAnswers, paySaleClaims, teamMembers } = schema;
+const {
+  commissionStatementLines,
+  commissionStatements,
+  payPeriodClosings,
+  paySaleClaimAnswers,
+  paySaleClaims,
+  paySaleDecisions,
+  teamMembers,
+} = schema;
 
 /** One of a member's ended shifts, as the planning gives it: its account, its hours and the pay period it starts in. */
 interface EndedShift {
@@ -79,7 +88,7 @@ const shiftOfRow = (row: ClaimRow): SaleClaimShift =>
     endsAt: row.shiftEndsAt.toISOString(),
   });
 
-const claimOf = (row: ClaimRow, answer: AnswerRow | undefined): SaleClaim =>
+const claimOf = (row: ClaimRow, answer: AnswerRow | undefined, takenBack = false): SaleClaim =>
   SaleClaimSchema.parse({
     id: row.id,
     memberId: row.memberId,
@@ -90,7 +99,65 @@ const claimOf = (row: ClaimRow, answer: AnswerRow | undefined): SaleClaim =>
     answerNote: answer?.note ?? null,
     createdAt: row.createdAt.toISOString(),
     answeredAt: answer?.createdAt.toISOString() ?? null,
+    ...(takenBack && { saleTakenBack: true }),
   });
+
+const StatementSaleKeysSchema = z.array(z.object({ platform: z.string(), platformSaleId: z.string() }));
+
+/**
+ * The settled claims whose gift was taken back (recette L08-E04): a sale on the claim's account, given to its member
+ * during the claim's shift (the decisions he reads, as their recipient), and none of those sales on any of his
+ * statements from the claim's period on. A claim settled without a gift he can read says nothing: it is never said
+ * taken back on a guess. The member's own reads only (`withMember`): his decisions and his statements.
+ */
+async function takenBackAmong(
+  tx: Transaction,
+  member: string,
+  settled: readonly ClaimRow[],
+): Promise<Set<string>> {
+  if (settled.length === 0) return new Set();
+  const from = settled.reduce((min, row) => (row.period < min ? row.period : min), settled[0]?.period ?? '');
+  const statementRows = await tx
+    .select({ sales: commissionStatementLines.sales })
+    .from(commissionStatements)
+    .innerJoin(
+      commissionStatementLines,
+      and(
+        eq(commissionStatementLines.statementId, commissionStatements.id),
+        eq(commissionStatementLines.revision, commissionStatements.revision),
+      ),
+    )
+    .where(
+      and(
+        eq(commissionStatements.memberId, member),
+        sql`${commissionStatements.period} >= ${from}`,
+        eq(commissionStatementLines.base, 'platform_net'),
+      ),
+    );
+  const onStatements = new Set(
+    statementRows.flatMap((row) =>
+      StatementSaleKeysSchema.parse(row.sales).map((one) => `${one.platform}:${one.platformSaleId}`),
+    ),
+  );
+  const takenBack = new Set<string>();
+  for (const row of settled) {
+    const gifts = await tx
+      .select({ platform: paySaleDecisions.platform, platformSaleId: paySaleDecisions.platformSaleId })
+      .from(paySaleDecisions)
+      .where(
+        and(
+          eq(paySaleDecisions.outcome, 'give'),
+          eq(paySaleDecisions.recipientMemberId, member),
+          eq(paySaleDecisions.platformAccountId, row.platformAccountId),
+          sql`${paySaleDecisions.saleOccurredAt} >= ${row.shiftStartsAt} and ${paySaleDecisions.saleOccurredAt} <= ${row.shiftEndsAt}`,
+        ),
+      );
+    if (gifts.length > 0 && !gifts.some((one) => onStatements.has(`${one.platform}:${one.platformSaleId}`))) {
+      takenBack.add(row.id);
+    }
+  }
+  return takenBack;
+}
 
 async function answersOf(tx: Transaction, ids: readonly string[]): Promise<Map<string, AnswerRow>> {
   if (ids.length === 0) return new Map();
@@ -183,8 +250,13 @@ export function createDrizzleSaleClaimStore(
           tx,
           ended.map((shift) => shift.period),
         );
+        const takenBack = await takenBackAmong(
+          tx,
+          member,
+          claims.flatMap(({ row, answer }) => (answer?.outcome === 'settled' ? [row] : [])),
+        );
         return MySaleClaimsSchema.parse({
-          claims: claims.map(({ row, answer }) => claimOf(row, answer)),
+          claims: claims.map(({ row, answer }) => claimOf(row, answer, takenBack.has(row.id))),
           shifts: ended
             .filter((shift) => !claimed.has(shift.shiftId) && !closed.has(shift.period))
             .map(shiftOfEnded),

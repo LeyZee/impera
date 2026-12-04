@@ -510,10 +510,12 @@ function PayoutForm({
                 ? `${phoneHint} Il peut être différent de ton numéro de contact.`
                 : 'Recopie-le de ton relevé : au Bénin, le RIB a 23 caractères.'
             }
-            problem={problemOf(
-              draft.method === 'mobile_money' ? 'phone' : 'account',
-              draft.method === 'mobile_money' ? `Un numéro au format ${prefix}…` : 'Un IBAN ou un RIB.',
-            )}
+            problem={
+              draft.method === 'mobile_money'
+                ? problemOf('phone', `Un numéro au format ${prefix}…`)
+                : // Recette L08-E01 : la phrase du contrat dit ce qui cloche (longueur du pays, clé de l’IBAN).
+                  problemOf('account')
+            }
             value={draft.number}
             onChange={set('number')}
             maxLength={60}
