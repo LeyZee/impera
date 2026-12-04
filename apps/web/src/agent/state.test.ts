@@ -135,19 +135,23 @@ describe('pauseChoices (ADR 0148 § 1)', () => {
 });
 
 describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)', () => {
-  it('never says « Lyah active · Copilote » beside « aucun script prêt » or drafts off', () => {
+  it('never says « Lyah active · Copilote » beside « aucun script prêt »', () => {
     expect(agentStateOf(input({ agentStatus: 'no_scripts' }), PARIS, NOW)).toEqual({
       kind: 'no_scripts',
       label: 'Lyah en attente de scripts',
       detail: 'aucun script prêt dans Reveal : Lyah n’a rien à proposer',
       tone: 'warn',
     });
+  });
+
+  it('says Copilote with the extension’s drafts off, as the Dashboard does: her drafts wait in Suivi (L03-28)', () => {
     expect(agentStateOf(input({ agentStatus: 'drafts_off' }), PARIS, NOW)).toEqual({
-      kind: 'drafts_off',
-      label: 'Lyah prête · brouillons éteints',
-      detail: 'les chatteurs écrivent seuls dans Reveal',
-      tone: 'calm',
+      kind: 'on',
+      label: 'Lyah active · Copilote',
+      detail: 'ses brouillons attendent dans Suivi, pas dans l’extension',
+      tone: 'ok',
     });
+    expect(pillStatusLabel('drafts_off')).toBeNull();
   });
 
   it('follows the server over the fields, and the fields when it says nothing', () => {
@@ -161,7 +165,9 @@ describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)'
   it('gives every state of the closed set its own words, « Lyah active » only for a mode that runs', () => {
     const kinds = AgentStatusSchema.options.map((status) => {
       const state = agentStateOf(input({ agentStatus: status }), PARIS, NOW);
-      expect(state.label.startsWith('Lyah active')).toBe(status === 'copilot' || status === 'auto');
+      expect(state.label.startsWith('Lyah active')).toBe(
+        status === 'copilot' || status === 'auto' || status === 'drafts_off',
+      );
       return state.kind;
     });
     expect(kinds).toEqual([
@@ -172,7 +178,7 @@ describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)'
       'idle',
       'no_scripts',
       'out',
-      'drafts_off',
+      'on',
       'on',
       'on',
     ]);
@@ -181,7 +187,6 @@ describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)'
   it('gives the menu’s pill a word for what holds, none while a mode runs (PRO-15)', () => {
     expect(pillStatusLabel('no_persona')).toBe('en attente de persona');
     expect(pillStatusLabel('no_scripts')).toBe('en attente de scripts');
-    expect(pillStatusLabel('drafts_off')).toBe('brouillons éteints');
     expect(pillStatusLabel('copilot')).toBeNull();
     expect(pillStatusLabel(null)).toBeNull();
   });

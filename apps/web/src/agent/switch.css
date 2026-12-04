@@ -31,8 +31,7 @@
 .ai-switch .nv-dot.ai-switch__dot--on {
   --_c: var(--nv-agent);
 }
-.ai-switch .nv-dot.ai-switch__dot--out,
-.ai-switch .nv-dot.ai-switch__dot--drafts_off {
+.ai-switch .nv-dot.ai-switch__dot--out {
   --_c: var(--nv-ink-faint);
 }
 .ai-switch .nv-dot.ai-switch__dot--outage {
