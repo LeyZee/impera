@@ -18,6 +18,7 @@ import {
   type GuardContext,
   type GuardViolation,
 } from '../domain/guards';
+import { checkHerDoubt } from '../domain/her-doubt';
 import { translationOf } from '../domain/language';
 import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
@@ -191,6 +192,11 @@ export interface AnswerGuards {
    * his card lacks his age (`stranger_age_question`, never blocking).
    */
   readonly resumed?: { readonly ageOpen: boolean };
+  /**
+   * Code gave her a doubt in the place of insisting (`herDoubtOf`): her answer is read by `checkHerDoubt`, and a
+   * blocked one is written again with `fallback` (asking what did not please him) in the place of `hint` (Sécurité 04/12).
+   */
+  readonly doubt?: { readonly hint: string; readonly fallback: string };
 }
 
 /** The written answer, as the guards read it once she wrote again if she had to. */
@@ -202,6 +208,8 @@ export interface WrittenAnswer {
   readonly retried?: readonly GuardCode[];
   /** What the first answer cost when it was written again: counted with the second. */
   readonly firstCostUsd: number;
+  /** Her doubt was blocked and the answer written again without it: it was never said to him. */
+  readonly doubtDropped?: true;
 }
 
 /**
@@ -256,6 +264,7 @@ export async function writeAnswer(
       // une IA ? ».
       ...checkObeyed(written, guards.context.fanSinceHer),
       ...checkAvowal(written, guards.context.fanSinceHer),
+      ...(guards.doubt === undefined ? [] : checkHerDoubt(written)),
       // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
       ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),
     ];
@@ -280,7 +289,10 @@ export async function writeAnswer(
           ...voiceInput,
           brief: {
             ...voiceInput.brief,
-            toneHints: [...voiceInput.brief.toneHints, rewriteHint(first.violations)],
+            toneHints: [
+              ...withoutDoubt(voiceInput.brief.toneHints, guards.doubt),
+              rewriteHint(first.violations),
+            ],
           },
         })
       : undefined;
@@ -293,5 +305,12 @@ export async function writeAnswer(
     violations,
     ...(retried !== undefined && { retried: blockingCodes(first.violations) }),
     firstCostUsd: retried !== undefined && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
+    ...(retried !== undefined && guards.doubt !== undefined && { doubtDropped: true }),
   };
+}
+
+/** Her hints with her doubt's turned into asking what did not please him: never insisting in its place. */
+function withoutDoubt(hints: readonly string[], doubt: AnswerGuards['doubt']): readonly string[] {
+  if (doubt === undefined) return hints;
+  return [...hints.filter((hint) => hint !== doubt.hint), doubt.fallback];
 }

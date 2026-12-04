@@ -15,6 +15,7 @@ import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
+import { DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
 
 import { askBrain, type BrainTurn } from './compose-brain';
 import { decideTurn, type DecidedTurn } from './compose-decision';
@@ -171,6 +172,9 @@ export async function composeTurn(
     ...(input.situation.resumed !== undefined && {
       resumed: { ageOpen: input.situation.resumed.ageOpen },
     }),
+    ...(decided.doubt !== null && {
+      doubt: { hint: DOUBT_HINTS[decided.doubt], fallback: REFUSAL_HINTS.ask_why },
+    }),
   });
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
 }
@@ -267,11 +271,11 @@ function answeredTurn(
 ): ComposedTurn {
   const { customOrder, customOrderKept, objectionReply, scripts, care, teases, meeting, offerRefused } =
     decided;
-  const { voice, written: kept, violations, retried, firstCostUsd } = written.answer;
+  const { voice, written: kept, violations, retried, firstCostUsd, doubtDropped } = written.answer;
   // Her switch's notch counts only if the voice wrote it: one never written is still to come.
   const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
-  // Her doubt counts as said only if the voice wrote it: never twice the same to him (méthode § 4).
-  const doubtWritten = decided.doubt !== null && voice.ok ? decided.doubt : null;
+  // Her doubt counts as said only if the voice wrote it: never twice the same to him.
+  const doubtWritten = decided.doubt !== null && voice.ok && doubtDropped !== true ? decided.doubt : null;
   const moment = decided.moment.availabilityKept;
   const availabilityKept =
     moment === undefined

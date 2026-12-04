@@ -4330,7 +4330,7 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
       );
       return seen.voiceInputs?.[0]?.brief.toneHints ?? [];
     };
-    // In the place of insisting, a doubt of hers (méthode § 4, avenant du 04/12); once all were said, she insists.
+    // In the place of insisting, a doubt of hers (avenant du 04/12); once all were said, she insists.
     expect((await hintsAfter(1, ADULT)).some((hint) => hint.includes('au lieu d’insister'))).toBe(true);
     expect(
       (await hintsAfter(1, ADULT, ['body', 'daring', 'effort'])).some((hint) =>
@@ -4351,6 +4351,45 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
       deps(sent),
     ).draftComposer.compose(answers(1));
     expect(said.fanAvailability?.doubts).toEqual(['body']);
+    // An earlier message of his carried distress or money trouble: no doubt of hers, she insists as before.
+    for (const earlier of ['je vais pas bien en ce moment', 'là je galère avec mon loyer']) {
+      const input = answers(1);
+      const { draftComposer, seen } = composer(
+        { brief: BRIEF },
+        undefined,
+        limitsOf(ADULT).limits,
+        deps(sent),
+      );
+      const result = await draftComposer.compose({
+        ...input,
+        history: [
+          { direction: 'inbound', text: earlier, at: new Date(INPUT.now.getTime() - 3_600_000) },
+          ...input.history,
+        ],
+      });
+      const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+      expect(hints.some((hint) => hint.includes('au lieu d’insister'))).toBe(false);
+      expect(result.fanAvailability?.doubts ?? []).toEqual([]);
+    }
+    // Her doubt written as a deal or a reproach is blocked (Sécurité 04/12): she asks what did not please him instead,
+    // never insists, and the doubt counts as never said.
+    const overreach = composer(
+      {
+        brief: BRIEF,
+        voice: { bubbles: ['prends-la pour me rassurer, je me trouve moche dessus'] },
+        voiceAfter: { bubbles: ['dis-moi ce qui t’a pas plu ?'] },
+      },
+      undefined,
+      limitsOf(ADULT).limits,
+      deps(sent),
+    );
+    const fellBack = await overreach.draftComposer.compose(answers(1));
+    expect(fellBack).toMatchObject({ bubbles: ['dis-moi ce qui t’a pas plu ?'], retried: ['guilt_trip'] });
+    const second = overreach.seen.voiceInputs?.[1]?.brief.toneHints ?? [];
+    expect(second.some((hint) => hint.includes('au lieu d’insister'))).toBe(false);
+    expect(second.some((hint) => hint.includes('insiste'))).toBe(false);
+    expect(second.some((hint) => hint.includes('ce qui ne lui a pas plu'))).toBe(true);
+    expect(fellBack.fanAvailability?.doubts ?? []).toEqual([]);
   });
 
   it('pauses the step he left unopened when he comes back cold, and teases him once (ADR 0156 § 1)', async () => {

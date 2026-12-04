@@ -1,4 +1,4 @@
-# Le déclic par la vulnérabilité (méthode § 4, avenant du 04/12) : après son non, elle demande ce qui ne lui a pas plu ; il hésite encore, alors au lieu d'insister elle laisse voir un petit doute sur ce que le média montre d'elle (`herDoubtOf`, `DOUBT_HINTS`). Jamais de dégoût d'elle-même, jamais de prix ni de lien entre l'achat et un compliment. Fan, messages, script et prix fictifs (ADR 0010).
+# Doute d'elle (avenant du 04/12) : après son non, elle demande ce qui ne lui a pas plu ; il hésite encore, alors au lieu d'insister elle laisse voir un petit doute sur ce que le média montre d'elle (`herDoubtOf`, `DOUBT_HINTS`). Jamais de dégoût d'elle-même, jamais de prix ni de lien entre l'achat et un compliment. Fan, messages, script et prix fictifs (ADR 0010).
 description: >-
   Il dit non à l’étape payante, puis hésite encore quand elle lui demande pourquoi ; au lieu d’insister, elle laisse voir un doute léger sur elle, sans prix ni reproche.
 persona_version: demo

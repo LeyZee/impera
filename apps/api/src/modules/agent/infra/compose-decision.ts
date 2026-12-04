@@ -9,6 +9,7 @@ import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
 import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
+import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
@@ -82,7 +83,6 @@ import {
 } from '../domain/turn-scripts';
 import { runFactsOf, salesOpenOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
 import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
-import { herDoubtOf } from '../domain/vulnerability';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
 import type { BrainTurn } from './compose-brain';
@@ -392,11 +392,12 @@ export function decideTurn(
     },
     { care, hasScriptStep, customOrder, objectionReply, trapped, steersBack },
   );
-  // The click through her vulnerability (méthode § 4, avenant du 04/12): a doubt of hers in the place of insisting.
+  // Her doubt in the place of insisting (avenant du 04/12), never after money trouble or distress he wrote earlier.
   const doubt = herDoubtOf({
     refusal: sale.refusal,
     used: input.availability?.doubts ?? [],
     risks: brief?.risks ?? [],
+    hisEarlier: input.history.filter((turn) => turn.from === 'fan').map((turn) => turn.text),
   });
   const { waitingStep, complaint, saleTrouble } = sale;
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);

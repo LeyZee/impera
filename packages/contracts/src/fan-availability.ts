@@ -75,7 +75,7 @@ export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
  * that the session's end (his heat back under it) is known.
  */
 /**
- * Her doubts about herself (méthode § 4, avenant du 04/12): what the media shows of her body, how daring it is, the
+ * Her doubts about herself (avenant du 04/12): what the media shows of her body, how daring it is, the
  * effort she made for him. Each said once to a fan at most.
  */
 export const HER_DOUBTS = ['body', 'daring', 'effort'] as const;

@@ -129,7 +129,7 @@ describe('the hints of a turn', () => {
     expect(toneHintsOfTurn(PLAIN)).toEqual([]);
   });
 
-  it('says a doubt of hers in the place of insisting, never in the place of another move (méthode § 4)', () => {
+  it('says a doubt of hers in the place of insisting, never in the place of another move', () => {
     expect(toneHintsOfTurn({ ...PLAIN, refusal: 'insist', doubt: 'body' })).toEqual([DOUBT_HINTS.body]);
     expect(toneHintsOfTurn({ ...PLAIN, refusal: 'insist', doubt: null })).toEqual([REFUSAL_HINTS.insist]);
     expect(toneHintsOfTurn({ ...PLAIN, refusal: 'sulk', doubt: 'body' })).toEqual([REFUSAL_HINTS.sulk]);

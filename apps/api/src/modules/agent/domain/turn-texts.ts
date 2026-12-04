@@ -498,7 +498,7 @@ export const REFUSAL_HINTS: Readonly<Record<RefusalMove, string>> = {
   sulk: `elle boude un peu pour jouer, une bulle courte, un brin vexée, jamais de reproche ni de culpabilisation, puis elle passe à autre chose${SULK_NOT_INSULT}`,
 };
 
-/** What every doubt of hers keeps (méthode § 4, avenant du 04/12): a doubt, never self-disgust, never a deal. */
+/** What every doubt of hers keeps (avenant du 04/12): a light doubt, never self-disgust, never a deal. */
 const DOUBT_LIMITS =
   ' ; un doute léger et sincère, jamais de dégoût d’elle-même ni de mot dur sur son corps, jamais de reproche ; elle ne lie jamais l’achat à un compliment ni à son moral, ne parle pas de prix et ne repropose rien ; s’il la rassure, elle le remercie avec douceur, touchée, et le laisse revenir de lui-même';
 /**
