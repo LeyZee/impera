@@ -15,6 +15,8 @@ import {
   headlineOf,
   herFocusOf,
   mediaCountOf,
+  paceOf,
+  paceSet,
   ringSub,
   unitsOf,
 } from './model';
@@ -101,6 +103,58 @@ describe('Coffre Impera model', () => {
     expect(headline.tone).toBe('warn');
     expect(headline.title).toContain('Reveal');
     expect(headline.lead).toContain('3 vidéos');
+  });
+});
+
+describe('a coffre without a rhythm (recette L02-11)', () => {
+  it('never says it holds the week while her rhythm asks nothing', () => {
+    const stock: ContentStock = {
+      asOf: NOW.toISOString(),
+      categories: [
+        category({
+          category: 'feed_video',
+          mode: 'bonus',
+          stockUnits: 0,
+          daysAhead: null,
+          target: null,
+          lacking: 0,
+        }),
+        category({
+          category: 'script',
+          mode: 'bonus',
+          stockUnits: 0,
+          daysAhead: null,
+          target: null,
+          lacking: 0,
+        }),
+      ],
+      media: [],
+    };
+    expect(paceSet(stock)).toBe(false);
+    const headline = headlineOf(stock, NOW);
+    expect(headline.tone).toBe('warn');
+    expect(headline.title).toBe('Aucun rythme réglé');
+    expect(headline.lead).toContain('onglet Tournage');
+    expect(headline.lead).toContain('Rien en stock');
+    expect(paceOf(category({ category: 'feed_video', mode: 'bonus' }), false)).toBe('Rythme à régler');
+  });
+
+  it('counts a minimum lacking even where no platform has days', () => {
+    const stock: ContentStock = {
+      asOf: NOW.toISOString(),
+      categories: [
+        category({
+          category: 'script',
+          mode: 'count',
+          stockUnits: 0,
+          target: 2,
+          daysAhead: null,
+          lacking: 2,
+        }),
+      ],
+      media: [],
+    };
+    expect(headlineOf(stock, NOW)).toMatchObject({ title: 'Il manque des médias', tone: 'warn' });
   });
 });
 
