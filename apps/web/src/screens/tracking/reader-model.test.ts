@@ -10,6 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import {
+  AGE_IN_DOUBT_TEXT,
   decisionError,
   retriedLine,
   scriptStepLine,
@@ -332,6 +333,11 @@ describe('decisionError', () => {
     expect(said).toContain('personne ne lui écrit');
     expect(said).toContain('propriétaire ou un manager');
     expect(said).not.toMatch(/réponds|rends la main/u);
+  });
+
+  it('tells a chatter to ask for the lift, a gesture he has, never to confirm an age (recette 04/12, L03-13)', () => {
+    expect(AGE_IN_DOUBT_TEXT).toContain('un chatteur peut demander la levée');
+    expect(AGE_IN_DOUBT_TEXT).not.toContain('Confirmer son âge');
   });
 
   it('says a creator without an active persona sends nothing, and where to activate one (recette G4)', () => {

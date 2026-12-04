@@ -84,6 +84,8 @@ const NOTHING = {
   '/v1/team/members': { members: MEMBERS },
   '/v1/scheduling/on-duty': { onDuty: [] },
   '/v1/scheduling/not-taken-delay': { minutes: 10 },
+  '/v1/team/pay-rules': { currentPeriod: '2026-11-01', accounts: [] },
+  '/v1/creators': { creators: [] },
 };
 
 describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
@@ -151,7 +153,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(10);
+      expect(reads).toHaveLength(12);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();

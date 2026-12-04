@@ -54,7 +54,7 @@ import {
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
-import { AnswerPage } from './screens/fans/AnswerPage';
+import { AnswerPage, type Open as AnswerOpen } from './screens/fans/AnswerPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
 import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
 import { MyFilePage } from './screens/me/MyFilePage';
@@ -90,6 +90,7 @@ import {
   SecurityPage,
   SettingsHome,
   SettingsLayout,
+  SettingsNotFound,
   TelegramPage,
 } from './screens/settings/SettingsLayout';
 import { AnnouncementsPage } from './screens/team/AnnouncementsPage';
@@ -418,6 +419,12 @@ const fansOld = createRoute({
   },
 });
 
+/** The line open beside « À répondre », read from its address (recette 04/12, L07-11). */
+function openedFan(fan: string | undefined, creatrice: string | undefined): AnswerOpen | null {
+  const creator = CreatorIdSchema.safeParse(creatrice);
+  return fan === undefined || !creator.success ? null : { creatorId: creator.data, conversationId: fan };
+}
+
 /** Whether Suivi is « À répondre » for this account: the owner's and an active manager's menus (écran des fans). */
 function agencyTracking(user: Me): boolean {
   const kind = railOf(user).kind;
@@ -437,7 +444,7 @@ const tracking = createRoute({
     }
   },
   component: function Tracking() {
-    const { conversation, creatrice, alerte } = tracking.useSearch();
+    const { conversation, creatrice, alerte, fan } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
@@ -457,7 +464,18 @@ const tracking = createRoute({
       liftsStop: user.role === 'owner',
     };
     if (agencyTracking(user))
-      return <AnswerPage nav={<SuiviNav agency />} canAddCreator={user.role === 'owner'} />;
+      return (
+        <AnswerPage
+          nav={<SuiviNav agency />}
+          canAddCreator={user.role === 'owner'}
+          opened={openedFan(fan, creatrice)}
+          onOpen={(open) =>
+            void navigate({
+              search: open === null ? {} : { fan: open.conversationId, creatrice: open.creatorId },
+            })
+          }
+        />
+      );
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
       <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
@@ -1199,11 +1217,12 @@ const playground = createRoute({
 const channelPost = createRoute({
   getParentRoute: () => train,
   path: '/canal',
-  // Her channel's posts are the owner's (ADR 0092 § 8): a manager who has the address finds the Playground.
+  // Her channel's posts are the owner's (ADR 0092 § 8): a manager who has the address finds the Playground,
+  // told it is not his (recette 04/12, L07-12).
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'owner') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/entrainer/playground', replace: true });
+      throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: ChannelPostPage,
@@ -1215,7 +1234,7 @@ const corrections = createRoute({
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'owner') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/entrainer/playground', replace: true });
+      throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: function Corrections() {
@@ -1241,6 +1260,8 @@ const settings = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reglages',
   component: SettingsLayout,
+  // An unknown address under Réglages is said in its section's place, under one title (recette 04/12, L07-13).
+  notFoundComponent: SettingsNotFound,
 });
 const settingsIndex = createRoute({
   getParentRoute: () => settings,

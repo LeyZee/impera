@@ -7,6 +7,7 @@ export {
   lockPayrollClose,
   memberInReach,
   membersInReach,
+  payInReach,
   NotACreatorAccount,
   onCreatorList,
   SNAPSHOT_READ,

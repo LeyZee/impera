@@ -100,13 +100,15 @@ export const LinkSavedSchema = z.strictObject({
 export type LinkSaved = z.infer<typeof LinkSavedSchema>;
 
 export const MarkedSchema = z.strictObject({
-  state: z.enum(['marked', 'nothing-on-screen', 'not-watching', 'failed']),
+  // `queued`: marked here, the CRM did not answer: the reading leaves with the next send, without captures (L11-05).
+  state: z.enum(['marked', 'queued', 'nothing-on-screen', 'not-watching', 'failed']),
 });
 export type Marked = z.infer<typeof MarkedSchema>;
 
 /** The Reveal accounts the owner's « Sync » may fill (P2-01); `not-owner`: the link is a manager's or a chatter's. */
 export const RevealAccountsSchema = z.strictObject({
-  state: z.enum(['ok', 'none', 'revoked', 'not-owner', 'busy', 'unreachable']),
+  // `refused`: the CRM answered and refused, for another reason than the owner's link (recette du 04/12, L11-12).
+  state: z.enum(['ok', 'none', 'revoked', 'not-owner', 'refused', 'busy', 'unreachable']),
   accounts: z.array(
     z.strictObject({
       id: PlatformAccountIdSchema,

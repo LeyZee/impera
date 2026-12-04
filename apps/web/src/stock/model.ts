@@ -134,9 +134,12 @@ export function daysLabel(days: number): string {
   return `${days.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} j`;
 }
 
-/** Its pace in words: « N par jour », « N par semaine », « N au moins », « en bonus ». */
-export function paceOf(category: StockCategory): string {
-  if (category.mode === 'bonus') return 'En bonus';
+/**
+ * Its pace in words: « N par jour », « N par semaine », « N au moins », « en bonus »; « Rythme à régler » while her
+ * rhythm asks nothing at all (`paced` false, recette L02-11).
+ */
+export function paceOf(category: StockCategory, paced = true): string {
+  if (category.mode === 'bonus') return paced ? 'En bonus' : 'Rythme à régler';
   if (category.mode === 'count') return `${String(category.target ?? 0)} au moins`;
   const week = category.perWeek ?? 0;
   return week % 7 === 0 ? `${String(week / 7)} par jour` : `${String(week)} par semaine`;
@@ -196,14 +199,31 @@ export interface StockHeadline {
   readonly tone: 'ok' | 'warn';
 }
 
+/**
+ * Whether her rhythm asks anything of her coffre: without one (or with every pace at zero) each category is shown
+ * « en bonus » and none lacks, so nothing can say the coffre holds (recette L02-11).
+ */
+export const paceSet = (stock: ContentStock): boolean => stock.categories.some((one) => one.mode !== 'bonus');
+
 export function headlineOf(stock: ContentStock, now: Date): StockHeadline {
-  const platforms = platformsOf(stock).filter((one) => one.open && one.days !== null);
-  const open = new Set(platforms.flatMap((one) => one.categories.map((category) => category.category)));
+  const opened = platformsOf(stock).filter((one) => one.open);
+  const open = new Set(opened.flatMap((one) => one.categories.map((category) => category.category)));
+  const platforms = opened.filter((one) => one.days !== null);
   const lacking = stock.categories.filter(
     (one) => open.has(one.category) && one.lacking > 0 && one.mode !== 'bonus',
   );
   const toValidate = stock.media.filter((one) => one.description === 'to_validate').length;
   const look = toValidate === 0 ? '' : ` ${descriptionsLine(toValidate)}`;
+  if (!paceSet(stock)) {
+    const empty = stock.media.every((one) => one.standing !== 'stock')
+      ? ' Rien en stock pour l’instant.'
+      : '';
+    return {
+      title: 'Aucun rythme réglé',
+      lead: `Le coffre ne sait pas ce qu’il lui faut : le propriétaire règle son rythme dans sa fiche, onglet Tournage.${empty}${look}`,
+      tone: 'warn',
+    };
+  }
   if (lacking.length === 0)
     return { title: 'Le coffre tient la semaine', lead: `Tout est d’avance.${look}`, tone: 'ok' };
   const weakest = platforms.reduce<PlatformStock | null>(

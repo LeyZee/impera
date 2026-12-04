@@ -257,9 +257,9 @@ export function noteText(
       if (linkedTo === 'member') {
         const member = chatter?.link?.kind === 'member' ? memberName(chatter.link.memberId) : null;
         const whom = member === null ? 'un membre' : `« ${member} »`;
-        return `Le compte bot « ${name} » est relié à ${whom} : ses ventes lui compteraient. Relie-le à Lyah dans « Équipe ${platform} ».`;
+        return `Le compte « ${name} », celui de Lyah, est relié à ${whom} : ses ventes lui compteraient. Relie-le à Lyah dans « Équipe ${platform} ».`;
       }
-      return `Le compte bot « ${name} » n’est pas relié à Lyah : ses ventes ne compteraient pour personne. Relie-le dans « Équipe ${platform} ».`;
+      return `Le compte « ${name} », celui de Lyah, n’est relié à personne : ses ventes ne compteraient pour personne. Relie-le à Lyah dans « Équipe ${platform} ».`;
     }
     case 'export_unknown_model':
       return `L’export nomme « ${note.model} », qui n’est ni un identifiant ni un pseudo de modèle de ${platform} : ses lignes sont laissées de côté.`;

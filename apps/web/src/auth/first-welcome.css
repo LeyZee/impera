@@ -129,6 +129,8 @@
 /* One sentence that runs on: the note's grid would put its bold words on a line of their own. */
 .fw__info.nv-note {
   display: block;
+  /* « Lina Test » never alone on its line on a phone (L03-02). */
+  text-wrap: pretty;
 }
 .fw__info b {
   font-weight: 600;

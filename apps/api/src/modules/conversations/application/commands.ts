@@ -64,6 +64,7 @@ import { MAX_SEND_ATTEMPTS } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
+import { endTakeover } from './release';
 
 /**
  * Automatique switched on by a person (ADR 0046 § 8): its line of `audit_log`, then the security alert the urgent
@@ -714,12 +715,7 @@ export function createConversationCommands({
         // ADR 0178 § 2). Read under the conversation's lock; limits that cannot be read keep it too.
         if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const meta = humanMeta(input);
-        await appendEvent(
-          tx,
-          conversation,
-          { type: 'takeover_ended', payload: { conversationId: conversation.id, userId: input.userId } },
-          meta,
-        );
+        await endTakeover(tx, conversation, { conversationId: conversation.id, userId: input.userId }, meta);
         if (input.note !== undefined) {
           await tx.jobs.enqueue(
             'conversation.record_facts',

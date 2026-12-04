@@ -85,7 +85,7 @@ const cut = (text: string, max: number): string => (text.length <= max ? text : 
 
 /** The gesture, said the same way each time: the bot's account, never one's own (P2-02). */
 const GESTURE =
-  'Dans le profil Chrome de Lyah, reconnecte le « bot » sur Reveal, puis « Synchroniser » dans l’extension.';
+  'Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.';
 
 function messageOf(
   clock: SessionReminderClock,
