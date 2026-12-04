@@ -364,7 +364,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Elle dit oui : « Elle accepte à … € ». Elle dit non : « Elle refuse ».',
-            see: 'Lyah annonce le prix et demande l’acompte : la moitié pour une vidéo, tout pour une cam ou un appel, rien d’avance pour le reste.',
+            see: 'Lyah annonce le prix et demande ce qui se paie d’avance, selon sa grille.',
           },
           {
             do: 'Fais avancer la commande : « Acompte reçu » (ou « Paiement reçu »), puis « Livrée ».',
