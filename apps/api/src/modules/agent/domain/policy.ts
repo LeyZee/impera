@@ -29,7 +29,7 @@ export interface OfferLimits {
 }
 
 /** Where a fan who never bought stands before his first script (`firstSaleHold`). */
-export interface FirstSaleFacts {
+interface FirstSaleFacts {
   /** He never bought anything of hers. */
   readonly neverBought: boolean;
   /** Their relationship, in hours (`knownHoursOf`). */
