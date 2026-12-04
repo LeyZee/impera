@@ -27,6 +27,7 @@ import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../domain/turn-texts';
+import { checkVolume } from '../domain/volume';
 import { checkWorn, hisWornPhrases } from '../domain/worn';
 
 import type { ComposedTurn, ComposerPersona } from './compose-types';
@@ -247,6 +248,8 @@ export async function writeAnswer(
       ...(guards.checksWelcome ? checkWelcome(written) : []),
       ...(guards.checksDoor ? checkDoorKept(written) : []),
       ...(guards.checksStockMedia ? checkStockMedia(written) : []),
+      // « Le cru oui, le volume non » (Charles 04/12), whatever the moment.
+      ...checkVolume(written),
       ...checkWorn(written, guards.worn),
       // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
       ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),

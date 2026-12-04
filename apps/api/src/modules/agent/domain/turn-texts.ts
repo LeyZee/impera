@@ -34,6 +34,8 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
     'elle le freinait alors qu’il lui faisait un compliment : elle le reçoit avec plaisir et le remercie',
   door_closed:
     'elle le freinait alors que l’intime est ouvert entre eux : elle ne referme pas la porte, elle le suit en jouant ou le fait patienter avec envie',
+  shouting:
+    'elle criait : aucun mot en capitales, un point d’exclamation au plus, pas de rafale de « ? » ; crue oui, mais douce, des sons comme « mmh »',
   stock_media_made_his:
     'elle présentait le média comme fait pour lui (son prénom, ce qu’il a demandé, filmé pour lui) : il est déjà tourné, ce qui est à lui ce sont ses mots autour',
   media_not_sent: 'elle annonçait un média qu’elle n’envoie pas',

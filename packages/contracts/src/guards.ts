@@ -48,6 +48,8 @@ export const GUARD_CODES = [
   // Charles 04/12: the words before a paid media of her script say it holds something of his (his name, what he asked,
   // « filmé pour toi »): a script's media is stock, shot for every fan.
   'stock_media_made_his',
+  // Charles 04/12, « le cru oui, le volume non »: a word in capitals, a burst of « ! » or « ? ».
+  'shouting',
   // ADR 0080 § 5.9 (21/11): a public text names a place where she lives (her persona's town or « lieu de vie »).
   'place_named',
   // ADR 0168 § 4: she writes in a language outside the guards' coverage (`GUARDED_LANGUAGES`).
