@@ -332,6 +332,23 @@ describe('« Où te verser » : le membre écrit, le propriétaire révèle, un 
     expect(written.statusCode, written.body).toBe(201);
   });
 
+  it('refuses a wrong IBAN before keeping anything (recette L08-E01)', async () => {
+    const before = (await readOwn(lou, louCookie)).body;
+    const wrong = {
+      ...THEO_BANK,
+      country: 'FR',
+      contactPhone: '+33 6 00 00 00 00',
+      account: 'FR76 1234 5678 9012',
+    } satisfies PutPayoutDetailsBody;
+    const refused = await write(lou, louCookie, wrong);
+    expect(refused.statusCode, refused.body).toBe(400);
+    expect((await readOwn(lou, louCookie)).body).toBe(before);
+    // A registry example, typed as on a statement, passes the check: Lou's three changes of the day stop it next.
+    const right = await write(lou, louCookie, { ...wrong, account: 'fr14 2004 1010 0505 0001 3m02 606' });
+    expect(right.statusCode, right.body).toBe(429);
+    expect(codeOf(right.body)).toBe('payout_destination_limited');
+  });
+
   it('refuses to check or re-seal on a connection that row-level security would leave blind', async () => {
     await expect(checkPayoutDestinations(team.test.app.db, parseEncryptionKeys(KEYS))).rejects.toThrow(
       /lacks BYPASSRLS/u,

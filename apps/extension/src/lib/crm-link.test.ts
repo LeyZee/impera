@@ -67,6 +67,7 @@ describe('linkCrm', () => {
     ['a page that is not the CRM', { kind: 'not_crm' }, 'not_crm'],
     ['an address where nothing answers', { kind: 'unreachable' }, 'down'],
     ['a CRM unwell', { kind: 'server_down' }, 'down'],
+    ['a CRM too slow', { kind: 'slow' }, 'down'],
   ])('saves nothing and gives the site back for %s', async (_, session, failure) => {
     const d = deps({ readSession: vi.fn(() => Promise.resolve(session)) });
     expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure });

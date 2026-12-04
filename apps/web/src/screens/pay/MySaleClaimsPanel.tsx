@@ -15,11 +15,12 @@ import {
 import { payRefusalText } from '@/payroll/model';
 import {
   CLAIM_NOTE_MAX,
-  CLAIM_STATE_LABELS,
   claimAnswerText,
   claimBlockedText,
   claimShiftLine,
   claimShiftParts,
+  claimStateLabel,
+  claimStateTone,
   quoted,
 } from '@/payroll/sale-claims';
 import { useSchedulingSettings } from '@/reports/api';
@@ -67,8 +68,8 @@ export function MySaleClaimsPanel(): JSX.Element | null {
     <Panel className="nv-enter py-claims" eyebrow="Une vente grâce à moi">
       <div className="rp-sec">
         <p className="py-quiet">
-          Un fan a acheté pendant le shift d’un autre, mais c’est toi qui lui as donné envie ? Signale ton
-          shift : ton manager retrouve la vente et te la donne.
+          Un fan a acheté pendant ton shift, mais la vente est comptée à un autre alors que c’est toi qui lui
+          as donné envie ? Signale ton shift : ton manager retrouve la vente et te la donne.
         </p>
         <div className="py-claims__ask">
           <button
@@ -98,8 +99,8 @@ export function MySaleClaimsPanel(): JSX.Element | null {
                     {answer === null ? null : <p className="py-held__reason">{answer}</p>}
                   </div>
                   <div className="py-held__side">
-                    <span className="nv-tag nv-tag--tint py-claim__state" data-state={claim.state}>
-                      {CLAIM_STATE_LABELS[claim.state]}
+                    <span className="nv-tag nv-tag--tint py-claim__state" data-state={claimStateTone(claim)}>
+                      {claimStateLabel(claim)}
                     </span>
                     {claim.state === 'waiting' ? (
                       <div className="py-held__acts">

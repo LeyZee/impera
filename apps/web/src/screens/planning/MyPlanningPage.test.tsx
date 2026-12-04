@@ -516,6 +516,9 @@ describe('the chatter’s Planning', () => {
     // Away, he holds no shift: the one ahead, at 19 h, is not his to offer (recette 16/11, CHT-31).
     expect(screen.getByText('19 h – 1 h')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Échanger/u })).toBe(null);
+    // Each shift not over yet says he does not hold it, as the agency reads it (recette L08-A06).
+    const unheld = 'Tu ne le tiens pas : l’agence le confie à quelqu’un d’autre.';
+    expect(within(wednesday).getAllByText(unheld).length).toBeGreaterThan(0);
   });
 
   it('keeps a week gone by in its order, with no fold', async () => {

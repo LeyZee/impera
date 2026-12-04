@@ -521,6 +521,10 @@ export interface StoredShiftReport {
   /** Where pay reads its account's amounts for its period (`earningsSourceFor`), `null` without rules for it. */
   readonly earningsSource: EarningsSource | null;
   readonly createdAt: Date;
+  /** « Vu » on its incident (or « Réglé » said first, recette L08-A01); null without an incident or until then. */
+  readonly incidentSeenAt: Date | null;
+  /** « Réglé » on its incident; null without an incident or until then. */
+  readonly incidentResolvedAt: Date | null;
 }
 
 interface NewShiftReport {
@@ -577,6 +581,16 @@ export interface ShiftReportStore {
     id: ShiftReportId,
     version: number,
     change: ShiftReportChange,
+    now: Date,
+  ): Promise<{ report: StoredShiftReport; reader: Reader }>;
+  /**
+   * « Vu » or « Réglé » on a report's incident (recette L08-A01), by the owner or an active manager on the creator's
+   * list, never on their own report; said once, the same step again gives back what is recorded.
+   */
+  stepIncident(
+    actor: Actor,
+    id: ShiftReportId,
+    step: ShiftIncidentStep,
     now: Date,
   ): Promise<{ report: StoredShiftReport; reader: Reader }>;
   /** The owner or an active manager, from the version read, in a transaction of its own. */
@@ -853,6 +867,24 @@ export interface ShiftFeedbackListRead {
   readonly members: readonly StoredMember[];
   /** The shifts of the period left without their feedback (retour léger, 26/11); the agency's only. */
   readonly missing: readonly StoredMissingFeedback[];
+  /** Without a period, the end-of-shift reports' incidents not « Réglé » yet (recette L08-A01); empty with one. */
+  readonly reportIncidents: readonly StoredReportIncident[];
+}
+
+/** A report's incident still to follow (recette L08-A01), as the agency's list of incidents reads it. */
+export interface StoredReportIncident {
+  readonly id: ShiftReportId;
+  readonly shiftId: ShiftId;
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly memberId: TeamMemberId;
+  readonly period: PayPeriod;
+  readonly incident: string;
+  readonly createdAt: Date;
+  readonly incidentSeenAt: Date | null;
+  readonly incidentResolvedAt: Date | null;
+  readonly shiftStartsAt: Date;
+  readonly shiftEndsAt: Date;
 }
 
 /** A shift counted « sans retour »: a later shift of its member opened its feedback first. */

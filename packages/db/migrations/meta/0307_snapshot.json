@@ -1,5 +1,5 @@
 {
-  "id": "c68a10fa-1f75-4fb8-8920-a1909a4a10dc",
+  "id": "cd70d6e1-2ffa-4762-9b1b-b01f97476b43",
   "prevId": "67ba0893-5d99-4b6e-b35c-75763eb8ef35",
   "version": "7",
   "dialect": "postgresql",
@@ -20663,6 +20663,103 @@
       },
       "isRLSEnabled": false
     },
+    "public.shift_report_incident_steps": {
+      "name": "shift_report_incident_steps",
+      "schema": "",
+      "columns": {
+        "shift_report_id": {
+          "name": "shift_report_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step": {
+          "name": "step",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "said_by": {
+          "name": "said_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "said_at": {
+          "name": "said_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "shift_report_incident_steps_shift_report_id_shift_reports_id_fk": {
+          "name": "shift_report_incident_steps_shift_report_id_shift_reports_id_fk",
+          "tableFrom": "shift_report_incident_steps",
+          "tableTo": "shift_reports",
+          "columnsFrom": ["shift_report_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "shift_report_incident_steps_creator_id_creators_id_fk": {
+          "name": "shift_report_incident_steps_creator_id_creators_id_fk",
+          "tableFrom": "shift_report_incident_steps",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "shift_report_incident_steps_said_by_user_id_fk": {
+          "name": "shift_report_incident_steps_said_by_user_id_fk",
+          "tableFrom": "shift_report_incident_steps",
+          "tableTo": "user",
+          "columnsFrom": ["said_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "shift_report_incident_steps_shift_report_id_step_pk": {
+          "name": "shift_report_incident_steps_shift_report_id_step_pk",
+          "columns": ["shift_report_id", "step"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "report_read": {
+          "name": "report_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"shift_report_incident_steps\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and exists (select 1 from shift_reports r where r.id = \"shift_report_incident_steps\".\"shift_report_id\")"
+        },
+        "agency_insert": {
+          "name": "agency_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"shift_report_incident_steps\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"shift_report_incident_steps\".\"creator_id\" = any(u.creator_ids)))) and \"shift_report_incident_steps\".\"said_by\" = nullif(current_setting('app.user_id', true), '') and \"shift_report_incident_steps\".\"said_at\" = now() and exists (select 1 from shift_reports r where r.id = \"shift_report_incident_steps\".\"shift_report_id\" and r.creator_id = \"shift_report_incident_steps\".\"creator_id\" and r.corrects_id is null and r.incident is not null and not exists (select 1 from team_members m where m.id = r.member_id and m.user_id = nullif(current_setting('app.user_id', true), '')))"
+        }
+      },
+      "checkConstraints": {
+        "shift_report_incident_steps_step_check": {
+          "name": "shift_report_incident_steps_step_check",
+          "value": "\"shift_report_incident_steps\".\"step\" in ('seen', 'resolved')"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.shift_reports": {
       "name": "shift_reports",
       "schema": "",
@@ -29120,200 +29217,6 @@
         "trend_signals_reading_check": {
           "name": "trend_signals_reading_check",
           "value": "(\"trend_signals\".\"source\" = 'passive_capture') = (\"trend_signals\".\"reading_id\" is not null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.view_as_sessions": {
-      "name": "view_as_sessions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "session_id": {
-          "name": "session_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "viewer_user_id": {
-          "name": "viewer_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "target_user_id": {
-          "name": "target_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "opened_at": {
-          "name": "opened_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ended_by": {
-          "name": "ended_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "view_as_sessions_open_unique": {
-          "name": "view_as_sessions_open_unique",
-          "columns": [
-            {
-              "expression": "session_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"view_as_sessions\".\"ended_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "view_as_sessions_target_opened_idx": {
-          "name": "view_as_sessions_target_opened_idx",
-          "columns": [
-            {
-              "expression": "target_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "opened_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "view_as_sessions_viewer_user_id_user_id_fk": {
-          "name": "view_as_sessions_viewer_user_id_user_id_fk",
-          "tableFrom": "view_as_sessions",
-          "tableTo": "user",
-          "columnsFrom": ["viewer_user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "view_as_sessions_target_user_id_user_id_fk": {
-          "name": "view_as_sessions_target_user_id_user_id_fk",
-          "tableFrom": "view_as_sessions",
-          "tableTo": "user",
-          "columnsFrom": ["target_user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "view_as_sessions_not_self_check": {
-          "name": "view_as_sessions_not_self_check",
-          "value": "\"view_as_sessions\".\"viewer_user_id\" <> \"view_as_sessions\".\"target_user_id\""
-        },
-        "view_as_sessions_length_check": {
-          "name": "view_as_sessions_length_check",
-          "value": "\"view_as_sessions\".\"expires_at\" > \"view_as_sessions\".\"opened_at\" and \"view_as_sessions\".\"expires_at\" <= \"view_as_sessions\".\"opened_at\" + make_interval(mins => 60)"
-        },
-        "view_as_sessions_end_check": {
-          "name": "view_as_sessions_end_check",
-          "value": "(\"view_as_sessions\".\"ended_at\" is null) = (\"view_as_sessions\".\"ended_by\" is null)"
-        },
-        "view_as_sessions_ended_by_check": {
-          "name": "view_as_sessions_ended_by_check",
-          "value": "\"view_as_sessions\".\"ended_by\" in ('left', 'expired', 'revoked')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.view_as_settings": {
-      "name": "view_as_settings",
-      "schema": "",
-      "columns": {
-        "singleton": {
-          "name": "singleton",
-          "type": "boolean",
-          "primaryKey": true,
-          "notNull": true,
-          "default": true
-        },
-        "minutes": {
-          "name": "minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "view_as_settings_updated_by_user_id_fk": {
-          "name": "view_as_settings_updated_by_user_id_fk",
-          "tableFrom": "view_as_settings",
-          "tableTo": "user",
-          "columnsFrom": ["updated_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "view_as_settings_singleton_check": {
-          "name": "view_as_settings_singleton_check",
-          "value": "\"view_as_settings\".\"singleton\""
-        },
-        "view_as_settings_minutes_check": {
-          "name": "view_as_settings_minutes_check",
-          "value": "\"view_as_settings\".\"minutes\" between 5 and 60"
         }
       },
       "isRLSEnabled": false

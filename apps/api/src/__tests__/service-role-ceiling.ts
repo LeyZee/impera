@@ -20,7 +20,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
   'modules/content-drops': 15,
   'modules/contractors': 6,
-  'modules/conversations': 1,
+  // +1 for `conversation.release_age_cleared` (recette L02-21): the job hands back, each minute and for no creator, a
+  // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
+  'modules/conversations': 2,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
   'modules/creator-messages': 1,

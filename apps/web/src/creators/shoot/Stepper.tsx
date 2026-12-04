@@ -2,7 +2,8 @@ import type { JSX } from 'react';
 
 /**
  * A counter: two round buttons and its figure, never a native field (`nv-stepper`, born on Notifications'
- * `nv-notif__stepper`). `label` names it to a screen reader; `unit` follows the figure.
+ * `nv-notif__stepper`). `label` names it to a screen reader; `unit` follows the figure. `null`: nothing chosen yet, a
+ * dash; « plus » chooses its lowest value (recette L08-B03).
  */
 export function Stepper({
   label,
@@ -15,7 +16,7 @@ export function Stepper({
   onChange,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   min: number;
   max: number;
   step?: number;
@@ -29,23 +30,23 @@ export function Stepper({
         type="button"
         className="nv-btn nv-btn--soft nv-btn--sm"
         aria-label={`${label} : moins`}
-        disabled={disabled || value <= min}
+        disabled={disabled || value === null || value <= min}
         onClick={() => {
-          onChange(Math.max(min, value - step));
+          if (value !== null) onChange(Math.max(min, value - step));
         }}
       >
         −
       </button>
       <output className="nv-num" aria-live="polite">
-        {value}
+        {value ?? '—'}
       </output>
       <button
         type="button"
         className="nv-btn nv-btn--soft nv-btn--sm"
         aria-label={`${label} : plus`}
-        disabled={disabled || value >= max}
+        disabled={disabled || (value !== null && value >= max)}
         onClick={() => {
-          onChange(Math.min(max, value + step));
+          onChange(value === null ? min : Math.min(max, value + step));
         }}
       >
         +

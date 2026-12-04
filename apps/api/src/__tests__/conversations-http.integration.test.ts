@@ -647,14 +647,16 @@ describe('/v1/conversations', () => {
     expect(
       (await call('GET', `/v1/conversations/${routed}?creatorId=${creatorId}`, chatter.cookie)).statusCode,
     ).toBe(403);
+    // His fan still waits for an answer: Lyah answers him at once (recette L02-15).
     await run();
-    expect(await row(routed)).toEqual({ state: 'idle', routedTo: null });
+    expect(await row(routed)).toEqual({ state: 'pending', routedTo: null });
     expect((await releases(routed)).at(-1)).toEqual({
       actor: 'system',
       payload: {
         conversationId: routed,
         userId: chatter.userId,
         reason: 'Rendue automatiquement : le membre qui la tenait est en congé.',
+        leavesFanWaiting: true,
       },
     });
     // The manager, still active, keeps his.
@@ -663,7 +665,7 @@ describe('/v1/conversations', () => {
     // Sick, the manager's takeover is handed back too, though nothing was routed to him.
     await setStatus(manager.userId, 'sick');
     await run();
-    expect(await row(held)).toEqual({ state: 'idle', routedTo: null });
+    expect(await row(held)).toEqual({ state: 'pending', routedTo: null });
     expect((await releases(held)).at(-1)?.payload).toMatchObject({
       reason: 'Rendue automatiquement : le membre qui la tenait est malade.',
     });
@@ -684,7 +686,7 @@ describe('/v1/conversations', () => {
     expect((await releases(held)).length).toBe(after[1]);
     await call('POST', `/v1/conversations/${held}/release?creatorId=${creatorId}`, ownerCookie, {});
 
-    // Routed to him while away but in a state no release leaves (`idle`): never read, so neither written nor warned
+    // Routed to him while away but in a state no release leaves (`pending`, Lyah answers): never read, so neither written nor warned
     // about each minute; he reads it no more anyway.
     await test.admin.db
       .update(schema.conversations)
@@ -699,7 +701,7 @@ describe('/v1/conversations', () => {
     expect([warned, (await releases(routed)).length, await row(routed)]).toEqual([
       [],
       counted.length,
-      { state: 'idle', routedTo: chatter.userId },
+      { state: 'pending', routedTo: chatter.userId },
     ]);
     await test.admin.db
       .update(schema.conversations)

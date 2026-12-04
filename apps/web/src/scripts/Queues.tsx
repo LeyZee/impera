@@ -232,7 +232,10 @@ function Queue({
 
       {ids.length === 0 ? (
         <p className="ps-muted st-queue__empty">
-          Rien dans sa file. Ajoute une structure de la bibliothèque.
+          {/* An empty library has nothing to add: never « ajoute » then « déjà tout » (recette L05-095). */}
+          {structures.length === 0
+            ? 'Rien dans sa file, et la bibliothèque est encore vide : crée d’abord une structure dans l’onglet Bibliothèque.'
+            : 'Rien dans sa file. Ajoute une structure de la bibliothèque.'}
         </p>
       ) : (
         <ol className="st-qlist" ref={listRef}>
@@ -333,7 +336,11 @@ function Queue({
       <div className="st-queue__add">
         <p className="nv-eyebrow">Ajouter à sa file</p>
         {addable.length === 0 ? (
-          <p className="ps-muted">Toute la bibliothèque est déjà dans sa file.</p>
+          <p className="ps-muted">
+            {structures.length === 0
+              ? 'La bibliothèque est vide.'
+              : 'Toute la bibliothèque est déjà dans sa file.'}
+          </p>
         ) : (
           <ul className="st-picks">
             {addable.map((structure) => {

@@ -113,7 +113,7 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
   it('gathers who waits across her creators, each line with her name, nobody-answers-him first', async () => {
     serve(BUSY);
     show();
-    const verdict = (await screen.findByText('2 fans attendent une réponse.')).closest('.fa-verdict');
+    const verdict = (await screen.findByText('2 fans sans réponse.')).closest('.fa-verdict');
     expect(verdict?.className).toContain('fa-verdict--bad');
     expect(verdict?.textContent).toContain('Personne ne répond à nico.r');
     // The page is called as the menu calls it.

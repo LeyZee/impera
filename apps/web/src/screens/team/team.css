@@ -967,14 +967,15 @@
 .rv-fold > .sf-import__list > .sf-imp:first-child {
   border-top: 1px solid var(--nv-hairline);
 }
-/* One grid for the two cards (recette visuelle 16/11, GES-10): the box, the face, who, the menu, then a column of
+/* `rva-`, not `rv-row`: that one is the review card's flex row, loaded on Aujourd'hui, and it broke this grid (L05-127).
+   One grid for the two cards (recette visuelle 16/11, GES-10): the box, the face, who, the menu, then a column of
    buttons of a fixed width, kept empty where a row has fewer or none, so that every menu stands in one column. */
-.sf-imp.rv-row,
+.sf-imp.rva-row,
 .sf-imp.rv-linked {
   grid-template-columns: 22px 40px minmax(0, 1fr) minmax(0, 260px) 168px;
 }
 @media (max-width: 639px) {
-  .sf-imp.rv-row {
+  .sf-imp.rva-row {
     grid-template-columns: auto auto minmax(0, 1fr) auto;
   }
   .sf-imp.rv-linked {
@@ -992,13 +993,13 @@
     grid-row: 1;
   }
   /* A row to confirm: « Écarter » beside the menu, so the name and the e-mail keep the whole line. */
-  .rv-row > .sf-imp__who {
+  .rva-row > .sf-imp__who {
     grid-column: 3 / -1;
   }
-  .rv-row > .sf-imp__act {
+  .rva-row > .sf-imp__act {
     grid-column: 1 / 4;
   }
-  .rv-row > .rv-end {
+  .rva-row > .rv-end {
     grid-row: 2;
     align-self: start;
     min-height: 44px;

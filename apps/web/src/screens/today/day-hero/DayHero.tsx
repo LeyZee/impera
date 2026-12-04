@@ -9,7 +9,7 @@ import { useCreatorDay } from '@/screens/agenda/day-api';
 import { tallyOf } from '@/screens/agenda/day-model';
 import { planOf, progressOf } from '@/screens/agenda/model';
 import { useContent } from '@/screens/content/api';
-import { dueNow, toShoot } from '@/screens/content/model';
+import { dueNow, sentToday, toShoot } from '@/screens/content/model';
 import { Donut, useLit } from '@/shell/figures/figures';
 
 /**
@@ -27,6 +27,7 @@ export function DayHero({ today }: { today: string }): JSX.Element | null {
     essentials: day === undefined ? null : tallyOf(day.lines.filter((line) => line.essential)),
     tasks: agenda === undefined ? null : progressOf(planOf(agenda, agenda.today)),
     toSend: content === undefined ? null : dueNow(toShoot(content.requests, content.drops), today).length,
+    sent: content === undefined ? null : sentToday(content.requests, content.drops, today),
   });
   if (hero === null) return null;
   const litChip = lit === null ? undefined : hero.chips[lit];

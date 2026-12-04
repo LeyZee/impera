@@ -131,6 +131,23 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(at.navigate).toHaveBeenLastCalledWith({ to: '/suivi', search: {}, replace: true });
   });
 
+  it('names the creator the Dashboard’s address shows, and « Toutes » leads back to the agency (recette L05-019)', () => {
+    at.creators = [LEA, ANA];
+    at.search = { creatrice: ANA.id, semaine: 'x' };
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Ana');
+    fireEvent.click(field());
+    fireEvent.click(screen.getByRole('option', { name: 'Toutes' }));
+    expect(at.navigate).toHaveBeenCalledWith({ to: '/', search: { semaine: 'x' }, replace: true });
+  });
+
+  it('names on Trafic the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/trafic';
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Léa');
+  });
+
   it('counts a creator no longer listed as « Toutes », and shows nothing before any creator', () => {
     at.creators = [LEA];
     act(() => {

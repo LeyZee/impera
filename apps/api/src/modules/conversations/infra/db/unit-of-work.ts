@@ -36,7 +36,7 @@ import { z } from 'zod';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { heldBy } from './holds';
+import { heldBy, ageHoldCleared } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -137,6 +137,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), heldBy(sql`${userId}`)));
+        return row !== undefined;
+      },
+      async isAgeHoldCleared(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), ageHoldCleared()));
         return row !== undefined;
       },
     },
@@ -636,6 +643,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(eq(schema.conversationEvents.conversationId, conversationId))
           .orderBy(schema.conversationEvents.seq);
         return rows.map(toStoredEvent);
+      },
+      async last(conversationId) {
+        const [row] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(eq(schema.conversationEvents.conversationId, conversationId))
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        return row === undefined ? null : toStoredEvent(row);
       },
     },
 

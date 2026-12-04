@@ -3,7 +3,7 @@
 Statut : proposed (maquette validée par Charles et Design le 04/12/2026, constat L07-19 de la grande recette)
 Date : 2026-12-04
 Précise : l'ADR 0046 (accès au dashboard : confirmation d'identité, journal), l'ADR 0179 (Nuit pro).
-Numéro donné par Bilan le 04/12 ; migration 0311 provisoire.
+Numéro donné par Bilan le 04/12 ; migration 0308 (numéro définitif de Bilan).
 
 ## Contexte
 

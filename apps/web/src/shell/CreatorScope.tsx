@@ -56,7 +56,16 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
   // The page's own copy only heads the screens the choice changes.
   if (place === 'page' && !isScoped(pathname)) return null;
 
-  const current = scopedOf(creators, chosen);
+  // A link that names her opens her Dashboard without moving the choice kept on the device: the selector still says
+  // whom the page shows, never « Toutes » over her figures (recette L05-019).
+  const named =
+    (pathname === '/' || pathname === '/trafic') && typeof search['creatrice'] === 'string'
+      ? creators.find((creator) => creator.id === search['creatrice'])
+      : undefined;
+  // Trafic is always one creator's: on « Toutes » it shows the first, and the selector says so instead of a second
+  // selector on the page (recette L05-030).
+  const current =
+    named ?? scopedOf(creators, chosen) ?? (pathname === '/trafic' ? (creators[0] ?? null) : null);
   const options: SelectOption<string>[] = [
     { value: ALL, label: 'Toutes', lead: <AllFaces /> },
     ...creators.map((creator) => {
@@ -83,6 +92,11 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
       });
     // Suivi's address names the conversation open: another creator's would stay on screen, so it is closed.
     else if (pathname === '/suivi') void navigate({ to: '/suivi', search: {}, replace: true });
+    // The Dashboard's address names her: it goes, or the choice (« Toutes » too) would not change the page.
+    else if (named !== undefined) {
+      const rest = Object.fromEntries(Object.entries(search).filter(([key]) => key !== 'creatrice'));
+      void navigate({ to: pathname === '/trafic' ? '/trafic' : '/', search: rest, replace: true });
+    }
   };
 
   return (

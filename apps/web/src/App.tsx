@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
-import { FirstWelcome, welcomeRoleOf } from './auth/FirstWelcome';
+import { FirstWelcome, askedAddress, welcomeRoleOf } from './auth/FirstWelcome';
 import { ForgottenPasswordPage, PASSWORD_CHANGED_NOTICE } from './auth/ForgottenPasswordPage';
 import { NewPasswordPage } from './auth/NewPasswordPage';
 import { PublicBrand } from './auth/PublicBrand';
@@ -306,6 +306,8 @@ function SignedIn({
   // Shown until it was seen once, whatever the device or the reloads in between (recette 27/11, A8); any step, or
   // « plus tard », opens the app on its page.
   const [welcome, setWelcome] = useState(() => (firstSteps.welcomed ? null : welcomeRoleOf(user)));
+  // The address she opened, read before the welcome takes its place: its last button resumes it (recette L08-B08).
+  const [asked] = useState(() => askedAddress(window.location));
   const [queryClient] = useState(createQueryClient);
   // The page's own errors go to the API while signed in (OPS-18), each with the template of the route it happened on.
   useEffect(() => listenForErrors(() => router.state.matches.at(-1)?.fullPath), [router]);
@@ -349,6 +351,7 @@ function SignedIn({
         <FirstWelcome
           user={user}
           role={welcome}
+          asked={asked}
           onGo={(to) => {
             void markFirstStep('welcomed');
             // Leaving for the home screen (« Plus tard », « Ouvrir le Dashboard », « Voir ma journée ») goes back to

@@ -17,7 +17,7 @@ const readsTeam = (scope: string): boolean => scope === 'owner' || scope === 'ag
 /**
  * Coffre Impera (ADR 0163): each medium of hers still alive in a drop that reached the agency, with where it stands
  * and its description. A file counts when it is kept or a duplicate, not replaced nor asked again (« À refaire »), in a
- * drop not withdrawn (relecture Médias). The newest first; the application counts all of them and keeps the newest for the screen.
+ * drop not withdrawn (relecture Médias); a duplicate only when no live kept file holds its medium (recette L08-B05). The newest first; the application counts all of them and keeps the newest for the screen.
  */
 async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly StockRow[]> {
   const rows = await tx.execute<{
@@ -57,6 +57,13 @@ async function stockRowsIn(tx: Transaction, creatorId: string): Promise<readonly
        and f.replaced_at is null
        -- A medium the team asked again is not usable until she sends its replacement (audit du 03/12).
        and f.redo_sentence is null
+       -- The same file sent twice is one medium (recette L08-B05): a duplicate counts only while no live kept file
+       -- of hers holds its medium.
+       and (f.state = 'kept' or not exists (
+         select 1 from content_drop_files k join content_drops kd on kd.id = k.drop_id
+          where k.media_asset_id = f.media_asset_id and k.id <> f.id and k.state = 'kept'
+            and k.replaced_at is null and k.redo_sentence is null
+            and kd.state in ('received', 'ready', 'scheduled', 'published')))
      order by d.created_at desc, f.position
   `);
   return rows.rows.map((row) => ({

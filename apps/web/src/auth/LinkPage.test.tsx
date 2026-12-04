@@ -127,6 +127,9 @@ describe('the token', () => {
     const fake = serve({});
     open('welcome', '');
     expect(screen.getByText('Ce lien ne marche plus')).toBeDefined();
+    // The same way in for a link unknown, expired or used: nothing tells them apart (recette L08-D05).
+    expect(screen.getByText(/Tu as déjà choisi ton mot de passe \? Connecte-toi/u)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Aller à la connexion' })).toBeDefined();
     expect(fake).not.toHaveBeenCalled();
   });
 
@@ -225,7 +228,7 @@ describe('WelcomePage', () => {
     serve({ inspect: [[404, refusal('invitation_link_not_found')]] });
     const { onLeave } = open('welcome');
     expect(await screen.findByText('Ce lien ne marche plus')).toBeDefined();
-    expect(screen.getByText('Demande un nouveau lien à la personne qui te l’a envoyé.')).toBeDefined();
+    expect(screen.getByText(/Connecte-toi avec ton e-mail. Sinon, demande un nouveau lien/u)).toBeDefined();
     expect(screen.queryByLabelText('Mot de passe')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Aller à la connexion' }));
     expect(onLeave).toHaveBeenCalledOnce();
