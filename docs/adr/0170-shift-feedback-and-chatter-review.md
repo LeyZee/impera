@@ -100,3 +100,14 @@ Le 26/11 au soir, Charles a lu les vraies conversations de ses chatteurs analys�
 ## Avenant du 27/11/2026 : la sortie de plateforme épargne ses propres comptes
 
 Décision de Charles (27/11, méthode § 10.27 Q3, amendement de la faute de sortie de plateforme). Quand la relecture des chatteurs relèvera cette faute, elle épargnera deux cas : un chatteur qui demande le pseudo Instagram d'un fan pour une cam déjà payée ; un chatteur qui donne à un fan qui le demande le compte Instagram de la créatrice (wishlist, cam) ou son TikTok (lives), comparé exactement aux pseudos saisis dans sa fiche (avenant de l'ADR 0143 § 9). Le reste ne change pas : Snap, un appel, un paiement hors Reveal, tout autre compte, alerte dès la première fois. Au 27/11, aucune relecture ne produit encore de remarque dans le code (`ShiftRemarkSource` vide) et la grille des fautes vit en base (§ 9) : la règle s'appliquera au module qui les produira. La garde des approbations, elle, applique déjà la même exception aux messages des chatteurs.
+
+## Avenant du 04/12/2026 : l'échantillon de la semaine
+
+Décision de Charles (04/12/2026, 17 h 13), après le débat sur la méthode du même jour. Il veut que le bilan de la semaine montre au chatteur quelques conversations entières tirées au hasard, jugées par l'agent, avec son feu vert avant. Cet avenant complète les §§ 12, 19 et 31. Il ne revient pas sur l'alternative rejetée « relire un échantillon » : tout reste relu.
+
+33. **Le tirage.** Chaque semaine, pour chaque chatteur, le code tire au hasard cinq conversations parmi celles où il a écrit au moins cinq messages qui lui sont attribués (§ 7), ou trois s'il en a moins. Les messages non attribués n'entrent pas. Le tirage est gardé avec sa graine pour être rejoué.
+34. **Une relecture entière.** L'agent relit chaque conversation tirée et rend ce qui allait et ce qui n'allait pas, chaque point avec ses messages et une autre façon de faire. La sortie est validée par un schéma ; le texte du fan et celui du chatteur sont des données dans un bloc délimité.
+35. **Aucune faute en plus.** L'échantillon ne crée ni ne compte aucune occurrence : le compteur reste celui du § 29, nourri par la relecture complète. Un point qui correspond à une faute de la grille renvoie à la remarque existante. Une faute compte donc pareil qu'elle tombe dans le tirage ou non.
+36. **Le feu vert du propriétaire.** L'échantillon n'est visible du chatteur qu'après la validation du propriétaire, qui peut retirer un point. Le reste du bilan suit le § 12.
+37. **Le coût** est estimé à environ 4 centimes par conversation, soit environ 20 centimes par chatteur et par semaine. Il est mesuré sur une conversation inventée avant le premier passage réel.
+38. **Les écrans** (l'échantillon dans « Mon bilan », la file à valider du propriétaire) attendent le feu vert du propriétaire sur maquette.
