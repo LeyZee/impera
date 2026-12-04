@@ -109,7 +109,8 @@ describe('Équipe › Paie : primes, malus, ajustements et paiement (EQ-04, ADR 
     const refused = async (cookie: string, payload: object) =>
       team.refusal(await post('/payroll/bonuses', cookie, payload)).code;
     expect(await refused(theoCookie, bonus(lea, Q1))).toBe('payroll_forbidden');
-    expect(await refused(monaCookie, bonus(mona, Q1))).toBe('payroll_own_forbidden');
+    // The role is refused first, before the password is asked again (recette du 04/12/2026): her own as anyone's.
+    expect(await refused(monaCookie, bonus(mona, Q1))).toBe('payroll_forbidden');
     // A manager takes with a penalty (below); what adds to a pay or corrects it is the owner's, and nothing is written.
     const gift = await post('/payroll/bonuses', monaCookie, bonus(lea, Q1));
     expect([gift.statusCode, ApiErrorSchema.parse(gift.json()).error.message]).toEqual([
@@ -151,7 +152,7 @@ describe('Équipe › Paie : primes, malus, ajustements et paiement (EQ-04, ADR 
     if (found === undefined) throw new Error('no bonus');
     const { id } = found;
     expect(team.refusal(await post(`/payroll/bonuses/${id}/cancel`, theoCookie)).code).toBe(
-      'payroll_own_forbidden',
+      'payroll_forbidden',
     );
     const cancelled = await post(`/payroll/bonuses/${id}/cancel`, team.owner);
     expect(cancelled.statusCode, cancelled.body).toBe(200);
