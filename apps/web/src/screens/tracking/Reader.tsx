@@ -410,11 +410,16 @@ function Loaded({
             <h2 className="nv-h3">{name}</h2>
             {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
-              <span className={`nv-status ${situation.pill}`}>
+              {/* His age waits on a person (ADR 0178 § 2): never « Tu as la main » above « Ne lui écris pas. ». */}
+              <span className={`nv-status ${muted ? 'nv-status--error' : situation.pill}`}>
                 <span className="nv-status__dot" />
                 {/* The reader has room for what to do about a send that failed (#537, CHAT-12). */}
                 <span className="tr-reader__state-label">
-                  {drafts.state === 'error' ? READER_STATE_LABELS.error : situation.label}
+                  {muted
+                    ? 'Âge à vérifier'
+                    : drafts.state === 'error'
+                      ? READER_STATE_LABELS.error
+                      : situation.label}
                 </span>
               </span>
               <span className="nv-meta">{MODE_LABELS[detail.mode]}</span>

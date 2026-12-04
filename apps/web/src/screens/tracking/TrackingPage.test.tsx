@@ -555,6 +555,8 @@ describe('TrackingPage', () => {
     expect(await screen.findByText('Ne lui écris pas.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Rendre la main à Lyah' })).toBeNull();
     expect(screen.queryByText(/réponds dans Reveal/)).toBeNull();
+    expect(screen.getByText('Âge à vérifier')).toBeDefined();
+    expect(screen.queryByText('Tu as la main')).toBeNull();
   });
 
   it('offers no takeover of a fan whose age is in doubt (ADR 0178 § 2)', async () => {
