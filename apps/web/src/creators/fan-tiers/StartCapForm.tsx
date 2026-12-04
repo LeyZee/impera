@@ -22,7 +22,7 @@ export function StartCapForm({ creatorId }: { creatorId: CreatorId }): JSX.Eleme
 
 // French typography: a no-break space before each colon, so that « Vide : pas de plafond » never breaks before it.
 const HINT =
-  'Au lancement d’un script, sa première étape payante ne dépasse pas ce multiple du plus gros achat que le fan a pris. Par exemple 1,2\u00a0: pour un plus gros achat de 20\u00a0€, 24\u00a0€ au plus. Vide\u00a0: pas de plafond.';
+  'Au lancement d’un script, sa première étape payante ne dépasse pas ce multiple du plus gros achat que le fan a pris. Vide\u00a0: pas de plafond.';
 
 function CapForm({ creatorId, initial }: { creatorId: CreatorId; initial: string }): JSX.Element {
   const id = useId();

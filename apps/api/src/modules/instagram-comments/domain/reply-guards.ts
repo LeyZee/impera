@@ -45,7 +45,7 @@ export interface ReplyGuardContext {
   readonly emojiOnly: boolean;
 }
 
-/** Her emojis in public: one, the same one doubled, or two side by side in a flirt (voix de Messa, 26/11). */
+/** Her emojis in public: one, the same one doubled, or two side by side in a flirt (voix de la créatrice, 26/11). */
 const EMOJIS_MAX = 2;
 
 const EMOJI = /\p{Extended_Pictographic}/gu;

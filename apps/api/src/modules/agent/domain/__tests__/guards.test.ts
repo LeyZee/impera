@@ -195,7 +195,7 @@ describe('voice guards', () => {
     }
   });
 
-  it('lets her play along with a daydream, and still blocks a real meeting (Messa 16/11)', () => {
+  it('lets her play along with a daydream, and still blocks a real meeting (16/11)', () => {
     for (const daydream of [
       'je te rejoins dans tes rêves 😏',
       'je t’attends au tournant',

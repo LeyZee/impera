@@ -2,7 +2,9 @@ import {
   AGENT_PAUSE_MAX_MS,
   type AgentHoursNow,
   type AgentMode,
+  railKindOf,
   type AgentStatus,
+  type Me,
   type ResumeMode,
 } from '@impera/contracts';
 
@@ -229,12 +231,12 @@ export function pauseChoices(zone: string, now: Date, opensAt: string | null = n
 }
 
 /**
- * Who may turn her AI on, off or pause it (ADR 0148 § 1, ADR 0024): the owner, and an operator who reads her whole
- * (manager); a chatter never, the creator never sees it. The server checks it again.
+ * Who may turn her AI on, off or pause it (ADR 0148 § 1, ADR 0024): the owner, an active manager, and the operator of
+ * the creator, the account without a team row that the Dashboard already gives the same gestures (Charles, 04/12).
+ * A chatter never, a manager on leave neither; the creator never sees it. The server checks it again, creator by
+ * creator.
  */
-export function canSwitch(user: { readonly role: string; readonly teamScope: string | null }): boolean {
-  return (
-    user.role === 'owner' ||
-    (user.role === 'operator' && user.teamScope !== 'self' && user.teamScope !== null)
-  );
+export function canSwitch(user: Pick<Me, 'role' | 'teamScope' | 'team'>): boolean {
+  const kind = railKindOf(user);
+  return kind === 'owner' || kind === 'manager' || kind === 'operator';
 }
