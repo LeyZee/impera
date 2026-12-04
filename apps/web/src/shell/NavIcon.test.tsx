@@ -18,6 +18,7 @@ const RAIL: readonly NavIconName[] = [
   'content',
   'team',
   'traffic',
+  'publish',
   'creators',
   'me',
   'settings',

@@ -116,10 +116,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         steps: [
           {
             do: 'Créatrices, nouvelle créatrice, puis Dashboard : carte « Mise en route ».',
-            see: '« 0 sur 10 » et l’étape suivante.',
+            see: '« 0 sur 12 » et l’étape suivante.',
           },
           {
-            do: 'Suis l’ordre : compte Reveal, persona, part de l’agence, son accès, règles de paie, alertes de nuit, heures de Lyah, shifts.',
+            do: 'Suis l’ordre : compte Reveal, persona, un script de jour et un de nuit, grille sur mesure, part de l’agence, son accès, règles de paie, téléphone de nuit, heures de Lyah, shifts, mode de Lyah.',
             see: 'chaque ligne cochée par le serveur, pas par toi.',
           },
           {
@@ -165,7 +165,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         summary: 'Les médias qu’Impera peut proposer',
         minutes: '5 min',
         essential: true,
-        why: 'Lyah ne vend que si la vente est activée pour la créatrice et qu’elle a au moins trois scripts jouables. Tout part des médias que tu choisis.',
+        why: 'Lyah ne vend que si la vente est activée pour la créatrice et qu’un script est prêt dans Reveal. Tout part des médias que tu choisis.',
         steps: [
           {
             do: 'Sa fiche, onglet Médias, vue Coffre : « Choisir dans Reveal ».',
@@ -308,7 +308,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Doute sur l’âge : ni reprise ni rendu de la main, personne ne lui écrit tant que toi ou un manager n’avez pas levé le doute, avec une raison.',
+          'Doute sur l’âge : ni reprise ni rendu de la main. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, sur sa carte en haut du Dashboard. Vois « Un fan à l’âge douteux ».',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
         ],
       },
@@ -359,15 +359,23 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'ni oui, ni non, ni prix, ni délai côté fan.',
           },
           {
-            do: 'Demande complète : la fiche part chez la créatrice.',
-            see: 'sa réponse sur la demande.',
+            do: 'Demande complète : sa fiche, onglet Scripts › Sur mesure, « Commandes en cours ». Demande-lui son accord.',
+            see: 'la demande du fan et ce que sa grille propose.',
           },
           {
-            do: 'Si elle accepte, le prix part avec un acompte de moitié.',
-            see: 'l’acompte demandé au fan.',
+            do: 'Elle dit oui : « Elle accepte à … € ». Elle dit non : « Elle refuse ».',
+            see: 'Lyah annonce le prix et demande ce qui se paie d’avance, selon sa grille.',
+          },
+          {
+            do: 'Fais avancer la commande : « Acompte reçu » (ou « Paiement reçu »), puis « Livrée ».',
+            see: 'l’étape suivante cochée sur la carte.',
           },
         ],
-        rule: ['Si sa grille dit qu’elle ne le fait pas, Lyah refuse avec douceur.'],
+        rule: [
+          'Si sa grille dit qu’elle ne le fait pas, Lyah refuse avec douceur.',
+          'Une cam ou un appel payé prend sa place dans ses dispos cam, jamais avant le paiement.',
+          'Tout se paie dans Reveal, même un appel qui se passe ailleurs.',
+        ],
         never: ['Ni oui, ni prix au fan avant l’accord de la créatrice.'],
       },
       {
@@ -405,6 +413,58 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
       },
       {
+        id: 'ppv-achete-apres-le-shift',
+        icon: 'pay',
+        title: 'Un PPV acheté après le shift',
+        summary: 'À qui va la vente, sans débat',
+        minutes: '2 min',
+        why: 'Un fan achète souvent un PPV après la fin du shift de celui qui l’a envoyé. Tes deux délais disent à qui elle compte ; sans eux, chaque vente reste à décider.',
+        steps: [
+          {
+            do: 'Réglages › Règles de paie, « PPV acheté après le shift », « Changer ».',
+            see: 'deux champs en heures, vides tant que tu ne les as pas saisis.',
+          },
+          {
+            do: '« Heures après l’envoi » : acheté dans ce délai, le PPV compte pour celui qui l’a envoyé pendant son shift.',
+            see: 'le délai enregistré, « En vigueur ».',
+          },
+          {
+            do: '« Heures de relance décisive » : si Lyah a relancé ce PPV dans ce délai avant l’achat, la vente va à Lyah.',
+            see: 'le second délai enregistré.',
+          },
+        ],
+        rule: [
+          'Si un chatteur a écrit au fan après la fin du shift, la vente reste à décider : elle arrive dans Paie, « Ventes en attente ».',
+          'Une vente qui va à Lyah ne paie personne.',
+        ],
+        stuck: ['Champs vides : rien n’est réparti tout seul, chaque vente est à décider.'],
+      },
+      {
+        id: 'paliers-de-rencontre',
+        icon: 'creators',
+        title: 'Ses paliers de rencontre',
+        summary: 'Quand un fan demande à la voir',
+        minutes: '2 min',
+        why: 'Lyah répond à « on se voit ? » selon le palier du fan : nouveau, quelques jours, proche, très proche. Toi seul fixes les durées.',
+        steps: [
+          {
+            do: 'Créatrices › sa fiche › Compte, « Paliers de rencontre ».',
+            see: '« Pas encore réglé » tant que rien n’est saisi.',
+          },
+          {
+            do: 'Saisis chaque durée, en jours, semaines ou mois, puis « Enregistrer ».',
+            see: '« Paliers de rencontre enregistrés. »',
+          },
+        ],
+        rule: [
+          'Les durées comptent depuis le premier message échangé avec lui. Proche et très proche demandent qu’il ait payé.',
+          'Sans ces durées, aucun fan ne dépasse « quelques jours ».',
+        ],
+        never: [
+          'Une date, un lieu ou une ville pour se voir : Lyah n’en donne jamais, quel que soit le palier.',
+        ],
+      },
+      {
         id: 'surveiller-le-cout-de-l-ia',
         icon: 'pay',
         title: 'Surveiller le coût de Lyah',
@@ -439,14 +499,14 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'le jeton et la ligne pour Claude Code, montrés une seule fois.',
           },
           {
-            do: '« Copier la commande », colle-la dans un terminal du PC où tourne Impera, puis ouvre Claude Code et demande-lui le point du jour.',
+            do: 'Copie la « Commande pour Claude Code », colle-la dans un terminal de ton PC, puis ouvre Claude Code et demande-lui le point du jour. Un logiciel (Clairière…) prend plutôt l’« Adresse du serveur » et le « Jeton de l’agent ».',
             see: 'ton agent dans la liste, avec « dernier appel il y a … ».',
           },
         ],
         rule: [
           'Un agent ne fait que lire : il n’écrit à aucun fan, n’approuve rien, ne touche ni aux prix ni à la paie.',
           'Aucun montant par chatteur ni aucune part ne sort, quoi que tu coches.',
-          'Tant qu’Impera tourne sur ton PC, seul un agent sur ce PC le joint.',
+          'Impera est en ligne : quiconque a le jeton lit ce que tu as coché, d’où qu’il soit. Garde-le comme un mot de passe.',
           'La commande collée laisse le jeton en clair dans l’historique du terminal et dans la configuration de Claude Code : seulement sur ton PC personnel, verrouillé, et « Révoquer » au moindre doute.',
           'Choisis la durée la plus courte qui suffit.',
         ],
@@ -581,20 +641,51 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'un-fan-a-l-age-douteux',
         icon: 'bell',
         title: 'Un fan à l’âge douteux',
-        summary: 'Personne ne lui écrit jusqu’à ce qu’un humain tranche',
-        minutes: '2 min',
-        why: 'Au moindre doute sur son âge, personne ne lui écrit : ni Lyah ni un chatteur, ni ici ni dans Reveal. Personne ne reprend la main. Seule une levée écrite, par toi ou un manager, rouvre la conversation.',
-        steps: [
+        summary: 'Impera coupe seul, un humain tranche',
+        minutes: '3 min',
+        essential: true,
+        why: 'Au moindre doute, Impera coupe tout seul : Lyah se tait, plus aucun envoi, script arrêté, ventes gelées, et les chatteurs ne lui écrivent plus. Il te reste ce qu’Impera ne peut pas faire : trancher, puis le bloquer et le signaler dans Reveal.',
+        chips: [
           {
-            do: 'À répondre, la fiche du fan, « Limites du fan ».',
-            see: '« Âge contesté », en ambre.',
+            tone: 'danger',
+            text: 'Forte suspicion de mineur : rappelée tant que personne n’a tranché',
           },
           {
-            do: 'Si tu as une preuve, « Confirmer son âge », puis écris pourquoi.',
-            see: 'la raison demandée (« Pièce d’identité vue, appel vidéo… »), puis « Âge confirmé ».',
+            tone: 'warn',
+            text: 'Doute sur l’âge : personne ne lui écrit',
           },
         ],
-        never: ['Confirmer sans preuve. Dans le doute, on ne lui écrit plus.'],
+        steps: [
+          {
+            do: 'Dashboard, tout en haut de « À toi » : la carte du fan, la plus urgente d’abord.',
+            see: 'ce qu’Impera a relevé (ses mots ne sont jamais recopiés) et ce qui est déjà coupé.',
+          },
+          {
+            do: 'Lis sa conversation. Forte suspicion : « Bloquer et signaler » ou « Fausse alerte ». Simple doute : « Lever le doute » ou « C’est un mineur ».',
+            see: '« Fausse alerte » et « Lever le doute » demandent ta raison : sans elle, le bouton reste éteint.',
+          },
+          {
+            do: 'Pour bloquer : dans la messagerie Reveal, bloque-le depuis sa conversation, puis « C’est bloqué ».',
+            see: '« Fait » et l’heure sous « Bloque-le dans Reveal ».',
+          },
+          {
+            do: '« Copier le message », envoie-le au support de Reveal, puis « C’est envoyé ».',
+            see: '« Bloqué et signalé » : il reste en sourdine dans Impera, la conversation est gardée.',
+          },
+          {
+            do: 'Un chatteur demande la levée : lis sa raison, puis « Valider la levée » ou « Refuser ».',
+            see: 'ta réponse gardée ; le chatteur ne lève jamais seul.',
+          },
+        ],
+        rule: [
+          'Ta raison, ton nom et l’heure sont gardés à chaque geste.',
+          'Tout se défait d’un geste, sauf « Bloquer et signaler ».',
+          'Avec une preuve, Fiche du fan › Limites du fan › « Confirmer son âge » marche aussi.',
+        ],
+        never: [
+          'Lever un doute sans être sûr qu’il est majeur. Dans le doute, personne ne lui écrit.',
+          'Rendre la main à Lyah pour « débloquer » : ça ne lève pas le doute.',
+        ],
       },
       {
         id: 'ton-code-a-deux-facteurs',
@@ -615,7 +706,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         stuck: [
           'Téléphone perdu : à la connexion, tape un code de secours dans « Code à 6 chiffres ou de secours », puis refais ta double authentification dans Réglages › Sécurité.',
-          'Plus de code de secours : la session de mise en ligne t’aide à rouvrir ton compte.',
+          'Plus de code de secours : ton compte ne se rouvre que côté serveur, avec l’aide technique. Garde toujours des codes d’avance.',
         ],
       },
       {
@@ -627,12 +718,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Une sauvegarde ne vaut que si on sait la remettre. On le vérifie pour de vrai, chaque trimestre.',
         steps: [
           {
-            do: 'Réglages › Sauvegardes, « Essai de restauration ».',
+            do: 'Réglages › Sauvegardes, carte « Essai de restauration », « Comment se joue un essai ».',
             see: 'les étapes de l’essai.',
           },
           {
-            do: 'Une session Claude sur ton PC le joue ; tu approuves chaque étape, sans taper de commande.',
-            see: 'l’essai réussi, daté.',
+            do: 'Une session Claude le joue ; tu approuves chaque étape, sans taper de commande. Colle son compte rendu dans « Noter un essai ».',
+            see: 'l’essai noté, daté.',
           },
         ],
         rule: ['La paie n’est jamais bloquée par cet essai.'],
@@ -661,7 +752,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         q: 'Pourquoi elle ne lui vend rien ?',
-        a: 'Le code décide : moins de 3 scripts jouables, désir encore trop bas, offre trop récente, ou un refus déjà fait. La raison s’affiche sous « Ne rien vendre ».',
+        a: 'Le code décide : son âge pas encore confirmé, une offre déjà faite ce soir, un achat tout récent, une relation encore trop jeune pour une première vente, un désir encore trop bas, un fan à sec, ventes gelées ou un risque. La raison s’affiche sous « Ne rien vendre ».',
       },
       {
         q: 'Je peux changer le prix qu’elle propose ?',
@@ -854,20 +945,51 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'un-fan-a-l-age-douteux',
         icon: 'bell',
         title: 'Un fan à l’âge douteux',
-        summary: 'Personne ne lui écrit jusqu’à ce qu’un humain tranche',
-        minutes: '2 min',
-        why: 'Au moindre doute sur son âge, personne ne lui écrit : ni Lyah ni un chatteur, ni ici ni dans Reveal. Personne ne reprend la main. Seule une levée écrite, par toi ou un manager, rouvre la conversation.',
-        steps: [
+        summary: 'Impera coupe seul, un humain tranche',
+        minutes: '3 min',
+        essential: true,
+        why: 'Au moindre doute, Impera coupe tout seul : Lyah se tait, plus aucun envoi, script arrêté, ventes gelées, et les chatteurs ne lui écrivent plus. Il te reste ce qu’Impera ne peut pas faire : trancher, puis le bloquer et le signaler dans Reveal.',
+        chips: [
           {
-            do: 'À répondre, la fiche du fan, « Limites du fan ».',
-            see: '« Âge contesté », en ambre.',
+            tone: 'danger',
+            text: 'Forte suspicion de mineur : rappelée tant que personne n’a tranché',
           },
           {
-            do: 'Si tu as une preuve, « Confirmer son âge », puis écris pourquoi.',
-            see: 'la raison demandée (« Pièce d’identité vue, appel vidéo… »), puis « Âge confirmé ».',
+            tone: 'warn',
+            text: 'Doute sur l’âge : personne ne lui écrit',
           },
         ],
-        never: ['Confirmer sans preuve. Dans le doute, on ne lui écrit plus.'],
+        steps: [
+          {
+            do: 'Dashboard, tout en haut de « À toi » : la carte du fan, la plus urgente d’abord.',
+            see: 'ce qu’Impera a relevé (ses mots ne sont jamais recopiés) et ce qui est déjà coupé.',
+          },
+          {
+            do: 'Lis sa conversation. Forte suspicion : « Bloquer et signaler » ou « Fausse alerte ». Simple doute : « Lever le doute » ou « C’est un mineur ».',
+            see: '« Fausse alerte » et « Lever le doute » demandent ta raison : sans elle, le bouton reste éteint.',
+          },
+          {
+            do: 'Pour bloquer : dans la messagerie Reveal, bloque-le depuis sa conversation, puis « C’est bloqué ».',
+            see: '« Fait » et l’heure sous « Bloque-le dans Reveal ».',
+          },
+          {
+            do: '« Copier le message », envoie-le au support de Reveal, puis « C’est envoyé ».',
+            see: '« Bloqué et signalé » : il reste en sourdine dans Impera, la conversation est gardée.',
+          },
+          {
+            do: 'Un chatteur demande la levée : lis sa raison, puis « Valider la levée » ou « Refuser ».',
+            see: 'ta réponse gardée ; le chatteur ne lève jamais seul.',
+          },
+        ],
+        rule: [
+          'Ta raison, ton nom et l’heure sont gardés à chaque geste.',
+          'Tout se défait d’un geste, sauf « Bloquer et signaler ».',
+          'Avec une preuve, Fiche du fan › Limites du fan › « Confirmer son âge » marche aussi.',
+        ],
+        never: [
+          'Lever un doute sans être sûr qu’il est majeur. Dans le doute, personne ne lui écrit.',
+          'Rendre la main à Lyah pour « débloquer » : ça ne lève pas le doute.',
+        ],
       },
       {
         id: 'ton-code-a-deux-facteurs',
@@ -1020,8 +1142,11 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         rule: [
           'Ce que tu envoies dans les 15 minutes compte comme le brouillon : tel quel, il est validé ; changé, il est corrigé avec ton texte ; rien d’envoyé, il expire.',
           'En vert, on propose l’étape et le prix choisis par Impera, jamais un autre.',
+          'Une cam payée de ce fan : la carte « Cam payée » dit quand, et son Insta (ou « à lui demander »).',
         ],
-        never: ['« Âge contesté » ou « Ne plus lui écrire » : tu n’écris rien et tu préviens ton manager.'],
+        never: [
+          '« Âge contesté » ou « Ne plus lui écrire » : tu n’écris rien, ni ici ni dans Reveal. Un manager tranche.',
+        ],
         stuck: [
           '« Fan fragile » ou « Ventes gelées » : tu peux répondre, sans rien vendre, en relisant le brouillon.',
           'Pas de brouillon du tout : les brouillons sont éteints pour cette créatrice, le propriétaire les allume dans Créatrices › Lyah.',
@@ -1070,6 +1195,48 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           'Dès la mise en ligne, la fiche lit toute la conversation, du plus ancien au plus récent, puis la relit chaque lundi.',
           'Âge contesté : « Intime » reste masqué.',
         ],
+      },
+      {
+        id: 'un-doute-sur-l-age',
+        icon: 'bell',
+        title: 'Un doute sur l’âge',
+        summary: 'Tu signales, un manager tranche',
+        minutes: '1 min',
+        essential: true,
+        why: 'Au moindre doute qu’un fan soit mineur, tu le signales : ça coupe tout de suite Lyah et les envois pour lui. Tu ne lèves jamais un doute seul.',
+        steps: [
+          {
+            do: 'Suivi, sa conversation, « Signaler un doute sur l’âge ».',
+            see: '« Âge contesté » ; ses managers et les propriétaires sont prévenus.',
+          },
+          {
+            do: 'Tu es sûr qu’il est majeur : « Demander la levée », écris pourquoi, « Envoyer la demande ».',
+            see: '« Levée demandée » : un manager ou un propriétaire valide ou refuse.',
+          },
+        ],
+        never: [
+          'Lui écrire, ici ou dans Reveal, tant que le doute n’est pas levé.',
+          'Quoi que ce soit de sexuel où quelqu’un est présenté comme mineur, même « pour jouer ».',
+        ],
+      },
+      {
+        id: 'tes-dispos',
+        icon: 'planning',
+        title: 'Tes dispos',
+        summary: 'Les heures où tu peux travailler',
+        minutes: '2 min',
+        why: 'L’agence construit le planning sur tes dispos. Des dispos à jour, ce sont des shifts qui te vont.',
+        steps: [
+          {
+            do: 'Planning, « Mes dispos », « Donner mes dispos » (ou « Changer mes dispos »).',
+            see: 'ta semaine, une ligne par jour, tes plages côte à côte.',
+          },
+          {
+            do: 'Ajoute une plage sur chaque jour où tu peux, avec son début et sa fin, puis « Enregistrer mes dispos ».',
+            see: 'tes plages en barres sur chaque jour.',
+          },
+        ],
+        rule: ['Au bout d’un mois, Impera te demande si elles sont toujours justes.'],
       },
       {
         id: 'ton-rapport-de-fin-de-shift',
@@ -1175,7 +1342,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Un doute sur l’âge : la main ne se reprend pas, personne ne lui écrit ; préviens ton responsable ou demande la levée.',
+          'Un doute sur l’âge : la main ne se reprend pas, personne ne lui écrit ; vois « Un doute sur l’âge ».',
           'Rendre la main ne lève pas un fan en difficulté : préviens ton responsable.',
         ],
       },
@@ -1351,6 +1518,47 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         stuck: [
           '« L’envoi s’est arrêté » : « Réessayer », ou « Reprendre l’envoi » en rechoisissant les mêmes fichiers.',
+        ],
+      },
+      {
+        id: 'ta-semaine-de-tournage',
+        icon: 'planning',
+        title: 'Ta semaine de tournage',
+        summary: 'Ce que l’agence te propose de tourner',
+        minutes: '1 min',
+        why: 'L’agence prépare ta semaine ; tu la regardes et tu dis oui d’un geste. Tu gardes la main sur la façon de tourner.',
+        steps: [
+          {
+            do: 'Agenda : la carte « Ta semaine de tournage », en haut.',
+            see: 'ton prochain jour de tournage, ce qu’il faut rapporter, et « Tout déposer avant … ».',
+          },
+          {
+            do: '« Accepter ma semaine ».',
+            see: 'tes jours de tournage dans ton agenda.',
+          },
+        ],
+        rule: ['« Couleurs » change la couleur de chaque type de contenu, rien d’autre.'],
+      },
+      {
+        id: 'tes-dispos-cam',
+        icon: 'planning',
+        title: 'Tes dispos cam',
+        summary: 'Les soirs où tu acceptes une cam',
+        minutes: '1 min',
+        why: 'Une cam avec un fan n’est placée que dans une dispo cam que tu as ouverte. Rien d’autre ne remplit ces heures.',
+        steps: [
+          {
+            do: 'Agenda, « Ajouter », « Une dispo cam ».',
+            see: 'un soir proposé ; change le jour et les heures, chaque semaine ou une seule fois.',
+          },
+          {
+            do: '« Ajouter ».',
+            see: 'la plage « dispo cam » dans ta journée ; une cam réservée y apparaît avec son heure.',
+          },
+        ],
+        rule: [
+          'Tu dis oui ou non à chaque demande de cam.',
+          'L’heure n’est donnée au fan qu’une fois tout payé.',
         ],
       },
       {
