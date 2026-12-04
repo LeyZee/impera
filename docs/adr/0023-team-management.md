@@ -2,6 +2,7 @@
 
 Statut : accepted (Charles, 27/10/2026, avec ses précisions du même jour : règles d'Imperium inchangées, commission seule, historique repris) ; § Navigation remplacé et § Rôles, § Données et RLS précisés par l'ADR 0024 ; § Mode hybride, point « Gardes sur les messages du chatteur », remplacé par l'ADR 0025 (le chatteur chatte dans Reveal) ; § Données et RLS, « congés », remplacé par l'ADR 0031 (le congé appartient au membre) ; § Les règles d'Imperium, telles quelles, « le report des petits montants » remplacé par l'ADR 0038 pour un montant positif (deux reports au plus)
 Date : 2026-10-27
+Amendée le 04/12/2026 par l'ADR 0183 : la TVA retirée d'un rapport déclaré est celle que la plateforme a lue sur la quinzaine, les règles en repli.
 Remplace : la ligne « pont Imperium (export) » de la phase 6 (`docs/roadmap.md`) et l'idée d'un Imperium client de l'API Nirvana (`brainstorm/02-architecture-et-stack.md` §1.3)
 
 ## Contexte
@@ -37,6 +38,10 @@ Chaque module suit `docs/architecture/modules.md`. Aucune de ces fonctions ne pa
 Pas de nouveau rôle d'accès. Le chatteur et le manager sont des `operator` (`creator_ids` borne leurs créatrices) ; le rôle d'équipe (`team_members.team_role`) dit ce qu'un manager voit en plus : toute l'équipe, la validation des rapports et des paies jusqu'à « validée ». Seul l'`owner` marque une paie « payée ». La `creator` voit sa routine, ses revenus, ses factures et qui est en poste, jamais une conversation ni un fan.
 
 > Avenant du 03/12/2026 (décisions de Charles des 27/11 et 03/12, fiches SEC-19 et SEC-20) : ce qu'un manager voit en plus se borne aux créatrices de sa liste. Les rapports de fin de shift : ceux de ses créatrices. Les relevés de commissions : ceux dont toutes les créatrices sont dans sa liste, lus et validés ; les autres sont au propriétaire. Son malus ne vise qu'un chatteur.
+
+> Avenant du 04/12/2026 (choix de Charles « Tout borner », fil Sécurité) : la même borne vaut pour l'équipe elle-même. Un manager actif ne lit que les membres à sa portée : sa fiche, et ceux dont le compte suit au moins une créatrice de sa liste ; un membre partagé lui apparaît avec les seules créatrices de sa liste. Leur fiche, leur taux, leur rôle, leurs trophées, les primes, malus et ajustements d'une quinzaine, les règles de paie des comptes, l'équipe d'une plateforme et le retour d'un shift suivent la même borne ; un membre hors de portée lui répond comme un membre qui n'existe pas. Il ne pose et n'annule un malus que sur un chatteur à sa portée. Les notes posées sur un manager sont au propriétaire seul, lues comme écrites. Le propriétaire n'est pas borné ; un manager dont la liste tient toutes les créatrices voit ce qu'il voyait.
+
+> Avenant du 04/12/2026, second (choix de Charles, fil Sécurité) : la paie d'un manager est au propriétaire seul. Un manager actif lit la fiche, le rôle, le planning et l'activité d'un collègue manager, jamais son taux ni sa part d'équipe, ses relevés, ses primes, malus et ajustements, ses factures et avoirs, l'estimation d'un de ses rapports, ni les notes posées sur lui ; une route qui les lit lui répond comme pour un membre qui n'existe pas, et l'écran ne montre ni son taux ni sa part d'équipe. Il lit toujours la paie des chatteurs à sa portée et la sienne. Un test de garde-fou balaie chaque lecture qui nomme un membre.
 
 ### Une seule source de revenus par compte
 

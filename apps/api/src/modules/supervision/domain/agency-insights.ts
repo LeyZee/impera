@@ -366,7 +366,8 @@ function projected(revenueMinor: number, daysGone: number, days: number): number
 
 /**
  * The month's objectives (ADR 0092 § 6): each creator counted, her objective, her revenue so far and its linear
- * projection; the agency's objective the sum of those set. `range` is the month read, up to today.
+ * projection; the agency's objective the sum of those set, against the revenue of those creators only (L01-51).
+ * `range` is the month read, up to today.
  */
 export function objectivesOf(
   range: Pick<AgencyRange, 'from' | 'to'>,
@@ -385,7 +386,9 @@ export function objectivesOf(
     };
   });
   const set = rows.filter((row) => row.objectiveMinor !== null);
-  const revenueMinor = rows.reduce((sum, row) => sum + row.revenueMinor, 0);
+  // The agency's objective is the sum of hers (Charles, 04/12, L01-51): a creator without one is left out of the
+  // gauge, her sales with her, so the agency is never judged on a partial objective. None set: the whole revenue.
+  const revenueMinor = (set.length === 0 ? rows : set).reduce((sum, row) => sum + row.revenueMinor, 0);
   return {
     month: range.from,
     daysGone,

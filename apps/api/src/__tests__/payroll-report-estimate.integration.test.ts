@@ -3,6 +3,7 @@ import {
   ApiErrorSchema,
   newId,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
   ShiftIdSchema,
   ShiftReportEstimateSchema,
   TeamMemberSchema,
@@ -41,6 +42,7 @@ describe('Commission estimée d’un rapport de fin de shift (/v1/payroll/shifts
   let creator: string;
   let anna: CreatorId;
   let theoCookie: string;
+  let theoMember: TeamMember;
   let basileCookie: string;
   let noraCookie: string;
   /** Théo's shifts on an account in euros, one in dollars, one read by the connector, one without rules. */
@@ -184,6 +186,7 @@ describe('Commission estimée d’un rapport de fin de shift (/v1/payroll/shifts
       rateBps: 1000,
     }));
     theoCookie = theo.cookie;
+    theoMember = theo.member;
     basileCookie = basile.cookie;
     theoEur = await shiftOf(theo.member, eur, 1);
     theoUsd = await shiftOf(theo.member, usd, 2);
@@ -244,5 +247,43 @@ describe('Commission estimée d’un rapport de fin de shift (/v1/payroll/shifts
       expect(response.statusCode, amount).toBe(400);
     }
     expect((await call(`/payroll/shifts/${theoEur}/estimate`, theoCookie)).statusCode).toBe(400);
+  });
+  it('takes the VAT Reveal read on the fortnight, as pay does, else the rules’ (L01-16)', async () => {
+    const read = newId(PlatformAccountIdSchema);
+    await test.admin.db.insert(schema.platformAccounts).values({
+      id: read,
+      creatorId: anna,
+      platform: 'reveal',
+      handle: 'anna-tva-lue',
+    });
+    await rulesFor(read, { currency: 'EUR', vatBps: 0, source: 'declared' });
+    const shift = await shiftOf(theoMember, read, 5);
+    // The rules say 0 %: 120 € less 20 % to Reveal = 96 €, at 10 % = 9,60 €.
+    expect(await estimate(shift, 12_000, theoCookie)).toBe(960);
+    // Reveal read 25 % on that fortnight (invented): 120 € = 96 € without VAT, less 20 % = 76,80 €, at 10 % = 7,68 €.
+    await test.admin.db.insert(schema.platformSales).values({
+      id: newId(SalesLineIdSchema),
+      creatorId: anna,
+      platformAccountId: read,
+      platform: 'reveal',
+      platformSaleId: 'sale_vat_estimate',
+      event: 'sale',
+      saleType: 'ppv',
+      status: 'paid',
+      occurredAt: parisInstant(parisDay(-5), 660),
+      platformModelId: 'model_test_01',
+      platformChatterId: null,
+      platformFanId: null,
+      currency: 'EUR',
+      grossInclVatMinor: 12_500,
+      grossExclVatMinor: 10_000,
+      netMinor: 8_000,
+      agencyMinor: 4_000,
+      creatorMinor: 4_000,
+      position: 'sale_vat_estimate:sale',
+      inputsHash: 'hash_test',
+      recordedAt: new Date(),
+    });
+    expect(await estimate(shift, 12_000, theoCookie)).toBe(768);
   });
 });

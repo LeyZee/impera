@@ -329,10 +329,6 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-faint);
 }
-.own-quiet em {
-  font-family: var(--nv-font-serif);
-  font-size: var(--nv-text-body);
-}
 
 @media (max-width: 1100px) {
   .own-money__top {
