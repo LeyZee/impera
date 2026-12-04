@@ -91,11 +91,11 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
     expect(h.asked[0]?.message.url).toBe(`/suivi?conversation=${CONVERSATION}`);
   });
 
-  it('rings any other alert under the ordinary reason, its quiet hours and its cap', async () => {
+  it('rings a sale under the reason of money, outside the cap, grouped in a burst (recette 04/12, L03-25)', async () => {
     const sale: RoutedEventRow = { id: 'event-5', creatorId: NORA, type: 'sale_detected', payload: {} };
     const h = harness({ events: [sale] });
     await h.run();
-    expect(new Set(h.asked.map((r) => r.reason))).toEqual(new Set(['creator_alert']));
+    expect(new Set(h.asked.map((r) => r.reason))).toEqual(new Set(['sale']));
   });
 
   it('names the member who sold in a sale’s notification (recette 27/11, G19)', async () => {
@@ -120,9 +120,11 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
     const h = harness({ events: [sale] });
     await h.run();
     expect(h.asked[0]?.message).toMatchObject({
-      title: 'Nora · Vente de 25,00\u00a0€',
+      title: 'Nora · Vente de 25,00\u00a0€ (Basile)',
       body: 'Vendue par Basile.',
     });
+    // Filed under « Argent », not « Alertes » (recette 04/12, L03-25).
+    expect(h.asked[0]?.reason).toBe('sale');
   });
 
   it('routes the safety relays read apart even when the other events cannot be read (relecture Sécurité)', async () => {

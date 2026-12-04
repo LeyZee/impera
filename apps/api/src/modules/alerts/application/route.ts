@@ -177,8 +177,14 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
     const sellerName = sellerId === null ? null : await deps.reads.memberName(sellerId).catch(() => null);
     // A safety relay rings through the quiet hours and outside the daily cap (ADR 0150 § 6: « partent toujours »), and
     // so does a word of her persona: her name or her places written by a fan wait for nobody's morning (27/11/2026).
+    // A sale is money, not an alert (recette 04/12, L03-25): its own reason files it under « Argent » and groups a
+    // burst of them as her own sales are.
     const reason =
-      isCreatorAlertLocked(alert.code) || alert.herWords === true ? 'safety_alert' : 'creator_alert';
+      isCreatorAlertLocked(alert.code) || alert.herWords === true
+        ? 'safety_alert'
+        : alert.code === 'sale'
+          ? 'sale'
+          : 'creator_alert';
     for (const { recipient, silent } of loudest.values()) {
       try {
         await deps.notify(

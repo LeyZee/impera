@@ -90,6 +90,13 @@ const AMOUNT: Readonly<Record<SaleSaid['currency'], Intl.NumberFormat>> = {
   USD: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }),
 };
 
+/** Who sold, in a word after the amount: « (Lyah) », « (Théo) », « (sans vendeur) ». */
+const SELLER_SHORT: Readonly<Record<SaleSaid['by'], (name: string | null) => string>> = {
+  agent: () => ' (Lyah)',
+  member: (name) => (name === null ? '' : ` (${name})`),
+  unknown: () => ' (sans vendeur)',
+};
+
 const SOLD_BY: Readonly<Record<SaleSaid['by'], string>> = {
   agent: 'Vendue par Lyah.',
   member: 'Vendue par le chatteur en poste.',
@@ -124,9 +131,11 @@ export function alertMessage(
   sellerName: string | null = null,
 ): PushMessage {
   // A sale says its amount in its title: fifteen « Vente détectée » alike said nothing (recette 27/11, G19).
+  // Who sold goes in the title too (recette 04/12, L03-25): the inbox keeps only the title, and a chatter told of a
+  // sale must read at once whether it is his.
   const what =
     code === 'sale' && sale !== undefined
-      ? `Vente de ${AMOUNT[sale.currency].format(sale.grossMinor / 100)}`
+      ? `Vente de ${AMOUNT[sale.currency].format(sale.grossMinor / 100)}${SELLER_SHORT[sale.by](sellerName)}`
       : TITLES[code];
   return {
     title: (creatorName === null ? what : `${creatorName} · ${what}`).slice(0, PUSH_TITLE_MAX),
