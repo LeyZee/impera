@@ -25,6 +25,7 @@ import type {
   ScriptDisgustBlock,
   ScriptStructure,
   ScriptStructureId,
+  ScriptStarterList,
   ScriptStructureList,
   ScriptStructureVersion,
 } from '@impera/contracts';
@@ -54,6 +55,10 @@ export interface QueueRefusal {
 export interface ScriptStructureStore {
   /** The structures not archived, newest first, each with its latest version. */
   list(userId: string): Promise<ScriptStructureList>;
+  /** The structures de départ: those the owner marked, not archived, newest first (ADR 0179). */
+  starters(userId: string): Promise<ScriptStarterList>;
+  /** Marks it as a structure de départ or takes the mark off, audited; `null` for an unknown or archived structure. */
+  setStarter(id: ScriptStructureId, starter: boolean, userId: string): Promise<ScriptStructure | null>;
   get(id: ScriptStructureId, userId: string): Promise<ScriptStructure | null>;
   /**
    * Writes a structure and its version 1 under the client's id, audited. The same body sent again gives what is stored

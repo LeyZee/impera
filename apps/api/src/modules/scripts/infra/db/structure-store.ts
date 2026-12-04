@@ -68,6 +68,7 @@ const toStructure = (row: StructureRow, latest: VersionRow): ScriptStructure =>
   ScriptStructureSchema.parse({
     id: row.id,
     reservedCreatorId: row.reservedCreatorId,
+    starter: row.starter,
     current: toVersion(latest),
     createdAt: row.createdAt.toISOString(),
   });
@@ -188,6 +189,49 @@ export function createDrizzleScriptStructureStore(db: Database): ScriptStructure
             return version === undefined ? [] : [toStructure(row, version)];
           }),
         };
+      }),
+
+    starters: (userId) =>
+      withMember(db, userId, async (tx) => {
+        const rows = await tx
+          .select()
+          .from(structures)
+          .where(sql`${structures.archivedAt} is null and ${structures.starter}`)
+          .orderBy(sql`${structures.createdAt} desc`, structures.id);
+        const latest = await latestOf(
+          tx,
+          rows.map((row) => row.id),
+        );
+        return {
+          starters: rows.flatMap((row) => {
+            const version = latest.get(row.id);
+            if (version === undefined) return [];
+            const { current } = toStructure(row, version);
+            return [
+              {
+                key: row.id,
+                body: {
+                  name: current.name,
+                  moment: current.moment,
+                  color: current.color,
+                  reservedCreatorId: null,
+                  segments: current.segments,
+                },
+              },
+            ];
+          }),
+        };
+      }),
+
+    setStarter: (id, starter, userId) =>
+      withMember(db, userId, async (tx) => {
+        const found = await load(tx, id, true);
+        if (found?.row.archivedAt !== null) return null;
+        if (found.row.starter !== starter) {
+          await tx.update(structures).set({ starter }).where(eq(structures.id, id));
+          await audit(tx, 'script_structure.starter', id, userId, { starter });
+        }
+        return toStructure({ ...found.row, starter }, found.latest);
       }),
 
     get: (id, userId) =>

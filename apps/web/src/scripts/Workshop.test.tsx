@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {
   CreateScriptStructureBodySchema,
-  SCRIPT_STARTERS,
+  EXAMPLE_SCRIPT_STRUCTURE,
   ScriptCardPreviewBodySchema,
   ScriptStructureIdSchema,
 } from '@impera/contracts';
@@ -11,17 +11,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Workshop } from './Workshop';
 
-/* An invented structure id: the starter is the repo's own data, no creator in it. */
+/* An invented structure id, and the repository's invented structure: no creator in it. */
 const ID = ScriptStructureIdSchema.parse('0192f3a0-0000-7000-8000-0000000000a1');
-const starter = SCRIPT_STARTERS[0];
 
 interface Calls {
   readonly previews: unknown[];
   readonly posts: unknown[];
+  readonly marks: unknown[];
 }
 
 function serve(): Calls {
-  const calls: Calls = { previews: [], posts: [] };
+  const calls: Calls = { previews: [], posts: [], marks: [] };
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -29,6 +29,29 @@ function serve(): Calls {
       if (url === '/v1/script-structures/cards/preview') {
         calls.previews.push(ScriptCardPreviewBodySchema.parse(body));
         return Promise.resolve(new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', { status: 200 }));
+      }
+      if (url === `/v1/script-structures/${ID}/starter`) {
+        calls.marks.push(body);
+        const starter =
+          typeof body === 'object' && body !== null && 'starter' in body && body.starter === true;
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: ID,
+              reservedCreatorId: null,
+              starter,
+              createdAt: '2026-11-03T10:00:00.000Z',
+              current: {
+                ...EXAMPLE_SCRIPT_STRUCTURE,
+                id: '0192f3a0-0000-7000-8000-0000000000b1',
+                version: 1,
+                frozen: false,
+                updatedAt: '2026-11-03T10:00:00.000Z',
+              },
+            }),
+            { status: 200 },
+          ),
+        );
       }
       expect(url).toBe('/v1/script-structures');
       const sent = CreateScriptStructureBodySchema.parse(body);
@@ -39,6 +62,7 @@ function serve(): Calls {
           JSON.stringify({
             id,
             reservedCreatorId,
+            starter: false,
             createdAt: '2026-11-03T10:00:00.000Z',
             current: {
               ...content,
@@ -56,17 +80,17 @@ function serve(): Calls {
   return calls;
 }
 
-function renderWorkshop(): void {
-  if (starter === undefined) throw new Error('no starter');
+function renderWorkshop(basedOnVersion: number | null = null): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <Workshop
         start={{
           id: ID,
-          basedOnVersion: null,
+          basedOnVersion,
           frozen: false,
-          draft: { ...starter.body, reservedCreatorId: null },
+          starter: false,
+          draft: { ...EXAMPLE_SCRIPT_STRUCTURE, reservedCreatorId: null },
         }}
         onClose={() => undefined}
         onDirty={() => undefined}
@@ -86,13 +110,15 @@ describe('the workshop of a structure', () => {
     renderWorkshop();
     await waitFor(() => {
       expect(calls.previews).toContainEqual(
-        expect.objectContaining({ segmentKey: 'teasing', format: 'card' }),
+        expect.objectContaining({ segmentKey: 'premiere', format: 'card' }),
       );
     });
     expect(await screen.findByAltText('Carton de Étape 1')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Voir le carton de la série B' }));
     await waitFor(() => {
-      expect(calls.previews).toContainEqual(expect.objectContaining({ segmentKey: 'teasing', variant: 'B' }));
+      expect(calls.previews).toContainEqual(
+        expect.objectContaining({ segmentKey: 'premiere', variant: 'B' }),
+      );
     });
   });
 
@@ -134,6 +160,23 @@ describe('the workshop of a structure', () => {
     expect(calls.posts[0]).toMatchObject({ id: ID });
     const sent = CreateScriptStructureBodySchema.parse(calls.posts[0]);
     expect(sent.segments.at(-1)).toMatchObject({ kind: 'stage', name: 'Nouvelle étape' });
+  });
+
+  it('marks a saved structure as a structure de départ at once, never a structure not yet written (ADR 0179)', async () => {
+    serve();
+    renderWorkshop();
+    expect(screen.queryByRole('switch', { name: /Structure de départ/u })).toBeNull();
+    cleanup();
+    const calls = serve();
+    renderWorkshop(1);
+    const toggle = screen.getByRole('switch', { name: 'Structure de départ : non proposée' });
+    fireEvent.click(toggle);
+    await screen.findByText('Proposée pour démarrer une structure');
+    expect(calls.marks).toEqual([{ starter: true }]);
+    expect(
+      screen.getByRole('switch', { name: 'Structure de départ : proposée pour démarrer' }),
+    ).toHaveProperty('checked', true);
+    expect(calls.posts).toHaveLength(0);
   });
 
   it('moves a stage with Alt and the arrows, and drops the bridge it leaves', () => {

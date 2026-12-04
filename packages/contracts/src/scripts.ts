@@ -407,7 +407,7 @@ export const ReadableScriptColorSchema = ScriptColorSchema.refine((color) => scr
 });
 
 /**
- * Named colours for the workshop, after OnlyScript's (ADR 0064 § 1): flat ones and gradients, each readable (a test
+ * Named colours for the workshop, after the former tool's (ADR 0064 § 1): flat ones and gradients, each readable (a test
  * holds it). The owner may also pick his own.
  */
 export const SCRIPT_COLOR_PRESETS = [
@@ -505,6 +505,8 @@ export type ScriptStructureVersion = z.infer<typeof ScriptStructureVersionSchema
 export const ScriptStructureSchema = z.object({
   id: ScriptStructureIdSchema,
   reservedCreatorId: CreatorIdSchema.nullable(),
+  /** Offered to start a new structure from (« Structure de départ », ADR 0179). */
+  starter: z.boolean(),
   current: ScriptStructureVersionSchema,
   createdAt: z.iso.datetime(),
 });

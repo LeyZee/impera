@@ -179,6 +179,16 @@
 .st-bar__state[data-state='warn'] {
   color: var(--nv-warning);
 }
+/* « Structure de départ »: the owner's switch, beside « Enregistrer », stored at once (ADR 0179). */
+.st-bar__starter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  cursor: pointer;
+}
 .st-notes {
   display: flex;
   flex-direction: column;

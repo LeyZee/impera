@@ -1,6 +1,6 @@
 # Brainstorm 02 — Architecture cible, connecteur Reveal, moteur IA, stack
 
-Suite de [01-premier-echange.md](01-premier-echange.md). Écrit après lecture d'Imperium, d'OnlyScript, de la doc OnlyChat (toutes les rubriques), des politiques d'usage xAI / Mistral / Google / Venice, et des pages publiques de Reveal.
+Suite de [01-premier-echange.md](01-premier-echange.md). Écrit après lecture d'Imperium, de l'ancien outil, de la doc OnlyChat (toutes les rubriques), des politiques d'usage xAI / Mistral / Google / Venice, et des pages publiques de Reveal.
 
 Légende : **[Fait]** vérifié à la source · **[Hyp]** hypothèse · **[Reco]** ma recommandation · **[Q]** question qui change l'architecture.
 
@@ -32,15 +32,15 @@ Légende : **[Fait]** vérifié à la source · **[Hyp]** hypothèse · **[Reco]
 - Scripts = **échelle d'étapes à prix fixe**, prix croissants, remise = plancher, l'IA ne peut ni inventer un prix, ni descendre sous le plancher, ni réécrire le message d'une étape. **Les règles commerciales sont dans le code, pas dans le prompt.** C'est exactement ton §G.
 - Cooldowns : sexualisation (2 j pour un nouvel abonné), strict après script (10 h), timeout d'inactivité de script (1,5 h).
 - Humanisation : délai de réponse 1-15 min, découpage en bulles, « attente avant vidéo » égale à la durée du média comme si elle l'enregistrait.
-- **L'IA ne voit pas les médias** : elle se fie aux descriptions écrites à la main. C'est leur faiblesse, et c'est précisément ce qu'OnlyScript sait déjà faire.
+- **L'IA ne voit pas les médias** : elle se fie aux descriptions écrites à la main. C'est leur faiblesse, et c'est précisément ce que l'ancien outil sait déjà faire.
 - Playground = conversation simulée avec paramètres par conversation, 1 crédit par message. Pas de comparaison côte à côte.
 - MCP/API : lecture de tout (créatrices, scripts, fans, messages, notes), écriture limitée aux scripts/médias/réglages. L'agent externe n'écrit jamais aux fans.
 
 **[Fait]** Ce qui reste inconnu : la fréquence de polling, la latence réelle, le fournisseur LLM, la gestion des IP/empreintes, le comportement face aux déconnexions OF.
 
-### 1.2 OnlyScript : ce qu'on reprend (des contrats, pas du code)
+### 1.2 l'ancien outil : ce qu'on reprend (des contrats, pas du code)
 
-**[Fait]** OnlyScript est en Python/FastAPI + Vertex AI Gemini 2.5 Flash avec `BLOCK_NONE`. Trois choses sont d'une qualité à garder telles quelles comme **contrats** de Nirvana :
+**[Fait]** l'ancien outil est en Python/FastAPI + Vertex AI Gemini 2.5 Flash avec `BLOCK_NONE`. Trois choses sont d'une qualité à garder telles quelles comme **contrats** de Nirvana :
 
 1. **Le vocabulaire d'analyse média** (`onlychat_vocabulary.md`) : `factual_description` en 3e personne, `not_visible` (anti-hallucination, HARD STOP), `confidence_low` (l'IA nuance), `intensity`, `anatomy_visible`, `mood`, `cast_mode`. La phrase « *l'analyseur est les sens du chatbot* » est la bonne philosophie. On le reprend mot pour mot comme schéma Zod.
 2. **La vision sexting** (`vision_textgen_sexting_2026_07_03.md`) : montée progressive, ancrage sur ce qui est visible, kinks et **dégoûts garantis au niveau du code** (jamais un mot sur X si la modèle n'aime pas X). Ça devient une partie du schéma de persona et une garde post-génération.
@@ -113,7 +113,7 @@ Chaque message plateforme a un `platform_message_id` unique → dédoublonnage e
 
 | Rôle | Fait quoi | Sortie | Contraintes |
 |---|---|---|---|
-| **Sens** (media understanding) | Décrit photos/vidéos/vocaux : ceux de la créatrice (catalogue) et ceux que les fans envoient | JSON au vocabulaire OnlyScript (`factual_description`, `not_visible`, `intensity`, …) | Doit accepter l'explicite **en entrée**, vidéo native ou par frames |
+| **Sens** (media understanding) | Décrit photos/vidéos/vocaux : ceux de la créatrice (catalogue) et ceux que les fans envoient | JSON au vocabulaire de l'ancien outil (`factual_description`, `not_visible`, `intensity`, …) | Doit accepter l'explicite **en entrée**, vidéo native ou par frames |
 | **Cerveau** (brain) | Lit le contexte, décide : intention du fan, émotion, faits à mémoriser (déclaré / déduit), slots KYC manquants, risques (mineur suspecté, détresse, demande de rencontre, litige), **action** (répondre / proposer / attendre / relancer / passer la main) et un **brief de réponse** | JSON strict (Zod) | Décision commerciale **validée par le code** ensuite, jamais exécutée par le modèle |
 | **Voix** (voice) | Écrit le ou les messages dans la voix de la créatrice à partir du brief + persona + exemples + mémoire | Texte, découpé en bulles | Doit écrire cru sans filtre, en français féminin naturel |
 
@@ -131,7 +131,7 @@ Pourquoi séparer : (1) tu changes de fournisseur rôle par rôle, (2) le cervea
 | **Mistral** (La Plateforme, Paris) | **[Fait]** politique 11/06/2026 : rien sur le contenu adulte texte ; interdits : NCII, CSAM, « sexual services » exploitant des personnes | Oui (Mistral Medium 3.x multimodal) | Non natif | **Natif** | **Challenger** pour voix et cerveau (scores agrégés nettement sous Grok), atout : français natif et hébergeur UE. À tester pour les refus sur le très cru. |
 | **Venice API** | **[Fait]** autorise explicitement le roleplay adulte, modèles open-weight non censurés (Dolphin-Mistral 24B…) | **[Fait]** `qwen3-vl-235b-a22b` en vision | Non documenté | Correct | Candidat **voix** « sans filtre » et **sens** pour les médias des fans. Proxy anonymisant. |
 | **Open-weight hébergés** (Novita, Fireworks, Featherless) : Qwen3-VL 8B/30B/235B, Mistral Small 3.2 « abliterated » | Pas de politique de contenu au-delà du légal | Oui | **Qwen3-VL : vidéo native** | Correct | Candidat **sens** (vidéo) et voix de secours. Le plus indépendant. |
-| **Google Gemini 2.5 Flash (Vertex, BLOCK_NONE)** | **[Fait]** politique Google : interdit « *content created for the purpose of pornography or sexual gratification* » (exceptions artistiques…). **[Fait]** OnlyScript tourne dessus en prod pour **analyser** des médias explicites depuis des mois. | Excellent | **Native, excellente** | Excellent | Candidat **sens** (c'est de l'analyse, pas de la génération, et c'est prouvé chez toi), avec un risque de compte. Jamais pour la voix. |
+| **Google Gemini 2.5 Flash (Vertex, BLOCK_NONE)** | **[Fait]** politique Google : interdit « *content created for the purpose of pornography or sexual gratification* » (exceptions artistiques…). **[Fait]** L'ancien outil tourne dessus en prod pour **analyser** des médias explicites depuis des mois. | Excellent | **Native, excellente** | Excellent | Candidat **sens** (c'est de l'analyse, pas de la génération, et c'est prouvé chez toi), avec un risque de compte. Jamais pour la voix. |
 | Claude / GPT | Interdits en génération explicite | Oui | Non | Excellent | **Hors runtime**. Ils servent à développer, pas à chatter. Même le cerveau les mettrait en refus sur un sexting. |
 
 **[Reco]** Plan d'évaluation plutôt qu'un choix sur papier :
@@ -159,7 +159,7 @@ Principe que j'applique : **choisir ce qu'on ne regrettera pas, et rester ennuye
 
 | Décision | **Reco** | Alternatives écartées | Pourquoi |
 |---|---|---|---|
-| Langage | **TypeScript partout** (backend, extension, web, PWA) | Python pour l'IA (OnlyScript) | Un seul langage = contrats partagés (Zod) entre extension/backend/web, et un seul style pour les agents codeurs. Le traitement média (ffmpeg) se pilote très bien depuis Node. |
+| Langage | **TypeScript partout** (backend, extension, web, PWA) | Python pour l'IA (l'ancien outil) | Un seul langage = contrats partagés (Zod) entre extension/backend/web, et un seul style pour les agents codeurs. Le traitement média (ffmpeg) se pilote très bien depuis Node. |
 | Runtime | **Node 22 LTS** | Bun | Bun est rapide mais moins éprouvé sur des workers qui tournent des semaines. Zéro gain ici. |
 | Monorepo | **pnpm workspaces + Turborepo** | Multi-dépôts | Contrats partagés, un seul CI, une seule PR par fonctionnalité. |
 | Backend HTTP | **Fastify 5** + validation Zod + pino | NestJS, Hono | Nest donne des rails aux agents codeurs, c'est vrai, mais au prix de 2-3× de boilerplate, d'une injection de dépendances magique et d'une tendance aux services anémiques. Les frontières de modules viendront de la **structure de dossiers + règles ESLint** (§5), pas du framework. Hono est très bien mais plus pauvre en plugins pour un serveur long-running. Décision réversible : le domaine n'importe jamais Fastify. |
@@ -202,7 +202,7 @@ nirvana/
 │   │       ├── fans/         # CRM : faits, résumé, slots KYC
 │   │       ├── persona/      # chargement/validation des personas versionnées
 │   │       ├── agent/        # pipeline sens → cerveau → politique → voix → gardes
-│   │       ├── media/        # catalogue, descriptions (vocabulaire OnlyScript), ffmpeg
+│   │       ├── media/        # catalogue, descriptions (vocabulaire de l'ancien outil), ffmpeg
 │   │       ├── supervision/  # approbation, prise en main, notifications, journal
 │   │       ├── sales/        # (phase 6) offres, prix, ventes détectées
 │   │       └── scripts/      # (phase 6) structures, étapes, cartons, runs
@@ -278,10 +278,10 @@ Humanisation côté envoi : délai de réponse aléatoire dans une fenêtre, « 
 | `fan_facts` | Mémoire structurée | clé, valeur, catégorie, **déclaré / déduit**, source (message), confiance, date, rétention, `valid_until` |
 | `fan_summaries` | Résumé opérationnel | versionné, régénéré |
 | `persona_versions` | Persona | contenu YAML validé, actif ou non, auteur |
-| `media_assets` + `media_descriptions` | Catalogue + sens | vocabulaire OnlyScript, droits, prix, historique d'envoi par fan (anti-doublon) |
+| `media_assets` + `media_descriptions` | Catalogue + sens | vocabulaire de l'ancien outil, droits, prix, historique d'envoi par fan (anti-doublon) |
 | `llm_calls` | Trace | rôle, fournisseur, modèle, tokens, coût, latence, hash prompt, lien Langfuse |
 | `offers`, `sales` (phase 6) | Commercial | montants en **centimes entiers + devise** |
-| `scripts`, `script_steps`, `script_runs`, `cards` (phase 6) | Scripts et cartons | repris des structures OnlyScript |
+| `scripts`, `script_steps`, `script_runs`, `cards` (phase 6) | Scripts et cartons | repris des structures l'ancien outil |
 
 ### 5.5 Fiabilité et reprise (ta §11)
 
@@ -301,7 +301,7 @@ Humanisation côté envoi : délai de réponse aléatoire dans une fenêtre, « 
 2. **Journal d'événements** comme source de vérité des conversations (ajouter après = migration douloureuse).
 3. **Identité des fans** : `platform_account × platform_fan_id`, avec `person_id` prévu.
 4. **Contrats** `PlatformConnector` et `LlmGateway` : tout le reste s'y branche.
-5. **Vocabulaire média** (OnlyScript) : contrat entre sens, cerveau, voix, scripts.
+5. **Vocabulaire média** (l'ancien outil) : contrat entre sens, cerveau, voix, scripts.
 6. **Schéma de persona** (YAML versionné).
 7. **Argent** : entiers en centimes + devise, jamais de flottants.
 8. **Langue du code** (anglais) et glossaire.

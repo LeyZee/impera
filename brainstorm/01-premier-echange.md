@@ -111,7 +111,7 @@ Ce qu'il faudra comme accès, le moment venu :
 
 1. Transparence : OK pour l'approche « mention au profil + handoff humain sur question sincère » ?
 2. Accès Reveal créatrice pour le spike réseau (export HAR) ?
-3. Où sont les docs/code d'**Imperium** et d'**OnlyScript** (et la définition des « cartons ») ? Dépose-les dans le dossier Projet Nirvana ou dis-moi où les trouver.
+3. Où sont les docs/code d'**Imperium** et de **l'ancien outil de scripts** (et la définition des « cartons ») ? Dépose-les dans le dossier Projet Nirvana ou dis-moi où les trouver.
 4. `dans-tes-cordes` comme référence de conventions : oui / non ?
 5. Mode de démarrage : je recommande **copilote d'abord** (le bot propose, un humain valide en 1 clic) puis automatisation progressive par type de message. D'accord ?
 

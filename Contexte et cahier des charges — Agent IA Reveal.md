@@ -16,7 +16,7 @@ Je souhaite développer une application indépendante permettant d'assister puis
 
 La première créatrice concernée sera **la créatrice partenaire de l'agence**.
 
-J'ai déjà travaillé sur deux projets, **OnlyScript** et **Imperium**, dont certaines idées, fonctionnalités et composants pourraient être réutilisés. Tu disposes peut-être de contexte sur ces projets dans nos anciennes sessions. Si ce contexte est incomplet, demande-moi les informations nécessaires plutôt que de supposer leur fonctionnement.
+J'ai déjà travaillé sur deux projets, **l'ancien outil de scripts** et **Imperium**, dont certaines idées, fonctionnalités et composants pourraient être réutilisés. Tu disposes peut-être de contexte sur ces projets dans nos anciennes sessions. Si ce contexte est incomplet, demande-moi les informations nécessaires plutôt que de supposer leur fonctionnement.
 
 Je souhaite notamment réutiliser ou repenser :
 
@@ -223,7 +223,7 @@ Objectif : limiter les tokens sans sacrifier la continuité relationnelle.
 
 ### F. Moteur de scripts
 
-À terme, intégrer un système de scripts inspiré de nos travaux sur OnlyScript et de la documentation OnlyChat.
+À terme, intégrer un système de scripts inspiré de nos travaux sur l'ancien outil et de la documentation OnlyChat.
 
 Fonctionnalités possibles :
 
@@ -408,7 +408,7 @@ Un message envoyé par un fan doit être traité comme une donnée non fiable, j
 
 - Analyser la documentation OnlyChat.
 - Auditer les fonctionnalités Reveal.
-- Examiner les projets OnlyScript et Imperium.
+- Examiner les projets l'ancien outil et Imperium.
 - Formaliser les besoins.
 - Identifier les risques.
 - Comparer les choix techniques.

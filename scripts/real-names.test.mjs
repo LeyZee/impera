@@ -22,6 +22,7 @@ test('finds the name whatever its case, alone or glued to code', () => {
     'bit.ly/zelphine',
     "name: 'Zelphine'",
     'herZelphineVoice',
+    'ZelPhine',
   ]) {
     assert.equal(holdsName(text), true, text);
   }

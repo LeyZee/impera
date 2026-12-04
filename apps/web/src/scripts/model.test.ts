@@ -1,7 +1,7 @@
 import {
+  EXAMPLE_SCRIPT_STRUCTURE,
   SCRIPT_COLOR_PRESETS,
   SCRIPT_SEGMENTS_MAX,
-  SCRIPT_STARTERS,
   type ScriptSegment,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
@@ -24,11 +24,7 @@ import {
   type Draft,
 } from './model';
 
-const starter = (): Draft => {
-  const first = SCRIPT_STARTERS[0];
-  if (first === undefined) throw new Error('no starter');
-  return structuredClone(first.body);
-};
+const starter = (): Draft => structuredClone(EXAMPLE_SCRIPT_STRUCTURE);
 const keys = (segments: readonly ScriptSegment[]): string[] => segments.map((segment) => segment.key);
 
 describe('the workshop draft', () => {

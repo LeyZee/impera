@@ -312,7 +312,7 @@ if (!stagedOnly) {
     }
     for (const at of where) {
       (pending.has(r) ? warnings : errors).push(
-        `${at}: a real creator's name (CLAUDE.md, rule 8 bis): write « la créatrice », or the demo's name in code`,
+        `${at}: a real name the public repository must not carry (CLAUDE.md, rule 8 bis, scripts/real-names.mjs): write « la créatrice », or the demo's name in code`,
       );
     }
   }

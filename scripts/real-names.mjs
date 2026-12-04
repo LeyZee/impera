@@ -1,4 +1,5 @@
-// The real names the public repository must never carry (CLAUDE.md, rule 8 bis: no creator named), used by check 11 of
+// The real names the public repository must never carry (CLAUDE.md, rule 8 bis: no creator named, nor the agency's
+// former scripts tool, ADR 0179), used by check 11 of
 // scripts/check-repo.mjs. Each is kept as the SHA-256 of the lowercased word, so that the check does not write them
 // itself. A name to add: `printf %s <word> | sha256sum`, lowercased, one word per entry.
 import { createHash } from 'node:crypto';
@@ -6,6 +7,7 @@ import { createHash } from 'node:crypto';
 const REAL_NAME_DIGESTS = new Set([
   '203b8f4f543a3752bd0257b849fbcec563bef32952c1ab0d4814a5de27988821',
   '62564f81f6e657862e1fd01c56f758f78d0155c465bcd6a64e4fbdef8ea1fe6b',
+  '846fe21a9603a6bcef5989fb95bed4ed84d60cad3bb9a1e0c7d653a562da21c5',
 ]);
 
 const digestOf = (word) => createHash('sha256').update(word).digest('hex');
@@ -33,7 +35,8 @@ export function createRealNameFinder(digests = REAL_NAME_DIGESTS) {
   const holdsName = (token) => {
     let found = seen.get(token);
     if (found === undefined) {
-      found = wordsOf(token).some((word) => digests.has(digestOf(word)));
+      // The token whole (`OnlyName`), then its camelCase parts (`herNameVoice`).
+      found = [token.toLowerCase(), ...wordsOf(token)].some((word) => digests.has(digestOf(word)));
       seen.set(token, found);
     }
     return found;

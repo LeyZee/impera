@@ -11,9 +11,9 @@ import {
   SetScriptCadenceBodySchema,
   ScriptStructureIdSchema,
   ScriptStructureListSchema,
-  SCRIPT_STARTERS,
   ScriptCardPreviewBodySchema,
   ScriptStarterListSchema,
+  SetScriptStarterBodySchema,
   ScriptStructureSchema,
   type CreatorId,
   type ScriptErrorCode,
@@ -148,15 +148,36 @@ export function createScriptRoutes(
       (request) => store.list(signedIn(request.user)),
     );
 
-    // The starter structures the workshop offers to duplicate (ADR 0064 § 4): data of the contracts, the same for every
-    // agency. Duplicating one is an ordinary POST of its body under a new id.
+    // The structures de départ the workshop offers to duplicate (ADR 0179): the agency's own, marked by the owner and
+    // read under her session; none until one is marked. Duplicating one is an ordinary POST of its body under a new id.
     app.get(
       '/script-structures/starters',
       {
         preValidation: requireRole('owner', 'operator'),
         schema: { response: { 200: ScriptStarterListSchema } },
       },
-      () => ({ starters: [...SCRIPT_STARTERS] }),
+      (request) => store.starters(signedIn(request.user)),
+    );
+
+    app.put(
+      '/script-structures/:structureId/starter',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: StructureParamsSchema,
+          body: SetScriptStarterBodySchema,
+          response: { 200: ScriptStructureSchema },
+        },
+      },
+      async (request) => {
+        const marked = await store.setStarter(
+          request.params.structureId,
+          request.body.starter,
+          signedIn(request.user),
+        );
+        if (marked === null) throw new ScriptStructureNotFound();
+        return marked;
+      },
     );
 
     app.get(

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {
   CreatorIdSchema,
-  SCRIPT_STARTERS,
+  EXAMPLE_SCRIPT_STRUCTURE,
   ScriptQueueBodySchema,
   ScriptStructureIdSchema,
   ScriptStructureVersionIdSchema,
@@ -29,14 +29,13 @@ const NAMES = new Map<ScriptStructureId, string>();
 
 function structure(id: ScriptStructureId, name: string): ScriptStructure {
   NAMES.set(id, name);
-  const starter = SCRIPT_STARTERS[0];
-  if (starter === undefined) throw new Error('no starter');
   return {
     id,
     reservedCreatorId: null,
+    starter: false,
     createdAt: '2026-11-03T10:00:00.000Z',
     current: {
-      ...starter.body,
+      ...EXAMPLE_SCRIPT_STRUCTURE,
       name,
       id: ScriptStructureVersionIdSchema.parse(id.replace(/a(\d)$/u, 'b$1')),
       version: 1,

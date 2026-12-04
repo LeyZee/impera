@@ -333,7 +333,7 @@ Une faille ? Ne l'ouvrez pas en issue publique : signalez-la en privé à [LeyZe
 
 - **Conçu et dirigé par** [Charles Altman](https://github.com/LeyZee), co-fondateur d'[IMPERA Agency](https://impera-agency.com), qui porte la vision produit, les décisions et la revue.
 - **Architecture, documentation et code** : des sessions Claude, une fiche de tâche à la fois, sous les règles de ce dépôt.
-- **Héritage** : des concepts d'Imperium, d'OnlyScript et d'OnlyChat, sans réutilisation de code.
+- **Héritage** : des concepts d'Imperium, de l'ancien outil et d'OnlyChat, sans réutilisation de code.
 
 ## Licence
 

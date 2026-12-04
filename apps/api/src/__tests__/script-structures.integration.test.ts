@@ -1,4 +1,5 @@
 import {
+  EXAMPLE_SCRIPT_STRUCTURE,
   newId,
   ScriptQueueRefusalsSchema,
   ScriptQueueSchema,
@@ -157,19 +158,51 @@ describe('script structures (SC-01, /v1/script-structures)', () => {
     expect(await list(chatter)).toEqual([]);
   });
 
-  it('offers the starter structures to the agency, and one is duplicated by an ordinary POST', async () => {
+  it('offers the structures de départ the owner marked, none shipped, and one is duplicated by an ordinary POST', async () => {
     const starters = async (headers: Record<string, string>) =>
-      server.inject({ method: 'GET', url: '/v1/script-structures/starters', headers });
-    expect((await starters({})).statusCode).toBe(401);
-    const listed = ScriptStarterListSchema.parse((await starters(manager)).json()).starters;
-    const onlyscript = listed.find((starter) => starter.key === 'onlyscript');
-    if (onlyscript === undefined) throw new Error('no OnlyScript starter');
-    const created = await post(owner, { ...onlyscript.body, id: newId(ScriptStructureIdSchema) });
-    expect(created.statusCode).toBe(201);
-    expect(ScriptStructureSchema.parse(created.json()).current).toMatchObject({
-      name: 'Structure de départ',
-      moment: 'both',
+      ScriptStarterListSchema.parse(
+        (await server.inject({ method: 'GET', url: '/v1/script-structures/starters', headers })).json(),
+      ).starters;
+    const mark = (headers: Record<string, string>, id: string, starter: boolean) =>
+      server.inject({
+        method: 'PUT',
+        url: `/v1/script-structures/${id}/starter`,
+        headers,
+        payload: { starter },
+      });
+    expect(
+      (await server.inject({ method: 'GET', url: '/v1/script-structures/starters', headers: {} })).statusCode,
+    ).toBe(401);
+    expect(await starters(manager)).toEqual([]);
+
+    const id = newId(ScriptStructureIdSchema);
+    expect((await post(owner, { ...EXAMPLE_SCRIPT_STRUCTURE, id })).statusCode).toBe(201);
+    expect((await mark(manager, id, true)).statusCode).toBe(403);
+    expect((await mark(owner, newId(ScriptStructureIdSchema), true)).statusCode).toBe(404);
+    const marked = await mark(owner, id, true);
+    expect(marked.statusCode).toBe(200);
+    expect(ScriptStructureSchema.parse(marked.json()).starter).toBe(true);
+
+    const listed = await starters(manager);
+    expect(listed.map((starter) => starter.key)).toEqual([id]);
+    const [offered] = listed;
+    if (offered === undefined) throw new Error('no structure de départ');
+    const copy = await post(owner, { ...offered.body, id: newId(ScriptStructureIdSchema) });
+    expect(copy.statusCode).toBe(201);
+    expect(ScriptStructureSchema.parse(copy.json())).toMatchObject({
+      starter: false,
+      current: { name: EXAMPLE_SCRIPT_STRUCTURE.name, moment: 'both' },
     });
+
+    expect((await mark(owner, id, false)).statusCode).toBe(200);
+    expect(await starters(owner)).toEqual([]);
+    const audited = await test.admin.db
+      .select({ details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.entityId, id));
+    expect(audited.map((row) => row.details)).toEqual(
+      expect.arrayContaining([{ starter: true }, { starter: false }]),
+    );
   });
 
   it('previews the card of a draft for the owner, as an SVG, even when the draft breaks a rule', async () => {

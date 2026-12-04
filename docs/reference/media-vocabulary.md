@@ -2,7 +2,7 @@
 
 Version `1.1.0` (la `1.0.0` reste lisible telle quelle). Schéma Zod : `packages/contracts/src/media.ts` (`MediaDescriptionSchema`), avec les champs en camelCase dans le code (`vocabularyVersion`, `factualDescription`…) ; le YAML ci-dessous garde les noms de la conception. Toute description en base porte sa version.
 
-## Principes (hérités d'OnlyScript)
+## Principes (hérités de l'ancien outil)
 
 1. **Factuel, pas interprétatif.** Le modèle décrit ce qui est visible. Il ne devine pas, il marque `not_visible` ou `confidence_low`.
 2. **Vocabulaire fermé** pour tout ce qui sert à décider (intensité, anatomie, ambiance) ; texte libre seulement pour `factual_description`.
