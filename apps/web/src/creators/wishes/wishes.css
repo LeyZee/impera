@@ -181,6 +181,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--nv-space-3);
+  /* A label on two lines never pushes its field below its neighbour's. */
+  align-items: end;
   max-width: 600px;
 }
 .ew-tiers__label {
