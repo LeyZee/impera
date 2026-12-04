@@ -336,6 +336,13 @@ describe('an AI outage over (IA-07)', () => {
     expect(other).not.toHaveProperty('voiceBack');
   });
 
+  it('says a missing key as a step left, not an outage (recette L08-M01)', () => {
+    const [first] = todos([held('A')], NOW, { stopped: false, voice: { ok: false, keyMissing: true } });
+    expect(first?.why).toContain('pas encore de clé IA');
+    expect(first?.why).toContain('Réglages › Modèles IA');
+    expect(first).not.toHaveProperty('voiceBack');
+  });
+
   it('never says « Lyah de retour » during the outage (recette 27/11, A9, PARC-04)', () => {
     // The brain fails first and the voice is never called: its health looks fine, no call answered since.
     expect(

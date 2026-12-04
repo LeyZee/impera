@@ -192,5 +192,5 @@ export function refundsLine(insights: Pick<AgencyInsights, 'refundList'>): strin
 
 /** « Net 6 970 € · 94 ventes »: the answer of the detail of the money. */
 export function detailLine(current: AgencyInsights['totals']['current']): string {
-  return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ventes`;
+  return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ${current.sales > 1 ? 'ventes' : 'vente'}`;
 }
