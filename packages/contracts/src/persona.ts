@@ -55,6 +55,8 @@ export const PERSONA_BOUNDS = {
   kycMinHoursBeforeFollowing: [0, 24],
   sexualizationInitiateAfterHours: [0, 168],
   sexualizationMinDesireToOpen: [20, 70],
+  sexualizationDodgesBeforePause: [1, 10],
+  sexualizationPauseDaysAfterDodges: [1, 30],
   scriptMinDesire: [50, 90],
   scriptCooldownHours: [0, 24],
   scriptAfterPurchaseHours: [24, 72],
@@ -250,6 +252,12 @@ export const PersonaStrategiesSchema = z.strictObject({
       initiate_after_hours: intIn(PERSONA_BOUNDS.sexualizationInitiateAfterHours),
       /** His desire score (P3-12) before she opens it herself; absent, 40 (`DEFAULT_MIN_DESIRE_TO_OPEN`). */
       min_desire_to_open: intIn(PERSONA_BOUNDS.sexualizationMinDesireToOpen).optional(),
+      /**
+       * Her switch spaced out (Charles, 04/12/2026): once he dodged it this many days in a row, she waits
+       * `pause_days_after_dodges` days before trying again. Both entered by Charles; either absent, a try every day.
+       */
+      dodges_before_pause: intIn(PERSONA_BOUNDS.sexualizationDodgesBeforePause).optional(),
+      pause_days_after_dodges: intIn(PERSONA_BOUNDS.sexualizationPauseDaysAfterDodges).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   script_launch: z
