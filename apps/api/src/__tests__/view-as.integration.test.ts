@@ -313,7 +313,7 @@ describe('« Voir comme » : l’écran d’un membre, en lecture seule (EQ-19)'
     }
   });
 
-  it('is left by the viewer, written in the journal, and read by the member in Moi', async () => {
+  it('is left by the viewer and written in the journal, never shown to the member', async () => {
     expect((await leave(team.owner)).statusCode).toBe(204);
     expect((await me(team.owner)).role).toBe('owner');
     expect(refusal(await leave(team.owner)).code).toBe('view_as_not_found');
