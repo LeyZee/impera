@@ -202,6 +202,37 @@ export async function onCreatorList(tx: Transaction, userId: string, creatorId: 
   return row !== undefined;
 }
 
+/** The creators of the person's own list (`user.creator_ids`), read in the caller's transaction. */
+export async function creatorListOf(tx: Transaction, userId: string): Promise<readonly string[]> {
+  const [row] = await tx
+    .select({ creatorIds: schema.user.creatorIds })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  return row?.creatorIds ?? [];
+}
+
+/**
+ * The team members an active manager reaches (avenant du 04/12/2026 à l'ADR 0023): his own record, and those whose
+ * account follows at least one creator of his own list. A member who works only for other creators is out of reach,
+ * as if he did not exist. Read in the caller's transaction, under its policies; the scope (`agency`) is the caller's to
+ * check: the owner is never bounded here.
+ */
+export async function membersInReach(tx: Transaction, userId: string): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ id: schema.teamMembers.id })
+    .from(schema.teamMembers)
+    .innerJoin(schema.user, eq(schema.user.id, schema.teamMembers.userId))
+    .where(
+      sql`(${schema.teamMembers.userId} = ${userId} or ${schema.user.creatorIds} && (select u.creator_ids from "user" u where u.id = ${userId}))`,
+    );
+  return new Set(rows.map((row) => row.id));
+}
+
+/** Whether one member is within an active manager's reach (`membersInReach`). */
+export async function memberInReach(tx: Transaction, userId: string, memberId: string): Promise<boolean> {
+  return (await membersInReach(tx, userId)).has(memberId);
+}
+
 /**
  * Moves a `withMember` or `withTenantMember` transaction to another creator, for what touches several creators at
  * once: a reader of several creators, a swap of shifts on two creators, a leave whose approval reads every creator of
