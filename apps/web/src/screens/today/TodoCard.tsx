@@ -120,7 +120,7 @@ export function TodoCard({
             index={index++}
             tone="due"
             title="Installer et relier l’extension"
-            sub="Ton outil de travail pendant le shift : à faire une fois sur ton ordinateur, avant ton premier shift."
+            sub="Ton outil de travail pendant le shift : à faire une fois sur ton ordinateur."
             go="Installer"
             to="/aide/extension"
           />

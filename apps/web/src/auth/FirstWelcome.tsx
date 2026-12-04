@@ -235,7 +235,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={3}
           title="Complète ton dossier"
-          text="Tes coordonnées et ta facturation : sans elles, pas de paie."
+          text="Tes coordonnées et ta facturation : sans elles, pas de facture à ton nom."
           action="Remplir"
           onClick={() => {
             onGo('/moi/dossier');

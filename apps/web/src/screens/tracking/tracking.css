@@ -652,6 +652,11 @@
 .tr-row__creator {
   flex: none;
 }
+/* « Maintenant », the word of Aujourd'hui's « À qui parler » (L03-11): his next fan, in the agent's calm tone. */
+.tr-row__now {
+  flex: none;
+  color: var(--nv-success);
+}
 /*
  * In a narrow list (the side column on a computer, the whole screen on a phone), the state pill and the creator's tag
  * left the pseudo a few pixels: « f… » (EXT-02). There, the pill goes under the pseudo, and the pseudo keeps the line.
