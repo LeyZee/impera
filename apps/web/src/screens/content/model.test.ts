@@ -214,6 +214,9 @@ describe('Contenu: the rules of her screen (CR-06 d)', () => {
     expect(linesOf(dropOf({ state: 'blocked', files: [refused] }))).toEqual([refused]);
     expect(linesOf(dropOf({ state: 'ready', files: [kept, refused] }))).toEqual([refused]);
     expect(linesOf(dropOf({ state: 'ready', files: [kept] }))).toEqual([]);
+    // Recette L08-B05: a file she had already sent keeps its line once the drop is ready.
+    const twice = fileOf({ state: 'duplicate' });
+    expect(linesOf(dropOf({ state: 'ready', files: [kept, twice] }))).toEqual([twice]);
     expect(linesOf(dropOf({ state: 'uploading', files: [refused] }))).toEqual([]);
   });
 

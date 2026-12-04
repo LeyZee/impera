@@ -464,6 +464,8 @@ export function linesOf(drop: ContentDrop): ContentDropFile[] {
   return drop.files.filter(
     (file) =>
       file.state === 'refused' ||
+      // Already in her library (recette L08-B05): said on the card once settled, not only while it went up.
+      file.state === 'duplicate' ||
       file.redo !== null ||
       file.state === 'awaiting' ||
       file.state === 'received',
