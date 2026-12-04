@@ -62,7 +62,7 @@ describe('Créatrices › Compte › Textes des scripts', () => {
     serve(OFF);
     renderSection();
     const toggle = await screen.findByRole<HTMLInputElement>('switch', {
-      name: 'Lyah joue les textes de l’agence',
+      name: /^Lyah joue les textes de l’agence/u,
     });
     expect(toggle.checked).toBe(false);
     expect(screen.getByLabelText<HTMLInputElement>(JUST_AFTER).value).toBe('');
@@ -72,7 +72,7 @@ describe('Créatrices › Compte › Textes des scripts', () => {
   it('saves the switch and delays in seconds, an empty one as never', async () => {
     const puts = serve(OFF);
     renderSection();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Lyah joue les textes de l’agence' }));
+    fireEvent.click(await screen.findByRole('switch', { name: /^Lyah joue les textes de l’agence/u }));
     type(JUST_AFTER, '47');
     unit(JUST_AFTER, 's');
     type(UNREAD, '13');

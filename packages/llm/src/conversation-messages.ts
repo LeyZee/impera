@@ -106,7 +106,7 @@ const BASE_TEXT_LABELS: Readonly<Record<VoiceBaseTextMoment, string>> = {
   just_after:
     'Texte de base de l’agence, juste après l’envoi : adapte-le, garde son sens, ne promets rien de plus que ce que contient l’envoi.',
   nudge:
-    'Texte de base de l’agence pour l’unique relance de cette étape : adapte-le, garde son sens, sans reproche, sans remise, sans rien promettre de plus que ce que contient l’envoi.',
+    'Texte de base de l’agence pour l’unique relance de cette étape : adapte-le, garde son sens, sans reproche, sans remise, sans rien promettre de plus que ce que contient l’envoi. Tu ne sais pas s’il l’a ouvert : ne lui dis jamais qu’il l’a vu ou ouvert.',
 };
 
 /** The script step code decided (ADR 0098 § 5), as the voice reads it: every value written by code or the agency. */

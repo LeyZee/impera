@@ -289,6 +289,7 @@ describe('LlmGateway', () => {
     const nudge = JSON.stringify(xai.doGenerateCalls[1]?.prompt);
     expect(nudge).toContain('pour l’unique relance de cette étape');
     expect(nudge).toContain('sans remise');
+    expect(nudge).toContain('ne lui dis jamais qu’il l’a vu ou ouvert');
     expect(nudge).toContain('Prix : aucun, ne parle pas de prix.');
   });
 

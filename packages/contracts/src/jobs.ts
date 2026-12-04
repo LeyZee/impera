@@ -264,7 +264,7 @@ export const JOB_PAYLOADS = {
   /**
    * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid
    * step. Queued by `conversation.send` once the step left, at the owner's delay, under the key
-   * `conversation.script_after_media:<conversationId>:<stepRef>:<trigger>`. A message of his since, a run that moved
+   * `conversation.script_after_media:<conversationId>:<scriptRef>:<stepIndex>:<trigger>`. A message of his since, a run that moved
    * or ended, or anything that stops her writing: it falls, never put off.
    */
   'conversation.script_after_media': conversationJob.extend({

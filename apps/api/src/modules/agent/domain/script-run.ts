@@ -49,7 +49,7 @@ interface PlatformScriptStepView {
   readonly texts?: StepTexts;
   /**
    * His messages asked before this step when it is paid and follows a purchase (ADR 0112 § 9), as the agency set it,
-   * only when she plays her texts. Absent: the code's own pace between two paid steps.
+   * only when she plays her texts; never below the code's own pace between two paid steps, which is also its default.
    */
   readonly rhythm?: number;
 }
@@ -666,8 +666,8 @@ function nextInOpenRun(
   if (step === null) return { kind: 'none', reason: 'no_script' };
   if (!input.hotSession) return { kind: 'none', reason: 'cold_session' };
   if (scriptStepsHeld(input.offer.flags, input.careMode)) return { kind: 'none', reason: 'held' };
-  // The agency's rhythm for this step when she plays her texts (ADR 0112 § 9), else the code's own pace.
-  const pace = script.steps[next]?.rhythm ?? MIN_MESSAGES_BETWEEN_PAID_STEPS;
+  // The agency's rhythm for this step when she plays her texts (ADR 0112 § 9), never below the code's own pace.
+  const pace = Math.max(script.steps[next]?.rhythm ?? 0, MIN_MESSAGES_BETWEEN_PAID_STEPS);
   if (
     step.kind === 'paid' &&
     last?.outcome === 'bought' &&

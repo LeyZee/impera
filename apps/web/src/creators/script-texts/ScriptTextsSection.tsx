@@ -2,10 +2,11 @@ import type { CreatorId, ScriptTextsBody } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
-import { Field, Segment } from '../persona/fields';
+import { Field, Segment, SwitchRow } from '../persona/fields';
 
 import { saveScriptTexts, scriptTextsKey, useScriptTexts } from './api';
 import { bodyOf, DELAY_FIELDS, DELAY_UNIT_OPTIONS, formOf, sameForms } from './model';
+import '../persona/persona.css';
 import '../fan-tiers/fan-tiers.css';
 import '../meeting-tiers/meeting-tiers.css';
 import './script-texts.css';
@@ -55,63 +56,58 @@ function ScriptTextsFormView({
         Textes des scripts
       </h2>
       <p className="ft-lead">
-        Lyah joue les textes écrits dans l’éditeur de scripts : le teaser avant le média, le rythme de chaque
-        étape, puis les messages après le média. Elle les adapte à ce que le fan vient de dire, sans rien
-        promettre de plus que le média. Une seule relance par étape payante. Un délai laissé vide : ce message
-        ne part pas.
+        Lyah joue les textes écrits dans l’éditeur de scripts, autour du média de chaque étape.
       </p>
       <form
-        className="ft-fields mt-fields"
+        className="st-form"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
         }}
       >
-        <label className="st-switch" htmlFor={`${id}-enabled`}>
-          <span>Lyah joue les textes de l’agence</span>
-          <input
-            id={`${id}-enabled`}
-            type="checkbox"
-            role="switch"
-            className="nv-switch"
-            checked={form.enabled}
-            disabled={saving}
-            onChange={(event) => {
-              setForm({ ...form, enabled: event.target.checked });
-              setNotice(null);
-            }}
-          />
-        </label>
-        {DELAY_FIELDS.map(([key, label]) => (
-          <Field key={key} label={label} id={`${id}-${key}`}>
-            <div className="mt-duration">
-              <input
-                id={`${id}-${key}`}
-                className="nv-glass nv-field__control ps-input mt-amount"
-                inputMode="numeric"
-                autoComplete="off"
-                value={form.delays[key].amount}
-                disabled={saving}
-                onChange={(event) => {
-                  setForm({
-                    ...form,
-                    delays: { ...form.delays, [key]: { ...form.delays[key], amount: event.target.value } },
-                  });
-                  setNotice(null);
-                }}
-              />
-              <Segment
-                label={`Unité : ${label}`}
-                options={DELAY_UNIT_OPTIONS}
-                value={form.delays[key].unit}
-                onChange={(unit) => {
-                  setForm({ ...form, delays: { ...form.delays, [key]: { ...form.delays[key], unit } } });
-                  setNotice(null);
-                }}
-              />
-            </div>
-          </Field>
-        ))}
+        <SwitchRow
+          label="Lyah joue les textes de l’agence"
+          detail="Elle les adapte à ce que le fan vient de dire."
+          checked={form.enabled}
+          onChange={(enabled) => {
+            setForm({ ...form, enabled });
+            setNotice(null);
+          }}
+        />
+        <h3 className="nv-h3">Messages après le média</h3>
+        <div className="ft-fields mt-fields">
+          {DELAY_FIELDS.map(([key, label]) => (
+            <Field key={key} label={label} id={`${id}-${key}`}>
+              <div className="mt-duration">
+                <input
+                  id={`${id}-${key}`}
+                  className="nv-glass nv-field__control ps-input mt-amount"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={form.delays[key].amount}
+                  disabled={saving}
+                  onChange={(event) => {
+                    setForm({
+                      ...form,
+                      delays: { ...form.delays, [key]: { ...form.delays[key], amount: event.target.value } },
+                    });
+                    setNotice(null);
+                  }}
+                />
+                <Segment
+                  label={`Unité : ${label}`}
+                  options={DELAY_UNIT_OPTIONS}
+                  value={form.delays[key].unit}
+                  onChange={(unit) => {
+                    setForm({ ...form, delays: { ...form.delays, [key]: { ...form.delays[key], unit } } });
+                    setNotice(null);
+                  }}
+                />
+              </div>
+            </Field>
+          ))}
+        </div>
+        <p className="ps-hint">Un délai laissé vide : ce message ne part pas.</p>
         {'problem' in read && dirty ? (
           <p className="ft-problem" role="alert">
             {read.problem}

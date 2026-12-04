@@ -505,14 +505,14 @@ describe('nextScriptStep', () => {
     expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 4 })).toMatchObject({
       kind: 'send_step',
     });
-    // A rhythm of 0: no wait after a purchase.
+    // A rhythm of 0 never goes below the code's own pace: one message of his is not enough.
     const none = {
       ...NIGHT,
       steps: NIGHT.steps.map((step, index) => (index === 3 ? { ...step, rhythm: 0 } : step)),
     };
     expect(
-      nextScriptStep({ ...base, latest: { run: bought, script: none }, hisMessagesSinceBought: 0 }),
-    ).toMatchObject({ kind: 'send_step' });
+      nextScriptStep({ ...base, latest: { run: bought, script: none }, hisMessagesSinceBought: 1 }),
+    ).toEqual({ kind: 'none', reason: 'in_tension' });
   });
 
   it('holds the next step of a cold session, a held fan, or a paid step the policy refuses', () => {
