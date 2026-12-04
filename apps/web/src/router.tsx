@@ -690,7 +690,7 @@ const myPlanning = createRoute({
 });
 
 /**
- * Agence › Publications (maquette validée le 03/12, ADR 0179): every network on one screen, the owner's; the root's guard
+ * Agence › Publications (maquette validée le 03/12, ADR 0181): every network on one screen, the owner's; the root's guard
  * sends anyone else to their first screen. Its address opens À faire.
  */
 const publications = createRoute({

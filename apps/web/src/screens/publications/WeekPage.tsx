@@ -30,13 +30,19 @@ const WEEKDAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const;
 /** The lines of the week: each (network, type) that has publications, then each network not wired yet, dimmed. */
 function linesOf(week: PublicationsWeek): Line[] {
   const lines: Line[] = [];
-  for (const network of PUBLICATION_NETWORKS) {
+  const wiredOf = (network: PublicationNetwork): boolean =>
+    week.networks.find((one) => one.network === network)?.wired ?? false;
+  // Networks wired first, the ones not wired yet at the foot (Design, 04/12).
+  const order = [
+    ...PUBLICATION_NETWORKS.filter((network) => wiredOf(network)),
+    ...PUBLICATION_NETWORKS.filter((network) => !wiredOf(network)),
+  ];
+  for (const network of order) {
     const kinds = [
       ...new Set(week.publications.filter((one) => one.network === network).map((one) => one.kind)),
     ];
     for (const kind of kinds) lines.push({ network, kind });
-    const wired = week.networks.find((one) => one.network === network)?.wired ?? false;
-    if (kinds.length === 0 && !wired) lines.push({ network, kind: null });
+    if (kinds.length === 0 && !wiredOf(network)) lines.push({ network, kind: null });
   }
   return lines;
 }
@@ -170,6 +176,23 @@ export function WeekPage({
             <b className="nv-num">{counted.filter((one) => one.reused).length}</b>reprises ↺
           </div>
         </div>
+        <ul className="pb-week__legend" aria-label="Légende">
+          <li>
+            <span className="pb-slot__dot" data-dot="todo" aria-hidden="true" />à relire
+          </li>
+          <li>
+            <span className="pb-slot__dot" data-dot="ok" aria-hidden="true" />
+            relu ou parti
+          </li>
+          <li>
+            <span className="pb-slot__dot" data-dot="warn" aria-hidden="true" />
+            rien n’est parti
+          </li>
+          <li>
+            <span className="pb-slot__dot" data-dot="bad" aria-hidden="true" />
+            en échec
+          </li>
+        </ul>
         <div className="pb-week__days" role="group" aria-label="Jour">
           {days.map((day, index) => (
             <button
@@ -212,7 +235,7 @@ export function WeekPage({
               role="row"
               data-off={line.kind === null || undefined}
             >
-              <span role="rowheader">
+              <span role="rowheader" className="pb-week__rh">
                 <LineLabel line={line} />
               </span>
               {days.map((day) => (

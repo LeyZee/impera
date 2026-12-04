@@ -84,7 +84,7 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
       ['/entrainer', 'chatting'],
       // Créatrices first: her sheet holds her scripts and her vault, two clicks away (ADR 0149 § 2).
       ['/creatrices', 'agency'],
-      // Everything that goes out in public, every network on one screen (ADR 0179): beside her sheet, before the team.
+      // Everything that goes out in public, every network on one screen (ADR 0181): beside her sheet, before the team.
       ['/publications', 'agency'],
       ['/equipe', 'agency'],
       ['/paie', 'agency'],
@@ -92,8 +92,8 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
       ['/trafic', 'agency'],
     ],
     settings: true,
-    // Publications takes Équipe's place on the bar: X's comments are posted from the phone (ADR 0179); Équipe under Plus.
-    phone: ['/', '/suivi', '/creatrices', '/publications'],
+    // Publications stays under « Plus » on the phone; whether it takes a place on the bar is Charles's choice.
+    phone: ['/', '/suivi', '/creatrices', '/equipe'],
     shortcuts: ['/', '/suivi', '/equipe', '/creatrices'],
     labels: AGENCY_LABELS,
   },

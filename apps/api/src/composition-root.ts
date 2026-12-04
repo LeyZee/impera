@@ -498,7 +498,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     },
     channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
   });
-  // Publications (ADR 0179): one screen for every network, fed by each one's publishing as it is wired.
+  // Publications (ADR 0181): one screen for every network, fed by each one's publishing as it is wired.
   const publications = wirePublications(shared, { telegram: telegram.module });
   // Her vault's files read by the connectors, described as her drops are, reduced by the drops' pictures (ADR 0113).
   const vaultDescriptions = wireVaultDescriptions(shared, {

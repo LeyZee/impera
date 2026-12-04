@@ -11,6 +11,7 @@ import { grouped, notWiredLine, placeOf, verdictWords } from './model';
 import { ChannelRefused } from '@/creators/telegram/api';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { Chevron } from '@/screens/dashboard/parts';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 const HOUR_MS = 3_600_000;
@@ -115,7 +116,7 @@ export function TodayPage(): JSX.Element {
               </b>
             )}
           </span>
-          <span className="pb-chev" aria-hidden="true" />
+          <Chevron className="pb-chev" />
         </Link>
       </section>
       <Quiet view={view} />

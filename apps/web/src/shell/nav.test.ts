@@ -90,8 +90,7 @@ describe('layoutRail, once every screen exists', () => {
   it('titles both families of the owner, and puts on « Plus » what his phone has no room for', () => {
     const layout = layoutRail('owner', all);
     expect([...layout.headed]).toEqual(['chatting', 'agency']);
-    // Publications holds Équipe's place on the bar (ADR 0179): X's comments are posted from the phone.
-    expect([...layout.more]).toEqual(['/entrainer', '/equipe', '/paie', '/trafic', '/reglages']);
+    expect([...layout.more]).toEqual(['/entrainer', '/publications', '/paie', '/trafic', '/reglages']);
   });
 
   it('keeps five tabs on the bar, without « Plus », for the chatter', () => {
@@ -104,7 +103,7 @@ describe('layoutRail, once every screen exists', () => {
 
   it('fills the bar from the phone order, then the rail order, when only Équipe is new', () => {
     const layout = layoutRail('owner', (section) => section !== '/creatrices' && section !== '/moi');
-    expect([...layout.more]).toEqual(['/equipe', '/paie', '/trafic', '/reglages']);
+    expect([...layout.more]).toEqual(['/publications', '/paie', '/trafic', '/reglages']);
     expect([...layout.headed]).toEqual(['chatting', 'agency']);
   });
 });
@@ -156,8 +155,8 @@ describe('railOf, with the screens of today', () => {
   it('titles Chatting and Agence, and puts what the phone bar cannot hold under « Plus »', () => {
     const rail = railOf(owner);
     expect([...rail.headed]).toEqual(['chatting', 'agency']);
-    // The bar keeps Dashboard, Suivi, Créatrices and Publications (ADR 0024, ADR 0179): the rest goes under « Plus ».
-    expect([...rail.more]).toEqual(['/entrainer', '/equipe', '/paie', '/trafic', '/reglages']);
+    // The bar keeps Dashboard, Suivi, Créatrices and Équipe (ADR 0024): Entraîner, Publications and the rest under « Plus ».
+    expect([...rail.more]).toEqual(['/entrainer', '/publications', '/paie', '/trafic', '/reglages']);
   });
 
   it('titles nothing for an operator, whose Suivi and Créatrices are alone, and needs no « Plus »', () => {

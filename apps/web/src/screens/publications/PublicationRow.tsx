@@ -66,13 +66,16 @@ export function PublicationRow({
       <Link to="/creatrices" search={reviewSearch(publication)} className="pb-row__what">
         <span className="pb-row__text">{publication.text ?? 'Le texte s’écrit…'}</span>
         <span className="pb-row__sub">
+          <span className="pb-row__hour nv-num">
+            {clockAt(publication.at, zone)}
+            <span aria-hidden="true"> · </span>
+          </span>
           <b>{publication.creatorName}</b>
           <span aria-hidden="true"> · </span>
           <span>{placeOf(publication)}</span>
           {publication.reused ? <span className="pb-row__reused"> · ↺ repris</span> : null}
-          <span aria-hidden="true"> · </span>
-          <span className="pb-row__state">{stateWords(publication)}</span>
         </span>
+        <span className="pb-row__state">{stateWords(publication)}</span>
       </Link>
       <span className="pb-row__when nv-num">{clockAt(publication.at, zone)}</span>
       {onValidate === null ? (
@@ -80,7 +83,7 @@ export function PublicationRow({
       ) : (
         <button
           type="button"
-          className="pb-ok"
+          className="nv-btn nv-btn--soft nv-btn--sm pb-ok"
           disabled={busy}
           aria-label={`Valider ${placeOf(publication)} de ${publication.creatorName}, ${clockAt(publication.at, zone)}`}
           onClick={onValidate}

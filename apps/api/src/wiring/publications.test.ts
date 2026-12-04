@@ -57,7 +57,7 @@ const week = (posts: ChannelPlannedPost[]): ChannelWeek => ({
   },
 });
 
-describe('a post of her channel on the Publications screen (ADR 0179)', () => {
+describe('a post of her channel on the Publications screen (ADR 0181)', () => {
   it('reads unread while nobody put a hand on it, with its words, its picture and its reuse', () => {
     const post = planned();
     expect(channelPostAsPublication(post, week([post]))).toEqual({
