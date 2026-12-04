@@ -287,6 +287,22 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     });
   });
 
+  it('keeps one period control while no creator is linked to the register yet (recette L08-M07)', async () => {
+    serveDashboard(
+      (url) => {
+        if (url.pathname === '/v1/dashboard/agency')
+          return { status: 200, body: { ...AGENCY_WEEK, creators: [] } };
+        if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
+        if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };
+        return { status: 200, body: apiDashboard() };
+      },
+      [CREATOR],
+    );
+    show(agencyPage);
+    expect(await screen.findByText(/Aucune créatrice n’est encore reliée au registre/u)).toBeTruthy();
+    expect(screen.getAllByRole('radiogroup', { name: 'Période' })).toHaveLength(1);
+  });
+
   it('reads the month against its objective: the pill, the bar and the end at this pace', async () => {
     const objectives = {
       month: '2026-11-01',
