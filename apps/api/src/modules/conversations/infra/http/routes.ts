@@ -72,6 +72,20 @@ export function actorFor(
   return { user, userId: UserIdSchema.parse(user.id) };
 }
 
+/**
+ * Who changes her AI's state (ADR 0148 § 1, ADR 0024, the screen's `canSwitch`): the owner, an active manager, and an
+ * operator with no team record (Charles, 04/12/2026), each on a creator he reads whole. A chatter, a manager who is
+ * not active and a creator never: refused here, whatever the request carries.
+ */
+function switcherFor(request: FastifyRequest, creatorId: CreatorId): { user: CurrentUser; userId: UserId } {
+  const actor = actorFor(request, creatorId);
+  const { membership } = request;
+  if (actor.user.role !== 'owner' && membership?.team != null && membership.teamScope !== 'agency') {
+    throw new CreatorForbidden();
+  }
+  return actor;
+}
+
 /** `/v1/conversations` (api.md): the inbox reads, and the operator's commands on drafts and on the conversation. */
 export function createConversationRoutes(
   reader: ConversationReader,
@@ -341,7 +355,7 @@ export function createConversationRoutes(
       },
       async (request, reply) => {
         // The conversation's mode is a supervisor's control: never through routing.
-        const { userId } = actorFor(request, request.query.creatorId);
+        const { userId } = switcherFor(request, request.query.creatorId);
         await confirmAutomatic(request, reply, request.body.mode);
         await commands.setMode({
           creatorId: request.query.creatorId,
@@ -387,7 +401,7 @@ export function createConversationRoutes(
       { ...act, schema: { body: SetAgentModeBodySchema, response: { 200: AgentModeResultSchema } } },
       async (request, reply) => {
         const { creatorId, mode, until } = request.body;
-        const { userId } = actorFor(request, creatorId);
+        const { userId } = switcherFor(request, creatorId);
         await confirmAutomatic(request, reply, mode);
         return commands.setAgentMode({
           creatorId,
