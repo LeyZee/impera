@@ -1,4 +1,4 @@
-import { desireNow } from '@impera/contracts';
+import { desireNow, type HerDoubt } from '@impera/contracts';
 import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
@@ -82,6 +82,7 @@ import {
 } from '../domain/turn-scripts';
 import { runFactsOf, salesOpenOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
 import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
+import { herDoubtOf } from '../domain/vulnerability';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
 import type { BrainTurn } from './compose-brain';
@@ -142,6 +143,8 @@ export interface DecidedTurn {
   readonly sexting: SextingMoment;
   /** Her switch on this message, and its record once written (kept only if the voice wrote). */
   readonly opening: OpeningTurn;
+  /** Her doubt on this message (`herDoubtOf`), kept on the conversation only if the voice wrote. */
+  readonly doubt: HerDoubt | null;
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
   readonly worn: readonly string[];
@@ -389,6 +392,12 @@ export function decideTurn(
     },
     { care, hasScriptStep, customOrder, objectionReply, trapped, steersBack },
   );
+  // The click through her vulnerability (méthode § 4, avenant du 04/12): a doubt of hers in the place of insisting.
+  const doubt = herDoubtOf({
+    refusal: sale.refusal,
+    used: input.availability?.doubts ?? [],
+    risks: brief?.risks ?? [],
+  });
   const { waitingStep, complaint, saleTrouble } = sale;
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
@@ -480,6 +489,7 @@ export function decideTurn(
       hasWaitingStep: waitingStep !== undefined,
       complaint,
       refusal: sale.refusal,
+      doubt,
       teases,
     }),
   );
@@ -518,6 +528,7 @@ export function decideTurn(
     moreTonight,
     sexting,
     opening,
+    doubt,
     fantasy,
     worn,
     voiceBrief,

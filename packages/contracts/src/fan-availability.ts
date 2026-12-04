@@ -74,6 +74,14 @@ export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
  * whether he is free (once per session). `hotAt`: when his desire first reached her script threshold in the session, so
  * that the session's end (his heat back under it) is known.
  */
+/**
+ * Her doubts about herself (méthode § 4, avenant du 04/12): what the media shows of her body, how daring it is, the
+ * effort she made for him. Each said once to a fan at most.
+ */
+export const HER_DOUBTS = ['body', 'daring', 'effort'] as const;
+export const HerDoubtSchema = z.enum(HER_DOUBTS);
+export type HerDoubt = z.infer<typeof HerDoubtSchema>;
+
 /** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
 export const OPENING_DODGES_MAX = 1000;
 
@@ -122,6 +130,8 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
       dodges: z.int().min(0).max(OPENING_DODGES_MAX).optional(),
     })
     .nullish(),
+  /** Her doubts already said to him (`HER_DOUBTS`), so that none is said twice. */
+  doubts: z.array(HerDoubtSchema).max(HER_DOUBTS.length).nullish(),
 });
 export type FanAvailabilityRecord = z.infer<typeof FanAvailabilityRecordSchema>;
 

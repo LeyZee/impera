@@ -14,6 +14,8 @@ import {
 } from '../turn-hints';
 import type { SextingMoment } from '../turn-sexting';
 import {
+  DOUBT_HINTS,
+  REFUSAL_HINTS,
   ABANDON_HINTS,
   ANNOYED_HINT,
   ASK_AVAILABILITY_HINT,
@@ -125,6 +127,12 @@ const PLAIN: TurnHintFacts = {
 describe('the hints of a turn', () => {
   it('says nothing on an ordinary answer', () => {
     expect(toneHintsOfTurn(PLAIN)).toEqual([]);
+  });
+
+  it('says a doubt of hers in the place of insisting, never in the place of another move (méthode § 4)', () => {
+    expect(toneHintsOfTurn({ ...PLAIN, refusal: 'insist', doubt: 'body' })).toEqual([DOUBT_HINTS.body]);
+    expect(toneHintsOfTurn({ ...PLAIN, refusal: 'insist', doubt: null })).toEqual([REFUSAL_HINTS.insist]);
+    expect(toneHintsOfTurn({ ...PLAIN, refusal: 'sulk', doubt: 'body' })).toEqual([REFUSAL_HINTS.sulk]);
   });
 
   it('names the custom mid-script once, never beside the custom-instead hint (Charles 27/11)', () => {

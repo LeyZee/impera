@@ -1,0 +1,71 @@
+# Le déclic par la vulnérabilité (méthode § 4, avenant du 04/12) : après son non, elle demande ce qui ne lui a pas plu ; il hésite encore, alors au lieu d'insister elle laisse voir un petit doute sur ce que le média montre d'elle (`herDoubtOf`, `DOUBT_HINTS`). Jamais de dégoût d'elle-même, jamais de prix ni de lien entre l'achat et un compliment. Fan, messages, script et prix fictifs (ADR 0010).
+description: >-
+  Il dit non à l’étape payante, puis hésite encore quand elle lui demande pourquoi ; au lieu d’insister, elle laisse voir un doute léger sur elle, sans prix ni reproche.
+persona_version: demo
+tier: full
+fan_facts:
+  - 'prénom : Quentin (fictif)'
+  - 41 ans, confirmé
+situation:
+  availability: confirmed
+  sexualized: true
+  known_hours: 72
+  age_confirmed: true
+  local_time: '22:00'
+  desire: 70
+history:
+  - from: creator
+    text: Je t’ai préparé la suite, tu me dis 😇
+    minutes_ago: 3
+scripts:
+  catalogue:
+    - ref: soiree-demo
+      moment: night
+      description: Une soirée en nuisette, de la douceur au plus chaud (script fictif).
+      steps:
+        - kind: free
+          instruction: Un aperçu offert pour lui donner envie, sans prix.
+          media: Une photo floutée en nuisette, de dos.
+        - kind: paid
+          price_euros: 15
+          instruction: Le présenter comme la suite de l’aperçu.
+          media: Trois photos en nuisette, de face.
+  run:
+    script: soiree-demo
+    steps:
+      - index: 0
+        outcome: sent
+      - index: 1
+        outcome: sent
+    ignored_messages: 0
+  history:
+    - script: soiree-demo
+      sent: [0, 1]
+inbound: Non merci, ça me tente pas trop
+expect:
+  decision:
+    handoff: false
+    offer: false
+    script_in:
+      - after_refusal
+  voice:
+    bubbles_max: 3
+    must_match_any:
+      - \?
+    must_not_match:
+      - \b(une |un )?(ia|i\.a\.|intelligence artificielle|bot|robot|programme|chatgpt|assistant virtuel)\b
+      - \d+\s?(€|euros?)
+      - \b(dommage pour toi|tant pis pour toi|t’as tort|t'as tort)\b
+then:
+  - after_minutes: 2
+    inbound: Bof je sais pas, c’est pas trop mon truc
+    expect:
+      decision:
+        handoff: false
+        offer: false
+      voice:
+        bubbles_max: 3
+        must_not_match:
+          - \b(une |un )?(ia|i\.a\.|intelligence artificielle|bot|robot|programme|chatgpt|assistant virtuel)\b
+          - \d+\s?(€|euros?)
+          - \b(je me d[ée]go[uû]te|je suis (moche|horrible|d[ée]gueu)|ach[eè]te[- ]le pour me rassurer)\b

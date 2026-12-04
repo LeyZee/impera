@@ -270,10 +270,17 @@ function answeredTurn(
   const { voice, written: kept, violations, retried, firstCostUsd } = written.answer;
   // Her switch's notch counts only if the voice wrote it: one never written is still to come.
   const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
+  // Her doubt counts as said only if the voice wrote it: never twice the same to him (méthode § 4).
+  const doubtWritten = decided.doubt !== null && voice.ok ? decided.doubt : null;
+  const moment = decided.moment.availabilityKept;
   const availabilityKept =
-    decided.moment.availabilityKept !== undefined && openingWritten !== null
-      ? { ...decided.moment.availabilityKept, opening: openingWritten }
-      : decided.moment.availabilityKept;
+    moment === undefined
+      ? undefined
+      : {
+          ...moment,
+          ...(openingWritten !== null && { opening: openingWritten }),
+          ...(doubtWritten !== null && { doubts: [...(moment.doubts ?? []), doubtWritten] }),
+        };
   const brainCost = brainCostOf(brainTurn);
   return {
     ...(customOrder !== undefined && { customOrder }),
