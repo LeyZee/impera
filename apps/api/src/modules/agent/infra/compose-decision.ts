@@ -4,6 +4,7 @@ import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import { afterglowMove } from '../domain/afterglow';
+import { guessedBefore } from '../domain/age-game';
 import { sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
 import type { CustomOrderDecision } from '../domain/custom-order';
@@ -504,6 +505,22 @@ export function decideTurn(
         noExplicit,
         knowsHim,
         inSexting: sexting.inPlay || sexting.running !== null,
+        ...(persona.guardSettings.ageGame === true && {
+          ageGame: {
+            // While they get to know each other (Sécurité 04/12, point 4): never in a script, a sexting, care, nor
+            // once a doubt on his age is read.
+            open:
+              !ageConfirmed &&
+              !hasScriptStep &&
+              !care &&
+              !sexting.inPlay &&
+              sexting.running === null &&
+              !(brief?.risks.includes('minor_suspected') ?? false),
+            guessed: guessedBefore(
+              input.history.filter((turn) => turn.from === 'creator').map((turn) => turn.text),
+            ),
+          },
+        }),
       }),
       sexting,
       timeWaster: input.timeWaster,
