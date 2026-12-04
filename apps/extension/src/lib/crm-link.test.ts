@@ -123,6 +123,57 @@ describe('linkCrm', () => {
     expect(fromLocal.remove).not.toHaveBeenCalled();
   });
 
+  it('forgets the old link before it saves the new address', async () => {
+    const order: string[] = [];
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      forget: vi.fn(() => {
+        order.push('forget');
+        return Promise.resolve();
+      }),
+      save: vi.fn(() => {
+        order.push('save');
+        return Promise.resolve();
+      }),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'linked' });
+    expect(order).toEqual(['forget', 'save']);
+  });
+
+  it('keeps the old address when the old link cannot be forgotten, and gives back the site just asked', async () => {
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      forget: vi.fn(() => Promise.reject(new Error('quota'))),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+    expect(d.save).not.toHaveBeenCalled();
+    expect(d.remove).toHaveBeenCalledExactlyOnceWith(SITE);
+  });
+
+  it('says the old link is gone when the address cannot be saved after it, and keeps the old site', async () => {
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      save: vi.fn(() => Promise.reject(new Error('quota'))),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({
+      state: 'failed',
+      failure: 'storage_unlinked',
+    });
+    expect(d.remove).toHaveBeenCalledExactlyOnceWith(SITE);
+  });
+
+  it('says so when the browser cannot save a first address, instead of leaving the popup waiting', async () => {
+    const d = deps({ save: vi.fn(() => Promise.reject(new Error('quota'))) });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+  });
+
+  it('changes nothing when the saved address cannot be read: no forgetting skipped on a misread', async () => {
+    const d = deps({ saved: vi.fn(() => Promise.reject(new Error('read'))) });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+    expect(d.forget).not.toHaveBeenCalled();
+    expect(d.save).not.toHaveBeenCalled();
+  });
+
   it('keeps the old site when the new one fails', async () => {
     const d = deps({
       saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),

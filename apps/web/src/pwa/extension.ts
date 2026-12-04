@@ -5,6 +5,19 @@
 
 export const EXTENSION_ZIP = '/extension/impera.zip';
 
+/** What a server may answer for the zip; a page (its own fallback) or anything else is not the file. */
+const ZIP_TYPES: readonly string[] = [
+  'application/zip',
+  'application/x-zip-compressed',
+  'application/octet-stream',
+];
+
+/** Whether a `content-type` is the extension's file: its media type, read before any `;` parameter. */
+export function servesZip(contentType: string | null): boolean {
+  const media = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+  return ZIP_TYPES.includes(media);
+}
+
 export type Browser = 'edge' | 'chrome' | 'other';
 
 /** Edge says « Edg/ » in its user agent, besides Chrome's own words; a phone gets « other ». */
