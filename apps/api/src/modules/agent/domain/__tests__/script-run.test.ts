@@ -485,6 +485,36 @@ describe('nextScriptStep', () => {
     });
   });
 
+  it('waits for the agency rhythm of the next paid step when she plays her texts (ADR 0112 § 9)', () => {
+    const bought = play([
+      sent(0, -4),
+      sent(1, -3),
+      sent(2, -2),
+      { type: 'step_bought', stepIndex: 2, at: at(-1) },
+    ]);
+    // An invented rhythm, never a value of the agency: the next paid step asks 4 of his messages.
+    const paced = {
+      ...NIGHT,
+      steps: NIGHT.steps.map((step, index) => (index === 3 ? { ...step, rhythm: 4 } : step)),
+    };
+    const latest = { run: bought, script: paced };
+    expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 3 })).toEqual({
+      kind: 'none',
+      reason: 'in_tension',
+    });
+    expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 4 })).toMatchObject({
+      kind: 'send_step',
+    });
+    // A rhythm of 0 never goes below the code's own pace: one message of his is not enough.
+    const none = {
+      ...NIGHT,
+      steps: NIGHT.steps.map((step, index) => (index === 3 ? { ...step, rhythm: 0 } : step)),
+    };
+    expect(
+      nextScriptStep({ ...base, latest: { run: bought, script: none }, hisMessagesSinceBought: 1 }),
+    ).toEqual({ kind: 'none', reason: 'in_tension' });
+  });
+
   it('holds the next step of a cold session, a held fan, or a paid step the policy refuses', () => {
     const teased = play([sent(0, -2)]);
     const latest = { run: teased, script: NIGHT };

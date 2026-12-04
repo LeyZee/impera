@@ -544,7 +544,7 @@ describe('TrackingPage', () => {
     expect(document.activeElement).toBe(back);
   });
 
-  it('says to confirm his age first instead of offering to give back a fan whose age is in doubt (IA-01)', async () => {
+  it('neither gives back nor invites to answer in Reveal a fan whose age is in doubt (ADR 0178 § 2)', async () => {
     serve({
       ...ONE,
       conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
@@ -552,8 +552,24 @@ describe('TrackingPage', () => {
       flags: { before: { ageDisputed: { since: '2026-10-22T10:00:00.000Z', by: 'policy' } } },
     });
     renderPage(OPEN);
-    expect(await screen.findByText(/confirme d’abord qu’il est majeur/)).toBeDefined();
+    expect(await screen.findByText('Ne lui écris pas.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Rendre la main à Lyah' })).toBeNull();
+    expect(screen.queryByText(/réponds dans Reveal/)).toBeNull();
+    expect(screen.getByText('Âge à vérifier')).toBeDefined();
+    expect(screen.queryByText('Tu as la main')).toBeNull();
+  });
+
+  it('offers no takeover of a fan whose age is in doubt (ADR 0178 § 2)', async () => {
+    serve({
+      ...ONE,
+      conversations: { [LEA.id]: { items: [conversation('1')], nextCursor: null } },
+      detail: () => ({ status: 200, body: waiting({ state: 'idle', openDrafts: [] }) }),
+      flags: { before: { ageDisputed: { since: '2026-10-22T10:00:00.000Z', by: 'policy' } } },
+    });
+    renderPage(OPEN);
+    expect(await screen.findByText('Ne lui écris pas.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Reprendre la main' })).toBeNull();
+    expect(screen.queryByText(/Reprends la main/)).toBeNull();
   });
 
   it('shows the three gravest of « À traiter », and the others on demand', async () => {
@@ -914,6 +930,20 @@ describe('the reader of Suivi', () => {
     await waitFor(() => {
       expect(posted).toEqual([{ action: 'placed', body: { edited: false } }]);
     });
+  });
+
+  it('offers no copy for Reveal, nor Valider, to a fan whose age waits on a person (ADR 0178 § 2)', async () => {
+    const posted = serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ sendable: false, ageMuted: true }) }),
+      command: () => ({ status: 204 }),
+    });
+    renderPage(OPEN);
+    const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
+    expect(within(panel).getByText(/ce brouillon ne part pas, ni ici ni dans Reveal/u)).toBeDefined();
+    expect(within(panel).queryByRole('button', { name: 'Copier pour Reveal' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(posted).toEqual([]);
   });
 
   it('says the emergency stop above the list, and keeps the draft from Valider while it holds (recette CHAT-07)', async () => {

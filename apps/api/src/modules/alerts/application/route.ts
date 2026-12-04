@@ -25,6 +25,8 @@ export interface WaitingSafetyRelay {
   readonly creatorId: CreatorId;
   readonly conversationId: string | null;
   readonly createdAt: Date;
+  /** A relay for his age (cause `minor`): waits on a decision, not a takeover, and only who decides is reminded. */
+  readonly minor: boolean;
 }
 
 /** An account a notification goes to, in its own time zone (its quiet hours, its day). */
@@ -200,6 +202,7 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
               silent,
               alert.sale,
               sellerName,
+              alert.minor === true,
             ),
           },
           now,

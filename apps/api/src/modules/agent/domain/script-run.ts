@@ -15,6 +15,7 @@ import type { ScriptCarriesView } from './fantasy-match';
 import { offerDecision, sameEvening, type OfferBlock, type OfferContext } from './policy';
 import type { DayPart } from './situation';
 import { stepPriceChoice, type StepPriceChoice } from './step-price';
+import type { StepTexts } from './step-texts';
 
 /**
  * The run of a script with one fan (ADR 0098): the code keeps where he is, chooses the next step and its price, and
@@ -41,6 +42,16 @@ interface PlatformScriptStepView {
    * intensities set how frank she may be once he has seen it (`registerOf`). Absent today.
    */
   readonly carries?: ScriptCarriesView;
+  /**
+   * The agency's texts around its media (ADR 0112 § 4, § 9 bis), only when she plays them (`scriptTexts.enabled`).
+   * Absent: none, the voice writes around the step alone as before.
+   */
+  readonly texts?: StepTexts;
+  /**
+   * His messages asked before this step when it is paid and follows a purchase (ADR 0112 § 9), as the agency set it,
+   * only when she plays her texts; never below the code's own pace between two paid steps, which is also its default.
+   */
+  readonly rhythm?: number;
 }
 
 /**
@@ -655,11 +666,13 @@ function nextInOpenRun(
   if (step === null) return { kind: 'none', reason: 'no_script' };
   if (!input.hotSession) return { kind: 'none', reason: 'cold_session' };
   if (scriptStepsHeld(input.offer.flags, input.careMode)) return { kind: 'none', reason: 'held' };
+  // The agency's rhythm for this step when she plays her texts (ADR 0112 § 9), never below the code's own pace.
+  const pace = Math.max(script.steps[next]?.rhythm ?? 0, MIN_MESSAGES_BETWEEN_PAID_STEPS);
   if (
     step.kind === 'paid' &&
     last?.outcome === 'bought' &&
     input.hisMessagesSinceBought !== undefined &&
-    input.hisMessagesSinceBought < MIN_MESSAGES_BETWEEN_PAID_STEPS
+    input.hisMessagesSinceBought < pace
   )
     return { kind: 'none', reason: 'in_tension' };
   if (step.kind === 'paid') {

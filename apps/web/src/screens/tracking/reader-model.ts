@@ -310,13 +310,11 @@ export const stoppedText = (selfScope: boolean): string =>
     : 'L’arrêt d’urgence est actif\u00a0: rien ne part tant qu’il n’est pas levé sur le Dashboard.';
 
 /**
- * A fan whose age is in doubt is never given back to the agent: his age is confirmed first (IA-01). Said in the gesture
- * of whoever reads: a chatter cannot confirm an age, he asks for the lift (recette 04/12, L03-13).
+ * A fan whose age is in doubt (ADR 0178 § 2): nobody takes the hand, nobody gives it back, nothing leaves. Said when the
+ * server refuses one of these gestures; never an invitation to write to him in Reveal.
  */
-export const ageInDoubtText = (selfScope: boolean): string =>
-  selfScope
-    ? 'Son âge est en doute : Lyah ne reprend pas la main avant qu’un manager ou un propriétaire l’ait levé. Si tu as une preuve qu’il est majeur, demande la levée en haut de la conversation.'
-    : 'Son âge est en doute : confirme d’abord qu’il est majeur (Fiche du fan › Limites du fan › Confirmer son âge), puis rends la main.';
+export const AGE_IN_DOUBT_TEXT =
+  'Son âge est en doute\u00a0: personne ne lui écrit, ni Lyah ni un chatteur, ni ici ni dans Reveal. Seul un propriétaire ou un manager lève le doute, avec une raison\u00a0; un chatteur peut demander la levée.';
 
 /**
  * Under a draft, discreetly: the first answer a blocking guard set aside before this one was written (IA-08), « 1
@@ -366,7 +364,7 @@ export function decisionError(status: number, body: unknown): string {
     return 'Ce message porte une étape payante que ses limites interdisent maintenant (soin, ventes gelées, âge en doute ou « ne plus lui écrire »). Refuse-le et réponds-lui sans l’étape.';
   if (code === 'persona_inactive_unprocessable')
     return 'Ce message ne peut pas partir : cette créatrice n’a pas de persona active. Active une version dans Créatrices › Persona.';
-  if (code === 'age_in_doubt_conflict') return ageInDoubtText(false);
+  if (code === 'age_in_doubt_conflict') return AGE_IN_DOUBT_TEXT;
   if (code === 'creator_archived_conflict')
     return 'Cette créatrice est archivée : rien ne part en son nom. Rouvre-la dans Créatrices pour reprendre.';
   if (code === KILL_SWITCH_CODE)

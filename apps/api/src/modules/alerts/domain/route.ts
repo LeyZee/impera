@@ -85,6 +85,15 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   shift_not_taken: 'Un shift a commencé et son chatteur n’a pas pris son poste : à joindre ou à remplacer.',
 };
 
+/**
+ * A relay for his age (ADR 0178 § 2): the opposite of « take the conversation ». Nobody writes to him, here or in
+ * Reveal, and the owner or a manager decides. Never his words nor his name (ADR 0020).
+ */
+const MINOR_RELAY = {
+  title: 'Âge à vérifier',
+  body: 'Ne lui écris pas, ni ici ni dans Reveal. Un propriétaire ou un manager doit trancher.',
+} as const;
+
 const AMOUNT: Readonly<Record<SaleSaid['currency'], Intl.NumberFormat>> = {
   EUR: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }),
   USD: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }),
@@ -129,7 +138,19 @@ export function alertMessage(
   sale?: SaleSaid,
   /** The name of the member who sold, `null` when none is known: then « le chatteur en poste » (recette G19). */
   sellerName: string | null = null,
+  /** A safety relay for his age: its own words, never « reprendre » (recette L08). */
+  minor = false,
 ): PushMessage {
+  if (code === 'safety_handoff' && minor)
+    return {
+      title: (creatorName === null ? MINOR_RELAY.title : `${creatorName} · ${MINOR_RELAY.title}`).slice(
+        0,
+        PUSH_TITLE_MAX,
+      ),
+      body: MINOR_RELAY.body,
+      url: urlOf(code, conversationId),
+      ...(silent && { silent: true }),
+    };
   // A sale says its amount in its title: fifteen « Vente détectée » alike said nothing (recette 27/11, G19).
   // Who sold goes in the title too (recette 04/12, L03-25): the inbox keeps only the title, and a chatter told of a
   // sale must read at once whether it is his.

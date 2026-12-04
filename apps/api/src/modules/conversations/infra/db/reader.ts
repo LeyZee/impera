@@ -139,7 +139,7 @@ async function summaries(
       desireScore: schema.conversations.desireScore,
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
-      ageMuted: sql<boolean>`(${schema.fans.flags} ? 'ageDisputed' or ${schema.fans.flags} ? 'minorReport')`,
+      fanFlags: schema.fans.flags,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -163,9 +163,18 @@ async function summaries(
       desire: desireAt(row.desireScore, row.desireAt, now),
       heldBy: ConversationHolderSchema.nullable().parse(row.heldBy),
       careSince: row.careSince?.toISOString() ?? null,
-      ageMuted: row.ageMuted,
+      ageMuted: ageMutedOf(row.fanFlags),
     },
   }));
+}
+
+/**
+ * Nobody writes to him (ADR 0178): his age in doubt or a « Bloquer et signaler » decided. Limits that no longer read
+ * hold him the same, as the server's gestures do (relecture Sécurité, 04/12): never listed as one to answer by mistake.
+ */
+function ageMutedOf(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || read.data.ageDisputed !== undefined || read.data.minorReport !== undefined;
 }
 
 /** What `guard_trace` keeps of a first answer set aside (IA-08): its codes still known, nothing else. */

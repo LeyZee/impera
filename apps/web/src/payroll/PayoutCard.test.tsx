@@ -151,6 +151,8 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
     expect(await screen.findByText('À remplir')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Compte bancaire' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByLabelText('Téléphone de contact')).toHaveProperty('value', '+33 ');
+    // Its hints speak of his country, never of the Bénin's RIB (L08-E10).
+    expect(screen.queryByText(/Bénin/u)).toBeNull();
   });
 
   it('asks nothing more for cash than who he is and where, and refuses an email in the wrong form', async () => {

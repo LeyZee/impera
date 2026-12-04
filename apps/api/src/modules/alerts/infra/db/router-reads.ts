@@ -117,8 +117,10 @@ export function createRouterReads(adminDb: Database, agencyTimeZone: () => Promi
           creator_id: string | null;
           conversation_id: string | null;
           created_at: string;
+          minor: boolean;
         }>(sql`
-          select e.id, e.creator_id, e.payload ->> 'conversationId' as conversation_id, e.created_at::text as created_at
+          select e.id, e.creator_id, e.payload ->> 'conversationId' as conversation_id,
+            e.created_at::text as created_at, (e.payload ->> 'cause') = 'minor' as minor
           from domain_events e
           where e.type = 'handoff_requested'
             and e.created_at > ${since.toISOString()}::timestamptz
@@ -126,11 +128,23 @@ export function createRouterReads(adminDb: Database, agencyTimeZone: () => Promi
               SAFETY_HANDOFF_CAUSES.map((cause) => sql`${cause}`),
               sql`, `,
             )})
-            and not exists (
-              select 1 from domain_events t
-              where t.type in ('takeover_started', 'takeover_ended')
-                and t.payload ->> 'conversationId' = e.payload ->> 'conversationId'
-                and t.created_at >= e.created_at
+            and (
+              -- A relay for his age waits on a decision, never on a takeover (ADR 0178 § 2): reminded until « Bloquer et
+              -- signaler » is decided or his age confirmed; a doubt mark that failed to be written still rings (fail closed).
+              (e.payload ->> 'cause') = 'minor' and not exists (
+                select 1 from conversations c join fans f on f.id = c.fan_id
+                where c.id::text = e.payload ->> 'conversationId'
+                  and (
+                    f.flags ? 'minorReport'
+                    or (not (f.flags ? 'ageDisputed') and f.flags ? 'ageConfirmedAt')
+                  )
+              )
+              or (e.payload ->> 'cause') <> 'minor' and not exists (
+                select 1 from domain_events t
+                where t.type in ('takeover_started', 'takeover_ended')
+                  and t.payload ->> 'conversationId' = e.payload ->> 'conversationId'
+                  and t.created_at >= e.created_at
+              )
             )
           order by e.created_at, e.id
         `),
@@ -144,6 +158,7 @@ export function createRouterReads(adminDb: Database, agencyTimeZone: () => Promi
                 creatorId: creatorId.data,
                 conversationId: row.conversation_id,
                 createdAt: new Date(row.created_at),
+                minor: row.minor,
               },
             ]
           : [];

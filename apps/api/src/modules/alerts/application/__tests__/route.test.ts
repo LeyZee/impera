@@ -91,6 +91,26 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
     expect(h.asked[0]?.message.url).toBe(`/suivi?conversation=${CONVERSATION}`);
   });
 
+  it('tells everyone not to write to a fan whose age is relayed, never to take him (recette L08)', async () => {
+    const h = harness({ events: [safety], onShift: ['member-1'] });
+    await h.run();
+    for (const { message } of h.asked) {
+      expect(message.title).toBe('Nora · Âge à vérifier');
+      expect(message.body).toBe(
+        'Ne lui écris pas, ni ici ni dans Reveal. Un propriétaire ou un manager doit trancher.',
+      );
+      expect(message.body).not.toMatch(/reprendre|repris/u);
+    }
+    const distress = harness({
+      events: [{ ...safety, id: 'event-2', payload: { conversationId: CONVERSATION, cause: 'distress' } }],
+    });
+    await distress.run();
+    expect(distress.asked[0]?.message).toMatchObject({
+      title: 'Nora · Relais urgent',
+      body: 'Lyah a passé la main : un humain doit reprendre la conversation.',
+    });
+  });
+
   it('rings a sale under the reason of money, outside the cap, grouped in a burst (recette 04/12, L03-25)', async () => {
     const sale: RoutedEventRow = { id: 'event-5', creatorId: NORA, type: 'sale_detected', payload: {} };
     const h = harness({ events: [sale] });

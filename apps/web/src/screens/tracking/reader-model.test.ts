@@ -10,7 +10,7 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import {
-  ageInDoubtText,
+  AGE_IN_DOUBT_TEXT,
   decisionError,
   retriedLine,
   scriptStepLine,
@@ -328,14 +328,16 @@ describe('retriedLine (IA-08)', () => {
 });
 
 describe('decisionError', () => {
-  it('says a fan whose age is in doubt needs his age confirmed before the agent gets him back (IA-01)', () => {
-    expect(decisionError(409, apiError('age_in_doubt_conflict', {}))).toContain('Confirmer son âge');
+  it('says nobody writes to a fan whose age is in doubt, never to answer him in Reveal (ADR 0178 § 2)', () => {
+    const said = decisionError(409, apiError('age_in_doubt_conflict', {}));
+    expect(said).toContain('personne ne lui écrit');
+    expect(said).toContain('propriétaire ou un manager');
+    expect(said).not.toMatch(/réponds|rends la main/u);
   });
 
   it('tells a chatter to ask for the lift, a gesture he has, never to confirm an age (recette 04/12, L03-13)', () => {
-    expect(ageInDoubtText(true)).toContain('demande la levée');
-    expect(ageInDoubtText(true)).not.toContain('Confirmer son âge');
-    expect(ageInDoubtText(false)).toContain('Confirmer son âge');
+    expect(AGE_IN_DOUBT_TEXT).toContain('un chatteur peut demander la levée');
+    expect(AGE_IN_DOUBT_TEXT).not.toContain('Confirmer son âge');
   });
 
   it('says a creator without an active persona sends nothing, and where to activate one (recette G4)', () => {

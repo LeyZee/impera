@@ -543,7 +543,9 @@ function PayoutForm({
             hint={
               draft.method === 'mobile_money'
                 ? `${phoneHint} Il peut être différent de ton numéro de contact.`
-                : 'Recopie-le de ton relevé : au Bénin, le RIB a 23 caractères.'
+                : draft.country === 'BJ'
+                  ? 'Recopie-le de ton relevé : au Bénin, le RIB a 23 caractères.'
+                  : 'Recopie-le de ton relevé de compte, tel qu’il y est écrit.'
             }
             problem={problemOf(
               draft.method === 'mobile_money' ? 'phone' : 'account',

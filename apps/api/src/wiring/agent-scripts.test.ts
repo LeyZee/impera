@@ -100,7 +100,21 @@ const oursOf = (
   preparedScriptId: PreparedScriptIdSchema.parse(newId(PreparedScriptIdSchema)),
   description,
   moment,
-  steps: steps.map((each) => ({ branches: [{ priceMinor: each.priceMinor, currency: 'EUR' as const }] })),
+  steps: steps.map((each) => ({
+    rhythm: 3,
+    branches: [
+      {
+        priceMinor: each.priceMinor,
+        currency: 'EUR' as const,
+        teaser: `Teaser inventé ${each.ref}`,
+        afterMedia: {
+          justAfter: `Juste après ${each.ref}`,
+          unread: '',
+          readNotBought: `Relance ${each.ref}`,
+        },
+      },
+    ],
+  })),
 });
 
 const linearSteps = [
@@ -251,6 +265,34 @@ describe('the reads the composer makes for her scripts', () => {
     ).rejects.toThrow();
     const none = createAgentScriptSource({ ...deps, fans: { getFan: () => Promise.resolve(null) } });
     await expect(none.history(creatorId, accountId, 'conv-1', fanId)).rejects.toThrow();
+  });
+
+  it('plays the agency texts and rhythm only when her switch is on, and never on a switch it cannot read (ADR 0112 § 9 bis)', async () => {
+    const stepsOf = async (scriptTextsOn?: () => Promise<boolean>) =>
+      (
+        await createAgentScriptSource({
+          ...deps,
+          ...(scriptTextsOn !== undefined && { scriptTextsOn }),
+        }).catalogue(creatorId, accountId)
+      )[0]?.steps;
+    const off = await stepsOf();
+    expect(off?.[2]).toEqual({ stepRef: 'step-c', kind: 'paid', priceMinor: 1_500, mediaRefs: ['media-2'] });
+    expect(await stepsOf(() => Promise.resolve(false))).toEqual(off);
+    expect(await stepsOf(() => Promise.reject(new Error('settings unreadable')))).toEqual(off);
+    const on = await stepsOf(() => Promise.resolve(true));
+    expect(on?.[2]).toEqual({
+      stepRef: 'step-c',
+      kind: 'paid',
+      priceMinor: 1_500,
+      mediaRefs: ['media-2'],
+      rhythm: 3,
+      texts: {
+        teaser: 'Teaser inventé step-c',
+        justAfter: 'Juste après step-c',
+        unread: '',
+        readNotBought: 'Relance step-c',
+      },
+    });
   });
 
   it('gives no playable script to a creator with many native scripts and none of ours recognised (ADR 0161 § 4)', async () => {

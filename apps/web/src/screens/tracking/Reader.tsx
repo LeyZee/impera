@@ -20,9 +20,7 @@ import {
   type ConversationRead,
   type Decision,
 } from './api';
-import { isAgeDisputed } from './flags-model';
 import {
-  ageInDoubtText,
   draftsOf,
   endsRun,
   graveHandoffOf,
@@ -299,9 +297,10 @@ function Loaded({
   const [outdated, setOutdated] = useState<string | null>(null);
 
   const [note, setNote] = useState('');
-  // A fan whose age is in doubt is not given back before his age is confirmed: the server refuses it (IA-01).
+  // His age waits on a person (ADR 0178 § 2): nobody takes the hand nor gives it back, nobody is told to answer him.
+  // The server refuses each gesture; the screen only stops offering them.
   const flags = useFanFlags(creatorId, detail.fanId);
-  const ageInDoubt = isHuman && flags.data !== undefined && isAgeDisputed(flags.data.flags);
+  const muted = flags.data !== undefined && isAgeMuted(flags.data.flags);
   const client = useQueryClient();
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
   const chatterAge =
@@ -412,17 +411,22 @@ function Loaded({
             <h2 className="nv-h3">{name}</h2>
             {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
-              <span className={`nv-status ${situation.pill}`}>
+              {/* His age waits on a person (ADR 0178 § 2): never « Tu as la main » above « Ne lui écris pas. ». */}
+              <span className={`nv-status ${muted ? 'nv-status--error' : situation.pill}`}>
                 <span className="nv-status__dot" />
                 {/* The reader has room for what to do about a send that failed (#537, CHAT-12). */}
                 <span className="tr-reader__state-label">
-                  {drafts.state === 'error' ? READER_STATE_LABELS.error : situation.label}
+                  {muted
+                    ? 'Âge à vérifier'
+                    : drafts.state === 'error'
+                      ? READER_STATE_LABELS.error
+                      : situation.label}
                 </span>
               </span>
               <span className="nv-meta">{MODE_LABELS[detail.mode]}</span>
             </span>
           </span>
-          {canDecide && !isHuman && !fanWaits ? handButton : null}
+          {canDecide && !isHuman && !fanWaits && !muted ? handButton : null}
         </header>
         {/* With the fan's name, never scrolled away: on a phone the top stays in view above the thread (D-03). */}
         {sheetBeside ? null : (
@@ -486,7 +490,7 @@ function Loaded({
           onClosed={settle}
         />
       )}
-      {fanWaits ? (
+      {fanWaits && !muted ? (
         <div className="tr-hand tr-hand--alert">
           <p>
             Personne n’a répondu à son dernier message, et Lyah n’écrira qu’à son prochain.
@@ -495,7 +499,7 @@ function Loaded({
           {canDecide ? <div className="tr-hand__give">{handButton}</div> : null}
         </div>
       ) : null}
-      {isHuman ? (
+      {isHuman && !muted ? (
         <div className={handoff ? 'tr-hand tr-hand--alert' : 'tr-hand'}>
           <p>
             {why === null ? (mine ? 'Tu as la main.' : 'Un humain a la main.') : `${why}.`}
@@ -504,8 +508,7 @@ function Loaded({
               : ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
-          {canGiveBack && ageInDoubt ? <p className="tr-line">{ageInDoubtText(selfScope)}</p> : null}
-          {canGiveBack && !ageInDoubt ? (
+          {canGiveBack ? (
             <div className="tr-hand__give">
               <label className="nv-field">
                 <span className="nv-field__label">Note pour Lyah (facultatif)</span>
@@ -614,8 +617,17 @@ function Loaded({
                   {bubble}
                 </div>
               ))}
-              <span className="nv-meta nv-meta--end">N’est pas parti : à envoyer dans Reveal</span>
-              <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} />
+              {/* Nobody writes to a fan whose age waits on a person (ADR 0178): nothing to send in Reveal either. */}
+              {muted || detail.ageMuted ? (
+                <span className="nv-meta nv-meta--end">
+                  N’est pas parti, et ne part pas : son âge est en doute
+                </span>
+              ) : (
+                <>
+                  <span className="nv-meta nv-meta--end">N’est pas parti : à envoyer dans Reveal</span>
+                  <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} />
+                </>
+              )}
             </div>
           )}
           <div ref={endRef} />
@@ -629,7 +641,17 @@ function Loaded({
             draft={pending}
             creatorId={creatorId}
             conversationId={detail.id}
-            blocked={!canDecide ? 'reader' : isHuman ? 'human' : stopAhead ? 'stopped' : null}
+            blocked={
+              muted || detail.ageMuted
+                ? 'age'
+                : !canDecide
+                  ? 'reader'
+                  : isHuman
+                    ? 'human'
+                    : stopAhead
+                      ? 'stopped'
+                      : null
+            }
             stopped={stopped}
             decided={decided}
             sendable={detail.sendable}
@@ -696,9 +718,9 @@ function DraftPanel({
   conversationId: string;
   /**
    * Why this person cannot decide now: a human has the hand, she only reads (a creator), or the stop already holds
-   * every message (recette CHAT-07); null when she can.
+   * every message (recette CHAT-07), or his age waits on a person (ADR 0178); null when she can.
    */
-  blocked: 'human' | 'reader' | 'stopped' | null;
+  blocked: 'human' | 'reader' | 'stopped' | 'age' | null;
   /**
    * The emergency stop refused the last decision (said at the top of the reader, CHAT-07): Valider stays, since only
    * the server knows when it is lifted; its own sentence is not said twice.
@@ -795,7 +817,12 @@ function DraftPanel({
           {error}
         </p>
       )}
-      {blocked === 'human' ? (
+      {blocked === 'age' ? (
+        // ADR 0178 § 2: no gesture on a draft for a fan whose age waits on a person, not even a copy for Reveal.
+        <p className="nv-draft-panel__brief">
+          Son âge est en doute : ce brouillon ne part pas, ni ici ni dans Reveal.
+        </p>
+      ) : blocked === 'human' ? (
         <p className="nv-draft-panel__brief">
           Un humain a la main : rends-la à Lyah pour décider de ce brouillon.
         </p>

@@ -276,7 +276,9 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     const firstTold = await told();
     expect(firstTold.map((one) => one.platform_sale_id)).toEqual(first.map((one) => one.platform_sale_id));
     for (const one of firstTold) expect(one.key).toBe(`notifications.creator_sale:${one.line_id}`);
-    // Pay's open periods are computed again soon after, one waiting run for the page (recette 04/12, L03-21).
+    // Pay's open periods are computed again soon after, one waiting run for the page (recette 04/12, L03-21). Each page
+    // replaces it and pushes it back: under a stream that never stops it may never run, and the hourly
+    // `payroll.recalculate_open` stays the net (relecture Sécurité, 04/12).
     const recalculations = await test.admin.db.execute(sql`
       select j.key
         from graphile_worker._private_jobs j

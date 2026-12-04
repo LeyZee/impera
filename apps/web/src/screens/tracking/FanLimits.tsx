@@ -183,10 +183,13 @@ function Age({
   const [reason, setReason] = useState('');
   const confirmed = flags.ageConfirmedAt !== undefined;
   const disputed = isAgeDisputed(flags);
+  // « Bloquer et signaler » (ADR 0178 § 3): amber while the report is under way, plain ink once nothing waits.
+  const reported = flags.minorReport?.reportedAt !== undefined;
+  const reporting = flags.minorReport !== undefined && !reported;
+  // Before a report, amber for a doubt and red for a strong suspicion, as his conversation's banner says it (L03-13).
+  const doubt = ageTone(flags);
+  const tone = reported ? '' : reporting ? ' tr-warn' : doubt === null ? '' : ` tr-${doubt}`;
   const reasonMissing = disputed && reason.trim() === '';
-  // Amber for a doubt, red for a strong suspicion, as his conversation's banner says it (ADR 0178, L03-13).
-  const tone = ageTone(flags);
-  const toneClass = tone === null ? '' : ` tr-${tone}`;
   const stop = (): void => {
     setAsking(false);
     setReason('');
@@ -194,8 +197,10 @@ function Age({
   return (
     <div className="tr-limit">
       <span className="tr-limit__text">
-        <span className={`tr-limit__label${toneClass}`}>{disputed ? 'Âge contesté' : 'Âge confirmé'}</span>
-        <span className={`tr-limit__hint${asking ? '' : toneClass}`}>
+        <span className={`tr-limit__label${tone}`}>
+          {reported ? 'Bloqué et signalé' : disputed ? 'Âge contesté' : 'Âge confirmé'}
+        </span>
+        <span className={`tr-limit__hint${asking ? '' : tone}`}>
           {asking ? ageQuestion(flags) : ageLine(flags, mayConfirmDisputed)}
         </span>
         {asking && disputed ? (
@@ -215,7 +220,9 @@ function Age({
           />
         ) : null}
       </span>
-      {!canDecide || (disputed && !mayConfirmDisputed) ? null : confirmed ? (
+      {!canDecide ||
+      flags.minorReport !== undefined ||
+      (disputed && !mayConfirmDisputed) ? null : confirmed ? (
         <button
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm"

@@ -13,6 +13,7 @@ import { createRecordFactsJob } from './application/jobs/record-facts';
 import { createReleaseUnavailableJob } from './application/jobs/release-unavailable';
 import { createReopenJob } from './application/jobs/reopen';
 import { createRespondJob } from './application/jobs/respond';
+import { createScriptAfterMediaJob } from './application/jobs/script-after-media';
 import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
 import { createConversationReads, type ConversationReads } from './application/reads';
@@ -31,6 +32,7 @@ import type {
   MediaDescriptions,
   OutboundSender,
   ReplyHours,
+  ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
@@ -115,6 +117,11 @@ export interface ConversationsModule extends ConversationCommands {
     followUp(payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void>;
     /** `conversation.after_sale` (ADR 0156 § 2): a step he bought or a tip wakes his conversation for her word after it. */
     afterSale(payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void>;
+    /** `conversation.script_after_media` (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid step. */
+    scriptAfterMedia(
+      payload: JobPayload<'conversation.script_after_media'>,
+      logger: JobLogger,
+    ): Promise<void>;
     reopen(payload: JobPayload<'conversation.reopen'>, logger: JobLogger): Promise<void>;
     /** `conversation.settle_placed` (ADR 0086 § 5): a draft placed from the copilot panel, decided by what left. */
     settlePlaced(payload: JobPayload<'conversation.settle_placed'>): Promise<void>;
@@ -157,6 +164,11 @@ export interface ConversationsDeps {
   readonly typing?: TypingRhythm;
   /** Her hours (P3-14, `persona`); without them she is always open and quiet from 23:00 to 9:00, as before. */
   readonly replyHours?: ReplyHours;
+  /**
+   * Her switch of the agency's texts and the delays of the messages after a step's media (ADR 0112 § 9 bis,
+   * `persona`); without it, none is queued.
+   */
+  readonly scriptTexts?: ScriptTextsPlan;
   /** Her own alerts' names (P4-01, `alerts` module's adapter); without them the history says « Alerte personnalisée ». */
   readonly alertNames?: AlertNames;
   /** What her media show (SUIVI-26, `media` module's adapter); without it, Suivi shows a media's kind only. */
@@ -248,6 +260,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         sender: deps.sender,
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.typing === undefined ? {} : { typing: deps.typing }),
+        ...(deps.scriptTexts === undefined ? {} : { scriptTexts: deps.scriptTexts }),
       }),
       recordFacts: createRecordFactsJob({ uow, clock, fans: deps.fans }),
       readCard:
@@ -281,6 +294,13 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),
       afterSale: createAfterSaleJob({
+        uow,
+        clock,
+        fans: deps.fans,
+        ...(deps.composer === undefined ? {} : { composer: deps.composer }),
+        ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+      }),
+      scriptAfterMedia: createScriptAfterMediaJob({
         uow,
         clock,
         fans: deps.fans,

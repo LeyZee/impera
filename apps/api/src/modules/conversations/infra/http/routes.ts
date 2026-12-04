@@ -294,6 +294,8 @@ export function createConversationRoutes(
             userId,
             body: { kind: 'placed', creatorId, edited: request.body.edited },
             correlationId,
+            // The draft must be this conversation's: the rights read above are on it alone.
+            conversationId: request.params.id,
           });
           return reply.code(204).send();
         },
