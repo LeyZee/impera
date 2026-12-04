@@ -54,7 +54,7 @@ import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
-import type { Actor } from '../../contractors/pure';
+import { PayrollForbidden, type Actor } from '../../contractors/pure';
 import type { PayrollEntries } from '../application/entries';
 import type { PayrollReads } from '../application/periods';
 import type { PayrollValidation } from '../application/validation';
@@ -112,6 +112,13 @@ export function createPayrollRoutes(
   // the delay): the password and the code given on this session in the last 10 minutes (ADR 0046 § 3, EQ-15). A sale
   // given or shared, a sale signalled and the reads are not.
   const confirmed = [ownerOrMember, recentLogin];
+  // The owner's alone (a bonus, its cancelling, an adjustment, a payment, the team's rules): anyone else is refused for
+  // his role before the password and the code are asked (recette du 04/12/2026), as the store would refuse him after.
+  const ownerFirst: preValidationAsyncHookHandler = (request) => {
+    if (request.user?.role !== 'owner') return Promise.reject(new PayrollForbidden({ ownerOnly: true }));
+    return Promise.resolve();
+  };
+  const ownerConfirmed = [ownerOrMember, ownerFirst, recentLogin];
   return (app) => {
     app.get(
       '/payroll/periods',
@@ -289,7 +296,7 @@ export function createPayrollRoutes(
     app.post(
       '/payroll/statements/:statementId/pay',
       {
-        preValidation: confirmed,
+        preValidation: ownerConfirmed,
         schema: {
           params: StatementParamsSchema,
           body: PayCommissionStatementBodySchema,
@@ -302,7 +309,7 @@ export function createPayrollRoutes(
     app.post(
       '/payroll/bonuses',
       {
-        preValidation: confirmed,
+        preValidation: ownerConfirmed,
         schema: { body: CreateBonusBodySchema, response: { 200: BonusSchema, 201: BonusSchema } },
       },
       async (request, reply) => {
@@ -313,7 +320,10 @@ export function createPayrollRoutes(
 
     app.post(
       '/payroll/bonuses/:bonusId/cancel',
-      { preValidation: confirmed, schema: { params: BonusParamsSchema, response: { 200: BonusSchema } } },
+      {
+        preValidation: ownerConfirmed,
+        schema: { params: BonusParamsSchema, response: { 200: BonusSchema } },
+      },
       (request) => entries.cancelBonus(actorOf(request), request.params.bonusId),
     );
 
@@ -341,7 +351,7 @@ export function createPayrollRoutes(
     app.post(
       '/payroll/adjustments',
       {
-        preValidation: confirmed,
+        preValidation: ownerConfirmed,
         schema: {
           body: CreatePayAdjustmentBodySchema,
           response: { 200: PayAdjustmentSchema, 201: PayAdjustmentSchema },
@@ -356,7 +366,7 @@ export function createPayrollRoutes(
     app.post(
       '/payroll/bonus-tiers',
       {
-        preValidation: confirmed,
+        preValidation: ownerConfirmed,
         schema: {
           body: CreateBonusTierSetBodySchema,
           response: { 200: BonusTierSetSchema, 201: BonusTierSetSchema },
@@ -371,7 +381,7 @@ export function createPayrollRoutes(
     app.post(
       '/payroll/collective-goals',
       {
-        preValidation: confirmed,
+        preValidation: ownerConfirmed,
         schema: {
           body: CreateCollectiveGoalBodySchema,
           response: { 200: CollectiveGoalSchema, 201: CollectiveGoalSchema },
@@ -386,7 +396,7 @@ export function createPayrollRoutes(
     app.post(
       '/payroll/payout-minimums',
       {
-        preValidation: confirmed,
+        preValidation: ownerConfirmed,
         schema: {
           body: CreatePayoutMinimumBodySchema,
           response: { 200: PayoutMinimumSchema, 201: PayoutMinimumSchema },
