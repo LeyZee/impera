@@ -194,6 +194,12 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
   'GET /v1/team/announcements/:announcementId/readers': 'an announcement to the team: announcements tests',
   'POST /v1/team/announcements/:announcementId/withdraw': 'an announcement to the team: announcements tests',
+  'POST /v1/team/samples/:sampleId/points/:pointId/removal':
+    'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'DELETE /v1/team/samples/:sampleId/points/:pointId/removal':
+    'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'POST /v1/team/samples/:sampleId/approval':
+    'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
   'POST /v1/team/departures/:departureId/cancel':
     'a member’s departure, the owner’s only: team-departures tests',
   'POST /v1/team/departures/:departureId/reveal-removed':

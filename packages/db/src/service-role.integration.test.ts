@@ -28,6 +28,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   ai_credit_entries: ['insert', 'delete'],
   audit_log: ['insert'],
   calendar_links: ['insert', 'update'],
+  // The week's sample (ADR 0170 § 33): the weekly job writes the draw and the agent's points, never changes them.
+  chatter_sample_conversations: ['insert'],
+  chatter_sample_points: ['insert'],
+  chatter_weekly_samples: ['insert'],
   commission_statement_lines: ['insert'],
   commission_statements: ['insert', 'update'],
   content_drop_files: ['update'],
@@ -111,9 +115,12 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
 /**
  * Tables the service role does not even read: a migration that closes one names it here. The revenue objectives
  * (ADR 0092 § 6) are read by no job and never reach the MCP; where a member is paid (ADR 0165 § 4, Sécurité's call of
- * 21/11) is read by him and the owner alone.
+ * 21/11) is read by him and the owner alone. The removals of a week's sample and the owner's reasons (ADR 0170 § 33) are his
+ * gesture, read by no job.
  */
 const CLOSED: readonly string[] = [
+  'chatter_sample_removal_reasons',
+  'chatter_sample_removals',
   'creator_revenue_objectives',
   'payout_destinations',
   'team_member_departures',
