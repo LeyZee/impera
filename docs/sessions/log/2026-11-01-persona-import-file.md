@@ -4,4 +4,4 @@ Fait : dans Créatrices › Persona, « Importer un fichier » lit un fichier YA
 Décisions : « oui » de Charles du 01/11 ; l'écran dit « fichier », pas « brouillon », qui désigne une réponse de l'agent dans le glossaire ; aucun changement de serveur ni de contrat (la route des versions existe).
 Découvertes : aucune.
 Candidats à suppression : aucun.
-Vérifié : `pnpm check` et tests de `@nirvana/web` ; le brouillon de la persona de Messa (hors dépôt) se lit sans problème et garde sa version 1.0.0, vérifié par une sonde locale supprimée ensuite.
+Vérifié : `pnpm check` et tests de `@nirvana/web` ; le brouillon de la persona de la créatrice (hors dépôt) se lit sans problème et garde sa version 1.0.0, vérifié par une sonde locale supprimée ensuite.

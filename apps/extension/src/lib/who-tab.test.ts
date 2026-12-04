@@ -42,7 +42,7 @@ describe('who is signed in', () => {
       'chatter',
       'Chatteur',
     ],
-    [me({ role: 'operator', teamScope: 'self' }), 'operator', 'Opérateur'],
+    [me({ role: 'operator', teamScope: 'self' }), 'chatter', 'Chatteur'],
     [me({ role: 'creator', teamScope: 'self' }), 'creator', 'Créatrice'],
   ])(
     'reads the kind and names it as the CRM account menu does (AppShell roleLabel)',
@@ -106,7 +106,7 @@ describe('who is signed in', () => {
     ]);
     expect(shortcutsFor('creator').map((s) => s.path)).toEqual(['/aujourdhui', '/agenda', '/ventes', '/moi']);
     expect(shortcutsFor('creator')[1]).toEqual({ path: '/agenda', label: 'Agenda', icon: 'planning' });
-    for (const kind of ['owner', 'manager', 'chatter', 'operator', 'creator'] as const) {
+    for (const kind of ['owner', 'manager', 'chatter', 'creator'] as const) {
       expect(shortcutsFor(kind).length).toBeLessThanOrEqual(4);
     }
   });

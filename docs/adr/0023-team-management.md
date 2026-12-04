@@ -2,6 +2,7 @@
 
 Statut : accepted (Charles, 27/10/2026, avec ses précisions du même jour : règles d'Imperium inchangées, commission seule, historique repris) ; § Navigation remplacé et § Rôles, § Données et RLS précisés par l'ADR 0024 ; § Mode hybride, point « Gardes sur les messages du chatteur », remplacé par l'ADR 0025 (le chatteur chatte dans Reveal) ; § Données et RLS, « congés », remplacé par l'ADR 0031 (le congé appartient au membre) ; § Les règles d'Imperium, telles quelles, « le report des petits montants » remplacé par l'ADR 0038 pour un montant positif (deux reports au plus)
 Date : 2026-10-27
+Amendée le 04/12/2026 par l'ADR 0183 : la TVA retirée d'un rapport déclaré est celle que la plateforme a lue sur la quinzaine, les règles en repli.
 Remplace : la ligne « pont Imperium (export) » de la phase 6 (`docs/roadmap.md`) et l'idée d'un Imperium client de l'API Nirvana (`brainstorm/02-architecture-et-stack.md` §1.3)
 
 ## Contexte
@@ -37,6 +38,10 @@ Chaque module suit `docs/architecture/modules.md`. Aucune de ces fonctions ne pa
 Pas de nouveau rôle d'accès. Le chatteur et le manager sont des `operator` (`creator_ids` borne leurs créatrices) ; le rôle d'équipe (`team_members.team_role`) dit ce qu'un manager voit en plus : toute l'équipe, la validation des rapports et des paies jusqu'à « validée ». Seul l'`owner` marque une paie « payée ». La `creator` voit sa routine, ses revenus, ses factures et qui est en poste, jamais une conversation ni un fan.
 
 > Avenant du 03/12/2026 (décisions de Charles des 27/11 et 03/12, fiches SEC-19 et SEC-20) : ce qu'un manager voit en plus se borne aux créatrices de sa liste. Les rapports de fin de shift : ceux de ses créatrices. Les relevés de commissions : ceux dont toutes les créatrices sont dans sa liste, lus et validés ; les autres sont au propriétaire. Son malus ne vise qu'un chatteur.
+
+> Avenant du 04/12/2026 (choix de Charles « Tout borner », fil Sécurité) : la même borne vaut pour l'équipe elle-même. Un manager actif ne lit que les membres à sa portée : sa fiche, et ceux dont le compte suit au moins une créatrice de sa liste ; un membre partagé lui apparaît avec les seules créatrices de sa liste. Leur fiche, leur taux, leur rôle, leurs trophées, les primes, malus et ajustements d'une quinzaine, les règles de paie des comptes, l'équipe d'une plateforme et le retour d'un shift suivent la même borne ; un membre hors de portée lui répond comme un membre qui n'existe pas. Il ne pose et n'annule un malus que sur un chatteur à sa portée. Les notes posées sur un manager sont au propriétaire seul, lues comme écrites. Le propriétaire n'est pas borné ; un manager dont la liste tient toutes les créatrices voit ce qu'il voyait.
+
+> Avenant du 04/12/2026, second (choix de Charles, fil Sécurité) : la paie d'un manager est au propriétaire seul. Un manager actif lit la fiche, le rôle, le planning et l'activité d'un collègue manager, jamais son taux ni sa part d'équipe, ses relevés, ses primes, malus et ajustements, ses factures et avoirs, l'estimation d'un de ses rapports, ni les notes posées sur lui ; une route qui les lit lui répond comme pour un membre qui n'existe pas, et l'écran ne montre ni son taux ni sa part d'équipe. Il lit toujours la paie des chatteurs à sa portée et la sienne. Un test de garde-fou balaie chaque lecture qui nomme un membre.
 
 ### Une seule source de revenus par compte
 
@@ -78,7 +83,7 @@ Le chatteur est le fournisseur, l'agence le client : l'agence établit la factur
 ### Mode hybride
 
 - Nouveau motif de passage à l'humain : `sale`. Le code le pose à l'endroit exact où `offerDecision` autoriserait un script, à la place de ce script. Il hérite donc de tout ce qui bloque déjà une offre : drapeaux du fan, risques, délai entre deux offres, fan qui ne sexualise pas.
-- **Un passage `sale` vaut une offre pour le délai** entre deux offres (10 h pour Messa), qu'il aboutisse ou non : deux messages d'affilée du fan ne produisent qu'un seul `sale`.
+- **Un passage `sale` vaut une offre pour le délai** entre deux offres (10 h pour la créatrice), qu'il aboutisse ou non : deux messages d'affilée du fan ne produisent qu'un seul `sale`.
 - `sale` n'est pas un risque : il ne déclenche pas `protectionFor`, ni l'alerte de passation « Il n'écrit plus à ce fan » (il a son propre texte), et il ne compte pas dans le taux en réel de l'ADR 0019. Dans `HANDOFF_CAUSES`, son rang est « important », jamais « urgent » : le rouge reste au mineur, au consentement et à la détresse. Ajouter `sale` à `HandoffCauseSchema` change un contrat lu par le Dashboard : la modification passe par le propriétaire de `packages/contracts`, avec son texte dans `WHY` (supervision) et la migration qui élargit les contrôles de type d'événements.
 - Un réglage par créatrice, « Qui vend » : l'agent, l'équipe, ou les deux. Avec « l'équipe » ou « les deux », le `sale` part au membre en poste sur cette créatrice. **Sans personne en poste**, avec « l'équipe », l'agent continue la relation sans vendre (comme une offre refusée par la politique), l'occasion est notée dans Suivi et le `sale` part au premier membre qui prend son poste ; avec « les deux », l'agent vend. Aucun fan n'attend parce que personne n'est en poste.
 - **Pas de reproposition** : le brief de passation liste les packs déjà refusés et les scripts déjà joués. Un refus obtenu par le chatteur est enregistré comme un refus de l'agent ; un manque d'argent avoué au chatteur pose le drapeau « ventes gelées » (`money_trouble`). La règle « rien après un manque d'argent » vaut donc pour tous.

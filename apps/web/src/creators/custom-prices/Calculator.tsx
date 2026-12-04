@@ -10,7 +10,7 @@ import { useId, useState, type JSX } from 'react';
 import { euros, FORMAT_LABELS, lineName, minutesOf, quoteSentence, roundingLine } from './model';
 import { Card, UnitInput } from './parts';
 
-/** A line of the sum, as she will read it: « Vidéo pour lui 100 € », « <supplement> +50 % 50 € ». */
+/** A line of the sum, as she will read it: « Vidéo pour lui 100 € », « <supplement> +20 % 20 € ». */
 function lineText(grid: CustomPriceGrid, line: CustomQuoteLine): { name: string; amount: string } {
   if (line.kind === 'format')
     return {

@@ -25,6 +25,7 @@ import { Segment } from './persona/fields';
 import { ProfileSection } from './profile/ProfileSection';
 import { AgencyRateSection } from './rate/AgencyRateSection';
 import { RequestsSection } from './requests/RequestsSection';
+import { ScriptTextsSection } from './script-texts/ScriptTextsSection';
 import { ScriptsSection } from './scripts/ScriptsSection';
 import { PreparedScriptsView } from './scripts/prepared/PreparedScriptsView';
 import { ScriptsToCopyView } from './scripts/prepared/ScriptsToCopyView';
@@ -462,6 +463,11 @@ export function CreatorsPage({
               <MeetingTiersSection creatorId={current.id} />
             </div>
           ) : null}
+          {isOwner ? (
+            <div id="textes-scripts" className="cr-account__card">
+              <ScriptTextsSection creatorId={current.id} />
+            </div>
+          ) : null}
           <div id={accountCardId('profile')} className="cr-account__card">
             <ProfileSection creatorId={current.id} creatorName={current.displayName} />
           </div>
@@ -683,6 +689,7 @@ function CreatorAgentSwitch({
       read={overview.dataUpdatedAt}
       variant="header"
       readOnly={!canSwitch(user)}
+      isOwner={user.role === 'owner'}
     />
   );
 }

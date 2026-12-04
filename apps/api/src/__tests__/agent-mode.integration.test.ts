@@ -6,6 +6,7 @@ import {
   DashboardSchema,
   newId,
   PlatformAccountIdSchema,
+  TeamMemberIdSchema,
   RESUME_SPACING_SECONDS,
   type ConversationId,
   type CreatorId,
@@ -464,5 +465,72 @@ describe('PUT /v1/agent/mode', () => {
       });
       expect(await creatorSwitches()).toHaveLength(before);
     });
+  });
+  it('lets the owner and an active manager stop her, never anyone else, an account with no team record included (recette du 04/12/2026)', async () => {
+    let made = 0;
+    const account = async (
+      role: 'operator' | 'creator',
+      member: { readonly teamRole: 'chatter' | 'manager'; readonly status: 'active' | 'on_leave' } | null,
+    ) => {
+      made += 1;
+      const person = {
+        email: `profil-${String(made)}@example.test`,
+        name: 'Inventé',
+        password: 'correct horse battery',
+      };
+      const { userId } = await createOwner(app.auth, app.db.db, person);
+      await test.admin.db
+        .update(schema.user)
+        .set({ role, creatorIds: [creatorId] })
+        .where(eq(schema.user.id, userId));
+      if (member !== null) {
+        await test.admin.db.insert(schema.teamMembers).values({
+          id: newId(TeamMemberIdSchema),
+          userId,
+          ...member,
+          firstName: 'Prénom',
+          lastName: 'Inventé',
+          displayName: `Profil ${String(made)}`,
+          country: 'FR',
+          timeZone: 'Europe/Paris',
+          joinedOn: '2026-10-01',
+        });
+      }
+      return signIn(server, person.email, person.password);
+    };
+    const profiles = {
+      manager: await account('operator', { teamRole: 'manager', status: 'active' }),
+      teamless: await account('operator', null),
+      chatter: await account('operator', { teamRole: 'chatter', status: 'active' }),
+      managerOnLeave: await account('operator', { teamRole: 'manager', status: 'on_leave' }),
+      creator: await account('creator', null),
+    };
+    const answers: Record<string, [number, number]> = {};
+    for (const [name, cookie] of Object.entries(profiles)) {
+      const stop = (await setMode('stop', cookie)).statusCode;
+      const back = (await setMode('copilot', cookie)).statusCode;
+      answers[name] = [stop, back];
+    }
+    expect(answers).toEqual({
+      manager: [200, 200],
+      teamless: [403, 403],
+      chatter: [403, 403],
+      managerOnLeave: [403, 403],
+      creator: [403, 403],
+    });
+    // The conversation's own mode follows the same rule.
+    for (const [name, cookie, status] of [
+      ['chatter', profiles.chatter, 403],
+      ['manager', profiles.manager, 204],
+    ] as const) {
+      const response = await send(
+        'POST',
+        `/v1/conversations/${conversationId}/mode?creatorId=${creatorId}`,
+        { mode: 'copilot' },
+        cookie,
+      );
+      expect([name, response.statusCode]).toEqual([name, status]);
+    }
+    expect((await setMode('copilot')).statusCode).toBe(200);
   });
 });

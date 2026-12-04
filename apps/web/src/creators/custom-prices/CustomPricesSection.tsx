@@ -262,7 +262,7 @@ function GridSheet({
 
       <Card
         title="Suppléments"
-        lead="Ce qu’il y a dedans, nommé par toi. Un pourcentage du prix du format, ajouté quel que soit le format : un supplément à +50 % rend plus chères la vidéo, l’appel et la visio."
+        lead="Ce qu’il y a dedans, nommé par toi. Un pourcentage du prix du format, ajouté quel que soit le format : il rend plus chères la vidéo, l’appel et la visio."
       >
         {draft.supplements.length === 0 ? (
           <p className="ps-muted smp-empty">

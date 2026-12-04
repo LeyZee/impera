@@ -367,6 +367,16 @@ function scriptEventOf(event: ScriptRunJournalEvent, scriptRunId: StoredScriptRu
       return { type: 'script_step_opened', payload: { scriptRunId, stepIndex: event.stepIndex } };
     case 'script_step_refused':
       return { type: 'script_step_refused', payload: { scriptRunId, stepIndex: event.stepIndex } };
+    case 'script_branch_taken':
+      return {
+        type: 'script_branch_taken',
+        payload: {
+          scriptRunId,
+          stepIndex: event.stepIndex,
+          stepRef: event.stepRef,
+          chosenBy: event.chosenBy,
+        },
+      };
   }
 }
 

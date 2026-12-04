@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   actionsFor,
+  inViewerReach,
   isAbnormalReading,
   linkRefusal,
   proposeFor,
@@ -172,7 +173,7 @@ describe('proposeFor', () => {
 });
 
 describe('actionsFor', () => {
-  const manager = { kind: 'manager', memberId: MANAGER } as const;
+  const manager = { kind: 'manager', memberId: MANAGER, creatorIds: [] } as const;
   const lea = { kind: 'member', memberId: LEA } as const;
 
   it('gives the owner every action on an agency member without a link', () => {
@@ -229,7 +230,7 @@ describe('actionsFor', () => {
 });
 
 describe('linkRefusal', () => {
-  const manager = { kind: 'manager', memberId: MANAGER } as const;
+  const manager = { kind: 'manager', memberId: MANAGER, creatorIds: [] } as const;
 
   it('lets the owner do anything', () => {
     expect(
@@ -345,6 +346,72 @@ describe('teamImportOverview', () => {
     expect(row?.preselected).toBe(false);
     expect(row?.actions).toEqual(['link_member', 'link_agent', 'link_none', 'dismiss']);
     expect(overview.newCount).toBe(0);
+  });
+
+  describe('for an active manager bounded to his creators (avenant du 04/12/2026)', () => {
+    const bounded = (creatorIds: readonly (typeof MAYA)[]) =>
+      context({
+        viewer: { kind: 'manager', memberId: MANAGER, creatorIds },
+        members: [],
+        links: new Map(),
+        modelCreators: new Map([
+          ['model_a', { creatorId: MAYA, displayName: 'Maya' }],
+          ['model_z', { creatorId: ZOE, displayName: 'Zoé' }],
+        ]),
+        creatorNames: new Map([[MAYA, 'Maya']]),
+      });
+    const ofZoe = chatter({
+      platformChatterId: 'chatter_zoe',
+      email: 'z@recette.test',
+      platformModelIds: ['model_z'],
+    });
+    const shared = chatter({ platformModelIds: ['model_a', 'model_z'] });
+    const unknown = chatter({
+      platformChatterId: 'chatter_new',
+      email: 'n@recette.test',
+      platformModelIds: ['model_x'],
+    });
+
+    it('leaves out an account of other creators only, and keeps one that is no creator’s', () => {
+      const overview = teamImportOverview(bounded([MAYA]), live([ofZoe, shared, unknown]));
+      expect(overview.rows.map((row) => row.chatter.platformChatterId)).toEqual([
+        'chatter_test_01',
+        'chatter_new',
+      ]);
+      expect(overview.newCount).toBe(2);
+    });
+
+    it('leaves out an account that is no creator’s once linked to a member out of his reach', () => {
+      const linked = {
+        ...bounded([MAYA]),
+        links: new Map([['chatter_new', { kind: 'member', memberId: LEA } as const]]),
+      };
+      expect(teamImportOverview(linked, live([unknown])).rows).toEqual([]);
+    });
+
+    it('shows a shared account with the models of his creators only', () => {
+      const [row] = teamImportOverview(bounded([MAYA]), live([shared])).rows;
+      expect(row?.models.map((model) => model.platformModelId)).toEqual(['model_a']);
+    });
+
+    it('leaves out an account of another creator even linked to a shared member, and all with an empty list', () => {
+      const linked = teamImportOverview(
+        {
+          ...bounded([MAYA]),
+          members: [{ ...members[0]!, creatorIds: [MAYA] }],
+          links: new Map([['chatter_zoe', { kind: 'member', memberId: LEA }]]),
+        },
+        live([ofZoe]),
+      );
+      expect(linked.rows).toEqual([]);
+      expect(teamImportOverview(bounded([]), live([ofZoe, shared])).rows).toEqual([]);
+    });
+
+    it('tells which accounts he reaches, the owner every one', () => {
+      expect(inViewerReach(ofZoe, bounded([MAYA]))).toBe(false);
+      expect(inViewerReach(ofZoe, bounded([MAYA, ZOE]))).toBe(true);
+      expect(inViewerReach(ofZoe, context())).toBe(true);
+    });
   });
 
   it('offers a departed member for an account with his e-mail, with no invitation, removed or not', () => {

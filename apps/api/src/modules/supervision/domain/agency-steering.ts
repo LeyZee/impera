@@ -128,8 +128,11 @@ export function dailyOf(
   rate: UsdRate | null,
   nowHour: number,
 ): SteeringDaily {
+  const set = creators.filter((creator) => creator.objectiveMinor !== null);
+  // Against the objectives set, the revenue of those creators only (L01-51): one without an objective is left out.
+  const counted = set.length === 0 ? creators : set;
   const byDay = new Map<string, number>();
-  for (const creator of creators) {
+  for (const creator of counted) {
     for (const sum of creator.days) {
       byDay.set(sum.day, (byDay.get(sum.day) ?? 0) + inEur(sum.grossMinor, sum.currency, rate));
     }
@@ -141,7 +144,6 @@ export function dailyOf(
   const todayMinor = byDay.get(range.today) ?? 0;
   const week = daysBetween(shiftDay(range.today, -7), shiftDay(range.today, -1));
   const averageMinor = Math.round(week.reduce((sum, day) => sum + (byDay.get(day) ?? 0), 0) / week.length);
-  const set = creators.filter((creator) => creator.objectiveMinor !== null);
   const targetMinor =
     set.length === 0
       ? null
@@ -149,7 +151,7 @@ export function dailyOf(
   return {
     targetMinor,
     todayMinor,
-    projectedMinor: projectionOf(creators, range, rate, nowHour, todayMinor),
+    projectedMinor: projectionOf(counted, range, rate, nowHour, todayMinor),
     days,
     averageMinor,
   };

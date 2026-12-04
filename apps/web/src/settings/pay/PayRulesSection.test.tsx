@@ -137,7 +137,7 @@ afterEach(() => {
 });
 
 describe('Réglages › Règles de paie', () => {
-  it('warns in amber when the VAT of the rules in force is not the one Reveal reads, and changes nothing (recette PARC-10)', async () => {
+  it('warns in amber when the VAT of the rules in force is not the one Reveal reads, says pay follows Reveal, and changes nothing (recette PARC-10, L01-16)', async () => {
     accounts = [
       {
         account: account(1, 'Anna Lys', 'anna'),
@@ -157,7 +157,7 @@ describe('Réglages › Règles de paie', () => {
     const note = await screen.findByText('TVA différente de celle de Reveal');
     const block = note.closest('.nv-note');
     expect(plain(block?.textContent)).toContain(
-      'Les règles prennent 0 % de TVA ; Reveal en lit 20 % sur ses ventes des 30 derniers jours. La paie garde tes règles : à vérifier.',
+      'Reveal lit 20 % de TVA sur ses ventes des 30 derniers jours ; tes règles disent 0 %. La paie prend la TVA lue par Reveal ; tes règles ne servent qu’aux quinzaines sans vente lue. Corrige-les pour qu’elles disent la même chose.',
     );
     expect(screen.getAllByText('TVA différente de celle de Reveal')).toHaveLength(1);
     expect(writes).toEqual([]);

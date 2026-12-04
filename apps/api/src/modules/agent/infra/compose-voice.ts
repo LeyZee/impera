@@ -24,6 +24,7 @@ import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkDoorKept, checkWelcome } from '../domain/sexualization';
+import { teaserOf } from '../domain/step-texts';
 import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
@@ -31,7 +32,7 @@ import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../doma
 import { checkVolume } from '../domain/volume';
 import { checkWorn, hisWornPhrases } from '../domain/worn';
 
-import type { ComposedTurn, ComposerPersona } from './compose-types';
+import type { ComposedTurn, ComposerPersona, ComposeTurnInput } from './compose-types';
 
 type VoiceResult = Awaited<ReturnType<LlmGateway['voice']>>;
 
@@ -82,6 +83,7 @@ export function voiceStepOf(turn: ScriptTurn | undefined): VoiceScriptStep | und
   const step = script.steps[decision.step.stepIndex];
   if (step === undefined) return undefined;
   const buyerType = buyerTypeOf();
+  const teaser = teaserOf(step.texts);
   return {
     kind: decision.step.kind,
     // Reveal sells in euros: the catalogue's minor units are cents.
@@ -90,6 +92,22 @@ export function voiceStepOf(turn: ScriptTurn | undefined): VoiceScriptStep | und
     instruction: step.instruction ?? null,
     mediaSheet: step.mediaSheet ?? null,
     ...(buyerType !== 'unknown' && { buyerType }),
+    // The agency's teaser, a base she adapts (ADR 0112 § 4), when she plays her texts and one is written.
+    ...(teaser !== null && { baseText: { moment: 'before' as const, text: teaser } }),
+  };
+}
+
+/**
+ * A message after the media (ADR 0112 § 9 bis) as the voice's typed block says it: the step's kind, no price to write
+ * (the offer already says it), and the agency's base text for this moment.
+ */
+export function afterMediaStep(afterMedia: NonNullable<ComposeTurnInput['afterMedia']>): VoiceScriptStep {
+  return {
+    kind: afterMedia.paid ? 'paid' : 'free',
+    price: null,
+    instruction: null,
+    mediaSheet: null,
+    baseText: { moment: afterMedia.trigger, text: afterMedia.baseText },
   };
 }
 

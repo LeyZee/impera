@@ -1,0 +1,5 @@
+/* Créatrices › Compte › Textes des scripts (ADR 0112 § 9 bis): the switch, then the delays under their title. */
+.st-form {
+  display: grid;
+  gap: var(--nv-space-3);
+}

@@ -14,7 +14,7 @@ import {
 
 /**
  * The card of a segment (ADR 0056 § 3, ADR 0064, SC-01 lot b): what the creator reads before she shoots a stage, or
- * between two. OnlyScript's design in Impera's type: the script's colour as a gradient over the whole card, « ÉTAPE
+ * between two. the former tool's design in Impera's type: the script's colour as a gradient over the whole card, « ÉTAPE
  * n » and the stage's name centred, what it sells in quotes with « (GRATUIT) » or « (PAYANT) », what to shoot, the
  * series at the foot as pills, the two stages a bridge links, the series a series card is one of; a sun, a moon or both
  * for the moment, in the line icons of the design system (Charles, 03/11). Drawn as an SVG, a pure function of the version,
@@ -192,7 +192,7 @@ export function cardContent(
     subtitle: segment.name,
     quote: segment.intention,
     access,
-    // Each series is shot in full, as OnlyScript's « 3 variantes de 3 photos + 1 vidéo chacune » said.
+    // Each series is shot in full, as the former tool's « 3 variantes de 3 photos + 1 vidéo chacune » said.
     shoot: `${shootSummary(segment.mediaSlots)}${segment.variants.length > 1 ? `, par${NBSP}série` : ''}`,
     hints: hintsOf(segment.mediaSlots),
     mood: segment.mood,
@@ -266,7 +266,7 @@ export function wrap(text: string, width: number, lines: number): string[] {
 }
 
 /**
- * The quote as OnlyScript wrote it, « … » (GRATUIT): no-break spaces inside the quotes, so a quote mark never stands
+ * The quote as the former tool wrote it, « … » (GRATUIT): no-break spaces inside the quotes, so a quote mark never stands
  * alone on a line, and the tag kept when the quote is cut (Extension's review of SC-01 b). `tag` null: a series card.
  */
 export function quoteLines(quote: string, tag: string | null, width: number, lines: number): string[] {
@@ -385,7 +385,7 @@ function thumbnail(content: CardContent, text: DrawText): void {
   text(MID, y + 30, `(${content.access})`, { size: 52, family: SANS, weight: 700, spacing: 3 });
 }
 
-/** The card's body at 1080: OnlyScript's centred column, between the top band and the foot. */
+/** The card's body at 1080: the former tool's centred column, between the top band and the foot. */
 function body(content: CardContent, ink: string, text: DrawText, parts: string[]): void {
   // The top band: the moment's icon and its name on the left, the structure's name on the right, small.
   parts.push(momentIcon(content.momentKey, 96, 78, 56, ink));
