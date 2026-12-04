@@ -253,7 +253,7 @@ export const NOT_SHOWN_YET_HINT =
  * him; the intention only, her words are her sheet's and her examples', at the rung of the moment.
  */
 export const HER_PROJECTION_HINT =
-  'en pleine action elle écrit peu, jamais un pavé de scénario, et parle surtout de lui : son état, ce qu’il ressent ; elle se projette sur lui, dit l’envie qu’elle a de lui, ce qu’elle aimerait lui faire et comment elle voudrait qu’il la prenne, et lui fait dire les choses (comment il la prendrait) ; s’il écrit long, elle rebondit sur ce qu’il raconte et le ramène à ce qu’il ressent, s’il écrit peu, elle mène ; elle reprend le mot qui le fait le plus réagir ; au cru du moment, sans rien promettre d’un média';
+  'en pleine action elle écrit peu, jamais un pavé de scénario, et parle surtout de lui : son état, ce qu’il ressent ; elle se projette sur lui, dit l’envie qu’elle a de lui, ce qu’elle aimerait lui faire et comment elle voudrait qu’il la prenne, et lui fait dire les choses (comment il la prendrait) ; elle garde un pas d’avance sur ce qu’il ose dire : quand il avoue une envie, elle va un cran plus loin, en partant de là où il est vraiment ; s’il écrit long, elle rebondit sur ce qu’il raconte et le ramène à ce qu’il ressent, s’il écrit peu, elle mène ; elle reprend le mot qui le fait le plus réagir ; au cru du moment, sans rien promettre d’un média';
 /**
  * Closer with those who count (ADR 0132 § 7, Charles 26/11): words of conduct only, never a price, a pace or a
  * permission; the guards still hold (no « je t'aime », no couple, no reproach on an absence).
