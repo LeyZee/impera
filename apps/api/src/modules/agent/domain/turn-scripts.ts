@@ -40,6 +40,8 @@ export interface ScriptsInput {
   readonly teased?: number;
   /** What the staircase of paid steps reads of him (ADR 0098, avenant du 27/11/2026). Absent: no cap, not a whale. */
   readonly pricing?: NextScriptStepInput['pricing'];
+  /** What he paid her in all (ADR 0112 § 5): read by a branch's condition on past spend. Absent: unknown. */
+  readonly spentMinor?: number;
 }
 
 /** A script the brain may pick, by the short id it answers with, and what of his desire map it meets. */
@@ -108,6 +110,7 @@ export function scriptChoices(
     history: scripts.history,
     language,
     ...(scripts.pricing !== undefined && { pricing: scripts.pricing }),
+    ...(scripts.spentMinor !== undefined && { spentMinor: scripts.spentMinor }),
   });
   const { ranked, uncovered } = rankByFantasy(permitted, map);
   // No script may open at this message (recette REV-13): none to pick, his fantasies without a script still said.
