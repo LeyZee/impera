@@ -93,6 +93,8 @@ describe('the answers of « Pour creuser »', () => {
   it('says the refunds only when there are some, and the detail in one line', () => {
     expect(refundsLine({ refundList: [] })).toBeNull();
     expect(detailLine(AGENCY_WEEK.totals.current)).toMatch(/^Net 1\s476,80\s€ · 96 ventes$/u);
+    // Recette L08-M08: one sale was « 1 ventes ».
+    expect(detailLine({ ...AGENCY_WEEK.totals.current, sales: 1 })).toMatch(/ · 1 vente$/u);
   });
 });
 

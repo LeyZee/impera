@@ -36,7 +36,9 @@ const WELCOME: LinkPageCopy = {
 const NEW_PASSWORD: LinkPageCopy = {
   title: () => 'Nouveau mot de passe',
   page: 'Nouveau mot de passe',
-  lead: 'Choisis-en un nouveau. Tes autres appareils seront déconnectés.',
+  // The same words for every account, never fitted to what it had: the page would tell who holds the link whether
+  // the two-step check was on (Sécurité, recette L08-D03).
+  lead: 'Choisis-en un nouveau. Tes autres appareils seront déconnectés, et ton code à 6 chiffres, tes clés et ton extension seront à remettre en place.',
   passwordLabel: 'Nouveau mot de passe',
   submit: 'Enregistrer',
 };

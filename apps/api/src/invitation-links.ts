@@ -9,6 +9,7 @@ import {
   DomainError,
   InspectInvitationLinkBodySchema,
   InvitationLinkCreatedSchema,
+  INVITATION_LINK_HOURS,
   InvitationLinkIdSchema,
   InvitationLinkPreviewSchema,
   InvitationLinkPurposeSchema,
@@ -49,8 +50,8 @@ import { isOwnerAccount } from './owners';
 import type { PasswordBreachCheck } from './password-breaches';
 import { publishSecurityAlert, roleOf } from './security-alerts';
 
-/** A link is valid 72 hours (EQ-10). */
-const LINK_LIFETIME = '72 hours';
+/** A link is valid 72 hours (EQ-10), as the pages say it. */
+const LINK_LIFETIME = `${String(INVITATION_LINK_HOURS)} hours`;
 /** 256 random bits, base64url: 43 characters. */
 const TOKEN_BYTES = 32;
 /**

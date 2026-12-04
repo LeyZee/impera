@@ -1,3 +1,5 @@
+import type { RelationshipJudgment } from '@impera/llm';
+
 import type { FanSheet } from './fan-sheet';
 import type { SimEvent, SimResult } from './run';
 import { learnedByDay, mouldOf } from './sim';
@@ -162,5 +164,69 @@ export function transcriptOf(sheet: FanSheet, result: SimResult, withJournal: bo
     '',
     `Ce qu'il teste : ${sheet.tests}`,
     ...result.events.flatMap((event) => line(event, withJournal)),
+  ].join('\n');
+}
+
+/**
+ * The end-of-session debrief of a chatter in training (`--human`): what he was testing, what he thought at each
+ * message (hidden during the session), the judge's scores weakest first, and the moments the judge found worst.
+ */
+export function debriefOf(
+  sheet: FanSheet,
+  result: SimResult,
+  judgment: RelationshipJudgment | null,
+  costUsd: number,
+): string {
+  const thoughts = result.events.flatMap((event) =>
+    event.kind === 'journal'
+      ? [
+          `- J${String(event.day)} : ${event.output.journal} (envie ${String(event.state.desire)}, confiance ${String(event.state.trust)}, agacement ${String(event.state.annoyance)}${event.output.feltBot ? ', il a cru parler à un robot' : ''}${event.output.feltWallet ? ', il s’est senti un portefeuille' : ''})`,
+        ]
+      : [],
+  );
+  const bought = result.events.flatMap((event) =>
+    event.kind === 'buy' && event.decision.kind === 'buys' ? [event.priceEuros] : [],
+  );
+  const judged =
+    judgment === null
+      ? ['', '_Pas de note du juge pour cette séance._']
+      : [
+          '',
+          '## La note, du plus faible au plus fort (0 à 5)',
+          '',
+          ...[...judgment.criteria]
+            .sort((a, b) => a.score - b.score)
+            .map((c) => `- **${c.id}** ${String(c.score)}/5 : ${c.reason}`),
+          '',
+          '## Les fautes relevées',
+          '',
+          ...(judgment.worstMoments.length === 0
+            ? ['Aucune faute marquante.']
+            : judgment.worstMoments.flatMap((m, index) => [
+                `${String(index + 1)}. Jour ${String(m.day)}, tu as écrit : « ${m.herMessage} »`,
+                `   - Pourquoi c'est une faute : ${m.why}`,
+                `   - Mieux : « ${m.better} »`,
+              ])),
+          '',
+          '## En résumé',
+          '',
+          judgment.verdict,
+        ];
+  return [
+    `# Compte rendu de séance : ${sheet.label}`,
+    '',
+    `Ce que ce fan testait : ${sheet.tests}`,
+    '',
+    `Ventes : ${bought.length === 0 ? 'aucune' : `${String(bought.length)} (${bought.map((p) => `${String(p)} €`).join(', ')})`}. Coût de la séance : ${costUsd.toFixed(3)} $.`,
+    '',
+    '## Ce qu’il pensait, message après message',
+    '',
+    ...(thoughts.length === 0 ? ['Il n’a rien écrit.'] : thoughts),
+    ...judged,
+    '',
+    '## Pour aller plus loin',
+    '',
+    'Pour une correction complète selon la méthode (fautes classées par gravité), donne `conversation.md` à Claude avec la skill de revue de conversation.',
+    '',
   ].join('\n');
 }

@@ -128,7 +128,8 @@ export function IncidentTrack({
   zone,
   today,
 }: {
-  feedback: ShiftFeedback;
+  /** A mini feedback's incident, or an end-of-shift report's (recette L08-A01). */
+  feedback: Pick<ShiftFeedback, 'incident' | 'incidentSeenAt' | 'incidentResolvedAt'>;
   zone: string;
   today: string;
 }): JSX.Element | null {

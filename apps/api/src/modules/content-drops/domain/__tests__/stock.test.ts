@@ -38,6 +38,20 @@ describe('content-drops › Coffre Impera, her stock against the rhythm (ADR 016
     const still = stockRulesOf({ ...DEMO_RHYTHM, instagramReelsPerDay: 0, voiceBeepsInStock: 0 });
     expect(still.instagram_reel.mode).toBe('bonus');
     expect(still.voice_beep.mode).toBe('bonus');
+    // A script is one script, whatever its media, with or without a pace (recette L08-B09).
+    expect(categoryWith('script', counts({ outDrops7: 1, outFiles7: 16 }), none)).toMatchObject({
+      outUnits7: 1,
+    });
+    expect(
+      categoryWith(
+        'script',
+        counts({ outDrops7: 1, outFiles7: 16 }),
+        stockRulesOf({ ...DEMO_RHYTHM, scriptsInStock: 0 }),
+      ),
+    ).toMatchObject({ mode: 'bonus', unit: 'drop', outUnits7: 1 });
+    expect(categoryWith('feed_shoot', counts({ stockDrops: 2, stockFiles: 9 }), none)).toMatchObject({
+      stockUnits: 2,
+    });
     expect(still.instagram_post.mode).toBe('days');
   });
 

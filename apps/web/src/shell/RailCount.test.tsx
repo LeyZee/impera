@@ -71,4 +71,34 @@ describe('the count of a tab of the rail (ADR 0134 § 8)', () => {
     show(<RailCount section="/creatrices" />);
     expect(document.body.textContent).toBe('');
   });
+
+  it('puts a red dot on Réglages while a sales read is stopped, and none once it reads again (recette L08-D02)', async () => {
+    const feed = (state: string): unknown => ({
+      platform: 'reveal',
+      state,
+      capabilities: [],
+      verifiedAt: null,
+      lastReadAt: null,
+      lastErrorKind: null,
+      message: 'Une phrase du serveur.',
+      quarantined: 0,
+      webhook: null,
+    });
+    const answer = (state: string): void => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(() => Promise.resolve(new Response(JSON.stringify({ feeds: [feed(state)] }), { status: 200 }))),
+      );
+    };
+    answer('needs_reconnect');
+    show(<RailCount section="/reglages" />);
+    expect((await screen.findByText(', lecture des ventes arrêtée')).className).toBe('sr-only');
+    expect(document.querySelector('.nv-rail__alarm.nv-tone--bad')).not.toBeNull();
+    cleanup();
+    answer('connected');
+    show(<RailCount section="/reglages" />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.querySelector('.nv-rail__alarm')).toBeNull();
+    vi.unstubAllGlobals();
+  });
 });

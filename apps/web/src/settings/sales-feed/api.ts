@@ -123,6 +123,24 @@ export async function fetchFeeds(): Promise<SalesFeedStatus[]> {
   return parsed(await call(''), (body) => SalesFeedListSchema.parse(body).feeds);
 }
 
+/**
+ * The same list, read where the team looks (recette L08-D02): a sales read stopped (a key refused or revoked) is said on
+ * the owner's Dashboard and on Réglages' tab, not only in Réglages › Plateformes. Read again every few minutes; a
+ * failure says nothing rather than a wrong alarm. The owner's alone: the server refuses anyone else (`requireRole`).
+ */
+export const salesFeedsQuery = queryOptions({
+  queryKey: ['sales-feeds', 'list'],
+  queryFn: fetchFeeds,
+  retry: false,
+  staleTime: 60_000,
+  refetchInterval: 3 * 60_000,
+});
+
+/** The feeds whose reading stopped: the platform refused the key (401, 403), to connect again (ADR 0050 § 3). */
+export function stoppedFeeds(feeds: readonly SalesFeedStatus[]): SalesFeedStatus[] {
+  return feeds.filter((feed) => feed.state === 'needs_reconnect');
+}
+
 export async function fetchOverview(platform: Platform): Promise<SalesFeedOverview> {
   return parsed(await call(`/${platform}`), (body) => SalesFeedOverviewSchema.parse(body));
 }

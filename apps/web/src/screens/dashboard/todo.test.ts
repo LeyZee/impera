@@ -8,7 +8,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { agencyShareItems, reportItems, todoItems, vatGapItems, type TodoItem } from './todo';
+import { agencyShareItems, reportItems, salesFeedItems, todoItems, vatGapItems, type TodoItem } from './todo';
 
 import { PAST, sent, WAITING, WITHIN } from '@/test/reports';
 
@@ -86,6 +86,33 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
 
   it('is empty while nothing waits: no line, no card', () => {
     expect(todoItems(null, [], [])).toEqual([]);
+  });
+
+  it('puts a stopped sales read first, in red, leading to Réglages › Plateformes (recette L08-D02)', () => {
+    const stopped = salesFeedItems(
+      [
+        {
+          platform: 'reveal',
+          state: 'needs_reconnect',
+          capabilities: [],
+          verifiedAt: null,
+          lastReadAt: null,
+          lastErrorKind: null,
+          message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
+          quarantined: 0,
+          webhook: null,
+        },
+      ],
+      () => 'Reveal',
+    );
+    const items = todoItems(null, [], reportItems([sent(PAST)], NOW), null, [], [], stopped);
+    expect(items[0]).toMatchObject({
+      tone: 'danger',
+      title: 'Les ventes Reveal ne remontent plus',
+      detail: ['La lecture des ventes est arrêtée : reconnecte la clé.'],
+      to: '/reglages/ventes',
+      where: 'Plateformes',
+    });
   });
 });
 

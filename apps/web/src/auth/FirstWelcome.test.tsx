@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FirstWelcome, welcomeRoleOf, type WelcomeRole } from './FirstWelcome';
+import { FirstWelcome, askedAddress, welcomeRoleOf, type WelcomeRole } from './FirstWelcome';
 
 /** Invented accounts only. */
 const base: Me = {
@@ -32,11 +32,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show(user: Me, role: WelcomeRole): ReturnType<typeof vi.fn> {
+function show(user: Me, role: WelcomeRole, asked: string | null = null): ReturnType<typeof vi.fn> {
   const onGo = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <FirstWelcome user={user} role={role} onGo={onGo} />
+      <FirstWelcome user={user} role={role} asked={asked} onGo={onGo} />
     </QueryClientProvider>,
   );
   return onGo;
@@ -135,6 +135,33 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
 
   it('gives an agency account without a team record the chatter’s welcome (Charles, 04/12/2026)', () => {
     expect(welcomeRoleOf({ ...base, team: null })).toBe('chatter');
+  });
+
+  it('resumes the address she opened, a notification’s link, once welcomed (recette L08-B08)', () => {
+    expect(askedAddress({ pathname: '/', search: '', hash: '' })).toBeNull();
+    const link = '/contenu?demande=0192f3a0-0000-7000-8000-0000000000d1';
+    expect(
+      askedAddress({
+        pathname: '/contenu',
+        search: '?demande=0192f3a0-0000-7000-8000-0000000000d1',
+        hash: '',
+      }),
+    ).toBe(link);
+    const onGo = show({ ...base, name: 'Nora', role: 'creator', team: null }, 'creator', link);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(onGo).toHaveBeenCalledWith(link);
+    cleanup();
+    const manager = show(
+      { ...base, team: { role: 'manager', status: 'active' } },
+      'manager',
+      '/creatrices?vue=a-copier',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(manager).toHaveBeenCalledWith('/creatrices?vue=a-copier');
+    cleanup();
+    const chatter = show(base, 'chatter', '/suivi');
+    fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+    expect(chatter).toHaveBeenCalledWith('/suivi');
   });
 
   it('calls with one big button, the step it repeats kept soft (L03-02)', () => {

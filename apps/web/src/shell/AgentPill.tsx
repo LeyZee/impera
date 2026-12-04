@@ -9,6 +9,14 @@ import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { outageWords } from '@/screens/tracking/view';
+import { LyahMascot } from '@/shell/mascot/LyahMascot';
+import { moodOf } from '@/shell/mascot/mood';
+import { useLyahMascot } from '@/shell/mascot/preference';
+import { useMomentary } from '@/shell/mascot/useMomentary';
+
+/** How long a read of Reveal keeps her thinking, and a new sale keeps her smiling. */
+const READ_MS = 4_000;
+const SALE_MS = 9_000;
 
 const TITLE = {
   unavailable: 'Le serveur ne répond pas : mode de Lyah inconnu. Ouvrir le Dashboard.',
@@ -67,6 +75,26 @@ export function AgentPill(): JSX.Element {
                     : 'unknown',
                 live: false,
               };
+  // Her face beside the dot, when this browser asked for it (Charles, 04/12/2026): a read of Reveal makes her think
+  // a few seconds, a new sale of today makes her smile; what needs someone always wins (`moodOf`).
+  const withFace = useLyahMascot();
+  const justRead = useMomentary(live?.lastReadAt ?? null, READ_MS);
+  const justSold = useMomentary(live?.salesToday ?? null, SALE_MS);
+  const mood = moodOf({
+    source: view.source,
+    mode: live?.mode ?? null,
+    status,
+    tone: pill.tone,
+    justSold,
+    justRead,
+  });
+  const dot = (
+    <span className={`nv-dot${pill.tone === 'unknown' ? '' : ` nv-tone--${pill.tone}`}`} aria-hidden="true">
+      {pill.live && live?.lastReadAt != null ? (
+        <span key={live.lastReadAt} className="nv-rail__beat" />
+      ) : null}
+    </span>
+  );
   const several = (useCreators().data?.length ?? 0) >= 2;
   const mode = view.source === 'loading' ? '…' : view.source === 'empty' ? 'Sans créatrice' : pill.label;
   const label = live !== null && several ? `${live.creatorName} · ${mode}` : mode;
@@ -96,12 +124,16 @@ export function AgentPill(): JSX.Element {
       title={title}
       aria-label={title}
     >
-      {/* Running, the dot beats once at each read of Reveal (Charles, 27/11/2026), never in a loop. */}
-      <span className={`nv-dot${pill.tone === 'unknown' ? '' : ` nv-tone--${pill.tone}`}`} aria-hidden="true">
-        {pill.live && live?.lastReadAt != null ? (
-          <span key={live.lastReadAt} className="nv-rail__beat" />
-        ) : null}
-      </span>
+      {/* Her face, when this browser asked for it, with the tone dot pinned to it: green, amber and red keep saying the
+          state (Design, 04/12). Running, the dot beats once at each read of Reveal (Charles, 27/11/2026), never in a loop. */}
+      {withFace ? (
+        <span className="lyah-mascot-face">
+          <LyahMascot mood={mood} compact calm />
+          {dot}
+        </span>
+      ) : (
+        dot
+      )}
       {/* Her name above, what runs under it (recette 27/11): a long state never cuts the name to one letter. A name
           wider than the pill is cut with « … », its title keeping it whole (recette 05/11, PRO-12). */}
       {live !== null && several ? (

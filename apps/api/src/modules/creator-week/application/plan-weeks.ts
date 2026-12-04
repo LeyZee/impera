@@ -44,7 +44,8 @@ async function computeWeek(
     deps.facts.dispoMinutes(creatorId),
   ]);
   const settings =
-    deps.settings ?? (read.rhythm === null ? null : weekSettingsOf(read.rhythm, read.adjustment));
+    deps.settings ??
+    (read.rhythm === null ? null : weekSettingsOf(read.rhythm, read.scriptCadenceDays, read.adjustment));
   if (settings === null) return null;
   const facts = {
     ...read,

@@ -20,6 +20,7 @@ import {
   type CreatorWeekModule,
   type WeekFactsReader,
 } from '../modules/creator-week';
+import { scriptCadenceDaysUnscoped } from '../modules/scripts';
 
 import type { Routes, Shared, TasksOf } from './shared';
 
@@ -30,9 +31,9 @@ export interface WiredCreatorWeek {
 }
 
 /**
- * Her week (ADR 0140): computed from her drops' stock and scripts asked (`content-drops`), her shooting days and dispos
- * (`creator-tasks`), read by the job on the admin connection bounded to her; what arrived of her delivery is read in
- * her own account, in her request. Written in her agenda through its own door.
+ * Her week (ADR 0140): computed from her drops' stock and scripts asked (`content-drops`), the cadence of her scripts
+ * (`scripts`), her shooting days and dispos (`creator-tasks`), read by the job on the admin connection bounded to her;
+ * what arrived of her delivery is read in her own account, in her request. Written in her agenda through its own door.
  */
 export function wireCreatorWeek(
   shared: Shared,
@@ -58,6 +59,8 @@ export function wireCreatorWeek(
           lastScriptAt: read.lastScriptAt,
           rhythm: await rhythmIn(tx, creatorId),
           adjustment: await adjustmentIn(tx, creatorId, week),
+          // One cadence of her scripts (recette L08-B03): Agenda › Demandes', the one that asks them.
+          scriptCadenceDays: await scriptCadenceDaysUnscoped(tx, creatorId),
           scripts: read.scripts.map((script) => ({
             requestId: ContentRequestIdSchema.parse(script.requestId),
             name: script.name,

@@ -74,6 +74,8 @@ export class Refused extends Error {
   constructor(
     readonly status: number,
     readonly sentences: readonly { readonly fileId: string | null; readonly sentence: string }[],
+    /** The server's error code, when it gave one (recette L08-B07: a request withdrawn meanwhile). */
+    readonly code: string | null = null,
   ) {
     super(sentences[0]?.sentence ?? `refused: ${String(status)}`);
   }
@@ -83,7 +85,7 @@ async function refusedBy(response: Response): Promise<Refused> {
   const body = ApiErrorSchema.safeParse(await response.json().catch(() => null));
   if (!body.success) return new Refused(response.status, []);
   const refusals = ContentDropRefusalsSchema.safeParse(body.data.error.details);
-  return new Refused(response.status, refusals.success ? refusals.data.refusals : []);
+  return new Refused(response.status, refusals.success ? refusals.data.refusals : [], body.data.error.code);
 }
 
 async function post(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<Response> {
