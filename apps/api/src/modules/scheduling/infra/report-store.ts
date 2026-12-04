@@ -74,7 +74,7 @@ import { DEFAULT_SCHEDULING_SETTINGS } from '../domain/shifts';
 import { addMinutes, wallClockToInstant } from '../domain/time';
 
 import { enqueueIncidentNotice } from './feedback-store';
-import { platformVatBps, type EnqueuePayRecalculation } from './pay-reads';
+import { platformVatRead, type EnqueuePayRecalculation } from './pay-reads';
 import { checkOf, checkSettingsIn, type ShiftSalesReader } from './report-check';
 import {
   agencyTimeZone,
@@ -386,7 +386,7 @@ export function createDrizzleShiftReportStore(
         const read =
           inForce === null
             ? null
-            : await platformVatBps(tx, shift.platformAccountId, inForce.currency, period);
+            : (await platformVatRead(tx, shift.platformAccountId, inForce.currency, period)).vatBps;
         return {
           shift,
           account: StoredAccountSchema.parse(account),
