@@ -22,7 +22,7 @@ const LEADS: Readonly<Record<string, string>> = {
     'Parle à la persona comme un fan, avant qu’un vrai fan ne la lise : rien n’est envoyé.',
   '/entrainer/canal': 'Fais écrire un post de son canal Telegram avant qu’il ne parte : rien n’est publié.',
   '/entrainer/corrections':
-    'Les brouillons de l’agent que l’équipe a refusés ou retouchés en vrai, avec pourquoi : ce qu’il avait écrit, et ce qui est parti.',
+    'Les brouillons de Lyah que l’équipe a refusés ou retouchés en vrai, avec pourquoi : ce qu’elle avait écrit, et ce qui est parti.',
 };
 
 /** A manager trains the chat alone: her channel's posts and the corrections are the owner's (ADR 0092 § 8). */

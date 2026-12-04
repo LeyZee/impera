@@ -56,17 +56,17 @@ describe('Créatrices › IA › Copilote dans l’extension (trous béants, 21/
       'Brouillons éteints : les chatteurs de Lune écrivent seuls, avec la fiche du fan.',
     );
     expect(line.dataset['tone']).toBe('off');
-    expect(checked(screen.getByRole('switch', { name: 'Brouillons de l’IA : éteints' }))).toBe(false);
+    expect(checked(screen.getByRole('switch', { name: 'Brouillons de Lyah : éteints' }))).toBe(false);
     expect(checked(screen.getByRole('switch', { name: 'Fiche du fan : allumée' }))).toBe(true);
   });
 
   it('turns the drafts on at once, the other switch kept, and says what the chatters now get', async () => {
     const puts = serve({ fanCard: true, drafts: false });
     show();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Brouillons de l’IA : éteints' }));
-    await screen.findByText('Les chatteurs de Lune ont la fiche du fan et les brouillons de l’IA.');
+    fireEvent.click(await screen.findByRole('switch', { name: 'Brouillons de Lyah : éteints' }));
+    await screen.findByText('Les chatteurs de Lune ont la fiche du fan et les brouillons de Lyah.');
     expect(puts).toEqual([{ drafts: true }]);
-    expect(checked(screen.getByRole('switch', { name: 'Brouillons de l’IA : allumés' }))).toBe(true);
+    expect(checked(screen.getByRole('switch', { name: 'Brouillons de Lyah : allumés' }))).toBe(true);
   });
 
   it('keeps the switch as it was and says why when the server refuses', async () => {

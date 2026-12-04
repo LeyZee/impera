@@ -160,7 +160,7 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
     expect(first?.textContent).toContain('Théo · Nora Vidal');
     expect(first?.textContent).toContain('il y a 5 min');
     expect(second?.textContent).toContain('Vidéo perso');
-    expect(second?.textContent).toContain('Agent en pause');
+    expect(second?.textContent).toContain('Lyah en pause');
     expect(second?.textContent).toContain('Le fan a écrit « vidéo perso »');
     expect(second?.textContent).toContain('Basile · Léa');
     // Seen: said so, without a button.

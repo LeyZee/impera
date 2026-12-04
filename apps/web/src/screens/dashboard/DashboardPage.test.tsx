@@ -132,7 +132,7 @@ describe('DashboardPage on the server’s data', () => {
     expect(screen.queryByRole('heading', { name: /^Ventes/u })).toBeNull();
     expect(screen.getByText('Théo')).toBeDefined();
     // The best fans' bar names no colour: the agent's part is the data colour, not the urgencies' red.
-    expect(screen.getByText(/d’abord la part de l’agent, puis celle des chatteurs/u)).toBeDefined();
+    expect(screen.getByText(/d’abord la part de Lyah, puis celle des chatteurs/u)).toBeDefined();
     // A todo of the server leaves the list when its conversation is handled, not on a tick here.
     expect(screen.queryByRole('button', { name: 'Marquer comme traité' })).toBeNull();
     // A code comment never reaches the screen as text (relecture d'Extension, CR-02 c2b).
@@ -202,7 +202,7 @@ describe('DashboardPage on the server’s data', () => {
     expect(screen.getByText('3 ventes · 1 remboursement')).toBeDefined();
     expect(screen.getByText('28 €')).toBeDefined();
     const sellers = screen.getByRole('list', { name: 'Qui a vendu' });
-    expect(sellers.textContent).toMatch(/L’agent.*Maya.*Chatteur non relié/u);
+    expect(sellers.textContent).toMatch(/Lyah.*Maya.*Chatteur non relié/u);
     expect(screen.getByText('1 vente · à relier dans Équipe › Comptes Reveal')).toBeDefined();
     expect(
       screen.getByText(/1 remboursement porte sur une vente plus ancienne que le registre/u),
@@ -401,7 +401,7 @@ describe('DashboardPage changing the mode', () => {
     renderDashboard();
     fireEvent.click(await screen.findByRole('radio', { name: 'Arrêt' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
       await tick();
     });
     await waitFor(() => {
@@ -452,7 +452,7 @@ describe('DashboardPage changing the mode', () => {
     });
     fireEvent.click(screen.getByRole('radio', { name: 'Arrêt' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
       await tick();
     });
     await act(async () => {
@@ -539,7 +539,7 @@ describe('DashboardPage changing the mode', () => {
     serveModes('copilot', () => ({ status: 500 }));
     const client = renderDashboard();
     fireEvent.click(await screen.findByRole('radio', { name: 'Arrêt' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
     expect(await screen.findByRole('alert')).toBeDefined();
     await act(async () => {
       await client.refetchQueries({ queryKey: ['dashboard'] });
@@ -654,7 +654,7 @@ describe('DashboardPage changing the mode', () => {
     serveModes('copilot', () => ({ status: 500 }));
     renderDashboard();
     fireEvent.click(await screen.findByRole('radio', { name: 'Arrêt' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Le mode n’a pas changé');
     expect(checked('Copilote')).toBe('true');
     expect(headline()).not.toContain('arrêté');
@@ -841,7 +841,7 @@ describe('DashboardPage with several creators (recette 28/10, G1)', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Arrêt' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
       await tick();
     });
     expect(writes).toEqual([{ creatorId: CREATOR.id, mode: 'stop' }]);

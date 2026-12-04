@@ -301,7 +301,7 @@ export function descriptionLine(choice: Pick<MediaChoice, 'imported' | 'descript
         tone: 'muted',
       };
     case 'to_agency':
-      return { text: 'Illisible par l’IA : à décrire par l’agence', tone: 'warn' };
+      return { text: 'Illisible par Lyah : à décrire par l’agence', tone: 'warn' };
     case 'none':
       return { text: choice.imported ? 'Pas encore décrit' : 'Non importé', tone: 'muted' };
   }

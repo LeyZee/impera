@@ -118,7 +118,7 @@ export function AlertsSection(): JSX.Element {
             {/* The page's title says « Alertes » already (recette visuelle 16/11, GES-03): no second one here. */}
             <p className="ps-lead">
               Une alerte surveille ce que les fans écrivent. Quand elle sonne, l’équipe est prévenue si tu le
-              choisis, et l’agent peut se mettre en pause sur ce fan pour passer la main.
+              choisis, et Lyah peut se mettre en pause sur ce fan pour passer la main.
             </p>
           </div>
           {/* One editor at a time: opening another would drop the changes of the open one (recette du 28/10). */}
@@ -513,7 +513,7 @@ function AlertEditor({
           label="Ce qu’elle repère"
           id={`${id}-phrase`}
           path="phrase"
-          hint="Une phrase, comme tu le dirais à un chatteur. L’IA la lit à chaque message du fan."
+          hint="Une phrase, comme tu le dirais à un chatteur. Lyah la lit à chaque message du fan."
         >
           <TextArea
             id={`${id}-phrase`}
@@ -567,7 +567,7 @@ function AlertEditor({
         ) : null}
         <div className="ps-switches">
           <SwitchRow
-            label="Mettre l’agent en pause"
+            label="Mettre Lyah en pause"
             detail={pauseLine(draft.pausesAgent, draft.notify)}
             checked={draft.pausesAgent}
             onChange={(pausesAgent) => {

@@ -60,8 +60,8 @@ const SWITCHES: readonly {
   {
     name: 'drafts',
     icon: 'tracking',
-    title: 'Brouillons de l’IA',
-    does: 'L’IA prépare chaque réponse\u00a0; le chatteur la relit, la retouche et l’envoie lui-même dans Reveal.',
+    title: 'Brouillons de Lyah',
+    does: 'Lyah prépare chaque réponse\u00a0; le chatteur la relit, la retouche et l’envoie lui-même dans Reveal.',
     on: 'Allumés',
     off: 'Éteints',
   },
@@ -73,7 +73,7 @@ function headline(
   name: string,
 ): { readonly text: string; readonly tone: 'on' | 'off' } {
   if (switches.drafts && switches.fanCard)
-    return { text: `Les chatteurs de ${name} ont la fiche du fan et les brouillons de l’IA.`, tone: 'on' };
+    return { text: `Les chatteurs de ${name} ont la fiche du fan et les brouillons de Lyah.`, tone: 'on' };
   if (switches.drafts)
     return { text: `Les chatteurs de ${name} ont les brouillons, sans la fiche du fan.`, tone: 'on' };
   return {

@@ -123,14 +123,14 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     // Who waits first, by default; the counts on their chips.
     expect(calls[0]?.url).toContain('sort=waiting');
     expect(screen.getByRole('button', { name: /^Sans réponse/u }).textContent).toBe('Sans réponse 1');
-    expect(screen.getByRole('button', { name: /^Sans IA/u }).textContent).toBe('Sans IA 2');
+    expect(screen.getByRole('button', { name: /^Sans Lyah/u }).textContent).toBe('Sans Lyah 2');
 
     const nico = await lineOf('nico.r');
     expect(within(nico).getByText('Hugo a la main, mais n’est plus en poste')).toBeDefined();
     expect(nico.querySelector('.fa-wait')?.className).toContain('fa-wait--bad');
     expect(nico.querySelector('.fa-wait')?.textContent).toBe('22\u00a0min');
     const tom = await lineOf('tom_bzh');
-    expect(within(tom).getByText('L’IA répond')).toBeDefined();
+    expect(within(tom).getByText('Lyah répond')).toBeDefined();
     expect(tom.querySelector('.fa-last')?.textContent).toBe('25\u00a0€ · il y a 2\u00a0j');
     expect(within(tom).getByText('1 sur 2')).toBeDefined();
     expect(within(tom).getByText('Répondu')).toBeDefined();
@@ -140,14 +140,14 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     const calls = serve();
     renderSheet();
     const tom = await lineOf('tom_bzh');
-    const capsule = within(tom).getByRole('switch', { name: 'L’IA répond à tom_bzh : la couper' });
+    const capsule = within(tom).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' });
     expect(capsule).toHaveProperty('checked', true);
     holdPosts();
     fireEvent.click(capsule);
     // His line says it at once, before the server answers.
     expect(await within(await lineOf('tom_bzh')).findByText('Toi, à l’instant')).toBeDefined();
     open();
-    await screen.findByText('IA coupée sur tom_bzh.');
+    await screen.findByText('Lyah coupée sur tom_bzh.');
     expect(calls).toContainEqual({
       url: `/v1/conversations/${TOM_CONVERSATION}/takeover?creatorId=${LEA}`,
       method: 'POST',
@@ -163,7 +163,7 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
       });
     });
     await waitFor(() => {
-      expect(screen.queryByText('IA coupée sur tom_bzh.')).toBeNull();
+      expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
     });
   });
 
@@ -172,7 +172,7 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     renderSheet();
     const nico = await lineOf('nico.r');
     fireEvent.click(
-      within(nico).getByRole('switch', { name: 'L’IA ne répond pas à nico.r : la lui rendre' }),
+      within(nico).getByRole('switch', { name: 'Lyah ne répond pas à nico.r : la lui rendre' }),
     );
     await waitFor(() => {
       expect(calls).toContainEqual({
@@ -181,11 +181,11 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
       });
     });
     // Given back: nothing to undo.
-    expect(screen.queryByText(/^IA coupée sur/u)).toBeNull();
+    expect(screen.queryByText(/^Lyah coupée sur/u)).toBeNull();
 
     const mathis = await lineOf('mathis');
     expect(within(mathis).queryByRole('switch')).toBeNull();
-    const lock = within(mathis).getByRole('img', { name: 'IA coupée par le code pour mathis' });
+    const lock = within(mathis).getByRole('img', { name: 'Lyah coupée par le code pour mathis' });
     expect(within(mathis).getByRole('tooltip').textContent).toContain('Son âge est à vérifier');
     expect(lock.getAttribute('aria-describedby')).toBe(within(mathis).getByRole('tooltip').id);
   });

@@ -14,13 +14,13 @@ export type SwitchFlag = 'doNotContact' | 'salesFrozen' | 'noExplicit' | 'fragil
 
 /** In the order a chatter reads them: what stops everything first, then what softens. */
 export const SWITCHES: readonly { flag: SwitchFlag; label: string; meaning: string }[] = [
-  { flag: 'doNotContact', label: 'Ne plus lui écrire', meaning: 'L’agent ne lui écrit plus rien.' },
+  { flag: 'doNotContact', label: 'Ne plus lui écrire', meaning: 'Lyah ne lui écrit plus rien.' },
   {
     flag: 'salesFrozen',
     label: 'Ventes gelées',
     meaning: 'Aucune offre, aucun chouinage, aucune relance de vente.',
   },
-  { flag: 'noExplicit', label: 'Rien d’explicite', meaning: 'L’agent reste suggestif, jamais explicite.' },
+  { flag: 'noExplicit', label: 'Rien d’explicite', meaning: 'Lyah reste suggestive, jamais explicite.' },
   { flag: 'fragile', label: 'Fan fragile', meaning: 'Douceur seulement : pas de chouinage non plus.' },
 ];
 
@@ -90,7 +90,7 @@ export function ageLine(flags: FanFlags, mayConfirmDisputedAge = false): string 
     const day = dayOf(flags.ageDisputed.since);
     const who = mayConfirmDisputedAge ? '' : ' Seuls le propriétaire et les managers peuvent le confirmer.';
     return flags.ageDisputed.by === 'policy'
-      ? `Contesté le ${day} : l’agent a relevé un signe de minorité. Rien d’explicite.${who}`
+      ? `Contesté le ${day} : Lyah a relevé un signe de minorité. Rien d’explicite.${who}`
       : `Contesté le ${day} par un humain. Rien d’explicite.${who}`;
   }
   return flags.ageConfirmedAt === undefined
@@ -101,8 +101,8 @@ export function ageLine(flags: FanFlags, mayConfirmDisputedAge = false): string 
 /** The question before confirming: lifting a dispute is said, since the agent then reads him as an adult. */
 export const ageQuestion = (flags: FanFlags): string =>
   flags.ageDisputed === undefined
-    ? 'Tu as vérifié qu’il est majeur ? L’agent pourra devenir explicite.'
-    : 'Tu as vérifié qu’il est majeur ? Écris comment, c’est gardé au journal. Ça lève la contestation : l’agent pourra devenir explicite.';
+    ? 'Tu as vérifié qu’il est majeur ? Lyah pourra devenir explicite.'
+    : 'Tu as vérifié qu’il est majeur ? Écris comment, c’est gardé au journal. Ça lève la contestation : Lyah pourra devenir explicite.';
 
 /** The folded line of the section: a disputed age first, then the limits on, or that there are none. */
 export function flagsSummary(flags: FanFlags): string {
@@ -220,13 +220,13 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
     alerts.push({
       level: 'stop',
       label: 'Ne plus lui écrire',
-      text: 'Personne ne lui écrit, ni l’agent ni toi dans Reveal.',
+      text: 'Personne ne lui écrit, ni Lyah ni toi dans Reveal.',
     });
   if (isAgeDisputed(flags))
     alerts.push({
       level: 'stop',
       label: 'Âge contesté',
-      text: 'L’agent ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
+      text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });
   if (flags.salesFrozen !== undefined)
     alerts.push({

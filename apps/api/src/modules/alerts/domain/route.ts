@@ -71,7 +71,7 @@ const TITLES: Readonly<Record<CreatorAlertCode, string>> = {
 };
 
 const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
-  safety_handoff: 'L’IA a passé la main : un humain doit reprendre la conversation.',
+  safety_handoff: 'Lyah a passé la main : un humain doit reprendre la conversation.',
   identity_doubt: 'Le fan doute que ce soit elle : à reprendre par le chatteur en shift.',
   sale: 'Une vente vient d’être lue sur la plateforme.',
   offer_proposed: 'Une offre hors des scripts est en cours : à suivre.',
@@ -79,9 +79,9 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
   ai_budget: 'La dépense IA du jour franchit un seuil.',
-  session_expired: 'Reconnecte la session pour que l’IA reprenne.',
+  session_expired: 'Reconnecte la session pour que Lyah reprenne.',
   uncovered_account:
-    'Un créneau commence sans chatteur et l’IA n’est pas en Automatique : des fans attendent.',
+    'Un créneau commence sans chatteur et Lyah n’est pas en Automatique : des fans attendent.',
   shift_not_taken: 'Un shift a commencé et son chatteur n’a pas pris son poste : à joindre ou à remplacer.',
 };
 
@@ -91,7 +91,7 @@ const AMOUNT: Readonly<Record<SaleSaid['currency'], Intl.NumberFormat>> = {
 };
 
 const SOLD_BY: Readonly<Record<SaleSaid['by'], string>> = {
-  agent: 'Vendue par l’IA.',
+  agent: 'Vendue par Lyah.',
   member: 'Vendue par le chatteur en poste.',
   unknown: 'Lue sur la plateforme, sans vendeur relié.',
 };

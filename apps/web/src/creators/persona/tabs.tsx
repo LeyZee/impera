@@ -572,7 +572,7 @@ export function FollowUpsTab({ value: f, onChange, issues }: TabProps<PersonaFol
             </Field>
             <Field
               label="Type de relance"
-              hint="Douce : un message léger écrit par l’agent. Personnalisée : il envoie ton texte."
+              hint="Douce : un message léger écrit par Lyah. Personnalisée : elle envoie ton texte."
               path="follow_ups.type"
             >
               <Segment
@@ -679,8 +679,8 @@ const NOTIFICATIONS: readonly {
   { field: 'sales', label: 'Ventes', detail: 'Chaque achat d’un fan.' },
   {
     field: 'agent_disabled',
-    label: 'Agent arrêté',
-    detail: 'Quand l’agent s’arrête, pour elle ou pour un fan.',
+    label: 'Lyah arrêtée',
+    detail: 'Quand Lyah s’arrête, pour elle ou pour un fan.',
   },
   {
     field: 'no_script_left',
@@ -738,7 +738,7 @@ export function NotificationsTab({
           label="Mots-clés d’alerte"
           labelHidden
           id={`${id}-kw`}
-          hint="Toujours actifs. Un fan qui en écrit un met l’agent en pause pour lui ; l’équipe et la créatrice sont prévenues, même la nuit. Pour un mot long, une faute de frappe ou le pluriel comptent aussi."
+          hint="Toujours actifs. Un fan qui en écrit un met Lyah en pause pour lui ; l’équipe et la créatrice sont prévenues, même la nuit. Pour un mot long, une faute de frappe ou le pluriel comptent aussi."
           path="notifications.alert_keywords"
         >
           <Entries
@@ -823,7 +823,7 @@ export function RulesTab({ value: r, onChange }: TabProps<PersonaAgentRules>): J
   return (
     <Block
       title="Règles strictes"
-      lead="L’agent n’envoie jamais un message qui en franchit une, quoi qu’on lui demande. Seules ces listes sont appliquées à la lettre : « Zones interdites » de sa fiche est lu par le modèle, sans garde."
+      lead="Lyah n’envoie jamais un message qui en franchit une, quoi qu’on lui demande. Seules ces listes sont appliquées à la lettre : « Zones interdites » de sa fiche est lu par le modèle, sans garde."
     >
       {RULES.map((item) => (
         <Field
@@ -847,7 +847,7 @@ export function RulesTab({ value: r, onChange }: TabProps<PersonaAgentRules>): J
       <Field
         label="Émojis qu’elle n’utilise jamais"
         id={`${id}-emojis`}
-        hint={`Retirés de chaque message, quoi que l’agent écrive. Un émoji par pastille, ${String(PERSONA_EMOJIS_MAX)} au plus.`}
+        hint={`Retirés de chaque message, quoi que Lyah écrive. Un émoji par pastille, ${String(PERSONA_EMOJIS_MAX)} au plus.`}
         path="rules.emojis_forbidden"
       >
         <Entries
@@ -958,7 +958,7 @@ export function ObjectionRepliesTab({ value, onChange }: TabProps<ObjectionRepli
     <Block
       title="Réponses aux objections de prix"
       code
-      lead="Quand un fan discute un prix, l’agent prend la première réplique de son cas qu’il n’a jamais reçue et la dit avec ses mots. Il ne baisse jamais un prix. Seul le propriétaire voit ces répliques."
+      lead="Quand un fan discute un prix, Lyah prend la première réplique de son cas qu’il n’a jamais reçue et la dit avec ses mots. Elle ne baisse jamais un prix. Seul le propriétaire voit ces répliques."
     >
       {BANKED_OBJECTION_KINDS.map((kind) => (
         <Field

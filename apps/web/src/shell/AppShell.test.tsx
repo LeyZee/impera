@@ -160,7 +160,7 @@ describe('the rail of each role', () => {
     expect(tabs()).toEqual(['Aujourd’hui', 'Suivi', 'Planning', 'Commissions', 'Moi']);
     expect(screen.getByText('Chatteur')).toBeDefined();
     // No Dashboard in his rail: no agent pill reading it either.
-    expect(screen.queryByText('Agent')).toBeNull();
+    expect(screen.queryByText('Lyah')).toBeNull();
   });
 
   it('sends a chatter away from the Dashboard and from Entraîner too', async () => {

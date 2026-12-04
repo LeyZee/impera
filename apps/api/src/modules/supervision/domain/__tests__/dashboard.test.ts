@@ -328,7 +328,7 @@ describe('an AI outage over (IA-07)', () => {
     const [back] = todos([held('A')], NOW, { stopped: false, voice: answered(10) });
     expect(back).toMatchObject({
       kind: 'llm_unavailable',
-      why: 'L’IA répond de nouveau : rends la main à ces fans.',
+      why: 'Lyah répond de nouveau : rends la main à ces fans.',
       voiceBack: true,
     });
     // Another cause is left as it was.
@@ -336,7 +336,7 @@ describe('an AI outage over (IA-07)', () => {
     expect(other).not.toHaveProperty('voiceBack');
   });
 
-  it('never says « IA de retour » during the outage (recette 27/11, A9, PARC-04)', () => {
+  it('never says « Lyah de retour » during the outage (recette 27/11, A9, PARC-04)', () => {
     // The brain fails first and the voice is never called: its health looks fine, no call answered since.
     expect(
       todos([held('A')], NOW, { stopped: false, voice: { ok: true, keyMissing: false } })[0],

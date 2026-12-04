@@ -50,7 +50,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
   });
   it('says a silent model in the alert, without the fan’s text', () => {
     expect(classify({ kind: 'handoff', conversationId, cause: 'llm_unavailable' })).toMatchObject({
-      body: 'Le modèle ne répond plus. L’agent n’écrit plus à ce fan et attend un humain.',
+      body: 'Le modèle ne répond plus. Lyah n’écrit plus à ce fan et attend un humain.',
     });
   });
 
@@ -166,7 +166,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       oncePerThread: true,
       threadKey: 'account_uncovered:018f3e5c-0000-7000-8000-0000000000a1:2026-11-20T21:30:00.000Z',
       title: 'Important',
-      body: 'Compte sans personne chez Reveal : le créneau de 22 h 30 à 6 h a commencé sans chatteur, et l’IA n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.',
+      body: 'Compte sans personne chez Reveal : le créneau de 22 h 30 à 6 h a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.',
       link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
     });
   });
@@ -177,7 +177,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       topic: 'important',
       threadKey: 'connection:xai',
       title: 'Important',
-      body: 'La connexion xAI est en panne : la clé est refusée. Reconnecte-la. L’agent passe sur le modèle de secours, s’il est connecté.',
+      body: 'La connexion xAI est en panne : la clé est refusée. Reconnecte-la. Lyah passe sur le modèle de secours, s’il est connecté.',
       link: { label: 'Ouvrir les modèles IA', path: '/reglages/modeles-ia' },
     });
     expect(classify({ kind: 'connection_down', service: 'reveal_crm', reason: 'unreachable' })).toMatchObject(
@@ -196,7 +196,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       topic: 'urgent',
       threadKey: 'connection:reveal_read',
       title: 'URGENT',
-      body: 'Reveal a changé sa façon de répondre : l’IA ne lit plus les fans et ne leur répond plus. La lecture doit être adaptée côté Impera.',
+      body: 'Reveal a changé sa façon de répondre : Lyah ne lit plus les fans et ne leur répond plus. La lecture doit être adaptée côté Impera.',
       link: { label: 'Ouvrir le Dashboard', path: '/' },
       tag: 'connection:reveal_read',
     });
@@ -204,19 +204,19 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       classify({ kind: 'connection_down', service: 'reveal_read', reason: 'session_expired' }),
     ).toMatchObject({
       topic: 'urgent',
-      body: 'La session Reveal de l’IA a expiré : elle ne lit plus les fans. Dans le profil Chrome de l’IA, reconnecte le « bot », puis « Synchroniser ».',
+      body: 'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte le « bot », puis « Synchroniser ».',
     });
     expect(
       classify({ kind: 'connection_down', service: 'reveal_read', reason: 'unreachable' }),
     ).toMatchObject({
       topic: 'urgent',
-      body: 'Reveal ne répond plus depuis plusieurs minutes : l’IA ne lit plus les fans et ne leur répond plus.',
+      body: 'Reveal ne répond plus depuis plusieurs minutes : Lyah ne lit plus les fans et ne leur répond plus.',
     });
     expect(classify({ kind: 'connection_back', service: 'reveal_read' })).toMatchObject({
       topic: 'info',
       silent: true,
       tag: 'connection:reveal_read',
-      body: 'La lecture de Reveal est rétablie : l’IA lit et répond de nouveau.',
+      body: 'La lecture de Reveal est rétablie : Lyah lit et répond de nouveau.',
     });
     const down = { kind: 'connection_down', service: 'reveal_read', reason: 'format_changed' } as const;
     const downNotice = classify(down);
@@ -230,7 +230,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     // The return replaces the outage on the screen, without a sound.
     expect(backNotice === null ? null : agencyMessage(back, backNotice, null)).toEqual({
       title: 'Lecture Reveal rétablie',
-      body: 'La lecture de Reveal est rétablie : l’IA lit et répond de nouveau.',
+      body: 'La lecture de Reveal est rétablie : Lyah lit et répond de nouveau.',
       url: '/',
       tag: 'connection:reveal_read',
       silent: true,
@@ -271,7 +271,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     });
     expect(classify({ ...base, level: 'empty', balanceMinor: -120, runsOutOn: null })).toMatchObject({
       topic: 'urgent',
-      body: 'Crédits Grok (xAI) épuisés d’après le décompte du CRM : l’IA s’arrête sur ce service. Recharge, puis note-le dans Consommation IA.',
+      body: 'Crédits Grok (xAI) épuisés d’après le décompte du CRM : Lyah s’arrête sur ce service. Recharge, puis note-le dans Consommation IA.',
     });
   });
 
@@ -281,12 +281,12 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       topic: 'urgent',
       threadKey: null,
       title: 'URGENT',
-      body: 'Grok (xAI) refuse les appels : le quota de ton abonnement est épuisé. L’agent répond avec son modèle de repli jusqu’à la remise à zéro du quota.',
+      body: 'Grok (xAI) refuse les appels : le quota de ton abonnement est épuisé. Lyah répond avec son modèle de repli jusqu’à la remise à zéro du quota.',
       link: { label: 'Ouvrir Consommation IA', path: '/reglages/consommation-ia' },
     });
     expect(classify({ kind: 'ai_quota_exhausted', provider: 'mistral', mode: 'credits' })).toMatchObject({
       topic: 'urgent',
-      body: 'Mistral refuse les appels faute de crédits. L’agent répond avec son modèle de repli : recharge, puis note-le dans Consommation IA.',
+      body: 'Mistral refuse les appels faute de crédits. Lyah répond avec son modèle de repli : recharge, puis note-le dans Consommation IA.',
     });
   });
 
@@ -483,7 +483,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       topic: 'important',
       threadKey: `conversation:${conversationId}`,
       title: 'Important',
-      body: 'Un message de l’agent n’a pas pu partir. L’agent n’écrit plus à ce fan et attend un humain.',
+      body: 'Un message de Lyah n’a pas pu partir. Lyah n’écrit plus à ce fan et attend un humain.',
       link: { label: 'Ouvrir la conversation', path: `/suivi?conversation=${conversationId}` },
     });
   });
@@ -496,7 +496,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     });
     expect(outcome).toMatchObject({ kind: 'notice', topic: 'important', threadKey: null });
     expect(outcome?.kind === 'notice' ? outcome.body : '').toBe(
-      'Automatique refermé : l’agent est repassé en copilote sur 3 conversations. Raison : le taux en réel est à 74,5 % (objectif : 80 %).',
+      'Automatique refermé : Lyah est repassée en copilote sur 3 conversations. Raison : le taux en réel est à 74,5 % (objectif : 80 %).',
     );
     const changedVoice = classify({
       kind: 'automatic_closed',
@@ -504,7 +504,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       conversations: 1,
     });
     expect(changedVoice?.kind === 'notice' ? changedVoice.body : '').toBe(
-      'Automatique refermé : l’agent est repassé en copilote sur 1 conversation. Raisons : 12 brouillons décidés sur les 100 demandés ; le test à l’aveugle de cette version de la voix n’est pas validé.',
+      'Automatique refermé : Lyah est repassée en copilote sur 1 conversation. Raisons : 12 brouillons décidés sur les 100 demandés ; le test à l’aveugle de cette version de la voix n’est pas validé.',
     );
     const unmeasured = classify({
       kind: 'automatic_closed',
@@ -628,7 +628,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
         kind: 'security_alert',
         alert: { reason: 'automatic_enabled', userId: 'op-1', scope: 'creator' },
       })?.body,
-    ).toBe('Mode Automatique allumé : l’agent envoie seul sur toutes ses conversations.');
+    ).toBe('Mode Automatique allumé : Lyah envoie seule sur toutes ses conversations.');
     const session = bodyOf({
       kind: 'security_alert',
       alert: {
@@ -639,7 +639,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       },
     });
     expect(session?.body).toBe(
-      'La session Reveal de l’agent a été remplacée par une autre. Si personne de l’agence ne l’a fait, vérifie le compte branché.',
+      'La session Reveal de Lyah a été remplacée par une autre. Si personne de l’agence ne l’a fait, vérifie le compte branché.',
     );
     // The ids the payload carries are never shown.
     expect(JSON.stringify([signIn, session])).not.toMatch(/owner-1|op-1|01900000/u);

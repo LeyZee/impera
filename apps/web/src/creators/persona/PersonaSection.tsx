@@ -168,7 +168,7 @@ const ACTIVATION_CONFLICT =
 
 /** A version stored before a guard changed: its typical responses teach what the agent may no longer write. */
 const activationRefused = (version: string): string =>
-  `La version ${version} n’est pas activée : une de ses réponses typiques contient ce que l’agent n’a plus le droit d’écrire. Corrige-la dans une nouvelle version.`;
+  `La version ${version} n’est pas activée : une de ses réponses typiques contient ce que Lyah n’a plus le droit d’écrire. Corrige-la dans une nouvelle version.`;
 
 const READ_ONLY = 'Lecture seule : seuls le propriétaire et la créatrice modifient sa persona.';
 
@@ -448,7 +448,7 @@ function Editor({
       setProblem({
         text:
           result === 'forbidden'
-            ? 'Seul le propriétaire choisit la version avec laquelle l’agent écrit.'
+            ? 'Seul le propriétaire choisit la version avec laquelle Lyah écrit.'
             : 'Rien n’a été activé : Impera ne répond pas. Réessaie dans un instant.',
         reload: false,
       });
@@ -607,8 +607,8 @@ function Editor({
               <FormContext.Provider value={agentForm}>
                 <div className="nv-plate ps-panel">
                   <p className="ps-lead ps-agent-lead">
-                    Ce que le code applique pour elle, versionné avec sa fiche : l’agent le respecte à la
-                    lettre, quoi qu’il écrive.
+                    Ce que le code applique pour elle, versionné avec sa fiche : Lyah le respecte à la lettre,
+                    quoi qu’elle écrive.
                   </p>
                   <StrategiesTab {...agentProps('strategies')} />
                   <FollowUpsTab {...agentProps('follow_ups')} />
@@ -674,10 +674,10 @@ function ActivationDialog({
       title={`Activer la version ${version}`}
       lead={
         password
-          ? `L’agent écrira avec elle à tous ses fans${instead}. Pour l’activer, confirme ton mot de passe et ton code.`
+          ? `Lyah écrira avec elle à tous ses fans${instead}. Pour l’activer, confirme ton mot de passe et ton code.`
           : active === null
-            ? 'L’agent écrira avec elle à tous ses fans : aucun message ne part pour elle avant cette activation.'
-            : `L’agent écrira avec elle à tous ses fans${instead}. Tu pourras revenir à l’autre dans «\u00a0Ses versions\u00a0».`
+            ? 'Lyah écrira avec elle à tous ses fans : aucun message ne part pour elle avant cette activation.'
+            : `Lyah écrira avec elle à tous ses fans${instead}. Tu pourras revenir à l’autre dans «\u00a0Ses versions\u00a0».`
       }
       busy={busy || checking}
       onClose={onCancel}
@@ -723,8 +723,8 @@ function noteOf(ready: PersonaReady, known: boolean, upcoming: string): string {
   // The agent reads her active version at each draft; without one he writes nothing (recette 28/10, G4).
   return `Chaque enregistrement crée une nouvelle version, inactive, et tu actives la nouvelle quand elle est prête. ${
     active === undefined
-      ? 'Aucune version n’est active pour l’instant : l’agent n’écrit rien pour elle, et aucun message ne peut partir avant l’activation d’une version.'
-      : `Version active\u00a0: ${active.version}. C’est avec elle que l’agent écrit ses brouillons.`
+      ? 'Aucune version n’est active pour l’instant : Lyah n’écrit rien pour elle, et aucun message ne peut partir avant l’activation d’une version.'
+      : `Version active\u00a0: ${active.version}. C’est avec elle que Lyah écrit ses brouillons.`
   }`;
 }
 

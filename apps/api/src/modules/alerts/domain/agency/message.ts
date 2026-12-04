@@ -7,9 +7,9 @@ import type { Notice, Signal } from './signals';
  * nor a name. The body says the rest.
  */
 const SUBJECTS: Readonly<Record<Signal['kind'], string>> = {
-  handoff: 'L’agent attend un humain',
+  handoff: 'Lyah attend un humain',
   budget: 'Plafond IA',
-  kill_switch: 'Agent arrêté',
+  kill_switch: 'Lyah arrêtée',
   send_failed: 'Message bloqué',
   ai_credits_low: 'Crédits IA',
   ai_quota_exhausted: 'Quota IA épuisé',
@@ -81,7 +81,7 @@ export function safetyReminderMessage(
       [creatorName, 'Relais de sécurité', 'personne ne l’a pris'].filter((part) => part !== null).join(' · '),
       PUSH_TITLE_MAX,
     ),
-    body: `L’IA a passé la main il y a ${String(minutes)} min et personne n’a repris la conversation.`,
+    body: `Lyah a passé la main il y a ${String(minutes)} min et personne n’a repris la conversation.`,
     url: conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`,
   };
 }

@@ -1174,8 +1174,8 @@ function Cell({
                 {slot.chips.filter((chip) => !after(chip, slot)).map(chipOf)}
                 {slot.open !== null && alone ? (
                   // Nobody but the agent, in Automatique: nothing to fill (ADR 0048 § 1).
-                  <span className="cal-alone" role="img" aria-label={`${hours}, l’IA seule`}>
-                    IA seule
+                  <span className="cal-alone" role="img" aria-label={`${hours}, Lyah seule`}>
+                    Lyah seule
                     <span className="cal-hours nv-num">{hours}</span>
                   </span>
                 ) : slot.open !== null ? (

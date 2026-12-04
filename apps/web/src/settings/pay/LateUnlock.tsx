@@ -82,7 +82,7 @@ export function LateUnlock(): JSX.Element {
               ? 'Un PPV acheté après le shift de celui qui l’a envoyé arrive dans « Ventes en attente ».'
               : windows.decisiveHours === null
                 ? 'Si quelqu’un a écrit au fan après la fin du shift, la vente reste à décider.'
-                : `Si l’IA a relancé ce PPV moins de ${hoursText(windows.decisiveHours)} avant l’achat, la vente va à l’IA. Si un chatteur a écrit au fan dans ce délai, elle reste à décider.`}
+                : `Si Lyah a relancé ce PPV moins de ${hoursText(windows.decisiveHours)} avant l’achat, la vente va à Lyah. Si un chatteur a écrit au fan dans ce délai, elle reste à décider.`}
           </p>
         </div>
       )}
@@ -208,7 +208,7 @@ function LateUnlockDialog({
             <p className={decisiveWrong ? 'tm-hint tm-hint--error' : 'tm-hint'}>
               {decisiveWrong
                 ? `Un nombre entier d’heures, de 1 à ${String(LATE_UNLOCK_DECISIVE_MAX_HOURS)}.`
-                : 'Si l’IA a relancé ce PPV dans ce délai avant l’achat, la vente va à l’IA ; si un chatteur a écrit au fan, elle reste à décider. Vide : tout message après le shift la laisse à décider.'}
+                : 'Si Lyah a relancé ce PPV dans ce délai avant l’achat, la vente va à Lyah ; si un chatteur a écrit au fan, elle reste à décider. Vide : tout message après le shift la laisse à décider.'}
             </p>
           </div>
           {refusal === null ? null : (

@@ -34,7 +34,7 @@ describe('the daily reminder to reconnect (décision du 27/11/2026)', () => {
     const [ring] = due('2026-11-27T17:00:00Z');
     expect(ring?.message.title).toBe('Créatrice Démo · Reconnexion Reveal');
     expect(ring?.message.body).toBe(
-      'La session Reveal de l’IA expire à 18 h 05. Dans le profil Chrome de l’IA, reconnecte le « bot » sur Reveal, puis « Synchroniser » dans l’extension.',
+      'La session Reveal de Lyah expire à 18 h 05. Dans le profil Chrome de Lyah, reconnecte le « bot » sur Reveal, puis « Synchroniser » dans l’extension.',
     );
     expect(ring?.message.url).toBe('/');
     expect(ring?.message.title.length).toBeLessThanOrEqual(PUSH_TITLE_MAX);
@@ -50,10 +50,10 @@ describe('the daily reminder to reconnect (décision du 27/11/2026)', () => {
       clock({ state: 'expired', expiresAt: new Date('2026-11-27T09:00:00Z') }),
     ]);
     expect(expired[0]?.message.body).toMatch(
-      /^La session Reveal de l’IA a expiré : l’IA ne lit plus rien\./u,
+      /^La session Reveal de Lyah a expiré : Lyah ne lit plus rien\./u,
     );
     const unread = due('2026-11-27T17:00:00Z', [clock({ expiresAt: null })]);
-    expect(unread[0]?.message.body).toMatch(/^La session Reveal de l’IA ne dit pas quand elle expire\./u);
+    expect(unread[0]?.message.body).toMatch(/^La session Reveal de Lyah ne dit pas quand elle expire\./u);
   });
 
   it('rings once more an hour later when nothing changed, and not in between', () => {
@@ -86,7 +86,7 @@ describe('the warning 2 h before a token dies', () => {
     const [ring] = due('2026-11-28T12:00:00Z', [early]);
     expect(ring?.kind).toBe('before_expiry');
     expect(ring?.objectKey).toBe(`session_reminder:${accountId}:expiry:2026-11-28T14:00:00.000Z`);
-    expect(ring?.message.body).toMatch(/^La session Reveal de l’IA expire à 15 h\./u);
+    expect(ring?.message.body).toMatch(/^La session Reveal de Lyah expire à 15 h\./u);
     expect(due('2026-11-28T13:30:00Z', [early])[0]?.objectKey).toBe(ring?.objectKey);
   });
 

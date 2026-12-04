@@ -43,8 +43,8 @@ export const OUT_PLACES: Readonly<Record<OutCategory, string>> = {
   instagram_post: 'publié sur Instagram',
   telegram_post: 'publié sur son canal Telegram',
   whale_gift: 'rangé dans Reveal, dans le dossier des cadeaux',
-  voice_beep: 'rangé dans Reveal, dans le dossier des vocaux de l’IA',
-  voice_real: 'rangé dans Reveal, dans le dossier des vocaux de l’IA',
+  voice_beep: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
+  voice_real: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
   sale_video: 'rangé dans Reveal, dans le dossier des vidéos à vendre',
 };
 

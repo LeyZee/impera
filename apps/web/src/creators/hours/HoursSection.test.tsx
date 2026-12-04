@@ -98,7 +98,7 @@ describe('Créatrices › Heures (P3-14)', () => {
     serve({});
     renderSection();
     expect(await screen.findByText('À l’heure de Nora (Paris)')).toBeDefined();
-    expect(screen.getByText('Réglages d’origine : l’agent répond à toute heure')).toBeDefined();
+    expect(screen.getByText('Réglages d’origine : Lyah répond à toute heure')).toBeDefined();
     expect(screen.getByRole('radio', { name: 'À toute heure' }).getAttribute('aria-checked')).toBe('true');
     expect(save()).toHaveProperty('disabled', true);
     // The defaults offer no way back to themselves.
@@ -131,7 +131,7 @@ describe('Créatrices › Heures (P3-14)', () => {
     expect(sent.hours?.reply.mode === 'slots' && sent.hours.reply.slots.filter((s) => !s.enabled)).toEqual([
       { day: 7, startMinute: 540, endMinute: 60, enabled: false },
     ]);
-    expect(await screen.findByText('Enregistré : l’agent suit ces heures dès maintenant.')).toBeDefined();
+    expect(await screen.findByText('Enregistré : Lyah suit ces heures dès maintenant.')).toBeDefined();
   });
 
   it('reads her card again once saved, so her switch says her hours at once (CODE-03)', async () => {
@@ -140,7 +140,7 @@ describe('Créatrices › Heures (P3-14)', () => {
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     fireEvent.click(await screen.findByRole('radio', { name: 'Par créneaux' }));
     fireEvent.click(save());
-    expect(await screen.findByText('Enregistré : l’agent suit ces heures dès maintenant.')).toBeDefined();
+    expect(await screen.findByText('Enregistré : Lyah suit ces heures dès maintenant.')).toBeDefined();
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard', 'creators'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard', CREATOR] });
   });
@@ -279,7 +279,7 @@ describe('Créatrices › Heures (P3-14)', () => {
     renderSection();
     expect(
       await screen.findByText(
-        'Son réglage enregistré ne se lit plus : l’agent suit les réglages d’origine. Enregistre pour le remplacer.',
+        'Son réglage enregistré ne se lit plus : Lyah suit les réglages d’origine. Enregistre pour le remplacer.',
       ),
     ).toBeDefined();
     fireEvent.click(save());
@@ -314,7 +314,7 @@ describe('Créatrices › Heures (P3-14)', () => {
     await waitFor(() => {
       expect(puts).toHaveLength(2);
     });
-    expect(await screen.findByText('Enregistré : l’agent suit ces heures dès maintenant.')).toBeDefined();
+    expect(await screen.findByText('Enregistré : Lyah suit ces heures dès maintenant.')).toBeDefined();
   });
 
   it('says the server does not answer, and offers to try again', async () => {

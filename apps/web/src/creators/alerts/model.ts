@@ -17,7 +17,7 @@ export const ALERT_TEXT: Readonly<
 > = {
   safety_handoff: {
     title: 'Relais de sécurité',
-    sentence: 'Mineur possible, non-consentement, détresse, rencontre ou manipulation : l’IA passe la main.',
+    sentence: 'Mineur possible, non-consentement, détresse, rencontre ou manipulation : Lyah passe la main.',
   },
   identity_doubt: {
     title: 'Doute sur son identité',
@@ -26,7 +26,7 @@ export const ALERT_TEXT: Readonly<
   sale: { title: 'Vente', sentence: 'Un achat lu dans le registre de la plateforme.' },
   offer_proposed: {
     title: 'Offre proposée',
-    sentence: 'Quelque chose qui se vend hors des scripts, proposé par l’IA ou demandé par le fan.',
+    sentence: 'Quelque chose qui se vend hors des scripts, proposé par Lyah ou demandé par le fan.',
   },
   script_price: {
     title: 'Prix d’un script changé',
@@ -34,7 +34,7 @@ export const ALERT_TEXT: Readonly<
   },
   scripts_exhausted: {
     title: 'Plus de script pour ce fan',
-    sentence: 'L’IA ouvrirait un script et aucun ne reste pour lui.',
+    sentence: 'Lyah ouvrirait un script et aucun ne reste pour lui.',
   },
   her_alerts: {
     title: 'Ses alertes et ses mots',
@@ -46,12 +46,12 @@ export const ALERT_TEXT: Readonly<
   },
   session_expired: {
     title: 'Session expirée',
-    sentence: 'La connexion à la plateforme a expiré : l’IA ne lit plus rien.',
+    sentence: 'La connexion à la plateforme a expiré : Lyah ne lit plus rien.',
   },
   uncovered_account: {
     title: 'Compte sans personne',
     sentence:
-      'Un créneau commence sans chatteur et l’IA n’est pas en Automatique, alors que des fans ont écrit dans les 24\u00a0h.',
+      'Un créneau commence sans chatteur et Lyah n’est pas en Automatique, alors que des fans ont écrit dans les 24\u00a0h.',
   },
   shift_not_taken: {
     title: 'Chatteur pas là',

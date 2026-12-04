@@ -405,7 +405,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
       kind: 'minor',
       tone: 'bad',
       title: 'fan_demo_doute',
-      why: 'Doute sur son âge : l’IA n’écrit plus.',
+      why: 'Doute sur son âge : Lyah n’écrit plus.',
       at: '2026-11-21T12:00:00.000Z',
       waitingMinutes: 14,
       conversationId: '00000000-0000-4000-8000-00000000c009',

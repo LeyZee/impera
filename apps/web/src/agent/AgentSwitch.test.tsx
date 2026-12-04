@@ -66,7 +66,7 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
   it('pauses for an hour: an Arrêt with its end, sent to the server', async () => {
     const sent = serve(stopped);
     show(on);
-    expect(screen.getByText('IA active · Copilote')).toBeDefined();
+    expect(screen.getByText('Lyah active · Copilote')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
     fireEvent.click(await screen.findByRole('button', { name: /^1\s+h, jusqu’à 17\s+h\s+30/u }));
     await waitFor(() => {
@@ -92,7 +92,7 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(sent).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Couper' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Couper l’IA' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Couper Lyah' }));
     await waitFor(() => {
       expect(sent).toEqual([{ creatorId: CREATOR, mode: 'stop' }]);
     });
@@ -101,7 +101,7 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
   it('a pause says when it lifts, and « Rallumer » gives back the mode she had', async () => {
     const sent = serve({ status: 200, body: { mode: 'auto', globalStop: false, pausedUntil: null } });
     show({ ...on, mode: 'stop', pausedUntil: '2026-11-19T17:00:00Z', resumesAs: 'auto' });
-    expect(screen.getByText('IA en pause')).toBeDefined();
+    expect(screen.getByText('Lyah en pause')).toBeDefined();
     expect(screen.getByText(/^reprend seule à 18\s+h, en Automatique$/u)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Rallumer' }));
@@ -127,7 +127,7 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^1\s+h/u }));
     expect(
       await screen.findByText(
-        'La pause n’a pas été posée : l’IA est déjà coupée sans fin. Rallume-la d’abord.',
+        'La pause n’a pas été posée : Lyah est déjà coupée sans fin. Rallume-la d’abord.',
       ),
     ).toBeDefined();
   });
@@ -148,11 +148,11 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
 
   it('the global switch is said, never lifted from here; a reader without the right gets no gesture', () => {
     show({ ...on, mode: 'stop', globalStop: true });
-    expect(screen.getByText('IA coupée pour toute l’agence')).toBeDefined();
+    expect(screen.getByText('Lyah coupée pour toute l’agence')).toBeDefined();
     expect(screen.queryByRole('button')).toBeNull();
     cleanup();
     show(on, true);
-    expect(screen.getByText('IA active · Copilote')).toBeDefined();
+    expect(screen.getByText('Lyah active · Copilote')).toBeDefined();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

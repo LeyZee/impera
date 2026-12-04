@@ -83,8 +83,8 @@ describe('alerts.agency (27/11/2026, Telegram back to the channels only)', () =>
     expect(h.asked[0]).toMatchObject({
       reason: 'agency_alert',
       message: {
-        title: 'Nora · L’agent attend un humain',
-        body: 'Le modèle ne répond plus. L’agent n’écrit plus à ce fan et attend un humain.',
+        title: 'Nora · Lyah attend un humain',
+        body: 'Le modèle ne répond plus. Lyah n’écrit plus à ce fan et attend un humain.',
         url: `/suivi?conversation=${CONVERSATION}`,
       },
     });
@@ -142,7 +142,7 @@ describe('alerts.remind_safety (27/11/2026)', () => {
     ]);
     expect(h.asked[0]?.message).toEqual({
       title: 'Nora · Relais de sécurité · personne ne l’a pris',
-      body: 'L’IA a passé la main il y a 10 min et personne n’a repris la conversation.',
+      body: 'Lyah a passé la main il y a 10 min et personne n’a repris la conversation.',
       url: `/suivi?conversation=${CONVERSATION}`,
     });
   });

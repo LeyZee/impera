@@ -109,7 +109,7 @@ export function RateBar({ state, isDemo }: { state: PlaygroundState; isDemo: boo
         <Link
           to="/reglages/modeles-ia"
           className="pg-key"
-          title="Aucune clé n’atteint le modèle de la voix : l’agent ne pourra pas répondre."
+          title="Aucune clé n’atteint le modèle de la voix : Lyah ne pourra pas répondre."
         >
           Clé manquante
         </Link>

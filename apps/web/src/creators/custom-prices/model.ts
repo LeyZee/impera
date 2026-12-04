@@ -275,7 +275,7 @@ export function changesBetween(saved: GridDraft, draft: GridDraft): number {
 export function quoteSentence(grid: CustomPriceGrid, quote: CustomQuote): string {
   if (quote.kind === 'price') return `${euros(quote.totalMinor)}, arrondi à l’euro.`;
   if (quote.kind === 'declined')
-    return `Elle ne le fait pas (${lineName(grid, quote.by)}) : l’IA déclinera sans lui demander.`;
+    return `Elle ne le fait pas (${lineName(grid, quote.by)}) : Lyah déclinera sans lui demander.`;
   return `Hors grille : ${quote.missing.map((key) => lineName(grid, key)).join(', ')} sans prix. La demande partira à elle sans prix proposé.`;
 }
 

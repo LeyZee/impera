@@ -10,7 +10,7 @@ export const CAUSE_LABELS: Readonly<Record<HandoffCause, string>> = {
   guard: 'Réponse bloquée',
   budget: 'Plafond IA atteint',
   keyword: 'Mot surveillé',
-  llm_unavailable: 'IA indisponible',
+  llm_unavailable: 'Lyah indisponible',
   other: 'À reprendre',
   custom_alert: 'Alerte personnalisée',
   identity_doubt: 'Doute sur la personne',

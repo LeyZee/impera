@@ -471,7 +471,7 @@ function ChannelForm({
             Exemples
           </h3>
           <p className="ps-lead">
-            Des posts de son canal qui ont marché : l’IA prend leur ton, jamais leurs phrases.
+            Des posts de son canal qui ont marché : Lyah prend leur ton, jamais leurs phrases.
           </p>
           {draft.examples.length === 0 ? null : (
             <ol className="tc-examples" aria-label="Exemples">

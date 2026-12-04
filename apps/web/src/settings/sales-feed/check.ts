@@ -257,9 +257,9 @@ export function noteText(
       if (linkedTo === 'member') {
         const member = chatter?.link?.kind === 'member' ? memberName(chatter.link.memberId) : null;
         const whom = member === null ? 'un membre' : `« ${member} »`;
-        return `Le compte bot « ${name} » est relié à ${whom} : ses ventes lui compteraient. Relie-le à l’agent dans « Équipe ${platform} ».`;
+        return `Le compte bot « ${name} » est relié à ${whom} : ses ventes lui compteraient. Relie-le à Lyah dans « Équipe ${platform} ».`;
       }
-      return `Le compte bot « ${name} » n’est pas relié à l’agent : ses ventes ne compteraient pour personne. Relie-le dans « Équipe ${platform} ».`;
+      return `Le compte bot « ${name} » n’est pas relié à Lyah : ses ventes ne compteraient pour personne. Relie-le dans « Équipe ${platform} ».`;
     }
     case 'export_unknown_model':
       return `L’export nomme « ${note.model} », qui n’est ni un identifiant ni un pseudo de modèle de ${platform} : ses lignes sont laissées de côté.`;
@@ -300,7 +300,7 @@ export function chatterLine(
   }
   const chatter = chatters.find((one) => one.platformChatterId === row.platformChatterId);
   const name = chatter === undefined ? row.platformChatterId : chatterName(chatter);
-  if (row.link === 'agent') return { name, link: 'L’agent' };
+  if (row.link === 'agent') return { name, link: 'Lyah' };
   if (row.link === 'member') {
     const memberId = chatter?.link?.kind === 'member' ? chatter.link.memberId : null;
     const member = memberId === null ? null : memberName(memberId);
