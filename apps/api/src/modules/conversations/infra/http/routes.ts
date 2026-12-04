@@ -11,6 +11,7 @@ import {
   MessageViewSchema,
   MessagesAroundQuerySchema,
   MessagesAroundSchema,
+  PlaceDraftBodySchema,
   AgentModeResultSchema,
   BlindTestResultSchema,
   pageOf,
@@ -35,6 +36,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import type { ConversationCommands } from '../../application/commands';
+import type { CopilotGesture } from '../../application/copilot';
 import {
   createConversationReads,
   readsWholeCreator,
@@ -76,7 +78,12 @@ export function actorFor(
 export function createConversationRoutes(
   reader: ConversationReader,
   commands: ConversationCommands,
-  guards: { readonly requireRole: RequireRole; readonly recentLogin: preValidationAsyncHookHandler },
+  guards: {
+    readonly requireRole: RequireRole;
+    readonly recentLogin: preValidationAsyncHookHandler;
+    /** The copilot's `placed` gesture (ADR 0086 § 4), for a draft copied from Suivi into Reveal (L03-23). */
+    readonly place?: (gesture: CopilotGesture) => Promise<unknown>;
+  },
 ): FastifyPluginAsyncZod {
   const { requireRole } = guards;
 
@@ -264,6 +271,33 @@ export function createConversationRoutes(
         return reply.code(204).send();
       },
     );
+
+    // Her account sends nothing from Impera (its write guard): the draft copied into Reveal by the person reading is
+    // the copilot's `placed` (ADR 0086 § 4), on this conversation's own rights (recette 04/12, L03-23).
+    const { place } = guards;
+    if (place !== undefined)
+      app.post(
+        '/conversations/:id/drafts/:draftId/placed',
+        {
+          ...act,
+          schema: { params: DraftParamsSchema, querystring: CreatorQuerySchema, body: PlaceDraftBodySchema },
+        },
+        async (request, reply) => {
+          const { creatorId, userId, correlationId } = await command(
+            request,
+            request.query.creatorId,
+            request.params.id,
+          );
+          await place({
+            creatorId,
+            draftId: request.params.draftId,
+            userId,
+            body: { kind: 'placed', creatorId, edited: request.body.edited },
+            correlationId,
+          });
+          return reply.code(204).send();
+        },
+      );
 
     app.post(
       '/conversations/:id/drafts/:draftId/reject',

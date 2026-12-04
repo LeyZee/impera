@@ -65,14 +65,22 @@ export const isAgeDisputed = (flags: FanFlags): boolean => flags.ageDisputed !==
 
 /**
  * One rule for a fan's states wherever they show (sheet, card, « Limites du fan », Suivi › Fans, IA-06): red for « Ne
- * plus lui écrire » and « Âge contesté », amber for « Ventes gelées ».
+ * plus lui écrire » and a strong suspicion of a minor, amber for a doubt on his age and « Ventes gelées ». The age
+ * follows the scale of his conversation's banner (ADR 0178: red for the strong suspicion, amber for a doubt), one
+ * colour for one state on every screen (recette 04/12, L03-13).
  */
 export type FlagTone = 'bad' | 'warn';
 
+/** The tone of a disputed age: red for a strong suspicion, amber for a doubt; none when his age is not disputed. */
+export function ageTone(flags: FanFlags): FlagTone | null {
+  if (flags.ageDisputed === undefined) return null;
+  return flags.ageDisputed.strong === true ? 'bad' : 'warn';
+}
+
 /** The tone of the summary of his limits: the most urgent of those on, or none. */
 export function attentionTone(flags: FanFlags): FlagTone | null {
-  if (flags.doNotContact !== undefined || isAgeDisputed(flags)) return 'bad';
-  return flags.salesFrozen === undefined ? null : 'warn';
+  if (flags.doNotContact !== undefined || ageTone(flags) === 'bad') return 'bad';
+  return isAgeDisputed(flags) || flags.salesFrozen !== undefined ? 'warn' : null;
 }
 
 /** The tone of one switch once it is on: red forbids writing, amber stops selling; none otherwise. */
@@ -208,7 +216,8 @@ const hasAnyLimit = (flags: FanFlags): boolean =>
 
 /** One limit said above the fan's sheet: `stop` forbids (red), `care` changes how one writes (amber). */
 export interface FanAlert {
-  readonly level: 'stop' | 'care';
+  /** `stop` in red, `doubt` (a doubt on his age, ADR 0178) and `care` in amber. */
+  readonly level: 'stop' | 'doubt' | 'care';
   readonly label: string;
   readonly text: string;
 }
@@ -228,7 +237,7 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
     });
   if (isAgeDisputed(flags))
     alerts.push({
-      level: 'stop',
+      level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
       label: 'Âge contesté',
       text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });

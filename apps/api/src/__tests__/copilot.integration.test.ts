@@ -1,4 +1,5 @@
 import {
+  ConversationDetailSchema,
   CopilotDraftViewSchema,
   CopilotSwitchesSchema,
   CopilotVerdictResultSchema,
@@ -409,6 +410,33 @@ describe('copilot panel (ADR 0086)', () => {
       headers: { 'x-extension-link': token },
     });
     expect([watch.statusCode, codeOf(watch)]).toEqual([403, 'trend_watch_forbidden']);
+  });
+
+  it('takes a draft copied from Suivi as placed, on the conversation’s rights, and says her account sends nothing (L03-23)', async () => {
+    const onShift = await chatter({ from: -30, to: 60 });
+    const { draft, conversation } = await readyDraft('Marc', onShift.cookie);
+    const base = `/v1/conversations/${conversation.conversationId}`;
+    const detail = await call('GET', `${base}?creatorId=${nora.creatorId}`, onShift.cookie);
+    expect(detail.statusCode).toBe(200);
+    // Her account's write guard is off (the default): Suivi offers to copy instead of « Valider ».
+    expect(ConversationDetailSchema.parse(detail.json()).sendable).toBe(false);
+    const away = await chatter();
+    const refused = await call(
+      'POST',
+      `${base}/drafts/${draft.draftId}/placed?creatorId=${nora.creatorId}`,
+      away.cookie,
+      { edited: false },
+    );
+    // A chatter off shift reaches neither the conversation nor its draft.
+    expect([403, 404]).toContain(refused.statusCode);
+    const placed = await call(
+      'POST',
+      `${base}/drafts/${draft.draftId}/placed?creatorId=${nora.creatorId}`,
+      onShift.cookie,
+      { edited: true },
+    );
+    expect(placed.statusCode).toBe(204);
+    expect(await draftRow(draft.draftId)).toMatchObject({ status: 'pending', placedBy: onShift.userId });
   });
 
   it('rejects with a reason, writes one live rating without his words, and replays without writing again', async () => {

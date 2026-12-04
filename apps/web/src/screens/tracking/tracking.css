@@ -329,7 +329,7 @@
   color: var(--nv-warning);
   font-weight: 600;
 }
-/* Red: a fan one no longer writes to, a disputed age (IA-06). */
+/* Red: a fan one no longer writes to, a strong suspicion of a minor (IA-06, ADR 0178). */
 .tr-bad {
   margin: 0;
   color: var(--nv-danger);
@@ -467,7 +467,7 @@
   border-radius: 0;
   background: none;
 }
-/* What she has still to learn: laid out like the folded limits line, never amber, since it stops nothing. */
+/* A line laid out like the folded limits line, never amber, since it stops nothing (the card that cannot be read). */
 .tr-learn {
   display: flex;
   align-items: baseline;
@@ -760,6 +760,10 @@
 .tr-alert--stop {
   --_c: var(--nv-danger);
 }
+/* A doubt on his age, in the amber of his conversation's banner (ADR 0178, L03-13). */
+.tr-alert--doubt {
+  --_c: var(--nv-warning);
+}
 .tr-alert strong {
   color: var(--_c);
   font-weight: 700;
@@ -1032,4 +1036,12 @@
 /* Its button starts where the sentence does, not indented by its own padding. */
 .tr-group__filter > .nv-btn {
   padding-inline: 0;
+}
+
+/* « Signaler un doute sur l'âge » under the fan's name, never between his messages (L03-24). */
+.tr-reader__age {
+  padding: 0 var(--nv-space-1);
+}
+.tr-reader__age .ag-chatter {
+  margin-top: 0;
 }

@@ -10,6 +10,7 @@ import { AlertContext } from './age/AlertContext';
 import { ChatterAge } from './age/ChatterAge';
 import {
   approveDraft,
+  placeDraft,
   ConversationClosed,
   ConversationGone,
   fetchConversation,
@@ -21,7 +22,7 @@ import {
 } from './api';
 import { isAgeDisputed } from './flags-model';
 import {
-  AGE_IN_DOUBT_TEXT,
+  ageInDoubtText,
   draftsOf,
   endsRun,
   graveHandoffOf,
@@ -435,6 +436,10 @@ function Loaded({
             care={canDecide && detail.careSince !== null}
           />
         )}
+        {/* His gesture on the fan's age, with the fan's name, out of the thread (recette 04/12, L03-24). */}
+        {flags.data !== undefined && !isAgeMuted(flags.data.flags) && chatterAge !== null ? (
+          <div className="tr-reader__age">{chatterAge}</div>
+        ) : null}
       </div>
       {stopped ? (
         <p className="tr-stopped" role="alert">
@@ -499,7 +504,7 @@ function Loaded({
               : ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
-          {canGiveBack && ageInDoubt ? <p className="tr-line">{AGE_IN_DOUBT_TEXT}</p> : null}
+          {canGiveBack && ageInDoubt ? <p className="tr-line">{ageInDoubtText(selfScope)}</p> : null}
           {canGiveBack && !ageInDoubt ? (
             <div className="tr-hand__give">
               <label className="nv-field">
@@ -509,7 +514,8 @@ function Loaded({
                   maxLength={NOTE_MAX}
                   value={note}
                   disabled={hand.pending}
-                  placeholder="Ex. : anniversaire le 12 mars"
+                  // Short enough for the reader's column, never cut (recette 04/12, L03-15).
+                  placeholder="Ex. : anniv. 12 mars"
                   onChange={(event) => {
                     setNote(event.target.value);
                   }}
@@ -614,7 +620,6 @@ function Loaded({
           )}
           <div ref={endRef} />
         </div>
-        {flags.data !== undefined && !isAgeMuted(flags.data.flags) ? chatterAge : null}
       </div>
       {/* The draft waiting for a person, pinned under the thread with its buttons: never scrolled away with it. */}
       {pending === null ? null : (
@@ -627,6 +632,7 @@ function Loaded({
             blocked={!canDecide ? 'reader' : isHuman ? 'human' : stopAhead ? 'stopped' : null}
             stopped={stopped}
             decided={decided}
+            sendable={detail.sendable}
           />
         </div>
       )}
@@ -683,6 +689,7 @@ function DraftPanel({
   blocked,
   stopped,
   decided,
+  sendable,
 }: {
   draft: DraftView;
   creatorId: string;
@@ -699,8 +706,14 @@ function DraftPanel({
   stopped: boolean;
   /** What follows a decision: the sentence to show here when it was refused, null when it went through or came late. */
   decided: (decision: Decision) => Promise<string | null>;
+  /**
+   * Impera may send through her account (L03-23): when it may not, « Valider » would only fail, so the draft is
+   * copied to be pasted in Reveal instead.
+   */
+  sendable: boolean;
 }): JSX.Element {
   const [step, setStep] = useState<Step>('idle');
+  const [placed, setPlaced] = useState(false);
   const [text, setText] = useState(() => draft.bubbles.join('\n'));
   const [reason, setReason] = useState('');
   const [pending, setPending] = useState(false);
@@ -718,6 +731,19 @@ function DraftPanel({
     // A refused decision leaves the draft as it was, waiting: the sentence says why, the panel stays.
     setError(await decided(await decide()));
     setPending(false);
+  };
+
+  // Sending is off for this account: copy what would leave, then say so to the server, which keeps it pending.
+  const copyForReveal = async (): Promise<void> => {
+    const bubbles = isChanged && edited !== null ? edited : draft.bubbles;
+    try {
+      await navigator.clipboard.writeText(bubbles.join('\n'));
+    } catch {
+      setError('Copie impossible : sélectionne le texte et copie-le à la main.');
+      return;
+    }
+    setPlaced(true);
+    await run(() => placeDraft(creatorId, conversationId, draft.id, isChanged));
   };
 
   return (
@@ -811,65 +837,88 @@ function DraftPanel({
           </button>
         </div>
       ) : (
-        <div className={`nv-draft-panel__actions${step === 'editing' ? ' tr-draft__actions--editing' : ''}`}>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon"
-            disabled={pending || edited === null}
-            onClick={() =>
-              void run(() =>
-                approveDraft(
-                  creatorId,
-                  conversationId,
-                  draft.id,
-                  isChanged && edited !== null ? edited : undefined,
-                ),
-              )
-            }
+        <>
+          {sendable ? null : (
+            <p className="nv-draft-panel__brief tr-draft__copy-brief">
+              {placed
+                ? 'Copié : colle-le dans Reveal. Il se range ici dès qu’il est parti.'
+                : 'L’envoi depuis Impera est coupé pour ce compte : copie le brouillon et colle-le dans Reveal.'}
+            </p>
+          )}
+          <div
+            className={`nv-draft-panel__actions${step === 'editing' ? ' tr-draft__actions--editing' : ''}`}
           >
-            {pending
-              ? 'Envoi au serveur…'
-              : stopped
-                ? 'Réessayer'
-                : isChanged
-                  ? 'Envoyer la retouche'
-                  : 'Valider'}
-          </button>
-          {step === 'editing' ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain"
-              disabled={pending}
-              onClick={() => {
-                setText(draft.bubbles.join('\n'));
-                setStep('idle');
-              }}
-            >
-              Annuler la retouche
-            </button>
-          ) : (
+            {sendable ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                disabled={pending || edited === null}
+                onClick={() => void copyForReveal()}
+              >
+                {pending ? 'Envoi au serveur…' : placed ? 'Copier à nouveau' : 'Copier pour Reveal'}
+              </button>
+            )}
+            {sendable ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                disabled={pending || edited === null}
+                onClick={() =>
+                  void run(() =>
+                    approveDraft(
+                      creatorId,
+                      conversationId,
+                      draft.id,
+                      isChanged && edited !== null ? edited : undefined,
+                    ),
+                  )
+                }
+              >
+                {pending
+                  ? 'Envoi au serveur…'
+                  : stopped
+                    ? 'Réessayer'
+                    : isChanged
+                      ? 'Envoyer la retouche'
+                      : 'Valider'}
+              </button>
+            ) : null}
+            {step === 'editing' ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain"
+                disabled={pending}
+                onClick={() => {
+                  setText(draft.bubbles.join('\n'));
+                  setStep('idle');
+                }}
+              >
+                Annuler la retouche
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft"
+                disabled={pending}
+                onClick={() => {
+                  setStep('editing');
+                }}
+              >
+                Retoucher
+              </button>
+            )}
             <button
               type="button"
               className="nv-btn nv-btn--soft"
               disabled={pending}
               onClick={() => {
-                setStep('editing');
+                setStep('rejecting');
               }}
             >
-              Retoucher
+              Refuser
             </button>
-          )}
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft"
-            disabled={pending}
-            onClick={() => {
-              setStep('rejecting');
-            }}
-          >
-            Refuser
-          </button>
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

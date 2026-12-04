@@ -41,20 +41,24 @@ describe('the fan’s limits', () => {
     expect(isBlocking({ salesFrozen: { reason: 'distress', since: '2026-10-23T10:00:00.000Z' } })).toBe(true);
   });
 
-  it('colours a fan’s states by one rule: red to stop writing or a disputed age, amber for frozen sales (IA-06)', () => {
+  it('colours a fan’s states by one rule: red to stop writing or a strong suspicion, amber for a doubt or frozen sales (IA-06, ADR 0178)', () => {
     const frozen = { salesFrozen: { reason: 'distress' as const, since: '2026-10-23T10:00:00.000Z' } };
     const disputed = { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'policy' as const } };
     expect(attentionTone({})).toBeNull();
     expect(attentionTone(frozen)).toBe('warn');
     expect(attentionTone({ ...frozen, doNotContact: true })).toBe('bad');
-    expect(attentionTone({ ...frozen, ...disputed })).toBe('bad');
+    // A doubt on his age in amber, as his conversation's banner says it; a strong suspicion in red (L03-13).
+    expect(attentionTone({ ...frozen, ...disputed })).toBe('warn');
+    const strong = { ageDisputed: { ...disputed.ageDisputed, strong: true as const } };
+    expect(attentionTone(strong)).toBe('bad');
+    expect(alertsOf(strong).map((a) => a.level)).toEqual(['stop']);
     expect(switchTone({ doNotContact: true }, 'doNotContact')).toBe('bad');
     expect(switchTone(frozen, 'salesFrozen')).toBe('warn');
     expect(switchTone({}, 'doNotContact')).toBeNull();
     expect(switchTone({ fragile: true }, 'fragile')).toBeNull();
     const levels = (flags: Parameters<typeof alertsOf>[0]) => alertsOf(flags).map((a) => [a.label, a.level]);
     expect(levels(frozen)).toEqual([['Ventes gelées', 'care']]);
-    expect(levels(disputed)).toEqual([['Âge contesté', 'stop']]);
+    expect(levels(disputed)).toEqual([['Âge contesté', 'doubt']]);
     expect(levels({ doNotContact: true })).toEqual([['Ne plus lui écrire', 'stop']]);
   });
 
@@ -88,7 +92,7 @@ describe('the fan’s limits', () => {
     );
     expect(ageLine(byHuman, true)).toBe('Contesté le 28 octobre par un humain. Rien d’explicite.');
     expect(flagsSummary({ ...byAgent, doNotContact: true })).toBe('Âge contesté · ne plus lui écrire');
-    expect(attentionTone(byAgent)).toBe('bad');
+    expect(attentionTone(byAgent)).toBe('warn');
     expect(attentionTone({ fragile: true })).toBeNull();
     expect(ageQuestion(byAgent)).toContain('Ça lève la contestation');
     expect(ageQuestion({})).not.toContain('contestation');

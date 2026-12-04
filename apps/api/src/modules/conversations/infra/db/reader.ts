@@ -1,4 +1,5 @@
 import {
+  ConnectorConfigSchema,
   ConversationHolderSchema,
   ConversationIdSchema,
   ConversationModeSchema,
@@ -549,10 +550,21 @@ export function createDrizzleConversationReader(
               (AGENT_ANSWERING.includes(summary.state) &&
                 (lastOut === null || failed.createdAt.getTime() > lastOut)));
           const names = await stepNamesOf(tx, id, stillUnsent ? [...drafts, failed] : drafts);
+          // Her account's write guard: off, nothing leaves from Impera, a person copies the draft (L03-23).
+          const [account] = await tx
+            .select({ config: schema.platformAccounts.connectorConfig })
+            .from(schema.platformAccounts)
+            .innerJoin(
+              schema.conversations,
+              eq(schema.conversations.platformAccountId, schema.platformAccounts.id),
+            )
+            .where(eq(schema.conversations.id, id));
+          const guard = ConnectorConfigSchema.safeParse(account?.config ?? {});
           return {
             ...summary,
             openDrafts: drafts.map((draft) => draftView(draft, names)),
             failedDraft: stillUnsent ? draftView(failed, names) : null,
+            sendable: guard.success && guard.data.writes,
           };
         },
         SNAPSHOT_READ,

@@ -11,6 +11,7 @@ import {
   euros,
   flagsSummary,
   isAgeDisputed,
+  ageTone,
   attentionTone,
   isOn,
   SWITCHES,
@@ -183,6 +184,9 @@ function Age({
   const confirmed = flags.ageConfirmedAt !== undefined;
   const disputed = isAgeDisputed(flags);
   const reasonMissing = disputed && reason.trim() === '';
+  // Amber for a doubt, red for a strong suspicion, as his conversation's banner says it (ADR 0178, L03-13).
+  const tone = ageTone(flags);
+  const toneClass = tone === null ? '' : ` tr-${tone}`;
   const stop = (): void => {
     setAsking(false);
     setReason('');
@@ -190,10 +194,8 @@ function Age({
   return (
     <div className="tr-limit">
       <span className="tr-limit__text">
-        <span className={`tr-limit__label${disputed ? ' tr-bad' : ''}`}>
-          {disputed ? 'Âge contesté' : 'Âge confirmé'}
-        </span>
-        <span className={`tr-limit__hint${disputed && !asking ? ' tr-bad' : ''}`}>
+        <span className={`tr-limit__label${toneClass}`}>{disputed ? 'Âge contesté' : 'Âge confirmé'}</span>
+        <span className={`tr-limit__hint${asking ? '' : toneClass}`}>
           {asking ? ageQuestion(flags) : ageLine(flags, mayConfirmDisputed)}
         </span>
         {asking && disputed ? (

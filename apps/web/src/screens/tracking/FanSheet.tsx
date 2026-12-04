@@ -3,7 +3,7 @@ import type { JSX } from 'react';
 
 import { DesireSheet } from './Desire';
 import { FanLimits, useFanFlags } from './FanLimits';
-import { FanToLearn, useFanKyc } from './FanToLearn';
+import { useFanKyc } from './FanToLearn';
 import { FragileProposal, useFragileTodo } from './FragileProposal';
 import { FanFlagsRefused } from './api';
 import { FanCard } from './card/FanCard';
@@ -111,7 +111,6 @@ export function FanSheet({
           {canDecide ? <FanCard creatorId={creatorId} fanId={fanId} /> : null}
           <div className="tr-aside__more">
             <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
-            {canDecide ? <FanToLearn creatorId={creatorId} fanId={fanId} /> : null}
             <DesireSheet creatorId={creatorId} conversationId={conversationId} desire={desire} />
           </div>
         </div>
@@ -127,7 +126,7 @@ export function FanSheet({
         </summary>
         <div className="tr-sheet__body">
           <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
-          {canDecide ? <FanToLearn creatorId={creatorId} fanId={fanId} /> : null}
+          {/* What is not known yet is said on each field of his card, once: no second list (recette 04/12, L03-14). */}
           {canDecide ? <FanCard creatorId={creatorId} fanId={fanId} /> : null}
           <DesireSheet creatorId={creatorId} conversationId={conversationId} desire={desire} />
         </div>

@@ -124,8 +124,20 @@ export const ConversationDetailSchema = ConversationSummarySchema.extend({
    * again, recette CHAT-12), so that a person reads what did not leave and sends it in Reveal. `null` otherwise.
    */
   failedDraft: DraftViewSchema.nullable(),
+  /**
+   * Whether Impera may send through her account (its write guard, `ConnectorConfig.writes`): off, « Valider » would
+   * only fail, so Suivi offers to copy the draft for Reveal instead (recette 04/12, L03-23). True from an older server.
+   */
+  sendable: z.boolean().default(true),
 });
 export type ConversationDetail = z.infer<typeof ConversationDetailSchema>;
+
+/**
+ * `POST /v1/conversations/:id/drafts/:draftId/placed?creatorId=`: the draft copied from Suivi into Reveal by the person
+ * reading, the gesture the copilot panel calls `placed` (ADR 0086 § 4): it stays pending, what leaves decides it.
+ */
+export const PlaceDraftBodySchema = z.strictObject({ edited: z.boolean() });
+export type PlaceDraftBody = z.infer<typeof PlaceDraftBodySchema>;
 
 /**
  * One media of a message, as Suivi shows it (SUIVI-26): its kind and lock as the platform listed it, and what it shows
