@@ -478,6 +478,9 @@ function offersOf(list: ShiftSwapList | undefined, me: TeamMember | null): Reado
   return offers;
 }
 
+/** A shift ahead of a member away from the team: he does not hold it, the agency places it (L08-A06). */
+const UNHELD_LINE = 'Tu ne le tiens pas : l’agence le confie à quelqu’un d’autre.';
+
 function Week({
   planning,
   days,
@@ -708,6 +711,7 @@ function MyShiftRow({
       className="nv-plate sc-mine__shift"
       data-phase={phase}
       data-actions={phase === 'later' && held ? 'true' : undefined}
+      data-unheld={held || phase === 'past' ? undefined : 'true'}
     >
       <div className="sc-mine__hours">
         <p className="sc-mine__range nv-num">{rangeAt(shift.startsAt, shift.endsAt, zone)}</p>
@@ -727,6 +731,8 @@ function MyShiftRow({
         {offeredTo.length === 0 ? null : (
           <p className="sc-mine__offer">Proposé à {offeredTo.join(', ')} · en attente de réponse</p>
         )}
+        {/* Away from the team, a shift still ahead is not his: said as the agency reads it (recette L08-A06). */}
+        {held || phase === 'past' ? null : <p className="sc-mine__unheld">{UNHELD_LINE}</p>}
       </div>
       {/* Only « En poste » says something the day and the row's place do not (EQ-18). */}
       {phase === 'live' && held ? (
