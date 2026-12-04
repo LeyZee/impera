@@ -129,6 +129,18 @@ export function parseRate(text: string): number | null {
   return bps <= 10_000 ? bps : null;
 }
 
+/**
+ * Another manager's rate, pay and notes are the owner's alone (Charles, 04/12/2026): a manager who opens a colleague's
+ * record reads his planning and his activity, never those. The server answers nothing of them; the screen says so in
+ * words rather than « Pas encore de taux ».
+ */
+export function payReserved(
+  member: { readonly teamRole: string },
+  viewer: { readonly isOwner: boolean; readonly isSelf: boolean },
+): boolean {
+  return !viewer.isOwner && !viewer.isSelf && member.teamRole === 'manager';
+}
+
 /** The line of a rate: the preset's name when it comes from one, then the figure. */
 export function rateLine(
   commission: { readonly rateBps: number; readonly presetId: string | null } | null,

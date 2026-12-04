@@ -15,6 +15,7 @@ import {
   parseRate,
   parseReportsSearch,
   parseTeamSearch,
+  payReserved,
   rateAhead,
   rateLine,
   suggestedZone,
@@ -103,6 +104,15 @@ describe('rates', () => {
     expect(rateLine(from, presets)).toMatch(/^Confirmé · 15\s%$/u);
     expect(rateLine({ rateBps: 1250, presetId: null }, presets)).toMatch(/^12,5\s%$/u);
     expect(rateLine(null, presets)).toBe('Pas encore de taux');
+  });
+
+  it('keeps another manager’s pay for the owner: a manager reads his own and a chatter’s only', () => {
+    const manager = { teamRole: 'manager' };
+    const chatter = { teamRole: 'chatter' };
+    expect(payReserved(manager, { isOwner: false, isSelf: false })).toBe(true);
+    expect(payReserved(manager, { isOwner: false, isSelf: true })).toBe(false);
+    expect(payReserved(manager, { isOwner: true, isSelf: false })).toBe(false);
+    expect(payReserved(chatter, { isOwner: false, isSelf: false })).toBe(false);
   });
 });
 

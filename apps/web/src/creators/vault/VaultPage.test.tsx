@@ -227,7 +227,7 @@ describe('« Son coffre » (ADR 0099, ADR 0145 § 5 and its avenant du 20/11)', 
   it('says nothing is in Impera yet with one way in, and gives the manager the same words without it', async () => {
     serve([viewOf()]);
     show(true);
-    expect(await screen.findByText('Rien dans Impera pour l’instant')).toBeDefined();
+    expect(await screen.findByText('Aucun dossier de son coffre Reveal choisi')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Choisir dans Reveal' })).toBeDefined();
     // Nothing of Reveal listed on the screen itself, and one way into the window.
     expect(screen.queryByRole('navigation')).toBeNull();

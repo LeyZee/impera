@@ -30,6 +30,11 @@ export interface CopilotGesture {
   readonly userId: UserId;
   readonly body: CopilotVerdictBody;
   readonly correlationId: string;
+  /**
+   * The conversation the gesture was made on, when its route names one (Suivi, L03-23): a draft of another
+   * conversation is not found, whatever rights the reader has on this one (relecture Sécurité, 04/12).
+   */
+  readonly conversationId?: ConversationId;
 }
 
 /** The draft's status and conversation, read under its lock; 404 for a draft she does not have. */
@@ -61,6 +66,8 @@ export async function recordCopilotGesture(
       const conversation = await lockConversation(tx, conversationId);
       const draft = await tx.drafts.lock(draftId);
       if (draft?.conversationId !== conversation.id) throw new DraftNotFound();
+      if (gesture.conversationId !== undefined && gesture.conversationId !== draft.conversationId)
+        throw new DraftNotFound();
       if (draft.status !== 'pending') throw new CopilotDraftConflict();
       // His age in doubt, or reported: nothing is put in the field for him (ADR 0178 § 2), whoever would send it.
       if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();

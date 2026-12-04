@@ -275,7 +275,6 @@ function account(me: Me, onOpen: () => void): HTMLElement {
 export function accountPathOf(me: Me): string {
   const kind = kindOf(me);
   if (kind === 'owner') return '/reglages/securite';
-  if (kind === 'operator') return '/compte/securite';
   return '/moi/securite';
 }
 

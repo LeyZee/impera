@@ -468,7 +468,7 @@ describe('popup', () => {
 
   it('sends each account to its own security page', () => {
     expect(accountPathOf({ ...ME, role: 'creator', teamScope: 'self' })).toBe('/moi/securite');
-    expect(accountPathOf({ ...ME, role: 'operator', teamScope: 'self' })).toBe('/compte/securite');
+    expect(accountPathOf({ ...ME, role: 'operator', teamScope: 'self' })).toBe('/moi/securite');
   });
 
   // ADR 0067, second amendement, § 5: leaving the CRM a hosted build was made for is asked, both hosts named.

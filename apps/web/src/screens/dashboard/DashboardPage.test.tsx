@@ -130,6 +130,8 @@ describe('DashboardPage on the server’s data', () => {
     // No sales block until they are observed, and no « bientôt » line either (recette 05/11, PRO-24).
     expect(screen.queryByText(/bientôt/u)).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Ventes/u })).toBeNull();
+    // A reader without the sales is told why they are not here (recette 04/12, L03-27).
+    expect(screen.getByText(/se lisent au propriétaire et aux managers/u)).toBeDefined();
     expect(screen.getByText('Théo')).toBeDefined();
     // The best fans' bar names no colour: the agent's part is the data colour, not the urgencies' red.
     expect(screen.getByText(/d’abord la part de Lyah, puis celle des chatteurs/u)).toBeDefined();

@@ -64,12 +64,15 @@ export function MySalesPanel({
   names,
   expected,
   now,
+  eyebrow = 'Mes ventes lues',
 }: {
   period: PayPeriod;
   names: PayNames;
   /** The statement has a line of the platform's net: the list should have something. */
   expected: boolean;
   now: Date;
+  /** Its title, naming its period when the screen shows two (recette 04/12, L03-19). */
+  eyebrow?: string;
 }): JSX.Element | null {
   const uid = useId();
   const mine = useMySales(period);
@@ -81,7 +84,7 @@ export function MySalesPanel({
   if (first === undefined) {
     if (!expected || !mine.isError) return null;
     return (
-      <Panel className="nv-enter py-mine" eyebrow="Mes ventes lues">
+      <Panel className="nv-enter py-mine" eyebrow={eyebrow}>
         <Unreachable
           what="tes ventes lues"
           onRetry={() => {
@@ -111,7 +114,7 @@ export function MySalesPanel({
   return (
     <Panel
       className="nv-enter py-mine"
-      eyebrow="Mes ventes lues"
+      eyebrow={eyebrow}
       actions={
         <span className="py-held__count nv-num">
           {[mySalesCountText(first.days), ...nets.map((net) => amountText(net.netMinor, net.currency))].join(

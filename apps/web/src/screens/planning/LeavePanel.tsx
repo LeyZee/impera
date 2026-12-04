@@ -79,6 +79,10 @@ export function LeavePanel({
   const lastOk = DAY.test(last) && last >= first;
   const length = firstOk && lastOk ? daysFrom(first, last) + 1 : 0;
   const tooLong = length > LEAVE_MAX_DAYS;
+  // A last day typed a few days before the first (« 10/12 » after « 20/12 ») reads next year's, too long: it is an end
+  // before the start, said as such (recette 04/12, L03-04). Months before, it is a leave too long across the year.
+  const yearEarlier = `${String(Number(last.slice(0, 4)) - 1)}${last.slice(4)}`;
+  const before = tooLong && yearEarlier < first && daysFrom(yearEarlier, first) <= LEAVE_MAX_DAYS;
   const ready = !unreadable && firstOk && lastOk && !tooLong && !busy;
   const now = useNow();
   // His shifts on the days asked: the planning reads 42 days at most, a leave 31.
@@ -190,11 +194,11 @@ export function LeavePanel({
               ? 'Des jours comme 28/03/2027, ou 28/3.'
               : !firstOk
                 ? 'Un congé commence aujourd’hui au plus tôt.'
-                : !lastOk
+                : !lastOk || before
                   ? 'Le dernier jour vient après le premier.'
                   : tooLong
                     ? `Un congé dure ${String(LEAVE_MAX_DAYS)} jours au plus : demande-le en deux fois.`
-                    : `${leaveDaysLine({ firstDay: first, lastDay: last })}, ${leaveLength({ firstDay: first, lastDay: last })}.`}
+                    : `${leaveDaysLine({ firstDay: first, lastDay: last }, today.slice(0, 4))}, ${leaveLength({ firstDay: first, lastDay: last })}.`}
           </p>
         )}
 

@@ -22,7 +22,6 @@ const LABELS: Readonly<Record<Kind, string>> = {
   owner: 'Propriétaire',
   manager: 'Manager',
   chatter: 'Chatteur',
-  operator: 'Opérateur',
   creator: 'Créatrice',
 };
 

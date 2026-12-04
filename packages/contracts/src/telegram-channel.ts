@@ -134,7 +134,10 @@ export const TelegramChannelConfigSchema = z
     chatId: TelegramChatIdSchema.nullable(),
     slots: z.array(ChannelSlotSchema).max(CHANNEL_SLOTS_MAX),
     previewMinutes: z.number().int().min(CHANNEL_PREVIEW_MIN).max(CHANNEL_PREVIEW_MAX),
-    /** ADR 0080 § 2.6: on, a post goes out at its hour unless stopped; off, it waits for « Valider ». */
+    /**
+     * ADR 0080 § 2.6: on, a post goes out at its hour unless stopped; off, it waits for « Valider ». Off by default
+     * (Charles, 04/12/2026, L01-30): every post is reviewed unless the owner chooses otherwise.
+     */
     publishWithoutValidation: z.boolean(),
     /**
      * ADR 0162 (Sécurité, 21/11/2026): whether her week is sent at all. Off by default and for every channel saved
@@ -171,7 +174,11 @@ export const TelegramChannelConfigSchema = z
   });
 export type TelegramChannelConfig = z.infer<typeof TelegramChannelConfigSchema>;
 
-/** 19 h every day, shown an hour before, out on its own (Charles, 07/11/2026 12h26). */
+/**
+ * 19 h every day, shown an hour before (Charles, 07/11/2026 12h26); each post waits for a review before it goes out
+ * (Charles, 04/12/2026, recette L01-30: the model or the owner reads it and may change it), « Publier sans validation »
+ * to be switched on on purpose.
+ */
 export const DEFAULT_TELEGRAM_CHANNEL_CONFIG: TelegramChannelConfig = {
   chatId: null,
   // ADR 0162 § 1.1 and § 2.1 (Charles, 21/11/2026): a morning and an afternoon post of engagement, the main one at night.
@@ -181,7 +188,7 @@ export const DEFAULT_TELEGRAM_CHANNEL_CONFIG: TelegramChannelConfig = {
     { minute: 18 * 60, untilMinute: 21 * 60, role: 'main', days: [1, 2, 3, 4, 5, 6, 7], enabled: true },
   ],
   previewMinutes: 60,
-  publishWithoutValidation: true,
+  publishWithoutValidation: false,
   publishing: false,
   linkForm: 'label',
   linkLabel: 'Viens me parler ✨',

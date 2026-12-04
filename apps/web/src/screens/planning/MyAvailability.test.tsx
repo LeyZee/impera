@@ -93,4 +93,21 @@ describe('« Mes dispos » (ADR 0171, trou 16)', () => {
     expect(screen.getByText('Deux plages se chevauchent le mardi.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Enregistrer mes dispos' })).toHaveProperty('disabled', true);
   });
+
+  it('marks the hour to correct and says no « le lendemain » under it (recette 04/12, L03-08)', () => {
+    stub();
+    render(withClient(<AvailabilityPanel week={WEEK} onClose={() => undefined} />));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter une plage le jeudi' }));
+    const start = screen.getByLabelText('Début de la plage du Jeudi');
+    const end = screen.getByLabelText('Fin de la plage du Jeudi');
+    fireEvent.change(start, { target: { value: '23' } });
+    fireEvent.change(end, { target: { value: '2' } });
+    const range = screen.getByRole('group', { name: 'Plage du Jeudi' });
+    expect(within(range).getByText('le lendemain')).toBeTruthy();
+    fireEvent.change(end, { target: { value: '25' } });
+    fireEvent.blur(end);
+    expect(end.getAttribute('aria-invalid')).toBe('true');
+    expect(within(range).queryByText('le lendemain')).toBeNull();
+    expect(screen.getByText(/Une heure à corriger/u)).toBeTruthy();
+  });
 });

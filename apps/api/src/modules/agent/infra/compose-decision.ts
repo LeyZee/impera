@@ -1,4 +1,4 @@
-import { desireNow } from '@impera/contracts';
+import { desireNow, type HerDoubt } from '@impera/contracts';
 import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
@@ -10,6 +10,7 @@ import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
 import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
+import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
@@ -143,6 +144,8 @@ export interface DecidedTurn {
   readonly sexting: SextingMoment;
   /** Her switch on this message, and its record once written (kept only if the voice wrote). */
   readonly opening: OpeningTurn;
+  /** Her doubt on this message (`herDoubtOf`), kept on the conversation only if the voice wrote. */
+  readonly doubt: HerDoubt | null;
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
   readonly worn: readonly string[];
@@ -390,6 +393,13 @@ export function decideTurn(
     },
     { care, hasScriptStep, customOrder, objectionReply, trapped, steersBack },
   );
+  // Her doubt in the place of insisting (avenant du 04/12), never after money trouble or distress he wrote earlier.
+  const doubt = herDoubtOf({
+    refusal: sale.refusal,
+    used: input.availability?.doubts ?? [],
+    risks: brief?.risks ?? [],
+    hisEarlier: input.history.filter((turn) => turn.from === 'fan').map((turn) => turn.text),
+  });
   const { waitingStep, complaint, saleTrouble } = sale;
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
@@ -482,6 +492,7 @@ export function decideTurn(
       hasWaitingStep: waitingStep !== undefined,
       complaint,
       refusal: sale.refusal,
+      doubt,
       teases,
     }),
   );
@@ -520,6 +531,7 @@ export function decideTurn(
     moreTonight,
     sexting,
     opening,
+    doubt,
     fantasy,
     worn,
     voiceBrief,

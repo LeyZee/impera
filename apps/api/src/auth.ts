@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { passkey } from '@better-auth/passkey';
 import {
+  ACCOUNT_CLOSED_ERROR_CODE,
   AuditEntryIdSchema,
   CurrentUserSchema,
   DomainError,
@@ -163,6 +164,25 @@ class SignInRefused extends DomainError {
     super('sign_in_unauthenticated', 'E-mail ou mot de passe incorrect');
   }
 }
+
+/** Better Auth's code for the session a member who left may not open, thrown by the session hook. */
+const ACCOUNT_CLOSED = 'ACCOUNT_CLOSED';
+
+/**
+ * The right password of a member who left (Charles, 04/12, recette L03-30): his account is closed, said plainly rather
+ * than a wrong password he would retry. Said only once the password or the key was checked.
+ */
+class AccountClosed extends DomainError {
+  constructor() {
+    super(ACCOUNT_CLOSED_ERROR_CODE, 'Ce compte est fermé : tu ne fais plus partie de l’agence');
+  }
+}
+
+/** A refusal of any sign-in route that names the closed account first, then the route's own. */
+const closedFirst =
+  (refusal: (code: string | undefined) => DomainError | undefined) =>
+  (code: string | undefined): DomainError | undefined =>
+    code === ACCOUNT_CLOSED ? new AccountClosed() : refusal(code);
 
 /**
  * Better Auth's own refusals on the two routes it still serves, in the common error format and in French (api.md
@@ -423,13 +443,15 @@ export function createAuth(config: Config, db: Database, logger: Logger) {
     databaseHooks: {
       session: {
         create: {
-          // A member who left opens no session (ADR 0023): Better Auth then answers 401, which the sign-in route turns
-          // into the same refusal as a wrong password.
-          // Nor does the account of an archived creator (ADR 0071 § 2).
-          before: async (session) =>
-            (await hasLeftTeam(db, session.userId)) || (await isArchivedCreatorAccount(db, session.userId))
-              ? false
-              : undefined,
+          // A member who left opens no session (ADR 0023). His password was checked before this hook: he is told his
+          // account is closed rather than a wrong password (Charles, 04/12, recette L03-30).
+          // Nor does the account of an archived creator (ADR 0071 § 2), refused as a wrong password.
+          before: async (session) => {
+            if (await hasLeftTeam(db, session.userId)) {
+              throw new APIError('FORBIDDEN', { code: ACCOUNT_CLOSED, message: 'account closed' });
+            }
+            return (await isArchivedCreatorAccount(db, session.userId)) ? false : undefined;
+          },
           after: async (session, context) => {
             // The password step of an account with an active second factor: this session is dropped at once unless
             // the device is trusted, which the sign-in route alone knows; it writes that login itself.
@@ -1240,6 +1262,7 @@ export function createAuthRoutes(
         const closeReplaced = await closeReplacedSession(request);
         return forward(request, reply, {
           onUnauthorized: () => new SignInRefused(),
+          refusal: closedFirst(() => undefined),
           onSuccess: async (json) => {
             await forgive(request);
             await closeReplaced(json);
@@ -1285,7 +1308,7 @@ export function createAuthRoutes(
         const closeReplaced = await closeReplacedSession(request);
         return forward(request, reply, {
           onUnauthorized: () => new PasskeyRefused(),
-          refusal: passkeyRefusal,
+          refusal: closedFirst(passkeyRefusal),
           onRefused: async (_status, code) => {
             if (code === 'AUTHENTICATION_FAILED' || code === USER_NOT_VERIFIED) {
               await refused(request, await passkeyOwnerOf(db, credentialId), 'auth.passkey_refused');
@@ -1426,7 +1449,7 @@ export function createAuthRoutes(
         const startedAt = new Date();
         return forward(request, reply, {
           onUnauthorized: () => new CodeStepExpired(),
-          refusal: secondFactorRefusal,
+          refusal: closedFirst(secondFactorRefusal),
           onRefused: async (_status, refusal) => {
             if (account !== null) await releaseCode(db, account, code);
             if (refusal === 'INVALID_CODE') await refused(request, account, 'auth.code_refused');
@@ -1468,7 +1491,7 @@ export function createAuthRoutes(
         if (await exceeded(request, reply, codeAccountKey(request, account), false)) throw new CodeLocked();
         return forward(request, reply, {
           onUnauthorized: () => new CodeStepExpired(),
-          refusal: secondFactorRefusal,
+          refusal: closedFirst(secondFactorRefusal),
           onRefused: async (_status, code) => {
             if (code === 'INVALID_BACKUP_CODE') await refused(request, account, 'auth.code_refused');
           },
@@ -1621,7 +1644,7 @@ export function createAuthRoutes(
         return forward(request, reply, {
           body: { response: request.body.response, name: deviceName(request.headers['user-agent']) },
           onUnauthorized: () => new SessionUnauthenticated(),
-          refusal: passkeyRefusal,
+          refusal: closedFirst(passkeyRefusal),
           onSuccess: async (json) => {
             const passkeyId = AddedPasskeySchema.parse(json).id;
             try {

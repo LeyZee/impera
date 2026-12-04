@@ -168,7 +168,11 @@ describe('dashboard authentication (P0-07a)', () => {
     const refused = await me(operator);
     expect(refused.statusCode).toBe(401);
     expect(refused.json<{ error: { code: string } }>().error.code).toBe('session_unauthenticated');
+    // His right password: told plainly that his account is closed (Charles, 04/12, L03-30); a wrong one tells nothing.
     await expect(signIn(server, OPERATOR.email, OPERATOR.password)).rejects.toThrow(
+      /403.*account_closed_forbidden.*Ce compte est fermé/,
+    );
+    await expect(signIn(server, OPERATOR.email, 'not the password at all')).rejects.toThrow(
       /401.*sign_in_unauthenticated.*E-mail ou mot de passe incorrect/,
     );
     // The owner has no team row and is never cut off.
