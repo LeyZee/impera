@@ -24,7 +24,7 @@ import {
   linkedChoiceOf,
   matchLine,
   modelsLine,
-  newcomersLine,
+  toConfirmLine,
   optionsOf,
   removalsLine,
   removedLine,
@@ -329,7 +329,7 @@ export function RevealPage({
         folded.every((row) => row.link !== null || row.dismissedAt !== null) ? null : (
           <Section
             title="À confirmer"
-            count={data.newCount === 0 ? null : newcomersLine(data.newCount, name)}
+            count={toConfirmLine(data.newCount, toConfirm, name)}
             lede={
               toConfirm.length === 0
                 ? null
@@ -553,7 +553,9 @@ function ToConfirmRow({
   const canAct = row.actions.length > 0;
   return (
     <li
-      className={canAct ? (isInvite ? 'sf-imp rv-row rv-inviting' : 'sf-imp rv-row') : 'sf-imp rv-row rv-own'}
+      className={
+        canAct ? (isInvite ? 'sf-imp rva-row rv-inviting' : 'sf-imp rva-row') : 'sf-imp rva-row rv-own'
+      }
     >
       {canAct && !isInvite ? (
         <input

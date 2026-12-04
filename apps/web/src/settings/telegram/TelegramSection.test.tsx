@@ -147,6 +147,20 @@ describe('Réglages › Bots Telegram, the first bot (recette MED-02)', () => {
   });
 });
 
+describe('Réglages › Bots Telegram, the bot’s name (recette L08-B14)', () => {
+  it('offers no agency name: her subscribers read it, the identifier follows the name written', async () => {
+    vi.mocked(fetchOverview).mockResolvedValue({ bots: [] });
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ajouter un bot' }));
+    const field = await screen.findByLabelText('Nom du bot');
+    expect(field).toHaveProperty('value', '');
+    expect(screen.queryByText(/Impera Alertes|impera_alertes_bot/u)).toBeNull();
+    expect(screen.getByText('Il se propose ici une fois le nom écrit.')).toBeTruthy();
+    fireEvent.change(field, { target: { value: 'Léa officiel' } });
+    expect(screen.getByText('lea_officiel_bot')).toBeTruthy();
+  });
+});
+
 describe('Réglages › Bots Telegram with a channel the bot was banned from (REG-28)', () => {
   const gone = TelegramChatIdSchema.parse('01900000-0000-7000-8000-0000000000c9');
   beforeEach(() => {

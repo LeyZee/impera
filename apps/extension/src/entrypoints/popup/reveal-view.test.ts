@@ -87,6 +87,28 @@ function copilot(
 }
 
 describe('the copilot card on a Reveal tab', () => {
+  // Recette du 04/12, L11-06: the owner did not know the same link opens the session's « Synchroniser ».
+  it('tells the owner that the link also opens the sync of the Reveal session', () => {
+    const actions: CopilotActions = { link: vi.fn(), openSecurity: vi.fn() };
+    const view: CopilotView = { link: 'none', draft: '', notice: null, busy: false };
+    const owner = copilotCard(view, { compact: false, neon: true, index: 3, owner: true }, vi.fn(), actions);
+    expect(owner.textContent).toContain('tu peux synchroniser la session Reveal ici');
+    expect(copilot({ link: 'none' }).card.textContent).not.toContain('session Reveal');
+  });
+
+  // Recette du 04/12, L11-19: the failure of a try takes the hint's place, one line under the field.
+  it('says the failure of a code once, in the hint’s place', () => {
+    const { card } = copilot({
+      link: 'revoked',
+      draft: 'abc',
+      notice: { tone: 'amber', text: 'Le CRM ne reconnaît pas ce code.' },
+    });
+    expect(card.querySelector('#extension-link-hint')?.textContent).toBe('Le CRM ne reconnaît pas ce code.');
+    expect(card.textContent).not.toContain('Le code est dans le CRM');
+    expect(card.textContent).not.toContain('Cette liaison a été retirée');
+    expect(card.querySelectorAll('.pp-hint--amber')).toHaveLength(1);
+  });
+
   // Recette du 16/11, EXT-02: a chatter had no « Relier », and his gestures never counted.
   it('offers the link with the code on one line, and the way to Sécurité as a link', () => {
     const { card, actions } = copilot({ link: 'none' });
@@ -374,7 +396,7 @@ describe('before a session leaves (demande de Sécurité)', () => {
     expect(text).toContain('Première synchro de ce compte');
     // The first « Sync » pins the platform member the AI speaks and sells as (audit de robustesse, 27/11).
     const warning = card?.querySelector('.nv-note--warn');
-    expect(warning?.textContent).toContain('jamais ton compte ni celui d’un chatteur');
+    expect(warning?.textContent).toContain('jamais le tien ni celui d’un chatteur');
     expect(warning?.textContent).toContain('Ce compte deviendra celui de Lyah');
     expect(text).toContain('Soleil (@soleil.noir)');
     expect(text).not.toContain('Lune');

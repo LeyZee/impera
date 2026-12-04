@@ -280,6 +280,27 @@ describe('GET /v1/dashboard', () => {
     expect(response.body).not.toContain('Julien');
   });
 
+  it('leaves a fan blocked and reported out of « à traiter »: nothing is left to do (Design, 04/12)', async () => {
+    const leo = conversations.get('Leo')!;
+    const flagsOf = (flags: object) =>
+      test.admin.db.execute(sql`
+        update fans set flags = ${JSON.stringify(flags)}::jsonb
+        where id = (select fan_id from conversations where id = ${leo}::uuid)`);
+    const todos = async () =>
+      DashboardSchema.parse(
+        (await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json(),
+      ).todos.map((t) => t.title);
+    const report = {
+      decidedAt: '2026-10-29T10:00:00.000Z',
+      decidedBy: '0199f2a0-0000-7000-8000-000000000001',
+    };
+    await flagsOf({ minorReport: report });
+    expect(await todos()).toContain('Leo');
+    await flagsOf({ minorReport: { ...report, reportedAt: '2026-10-29T11:00:00.000Z' } });
+    expect(await todos()).not.toContain('Leo');
+    await flagsOf({});
+  });
+
   it('asks a human to look at a send that failed for good', async () => {
     // Marc's approved draft could not leave: the conversation stops in `error` and nothing retries it.
     const marc = conversations.get('Marc')!;
@@ -814,5 +835,122 @@ describe('GET /v1/dashboard', () => {
     });
     expect((await call('/v1/dashboard/todos', creatorCookie)).statusCode).toBe(403);
     expect((await call('/v1/dashboard/todos')).statusCode).toBe(401);
+  });
+  it('drops a settled age case from the grave lines, and gives a confirmed age back to the agent (recette L02-21)', async () => {
+    const seed = async (name: string, detail?: readonly string[]): Promise<ConversationId> => {
+      const { conversationId } = await app.modules.conversations.ingestMessage({
+        creatorId,
+        platformAccountId,
+        platformConversationId: `c-${name}`,
+        platformFanId: `f-${name}`,
+        fanDisplayName: name,
+        message: {
+          ref: { platform: 'reveal', id: `m-${name}` },
+          conversationRef: { platform: 'reveal', id: `c-${name}` },
+          direction: 'inbound',
+          text: `Coucou, c'est ${name}`,
+          media: [],
+          priceMinor: null,
+          currency: null,
+          isPaid: false,
+          createdAt: new Date().toISOString(),
+        },
+        correlationId: 'seed',
+      });
+      // The agent handed him over for his age; the hand is held by that handoff alone. Written as the journal says it,
+      // without the route: the file's takeovers stay under its rate limit.
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ state: 'human' })
+        .where(eq(schema.conversations.id, conversationId));
+      await event(
+        conversationId,
+        'handoff_requested',
+        { conversationId, cause: 'minor', ...(detail !== undefined && { detail }) },
+        'ai',
+      );
+      return conversationId;
+    };
+    const event = (id: ConversationId, type: string, payload: object, actor: string) =>
+      test.admin.db.execute(sql`
+        insert into conversation_events (id, creator_id, conversation_id, seq, type, payload, actor, correlation_id)
+        select ${newId(EventIdSchema)}::uuid, ${creatorId}::uuid, ${id}::uuid, max(seq) + 1, ${type},
+               ${JSON.stringify(payload)}::jsonb, ${actor}, 'seed'
+        from conversation_events where conversation_id = ${id}::uuid`);
+    const flag = (id: ConversationId, flags: object) =>
+      test.admin.db.execute(sql`
+        update fans set flags = ${JSON.stringify(flags)}::jsonb
+        where id = (select fan_id from conversations where id = ${id}::uuid)`);
+    const minorTitles = async () =>
+      DashboardSchema.parse((await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json())
+        .todos.filter((t) => t.kind === 'minor')
+        .map((t) => t.title);
+    const stateOf = async (id: ConversationId) =>
+      (
+        await test.admin.db
+          .select({ state: schema.conversations.state })
+          .from(schema.conversations)
+          .where(eq(schema.conversations.id, id))
+      )[0]?.state;
+    const releases = async (id: ConversationId) =>
+      await test.admin.db
+        .select({ payload: schema.conversationEvents.payload, actor: schema.conversationEvents.actor })
+        .from(schema.conversationEvents)
+        .where(
+          sql`${schema.conversationEvents.conversationId} = ${id} and ${schema.conversationEvents.type} = 'takeover_ended'`,
+        );
+
+    // A person confirms after the handoffs below; an older confirmation predates them (revue Sécurité du 04/12).
+    const at = new Date(Date.now() + 60_000).toISOString();
+    const before = new Date(Date.now() - 86_400_000).toISOString();
+    const someone = newId(TeamMemberIdSchema);
+    // Hugo: blocked and reported, the doubt stays. Ivan: false alarm. Jean: still in doubt. Karl: false
+    // alarm, but a person took him after the handoff. Léo: his age was confirmed before the handoff, nobody settled it.
+    // Marc: the handoff came from limits that could not be saved, his old confirmation decides nothing.
+    const hugo = await seed('Hugo');
+    await flag(hugo, {
+      ageDisputed: { since: at, by: 'policy', strong: true },
+      minorReport: { decidedAt: at, decidedBy: someone, reportedAt: at },
+    });
+    const ivan = await seed('Ivan');
+    await flag(ivan, { ageConfirmedAt: at });
+    const jean = await seed('Jean');
+    await flag(jean, { ageDisputed: { since: at, by: 'policy' } });
+    const karl = await seed('Karl');
+    await flag(karl, { ageConfirmedAt: at });
+    await event(karl, 'takeover_started', { conversationId: karl, userId: someone }, 'human');
+    const leo = await seed('Léo');
+    await flag(leo, { ageConfirmedAt: before });
+    const marc = await seed('Marc', ['age_unconfirmed', 'limits_not_saved']);
+    await flag(marc, { ageConfirmedAt: at });
+
+    // Jean, Léo and Marc are still doubts to settle: an age confirmed since never reads « Il a peut-être moins de 18 ans ».
+    const listed = await minorTitles();
+    for (const doubt of ['Jean', 'Léo', 'Marc']) expect(listed).toContain(doubt);
+    for (const settled of ['Hugo', 'Ivan', 'Karl']) expect(listed).not.toContain(settled);
+
+    await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
+    // Twice: a second run writes nothing.
+    await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
+    // His message still waits for an answer: Lyah answers it at once (recette L02-15).
+    expect(await stateOf(ivan)).toBe('pending');
+    expect(await releases(ivan)).toEqual([
+      {
+        payload: {
+          conversationId: ivan,
+          reason: 'Rendue automatiquement : son âge est confirmé, Lyah reprend.',
+          leavesFanWaiting: true,
+        },
+        actor: 'system',
+      },
+    ]);
+    const answers = await test.admin.db.execute<{ key: string | null }>(
+      sql`select key from graphile_worker.jobs where task_identifier = 'conversation.respond'`,
+    );
+    expect(answers.rows.filter((job) => job.key?.endsWith(ivan) === true)).toHaveLength(1);
+    for (const kept of [hugo, jean, karl, leo, marc]) {
+      expect(await stateOf(kept)).toBe('human');
+      expect(await releases(kept)).toEqual([]);
+    }
   });
 });

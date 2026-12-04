@@ -11,6 +11,7 @@ import {
   PlatformAccountIdSchema,
   ShiftReportIdSchema,
   TeamMemberIdSchema,
+  TeamMemberSchema,
   UserIdSchema,
   type CarryOver,
   type CommissionStatement,
@@ -36,6 +37,7 @@ import {
   draftPeriodsBefore,
   entryByText,
   entryRows,
+  entryTargets,
   fcfaText,
   firstOpenPeriod,
   flowOf,
@@ -85,6 +87,8 @@ import {
   validatable,
   whoName,
 } from './model';
+
+import { THEO } from '@/test/pay';
 
 const NBSP = '\u00a0';
 const NNBSP = '\u202f';
@@ -1490,6 +1494,17 @@ describe('Commissions, as the member reads them', () => {
     ).toBe(
       'Sous le minimum de 15,00 € à ce jour : si la quinzaine finit ainsi, 12,00 € iront sur la suivante.',
     );
+    // Its head says what « Mes relevés » says: earned so far, never 0,00 € beside it (recette 04/12, L03-20).
+    const under = myStatementWords(
+      statement({ totalMinor: 1_200, carryOverOutMinor: 1_200, payableMinor: 0 }),
+      false,
+      sameDay,
+    );
+    expect(under).toMatchObject({
+      label: 'Gagné à ce jour',
+      amountMinor: 1_200,
+      payLabel: 'Ce que tu touches à ce jour',
+    });
     expect(words(statement(), true)).toMatchObject({
       since: 'depuis le lun. 16 nov.',
       label: 'Ce que tu vas toucher',
@@ -1756,5 +1771,44 @@ describe('a blocked period, as the member reads it', () => {
     });
     expect(memberPhaseChip(blocked)).toEqual({ label: 'Plus à jour', tone: 'warn' });
     expect(memberPeriodAmount(blocked)).toEqual({ minor: 30_000, what: 'au dernier calcul' });
+  });
+});
+
+describe('entryTargets (recette L02-28)', () => {
+  const member = (
+    displayName: string,
+    teamRole: 'chatter' | 'manager',
+    creatorIds: string[],
+    userId: string,
+  ) =>
+    TeamMemberSchema.parse({
+      ...THEO,
+      id: `0199f2a0-0000-7000-8000-0000000009${userId}`,
+      userId: `0199f2a0-0000-7000-8000-0000000008${userId}`,
+      displayName,
+      teamRole,
+      creatorIds,
+    });
+  const mine = '0199f2a0-0000-7000-8000-000000000002';
+  const other = '0199f2a0-0000-7000-8000-000000000003';
+  const team = [
+    member('Zoé', 'chatter', [mine], '01'),
+    member('Ana', 'chatter', [other], '02'),
+    member('Manager Deux', 'manager', [mine], '03'),
+    member('Moi', 'manager', [mine], '04'),
+    TeamMemberSchema.parse({ ...member('Partie', 'chatter', [mine], '05'), status: 'left' }),
+  ];
+  const me = { id: '0199f2a0-0000-7000-8000-000000000804', creatorIds: [mine] };
+
+  it('offers a manager the chatters of his own creators only, never another manager nor himself', () => {
+    expect(entryTargets(team, me, false).map((one) => one.displayName)).toEqual(['Zoé']);
+  });
+
+  it('offers the owner everyone but himself and the members gone, by name', () => {
+    expect(entryTargets(team, me, true).map((one) => one.displayName)).toEqual([
+      'Ana',
+      'Manager Deux',
+      'Zoé',
+    ]);
   });
 });

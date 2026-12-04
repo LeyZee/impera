@@ -6,6 +6,7 @@ import {
   CreatorIdSchema,
   creatorNameKey,
   CreatorSettingsSchema,
+  FAN_WISHES_SETTING_OFF,
   type CreatorSettings,
   DayRangeSchema,
   DEFAULT_AGENT_HOURS,
@@ -434,6 +435,42 @@ export function createDrizzleCreatorDirectory(
           details: { from: before, to: tiers },
         });
         return tiers;
+      });
+    },
+
+    async fanWishes(id) {
+      const [row] = await db
+        .select({ settings: schema.creators.settings })
+        .from(schema.creators)
+        .where(eq(schema.creators.id, id));
+      return row === undefined ? null : (settingsOf(row.settings).fanWishes ?? FAN_WISHES_SETTING_OFF);
+    },
+
+    setFanWishes(id, setting, userId) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ settings: schema.creators.settings })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (row === undefined) return null;
+        const before = settingsOf(row.settings).fanWishes ?? FAN_WISHES_SETTING_OFF;
+        // Only her `fanWishes` key is written: the rest of her settings stays as stored.
+        await tx
+          .update(schema.creators)
+          .set({
+            settings: sql`${schema.creators.settings} || jsonb_build_object('fanWishes', ${JSON.stringify(setting)}::jsonb)`,
+          })
+          .where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.fan_wishes',
+          entity: 'creator',
+          entityId: id,
+          details: { from: before, to: setting },
+        });
+        return setting;
       });
     },
 

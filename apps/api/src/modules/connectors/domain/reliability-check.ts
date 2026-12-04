@@ -428,8 +428,13 @@ export function buildCheckReport(sources: CheckSources): SalesFeedCheckReport {
     notes.push({ kind: 'register_starts_after', firstLineAt: sources.firstLineAt?.toISOString() ?? null });
   }
   for (const chatter of sources.platformChatters) {
-    if (chatter.isBot && sources.chatterLinks.get(chatter.platformChatterId)?.kind !== 'agent') {
-      notes.push({ kind: 'bot_not_linked_to_agent', platformChatterId: chatter.platformChatterId });
+    const link = sources.chatterLinks.get(chatter.platformChatterId)?.kind;
+    if (chatter.isBot && link !== 'agent') {
+      notes.push({
+        kind: 'bot_not_linked_to_agent',
+        platformChatterId: chatter.platformChatterId,
+        linkedTo: link === 'member' ? 'member' : 'none',
+      });
     }
   }
 
@@ -524,8 +529,11 @@ export function isCleanMatch(report: SalesFeedCheckReport): boolean {
     report.from === period &&
     report.to === payPeriodLastDay(period) &&
     calendarDayAt(new Date(report.generatedAt), report.timeZone) > report.to &&
+    // A bot linked to nobody is a notice; one linked to a member would pay him its sales (L08-M03).
     !report.notes.some(
-      (note) => note.kind === 'bot_not_linked_to_agent' || note.kind === 'export_unknown_model',
+      (note) =>
+        (note.kind === 'bot_not_linked_to_agent' && note.linkedTo !== 'none') ||
+        note.kind === 'export_unknown_model',
     )
   );
 }

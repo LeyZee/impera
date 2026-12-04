@@ -28,6 +28,12 @@
 .cal-agent[data-mode='stop'] {
   color: var(--nv-ink-muted);
 }
+.cal-agent[data-held='true'] {
+  color: var(--nv-warning);
+}
+.cal-agent[data-held='true'] .cal-agent__dot {
+  background: var(--nv-warning);
+}
 .cal-agent__dot {
   flex: none;
   align-self: center;

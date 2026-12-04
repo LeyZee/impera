@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
+import { TeamMemberSchema } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MyPayoutCard, PayoutLine, PayoutTo } from './PayoutCard';
+
+import { THEO } from '@/test/pay';
 
 /* Invented people and numbers (ADR 0010). */
 const MEMBER = '0199f2a0-0000-7000-8000-000000000021';
@@ -26,6 +29,8 @@ let reauthOnce: boolean;
 let listFails: boolean;
 let confirmedUntil: string | null;
 const writes: { method: string; path: string; body: unknown }[] = [];
+/** His country on the team's record; `null`: the list is not read. */
+let home: string | null = null;
 
 function serve(): void {
   vi.stubGlobal(
@@ -65,6 +70,8 @@ function serve(): void {
         );
       }
       if (url.pathname === '/v1/auth/reauthenticate') return json({ confirmedUntil });
+      if (url.pathname === '/v1/team/members' && home !== null)
+        return json({ members: [TeamMemberSchema.parse({ ...THEO, id: MEMBER, country: home })] });
       if (url.pathname === '/v1/payroll/payout-destinations') {
         if (listFails) return json(null, 500);
         return json({ destinations: [{ memberId: MEMBER, method: null, changedAt: null }] });
@@ -90,6 +97,7 @@ const wrap = (node: ReactNode) =>
   );
 
 beforeEach(() => {
+  home = null;
   stored = null;
   reauthOnce = false;
   listFails = false;
@@ -135,6 +143,16 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
     expect(screen.getByText('Inventé')).toBeTruthy();
     // His own view copies nothing: the copy buttons are the owner's, for WorldRemit.
     expect(screen.queryByRole('button', { name: /^Copier/u })).toBe(null);
+  });
+
+  it('opens a first form on his country from the team’s record, on a bank account in France (L03-26)', async () => {
+    home = 'FR';
+    wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
+    expect(await screen.findByText('À remplir')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Compte bancaire' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByLabelText('Téléphone de contact')).toHaveProperty('value', '+33 ');
+    // Its hints speak of his country, never of the Bénin's RIB (L08-E10).
+    expect(screen.queryByText(/Bénin/u)).toBeNull();
   });
 
   it('asks nothing more for cash than who he is and where, and refuses an email in the wrong form', async () => {
@@ -194,6 +212,33 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText(/touche à l’argent/u)).toBeTruthy();
     expect(writes).toEqual([]);
+  });
+  it('refuses a wrong IBAN at its field, before the password, and says why (recette L08-E01)', async () => {
+    confirmedUntil = null;
+    wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
+    await screen.findByText('À remplir');
+    fireEvent.click(screen.getByRole('radio', { name: 'Compte bancaire' }));
+    fillWho();
+    fireEvent.change(screen.getByLabelText('Téléphone de contact'), { target: { value: '+22900000002' } });
+    fireEvent.change(screen.getByLabelText('IBAN ou RIB'), { target: { value: 'FR76 1234 5678 9012' } });
+    fireEvent.change(screen.getByLabelText('Banque'), { target: { value: 'Banque imaginaire' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Un IBAN FR a 27 caractères : il en manque 11.')).toBeTruthy();
+    expect(screen.queryByText(/touche à l’argent/u)).toBe(null);
+    expect(writes).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('IBAN ou RIB'), {
+      target: { value: 'FR76 1234 5678 9012 3456 7890 123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/un caractère est faux/u)).toBeTruthy();
+    expect(writes).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('IBAN ou RIB'), {
+      target: { value: 'fr14 2004 1010 0505 0001 3m02 606' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/touche à l’argent/u)).toBeTruthy();
   });
 });
 

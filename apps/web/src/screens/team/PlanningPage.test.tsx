@@ -447,6 +447,27 @@ describe('Équipe › Planning', () => {
     expect(duty.textContent).not.toContain('jusqu’à');
   });
 
+  it('lets a manager who holds the shift take his post from its sheet, never « pas là » for lack of a button (L08-A02)', async () => {
+    onDutyCheckedIn = null;
+    const written = serve({
+      planning: planning([], [{ ...night, checkedInAt: null }]),
+      // The reader is Théo, a manager who chats (ADR 0024).
+      members: [member({ userId: OWNER_USER, teamRole: 'manager' })],
+      write: () => ({ status: 200, body: { shiftId: NIGHT, checkedInAt: new Date().toISOString() } }),
+    });
+    renderPage();
+    const [chip] = await screen.findAllByRole('button', { name: /^Théo, 23\sh – 5\sh/u }, { timeout: 4_000 });
+    if (chip === undefined) throw new Error('his shift expected');
+    fireEvent.click(chip);
+    const sheet = await screen.findByRole('dialog');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Je prends mon poste' }));
+    await waitFor(() => {
+      expect(written).toContainEqual(
+        expect.objectContaining({ method: 'POST', path: `/v1/scheduling/shifts/${NIGHT}/check-in` }),
+      );
+    });
+  });
+
   it('lines the agency’s créneaux up and says an empty one ahead « À pourvoir » (EQ-01)', async () => {
     serve();
     renderPage();
@@ -467,7 +488,7 @@ describe('Équipe › Planning', () => {
     fireEvent.click(
       within(cells[3] ?? row).getByRole('button', { name: /^À pourvoir : 6\sh – 12\sh, le jeudi 29/u }),
     );
-    const panel = await screen.findByRole('dialog', { name: 'Nouveau shift' });
+    const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
     expect(
       within(panel)
         .getByRole('radio', { name: /^6\sh – 12\sh$/u })
@@ -507,7 +528,7 @@ describe('Équipe › Planning', () => {
     });
     expect(text(morning.querySelector('.sc-slot__dispos'))).toBe('1 dispo');
     fireEvent.click(morning);
-    const panel = await screen.findByRole('dialog', { name: 'Nouveau shift' });
+    const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
     const chips = within(within(panel).getByRole('radiogroup', { name: 'Membre' })).getAllByRole('radio');
     expect(chips.map((chip) => text(chip))).toEqual(['Théo dispo', 'Basile 8 h – 12 h']);
   });

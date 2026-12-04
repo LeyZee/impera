@@ -73,7 +73,7 @@ export class SessionMemberConflict extends DomainError {
   constructor() {
     super(
       CONNECTOR_SESSION_MEMBER_CONFLICT,
-      'Cette session est celle d’un autre membre Reveal que le membre « bot » de ce compte',
+      'Cette session est celle d’un autre membre Reveal que le membre de Lyah sur ce compte',
     );
   }
 }

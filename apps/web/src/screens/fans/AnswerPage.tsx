@@ -5,7 +5,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { FANS_ERRORS, fansErrorKind, useWaiting } from './api';
 import './fans.css';
 import { verdictOf } from './model';
-import { CutIsland, Line, Verdict, useAiSwitch, useNow } from './parts';
+import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
 
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
@@ -17,7 +17,7 @@ import { Page, PageHeader, Panel } from '@/shell/layout';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /** The line open beside the list: his conversation, and the creator it belongs to. */
-interface Open {
+export interface Open {
   readonly creatorId: CreatorId;
   readonly conversationId: string;
 }
@@ -28,12 +28,28 @@ interface Open {
  * longest first, each line with her name and the capsule. A line opens his conversation beside the list, with a link to
  * all her fans. Empty when all is well, and it says why. Read only: one answers in Reveal.
  */
-export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreator: boolean }): JSX.Element {
+export function AnswerPage({
+  nav,
+  canAddCreator,
+  opened,
+  onOpen,
+}: {
+  nav: ReactNode;
+  canAddCreator: boolean;
+  /**
+   * The line open, when the address holds it (recette 04/12, L07-11), with the way to change it; left out, the page
+   * keeps it itself.
+   */
+  opened?: Open | null;
+  onOpen?: (open: Open | null) => void;
+}): JSX.Element {
   const waiting = useWaiting();
   const creators = useCreators();
   const now = useNow();
-  const { cut, failure, switchAi, undo } = useAiSwitch();
-  const [open, setOpen] = useState<Open | null>(null);
+  const { cuts, failure, switchAi, undo } = useAiSwitch();
+  const [own, setOwn] = useState<Open | null>(null);
+  const open = opened === undefined ? own : opened;
+  const setOpen = onOpen ?? setOwn;
   const page = waiting.data;
   const items = page?.items ?? [];
   const nameOf = (creatorId: string): string =>
@@ -162,7 +178,7 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
           )}
         </div>
       )}
-      <CutIsland cut={cut} onUndo={() => void undo()} />
+      <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
     </Page>
   );
 }

@@ -38,11 +38,12 @@ import '@/creators/agenda/agency-agenda.css';
 import { Failure } from '@/shell/states';
 
 /**
- * The morning job that writes her ideas (VEI-03) is not coded yet: the empty day says so, never a promise of 7 a.m.
- * (Charles, 11/11, recette créatrice). Back to the promise when the job runs.
+ * The morning job that writes her ideas (VEI-03) is not coded yet: no idea ever arrives on its own, and a pasted link
+ * becomes a trend, not an idea. The empty day says so plainly, never « not produced yet » as if it were on its way
+ * (Charles, 11/11; recette L08-B02). Back to the promise when the job runs.
  */
 export const IDEAS_NOT_MADE_YET =
-  'Les idées du matin ne sont pas encore produites. En attendant, colle ici les posts et reels vus sur Instagram : ils nourrissent ses tendances.';
+  'La production automatique des idées n’est pas encore en service : aucune idée n’arrive ici pour l’instant. Les posts et reels Instagram ajoutés par « Coller un lien » sont gardés comme tendances, pour les idées à venir.';
 
 /**
  * Créatrices › Idées du jour (VEI-02, ADR 0060 § 5), the owner's and an active manager's: the morning's ideas for her,

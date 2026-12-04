@@ -299,11 +299,6 @@
   width: 16px;
   border-top: 1.5px dashed var(--nv-ink-faint);
 }
-.stg-traffic__scale {
-  margin: -6px 0 0;
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-}
 
 @media (max-width: 720px) {
   .stg-day__head {

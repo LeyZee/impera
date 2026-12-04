@@ -16,6 +16,7 @@ import { GUIDE_PATH, linkOfferOf, type LinkOffer } from '../../lib/crm-link-page
 import { activeOrigin, BUILT_IN_CRM, saveOrigin } from '../../lib/crm-origin-store';
 import { readCrmSession } from '../../lib/session';
 import { placeOf } from '../../lib/tab';
+import { isNewer, servedVersion } from '../../lib/version';
 import {
   LinkSavedSchema,
   LinkStateSchema,
@@ -63,6 +64,10 @@ let offer: LinkOffer | null = null;
 let leaving: string | null = null;
 let screen: Screen = { kind: 'loading' };
 let previous: Screen = screen;
+const installed = browser.runtime.getManifest().version;
+/** A newer version the CRM serves, read once per opening (recette du 04/12, L11-02); null while none is known. */
+let update: string | null = null;
+let updateAsked = false;
 
 function show(next: Screen): void {
   // « Retour » from the address screen leads to a screen that stays, never a wait or a question already answered.
@@ -74,7 +79,8 @@ function show(next: Screen): void {
     screen,
     {
       origin,
-      version: browser.runtime.getManifest().version,
+      version: installed,
+      update,
       hour: new Date().getHours(),
       dev: import.meta.env.DEV,
       builtIn: BUILT_IN_CRM,
@@ -276,6 +282,16 @@ async function sendSession(): Promise<void> {
   await redrawReveal();
 }
 
+/** Whether the CRM serves a newer extension: asked once per opening, drawn only if it does. */
+async function askUpdate(): Promise<void> {
+  if (updateAsked) return;
+  updateAsked = true;
+  const served = await servedVersion(origin);
+  if (served === null || !isNewer(served, installed)) return;
+  update = served;
+  if (currentScreen().kind === 'signed_in') show(currentScreen());
+}
+
 /** Asked once per opening of the popup (ADR 0147 § 7), even when the first answer was nothing. */
 let autoAsked = false;
 
@@ -339,6 +355,7 @@ async function refresh(): Promise<void> {
         sync,
       });
       if (sync !== null) void syncAtOpening(sync);
+      void askUpdate();
       return;
     }
     case 'signed_out':
@@ -350,6 +367,7 @@ async function refresh(): Promise<void> {
     case 'server_down':
     case 'not_crm':
     case 'refused':
+    case 'slow':
       show({ kind: session.kind });
       return;
     case 'unreachable':
@@ -604,8 +622,13 @@ const actions: Actions = {
         if (tabId === undefined) return null;
         const marked = MarkedSchema.safeParse(await ask({ type: 'popup/mark', tabId, creatorId }));
         if (!marked.success) return { tone: 'amber', text: MARK_NOTICES.failed };
-        if (marked.data.state !== 'marked') return { tone: 'amber', text: MARK_NOTICES[marked.data.state] };
         const name = creators.find((creator) => creator.id === creatorId)?.displayName ?? 'elle';
+        if (marked.data.state === 'queued')
+          return {
+            tone: 'amber',
+            text: `Marqué pour ${name}, mais le CRM ne répond pas : le post partira au prochain envoi, sans captures.`,
+          };
+        if (marked.data.state !== 'marked') return { tone: 'amber', text: MARK_NOTICES[marked.data.state] };
         return { tone: 'quiet', text: `Marqué pour ${name}. Les captures partent en arrière-plan.` };
       });
     },

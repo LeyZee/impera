@@ -10,6 +10,7 @@ import {
   type ShiftId,
   type ShiftReport,
   type ShiftReportContext,
+  type ShiftIncidentStep,
   type ShiftReportId,
   type ShiftReportList,
   type ShiftReportQuery,
@@ -45,6 +46,8 @@ export interface ShiftReportService {
   /** Each report in a transaction of its own, in the order sent; a refusal does not stop the others. */
   validate(actor: Actor, body: ValidateShiftReportsBody): Promise<ValidateShiftReportsResult>;
   reject(actor: Actor, id: ShiftReportId, body: RejectShiftReportBody): Promise<ShiftReport>;
+  /** « Vu » or « Réglé » on a report's incident (recette L08-A01), as on a mini feedback's. */
+  stepIncident(actor: Actor, id: ShiftReportId, step: ShiftIncidentStep): Promise<ShiftReport>;
   list(actor: UserId, query: ShiftReportQuery): Promise<ShiftReportList>;
   /** The threshold of a report against the platform (ADR 0073 § 3), read by the owner and an active manager. */
   reportGap(actor: UserId): Promise<ReportGapThreshold>;
@@ -127,6 +130,11 @@ export function createShiftReportService(
         { decision: 'reject', note: body.note },
         now(),
       );
+      return toShiftReportDto(report, reader);
+    },
+
+    stepIncident: async (actor, id, step) => {
+      const { report, reader } = await store.stepIncident(actor, id, step, now());
       return toShiftReportDto(report, reader);
     },
 

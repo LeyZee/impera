@@ -49,11 +49,11 @@ afterEach(() => {
 });
 
 describe('Créatrices › IA › Copilote dans l’extension (trous béants, 21/11)', () => {
-  it('says first that her chatters write alone while the drafts are off, in the neutral ink', async () => {
+  it('says first that the drafts stay in Suivi while the extension’s are off, in the neutral ink (L03-28)', async () => {
     serve({ fanCard: true, drafts: false });
     show();
     const line = await screen.findByText(
-      'Brouillons éteints : les chatteurs de Lune écrivent seuls, avec la fiche du fan.',
+      'Pas de brouillon dans l’extension : les chatteurs de Lune y ont la fiche du fan, les brouillons de Lyah restent dans Suivi.',
     );
     expect(line.dataset['tone']).toBe('off');
     expect(checked(screen.getByRole('switch', { name: 'Brouillons de Lyah : éteints' }))).toBe(false);
@@ -79,6 +79,6 @@ describe('Créatrices › IA › Copilote dans l’extension (trous béants, 21/
     await waitFor(() => {
       expect(checked(screen.getByRole('switch', { name: 'Fiche du fan : éteinte' }))).toBe(false);
     });
-    expect(screen.getByText(/Rien d’allumé/u).dataset['tone']).toBe('off');
+    expect(screen.getByText(/Rien dans l’extension/u).dataset['tone']).toBe('off');
   });
 });

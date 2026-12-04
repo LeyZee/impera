@@ -5,7 +5,7 @@ import { incidentNotices, type IncidentFacts } from '../incident-notice';
 
 /** Invented people and creators only (ADR 0010). */
 const facts: IncidentFacts = {
-  feedbackId: newId(ShiftFeedbackIdSchema),
+  incidentId: newId(ShiftFeedbackIdSchema),
   authorUserId: 'user-basile',
   memberName: 'Basile',
   creatorName: 'Inès',
@@ -26,7 +26,7 @@ describe('incidentNotices (trous béants n° 1)', () => {
     for (const notice of notices) {
       expect(notice).toMatchObject({
         reason: 'team',
-        objectKey: `shift-incident:${facts.feedbackId}`,
+        objectKey: `shift-incident:${facts.incidentId}`,
         message: { title: 'Incident signalé', url: '/equipe/rapports' },
       });
       expect(notice.message.tag?.length).toBeLessThanOrEqual(64);

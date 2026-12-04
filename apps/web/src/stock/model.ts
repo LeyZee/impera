@@ -15,12 +15,15 @@ import { DROP_OUTPUTS } from '@/screens/content/model';
  * lead with. The numbers are the server's; only their reading is here.
  */
 
-/** A category's name on the coffre: what she shoots, in her words. */
+/**
+ * A category's name on the coffre: what she shoots, in her words, the plural of Contenu's name for it, so the coffre and
+ * Contenu read as one place (recette L04-06). No agency word (« Mass DM »).
+ */
 export const STOCK_NAMES: Readonly<Record<DropCategory, string>> = {
-  feed_video: 'Vidéos du feed',
-  feed_shoot: 'Séances boudoir',
+  feed_video: 'Feed · Vidéos short',
+  feed_shoot: 'Feed · Séances boudoir',
   reveal_story: 'Stories Reveal',
-  mass_dm: 'Relances (Mass DM)',
+  mass_dm: 'Relances',
   script: 'Scripts',
   whale_gift: 'Cadeaux baleines',
   voice_beep: 'Vocal du bip',
@@ -131,9 +134,12 @@ export function daysLabel(days: number): string {
   return `${days.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} j`;
 }
 
-/** Its pace in words: « N par jour », « N par semaine », « N au moins », « en bonus ». */
-export function paceOf(category: StockCategory): string {
-  if (category.mode === 'bonus') return 'En bonus';
+/**
+ * Its pace in words: « N par jour », « N par semaine », « N au moins », « en bonus »; « Rythme à régler » while her
+ * rhythm asks nothing at all (`paced` false, recette L02-11).
+ */
+export function paceOf(category: StockCategory, paced = true): string {
+  if (category.mode === 'bonus') return paced ? 'En bonus' : 'Rythme à régler';
   if (category.mode === 'count') return `${String(category.target ?? 0)} au moins`;
   const week = category.perWeek ?? 0;
   return week % 7 === 0 ? `${String(week / 7)} par jour` : `${String(week)} par semaine`;
@@ -193,14 +199,31 @@ export interface StockHeadline {
   readonly tone: 'ok' | 'warn';
 }
 
+/**
+ * Whether her rhythm asks anything of her coffre: without one (or with every pace at zero) each category is shown
+ * « en bonus » and none lacks, so nothing can say the coffre holds (recette L02-11).
+ */
+export const paceSet = (stock: ContentStock): boolean => stock.categories.some((one) => one.mode !== 'bonus');
+
 export function headlineOf(stock: ContentStock, now: Date): StockHeadline {
-  const platforms = platformsOf(stock).filter((one) => one.open && one.days !== null);
-  const open = new Set(platforms.flatMap((one) => one.categories.map((category) => category.category)));
+  const opened = platformsOf(stock).filter((one) => one.open);
+  const open = new Set(opened.flatMap((one) => one.categories.map((category) => category.category)));
+  const platforms = opened.filter((one) => one.days !== null);
   const lacking = stock.categories.filter(
     (one) => open.has(one.category) && one.lacking > 0 && one.mode !== 'bonus',
   );
   const toValidate = stock.media.filter((one) => one.description === 'to_validate').length;
   const look = toValidate === 0 ? '' : ` ${descriptionsLine(toValidate)}`;
+  if (!paceSet(stock)) {
+    const empty = stock.media.every((one) => one.standing !== 'stock')
+      ? ' Rien en stock pour l’instant.'
+      : '';
+    return {
+      title: 'Aucun rythme réglé',
+      lead: `Le coffre ne sait pas ce qu’il lui faut : le propriétaire règle son rythme dans sa fiche, onglet Tournage.${empty}${look}`,
+      tone: 'warn',
+    };
+  }
   if (lacking.length === 0)
     return { title: 'Le coffre tient la semaine', lead: `Tout est d’avance.${look}`, tone: 'ok' };
   const weakest = platforms.reduce<PlatformStock | null>(
@@ -353,6 +376,8 @@ export interface HerFocus {
   readonly lead: string;
   readonly category: DropCategory | null;
   readonly bonus: readonly StockCategory[];
+  /** Her coffre holds every advance the agency set: the only answer drawn in green. */
+  readonly full: boolean;
 }
 
 /** What her coffre may ask of her: her tiles, and her scripts while one is asked. */
@@ -377,16 +402,43 @@ export function herFocusOf(stock: ContentStock, day: HerDay | null, scriptsAsked
       lead: 'Dépose-la : l’agence la publie pour toi sur Reveal.',
       category: 'feed_video',
       bonus: lacking.filter((one) => one.category !== 'feed_video').slice(0, 2),
+      full: false,
     };
   const [first, ...rest] = lacking;
-  if (first === undefined)
-    return {
-      when: null,
-      title: 'Ton coffre est plein d’avance',
-      lead: 'Tout ce que tu as déposé tient la semaine. Ce que tu ajoutes est du bonus.',
-      category: null,
-      bonus: [],
-    };
+  if (first === undefined) {
+    // « Plein » only when the agency set an advance and it is held: with no target set, her coffre is never called
+    // full, at nothing least of all (recette 04/12, L04-01).
+    const targeted = stock.categories.some(
+      (one) => HER_CATEGORIES.has(one.category) && one.mode !== 'bonus' && (one.target ?? 0) > 0,
+    );
+    const stocked = stock.categories.some((one) => HER_CATEGORIES.has(one.category) && one.stockUnits > 0);
+    if (targeted)
+      return {
+        when: null,
+        title: 'Ton coffre est plein d’avance',
+        lead: 'Tout ce que tu as déposé tient la semaine. Ce que tu ajoutes est du bonus.',
+        category: null,
+        bonus: [],
+        full: true,
+      };
+    return stocked
+      ? {
+          when: null,
+          title: 'Ton coffre se remplit',
+          lead: 'L’agence n’a pas encore fixé d’avance à tenir : tout ce que tu déposes compte.',
+          category: null,
+          bonus: [],
+          full: false,
+        }
+      : {
+          when: null,
+          title: 'Ton coffre est vide pour l’instant',
+          lead: 'Dépose un contenu dans Contenu : il sera rangé ici.',
+          category: null,
+          bonus: [],
+          full: false,
+        };
+  }
   // A pace asks a day's worth; a minimum, all it lacks, so that the title and her ring say the same count (Design, 27/11).
   const count =
     first.mode === 'days' ? Math.min(first.lacking, Math.ceil((first.perWeek ?? 7) / 7)) : first.lacking;
@@ -400,6 +452,7 @@ export function herFocusOf(stock: ContentStock, day: HerDay | null, scriptsAsked
         : `${STOCK_NAMES[first.category]} : il en faut ${String(target)} ${target > 1 ? 'prêts' : 'prêt'}.`,
     category: first.category,
     bonus: rest.slice(0, 2),
+    full: false,
   };
 }
 

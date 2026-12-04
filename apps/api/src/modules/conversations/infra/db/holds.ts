@@ -1,6 +1,6 @@
 import { schema, sql } from '@impera/db';
 
-const { conversationEvents, conversations } = schema;
+const { conversationEvents, conversations, fans } = schema;
 
 type SQL = ReturnType<typeof sql>;
 
@@ -38,4 +38,31 @@ export function holderFor(userId: SQL): SQL {
       order by e.seq desc
       limit 1
     ) end) as taker) h)`;
+}
+
+/**
+ * Whether the row of `conversations` in scope is held by a handoff for his age (ADR 0178 § 2) that a person cleared
+ * since: a `handoff_requested` of cause `minor` is the last word on the hand (no takeover nor release since: a person
+ * who took him after it keeps him), his age was confirmed strictly after that handoff (an older confirmation decided
+ * nothing about it), and the handoff did not come from limits that could not be saved (`limits_not_saved`: his flags
+ * may still say an old confirmation). A doubt or a report is checked apart. One condition for the admin's read across
+ * creators and the tenant's check under the lock (revue Sécurité du 04/12).
+ */
+export function ageHoldCleared(): SQL {
+  return sql`coalesce((
+    select e.type = 'handoff_requested'
+      and e.payload->>'cause' = 'minor'
+      and not coalesce(e.payload->'detail' ? 'limits_not_saved', false)
+      and exists (
+        select 1 from ${fans} f
+        where f.id = ${conversations.fanId}
+          and f.flags ? 'ageConfirmedAt'
+          and (f.flags->>'ageConfirmedAt')::timestamptz > e.created_at
+      )
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false)`;
 }

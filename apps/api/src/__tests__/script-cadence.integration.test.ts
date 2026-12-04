@@ -11,7 +11,7 @@ import {
   type CreatorId,
   type ScriptStage,
 } from '@impera/contracts';
-import { and, eq, schema, withTenant, withTenantJob } from '@impera/db';
+import { and, eq, schema, withAdmin, withTenant, withTenantJob } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
@@ -19,6 +19,7 @@ import { z } from 'zod';
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
+import { scriptCadenceDaysUnscoped } from '../modules/scripts';
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
@@ -182,6 +183,16 @@ describe('her script cadence (SC-02, ADR 0056 § 2)', () => {
     ]);
     expect((await setDays(owner, sasha, 21)).statusCode).toBe(200);
     expect((await cadence(manager, sasha)).days).toBe(21);
+  });
+
+  it('is the one cadence her week reads, the default until one is set (recette L08-B03)', async () => {
+    const weekReads = (creatorId: CreatorId) =>
+      withAdmin(test.admin.db, (tx) => scriptCadenceDaysUnscoped(tx, creatorId));
+    expect(await weekReads(lina)).toBe((await cadence(owner, lina)).days);
+    expect((await setDays(owner, sasha, 9)).statusCode).toBe(200);
+    expect(await weekReads(sasha)).toBe(9);
+    // Back as the tests after it found it.
+    expect((await setDays(owner, sasha, 21)).statusCode).toBe(200);
   });
 
   it('asks nothing of a creator without an active persona, and says so', async () => {

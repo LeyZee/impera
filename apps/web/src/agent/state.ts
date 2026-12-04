@@ -49,7 +49,7 @@ export interface AgentStateInput {
 }
 
 export type AgentStateKind =
-  'on' | 'out' | 'idle' | 'expired' | 'paused' | 'off' | 'global' | 'no_scripts' | 'drafts_off' | 'outage';
+  'on' | 'out' | 'idle' | 'expired' | 'paused' | 'off' | 'global' | 'no_scripts' | 'outage';
 
 export interface AgentState {
   readonly kind: AgentStateKind;
@@ -162,11 +162,13 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
         tone: 'calm',
       };
     case 'drafts_off':
+      // The extension's drafts switch changes nothing of her mode (ADR 0086 § 6): in Copilote her drafts still wait in
+      // Suivi. One state, said in the same words as the Dashboard (recette 04/12, L03-28); only where they wait differs.
       return {
-        kind: 'drafts_off',
-        label: 'Lyah prête · brouillons éteints',
-        detail: 'les chatteurs écrivent seuls dans Reveal',
-        tone: 'calm',
+        kind: 'on',
+        label: `Lyah active · ${MODE_LABEL.copilot}`,
+        detail: 'ses brouillons attendent dans Suivi, pas dans l’extension',
+        tone: 'ok',
       };
     case 'copilot':
     case 'auto':
@@ -193,11 +195,10 @@ export function pillStatusLabel(status: AgentStatus | null | undefined): string 
       return 'en attente de scripts';
     case 'off_hours':
       return 'hors de ses heures';
-    case 'drafts_off':
-      return 'brouillons éteints';
     case 'global_stop':
     case 'paused':
     case 'stopped':
+    case 'drafts_off':
     case 'copilot':
     case 'auto':
     case null:

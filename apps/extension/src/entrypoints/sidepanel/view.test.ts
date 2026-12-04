@@ -424,9 +424,9 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
       false,
       false,
     ]);
-    expect(tabs[1]?.getAttribute('aria-label')).toBe('Lui, 1 su, 1 à vérifier');
-    expect(tabs[2]?.getAttribute('aria-label')).toBe('Elle, vue par lui, rien de su');
-    expect(tabs[4]?.getAttribute('aria-label')).toBe('Vente, étape 2 sur 4');
+    expect(tabs[1]?.getAttribute('aria-label')).toBe('Lui, 1 su, 1 à vérifier · touche 2');
+    expect(tabs[2]?.getAttribute('aria-label')).toBe('Elle, vue par lui, rien de su · touche 3');
+    expect(tabs[4]?.getAttribute('aria-label')).toBe('Vente, étape 2 sur 4 · touche 5');
     expect(panelTabs(onCard(view, [], { assist: assistOf() }))).toEqual([
       'essentials',
       'him',
@@ -771,6 +771,25 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(last.querySelector('[data-gesture="copy-next"]')).toBeNull();
   });
 
+  // Recette du 04/12, L11-01 (règle du 04/12, #1131): his age in doubt, no text to copy, only the refusal, said once.
+  it('offers no text to copy while his age is in doubt', () => {
+    const contested = standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, 'hot');
+    const { root } = draw(
+      onCard(card({}), [], {
+        standing: contested,
+        draft: ready(),
+        assist: assistOf({ cuts: ['age_doubt'], sale: null }),
+      }),
+    );
+    expect(root.querySelector('[data-gesture="place"]')).toBeNull();
+    expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
+    expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
+    expect(root.querySelector('.cp-draft__stop')?.textContent).toBe(
+      'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
+    );
+    expect(root.textContent).not.toContain('un humain doit le lever avant tout');
+  });
+
   // EXT-05: « Ne plus lui écrire » forbids any word to him; the panel offers nothing to copy, only the refusal.
   it('offers no text to copy for a fan he must no longer write to, and says why in red', () => {
     const stop = standingOf({ doNotContact: true }, null);
@@ -891,9 +910,12 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
   });
 
   // V-EXT: no native tooltip anywhere, and each notice carries its picture.
-  it('draws no native tooltip and gives each notice its icon', () => {
+  // The closed tabs alone say their word and key on hover (Design, recette du 04/12, L11-14).
+  it('draws no native tooltip but on a closed tab, and gives each notice its icon', () => {
     const { root } = draw(onCard(card({ first_name: { current: value(['Marc']), toCheck: [] } })));
-    expect(root.querySelector('[title]')).toBeNull();
+    expect(root.querySelector('[title]:not(.cp-tab)')).toBeNull();
+    expect(root.querySelector('.cp-tab[aria-selected="true"]')?.hasAttribute('title')).toBe(false);
+    expect(root.querySelector('.cp-tab[data-tab="him"]')?.getAttribute('title')).toBe('Lui · touche 2');
     for (const kind of ['signed_out', 'no_conversation', 'unknown', 'off_shift', 'down'] as const)
       expect(draw({ kind }).root.querySelector('.cp-notice__icon svg')).not.toBeNull();
   });
@@ -1057,7 +1079,7 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
       expect(desires?.textContent).toBe('Ses fantasmesMasqué tant que son âge est contesté.');
       // « Intime »: its tab without a count or a check, which says why it is empty.
       const tab = root.querySelector<HTMLElement>('.cp-tab[data-tab="intimate"]');
-      expect(tab?.getAttribute('aria-label')).toBe('Intime, masqué');
+      expect(tab?.getAttribute('aria-label')).toBe('Intime, masqué · touche 4');
       expect(tab?.querySelector('.cp-tab__count, .cp-tab__check')).toBeNull();
       expect(root.textContent).not.toContain('prenne les devants');
       expect(root.textContent).not.toContain('talons');
@@ -1193,7 +1215,7 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
     });
     expect(many.querySelectorAll('.cp-badge[data-tone="amber"]')).toHaveLength(3);
     expect(many.querySelector('.cp-badges__more')?.textContent).toBe('+2');
-    expect(many.querySelector('[title]')).toBeNull();
+    expect(many.querySelector('[title]:not(.cp-tab)')).toBeNull();
   });
 });
 

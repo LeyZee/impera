@@ -317,8 +317,12 @@ export const CreatorRhythmSchema = z.strictObject({
   feedVideosPerDay: perDay,
   /** Reveal: media for the Mass DM a week. */
   massDmPerWeek: perWeek,
-  /** Reveal: a new script every so many days. */
-  scriptEveryDays: z.number().int().min(1).max(90),
+  /**
+   * Inherited and ignored (recette L08-B03, Charles 04/12): a second cadence of her scripts that her rhythm once held.
+   * The one cadence is Agenda › Demandes' (ADR 0056 § 2, `/v1/creators/:creatorId/script-cadence`), read by her week
+   * too. Kept so that a rhythm saved with it still reads; never written by the screens again.
+   */
+  scriptEveryDays: z.number().int().min(1).max(90).optional(),
   /** Reveal: complete scripts the AI should have in reserve. */
   scriptsInStock: inStock,
   /**
