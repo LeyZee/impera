@@ -49,16 +49,16 @@ function SettingForm({
   }
 
   return (
-    <section className="nv-plate fw-setting" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="nv-h2 fw-setting__title">
+    <section className="nv-plate ew-setting" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="nv-h2 ew-setting__title">
         Envies des fans
       </h2>
-      <p className="fw-setting__lead">
+      <p className="ew-setting__lead">
         Ce que ses payeurs demandent, face à ses scripts, dans Scripts › Envies. Chaque nombre est le tien :
         tant qu’un manque, rien n’est proposé.
       </p>
       <form
-        className="fw-fields"
+        className="ew-fields"
         onSubmit={(event) => {
           event.preventDefault();
           void save();
@@ -101,11 +101,11 @@ function SettingForm({
             }}
           />
         </Field>
-        <div className="fw-tiers">
-          <span className="fw-tiers__label" id={`${id}-tier`}>
+        <div className="ew-tiers">
+          <span className="ew-tiers__label" id={`${id}-tier`}>
             Compter à partir de
           </span>
-          <div className="fw-tiers__row" role="radiogroup" aria-labelledby={`${id}-tier`}>
+          <div className="ew-tiers__row" role="radiogroup" aria-labelledby={`${id}-tier`}>
             {WISH_TIERS.map((value) => (
               <button
                 key={value}
@@ -134,7 +134,7 @@ function SettingForm({
             Pas enregistré : réessaie dans un instant.
           </p>
         ) : null}
-        <div className="fw-actions">
+        <div className="ew-actions">
           <button
             type="submit"
             className="nv-btn nv-btn--neon"
@@ -143,7 +143,7 @@ function SettingForm({
             {saving ? 'Enregistrement…' : 'Enregistrer'}
           </button>
           {notice?.ok === true ? (
-            <span className="fw-notice" role="status">
+            <span className="ew-notice" role="status">
               Réglage enregistré.
             </span>
           ) : null}

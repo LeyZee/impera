@@ -40,30 +40,30 @@ export function WishesView({
   const ideas = board.ideas.flatMap((key) => board.wishes.find((wish) => wish.key === key) ?? []);
   const most = Math.max(1, ...board.wishes.map((wish) => wish.fans));
   return (
-    <div className="fw">
-      <div className="fw-verdict">
-        <span className={`nv-orb ${TONE_CLASS[verdict.tone]} fw-verdict__orb`} aria-hidden="true" />
+    <div className="ew">
+      <div className="ew-verdict">
+        <span className={`nv-orb ${TONE_CLASS[verdict.tone]} ew-verdict__orb`} aria-hidden="true" />
         <div>
-          <p className="fw-verdict__text">{verdict.text}</p>
-          <p className="fw-verdict__sub">{verdict.sub}</p>
+          <p className="ew-verdict__text">{verdict.text}</p>
+          <p className="ew-verdict__sub">{verdict.sub}</p>
         </div>
       </div>
       {board.setting.enabled ? (
-        <div className="fw-grid">
-          <section className="nv-plate fw-panel" aria-label="À tourner">
-            <header className="fw-head">
+        <div className="ew-grid">
+          <section className="nv-plate ew-panel" aria-label="À tourner">
+            <header className="ew-head">
               <h2 className="nv-h2">À tourner</h2>
               <p>le plus demandé en haut</p>
             </header>
             {ideas.length === 0 ? (
-              <p className="fw-empty">
+              <p className="ew-empty">
                 Rien à tourner : chaque envie a un script qu’ils n’ont pas encore reçu.
               </p>
             ) : (
               ideas.map((wish) => <Idea key={wish.key} wish={wish} />)
             )}
             {board.refused.map((one) => (
-              <p key={one.label} className="fw-refused">
+              <p key={one.label} className="ew-refused">
                 <Coverage tone="nv-status--idle" text="Écarté" />
                 <span>
                   <b>{one.label}</b> · {one.fans} fan{one.fans > 1 ? 's' : ''}. Touche ses limites : jamais
@@ -72,35 +72,35 @@ export function WishesView({
               </p>
             ))}
           </section>
-          <section className="nv-plate fw-panel" aria-label="Ce qu’ils demandent">
-            <header className="fw-head">
+          <section className="nv-plate ew-panel" aria-label="Ce qu’ils demandent">
+            <header className="ew-head">
               <h2 className="nv-h2">Ce qu’ils demandent</h2>
               <p>un fan compte une fois par envie</p>
             </header>
             {board.wishes.length === 0 ? (
-              <p className="fw-empty">Aucune envie sur la fiche de ses payeurs pour l’instant.</p>
+              <p className="ew-empty">Aucune envie sur la fiche de ses payeurs pour l’instant.</p>
             ) : (
-              <ul className="fw-rank">
+              <ul className="ew-rank">
                 {board.wishes.map((wish) => (
-                  <li key={wish.key} className="fw-rk" aria-label={`${wish.label} : ${wishFigures(wish)}`}>
-                    <span className="fw-rk__t">{wish.label}</span>
-                    <span className="fw-rk__bar" aria-hidden="true">
+                  <li key={wish.key} className="ew-rk" aria-label={`${wish.label} : ${wishFigures(wish)}`}>
+                    <span className="ew-rk__t">{wish.label}</span>
+                    <span className="ew-rk__bar" aria-hidden="true">
                       <i style={{ width: `${String((wish.fans / most) * 100)}%` }} />
                     </span>
-                    <span className="fw-rk__n">{wish.fans}</span>
+                    <span className="ew-rk__n">{wish.fans}</span>
                     <Coverage tone={COVERAGE_CLASS[wish.coverage]} text={coverageText(wish)} />
                   </li>
                 ))}
               </ul>
             )}
-            <p className="fw-rule">
+            <p className="ew-rule">
               Lyah ne promet jamais rien au fan. Un script qui arrive passe d’abord chez ceux qui l’ont
               demandé.
             </p>
           </section>
         </div>
       ) : null}
-      <div className="fw-counted">
+      <div className="ew-counted">
         <span>{countedText(board.setting)}</span>
         {isOwner ? (
           <Link
@@ -133,7 +133,7 @@ const COVERAGE_CLASS: Readonly<Record<FanWishCoverage, string>> = {
 
 function Coverage({ tone, text }: { tone: string; text: string }): JSX.Element {
   return (
-    <span className={`nv-status ${tone} fw-cov`}>
+    <span className={`nv-status ${tone} ew-cov`}>
       <span className="nv-status__dot" />
       {text}
     </span>
@@ -142,10 +142,10 @@ function Coverage({ tone, text }: { tone: string; text: string }): JSX.Element {
 
 function Idea({ wish }: { wish: FanWish }): JSX.Element {
   return (
-    <article className="fw-idea">
+    <article className="ew-idea">
       <h3 className="nv-h3">{wish.label}</h3>
-      <p className="fw-idea__n">{wishFigures(wish)}</p>
-      <p className="fw-idea__c">
+      <p className="ew-idea__n">{wishFigures(wish)}</p>
+      <p className="ew-idea__c">
         <Coverage tone={COVERAGE_CLASS[wish.coverage]} text={coverageText(wish)} />
         {wish.kind === 'outfit' ? 'Une tenue' : 'Un fantasme'}
       </p>
