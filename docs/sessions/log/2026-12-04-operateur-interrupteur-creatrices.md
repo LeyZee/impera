@@ -1,0 +1,7 @@
+# 2026-12-04 — L'opérateur tient l'interrupteur de Lyah sur Créatrices — design
+Fait : constat L08-C15 de la grande recette. Le Dashboard donnait déjà à l'opérateur d'une créatrice (compte sans ligne d'équipe) l'arrêt et la relance de Lyah, et le serveur les accepte ; la carte de la liste Créatrices et l'en-tête de sa fiche le montraient en lecture seule. `canSwitch` (apps/web/src/agent/state.ts) lit maintenant le même menu que le reste du CRM (`railKindOf`) : propriétaire, manager actif, opérateur. Un chatteur et un manager en congé restent en lecture seule. Le droit est écrit dans docs/regles/equipe.md (ADR 0148 § 1, confirmé par Charles le 04/12).
+Pas fait : rien côté serveur, qui était déjà conforme.
+Décisions : aucune nouvelle ; l'ADR 0148 § 1 disait déjà « propriétaire et opérateur de la créatrice ».
+Découvertes : 1) la fiche d'une créatrice ouverte par l'opérateur affiche « Le serveur ne répond pas » alors que la lecture de sa persona lui est refusée (403), et le chapeau de la liste lui dit « Ouvre-en une pour sa persona » ; 2) la pastille du menu de l'opérateur dit « Arrêt » sans le nom de la créatrice (déjà dans le constat).
+Candidats à suppression : aucun.
+Vérifié : tests de `canSwitch`, de la page Créatrices et de l'interrupteur ; parcours joué en bac à sable avec le compte opérateur (Pause et Couper visibles, Couper puis Rallumer acceptés par le serveur), captures Nuit et Jour, PC et téléphone.
