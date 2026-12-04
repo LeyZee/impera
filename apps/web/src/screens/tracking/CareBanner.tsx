@@ -48,15 +48,14 @@ export function CareBanner({
           {careSinceText(since, new Date())}
         </strong>
         <span>
-          Il traverse un moment difficile : chaque réponse de l’agent attend un humain, et rien ne lui est
-          vendu.
+          Il traverse un moment difficile : chaque réponse de Lyah attend un humain, et rien ne lui est vendu.
         </span>
       </p>
       {canClose ? (
         confirming ? (
           <div className="tr-care__confirm">
             <p>
-              L’agent lui répondra de nouveau seul. Ses ventes restent gelées et rien d’explicite, jusqu’à ce
+              Lyah lui répondra de nouveau seule. Ses ventes restent gelées et rien d’explicite, jusqu’à ce
               que tu lèves ses limites.
             </p>
             <div className="tr-care__actions">

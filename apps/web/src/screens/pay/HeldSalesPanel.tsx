@@ -195,7 +195,7 @@ export function SaleCards({
           const decided = decisionText(sale, member, nameOf);
           const why = decidedWhyText(sale);
           const chatter = sale.byAgent
-            ? { lead: 'vendue par', name: 'l’IA' }
+            ? { lead: 'vendue par', name: 'Lyah' }
             : lineChatter(sale, member, teamOf(sale.platform));
           const shown = outcomesShown(sale);
           return (
@@ -386,7 +386,7 @@ function DecideDialog({
                   setWhy('agent_decisive');
                 }}
               >
-                L’IA a été décisive
+                Lyah a été décisive
               </button>
               <button
                 type="button"
@@ -404,8 +404,8 @@ function DecideDialog({
               {touched && why === null
                 ? 'Choisis une raison.'
                 : why === 'agent_decisive'
-                  ? 'La vente comptera pour l’IA dans le Dashboard, jamais en paie : l’IA n’est personne.'
-                  : 'L’IA décisive compte pour elle dans le Dashboard, jamais en paie.'}
+                  ? 'La vente comptera pour Lyah dans le Dashboard, jamais en paie : Lyah n’est pas payée.'
+                  : 'Quand Lyah est décisive, la vente compte pour elle dans le Dashboard, jamais en paie.'}
             </p>
           </div>
         ) : null}

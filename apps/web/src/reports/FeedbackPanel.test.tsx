@@ -179,8 +179,8 @@ describe('Mon retour de fin de shift (ADR 0050 § 10, trous béants n° 1)', () 
     await screen.findByRole('button', { name: 'Rien à signaler' });
     expect(screen.getByText('86,00 €')).toBeTruthy();
     expect(screen.getByText(/3 ventes relevées · 2 fans t’ont écrit/u)).toBeTruthy();
-    expect(screen.getByText(/L’IA t’a fait/u).textContent).toBe(
-      'L’IA t’a fait 9 propositions : 9 envoyées telles quelles, 0 retouchée, 0 refusée.',
+    expect(screen.getByText(/Lyah t’a fait/u).textContent).toBe(
+      'Lyah t’a fait 9 propositions : 9 envoyées telles quelles, 0 retouchée, 0 refusée.',
     );
     expect(screen.getByText('Elle a passé 2 conversations à l’humain.')).toBeTruthy();
     expect(screen.queryByRole('radiogroup', { name: /clochait/u })).toBe(null);

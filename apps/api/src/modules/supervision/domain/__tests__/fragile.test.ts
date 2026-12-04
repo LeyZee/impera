@@ -82,7 +82,7 @@ describe('the AI proposing to mark a fan « fragile » (ADR 0085 § 9, lot b2)',
 
   it('says which signs, never a value of his card', () => {
     expect(fragileWhy(['distress'])).toBe(
-      'Il est très attaché et semble en détresse. L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.',
+      'Il est très attaché et semble en détresse. Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.',
     );
     expect(fragileWhy(['distress', 'spending'])).toContain('dépense de plus en plus vite');
   });

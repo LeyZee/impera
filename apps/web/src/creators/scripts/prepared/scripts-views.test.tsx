@@ -203,7 +203,7 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: /Soirée inventée/u }));
     fireEvent.click(screen.getByRole('button', { name: /Étape 2/u }));
-    fireEvent.click(screen.getByRole('button', { name: /^Lu par l’IA\s*S’il aime le rouge$/u }));
+    fireEvent.click(screen.getByRole('button', { name: /^Lu par Lyah\s*S’il aime le rouge$/u }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('radio', { name: /Dépense passée/u }));
     expect(within(dialog).getByRole('button', { name: 'OK' }).hasAttribute('disabled')).toBe(true);

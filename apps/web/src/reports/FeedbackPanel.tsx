@@ -298,10 +298,10 @@ function AiSummary({ digest }: { digest: ShiftDigest }): JSX.Element {
     <div className="rp-ai">
       <p className="rp-ai__line">
         {total === 0 ? (
-          'L’IA ne t’a fait aucune proposition sur ce shift.'
+          'Lyah ne t’a fait aucune proposition sur ce shift.'
         ) : (
           <>
-            L’IA t’a fait <b>{plural(total, 'proposition', 'propositions')}</b> :{' '}
+            Lyah t’a fait <b>{plural(total, 'proposition', 'propositions')}</b> :{' '}
             {/* Each key with its number and words in one piece: the line breaks only between them (Design). */}
             <span className="rp-ai__group">
               <span className="nv-key rp-ai__key" data-part="as-is" aria-hidden="true" />
@@ -585,7 +585,7 @@ function Form({
           </button>
         ) : null}
         <p className="tm-hint">
-          Une demande d’un fan, l’IA qui déraille, une idée. Jamais le nom d’un fan dans le texte : lie-le
+          Une demande d’un fan, Lyah qui déraille, une idée. Jamais le nom d’un fan dans le texte : lie-le
           plutôt, ce qui le touche va dans sa fiche, marqué «&nbsp;par un chatteur&nbsp;».
         </p>
       </div>

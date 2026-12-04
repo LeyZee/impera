@@ -98,7 +98,7 @@ export function describeRefusedLine(
   if (kind === null || kind === 'unauthorized') return profile.revoked;
   if (kind === 'no_credit') return `Le compte ${profile.vendor} n’a plus de crédit. ${profile.whileRefused}`;
   if (kind === 'missing_permission')
-    return `${profile.vendor} refuse les appels de l’agent (accès ou plafond de dépenses). ${profile.whileRefused}`;
+    return `${profile.vendor} refuse les appels de Lyah (accès ou plafond de dépenses). ${profile.whileRefused}`;
   return `${describeRefusal(provider, kind)} ${profile.whileRefused}`;
 }
 

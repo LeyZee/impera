@@ -190,7 +190,7 @@ const SETUPS: Readonly<Record<string, PresetSetup>> = {
           intent: 'flirt',
           sentiment: 'aroused',
           action: 'offer',
-          replyBrief: 'Préparer le teaser du script Nuit. Le teaser part par elle, pas par l’agent.',
+          replyBrief: 'Préparer le teaser du script Nuit. Le teaser part par elle, pas par Lyah.',
         },
       ),
       ok(['Patience 😉', 'Dis-moi d’abord ce que t’en penses'], {

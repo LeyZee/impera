@@ -155,3 +155,12 @@ Le lot 3 annoncé ci-dessus arrive, sans écran pour l'instant. Le rythme ne vit
 - **Les cadeaux, un seul compte** : la semaine ne demande plus un nombre fixe de photos « cadeaux » par séance. Elle demande ce qui manque au coffre pour atteindre sa réserve de cadeaux (`giftsInStock`), compté comme le coffre le compte (seuls les cadeaux décrits doux ou suggestifs, ni planifiés ni sortis), réparti entre ses séances de la semaine. Coffre plein : la fiche de la séance ne parle plus de cadeaux. `giftsPerSession` disparaît du rythme.
 - L'échéance de la livraison reste le dimanche à 23 h (§ 9), fixée par cet ADR et non par un réglage.
 - L'écran de saisie attend sa maquette et le feu vert de Charles. D'ici là, Bilan saisit le rythme de chaque créatrice en ligne avant la mise en production.
+
+## Avenant du 03/12/2026 (soir) : sa to-do de contenu, onglet « Tournage »
+
+Maquette validée par Charles le 03/12 (22 h 18). Le propriétaire règle sa to-do dans un onglet dédié de la fiche, « Tournage », juste après Fans.
+
+1. **Gabarit et semaine ajustée.** « Chaque semaine » change son rythme (`creator_rhythms`). « Semaine du … » change cette semaine seulement : une ligne de `creator_week_adjustments` par créatrice et lundi, des totaux de la semaine qui remplacent ceux du rythme, ses tâches libres en plus. Le job de la semaine les lit (`weekSettingsOf(rhythm, adjustment)`). Elle ne lit jamais l'ajustement.
+2. **Sorties.** Les formats de chaque réseau et ce que chaque média peut prendre sont figés dans le code (`SHOOT_SOURCE_RULES`, contrats) : le payant ne sort jamais de Reveal, seul un extrait sage va sur X ou Telegram ; les reels ne vont que sur Instagram ; la vidéo du jour jamais sur Instagram. Le choix du propriétaire est validé par le schéma.
+3. **Ordre de recul (remplace le § 5 pour l'ordre).** Quand sa semaine déborde, ce qui passe à la semaine suivante, dans l'ordre : ses photos posées (posts Instagram), puis ses reels au-delà des reels gardés (`instagramReelsKeptPerDay`, réglage du propriétaire). Jamais un script, une séance ni la vidéo du jour : posés même sur un jour plein, et le propriétaire le lit avant de valider. La créatrice ne voit jamais une semaine qui déborde, puisque le propriétaire valide avant elle.
+4. **Aucune valeur de la méthode dans le code** (CLAUDE.md, règle 8 bis) : chaque nombre est saisi par le propriétaire ; un gabarit commence vide.

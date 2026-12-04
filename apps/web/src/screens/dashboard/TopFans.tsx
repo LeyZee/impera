@@ -56,7 +56,7 @@ export function TopFans({
                 {...tip.bind({
                   title: fan.name,
                   rows: [
-                    ['Vendu par l’agent', eur(fan.byAgent)],
+                    ['Vendu par Lyah', eur(fan.byAgent)],
                     ['Vendu par un chatteur', eur(fan.spent - fan.byAgent)],
                   ],
                 })}

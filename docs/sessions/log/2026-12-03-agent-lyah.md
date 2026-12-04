@@ -1,0 +1,7 @@
+# 2026-12-03 — L'agent de chatting s'appelle Lyah — review
+Fait : dans l'app, l'extension et les alertes de l'équipe, « l'IA » et « l'agent » qui désignent l'agent de chatting deviennent « Lyah », au féminin (« Couper Lyah », « Lyah seule », « vendue par Lyah », « Lyah arrêtée », « Lyah répond seule ») ; onglet Créatrices › Lyah ; filtre « Sans Lyah » de l'écran des fans ; une question « Qui est Lyah ? » en tête de la FAQ propriétaire, manager et chatteur du guide ; entrée « Lyah, l'agent » au glossaire et une phrase dans `docs/regles/agent.md`. Tests mis aux nouveaux mots.
+Pas fait : les ADR, l'architecture et le reste de `docs/regles/` gardent « l'agent » (textes de décision, pas d'interface). Les maquettes des autres fils se mettent à jour dans leur fil.
+Décisions : Charles, 03/12/2026 (fil « Renommer l'IA de chatting en Lyah ») : prénom proposé par la créatrice, personnalité féminine, expliqué dans les guides. Nom interne : jamais côté fan, jamais dans un prompt ni une persona. « IA » reste pour la technique (Modèles IA, Consommation IA, budget IA, « l'IA qui écrit », « aveu d'IA », agents connectés externes, réglages › groupe IA).
+Découvertes : aucune.
+Candidats à suppression : aucun.
+Vérifié : vitest web (369 fichiers), extension, api (alertes, supervision, fournisseurs, conversations, persona, dépôts, connecteurs, planning) ✓ ; typecheck, lint, prettier, knip, check-repo, drift ✓ ; intégration (Docker absent ici) laissée à la CI.

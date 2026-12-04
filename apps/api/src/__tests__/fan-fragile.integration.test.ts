@@ -154,7 +154,7 @@ describe('« Le marquer fragile ? » in « À traiter »', () => {
       title: 'Basile',
       fanId: basile,
       creatorId: anna,
-      why: 'Il est très attaché et semble en détresse. L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.',
+      why: 'Il est très attaché et semble en détresse. Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.',
     });
     expect(line?.why).not.toContain('jaloux');
   });

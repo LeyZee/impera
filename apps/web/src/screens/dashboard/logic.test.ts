@@ -112,8 +112,8 @@ describe('chartTip', () => {
   const series = { labels: ['0 h', '1 h'], agent: [10, 30], chatters: [10, 10], past: [5, 25] };
   it('compares with yesterday on the day view, gives the agent’s share otherwise', () => {
     expect(chartTip('day', series, 1)).toMatchObject({ title: 'De 0 h à 1 h' });
-    expect(chartTip('day', series, 1).footer).toMatch(/^Agent hier à la même heure/u);
-    expect(chartTip('week', series, 1).footer).toBe('75 % vendu par l’agent');
+    expect(chartTip('day', series, 1).footer).toMatch(/^Lyah hier à la même heure/u);
+    expect(chartTip('week', series, 1).footer).toBe('75 % vendu par Lyah');
   });
 });
 
@@ -140,7 +140,7 @@ describe('heroState', () => {
   it('says the agent is stopped before anything else', () => {
     const hero = heroState(agent, [todo('a', 'bad')], 'stop');
     expect(hero).toMatchObject({ tone: 'bad', action: 'Repasser en copilote' });
-    expect(hero.headline).toContain('**arrêté**');
+    expect(hero.headline).toContain('**arrêtée**');
   });
 
   it('says on Arrêt that the grave lines still wait (choix de Charles, 28/10)', () => {
@@ -191,7 +191,7 @@ describe('heroState and the budget, the global stop', () => {
     const spending: AgentState = {
       ...agent,
       tone: 'ok',
-      budgetNote: 'À 18,62 € sur 20 €, l’agent s’arrêtera bientôt.',
+      budgetNote: 'À 18,62 € sur 20 €, Lyah s’arrêtera bientôt.',
     };
     expect(heroState(spending, [], 'copilot').lead).toContain('À 18,62 € sur 20 €');
     expect(heroState(spending, [todo('a', 'warn')], 'copilot').lead).toContain('À 18,62 € sur 20 €');
@@ -200,7 +200,7 @@ describe('heroState and the budget, the global stop', () => {
 
   it('still says the budget when the agent writes nothing: idle, down or waiting for its key (recette AGT 06/11)', () => {
     const budgetNote =
-      'Le budget IA du jour est atteint (21,60 € sur 20 €) : l’agent ne propose plus rien jusqu’à demain.';
+      'Le budget IA du jour est atteint (21,60 € sur 20 €) : Lyah ne propose plus rien jusqu’à demain.';
     const idle: AgentState = { ...agent, tone: 'idle', lead: 'Reveal n’est pas encore relié.', budgetNote };
     expect(heroState(idle, [todo('a', 'warn')], 'copilot').lead).toBe(
       `Reveal n’est pas encore relié. ${budgetNote}`,
@@ -239,7 +239,7 @@ describe('foldOf', () => {
     rows: [],
     ...(alarm === undefined ? {} : { alarm }),
   });
-  const running: AgentState = { ...agent, tone: 'warn', foldTitle: 'L’agent fonctionne normalement' };
+  const running: AgentState = { ...agent, tone: 'warn', foldTitle: 'Lyah fonctionne normalement' };
 
   it('follows the worst card that can alarm, never « normalement » over amber (DASH-06)', () => {
     const fold = foldOf(
@@ -252,7 +252,7 @@ describe('foldOf', () => {
     expect(fold).toEqual({ tone: 'warn', title: 'Le budget IA approche du plafond', live: false });
     expect(foldOf({ ...running, cards: [card('relays', 'warn')] }, false)).toMatchObject({
       tone: 'ok',
-      title: 'L’agent fonctionne normalement',
+      title: 'Lyah fonctionne normalement',
     });
     expect(foldOf({ ...running, cards: [] }, true).title).toBe('Le reste fonctionne normalement');
   });

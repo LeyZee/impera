@@ -149,8 +149,8 @@ function Overview({
           <span className="nv-tile__value nv-num">{figures.toValidate}</span>
           <span className="nv-tile__sub">
             {figures.failed === 0
-              ? 'toutes écrites par l’IA'
-              : `et ${String(figures.failed)} que l’IA n’a pas su décrire`}
+              ? 'toutes écrites par Lyah'
+              : `et ${String(figures.failed)} que Lyah n’a pas su décrire`}
           </span>
         </button>
       </div>

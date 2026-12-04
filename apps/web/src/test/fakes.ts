@@ -64,7 +64,7 @@ export function apiDashboard(patch: Partial<ApiDashboard> = {}): ApiDashboard {
         tone: 'bad',
         kind: 'minor',
         title: 'Kévin',
-        why: 'L’agent ne lui écrit plus tant que tu n’as pas regardé la conversation.',
+        why: 'Lyah ne lui écrit plus tant que tu n’as pas regardé la conversation.',
         at: '2026-10-19T11:41:00Z',
         waitingMinutes: 19,
         conversationId: CONVERSATION,

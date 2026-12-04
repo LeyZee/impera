@@ -164,13 +164,13 @@ describe('an alert on its line', () => {
   });
 
   it('says whether it pauses the agent, and what its test costs', () => {
-    expect(pauseLine(true)).toBe('Met l’agent en pause sur ce fan et passe la main à un humain');
-    expect(pauseLine(false)).toBe('Prévient sans mettre l’agent en pause');
+    expect(pauseLine(true)).toBe('Met Lyah en pause sur ce fan et passe la main à un humain');
+    expect(pauseLine(false)).toBe('Prévient sans mettre Lyah en pause');
     expect(pauseLine(false, false)).toBe(
-      'Ne prévient personne, l’agent continue. Gardée dans l’historique du Suivi.',
+      'Ne prévient personne, Lyah continue. Gardée dans l’historique du Suivi.',
     );
     expect(pauseLine(true, false)).toBe(
-      'Met l’agent en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.',
+      'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.',
     );
     expect(testCostLine({ phrase: '' })).toBe('Les mots-clés se testent sans IA.');
     expect(testCostLine({ phrase: 'Le fan demande un appel' })).toContain('un appel au modèle');
@@ -294,14 +294,14 @@ describe('« Tester »', () => {
     if (sent === null) throw new Error('nothing to try');
     expect(testVerdict(sent, { keywords: ['custom'], phraseMatched: false, reason: null }, true)).toEqual({
       rings: true,
-      headline: 'Elle sonnerait, et mettrait l’agent en pause pour ce fan.',
-      lines: ['Mot-clé trouvé : « custom ».', 'L’IA ne reconnaît pas la situation de la phrase.'],
+      headline: 'Elle sonnerait, et mettrait Lyah en pause pour ce fan.',
+      lines: ['Mot-clé trouvé : « custom ».', 'Lyah ne reconnaît pas la situation de la phrase.'],
       warning: null,
     });
     expect(testVerdict(sent, { keywords: [], phraseMatched: true, reason: null }, false)).toEqual({
       rings: true,
       headline: 'Elle sonnerait.',
-      lines: ['Aucun de ses mots-clés n’est dans ce message.', 'L’IA reconnaît la situation de la phrase.'],
+      lines: ['Aucun de ses mots-clés n’est dans ce message.', 'Lyah reconnaît la situation de la phrase.'],
       warning: null,
     });
     const onlyWords = testBodyOf(words, 'bonjour');

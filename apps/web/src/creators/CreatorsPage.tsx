@@ -42,6 +42,7 @@ import {
   type CreatorSheet,
   type CreatorTabName,
 } from './search';
+import { ShootSection } from './shoot/ShootSection';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
 import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
@@ -66,8 +67,9 @@ export type CreatorTab = CreatorSheet;
 /** What each tab of her sheet is called (ADR 0149 § 1). */
 const TAB_LABELS: Readonly<Record<CreatorTabName, string>> = {
   fans: 'Fans',
+  shoot: 'Tournage',
   persona: 'Persona',
-  ai: 'IA',
+  ai: 'Lyah',
   media: 'Médias',
   scripts: 'Scripts',
   agenda: 'Agenda',
@@ -301,6 +303,17 @@ export function CreatorsPage({
     if (shown === 'fans' && current !== undefined) {
       // Her fans first (écran des fans, 27/11): who waits, who answers him, and the capsule of the agent.
       return <FansSheet key={current.id} creatorId={current.id} creatorName={current.displayName} />;
+    }
+    if (shown === 'shoot' && current !== undefined) {
+      // Her to-do of content (onglet « Tournage », maquette validée le 03/12): the owner's.
+      return (
+        <ShootSection
+          key={current.id}
+          creatorId={current.id}
+          creatorName={current.displayName}
+          timezone={current.timezone}
+        />
+      );
     }
     if (shown === 'agenda' && current !== undefined) {
       return (

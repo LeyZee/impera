@@ -10,9 +10,9 @@ import {
 } from './extension-links';
 import { ago } from './view';
 
-import { CopyButton } from '@/auth/BackupCodesList';
 import { withFirstOfMonth } from '@/scheduling/time';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
+import { CopyButton } from '@/shell/CopyButton';
 import { Panel, PanelSection } from '@/shell/layout';
 
 /** Three browsers at most (`EXTENSION_LINKS_LIVE_MAX` on the server). */

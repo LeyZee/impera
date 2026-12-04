@@ -319,7 +319,7 @@ function FieldRow({
 
       {toCheck.length === 0 ? null : (
         <div className="tr-card__check" role="group" aria-label={`${spec.label} : à vérifier`}>
-          <p className="tr-card__check-title">À vérifier : l’agent a lu autre chose</p>
+          <p className="tr-card__check-title">À vérifier : Lyah a lu autre chose</p>
           {toCheck.map((value) => (
             <div key={value.observedAt} className="tr-card__check-row">
               <span className="tr-card__check-text">
@@ -421,7 +421,7 @@ function OtherRow({
       {asking ? (
         <div className="tr-card__edit">
           <span className="tr-card__hint">
-            L’agent ne la lira plus. Elle reste dans l’historique, à ton nom.
+            Lyah ne la lira plus. Elle reste dans l’historique, à ton nom.
           </span>
           <span className="tr-limit__actions">
             <button

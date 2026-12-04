@@ -159,9 +159,9 @@ function PauseDialog({
   onPick: (choice: PauseChoice) => void;
 }): JSX.Element {
   return (
-    <Dialog title="Mettre l’IA en pause" onClose={onCancel}>
+    <Dialog title="Mettre Lyah en pause" onClose={onCancel}>
       <p className="ai-dialog__lead">
-        Plus aucun message ne part au nom de {creatorName} pendant la pause. À la fin, l’IA reprend seule dans
+        Plus aucun message ne part au nom de {creatorName} pendant la pause. À la fin, Lyah reprend seule dans
         le mode d’avant et répond aux fans qui ont écrit entre-temps.
       </p>
       <div className="ai-pause">
@@ -192,7 +192,7 @@ function CutDialog({
   onConfirm: () => void;
 }): JSX.Element {
   return (
-    <Dialog title="Couper l’IA ?" onClose={onCancel}>
+    <Dialog title="Couper Lyah ?" onClose={onCancel}>
       <p className="ai-dialog__lead">
         Plus aucun message ne part au nom de {creatorName}, ni proposé ni envoyé.
       </p>
@@ -206,7 +206,7 @@ function CutDialog({
           Annuler
         </button>
         <button type="button" className="nv-btn nv-btn--soft nv-btn--destructive" onClick={onConfirm}>
-          Couper l’IA
+          Couper Lyah
         </button>
       </div>
     </Dialog>

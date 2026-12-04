@@ -2,6 +2,8 @@
 
 Qui parle, avec quelle persona, dans quelle langue, et ce que le code interdit quoi qu’il arrive.
 
+Dans l’interface et les guides, l’agent s’appelle **Lyah** : c’est notre agent de chatting (voir le glossaire). Le nom reste interne à l’équipe, jamais côté fan.
+
 Cette page ne décide rien : elle range. La règle est dans chaque décision liée ; le titre d’une décision est sa règle en une phrase. Quand une décision a été changée en partie par une plus récente, c’est indiqué, et la plus récente gagne sur le point qu’elle change.
 
 > Le détail du métier (ce qu'elle dit, comment elle séduit et vend) vit dans la méthode de chatting de l'agence, tenue hors de ce dépôt public. Si une décision d'ici la contredit, on le signale à Charles ; on ne tranche pas ici.

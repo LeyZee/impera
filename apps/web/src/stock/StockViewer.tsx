@@ -236,7 +236,7 @@ function Description({
 
   const head = (
     <div className="st-desc__head">
-      <span className="st-desc__title">{her ? 'Ce que l’IA a compris' : 'Description'}</span>
+      <span className="st-desc__title">{her ? 'Ce que Lyah a compris' : 'Description'}</span>
     </div>
   );
 
@@ -259,12 +259,12 @@ function Description({
     return (
       <div className="st-desc">
         {head}
-        <Empty title={medium.description === 'failed' ? 'L’IA n’a pas su le décrire.' : 'Pas encore décrit.'}>
+        <Empty title={medium.description === 'failed' ? 'Lyah n’a pas su le décrire.' : 'Pas encore décrit.'}>
           {medium.description === 'failed'
             ? her
               ? 'L’agence s’en occupe.'
               : 'Réessaie ou décris-le à la main depuis Dépôts.'
-            : 'L’IA le décrit dans quelques minutes.'}
+            : 'Lyah le décrit dans quelques minutes.'}
         </Empty>
       </div>
     );
@@ -276,7 +276,7 @@ function Description({
     ? description.author === 'sense'
       ? 'Validée'
       : 'Corrigée à la main'
-    : 'Écrite par l’IA, à valider';
+    : 'Écrite par Lyah, à valider';
 
   return (
     <div className="st-desc nv-swap">
@@ -371,7 +371,7 @@ function Description({
       <p className="st-desc__note">
         {her
           ? 'Ta correction compte tout de suite, pour toi comme pour l’agence. L’ancienne version reste au journal.'
-          : 'Toi, le manager et la créatrice voyez et modifiez le même texte. Les chatteurs et l’IA de chatting le lisent.'}
+          : 'Toi, le manager et la créatrice voyez et modifiez le même texte. Les chatteurs et Lyah le lisent.'}
       </p>
     </div>
   );

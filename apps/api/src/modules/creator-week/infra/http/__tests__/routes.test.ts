@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 import { DEMO_RHYTHM } from '../../../../../__tests__/support/rhythm';
 import type { WeekDraftStore } from '../../../domain/ports';
-import type { RhythmStore } from '../../db/rhythm-store';
+import type { RhythmStore, WeekAdjustmentStore } from '../../db/rhythm-store';
 import { createWeekRoutes, type WeekRoutesDeps } from '../routes';
 
 /* An invented creator (ADR 0010). */
 const CREATOR = CreatorIdSchema.parse('0199f2a0-0000-7000-8000-000000000001');
 
-async function serve(read: WeekDraftStore['read'], rhythms?: RhythmStore) {
+async function serve(read: WeekDraftStore['read'], rhythms?: RhythmStore, adjustments?: WeekAdjustmentStore) {
   const app = Fastify().withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -29,6 +29,7 @@ async function serve(read: WeekDraftStore['read'], rhythms?: RhythmStore) {
     },
     days: { read: unused, write: unused, teamDays: unused },
     rhythms: rhythms ?? { read: unused, write: unused },
+    adjustments: adjustments ?? { read: unused, write: unused },
     agenda: { suggestWeek: unused, herWeek: unused, tickLine: unused, teamWeek: unused },
     accept: unused,
     facts: { arrivals: unused, teamArrivals: unused, videos: unused, teamVideos: unused },
@@ -127,3 +128,41 @@ function unusedRead(): never {
 function unusedWrite(): never {
   throw new Error('not used here');
 }
+
+describe('/v1/creators/:creatorId/weeks/:week/adjustment', () => {
+  it('reads and writes one week of her to-do, for that week only', async () => {
+    const written: unknown[] = [];
+    const app = await serve(() => Promise.resolve(null), undefined, {
+      read: () => Promise.resolve({ feedVideosPerWeek: 5 }),
+      write: (_creatorId, _userId, week, adjustment) => {
+        written.push({ week, adjustment });
+        return Promise.resolve(adjustment);
+      },
+    });
+    const read = await app.inject({
+      method: 'GET',
+      url: `/v1/creators/${CREATOR}/weeks/2026-12-14/adjustment`,
+    });
+    expect(read.json()).toEqual({ adjustment: { feedVideosPerWeek: 5 } });
+    const put = await app.inject({
+      method: 'PUT',
+      url: `/v1/creators/${CREATOR}/weeks/2026-12-14/adjustment`,
+      payload: { adjustment: { sessionsPerWeek: 4 } },
+    });
+    expect(put.statusCode).toBe(200);
+    expect(written).toEqual([{ week: '2026-12-14', adjustment: { sessionsPerWeek: 4 } }]);
+  });
+
+  it('refuses a field it does not know', async () => {
+    const unused = (): never => {
+      throw new Error('not used here');
+    };
+    const app = await serve(() => Promise.resolve(null), undefined, { read: unused, write: unused });
+    const put = await app.inject({
+      method: 'PUT',
+      url: `/v1/creators/${CREATOR}/weeks/2026-12-14/adjustment`,
+      payload: { adjustment: { price: 10 } },
+    });
+    expect(put.statusCode).toBe(400);
+  });
+});

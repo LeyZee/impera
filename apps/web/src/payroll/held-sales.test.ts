@@ -153,7 +153,7 @@ describe('held sales (CRM-03 lot b4b)', () => {
       'Pourquoi : « Elle a convaincu le fan »',
     );
     expect(decidedWhyText(heldSaleOf({ decision: 'exclude', excludeReason: 'agent_decisive' }))).toBe(
-      'L’IA a été décisive : la vente compte pour l’agent dans le Dashboard, jamais en paie.',
+      'Lyah a été décisive : la vente compte pour elle dans le Dashboard, jamais en paie.',
     );
     expect(decidedWhyText(heldSaleOf({ decision: 'exclude', excludeReason: 'other' }))).toBeNull();
     // « Donner à… » shows while the reader has someone to name.
@@ -202,8 +202,8 @@ describe('held sales (CRM-03 lot b4b)', () => {
   it('recalls in a sheet who sold, and gives its note an example fitted to the gesture', () => {
     expect(saleSellerText(heldSaleOf(), THEO)).toBe('vendue par Théo');
     expect(saleSellerText(heldSaleOf({ memberId: null }), null)).toBe('vendue par un chatteur');
-    expect(saleSellerText(heldSaleOf({ memberId: null, byAgent: true }), null)).toBe('vendue par l’IA');
-    expect(notePlaceholder('exclude', 'agent_decisive')).toContain('message de l’IA');
+    expect(saleSellerText(heldSaleOf({ memberId: null, byAgent: true }), null)).toBe('vendue par Lyah');
+    expect(notePlaceholder('exclude', 'agent_decisive')).toContain('message de Lyah');
     expect(notePlaceholder('exclude', 'other')).not.toBe(notePlaceholder('exclude', 'agent_decisive'));
     expect(notePlaceholder('count', null)).toContain('Shift prolongé');
     expect(giveNoteHint(false, false)).toBe(

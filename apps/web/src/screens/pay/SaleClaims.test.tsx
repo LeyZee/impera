@@ -187,12 +187,12 @@ describe('Paie › Quinzaine › « Signalements de chatteurs » (trou 15)', () 
     const dialog = await screen.findByRole('dialog');
     const send = within(dialog).getByRole('button', { name: 'Envoyer' });
     expect(send.hasAttribute('disabled')).toBe(true);
-    fireEvent.change(within(dialog).getByLabelText('Pourquoi'), { target: { value: 'Vente de l’IA' } });
+    fireEvent.change(within(dialog).getByLabelText('Pourquoi'), { target: { value: 'Vente de Lyah' } });
     fireEvent.click(send);
     await waitFor(() => {
       expect(sent).toHaveLength(2);
     });
-    expect(sent[1]?.body).toEqual({ outcome: 'not_retained', note: 'Vente de l’IA' });
+    expect(sent[1]?.body).toEqual({ outcome: 'not_retained', note: 'Vente de Lyah' });
   });
 
   it('montre au manager son propre signalement sans geste, et rien à un chatteur', async () => {

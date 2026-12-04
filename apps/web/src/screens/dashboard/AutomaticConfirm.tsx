@@ -21,7 +21,7 @@ export function AutomaticConfirm({
   return (
     <Dialog
       title="Passer en Automatique"
-      lead={`L’agent répondra seul aux fans de ${creatorName}, sans validation. Pour l’activer, confirme ton mot de passe et ton code.`}
+      lead={`Lyah répondra seule aux fans de ${creatorName}, sans validation. Pour l’activer, confirme ton mot de passe et ton code.`}
       busy={busy}
       onClose={onCancel}
     >

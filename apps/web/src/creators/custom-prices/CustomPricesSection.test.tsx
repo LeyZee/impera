@@ -122,10 +122,10 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
     renderSection();
     await screen.findByText(/^Jamais enregistrée/u);
     fireEvent.click(within(row('Visio sexuelle')).getByRole('switch'));
-    expect(within(row('Visio sexuelle')).getByText('L’IA décline sans lui demander.')).toBeDefined();
+    expect(within(row('Visio sexuelle')).getByText('Lyah décline sans lui demander.')).toBeDefined();
     fireEvent.click(screen.getByRole('radio', { name: 'Visio sexuelle' }));
     expect(
-      screen.getByText('Elle ne le fait pas (Visio sexuelle) : l’IA déclinera sans lui demander.'),
+      screen.getByText('Elle ne le fait pas (Visio sexuelle) : Lyah déclinera sans lui demander.'),
     ).toBeDefined();
   });
 

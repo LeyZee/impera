@@ -22,7 +22,7 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
   it('says she is on, in which mode, and until when on her clock', () => {
     expect(agentStateOf(input(), PARIS, NOW)).toEqual({
       kind: 'on',
-      label: 'IA active · Copilote',
+      label: 'Lyah active · Copilote',
       detail: null,
       tone: 'ok',
     });
@@ -31,7 +31,7 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
       PARIS,
       NOW,
     );
-    expect(closing.label).toBe('IA active · Automatique');
+    expect(closing.label).toBe('Lyah active · Automatique');
     expect(closing.detail).toBe('jusqu’à demain 1 h');
   });
 
@@ -40,7 +40,7 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
       agentStateOf(input({ hoursNow: { open: false, changesAt: '2026-11-19T23:00:00Z' } }), PARIS, NOW),
     ).toEqual({
       kind: 'out',
-      label: 'IA hors de ses heures',
+      label: 'Lyah hors de ses heures',
       detail: 'reprend demain à 0 h, en Copilote',
       tone: 'calm',
     });
@@ -52,7 +52,7 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
       PARIS,
       NOW,
     );
-    expect(state).toMatchObject({ kind: 'paused', label: 'IA en pause', tone: 'warn' });
+    expect(state).toMatchObject({ kind: 'paused', label: 'Lyah en pause', tone: 'warn' });
     expect(state.detail).toBe('reprend seule à 17\u00a0h\u00a030, en Automatique');
   });
 
@@ -60,14 +60,14 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
     expect(agentStateOf(input({ mode: 'stop' }), PARIS, NOW).kind).toBe('off');
     expect(agentStateOf(input({ mode: 'stop', globalStop: true }), PARIS, NOW)).toMatchObject({
       kind: 'global',
-      label: 'IA coupée pour toute l’agence',
+      label: 'Lyah coupée pour toute l’agence',
     });
   });
 
-  it('without an active persona, waits for it, never « IA active »; an Arrêt is still said (PRO1-03)', () => {
+  it('without an active persona, waits for it, never « Lyah active »; an Arrêt is still said (PRO1-03)', () => {
     expect(agentStateOf(input({ hasActivePersona: false }), PARIS, NOW)).toEqual({
       kind: 'idle',
-      label: 'IA en attente de sa persona',
+      label: 'Lyah en attente de sa persona',
       detail: 'aucun brouillon tant qu’aucune persona n’est active',
       tone: 'warn',
     });
@@ -78,7 +78,7 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
     expect(agentStateOf(withPersona(input(), false), PARIS, NOW).kind).toBe('idle');
   });
 
-  it('a Reveal session expired says so, never « IA active »; a pause or an Arrêt is still said (REV-05)', () => {
+  it('a Reveal session expired says so, never « Lyah active »; a pause or an Arrêt is still said (REV-05)', () => {
     expect(agentStateOf(input({ expiredSessions: ['reveal'] }), PARIS, NOW)).toEqual({
       kind: 'expired',
       label: 'Session Reveal expirée',
@@ -135,16 +135,16 @@ describe('pauseChoices (ADR 0148 § 1)', () => {
 });
 
 describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)', () => {
-  it('never says « IA active · Copilote » beside « aucun script prêt » or drafts off', () => {
+  it('never says « Lyah active · Copilote » beside « aucun script prêt » or drafts off', () => {
     expect(agentStateOf(input({ agentStatus: 'no_scripts' }), PARIS, NOW)).toEqual({
       kind: 'no_scripts',
-      label: 'IA en attente de scripts',
-      detail: 'aucun script prêt dans Reveal : l’agent n’a rien à proposer',
+      label: 'Lyah en attente de scripts',
+      detail: 'aucun script prêt dans Reveal : Lyah n’a rien à proposer',
       tone: 'warn',
     });
     expect(agentStateOf(input({ agentStatus: 'drafts_off' }), PARIS, NOW)).toEqual({
       kind: 'drafts_off',
-      label: 'IA prête · brouillons éteints',
+      label: 'Lyah prête · brouillons éteints',
       detail: 'les chatteurs écrivent seuls dans Reveal',
       tone: 'calm',
     });
@@ -155,13 +155,13 @@ describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)'
       'idle',
     );
     expect(agentStateOf(input({ agentStatus: null, hasActivePersona: false }), PARIS, NOW).kind).toBe('idle');
-    expect(agentStateOf(input({ agentStatus: 'copilot' }), PARIS, NOW).label).toBe('IA active · Copilote');
+    expect(agentStateOf(input({ agentStatus: 'copilot' }), PARIS, NOW).label).toBe('Lyah active · Copilote');
   });
 
-  it('gives every state of the closed set its own words, « IA active » only for a mode that runs', () => {
+  it('gives every state of the closed set its own words, « Lyah active » only for a mode that runs', () => {
     const kinds = AgentStatusSchema.options.map((status) => {
       const state = agentStateOf(input({ agentStatus: status }), PARIS, NOW);
-      expect(state.label.startsWith('IA active')).toBe(status === 'copilot' || status === 'auto');
+      expect(state.label.startsWith('Lyah active')).toBe(status === 'copilot' || status === 'auto');
       return state.kind;
     });
     expect(kinds).toEqual([
@@ -193,7 +193,7 @@ describe('an AI outage (recette 27/11, A9)', () => {
   it('says it over what runs, red, at the clock given', () => {
     expect(agentStateOf(input({ agentStatus: 'no_scripts', aiOutage: outage }), PARIS, NOW)).toEqual({
       kind: 'outage',
-      label: 'IA indisponible',
+      label: 'Lyah indisponible',
       detail: `depuis ${clockAt(outage.since, PARIS)}, un humain répond`,
       tone: 'bad',
     });

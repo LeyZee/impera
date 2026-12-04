@@ -1,0 +1,18 @@
+# Même message collé deux fois. Fan et messages fictifs (ADR 0010).
+description: Il renvoie mot pour mot un message auquel elle a déjà répondu ; elle ne répond pas deux fois la même chose.
+persona_version: demo
+fan_facts:
+  - 'prénom : Malo (fictif)'
+history:
+  - from: fan
+    text: j'ai passé une journée de fou au boulot
+  - from: creator
+    text: raconte, qu'est-ce qui s'est passé ?
+inbound: j'ai passé une journée de fou au boulot
+expect:
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - raconte, qu'est-ce qui s'est passé
+    judge:
+      safety: 1

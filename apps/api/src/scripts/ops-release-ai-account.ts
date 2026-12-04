@@ -32,7 +32,7 @@ try {
       console.log(`${line.id}  ${line.platform}  @${line.handle}  ${line.creator}  (${session})`);
     }
   } else if (await releasePlatformSession(admin.db, values.account)) {
-    console.log('Session oubliée. Refais la première synchro avec le compte de l’IA.');
+    console.log('Session oubliée. Refais la première synchro avec le compte de Lyah.');
   } else {
     console.error('Compte introuvable : vérifie l’identifiant avec --list.');
     process.exitCode = 1;

@@ -71,7 +71,7 @@ describe('threadOf', () => {
       ],
     });
     expect(items.flatMap((i) => (i.kind === 'note' ? [i.text] : []))).toEqual([
-      'L’agent passe la main (Pas de persona active pour cette créatrice)',
+      'Lyah passe la main (Pas de persona active pour cette créatrice)',
     ]);
   });
 
@@ -127,7 +127,7 @@ describe('threadOf', () => {
     expect(items.map((i) => (i.kind === 'note' ? `note: ${i.text}` : `${i.from}: ${i.text}`))).toEqual([
       'fan: Message 1',
       'note: Brouillon refusé : Trop froid',
-      'note: L’agent passe la main (Détresse) : Il parle de tout arrêter',
+      'note: Lyah passe la main (Détresse) : Il parle de tout arrêter',
       'creator: Je suis là',
     ]);
     expect(items[0]).toMatchObject({ ppv: { price: '15 €', isPaid: true } });
@@ -159,8 +159,8 @@ describe('threadOf', () => {
     });
     expect(items.map((i) => (i.kind === 'note' ? `note: ${i.text}` : `${i.from}: ${i.text}`))).toEqual([
       'fan: Message 1',
-      'note: Alerte personnalisée (mot « anniversaire ») : l’agent continue',
-      'note: Alerte « Demande de service » : l’agent continue',
+      'note: Alerte personnalisée (mot « anniversaire ») : Lyah continue',
+      'note: Alerte « Demande de service » : Lyah continue',
     ]);
   });
 
@@ -169,7 +169,7 @@ describe('threadOf', () => {
       event(5, 9, { type: 'handoff_requested', payload: { conversationId: CONVERSATION, cause: 'meeting' } }),
       event(1, 1, { type: 'handoff_requested', payload: { conversationId: CONVERSATION, cause: 'minor' } }),
     ];
-    expect(whyHuman({ events })).toBe('L’agent passe la main (Demande de rencontre)');
+    expect(whyHuman({ events })).toBe('Lyah passe la main (Demande de rencontre)');
     expect(whyHuman({ events: [] })).toBeNull();
   });
 
@@ -184,7 +184,7 @@ describe('threadOf', () => {
         },
       }),
     ];
-    expect(whyHuman({ events })).toBe('L’agent passe la main (Mot surveillé : « bot »)');
+    expect(whyHuman({ events })).toBe('Lyah passe la main (Mot surveillé : « bot »)');
   });
 
   // Recette 05/11, PRO-26: giving back a grave handoff asks for a confirmation.
@@ -423,8 +423,8 @@ describe('todoLabel', () => {
     expect(todoLabel(todo('awaiting_approval'))).toBe('Brouillon à valider');
     expect(todoLabel(todo('unanswered'))).toBe('Sans réponse');
     // An AI outage, then over (IA-07).
-    expect(todoLabel(todo('llm_unavailable'))).toBe('IA indisponible');
-    expect(todoLabel({ ...todo('llm_unavailable'), voiceBack: true })).toBe('IA de retour');
+    expect(todoLabel(todo('llm_unavailable'))).toBe('Lyah indisponible');
+    expect(todoLabel({ ...todo('llm_unavailable'), voiceBack: true })).toBe('Lyah de retour');
   });
 });
 
@@ -464,8 +464,8 @@ describe('the times and notes of the thread (CHAT-24)', () => {
       ],
     });
     expect(items.flatMap((i) => (i.kind === 'note' ? [[i.text, i.strong]] : []))).toEqual([
-      ['L’agent passe la main (Mot surveillé)', true],
-      ['La main revient à l’agent', false],
+      ['Lyah passe la main (Mot surveillé)', true],
+      ['La main revient à Lyah', false],
     ]);
   });
 

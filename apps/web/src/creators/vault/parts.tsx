@@ -147,7 +147,7 @@ export function MediaSheet({
           </div>
           {choice.description === 'described' && choice.excerpt !== null ? (
             <div className="vx-sheet__fact">
-              <dt className="nv-eyebrow">Sa description, pour l’IA</dt>
+              <dt className="nv-eyebrow">Sa description, pour Lyah</dt>
               <dd className="vx-sheet__excerpt">
                 {choice.descriptionId === null ? (
                   choice.excerpt

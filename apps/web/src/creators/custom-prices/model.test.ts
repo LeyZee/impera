@@ -132,7 +132,7 @@ describe('the calculator sentence', () => {
       formats: grid.formats.map((line) => (line.format === 'call' ? { ...line, offered: false } : line)),
     };
     expect(quoteSentence(never, quoteCustomOrder(never, { format: 'call', supplements: [] }))).toBe(
-      'Elle ne le fait pas (Appel) : l’IA déclinera sans lui demander.',
+      'Elle ne le fait pas (Appel) : Lyah déclinera sans lui demander.',
     );
   });
 

@@ -31,7 +31,7 @@ export const LINE_LABELS: Readonly<Record<AiSpendLine, string>> = {
 
 const LINE_NOTES: Readonly<Record<AiSpendLine, string>> = {
   chatting: 'grandit avec le nombre de conversations',
-  media: 'ce qu’elle dépose, décrit par l’IA',
+  media: 'ce qu’elle dépose, décrit par Lyah',
   telegram: 'les posts de son canal',
   instagram: 'réponses aux commentaires et veille',
   playground: 'vos essais et les tests de qualité',
@@ -97,7 +97,7 @@ export function verdictOf(
     return {
       tone: 'warn',
       cap: true,
-      text: `Au rythme actuel, l’IA bute chaque jour sur le plafond de ${forecastEur(cap.capEur)} : ${next} s’arrête à ${forecastEur(cap.nextMonthMaxEur)} et les chatteurs prennent la suite. Pour tout lui laisser, il faudrait un plafond d’environ ${forecastEur(Math.ceil(nextMonth.realistic / daysOf(nextMonth.month)))} par jour.`,
+      text: `Au rythme actuel, Lyah bute chaque jour sur le plafond de ${forecastEur(cap.capEur)} : ${next} s’arrête à ${forecastEur(cap.nextMonthMaxEur)} et les chatteurs prennent la suite. Pour tout lui laisser, il faudrait un plafond d’environ ${forecastEur(Math.ceil(nextMonth.realistic / daysOf(nextMonth.month)))} par jour.`,
     };
   }
   // The cap stops the calls, so the journal never sees a day past it: days that hit it hide part of the need.
@@ -105,21 +105,21 @@ export function verdictOf(
     return {
       tone: 'warn',
       cap: true,
-      text: `L’IA a buté sur le plafond de ${forecastEur(cap.capEur)} ${String(capped.days)} jour${capped.days > 1 ? 's' : ''} sur les ${String(capped.of)} derniers : les chatteurs ont pris la suite, et le vrai besoin est plus haut que ces ${amount} prévus en ${next}.`,
+      text: `Lyah a buté sur le plafond de ${forecastEur(cap.capEur)} ${String(capped.days)} jour${capped.days > 1 ? 's' : ''} sur les ${String(capped.of)} derniers : les chatteurs ont pris la suite, et le vrai besoin est plus haut que ces ${amount} prévus en ${next}.`,
     };
   }
   if (sales !== null && sales.aiShare >= HEAVY_SHARE) {
     return {
       tone: 'warn',
       cap: false,
-      text: `${amount} en ${next}, soit ${shareText(sales.aiShare)} de vos ventes : plus d’un euro sur cinq part dans l’IA, à surveiller.`,
+      text: `${amount} en ${next}, soit ${shareText(sales.aiShare)} de vos ventes : plus d’un euro sur cinq part dans Lyah, à surveiller.`,
     };
   }
   if (cap.reachedWithMoreTraffic) {
     return {
       tone: 'warn',
       cap: true,
-      text: `Tout va bien au rythme actuel, mais avec ${growth} de trafic en plus, le plafond de ${forecastEur(cap.capEur)} par jour arrêterait l’IA en cours de journée.`,
+      text: `Tout va bien au rythme actuel, mais avec ${growth} de trafic en plus, le plafond de ${forecastEur(cap.capEur)} par jour arrêterait Lyah en cours de journée.`,
     };
   }
   return {
@@ -353,7 +353,7 @@ export function Forecast({
       <div className="nv-plate cia-fc-hero nv-enter" style={{ '--nv-i': 1 }}>
         <div className="cia-fc-hero__figures">
           <div className="nv-figure">
-            <span className="nv-figure__label">{`L’IA en ${current}`}</span>
+            <span className="nv-figure__label">{`Lyah en ${current}`}</span>
             <CountUp
               className="nv-figure__value ins-lead__value"
               value={thisMonth.realistic}

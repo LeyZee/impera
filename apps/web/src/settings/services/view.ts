@@ -45,7 +45,7 @@ export function leadOf(next: ProviderNextAction, services: readonly ProviderStat
   if (relay === undefined) {
     const why =
       grok?.isUnreadable === true ? 'Impera ne peut plus lire la clé de Grok' : 'xAI refuse la clé de Grok';
-    return `L’agent n’écrit plus : ${why} et aucun relais n’est branché.`;
+    return `Lyah n’écrit plus : ${why} et aucun relais n’est branché.`;
   }
   return grok?.isUnreadable === true
     ? next.lead
@@ -156,7 +156,7 @@ export const PROBE_HINT: Readonly<Record<ProviderProbeOutcome, string | null>> =
   no_voice: 'Choisis une voix pour ElevenLabs, puis refais l’essai.',
   no_credit: 'Le compte n’a plus de crédit ni de quota : recharge-le dans la console du service.',
   key_refused: 'Le service a refusé la clé sur un vrai appel : remplace-la.',
-  model_missing: 'Le compte n’a pas accès au modèle qu’utilise l’agent : vérifie les droits de la clé.',
+  model_missing: 'Le compte n’a pas accès au modèle qu’utilise Lyah : vérifie les droits de la clé.',
   rate_limited: 'Le service limite les appels en ce moment. Réessaie dans une minute.',
   timeout: 'Le service a mis plus de 20 secondes. Réessaie dans un instant.',
   not_answering: 'Le service ne répond pas normalement. Réessaie dans un instant.',

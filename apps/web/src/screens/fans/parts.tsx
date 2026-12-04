@@ -137,7 +137,7 @@ export function CutIsland({ cut, onUndo }: { cut: Cut | null; onUndo: () => void
   return (
     <div className="nv-island nv-glass fa-island" role="status">
       <div className="nv-island__body">
-        <p className="nv-island__title">IA coupée sur {cut.name}.</p>
+        <p className="nv-island__title">Lyah coupée sur {cut.name}.</p>
         <p className="nv-island__text">Tu as la main : réponds-lui dans Reveal.</p>
       </div>
       <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onUndo}>
@@ -246,7 +246,7 @@ function AiCapsule({
           className="fa-lock"
           tabIndex={0}
           role="img"
-          aria-label={`IA coupée par le code pour ${name}`}
+          aria-label={`Lyah coupée par le code pour ${name}`}
           aria-describedby={tip}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -269,7 +269,7 @@ function AiCapsule({
         className="nv-switch fa-switch"
         checked={on}
         disabled={busy}
-        aria-label={on ? `L’IA répond à ${name} : la couper` : `L’IA ne répond pas à ${name} : la lui rendre`}
+        aria-label={on ? `Lyah répond à ${name} : la couper` : `Lyah ne répond pas à ${name} : la lui rendre`}
         onChange={() => {
           setBusy(true);
           onSwitch(on ? 'off' : 'on');

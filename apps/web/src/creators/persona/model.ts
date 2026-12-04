@@ -60,7 +60,7 @@ export type TabId = 'sheet' | 'agent';
 
 export const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
   { id: 'sheet', label: 'Sa fiche' },
-  { id: 'agent', label: 'Réglages de l’agent' },
+  { id: 'agent', label: 'Réglages de Lyah' },
 ];
 
 /** The title a panel goes by on this screen; the last one has none at Desirali, its one question names it. */
@@ -476,7 +476,7 @@ export function versionOnSave(draftVersion: string, stored: readonly string[], i
 function placeOf(field: string): string {
   const panel = panelOf(field);
   if (panel !== undefined) return `« ${panelTitle(panel)} »`;
-  return field.startsWith('agent.') ? '« Réglages de l’agent »' : 'l’en-tête du fichier';
+  return field.startsWith('agent.') ? '« Réglages de Lyah »' : 'l’en-tête du fichier';
 }
 
 /**
@@ -608,7 +608,7 @@ export function refusedLineIssues(
   return [
     {
       field: TYPICAL_RESPONSES,
-      message: `L’agent ne les enverrait pas : ${lines.join(' ; ')}. Corrige ou retire ${byLine.size > 1 ? 'ces lignes' : 'cette ligne'}.`,
+      message: `Lyah ne les enverrait pas : ${lines.join(' ; ')}. Corrige ou retire ${byLine.size > 1 ? 'ces lignes' : 'cette ligne'}.`,
     },
   ];
 }
@@ -639,7 +639,7 @@ export function refusedReplyIssues(
     return [
       {
         field: `agent.objection_replies.${kind}`,
-        message: `L’agent ne les dirait pas : ${replies.join(' ; ')}. Corrige ou retire ${byReply.size > 1 ? 'ces répliques' : 'cette réplique'}.`,
+        message: `Lyah ne les dirait pas : ${replies.join(' ; ')}. Corrige ou retire ${byReply.size > 1 ? 'ces répliques' : 'cette réplique'}.`,
       },
     ];
   });

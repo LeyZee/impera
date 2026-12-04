@@ -61,15 +61,15 @@ const CAUSE_TEXT: Readonly<Record<HandoffCause, string>> = {
   non_consent: 'Possible contenu sans consentement.',
   distress: 'Le fan semble en détresse.',
   meeting: 'Le fan insiste pour une rencontre.',
-  manipulation: 'Le fan tente de manipuler l’agent.',
+  manipulation: 'Le fan tente de manipuler Lyah.',
   guard: 'Une réponse a été bloquée par une garde.',
   budget: 'Le plafond IA du jour est atteint.',
   keyword: 'Un mot surveillé a été écrit.',
   llm_unavailable: 'Le modèle ne répond plus.',
-  other: 'L’agent ne sait pas répondre.',
+  other: 'Lyah ne sait pas répondre.',
   custom_alert: 'Une alerte personnalisée a sonné.',
   identity_doubt: 'Le fan doute de parler vraiment à la créatrice.',
-  persona_inactive: 'La créatrice n’a pas de persona active : l’agent n’écrit rien.',
+  persona_inactive: 'La créatrice n’a pas de persona active : Lyah n’écrit rien.',
   custom_order: 'Le fan demande quelque chose fait pour lui : un humain prend la commande.',
   sale_trouble: 'Une vente coince encore (paiement ou plainte après achat) : un humain doit répondre.',
 };
@@ -356,13 +356,13 @@ function securityNotice(alert: SecurityAlertPayload): Pick<Notice, 'body' | 'lin
       return {
         body:
           alert.scope === 'creator'
-            ? 'Mode Automatique allumé : l’agent envoie seul sur toutes ses conversations.'
-            : 'Mode Automatique allumé sur une conversation : l’agent y envoie seul.',
-        link: { label: 'Ouvrir le mode de l’agent', path: '/reglages/mode' },
+            ? 'Mode Automatique allumé : Lyah envoie seule sur toutes ses conversations.'
+            : 'Mode Automatique allumé sur une conversation : Lyah y envoie seule.',
+        link: { label: 'Ouvrir le mode de Lyah', path: '/reglages/mode' },
       };
     case 'platform_session_replaced':
       return {
-        body: `La session ${PLATFORM_NAMES[alert.platform]} de l’agent a été remplacée par une autre. Si personne de l’agence ne l’a fait, vérifie le compte branché.`,
+        body: `La session ${PLATFORM_NAMES[alert.platform]} de Lyah a été remplacée par une autre. Si personne de l’agence ne l’a fait, vérifie le compte branché.`,
         link: { label: 'Ouvrir les Réglages', path: '/reglages' },
       };
   }
@@ -382,12 +382,12 @@ const capitalized = (text: string): string => text.charAt(0).toUpperCase() + tex
 
 /** What stops while the service is down: the agent's own words for each role it plays. */
 const CONNECTION_EFFECT: Readonly<Record<ConnectionService, string>> = {
-  xai: 'L’agent passe sur le modèle de secours, s’il est connecté.',
-  mistral: 'L’agent n’a plus de modèle de secours si xAI tombe.',
+  xai: 'Lyah passe sur le modèle de secours, s’il est connecté.',
+  mistral: 'Lyah n’a plus de modèle de secours si xAI tombe.',
   google: 'Les médias ne sont plus décrits.',
   elevenlabs: 'Les vocaux ne sont plus générés.',
   reveal_crm: 'Les ventes ne sont plus relevées.',
-  reveal_read: 'L’IA ne lit plus les messages des fans et ne leur répond plus.',
+  reveal_read: 'Lyah ne lit plus les messages des fans et ne leur répond plus.',
 };
 
 const CONNECTION_REASON: Readonly<Record<ConnectionDownReason, string>> = {
@@ -404,14 +404,14 @@ const CONNECTION_REASON: Readonly<Record<ConnectionDownReason, string>> = {
  */
 const READ_DOWN_TEXT: Readonly<Record<ConnectionDownReason, string>> = {
   format_changed:
-    'Reveal a changé sa façon de répondre : l’IA ne lit plus les fans et ne leur répond plus. La lecture doit être adaptée côté Impera.',
+    'Reveal a changé sa façon de répondre : Lyah ne lit plus les fans et ne leur répond plus. La lecture doit être adaptée côté Impera.',
   unreachable:
-    'Reveal ne répond plus depuis plusieurs minutes : l’IA ne lit plus les fans et ne leur répond plus.',
+    'Reveal ne répond plus depuis plusieurs minutes : Lyah ne lit plus les fans et ne leur répond plus.',
   session_expired:
-    'La session Reveal de l’IA a expiré : elle ne lit plus les fans. Dans le profil Chrome de l’IA, reconnecte le « bot », puis « Synchroniser ».',
+    'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte le « bot », puis « Synchroniser ».',
   refused:
-    'Reveal refuse la session de l’IA : elle ne lit plus les fans. Reconnecte le « bot », puis « Synchroniser ».',
-  low_credit: 'La lecture de Reveal est coupée : l’IA ne lit plus les fans et ne leur répond plus.',
+    'Reveal refuse la session de Lyah : elle ne lit plus les fans. Reconnecte le « bot », puis « Synchroniser ».',
+  low_credit: 'La lecture de Reveal est coupée : Lyah ne lit plus les fans et ne leur répond plus.',
 };
 
 const connectionLink = (service: ConnectionService): { label: string; path: string } =>
@@ -445,7 +445,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'important',
         threadKey: signal.conversationId === null ? null : `conversation:${signal.conversationId}`,
         title: 'Important',
-        body: `${signal.cause === null ? 'L’agent passe la main.' : CAUSE_TEXT[signal.cause]} L’agent n’écrit plus à ce fan et attend un humain.`,
+        body: `${signal.cause === null ? 'Lyah passe la main.' : CAUSE_TEXT[signal.cause]} Lyah n’écrit plus à ce fan et attend un humain.`,
         link: conversationLink(signal.conversationId),
       };
     }
@@ -455,7 +455,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'important',
         threadKey: signal.conversationId === null ? null : `conversation:${signal.conversationId}`,
         title: 'Important',
-        body: 'Un message de l’agent n’a pas pu partir. L’agent n’écrit plus à ce fan et attend un humain.',
+        body: 'Un message de Lyah n’a pas pu partir. Lyah n’écrit plus à ce fan et attend un humain.',
         link: conversationLink(signal.conversationId),
       };
     // The cap reached stops every generation until midnight: red (Charles, 03/11/2026); the 80 % warning stays amber.
@@ -481,7 +481,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'important',
         threadKey,
         title: 'Important',
-        body: `Agent arrêté ${scopeLabel(signal)}${reason === '' ? '.' : ` : ${reason}`}`,
+        body: `Lyah arrêtée ${scopeLabel(signal)}${reason === '' ? '.' : ` : ${reason}`}`,
         link: { label: 'Ouvrir le CRM', path: '/' },
       };
     }
@@ -512,7 +512,7 @@ export function classify(signal: Signal): Notice | null {
         title: urgent ? 'URGENT' : 'Important',
         body:
           signal.level === 'empty'
-            ? `Crédits ${name} épuisés d’après le décompte du CRM : l’IA s’arrête sur ce service. Recharge, puis note-le dans Consommation IA.`
+            ? `Crédits ${name} épuisés d’après le décompte du CRM : Lyah s’arrête sur ce service. Recharge, puis note-le dans Consommation IA.`
             : signal.level === 'critical'
               ? `Crédits ${name} : moins de 2 jours au rythme actuel (${left} restants${when}). Recharge maintenant.`
               : `Crédits ${name} : moins de 5 jours au rythme actuel (${left} restants${when}). Pense à recharger.`,
@@ -529,8 +529,8 @@ export function classify(signal: Signal): Notice | null {
         title: 'URGENT',
         body:
           signal.mode === 'subscription'
-            ? `${name} refuse les appels : le quota de ton abonnement est épuisé. L’agent répond avec son modèle de repli jusqu’à la remise à zéro du quota.`
-            : `${name} refuse les appels faute de crédits. L’agent répond avec son modèle de repli : recharge, puis note-le dans Consommation IA.`,
+            ? `${name} refuse les appels : le quota de ton abonnement est épuisé. Lyah répond avec son modèle de repli jusqu’à la remise à zéro du quota.`
+            : `${name} refuse les appels faute de crédits. Lyah répond avec son modèle de repli : recharge, puis note-le dans Consommation IA.`,
         link: { label: 'Ouvrir Consommation IA', path: '/reglages/consommation-ia' },
       };
     }
@@ -618,7 +618,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'important',
         threadKey: null,
         title: 'Important',
-        body: `Automatique refermé : l’agent est repassé en copilote sur ${count}. ${reasons.length === 1 ? 'Raison' : 'Raisons'} : ${reasons.join(' ; ')}.`,
+        body: `Automatique refermé : Lyah est repassée en copilote sur ${count}. ${reasons.length === 1 ? 'Raison' : 'Raisons'} : ${reasons.join(' ; ')}.`,
         link: { label: 'Ouvrir le Dashboard', path: '/' },
       };
     }
@@ -685,7 +685,7 @@ export function classify(signal: Signal): Notice | null {
         oncePerThread: true,
         threadKey: `account_uncovered:${signal.platformAccountId}:${signal.slotStartsAt}`,
         title: 'Important',
-        body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et l’IA n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
+        body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
       };
     // The AI's read of Reveal stopped: it rings even at night, the agent answers all night (Charles, 27/11/2026).
@@ -717,7 +717,7 @@ export function classify(signal: Signal): Notice | null {
             topic: 'info',
             threadKey: connectionThreadKey(signal.service),
             title: 'Info',
-            body: 'La lecture de Reveal est rétablie : l’IA lit et répond de nouveau.',
+            body: 'La lecture de Reveal est rétablie : Lyah lit et répond de nouveau.',
             link: connectionLink(signal.service),
             silent: true,
             tag: connectionThreadKey(signal.service),
@@ -770,7 +770,7 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         topic: 'important',
         threadKey,
         title: 'Important',
-        body: `Un manager a levé ${signal.lifted === 'strong' ? 'une forte suspicion de mineur (fausse alerte)' : 'un doute sur l’âge d’un fan'}, avec une raison écrite : l’IA et les chatteurs peuvent lui réécrire.`,
+        body: `Un manager a levé ${signal.lifted === 'strong' ? 'une forte suspicion de mineur (fausse alerte)' : 'un doute sur l’âge d’un fan'}, avec une raison écrite : Lyah et les chatteurs peuvent lui réécrire.`,
         link: TO_YOU_LINK,
       };
   }

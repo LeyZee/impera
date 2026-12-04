@@ -5,7 +5,8 @@ import { OffRailBack } from '../shell/OffRailBack';
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 import type { securityPathOf } from '../shell/nav';
 
-import { browserOf, EXTENSION_ZIP, extensionKnowsThisCrm, type Browser } from './extension';
+import { ExtensionAddressRecovery } from './ExtensionAddressRecovery';
+import { browserOf, EXTENSION_ZIP, extensionKnowsThisCrm, servesZip, type Browser } from './extension';
 
 type SecurityPath = ReturnType<typeof securityPathOf>;
 
@@ -18,20 +19,20 @@ const STEPS: Record<Exclude<Browser, 'other'>, Steps> = {
   chrome: {
     title: 'Dans Chrome',
     steps: [
-      'Télécharge le fichier ci-dessus, puis décompresse-le (clic droit, « Extraire tout ») dans un dossier que tu gardes, par exemple Documents › Impera.',
+      'Décompresse le fichier téléchargé (clic droit, « Extraire tout ») dans un dossier que tu gardes, par exemple Documents › Impera.',
       'Tape chrome://extensions dans la barre d’adresse.',
       'Active « Mode développeur », en haut à droite.',
-      'Clique « Charger l’extension non empaquetée » et choisis le dossier décompressé.',
+      'Clique « Charger l’extension non empaquetée » et choisis le dossier qui contient manifest.json.',
       'Clique la pièce de puzzle à droite de la barre d’adresse, puis la punaise à côté d’Impera.',
     ],
   },
   edge: {
     title: 'Dans Edge',
     steps: [
-      'Télécharge le fichier ci-dessus, puis décompresse-le (clic droit, « Extraire tout ») dans un dossier que tu gardes, par exemple Documents › Impera.',
+      'Décompresse le fichier téléchargé (clic droit, « Extraire tout ») dans un dossier que tu gardes, par exemple Documents › Impera.',
       'Tape edge://extensions dans la barre d’adresse.',
       'Active « Mode développeur », dans la colonne de gauche.',
-      'Clique « Charger l’extension décompressée » et choisis le dossier décompressé.',
+      'Clique « Charger l’extension décompressée » et choisis le dossier qui contient manifest.json.',
       'Clique la pièce de puzzle à droite de la barre d’adresse, puis l’œil à côté d’Impera pour l’afficher dans la barre.',
     ],
   },
@@ -129,8 +130,8 @@ function useZipServed(): 'checking' | 'served' | 'missing' {
     let live = true;
     fetch(EXTENSION_ZIP, { method: 'HEAD' }).then(
       (response) => {
-        const page = (response.headers.get('content-type') ?? '').includes('text/html');
-        if (live) setState(response.ok && !page ? 'served' : 'missing');
+        if (live)
+          setState(response.ok && servesZip(response.headers.get('content-type')) ? 'served' : 'missing');
       },
       () => {
         if (live) setState('missing');
@@ -201,7 +202,7 @@ export function ExtensionPage({
             </ul>
           </PanelSection>
         </Panel>
-        <Panel>
+        <Panel id="telecharger-extension">
           <PanelSection className="nv-help-install__now">
             <p>
               {zip === 'served'
@@ -236,7 +237,13 @@ export function ExtensionPage({
         </div>
         {/* A hosted build knows this CRM from the install: no step that would lead nowhere (ADR 0067). */}
         <LinkSteps knowsCrm={linked} security={security} />
-        <Panel title="Le copilote sur Reveal">
+        {/* The extension still reads an old address of the CRM: this one, to copy into its « Changer l’adresse ». */}
+        <Panel title="Si l’extension dit «&nbsp;Le CRM ne répond pas&nbsp;»">
+          <PanelSection>
+            <ExtensionAddressRecovery />
+          </PanelSection>
+        </Panel>
+        <Panel id="activer-copilote" title="Le copilote sur Reveal">
           <PanelSection>
             <ol className="nv-help-install__steps">
               {COPILOT_STEPS.map((step) => (

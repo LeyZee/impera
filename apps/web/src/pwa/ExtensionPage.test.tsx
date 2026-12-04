@@ -11,7 +11,7 @@ import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ExtensionPage } from './ExtensionPage';
-import { browserOf, EXTENSION_ZIP } from './extension';
+import { browserOf, EXTENSION_ZIP, servesZip } from './extension';
 
 const CHROME =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
@@ -54,6 +54,23 @@ describe('browserOf', () => {
     ['Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/142.0 Mobile Safari/537.36', 'other'],
   ])('reads the browser', (agent, browser) => {
     expect(browserOf(agent)).toBe(browser);
+  });
+});
+
+describe('servesZip', () => {
+  it.each([
+    ['application/zip', true],
+    ['application/x-zip-compressed', true],
+    // Some servers serve a .zip as bytes.
+    ['application/octet-stream', true],
+    ['Application/Zip; charset=binary', true],
+    // A server's own page for a file it does not have, or an API's answer: never the file.
+    ['text/html', false],
+    ['text/html; charset=utf-8', false],
+    ['application/json', false],
+    [null, false],
+  ])('reads %s', (type, served) => {
+    expect(servesZip(type)).toBe(served);
   });
 });
 
@@ -151,6 +168,34 @@ describe('ExtensionPage', () => {
     await renderAs(CHROME);
     expect(screen.getAllByRole('link', { name: 'Relier l’extension à ce CRM' })).toHaveLength(1);
     expect(screen.queryByText('Clique sur l’icône Impera : elle affiche ton nom.')).toBeNull();
+  });
+
+  // The extension of the version deployed off main (28/11) still reads an old address: this one, to carry over.
+  it('gives this CRM’s address to copy for an extension that reads an old one, in the popup’s words', async () => {
+    await renderAs(CHROME);
+    const panel = screen
+      .getByRole('heading', { name: /^Si l’extension dit «\s*Le CRM ne répond pas\s*»$/u })
+      .closest('section');
+    expect(panel?.textContent).toContain(window.location.origin);
+    expect(panel?.textContent).toMatch(
+      /«\s*Changer l’adresse\s*».*«\s*Adresse du CRM\s*».*«\s*Enregistrer\s*»/su,
+    );
+    expect(screen.getByRole('button', { name: 'Copier l’adresse d’Impera' })).toBeDefined();
+  });
+
+  it('says « Adresse copiée » for a moment once the address is copied', async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await renderAs(CHROME);
+    screen.getByRole('button', { name: 'Copier l’adresse d’Impera' }).click();
+    expect(await screen.findByRole('button', { name: 'Adresse copiée' })).toBeDefined();
+    expect(writeText).toHaveBeenCalledWith(window.location.origin);
+  });
+
+  it('anchors the download and the copilot for the pages that link to them', async () => {
+    await renderAs(CHROME);
+    expect(document.getElementById('telecharger-extension')).not.toBeNull();
+    expect(document.getElementById('activer-copilote')?.textContent).toContain('Le copilote sur Reveal');
   });
 
   it('sends the owner to his own Sécurité', async () => {

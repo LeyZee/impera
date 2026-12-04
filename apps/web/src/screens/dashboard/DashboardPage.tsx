@@ -31,7 +31,7 @@ import { Failure } from '@/shell/states';
 
 /** Why the control cannot change the mode under an operator's global switch: the hero says it too (DASH-08). */
 const GLOBAL_NOTE =
-  'Un arrêt général retient l’agent pour toutes les créatrices : seul un opérateur peut le lever.';
+  'Un arrêt général retient Lyah pour toutes les créatrices : seul un opérateur peut le lever.';
 
 /** The days of Reveal's register the panel sums, each sale on its own day (CRM-04 lot c). */
 const REVEAL_SUB: Record<Period, string> = {
@@ -446,8 +446,8 @@ function Loaded({
         title="Meilleurs fans"
         sub={
           agency === undefined
-            ? 'ce qu’ils ont dépensé : d’abord la part de l’agent, puis celle des chatteurs'
-            : `les achats vus dans ses conversations ${AGENT_SPAN[period]} : d’abord la part de l’agent, puis celle des chatteurs`
+            ? 'ce qu’ils ont dépensé : d’abord la part de Lyah, puis celle des chatteurs'
+            : `les achats vus dans ses conversations ${AGENT_SPAN[period]} : d’abord la part de Lyah, puis celle des chatteurs`
         }
         index={(sales === null ? 2 : 4) + (data.revealSales === null || agency !== undefined ? 0 : 1)}
         control={sales === null && data.revealSales === null ? periodControl : undefined}

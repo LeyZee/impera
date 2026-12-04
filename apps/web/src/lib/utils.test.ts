@@ -37,8 +37,8 @@ describe('deOf', () => {
 
 describe('frenchSpaces', () => {
   it('keeps « : ; ? ! » and the quotes on the word before them', () => {
-    expect(frenchSpaces('Elle n’a pas de persona active : l’agent n’écrit rien. « Oui » ? Non !')).toBe(
-      'Elle n’a pas de persona active : l’agent n’écrit rien. « Oui » ? Non !',
+    expect(frenchSpaces('Elle n’a pas de persona active : Lyah n’écrit rien. « Oui » ? Non !')).toBe(
+      'Elle n’a pas de persona active : Lyah n’écrit rien. « Oui » ? Non !',
     );
     expect(frenchSpaces('Déjà : rien à changer.')).toBe('Déjà : rien à changer.');
   });

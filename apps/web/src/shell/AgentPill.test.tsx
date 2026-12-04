@@ -62,7 +62,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     // The pill writes « Agent » itself (CSS): while it waits, a dot and an ellipsis, never « Agent ● Agent ».
     expect(pill.textContent).toBe('…');
-    expect(pill.getAttribute('aria-label')).toBe('Agent : lecture en cours.');
+    expect(pill.getAttribute('aria-label')).toBe('Lyah : lecture en cours.');
   });
 
   it('says the server’s mode and opens the Dashboard', async () => {
@@ -90,7 +90,7 @@ describe('AgentPill', () => {
     expect(pill.dataset['tone']).toBe('unknown');
     expect(pill.querySelector('.nv-dot--live')).toBeNull();
     expect(pill.title).toBe(
-      'Agent : Copilote, mais rien ne tourne : la messagerie Reveal n’est pas encore reliée. Voir le Dashboard.',
+      'Lyah : Copilote, mais rien ne tourne : la messagerie Reveal n’est pas encore reliée. Voir le Dashboard.',
     );
   });
 
@@ -111,7 +111,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Agent : Copilote. La lecture de Reveal est coupée : l’IA ne lit plus les fans. Voir le Dashboard.',
+        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Voir le Dashboard.',
       );
     });
     expect(pill.textContent).toBe('Reveal coupé');
@@ -133,7 +133,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Agent : Copilote, mais rien ne tourne : l’IA qui écrit attend sa clé. Voir le Dashboard.',
+        'Lyah : Copilote, mais rien ne tourne : l’IA qui écrit attend sa clé. Voir le Dashboard.',
       );
     });
   });
@@ -181,7 +181,7 @@ describe('AgentPill', () => {
         expect(pill.querySelector('.nv-rail__agent-mode')?.textContent).toBe('Copilote');
       });
       expect(pill.querySelector('.nv-rail__agent-label')?.textContent).toBe('Léa');
-      expect(pill.getAttribute('aria-label')).toBe('Agent : Léa · Copilote. Le changer sur le Dashboard.');
+      expect(pill.getAttribute('aria-label')).toBe('Lyah : Léa · Copilote. Le changer sur le Dashboard.');
     } finally {
       localStorage.clear();
     }
@@ -275,14 +275,14 @@ describe('AgentPill', () => {
     );
     const pill = await renderPill();
     await waitFor(() => {
-      expect(pill.textContent).toBe('IA indisponible');
+      expect(pill.textContent).toBe('Lyah indisponible');
     });
     expect(pill.dataset['tone']).toBe('bad');
     // One face for an urgency in the bar (Design, 03/12/2026): the same as a cut read of Reveal.
     expect(pill.dataset['urgent']).toBe('true');
     expect(pill.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
     expect(pill.getAttribute('aria-label')).toMatch(
-      /^Agent : IA indisponible depuis 14\sh\s05, un humain répond\. Voir le Dashboard\.$/u,
+      /^Lyah : Lyah indisponible depuis 14\sh\s05, un humain répond\. Voir le Dashboard\.$/u,
     );
   });
 
@@ -331,7 +331,7 @@ describe('AgentPill', () => {
     });
     const pill = await renderPill();
     await waitFor(() => {
-      expect(pill.title).toBe('Agent : Copilote. Reveal est lu avec du retard. Voir le Dashboard.');
+      expect(pill.title).toBe('Lyah : Copilote. Reveal est lu avec du retard. Voir le Dashboard.');
     });
     expect(pill.textContent).toBe('Reveal en retard');
     expect(pill.dataset['tone']).toBe('warn');

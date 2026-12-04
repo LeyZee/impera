@@ -227,7 +227,7 @@ export function GiveDialog({
             )}
           </div>
         ) : (
-          <p className="tm-hint">Une vente de l’IA se donne entière : elle ne se partage pas.</p>
+          <p className="tm-hint">Une vente de Lyah se donne entière : elle ne se partage pas.</p>
         )}
 
         <div className="nv-field tm-field" data-invalid={touched && noNote ? 'true' : undefined}>

@@ -473,7 +473,7 @@ export function TrackingPage({
               onReleased={
                 selfScope
                   ? (fan) => {
-                      setNotice(`Main rendue à l’agent pour ${fan}\u00a0: ta note est gardée.`);
+                      setNotice(`Main rendue à Lyah pour ${fan}\u00a0: ta note est gardée.`);
                       onSelect(null);
                     }
                   : undefined
@@ -686,7 +686,7 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
     <div className="tr-group__act">
       <p className="tr-group__note">
         {state === null
-          ? 'L’IA répond de nouveau ? Rends-lui la main d’un coup : elle répondra à chaque fan à son prochain message.'
+          ? 'Lyah répond de nouveau ? Rends-lui la main d’un coup : elle répondra à chaque fan à son prochain message.'
           : running
             ? `Main rendue à ${String(state.done)} sur ${String(todos.length)}…`
             : `Main rendue à ${String(state.done)} fan${state.done > 1 ? 's' : ''}${state.refused > 0 ? `, ${String(state.refused)} gardé${state.refused > 1 ? 's' : ''} par un chatteur` : ''}.`}
@@ -698,7 +698,7 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
           disabled={running}
           onClick={() => void run()}
         >
-          {`Rendre la main à l’agent (${String(todos.length)})`}
+          {`Rendre la main à Lyah (${String(todos.length)})`}
         </button>
       )}
     </div>
@@ -883,7 +883,7 @@ function StopBanner({
           <strong>
             {general
               ? `L’arrêt d’urgence est actif${whom}.`
-              : `L’IA est coupée pour ${stoppedNames.join(', ')}.`}
+              : `Lyah est coupée pour ${stoppedNames.join(', ')}.`}
           </strong>{' '}
           {liftsStop ? (
             <>

@@ -124,7 +124,7 @@ describe('a choice', () => {
       'Léa',
       'Zoé',
       'Parti (parti)',
-      'L’agent',
+      'Lyah',
       'Inviter dans l’équipe',
       'Personne',
     ]);

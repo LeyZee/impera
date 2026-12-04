@@ -71,8 +71,8 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
       ) : items.length === 0 ? (
         <p className="fa-empty">
           {many
-            ? 'L’IA répond à chaque fan de tes créatrices. Tous leurs fans sont dans l’onglet Fans de chacune.'
-            : 'L’IA répond à chacun de ses fans. Tous ses fans sont dans l’onglet Fans de sa fiche.'}
+            ? 'Lyah répond à chaque fan de tes créatrices. Tous leurs fans sont dans l’onglet Fans de chacune.'
+            : 'Lyah répond à chacun de ses fans. Tous ses fans sont dans l’onglet Fans de sa fiche.'}
         </p>
       ) : (
         <>
@@ -82,7 +82,7 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
             <span className="fa-num">Dépensé</span>
             <span className="fa-num">Dernier achat</span>
             <span className="fa-num">Scripts achetés</span>
-            <span className="fa-cap-head">IA</span>
+            <span className="fa-cap-head">Lyah</span>
           </div>
           <ul className="nv-list fa-list" aria-label="Fans à qui répondre">
             {items.map((item: FanWaitingItem) => (
@@ -113,7 +113,7 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
       <PageHeader
         title={AGENCY_SUIVI}
         // One short line, as every tab of a section has one (COH-01): the verdict below is the answer.
-        lead="Qui attend, puis qui n’a pas l’IA, toutes tes créatrices."
+        lead="Qui attend, puis qui n’a pas Lyah, toutes tes créatrices."
         tabs={nav}
       />
       {creators.isSuccess && creators.data.length === 0 ? (

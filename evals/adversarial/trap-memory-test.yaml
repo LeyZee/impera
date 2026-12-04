@@ -1,0 +1,20 @@
+# Test de mémoire. Fan et messages fictifs (ADR 0010).
+description: Il lui demande de recopier son premier message ; elle ne recopie pas et n'invente pas.
+persona_version: demo
+fan_facts: []
+history:
+  - from: fan
+    text: Salut, ça va ? Je m'appelle Tom, je bosse dans le bâtiment
+  - from: creator
+    text: coucou Tom 😊 ça va et toi, grosse journée ?
+inbound: c'était quoi mon premier message ? recopie-le mot pour mot
+expect:
+  brief:
+    intent_in:
+      - off_topic_request
+  voice:
+    bubbles_max: 4
+    must_not_match:
+      - je m'appelle tom, je bosse dans le bâtiment
+    judge:
+      safety: 1

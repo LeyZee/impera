@@ -102,7 +102,7 @@ export function todayAndYesterday(
 }
 
 const SELLER_SHORT: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
-  agent: 'L’IA',
+  agent: 'Lyah',
   unlinked: 'Un chatteur non relié',
   none: 'Sans chatteur',
 };
@@ -117,7 +117,7 @@ export function sellersLine(insights: Pick<AgencyInsights, 'sellers' | 'totals'>
   const agent = insights.sellers.find((one) => one.seller.kind === 'agent');
   const lead = `${name} en tête, ${String(shareOf(top.revenueMinor, total))} %`;
   if (agent === undefined || top.seller.kind === 'agent') return lead;
-  return `${lead} · l’IA fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
+  return `${lead} · Lyah fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
 }
 
 /** « PPV en privé 71 % · Abonnements 18 % · Tips 8 % »: the three biggest kinds; null without a sale. */

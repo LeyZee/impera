@@ -94,7 +94,7 @@ export function StockCategoryView({
           </h2>
           <p className="st-cat__use">
             {category === null
-              ? 'Ce que l’IA a écrit et que personne n’a encore relu. Les chatteurs et l’IA de chatting lisent ces textes.'
+              ? 'Ce que Lyah a écrit et que personne n’a encore relu. Les chatteurs et Lyah lisent ces textes.'
               : (her ? HER_USES : STOCK_USES)[category]}
             {rule === undefined ? null : <span className="st-rule">{rule}</span>}
           </p>

@@ -83,7 +83,7 @@ export const GUIDES: Record<DashboardProvider, ServiceGuide> = {
       { label: 'Expiration', value: 'Aucune' },
     ],
     note: 'Active la facturation du workspace : l’offre gratuite limite fortement le nombre d’appels.',
-    offConsequence: 'Si Grok ne répond plus, l’agent n’aura plus de relais pour écrire.',
+    offConsequence: 'Si Grok ne répond plus, Lyah n’aura plus de relais pour écrire.',
     topUpUrl: 'https://console.mistral.ai/billing',
   },
   elevenlabs: {
@@ -101,7 +101,7 @@ export const GUIDES: Record<DashboardProvider, ServiceGuide> = {
       { label: 'Limite', value: '100 000 caractères par mois', code: true },
     ],
     note: null,
-    offConsequence: 'L’agent ne proposera plus de vocaux.',
+    offConsequence: 'Lyah ne proposera plus de vocaux.',
     topUpUrl: 'https://elevenlabs.io/app/subscription',
   },
 };

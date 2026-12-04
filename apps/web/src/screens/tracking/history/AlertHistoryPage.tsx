@@ -462,7 +462,7 @@ function Line({
           </span>
           {item.pausedAgent ? (
             <span className="hi-line__tags">
-              <span className="nv-tag nv-tag--declared">Agent en pause</span>
+              <span className="nv-tag nv-tag--declared">Lyah en pause</span>
             </span>
           ) : null}
           {reasonAddsSomething(item) ? <span className="hi-line__reason">{item.reason}</span> : null}

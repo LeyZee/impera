@@ -4,6 +4,7 @@ import type {
   CreatorTask,
   DayItem,
   DropCategory,
+  WeekAdjustment,
   WeekPlan,
 } from '@impera/contracts';
 
@@ -50,6 +51,8 @@ type WeekFactsRead = Omit<WeekFacts, 'lastScriptOn'> & {
   readonly lastScriptAt: Date | null;
   /** Her rhythm as the owner entered it (audit du 03/12); `null` while none: her week asks nothing. */
   readonly rhythm: CreatorRhythm | null;
+  /** Her week changed for that week only (onglet « Tournage », 03/12); `null` while none. */
+  readonly adjustment: WeekAdjustment | null;
 };
 
 /** The feed's videos arrived by day (`YYYY-MM-DD` in her zone), and those waiting in her coffre. */
@@ -59,7 +62,8 @@ export interface VideoCover {
 }
 
 export interface WeekFactsReader {
-  facts(creatorId: string, dueBy: string): Promise<WeekFactsRead>;
+  /** Her figures for the week starting `week`, due by `dueBy`. */
+  facts(creatorId: string, dueBy: string, week: string): Promise<WeekFactsRead>;
   /** The days of her shooting days of the week starting `week`, as she kept them. */
   shootDaysOf(creatorId: string, week: string): Promise<readonly string[]>;
   dispoMinutes(creatorId: string): Promise<ReadonlyMap<number, number>>;

@@ -150,7 +150,7 @@ function Slot({
       })}
       {cell.aiAlone ? (
         <span className="cal-alone" aria-hidden="true">
-          IA seule
+          Lyah seule
           <span className="cal-hours nv-num">{hours}</span>
         </span>
       ) : cell.shifts.length === 0 ? (
@@ -492,15 +492,15 @@ export function CalendarLegend({
         {agent ? (
           <span className="cal-legend__key">
             <span className="cal-agent__dot" aria-hidden="true" />
-            L’IA (heures de réponse de l’agent)
+            Lyah (ses heures de réponse)
           </span>
         ) : null}
         {agent ? (
           <span className="cal-legend__key">
             <span className="cal-alone cal-alone--key" aria-hidden="true">
-              IA seule
+              Lyah seule
             </span>
-            Aucun chatteur, l’IA en automatique
+            Aucun chatteur, Lyah en automatique
           </span>
         ) : null}
         <span className="cal-legend__key">
@@ -769,9 +769,9 @@ export function AgencyLoad({
               const account = accounts.get(one.platformAccountId);
               const total = Math.max(1, one.withAgent + one.chatterAlone + one.agentAlone + one.nobody);
               const parts = [
-                { kind: 'both', minutes: one.withAgent, label: 'Chatteur et IA' },
+                { kind: 'both', minutes: one.withAgent, label: 'Chatteur et Lyah' },
                 { kind: 'chatter', minutes: one.chatterAlone, label: 'Chatteur seul' },
-                { kind: 'agent', minutes: one.agentAlone, label: 'IA seule' },
+                { kind: 'agent', minutes: one.agentAlone, label: 'Lyah seule' },
                 { kind: 'nobody', minutes: one.nobody, label: 'Personne' },
               ];
               return (

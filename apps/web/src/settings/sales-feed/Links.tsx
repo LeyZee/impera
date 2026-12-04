@@ -158,7 +158,7 @@ export function TeamLink({ platform }: { platform: Platform }): JSX.Element | nu
           Équipe {name}
         </h3>
         <p className="sv-muted">
-          Chaque compte de l’équipe {name} se relie à un membre, à l’agent ou à personne dans Équipe › Comptes{' '}
+          Chaque compte de l’équipe {name} se relie à un membre, à Lyah ou à personne dans Équipe › Comptes{' '}
           {name}, où tes managers actifs relient et invitent aussi. La paie lit ces liens.
         </p>
         {counts === undefined || counts.newCount === 0 ? null : (

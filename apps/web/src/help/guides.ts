@@ -49,7 +49,7 @@ export interface HelpBook {
 
 export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
   owner: {
-    lead: 'Tu règles l’agence ; l’IA et l’équipe font le reste sous ton contrôle.',
+    lead: 'Tu règles l’agence ; Lyah et l’équipe font le reste sous ton contrôle.',
     day: [
       {
         title: 'Le Dashboard',
@@ -59,17 +59,17 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         title: 'Les réglages fins',
         text: 'Une créatrice, une persona, un script, la paie : seulement quand c’est à toi.',
       },
-      { title: 'Le soir', text: 'Un coup d’œil au coût de l’IA et aux rapports de l’équipe.' },
+      { title: 'Le soir', text: 'Un coup d’œil au coût de Lyah et aux rapports de l’équipe.' },
     ],
     guides: [
       {
         id: 'choisir-le-mode-de-l-ia',
         icon: 'settings',
-        title: 'Choisir le mode de l’IA',
+        title: 'Choisir le mode de Lyah',
         summary: 'Automatique, Copilote ou Arrêt',
         minutes: '1 min',
         essential: true,
-        why: 'C’est l’interrupteur le plus important d’Impera : il décide si l’IA écrit seule, si un chatteur valide chaque message, ou si elle se tait.',
+        why: 'C’est l’interrupteur le plus important d’Impera : il décide si Lyah écrit seule, si un chatteur valide chaque message, ou si elle se tait.',
         chips: [
           {
             tone: 'go',
@@ -119,7 +119,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« 0 sur 10 » et l’étape suivante.',
           },
           {
-            do: 'Suis l’ordre : compte Reveal, persona, part de l’agence, son accès, règles de paie, alertes de nuit, heures de l’IA, shifts.',
+            do: 'Suis l’ordre : compte Reveal, persona, part de l’agence, son accès, règles de paie, alertes de nuit, heures de Lyah, shifts.',
             see: 'chaque ligne cochée par le serveur, pas par toi.',
           },
           {
@@ -136,9 +136,9 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'activer-une-persona',
         icon: 'clapper',
         title: 'Activer une persona',
-        summary: 'Ce que l’IA sait d’elle et sa façon de parler',
+        summary: 'Ce que Lyah sait d’elle et sa façon de parler',
         minutes: '15 min',
-        why: 'L’IA écrit avec la version active. Sans version active, elle n’écrit rien.',
+        why: 'Lyah écrit avec la version active. Sans version active, elle n’écrit rien.',
         steps: [
           {
             do: 'Créatrices, sa fiche, onglet Persona.',
@@ -165,7 +165,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         summary: 'Les médias qu’Impera peut proposer',
         minutes: '5 min',
         essential: true,
-        why: 'L’IA ne vend que si la vente est activée pour la créatrice et qu’elle a au moins trois scripts jouables. Tout part des médias que tu choisis.',
+        why: 'Lyah ne vend que si la vente est activée pour la créatrice et qu’elle a au moins trois scripts jouables. Tout part des médias que tu choisis.',
         steps: [
           {
             do: 'Sa fiche, onglet Médias, vue Coffre : « Choisir dans Reveal ».',
@@ -215,6 +215,37 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         never: ['Créer un script dans Reveal pour l’importer : toujours dans Impera d’abord.'],
       },
       {
+        id: 'sa-to-do-de-contenu',
+        icon: 'creators',
+        title: 'Sa to-do de contenu',
+        summary: 'Ce qu’elle tourne chaque semaine, et où ça sort',
+        minutes: '5 min',
+        why: 'Tu règles une fois son gabarit ; sa semaine se calcule dessus, et tu ajustes une semaine quand il le faut.',
+        steps: [
+          {
+            do: 'Sa fiche, onglet Tournage. Sans gabarit : « Commencer son gabarit », règle son temps, puis « Enregistrer ».',
+            see: 'le verdict en haut : « Sa semaine tient dans ses … jours » ou, en ambre, de combien elle dépasse.',
+          },
+          {
+            do: '« Chaque semaine » : − / + sur une ligne.',
+            see: 'l’île « Enregistré … · Annuler » ; toutes ses semaines suivent.',
+          },
+          {
+            do: '« Semaine du … » : − / + pour cette semaine seulement.',
+            see: 'la ligne teintée en bleu, « au lieu de » ; « Toutes les semaines » sur l’île quand le chiffre se dit par jour.',
+          },
+          {
+            do: 'Ouvre une ligne › « Une sortie » : choisis ses formats par réseau.',
+            see: 'une pastille par sortie ; un format impossible est barré, avec sa raison.',
+          },
+        ],
+        rule: [
+          'Quand sa semaine déborde, ses photos posées passent d’abord à la semaine suivante, puis ses reels au-delà de ceux que tu gardes ; jamais ses séances, scripts ni vidéos du jour. Tu en es prévenu, elle ne voit jamais une semaine qui déborde.',
+          'Le payant ne sort jamais de Reveal : seul un extrait sage va sur X ou Telegram. Les reels ne vont que sur Instagram.',
+          'Elle garde la main sur la création : la to-do dit quoi et combien, jamais comment.',
+        ],
+      },
+      {
         id: 'un-script-tourne-par-elle',
         icon: 'creators',
         title: 'Un script tourné par elle',
@@ -251,7 +282,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         summary: 'Doute sur l’âge, détresse, rencontre',
         minutes: '2 min',
         essential: true,
-        why: 'L’IA s’arrête d’elle-même sur ces fans. Elle attend un humain, et elle ne reprend pas toute seule.',
+        why: 'Lyah s’arrête d’elle-même sur ces fans. Elle attend un humain, et elle ne reprend pas toute seule.',
         chips: [
           {
             tone: 'danger',
@@ -272,43 +303,43 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Tu as la main » ; l’équipe voit qu’un humain a repris.',
           },
           {
-            do: 'Quand c’est réglé, « Rendre la main à l’agent » (ou « avec la note » si tu en as écrit une).',
-            see: 'l’IA reprend ce fan, sauf dans les deux cas graves ci-dessous.',
+            do: 'Quand c’est réglé, « Rendre la main à Lyah » (ou « avec la note » si tu en as écrit une).',
+            see: 'Lyah reprend ce fan, sauf dans les deux cas graves ci-dessous.',
           },
         ],
         never: [
-          'Doute sur l’âge : rendre la main ne suffit pas. L’IA n’écrit rien tant que toi ou un manager n’avez pas confirmé son âge, avec une raison, sur la fiche du fan.',
+          'Doute sur l’âge : rendre la main ne suffit pas. Lyah n’écrit rien tant que toi ou un manager n’avez pas confirmé son âge, avec une raison, sur la fiche du fan.',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
         ],
       },
       {
         id: 'couper-l-ia-sur-un-fan',
         icon: 'creators',
-        title: 'Couper ou rendre l’IA sur un fan',
+        title: 'Couper ou rendre Lyah sur un fan',
         summary: 'La capsule de Créatrices › Fans',
         minutes: '1 min',
-        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper l’IA ou la lui rendre.',
+        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper Lyah ou la lui rendre.',
         steps: [
           {
             do: 'Créatrices, la créatrice, onglet « Fans ».',
-            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans IA » les comptent.',
+            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans Lyah » les comptent.',
           },
           {
             do: 'La capsule au bout de sa ligne, allumée en vert.',
-            see: '« IA coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
+            see: '« Lyah coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
           },
           {
             do: 'Fini : la capsule éteinte de sa ligne.',
-            see: 'elle repasse au vert ; l’IA reprend à son prochain message.',
+            see: 'elle repasse au vert ; Lyah reprend à son prochain message.',
           },
         ],
         rule: [
-          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à l’IA.',
+          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à Lyah.',
           'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
-          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans IA, avec la même capsule.',
+          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
         ],
         never: [
-          'Le cadenas : c’est le code qui a coupé l’IA (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
+          'Le cadenas : c’est le code qui a coupé Lyah (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
         ],
       },
       {
@@ -324,7 +355,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'la conversation chez le chatteur.',
           },
           {
-            do: 'Sinon, l’IA dit qu’elle va réfléchir, puis demande les précisions une par une.',
+            do: 'Sinon, Lyah dit qu’elle va réfléchir, puis demande les précisions une par une.',
             see: 'ni oui, ni non, ni prix, ni délai côté fan.',
           },
           {
@@ -336,7 +367,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'l’acompte demandé au fan.',
           },
         ],
-        rule: ['Si sa grille dit qu’elle ne le fait pas, l’IA refuse avec douceur.'],
+        rule: ['Si sa grille dit qu’elle ne le fait pas, Lyah refuse avec douceur.'],
         never: ['Ni oui, ni prix au fan avant l’accord de la créatrice.'],
       },
       {
@@ -376,10 +407,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       {
         id: 'surveiller-le-cout-de-l-ia',
         icon: 'pay',
-        title: 'Surveiller le coût de l’IA',
+        title: 'Surveiller le coût de Lyah',
         summary: 'Le plafond du jour',
         minutes: '1 min',
-        why: 'L’IA s’arrête d’écrire au plafond du jour que tu as fixé, jusqu’à minuit. Les chatteurs reprennent alors à la main.',
+        why: 'Lyah s’arrête d’écrire au plafond du jour que tu as fixé, jusqu’à minuit. Les chatteurs reprennent alors à la main.',
         steps: [
           {
             do: 'Réglages › Consommation IA.',
@@ -476,7 +507,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         summary: 'Quand la session expire',
         minutes: '1 min',
         essential: true,
-        why: 'Quand la session Reveal est coupée, l’IA s’arrête. Une minute depuis ton PC la relance.',
+        why: 'Quand la session Reveal est coupée, Lyah s’arrête. Une minute depuis ton PC la relance.',
         chips: [
           {
             tone: 'ok',
@@ -497,7 +528,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         ],
         steps: [
           {
-            do: 'Sur ton PC, ouvre Reveal dans Chrome. Déconnecte-toi, puis reconnecte-toi avec le compte d’équipe Reveal réservé à l’IA.',
+            do: 'Sur ton PC, ouvre Reveal dans Chrome. Déconnecte-toi, puis reconnecte-toi avec le compte d’équipe Reveal réservé à Lyah.',
             see: 'la messagerie de Reveal.',
           },
           {
@@ -550,9 +581,9 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'un-fan-a-l-age-douteux',
         icon: 'bell',
         title: 'Un fan à l’âge douteux',
-        summary: 'L’IA se tait jusqu’à ce qu’un humain tranche',
+        summary: 'Lyah se tait jusqu’à ce qu’un humain tranche',
         minutes: '2 min',
-        why: 'Au moindre doute sur son âge, l’IA n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
+        why: 'Au moindre doute sur son âge, Lyah n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
         steps: [
           {
             do: 'À répondre, la fiche du fan, « Limites du fan ».',
@@ -609,19 +640,23 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     ],
     faq: [
       {
+        q: 'Qui est Lyah ?',
+        a: 'Lyah, c’est notre agent de chatting : l’IA d’Impera qui prépare les réponses aux fans, ou les envoie seule en Automatique, au nom de la créatrice. Les fans ne la voient jamais : pour eux, c’est la créatrice qui écrit.',
+      },
+      {
         q: 'Qui voit quoi ?',
         a: 'Le manager voit les ventes et les parts au Dashboard, pas le contrat de la créatrice. Le chatteur voit sa commission sur son accueil, jamais dans l’extension. La modèle voit ses fans en lecture seule.',
       },
       {
-        q: 'Est-ce que l’IA dit qu’elle est une IA ?',
+        q: 'Est-ce que Lyah dit qu’elle est une IA ?',
         a: 'Jamais. C’est fixé dans le code, ce n’est pas un réglage.',
       },
       {
         q: 'Un fan veut payer ailleurs que sur Reveal ?',
-        a: 'Jamais. L’IA refuse et le ramène sur Reveal.',
+        a: 'Jamais. Lyah refuse et le ramène sur Reveal.',
       },
       {
-        q: 'Pourquoi l’IA n’a pas répondu à ce fan ?',
+        q: 'Pourquoi Lyah n’a pas répondu à ce fan ?',
         a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. À répondre le dit sur sa ligne.',
       },
       {
@@ -650,7 +685,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     lead: 'Tu fais tourner l’équipe : le planning, les rapports, la qualité des réponses.',
     day: [
       { title: 'Le matin', text: 'Dashboard : urgences et objectif du jour, puis le planning.' },
-      { title: 'Pendant les shifts', text: 'À répondre : les fans qui attendent, et ceux sans IA.' },
+      { title: 'Pendant les shifts', text: 'À répondre : les fans qui attendent, et ceux sans Lyah.' },
       { title: 'Le soir', text: 'Valider les rapports de fin de shift, en lot.' },
     ],
     guides: [
@@ -730,14 +765,14 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       {
         id: 'corriger-l-ia',
         icon: 'train',
-        title: 'Corriger l’IA',
+        title: 'Corriger Lyah',
         summary: 'Entraîner › Playground',
         minutes: '10 min',
-        why: 'Chaque correction apprend à l’IA. Tu notes et tu corriges ; le propriétaire décide ce qui devient un exemple de voix.',
+        why: 'Chaque correction apprend à Lyah. Tu notes et tu corriges ; le propriétaire décide ce qui devient un exemple de voix.',
         steps: [
           {
             do: 'Entraîner, choisis la créatrice et une situation.',
-            see: 'la réponse proposée par l’IA.',
+            see: 'la réponse proposée par Lyah.',
           },
           {
             do: 'Note-la, puis réécris ce qui sonne faux.',
@@ -755,7 +790,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         title: 'Une alerte',
         summary: 'Reprendre une conversation',
         minutes: '2 min',
-        why: 'L’IA s’arrête d’elle-même sur un fan sensible et attend un humain.',
+        why: 'Lyah s’arrête d’elle-même sur un fan sensible et attend un humain.',
         steps: [
           {
             do: 'Ouvre l’alerte depuis sa notification ou À répondre › Alertes.',
@@ -771,31 +806,31 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       {
         id: 'couper-l-ia-sur-un-fan',
         icon: 'creators',
-        title: 'Couper ou rendre l’IA sur un fan',
+        title: 'Couper ou rendre Lyah sur un fan',
         summary: 'La capsule de Créatrices › Fans',
         minutes: '1 min',
-        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper l’IA ou la lui rendre.',
+        why: 'Chaque fan a sa ligne : qui lui répond, depuis quand il attend, et une capsule pour couper Lyah ou la lui rendre.',
         steps: [
           {
             do: 'Créatrices, la créatrice, onglet « Fans ».',
-            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans IA » les comptent.',
+            see: 'une phrase en haut dit qui attend ; « Sans réponse » et « Sans Lyah » les comptent.',
           },
           {
             do: 'La capsule au bout de sa ligne, allumée en vert.',
-            see: '« IA coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
+            see: '« Lyah coupée sur … » avec « Annuler » quelques secondes ; sa ligne dit que tu as la main. Tu lui réponds dans Reveal.',
           },
           {
             do: 'Fini : la capsule éteinte de sa ligne.',
-            see: 'elle repasse au vert ; l’IA reprend à son prochain message.',
+            see: 'elle repasse au vert ; Lyah reprend à son prochain message.',
           },
         ],
         rule: [
-          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à l’IA.',
+          'Une ligne en rouge : il attend et personne ne lui répond (le chatteur qui l’avait n’est plus en poste). Ouvre-le, ou rends-le à Lyah.',
           'Un clic sur la ligne ouvre toute la conversation à côté : on la lit ici, on répond dans Reveal.',
-          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans IA, avec la même capsule.',
+          'Toutes tes créatrices d’un coup : « À répondre » dans le menu. Seulement les fans qui attendent et ceux sans Lyah, avec la même capsule.',
         ],
         never: [
-          'Le cadenas : c’est le code qui a coupé l’IA (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
+          'Le cadenas : c’est le code qui a coupé Lyah (âge à vérifier, fan en difficulté…). La capsule ne la rallume pas : ouvre sa conversation et relis-la d’abord.',
         ],
       },
       {
@@ -819,9 +854,9 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'un-fan-a-l-age-douteux',
         icon: 'bell',
         title: 'Un fan à l’âge douteux',
-        summary: 'L’IA se tait jusqu’à ce qu’un humain tranche',
+        summary: 'Lyah se tait jusqu’à ce qu’un humain tranche',
         minutes: '2 min',
-        why: 'Au moindre doute sur son âge, l’IA n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
+        why: 'Au moindre doute sur son âge, Lyah n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
         steps: [
           {
             do: 'À répondre, la fiche du fan, « Limites du fan ».',
@@ -859,6 +894,10 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     ],
     faq: [
       {
+        q: 'Qui est Lyah ?',
+        a: 'Lyah, c’est notre agent de chatting : l’IA d’Impera qui prépare les réponses aux fans, ou les envoie seule en Automatique, au nom de la créatrice. Les fans ne la voient jamais : pour eux, c’est la créatrice qui écrit.',
+      },
+      {
         q: 'Je vois les ventes et les parts ?',
         a: 'Oui, tout au Dashboard. Seul le contrat de la créatrice t’est caché.',
       },
@@ -871,7 +910,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         a: 'Il faut un compte de plateforme sur le shift, et son statut « Actif ».',
       },
       {
-        q: 'Pourquoi l’IA n’a pas répondu à ce fan ?',
+        q: 'Pourquoi Lyah n’a pas répondu à ce fan ?',
         a: 'Une coupure : doute sur l’âge, fan en difficulté, « Ne plus lui écrire », ventes gelées, un humain tient la conversation, ou le mode Arrêt. À répondre le dit sur sa ligne.',
       },
       {
@@ -975,7 +1014,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: '<kbd>E</kbd> pour retoucher, <kbd>R</kbd> pour refuser avec une raison.',
-            see: 'ta raison enregistrée ; elle apprend à l’IA.',
+            see: 'ta raison enregistrée ; elle apprend à Lyah.',
           },
         ],
         rule: [
@@ -985,7 +1024,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         never: ['« Âge contesté » ou « Ne plus lui écrire » : tu n’écris rien et tu préviens ton manager.'],
         stuck: [
           '« Fan fragile » ou « Ventes gelées » : tu peux répondre, sans rien vendre, en relisant le brouillon.',
-          'Pas de brouillon du tout : les brouillons sont éteints pour cette créatrice, le propriétaire les allume dans Créatrices › IA.',
+          'Pas de brouillon du tout : les brouillons sont éteints pour cette créatrice, le propriétaire les allume dans Créatrices › Lyah.',
         ],
       },
       {
@@ -1002,7 +1041,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             tone: 'warn',
-            text: '« deviné » : l’IA l’a déduit',
+            text: '« deviné » : Lyah l’a déduit',
           },
           {
             tone: 'warn',
@@ -1024,7 +1063,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Un point ambre sur un onglet : « À vérifier ».',
-            see: 'ce que l’agent a lu, à côté de ce qui est noté. Relis avant de t’y fier.',
+            see: 'ce que Lyah a lu, à côté de ce qui est noté. Relis avant de t’y fier.',
           },
         ],
         rule: [
@@ -1122,17 +1161,17 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'reprendre-la-main-sur-un-fan',
         icon: 'tracking',
         title: 'Reprendre la main sur un fan',
-        summary: 'Quand l’agent lui écrit seul',
+        summary: 'Quand Lyah lui écrit seule',
         minutes: '1 min',
-        why: 'Sur un compte en Automatique, l’agent répond seul. Tu peux le relayer à tout moment.',
+        why: 'Sur un compte en Automatique, Lyah répond seule. Tu peux la relayer à tout moment.',
         steps: [
           {
             do: 'Suivi, la conversation, « Reprendre la main ».',
-            see: 'l’agent arrête de lui écrire ; tu réponds dans Reveal.',
+            see: 'Lyah arrête de lui écrire ; tu réponds dans Reveal.',
           },
           {
-            do: 'Fini : écris une note si besoin, puis « Rendre la main à l’agent ».',
-            see: '« Rendre la main (avec la note) » si tu en as écrit une ; l’agent la lit et reprend.',
+            do: 'Fini : écris une note si besoin, puis « Rendre la main à Lyah ».',
+            see: '« Rendre la main (avec la note) » si tu en as écrit une ; Lyah la lit et reprend.',
           },
         ],
         never: [
@@ -1206,11 +1245,15 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     ],
     faq: [
       {
+        q: 'Qui est Lyah ?',
+        a: 'Lyah, c’est notre agent de chatting : l’IA d’Impera qui prépare les réponses aux fans, ou les envoie seule en Automatique, au nom de la créatrice. Les fans ne la voient jamais : pour eux, c’est la créatrice qui écrit.',
+      },
+      {
         q: 'Pourquoi je ne vois pas ma commission dans l’extension ?',
         a: 'Exprès : pendant le shift, tu regardes le fan, pas l’argent. Elle est sur ton accueil.',
       },
       {
-        q: 'L’IA envoie-t-elle à ma place ?',
+        q: 'Lyah envoie-t-elle à ma place ?',
         a: 'En Copilote, jamais : c’est toi qui colles et envoies.',
       },
       {

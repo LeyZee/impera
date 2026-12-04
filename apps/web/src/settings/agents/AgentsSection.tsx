@@ -20,13 +20,13 @@ import {
 } from './capabilities';
 import './connected-agents.css';
 
-import { CopyButton } from '@/auth/BackupCodesList';
 import { useCreators } from '@/creators/api';
 import { SwitchRow } from '@/creators/persona/fields';
 import '@/creators/persona/persona.css';
 import '@/scheduling/exchanges.css';
 import { ago, dayText } from '@/security/view';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
+import { CopyButton } from '@/shell/CopyButton';
 import { Panel, PanelSection } from '@/shell/layout';
 
 const DAY_MS = 86_400_000;

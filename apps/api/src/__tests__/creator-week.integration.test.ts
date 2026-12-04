@@ -280,11 +280,9 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     });
     // Never a story to shoot: her Reveal story is the feed's video (Charles, 27/11).
     expect(lines.filter((line) => line.need === 'reveal_story')).toEqual([]);
-    // Her two days are full: Instagram, ranked last, yields to the next week, never a Reveal need (audit du 03/12).
-    expect(computed.plan.deferred.map((item) => [item.need, item.count])).toEqual([
-      ['instagram_reel', 1],
-      ['instagram_story', 26],
-    ]);
+    // Her two days are full: her posed photos yield first to the next week, never a Reveal need (audit du 03/12,
+    // order of the « Tournage » tab, 03/12).
+    expect(computed.plan.deferred.map((item) => [item.need, item.count])).toEqual([['instagram_post', 7]]);
     expect(computed.plan.dueAt).toBe(wallClockToInstant(addDays(week, 6), 23 * 60, PARIS).toISOString());
     // Replayed in the same evening: refreshed, never doubled.
     expect(await app.modules.creatorWeek.jobs.plan(new Date(sundayEvening.getTime() + 3_600_000))).toEqual({
@@ -630,5 +628,31 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     // Her day asks nothing without a rhythm.
     const day = HerDaySchema.parse((await call('GET', '/v1/creator-space/day', 'ines')).json());
     expect(day.lines.every((line) => line.target === 0)).toBe(true);
+  });
+  it('keeps one week of her to-do the owner’s to change, read by her team, never by her (onglet « Tournage », 03/12)', async () => {
+    const url = `/v1/creators/${nora}/weeks/2026-12-14/adjustment`;
+    expect((await call('GET', url, 'owner')).json()).toEqual({ adjustment: null });
+    const adjustment = {
+      feedVideosPerWeek: 5,
+      tasks: [{ label: 'Tâche de démo', note: null, cadence: 'weekly' }],
+    };
+    const put = await call('PUT', url, 'owner', { adjustment });
+    expect(put.statusCode, put.body).toBe(200);
+    expect((await call('GET', url, 'manager')).json()).toEqual({ adjustment });
+    for (const who of ['chatter', 'nora'] as const)
+      expect((await call('GET', url, who)).statusCode).toBe(403);
+    expect((await call('PUT', url, 'manager', { adjustment: null })).statusCode).toBe(403);
+    // A week names her Monday.
+    expect(
+      (await call('PUT', `/v1/creators/${nora}/weeks/2026-12-15/adjustment`, 'owner', { adjustment }))
+        .statusCode,
+    ).toBe(422);
+    // The same again writes nothing; back to her rhythm, audited once.
+    const audited = () =>
+      test.admin.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'creator_week.adjust'));
+    const before = (await audited()).length;
+    await call('PUT', url, 'owner', { adjustment });
+    expect((await call('PUT', url, 'owner', { adjustment: null })).json()).toEqual({ adjustment: null });
+    expect((await audited()).length - before).toBe(1);
   });
 });
