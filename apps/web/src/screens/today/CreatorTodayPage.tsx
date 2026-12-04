@@ -280,6 +280,15 @@ function Fans({ now, today }: { now: Date; today: string }): JSX.Element | null 
   const zone = readerZone();
   // The page says the server is silent, once (ETA-05).
   if (onDuty.isError) return null;
+  // No network and nothing read yet: said in the card, never an endless skeleton (recette L04-12). The agenda above
+  // shows its last copy with its own note; this read keeps none.
+  if (onDuty.data === undefined && onDuty.fetchStatus === 'paused')
+    return (
+      <Panel className="sc-fans nv-enter">
+        <h2 className="nv-h2 sc-fans__title">Qui répond à tes fans</h2>
+        <p className="sc-fans__line">Pas de réseau : tu le verras dès qu’il revient.</p>
+      </Panel>
+    );
   if (onDuty.data === undefined)
     return (
       <Skeleton label="Chargement de qui répond à tes fans…">

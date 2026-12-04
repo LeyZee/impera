@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DROP_CATEGORY_LABELS } from '@impera/contracts';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -173,6 +173,20 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     expect([...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent)).toEqual([
       `✨${DROP_CATEGORY_LABELS.reveal_story}Pour demain`,
     ]);
+  });
+
+  it('says no network in « Qui répond », never an endless skeleton (L04-12)', async () => {
+    serve({ current: [], next: [] });
+    const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    try {
+      show();
+      expect(await screen.findByText('Pas de réseau : tu le verras dès qu’il revient.')).toBeDefined();
+      expect(screen.queryByLabelText('Chargement de qui répond à tes fans…')).toBeNull();
+    } finally {
+      offline.mockRestore();
+      onlineManager.setOnline(true);
+    }
   });
 
   it('says in one quiet card who answers her fans now, and who takes over', async () => {

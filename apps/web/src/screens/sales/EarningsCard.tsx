@@ -59,7 +59,8 @@ export function EarningsCard(): JSX.Element {
     setPeriod(next);
     setDay(null);
   };
-  if (earnings.data === undefined && earnings.isError) {
+  // Without network the read waits paused: the card says so rather than loading for ever (recette L04-12).
+  if (earnings.data === undefined && (earnings.isError || earnings.fetchStatus === 'paused')) {
     return (
       <Panel className="vt-earn" title="Ta part">
         <Failure
@@ -80,6 +81,15 @@ export function EarningsCard(): JSX.Element {
     );
   }
   const read = earnings.data;
+  // « lu chez Reveal » once something was read there: a first day, Reveal not linked yet, says nothing of it (recette
+  // L04-27).
+  const meta = [
+    countsOf(read),
+    read.estimated ? 'estimé, période en cours' : null,
+    read.totals.length > 0 ? 'lu chez Reveal' : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
   return (
     <Panel
       className="vt-earn nv-enter"
@@ -140,11 +150,7 @@ export function EarningsCard(): JSX.Element {
             <span className="vt-earn__share nv-num">{shareText(read.totals[0].shareOfNetBp)} du net</span>
           ) : null}
         </div>
-        <p className="vt-earn__meta">
-          {[countsOf(read), read.estimated ? 'estimé, période en cours' : null, 'lu chez Reveal']
-            .filter((part) => part !== null)
-            .join(' · ')}
-        </p>
+        {meta === '' ? null : <p className="vt-earn__meta">{meta}</p>}
         {read.totals.map((total) => (
           <Path key={total.currency} total={total} several={read.totals.length > 1} />
         ))}

@@ -176,7 +176,8 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
       expect.anything(),
     );
     expect(screen.getByText('Aucune vente sur cette période.')).toBeDefined();
-    expect(screen.getByText(/^lu chez Reveal$/u)).toBeDefined();
+    // Nothing read at Reveal for that month: the card does not claim it read there (L04-27).
+    expect(screen.queryByText(/lu chez Reveal/u)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Revenir à aujourd’hui' }));
     await waitFor(() => {
       expect(screen.getByText('novembre 2026')).toBeDefined();
