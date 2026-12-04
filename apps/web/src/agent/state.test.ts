@@ -1,7 +1,14 @@
 import { AgentStatusSchema, CreatorOverviewSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { agentStateOf, pauseChoices, pillStatusLabel, withPersona, type AgentStateInput } from './state';
+import {
+  agentStateOf,
+  canSwitch,
+  pauseChoices,
+  pillStatusLabel,
+  withPersona,
+  type AgentStateInput,
+} from './state';
 
 import { clockAt } from '@/scheduling/time';
 
@@ -213,5 +220,26 @@ describe('an AI outage (recette 27/11, A9)', () => {
         'outage',
       );
     }
+  });
+});
+
+describe('canSwitch (ADR 0148 § 1, grande recette 04/12, L08-C15)', () => {
+  it('gives her switch to the owner, an active manager and the operator of the creator', () => {
+    expect(canSwitch({ role: 'owner', team: null, teamScope: 'owner' })).toBe(true);
+    expect(
+      canSwitch({ role: 'operator', team: { role: 'manager', status: 'active' }, teamScope: 'agency' }),
+    ).toBe(true);
+    // The account without a team row: the Dashboard gives him Arrêt and Copilote, her card and her sheet too.
+    expect(canSwitch({ role: 'operator', team: null, teamScope: 'self' })).toBe(true);
+  });
+
+  it('never gives it to a chatter, a manager on leave nor the creator', () => {
+    expect(
+      canSwitch({ role: 'operator', team: { role: 'chatter', status: 'active' }, teamScope: 'self' }),
+    ).toBe(false);
+    expect(
+      canSwitch({ role: 'operator', team: { role: 'manager', status: 'on_leave' }, teamScope: 'self' }),
+    ).toBe(false);
+    expect(canSwitch({ role: 'creator', team: null, teamScope: 'self' })).toBe(false);
   });
 });

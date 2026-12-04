@@ -131,13 +131,13 @@ describe('worker (Graphile, ADR 0006)', () => {
   });
 
   it('is ready with a fresh heartbeat, not ready once it is 90 s old or gone', async () => {
-    expect(await app.readiness()).toMatchObject({
+    expect(await checkReadiness(app.db.db, app.adminDb.db)).toMatchObject({
       isReady: true,
       checks: { database: true, migrations: true, worker: true },
     });
 
     await worker.stop();
-    expect((await app.readiness()).checks.worker).toBe(false);
+    expect((await checkReadiness(app.db.db, app.adminDb.db)).checks.worker).toBe(false);
 
     const heartbeatAged = async (seconds: number): Promise<boolean> => {
       await test.admin.db.execute(sql`delete from worker_heartbeats`);
@@ -145,20 +145,20 @@ describe('worker (Graphile, ADR 0006)', () => {
         insert into worker_heartbeats (worker_id, hostname, version, last_seen_at)
         values ('other', 'host', 'test', now() - make_interval(secs => ${seconds}))
       `);
-      return (await app.readiness()).checks.worker;
+      return (await checkReadiness(app.db.db, app.adminDb.db)).checks.worker;
     };
     expect(await heartbeatAged(30)).toBe(true);
     expect(await heartbeatAged(91)).toBe(false);
   });
 
   it('counts the jobs Graphile gave up on, without making the API unready', async () => {
-    const before = (await app.readiness()).deadJobs ?? 0;
+    const before = (await checkReadiness(app.db.db, app.adminDb.db)).deadJobs ?? 0;
     await test.admin.db.execute(sql`
       select graphile_worker.add_job('conversation.respond', '{}'::json, max_attempts => 1, run_at => now() + interval '1 day')`);
     await test.admin.db.execute(sql`
       update graphile_worker._private_jobs set attempts = max_attempts, last_error = 'test'
       where id = (select max(id) from graphile_worker._private_jobs)`);
-    const readiness = await app.readiness();
+    const readiness = await checkReadiness(app.db.db, app.adminDb.db);
     expect(readiness.deadJobs).toBe(before + 1);
     expect(readiness.checks.database).toBe(true);
   });

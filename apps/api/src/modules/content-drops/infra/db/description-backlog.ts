@@ -18,6 +18,17 @@ const switchedOn = (creatorId: string | null) =>
   sql`c.archived_at is null and (${creatorId}::uuid is null or c.id = ${creatorId}::uuid)`;
 
 /**
+ * The backlog's jobs, one at a time each in a queue of their own (grande recette 04/12): enqueued by hundreds at once,
+ * they went ahead of every fan's answer, every approved send and every alert due at the same minute, the worker's few
+ * places taken by the vision for tens of minutes. A medium dropped now is enqueued outside them, as before.
+ */
+export const BACKLOG_QUEUES = {
+  describe: 'backlog:describe',
+  summarize: 'backlog:summarize',
+  thumbnail: 'backlog:thumbnail',
+} as const;
+
+/**
  * Each medium of a live drop with no description of now: none for a drop, or only the vision's of an older prompt,
  * and none a human wrote or validated (ADR 0083 § 2, ADR 0030 § 3), nor one the vision failed on at each of its tries
  * (left to the agency, recette créatrice 2). Enqueued under the medium's key, keeping the time of a job waiting.
@@ -32,6 +43,7 @@ async function enqueueMedia(
     select count(public.enqueue_job(
       task => 'content_drops.describe_file',
       payload => jsonb_build_object('creatorId', q.creator_id, 'mediaAssetId', q.id, 'correlationId', ${correlationId}::text),
+      queue_name => ${BACKLOG_QUEUES.describe}::text,
       max_attempts => ${JOB_MAX_ATTEMPTS['content_drops.describe_file']}::int,
       job_key => 'content_drops.describe_file:' || q.id,
       job_key_mode => 'preserve_run_at'
@@ -72,6 +84,7 @@ async function enqueueScripts(
     select count(public.enqueue_job(
       task => 'content_drops.summarize_script',
       payload => jsonb_build_object('creatorId', q.creator_id, 'dropId', q.id, 'correlationId', ${correlationId}::text),
+      queue_name => ${BACKLOG_QUEUES.summarize}::text,
       max_attempts => ${JOB_MAX_ATTEMPTS['content_drops.summarize_script']}::int,
       job_key => 'content_drops.summarize_script:' || q.id,
       job_key_mode => 'preserve_run_at'

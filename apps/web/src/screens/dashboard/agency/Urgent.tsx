@@ -1,12 +1,14 @@
 import type { CreatorTodo } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useRouteContext } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { Chevron } from '../parts';
 
 import { lengthOf } from '@/scheduling/time';
 import { todosAcrossQuery } from '@/screens/tracking/api';
+import { railLabel, railOf } from '@/shell/nav';
+import { Failure } from '@/shell/states';
 
 /** At most this many lines: the rest one tap away, in Suivi. */
 const SHOWN = 3;
@@ -15,11 +17,20 @@ const SHOWN = 3;
  * « Ils t'attendent » (grande recette 21/11, point 2, validé par Charles): « À traiter » of every creator followed, at the
  * top of the agency's Dashboard, so it never opens on figures while fans wait. Red for the grave lines (a possible minor,
  * consent, distress), amber for the rest; three at most, the gravest then the longest waiting, as the server orders
- * them. Nothing while nothing waits.
+ * them. Nothing while nothing waits. A read that fails says so: it must never look like « nobody waits », since a
+ * possible minor may be among them (grande recette 04/12).
  */
 export function UrgentCard({ opensTracking }: { opensTracking: boolean }): JSX.Element | null {
   const query = useQuery({ ...todosAcrossQuery, enabled: opensTracking });
   const navigate = useNavigate();
+  const { user } = useRouteContext({ from: '__root__' });
+  if (opensTracking && query.isError && query.data === undefined) {
+    return (
+      <Failure title="Impossible de lire qui t’attend" onRetry={() => void query.refetch()}>
+        {`Ouvre ${railLabel(railOf(user), '/suivi')} ou réessaie dans un instant.`}
+      </Failure>
+    );
+  }
   const items = query.data?.items ?? [];
   if (!opensTracking || items.length === 0) return null;
   const grave = items.filter((todo) => todo.tone === 'bad').length;

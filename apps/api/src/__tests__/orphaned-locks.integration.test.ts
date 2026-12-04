@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
 import { countOrphanedJobs, releaseIdleLocks, releaseOrphanedLocks } from '../orphaned-locks';
+import { checkReadiness } from '../readiness';
 import { startWorker } from '../worker-runner';
 
 import { testConfig } from './support/config';
@@ -79,7 +80,7 @@ describe('locks of dead workers', () => {
     await lockedJob('conv:fresh', 'pool-starting', 1);
 
     expect(await countOrphanedJobs(test.service.db)).toBe(2);
-    expect((await app.readiness()).orphanedJobs).toBe(2);
+    expect((await checkReadiness(app.db.db, app.adminDb.db)).orphanedJobs).toBe(2);
 
     expect((await releaseOrphanedLocks(test.service.db)).sort()).toEqual(['pool-dead', 'pool-never-seen']);
     expect(await locksOf('conv:dead')).toEqual([{ locked_by: null, queue_locked_by: null }]);

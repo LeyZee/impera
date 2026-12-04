@@ -21,5 +21,6 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0041** · [Factures : l'attestation de résidence fiscale conditionne le versement, pas la facture](../adr/0041-tax-residence-gates-the-transfer.md) — acceptée
 - **0072** · [Paie : le relevé final d'un membre parti est celui de la quinzaine de son départ, et son solde négatif s'éteint](../adr/0072-departed-member-final-statement-and-written-off-balance.md) — acceptée
 - **0084** · [La quinzaine vérifiée peut être la première payée sur les ventes Reveal](../adr/0084-checked-fortnight-paid-on-platform-net.md) — acceptée
+- **0165** · [« Où te verser » : le membre écrit où il est payé, scellé, et seul le propriétaire le lit](../adr/0165-where-to-pay-a-member.md) — proposée, pas encore acceptée
 
 Retour au [sommaire des règles](README.md).
