@@ -58,6 +58,7 @@ export function AlertHistoryPage({
   canDecide,
   isOwner,
   nav,
+  section = 'Suivi',
 }: {
   /** The conversation open in the reader (`/suivi/alertes?conversation=<id>`). */
   selected: string | null;
@@ -67,6 +68,8 @@ export function AlertHistoryPage({
   isOwner: boolean;
   /** Suivi's sub-views. */
   nav: ReactNode;
+  /** The section's name: « À répondre » for the agency. */
+  section?: string;
 }): JSX.Element {
   const creatorsQuery = useCreators();
   const creators = creatorsQuery.data ?? [];
@@ -96,7 +99,7 @@ export function AlertHistoryPage({
     <Page className={selected === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader
         // The section above, the open tab as the title (recette visuelle 16/11, T2).
-        eyebrow={suiviEyebrow(creators.length === 1 ? creators[0]?.displayName : undefined)}
+        eyebrow={suiviEyebrow(creators.length === 1 ? creators[0]?.displayName : undefined, section)}
         title={screenLabel('/suivi/alertes')}
         lead={
           <>

@@ -1,6 +1,5 @@
 import {
   AuditEntryIdSchema,
-  CreatorRhythmSchema,
   WeekAdjustmentSchema,
   newId,
   type CreatorRhythm,
@@ -18,20 +17,21 @@ import {
 
 import { CreatorWeekForbidden, WeekAdjustmentInvalid } from '../../domain/errors';
 import { mondayOf } from '../../domain/plan';
+import { rhythmOfStored } from '../../domain/rhythm';
 
 const { auditLog, creatorRhythms, creatorWeekAdjustments } = schema;
 
 /**
  * Her rhythm in the caller's transaction (audit du 03/12), under its policies: herself, her team, or the week's job.
- * `null` while the owner entered none, or turned it off. A row that no longer reads is refused loudly: a rhythm is
- * never guessed.
+ * `null` while the owner entered none, or turned it off. A retired key is dropped; a row that otherwise no longer
+ * reads is refused loudly: a rhythm is never guessed.
  */
 export async function rhythmIn(tx: Transaction, creatorId: string): Promise<CreatorRhythm | null> {
   const [row] = await tx
     .select({ rhythm: creatorRhythms.rhythm })
     .from(creatorRhythms)
     .where(eq(creatorRhythms.creatorId, creatorId));
-  return row?.rhythm == null ? null : CreatorRhythmSchema.parse(row.rhythm);
+  return row?.rhythm == null ? null : rhythmOfStored(row.rhythm);
 }
 
 /** Her rhythm as her team reads it and the owner enters it (audit du 03/12). */

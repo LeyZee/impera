@@ -2,6 +2,7 @@ import {
   CRM_RAILS,
   CRM_SECTION_LABELS,
   CRM_SECTIONS,
+  crmSectionLabel,
   railKindOf,
   type CrmSection,
   type Me,
@@ -142,6 +143,7 @@ export function railOf(me: Me): Rail {
     to,
     family,
     ...itemOf(to),
+    label: crmSectionLabel(kind, to),
   });
   const items: NavItem[] = [];
   for (const [to, family] of layout.sections) if (isReady(to)) items.push(item(to, family));
@@ -203,6 +205,7 @@ export function sectionLabel(section: Section): string {
 const SCREENS = {
   '/creatrices/structures': 'Structures',
   '/suivi': 'Conversations',
+  '/suivi/conversations': 'Conversations',
   '/suivi/fans': 'Fans',
   '/suivi/alertes': 'Alertes',
   '/equipe/planning': 'Planning',

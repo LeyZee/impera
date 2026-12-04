@@ -60,6 +60,15 @@ x-api-env: &api-env
   IMPERA_INLINE_WORKER: '0'
 
 # The same image for the three Node services; Docker's cache builds it once.
+# Supabase's certificate authority, which `sslrootcert=/data/supabase-ca.crt` in the database URLs points to
+# (deploy.md § 1.1, step 4). A public certificate, not a secret: the file sits on the server, read-only in each container
+# that reaches the base. Coolify cannot add a mount to a Compose resource from its interface, so it is declared here.
+x-supabase-ca: &supabase-ca
+  type: bind
+  source: ${SUPABASE_CA_FILE:-/data/impera/supabase-ca.crt}
+  target: /data/supabase-ca.crt
+  read_only: true
+
 x-api-image: &api-image
   build: { context: ., dockerfile: apps/api/Dockerfile }
   image: impera-api:${SOURCE_COMMIT:-local}
@@ -73,6 +82,7 @@ services:
       <<: *api-env
       # The owner, which the migrations run as.
       DATABASE_ADMIN_URL: ${DATABASE_ADMIN_URL:?}
+    volumes: [*supabase-ca]
     restart: 'no'
     healthcheck: { disable: true }
 
@@ -93,6 +103,7 @@ services:
     environment:
       <<: *api-env
       DATABASE_ADMIN_URL: ${DATABASE_ADMIN_URL:?}
+    volumes: [*supabase-ca]
     restart: 'no'
     healthcheck: { disable: true }
 
@@ -101,6 +112,7 @@ services:
     environment: *api-env
     volumes:
       - training:/data/training
+      - *supabase-ca
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
@@ -117,6 +129,7 @@ services:
       # The ping of the outside watcher (OPS-22, deploy.md § 1.6): on the worker only, whoever knows it can beat in its
       # place. Empty: nothing leaves, and a stopped worker warns no one.
       WORKER_HEARTBEAT_URL: ${WORKER_HEARTBEAT_URL:-}
+    volumes: [*supabase-ca]
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
@@ -165,6 +178,7 @@ services:
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
       BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
       BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+    volumes: [*supabase-ca]
     depends_on:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped

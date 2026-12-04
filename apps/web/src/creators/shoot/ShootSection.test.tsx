@@ -14,7 +14,6 @@ const RHYTHM = {
   massDmPerWeek: 2,
   scriptEveryDays: 10,
   scriptsInStock: 1,
-  giftsPerSession: 1,
   giftsInStock: 1,
   voiceBeepsInStock: 1,
   voiceRealsInStock: 1,

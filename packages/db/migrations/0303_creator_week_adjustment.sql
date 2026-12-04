@@ -1,5 +1,5 @@
 -- Onglet « Tournage » (03/12): one week of her to-do changed for that week only, by the owner. Read by her team and
--- the week's job, never by her. Number 0303 given by Bilan (03/12), on top of #1116 (0301).
+-- the week's job, never by her. Number 0303 given by Bilan (03/12), on top of 0302 (#1117).
 CREATE TABLE "creator_week_adjustments" (
 	"creator_id" uuid NOT NULL,
 	"week" date NOT NULL,

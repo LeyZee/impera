@@ -12,6 +12,8 @@ import {
 import { eq, schema, sql, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
+import { resumedOf } from '../../domain/resumed';
+
 /**
  * What a fan paid her, as « Fans » reads it (ADR 0124): the platform's register, his sales less their refunds, by
  * currency, VAT included as Reveal shows it; his dollars at the last known rate, none known and they do not count.
@@ -122,7 +124,10 @@ export async function fanStanding(
   const { tiers, rateMicros } = await tiersAndRate(tx, creatorId);
   const result = await tx.execute(sql`
     with ${paidTables(creatorId)}
-    select coalesce(p.eur_minor, 0) as eur_minor, coalesce(p.usd_minor, 0) as usd_minor, f.first_seen_at,
+    select coalesce(p.eur_minor, 0) as eur_minor, coalesce(p.usd_minor, 0) as usd_minor,
+           -- A fan resumed (« fan repris »): never « new » since Impera first saw him; known long without a date.
+           case when f.resumed is true then coalesce(least(f.platform_since, f.first_seen_at), 'epoch'::timestamptz)
+                else f.first_seen_at end as first_seen_at,
            p.last_purchase_at
       from fans f
       left join paid p on p.account = f.platform_account_id and p.fan = f.platform_fan_id
@@ -135,4 +140,53 @@ export async function fanStanding(
     spentMinor,
     lastPurchaseAt: row.last_purchase_at?.toISOString() ?? null,
   };
+}
+
+const ResumedRowsSchema = z.array(
+  z.object({
+    read: z.boolean().nullable(),
+    platform_since: z
+      .union([z.string(), z.date()])
+      .nullable()
+      .transform((v) => (v === null ? null : v instanceof Date ? v : new Date(v))),
+    first_poll_at: z
+      .union([z.string(), z.date()])
+      .nullable()
+      .transform((v) => (v === null ? null : v instanceof Date ? v : new Date(v))),
+    bought_before: z.boolean(),
+  }),
+);
+
+/**
+ * Whether his conversation existed before Impera (« fan repris », 03/12/2026, `resumedOf`): the poll's reading of the
+ * platform, else his messages before her account's first read, else a pay-per-view of his in her register before the
+ * first message Impera holds of him. `undefined` when he is not resumed.
+ */
+export async function fanResumed(
+  tx: Transaction,
+  creatorId: CreatorId,
+  fanId: FanId,
+  firstMessageAt: Date | null,
+): Promise<{ readonly platformSince: Date | null } | undefined> {
+  const before = firstMessageAt === null ? null : firstMessageAt.toISOString();
+  const result = await tx.execute(sql`
+    select f.resumed as read, f.platform_since, a.first_poll_at,
+           exists (
+             select 1 from platform_sales s
+              where s.creator_id = ${creatorId}::uuid and s.platform_account_id = f.platform_account_id
+                and s.platform_fan_id = f.platform_fan_id and s.event = 'sale' and s.sale_type = 'ppv'
+                and (${before}::timestamptz is null or s.occurred_at < ${before}::timestamptz)
+           ) as bought_before
+      from fans f
+      join platform_accounts a on a.id = f.platform_account_id
+     where f.id = ${fanId}::uuid and f.creator_id = ${creatorId}::uuid`);
+  const [row] = ResumedRowsSchema.parse(result.rows);
+  if (row === undefined) return undefined;
+  return resumedOf({
+    read: row.read,
+    platformSince: row.platform_since,
+    firstMessageAt,
+    firstPollAt: row.first_poll_at,
+    boughtBefore: row.bought_before,
+  });
 }

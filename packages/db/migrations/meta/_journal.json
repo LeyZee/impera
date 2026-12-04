@@ -1622,7 +1622,14 @@
     {
       "idx": 231,
       "version": "7",
-      "when": 1796337167800,
+      "when": 1796336005626,
+      "tag": "0302_resumed_fans",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1796336065626,
       "tag": "0303_creator_week_adjustment",
       "breakpoints": true
     }

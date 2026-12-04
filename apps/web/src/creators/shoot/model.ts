@@ -24,7 +24,7 @@ import {
 type TemplateKey =
   | 'sessionsPerWeek'
   | 'scriptEveryDays'
-  | 'giftsPerSession'
+  | 'giftsInStock'
   | 'feedVideosPerDay'
   | 'instagramReelsPerDay'
   | 'instagramPostsPerDay'
@@ -99,9 +99,9 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     source: 'gift',
     name: 'Cadeaux',
     kind: 'Courts et inédits, jamais vus ailleurs, jamais nus',
-    free: 'Pendant la séance, sans temps en plus',
+    free: 'Pendant ses séances, ce qui manque à la réserve, sans temps en plus',
     icon: 'gift',
-    template: { key: 'giftsPerSession', min: 0, max: 10, unit: () => 'par séance' },
+    template: { key: 'giftsInStock', min: 0, max: 30, unit: () => 'en réserve' },
     week: null,
     minutes: null,
   },
@@ -245,8 +245,6 @@ export function linesOf(rhythm: CreatorRhythm, mode: Mode, adjustment: WeekAdjus
     const perWeekCount = changed ?? template;
     const each = def.minutes === null ? 0 : rhythm[def.minutes];
     const minutes = def.source === 'script' ? each : each * perWeekCount;
-    const sessions =
-      mode.kind === 'week' ? (adjustment?.sessionsPerWeek ?? rhythm.sessionsPerWeek) : rhythm.sessionsPerWeek;
     const common = { def, minutes, outputs: outputsOf(rhythm, def.source) };
     if (mode.kind === 'week' && def.week !== null)
       return {
@@ -267,7 +265,8 @@ export function linesOf(rhythm: CreatorRhythm, mode: Mode, adjustment: WeekAdjus
       max: def.template.max,
       was: null,
       locked: mode.kind === 'week',
-      perWeek: def.source === 'gift' ? rhythm.giftsPerSession * sessions : perWeekCount,
+      // Her gifts are a reserve her sessions top up (#1128): never a count of the week.
+      perWeek: def.source === 'gift' ? 0 : perWeekCount,
     };
   });
 }
@@ -444,7 +443,6 @@ export const MINUTES_FIELDS: readonly SettingField[] = [
 export const RESERVE_FIELDS: readonly SettingField[] = [
   { key: 'massDmPerWeek', label: 'Mass DM', min: 0, max: 21, step: 1, unit: 'par semaine' },
   { key: 'scriptsInStock', label: 'Scripts en réserve', min: 0, max: 30, step: 1, unit: '' },
-  { key: 'giftsInStock', label: 'Cadeaux en réserve', min: 0, max: 30, step: 1, unit: '' },
   { key: 'voiceBeepsInStock', label: 'Vocaux « bip » en réserve', min: 0, max: 30, step: 1, unit: '' },
   { key: 'voiceRealsInStock', label: 'Vrais vocaux en réserve', min: 0, max: 30, step: 1, unit: '' },
   { key: 'revealDaysAhead', label: 'Avance du coffre Reveal', min: 1, max: 30, step: 1, unit: 'jours' },
@@ -477,7 +475,6 @@ export const STARTING_RHYTHM: CreatorRhythm = {
   massDmPerWeek: 0,
   scriptEveryDays: 1,
   scriptsInStock: 0,
-  giftsPerSession: 0,
   giftsInStock: 0,
   voiceBeepsInStock: 0,
   voiceRealsInStock: 0,

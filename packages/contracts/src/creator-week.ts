@@ -321,8 +321,10 @@ export const CreatorRhythmSchema = z.strictObject({
   scriptEveryDays: z.number().int().min(1).max(90),
   /** Reveal: complete scripts the AI should have in reserve. */
   scriptsInStock: inStock,
-  /** Reveal: photos kept from each session for the gifts to the whales, and the gifts kept in reserve. */
-  giftsPerSession: perDay,
+  /**
+   * Reveal: the gifts to the whales kept in reserve. The one count for her coffre and her week (audit du 03/12): her
+   * sessions bring back what the coffre lacks.
+   */
   giftsInStock: inStock,
   /** Reveal: her voice in reserve, the beep and the real ones. */
   voiceBeepsInStock: inStock,

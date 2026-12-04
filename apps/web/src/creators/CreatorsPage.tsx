@@ -51,6 +51,7 @@ import './sheet.css';
 import { AgentSwitch } from '@/agent/AgentSwitch';
 import { canSwitch, withPersona } from '@/agent/state';
 import { FansSheet } from '@/screens/fans/FansSheet';
+import { useWaiting } from '@/screens/fans/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { StructuresView } from '@/scripts/StructuresPage';
 import { CreatorSetupBlock } from '@/setup/SetupBlocks';
@@ -202,6 +203,9 @@ export function CreatorsPage({
   const listing = current === undefined && !showForm;
   // The router keeps each member to their sheets (`sheetsFor`); here they also need a creator.
   const sheets = sheetsFor(user);
+  const waiting = useWaiting(sheets.includes('fans'));
+  const unansweredHere =
+    waiting.data?.perCreator.find((one) => one.creatorId === current?.id)?.unanswered ?? 0;
   /** The sheet a card of the list opens, and the one on screen: the address's, when this member opens it. */
   const shown: CreatorTab = sheets.includes(tab) ? tab : (sheets[0] ?? 'persona');
   const shownTab = tabOf(shown);
@@ -558,6 +562,13 @@ export function CreatorsPage({
                   search: sheetSearch(sheets, first, selected),
                   current: shownTab === name,
                   label: TAB_LABELS[name],
+                  // Her fans « Sans réponse » on her Fans tab, the count of « À répondre » (écran des fans).
+                  ...(name === 'fans' && unansweredHere > 0
+                    ? {
+                        count: unansweredHere,
+                        countLabel: `${String(unansweredHere)} ${unansweredHere > 1 ? 'fans sans réponse' : 'fan sans réponse'}`,
+                      }
+                    : {}),
                 }))}
               />
             ) : undefined

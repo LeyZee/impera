@@ -25,6 +25,7 @@ function deps(unreadable: ReadonlySet<string>, unset: ReadonlySet<string> = new 
               scripts: [],
               lastScriptAt: null,
               instagram: { posts: 0, reels: 0, stories: 0 },
+              gifts: 0,
               rhythm: unset.has(creatorId) ? null : DEMO_RHYTHM,
               adjustment: null,
             }),

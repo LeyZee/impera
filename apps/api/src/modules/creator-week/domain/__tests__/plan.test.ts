@@ -31,7 +31,9 @@ const facts = (
   lastScriptOn: string | null = RECENT,
   // Her Instagram held by default, so that each test reads its own lines (the demo rhythm's week of it).
   instagram = { posts: 14, reels: 7, stories: 28 },
-) => ({ stock, scripts, lastScriptOn, instagram });
+  // Her gifts held by default too (the demo rhythm's reserve).
+  gifts = DEMO_RHYTHM.giftsInStock,
+) => ({ stock, scripts, lastScriptOn, instagram, gifts });
 
 describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', () => {
   it('asks each script, the boudoir sessions the stock lacks, the daily videos as one line, never a story (Charles, 27/11)', () => {
@@ -50,11 +52,35 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
   });
 
   it('says on a session’s sheet all it feeds: its post, its Mass DM, the gifts never nude', () => {
-    const [session] = weekNeeds(facts({ sessions: 2, videos: 7, stories: 7 }), WEEK, SETTINGS);
+    const lacking = DEMO_RHYTHM.giftsInStock - 1;
+    const [session] = weekNeeds(
+      facts({ sessions: DEMO_RHYTHM.sessionsPerWeek - 1, videos: 7, stories: 7 }, [], RECENT, undefined, 1),
+      WEEK,
+      SETTINGS,
+    );
     expect(session?.sheet).toContain('Mass DM');
     expect(session?.sheet).toContain(
-      '2 jolies photos sexy rien que pour les cadeaux, jamais publiées, jamais nues.',
+      `${String(lacking)} jolies photos sexy rien que pour les cadeaux, jamais publiées, jamais nues.`,
     );
+  });
+
+  it('asks the gifts her coffre lacks, shared across her sessions, and none when it is full (audit du 03/12)', () => {
+    const giftsOn = (gifts: number): number[] =>
+      weekNeeds(facts({ sessions: 0, videos: 7, stories: 7 }, [], RECENT, undefined, gifts), WEEK, SETTINGS)
+        .filter((need) => need.need === 'feed_shoot')
+        .map((need) => Number(/(\d+) joli/.exec(need.sheet ?? '')?.[1] ?? 0));
+    const sessions = DEMO_RHYTHM.sessionsPerWeek;
+    const empty = giftsOn(0);
+    expect(empty).toHaveLength(sessions);
+    expect(empty.reduce((sum, n) => sum + n, 0)).toBe(DEMO_RHYTHM.giftsInStock);
+    expect(Math.max(...empty) - Math.min(...empty)).toBeLessThanOrEqual(1);
+    const full = weekNeeds(facts({ sessions: 0, videos: 7, stories: 7 }), WEEK, SETTINGS).filter(
+      (need) => need.need === 'feed_shoot',
+    );
+    for (const session of full) {
+      expect(session.sheet).not.toContain('cadeaux');
+      expect(session.sheet).toContain('Mass DM');
+    }
   });
 
   it('asks nothing a full stock covers, and never makes up an idea', () => {

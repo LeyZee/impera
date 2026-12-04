@@ -24,7 +24,6 @@ const RHYTHM = CreatorRhythmSchema.parse({
   massDmPerWeek: 2,
   scriptEveryDays: 10,
   scriptsInStock: 1,
-  giftsPerSession: 1,
   giftsInStock: 1,
   voiceBeepsInStock: 1,
   voiceRealsInStock: 1,
@@ -58,7 +57,12 @@ describe('her to-do as the owner reads it (onglet « Tournage »)', () => {
       unit: 'tous les 10 jours',
       minutes: 50,
     });
-    expect(lines.find((line) => line.def.source === 'gift')).toMatchObject({ perWeek: 2, minutes: 0 });
+    expect(lines.find((line) => line.def.source === 'gift')).toMatchObject({
+      value: 1,
+      unit: 'en réserve',
+      perWeek: 0,
+      minutes: 0,
+    });
   });
 
   it('reads a week as weekly totals, what it changes marked with her rhythm’s value', () => {

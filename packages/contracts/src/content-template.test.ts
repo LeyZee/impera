@@ -74,7 +74,6 @@ describe('one week of her to-do changed for that week only', () => {
     massDmPerWeek: 1,
     scriptEveryDays: 10,
     scriptsInStock: 1,
-    giftsPerSession: 1,
     giftsInStock: 1,
     voiceBeepsInStock: 1,
     voiceRealsInStock: 1,
