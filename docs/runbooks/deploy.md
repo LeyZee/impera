@@ -324,6 +324,58 @@ Avant le premier dépôt réel d'une créatrice (CR-06 b, ADR 0055 § 3). Son t�
 6. **La place disque du worker** (ADR 0070 § 4) : le worker écrit chaque fichier reçu dans son dossier temporaire (`/tmp` du conteneur, sur le disque du VPS), brut et nettoyé, et prend 2,5 fois son poids avant de commencer. Garder au moins **30 Go libres** sur le VPS pour qu'une vidéo de 10 Gio passe ; sinon le job revient toutes les 15 minutes, et le fichier est refusé (« n'est pas arrivé à temps ») quand le brut disparaît du bucket, au bout de 24 h. Une conversion (ProRes, MKV en VP9…) occupe tous les cœurs moins un, une à la fois ; un redéploiement pendant une conversion la fait reprendre au début.
 7. **L'essai** : la créatrice de recette dépose une photo depuis son téléphone ; le dépôt passe à « Reçu », et un objet existe sous `incoming/<créatrice>/<fichier>` jusqu'au nettoyage. Un dépôt retiré pendant l'envoi n'y laisse rien.
 
+### 4.5 Observer le budget du stockage
+
+Le seuil commun de 1,50 € TTC couvre l'export chiffré et le bucket de copie, utilisé pour les factures et certains
+justificatifs. On peut le simuler sur le PC avec un relevé de consommation, puis utiliser les tailles constatées après
+un déploiement autorisé. Le calcul est indépendant des envois.
+
+1. Relever dans Scaleway le total TTC du mois pour ces deux projets de stockage, et la date UTC jusqu'à laquelle
+   la consommation est connue. Relever le volume stocké par bucket, anciennes versions et parties d'envois multipart
+   comprises, à une date cohérente avec celle de la facturation. Si un chiffre manque, reporter la mesure plutôt
+   que supposer qu'il vaut zéro.
+2. Préparer un fichier JSON local encodé en UTF-8 à partir de l'exemple ci-dessous. Renseigner les tarifs TTC de chaque bucket, avant
+   remises, et les octets de trafic sortant restant à facturer. En cas de doute sur la franchise restante, compter
+   tout le trafic sortant anticipé. Les valeurs d'exemple sont fictives.
+3. Pour observer des tailles réelles après un déploiement autorisé, activer `STORAGE_BUDGET_OBSERVE=1`. Relever les
+   lignes `storage_budget_upload` de `backup`, `api` et `worker`. Reporter leur `bucketRole` et leur nombre
+   d'octets dans `uploads`, dans l'ordre des tentatives. Choisir les envois que le relevé ne compte pas encore.
+   Les lignes représentent des **tentatives**, y compris les refus et les reprises. Le journal de l'application
+   doit laisser passer les messages de niveau `info`.
+4. Exécuter `node scripts/observe-storage-budget.mjs <releve.json>` sur le PC. Le rapport donne l'estimation
+   sans envoi et après chaque ajout, avec `atOrAboveThreshold` au seuil compris. Les scénarios cumulent les octets
+   à partir de la date du relevé et supposent qu'ils restent jusqu'à la fin du mois. Ils arrondissent les Go, les
+   heures entamées et le total TTC vers le haut et ignorent les futures expirations.
+
+```json
+{
+  "asOf": "2028-04-15T12:00:00.000Z",
+  "accruedCentsTtc": 146,
+  "buckets": {
+    "backups": {
+      "storedBytes": 50000000,
+      "storageRateNanoEurosPerGbHourTtc": 30000,
+      "forecastBillableEgressBytes": 0,
+      "egressRateNanoEurosPerGbTtc": 15000000
+    },
+    "invoiceCopy": {
+      "storedBytes": 50000000,
+      "storageRateNanoEurosPerGbHourTtc": 30000,
+      "forecastBillableEgressBytes": 0,
+      "egressRateNanoEurosPerGbTtc": 15000000
+    }
+  },
+  "uploads": [
+    { "bucketRole": "backups", "bytes": 1000000000 },
+    { "bucketRole": "invoiceCopy", "bytes": 250000 }
+  ]
+}
+```
+
+Un nano-euro vaut un milliardième d'euro. Le rapport compare une projection au seuil et ne change ni les écritures,
+ni les droits, ni les alertes Scaleway. Le bucket des médias et le coffre principal sont hors calcul. La facture peut
+aussi comprendre d'autres usages et des coûts qui n'apparaissent pas encore dans la consommation.
+
 ## 5. Coupe-circuit
 
 Couper d'abord, comprendre ensuite (`incident.md`). Depuis le dashboard : Supervision → « Tout arrêter ». Sans dashboard, par le service `ops` (ci-dessous) :
