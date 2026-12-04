@@ -78,6 +78,22 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     expect(welcomeRoleOf({ ...base, role: 'owner' })).toBeNull();
     expect(welcomeRoleOf({ ...base, role: 'creator', team: null })).toBe('creator');
     expect(welcomeRoleOf(base)).toBe('chatter');
-    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' } })).toBe('manager');
+    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' }, teamScope: 'agency' })).toBe(
+      'manager',
+    );
+  });
+
+  it('gives a manager on leave the welcome of his menu, the chatter’s (fragility D-2)', () => {
+    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' }, teamScope: 'self' })).toBe(
+      'chatter',
+    );
+  });
+
+  it('gives the operator steps that lead to his own pages (recette 04/12, L07-09)', () => {
+    expect(welcomeRoleOf({ ...base, team: null })).toBe('operator');
+    const onGo = show({ ...base, team: null }, 'operator');
+    expect(screen.queryByText('Complète ton dossier')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Relier' }));
+    expect(onGo).toHaveBeenCalledWith('/compte/securite');
   });
 });

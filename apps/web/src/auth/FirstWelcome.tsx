@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { railKindOf, type Me } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { JSX, ReactNode } from 'react';
 
@@ -18,13 +18,16 @@ import { fetchOwnPasskeys } from '@/security/api';
  * the chatter's three steps before his first shift, the manager's places to look and what stays the owner's. Every
  * step opens its own page; « plus tard » opens the app, and what is not done waits in « À faire » or in Réglages.
  */
-export type WelcomeRole = 'creator' | 'chatter' | 'manager';
+export type WelcomeRole = 'creator' | 'chatter' | 'manager' | 'operator';
 
-/** Who gets a welcome: the owner sets the agency up himself and has none. */
+/**
+ * Who gets a welcome, and which: the one of the menu the account has (recette 04/12, L07-09). A manager on leave has
+ * the chatter's menu, so the chatter's welcome; an operator has no shift, no pay and no Moi, so a welcome of his own,
+ * whose steps lead to pages of his. The owner sets the agency up himself and has none.
+ */
 export function welcomeRoleOf(user: Me): WelcomeRole | null {
-  if (user.role === 'creator') return 'creator';
-  if (user.role !== 'operator') return null;
-  return user.team?.role === 'manager' ? 'manager' : 'chatter';
+  const kind = railKindOf(user);
+  return kind === 'owner' ? null : kind;
 }
 
 const firstNameOf = (user: Me): string => user.name.trim().split(/\s+/u)[0] ?? '';
@@ -48,6 +51,8 @@ export function FirstWelcome({
           <CreatorWelcome name={name} onGo={onGo} />
         ) : role === 'chatter' ? (
           <ChatterWelcome name={name} onGo={onGo} />
+        ) : role === 'operator' ? (
+          <OperatorWelcome name={name} onGo={onGo} />
         ) : (
           <ManagerWelcome name={name} user={user} onGo={onGo} />
         )}
@@ -254,6 +259,59 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           Plus tard
         </button>
         <p className="fw__note">Ces étapes restent dans « À faire » tant qu’elles ne sont pas faites.</p>
+      </div>
+    </>
+  );
+}
+
+/** The operator's: the extension and its link, on his own security page (no Moi in his menu, no shift, no pay). */
+function OperatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => void }): JSX.Element {
+  return (
+    <>
+      <Hello
+        name={name}
+        lead="Deux choses à faire sur ton ordinateur avant de suivre tes conversations. Compte cinq minutes."
+      />
+      <ol className="fw__steps">
+        <Step
+          n={1}
+          next
+          title="Installe l’extension Impera"
+          text="Ton outil sur Reveal : dans Chrome, à côté de la conversation."
+          action="Installer"
+          onClick={() => {
+            onGo('/aide/extension');
+          }}
+        />
+        <Step
+          n={2}
+          title="Relie-la à ton compte"
+          text="Dans Sécurité, « Relier l’extension » : un code à coller dans l’extension, une fois par navigateur."
+          action="Relier"
+          onClick={() => {
+            onGo('/compte/securite');
+          }}
+        />
+      </ol>
+      <div className="fw__foot nv-enter" style={{ '--nv-i': 4 }}>
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft"
+          onClick={() => {
+            onGo('/aide/extension');
+          }}
+        >
+          Commencer par l’extension
+        </button>
+        <button
+          type="button"
+          className="nv-btn nv-btn--plain nv-btn--sm fw__later"
+          onClick={() => {
+            onGo('/');
+          }}
+        >
+          Plus tard
+        </button>
       </div>
     </>
   );

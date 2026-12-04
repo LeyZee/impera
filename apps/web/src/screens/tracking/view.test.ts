@@ -257,6 +257,16 @@ describe('parseTrackingSearch', () => {
   });
 });
 
+describe('parseTrackingSearch and « À répondre » (recette 04/12, L07-11)', () => {
+  it('keeps the line open beside the list, only with its creator and only as ids', () => {
+    const fan = '0192f3a0-0000-7000-8000-000000000001';
+    const creator = '0192f3a0-0000-7000-8000-0000000000a1';
+    expect(parseTrackingSearch({ fan, creatrice: creator })).toEqual({ fan, creatrice: creator });
+    expect(parseTrackingSearch({ fan })).toEqual({});
+    expect(parseTrackingSearch({ fan: '<script>', creatrice: creator })).toEqual({});
+  });
+});
+
 describe('bubblesFromText', () => {
   it('makes one bubble per line, and refuses what the server would refuse', () => {
     expect(bubblesFromText('Coucou toi\n\n  Tu fais quoi ?  ')).toEqual(['Coucou toi', 'Tu fais quoi ?']);

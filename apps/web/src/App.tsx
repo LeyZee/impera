@@ -16,6 +16,7 @@ import { forgetChosenPassword } from './auth/chosen-password';
 import { markCodesUnconfirmed } from './auth/codes-pending';
 import { markFirstStep, readSession, SessionServerError, signOut, unkeptBackupCodes } from './auth/session';
 import { watchSessionEnd } from './auth/session-end';
+import { leaveWelcomeFor } from './auth/welcome-leave';
 import { listenForErrors } from './lib/error-reports';
 import { createQueryClient } from './lib/query-client';
 import { claimDevice, endSessionOnDevice, forgetDevice } from './pwa/device';
@@ -318,7 +319,11 @@ function SignedIn({
           role={welcome}
           onGo={(to) => {
             void markFirstStep('welcomed');
-            router.history.replace(to);
+            // Leaving for the home screen (« Plus tard », « Ouvrir le Dashboard », « Voir ma journée ») goes back to
+            // the page asked on the way in instead: a link, a notification touched meanwhile (recette 04/12, L07-10).
+            // A step that opens its own page still opens it.
+            const asked = router.history.location;
+            router.history.replace(leaveWelcomeFor(to, asked.pathname) ? asked.href : to);
             setWelcome(null);
           }}
         />

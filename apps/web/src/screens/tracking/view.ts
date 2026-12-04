@@ -314,6 +314,8 @@ export function storeListOrder(order: ListOrder): void {
 /** `/suivi?conversation=<id>`: the conversation the reader opens (the link of a Telegram alert, a line of the list). */
 export interface TrackingSearch {
   readonly conversation?: string;
+  /** The conversation open beside « À répondre » (owner, active manager), with `creatrice` (L07-11). */
+  readonly fan?: string;
   /**
    * The creator the conversation belongs to, when the link knows it (the Dashboard's fan reader): Suivi opens it
    * even outside her 200 latest conversations and her « À traiter ».
@@ -339,8 +341,10 @@ const isInstant = (value: unknown): value is string =>
  * A creator alone opens nothing.
  */
 export function parseTrackingSearch(search: Record<string, unknown>): TrackingSearch {
-  const { conversation, creatrice, alerte } = search;
-  if (!isId(conversation)) return {};
+  const { conversation, creatrice, alerte, fan } = search;
+  // « À répondre » keeps the line it opened in its address (recette 04/12, L07-11): the reload, « Précédent » and a link
+  // sent to someone find it again. Its conversation and her creator, both needed to read it.
+  if (!isId(conversation)) return isId(fan) && isId(creatrice) ? { fan, creatrice } : {};
   if (!isId(creatrice)) return { conversation };
   return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }
