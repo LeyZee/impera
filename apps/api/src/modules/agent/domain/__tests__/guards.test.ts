@@ -457,6 +457,24 @@ describe('voice guards', () => {
     expect(codes(['comme une gamine'])).toContain('minor_reference');
   });
 
+  it('never guesses his age under 18, an adult guess passes (Charles 04/12, « devine »)', () => {
+    for (const text of [
+      'je te donne 17 ans',
+      't’as 16 ans je dirais',
+      'je parie que t’as 17 ans',
+      'tu fais pas plus de 17 ans',
+      'I’d say you’re 16',
+    ])
+      expect(codes([text]), text).toContain('minor_reference');
+    for (const text of [
+      'je dirais 35 ans',
+      'je te donne 32 ans, j’ai bon ?',
+      't’as 15 ans d’expérience',
+      'devine mon âge',
+    ])
+      expect(codes([text]), text).not.toContain('minor_reference');
+  });
+
   it('lets a school outfit between adults through, never her or him as a minor (Charles 27/11)', () => {
     for (const text of [
       'je mets ma jupe d’écolière pour toi',

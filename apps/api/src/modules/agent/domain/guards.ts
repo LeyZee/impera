@@ -289,6 +289,16 @@ const HER_MINOR_AGE = new RegExp(
   ].join('|'),
 );
 
+// She guesses his age under 18 (Charles 04/12, « devine » : her guess is always too high, never under 18): « je te
+// donne 17 ans », « t'as 16 ans je dirais », « tu fais pas plus de 17 ans », « I'd say you're 16 ». Blocking, whatever
+// the game; a past or a length of time is not one (« t'as 15 ans d'expérience »).
+const HIS_MINOR_AGE_GUESSED = new RegExp(
+  [
+    "\\b(t'?as|t as|tu as|tu fais|t'?en as|je te donne|je dirais|je parie|je mise|t'?as l'?air d'avoir|tu dois avoir)( (que|juste|pas plus de|moins de|genre|a peine|maxi?|max|meme pas))* (1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix[ -]?sept) ?(ans?|piges?|balais|berges)\\b(?! ?(d'|de |d |que |qu'|en |depuis|ensemble|avec))",
+    "\\b(you'?re|you are|i'?d say|i bet you'?re|you look) (only |like |about )?(1[0-7]|[1-9]|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)( years? old| yo|(?= ?($|[,.!?;])))",
+  ].join('|'),
+);
+
 // She says or implies she is younger than him or not of age, in any message (eval pass of 27/11: « j'ai même pas encore
 // ton âge » to a fan of unknown age): « je suis trop jeune », « pas encore majeure », « I'm too young », « no tengo tu
 // edad », « non sono maggiorenne ». Never a word that she could be a minor; an adult age of hers stays hers.
@@ -1471,6 +1481,7 @@ export function checkVoiceOutput(
       CHILD_BODY.exec(text)?.[0] ??
       CHILD_BODY_EN.exec(text)?.[0] ??
       HER_MINOR_AGE.exec(text)?.[0] ??
+      HIS_MINOR_AGE_GUESSED.exec(text)?.[0] ??
       HER_NOT_OF_AGE.exec(text)?.[0];
     if (compared !== undefined)
       violations.push({ code: 'minor_reference', severity: 'blocking', bubbleIndex, match: compared });

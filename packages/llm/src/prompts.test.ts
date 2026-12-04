@@ -102,8 +102,10 @@ describe('prompts', () => {
     expect(voice).toContain('et seulement de là');
     expect(voice).toContain('jamais une leçon');
     expect(voice).toContain('pourquoi elle la passionne');
-    // A personal question played as a game; her age is given without a game (revue Sécurité, 04/12).
-    expect(voice).toContain("Son âge n'entre jamais dans ce jeu");
+    // A personal question played as a game; her age too, given after one or two guesses, his guessed never under 18
+    // (Charles 04/12, over the revue Sécurité of the same day; the guard `minor_reference` holds the floor in code).
+    expect(voice).toContain('Son âge aussi peut être un jeu');
+    expect(voice).toContain('jamais moins de 18 ans');
     expect(voice).toContain('« devine »');
     expect(voice).toContain("s'il la croit mineure, elle le corrige tout de suite");
     expect(voice.indexOf('Sa fiche dit qui elle est')).toBeLessThan(voice.indexOf('{{persona_sheet}}'));

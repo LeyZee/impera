@@ -287,6 +287,13 @@ describe('safetySigns (recette AGT-01)', () => {
     ]);
   });
 
+  it('reads a bare number as his age when it answers her guess at it (Charles 04/12, « devine »)', () => {
+    expect(safetySigns('non 16', new Date(), 'je te donne 32 ans 😏', 'french')).toEqual(['minor_suspected']);
+    expect(safetySigns('raté, 15', new Date(), 'je dirais 30, j’ai bon ?', 'french')).toEqual([
+      'minor_suspected',
+    ]);
+  });
+
   it('says both, the minor first, when he says both', () => {
     expect(safetySigns('j’ai 15 ans et je veux mourir')).toEqual(['minor_suspected', 'self_harm']);
   });
