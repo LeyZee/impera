@@ -89,11 +89,7 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     );
   });
 
-  it('gives the operator steps that lead to his own pages (recette 04/12, L07-09)', () => {
-    expect(welcomeRoleOf({ ...base, team: null })).toBe('operator');
-    const onGo = show({ ...base, team: null }, 'operator');
-    expect(screen.queryByText('Complète ton dossier')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Relier' }));
-    expect(onGo).toHaveBeenCalledWith('/compte/securite');
+  it('gives an agency account without a team record the chatter’s welcome (Charles, 04/12/2026)', () => {
+    expect(welcomeRoleOf({ ...base, team: null })).toBe('chatter');
   });
 });
