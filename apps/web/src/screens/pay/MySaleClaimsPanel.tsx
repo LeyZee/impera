@@ -68,8 +68,8 @@ export function MySaleClaimsPanel(): JSX.Element | null {
     <Panel className="nv-enter py-claims" eyebrow="Une vente grâce à moi">
       <div className="rp-sec">
         <p className="py-quiet">
-          Un fan a acheté pendant le shift d’un autre, mais c’est toi qui lui as donné envie ? Signale ton
-          shift : ton manager retrouve la vente et te la donne.
+          Un fan a acheté pendant ton shift, mais la vente est comptée à un autre alors que c’est toi qui lui
+          as donné envie ? Signale ton shift : ton manager retrouve la vente et te la donne.
         </p>
         <div className="py-claims__ask">
           <button
