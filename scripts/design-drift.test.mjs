@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rises, scan, scanMarkup } from './design-drift.mjs';
+import { rises, scan, scanMarkup, sharedClasses } from './design-drift.mjs';
 
 const rules = (css) => scan(css).map((h) => h.rule);
 
@@ -43,4 +43,14 @@ test('hand-made markup in a screen is counted', () => {
 test('the ratchet refuses any count that rises, and accepts one that falls', () => {
   assert.deepEqual(rises({ color: 4, svg: 2 }, { color: 5, svg: 1 }), [{ id: 'color', was: 4, now: 5 }]);
   assert.deepEqual(rises({ color: 4 }, { color: 3, blur: 1 }), [{ id: 'blur', was: 0, now: 1 }]);
+});
+
+test('a class defined by two stylesheets is a collision, state and design-system classes are not', () => {
+  assert.deepEqual(
+    sharedClasses([
+      ['a.css', '.st-row { gap: 8px } .is-open { } .nv-btn { }'],
+      ['b.css', '.st-row:hover { } .is-open { } .nv-btn { } .st-cell { }'],
+    ]),
+    [{ name: 'st-row', files: ['a.css', 'b.css'] }],
+  );
 });

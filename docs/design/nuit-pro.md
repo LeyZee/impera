@@ -66,6 +66,10 @@ La panne et le chargement appartiennent à la trame : l'en-tête (titre, statut,
 
 Un seul : surtitre facultatif (section ou date), titre = libellé du menu (ou la réponse de l'écran quand il en a une, comme le verdict du Dashboard), actions à droite (au plus une en néon), onglets soulignés dessous. « Pas à pas » devient un bouton « ? » dans les actions, et le bloc « Mise en route » une ligne repliable sous l'en-tête, à une place fixe : ni l'un ni l'autre ne décale le contenu. Les contrôles de période sont une seule rangée, repliée en un bouton sur téléphone, à la même place sur tous les onglets d'une section, et la période choisie reste la même quand on change d'onglet.
 
+### Barre d'éditeur
+
+Un écran qui modifie un objet (atelier des structures, fiche avec enregistrement, persona) a une seule barre collante en haut : retour, titre modifiable, état (« Enregistré », « Modifié », « Enregistrement… »), actions (au plus une en néon). Une brique commune la porte ; aujourd'hui elle existe sous trois formes, réunies au lot 0.
+
 ### Navigation
 
 Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Jamais trois. Une action n'est jamais un onglet.
@@ -94,4 +98,4 @@ Un seul état vide (`<Empty>`) : une icône du dictionnaire, une phrase, l'actio
 
 ## Comment on y va
 
-Lots 0 à 6 (jetons et briques ; coque ; Dashboard ; listes ; fiche créatrice ; Paie et Réglages ; espaces chatteur et créatrice). À chaque lot : les 69 adresses de la recette du 04/12 recapturées avant et après, Nuit et Jour, PC et téléphone ; tests à jour ; accord du fil Design ; « ok captures » de Charles. `pnpm design:drift` compte les écarts au design system dans les écrans (valeurs écrites en dur dans le CSS, dessins SVG et sélecteurs natifs hors des briques). C'est un cliquet : `pnpm check` (et donc la CI) refuse tout compte qui monte au-dessus de `scripts/design-drift.baseline.json` ; chaque lot l'abaisse avec `pnpm design:drift --update` et donne le compte restant. À zéro, `--strict` remplace le cliquet et plus aucun écart n'entre.
+Lots 0 à 6 (jetons et briques ; coque ; Dashboard ; listes ; fiche créatrice ; Paie et Réglages ; espaces chatteur et créatrice). À chaque lot : les 69 adresses de la recette du 04/12 recapturées avant et après, Nuit et Jour, PC et téléphone ; tests à jour ; accord du fil Design ; « ok captures » de Charles. `pnpm design:drift` compte les écarts au design system dans les écrans (valeurs écrites en dur dans le CSS, dessins SVG et sélecteurs natifs hors des briques). C'est un cliquet : `pnpm check` (et donc la CI) refuse tout compte qui monte au-dessus de `scripts/design-drift.baseline.json` ; chaque lot l'abaisse avec `pnpm design:drift --update` et donne le compte restant. À zéro, `--strict` remplace le cliquet et plus aucun écart n'entre. Il compte aussi les classes CSS qu'au moins deux feuilles d'écran définissent (un préfixe partagé fait que la dernière feuille chargée gagne sur les deux écrans) : chaque feuille garde son propre préfixe.

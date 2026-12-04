@@ -92,6 +92,26 @@ function files(dir, keep) {
   });
 }
 
+/**
+ * Class names a stylesheet defines (state classes `is-`/`has-` and the design system's `nv-` aside).
+ * Two screen stylesheets defining the same class collide: whichever loads last wins on both screens.
+ */
+export function definedClasses(css) {
+  const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}');
+  const names = new Set();
+  for (const m of selectors.matchAll(/\.(-?[a-z_][\w-]*)/gi))
+    if (!/^(nv|is|has)-/.test(m[1])) names.add(m[1]);
+  return names;
+}
+
+/** Class names defined by more than one stylesheet: [{ name, files }]. */
+export function sharedClasses(sheets) {
+  const owners = new Map();
+  for (const [file, css] of sheets)
+    for (const name of definedClasses(css)) owners.set(name, [...(owners.get(name) ?? []), file]);
+  return [...owners].filter(([, owned]) => owned.length > 1).map(([name, owned]) => ({ name, files: owned }));
+}
+
 /** Counts that rose above the baseline: [{ id, was, now }]. A rule missing from the baseline counts as 0. */
 export function rises(baseline, totals) {
   return Object.entries(totals)
@@ -104,7 +124,11 @@ function main() {
   const check = process.argv.includes('--check');
   const update = process.argv.includes('--update');
   const verbose = process.argv.includes('--files');
-  const all = [...RULES, ...MARKUP_RULES];
+  const all = [
+    ...RULES,
+    ...MARKUP_RULES,
+    { id: 'shared-class', label: 'classe CSS définie par deux feuilles (préfixe partagé)' },
+  ];
   const totals = Object.fromEntries(all.map((r) => [r.id, 0]));
   const perFile = [];
   for (const file of files(SCREENS, (n) => n.endsWith('.css'))) {
@@ -112,6 +136,13 @@ function main() {
     for (const h of hits) totals[h.rule] += 1;
     if (hits.length) perFile.push([relative(ROOT, file), hits.length]);
   }
+  const sheets = files(SCREENS, (n) => n.endsWith('.css')).map((f) => [
+    relative(ROOT, f),
+    readFileSync(f, 'utf8'),
+  ]);
+  const shared = sharedClasses(sheets);
+  totals['shared-class'] = shared.length;
+  if (verbose) for (const c of shared) console.log(`  classe partagée .${c.name} : ${c.files.join(', ')}`);
   const isScreenTsx = (n) => n.endsWith('.tsx') && !n.endsWith('.test.tsx');
   for (const file of files(SCREENS, isScreenTsx)) {
     if (file.startsWith(DRAWING_HOME)) continue;
