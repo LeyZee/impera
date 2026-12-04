@@ -9,6 +9,7 @@ import { useNow } from '@/scheduling/useNow';
 import { waitingQuery } from '@/screens/fans/api';
 import { useValidateCount } from '@/screens/pay/data';
 import { todosAcrossQuery } from '@/screens/tracking/api';
+import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
 
 /**
  * What waits for the reader behind a tab of the rail (ADR 0134 § 8): the conversations to treat on Suivi, the reports
@@ -56,11 +57,32 @@ function PayCount(): JSX.Element | null {
   return <Count count={count} label={plural(count, 'relevé à valider', 'relevés à valider')} />;
 }
 
+/**
+ * Réglages, the owner's alone (`CRM_RAILS`): a still red dot while a platform's sales read is stopped (a key refused or
+ * revoked, recette L08-D02), since no sale then comes in and pay stops with them. No figure: one thing to fix, said in
+ * words on the Dashboard's « À faire » and in Réglages › Plateformes.
+ */
+function SettingsAlarm(): JSX.Element | null {
+  const feeds = useQuery(salesFeedsQuery).data;
+  if (feeds === undefined || stoppedFeeds(feeds).length === 0) return null;
+  return (
+    <>
+      <span
+        className="nv-rail__alarm nv-dot nv-tone--bad"
+        aria-hidden="true"
+        title="Lecture des ventes arrêtée"
+      />
+      <span className="sr-only">, lecture des ventes arrêtée</span>
+    </>
+  );
+}
+
 /** The sections that carry a count, each read only when its tab is drawn. */
 const COUNTS: Partial<Record<Section, () => JSX.Element | null>> = {
   '/suivi': SuiviCount,
   '/equipe': TeamCount,
   '/paie': PayCount,
+  '/reglages': SettingsAlarm,
 };
 
 export function RailCount({

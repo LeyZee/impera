@@ -1,6 +1,14 @@
+import {
+  AccountPayRulesListSchema,
+  CreatorAgencyRateListSchema,
+  CreatorIdSchema,
+  PlatformAccountIdSchema,
+  type AccountPayRulesList,
+  type CreatorAgencyRateList,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { reportItems, todoItems, type TodoItem } from './todo';
+import { agencyShareItems, reportItems, salesFeedItems, todoItems, vatGapItems, type TodoItem } from './todo';
 
 import { PAST, sent, WAITING, WITHIN } from '@/test/reports';
 
@@ -78,5 +86,147 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
 
   it('is empty while nothing waits: no line, no card', () => {
     expect(todoItems(null, [], [])).toEqual([]);
+  });
+
+  it('puts a stopped sales read first, in red, leading to Réglages › Plateformes (recette L08-D02)', () => {
+    const stopped = salesFeedItems(
+      [
+        {
+          platform: 'reveal',
+          state: 'needs_reconnect',
+          capabilities: [],
+          verifiedAt: null,
+          lastReadAt: null,
+          lastErrorKind: null,
+          message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
+          quarantined: 0,
+          webhook: null,
+        },
+      ],
+      () => 'Reveal',
+    );
+    const items = todoItems(null, [], reportItems([sent(PAST)], NOW), null, [], [], stopped);
+    expect(items[0]).toMatchObject({
+      tone: 'danger',
+      title: 'Les ventes Reveal ne remontent plus',
+      detail: ['La lecture des ventes est arrêtée : reconnecte la clé.'],
+      to: '/reglages/ventes',
+      where: 'Plateformes',
+    });
+  });
+});
+
+describe('« À faire »: the money gaps (recette L01-16)', () => {
+  const LINA = CreatorIdSchema.parse('01a24130-a961-70f6-b98a-6039f5218c8f');
+  const ACCOUNT = PlatformAccountIdSchema.parse('01a24130-a961-70f6-b98a-6039f5218c90');
+  const rulesList = (vatBps: number, observedVatBps: number | null): AccountPayRulesList =>
+    AccountPayRulesListSchema.parse({
+      currentPeriod: '2026-12-01',
+      accounts: [
+        {
+          account: {
+            id: ACCOUNT,
+            creatorId: LINA,
+            creatorName: 'Lina Test',
+            platform: 'reveal',
+            handle: 'lina',
+            archived: false,
+          },
+          rules: [
+            {
+              id: '01a24130-a961-70f6-b98a-6039f5218c91',
+              platformAccountId: ACCOUNT,
+              creatorId: LINA,
+              fromPeriod: '2026-11-01',
+              currency: 'EUR',
+              vatBps,
+              platformFeeBps: 2_000,
+              earningsSource: 'declared',
+              createdAt: '2026-11-01T00:00:00.000Z',
+            },
+          ],
+          checkedPeriod: null,
+          observedVatBps,
+        },
+      ],
+    });
+
+  it('says a VAT its rules set apart from the one the platform reads, and leads to the rules', () => {
+    const [line] = vatGapItems(rulesList(0, 2_001));
+    expect(line).toMatchObject({ tone: 'warn', to: '/reglages/regles-de-paie' });
+    expect(line?.title).toBe('TVA de Lina Test : Reveal lit 20,01 %, tes règles 0 %');
+    expect(line?.detail[0]).toContain('La paie prend celle de Reveal');
+    // The same VAT, none read, or nothing read yet: no line.
+    expect(vatGapItems(rulesList(2_000, 2_001))).toEqual([]);
+    expect(vatGapItems(rulesList(0, null))).toEqual([]);
+    expect(vatGapItems(undefined)).toEqual([]);
+    // Two accounts apart: one line counting them (avis Design, #1156).
+    const one = rulesList(0, 2_001);
+    const [first] = one.accounts;
+    if (first === undefined) throw new Error('fixture');
+    const two: AccountPayRulesList = {
+      ...one,
+      accounts: [
+        first,
+        {
+          ...first,
+          account: {
+            ...first.account,
+            id: PlatformAccountIdSchema.parse('01a24130-a961-70f6-b98a-6039f5218c92'),
+          },
+        },
+      ],
+    };
+    expect(vatGapItems(two).map((item) => [item.title, item.to])).toEqual([
+      ['TVA différente de Reveal sur 2 comptes', '/reglages/regles-de-paie'],
+    ]);
+  });
+
+  it('says a share at the platform apart from her percentage, and opens her sheet', () => {
+    const list = (differsFromRate: boolean | null): CreatorAgencyRateList =>
+      CreatorAgencyRateListSchema.parse({
+        today: '2026-12-04',
+        current: null,
+        rates: [],
+        observed: {
+          linked: true,
+          last30Days: {
+            from: '2026-11-05',
+            to: '2026-12-04',
+            shares: [
+              {
+                platform: 'reveal',
+                platformAccountId: ACCOUNT,
+                currency: 'EUR',
+                netMinor: 1_000,
+                agencyMinor: 375,
+                agencyBps: 3_750,
+                differsFromRate,
+              },
+            ],
+          },
+          fortnights: [],
+        },
+        alerts: [],
+      });
+    const [line] = agencyShareItems([{ creatorId: LINA, name: 'Lina Test', list: list(true) }]);
+    expect(line).toMatchObject({ tone: 'warn', to: '/creatrices', creatorId: LINA });
+    expect(agencyShareItems([{ creatorId: LINA, name: 'Lina Test', list: list(false) }])).toEqual([]);
+    expect(agencyShareItems([{ creatorId: LINA, name: 'Lina Test', list: undefined }])).toEqual([]);
+    // Two creators apart: one line counting them, to the list of Créatrices (avis Design, #1156).
+    const both = agencyShareItems([
+      { creatorId: LINA, name: 'Lina Test', list: list(true) },
+      {
+        creatorId: CreatorIdSchema.parse('01a24130-a96b-75c9-a872-e169ba20c731'),
+        name: 'Maya Démo',
+        list: list(true),
+      },
+    ]);
+    expect(both).toHaveLength(1);
+    expect(both[0]).toMatchObject({
+      title: 'Part de l’agence : écart avec Reveal sur 2 créatrices',
+      to: '/creatrices',
+    });
+    expect(both[0]?.creatorId).toBeUndefined();
   });
 });

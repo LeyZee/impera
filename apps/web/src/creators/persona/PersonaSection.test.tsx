@@ -650,3 +650,25 @@ describe('Créatrices › Persona, « Importer un fichier »', () => {
     expect(screen.getByLabelText('Surnom')).toHaveProperty('value', 'Zoé');
   });
 });
+
+describe('Créatrices › Persona, a sheet that is not the reader’s (recette L05-084)', () => {
+  it('says a 403 as a refusal, never as a silent server', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({ error: { code: 'persona_full_forbidden', message: 'x', requestId: 'r' } }),
+            {
+              status: 403,
+            },
+          ),
+        ),
+      ),
+    );
+    render(<PersonaSection creatorId={CREATOR} canSave={false} timezone="Europe/Paris" />);
+    expect(await screen.findByText('Sa fiche complète ne t’est pas ouverte.')).toBeDefined();
+    expect(screen.queryByText('Le serveur ne répond pas')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
+  });
+});

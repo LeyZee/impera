@@ -113,6 +113,8 @@ const report = (patch: Partial<StoredShiftReport>): StoredShiftReport => ({
   check: null,
   earningsSource: 'declared',
   createdAt: new Date('2026-11-02T13:00:00Z'),
+  incidentSeenAt: null,
+  incidentResolvedAt: null,
   ...patch,
 });
 

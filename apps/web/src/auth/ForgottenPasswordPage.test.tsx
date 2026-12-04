@@ -64,8 +64,13 @@ describe('« Mot de passe oublié » without a link (SEC-05 lot 3, amended 27/11
     const fake = serve({});
     const { onLeave } = open();
     expect(screen.getByRole('heading', { name: 'Mot de passe oublié' })).toBeDefined();
-    expect(screen.getByText(/Demande un nouveau lien à ton agence/)).toBeDefined();
-    expect(screen.getByText(/le lien se fait sur le serveur/)).toBeDefined();
+    // The agency's link lives 72 hours, the server's 15 minutes: each said with its own (recette L08-D04).
+    expect(screen.getByText(/Demande un nouveau lien à ton agence/).textContent).toContain(
+      'Il vaut 72\u00a0heures',
+    );
+    expect(screen.getByText(/Ton lien se fait sur le serveur/).textContent).toMatch(
+      /^Propriétaire de l’agence\u00a0\? .* Il vaut 15\u00a0minutes\.$/u,
+    );
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText(/Telegram/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retour à la connexion' }));

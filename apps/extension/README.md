@@ -1,10 +1,13 @@
 # apps/extension
 
-Extension Chrome (WXT, Manifest V3) à trois fonctions, livrées dans cet ordre :
+Extension Chrome (WXT, Manifest V3). Ce qu'elle fait aujourd'hui (recette du 04/12, L11-17) :
 
-1. **Enregistreur** (P1-01) : intercepte les appels réseau du client web Reveal, anonymise, exporte un JSON pour l'analyse de l'API.
-2. **Capture de session** (P2) : bouton Sync qui envoie la session courante, chiffrée, au backend (`POST /v1/connector/sessions`, jeton d'appareil).
-3. **Relais d'actions** (optionnel) : joue depuis l'onglet des actions que le backend ne peut pas faire seul.
+1. **Popup** : qui est connecté au CRM, l'onglet ouvert, des raccourcis selon le rôle, l'avis de nouvelle version.
+2. **Panneau copilote** (côté du navigateur, sur une conversation Reveal) : brouillons à relire, copier ou refuser, « Où on en est » du fan.
+3. **Synchro de la session Reveal** (P2, propriétaire seul) : bouton « Synchroniser » qui lit la session de l'onglet Reveal ouvert et l'envoie au CRM avec le code de liaison (`POST /v1/connector/sessions`, en-tête `x-extension-link`), puis l'oublie.
+4. **Veille Instagram** (propriétaire seul, section plus bas).
+
+L'enregistreur réseau (P1-01) et le relais d'actions prévus au départ ne sont pas livrés.
 
 Popup (ADR 0066) : on se connecte dans le CRM, jamais dans l'extension ; le popup lit `GET /v1/me` à l'adresse du CRM avec le cookie du navigateur (`HttpOnly`, jamais lu ni gardé), montre qui est connecté, l'onglet ouvert (Reveal, Instagram) et des raccourcis selon le rôle. Adresse du CRM réglable dans le popup (`chrome.storage.local`, par défaut `http://localhost:5173`) ; `localhost` est autorisé à l'installation, une autre adresse demande l'autorisation du navigateur pour ce site seul. Le manifeste porte une `key` publique (`manifest-key.pub.pem`, une clé publique, pas un secret) : l'ID reste `bbfemgjihdepnemmacfgdjoldmcpoahd` où que soit le dossier.
 
@@ -14,7 +17,7 @@ Contraintes : `host_permissions` limitées à `https://*.reveal.me/*` et au CRM 
 
 ## Veille Instagram (VEI-02, ADR 0060 § 2, source 6)
 
-Sur un onglet instagram.com, la popup du propriétaire et des managers montre la carte « Veille Instagram ». Dans l'ordre :
+Sur un onglet instagram.com, la popup du propriétaire seul (`watchesInstagram`, `src/lib/who.ts`) montre la carte « Veille Instagram ». Dans l'ordre :
 
 1. **Relier** : on colle une fois le code de « Relier l'extension » (CRM, Sécurité). Il est gardé dans `chrome.storage.local` (clé `watchLink`), lu par le service worker seul (le navigateur n'interdit pas cette zone aux scripts de contenu de l'extension ; son seul script de contenu, le lecteur, n'y touche jamais, et `src/build.test.ts` le vérifie), envoyé dans l'en-tête `x-extension-link` avec `credentials: 'omit'`, jamais au lecteur ni à la page (ADR 0066, contexte et § 7). Un 401 le marque retiré et la popup redemande un code.
 2. **Autoriser** : `https://www.instagram.com/*` est une `optional_host_permissions`, demandée au premier clic (« Autoriser et lancer »), jamais à l'installation.
@@ -27,3 +30,5 @@ Le lecteur (`src/lib/watch/`) ne fait que lire : `MutationObserver`, `Intersecti
 Chargement en dev : `pnpm --filter @impera/extension dev` (serveur de dev WXT sur le port 3100, le 3000 étant celui de l'API), puis `chrome://extensions` → mode développeur → charger `.output/chrome-mv3-dev`.
 
 Icônes : `public/icon/<taille>.png`, rendues depuis `brand/` sans retouche : 16 depuis `favicon.svg`, 32 et 48 depuis `impera-mark-small.svg`, 128 depuis `impera-mark.svg` (le verre) ; WXT les met dans le manifeste. `public/icon/mark.svg`, l'en-tête du popup, est `impera-mark-small.svg`. Paquet à installer ou à publier : `pnpm --filter @impera/extension zip` (`.output/impera.zip`). L'image du CRM le fabrique et le sert à `/extension/impera.zip` ; le guide de l'équipe est `/aide/extension` (ADR 0067).
+
+**Version** : toute PR qui change l'extension monte `version` dans `package.json`. L'image du CRM sert ce numéro à `/extension/version.json` ; la popup le compare au sien et propose la mise à jour (recette du 04/12, L11-02).

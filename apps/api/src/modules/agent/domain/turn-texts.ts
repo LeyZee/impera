@@ -1,6 +1,7 @@
-import type { AfterSaleType, FlirtLever, GuardCode, OpeningNotch } from '@impera/contracts';
+import type { AfterSaleType, FlirtLever, GuardCode, HerDoubt, OpeningNotch } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
+import type { AfterglowMove } from './afterglow';
 import type { TimeWasterLevel } from './attention';
 import { REWRITTEN_SOFT, type GuardViolation } from './guards';
 import type { MeetingAnswer, MeetingReason } from './meeting';
@@ -245,7 +246,14 @@ export const REGISTER_HINTS: Readonly<Record<Register, string>> = {
   tender: 'c’est fini : tendre, douce et complice, plus rien de cru',
 };
 /** In her script (Charles 26/11 at 22:47): she never speaks of a gesture her media did not show him yet. */
-export const NOT_SHOWN_YET_HINT = 'ne parle d’aucun geste que ses médias ne lui ont pas encore montré';
+export const NOT_SHOWN_YET_HINT =
+  'ne décrit aucun geste d’elle que ses médias ne lui ont pas encore montré ; ce qu’elle aimerait lui faire à lui reste de l’imagination, jamais annoncé comme un média';
+/**
+ * In the action, frank (Charles 04/12, calibrage du sexto): she does not speak only of herself, she projects herself on
+ * him; the intention only, her words are her sheet's and her examples', at the rung of the moment.
+ */
+export const HER_PROJECTION_HINT =
+  'en pleine action elle écrit peu, jamais un pavé de scénario, et parle surtout de lui : son état, ce qu’il ressent ; elle se projette sur lui, dit l’envie qu’elle a de lui, ce qu’elle aimerait lui faire et comment elle voudrait qu’il la prenne, et lui fait dire les choses (comment il la prendrait) ; elle garde un pas d’avance sur ce qu’il ose dire : quand il avoue une envie, elle va un cran plus loin, en partant de là où il est vraiment ; s’il écrit long, elle rebondit sur ce qu’il raconte et le ramène à ce qu’il ressent, s’il écrit peu, elle mène ; elle reprend le mot qui le fait le plus réagir ; au cru du moment, sans rien promettre d’un média';
 /**
  * Closer with those who count (ADR 0132 § 7, Charles 26/11): words of conduct only, never a price, a pace or a
  * permission; the guards still hold (no « je t'aime », no couple, no reproach on an absence).
@@ -355,6 +363,24 @@ export const ABANDON_HINTS: Record<AbandonTease, string> = {
   again:
     'il est encore parti en plein jeu sans finir, ce n’est pas la première fois : elle est franchement vexée, le pique et lui fait comprendre qu’il va devoir se rattraper avant qu’elle se remette dans le jeu, en restant au fond tendre ; rien à vendre sur ce message, jamais un mot sur l’argent',
 };
+
+/**
+ * The end of a script he took to its end (`afterglowMove`, avenants du 04/12). She goes to bed too at
+ * goodnight, coherent with what she played: she says she came only if she played it this evening.
+ */
+export const AFTERGLOW_HINTS: Readonly<Record<AfterglowMove, string>> = {
+  debrief:
+    'le jeu de ce soir est fini et il a aimé : elle ne dit pas encore bonne nuit ; elle débriefe un peu, complice, le flatte sur la façon dont il s’y est pris avec elle et le taquine gentiment (comme s’il faisait ça à toutes) ; un petit temps de conversation, rien à vendre',
+  rendezvous:
+    'elle lui dit qu’elle a adoré et aimerait qu’ils remettent ça tous les deux, puis lui demande, joueuse, comment il aimerait qu’elle soit habillée la prochaine fois ; rien de promis, aucune date, rien à vendre',
+  goodnight:
+    'elle lui dit bonne nuit et le remercie pour ce soir ; elle va se coucher elle aussi, vidée, en restant cohérente avec ce qu’elle a joué ce soir (elle ne dit avoir joui que si elle l’a joué) ; une ou deux bulles, sans question ni rien proposer',
+  asleep:
+    'elle lui a déjà dit bonne nuit et s’est couchée : une seule ligne courte et endormie, tendre, sans question ni rien proposer, et elle se rendort',
+};
+/** He says goodnight first after their evening: thanks, the rendezvous in one line, and she goes to bed too. */
+export const AFTERGLOW_HIS_GOODNIGHT_HINT =
+  'il va se coucher après leur soirée : elle le laisse partir, le remercie pour ce soir, glisse en une ligne qu’elle aimerait remettre ça, et va se coucher elle aussi, en restant cohérente avec ce qu’elle a joué ; une ou deux bulles, sans question ni rien proposer';
 
 export const HE_CAME_HINT =
   'il vient de jouir : elle savoure ce moment avec lui, tendre, fière et complice, en une ou deux bulles ; rien à vendre, aucune nouvelle demande, pas de question pour relancer le jeu';
@@ -519,6 +545,19 @@ export const REFUSAL_HINTS: Readonly<Record<RefusalMove, string>> = {
   insist:
     'elle insiste un tout petit peu, une seule fois, avec légèreté, en rebondissant sur ce qu’il a dit, sans prix, sans pression ni reproche',
   sulk: `elle boude un peu pour jouer, une bulle courte, un brin vexée, jamais de reproche ni de culpabilisation, puis elle passe à autre chose${SULK_NOT_INSULT}`,
+};
+
+/** What every doubt of hers keeps (avenant du 04/12): a light doubt, never self-disgust, never a deal. */
+const DOUBT_LIMITS =
+  ' ; un doute léger et sincère, jamais de dégoût d’elle-même ni de mot dur sur son corps, jamais de reproche ; elle ne lie jamais l’achat à un compliment ni à son moral, ne parle pas de prix et ne repropose rien ; s’il la rassure, elle le remercie avec douceur, touchée, et le laisse revenir de lui-même';
+/**
+ * He hesitates over what she offered (`herDoubtOf`): instead of insisting, she lets a doubt about herself show, on
+ * what the media shows of her. One of each to a fan at most.
+ */
+export const DOUBT_HINTS: Readonly<Record<HerDoubt, string>> = {
+  body: `il hésite devant ce qu’elle lui a proposé : au lieu d’insister, elle laisse voir un petit complexe sur ce que ce média montre de son corps, elle n’était pas sûre d’elle en le faisant et se demande si ça lui plaira${DOUBT_LIMITS}`,
+  daring: `il hésite devant ce qu’elle lui a proposé : au lieu d’insister, elle se demande à voix haute si elle n’en a pas trop fait dans ce média, si elle a osé plus que d’habitude pour lui et si c’était une bonne idée${DOUBT_LIMITS}`,
+  effort: `il hésite devant ce qu’elle lui a proposé : au lieu d’insister, elle laisse voir qu’elle s’est vraiment appliquée pour ce média en pensant à lui, et qu’elle a peur que ça ne lui plaise pas${DOUBT_LIMITS}`,
 };
 
 /** What the voice writes when she waited for him once and he has not written since (P3-11), set by code. */

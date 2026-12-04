@@ -58,7 +58,7 @@ import {
   createSalesFeedWebhookStore,
   resealSalesFeedWebhookSecrets,
 } from './infra/db/sales-feed-webhooks';
-import { createDrizzleSalesLedger } from './infra/db/sales-ledger';
+import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales-ledger';
 import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
@@ -359,6 +359,11 @@ export interface ConnectorsDeps {
    * description of the vault behind it, wired by the composition root). Never a write of this module's tables.
    */
   readonly onVaultSynced?: (input: VaultSyncAsked) => Promise<void>;
+  /**
+   * Told in the transaction that writes sale or refund lines to the register (recette L08-E02): pay computes its open
+   * periods again (`payroll.recalculate_open`), wired by the composition root. Absent, only the hour's run does.
+   */
+  readonly onSalesRecorded?: OnSalesRecorded;
 }
 
 const systemClock: Clock = { now: () => new Date() };
@@ -382,7 +387,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     registry: deps.registry,
     sends: (account) => createSendJournal(deps.db, account),
   });
-  const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb);
+  const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb, deps.onSalesRecorded);
   const sessions = createConnectorSessions({
     accounts,
     vault,

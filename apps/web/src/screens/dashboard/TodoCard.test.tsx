@@ -84,6 +84,9 @@ const NOTHING = {
   '/v1/team/members': { members: MEMBERS },
   '/v1/scheduling/on-duty': { onDuty: [] },
   '/v1/scheduling/not-taken-delay': { minutes: 10 },
+  '/v1/settings/sales-feeds': { feeds: [] },
+  '/v1/team/pay-rules': { currentPeriod: '2026-11-01', accounts: [] },
+  '/v1/creators': { creators: [] },
 };
 
 describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
@@ -151,7 +154,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(10);
+      expect(reads).toHaveLength(13);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();
@@ -197,6 +200,34 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     expect(line.closest('li')?.dataset['tone']).toBe('warn');
     // The first gap with whose it is, then how many are left for whom (Design, 27/11).
     expect(line.textContent).toContain('L’agence : le mandat de facturation n’est pas publié · 2 pour Théo');
+  });
+
+  it('says first, in red, that a platform refused the key and the sales stopped (recette L08-D02)', async () => {
+    serve({
+      ...NOTHING,
+      '/v1/settings/sales-feeds': {
+        feeds: [
+          {
+            platform: 'reveal',
+            state: 'needs_reconnect',
+            capabilities: [],
+            verifiedAt: null,
+            lastReadAt: null,
+            lastErrorKind: null,
+            message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
+            quarantined: 0,
+            webhook: null,
+          },
+        ],
+      },
+    });
+    renderCard(true);
+    const card = (await screen.findByRole('heading', { name: 'À faire' })).closest('section');
+    if (card === null) throw new Error('No card');
+    const line = await within(card).findByRole('link', { name: /^Les ventes Reveal ne remontent plus/u });
+    expect(line.getAttribute('href')).toBe('/reglages/ventes');
+    expect(line.textContent).toContain('La lecture des ventes est arrêtée : reconnecte la clé.');
+    expect(within(card).getAllByRole('listitem')[0]?.dataset['tone']).toBe('danger');
   });
 
   it('gives the reviewer of the reports their lines only, without reading the owner’s lists (ADR 0073)', async () => {

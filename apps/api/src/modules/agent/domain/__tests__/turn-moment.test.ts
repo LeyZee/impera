@@ -84,6 +84,11 @@ describe('where he stands at a turn', () => {
     expect(turn.availability?.state).toBe('confirmed');
     expect(turn.scriptStart).toEqual({ open: true });
     expect(turn.availabilityKept).toMatchObject({ state: 'confirmed' });
+    // Her doubts said to him stay on the conversation, so that none is said twice.
+    expect(turn.availabilityKept).not.toHaveProperty('doubts');
+    expect(
+      availabilityTurnOf({ ...facts, previous: { ...READY, doubts: ['body'] } }).availabilityKept?.doubts,
+    ).toEqual(['body']);
     expect(availabilityTurnOf({ ...facts, threshold: undefined })).toEqual({
       availability: undefined,
       work: undefined,

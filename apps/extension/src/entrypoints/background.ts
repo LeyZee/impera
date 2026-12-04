@@ -267,8 +267,10 @@ export default defineBackground(() => {
     await withState((current) => [mark(current, tabId, marked, creatorId), null]);
     // The reading goes first, marked: the captures are taken only for a post the server holds as marked.
     const sent = await flush();
-    if (sent !== 'sent' || onScreen?.post.code !== marked.code)
-      return sent === 'revoked' ? 'failed' : 'marked';
+    // A CRM that did not answer keeps the reading for the next send, and no capture is taken: said as such (L11-05).
+    if (sent === 'revoked') return 'failed';
+    if (sent === 'kept') return 'queued';
+    if (onScreen?.post.code !== marked.code) return 'marked';
     void describe(tabId, watch.session, onScreen);
     return 'marked';
   }
@@ -398,7 +400,8 @@ export default defineBackground(() => {
         return { state: 'revoked', accounts: [] };
       case 'refused':
         return {
-          state: answer.code === CONNECTOR_LINK_FORBIDDEN ? 'not-owner' : 'unreachable',
+          // The CRM answered: never said to be out of reach (recette du 04/12, L11-12).
+          state: answer.code === CONNECTOR_LINK_FORBIDDEN ? 'not-owner' : 'refused',
           accounts: [],
         };
       case 'busy':

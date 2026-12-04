@@ -1,8 +1,9 @@
-import { desireNow } from '@impera/contracts';
+import { desireNow, type HerDoubt } from '@impera/contracts';
 import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
+import { afterglowMove } from '../domain/afterglow';
 import { guessedBefore } from '../domain/age-game';
 import { sexualizes } from '../domain/availability';
 import { askedIfBotBefore } from '../domain/bot-doubt';
@@ -11,6 +12,7 @@ import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
 import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
+import { herDoubtOf } from '../domain/her-doubt';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
@@ -56,6 +58,7 @@ import {
   askedHisAge,
   datedOf,
   earlierFanTexts,
+  herAnswersSince,
   knownHoursOf,
   relationshipOf,
   sittingFanTexts,
@@ -144,6 +147,8 @@ export interface DecidedTurn {
   readonly sexting: SextingMoment;
   /** Her switch on this message, and its record once written (kept only if the voice wrote). */
   readonly opening: OpeningTurn;
+  /** Her doubt on this message (`herDoubtOf`), kept on the conversation only if the voice wrote. */
+  readonly doubt: HerDoubt | null;
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
   readonly worn: readonly string[];
@@ -391,11 +396,34 @@ export function decideTurn(
     },
     { care, hasScriptStep, customOrder, objectionReply, trapped, steersBack },
   );
+  // Her doubt in the place of insisting (avenant du 04/12), never after money trouble or distress he wrote earlier.
+  const doubt = herDoubtOf({
+    refusal: sale.refusal,
+    used: input.availability?.doubts ?? [],
+    risks: brief?.risks ?? [],
+    hisEarlier: input.history.filter((turn) => turn.from === 'fan').map((turn) => turn.text),
+  });
   const { waitingStep, complaint, saleTrouble } = sale;
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
   const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
+  // The end of an evening he took to its end: debrief, rendezvous, goodnight, then asleep.
+  const latestRun = input.scripts?.latest ?? null;
+  const afterglow = afterglowMove({
+    now: situation.now,
+    run: latestRun,
+    herAnswersSince: herAnswersSince(input.history, latestRun?.endedAt ?? null),
+    held:
+      care ||
+      trapped ||
+      complaint ||
+      moreTonight ||
+      saleTrouble !== undefined ||
+      hasScriptStep ||
+      (brief?.risks.length ?? 0) > 0 ||
+      brief?.intent === 'distress',
+  });
   const customAllowed =
     brief !== undefined &&
     offer !== undefined &&
@@ -448,6 +476,7 @@ export function decideTurn(
       care,
       heCame,
       farewell,
+      afterglow,
       asking,
       paced,
       dayAnswered: hisDayAnswered(input.history.map((turn) => ({ ...datedOf(turn), text: turn.text }))),
@@ -499,6 +528,7 @@ export function decideTurn(
       hasWaitingStep: waitingStep !== undefined,
       complaint,
       refusal: sale.refusal,
+      doubt,
       teases,
     }),
   );
@@ -537,6 +567,7 @@ export function decideTurn(
     moreTonight,
     sexting,
     opening,
+    doubt,
     fantasy,
     worn,
     voiceBrief,

@@ -1,5 +1,6 @@
 import {
   CONTENT_FORMATS,
+  CreatorRhythmSchema,
   platformOf,
   SHOOT_SOURCE_RULES,
   weekTotalsOf,
@@ -23,7 +24,6 @@ import {
 /** The fields of her rhythm a line's counter changes, each week alike. */
 type TemplateKey =
   | 'sessionsPerWeek'
-  | 'scriptEveryDays'
   | 'giftsInStock'
   | 'feedVideosPerDay'
   | 'instagramReelsPerDay'
@@ -52,13 +52,19 @@ export interface SourceDef {
   /** What she chooses herself: the creative control stays hers. */
   readonly free: string;
   readonly icon: SourceIcon;
+  /**
+   * Her rhythm's counter; `null` for a script, whose cadence is Agenda › Demandes' alone (recette L08-B03): read here,
+   * set there.
+   */
   readonly template: {
     readonly key: TemplateKey;
     readonly min: number;
     readonly max: number;
-    /** « 3 par semaine », « tous les 14 jours ». */
+    /** « 3 par semaine », « 1 par jour ». */
     readonly unit: (value: number) => string;
-  };
+    /** The unit alone, after a counter: « par semaine », « en réserve ». */
+    readonly per: string;
+  } | null;
   /** Changed for one week as a weekly total; `null` when only her rhythm says it. */
   readonly week: { readonly key: WeekKey; readonly max: number } | null;
   /** `null`: no time of its own (taken during her session). */
@@ -76,7 +82,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Photos et vidéos pour ses abonnés',
     free: 'Elle choisit la tenue et l’ambiance',
     icon: 'photo',
-    template: { key: 'sessionsPerWeek', min: 0, max: 7, unit: perWeek },
+    template: { key: 'sessionsPerWeek', min: 0, max: 7, unit: perWeek, per: 'par semaine' },
     week: { key: 'sessionsPerWeek', max: 7 },
     minutes: 'minutesPerSession',
   },
@@ -86,12 +92,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Une vente en étapes, tournée à part',
     free: 'Elle choisit le scénario parmi les idées proposées',
     icon: 'script',
-    template: {
-      key: 'scriptEveryDays',
-      min: 1,
-      max: 90,
-      unit: (value) => (value === 1 ? 'chaque jour' : `tous les ${String(value)} jours`),
-    },
+    template: null,
     week: null,
     minutes: 'minutesPerScript',
   },
@@ -101,7 +102,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Courts et inédits, jamais vus ailleurs, jamais nus',
     free: 'Pendant ses séances, ce qui manque à la réserve, sans temps en plus',
     icon: 'gift',
-    template: { key: 'giftsInStock', min: 0, max: 30, unit: () => 'en réserve' },
+    template: { key: 'giftsInStock', min: 0, max: 30, unit: () => 'en réserve', per: 'en réserve' },
     week: null,
     minutes: null,
   },
@@ -111,7 +112,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Vidéo courte, publique et sage',
     free: 'Elle choisit le moment et le décor',
     icon: 'video',
-    template: { key: 'feedVideosPerDay', min: 0, max: 10, unit: perDay },
+    template: { key: 'feedVideosPerDay', min: 0, max: 10, unit: perDay, per: 'par jour' },
     week: { key: 'feedVideosPerWeek', max: 70 },
     minutes: 'minutesPerVideo',
   },
@@ -121,7 +122,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Tournés pour Instagram, nulle part ailleurs',
     free: 'Elle choisit parmi les idées de son tableau',
     icon: 'reel',
-    template: { key: 'instagramReelsPerDay', min: 0, max: 10, unit: perDay },
+    template: { key: 'instagramReelsPerDay', min: 0, max: 10, unit: perDay, per: 'par jour' },
     week: { key: 'instagramReelsPerWeek', max: 70 },
     minutes: 'minutesPerInstagramReel',
   },
@@ -131,7 +132,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Pour ses posts Instagram, sages',
     free: 'Elle choisit les tenues',
     icon: 'photo',
-    template: { key: 'instagramPostsPerDay', min: 0, max: 10, unit: perDay },
+    template: { key: 'instagramPostsPerDay', min: 0, max: 10, unit: perDay, per: 'par jour' },
     week: { key: 'instagramPostsPerWeek', max: 70 },
     minutes: 'minutesPerInstagramPost',
   },
@@ -141,7 +142,7 @@ export const SOURCE_DEFS: readonly SourceDef[] = [
     kind: 'Clips et photos du quotidien, sur le vif',
     free: 'Ce qu’elle veut, quand elle veut',
     icon: 'life',
-    template: { key: 'instagramStoriesPerDay', min: 0, max: 10, unit: perDay },
+    template: { key: 'instagramStoriesPerDay', min: 0, max: 10, unit: perDay, per: 'par jour' },
     week: { key: 'instagramStoriesPerWeek', max: 70 },
     minutes: 'minutesPerInstagramStory',
   },
@@ -214,8 +215,11 @@ export type Mode = { readonly kind: 'template' } | { readonly kind: 'week'; read
 
 export interface Line {
   readonly def: SourceDef;
-  /** What the counter shows: her rhythm's value, or this week's total. */
-  readonly value: number;
+  /**
+   * What the counter shows: her rhythm's value, or this week's total. A script's: the days of her cadence, `null`
+   * while it is read.
+   */
+  readonly value: number | null;
   readonly unit: string;
   readonly min: number;
   readonly max: number;
@@ -223,6 +227,8 @@ export interface Line {
   readonly was: number | null;
   /** Locked in a week: only her rhythm says it. */
   readonly locked: boolean;
+  /** Set elsewhere and read here: a script's cadence, set in Agenda › Demandes (recette L08-B03). */
+  readonly setInRequests: boolean;
   /** How many a week (a script: one on the weeks it is due). */
   readonly perWeek: number;
   /** Her shooting time for it, a week. */
@@ -230,22 +236,51 @@ export interface Line {
   readonly outputs: readonly ContentOutput[];
 }
 
-/** What her rhythm asks of a medium a week. */
+/** What her rhythm asks of a medium a week (a script: one on the weeks it is due). */
 function templatePerWeek(def: SourceDef, rhythm: CreatorRhythm): number {
+  if (def.template === null) return 1;
   const value = rhythm[def.template.key];
-  if (def.source === 'script') return 1;
   if (def.source === 'gift') return value * rhythm.sessionsPerWeek;
   return def.template.key.endsWith('PerDay') ? value * 7 : value;
 }
 
-export function linesOf(rhythm: CreatorRhythm, mode: Mode, adjustment: WeekAdjustment | null): Line[] {
+/** « Tous les 14 jours », « Tous les jours »: her scripts' cadence, in the words of Agenda › Demandes. */
+const cadenceWords = (days: number): string =>
+  days === 1 ? 'tous les jours' : `tous les ${String(days)} jours`;
+
+/**
+ * Her lines. `scriptCadenceDays`: the cadence of her scripts as Agenda › Demandes sets it, the one that asks them
+ * (recette L08-B03); `null` while it is read. Her rhythm's `scriptEveryDays`, inherited, is never read.
+ */
+export function linesOf(
+  rhythm: CreatorRhythm,
+  mode: Mode,
+  adjustment: WeekAdjustment | null,
+  scriptCadenceDays: number | null,
+): Line[] {
   return SOURCE_DEFS.map((def) => {
     const template = templatePerWeek(def, rhythm);
     const changed = mode.kind === 'week' && def.week !== null ? adjustment?.[def.week.key] : undefined;
     const perWeekCount = changed ?? template;
     const each = def.minutes === null ? 0 : rhythm[def.minutes];
     const minutes = def.source === 'script' ? each : each * perWeekCount;
-    const common = { def, minutes, outputs: outputsOf(rhythm, def.source) };
+    const common = {
+      def,
+      minutes,
+      outputs: outputsOf(rhythm, def.source),
+      setInRequests: def.template === null,
+    };
+    if (def.template === null)
+      return {
+        ...common,
+        value: scriptCadenceDays,
+        unit: scriptCadenceDays === null ? '' : cadenceWords(scriptCadenceDays),
+        min: 0,
+        max: 0,
+        was: null,
+        locked: true,
+        perWeek: perWeekCount,
+      };
     if (mode.kind === 'week' && def.week !== null)
       return {
         ...common,
@@ -271,8 +306,9 @@ export function linesOf(rhythm: CreatorRhythm, mode: Mode, adjustment: WeekAdjus
   });
 }
 
-/** Her rhythm with one line's counter set, each week alike. */
+/** Her rhythm with one line's counter set, each week alike; a script's cadence is not hers to set here. */
 export function withTemplateValue(rhythm: CreatorRhythm, def: SourceDef, value: number): CreatorRhythm {
+  if (def.template === null) return rhythm;
   const bounded = Math.min(def.template.max, Math.max(def.template.min, value));
   const next: CreatorRhythm = { ...rhythm, [def.template.key]: bounded };
   // Never more Reels kept a day than asked.
@@ -305,7 +341,7 @@ export function withoutField(adjustment: WeekAdjustment | null, key: keyof WeekA
 
 /** A week's total set back as each week's (« Toutes les semaines »): per day when it divides, else unchanged. */
 export function weekValueAsTemplate(def: SourceDef, value: number): number | null {
-  if (def.week === null) return null;
+  if (def.week === null || def.template === null) return null;
   if (!def.template.key.endsWith('PerDay')) return value;
   return value % 7 === 0 ? value / 7 : null;
 }
@@ -407,7 +443,10 @@ export const keptReelsOf = (rhythm: CreatorRhythm, adjustment: WeekAdjustment | 
 
 /** A setting of her rhythm the owner enters with a counter: what it is, its bounds and its step. */
 export interface SettingField {
-  readonly key: Exclude<keyof CreatorRhythm, 'outputs' | 'tasks' | 'instagramReelsKeptPerDay'>;
+  readonly key: Exclude<
+    keyof CreatorRhythm,
+    'outputs' | 'tasks' | 'instagramReelsKeptPerDay' | 'scriptEveryDays'
+  >;
   readonly label: string;
   readonly min: number;
   readonly max: number;
@@ -465,33 +504,43 @@ export const RESERVE_FIELDS: readonly SettingField[] = [
   },
 ];
 
+/** What she shoots each week, the counters of her to-do: asked once when her gabarit starts. */
+export const TODO_FIELDS: readonly SettingField[] = SOURCE_DEFS.flatMap((def) =>
+  def.template === null
+    ? []
+    : [
+        {
+          key: def.template.key,
+          label: def.name,
+          min: def.template.min,
+          max: def.template.max,
+          step: 1,
+          unit: def.template.per,
+        },
+      ],
+);
+
+/** The values a dialog of settings holds: none until the owner chose it (recette L08-B03, Charles 04/12). */
+export type SettingValues = Partial<Readonly<Record<SettingField['key'], number>>>;
+
+/** A dialog's values from her rhythm: every field of it shown with her value; none without a rhythm. */
+export function settingValuesOf(
+  rhythm: CreatorRhythm | null,
+  fields: readonly SettingField[],
+): SettingValues {
+  if (rhythm === null) return {};
+  return Object.fromEntries(fields.map((field) => [field.key, rhythm[field.key]]));
+}
+
+/** Whether every field shown holds a value the owner chose. */
+export const settingsComplete = (fields: readonly SettingField[], values: SettingValues): boolean =>
+  fields.every((field) => values[field.key] !== undefined);
+
 /**
- * A rhythm to start from: every setting at its lowest, nothing asked. The owner sets each one (rule 8 bis: no value of
- * the method in the code).
+ * Her rhythm with the dialog's values: over her rhythm when she has one, alone when her gabarit starts, so that no value
+ * the owner did not see is written (rule 8 bis, recette L08-B03). `null` when they do not make a whole rhythm yet.
  */
-export const STARTING_RHYTHM: CreatorRhythm = {
-  sessionsPerWeek: 0,
-  feedVideosPerDay: 0,
-  massDmPerWeek: 0,
-  scriptEveryDays: 1,
-  scriptsInStock: 0,
-  giftsInStock: 0,
-  voiceBeepsInStock: 0,
-  voiceRealsInStock: 0,
-  revealDaysAhead: 1,
-  instagramPostsPerDay: 0,
-  instagramReelsPerDay: 0,
-  instagramStoriesPerDay: 0,
-  instagramDaysAhead: 1,
-  telegramWrittenPerDay: 0,
-  telegramVideosPerDay: 0,
-  shootDays: 1,
-  shootDayMinutes: 30,
-  minutesPerScript: 1,
-  minutesPerSession: 1,
-  minutesPerVideo: 1,
-  minutesPerIdea: 1,
-  minutesPerInstagramPost: 1,
-  minutesPerInstagramReel: 1,
-  minutesPerInstagramStory: 1,
-};
+export function rhythmWith(rhythm: CreatorRhythm | null, values: SettingValues): CreatorRhythm | null {
+  const parsed = CreatorRhythmSchema.safeParse({ ...rhythm, ...values });
+  return parsed.success ? parsed.data : null;
+}

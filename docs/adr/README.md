@@ -50,7 +50,7 @@ Date : AAAA-MM-JJ
 | 0020 | Notifications Telegram : bots, groupes et routage gérés depuis le CRM | superseded par 0176 |
 | 0021 | Rester en personnage est fixé dans le code, sans réglage | accepted |
 | 0022 | La persona fait partie de la version qui ouvre l'Automatique | accepted |
-| 0023 | La gestion d'équipe entre dans Nirvana : planning, rapports, paie, routine des créatrices | accepted (§ Navigation remplacé par 0024, gardes du chatteur par 0025, congés par 0031, attestation de résidence par 0041, rôle de la créatrice par 0042) ; avenants des 03/12 et 04/12 : le manager borné aux créatrices de sa liste |
+| 0023 | La gestion d'équipe entre dans Nirvana : planning, rapports, paie, routine des créatrices | accepted (§ Navigation remplacé par 0024, gardes du chatteur par 0025, congés par 0031, attestation de résidence par 0041, rôle de la créatrice par 0042) ; avenants des 03/12 et 04/12 : le manager borné aux créatrices de sa liste, la paie d'un manager au propriétaire seul |
 | 0024 | Rôles et navigation : chacun ne voit que ce qui le concerne | accepted (Suivi du chatteur remplacé par 0025, ligne Créatrice du rail par 0042) |
 | 0025 | Le chatteur chatte dans Reveal ; dans Nirvana, il traite sa créatrice pendant son shift, et rien hors shift | accepted |
 | 0026 | Serveur MCP de Nirvana : une seconde porte sur les mêmes commandes | accepted (§ 5 « freiner, jamais accélérer » amendé par 0058 pour la seule publication du contenu public ; amendé par 0105) |
@@ -187,5 +187,8 @@ Date : AAAA-MM-JJ
 | 0176 | Telegram ne sert plus qu'aux canaux des créatrices ; les alertes passent par les notifications d'Impera | accepted (remplace 0020 ; amende 0046 § 8, 0059, 0068, 0080, 0088 § 5, 0150 ; acceptée le 27/11, code fusionné par #1052) |
 | 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
+| 0179 | Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose | proposed (amende 0015 et `docs/design/README.md`) |
 | 0180 | Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt | accepted (remplace 0064 § 4) |
-| 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177 ; numéro à confirmer par Bilan) |
+| 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177) |
+| 0183 | La paie prend la TVA lue par la plateforme, et un post du canal attend sa relecture par défaut | accepted (amende 0023, 0080 § 2.6) |
+| 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | proposed (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |

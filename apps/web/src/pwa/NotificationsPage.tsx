@@ -63,10 +63,12 @@ interface KindWords {
 }
 const KIND_WORDS: Readonly<Record<NotificationKind, KindWords>> = {
   agency_request: {
-    title: 'Demandes de l’agence',
-    hint: 'Un rappel avant une tâche de ton agenda.',
-    on: 'Demandes de l’agence : activées.',
-    off: 'Demandes de l’agence : coupées.',
+    // One switch for all the server rings under this kind: a content asked, a moment proposed, the reminder before a
+    // task (creator-notices.ts, remind.ts). The label and its sentence say the same (recette L04-16).
+    title: 'Demandes et rappels',
+    hint: 'Quand l’agence te demande un contenu ou te propose un moment, et un rappel avant une tâche de ton agenda.',
+    on: 'Demandes et rappels : activés.',
+    off: 'Demandes et rappels : coupés.',
   },
   week_to_validate: {
     title: 'Ta semaine à valider',

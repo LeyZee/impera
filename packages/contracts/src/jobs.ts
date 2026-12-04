@@ -53,6 +53,7 @@ export const JOB_NAMES = [
   'conversation.check_age',
   'conversation.sweep_age',
   'conversation.release_unavailable',
+  'conversation.release_age_cleared',
   'conversation.settle_placed',
   'connector.dispatch',
   'connector.poll',
@@ -148,6 +149,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.check_age': 'Âge du fan relu dans ses messages enregistrés',
   'conversation.sweep_age': 'Âge des fans relu dans les conversations enregistrées',
   'conversation.release_unavailable': 'Conversations rendues par un membre absent',
+  'conversation.release_age_cleared': 'Conversations rendues à Lyah après une fausse alerte d’âge',
   'conversation.settle_placed': 'Brouillons placés dans Reveal',
   'connector.dispatch': 'Lecture des comptes Reveal',
   'connector.poll': 'Lecture d’un compte Reveal',
@@ -313,6 +315,11 @@ export const JOB_PAYLOADS = {
   /** Each minute: the conversations still held by a member who is no longer `active` are handed back (EQ-13). */
   'conversation.release_unavailable': z.object({}),
   /**
+   * Each minute: a conversation the agent handed over for his age, whose age a person then confirmed with no doubt left,
+   * goes back to the agent (ADR 0178 § 3, recette L02-21). Never one where « Bloquer et signaler » was decided.
+   */
+  'conversation.release_age_cleared': z.object({}),
+  /**
    * The window of a draft placed from the copilot panel closed (ADR 0086 § 5): what left of it decides its verdict,
    * nothing left and it expires. One per draft (`settlePlacedJobKey`); a draft decided before is left as it is.
    */
@@ -449,7 +456,11 @@ export const JOB_PAYLOADS = {
    */
   'scheduling.remind_reports': z.object({}),
   // The creator rides with the feedback so that the read of its facts is bounded to her (Sécurité, #992).
-  'scheduling.notify_incident': z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+  'scheduling.notify_incident': z.union([
+    z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+    // An incident of the end-of-shift report follows the same path (recette L08-A01).
+    z.object({ shiftReportId: z.uuid(), creatorId: z.uuid() }),
+  ]),
   /** Each member's record takes the role in force today (`member_roles`), a role dated for today taking effect. */
   'team.apply_roles': z.object({}),
   /**
@@ -742,6 +753,8 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.sweep_age': 1,
   // Each minute: the next run is the retry.
   'conversation.release_unavailable': 1,
+  // Each minute: the next run is the retry.
+  'conversation.release_age_cleared': 1,
   'conversation.settle_placed': 3,
   'connector.dispatch': 1,
   'connector.poll': 3,

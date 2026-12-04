@@ -44,6 +44,25 @@
 .hl-item__text span {
   color: var(--nv-ink-muted);
 }
+/* The row's question before a taking back (L04-14): the words, then the two answers, wrapping under on a phone. */
+.hl-item:has(.hl-ask) {
+  flex-wrap: wrap;
+}
+.hl-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--nv-space-2);
+  margin-left: auto;
+}
+.hl-ask__q {
+  color: var(--nv-ink-muted);
+}
+.hl-ask__do {
+  display: flex;
+  gap: var(--nv-space-1);
+}
 .hl-actions {
   display: flex;
   flex-wrap: wrap;

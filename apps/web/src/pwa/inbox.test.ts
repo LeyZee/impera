@@ -41,11 +41,11 @@ describe('« Tes notifications »', () => {
     expect(headline([])).toEqual({ big: 'Rien cette semaine', small: null });
     expect(headline([item(1, '2026-11-21T10:00:00Z')])).toEqual({
       big: '1 cette semaine',
-      small: 'elle a sonné',
+      small: 'envoyée à tes appareils',
     });
     expect(headline([item(1, '2026-11-21T10:00:00Z'), item(2, '2026-11-21T10:00:00Z')])).toEqual({
       big: '2 cette semaine',
-      small: 'toutes ont sonné',
+      small: 'toutes envoyées à tes appareils',
     });
     expect(headline([item(1, '2026-11-21T10:00:00Z', true), item(2, '2026-11-21T10:00:00Z')])).toEqual({
       big: '1 arrivée sans sonner',

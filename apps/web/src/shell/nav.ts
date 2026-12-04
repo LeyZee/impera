@@ -257,7 +257,7 @@ export type ScreenPath = keyof typeof SCREENS;
 
 /**
  * Where an account finds its own sessions and backup codes (SEC-04), from its menu: the owner in Réglages, a manager or
- * a chatter or a creator in Moi, an operator on a page outside the rail.
+ * a chatter or a creator in Moi; a page outside the rail for a menu without Moi.
  */
 export const ACCOUNT_SECURITY = '/compte/securite';
 export function securityPathOf(me: Me): '/reglages/securite' | '/moi/securite' | typeof ACCOUNT_SECURITY {

@@ -3,8 +3,8 @@ import { enterCreator, eq, schema, sql, type Transaction } from '@impera/db';
 const { commissionStatementLines, commissionStatements, platformAccounts, user } = schema;
 
 /**
- * The statements an active manager reaches (Charles, 03/12/2026): his own, and those whose every line is on an account
- * of a creator of his own list (`user.creator_ids`). A statement of several creators with one off his list is the
+ * The statements an active manager reaches (Charles, 03/12/2026): his own, and those of a member who is not a manager
+ * (04/12/2026) whose every line is on an account of a creator of his own list (`user.creator_ids`). A statement of several creators with one off his list is the
  * owner's alone. One without a line (a carry-over, a bonus alone) holds no figure of a creator: every active manager
  * reaches it, as before. The owner and a member are not bounded here: the policies already give the first the team's
  * and the second his own.
@@ -38,5 +38,7 @@ export async function managerReach(
           accountIds.map((id) => sql`${id}::uuid`),
           sql`, `,
         )})`;
-  return sql`(${own} or not exists (select 1 from ${commissionStatementLines} where ${ofStatement} and ${offList}))`;
+  // Another manager's statement is the owner's alone, whatever its creators (Charles, 04/12/2026).
+  const ofManager = sql`exists (select 1 from team_members m where m.id = ${commissionStatements.memberId} and m.team_role = 'manager')`;
+  return sql`(${own} or (not ${ofManager} and not exists (select 1 from ${commissionStatementLines} where ${ofStatement} and ${offList})))`;
 }

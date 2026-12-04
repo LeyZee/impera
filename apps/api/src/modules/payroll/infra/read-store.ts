@@ -35,17 +35,7 @@ import {
   type StatementCountedSales,
   type TeamScope,
 } from '@impera/contracts';
-import {
-  and,
-  eq,
-  inArray,
-  membersInReach,
-  schema,
-  sql,
-  withAdmin,
-  withMember,
-  type Database,
-} from '@impera/db';
+import { and, eq, inArray, payInReach, schema, sql, withAdmin, withMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import { PayrollForbidden } from '../../contractors/pure';
@@ -527,8 +517,9 @@ export function createDrizzlePayrollReadStore(
           .limit(read);
         if ([bonusRows, penaltyRows, adjustmentRows].some((rows) => rows.length > PAYROLL_ENTRIES_MAX))
           throw new PayrollEntriesTooMany(PAYROLL_ENTRIES_MAX);
-        // An active manager reads those of the members within his reach only (avenant du 04/12/2026 à l'ADR 0023).
-        const reach = scope === 'agency' ? await membersInReach(tx, userId) : null;
+        // An active manager reads those of the members within his reach only (avenant du 04/12/2026 à l'ADR 0023), and
+        // never another manager's: those are the owner's alone (`payInReach`).
+        const reach = scope === 'agency' ? await payInReach(tx, userId) : null;
         const reached = (entry: { readonly memberId: string }): boolean =>
           reach === null || reach.has(entry.memberId);
 

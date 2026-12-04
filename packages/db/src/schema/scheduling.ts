@@ -802,6 +802,41 @@ export const shiftIncidentSteps = pgTable(
 );
 
 /**
+ * The follow-up of an incident of the end-of-shift report (recette L08-A01), as `shift_incident_steps` for the mini
+ * feedback: « Vu », then « Réglé », each said once by the owner or an active manager on the creator's list, never on
+ * their own report's incident, never undone (trigger of the migration). Only a report, never a correction, carries an
+ * incident. Read by whoever reads its report (its policy decides), never by the creator.
+ */
+export const shiftReportIncidentSteps = pgTable(
+  'shift_report_incident_steps',
+  {
+    shiftReportId: uuid('shift_report_id')
+      .notNull()
+      .references(() => shiftReports.id),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    step: text('step').notNull(),
+    saidBy: text('said_by')
+      .notNull()
+      .references(() => user.id),
+    saidAt: timestampTz('said_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.shiftReportId, t.step] }),
+    enumCheck('shift_report_incident_steps', t.step, SHIFT_INCIDENT_STEPS),
+    pgPolicy('report_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and exists (select 1 from shift_reports r where r.id = ${t.shiftReportId})`,
+    }),
+    pgPolicy('agency_insert', {
+      for: 'insert',
+      withCheck: sql`${t.creatorId} = ${currentCreator} and (${isOwner} or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids)))) and ${t.saidBy} = ${currentUser} and ${t.saidAt} = now() and exists (select 1 from shift_reports r where r.id = ${t.shiftReportId} and r.creator_id = ${t.creatorId} and r.corrects_id is null and r.incident is not null and not ${isMine(sql`r.member_id`)})`,
+    }),
+  ],
+);
+
+/**
  * The créneaux of the agency's day, one row per version (ADR 0049 § 1): the version in force at an instant is the last
  * whose `effective_at` has passed. A version that took effect never changes and is never removed (trigger); one still
  * ahead can be withdrawn. `slots` is the ordered list of créneaux in wall-clock minutes of `time_zone`

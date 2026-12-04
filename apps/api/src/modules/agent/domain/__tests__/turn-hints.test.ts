@@ -14,7 +14,11 @@ import {
 } from '../turn-hints';
 import type { SextingMoment } from '../turn-sexting';
 import {
+  DOUBT_HINTS,
+  REFUSAL_HINTS,
   ABANDON_HINTS,
+  AFTERGLOW_HINTS,
+  AFTERGLOW_HIS_GOODNIGHT_HINT,
   ANNOYED_HINT,
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_AGAIN_HINT,
@@ -25,6 +29,7 @@ import {
   FAREWELL_HINTS,
   HE_CAME_EARLY_HINT,
   HE_CAME_HINT,
+  HER_PROJECTION_HINT,
   INSULT_HINT,
   KEEP_WARM_HINT,
   NO_MOANS_HINT,
@@ -130,6 +135,12 @@ describe('the hints of a turn', () => {
     expect(toneHintsOfTurn(PLAIN)).toEqual([]);
   });
 
+  it('says a doubt of hers in the place of insisting, never in the place of another move', () => {
+    expect(toneHintsOfTurn({ ...PLAIN, refusal: 'insist', doubt: 'body' })).toEqual([DOUBT_HINTS.body]);
+    expect(toneHintsOfTurn({ ...PLAIN, refusal: 'insist', doubt: null })).toEqual([REFUSAL_HINTS.insist]);
+    expect(toneHintsOfTurn({ ...PLAIN, refusal: 'sulk', doubt: 'body' })).toEqual([REFUSAL_HINTS.sulk]);
+  });
+
   it('names the custom mid-script once, never beside the custom-instead hint (Charles 27/11)', () => {
     const both = { ...CALM, suggestsCustom: true, customMidScript: true };
     expect(toneHintsOfTurn({ ...PLAIN, sexting: both })).toEqual([CUSTOM_MID_SCRIPT_HINT]);
@@ -192,6 +203,33 @@ describe('the hints of a turn', () => {
     expect(
       toneHintsOfTurn({ ...PLAIN, sexting: { ...CALM, register: 'explicit', running, sexualTurn: true } }),
     ).toContain(NOT_SHOWN_YET_HINT);
+  });
+
+  it('projects her on him once the action is frank, never before (Charles 04/12)', () => {
+    const at = (register: 'suggestive' | 'sensual' | 'explicit' | 'very_explicit') =>
+      toneHintsOfTurn({ ...PLAIN, sexting: { ...CALM, register, running: null, sexualTurn: true } });
+    expect(at('explicit')).toContain(HER_PROJECTION_HINT);
+    expect(at('very_explicit')).toContain(HER_PROJECTION_HINT);
+    expect(at('sensual')).not.toContain(HER_PROJECTION_HINT);
+    expect(at('suggestive')).not.toContain(HER_PROJECTION_HINT);
+  });
+
+  it('keeps her goodbye in its order after an evening he took to its end (avenants du 04/12)', () => {
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'debrief', warm: true })).toEqual([
+      AFTERGLOW_HINTS.debrief,
+    ]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'rendezvous' })).toEqual([AFTERGLOW_HINTS.rendezvous]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'goodnight' })).toEqual([AFTERGLOW_HINTS.goodnight]);
+    // He says goodnight first: she thanks him and goes to bed too; once asleep, one sleepy line whatever he says.
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'debrief', farewell: 'says_goodnight' })).toEqual([
+      AFTERGLOW_HIS_GOODNIGHT_HINT,
+    ]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'asleep', farewell: 'says_goodnight' })).toEqual([
+      AFTERGLOW_HINTS.asleep,
+    ]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'debrief', care: true })).not.toContain(
+      AFTERGLOW_HINTS.debrief,
+    );
   });
 
   it('names her switch’s notch and lever, and checks he is alone only at her avowal (méthode « Switch »)', () => {
