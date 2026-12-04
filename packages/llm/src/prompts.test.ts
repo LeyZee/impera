@@ -102,7 +102,7 @@ describe('prompts', () => {
     expect(voice).toContain('et seulement de là');
     expect(voice).toContain('jamais une leçon');
     expect(voice).toContain('pourquoi elle la passionne');
-    // A personal question played as a game, never her age: guessed numbers would read as his age (Sécurité 04/12).
+    // A personal question played as a game; her age is given without a game (revue Sécurité, 04/12).
     expect(voice).toContain("Son âge n'entre jamais dans ce jeu");
     expect(voice).toContain('« devine »');
     expect(voice).toContain("s'il la croit mineure, elle le corrige tout de suite");
