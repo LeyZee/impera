@@ -4369,3 +4369,10 @@ button.nv-tile:focus-visible {
     transform: none;
   }
 }
+
+/* Nuit pro (ADR 0179) : une icône du dictionnaire (`apps/web/src/shell/icons.ts`), à la couleur de son texte. */
+.nv-icon {
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+  stroke: currentColor;
+}
