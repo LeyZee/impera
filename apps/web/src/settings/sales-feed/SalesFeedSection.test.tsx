@@ -256,6 +256,36 @@ describe('Réglages › Plateformes', () => {
     expect(screen.getByText(/Les ventes déjà enregistrées restent/u)).toBeTruthy();
   });
 
+  it('asks before cutting the instant reception, and « Garder » cuts nothing (recette L08-M05)', async () => {
+    const active = status({
+      webhook: { createdAt: '2026-10-30T08:00:00.000Z', lastDeliveryAt: null, lastRejectedAt: null },
+    });
+    let cuts = 0;
+    serve({
+      [`GET ${BASE}`]: ok({ feeds: [active] }),
+      [`GET ${BASE}/reveal`]: ok(overview({ status: active })),
+      [`DELETE ${BASE}/reveal/webhook`]: () => {
+        cuts += 1;
+        return { status: 200, body: status() };
+      },
+    });
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Couper' }));
+    expect(screen.getByText(/dans la minute au lieu de quelques secondes/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Garder' }));
+    expect(screen.queryByText(/Couper la réception instantanée/u)).toBeNull();
+    expect(cuts).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Couper' }));
+    const ask = screen.getByText(/Couper la réception instantanée/u).closest('.nv-confirm');
+    expect(ask).not.toBeNull();
+    if (!(ask instanceof HTMLElement)) return;
+    fireEvent.click(within(ask).getByRole('button', { name: 'Couper' }));
+    await waitFor(() => {
+      expect(cuts).toBe(1);
+    });
+  });
+
   it('shows an auto link to check, the quarantined sales, and an account taken elsewhere as not choosable', async () => {
     serve({
       [`GET ${BASE}`]: ok({ feeds: [status({ quarantined: 3 })] }),
