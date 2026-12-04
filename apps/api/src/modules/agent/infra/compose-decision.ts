@@ -20,7 +20,7 @@ import {
   type SexualizationDecision,
   type SexualizationLimits,
 } from '../domain/sexualization';
-import { fanStanding, proofAnswer } from '../domain/standing';
+import { fanStanding, paysNow, proofAnswer } from '../domain/standing';
 import { assessTrap, type TrapAssessment } from '../domain/traps';
 import {
   answeredBrief,
@@ -56,7 +56,13 @@ import {
   saleMovesOf,
   type OfferRefusal,
 } from '../domain/turn-sale';
-import { boughtOutNow, scriptMayAct, scriptsTurnOf, type WaitingStep } from '../domain/turn-scripts';
+import {
+  boughtOutNow,
+  scriptMayAct,
+  scriptsTurnOf,
+  type OfferInput,
+  type WaitingStep,
+} from '../domain/turn-scripts';
 import { runFactsOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
 import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
@@ -216,10 +222,22 @@ export function decideTurn(
   });
   const { availability, work, free, gateRecord, scriptStart } = moment;
   const noSale = free?.noSale === true;
+  // A new fan before his first script (méthode § 10.35): what the policy weighs against her first-sale settings.
+  const offer: OfferInput | undefined =
+    input.offer === undefined
+      ? undefined
+      : {
+          ...input.offer,
+          firstSale: {
+            neverBought: situation.spentCents === 0 && scriptsBoughtOf(input.scripts?.history) === 0,
+            relationshipHours: knownHoursOf(situation),
+            kycMissing: brief?.kycMissing ?? null,
+          },
+        };
   const run = runFactsOf({
     brief,
     scripts: input.scripts,
-    offer: input.offer,
+    offer: offer,
     situation,
     heat,
     care,
@@ -229,12 +247,12 @@ export function decideTurn(
   });
   const { heCame, tease, warm } = run;
   const scripts =
-    input.scripts === undefined || input.offer === undefined
+    input.scripts === undefined || offer === undefined
       ? undefined
       : scriptsTurnOf({
           situation,
           scripts: input.scripts,
-          offer: input.offer,
+          offer: offer,
           language: brainTurn.scriptLanguage,
           heat,
           choices,
@@ -270,16 +288,16 @@ export function decideTurn(
     hasScriptStep,
     heCame,
     teasing: tease !== null,
-    scriptsDecide: input.scripts !== undefined && input.offer !== undefined,
+    scriptsDecide: input.scripts !== undefined && offer !== undefined,
     scriptStart,
-    offer: input.offer,
+    offer: offer,
     heat,
   });
   const offered = offeredBrief(
     cursored,
     scriptStep?.kind,
     offerRefused !== undefined,
-    salesHeld(input.offer?.flags),
+    salesHeld(offer?.flags),
   );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
   const meeting: MeetingAnswer | undefined =
@@ -308,7 +326,7 @@ export function decideTurn(
       situation,
       history: input.history,
       scriptsIn: input.scripts,
-      offer: input.offer,
+      offer: offer,
       scripts,
       heat,
       saleTrouble: input.saleTrouble,
@@ -319,7 +337,11 @@ export function decideTurn(
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
-  const moreTonight = asksMoreTonight(brief, input.offer, hasScriptStep, input.scripts?.latest);
+  const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
+  const customAllowed =
+    brief !== undefined &&
+    offer !== undefined &&
+    maySuggestCustom({ risks: brief.risks, flags: offer.flags });
   const sexting = sextingMomentOf({
     brief,
     fanText: input.fanText,
@@ -337,13 +359,15 @@ export function decideTurn(
     boughtOut,
     hasScriptStep,
     customOrder: customOrder !== undefined,
-    customAllowed:
-      brief !== undefined &&
-      input.offer !== undefined &&
-      maySuggestCustom({ risks: brief.risks, flags: input.offer.flags }),
+    customAllowed,
     desireMap,
     uncovered,
     degradingWords: persona.guardSettings.degradingWords ?? [],
+    sexualizedAt: availability?.sexualizedAt ?? null,
+    payer: paysNow(standingFacts, input.standingLimits),
+    noSale,
+    // Something may be sold to him now: preparing the sale needs it (écarts vs vrais chatteurs, 03/12).
+    salesOpen: customAllowed && !salesHeld(offer.flags) && !warm,
   });
   const fantasy: VoiceFantasy | undefined =
     sexting.playOn.length === 0 && sexting.noScript.length === 0

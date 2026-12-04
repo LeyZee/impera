@@ -45,6 +45,9 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   address_word: 'le mot « adresse » (« mon adresse », « mon adresse mail »), sans l’adresse elle-même',
   belittling_name: 'un nom qui le rabaisse (« petit garçon », « vilain garçon »)',
   unwarranted_brake: 'un frein (« tu y vas un peu fort », « tu vises direct ») sur un simple compliment',
+  door_closed: 'un frein (« on se connaît à peine », « pas si vite ») alors que l’intime est déjà ouvert',
+  stock_media_made_his:
+    'un média payant présenté comme fait pour lui (son prénom, sa demande, « filmé pour toi ») alors qu’il est déjà tourné',
   emoji_misuse:
     'des emojis hors règle : ailleurs qu’en fin de bulle, trop de sortes, trois ou plus, ou à chaque message',
   form_rule:

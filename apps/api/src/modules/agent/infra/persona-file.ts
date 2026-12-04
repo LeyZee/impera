@@ -223,6 +223,8 @@ export function personaForModels(
       cooldownHours: agent.strategies.script_launch.cooldown_hours,
       minDesire: scriptMinDesire,
       afterPurchaseHours: agent.strategies.script_launch.after_purchase_hours ?? DEFAULT_AFTER_PURCHASE_HOURS,
+      // The first sale to a new fan (méthode § 10.35): her settings only, absent = no wait.
+      ...firstSaleLimits(agent.strategies.script_launch),
     },
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,
@@ -321,5 +323,19 @@ export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormS
     ...(persona.closeOnlyWords !== undefined && { closeOnlyWords: persona.closeOnlyWords }),
     form,
     ...(emojiStreakMax !== undefined && { emojiStreakMax }),
+  };
+}
+
+/** Her first-sale settings, as the policy reads them: the lines of her card as the brain names them (`kyc_collect`). */
+function firstSaleLimits(launch: {
+  readonly first_sale_after_hours?: number | undefined;
+  readonly first_sale_kyc?: readonly KycSlot[] | undefined;
+}): Pick<OfferLimits, 'firstSaleAfterHours' | 'firstSaleKyc'> {
+  const lines = (launch.first_sale_kyc ?? []).map((slot) => KYC_SLOT_LABELS[slot]);
+  return {
+    ...(launch.first_sale_after_hours !== undefined && {
+      firstSaleAfterHours: launch.first_sale_after_hours,
+    }),
+    ...(lines.length > 0 && { firstSaleKyc: lines }),
   };
 }

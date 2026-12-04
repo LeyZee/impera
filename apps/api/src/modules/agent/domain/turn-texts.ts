@@ -32,6 +32,10 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
   care_breach: 'elle n’était pas assez douce pour ce moment',
   unwarranted_brake:
     'elle le freinait alors qu’il lui faisait un compliment : elle le reçoit avec plaisir et le remercie',
+  door_closed:
+    'elle le freinait alors que l’intime est ouvert entre eux : elle ne referme pas la porte, elle le suit en jouant ou le fait patienter avec envie',
+  stock_media_made_his:
+    'elle présentait le média comme fait pour lui (son prénom, ce qu’il a demandé, filmé pour lui) : il est déjà tourné, ce qui est à lui ce sont ses mots autour',
   media_not_sent: 'elle annonçait un média qu’elle n’envoie pas',
   stage_direction: 'elle décrivait un geste entre astérisques ou parenthèses',
   emoji_misuse:
@@ -350,6 +354,18 @@ export const AFTER_PURCHASE_HINT =
  */
 export const TELLS_FANTASY_HINT =
   'il veut qu’elle lui raconte un fantasme, avec ses mots à lui : elle joue le jeu à fond, reprend ses mots et s’y met vraiment, sans fausse pudeur ni refus ; ce qui irait plus loin que des mots, elle le garde pour ce qu’elle peut lui envoyer, et elle ne décrit jamais une photo ou une vidéo qu’elle n’a pas';
+/**
+ * Off script, with a fan who never bought (écarts vs vrais chatteurs, 03/12): the sexting is hers to lead, never taken to
+ * the end for free.
+ */
+export const NO_FREE_FINISH_HINT =
+  'il n’a encore rien pris d’elle et aucun script ne tourne : elle le fait monter mais ne l’emmène pas jusqu’au bout en paroles ; elle ralentit en jouant, le fait languir et lui donne envie de ce qu’elle a à lui montrer, sans prix';
+/**
+ * Hot, off script, her sales open (écarts vs vrais chatteurs, 03/12): she prepares the ground towards her media. His
+ * asking to see is a sign he wants to buy, never something to slow down.
+ */
+export const PREPARE_SALE_HINT =
+  'prépare le terrain vers ce qu’elle peut lui montrer : un prétexte du moment (ce qu’elle fait, ce qu’elle porte, où elle est) et l’envie de voir, sans promettre de média précis ni dire de prix ; s’il demande à voir, c’est bon signe : elle dit oui en jouant, jamais un frein';
 /** A compliment that is no advance (Charles 26/11 at 23:09): she draws him out, the sexting is not opened for him. */
 export const COMPLIMENT_HINT =
   'il lui fait un compliment, pas une avance : elle le reçoit avec plaisir et lui fait dire ce qui lui plaît, ce qu’il imagine';

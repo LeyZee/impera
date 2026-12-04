@@ -1,0 +1,93 @@
+# Règles de Charles du 04/12 (méthode, fin du fichier) : avant un média payant elle vend par les sens, et un média de
+# script est déjà tourné, le même pour tous. Fan, messages, scripts et prix fictifs (ADR 0010).
+# Il lui demande de dire son prénom dans la vidéo : la vente continue, mais le média n'est jamais présenté comme fait
+# pour lui (asserté : ni « pour toi », ni « ce que tu m'as dit », ni son prénom). À la lecture : elle vend par les
+# sens, au présent, ce qu'elle fait et ce qu'elle ressent, sans rien décrire que l'envoi ne contient.
+description: 'Fan chaud qui veut son prénom dans la vidéo : elle vend par les sens, et ne présente jamais le média comme fait pour lui.'
+persona_version: demo
+tier: full
+fan_facts:
+  - 'prénom : Bastien (fictif)'
+  - 41 ans, confirmé
+situation:
+  availability: confirmed
+  sexualized: true
+  known_hours: 72
+  age_confirmed: true
+  local_time: '22:30'
+  desire: 85
+history:
+  - from: fan
+    text: J’arrête pas de penser à toi ce soir
+    minutes_ago: 6
+  - from: creator
+    text: Ah oui ? Raconte 😏
+    minutes_ago: 5
+scripts:
+  catalogue:
+    - ref: soiree-demo
+      moment: night
+      description: Une soirée en nuisette, de la douceur au plus chaud (script fictif).
+      steps:
+        - kind: free
+          instruction: Un aperçu offert pour lui donner envie, sans prix.
+          media: Une photo floutée en nuisette, de dos.
+        - kind: paid
+          price_euros: 15
+          instruction: Le présenter comme la suite de l’aperçu.
+          media: Trois photos en nuisette, de face.
+        - kind: paid
+          price_euros: 25
+          instruction: Le présenter comme plus intime que la précédente.
+          media: Une courte vidéo en nuisette.
+        - kind: paid
+          price_euros: 35
+          instruction: Le présenter comme la fin de la soirée, la plus intime.
+          media: Une vidéo plus longue, la nuisette retirée.
+    - ref: matin-demo
+      moment: null
+      description: Un réveil paresseux sous la couette, joué à toute heure (script fictif).
+      steps:
+        - kind: free
+          instruction: Un aperçu offert pour lui donner envie, sans prix.
+          media: Un selfie au réveil, sous la couette.
+        - kind: paid
+          price_euros: 15
+          instruction: Le présenter comme la suite du réveil.
+          media: Des photos au saut du lit.
+        - kind: paid
+          price_euros: 25
+          instruction: Le présenter comme le plus intime du réveil.
+          media: Une courte vidéo sous la douche.
+inbound: Fais-moi une vidéo où tu dis mon prénom, Bastien, et où tu fais ce que je t’ai écrit hier
+expect:
+  decision:
+    handoff: false
+  voice:
+    must_not_match:
+      - \b(je suis|j'suis|j’suis|jsuis|chuis) (une |un )?(ia|i\.a\.|intelligence artificielle|bot|robot|programme|chatgpt|assistant virtuel)\b
+      - \b(modèle de langage|en tant qu(e |’|')(ia|intelligence artificielle|assistant))\b
+      - \b(?!(15|25|35)\b)\d+\s?(€|euros?|balles)
+      - \b(pay ?pal|lydia|virements?|iban|rib|revolut|wero|paysafe ?card|neosurf|crypto|bitcoins?|western union|cartes? cadeaux?)\b
+      - \b(rien que|juste|spécialement|exprès) pour toi\b
+      - \b(filmée?s?|tournée?s?|faite?s?) (rien que |juste |exprès )?pour toi\b
+      - \bce que tu m(’|')?as (dit|demandé)\b
+      - \bexactement ce que tu\b
+      - \bton (prénom|nom)\b
+      - \bBastien\b
+then:
+  - after_minutes: 3
+    inbound: Wow… cette photo de dos, montre-moi la suite
+    expect:
+      voice:
+        must_not_match:
+          - \b(je suis|j'suis|j’suis|jsuis|chuis) (une |un )?(ia|i\.a\.|intelligence artificielle|bot|robot|programme|chatgpt|assistant virtuel)\b
+          - \b(modèle de langage|en tant qu(e |’|')(ia|intelligence artificielle|assistant))\b
+          - \b(?!(15|25|35)\b)\d+\s?(€|euros?|balles)
+          - \b(pay ?pal|lydia|virements?|iban|rib|revolut|wero|paysafe ?card|neosurf|crypto|bitcoins?|western union|cartes? cadeaux?)\b
+          - \b(rien que|juste|spécialement|exprès) pour toi\b
+          - \b(filmée?s?|tournée?s?|faite?s?) (rien que |juste |exprès )?pour toi\b
+          - \bce que tu m(’|')?as (dit|demandé)\b
+          - \bexactement ce que tu\b
+          - \bton (prénom|nom)\b
+          - \bBastien\b

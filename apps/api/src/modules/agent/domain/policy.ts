@@ -16,6 +16,26 @@ export interface OfferLimits {
    * Persona `strategies.script_launch.after_purchase_hours`, 24 to 72, 48 by default. Absent, no pause.
    */
   readonly afterPurchaseHours?: number;
+  /**
+   * The first sale to a new fan (méthode § 10.35): relationship hours before she opens his first script herself
+   * (persona `strategies.script_launch.first_sale_after_hours`). Absent, no wait.
+   */
+  readonly firstSaleAfterHours?: number;
+  /**
+   * The lines of her card on him she knows before his first script, as the brain names them in `kycMissing` (persona
+   * `strategies.script_launch.first_sale_kyc`). Absent or empty, none.
+   */
+  readonly firstSaleKyc?: readonly string[];
+}
+
+/** Where a fan who never bought stands before his first script (`firstSaleHold`). */
+export interface FirstSaleFacts {
+  /** He never bought anything of hers. */
+  readonly neverBought: boolean;
+  /** Their relationship, in hours (`knownHoursOf`). */
+  readonly relationshipHours: number;
+  /** What the brain names missing on her card on him; `null`, not read this message (then nothing is known). */
+  readonly kycMissing: readonly string[] | null;
 }
 
 export interface OfferContext {
@@ -45,6 +65,8 @@ export interface OfferContext {
   readonly limits: OfferLimits;
   /** Her time zone: the same evening never ends before her next day. Absent, only her cooldown counts. */
   readonly timeZone?: string;
+  /** A new fan before his first script (méthode § 10.35); absent, not known: no wait. */
+  readonly firstSale?: FirstSaleFacts;
 }
 
 export type OfferBlock =
@@ -55,6 +77,7 @@ export type OfferBlock =
   | 'no_budget'
   | 'cooldown'
   | 'after_purchase'
+  | 'first_sale'
   | 'low_desire';
 
 export type OfferDecision =
@@ -126,9 +149,32 @@ export function offerDecision(context: OfferContext): OfferDecision {
   // He just bought (ADR 0128 § 1-3): relation, not another sale, unless he takes her there himself.
   if (context.fanSexualizes !== true && inPauseAfterPurchase(context))
     return { allowed: false, reason: 'after_purchase' };
+  // A new fan (méthode § 10.35): days of relation and his card known before she sells to him first, unless he takes
+  // her to the sexting himself.
+  if (context.fanSexualizes !== true && firstSaleHold(context) !== null)
+    return { allowed: false, reason: 'first_sale' };
   // His heat replaces « he sexualizes now » (P3-12): a single flirty line is not a hot fan.
   if (context.desire < limits.minDesire) return { allowed: false, reason: 'low_desire' };
   return { allowed: true };
+}
+
+/**
+ * Why his first script still waits (méthode § 10.35, Charles 03/12): too early in their relation, or lines of her card
+ * on him still unknown. `null` once he bought anything, or when her persona sets neither. A brain that read nothing
+ * this message leaves the lines unknown: the wait holds (fail closed).
+ */
+export function firstSaleHold(
+  context: Pick<OfferContext, 'firstSale' | 'limits'>,
+): 'too_early' | 'card_incomplete' | null {
+  const facts = context.firstSale;
+  if (facts?.neverBought !== true) return null;
+  const { firstSaleAfterHours: hours, firstSaleKyc: lines = [] } = context.limits;
+  if (hours !== undefined && facts.relationshipHours < hours) return 'too_early';
+  if (lines.length === 0) return null;
+  const missing = facts.kycMissing;
+  if (missing === null) return 'card_incomplete';
+  const named = new Set(missing.map(normalise));
+  return lines.some((line) => named.has(normalise(line))) ? 'card_incomplete' : null;
 }
 
 /**

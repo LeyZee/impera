@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkDoorKept,
   checkWelcome,
   declaredAdultAge,
-  sexualizationDecision,
   type SexualizationContext,
+  sexualizationDecision,
 } from '../sexualization';
 
 const base: SexualizationContext = {
@@ -253,5 +254,24 @@ describe('checkWelcome (Charles, 20/11)', () => {
     expect(checkWelcome(['Je sais 😏 merci', 'Et toi tu fais quoi dans la vie ?'])).toEqual([]);
     // « direct » about something else is no comment on him.
     expect(checkWelcome(['Merci 🥰 je suis en direct sur ma story ce soir, tu passes ?'])).toEqual([]);
+  });
+});
+
+describe('checkDoorKept (écarts vs vrais chatteurs, 03/12)', () => {
+  it('reads the brakes that close the door she opened', () => {
+    for (const text of ['on se connaît à peine 😅', 'pas si vite toi', 'on se calme', 'tu t’emballes là'])
+      expect(
+        checkDoorKept([text]).map((v) => v.code),
+        text,
+      ).toEqual(['door_closed']);
+  });
+
+  it('lets her tease and her own pace through', () => {
+    for (const text of [
+      'doucement… prends ton temps avec moi',
+      'j’ai envie de toi aussi',
+      'tu me rends folle',
+    ])
+      expect(checkDoorKept([text]), text).toEqual([]);
   });
 });

@@ -21,7 +21,8 @@ import {
 import { translationOf } from '../domain/language';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import type { ScriptTurn } from '../domain/script-turn';
-import { checkWelcome } from '../domain/sexualization';
+import { checkDoorKept, checkWelcome } from '../domain/sexualization';
+import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../domain/turn-texts';
@@ -177,6 +178,10 @@ export interface AnswerGuards {
   readonly salesHeld: boolean;
   readonly checksCommitment: boolean;
   readonly checksWelcome: boolean;
+  /** She may follow him there, or he asks to see her: she never closes the door (écarts vs vrais chatteurs, 03/12). */
+  readonly checksDoor: boolean;
+  /** A step of her script goes with her words: its media is stock, never his (Charles 04/12). */
+  readonly checksStockMedia: boolean;
   readonly worn: readonly string[];
 }
 
@@ -234,6 +239,8 @@ export async function writeAnswer(
       ...(guards.salesHeld ? checkDeferredSale(written, guards.context.fanLastMessage) : []),
       ...(guards.checksCommitment ? checkNoCommitment(written) : []),
       ...(guards.checksWelcome ? checkWelcome(written) : []),
+      ...(guards.checksDoor ? checkDoorKept(written) : []),
+      ...(guards.checksStockMedia ? checkStockMedia(written) : []),
       ...checkWorn(written, guards.worn),
     ];
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which

@@ -34,7 +34,9 @@ import {
   farewellOf,
   type FarewellKind,
   FREE_SEXTING_HINT,
+  PREPARE_SALE_HINT,
   GAUGE_HINT,
+  NO_FREE_FINISH_HINT,
   HAGGLE_HINT,
   HE_CAME_EARLY_HINT,
   HE_CAME_HINT,
@@ -276,6 +278,8 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(facts.tellsFantasy && !care ? [TELLS_FANTASY_HINT] : []),
     ...(sexting.holdsBack ? [CLOSE_TO_COMING_HINT] : []),
     ...(sexting.gauge ? [GAUGE_HINT] : []),
+    ...(sexting.noFreeFinish ? [NO_FREE_FINISH_HINT] : []),
+    ...(sexting.preparesSale ? [PREPARE_SALE_HINT] : []),
     ...(sexting.projection ? [PROJECTION_HINT] : []),
     ...(sexting.customMidScript && !facts.moreTonight
       ? [CUSTOM_MID_SCRIPT_HINT]
