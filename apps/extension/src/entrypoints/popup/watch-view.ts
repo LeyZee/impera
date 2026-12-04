@@ -106,19 +106,29 @@ export function linkForm(
         type: 'submit',
       }),
     ),
-    h(
-      'p',
-      { class: 'pp-hint', id: 'extension-link-hint' },
-      'Le code est dans le CRM : Sécurité, «\u00a0Relier l’extension\u00a0».',
-    ),
-    notice(view.notice),
+    // What the last try said takes the hint's place: one line under the field, never three (recette du 04/12, L11-19).
+    view.notice === null
+      ? h(
+          'p',
+          { class: 'pp-hint', id: 'extension-link-hint' },
+          'Le code est dans le CRM : Sécurité, «\u00a0Relier l’extension\u00a0».',
+        )
+      : h(
+          'p',
+          {
+            class: view.notice.tone === 'amber' ? 'pp-hint pp-hint--amber' : 'pp-hint',
+            id: 'extension-link-hint',
+            role: 'status',
+          },
+          view.notice.text,
+        ),
   );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     actions.link(input.value);
   });
   return part(
-    view.revoked
+    view.revoked && view.notice === null
       ? h(
           'p',
           { class: 'pp-hint pp-hint--amber' },

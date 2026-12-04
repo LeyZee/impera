@@ -17,7 +17,8 @@ const failureOf = (outcome: Exclude<Outcome<null>, { kind: 'ok' }>): string =>
 
 /**
  * « Prévenir l'agence » (Charles, 21/11, two small screens): « Je serai absente » and « Je ne fais plus quelque
- * chose ». What she tells is seen at once by her team on shift; she can take it back, never by mistake: one tap.
+ * chose ». What she tells is seen at once by her team on shift; she can take it back, never by mistake: the row asks
+ * once before it changes anything for the whole team (recette L04-14).
  */
 export function HerLimits({ today }: { today: string }): JSX.Element | null {
   const client = useQueryClient();
@@ -25,6 +26,8 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
   const [open, setOpen] = useState<Open>('none');
   const [told, setTold] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // The row whose taking back waits on her « Oui »: one at a time.
+  const [asking, setAsking] = useState<string | null>(null);
   const limits = read.data;
   if (limits === undefined) return null;
 
@@ -34,6 +37,7 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
       return false;
     }
     setFailed(null);
+    setAsking(null);
     setTold(words);
     setOpen('none');
     await readLimitsAgain(client);
@@ -56,15 +60,30 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
                 <b>{absenceWords(absence, limits.today)}</b>
                 {absence.note === null ? null : <span> · {absence.note}</span>}
               </span>
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                onClick={() => {
-                  void cancelAbsence(absence.id).then((outcome) => done(outcome, 'Absence annulée.'));
-                }}
-              >
-                Annuler
-              </button>
+              {asking === absence.id ? (
+                <Ask
+                  question="Ton équipe ne te comptera plus absente."
+                  yes="Oui, annuler l’absence"
+                  no="Garder"
+                  onYes={() => {
+                    void cancelAbsence(absence.id).then((outcome) => done(outcome, 'Absence annulée.'));
+                  }}
+                  onNo={() => {
+                    setAsking(null);
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain nv-btn--sm"
+                  onClick={() => {
+                    setTold(null);
+                    setAsking(absence.id);
+                  }}
+                >
+                  Annuler
+                </button>
+              )}
             </li>
           ))}
           {limits.stops.map((stop) => (
@@ -72,15 +91,30 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
               <span className="hl-item__text">
                 Tu ne fais plus : <b>{stop.what}</b>
               </span>
-              <button
-                type="button"
-                className="nv-btn nv-btn--plain nv-btn--sm"
-                onClick={() => {
-                  void withdrawStop(stop.id).then((outcome) => done(outcome, 'C’est repris.'));
-                }}
-              >
-                Je le refais
-              </button>
+              {asking === stop.id ? (
+                <Ask
+                  question="Ton équipe pourra de nouveau te le demander."
+                  yes="Oui, je le refais"
+                  no="Non"
+                  onYes={() => {
+                    void withdrawStop(stop.id).then((outcome) => done(outcome, 'C’est repris.'));
+                  }}
+                  onNo={() => {
+                    setAsking(null);
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain nv-btn--sm"
+                  onClick={() => {
+                    setTold(null);
+                    setAsking(stop.id);
+                  }}
+                >
+                  Je le refais
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -142,6 +176,35 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
   );
 }
 
+/** The row's one question before a taking back that changes her team's day: its answer, or nothing. */
+function Ask({
+  question,
+  yes,
+  no,
+  onYes,
+  onNo,
+}: {
+  question: string;
+  yes: string;
+  no: string;
+  onYes: () => void;
+  onNo: () => void;
+}): JSX.Element {
+  return (
+    <span className="hl-ask" role="group" aria-label={question}>
+      <span className="hl-ask__q">{question}</span>
+      <span className="hl-ask__do">
+        <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onYes}>
+          {yes}
+        </button>
+        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onNo}>
+          {no}
+        </button>
+      </span>
+    </span>
+  );
+}
+
 function AbsenceForm({
   today,
   onCancel,
@@ -159,8 +222,14 @@ function AbsenceForm({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const body = NewAbsenceBodySchema.safeParse({ id: key, startsOn: from, endsOn: to, note });
+  // The contract's words end without a point, the form's own with one: every sentence here ends with one (L04-26).
+  const issue = body.success ? undefined : body.error.issues[0]?.message;
   const wrong = !body.success
-    ? (body.error.issues[0]?.message ?? null)
+    ? issue === undefined
+      ? null
+      : /[.!?…]$/u.test(issue)
+        ? issue
+        : `${issue}.`
     : from < today
       ? 'Pas un jour passé.'
       : null;

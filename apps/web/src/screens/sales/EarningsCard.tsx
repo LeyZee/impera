@@ -60,7 +60,8 @@ export function EarningsCard(): JSX.Element {
     setDay(null);
   };
   // The period she picked could not be read (recette L08-E22): never the last one's figures under its name. Offline,
-  // the read waits (`paused`) rather than fails: said the same, with the choice kept so she can go back.
+  // the read waits (`paused`) rather than fails: the card says so rather than loading for ever (recette L04-12), with
+  // the choice kept so she can go back.
   const stale = earnings.data === undefined || earnings.isPlaceholderData;
   if (stale && (earnings.isError || earnings.fetchStatus === 'paused')) {
     return (
@@ -83,6 +84,15 @@ export function EarningsCard(): JSX.Element {
     );
   }
   const read = earnings.data;
+  // « lu chez Reveal » once something was read there: a first day, Reveal not linked yet, says nothing of it (recette
+  // L04-27).
+  const meta = [
+    countsOf(read),
+    read.estimated ? 'estimé, période en cours' : null,
+    read.totals.length > 0 ? 'lu chez Reveal' : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
   return (
     <Panel
       className="vt-earn nv-enter"
@@ -143,11 +153,7 @@ export function EarningsCard(): JSX.Element {
             <span className="vt-earn__share nv-num">{shareText(read.totals[0].shareOfNetBp)} du net</span>
           ) : null}
         </div>
-        <p className="vt-earn__meta">
-          {[countsOf(read), read.estimated ? 'estimé, période en cours' : null, 'lu chez Reveal']
-            .filter((part) => part !== null)
-            .join(' · ')}
-        </p>
+        {meta === '' ? null : <p className="vt-earn__meta">{meta}</p>}
         {read.totals.map((total) => (
           <Path key={total.currency} total={total} several={read.totals.length > 1} />
         ))}
@@ -328,6 +334,8 @@ function Line({ line, dated }: { line: CreatorEarningsLine; dated: boolean }): J
               <span className="vt-path__key" aria-hidden="true" />
               {step.label}
               <span className="nv-num">
+                {/* The same signs as the period's path: what goes elsewhere with « − », hers bare (L04-21). */}
+                {step.part === 'creator' ? '' : '−'}
                 {stepAmount(step.minor, line.currency)}
                 {step.part === 'creator' && line.shareOfNetBp !== null
                   ? ` · ${shareText(line.shareOfNetBp)} du net`

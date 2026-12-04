@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function show(user: Me, role: WelcomeRole, asked: string | null = null): ReturnType<typeof vi.fn> {
@@ -51,6 +52,9 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
   });
 
   it('gives the model her three settings, and opens her day', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    );
     const onGo = show({ ...base, name: 'Nora', role: 'creator', team: null }, 'creator');
     expect(screen.getByText('Active les notifications')).toBeTruthy();
     expect(screen.getByText('Connexion avec Face ID')).toBeTruthy();
@@ -61,9 +65,21 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
       'Mets Impera sur ton écran d’accueil',
       'Active les notifications',
     ]);
-    expect(screen.getByText('Ce qui n’est pas fait t’attendra dans Moi › Préférences.')).toBeTruthy();
+    // Face ID is in Moi › Sécurité, the notifications in Préférences: « dans Moi » says both (L04-13).
+    expect(screen.getByText('Ce qui n’est pas fait t’attendra dans Moi.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Voir ma journée' }));
     expect(onGo).toHaveBeenCalledWith('/aujourdhui');
+  });
+
+  it('speaks of a computer’s own key and window at the computer, never of Face ID (L04-13)', () => {
+    show({ ...base, name: 'Nora', role: 'creator', team: null }, 'creator');
+    const steps = [...document.querySelectorAll('.fw__step b')].map((step) => step.textContent);
+    expect(steps).toEqual([
+      'Connexion avec une clé d’accès',
+      'Installe Impera sur ton ordinateur',
+      'Active les notifications',
+    ]);
+    expect(screen.queryByText(/Face ID/u)).toBeNull();
   });
 
   it('tells the manager where to look and what stays the owner’s', () => {

@@ -150,6 +150,20 @@ export function queueSend(
   return queue;
 }
 
+/**
+ * Forgets the send of a file she replaced (recette L04-10): its file is no longer kept, so nothing sends it again
+ * later onto a file the drop no longer has.
+ */
+export function forgetSend(fileId: ContentDropFileId): void {
+  kept.delete(fileId);
+  wakers.delete(fileId);
+  if (!live.has(fileId)) return;
+  const next = new Map(live);
+  next.delete(fileId);
+  live = next;
+  for (const listener of listeners) listener();
+}
+
 /** Tests only: forgets every send. */
 export function forgetSends(): void {
   live = new Map();

@@ -157,7 +157,7 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
     fireEvent.click(rows[1] ?? card);
     const detail = within(card).getByRole('button', { expanded: true }).closest('li');
     expect(plain(detail?.querySelector('ul')?.textContent ?? '')).toBe(
-      'TVA10 €Reveal10 €Agence15,50 €Toi24,50 € · 61,3 % du net',
+      'TVA−10 €Reveal−10 €Agence−15,50 €Toi24,50 € · 61,3 % du net',
     );
     // No later period while today is the current one.
     expect(screen.getByRole('button', { name: 'Période suivante' }).hasAttribute('disabled')).toBe(true);
@@ -176,7 +176,8 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
       expect.anything(),
     );
     expect(screen.getByText('Aucune vente sur cette période.')).toBeDefined();
-    expect(screen.getByText(/^lu chez Reveal$/u)).toBeDefined();
+    // Nothing read at Reveal for that month: the card does not claim it read there (L04-27).
+    expect(screen.queryByText(/lu chez Reveal/u)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Revenir à aujourd’hui' }));
     await waitFor(() => {
       expect(screen.getByText('novembre 2026')).toBeDefined();

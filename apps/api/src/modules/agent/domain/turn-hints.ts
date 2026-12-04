@@ -1,6 +1,7 @@
 import type { FanAvailabilityRecord, HerDoubt } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
+import type { AfterglowMove } from './afterglow';
 import type { TimeWasterLevel } from './attention';
 import { asksAvailability, type ScriptStart } from './availability';
 import { echoHintsOf, type HisEcho, type MemoryProbe } from './echoes';
@@ -40,8 +41,11 @@ import {
   GAUGE_HINT,
   NO_FREE_FINISH_HINT,
   HAGGLE_HINT,
+  AFTERGLOW_HINTS,
+  AFTERGLOW_HIS_GOODNIGHT_HINT,
   HE_CAME_EARLY_HINT,
   HE_CAME_HINT,
+  HER_PROJECTION_HINT,
   HE_CAME_UNPAID_HINT,
   IN_TENSION_HINT,
   STAIRCASE_TOP_HINT,
@@ -233,6 +237,8 @@ export interface TurnHintFacts {
   readonly hasWaitingStep: boolean;
   readonly complaint: boolean;
   readonly refusal: RefusalMove | null;
+  /** The end of a script he took to its end (`afterglowMove`). */
+  readonly afterglow?: AfterglowMove | null;
   /** In the place of her insisting, a doubt of hers (`herDoubtOf`). */
   readonly doubt?: HerDoubt | null;
   readonly teases: AbandonTease | null;
@@ -251,6 +257,12 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       ...(sexting.cameEarly ? [HE_CAME_EARLY_HINT] : sexting.heCameUnpaid ? [HE_CAME_UNPAID_HINT] : []),
       ...(farewell === null ? [] : [FAREWELL_HINTS[farewell]]),
     ];
+  // After an evening he took to its end, her goodbye keeps its order.
+  const afterglow = facts.afterglow ?? null;
+  if (afterglow !== null && !care)
+    return farewell === 'says_goodnight' && afterglow !== 'asleep'
+      ? [AFTERGLOW_HIS_GOODNIGHT_HINT]
+      : [AFTERGLOW_HINTS[afterglow]];
   if (farewell !== null) return [FAREWELL_HINTS[farewell]];
   if (facts.asking) return [ASK_AVAILABILITY_HINT];
   const workHint =
@@ -311,6 +323,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
           ONE_NOTCH_HINT,
         ]),
     ...(register === null ? [] : [REGISTER_HINTS[register]]),
+    ...(register === 'explicit' || register === 'very_explicit' ? [HER_PROJECTION_HINT] : []),
     ...(register !== null && running !== null ? [NOT_SHOWN_YET_HINT] : []),
     ...(care || facts.timeWaster === undefined ? [] : [TIME_WASTER_HINTS[facts.timeWaster]]),
     ...(care || facts.spenderRegister === undefined || facts.spenderRegister === 'warm'

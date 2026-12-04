@@ -60,6 +60,22 @@ describe('« Prévenir l’agence » (Charles, 21/11)', () => {
     expect(screen.getByRole('button', { name: 'Je le refais' })).toBeDefined();
   });
 
+  it('asks once before taking back an absence, and sends nothing on « Garder » (L04-14)', async () => {
+    const fetchMock = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Annuler' }));
+    expect(screen.getByText('Ton équipe ne te comptera plus absente.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Garder' }));
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeDefined();
+    const writes = (): number =>
+      fetchMock.mock.calls.filter(([, init]) => init?.method !== undefined && init.method !== 'GET').length;
+    expect(writes()).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, annuler l’absence' }));
+    await waitFor(() => {
+      expect(writes()).toBe(1);
+    });
+  });
+
   it('sends what she no longer does, in her words, once', async () => {
     const fetchMock = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Je ne fais plus quelque chose' }));
@@ -74,6 +90,15 @@ describe('« Prévenir l’agence » (Charles, 21/11)', () => {
     const sent = call?.[1]?.body;
     expect(typeof sent === 'string' ? JSON.parse(sent) : null).toMatchObject({ what: 'les pieds' });
     expect(await screen.findByRole('status')).toBeDefined();
+  });
+
+  it('ends every refusal of the form with a point (L04-26)', async () => {
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Je serai absente' }));
+    fireEvent.change(screen.getByLabelText('Au (inclus)'), { target: { value: '2026-11-21' } });
+    expect((await screen.findByText(/^Le retour vient après le départ/u)).textContent).toBe(
+      'Le retour vient après le départ.',
+    );
   });
 
   it('opens her absence on tomorrow, both days included', async () => {
