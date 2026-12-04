@@ -447,7 +447,7 @@ Conventions : [`docs/conventions/`](docs/conventions/coding.md). Modèle de PR :
 
 ## Sécurité et données
 
-Ce dépôt est public et ne contient **aucune donnée réelle** : ni persona, ni conversation, ni fan, ni voix, ni prix, ni méthode de vente, ni clé. Les personas, les fixtures et les captures sont inventées ; `gitleaks` tourne à chaque commit et en CI. Les réglages de l'agence (prix, seuils, délais) se saisissent dans le CRM, jamais dans le code.
+Ce dépôt est public. La règle : **aucune donnée réelle ni rien de la méthode de l'agence n'y entre**, ni persona, ni conversation, ni fan, ni voix, ni prix, ni seuil, ni clé. Les personas, les fixtures et les captures sont inventées ; `gitleaks` tourne à chaque commit et en CI. Les réglages de l'agence (prix, seuils, délais) se saisissent dans le CRM, jamais dans le code.
 
 Une faille ? Ne l'ouvrez pas en issue publique : signalez-la en privé à [LeyZee](https://github.com/LeyZee). Modèle de menaces : [`docs/architecture/threat-model.md`](docs/architecture/threat-model.md).
 
