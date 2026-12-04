@@ -669,7 +669,15 @@ async function userOf(
   const member = await membership(db, user.id);
   // A session still open when the member left is refused at its next request (ADR 0023), even before it is revoked.
   if (member.team?.status === 'left') return null;
-  if (member.team === null || member.teamScope !== 'self') return { user, membership: member };
+  // An agency account with no team record is no role of its own (Charles, 04/12/2026): it reads no creator until the
+  // owner gives it its place in the team, as a manager or a chatter.
+  if (member.team === null) {
+    return {
+      user: { ...user, creatorIds: [], routedCreatorIds: [], shiftCreatorIds: [] },
+      membership: member,
+    };
+  }
+  if (member.teamScope !== 'self') return { user, membership: member };
   // Away (on leave, sick, travelling, suspended), he reads no conversation at all, not even one still routed to him:
   // the job `conversation.release_unavailable` hands those back within the minute (EQ-13, Charles's « oui » of 01/11).
   if (member.team.status !== 'active') {

@@ -31,6 +31,7 @@ import { buildServer, type Server } from '../server';
 import { testConfig } from './support/config';
 import { activateDemoPersona } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const NO_LOG = { info: () => undefined, warn: () => undefined };
 
@@ -141,6 +142,7 @@ describe('GET /v1/dashboard', () => {
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [newId(CreatorIdSchema)] })
       .where(eq(schema.user.id, userId));
+    await giveTeamPlace(test.admin.db, userId);
     operatorCookie = await signIn(server, operator.email, operator.password);
     const herself = { email: 'creator@example.test', name: 'Lina', password: 'correct horse battery' };
     const { userId: herId } = await createOwner(app.auth, app.db.db, herself);
@@ -773,6 +775,7 @@ describe('GET /v1/dashboard', () => {
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [ines] })
       .where(eq(schema.user.id, userId));
+    await giveTeamPlace(test.admin.db, userId);
     const hers = await todosOf(await signIn(server, chatter.email, chatter.password));
     expect(hers.items.map((t) => [t.creatorName, t.conversationId])).toEqual([['Inès', arthur]]);
     expect(hers.creators).toEqual([{ creatorId: ines, name: 'Inès', todos: 1, grave: 0 }]);
