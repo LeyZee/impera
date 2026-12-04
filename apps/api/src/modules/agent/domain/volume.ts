@@ -1,7 +1,7 @@
 import type { GuardViolation } from './guards';
 
 /**
- * « Le cru oui, le volume non » (Charles 04/12): frank words, never shouted. A word of three letters or more written
+ * No shouting (Charles 04/12): frank words, never loud. A word of three letters or more written
  * all in capitals, two « ! » in a row, or a burst of « ? » or « ?! » is shouting; the capital at the start of her
  * bubble stays hers. Soft, written once more.
  */

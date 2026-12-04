@@ -4,7 +4,7 @@ import { checkVolume } from '../volume';
 
 const codes = (text: string) => checkVolume([text]).map((v) => v.code);
 
-describe('checkVolume (Charles 04/12): le cru oui, le volume non', () => {
+describe('checkVolume (Charles 04/12): no shouting', () => {
   it('reads words in capitals and bursts of punctuation', () => {
     for (const text of [
       'OUI vas-y',
