@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   ScriptStructureIdSchema,
@@ -12,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ContentPage } from './ContentPage';
+import { requestGoneSentence } from './DropSheet';
 import { dropOf, fileOf, fileWithHead, requestOf, scriptDropOf } from './fixtures';
 
 const queueSend = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -124,7 +126,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
       document.querySelector<HTMLElement>('.ct-tile .ct-kind')?.style.getPropertyValue('--wk-feed_shoot'),
     ).toBe('var(--wk-sw-rose)');
     const reveal = [...document.querySelectorAll('.ct-tile')].slice(0, 4).map((tile) => tile.textContent);
-    expect(reveal.join(' ')).not.toMatch(/📸|🎬|✨|💌/u);
+    expect(reveal.join(' ')).not.toMatch(/📸|🎥|✨|💌/u);
   });
 
   it('lists her requests, the nearest first, a late one in amber', async () => {
@@ -301,6 +303,47 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     const labels = [...dialog.querySelectorAll('.ct-chosen__name')].map((name) => name.textContent);
     expect(labels).toEqual(['Photo', 'Vidéo']);
     expect(dialog.querySelectorAll('.ct-thumb__play')).toHaveLength(1);
+  });
+
+  it('says a request withdrawn while she chose is gone, never « vérifie ta connexion » (recette L08-B07)', async () => {
+    const request = requestOf({ dueOn: '2026-11-06', reason: 'La séance promise' });
+    const calls = serve(
+      { requests: [request], drops: [] },
+      {
+        'POST /v1/creator-space/drops': () =>
+          Response.json(
+            {
+              error: {
+                code: CONTENT_DROP_REQUEST_UNPROCESSABLE,
+                message: 'Cette demande n’attend plus de dépôt',
+                details: {},
+                requestId: 'req-test',
+              },
+            },
+            { status: 422 },
+          ),
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ContentPage onOpenScript={openScript} asked={request.id} onAsked={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_0042.HEIC', 'heic')]);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+    });
+    const reads = calls.filter((call) => call.url === '/v1/creator-space/content').length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    expect(await within(dialog).findByText(requestGoneSentence('feed_shoot'))).toBeTruthy();
+    expect(within(dialog).queryByText(/vérifie ta connexion/u)).toBeNull();
+    // Her list is read again: the card of the withdrawn request leaves « À tourner ».
+    await waitFor(() => {
+      expect(calls.filter((call) => call.url === '/v1/creator-space/content').length).toBeGreaterThan(reads);
+    });
   });
 
   it('drops the files she chose, then sends each one in the background', async () => {
@@ -488,6 +531,20 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     });
     const drop = calls.find((call) => call.method === 'POST');
     expect(drop?.body).toMatchObject({ files: [{ bytes: 14 }, { bytes: 12 }, { bytes: 13 }] });
+  });
+
+  it('gives no order to a category that takes one file, only its refusal (L04-23)', async () => {
+    serve({ requests: [], drops: [] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Vidéo short/u }));
+    const dialog = screen.getByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_1.MOV', 'mov'), fileWithHead('IMG_2.MOV', 'mov', 1)]);
+    expect(within(dialog).queryByRole('list', { name: 'Ordre de publication' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Monter/u })).toBeNull();
+    expect(dialog.querySelector('.ct-chosen__grip')).toBeNull();
+    expect(within(dialog).getByText(/prend un seul fichier/u)).toBeDefined();
   });
 
   it('lets her drag a file by its grip to its place, under « Ordre de publication » (Charles, 26/11)', async () => {

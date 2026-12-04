@@ -99,7 +99,13 @@ const COPILOT_TEXT = 'Il s’ouvre sur le côté et suit la conversation ouverte
  */
 export function copilotCard(
   view: CopilotView,
-  options: { readonly compact: boolean; readonly neon: boolean; readonly index: number },
+  options: {
+    readonly compact: boolean;
+    readonly neon: boolean;
+    readonly index: number;
+    /** The owner: the same link also lets him sync the Reveal session (recette du 04/12, L11-06). */
+    readonly owner?: boolean;
+  },
   openPanel: () => void,
   actions: CopilotActions,
 ): HTMLElement {
@@ -129,7 +135,9 @@ export function copilotCard(
       ? linkForm(
           { draft: view.draft, notice: view.notice, busy: view.busy, revoked: view.link === 'revoked' },
           actions,
-          'Relie l’extension une fois : tes gestes du copilote comptent alors à ton nom.',
+          options.owner === true
+            ? 'Relie l’extension une fois : tes gestes du copilote comptent à ton nom, et tu peux synchroniser la session Reveal ici.'
+            : 'Relie l’extension une fois : tes gestes du copilote comptent alors à ton nom.',
         )
       : notice(view.notice),
   );
@@ -210,9 +218,9 @@ export function failureOf(
       return {
         cause:
           'Cet onglet est connecté avec un autre membre que celui retenu pour Lyah à la première synchro.',
-        gesture: 'Connecte-toi à Reveal avec le « bot », puis resynchronise.',
+        gesture: 'Connecte-toi à Reveal avec le compte de Lyah, puis resynchronise.',
         otherwise:
-          'Si la première synchro a été faite avec un autre compte, demande à un propriétaire de libérer le compte de Lyah, puis refais-la avec le « bot ».',
+          'Si la première synchro a été faite avec un autre compte, demande à un propriétaire de libérer le compte de Lyah, puis refais-la avec son compte.',
       };
     case 'refused':
       return {
@@ -445,7 +453,7 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
             h(
               'p',
               { class: 'nv-note__title' },
-              'Connecte-toi avec le « bot », jamais ton compte ni celui d’un chatteur.',
+              'Connecte-toi avec le compte de Lyah, jamais le tien ni celui d’un chatteur.',
             ),
             h('span', {}, 'Ce compte deviendra celui de Lyah : ses messages et ses ventes seront à son nom.'),
           ),
@@ -464,8 +472,15 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
 
 function syncBody(view: SyncView, actions: SyncActions): readonly (HTMLElement | null)[] {
   const { state, accounts } = view.accounts;
-  if (state === 'unreachable' || state === 'busy') {
-    const { cause, gesture } = failureOf(state, view.crm);
+  if (state === 'unreachable' || state === 'busy' || state === 'refused') {
+    // The CRM answered and refused the list: its own words, never « ne répond pas » (recette du 04/12, L11-12).
+    const { cause, gesture } =
+      state === 'refused'
+        ? {
+            cause: 'Le CRM refuse de lister les comptes Reveal à cette liaison.',
+            gesture: 'Vérifie dans Sécurité que ce navigateur est relié à ton compte, puis réessaie.',
+          }
+        : failureOf(state, view.crm);
     return [
       h(
         'p',
@@ -478,7 +493,7 @@ function syncBody(view: SyncView, actions: SyncActions): readonly (HTMLElement |
     ];
   }
   if (accounts.length === 0)
-    return [text('Aucun compte Reveal dans le CRM : ajoute-le d’abord dans les réglages des connecteurs.')];
+    return [text('Aucun compte Reveal dans le CRM : ajoute-le d’abord dans Réglages › Plateformes.')];
   const confirm = view.confirm;
   const confirmed =
     confirm === null ? undefined : accounts.find((account) => account.id === confirm.accountId);

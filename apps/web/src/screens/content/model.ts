@@ -28,10 +28,13 @@ import { MOMENT_EMOJIS, MOMENT_LABELS } from '@/creators/scripts/model';
  * so that the screen only lays them out and the tests read them without a browser.
  */
 
-/** One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. */
+/**
+ * One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. 🎬 is the
+ * agenda's « Tournage » only: one emoji never says two things (recette L04-05).
+ */
 export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   feed_shoot: '📸',
-  feed_video: '🎬',
+  feed_video: '🎥',
   script: '📜',
   mass_dm: '💌',
   reveal_story: '✨',
@@ -42,16 +45,17 @@ export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   whale_gift: '🎁',
   voice_beep: '🎙️',
   voice_real: '🎙️',
-  sale_video: '🎬',
+  sale_video: '🔒',
 };
 
 /** What she puts in each category, in her words (ADR 0055 § 1, « Ce qu'elle y met »). */
 export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
   feed_shoot: 'Quelques photos sexy et de courtes vidéos d’une même séance',
-  feed_video: 'Une vidéo verticale',
+  // Public, seen by everyone (recette L08-B01): like the gifts, she reads the limit before she drops.
+  feed_video: 'Une vidéo verticale, vue de tous : jamais d’explicite',
   script: 'Le script à tourner, étape par étape',
   mass_dm: 'Une petite photo, une petite vidéo ou un petit vocal',
-  reveal_story: 'Une photo ou une vidéo verticale',
+  reveal_story: 'Une photo ou une vidéo verticale, publique : jamais d’explicite',
   instagram_story: 'Une photo ou une vidéo verticale',
   instagram_reel: 'Une vidéo verticale',
   instagram_post: 'Une ou plusieurs photos',
@@ -463,6 +467,8 @@ export function linesOf(drop: ContentDrop): ContentDropFile[] {
   return drop.files.filter(
     (file) =>
       file.state === 'refused' ||
+      // Already in her library (recette L08-B05): said on the card once settled, not only while it went up.
+      file.state === 'duplicate' ||
       file.redo !== null ||
       file.state === 'awaiting' ||
       file.state === 'received',
@@ -597,6 +603,25 @@ export function dueOf(dueOn: string, today: string): { readonly text: string; re
  */
 export const dueNow = (items: readonly ToShoot[], today: string): ToShoot[] =>
   items.filter((item) => item.request !== null && item.request.dueOn <= today);
+
+/**
+ * What the agency asked for today that a drop already answers (recette 04/12, L04-02): her morning ring counts it done,
+ * instead of forgetting it once sent. A drop still going up does not count yet.
+ */
+export function sentToday(
+  requests: readonly ContentRequest[],
+  drops: readonly ContentDrop[],
+  today: string,
+): number {
+  const goingUp = new Set(drops.filter((drop) => drop.state === 'uploading').map((drop) => drop.id));
+  return requests.filter(
+    (request) =>
+      request.state === 'open' &&
+      request.dueOn === today &&
+      request.dropId !== null &&
+      !goingUp.has(request.dropId),
+  ).length;
+}
 
 /** « Aujourd’hui », « Hier », « Lundi », « 12 nov. »: when she dropped it, in her own time. */
 export function droppedOn(createdAt: string, today: string, zone: string): string {

@@ -1865,3 +1865,9 @@ a.sc-sheet__report:focus-visible,
 .rp-fans > .nv-btn {
   align-self: flex-start;
 }
+/* A validated report's incident, and where the agency stands on it (recette L08-A01). */
+.rp-sent-incident {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}

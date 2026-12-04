@@ -14,7 +14,7 @@ export interface SalesFeedSwitchFacts {
   readonly platform: Platform;
   readonly modelLinked: boolean;
   readonly lastCheck: {
-    /** A match over one whole fortnight with no bot outside the agent nor model of the export unknown (`isCleanMatch`). */
+    /** A match over one whole fortnight with no bot linked to a member nor model of the export unknown (`isCleanMatch`). */
     readonly clean: boolean;
     readonly fromDay: string;
     readonly toDay: string;

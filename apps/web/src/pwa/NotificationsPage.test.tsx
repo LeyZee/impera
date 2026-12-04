@@ -238,7 +238,7 @@ describe('Notifications, when it rings', () => {
   });
 
   it.each([
-    [/^Demandes de l’agence/u, 'Demandes de l’agence : coupées.', 'Demandes de l’agence : activées.'],
+    [/^Demandes et rappels/u, 'Demandes et rappels : coupés.', 'Demandes et rappels : activés.'],
     [/^Ta semaine à valider/u, 'Ta semaine à valider : coupée.', 'Ta semaine à valider : activée.'],
     [/^Tes gains/u, 'Tes gains : coupés.', 'Tes gains : activés.'],
     [/^Tes lives/u, 'Tes lives : coupés.', 'Tes lives : activés.'],

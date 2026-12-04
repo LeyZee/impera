@@ -257,6 +257,9 @@ export function stepCutBy(flags: FanFlags | null, careSince: Date | null): StepC
   return null;
 }
 
+/** Why the system gave the hand back to the agent once his age was confirmed (ADR 0178 § 3): said in « Suivi ». */
+export const AGE_CLEARED_RELEASE_REASON = 'Rendue automatiquement : son âge est confirmé, Lyah reprend.';
+
 /** Why a draft expired at the send while his age is in doubt (ADR 0178 § 2): said in « Suivi ». */
 export const AGE_MUTED_REASON = 'Âge du fan en doute : personne ne lui écrit';
 

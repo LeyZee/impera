@@ -11,7 +11,7 @@ import { useState, type JSX } from 'react';
 
 import { GoalDialog, TiersDialog } from './GoalForms';
 import { PayNav } from './PayNav';
-import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod, usePayNames } from './data';
+import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod, usePayNames, useShownPeriod } from './data';
 import { Gauge, GoalTicks, Loading, LockIcon, PeriodArrows, Unreachable } from './parts';
 
 import { usePayPeriod } from '@/payroll/api';
@@ -65,8 +65,8 @@ export function GoalsPage({
   const current = useCurrentPeriod();
   const down = useAgencySettingsDown();
   const today = useAgencyToday();
-  // The quinzaine the tabs carry (GES-02); without one, the one under way.
-  const period = chosen ?? current;
+  // The quinzaine the tabs carry (GES-02); without one, the one Quinzaine opens on, the same on every tab (L05-098).
+  const period = useShownPeriod(chosen, owner);
   const read = usePayPeriod(period);
   const after = usePayPeriod(period === null ? null : followingPeriod(period));
   const names = usePayNames(period, true);

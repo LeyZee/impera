@@ -3,7 +3,6 @@
 Statut : proposed (définition validée par Charles le 27/11/2026 dans le fil « Compter les fans brûlés » ; lancement demandé le 04/12/2026)
 Date : 2026-12-04
 Précise : l'ADR 0078 (les chiffres de l'agence et qui les lit), l'ADR 0146 (la période du Dashboard), l'ADR 0170 § 7 (l'auteur déduit d'un message humain).
-Numéro à confirmer par Bilan (0182 à 0185 sont pris).
 
 ## Contexte
 

@@ -1,12 +1,13 @@
 import {
+  BurnedFansSettingSchema,
+  BurnedFansSettingViewSchema,
   AgentHoursViewSchema,
   ArchivedCreatorListSchema,
   ArchivedCreatorSchema,
   CopilotSwitchesSchema,
-  BurnedFansSettingSchema,
-  BurnedFansSettingViewSchema,
   FanTiersSettingSchema,
   StaircaseSettingSchema,
+  FanWishesSettingSchema,
   MeetingTiersBodySchema,
   ScriptTextsBodySchema,
   CreatorIdSchema,
@@ -249,6 +250,40 @@ export function createCreatorRoutes(
         const view = await directory.setBurnedFansSetting(request.params.id, request.body, user.id);
         if (view === null) throw new CreatorNotFound();
         return view;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: « Envies des fans » (Charles, 04/12/2026), off by default; every number is the
+    // owner's to type (rule 8 bis), none in the repository.
+    app.get(
+      '/creators/:id/fan-wishes/setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: FanWishesSettingSchema } },
+      },
+      async (request) => {
+        const setting = await directory.fanWishes(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/fan-wishes/setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: FanWishesSettingSchema,
+          response: { 200: FanWishesSettingSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setFanWishes(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
       },
     );
 

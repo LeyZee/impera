@@ -18,6 +18,7 @@ import { AGENCY_WEEK, LINA } from './fixture';
 import { STEERING } from './steering-fixture';
 
 import { apiDashboard, CREATOR, serveDashboard } from '@/test/fakes';
+import { OWNER } from '@/test/pay';
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
@@ -96,6 +97,8 @@ function show(page: () => ReactNode): void {
       ].map((path) => createRoute({ getParentRoute: () => root, path })),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
+    // The account reading, as the app's root gives it: « À toi » names its tabs from it.
+    context: { user: OWNER },
   });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -302,6 +305,22 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     });
   });
 
+  it('keeps one period control while no creator is linked to the register yet (recette L08-M07)', async () => {
+    serveDashboard(
+      (url) => {
+        if (url.pathname === '/v1/dashboard/agency')
+          return { status: 200, body: { ...AGENCY_WEEK, creators: [] } };
+        if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
+        if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };
+        return { status: 200, body: apiDashboard() };
+      },
+      [CREATOR],
+    );
+    show(agencyPage);
+    expect(await screen.findByText(/Aucune créatrice n’est encore reliée au registre/u)).toBeTruthy();
+    expect(screen.getAllByRole('radiogroup', { name: 'Période' })).toHaveLength(1);
+  });
+
   it('reads the month against its objective: the pill, the bar and the end at this pace', async () => {
     const objectives = {
       month: '2026-11-01',
@@ -436,5 +455,24 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(within(urgent).getByText('depuis 14 min')).toBeTruthy();
     const figures = await screen.findByRole('heading', { name: /L’argent/u });
     expect(urgent.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says a failing server once, above « À toi », never under « L’argent » (recette L05-241)', async () => {
+    serveDashboard((url) => {
+      if (url.pathname === '/v1/dashboard/agency') return { status: 503 };
+      // The whole server down: « À toi »'s own read fails too, and keeps quiet under the page's failure (Design 04/12).
+      if (url.pathname.startsWith('/v1/dashboard/todos')) return { status: 503 };
+      if (url.pathname === '/v1/dashboard/agency/steering') return { status: 503 };
+      return { status: 200, body: apiDashboard() };
+    });
+    show(agencyPage);
+    const failure = await screen.findByRole('heading', { name: 'Le serveur ne répond pas' });
+    const todo = screen.getByRole('heading', { name: /À toi/u });
+    // The failure comes first in the page, and only once.
+    expect(failure.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Le serveur ne répond pas' })).toHaveLength(1);
+    expect(screen.queryByText('Impossible de lire qui t’attend')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Réessayer' })).toHaveLength(1);
+    expect(screen.queryByRole('heading', { name: /L’argent/u })).toBeNull();
   });
 });

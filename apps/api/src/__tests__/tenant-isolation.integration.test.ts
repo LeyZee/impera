@@ -47,6 +47,12 @@ const bodiesFor = (
   'POST /v1/conversations/:id/mode': { mode: 'auto' },
   // Her rhythm (audit du 03/12): turning it off is the smallest valid body, refused before any write.
   'PUT /v1/creators/:creatorId/rhythm': { rhythm: null },
+  'PUT /v1/creators/:creatorId/fan-wishes/setting': {
+    enabled: false,
+    windowDays: null,
+    fromTier: null,
+    minFans: null,
+  },
   // The vault by choice (ADR 0145 § 5): the owner's alone, so A's people stop at the guard, B's account or not.
   'PUT /v1/creators/:creatorId/vault/choices': {
     platformAccountId: newId(PlatformAccountIdSchema),
@@ -90,6 +96,7 @@ const bodiesFor = (
   'PUT /v1/dashboard/agency/objectives/:creatorId/:month': { amountMinor: 100_000 },
   'PATCH /v1/scheduling/shift-reports/:shiftReportId': { version: 1, amountMinor: 1 },
   'POST /v1/scheduling/shift-reports/:shiftReportId/reject': { version: 1, note: 'Note inventée' },
+  'POST /v1/scheduling/shift-reports/:shiftReportId/incident': { step: 'seen' },
   'PATCH /v1/scheduling/shifts/:shiftId': { memberId: ids.member },
   'POST /v1/team/members/:memberId/notes': { body: 'Note inventée' },
   'POST /v1/scheduling/shift-feedback/:shiftFeedbackId/incident': { step: 'seen' },

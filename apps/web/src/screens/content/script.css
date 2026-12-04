@@ -169,6 +169,9 @@
   font-size: var(--nv-text-callout);
   font-weight: 650;
 }
+.sk-slot__done--warn {
+  color: var(--nv-warning);
+}
 .sk-slot__line {
   flex: 1;
   min-width: 0;

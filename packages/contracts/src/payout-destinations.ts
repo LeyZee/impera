@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { hasIban, ibanProblem, ibanProblemText, looksLikeIban } from './iban';
 import { TeamMemberIdSchema } from './ids';
 import { PayoutCountrySchema } from './payout-countries';
 
@@ -20,7 +21,7 @@ export const PAYOUT_ORGANISATION_MAX = 60;
 export const PAYOUT_CITY_MAX = 60;
 export const PAYOUT_EMAIL_MAX = 254;
 export const PAYOUT_NOTE_MAX = 200;
-/** An IBAN, or a national account number (in Benin the RIB, 23 characters): its spaces removed, 6 to 34 letters and digits. */
+/** An IBAN, or a national account number (in Benin the RIB): its spaces removed, 6 to 34 letters and digits; an IBAN is checked further (`bankAccount`). */
 export const PAYOUT_ACCOUNT_PATTERN = '^[A-Z0-9]{6,34}$';
 /** A phone number in international form, `+` then 8 to 15 digits, its spaces removed. */
 export const PAYOUT_PHONE_PATTERN = '^\\+[1-9][0-9]{7,14}$';
@@ -35,8 +36,36 @@ const compact = (value: string): string => value.replace(/[\s.-]/g, '').toUpperC
 const note = line(PAYOUT_NOTE_MAX).nullable();
 
 const phone = z.string().regex(new RegExp(PAYOUT_PHONE_PATTERN), 'Un numéro au format +229…');
-const account = z.string().regex(new RegExp(PAYOUT_ACCOUNT_PATTERN), 'Un IBAN ou un RIB');
+const account = z
+  .string()
+  .regex(new RegExp(PAYOUT_ACCOUNT_PATTERN), 'Un IBAN ou un RIB, en lettres et chiffres (6 à 34).');
 const email = z.email('Une adresse e-mail').max(PAYOUT_EMAIL_MAX).nullable();
+
+/**
+ * The account a member types (recette L08-E01): in a country of the IBAN registry it must be an IBAN, and any value that
+ * starts like one (a registry country, two digits) is checked as one: its country's length and its check digits.
+ * Elsewhere a national number (in Benin the RIB) keeps the pattern alone. Only what he types is checked so: a
+ * destination kept before the check is still read back and shown, for him to correct it.
+ */
+function bankAccount<T extends z.ZodType<{ country: string; account: string }>>(
+  schema: T,
+  normalised: boolean,
+): T {
+  if (!normalised) return schema;
+  return schema.superRefine((value, context) => {
+    if (!hasIban(value.country) && !looksLikeIban(value.account)) return;
+    const problem = ibanProblem(value.account);
+    if (problem === null) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['account'],
+      message:
+        problem.kind === 'shape' && hasIban(value.country)
+          ? 'Dans ce pays, le compte se donne en IBAN : il commence par le code du pays, par exemple FR76…'
+          : ibanProblemText(problem),
+    });
+  });
+}
 
 /**
  * What is sealed: what a WorldRemit transfer asks of the one who receives it (its pages for Benin, read on 21/11), and a
@@ -68,12 +97,15 @@ function details(normalised: boolean) {
       /** The operator (MTN, Moov…). */
       operator: line(PAYOUT_ORGANISATION_MAX),
     }),
-    z.object({
-      method: z.literal('bank_account'),
-      ...who,
-      account: typed(account),
-      bank: line(PAYOUT_ORGANISATION_MAX),
-    }),
+    bankAccount(
+      z.object({
+        method: z.literal('bank_account'),
+        ...who,
+        account: typed(account),
+        bank: line(PAYOUT_ORGANISATION_MAX),
+      }),
+      normalised,
+    ),
     z.object({
       method: z.literal('cash_pickup'),
       ...who,

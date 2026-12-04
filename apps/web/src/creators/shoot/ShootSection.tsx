@@ -17,6 +17,9 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
+import { useCadence } from '../requests/api';
+import { creatorsSearch } from '../search';
+
 import { Stepper } from './Stepper';
 import {
   adjustmentKey,
@@ -41,8 +44,11 @@ import {
   publicationsOf,
   recessionOf,
   RESERVE_FIELDS,
-  STARTING_RHYTHM,
+  rhythmWith,
+  settingsComplete,
+  settingValuesOf,
   TIME_FIELDS,
+  TODO_FIELDS,
   toggledOutputs,
   weekValueAsTemplate,
   weekWords,
@@ -52,6 +58,7 @@ import {
   type Line,
   type Mode,
   type SettingField,
+  type SettingValues,
   type SourceDef,
 } from './model';
 import './shoot.css';
@@ -96,6 +103,8 @@ export function ShootSection({
   const [mode, setMode] = useState<Mode>({ kind: 'template' });
   const week = mode.kind === 'week' ? mode.week : nextWeek;
   const rhythmQuery = useRhythm(creatorId);
+  // Her scripts' one cadence, Agenda › Demandes' (recette L08-B03): read here, set there.
+  const cadenceQuery = useCadence(creatorId);
   const adjustmentQuery = useWeekAdjustment(creatorId, week, mode.kind === 'week');
   const [saved, setSaved] = useState<Saved | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -162,8 +171,9 @@ export function ShootSection({
         {settings === null ? null : (
           <SettingsDialog
             title="Son gabarit"
-            fields={[...TIME_FIELDS, ...MINUTES_FIELDS, ...RESERVE_FIELDS]}
-            rhythm={STARTING_RHYTHM}
+            lead="Chaque réglage est le tien : rien n’est prérempli."
+            fields={[...TIME_FIELDS, ...TODO_FIELDS, ...MINUTES_FIELDS, ...RESERVE_FIELDS]}
+            rhythm={null}
             onClose={() => {
               setSettings(null);
             }}
@@ -178,7 +188,7 @@ export function ShootSection({
     );
 
   const adjustment = mode.kind === 'week' ? (adjustmentQuery.data ?? null) : null;
-  const lines = linesOf(rhythm, mode, adjustment);
+  const lines = linesOf(rhythm, mode, adjustment, cadenceQuery.data?.days ?? null);
   const load = loadOf(rhythm, lines, adjustment);
   const recession = recessionOf(rhythm, lines, load.over);
 
@@ -205,6 +215,9 @@ export function ShootSection({
 
   const setCount = (line: Line, value: number): void => {
     const { def } = line;
+    const { template } = def;
+    // A script's cadence is set in Agenda › Demandes alone.
+    if (template === null) return;
     if (mode.kind === 'week' && def.week !== null) {
       const next = withWeekValue(rhythm, adjustment, def, value);
       const perDay = weekValueAsTemplate(def, value);
@@ -221,7 +234,7 @@ export function ShootSection({
                 null,
               );
               setSaved({
-                text: `Toutes les semaines : ${def.name.toLowerCase()}, ${def.template.unit(perDay)}`,
+                text: `Toutes les semaines : ${def.name.toLowerCase()}, ${template.unit(perDay)}`,
                 undo: async () => {
                   await writeRhythm(rhythm, null);
                   await writeAdjustment(adjustment, null, null);
@@ -234,7 +247,7 @@ export function ShootSection({
     }
     void writeRhythm(
       withTemplateValue(rhythm, def, value),
-      `Enregistré : ${def.name.toLowerCase()}, ${def.template.unit(value)}`,
+      `Enregistré : ${def.name.toLowerCase()}, ${template.unit(value)}`,
     );
   };
 
@@ -381,6 +394,7 @@ export function ShootSection({
               line={line}
               rhythm={rhythm}
               mode={mode}
+              creatorId={creatorId}
               onCount={(value) => {
                 setCount(line, value);
               }}
@@ -398,6 +412,7 @@ export function ShootSection({
               line={line}
               rhythm={rhythm}
               mode={mode}
+              creatorId={creatorId}
               onCount={(value) => {
                 setCount(line, value);
               }}
@@ -440,6 +455,7 @@ export function ShootSection({
       {settings === null ? null : (
         <SettingsDialog
           title={settings === 'time' ? 'Son temps de tournage' : 'Son gabarit'}
+          lead="Ses réglages d’aujourd’hui : chaque changement vaut pour toutes les semaines."
           fields={
             settings === 'time'
               ? [...TIME_FIELDS, ...MINUTES_FIELDS]
@@ -703,6 +719,7 @@ function SourceRow({
   line,
   rhythm,
   mode,
+  creatorId,
   onCount,
   onRhythm,
   onOutputs,
@@ -710,6 +727,7 @@ function SourceRow({
   line: Line;
   rhythm: CreatorRhythm;
   mode: Mode;
+  creatorId: CreatorId;
   onCount: (value: number) => void;
   onRhythm: (next: CreatorRhythm, text: string) => void;
   onOutputs: () => void;
@@ -745,16 +763,26 @@ function SourceRow({
           )}
         </p>
       </div>
-      <Stepper
-        label={def.name}
-        value={line.value}
-        min={line.min}
-        max={line.max}
-        // Locked in a week: the tile's lock says it comes from her rhythm, the unit stays short (Design, 04/12).
-        unit={line.unit}
-        disabled={line.locked}
-        onChange={onCount}
-      />
+      {line.setInRequests ? (
+        // Her scripts' one cadence (recette L08-B03): read here, set in Agenda › Demandes, which asks them.
+        <p className="sh-src__set">
+          <span className="sh-src__every">{line.value === null ? '…' : line.unit}</span>
+          <a className="sh-link" href={`/creatrices?${requestsQuery(creatorId)}`}>
+            réglé dans Agenda › Demandes
+          </a>
+        </p>
+      ) : (
+        <Stepper
+          label={def.name}
+          value={line.value}
+          min={line.min}
+          max={line.max}
+          // Locked in a week: the tile's lock says it comes from her rhythm, the unit stays short (Design, 04/12).
+          unit={line.unit}
+          disabled={line.locked}
+          onChange={onCount}
+        />
+      )}
       <button
         type="button"
         className="sh-src__more"
@@ -929,48 +957,51 @@ function OutputsDialog({
   );
 }
 
-/** Her rhythm's time and reserve, each with a counter; saved in one gesture. */
+/**
+ * Her rhythm's settings, each with a counter; saved in one gesture. Without a rhythm, every counter starts empty and
+ * « Enregistrer » waits for each one shown (recette L08-B03, Charles 04/12): no value the owner did not see is written.
+ */
 function SettingsDialog({
   title,
+  lead,
   fields,
   rhythm,
   onClose,
   onSave,
 }: {
   title: string;
+  lead: string;
   fields: readonly SettingField[];
-  rhythm: CreatorRhythm;
+  rhythm: CreatorRhythm | null;
   onClose: () => void;
   onSave: (rhythm: CreatorRhythm) => Promise<void>;
 }): JSX.Element {
-  const [draft, setDraft] = useState<CreatorRhythm>(rhythm);
+  const [values, setValues] = useState<SettingValues>(() => settingValuesOf(rhythm, fields));
   const [busy, setBusy] = useState(false);
+  const next = settingsComplete(fields, values) ? rhythmWith(rhythm, values) : null;
   return (
-    <Dialog
-      title={title}
-      lead="Chaque réglage est le tien : rien n’est prérempli."
-      busy={busy}
-      onClose={onClose}
-      className="sh-dialog"
-    >
+    <Dialog title={title} lead={lead} busy={busy} onClose={onClose} className="sh-dialog">
       <div className="sh-set">
         {fields.map((field) => (
           <div key={field.key} className="sh-set__r">
             <span>{field.label}</span>
             <Stepper
               label={field.label}
-              value={draft[field.key]}
+              value={values[field.key] ?? null}
               min={field.min}
               max={field.max}
               step={field.step}
               unit={field.unit}
               onChange={(value) => {
-                setDraft({ ...draft, [field.key]: value });
+                setValues({ ...values, [field.key]: value });
               }}
             />
           </div>
         ))}
       </div>
+      {next === null ? (
+        <p className="sh-set__wait">Enregistrer s’active une fois chaque réglage choisi.</p>
+      ) : null}
       <div className="sh-set__acts">
         <button type="button" className="nv-btn nv-btn--plain" disabled={busy} onClick={onClose}>
           Fermer
@@ -978,10 +1009,11 @@ function SettingsDialog({
         <button
           type="button"
           className="nv-btn nv-btn--neon"
-          disabled={busy}
+          disabled={busy || next === null}
           onClick={() => {
+            if (next === null) return;
             setBusy(true);
-            void onSave(draft).finally(() => {
+            void onSave(next).finally(() => {
               setBusy(false);
             });
           }}
@@ -991,6 +1023,11 @@ function SettingsDialog({
       </div>
     </Dialog>
   );
+}
+
+/** Agenda › Demandes of the same creator, as the address says it. */
+function requestsQuery(creatorId: CreatorId): string {
+  return new URLSearchParams(Object.entries(creatorsSearch('requests', creatorId))).toString();
 }
 
 function Tasks({

@@ -33,7 +33,7 @@ import { createDrizzlePayrollValidationStore } from './infra/validation-store';
  * Pay's `payroll.recalculate` for a period, in the caller's transaction: the planning enqueues it when it validates a
  * report, through the composition root (EQ-04). One key and one number of attempts for every writer.
  */
-export { enqueuePayRecalculation } from './infra/recalculation-queue';
+export { enqueuePayRecalculation, enqueuePayRecalculationOfSales } from './infra/recalculation-queue';
 /** What the game reads of a member's pay, plugged into it by the composition root (ADR 0104 § 12, § 15): read only. */
 export { payGameFactsUnscoped } from './infra/game-reads';
 /** What the contractors' file reads of pay, plugged into it by the composition root (ARC-07). */

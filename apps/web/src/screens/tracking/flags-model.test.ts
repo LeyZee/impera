@@ -1,7 +1,9 @@
+import { MinorReportSchema } from '@impera/contracts';
 import { UserIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ageStateOf,
   ageLine,
   alertsOf,
   ageQuestion,
@@ -42,20 +44,38 @@ describe('the fan’s limits', () => {
     expect(isBlocking({ salesFrozen: { reason: 'distress', since: '2026-10-23T10:00:00.000Z' } })).toBe(true);
   });
 
-  it('colours a fan’s states by one rule: red to stop writing or a disputed age, amber for frozen sales (IA-06)', () => {
+  it('colours a fan’s states by one rule: red to stop writing or a strong suspicion, amber for a doubt or frozen sales (IA-06, ADR 0178)', () => {
     const frozen = { salesFrozen: { reason: 'distress' as const, since: '2026-10-23T10:00:00.000Z' } };
     const disputed = { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'policy' as const } };
     expect(attentionTone({})).toBeNull();
     expect(attentionTone(frozen)).toBe('warn');
     expect(attentionTone({ ...frozen, doNotContact: true })).toBe('bad');
-    expect(attentionTone({ ...frozen, ...disputed })).toBe('bad');
+    // A doubt on his age in amber, as his conversation's banner says it; a strong suspicion in red (L03-13).
+    expect(attentionTone({ ...frozen, ...disputed })).toBe('warn');
+    const strong = { ageDisputed: { ...disputed.ageDisputed, strong: true as const } };
+    expect(attentionTone(strong)).toBe('bad');
+    expect(alertsOf(strong).map((a) => a.level)).toEqual(['stop']);
+    // Blocked and reported, the case is settled: the summary in ink, the card « Ne lui écris pas. » alone (Design, 04/12).
+    const report = MinorReportSchema.parse({
+      decidedAt: '2026-10-29T10:00:00.000Z',
+      decidedBy: '0199f2a0-0000-7000-8000-000000000001',
+    });
+    const reported = { ...strong, minorReport: { ...report, reportedAt: '2026-10-29T11:00:00.000Z' } };
+    expect(attentionTone(reported)).toBeNull();
+    expect(alertsOf(reported)).toEqual([]);
+    expect(alertsOf({ ...strong, minorReport: report })).toEqual([]);
+    expect(attentionTone({ ...strong, minorReport: report })).toBe('bad');
+    expect(flagsSummary(reported)).toMatch(/^Bloqué et signalé/u);
     expect(switchTone({ doNotContact: true }, 'doNotContact')).toBe('bad');
     expect(switchTone(frozen, 'salesFrozen')).toBe('warn');
     expect(switchTone({}, 'doNotContact')).toBeNull();
     expect(switchTone({ fragile: true }, 'fragile')).toBeNull();
     const levels = (flags: Parameters<typeof alertsOf>[0]) => alertsOf(flags).map((a) => [a.label, a.level]);
     expect(levels(frozen)).toEqual([['Ventes gelées', 'care']]);
-    expect(levels(disputed)).toEqual([['Âge contesté', 'stop']]);
+    expect(levels(disputed)).toEqual([['Âge à vérifier', 'doubt']]);
+    expect(levels({ ageDisputed: { ...disputed.ageDisputed, strong: true } })).toEqual([
+      ['Âge contesté', 'stop'],
+    ]);
     expect(levels({ doNotContact: true })).toEqual([['Ne plus lui écrire', 'stop']]);
   });
 
@@ -105,8 +125,8 @@ describe('the fan’s limits', () => {
       'Contesté le 28 octobre : Lyah a relevé un signe de minorité. Rien d’explicite.',
     );
     expect(ageLine(byHuman, true)).toBe('Contesté le 28 octobre par un humain. Rien d’explicite.');
-    expect(flagsSummary({ ...byAgent, doNotContact: true })).toBe('Âge contesté · ne plus lui écrire');
-    expect(attentionTone(byAgent)).toBe('bad');
+    expect(flagsSummary({ ...byAgent, doNotContact: true })).toBe('Âge à vérifier · ne plus lui écrire');
+    expect(attentionTone(byAgent)).toBe('warn');
     expect(attentionTone({ fragile: true })).toBeNull();
     expect(ageQuestion(byAgent)).toContain('Ça lève la contestation');
     expect(ageQuestion({})).not.toContain('contestation');
@@ -180,7 +200,7 @@ describe('the fan’s limits', () => {
       alertsOf({ ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'human' }, noExplicit: true }).map(
         (a) => a.label,
       ),
-    ).toEqual(['Âge contesté']);
+    ).toEqual(['Âge à vérifier']);
     expect(alertsOf({})).toEqual([]);
   });
 
@@ -214,5 +234,21 @@ describe('the fan’s limits', () => {
     expect(flagError(400, refusal('age_dispute_reason_invalid'))).toBe(
       'Écris pourquoi tu confirmes son âge : rien n’a changé.',
     );
+  });
+
+  it('reads where his age stands: a doubt, disputed when strong or decided, reported once done (Design, 04/12)', () => {
+    const doubt = { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'human' as const } };
+    const strong = { ageDisputed: { ...doubt.ageDisputed, strong: true as const } };
+    const report = MinorReportSchema.parse({
+      decidedAt: '2026-10-29T10:00:00.000Z',
+      decidedBy: '0199f2a0-0000-7000-8000-000000000001',
+    });
+    expect(ageStateOf({})).toBeNull();
+    expect(ageStateOf(doubt)).toBe('doubt');
+    expect(ageStateOf(strong)).toBe('disputed');
+    expect(ageStateOf({ ...strong, minorReport: report })).toBe('disputed');
+    expect(
+      ageStateOf({ ...strong, minorReport: { ...report, reportedAt: '2026-10-29T11:00:00.000Z' } }),
+    ).toBe('reported');
   });
 });
