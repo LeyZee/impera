@@ -116,6 +116,7 @@ function world(
       },
       publish: () => Promise.resolve(),
       list: unused,
+      last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
       scriptsExhaustedSaid: unused,

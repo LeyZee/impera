@@ -324,6 +324,7 @@ export function createConversationRoutes(
         await commands.release({
           ...input,
           ...(request.body.note === undefined ? {} : { note: request.body.note }),
+          ...(request.body.undo === true ? { undo: true } : {}),
         });
         return reply.code(204).send();
       },

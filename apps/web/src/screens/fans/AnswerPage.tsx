@@ -5,7 +5,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 import { FANS_ERRORS, fansErrorKind, useWaiting } from './api';
 import './fans.css';
 import { verdictOf } from './model';
-import { CutIsland, Line, Verdict, useAiSwitch, useNow } from './parts';
+import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
 
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
@@ -32,7 +32,7 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
   const waiting = useWaiting();
   const creators = useCreators();
   const now = useNow();
-  const { cut, failure, switchAi, undo } = useAiSwitch();
+  const { cuts, failure, switchAi, undo } = useAiSwitch();
   const [open, setOpen] = useState<Open | null>(null);
   const page = waiting.data;
   const items = page?.items ?? [];
@@ -162,7 +162,7 @@ export function AnswerPage({ nav, canAddCreator }: { nav: ReactNode; canAddCreat
           )}
         </div>
       )}
-      <CutIsland cut={cut} onUndo={() => void undo()} />
+      <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
     </Page>
   );
 }

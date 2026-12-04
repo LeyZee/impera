@@ -81,6 +81,8 @@ export function commandFor(event: EventBody): ConversationCommand | null {
     return isFinal ? 'send_failed_final' : null;
   }
   if (event.type === 'draft_expired' && event.payload.leavesFanWaiting === true) return 'expire_unanswered';
+  // « Annuler » of a cut, as the command saw it (recette L08-C04): read from the event, never from the state at replay.
+  if (event.type === 'takeover_ended' && event.payload.leavesFanWaiting === true) return 'release_waiting';
   // Sent by hand from the copilot panel (ADR 0086 § 5): its first message already answered him, nothing else leaves.
   if (
     (event.type === 'draft_approved' || event.type === 'draft_edited') &&
