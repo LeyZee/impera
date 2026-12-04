@@ -2067,10 +2067,30 @@
 .nv-help-install__done p {
   margin: 0;
 }
+/* An extension on an old address: this CRM's address in full, to copy, then the popup's words to put it in. */
+.nv-ext-recovery {
+  display: grid;
+  gap: var(--nv-space-4);
+}
+.nv-ext-recovery__address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.nv-ext-recovery__address code {
+  font-family: var(--nv-font-mono);
+  overflow-wrap: anywhere;
+}
 .nv-help-install__note {
   margin: 0;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-faint);
+}
+.nv-help-install__note a {
+  color: var(--nv-ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 /* /aide/extension (ADR 0067): what the extension offers today, in tiles that answer the pointer. */
 .nv-help-ext__intro {

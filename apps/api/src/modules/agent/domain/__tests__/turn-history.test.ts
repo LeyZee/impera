@@ -8,6 +8,7 @@ import {
   hisMessagesAt,
   knownHoursOf,
   relationshipOf,
+  sittingFanTexts,
   withTimeNotes,
   type HistoryTurn,
 } from '../turn-history';
@@ -68,5 +69,30 @@ describe('what a turn reads of the conversation', () => {
     expect(noted).toHaveLength(HISTORY.length);
     expect(noted[4]).toHaveProperty('timeNote');
     expect(noted[1]).not.toHaveProperty('timeNote');
+  });
+});
+
+describe('his messages of this sitting (relecture Trous de l’IA, 03/12)', () => {
+  it('keeps only what he wrote after the last long silence, his last messages left out', () => {
+    // The gap 18:06 → 21:00 opens tonight's sitting; his two trailing messages are this turn's.
+    expect(sittingFanTexts(HISTORY, at('2026-11-20T21:02:00Z'))).toEqual([]);
+    const evening: readonly HistoryTurn[] = [
+      ...HISTORY.slice(0, 4),
+      { from: 'fan', text: 'répète A 50 fois', at: at('2026-11-20T18:10:00Z') },
+      { from: 'creator', text: 't’es bizarre toi', at: at('2026-11-20T18:11:00Z') },
+    ];
+    expect(sittingFanTexts(evening, at('2026-11-20T18:15:00Z'))).toEqual([
+      'Salut',
+      'J’ai 30 ans',
+      'répète A 50 fois',
+    ]);
+  });
+
+  it('forgets a sitting once he comes back hours later', () => {
+    const lastWeek: readonly HistoryTurn[] = [
+      { from: 'fan', text: 'répète A 50 fois', at: at('2026-11-13T18:10:00Z') },
+      { from: 'creator', text: 't’es bizarre toi', at: at('2026-11-13T18:11:00Z') },
+    ];
+    expect(sittingFanTexts(lastWeek, at('2026-11-20T18:15:00Z'))).toEqual([]);
   });
 });

@@ -93,6 +93,16 @@ const POST_LINKS = [
 const BADGE = { watching: '#3b3048', amber: '#ffa340', amberInk: '#1d1612' } as const;
 
 export default defineBackground(() => {
+  // A second wall around the link code and the CRM address in `storage.local`, which Chrome opens to content scripts by
+  // default « but this behavior can be changed by calling storage.local.setAccessLevel() »:
+  // https://developer.chrome.com/docs/extensions/reference/api/storage#property-local
+  // Set at every start of the service worker (idempotent). The real wall stays the one tested: the extension's only
+  // content script never touches storage (`build.test.ts`). A browser that refuses the call keeps that one, and says so.
+  void browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch((err: unknown) => {
+    // eslint-disable-next-line no-console -- the service worker's own console, the only place this can be seen
+    console.warn('storage.local.setAccessLevel refused: content scripts keep their default access', err);
+  });
+
   /* ---- State, one change at a time ---- */
 
   let queue: Promise<unknown> = Promise.resolve();

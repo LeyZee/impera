@@ -3,6 +3,7 @@ import type { FanAvailabilityRecord } from '@impera/contracts';
 import type { AbandonTease } from './abandon';
 import type { TimeWasterLevel } from './attention';
 import { asksAvailability, type ScriptStart } from './availability';
+import { echoHintsOf, type HisEcho, type MemoryProbe } from './echoes';
 import { HIS_DAY_ANSWERED_HINT } from './his-day';
 import type { MeetingAnswer } from './meeting';
 import { paceHints } from './pace';
@@ -207,6 +208,9 @@ export interface TurnHintFacts {
   readonly annoyed: boolean;
   /** He asks her to tell him a fantasy in his words, and sex may be offered him now (avenant du 03/12). */
   readonly tellsFantasy: boolean;
+  /** He sends again what she answered, or tests her memory (méthode § 10.33, partie 2): read by code (`echoes.ts`). */
+  readonly echo: HisEcho | null;
+  readonly memory: MemoryProbe | null;
   readonly playsJealous: boolean;
   readonly workPhase: WorkTeasePhase | undefined;
   readonly noSale: boolean;
@@ -271,6 +275,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(facts.warm ? [KEEP_WARM_HINT] : []),
     ...(facts.moreTonight ? [MORE_TONIGHT_HINT] : []),
     ...facts.occasionHints,
+    ...(care ? [] : echoHintsOf(facts.echo, facts.memory)),
     ...(sexting.inTension ? [IN_TENSION_HINT] : []),
     ...(sexting.limitReached ? [STAIRCASE_TOP_HINT] : []),
     ...(sexting.justBought ? [AFTER_PURCHASE_HINT] : []),

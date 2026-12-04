@@ -1,4 +1,12 @@
-import type { ContentRequestId, CreatorRhythm, WeekNeed, WeekPlanDay, WeekPlanItem } from '@impera/contracts';
+import {
+  weekTotalsOf,
+  type ContentRequestId,
+  type CreatorRhythm,
+  type WeekAdjustment,
+  type WeekNeed,
+  type WeekPlanDay,
+  type WeekPlanItem,
+} from '@impera/contracts';
 
 import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../../scheduling/pure';
 
@@ -26,19 +34,28 @@ export interface WeekSettings {
   readonly minutes: Readonly<Record<WeekNeed, number>>;
   /** Her Instagram a week (audit du 03/12): posts, Reels and photos of her days for her stories. */
   readonly instagramPerWeek: { readonly posts: number; readonly reels: number; readonly stories: number };
+  /** The Reels of her week that never recede when it is too full (onglet « Tournage », 03/12). */
+  readonly reelsKept: number;
 }
 
 /** The delivery's deadline (§ 9): her Sunday at 23 h, as ADR 0140 fixes it. */
 const DUE_WEEKDAY = 7;
 const DUE_MINUTE = 23 * 60;
 
-/** Her week's settings from her rhythm (audit du 03/12): one setting per creator, read by her coffre and her day too. */
-export function weekSettingsOf(rhythm: CreatorRhythm): WeekSettings {
+/**
+ * Her week's settings from her rhythm (audit du 03/12), as one week of her to-do changes it for that week only
+ * (onglet « Tournage », 03/12): one setting per creator, read by her coffre and her day too.
+ */
+export function weekSettingsOf(
+  rhythm: CreatorRhythm,
+  adjustment: WeekAdjustment | null = null,
+): WeekSettings {
+  const totals = weekTotalsOf(rhythm, adjustment);
   return {
     shootDays: rhythm.shootDays,
-    capacityMinutes: rhythm.shootDayMinutes,
-    sessionsPerWeek: rhythm.sessionsPerWeek,
-    videosPerWeek: rhythm.feedVideosPerDay * 7,
+    capacityMinutes: totals.shootDayMinutes,
+    sessionsPerWeek: totals.sessions,
+    videosPerWeek: totals.feedVideos,
     scriptEveryDays: rhythm.scriptEveryDays,
     giftsInStock: rhythm.giftsInStock,
     minutes: {
@@ -54,28 +71,36 @@ export function weekSettingsOf(rhythm: CreatorRhythm): WeekSettings {
       instagram_story: rhythm.minutesPerInstagramStory,
     },
     instagramPerWeek: {
-      posts: rhythm.instagramPostsPerDay * 7,
-      reels: rhythm.instagramReelsPerDay * 7,
-      stories: rhythm.instagramStoriesPerDay * 7,
+      posts: totals.instagramPosts,
+      reels: totals.instagramReels,
+      stories: totals.instagramStories,
     },
+    reelsKept: totals.instagramReelsKept,
   };
 }
 
 /** Her shooting days when she never had any and opens no dispo: Wednesday and Saturday, then the others. */
 const FALLBACK_WEEKDAYS = [3, 6, 2, 4, 5, 1, 7] as const;
 
-/** What a full week keeps first (§ 5): what blocks a sale, then the sessions, the daily videos, the ideas, the stories. */
+/**
+ * What a full week keeps first (§ 5; onglet « Tournage », 03/12): what blocks a sale, the sessions, the daily videos
+ * (never receding), then the ideas and the photos of her days; what recedes first is last: her posed photos for her
+ * Instagram posts, then her Reels beyond those kept.
+ */
 const RANK: Readonly<Record<WeekNeed, number>> = {
   script: 0,
   feed_shoot: 1,
   feed_video: 2,
-  instagram_post: 3,
-  instagram_reel: 4,
-  mass_dm: 5,
-  idea: 6,
-  reveal_story: 7,
-  instagram_story: 8,
+  mass_dm: 3,
+  reveal_story: 4,
+  idea: 5,
+  instagram_story: 6,
+  instagram_reel: 7,
+  instagram_post: 8,
 };
+
+/** What never recedes (onglet « Tournage », 03/12): a script, a boudoir session, the video of the day. */
+const NEVER_RECEDES: ReadonlySet<WeekNeed> = new Set(['script', 'feed_shoot', 'feed_video']);
 
 /** What the week is computed on, read by the code from her real figures, never by a model (§ 4, § 14). */
 export interface WeekFacts {
@@ -189,25 +214,33 @@ export function weekNeeds(facts: WeekFacts, week: string, settings: WeekSettings
     ['instagram_reel', settings.instagramPerWeek.reels, facts.instagram.reels],
     ['instagram_story', settings.instagramPerWeek.stories, facts.instagram.stories],
   ] as const;
+  const kept: WeekPlanItem[] = [];
   for (const [need, asked, inStock] of instagram) {
     const each = settings.minutes[need];
     // A line holds at most 50 of it and 600 minutes (the contract); the rest is asked the week after.
     const count = Math.min(50, Math.floor(600 / each), Math.max(0, asked - inStock));
-    if (count > 0)
-      items.push({
-        need,
-        label: countLabel(need, count),
-        sheet: SHEETS[need],
-        minutes: each * count,
-        count,
-        requestId: null,
-      });
+    if (count === 0) continue;
+    const line = (of: number): WeekPlanItem => ({
+      need,
+      label: countLabel(need, of),
+      sheet: SHEETS[need],
+      minutes: each * of,
+      count: of,
+      requestId: null,
+    });
+    // Her Reels kept (onglet « Tournage », 03/12): a line of their own, right after the daily videos.
+    const keep = need === 'instagram_reel' ? Math.min(count, settings.reelsKept) : 0;
+    if (keep > 0) kept.push(line(keep));
+    if (count > keep) items.push(line(count - keep));
   }
   // Stable: the order within a rank is the order above (the oldest script first).
-  return items
+  const ranked = items
     .map((item, index) => ({ item, index }))
     .sort((a, b) => RANK[a.item.need] - RANK[b.item.need] || a.index - b.index)
     .map(({ item }) => item);
+  const afterVideos = ranked.findIndex((item) => RANK[item.need] > RANK.feed_video);
+  const at = afterVideos === -1 ? ranked.length : afterVideos;
+  return [...ranked.slice(0, at), ...kept, ...ranked.slice(at)];
 }
 
 /**
@@ -227,44 +260,98 @@ export function deliveryAsks(lines: readonly Pick<WeekPlanItem, 'need' | 'count'
 
 /**
  * Her lines laid on her shooting days (§ 5): each, in order, on the day with the most room left (the earliest when two
- * tie), so that her days weigh alike. Stories and daily videos are cut across days when a day cannot hold them all. What fits nowhere
- * moves to the week after: never a week heavier than her days.
+ * tie), so that her days weigh alike. Lines of several are cut across days when a day cannot hold them all. What fits
+ * nowhere moves to the week after, last lines first: her posed photos, then her Reels (onglet « Tournage », 03/12).
+ * Never a script, a session, a video of the day, nor the first `reelsKept` Reels: they are laid even on a full day,
+ * and the owner reads it before validating (her days over their time).
  */
 export function packWeek(
   needs: readonly WeekPlanItem[],
   days: readonly string[],
   capacityMinutes: number,
+  reelsKept = 0,
 ): { readonly shootDays: WeekPlanDay[]; readonly deferred: WeekPlanItem[] } {
   const room = days.map(() => capacityMinutes);
   const placed: WeekPlanItem[][] = days.map(() => []);
   const deferred: WeekPlanItem[] = [];
+  let reelsToKeep = reelsKept;
   const roomiest = (): number =>
-    room.reduce((best, left, index) => (left > (room[best] ?? -1) ? index : best), 0);
+    room.reduce((best, left, index) => (left > (room[best] ?? -Infinity) ? index : best), 0);
+  const lay = (at: number, item: WeekPlanItem): void => {
+    placed[at]?.push(item);
+    room[at] = (room[at] ?? 0) - item.minutes;
+    if (item.need === 'instagram_reel') reelsToKeep = Math.max(0, reelsToKeep - item.count);
+  };
   for (const need of needs) {
     let left: WeekPlanItem | null = need;
     while (left !== null) {
+      if (days.length === 0) {
+        deferred.push(left);
+        break;
+      }
       const at = roomiest();
-      const free = room[at] ?? 0;
+      const free = Math.max(0, room[at] ?? 0);
       if (left.minutes <= free) {
-        placed[at]?.push(left);
-        room[at] = free - left.minutes;
+        lay(at, left);
         left = null;
         continue;
       }
       const each = left.minutes / left.count;
       const fits = left.count > 1 ? Math.floor(free / each) : 0;
-      if (fits < 1) {
-        deferred.push(left);
-        left = null;
+      if (fits >= 1) {
+        const part = splitByCount(left, fits, each);
+        lay(at, part.now);
+        left = part.later;
         continue;
       }
-      const part = splitByCount(left, fits, each);
-      placed[at]?.push(part.now);
-      room[at] = free - part.now.minutes;
-      left = part.later;
+      // Full everywhere: what never recedes is laid all the same, the rest moves to the week after.
+      const forced = NEVER_RECEDES.has(left.need)
+        ? left.count
+        : left.need === 'instagram_reel'
+          ? Math.min(left.count, reelsToKeep)
+          : 0;
+      if (forced === left.count) {
+        lay(at, left);
+        left = null;
+      } else if (forced > 0) {
+        const part = splitByCount(left, forced, each);
+        lay(at, part.now);
+        deferred.push(part.later);
+        left = null;
+      } else {
+        deferred.push(left);
+        left = null;
+      }
     }
   }
-  return { shootDays: days.map((day, index) => ({ day, items: placed[index] ?? [] })), deferred };
+  return {
+    shootDays: days.map((day, index) => ({ day, items: merged(placed[index] ?? []) })),
+    deferred: merged(deferred),
+  };
+}
+
+/** Lines of the same need cut by count, made one again on a day (her Reels kept and the others). */
+function merged(items: readonly WeekPlanItem[]): WeekPlanItem[] {
+  const out: WeekPlanItem[] = [];
+  for (const item of items) {
+    const same =
+      item.requestId === null && item.need !== 'feed_shoot' && item.need !== 'script'
+        ? out.findIndex((other) => other.need === item.need && other.requestId === null)
+        : -1;
+    const other = same === -1 ? undefined : out[same];
+    if (other === undefined) {
+      out.push(item);
+      continue;
+    }
+    const count = Math.min(50, other.count + item.count);
+    const minutes = Math.min(600, other.minutes + item.minutes);
+    if (count !== other.count + item.count || minutes !== other.minutes + item.minutes) {
+      out.push(item);
+      continue;
+    }
+    out[same] = { ...other, count, minutes, label: countLabel(item.need, count) };
+  }
+  return out;
 }
 
 function splitByCount(

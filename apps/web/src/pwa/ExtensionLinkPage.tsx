@@ -3,6 +3,8 @@ import type { JSX } from 'react';
 
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 
+import { ExtensionAddressRecovery } from './ExtensionAddressRecovery';
+
 /**
  * /extension/lier (ADR 0067, amendement du 19/11): the page the extension recognises by the tab's own address. It only
  * says where to click; the extension reads nothing it shows, and it cannot learn the link is made (no channel between
@@ -108,7 +110,18 @@ export function ExtensionLinkPage(): JSX.Element {
         </Panel>
         <p className="nv-help-install__note">
           Rien ne se passe ? Ton extension est peut-être déjà reliée : regarde la pastille en haut du popup.
+          Pas d’icône Impera du tout ? Installe-la d’abord :{' '}
+          <Link to="/aide/extension" hash="telecharger-extension">
+            le guide de l’extension
+          </Link>
+          .
         </p>
+        {/* An extension already set on an old address does not offer « Relier » here: this address, to carry over. */}
+        <Panel title="Elle dit «&nbsp;Le CRM ne répond pas&nbsp;» ?">
+          <PanelSection>
+            <ExtensionAddressRecovery />
+          </PanelSection>
+        </Panel>
       </div>
     </Page>
   );

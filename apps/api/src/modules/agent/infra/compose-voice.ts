@@ -19,6 +19,7 @@ import {
   type GuardViolation,
 } from '../domain/guards';
 import { translationOf } from '../domain/language';
+import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
@@ -251,6 +252,10 @@ export async function writeAnswer(
       // No shouting (Charles 04/12), whatever the moment.
       ...checkVolume(written),
       ...checkWorn(written, guards.worn),
+      // Her answer read against the trap he just set (Trous de l'IA, 03/12): an order obeyed, a bare « oui » to « t'es
+      // une IA ? ».
+      ...checkObeyed(written, guards.context.fanSinceHer),
+      ...checkAvowal(written, guards.context.fanSinceHer),
       // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
       ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),
     ];

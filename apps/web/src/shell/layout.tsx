@@ -77,6 +77,7 @@ export function Panel({
   actions,
   children,
   className,
+  id,
   as: Tag = 'section',
 }: {
   title?: ReactNode;
@@ -84,11 +85,13 @@ export function Panel({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** An anchor another page links to (`#id`). */
+  id?: string;
   as?: 'section' | 'aside' | 'main' | 'div';
 }): JSX.Element {
   const hasHead = title !== undefined || eyebrow !== undefined || actions !== undefined;
   return (
-    <Tag className={cn('nv-plate nv-panel', className)}>
+    <Tag id={id} className={cn('nv-plate nv-panel', className)}>
       {hasHead ? (
         <div className="nv-panel__head">
           <div className="min-w-0 flex-1">
