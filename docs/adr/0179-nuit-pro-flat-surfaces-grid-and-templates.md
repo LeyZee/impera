@@ -1,4 +1,4 @@
-# 0179. Nuit pro : surfaces plates, une grille, trois gabarits, et une couleur qui veut dire quelque chose
+# 0179. Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose
 
 Statut : proposed (choix de Charles du 04/12/2026 sur la carte « Garder le verre et les capsules, ou passer à Nuit pro plat ? » : « Nuit pro (surfaces plates) » ; maquette du Dashboard validée le même jour : « c'est beaucoup mieux… le dashboard refait, j'adore… refaire ça pour tout, pour tous les rôles »)
 Date : 2026-12-04
@@ -14,13 +14,13 @@ Le 04/12, à la grande recette, Charles trouve l'application « brouillonne, dé
 2. **Ce qui reste** : la nuit chaude, le néon rouge comme seule lumière, Geist, Playfair Display pour le nom, Instrument Serif pour `whisper`, le logo, les couleurs d'argent validées, les animations, Nuit et Jour, PC et téléphone.
 3. **Texte** : sept tailles (32, 28, 20, 16, 14, 13, 12), trois graisses (400, 500, 600), 14 par défaut.
 4. **Espaces** sur une grille de 4, avec un rythme fixe (page, carte, entre cartes, entre bandes) pour le PC et le téléphone.
-5. **Grille** de 12 colonnes, contenu de 1 280 px au plus, bascules à 640, 1 024 et 1 440 ; chaque écran prend l'un de trois gabarits : vue d'ensemble, liste, fiche.
+5. **Grille** de 12 colonnes, contenu de 1 280 px au plus, bascules à 640, 1 024 et 1 440 ; chaque écran prend l'une de trois trames : vue d'ensemble, liste, fiche.
 6. **Couleur** : rouge = urgent, ambre = à faire au-delà du délai réglé dans le CRM, vert = ça va (`--nv-success` passe du cyan au vert), gris = info ; le néon = l'icône de la section active et au plus une action principale par écran. Une sélection reste neutre ; une ligne de liste aussi, sauf sa cellule anormale.
 7. **Navigation** : deux niveaux au plus sous le menu (onglets soulignés, puis segment discret) ; le titre de page est le libellé du menu.
 8. **Icônes** : une seule bibliothèque, par un dictionnaire unique (un sens → une icône) ; un écran n'en dessine pas.
 9. **Garde-fou** : `pnpm design:drift` compte les valeurs écrites en dur dans le CSS des écrans ; il avertit et ne bloque qu'une fois le dernier écran migré.
 
-Le détail (tableaux, jetons, gabarits) est dans [`docs/design/nuit-pro.md`](../design/nuit-pro.md).
+Le détail (tableaux, jetons, trames) est dans [`docs/design/nuit-pro.md`](../design/nuit-pro.md).
 
 ## Conséquences
 

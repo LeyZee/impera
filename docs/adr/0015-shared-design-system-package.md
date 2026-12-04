@@ -3,7 +3,7 @@
 <!-- bandeau-rangement-2026-11-27 -->
 > **Changée en partie depuis.** Le texte ci-dessous est d’origine et reste valable, sauf pour les passages qu’une décision plus récente remplace. Ce qu’elle dit remplacer, avec ses propres mots :
 >
-> - [0179 · Nuit pro : surfaces plates, une grille, trois gabarits, et une couleur qui veut dire quelque chose](0179-nuit-pro-flat-surfaces-grid-and-templates.md) (proposée) : Amende : l'ADR 0015, en lui ajoutant des briques et un garde-fou (le package, les jetons CSS et le pont Tailwind ne changent pas) ; `docs/design/README.md`, sections « Refonte du 19/10 » (« Deux couches », « La coquille ») et « Typographie, espacement, rayons ».
+> - [0179 · Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose](0179-nuit-pro-flat-surfaces-grid-and-templates.md) (proposée) : Amende : l'ADR 0015, en lui ajoutant des briques et un garde-fou (le package, les jetons CSS et le pont Tailwind ne changent pas) ; `docs/design/README.md`, sections « Refonte du 19/10 » (« Deux couches », « La coquille ») et « Typographie, espacement, rayons ».
 >
 > Toutes les décisions du même sujet : [`docs/regles/exploitation.md`](../regles/exploitation.md).
 <!-- /bandeau-rangement-2026-11-27 -->

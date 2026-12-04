@@ -44,11 +44,11 @@ Grille de 4 : 4, 8, 12, 16, 24, 32, 48 (`--nv-space-1` à `-12`, sans `-5` ni `-
 
 Rayons : 6 px pour un contrôle, 10 px pour une carte, rond seulement pour un avatar, une pastille ou un compteur. Surfaces : le fond, la carte (plate, filet), le survol (voile léger). Une seule ombre, pour ce qui flotte.
 
-### Grille et gabarits
+### Grille et trames
 
-Une grille de 12 colonnes, contenu de 1 280 px au plus, trois points de bascule : 640, 1 024, 1 440. Chaque écran prend l'un de trois gabarits :
+Une grille de 12 colonnes, contenu de 1 280 px au plus, trois points de bascule : 640, 1 024, 1 440. Chaque écran prend l'une de trois trames :
 
-| Gabarit | Nom dans le code | Forme | Écrans |
+| Trame | Nom dans le code | Forme | Écrans |
 |---|---|---|---|
 | Vue d'ensemble | `overview` | en-tête ; rangée de 4 tuiles de chiffres (2 × 2 sur téléphone) ; cartes 8 + 4 puis 4 + 4 + 4 | Dashboard, Aujourd'hui (chatteur, créatrice), Ventes de la créatrice, Commissions |
 | Liste | `list` | en-tête ; barre de filtres ; tableau sur toute la largeur ; le détail s'ouvre à droite (4 colonnes) ou en page | À répondre, Fans, Équipe › Membres et Rapports, Paie › Relevés, Alertes, Trafic, Créatrices |
@@ -56,11 +56,11 @@ Une grille de 12 colonnes, contenu de 1 280 px au plus, trois points de bascule 
 
 Un écran sans tableau ni chiffres (formulaire, réglage) est une fiche dont la colonne de 4 porte l'aide ou le résumé. Aucun écran ne laisse une colonne vide à droite : un contenu étroit se centre dans sa carte, il ne laisse pas la moitié de la page vide.
 
-Quatre formes à part, qui gardent l'en-tête, la grille et les briques des trois gabarits : **calendrier** (Planning de l'équipe et du chatteur, Agenda de la créatrice : la grille de la semaine prend les 12 colonnes), **guide** (les aides pas à pas : une colonne de lecture de 8, centrée), **atelier** (Playground : la conversation en 8, les réglages en 4) et **accès** (connexion, bienvenue, introuvable : une carte centrée, sans menu).
+Quatre formes à part, qui gardent l'en-tête, la grille et les briques des trois trames : **calendrier** (Planning de l'équipe et du chatteur, Agenda de la créatrice : la grille de la semaine prend les 12 colonnes), **guide** (les aides pas à pas : une colonne de lecture de 8, centrée), **atelier** (Playground : la conversation en 8, les réglages en 4) et **accès** (connexion, bienvenue, introuvable : une carte centrée, sans menu).
 
 Une section garde la même largeur d'un onglet à l'autre : changer d'onglet ne fait jamais sauter le contenu. Une colonne de lecture étroite (Moi, guides, Notifications) se centre, elle ne se colle pas à gauche.
 
-La panne et le chargement appartiennent au gabarit : l'en-tête (titre, statut, onglets) est rendu tout de suite, le squelette ou la panne prend la place du contenu seulement. Une panne d'un bloc ne cache jamais les urgences.
+La panne et le chargement appartiennent à la trame : l'en-tête (titre, statut, onglets) est rendu tout de suite, le squelette ou la panne prend la place du contenu seulement. Une panne d'un bloc ne cache jamais les urgences.
 
 ### En-tête de page
 
