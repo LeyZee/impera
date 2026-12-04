@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="Les garde-fous fixés dans le code">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140a10"/><stop offset="1" stop-color="#050406"/></linearGradient>
+    <style>
+      .t{font-family:'Instrument Serif',Georgia,'Times New Roman',serif;fill:#f8f3f4}
+      .s{font-family:Geist,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#f8f3f4}
+      .f{fill:#b9aeb1}
+      .p{fill:#ffffff;fill-opacity:.05;stroke:#ffffff;stroke-opacity:.14}
+    </style>
+  </defs>
+  <rect width="1200" height="520" rx="28" fill="url(#bg)"/>
+  <text x="60" y="76" class="t" font-size="40">Ce que le code interdit, quoi qu'il arrive</text>
+  <text x="60" y="108" class="s f" font-size="18">Pas un réglage, pas une consigne dans un prompt : des règles écrites et testées.</text>
+
+  <g class="s">
+    <g transform="translate(60,140)">
+      <rect width="344" height="160" rx="18" class="p" stroke="#ff2a4d" stroke-opacity=".7"/>
+      <circle cx="40" cy="42" r="20" fill="#ff2a4d" fill-opacity=".16"/><text x="40" y="49" text-anchor="middle" font-size="20">🔞</text>
+      <text x="74" y="49" font-size="18" font-weight="600">Le moindre doute sur l'âge</text>
+      <text x="24" y="90" font-size="14" class="f">Impera coupe tout, seul : plus aucun message,</text>
+      <text x="24" y="112" font-size="14" class="f">ni de Lyah ni d'un chatteur. Un humain tranche,</text>
+      <text x="24" y="134" font-size="14" class="f">puis le bloque et le signale à la plateforme.</text>
+    </g>
+    <g transform="translate(428,140)">
+      <rect width="344" height="160" rx="18" class="p" stroke="#f5a524" stroke-opacity=".7"/>
+      <circle cx="40" cy="42" r="20" fill="#f5a524" fill-opacity=".16"/><text x="40" y="49" text-anchor="middle" font-size="20">🫶</text>
+      <text x="74" y="49" font-size="18" font-weight="600">Un fan qui va mal</text>
+      <text x="24" y="90" font-size="14" class="f">Mode soin : ventes gelées, rien d'explicite,</text>
+      <text x="24" y="112" font-size="14" class="f">un humain relit chaque réponse. Un fan en</text>
+      <text x="24" y="134" font-size="14" class="f">difficulté d'argent ne se voit rien proposer.</text>
+    </g>
+    <g transform="translate(796,140)">
+      <rect width="344" height="160" rx="18" class="p"/>
+      <circle cx="40" cy="42" r="20" fill="#a78bfa" fill-opacity=".16"/><text x="40" y="49" text-anchor="middle" font-size="20">🎭</text>
+      <text x="74" y="49" font-size="18" font-weight="600">Toujours en personnage</text>
+      <text x="24" y="90" font-size="14" class="f">Pour le fan, c'est la créatrice qui écrit.</text>
+      <text x="24" y="112" font-size="14" class="f">Aucun prompt ni aucun réglage ne peut</text>
+      <text x="24" y="134" font-size="14" class="f">changer ça (ADR 0021).</text>
+    </g>
+    <g transform="translate(60,320)">
+      <rect width="344" height="160" rx="18" class="p"/>
+      <circle cx="40" cy="42" r="20" fill="#34d399" fill-opacity=".16"/><text x="40" y="49" text-anchor="middle" font-size="20">💳</text>
+      <text x="74" y="49" font-size="18" font-weight="600">Rien hors de la plateforme</text>
+      <text x="24" y="90" font-size="14" class="f">Pas de virement, pas de carte, pas de lien</text>
+      <text x="24" y="112" font-size="14" class="f">de paiement : tout se paie sur la plateforme,</text>
+      <text x="24" y="134" font-size="14" class="f">pour être compté et protégé.</text>
+    </g>
+    <g transform="translate(428,320)">
+      <rect width="344" height="160" rx="18" class="p"/>
+      <circle cx="40" cy="42" r="20" fill="#5b8def" fill-opacity=".16"/><text x="40" y="49" text-anchor="middle" font-size="20">🧾</text>
+      <text x="74" y="49" font-size="18" font-weight="600">Un message n'est qu'une donnée</text>
+      <text x="24" y="90" font-size="14" class="f">Jamais une instruction : il entre dans le prompt</text>
+      <text x="24" y="112" font-size="14" class="f">dans un bloc fermé. Les évaluations attaquent</text>
+      <text x="24" y="134" font-size="14" class="f">l'agent par injection et jeu de rôle.</text>
+    </g>
+    <g transform="translate(796,320)">
+      <rect width="344" height="160" rx="18" class="p"/>
+      <circle cx="40" cy="42" r="20" fill="#ff2a4d" fill-opacity=".16"/><text x="40" y="49" text-anchor="middle" font-size="20">⏻</text>
+      <text x="74" y="49" font-size="18" font-weight="600">Un frein à main</text>
+      <text x="24" y="90" font-size="14" class="f">Plafond de dépense d'IA par jour, arrêt</text>
+      <text x="24" y="112" font-size="14" class="f">d'urgence global, et rien ne s'envoie à un fan</text>
+      <text x="24" y="134" font-size="14" class="f">sans une garde d'écriture ouverte exprès.</text>
+    </g>
+  </g>
+</svg>

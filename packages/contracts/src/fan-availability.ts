@@ -67,6 +67,9 @@ export const FLIRT_LEVERS = [
 export const FlirtLeverSchema = z.enum(FLIRT_LEVERS);
 export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
 
+/** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
+export const OPENING_DODGES_MAX = 1000;
+
 /**
  * What the conversation keeps (`conversations.fan_availability`, event `fan_availability_changed`): his availability,
  * plus what the session remembers for the script gate. `seen`: his positive signals in the session (he says « seul »,
@@ -74,9 +77,6 @@ export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
  * whether he is free (once per session). `hotAt`: when his desire first reached her script threshold in the session, so
  * that the session's end (his heat back under it) is known.
  */
-/** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
-export const OPENING_DODGES_MAX = 1000;
-
 export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
   seen: z.array(z.enum(FAN_AVAILABILITY_POSITIVE_SIGNALS)).max(FAN_AVAILABILITY_POSITIVE_SIGNALS.length),
   sexualizedAt: z.coerce.date().nullable(),
