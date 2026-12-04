@@ -267,8 +267,13 @@ function answeredTurn(
 ): ComposedTurn {
   const { customOrder, customOrderKept, objectionReply, scripts, care, teases, meeting, offerRefused } =
     decided;
-  const { availabilityKept } = decided.moment;
   const { voice, written: kept, violations, retried, firstCostUsd } = written.answer;
+  // Her switch's notch counts only if the voice wrote it: one never written is still to come.
+  const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
+  const availabilityKept =
+    decided.moment.availabilityKept !== undefined && openingWritten !== null
+      ? { ...decided.moment.availabilityKept, opening: openingWritten }
+      : decided.moment.availabilityKept;
   const brainCost = brainCostOf(brainTurn);
   return {
     ...(customOrder !== undefined && { customOrder }),
