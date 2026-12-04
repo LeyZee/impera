@@ -84,7 +84,7 @@ export function secondGuess(bubbles: readonly string[], sentBefore: readonly str
  * The highest guess of hers still read as low (Sécurité 04/12, point 2): « moins » to a guess at or under it may put
  * him under 18. The legal floor and a margin of three years, a safety bound, never a setting of the method.
  */
-export const LOW_GUESS_MAX = 21;
+const LOW_GUESS_MAX = 21;
 
 // « Moins », « plus jeune », « encore moins », « t'es loin, moins », « younger », « less ».
 const LOWER = /\b(?:moins|plus jeune|plus petit|en dessous|younger|less|lower|meno|menos)\b/u;
