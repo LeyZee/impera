@@ -18,7 +18,7 @@
 // 10. No merge conflict marker left in a text file: a line opening with seven `<` or seven `>` and a space (#775 let
 //     two through to main, in Markdown that no compiler reads).
 // 11. No real creator's name in a path or a text file, brainstorm/ included (CLAUDE.md, rule 8 bis): the names are
-//     kept hashed in scripts/real-names.mjs. The two guides another session rewrites only warn until then.
+//     kept hashed in scripts/real-names.mjs.
 // No dependency: Node 22 only.
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -292,8 +292,6 @@ if (!stagedOnly) {
 // 11. No real creator's name, in a path or in the text
 {
   const holdsRealName = createRealNameFinder();
-  // Rewritten by the session in charge of the guides; an error again once they are clean.
-  const pending = new Set(['docs/00-START-HERE.md', 'docs/roadmap.md']);
   const brainstorm = join(root, 'brainstorm');
   const scanned = stagedOnly || !existsSync(brainstorm) ? files : [...files, ...walk(brainstorm)];
   for (const f of scanned) {
@@ -311,7 +309,7 @@ if (!stagedOnly) {
       });
     }
     for (const at of where) {
-      (pending.has(r) ? warnings : errors).push(
+      errors.push(
         `${at}: a real name the public repository must not carry (CLAUDE.md, rule 8 bis, scripts/real-names.mjs): write « la créatrice », or the demo's name in code`,
       );
     }

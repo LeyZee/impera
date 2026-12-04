@@ -57,8 +57,9 @@ function refusal(reply: HttpReply): RefusedKey | null {
 const OWN_VOICE_CATEGORIES = new Set(['cloned', 'professional']);
 
 /**
- * Keeps the voice already picked if it still exists, else the first voice cloned on the account; none when there is
- * none, and the owner picks one on the connection sheet.
+ * Keeps the voice already picked if it still exists, else the account's own voice when it holds exactly one. With none,
+ * or with several (an account shared by several creators), nothing is picked: the owner chooses on the connection
+ * sheet, never the first of a list.
  */
 function pickVoice(
   voices: readonly ProviderVoice[],
@@ -66,7 +67,8 @@ function pickVoice(
   current: ProviderVoice | undefined,
 ): ProviderVoice | undefined {
   if (current !== undefined && voices.some((v) => v.id === current.id)) return current;
-  return voices.find((v) => ownVoiceIds.has(v.id));
+  const own = voices.filter((v) => ownVoiceIds.has(v.id));
+  return own.length === 1 ? own[0] : undefined;
 }
 
 export function createElevenLabsVerifier(options: ElevenLabsVerifierOptions): ProviderVerifier {

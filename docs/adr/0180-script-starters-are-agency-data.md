@@ -14,9 +14,10 @@ L'ADR 0064 § 4 livrait dans le dépôt une structure de départ : ses noms d'é
 1. **Une structure de départ est une structure de la bibliothèque de l'agence**, marquée par le propriétaire : la colonne `script_structures.starter` (migration 0305), fausse par défaut. Rien n'est semé depuis le dépôt.
 2. **Le propriétaire la marque dans l'atelier**, sur une structure déjà enregistrée : l'interrupteur « Structure de départ » à côté d'« Enregistrer », enregistré tout de suite et journalisé (`script_structure.starter`). Un opérateur la voit, ne la marque pas.
 3. **`GET /v1/script-structures/starters` lit la base sous la session du membre** (RLS de la bibliothèque, jamais le rôle de service) : les structures marquées, non archivées, les plus récentes d'abord. Aucune marquée : une liste vide, et l'écran ne montre pas le bloc « Pour démarrer ».
-4. **Dupliquer reste un `POST` ordinaire** du corps sous un nouvel identifiant : la copie n'est pas une structure de départ.
-5. **Le dépôt ne garde qu'une structure inventée pour les tests** (`EXAMPLE_SCRIPT_STRUCTURE`) : noms neutres, nombres inventés, aucun outil nommé.
-6. **Rien n'est perdu** : la structure de l'ancien fichier est gardée hors dépôt, dans le dossier privé du projet, pour être ressaisie à l'écran si la bibliothèque de production ne la porte pas déjà, puis marquée.
+4. **Jamais une structure gardée pour une créatrice** : son corps irait à tout membre qui lit la liste. La marque est refusée (`script_structure_starter_reserved_invalid`), la liste les écarte, et réserver une structure de départ lui retire la marque.
+5. **Dupliquer reste un `POST` ordinaire** du corps sous un nouvel identifiant : la copie n'est pas une structure de départ.
+6. **Le dépôt ne garde qu'une structure inventée pour les tests** (`EXAMPLE_SCRIPT_STRUCTURE`) : noms neutres, nombres inventés, aucun outil nommé.
+7. **Rien n'est perdu** : la structure de l'ancien fichier est gardée hors dépôt, dans le dossier privé du projet, pour être ressaisie à l'écran si la bibliothèque de production ne la porte pas déjà, puis marquée.
 
 ## Conséquences
 

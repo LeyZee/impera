@@ -21,7 +21,7 @@
 
 - `GET /script-structures`, `GET /script-structures/:structureId` : propriétaire et opérateurs (la RLS ne montre rien à un chatteur) ;
 - `GET /script-structures/starters` : les structures de départ (ADR 0180), les structures de la bibliothèque que le propriétaire a marquées, lues sous la session du membre ; aucune livrée par le dépôt ; en dupliquer une, c'est un `POST` de son corps sous un nouvel identifiant ;
-- `PUT /script-structures/:structureId/starter` (propriétaire) : `{ starter }` marque la structure comme structure de départ ou retire la marque, journalisé ; 404 pour une structure inconnue ou archivée ;
+- `PUT /script-structures/:structureId/starter` (propriétaire) : `{ starter }` marque la structure comme structure de départ ou retire la marque, journalisé ; 404 pour une structure inconnue ou archivée, 400 `script_structure_starter_reserved_invalid` pour une structure gardée pour une créatrice ;
 - `POST /script-structures` (propriétaire) : écrit la structure et sa version 1 sous l'identifiant du client (201) ; le même envoi rejoue (200) ; le même identifiant avec un autre contenu donne 409 `script_structure_conflict`. Une règle cassée donne 400 avec le message à la place du segment fautif ;
 - `PUT /script-structures/:structureId` (propriétaire) : enregistre sur `basedOnVersion` ; 409 `script_structure_stale_conflict` si une autre version a été écrite depuis ; 400 `script_structure_creator_invalid` si la créatrice réservée n'existe pas ou si la structure est déjà dans la file d'une autre ;
 - `DELETE /script-structures/:structureId` (propriétaire) : archive (204) ;

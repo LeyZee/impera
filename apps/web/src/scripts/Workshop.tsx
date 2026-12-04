@@ -244,12 +244,12 @@ export function Workshop({
 
   return (
     <section className="ps-page st-workshop" aria-label="Atelier de la structure">
-      <div className="nv-glass nv-glass--thin st-bar">
-        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm st-bar__back" onClick={onClose}>
+      <div className="nv-glass nv-glass--thin st-wbar">
+        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm st-wbar__back" onClick={onClose}>
           ← Structures
         </button>
         <span
-          className="st-bar__chip"
+          className="st-wbar__chip"
           style={{ background: scriptGradient(draft.color) }}
           aria-hidden="true"
         />
@@ -259,7 +259,7 @@ export function Workshop({
         <input
           ref={nameRef}
           id={`${id}-name`}
-          className="st-bar__name"
+          className="st-wbar__name"
           value={draft.name}
           maxLength={SCRIPT_STRUCTURE_NAME_MAX}
           placeholder="Nom de la structure"
@@ -268,12 +268,12 @@ export function Workshop({
             edit({ name: event.target.value });
           }}
         />
-        <span className="st-bar__state" data-state={state.tone} aria-live="polite">
+        <span className="st-wbar__state" data-state={state.tone} aria-live="polite">
           <span className="ps-dot" data-dot={state.tone === 'warn' ? 'warn' : 'ok'} />
           {state.text}
         </span>
         {basedOn === null ? null : (
-          <label className="st-bar__starter">
+          <label className="st-wbar__starter">
             <span>Structure de départ</span>
             <input
               type="checkbox"

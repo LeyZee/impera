@@ -211,6 +211,27 @@ describe('ElevenLabs', () => {
     expect(outcome).toMatchObject({ ok: true, settings: {} });
   });
 
+  it('picks no voice on its own when the account holds several of its own: the owner chooses', async () => {
+    replies.set('/v1/user/subscription', {
+      status: 200,
+      body: { character_count: 8_000, character_limit: 100_000 },
+    });
+    replies.set('/v1/voices', {
+      status: 200,
+      body: {
+        voices: [
+          { voice_id: 'v4', name: 'Juno', category: 'cloned' },
+          { voice_id: 'v5', name: 'Lina', category: 'professional' },
+        ],
+      },
+    });
+    const outcome = await verifier().verify('sk_FAKE', {});
+    expect(outcome).toMatchObject({ ok: true, settings: {} });
+    expect(await verifier().verify('sk_FAKE', { voice: { id: 'v5', name: 'Lina' } })).toMatchObject({
+      settings: { voice: { id: 'v5' } },
+    });
+  });
+
   it('names the missing permission', async () => {
     replies.set('/v1/user/subscription', {
       status: 200,

@@ -674,6 +674,8 @@ export const SCRIPT_ERROR_CODES = [
   'script_structure_stale_conflict',
   /** Reserved for another creator, or unknown: never written. */
   'script_structure_creator_invalid',
+  /** Kept for one creator: never offered to every member as a structure de départ (ADR 0180). */
+  'script_structure_starter_reserved_invalid',
   'script_queue_creator_not_found',
   /** Unknown, archived or reserved for another creator: `details.structureIds`. */
   'script_queue_structure_unprocessable',

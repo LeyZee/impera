@@ -196,6 +196,30 @@ describe('script structures (SC-01, /v1/script-structures)', () => {
 
     expect((await mark(owner, id, false)).statusCode).toBe(200);
     expect(await starters(owner)).toEqual([]);
+
+    // Kept for one creator: never offered to every member.
+    const juno = await app.modules.persona.creators.create({ displayName: 'Juno' });
+    const kept = newId(ScriptStructureIdSchema);
+    expect(
+      (await post(owner, { ...EXAMPLE_SCRIPT_STRUCTURE, reservedCreatorId: juno.id, id: kept })).statusCode,
+    ).toBe(201);
+    expect(errorOf(await mark(owner, kept, true))).toEqual([
+      400,
+      'script_structure_starter_reserved_invalid',
+    ]);
+    expect(await starters(owner)).toEqual([]);
+    // A structure de départ kept for a creator afterwards loses the mark.
+    expect((await mark(owner, id, true)).statusCode).toBe(200);
+    const reserved = await put(id, {
+      ...EXAMPLE_SCRIPT_STRUCTURE,
+      reservedCreatorId: juno.id,
+      basedOnVersion: 1,
+    });
+    expect(ScriptStructureSchema.parse(reserved.json())).toMatchObject({
+      starter: false,
+      reservedCreatorId: juno.id,
+    });
+    expect(await starters(owner)).toEqual([]);
     const audited = await test.admin.db
       .select({ details: schema.auditLog.details })
       .from(schema.auditLog)

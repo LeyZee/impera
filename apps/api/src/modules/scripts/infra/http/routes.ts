@@ -72,6 +72,15 @@ class ScriptStructureCreatorInvalid extends DomainError {
   }
 }
 
+class ScriptStructureStarterReserved extends DomainError {
+  constructor() {
+    super(
+      'script_structure_starter_reserved_invalid' satisfies ScriptErrorCode,
+      'Une structure gardée pour une créatrice ne peut pas être une structure de départ',
+    );
+  }
+}
+
 class ScriptQueueCreatorNotFound extends DomainError {
   constructor() {
     super('script_queue_creator_not_found' satisfies ScriptErrorCode, 'Créatrice introuvable');
@@ -176,6 +185,7 @@ export function createScriptRoutes(
           signedIn(request.user),
         );
         if (marked === null) throw new ScriptStructureNotFound();
+        if (marked === 'reserved') throw new ScriptStructureStarterReserved();
         return marked;
       },
     );

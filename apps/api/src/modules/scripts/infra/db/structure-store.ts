@@ -196,7 +196,10 @@ export function createDrizzleScriptStructureStore(db: Database): ScriptStructure
         const rows = await tx
           .select()
           .from(structures)
-          .where(sql`${structures.archivedAt} is null and ${structures.starter}`)
+          // Never one kept for a creator: its body would reach every member (ADR 0180).
+          .where(
+            sql`${structures.archivedAt} is null and ${structures.starter} and ${structures.reservedCreatorId} is null`,
+          )
           .orderBy(sql`${structures.createdAt} desc`, structures.id);
         const latest = await latestOf(
           tx,
@@ -227,6 +230,7 @@ export function createDrizzleScriptStructureStore(db: Database): ScriptStructure
       withMember(db, userId, async (tx) => {
         const found = await load(tx, id, true);
         if (found?.row.archivedAt !== null) return null;
+        if (starter && found.row.reservedCreatorId !== null) return 'reserved';
         if (found.row.starter !== starter) {
           await tx.update(structures).set({ starter }).where(eq(structures.id, id));
           await audit(tx, 'script_structure.starter', id, userId, { starter });
@@ -310,7 +314,11 @@ export function createDrizzleScriptStructureStore(db: Database): ScriptStructure
         if (body.reservedCreatorId !== found.row.reservedCreatorId)
           await tx
             .update(structures)
-            .set({ reservedCreatorId: body.reservedCreatorId })
+            // Kept for one creator, it is no longer a structure de départ (ADR 0180).
+            .set({
+              reservedCreatorId: body.reservedCreatorId,
+              ...(body.reservedCreatorId === null ? {} : { starter: false }),
+            })
             .where(eq(structures.id, id));
         const saved = await load(tx, id, false);
         if (saved === null) throw new Error('script structure saved but not read back');
