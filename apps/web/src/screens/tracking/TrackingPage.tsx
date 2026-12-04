@@ -664,11 +664,13 @@ function QueueGroupRow({
 
 /**
  * « Rendre la main à l'agent » for every fan an outage gave the chatters (recette 27/11, G14): one by one, as the
- * reader does, the count said as it goes. A fan a chatter already answers keeps his hand: the server refuses it.
+ * reader does, the count said as it goes. A fan a chatter already answers keeps his hand: the server refuses it. Many
+ * fans at once are confirmed first, with their count (recette L02-16): a hand given back is not taken back by a click.
  */
 function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element {
   const queryClient = useQueryClient();
   const [state, setState] = useState<{ readonly done: number; readonly refused: number } | null>(null);
+  const [asking, setAsking] = useState(false);
   const running = state !== null && state.done + state.refused < todos.length;
   const run = async (): Promise<void> => {
     let done = 0;
@@ -691,12 +693,38 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
             ? `Main rendue à ${String(state.done)} sur ${String(todos.length)}…`
             : `Main rendue à ${String(state.done)} fan${state.done > 1 ? 's' : ''}${state.refused > 0 ? `, ${String(state.refused)} gardé${state.refused > 1 ? 's' : ''} par un chatteur` : ''}.`}
       </p>
-      {state !== null && !running ? null : (
+      {state !== null && !running ? null : asking && state === null ? (
+        <div className="tr-group__confirm" role="group" aria-label="Confirmer">
+          <span>{`Rendre la main à Lyah pour ${fansWaiting(todos.length)} ?`}</span>
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            onClick={() => {
+              setAsking(false);
+              void run();
+            }}
+          >
+            Confirmer
+          </button>
+          <button
+            type="button"
+            className="nv-btn nv-btn--plain nv-btn--sm"
+            onClick={() => {
+              setAsking(false);
+            }}
+          >
+            Annuler
+          </button>
+        </div>
+      ) : (
         <button
           type="button"
           className="nv-btn nv-btn--soft nv-btn--sm"
           disabled={running}
-          onClick={() => void run()}
+          onClick={() => {
+            if (todos.length > 1) setAsking(true);
+            else void run();
+          }}
         >
           {`Rendre la main à Lyah (${String(todos.length)})`}
         </button>
