@@ -166,6 +166,23 @@ export function gapLine(row: TeamImportRow, platform: string): string | null {
 export const newcomersLine = (count: number, platform: string): string =>
   count === 1 ? `1 nouveau chatteur sur ${platform}` : `${String(count)} nouveaux chatteurs sur ${platform}`;
 
+/**
+ * The count of « À confirmer » (recette L02-27): its newcomers, then the accounts the platform removed that wait on a
+ * link or a dismissal, so that the count says every row below it. Null when there is neither.
+ */
+export function toConfirmLine(
+  newCount: number,
+  toConfirm: readonly TeamImportRow[],
+  platform: string,
+): string | null {
+  const removed = toConfirm.filter((row) => removedLine(row, platform) !== null).length;
+  const parts = [
+    ...(newCount === 0 ? [] : [newcomersLine(newCount, platform)]),
+    ...(removed === 0 ? [] : [`${String(removed)} ${removed === 1 ? 'retiré' : 'retirés'} de ${platform}`]),
+  ];
+  return parts.length === 0 ? null : parts.join(' · ');
+}
+
 /** « 1 retiré de Reveal, toujours dans l’équipe » (§ 5). */
 export const removalsLine = (count: number, platform: string): string =>
   count === 1
