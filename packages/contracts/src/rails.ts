@@ -22,6 +22,7 @@ export const CRM_SECTIONS = [
   '/paie',
   '/trafic',
   '/creatrices',
+  '/publications',
   '/moi',
   '/reglages',
 ] as const;
@@ -42,6 +43,7 @@ export const CRM_SECTION_LABELS: Readonly<Record<CrmSection, string>> = {
   '/paie': 'Paie',
   '/trafic': 'Trafic',
   '/creatrices': 'Créatrices',
+  '/publications': 'Publications',
   '/moi': 'Moi',
   '/reglages': 'Réglages',
 };
@@ -82,13 +84,16 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
       ['/entrainer', 'chatting'],
       // Créatrices first: her sheet holds her scripts and her vault, two clicks away (ADR 0149 § 2).
       ['/creatrices', 'agency'],
+      // Everything that goes out in public, every network on one screen (ADR 0179): beside her sheet, before the team.
+      ['/publications', 'agency'],
       ['/equipe', 'agency'],
       ['/paie', 'agency'],
       // What brings fans: her redirect links first (ADR 0134 § 5, ADR 0149 § 2), out of her sheet's seven tabs.
       ['/trafic', 'agency'],
     ],
     settings: true,
-    phone: ['/', '/suivi', '/creatrices', '/equipe'],
+    // Publications takes Équipe's place on the bar: X's comments are posted from the phone (ADR 0179); Équipe under Plus.
+    phone: ['/', '/suivi', '/creatrices', '/publications'],
     shortcuts: ['/', '/suivi', '/equipe', '/creatrices'],
     labels: AGENCY_LABELS,
   },

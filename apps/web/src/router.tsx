@@ -9,6 +9,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  Outlet,
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
@@ -72,6 +73,9 @@ import { MyInvoicesPage } from './screens/pay/MyInvoicesPage';
 import { PeriodPage } from './screens/pay/PeriodPage';
 import { PeriodsPage } from './screens/pay/PeriodsPage';
 import { MyPlanningPage, type MyPlanningSearch } from './screens/planning/MyPlanningPage';
+import { PublicationsPage } from './screens/publications/PublicationsPage';
+import { TodayPage as PublicationsTodayPage } from './screens/publications/TodayPage';
+import { WeekPage as PublicationsWeekPage } from './screens/publications/WeekPage';
 import { CreatorSalesPage } from './screens/sales/CreatorSalesPage';
 import { parseSalesSearch } from './screens/sales/view';
 import {
@@ -685,6 +689,52 @@ const myPlanning = createRoute({
   },
 });
 
+/**
+ * Agence › Publications (maquette validée le 03/12, ADR 0179): every network on one screen, the owner's; the root's guard
+ * sends anyone else to their first screen. Its address opens À faire.
+ */
+const publications = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/publications',
+  component: function Publications() {
+    return (
+      <PublicationsPage>
+        <Outlet />
+      </PublicationsPage>
+    );
+  },
+});
+const publicationsIndex = createRoute({
+  getParentRoute: () => publications,
+  path: '/',
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/publications/a-faire', replace: true });
+  },
+});
+const publicationsToday = createRoute({
+  getParentRoute: () => publications,
+  path: '/a-faire',
+  component: PublicationsTodayPage,
+});
+const publicationsWeek = createRoute({
+  getParentRoute: () => publications,
+  path: '/semaine',
+  validateSearch: (search: Record<string, unknown>): { readonly semaine?: string } => {
+    const raw = search['semaine'];
+    return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(raw) ? { semaine: raw } : {};
+  },
+  component: function PublicationsWeek() {
+    const { semaine } = publicationsWeek.useSearch();
+    const navigate = publicationsWeek.useNavigate();
+    return (
+      <PublicationsWeekPage
+        week={semaine ?? null}
+        onWeek={(monday) => void navigate({ search: monday === null ? {} : { semaine: monday } })}
+      />
+    );
+  },
+});
 const team = createRoute({ getParentRoute: () => rootRoute, path: '/equipe' });
 const teamIndex = createRoute({
   getParentRoute: () => team,
@@ -1421,6 +1471,7 @@ const routeTree = rootRoute.addChildren([
   contentStock,
   contentScript,
   myPlanning,
+  publications.addChildren([publicationsIndex, publicationsToday, publicationsWeek]),
   team.addChildren([
     teamIndex,
     teamPlanning,
