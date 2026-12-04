@@ -90,8 +90,8 @@ export const AccountPayRulesListSchema = z.object({
       checkedPeriod: PayPeriodSchema.nullable(),
       /**
        * The VAT its platform read on its sales of the last 30 days, in basis points (recette PARC-10): what the screen
-       * compares with the rules' `vatBps` to warn the owner, never what pay reads. `null` without sales, and always for a
-       * manager.
+       * compares with the rules' `vatBps` to warn the owner. Pay reads the platform's VAT of each report's own fortnight
+       * (L01-16), the rules' only where it read none. `null` without sales, and always for a manager.
        */
       observedVatBps: BasisPointsSchema.nullable().default(null),
     }),
