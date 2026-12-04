@@ -10,6 +10,8 @@ export {
   payInReach,
   NotACreatorAccount,
   onCreatorList,
+  READ_ONLY_TRANSACTION,
+  requestMode,
   SNAPSHOT_READ,
   withAdmin,
   withCreatorAccount,
@@ -19,6 +21,7 @@ export {
   withTenantMember,
   type Database,
   type DbClient,
+  type RequestMode,
   type Transaction,
   type TransactionConfig,
 } from './client';

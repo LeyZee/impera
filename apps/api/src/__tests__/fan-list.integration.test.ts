@@ -3,6 +3,8 @@ import {
   CreatorIdSchema,
   EventIdSchema,
   FanIdSchema,
+  FAN_SEARCH_MAX,
+  FanGotoPageSchema,
   FanListPageSchema,
   FanWaitingPageSchema,
   MessageIdSchema,
@@ -435,5 +437,33 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
     expect(others.perCreator.map((one) => one.creatorId)).toEqual([otherCreatorId]);
     expect((await waiting('chatter')).statusCode).toBe(403);
     expect((await waiting('creator')).statusCode).toBe(403);
+  });
+
+  it('finds a fan for « Aller à… » across the creators of the reader only, within the bounds of the search', async () => {
+    const goto = (who: Who | null, q: string) =>
+      server.inject({
+        method: 'GET',
+        url: `/v1/fans/goto?${new URLSearchParams({ q }).toString()}`,
+        headers: { origin: DASHBOARD_ORIGIN, ...(who === null ? {} : { cookie: cookies.get(who) ?? '' }) },
+      });
+    const found = async (who: Who, q: string) => {
+      const answer = await goto(who, q);
+      expect(answer.statusCode, answer.body).toBe(200);
+      return FanGotoPageSchema.parse(answer.json()).items.map((item) => [item.displayName, item.creatorId]);
+    };
+    // The owner across every creator, without minding accents; each fan with his creator.
+    expect(await found('owner', 'elo')).toEqual([['Élodie', creatorId]]);
+    expect(await found('owner', 'aut')).toEqual([['Autre', otherCreatorId]]);
+    // A manager within his list only: never the other manager's fan, nor the other his.
+    expect(await found('manager', 'aut')).toEqual([]);
+    expect(await found('otherManager', 'elo')).toEqual([]);
+    expect(await found('otherManager', 'aut')).toEqual([['Autre', otherCreatorId]]);
+    // Neither a chatter nor the creator searches every fan of a creator.
+    expect((await goto('chatter', 'elo')).statusCode).toBe(403);
+    expect((await goto('creator', 'elo')).statusCode).toBe(403);
+    // Below two letters, or past the search's length, nothing is asked of the base.
+    expect((await goto('owner', 'e')).statusCode).toBe(400);
+    expect((await goto('owner', 'e'.repeat(FAN_SEARCH_MAX + 1))).statusCode).toBe(400);
+    expect((await goto(null, 'elo')).statusCode).toBe(401);
   });
 });

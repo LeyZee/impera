@@ -180,3 +180,30 @@ export const FanWaitingPageSchema = z.strictObject({
   ),
 });
 export type FanWaitingPage = z.infer<typeof FanWaitingPageSchema>;
+
+/**
+ * « Aller à… » (recette 04/12, L07-19): the fans whose pseudonym holds what was typed, across every creator the reader
+ * follows, read creator by creator with the rights `GET /fans` reads them with: the same fans, the same states, a fan
+ * whose age is in doubt included and marked. Two letters at least, so that one letter never lists a whole agency.
+ */
+export const FAN_GOTO_MIN = 2;
+/** The most fans « Aller à… » brings back for one creator; `total` says how many hold the text in all. */
+export const FAN_GOTO_PER_CREATOR = 5;
+export const FanGotoQuerySchema = z.object({ q: z.string().trim().min(FAN_GOTO_MIN).max(FAN_SEARCH_MAX) });
+export type FanGotoQuery = z.infer<typeof FanGotoQuerySchema>;
+
+export const FanGotoItemSchema = z.strictObject({
+  fanId: FanIdSchema,
+  displayName: z.string(),
+  creatorId: CreatorIdSchema,
+  conversationId: ConversationIdSchema.nullable(),
+  waitingSince: z.iso.datetime().nullable(),
+  states: z.array(FanListStateSchema),
+});
+export type FanGotoItem = z.infer<typeof FanGotoItemSchema>;
+
+export const FanGotoPageSchema = z.strictObject({
+  items: z.array(FanGotoItemSchema),
+  total: z.number().int().nonnegative(),
+});
+export type FanGotoPage = z.infer<typeof FanGotoPageSchema>;
