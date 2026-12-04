@@ -1,9 +1,13 @@
 /** Drizzle schema, migrations, client with `withTenant` / `withMember` / `withTenantMember` / `withCreatorAccount` / `withAdmin` (RLS, ADR 0005 and 0023), secret encryption. */
 export {
   createDbClient,
+  creatorListOf,
   enterCreator,
   lockMemberPeriod,
   lockPayrollClose,
+  memberInReach,
+  membersInReach,
+  payInReach,
   NotACreatorAccount,
   onCreatorList,
   SNAPSHOT_READ,

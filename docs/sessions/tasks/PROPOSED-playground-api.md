@@ -33,4 +33,4 @@ L'écran Entraîner > Playground du CRM (fil Extension) pilote le moteur de cali
 - Rien n'est envoyé à un fan. Les notes restent hors dépôt (JSONL dans `IMPERA_TRAINING_DIR`) tant qu'il n'y a pas de table.
 
 ## Hors périmètre
-L'écran (fil Extension), une table pour les notes (à demander au fil plomberie avant la prod), l'accès de Messa (rôle `creator`, plus tard), l'envoi d'un vrai média à Vision.
+L'écran (fil Extension), une table pour les notes (à demander au fil plomberie avant la prod), l'accès de la créatrice (rôle `creator`, plus tard), l'envoi d'un vrai média à Vision.

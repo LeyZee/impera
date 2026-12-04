@@ -39,7 +39,8 @@ describe('the table of the CRM menus (ADR 0024, ADR 0066 § 6)', () => {
     [{ role: 'creator', teamScope: 'self', team: null }, 'creator'],
     [{ role: 'operator', teamScope: 'agency', team: { role: 'manager', status: 'active' } }, 'manager'],
     [{ role: 'operator', teamScope: 'self', team: { role: 'chatter', status: 'active' } }, 'chatter'],
-    [{ role: 'operator', teamScope: 'self', team: null }, 'operator'],
+    // No team row is no role of its own (Charles, 04/12/2026): the chatter's menu.
+    [{ role: 'operator', teamScope: 'self', team: null }, 'chatter'],
   ] as const)('gives %o the %s menu', (me, kind) => {
     expect(railKindOf(me)).toBe(kind);
     expect(KINDS).toContain(kind);

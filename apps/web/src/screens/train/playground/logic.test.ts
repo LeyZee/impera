@@ -214,6 +214,8 @@ describe('stepOf', () => {
       },
     };
     expect(personaLabel(played)).toBe('Persona : Mia · v0.0.3');
+    // With the creator's name, whose persona it is (recette L01-34).
+    expect(personaLabel(played, 'Lina Test')).toBe('Persona de Lina Test : « Mia » · v0.0.3');
     expect(personaShort(played)).toBe('Mia · v0.0.3');
   });
 });

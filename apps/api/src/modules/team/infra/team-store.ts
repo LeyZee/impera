@@ -20,9 +20,22 @@ import {
   type TeamMemberStatus,
   type TeamRole,
   type TeamRoleChange,
+  type TeamScope,
   type UserId,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  creatorListOf,
+  eq,
+  inArray,
+  membersInReach,
+  payInReach,
+  schema,
+  sql,
+  withMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 import { z } from 'zod';
 
 import {
@@ -94,7 +107,50 @@ const rateColumns = {
  * active manager), each with the e-mail and the creators of his account, his rate of the day and whether his
  * password is still to choose.
  */
-async function readMembers(tx: Transaction, today: string, id?: TeamMemberId): Promise<TeamMember[]> {
+/**
+ * What an active manager reads of the team (avenant du 04/12/2026 à l'ADR 0023): the members within his reach
+ * (`membersInReach`), each with only the creators of his own list; his own record whole. `null` for the owner and for a
+ * member, whom the policies already bound.
+ */
+interface ManagerReach {
+  readonly userId: string;
+  readonly members: ReadonlySet<string>;
+  /** Those of `members` whose rate he reads: his own record and the members who are not managers (`payInReach`). */
+  readonly pay: ReadonlySet<string>;
+  readonly creators: ReadonlySet<string>;
+}
+
+async function reachOf(tx: Transaction, userId: UserId, scope: TeamScope): Promise<ManagerReach | null> {
+  if (scope !== 'agency') return null;
+  return {
+    userId,
+    members: await membersInReach(tx, userId),
+    pay: await payInReach(tx, userId),
+    creators: new Set(await creatorListOf(tx, userId)),
+  };
+}
+
+/** Whether the member is out of the actor's reach: always `false` for the owner and a member. */
+const outOfReach = (reach: ManagerReach | null, memberId: TeamMemberId): boolean =>
+  reach !== null && !reach.members.has(memberId);
+
+/**
+ * The notes about a member are out of an active manager's reach when the member is, and when he is a manager: those are
+ * the owner's alone (Charles, 04/12/2026, « Tout borner »). Answered as a member that does not exist.
+ */
+/** Whether the member's rate is out of the actor's reach: another manager's is the owner's alone (Charles, 04/12/2026). */
+const rateOutOfReach = (reach: ManagerReach | null, memberId: string): boolean =>
+  reach !== null && !reach.pay.has(memberId);
+
+const notesOutOfReach = (reach: ManagerReach | null, memberId: TeamMemberId, teamRole: string): boolean =>
+  reach !== null && (!reach.members.has(memberId) || teamRole === 'manager');
+
+async function readMembers(
+  tx: Transaction,
+  today: string,
+  reach: ManagerReach | null,
+  id?: TeamMemberId,
+): Promise<TeamMember[]> {
   const rows = await tx
     .select({
       id: teamMembers.id,
@@ -113,7 +169,18 @@ async function readMembers(tx: Transaction, today: string, id?: TeamMemberId): P
     })
     .from(teamMembers)
     .innerJoin(user, eq(user.id, teamMembers.userId))
-    .where(id === undefined ? undefined : eq(teamMembers.id, id));
+    .where(id === undefined ? undefined : eq(teamMembers.id, id))
+    .then((found) =>
+      reach === null
+        ? found
+        : found
+            .filter((row) => reach.members.has(row.id))
+            .map((row) =>
+              row.userId === reach.userId
+                ? row
+                : { ...row, creatorIds: row.creatorIds.filter((creatorId) => reach.creators.has(creatorId)) },
+            ),
+    );
   if (rows.length === 0) return [];
   const rates = await tx
     .select({ memberId: memberCommissionRates.memberId, ...rateColumns })
@@ -147,7 +214,7 @@ async function readMembers(tx: Transaction, today: string, id?: TeamMemberId): P
       return TeamMemberSchema.parse({
         ...row,
         commission:
-          rate === null
+          rate === null || rateOutOfReach(reach, row.id)
             ? null
             : {
                 rateBps: rate.rateBps,
@@ -283,10 +350,15 @@ export function createDrizzleTeamStore(
   now: () => Date = () => new Date(),
 ): TeamStore {
   return {
-    members: (actor, today) => withMember(db, actor, (tx) => readMembers(tx, today)),
+    members: (actor, today) =>
+      withMember(db, actor, async (tx, scope) => readMembers(tx, today, await reachOf(tx, actor, scope))),
 
     member: (actor, id, today) =>
-      withMember(db, actor, async (tx) => (await readMembers(tx, today, id))[0] ?? null),
+      withMember(
+        db,
+        actor,
+        async (tx, scope) => (await readMembers(tx, today, await reachOf(tx, actor, scope), id))[0] ?? null,
+      ),
 
     create: (actor, member) =>
       orConflict(
@@ -394,12 +466,12 @@ export function createDrizzleTeamStore(
       ),
 
     rates: (actor, id) =>
-      withMember(db, actor, async (tx) => {
+      withMember(db, actor, async (tx, scope) => {
         const [member] = await tx
           .select({ id: teamMembers.id })
           .from(teamMembers)
           .where(eq(teamMembers.id, id));
-        if (member === undefined) return null;
+        if (member === undefined || rateOutOfReach(await reachOf(tx, actor, scope), id)) return null;
         const rows = await tx
           .select(rateColumns)
           .from(memberCommissionRates)
@@ -436,12 +508,13 @@ export function createDrizzleTeamStore(
       ),
 
     roles: (actor, id) =>
-      withMember(db, actor, async (tx) => {
+      withMember(db, actor, async (tx, scope) => {
         const [member] = await tx
           .select({ id: teamMembers.id })
           .from(teamMembers)
           .where(eq(teamMembers.id, id));
-        return member === undefined ? null : rolesOf(tx, id);
+        if (member === undefined || outOfReach(await reachOf(tx, actor, scope), id)) return null;
+        return rolesOf(tx, id);
       }),
 
     presets: (actor) =>
@@ -479,12 +552,13 @@ export function createDrizzleTeamStore(
       withMember(db, actor, async (tx, scope) => {
         assertReadsTeam(scope);
         const [member] = await tx
-          .select({ userId: teamMembers.userId })
+          .select({ userId: teamMembers.userId, teamRole: teamMembers.teamRole })
           .from(teamMembers)
           .where(eq(teamMembers.id, id));
         if (member === undefined) return null;
         // The notes about him are not his to read (ADR 0024), the policy shows none: refused rather than empty.
         if (member.userId === actor) throw new OwnNotesForbidden();
+        if (notesOutOfReach(await reachOf(tx, actor, scope), id, member.teamRole)) return null;
         const rows = await tx
           .select({
             id: teamMemberNotes.id,
@@ -505,11 +579,14 @@ export function createDrizzleTeamStore(
       withMember(db, actor.userId, async (tx, scope) => {
         assertReadsTeam(scope);
         const [member] = await tx
-          .select({ userId: teamMembers.userId })
+          .select({ userId: teamMembers.userId, teamRole: teamMembers.teamRole })
           .from(teamMembers)
           .where(eq(teamMembers.id, id));
         if (member === undefined) throw new MemberNotFound();
         if (member.userId === actor.userId) throw new OwnNotesForbidden();
+        if (notesOutOfReach(await reachOf(tx, actor.userId, scope), id, member.teamRole)) {
+          throw new MemberNotFound();
+        }
         const createdAt = now();
         await tx
           .insert(teamMemberNotes)

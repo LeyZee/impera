@@ -413,4 +413,29 @@ describe('Équipe › Factures : la liste des documents et leur échéance (EQ-0
       creditedInvoiceId: invoice.id,
     });
   });
+  // Last: Théo becomes a manager for what follows, and stays one.
+  it('keeps another manager’s documents for the owner: a manager reads neither his list, nor his acceptance, nor his PDF', async () => {
+    const invoice = await invoiceOf(theo);
+    expect((await documents(monaCookie, `period=${Q1}&memberId=${theo.id}`)).documents).not.toEqual([]);
+    await team.test.admin.db
+      .update(schema.teamMembers)
+      .set({ teamRole: 'manager' })
+      .where(eq(schema.teamMembers.id, theo.id));
+
+    expect((await documents(monaCookie, `period=${Q1}&memberId=${theo.id}`)).documents).toEqual([]);
+    expect((await documents(monaCookie, `period=${Q1}`)).documents.map((one) => one.memberId)).not.toContain(
+      theo.id,
+    );
+    for (const path of ['acceptance', 'pdf']) {
+      const asked = await team.call('GET', `/payroll/invoices/${invoice.id}/${path}`, monaCookie);
+      expect([asked.statusCode, team.refusal(asked).code]).toEqual([404, 'invoice_not_found']);
+    }
+    // The owner reads them as before.
+    expect(
+      (await documents(team.owner, `period=${Q1}&memberId=${theo.id}`)).documents.map((one) => one.id),
+    ).toContain(invoice.id);
+    expect(
+      (await team.call('GET', `/payroll/invoices/${invoice.id}/acceptance`, team.owner)).statusCode,
+    ).toBe(200);
+  });
 });

@@ -160,6 +160,56 @@ export function aftercareIdempotencyKey(saleId: string): string {
   return `aftercare:${saleId}`;
 }
 
+/**
+ * One draft per conversation, step and trigger (ADR 0112 § 9 bis): a job replayed never writes a message after the
+ * media twice. The step is named by its rank and its ref: a branch that left is the one its message follows.
+ */
+export function afterMediaIdempotencyKey(
+  conversationId: string,
+  target: { readonly scriptRef: string; readonly stepIndex: number; readonly trigger: string },
+): string {
+  return `script-after-media:${conversationId}:${target.scriptRef}:${String(target.stepIndex)}:${target.trigger}`;
+}
+
+/** Its job's key: one queued per conversation, step and trigger. */
+export function afterMediaJobKey(
+  conversationId: string,
+  target: { readonly scriptRef: string; readonly stepIndex: number; readonly trigger: string },
+): string {
+  return `conversation.script_after_media:${conversationId}:${target.scriptRef}:${String(target.stepIndex)}:${target.trigger}`;
+}
+
+/** The delays she set for the messages after a step's media, in seconds (ADR 0112 § 9 bis). */
+interface AfterMediaDelays {
+  readonly enabled: boolean;
+  readonly justAfterSeconds: number | null;
+  readonly unreadSeconds: number | null;
+  readonly readNotBoughtSeconds: number | null;
+}
+
+/**
+ * When each message after a step's media is due, from when the step left (ADR 0112 § 9 bis): « juste après » at its
+ * delay; the one nudge of a paid step at the earlier of « pas lu » and « lu, pas acheté » (which of the two texts it
+ * says is read when it runs). Off, or a delay unset: none of it. Pure.
+ */
+export function afterMediaRuns(
+  setting: AfterMediaDelays,
+  sentAt: Date,
+  paid: boolean,
+): readonly { readonly trigger: 'just_after' | 'nudge'; readonly runAt: Date }[] {
+  if (!setting.enabled) return [];
+  const at = (seconds: number) => new Date(sentAt.getTime() + seconds * 1_000);
+  const nudges = [setting.unreadSeconds, setting.readNotBoughtSeconds].filter(
+    (seconds): seconds is number => seconds !== null,
+  );
+  return [
+    ...(setting.justAfterSeconds === null
+      ? []
+      : [{ trigger: 'just_after' as const, runAt: at(setting.justAfterSeconds) }]),
+    ...(paid && nudges.length > 0 ? [{ trigger: 'nudge' as const, runAt: at(Math.min(...nudges)) }] : []),
+  ];
+}
+
 const MINUTE_MS = 60_000;
 const DEFERRED_RESPOND_MIN_MINUTES = 5;
 const DEFERRED_RESPOND_MAX_MINUTES = 25;

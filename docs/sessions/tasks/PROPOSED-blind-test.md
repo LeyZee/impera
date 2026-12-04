@@ -19,7 +19,7 @@ Ce qui manque : le jeu de cartes, le masquage, l'écran de jugement, le calcul d
 ## Protocole proposé
 
 ### Qui juge
-- **La créatrice elle-même** (Messa pour Messalina), comme l'écrit l'ADR 0019. Elle connaît sa voix mieux que personne.
+- **La créatrice elle-même** (en personne), comme l'écrit l'ADR 0019. Elle connaît sa voix mieux que personne.
 - **Sur la session du propriétaire**, à l'écran de Charles, et pas sur un compte créatrice. C'est une **exception à l'ADR 0023**, qui dit qu'une créatrice ne voit jamais une conversation ni un fan : ici, elle voit des extraits de conversations réelles, noms masqués. Aucun droit d'un compte créatrice n'est élargi. L'exception est écrite dans l'ADR 0034 et attend la décision de Charles (question 1). Sans son accord, le test se fait sur des conversations inventées et la fiche est revue.
 - Charles ne commente pas pendant la séance. Il clique « Suivant » si elle le lui demande, et c'est tout.
 
@@ -113,7 +113,7 @@ Elle peut revenir sur la carte précédente, jamais plus loin. Une séance peut 
   - Bilan : migration, contrats et lecture des situations (une demi-session) ;
   - Agent : tirage, rejeu, règles, routes et tests (une session) ;
   - Extension : l'écran (une session).
-- Séance avec Messa : environ 1 h 30 pour 100 cartes, à raison de 45 s à 1 min par carte. Elle peut se faire en deux fois.
+- Séance avec la créatrice : environ 1 h 30 pour 100 cartes, à raison de 45 s à 1 min par carte. Elle peut se faire en deux fois.
 
 ## Critères d'acceptation
 - Aucun taux ne peut être enregistré sans une séance terminée d'au moins 40 situations, pour la version active de la voix et de la persona.
@@ -130,11 +130,11 @@ Elle peut revenir sur la carte précédente, jamais plus loin. Une séance peut 
 - Rien n'est envoyé à un fan pendant toute la séance.
 
 ## Questions pour Charles (défauts pris en attendant)
-1. Exception à l'ADR 0023 : Messa voit des extraits de vraies conversations, noms masqués, sur ta session et à ton écran, sans aucun droit nouveau pour son compte. Défaut : oui. Si c'est non, le test se fait sur des conversations inventées.
+1. Exception à l'ADR 0023 : la créatrice voit des extraits de vraies conversations, noms masqués, sur ta session et à ton écran, sans aucun droit nouveau pour son compte. Défaut : oui. Si c'est non, le test se fait sur des conversations inventées.
 2. Le taux de « jamais » et l'indiscernabilité restent des informations, sans devenir des conditions. Réglé : ADR 0034 acceptée le 01/11 (« Ok » de Charles).
 3. 50 situations (100 cartes) et un minimum de 40. Minimum de 40 réglé par l'ADR 0034 (acceptée le 01/11) ; 50 situations reste le défaut de la fiche.
 
 ## Hors périmètre
-L'ouverture de l'Automatique elle-même (déjà dans le verrou), la transformation d'une carte en cas d'éval (vrai texte de fan), les vocaux, les médias et les étapes de script dans le test, une autre créatrice que Messa.
+L'ouverture de l'Automatique elle-même (déjà dans le verrou), la transformation d'une carte en cas d'éval (vrai texte de fan), les vocaux, les médias et les étapes de script dans le test, une autre créatrice que la nôtre.
 
 ## Notes de session

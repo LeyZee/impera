@@ -52,5 +52,5 @@ ADR 0080, ADR 0057, ADR 0055, ADR 0020, `docs/architecture/connectors.md`, READM
 Instagram (PUB-02), agents externes (MCP-PUB).
 
 ## Notes de session
-- 07/11 : ADR 0080 écrite d'après les réponses de Charles (19 h, fenêtre 1 h, conseil de réécriture, pool qui se remplit seul, vidéo publique Reveal, lien de redirection hors Reveal, playground à deux modes). Bot pas encore créé ; canal de Messa existant.
-- 08/11 : lot A2. Charles a donné le lien GetMySocials de Messa (il le colle lui-même dans l'écran) et accepté les sondages (« ok sondages », 14h37). Prompt `voice/telegram-channel`, bloc Exemples, onglet Entraîner › Post du canal.
+- 07/11 : ADR 0080 écrite d'après les réponses de Charles (19 h, fenêtre 1 h, conseil de réécriture, pool qui se remplit seul, vidéo publique Reveal, lien de redirection hors Reveal, playground à deux modes). Bot pas encore créé ; canal de la créatrice existant.
+- 08/11 : lot A2. Charles a donné le lien GetMySocials de la créatrice (il le colle lui-même dans l'écran) et accepté les sondages (« ok sondages », 14h37). Prompt `voice/telegram-channel`, bloc Exemples, onglet Entraîner › Post du canal.

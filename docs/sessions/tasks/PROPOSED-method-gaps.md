@@ -101,7 +101,7 @@ Hors zone ou en attente (nouvelles fiches à décider avec Charles) :
 
 ## Hors périmètre
 
-Le texte de la méthode elle-même, les prompts de vente propres à Messa, tout ce qui demande la capture Reveal.
+Le texte de la méthode elle-même, les prompts de vente propres à la créatrice, tout ce qui demande la capture Reveal.
 
 ## Notes de session
 

@@ -120,9 +120,13 @@ export function noPersonaText(creatorName: string | null, asOwner: boolean): str
 }
 
 /** Whom the answers speak as: « Persona fictive : Elena », or her name and the version played (PRO-21). */
-export function personaLabel(state: PlaygroundState): string {
+export function personaLabel(state: PlaygroundState, creatorName: string | null = null): string {
   const { name, played } = state.persona;
-  return played === null ? `Persona fictive : ${name}` : `Persona : ${name} · v${played.version}`;
+  if (played === null) return `Persona fictive : ${name}`;
+  // Whose persona it is, beside the name she speaks as (L01-34): « Elena » alone hid that it is Lina's.
+  return creatorName === null
+    ? `Persona : ${name} · v${played.version}`
+    : `Persona de ${creatorName} : « ${name} » · v${played.version}`;
 }
 
 /** The same in short, for a phone's header where the long one was cut (« Person… », PRO-21 captures). */

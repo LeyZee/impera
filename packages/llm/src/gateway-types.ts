@@ -201,7 +201,15 @@ export interface VoiceScriptStep {
    * is said.
    */
   readonly buyerType?: BuyerType;
+  /**
+   * A text the agency wrote for this moment of the step (ADR 0112 § 4, § 9 bis): a base she adapts to what he just
+   * said, keeping its sense, never promising more than what the step sends. Absent: none written, or not played.
+   */
+  readonly baseText?: { readonly moment: VoiceBaseTextMoment; readonly text: string };
 }
+
+/** Where a base text of the agency goes: before the media, just after it, or the one nudge of a paid step. */
+export type VoiceBaseTextMoment = 'before' | 'just_after' | 'nudge';
 
 /** How a fan buys (Charles 26/11): a hint for how she presents an offer; the price never moves with it. */
 export type BuyerType = 'impulsive' | 'hesitant' | 'collector' | 'whale' | 'unknown';

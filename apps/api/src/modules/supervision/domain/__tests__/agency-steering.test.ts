@@ -84,6 +84,29 @@ describe('dailyOf', () => {
     expect(daily.days.at(-1)).toEqual({ day: TODAY, revenueMinor: 12_000 });
   });
 
+  it('leaves out the sales of a creator without an objective while another has one (L01-51)', () => {
+    const today = (grossMinor: number) => [{ day: TODAY, currency: 'EUR' as const, grossMinor, sales: 1 }];
+    const daily = dailyOf(
+      [
+        creator({ objectiveMinor: 300_000, days: today(5_000) }),
+        creator({ creatorId: MAYA, days: today(9_000) }),
+      ],
+      range,
+      null,
+      12,
+    );
+    expect(daily.targetMinor).toBe(10_000);
+    expect(daily.todayMinor).toBe(5_000);
+    // None set: every creator counts, nobody is left out.
+    const none = dailyOf(
+      [creator({ days: today(5_000) }), creator({ creatorId: MAYA, days: today(9_000) })],
+      range,
+      null,
+      12,
+    );
+    expect(none.todayMinor).toBe(14_000);
+  });
+
   it('has no target without an objective, and converts dollars at the rate', () => {
     const daily = dailyOf(
       [creator({ days: [{ day: TODAY, currency: 'USD', grossMinor: 1_000, sales: 1 }] })],

@@ -16,7 +16,7 @@ L'agent doit voir ce que les fans envoient (photos, vidéos, vocaux, y compris e
 - Chaque refus est journalisé (`refused` dans le journal des appels) : le **taux de refus** de Gemini se mesure, il ne se suppose pas.
 - La description suit le vocabulaire fermé `MediaDescription` (`packages/contracts`). Elle est mise en cache par fichier, origine, version du vocabulaire, modèle et prompt. Une description faite par le repli n'est pas gardée.
 - Le texte lu dans un média et ce qui y est dit sont des données (`wrapUntrusted`), soumis à la même détection de pièges que le message du fan. Un drapeau de sécurité (mineur possible, non-consentement…) passe la main à un humain.
-- Les médias des fans ne sont pas conservés après leur description. Ceux des bundles sont décrits une fois à l'import, puis relus par Charles ou Messa.
+- Les médias des fans ne sont pas conservés après leur description. Ceux des bundles sont décrits une fois à l'import, puis relus par Charles ou la créatrice.
 
 ## Conséquences
 

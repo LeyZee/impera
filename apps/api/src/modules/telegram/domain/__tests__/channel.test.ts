@@ -144,7 +144,7 @@ describe('the redirect links (ADR 0080 § 4)', () => {
   });
 
   it('reads a whole https address only', () => {
-    expect(isRedirectUrl('https://example.test/messa-tg')).toBe(true);
+    expect(isRedirectUrl('https://example.test/lina-tg')).toBe(true);
     expect(isRedirectUrl('http://example.test/x')).toBe(false);
     expect(isRedirectUrl('https://example.test/a b')).toBe(false);
     expect(isRedirectUrl('https://user:pw@example.test/')).toBe(false);

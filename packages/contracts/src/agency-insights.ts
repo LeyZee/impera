@@ -212,6 +212,10 @@ export const AgencyObjectivesSchema = z.strictObject({
   ),
   /** The sum of the objectives set; null when none is. */
   objectiveMinor: count.nullable(),
+  /**
+   * The revenue of the creators with an objective (L01-51): one without is left out of the agency's gauge. With no
+   * objective set, every creator's.
+   */
   revenueMinor: cents,
   projectedMinor: cents.nullable(),
 });

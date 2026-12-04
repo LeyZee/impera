@@ -71,7 +71,7 @@ describe('the channel’s screen words (ADR 0080 § 6)', () => {
 
   it('refuses a bare domain in the words of the link', () => {
     expect(
-      issuesOf({ ...DEFAULT_TELEGRAM_CHANNEL_CONFIG, linkLabel: 'Tout est sur bit.ly/messa' }).get('label'),
+      issuesOf({ ...DEFAULT_TELEGRAM_CHANNEL_CONFIG, linkLabel: 'Tout est sur bit.ly/lina' }).get('label'),
     ).toBe('Le texte du lien ne contient pas d’adresse.');
     expect(
       issuesOf({ ...DEFAULT_TELEGRAM_CHANNEL_CONFIG, linkLabel: 'Viens me parler ✨' }).has('label'),

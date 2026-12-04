@@ -337,7 +337,7 @@ describe('/v1/conversations', () => {
     expect(audit.map((entry) => entry.action)).toEqual(['conversation.takeover', 'conversation.release']);
   });
 
-  it('keeps the hand with the team while the fan’s age is in doubt (Charles, 16/11)', async () => {
+  it('keeps the hand where it is while the fan’s age is in doubt: no takeover, no release (Charles, 16/11; ADR 0178 § 2)', async () => {
     const id = conversationIds[1]!;
     const [conversation] = await test.admin.db
       .select({ fanId: schema.conversations.fanId })
@@ -347,10 +347,22 @@ describe('/v1/conversations', () => {
     const flagsOf = (flags: object) =>
       test.admin.db.update(schema.fans).set({ flags }).where(eq(schema.fans.id, fanId));
     await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
+    // Nobody takes the hand to write to him, the owner no more than a chatter.
+    const taken = await call(
+      'POST',
+      `/v1/conversations/${id}/takeover?creatorId=${creatorId}`,
+      ownerCookie,
+      {},
+    );
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json()).toMatchObject({ error: { code: 'age_in_doubt_conflict' } });
+    // Held before the doubt: the hand stays with the team, never given back to the agent.
+    await flagsOf({});
     expect(
       (await call('POST', `/v1/conversations/${id}/takeover?creatorId=${creatorId}`, ownerCookie, {}))
         .statusCode,
     ).toBe(204);
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
     const refused = await call(
       'POST',
       `/v1/conversations/${id}/release?creatorId=${creatorId}`,

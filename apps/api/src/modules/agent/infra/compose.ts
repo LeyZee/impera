@@ -21,7 +21,14 @@ import { askBrain, type BrainTurn } from './compose-brain';
 import { decideTurn, type DecidedTurn } from './compose-decision';
 import { guardLanguages, prepareTurn, type PreparedTurn } from './compose-inputs';
 import type { ComposedTurn, ComposerPersona, ComposeTurnInput } from './compose-types';
-import { asSent, translationOfVoice, voiceTraced, writeAnswer, writeFollowUp } from './compose-voice';
+import {
+  afterMediaStep,
+  asSent,
+  translationOfVoice,
+  voiceTraced,
+  writeAnswer,
+  writeFollowUp,
+} from './compose-voice';
 
 export { NO_EMOJI_HINT } from '../domain/turn-texts';
 export { guardContextOf } from '../domain/turn-history';
@@ -45,19 +52,25 @@ export async function composeTurn(
   const screening = screenMedia(input.media);
   if (screening.mustHandoff) return mediaHandoff(screening.flags);
   const prepared = prepareTurn(persona, input);
-  // A follow-up or her word after a sale: nothing of his to read, so no brain call.
-  if (input.followUp !== undefined || input.aftercare !== undefined) {
+  // A follow-up, her word after a sale or a message after the media: nothing of his to read, so no brain call.
+  if (input.followUp !== undefined || input.aftercare !== undefined || input.afterMedia !== undefined) {
+    const { afterMedia } = input;
     const written = await writeFollowUp(
       gateway,
       persona,
-      { ...prepared.base, language: prepared.voiceLanguage },
-      quietBriefOf(input.followUp, input.aftercare),
+      {
+        ...prepared.base,
+        language: prepared.voiceLanguage,
+        // The agency's base text in its typed block, never in the prompt (ADR 0112 § 4); no price to write.
+        ...(afterMedia !== undefined && { scriptStep: afterMediaStep(afterMedia) }),
+      },
+      quietBriefOf(input.followUp, input.aftercare, afterMedia),
       prepared.notes.dropped,
       prepared.exampleIds,
       prepared.meetingTier,
       guardLanguages(persona),
-      // Her aftercare follows a sexual exchange (Sécurité, #1043); a follow-up does not.
-      input.followUp === undefined && input.aftercare !== undefined,
+      // Her aftercare and a message after the media follow a sexual exchange (Sécurité, #1043); a follow-up does not.
+      input.followUp === undefined && (input.aftercare !== undefined || afterMedia !== undefined),
     );
     return { ...written, language: prepared.language };
   }

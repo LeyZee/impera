@@ -1,4 +1,4 @@
-import type { CreatorId, CreatorSummary, PreparedScriptView } from '@impera/contracts';
+import type { CreatorId, CreatorSummary, Me, PreparedScriptView } from '@impera/contracts';
 import { Link, useBlocker, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 
@@ -25,6 +25,7 @@ import { Segment } from './persona/fields';
 import { ProfileSection } from './profile/ProfileSection';
 import { AgencyRateSection } from './rate/AgencyRateSection';
 import { RequestsSection } from './requests/RequestsSection';
+import { ScriptTextsSection } from './script-texts/ScriptTextsSection';
 import { ScriptsSection } from './scripts/ScriptsSection';
 import { PreparedScriptsView } from './scripts/prepared/PreparedScriptsView';
 import { ScriptsToCopyView } from './scripts/prepared/ScriptsToCopyView';
@@ -462,6 +463,11 @@ export function CreatorsPage({
               <MeetingTiersSection creatorId={current.id} />
             </div>
           ) : null}
+          {isOwner ? (
+            <div id="textes-scripts" className="cr-account__card">
+              <ScriptTextsSection creatorId={current.id} />
+            </div>
+          ) : null}
           <div id={accountCardId('profile')} className="cr-account__card">
             <ProfileSection creatorId={current.id} creatorName={current.displayName} />
           </div>
@@ -664,7 +670,7 @@ function CreatorAgentSwitch({
   user,
 }: {
   creator: CreatorSummary;
-  user: { readonly role: string; readonly teamScope: string | null };
+  user: Pick<Me, 'role' | 'teamScope' | 'team'>;
 }): JSX.Element | null {
   const overview = useCreatorsOverview();
   // Her card says whether a persona is active for her, to every reader; the owner's « Mise en route » too (PRO1-03).
@@ -683,6 +689,7 @@ function CreatorAgentSwitch({
       read={overview.dataUpdatedAt}
       variant="header"
       readOnly={!canSwitch(user)}
+      isOwner={user.role === 'owner'}
     />
   );
 }

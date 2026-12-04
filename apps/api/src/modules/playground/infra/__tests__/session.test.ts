@@ -460,8 +460,8 @@ describe('persona file', () => {
     readFileSync(new URL(`../../../../../../../personas/${path}`, import.meta.url), 'utf8');
 
   it('reads the placeholder persona of the repository', () => {
-    const persona = readPersonaFile(read('messalina/v0.0.0.yaml'), 'Messa', '2026-10-17');
-    expect(persona.creatorName).toBe('Messa');
+    const persona = readPersonaFile(read('placeholder/v0.0.0.yaml'), 'Lina', '2026-10-17');
+    expect(persona.creatorName).toBe('Lina');
     expect(persona.forbiddenTerms).toEqual([]);
     expect(persona.alertKeywords).toEqual([]);
     // Without her own thresholds, his desire score waits for the defaults (P3-12).
