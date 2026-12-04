@@ -27,6 +27,20 @@ const TOP_FANS = 10;
 const NOTES_PER_FAN = 5;
 
 const timestamp = z.union([z.date(), z.string()]).transform((value) => new Date(value));
+/**
+ * Since when the fan waits (recette L01-02): his last message, while nothing was sent after it; `null` once answered.
+ * The same wait as « À répondre » (`to-talk.ts`), so the Dashboard never says 4 minutes for a fan who waits a day.
+ */
+const FAN_WAITS = sql`case when c.last_inbound_at is not null
+                             and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
+                           then c.last_inbound_at end as fan_waiting_since`;
+const waitRow = {
+  conversation_id: z.string(),
+  fan_id: z.string(),
+  fan_name: z.string(),
+  since: timestamp,
+  fan_waiting_since: timestamp.nullable(),
+};
 const int = z.coerce.number().int().nonnegative();
 const nullableNumber = z.coerce.number().nullable();
 
@@ -262,8 +276,10 @@ async function facts(
       fan_name: z.string(),
       cause: HandoffCauseSchema,
       since: timestamp,
+      fan_waiting_since: timestamp.nullable(),
     }),
-    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, h.cause, h.created_at as since
+    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, h.cause, h.created_at as since,
+               ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         join lateral (
@@ -278,8 +294,8 @@ async function facts(
   // chatter on shift is already a handoff above.
   const orders = await rows(
     tx,
-    z.object({ conversation_id: z.string(), fan_id: z.string(), fan_name: z.string(), since: timestamp }),
-    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, o.created_at as since
+    z.object(waitRow),
+    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, o.created_at as since, ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         join lateral (
@@ -292,21 +308,22 @@ async function facts(
   );
   const unread = await rows(
     tx,
-    z.object({ conversation_id: z.string(), fan_id: z.string(), fan_name: z.string(), since: timestamp }),
-    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, min(d.created_at) as since
+    z.object(waitRow),
+    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, min(d.created_at) as since,
+               ${FAN_WAITS}
         from drafts d
         join conversations c on c.id = d.conversation_id
         join fans f on f.id = c.fan_id
         where d.status = 'pending' and d.created_at < ${now}::timestamptz - interval '10 minutes'
           and c.state = 'awaiting_approval'
-        group by c.id, c.fan_id, f.display_name`,
+        group by c.id, c.fan_id, f.display_name, c.last_inbound_at, c.last_outbound_at`,
   );
   // A send that failed for good leaves the conversation in `error`: nothing retries it, a human must look.
   const failed = await rows(
     tx,
-    z.object({ conversation_id: z.string(), fan_id: z.string(), fan_name: z.string(), since: timestamp }),
+    z.object(waitRow),
     sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name,
-               coalesce(s.created_at, c.updated_at) as since
+               coalesce(s.created_at, c.updated_at) as since, ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         left join lateral (
@@ -453,6 +470,7 @@ async function facts(
         fanName: h.fan_name,
         kind: h.cause,
         since: h.since,
+        fanWaitingSince: h.fan_waiting_since,
       })),
       ...orders.map((o) => ({
         conversationId: o.conversation_id,
@@ -460,6 +478,7 @@ async function facts(
         fanName: o.fan_name,
         kind: 'custom_order' as const,
         since: o.since,
+        fanWaitingSince: o.fan_waiting_since,
       })),
       ...unread.map((u) => ({
         conversationId: u.conversation_id,
@@ -467,6 +486,7 @@ async function facts(
         fanName: u.fan_name,
         kind: 'awaiting_approval' as const,
         since: u.since,
+        fanWaitingSince: u.fan_waiting_since,
       })),
       ...failed.map((f) => ({
         conversationId: f.conversation_id,
@@ -474,6 +494,7 @@ async function facts(
         fanName: f.fan_name,
         kind: 'send_failed' as const,
         since: f.since,
+        fanWaitingSince: f.fan_waiting_since,
       })),
       ...(await fragileWaiting(tx, window.now, usdRate)),
       // Out of her reply slots the net is silent; from her opening it counts again (P3-14).

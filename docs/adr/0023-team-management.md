@@ -2,6 +2,7 @@
 
 Statut : accepted (Charles, 27/10/2026, avec ses précisions du même jour : règles d'Imperium inchangées, commission seule, historique repris) ; § Navigation remplacé et § Rôles, § Données et RLS précisés par l'ADR 0024 ; § Mode hybride, point « Gardes sur les messages du chatteur », remplacé par l'ADR 0025 (le chatteur chatte dans Reveal) ; § Données et RLS, « congés », remplacé par l'ADR 0031 (le congé appartient au membre) ; § Les règles d'Imperium, telles quelles, « le report des petits montants » remplacé par l'ADR 0038 pour un montant positif (deux reports au plus)
 Date : 2026-10-27
+Amendée le 04/12/2026 par l'ADR 0183 : la TVA retirée d'un rapport déclaré est celle que la plateforme a lue sur la quinzaine, les règles en repli.
 Remplace : la ligne « pont Imperium (export) » de la phase 6 (`docs/roadmap.md`) et l'idée d'un Imperium client de l'API Nirvana (`brainstorm/02-architecture-et-stack.md` §1.3)
 
 ## Contexte
