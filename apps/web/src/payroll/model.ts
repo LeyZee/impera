@@ -72,6 +72,27 @@ const CURRENCY_UNITS: Readonly<Record<Currency, string>> = { EUR: '€', USD: '$
 export const rateText = (rateMicros: number, currency: Currency): string =>
   `1${NBSP}${CURRENCY_UNITS[currency]} = ${RATE.format(rateMicros / 1_000_000)}${NBSP}€`;
 
+/**
+ * Whom « Ajouter une prime ou un malus » offers (recette L02-28): never oneself nor a member gone; the owner, anyone;
+ * a manager, who adds penalties only, the chatters of his own creators (Charles, 27/11 and 04/12/2026), as the server
+ * holds. Sorted by name.
+ */
+export function entryTargets(
+  members: readonly TeamMember[],
+  reader: { readonly id: string; readonly creatorIds: readonly string[] },
+  owner: boolean,
+): TeamMember[] {
+  const mine = new Set(reader.creatorIds);
+  return members
+    .filter(
+      (member) =>
+        member.status !== 'left' &&
+        member.userId !== reader.id &&
+        (owner || (member.teamRole === 'chatter' && member.creatorIds.some((id) => mine.has(id)))),
+    )
+    .toSorted((a, b) => a.displayName.localeCompare(b.displayName, 'fr'));
+}
+
 /** The change from `before` to `now`, in basis points; `null` when there is nothing to compare with. */
 export function changeBps(now: number, before: number | null): number | null {
   if (before === null || before <= 0) return null;
