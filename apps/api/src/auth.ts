@@ -696,7 +696,7 @@ export async function viewerSessionOf(
 }
 
 /** A view open on a session: the member as his own session would read him now, and what `/v1/me` says of the view. */
-export interface SeenScreen {
+interface SeenScreen {
   readonly actor: ResolvedActor;
   readonly state: ViewAsState;
 }
