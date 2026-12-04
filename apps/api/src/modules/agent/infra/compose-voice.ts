@@ -203,7 +203,7 @@ export interface WrittenAnswer {
   readonly retried?: readonly GuardCode[];
   /** What the first answer cost when it was written again, and the reviewer's reading: counted with the second. */
   readonly firstCostUsd: number;
-  /** The reviewer's reading of her first answer (ADR 0179 § 2), when it is on and read it. */
+  /** The reviewer's reading of her first answer (ADR 0182 § 2), when it is on and read it. */
   readonly review?: ReviewOutcome;
 }
 
@@ -278,7 +278,7 @@ export async function writeAnswer(
   // used with him is rewritten once the same way, and the second answer goes even if it still has one (passe 1).
   // Nothing left once her hollow bubbles dropped (« . »): written again the same way (passe 2, conversation 37).
   const guardsRewrite = first.voice.ok && (wantsRewrite(first.violations) || first.written.length === 0);
-  // The reviewer, when it is on (ADR 0179 § 2), reads only an answer the guards let go: one rewrite at most per turn,
+  // The reviewer, when it is on (ADR 0182 § 2), reads only an answer the guards let go: one rewrite at most per turn,
   // and the second answer is not read again.
   const review =
     first.voice.ok && !guardsRewrite ? await reviewAnswer(gateway, voiceInput, first.written) : undefined;

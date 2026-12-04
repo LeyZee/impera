@@ -107,12 +107,12 @@ const configSchema = z
      */
     PASSWORD_BREACH_CHECK: z.enum(['on', 'off']).default('on'),
     /**
-     * Lyah's prompt by phase (ADR 0179 § 1): `on`, the voice and the brain read their core and only the modules their
+     * Lyah's prompt by phase (ADR 0182 § 1): `on`, the voice and the brain read their core and only the modules their
      * turn needs; `off` (default), the whole prompts, word for word. Charles turns it on, after the test of the 8/12.
      */
     LYAH_PROMPT_BY_PHASE: z.enum(['on', 'off']).default('off'),
     /**
-     * Lyah's reviewer before sending (ADR 0179 § 2): `on`, a small model reads each answer and may have it written
+     * Lyah's reviewer before sending (ADR 0182 § 2): `on`, a small model reads each answer and may have it written
      * again once; `off` (default), nothing read twice. It costs: Charles turns it on, after the test of the 8/12.
      */
     LYAH_REVIEWER: z.enum(['on', 'off']).default('off'),

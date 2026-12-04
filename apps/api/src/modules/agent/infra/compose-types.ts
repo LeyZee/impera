@@ -310,11 +310,11 @@ export interface ComposedTurn {
   /** Written in the care mode (ADR 0088): a human validates it, whatever her mode. */
   readonly care?: true;
   /**
-   * A guard, or the reviewer (ADR 0179 § 2), refused her first answer and the voice wrote it once more (M1): the
+   * A guard, or the reviewer (ADR 0182 § 2), refused her first answer and the voice wrote it once more (M1): the
    * copilot says why (ADR 0141 § 2).
    */
   readonly rewritten?: true;
-  /** The reviewer's reading of her first answer (ADR 0179 § 2), when it is on and read it. */
+  /** The reviewer's reading of her first answer (ADR 0182 § 2), when it is on and read it. */
   readonly review?: ReviewOutcome;
   /** The language code decided for this turn (ADR 0168): absent only when a media handed him to a human first. */
   readonly language?: LanguageDecision;

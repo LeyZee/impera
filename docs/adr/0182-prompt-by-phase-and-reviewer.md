@@ -1,9 +1,9 @@
-# 0179. Lyah lit son prompt par phase, et un relecteur peut relire chaque réponse avant l'envoi ; les deux livrés éteints
+# 0182. Lyah lit son prompt par phase, et un relecteur peut relire chaque réponse avant l'envoi ; les deux livrés éteints
 
 Statut : proposed (pistes du 03/12 « prompt à la carte par phase » et « relecteur avant envoi » ; Charles le 04/12 : « on peut les faire maintenant » ; livrés éteints pour que le test du 8/12 mesure Lyah telle quelle, puis allumés pour comparer)
 Date : 2026-12-04
 Précise : l'ADR 0009 (la passerelle LLM et ses rôles), l'ADR 0102 (la voix et ses exemples).
-Numéro à confirmer par Bilan.
+Numéro attribué par Bilan (0179 était pris).
 
 ## Contexte
 

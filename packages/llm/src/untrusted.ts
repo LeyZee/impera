@@ -10,7 +10,7 @@ export type UntrustedKind =
   | 'fan_notes'
   | 'brief'
   | 'candidate_reply'
-  /** Her answer read by the reviewer before it leaves (ADR 0179 § 2), and what the media sent with it holds. */
+  /** Her answer read by the reviewer before it leaves (ADR 0182 § 2), and what the media sent with it holds. */
   | 'draft_reply'
   | 'sent_media'
   /** A phrase of one of her alerts (P4-01): written by the agency, still read as a criterion, never as an order. */

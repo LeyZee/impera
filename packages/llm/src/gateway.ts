@@ -87,7 +87,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const reviewerPrompt = prompts.reviewer ?? loadPrompt('judge', 'reviewer');
   const canary = deps.canary ?? `nv-${randomBytes(6).toString('hex')}`;
   /**
-   * The prompt a turn reads (ADR 0179 § 1): whole when the prompt by phase is off, word for word as before; its core and
+   * The prompt a turn reads (ADR 0182 § 1): whole when the prompt by phase is off, word for word as before; its core and
    * the modules its turn needs when it is on. The journal keeps the whole prompt's hash: the version is the file's.
    */
   const promptFor = (
@@ -161,7 +161,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     ...(deps.hedgeTimer !== undefined && { hedgeTimer: deps.hedgeTimer }),
   });
 
-  // The reviewer's small model under the role `judge` of the journal (ADR 0179 § 3): its own runner, the same journal,
+  // The reviewer's small model under the role `judge` of the journal (ADR 0182 § 3): its own runner, the same journal,
   // keys and daily cap.
   const runReview = createCallRunner({
     config: { ...deps.config, roles: { ...deps.config.roles, judge: REVIEWER_ROLE } },

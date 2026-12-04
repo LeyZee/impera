@@ -1,7 +1,7 @@
 import type { LlmGateway, ReviewInput, ReviewProblem, VoiceInput } from '@impera/llm';
 
 /**
- * What the voice reads when the reviewer sends her answer back (ADR 0179 § 2): written by code from the closed list,
+ * What the voice reads when the reviewer sends her answer back (ADR 0182 § 2): written by code from the closed list,
  * never by the reviewer, so nothing a fan wrote reaches the voice this way.
  */
 const REVIEW_REASONS: Readonly<Record<ReviewProblem, string>> = {

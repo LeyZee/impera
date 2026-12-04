@@ -49,7 +49,7 @@ export interface AppLlmOptions {
   readonly baseUrls?: ProviderBaseUrls;
   /** The caps the owner sets in Réglages › Modèles IA (ai-budget module); the code's defaults when absent. */
   readonly caps?: Pick<LlmGatewayDeps, 'dailyCapEur' | 'trendWatchCapEur'>;
-  /** Lyah's prompt by phase and reviewer (ADR 0179), `LYAH_PROMPT_BY_PHASE` and `LYAH_REVIEWER`: off when absent. */
+  /** Lyah's prompt by phase and reviewer (ADR 0182), `LYAH_PROMPT_BY_PHASE` and `LYAH_REVIEWER`: off when absent. */
   readonly lyah?: Pick<LlmGatewayDeps, 'promptByPhase' | 'reviewer'>;
 }
 

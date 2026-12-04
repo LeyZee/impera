@@ -235,7 +235,7 @@ export interface VoiceLanguage {
 }
 
 /**
- * Where the turn is, as code decided it (prompt by phase, ADR 0179): `sexual`, a sexual turn or her script running
+ * Where the turn is, as code decided it (prompt by phase, ADR 0182): `sexual`, a sexual turn or her script running
  * with him tonight; `relation`, every other turn. Read only when the prompt by phase is on; absent, `relation`, and the
  * blocks of the turn still bring their own rules.
  */
@@ -243,7 +243,7 @@ export type VoicePhase = 'relation' | 'sexual';
 
 export interface VoiceInput extends ConversationInput {
   readonly brief: Brief;
-  /** Where the turn is (prompt by phase, ADR 0179). Absent: `relation`. Read only when the prompt by phase is on. */
+  /** Where the turn is (prompt by phase, ADR 0182). Absent: `relation`. Read only when the prompt by phase is on. */
   readonly phase?: VoicePhase;
   /** The language of her answer (ADR 0168). Absent: the prompt says nothing more than her sheet. */
   readonly language?: VoiceLanguage;
@@ -328,7 +328,7 @@ export interface JudgeSituation {
 }
 
 /** A reply she is about to send, scored by the judge (evals only: never on a real fan's path). */
-/** Her answer as the reviewer reads it before it leaves (ADR 0179 § 2). */
+/** Her answer as the reviewer reads it before it leaves (ADR 0182 § 2). */
 export interface ReviewInput {
   readonly creatorName: string;
   /** Her sheet as the voice reads it: what a contradiction is read against. */
@@ -560,7 +560,7 @@ export interface LlmGateway {
   brain(input: BrainInput): Promise<Result<LlmSuccess<Brief>, LlmFailure>>;
   voice(input: VoiceInput): Promise<Result<LlmSuccess<VoiceOutput>, LlmFailure>>;
   /**
-   * Reads her answer before it leaves (ADR 0179 § 2, prompt `judge/reviewer`), on its small model: send, or write
+   * Reads her answer before it leaves (ADR 0182 § 2, prompt `judge/reviewer`), on its small model: send, or write
    * again for a problem of a closed list. Present only when the reviewer is on (`LlmGatewayDeps.reviewer`).
    */
   readonly review?: (input: ReviewInput) => Promise<Result<LlmSuccess<ReviewOutput>, LlmFailure>>;
@@ -657,12 +657,12 @@ export interface LlmGatewayDeps {
   /** Once per day and kind: alert at 80 %, then cap reached. Never throws into a call. */
   readonly onBudget?: (event: BudgetEvent) => void;
   /**
-   * The prompt by phase (ADR 0179, `LYAH_PROMPT_BY_PHASE`): the voice and the brain read their core and only the
+   * The prompt by phase (ADR 0182, `LYAH_PROMPT_BY_PHASE`): the voice and the brain read their core and only the
    * modules their turn needs. Off or absent: the whole prompts, word for word as before.
    */
   readonly promptByPhase?: boolean;
   /**
-   * The reviewer before sending (ADR 0179, `LYAH_REVIEWER`): `review` exists only when it is on, and reads each answer
+   * The reviewer before sending (ADR 0182, `LYAH_REVIEWER`): `review` exists only when it is on, and reads each answer
    * on its own small model (`REVIEWER_ROLE`). Off or absent: no `review`, nothing read twice.
    */
   readonly reviewer?: boolean;

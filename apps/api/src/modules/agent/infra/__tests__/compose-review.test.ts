@@ -6,7 +6,7 @@ import { DEFAULT_GUARD_SETTINGS } from '../../domain/guards';
 import { composeTurn, type ComposerPersona, type ComposeTurnInput } from '../compose';
 import { reviewHint } from '../compose-review';
 
-/** The reviewer before sending and the phase told to the voice (ADR 0179). Invented persona and messages only. */
+/** The reviewer before sending and the phase told to the voice (ADR 0182). Invented persona and messages only. */
 
 const NOW = new Date('2026-12-04T20:00:00Z');
 
@@ -74,7 +74,7 @@ async function turn(
   return { composed, seen, read };
 }
 
-describe('reviewer before sending (ADR 0179 § 2)', () => {
+describe('reviewer before sending (ADR 0182 § 2)', () => {
   it('off: nothing read twice, one voice call', async () => {
     const { composed, seen } = await turn(undefined);
     expect(seen.voiceCalls).toBe(1);
@@ -116,7 +116,7 @@ describe('reviewer before sending (ADR 0179 § 2)', () => {
   });
 });
 
-describe('phase told to the voice (ADR 0179 § 1)', () => {
+describe('phase told to the voice (ADR 0182 § 1)', () => {
   it('getting to know him is the relation: no phase said', async () => {
     const { seen } = await turn(undefined);
     expect(seen.voiceInputs?.[0]?.phase).toBeUndefined();

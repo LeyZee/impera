@@ -103,9 +103,9 @@ const { values } = parseArgs({
     concurrency: { type: 'string' },
     /** The judge, named (`mistral` or `google`): Gemini while the voice answers on Mistral (until 01/12/2026). */
     judge: { type: 'string' },
-    /** Lyah's prompt by phase (ADR 0179 § 1), to compare with a run without it. */
+    /** Lyah's prompt by phase (ADR 0182 § 1), to compare with a run without it. */
     'by-phase': { type: 'boolean', default: false },
-    /** Lyah's reviewer before sending (ADR 0179 § 2), to compare with a run without it; it costs a call per answer. */
+    /** Lyah's reviewer before sending (ADR 0182 § 2), to compare with a run without it; it costs a call per answer. */
     reviewer: { type: 'boolean', default: false },
   },
 });
@@ -232,7 +232,7 @@ const gateway = createLlmGateway({
 });
 if (values['by-phase'] || values.reviewer)
   console.log(
-    `Lyah : ${[values['by-phase'] ? 'prompt par phase' : '', values.reviewer ? 'relecteur' : ''].filter(Boolean).join(' + ')} (ADR 0179)`,
+    `Lyah : ${[values['by-phase'] ? 'prompt par phase' : '', values.reviewer ? 'relecteur' : ''].filter(Boolean).join(' + ')} (ADR 0182)`,
   );
 console.log(
   `Juge : ${config.roles.judge.provider} ${config.roles.judge.model}` +

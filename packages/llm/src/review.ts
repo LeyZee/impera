@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { LlmRoleConfig } from './config';
 
 /**
- * What the reviewer may find in an answer before it leaves (ADR 0179 § 2): a closed list. It never writes a word for
+ * What the reviewer may find in an answer before it leaves (ADR 0182 § 2): a closed list. It never writes a word for
  * her: code turns each problem into the sentence the voice reads when it writes again (`reviewHint` in the agent), so
  * nothing a fan wrote reaches the voice through the reviewer.
  */
@@ -40,7 +40,7 @@ export const ReviewOutputSchema = z
 export type ReviewOutput = z.infer<typeof ReviewOutputSchema>;
 
 /**
- * The reviewer's model (ADR 0179 § 3): small and cheap, read under the role `judge` of the journal (its own prompt
+ * The reviewer's model (ADR 0182 § 3): small and cheap, read under the role `judge` of the journal (its own prompt
  * hash tells it apart), no fallback. Short patience: past it, the answer leaves as the guards let it, never late.
  * Changing the model is Charles's choice, with its cost.
  */

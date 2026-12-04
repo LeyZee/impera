@@ -78,7 +78,7 @@ const STEP: VoiceInput = {
 
 const BUBBLES = JSON.stringify({ bubbles: ['ah bon ? raconte'] });
 
-describe('prompt modules (ADR 0179 § 1)', () => {
+describe('prompt modules (ADR 0182 § 1)', () => {
   const SOURCE = `---
 version: 1.0.0
 role: voice
@@ -211,7 +211,7 @@ describe('prompt by phase in the gateway', () => {
   });
 });
 
-describe('reviewer before sending (ADR 0179 § 2)', () => {
+describe('reviewer before sending (ADR 0182 § 2)', () => {
   const REVIEW = { ...INPUT, bubbles: ['ah bon ? raconte'] };
 
   it('does not exist while it is off', () => {

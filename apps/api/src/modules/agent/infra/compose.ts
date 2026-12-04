@@ -104,7 +104,7 @@ export async function composeTurn(
       ...prepared.base,
       language: prepared.voiceLanguage,
       brief: decided.voiceBrief,
-      // Where the turn is, for the prompt by phase (ADR 0179): read only when it is on; absent, the relation.
+      // Where the turn is, for the prompt by phase (ADR 0182): read only when it is on; absent, the relation.
       ...(decided.sexting.sexualTurn && { phase: 'sexual' as const }),
       maxBubbles: budget,
       ...(bubbleChars !== undefined && { bubbleChars }),
