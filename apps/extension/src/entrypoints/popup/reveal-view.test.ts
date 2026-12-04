@@ -374,7 +374,7 @@ describe('before a session leaves (demande de Sécurité)', () => {
     expect(text).toContain('Première synchro de ce compte');
     // The first « Sync » pins the platform member the AI speaks and sells as (audit de robustesse, 27/11).
     const warning = card?.querySelector('.nv-note--warn');
-    expect(warning?.textContent).toContain('jamais ton compte ni celui d’un chatteur');
+    expect(warning?.textContent).toContain('jamais le tien ni celui d’un chatteur');
     expect(warning?.textContent).toContain('Ce compte deviendra celui de Lyah');
     expect(text).toContain('Soleil (@soleil.noir)');
     expect(text).not.toContain('Lune');

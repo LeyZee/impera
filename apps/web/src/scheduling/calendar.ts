@@ -1,4 +1,5 @@
 import {
+  type AgentStatus,
   CALENDAR_MAX_DAYS,
   slotWindowsOf,
   type Calendar,
@@ -11,6 +12,7 @@ import {
 import { leftOf, phaseOf, unheldReader, type Unheld } from './model';
 import { addDays, clockAt, clockOf, mondayOf, zonedInstant } from './time';
 
+import { pillStatusLabel } from '@/agent/state';
 import { parsePlanningSearch, unheldLabel, type PlanningSearch } from '@/screens/team/model';
 
 /**
@@ -261,9 +263,13 @@ export function agentSlotLabel(
  * The label on a creator's row (ADR 0048 § 2): « IA automatique · 9 h – 1 h », « IA copilote · jour et nuit »,
  * « IA automatique · selon les jours » when her slots differ from day to day, « IA à l’arrêt » under Arrêt.
  */
-export function agentRowLabel(agent: CalendarAgent): string {
+export function agentRowLabel(agent: CalendarAgent, status?: AgentStatus | null): string {
   if (agent.mode === 'stop') return 'Lyah à l’arrêt';
   const mode = MODE_WORD[agent.mode];
+  // What keeps her from writing comes before her hours (recette 04/12, L01-03): never « copilote · jour et nuit » for
+  // an agent waiting for her scripts, the bar's pill and this line say the same.
+  const held = pillStatusLabel(status);
+  if (held !== null) return `Lyah ${mode} · ${held}`;
   if (agent.reply.mode === 'always') return `Lyah ${mode} · jour et nuit`;
   const on = agent.reply.slots.filter((slot) => slot.enabled);
   const ranges = new Set(on.map((slot) => `${String(slot.startMinute)}-${String(slot.endMinute)}`));

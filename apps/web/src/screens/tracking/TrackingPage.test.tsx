@@ -555,7 +555,7 @@ describe('TrackingPage', () => {
     expect(await screen.findByText('Ne lui écris pas.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Rendre la main à Lyah' })).toBeNull();
     expect(screen.queryByText(/réponds dans Reveal/)).toBeNull();
-    expect(screen.getByText('Âge à vérifier')).toBeDefined();
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
     expect(screen.queryByText('Tu as la main')).toBeNull();
   });
 
@@ -917,6 +917,41 @@ describe('the reader of Suivi', () => {
     });
   });
 
+  it('offers to copy the draft for Reveal when sending is off for the account, and says it was placed (L03-23)', async () => {
+    const posted = serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ sendable: false }) }),
+      command: () => ({ status: 204 }),
+    });
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderPage(OPEN);
+    const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
+    // « Valider » would only fail: it is not offered.
+    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(within(panel).getByText(/L’envoi depuis Impera est coupé pour ce compte/u)).toBeDefined();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Copier pour Reveal' }));
+    expect(await within(panel).findByText(/Copié : colle-le dans Reveal/u)).toBeDefined();
+    expect(writeText).toHaveBeenCalledWith('Coucou toi\nTu fais quoi ?');
+    await waitFor(() => {
+      expect(posted).toEqual([{ action: 'placed', body: { edited: false } }]);
+    });
+  });
+
+  it('offers no copy for Reveal, nor Valider, to a fan whose age waits on a person (ADR 0178 § 2)', async () => {
+    const posted = serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ sendable: false, ageMuted: true }) }),
+      command: () => ({ status: 204 }),
+    });
+    renderPage(OPEN);
+    const panel = await screen.findByRole('region', { name: 'Brouillon à valider' });
+    expect(within(panel).getByText(/ce brouillon ne part pas, ni ici ni dans Reveal/u)).toBeDefined();
+    expect(within(panel).queryByRole('button', { name: 'Copier pour Reveal' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Valider' })).toBeNull();
+    expect(posted).toEqual([]);
+  });
+
   it('says the emergency stop above the list, and keeps the draft from Valider while it holds (recette CHAT-07)', async () => {
     const posted = serve({ ...withDraft, stopped: true, detail: () => ({ status: 200, body: waiting() }) });
     renderPage(OPEN);
@@ -1113,33 +1148,15 @@ describe('the reader of Suivi', () => {
     expect(line.className).toContain('tr-bad');
   });
 
-  it('says what she has still to learn about him, in her order, next to his limits', async () => {
+  it('says what is not known yet once, on his card, never in a second list (recette 04/12, L03-14)', async () => {
     serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }), kyc: ['job', 'location'] });
     renderPage(OPEN);
-    const line = await screen.findByText('Métier, Localisation');
-    expect(line.parentElement?.textContent).toBe('À apprendreMétier, Localisation');
-    expect(line.closest('.tr-warn')).toBeNull();
-  });
-
-  it('says nothing to learn once every line is learnt', async () => {
-    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }) });
-    renderPage(OPEN);
     await screen.findByText('Limites du fan');
     await waitFor(() => {
       expect(kycCalls()).toHaveLength(1);
     });
     expect(screen.queryByText('À apprendre')).toBeNull();
-  });
-
-  it('says nothing to learn when the server does not answer for it', async () => {
-    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }), kyc: 'down' });
-    renderPage(OPEN);
-    await screen.findByText('Limites du fan');
-    await waitFor(() => {
-      expect(kycCalls()).toHaveLength(1);
-    });
-    expect(screen.queryByText('À apprendre')).toBeNull();
-    expect(document.querySelector('.tr-learn')).toBeNull();
+    expect(screen.queryByText('Métier, Localisation')).toBeNull();
   });
 
   it('says a limit that forbids above the folded sheet, in red, and drops it once lifted (CHAT-23)', async () => {
@@ -1522,7 +1539,19 @@ describe('the reader of Suivi', () => {
     expect(flagCalls).toHaveLength(1);
   });
 
-  it('reads a disputed age as a suspected minor, in red everywhere, and says confirming lifts the dispute', async () => {
+  it('badges a strong suspicion « Âge contesté » in red, the sheet’s word (Design, 04/12)', async () => {
+    serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
+      flags: { before: { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'policy', strong: true } } },
+    });
+    renderPage(OPEN);
+    const badge = await screen.findByText('Âge contesté', { selector: '.tr-reader__state-label' });
+    expect(badge.closest('.nv-status')?.className).toContain('tr-status--danger');
+    expect(screen.queryByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeNull();
+  });
+
+  it('reads a doubt on his age in one amber everywhere, as his banner does, and says confirming lifts it (L03-13)', async () => {
     serve({
       ...withDraft,
       detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
@@ -1530,9 +1559,18 @@ describe('the reader of Suivi', () => {
       mayConfirmDisputedAge: true,
     });
     renderPage(OPEN);
-    expect(await screen.findByText('Âge contesté', { selector: '.tr-alert--stop strong' })).toBeDefined();
-    expect(screen.getByText('Âge contesté', { selector: '.tr-limit__label' }).className).toContain('tr-bad');
-    expect(screen.getByText('Âge contesté', { selector: '.tr-limits__sum' }).className).toContain('tr-bad');
+    // Its band and its limits say his line's word for a doubt, « Âge à vérifier », in amber (Design, 04/12).
+    expect(await screen.findByText('Âge à vérifier', { selector: '.tr-alert--doubt strong' })).toBeDefined();
+    // On a phone its band waits in the folded sheet, under the reader's own « Ne lui écris pas. » (Design, 04/12).
+    expect(screen.queryByRole('list', { name: 'Avant de lui écrire' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Son âge' }).closest('details')).not.toBeNull();
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-limit__label' }).className).toContain(
+      'tr-warn',
+    );
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-limits__sum' }).className).toContain(
+      'tr-warn',
+    );
     expect(screen.getByText(/Lyah a relevé un signe de minorité/u)).toBeDefined();
     expect(screen.queryByText(/Pas encore confirmé/u)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer son âge' }));
@@ -1546,6 +1584,14 @@ describe('the reader of Suivi', () => {
       await screen.findByText('Un humain a la main : rends-la à Lyah pour décider de ce brouillon.'),
     ).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
+  });
+
+  it('puts a chatter’s « Signaler un doute sur l’âge » under the fan’s name, never in the thread (L03-24)', async () => {
+    serve({ ...withDraft, detail: () => ({ status: 200, body: waiting() }), flags: { before: {} } });
+    renderPage(OPEN, true, true, true);
+    const signal = await screen.findByRole('button', { name: 'Signaler un doute sur l’âge' });
+    expect(signal.closest('.tr-reader__top')).not.toBeNull();
+    expect(signal.closest('.tr-reader__body')).toBeNull();
   });
 
   it('lets a chatter decide his draft, and only read the fan’s limits', async () => {
@@ -1805,6 +1851,21 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(quiet.textContent).toContain('Fan 3');
     // The group says the state: no pill repeats it on its lines.
     expect(quiet.querySelector('.nv-status')).toBeNull();
+  });
+
+  it('says his age on his line in the reader’s word and tint: « Âge contesté » in red (Design, 04/12)', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: {
+          items: [conversation('1', { state: 'human', ageMuted: true, ageState: 'disputed' })],
+          nextCursor: null,
+        },
+      },
+    });
+    renderPage();
+    const pill = await screen.findByText('Âge contesté', { selector: '.nv-convo__side .nv-status' });
+    expect(pill.className).toContain('tr-status--danger');
   });
 
   it('says in the reader that nobody will answer him, and offers to take the hand (CHAT-25, PRO-03)', async () => {

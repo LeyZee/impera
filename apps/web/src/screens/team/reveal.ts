@@ -113,7 +113,7 @@ export function matchLine(
       if (suggestion.departedOn !== null) return `Même e-mail · parti le ${longDay(suggestion.departedOn)}`;
       return suggestion.match === 'email' ? 'Même e-mail' : 'Mêmes prénom et nom';
     case 'agent':
-      return suggestion.match === 'session' ? 'Compte de la session capturée' : 'Nommé « bot »';
+      return suggestion.match === 'session' ? 'Compte de la session capturée' : 'Nommé « Lyah » ou « bot »';
     case 'invite':
       return 'Personne de l’équipe Impera avec cet e-mail';
     case 'none':

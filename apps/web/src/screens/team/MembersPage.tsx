@@ -12,7 +12,15 @@ import { AddMemberPanel } from './AddMemberPanel';
 import { MemberSheet } from './MemberSheet';
 import { TeamNav } from './TeamNav';
 import { useMembers, usePlatformRemovals, usePresets } from './api';
-import { creatorNames, invitationState, listMembers, rateLine, removalPill, TAB_LABELS } from './model';
+import {
+  creatorNames,
+  invitationState,
+  listMembers,
+  payReserved,
+  rateLine,
+  removalPill,
+  TAB_LABELS,
+} from './model';
 import { Avatar, Notice, StatusPill } from './parts';
 import './team.css';
 
@@ -187,6 +195,10 @@ export function MembersPage({
                       presets={known}
                       creators={names}
                       removals={removalsOf(member)}
+                      rateHidden={payReserved(member, {
+                        isOwner: canManage,
+                        isSelf: member.userId === viewerId,
+                      })}
                       isOpen={member.id === open?.id}
                       onOpen={() => {
                         onSelect(member.id);
@@ -211,6 +223,10 @@ export function MembersPage({
                         presets={known}
                         creators={names}
                         removals={removalsOf(member)}
+                        rateHidden={payReserved(member, {
+                          isOwner: canManage,
+                          isSelf: member.userId === viewerId,
+                        })}
                         isOpen={member.id === selected}
                         onOpen={() => {
                           onSelect(member.id);
@@ -270,6 +286,7 @@ function Row({
   presets,
   creators,
   removals,
+  rateHidden,
   isOpen,
   onOpen,
 }: {
@@ -278,6 +295,8 @@ function Row({
   creators: readonly CreatorSummary[];
   /** His accounts removed from a platform while he is still here (ADR 0076 § 5). */
   removals: readonly TeamPlatformRemoval[];
+  /** Another manager's rate, for a manager: the owner's alone, left out of the line (`payReserved`). */
+  rateHidden: boolean;
   isOpen: boolean;
   onOpen: () => void;
 }): JSX.Element {
@@ -324,7 +343,8 @@ function Row({
           {pills === null ? null : <span className="tm-row__pills">{pills}</span>}
           {/* The country in words: a flag is an emoji, read « FR » on some systems (GES-21). */}
           <span className="nv-convo__preview">
-            {countryName(member.country)} · {rateLine(member.commission, presets)}
+            {countryName(member.country)}
+            {rateHidden ? null : ` · ${rateLine(member.commission, presets)}`}
             {theirs.length === 0 ? null : ` · ${theirs.join(', ')}`}
           </span>
         </span>

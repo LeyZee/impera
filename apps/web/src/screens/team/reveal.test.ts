@@ -198,7 +198,7 @@ describe('a choice', () => {
         PERSON,
       ),
     ).toBe('Mêmes prénom et nom');
-    expect(matchLine({ kind: 'agent', match: 'name' }, PERSON)).toBe('Nommé « bot »');
+    expect(matchLine({ kind: 'agent', match: 'name' }, PERSON)).toBe('Nommé « Lyah » ou « bot »');
     expect(matchLine({ kind: 'invite' }, PERSON)).toBe('Personne de l’équipe Impera avec cet e-mail');
     expect(matchLine({ kind: 'none' }, { isBot: true, isExternal: false })).toBe('Bot d’une clé d’API');
     expect(matchLine({ kind: 'none' }, { isBot: false, isExternal: true })).toBe(

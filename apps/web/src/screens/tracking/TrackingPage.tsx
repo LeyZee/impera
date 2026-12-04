@@ -47,6 +47,7 @@ import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
 import { dashboardSearch } from '@/screens/dashboard/logic';
+import { useToTalk } from '@/screens/today/to-talk/api';
 import { ChatArt, CrownArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -170,7 +171,16 @@ export function TrackingPage({
   const canOrder = lines.some((l) => l.conversation.desire !== null);
   const shown = searchLines(orderLines(lines, canOrder ? order : 'recent'), search);
   const isSearching = search.trim() !== '';
-  const showsCreator = creators.length > 1;
+  // The creator's tag only when the list mixes several: on one creator it says nothing (recette 04/12, L03-12).
+  const listedCreators = [...new Set(lines.map((line) => line.creatorId))];
+  const showsCreator = listedCreators.length > 1;
+  // On his shift, the fan Aujourd'hui says to write to « Maintenant » leads « À toi » here too (L03-11).
+  const shiftCreator = selfScope && listedCreators.length === 1 ? (listedCreators[0] ?? null) : null;
+  const toTalk = useToTalk(shiftCreator ?? '', shiftCreator !== null).data;
+  const nowConversation =
+    toTalk === undefined
+      ? null
+      : ((toTalk.waiting[0] ?? toTalk.newcomers[0] ?? toTalk.silent[0])?.conversationId ?? null);
   const mode = sharedMode(lines);
   const retry = (): void => {
     if (creatorsQuery.isError) void creatorsQuery.refetch();
@@ -315,7 +325,7 @@ export function TrackingPage({
                       <QueueRow
                         key={`${entry.todo.creatorId}-${entry.todo.id}`}
                         todo={entry.todo}
-                        withCreator={showsCreator}
+                        withCreator={creators.length > 1}
                         isOpen={isOpenEntry(entry)}
                         onOpen={() => {
                           onSelect(entry.todo.conversationId);
@@ -326,7 +336,7 @@ export function TrackingPage({
                         key={`group-${entry.oldest.creatorId}-${entry.cause}`}
                         group={entry}
                         canGiveBack={canDecide && !selfScope}
-                        withCreator={showsCreator}
+                        withCreator={creators.length > 1}
                         isFiltering={filterGroup?.key === entry.key}
                         onFilter={() => {
                           setGroupFilter((current) => (current === entry.key ? null : entry.key));
@@ -411,23 +421,26 @@ export function TrackingPage({
                             {shared === null ? null : <span>{lowerFirst(shared)}</span>}
                           </h3>
                           <ul className="nv-list tr-list" aria-label={HAND_TITLES[group.hand]}>
-                            {group.lines.map(({ conversation, creatorId, creatorName }) => (
-                              <Row
-                                key={conversation.id}
-                                conversation={conversation}
-                                hand={group.hand}
-                                saidByGroup={shared !== null}
-                                selfScope={selfScope}
-                                creatorName={showsCreator ? creatorName : undefined}
-                                stopped={isStopped(creatorId)}
-                                now={now}
-                                isOpen={conversation.id === selected}
-                                onOpen={() => {
-                                  setNotice(null);
-                                  onSelect(conversation.id);
-                                }}
-                              />
-                            ))}
+                            {nowFirst(group.lines, nowConversation).map(
+                              ({ conversation, creatorId, creatorName }) => (
+                                <Row
+                                  key={conversation.id}
+                                  conversation={conversation}
+                                  hand={group.hand}
+                                  saidByGroup={shared !== null}
+                                  selfScope={selfScope}
+                                  creatorName={showsCreator ? creatorName : undefined}
+                                  isNow={conversation.id === nowConversation}
+                                  stopped={isStopped(creatorId)}
+                                  now={now}
+                                  isOpen={conversation.id === selected}
+                                  onOpen={() => {
+                                    setNotice(null);
+                                    onSelect(conversation.id);
+                                  }}
+                                />
+                              ),
+                            )}
                           </ul>
                         </section>
                       );
@@ -748,18 +761,31 @@ function rowSituation(conversation: ConversationSummary, selfScope: boolean, sto
 /** « Un humain répond » after « À toi · 30 »: the group's title goes on in lower case. */
 const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
 
+/** The line Aujourd'hui names « Maintenant » first, the others in their order (L03-11). */
+function nowFirst<T extends { readonly conversation: ConversationSummary }>(
+  lines: readonly T[],
+  nowConversation: string | null,
+): readonly T[] {
+  if (nowConversation === null) return lines;
+  const lead = lines.find((line) => line.conversation.id === nowConversation);
+  return lead === undefined ? lines : [lead, ...lines.filter((line) => line !== lead)];
+}
+
 function Row({
   conversation,
   hand,
   saidByGroup,
   selfScope,
   creatorName,
+  isNow = false,
   stopped,
   now,
   isOpen,
   onOpen,
 }: {
   conversation: ConversationSummary;
+  /** The fan Aujourd'hui's « À qui parler » names first, said by the same word (recette 04/12, L03-11). */
+  isNow?: boolean;
   /** The group the line is in: its state is said once, by the group. */
   hand: Hand;
   /** Every line of « À toi » says the same: its title says it, the line does not. */
@@ -777,9 +803,12 @@ function Row({
   const name = conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName;
   const line = subline(conversation, now);
   const situation = rowSituation(conversation, selfScope, stopped);
-  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest.
-  const says =
-    hand === 'yours'
+  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest. His age is
+  // said in the reader's badge, tint included, in every group (Design, 04/12).
+  const ageSaid = conversation.ageState !== null || conversation.ageMuted;
+  const says = ageSaid
+    ? 'pill'
+    : hand === 'yours'
       ? saidByGroup
         ? null
         : 'pill'
@@ -812,6 +841,11 @@ function Row({
             {creatorName === undefined ? null : (
               <span className="nv-tag nv-tag--declared tr-row__creator">{creatorName}</span>
             )}
+            {isNow ? (
+              <span className="nv-tag nv-tag--tint tr-row__now" style={{ '--_c': 'var(--nv-success)' }}>
+                Maintenant
+              </span>
+            ) : null}
           </span>
           <span className="nv-convo__preview">
             {line.band === null ? line.text : `${line.text} · ${line.band}`}

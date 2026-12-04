@@ -1581,6 +1581,13 @@ export function heroPeriodOf(
 export interface MyStatementWords {
   readonly since: string;
   readonly label: string;
+  /**
+   * The amount under the label: what is paid, or, in a period under way that the minimum or a loss would carry over,
+   * what was earned so far, as the row of « Mes relevés » says it (recette 04/12, L03-20).
+   */
+  readonly amountMinor: number;
+  /** What the money path calls the amount paid at its end: the label, but for a period under way carried over. */
+  readonly payLabel?: string;
   readonly notes: readonly string[];
   /** A validated transfer that waits, and why (recette EQP-04); `null` when nothing stops it. */
   readonly hold: MyPayoutHold | null;
@@ -1618,6 +1625,7 @@ export function myStatementWords(
     return {
       since: `le ${dayMonthText(payment.paidOn)}`,
       label: 'Ce que tu as touché',
+      amountMinor: statement.payableMinor,
       notes: withCarry([
         `Payé le ${longDay(payment.paidOn)}${PAID_BY[payment.method]}${payment.reference === null ? '' : `, référence ${payment.reference}`}.`,
       ]),
@@ -1632,6 +1640,7 @@ export function myStatementWords(
     return {
       since: `le ${dayAt(statement.validatedAt, zone)}`,
       label: statement.payableMinor === 0 ? 'Ce que tu touches' : 'Ce que tu vas toucher',
+      amountMinor: statement.payableMinor,
       notes: withCarry([
         statement.payableMinor === 0 || hold !== null
           ? `Validé le ${momentAt(statement.validatedAt, zone)}.`
@@ -1651,7 +1660,13 @@ export function myStatementWords(
   if (!ended)
     return {
       since: `validation par l’agence à partir du ${dayMonthText(opensOn(statement.window))}`,
-      label: 'Ce que tu touches à ce jour',
+      ...(statement.carryOverOutMinor === 0
+        ? { label: 'Ce que tu touches à ce jour', amountMinor: statement.payableMinor }
+        : {
+            label: 'Gagné à ce jour',
+            amountMinor: statement.totalMinor,
+            payLabel: 'Ce que tu touches à ce jour',
+          }),
       notes: withCarry([
         `Calculé ${computed} sur ${basis}. ${delay ?? 'Le versement suit la validation de la quinzaine.'}`,
       ]),
@@ -1660,6 +1675,7 @@ export function myStatementWords(
   return {
     since: `depuis le ${dayMonthText(opensOn(statement.window))}`,
     label: 'Ce que tu vas toucher',
+    amountMinor: statement.payableMinor,
     notes: withCarry([
       `Calculé ${computed} sur ${basis}. L’agence valide, puis le versement suit${
         payoutDelayBusinessDays === null ? '' : `, en général ${payoutDelayText(payoutDelayBusinessDays)}`

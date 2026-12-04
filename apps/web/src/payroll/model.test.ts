@@ -1494,6 +1494,17 @@ describe('Commissions, as the member reads them', () => {
     ).toBe(
       'Sous le minimum de 15,00 € à ce jour : si la quinzaine finit ainsi, 12,00 € iront sur la suivante.',
     );
+    // Its head says what « Mes relevés » says: earned so far, never 0,00 € beside it (recette 04/12, L03-20).
+    const under = myStatementWords(
+      statement({ totalMinor: 1_200, carryOverOutMinor: 1_200, payableMinor: 0 }),
+      false,
+      sameDay,
+    );
+    expect(under).toMatchObject({
+      label: 'Gagné à ce jour',
+      amountMinor: 1_200,
+      payLabel: 'Ce que tu touches à ce jour',
+    });
     expect(words(statement(), true)).toMatchObject({
       since: 'depuis le lun. 16 nov.',
       label: 'Ce que tu vas toucher',

@@ -347,6 +347,21 @@ describe('/v1/conversations', () => {
     const flagsOf = (flags: object) =>
       test.admin.db.update(schema.fans).set({ flags }).where(eq(schema.fans.id, fanId));
     await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
+    // His line says it, never « Tu as la main » (Design, recette 04/12).
+    const listed = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((one) => one.id === id)?.ageMuted;
+    expect(await listed()).toBe(true);
+    // And in the reader's word: a doubt, then a strong suspicion read as disputed (Design, 04/12).
+    const stateListed = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((one) => one.id === id)?.ageState;
+    expect(await stateListed()).toBe('doubt');
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy', strong: true } });
+    expect(await stateListed()).toBe('disputed');
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
     // Nobody takes the hand to write to him, the owner no more than a chatter.
     const taken = await call(
       'POST',
@@ -372,6 +387,7 @@ describe('/v1/conversations', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toMatchObject({ error: { code: 'age_in_doubt_conflict' } });
     await flagsOf({});
+    expect(await listed()).toBe(false);
     expect(
       (await call('POST', `/v1/conversations/${id}/release?creatorId=${creatorId}`, ownerCookie, {}))
         .statusCode,

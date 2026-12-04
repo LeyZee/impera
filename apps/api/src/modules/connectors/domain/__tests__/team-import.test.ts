@@ -137,6 +137,14 @@ describe('proposeFor', () => {
     expect(proposal).toEqual({ suggestion: { kind: 'agent', match: 'name' }, preselected: false });
   });
 
+  it('proposes the agent for an account named « Lyah » unticked, like « bot » (Charles, 04/12)', () => {
+    const proposal = proposeFor(chatter({ email: null, firstName: 'LYAH', lastName: '' }), {
+      sessionChatterId: null,
+      members,
+    });
+    expect(proposal).toEqual({ suggestion: { kind: 'agent', match: 'name' }, preselected: false });
+  });
+
   it('proposes nobody for an API key’s bot, ticked', () => {
     const proposal = proposeFor(chatter({ isBot: true, email: null, firstName: 'Clé', lastName: 'CRM' }), {
       sessionChatterId: null,

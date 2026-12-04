@@ -91,7 +91,14 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
         { grossMinor: 2_500, currency: 'EUR', by, memberId: null },
         seller,
       );
-    expect(said('agent')).toMatchObject({ title: 'Nora · Vente de 25,00\u00a0€', body: 'Vendue par Lyah.' });
+    expect(said('agent')).toMatchObject({
+      title: 'Nora · Vente de 25,00\u00a0€ (Lyah)',
+      body: 'Vendue par Lyah.',
+    });
+    // Who sold in the title too, the inbox keeping only it (recette 04/12, L03-25).
+    expect(said('member', 'Basile').title).toBe('Nora · Vente de 25,00\u00a0€ (Basile)');
+    expect(said('member').title).toBe('Nora · Vente de 25,00\u00a0€');
+    expect(said('unknown').title).toBe('Nora · Vente de 25,00\u00a0€ (sans vendeur)');
     // The member by his name; his name unknown, the one on shift (recette 27/11, G19).
     expect(said('member', 'Basile').body).toBe('Vendue par Basile.');
     expect(said('member').body).toBe('Vendue par le chatteur en poste.');

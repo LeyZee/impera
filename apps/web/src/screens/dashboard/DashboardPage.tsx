@@ -31,7 +31,7 @@ import { Failure } from '@/shell/states';
 
 /** Why the control cannot change the mode under an operator's global switch: the hero says it too (DASH-08). */
 const GLOBAL_NOTE =
-  'Un arrêt général retient Lyah pour toutes les créatrices : seul un opérateur peut le lever.';
+  'Un arrêt général retient Lyah pour toutes les créatrices : seul le propriétaire peut le lever.';
 
 /** The days of Reveal's register the panel sums, each sale on its own day (CRM-04 lot c). */
 const REVEAL_SUB: Record<Period, string> = {
@@ -441,6 +441,14 @@ function Loaded({
           <RevealSalesPanel sales={data.revealSales} creatorName={data.creator.name} tip={tip} />
         </Section>
       )}
+
+      {/* A reader without the agency's figures (an operator, a scope of his own: ADR 0043 § 7) is told why no sale is
+          here, never left to think none was read (recette 04/12, L03-27). */}
+      {agency === undefined && !forOwner && sales === null && data.revealSales === null ? (
+        <p className="db-notice db-notice--quiet db-notice--note">
+          Les ventes de la créatrice se lisent au propriétaire et aux managers : elles ne s’affichent pas ici.
+        </p>
+      ) : null}
 
       <Section
         title="Meilleurs fans"

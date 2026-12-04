@@ -5,13 +5,14 @@
 
 /*
  * One colour a nature of figure, on every card: what the member sells, the way to a tier, a record. Rose and blue are
- * the Dashboard's validated series (colour-blind separation and 3:1 on the plate, Nuit and Jour); gold is the sale's.
+ * the Dashboard's validated series (colour-blind separation and 3:1 on the plate, Nuit and Jour); a record takes the
+ * series' green, never the gold nor the amber that warns (recette 04/12, L03-22).
  * Never a status colour: a fall stays in ink (§ 10).
  */
 .mf {
   --mf-sales: var(--nv-series-3);
   --mf-tier: var(--nv-series-2);
-  --mf-record: var(--nv-data-2);
+  --mf-record: var(--nv-series-1);
 }
 /* A tier's medal beside its name (ADR 0104, note « médailles »): on the gauge's ends and by the tier reached. */
 .py-gaugelabels__tier {
