@@ -5,7 +5,7 @@ import {
   newId,
   type MemberAvailability,
 } from '@impera/contracts';
-import { useState, type JSX } from 'react';
+import { useCallback, useRef, useState, type JSX } from 'react';
 
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import { setMyAvailability, useMyAvailability, useRefreshPlanning, type Refusal } from '@/scheduling/api';
@@ -155,6 +155,30 @@ export function AvailabilityPanel({
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const { unreadable, onUnreadable } = useUnreadableTimes();
+  // Which plages hold an hour that cannot be read: their « le lendemain » says nothing then (recette 04/12, L03-08).
+  const [faulty, setFaulty] = useState<ReadonlySet<string>>(() => new Set());
+  const tellers = useRef(new Map<number, (field: string, bad: boolean) => void>());
+  const tellerOf = useCallback(
+    (key: number): ((field: string, bad: boolean) => void) => {
+      const known = tellers.current.get(key);
+      if (known !== undefined) return known;
+      const teller = (field: string, bad: boolean): void => {
+        onUnreadable(field, bad);
+        const id = `${String(key)}:${field}`;
+        setFaulty((before) => {
+          if (before.has(id) === bad) return before;
+          const after = new Set(before);
+          if (bad) after.add(id);
+          else after.delete(id);
+          return after;
+        });
+      };
+      tellers.current.set(key, teller);
+      return teller;
+    },
+    [onUnreadable],
+  );
+  const isFaulty = (key: number): boolean => [...faulty].some((id) => id.startsWith(`${String(key)}:`));
 
   const ranges = rangesOfDrafts(drafts);
   const issue = unreadable ? 'Une heure à corriger, sur 24 heures : 22, 2230 ou 22:30.' : draftsIssue(drafts);
@@ -234,7 +258,7 @@ export function AvailabilityPanel({
                         onChange={(startMinute) => {
                           change(draft.key, { startMinute });
                         }}
-                        onUnreadable={onUnreadable}
+                        onUnreadable={tellerOf(draft.key)}
                       />
                       <span className="tm-hint">à</span>
                       <TimeField
@@ -244,9 +268,11 @@ export function AvailabilityPanel({
                         onChange={(endMinute) => {
                           change(draft.key, { endMinute });
                         }}
-                        onUnreadable={onUnreadable}
+                        onUnreadable={tellerOf(draft.key)}
                       />
-                      {draft.endMinute !== 0 && draft.endMinute < draft.startMinute ? (
+                      {!isFaulty(draft.key) &&
+                      draft.endMinute !== 0 &&
+                      draft.endMinute < draft.startMinute ? (
                         <span className="tm-hint sc-dispo-range__next">le lendemain</span>
                       ) : null}
                       <button

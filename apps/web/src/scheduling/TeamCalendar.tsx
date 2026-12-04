@@ -1,4 +1,5 @@
 import type { Calendar, CalendarAgent, PlanningMember } from '@impera/contracts';
+import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
@@ -24,6 +25,9 @@ import './calendar.css';
 import { accountLine, leftOf, phaseOf } from './model';
 import { dayNumber, lengthOf, longDay, rangeAt, shortDay, zonedInstant } from './time';
 
+import { pillStatusLabel } from '@/agent/state';
+import { creatorsOverviewQuery } from '@/creators/overview/api';
+import { MEMBER_PALETTE } from '@/screens/team/palette';
 import { Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
 
@@ -56,8 +60,31 @@ const initialsOf = (name: string): string =>
     .map((word) => word.charAt(0).toUpperCase())
     .join('');
 
+/**
+ * The members by id, each with a colour: one chosen in Équipe, or else a shade of the palette given by his place among
+ * the members, the same on every screen of the calendar, so that no two read in one grey (recette 04/12, L03-31).
+ */
 const membersOf = (calendar: Calendar): Map<string, PlanningMember> =>
-  new Map(calendar.members.map((member) => [member.id, member]));
+  new Map(
+    (() => {
+      // A colour someone chose in Équipe is never given to another (Design, 04/12): the free ones go first, and only a
+      // team larger than the palette shares one.
+      const chosen = new Set(
+        calendar.members.flatMap((member) => (member.color === null ? [] : [member.color.toLowerCase()])),
+      );
+      const free = MEMBER_PALETTE.map((one) => one.hex).filter((hex) => !chosen.has(hex.toLowerCase()));
+      const pool = free.length === 0 ? MEMBER_PALETTE.map((one) => one.hex) : free;
+      let next = 0;
+      return calendar.members
+        .toSorted((a, b) => a.id.localeCompare(b.id))
+        .map((member) => {
+          if (member.color !== null) return [member.id, member] as const;
+          const color = pool[next % pool.length] ?? null;
+          next += 1;
+          return [member.id, { ...member, color }] as const;
+        });
+    })(),
+  );
 
 /** The agent's line under a creator's name, in its violet: what mode, what hours. */
 function AgentLine({ row }: { row: CalendarRow }): JSX.Element | null {
@@ -66,10 +93,14 @@ function AgentLine({ row }: { row: CalendarRow }): JSX.Element | null {
 
 /** The agent of a creator in its violet, by mode and hours: « IA automatique · 9 h – 1 h » (ADR 0048 § 2). */
 export function AgentLabel({ agent }: { agent: CalendarAgent }): JSX.Element {
+  // What runs for her, from her card as the bar's pill reads it (L01-03): a reader without the list keeps her mode.
+  const overview = useQuery(creatorsOverviewQuery);
+  const status = overview.data?.find((card) => card.creatorId === agent.creatorId)?.agentStatus;
+  const held = agent.mode !== 'stop' && pillStatusLabel(status) !== null;
   return (
-    <span className="cal-agent" data-mode={agent.mode}>
+    <span className="cal-agent" data-mode={agent.mode} data-held={held ? 'true' : undefined}>
       <span className="cal-agent__dot" aria-hidden="true" />
-      {agentRowLabel(agent)}
+      {agentRowLabel(agent, status)}
     </span>
   );
 }
@@ -117,6 +148,7 @@ function Slot({
               key={`${shift.memberId}-${shift.startsAt}`}
               className="sc-chip cal-chip cal-chip--cont"
               aria-hidden="true"
+              title={member === undefined ? undefined : `${nameFor(member, me)}, suite`}
               data-phase={phase}
               data-carried="true"
               data-mine={shift.memberId === me ? 'true' : undefined}
@@ -132,6 +164,7 @@ function Slot({
             key={`${shift.memberId}-${shift.startsAt}`}
             className="sc-chip cal-chip"
             aria-hidden="true"
+            title={member === undefined ? undefined : nameFor(member, me)}
             data-phase={phase}
             data-mine={shift.memberId === me ? 'true' : undefined}
             data-muted={focus !== null && shift.memberId !== focus ? 'true' : undefined}
@@ -463,7 +496,7 @@ export function CalendarLegend({
   /** The month only: what its marks stand for (`monthMarksKey`). */
   marks?: string | null;
 }): JSX.Element {
-  const members = calendar.members.toSorted((a, b) =>
+  const members = [...membersOf(calendar).values()].toSorted((a, b) =>
     a.id === me ? -1 : b.id === me ? 1 : a.displayName.localeCompare(b.displayName, 'fr'),
   );
   const agent = calendar.agent.some((one) => one.mode !== 'stop');
@@ -503,6 +536,11 @@ export function CalendarLegend({
             Aucun chatteur, Lyah en automatique
           </span>
         ) : null}
+        {/* The mark of a shift begun in the créneau before, said once here (recette 04/12, L03-31). */}
+        <span className="cal-legend__key">
+          <ContinuesMark />
+          Suite d’un shift commencé avant
+        </span>
         <span className="cal-legend__key">
           <span
             className={fill ? 'cal-free cal-free--key cal-free--fill' : 'cal-free cal-free--key'}

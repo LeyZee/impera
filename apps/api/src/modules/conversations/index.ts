@@ -4,6 +4,7 @@ import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createConversationCommands, type ConversationCommands } from './application/commands';
+import { recordCopilotGesture } from './application/copilot';
 import { createAfterSaleJob } from './application/jobs/after-sale';
 import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
@@ -219,6 +220,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       await createConversationRoutes(reader, commands, {
         requireRole: deps.requireRole,
         recentLogin: deps.recentLogin,
+        place: (gesture) => recordCopilotGesture({ uow, clock, commands }, gesture),
       })(app, options);
       await createAlertHistoryRoutes(
         createDrizzleAlertHistory(deps.db),

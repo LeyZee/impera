@@ -158,6 +158,19 @@ async function command(
   }
 }
 
+/**
+ * The draft copied from Suivi to paste in Reveal by hand, when Impera may not send through her account (L03-23): it
+ * stays pending, the message that leaves in Reveal settles it.
+ */
+export function placeDraft(
+  creatorId: string,
+  conversationId: string,
+  draftId: string,
+  edited: boolean,
+): Promise<Decision> {
+  return command(creatorId, conversationId, `drafts/${encodeURIComponent(draftId)}/placed`, { edited });
+}
+
 /** Sends the draft as written, or with the bubbles a person retouched (the hard guards read them again). */
 export function approveDraft(
   creatorId: string,

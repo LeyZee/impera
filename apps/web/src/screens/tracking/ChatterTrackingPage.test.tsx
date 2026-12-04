@@ -8,7 +8,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChatterTrackingPage } from './ChatterTrackingPage';
@@ -60,7 +60,7 @@ const taken = ConversationSummarySchema.parse({
  * The chatter's shifts and what Suivi lists off shift (ADR 0025): no creator, or only the one whose handover he
  * took, with that conversation alone.
  */
-function serve(shifts: unknown, handover = false, members: unknown = null): void {
+function serve(shifts: unknown, handover = false, members: unknown = null, toTalk: unknown = null): void {
   const creators = handover ? [{ id: id(1), displayName: 'Nora Vidal', timezone: 'Europe/Paris' }] : [];
   vi.stubGlobal(
     'fetch',
@@ -77,7 +77,9 @@ function serve(shifts: unknown, handover = false, members: unknown = null): void
                 ? { items: [], creators: [] }
                 : path === '/v1/team/members'
                   ? members
-                  : null;
+                  : path === '/v1/conversations/to-talk'
+                    ? toTalk
+                    : null;
       return Promise.resolve(new Response(JSON.stringify(body), { status: body === null ? 404 : 200 }));
     }),
   );
@@ -250,5 +252,36 @@ describe('Suivi of a chatter (EQ-13)', () => {
     );
     expect(screen.queryByRole('heading', { name: 'Tu n’es pas en poste' })).toBeNull();
     expect(screen.queryByText('Rien pour toi pour l’instant')).toBeNull();
+  });
+
+  it('names « Maintenant » the fan Aujourd’hui names, first in « À toi », without one creator’s tag (L03-11, L03-12)', async () => {
+    serve(
+      { current: null, next: { ...tomorrow, accessStartsAt: '2026-10-27T23:55:00Z' }, ended: null },
+      true,
+      null,
+      {
+        creatorId: id(1),
+        waiting: [
+          {
+            conversationId: taken.id,
+            fanId: taken.fanId,
+            fanDisplayName: 'Basile',
+            tier: null,
+            waitingMinutes: 12,
+            spentMinor: 0,
+            lastPurchaseAt: null,
+            fanSince: '2026-10-01T10:00:00.000Z',
+            lastMessageAt: '2026-10-27T23:40:00.000Z',
+          },
+        ],
+        newcomers: [],
+        silent: [],
+        ageHeld: 0,
+      },
+    );
+    renderPage();
+    const mine = await screen.findByRole('list', { name: 'À toi' });
+    expect(await within(mine).findByText('Maintenant')).toBeTruthy();
+    expect(mine.textContent).not.toContain('Nora Vidal');
   });
 });

@@ -1,4 +1,4 @@
-import type { AfterSaleType, FlirtLever, GuardCode, OpeningNotch } from '@impera/contracts';
+import type { AfterSaleType, FlirtLever, GuardCode, HerDoubt, OpeningNotch } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
 import type { TimeWasterLevel } from './attention';
@@ -507,6 +507,19 @@ export const REFUSAL_HINTS: Readonly<Record<RefusalMove, string>> = {
   insist:
     'elle insiste un tout petit peu, une seule fois, avec légèreté, en rebondissant sur ce qu’il a dit, sans prix, sans pression ni reproche',
   sulk: `elle boude un peu pour jouer, une bulle courte, un brin vexée, jamais de reproche ni de culpabilisation, puis elle passe à autre chose${SULK_NOT_INSULT}`,
+};
+
+/** What every doubt of hers keeps (avenant du 04/12): a light doubt, never self-disgust, never a deal. */
+const DOUBT_LIMITS =
+  ' ; un doute léger et sincère, jamais de dégoût d’elle-même ni de mot dur sur son corps, jamais de reproche ; elle ne lie jamais l’achat à un compliment ni à son moral, ne parle pas de prix et ne repropose rien ; s’il la rassure, elle le remercie avec douceur, touchée, et le laisse revenir de lui-même';
+/**
+ * He hesitates over what she offered (`herDoubtOf`): instead of insisting, she lets a doubt about herself show, on
+ * what the media shows of her. One of each to a fan at most.
+ */
+export const DOUBT_HINTS: Readonly<Record<HerDoubt, string>> = {
+  body: `il hésite devant ce qu’elle lui a proposé : au lieu d’insister, elle laisse voir un petit complexe sur ce que ce média montre de son corps, elle n’était pas sûre d’elle en le faisant et se demande si ça lui plaira${DOUBT_LIMITS}`,
+  daring: `il hésite devant ce qu’elle lui a proposé : au lieu d’insister, elle se demande à voix haute si elle n’en a pas trop fait dans ce média, si elle a osé plus que d’habitude pour lui et si c’était une bonne idée${DOUBT_LIMITS}`,
+  effort: `il hésite devant ce qu’elle lui a proposé : au lieu d’insister, elle laisse voir qu’elle s’est vraiment appliquée pour ce média en pensant à lui, et qu’elle a peur que ça ne lui plaise pas${DOUBT_LIMITS}`,
 };
 
 /** What the voice writes when she waited for him once and he has not written since (P3-11), set by code. */
