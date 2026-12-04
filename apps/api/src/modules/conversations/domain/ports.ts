@@ -847,6 +847,13 @@ type ScriptRunJournalEvent =
   | {
       readonly type: 'script_step_sent' | 'script_step_opened' | 'script_step_refused';
       readonly stepIndex: number;
+    }
+  /** The branch a step went by, when the code chose it among several (ADR 0112 § 7). */
+  | {
+      readonly type: 'script_branch_taken';
+      readonly stepIndex: number;
+      readonly stepRef: string;
+      readonly chosenBy: 'structured' | 'default';
     };
 
 /** What this message did to his script runs (ADR 0098): written with the draft, in the same transaction. */
