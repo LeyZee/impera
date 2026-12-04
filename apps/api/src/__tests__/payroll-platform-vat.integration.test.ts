@@ -72,4 +72,10 @@ describe('Équipe › Paie : la TVA lue par la plateforme (L01-16)', () => {
     await team.recalculate(P2);
     expect(await lineOf(P2)).toMatchObject({ vatBps: 0, grossMinor: 12_000, exclVatMinor: 12_000 });
   });
+
+  it('reads the same VAT when the owner validates, as her member creator by creator (Sécurité, #1156)', async () => {
+    await team.recalculate(P1);
+    expect((await team.validate(team.owner, theo, P1)).statusCode).toBe(200);
+    expect(await lineOf(P1)).toMatchObject({ vatBps: 2_000, grossMinor: 12_000, exclVatMinor: 10_000 });
+  });
 });

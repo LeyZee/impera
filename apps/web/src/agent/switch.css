@@ -73,6 +73,13 @@
   font-size: var(--nv-text-footnote);
 }
 
+/* What the switch lacks to run (L01-36): the warning ink, as its notice. */
+.ai-switch__missing {
+  margin: 0;
+  color: var(--nv-warning);
+  font-size: var(--nv-text-footnote);
+}
+
 .ai-switch__actions {
   display: flex;
   flex-wrap: wrap;

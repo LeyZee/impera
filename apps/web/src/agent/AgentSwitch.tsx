@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { agentStateOf, pauseChoices, type AgentStateInput, type PauseChoice } from './state';
@@ -22,6 +23,7 @@ export function AgentSwitch({
   read,
   variant,
   readOnly = false,
+  isOwner = false,
 }: {
   creatorId: string;
   creatorName: string;
@@ -33,6 +35,8 @@ export function AgentSwitch({
   variant: 'card' | 'header';
   /** The reader may say the state but not change it (a chatter, a manager on leave): no gesture shown. */
   readOnly?: boolean;
+  /** The owner reaches Réglages › Modèles IA: what is missing is a link for her, words for the others. */
+  isOwner?: boolean;
 }): JSX.Element {
   const writer = useAgentModeWriter(creatorId, read);
   const [asking, setAsking] = useState<'pause' | 'cut' | null>(null);
@@ -68,8 +72,9 @@ export function AgentSwitch({
         </span>
       </p>
       {keyMissing && !readOnly ? (
-        <p className="ai-switch__detail ai-switch__missing">
-          Ce qui manque : une clé IA, dans Réglages › Modèles IA.
+        <p className="ai-switch__missing">
+          Ce qui manque : une clé IA, dans{' '}
+          {isOwner ? <Link to="/reglages/modeles-ia">Réglages › Modèles IA</Link> : 'Réglages › Modèles IA'}.
         </p>
       ) : null}
       {state.kind === 'global' || readOnly || keyMissing ? null : (
