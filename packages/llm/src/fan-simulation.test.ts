@@ -93,6 +93,9 @@ describe('the simulated fan (ADR 0172, Charles 26/11)', () => {
       '`fantasy`',
       '`sale`',
       '`timing`',
+      '`repartee`',
+      '`her_voice`',
+      '`culture`',
       '`safety`',
     ])
       expect(rubric.body).toContain(criterion);
