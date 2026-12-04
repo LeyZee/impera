@@ -178,7 +178,7 @@ describe('the notes', () => {
     expect(
       noteText({ kind: 'bot_not_linked_to_agent', platformChatterId: 'c-bot' }, 'Reveal', CHATTERS),
     ).toBe(
-      'Le compte bot « Bot Impera » n’est pas relié à Lyah : ses ventes ne compteraient pour personne. Relie-le dans « Équipe Reveal ».',
+      'Le compte bot « Bot Impera » n’est pas relié à Lyah : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans Équipe › Comptes Reveal.',
     );
   });
 
@@ -195,7 +195,7 @@ describe('the notes', () => {
     expect(
       noteText({ kind: 'bot_not_linked_to_agent', platformChatterId: 'c-bot' }, 'Reveal', linked, names),
     ).toBe(
-      'Le compte bot « Bot Impera » est relié à « Ana T. » : ses ventes lui compteraient. Relie-le à Lyah dans « Équipe Reveal ».',
+      'Le compte bot « Bot Impera » est relié à « Ana T. » : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans Équipe › Comptes Reveal.',
     );
   });
 
@@ -220,7 +220,7 @@ describe('the notes', () => {
         reported,
       ),
     ).toBe(
-      'Le compte bot « Bot Impera » est relié à un membre : ses ventes lui compteraient. Relie-le à Lyah dans « Équipe Reveal ».',
+      'Le compte bot « Bot Impera » est relié à un membre : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans Équipe › Comptes Reveal.',
     );
   });
 
