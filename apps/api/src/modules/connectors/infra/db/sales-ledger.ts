@@ -369,6 +369,7 @@ export function createDrizzleSalesLedger(
 
     accounts(platform) {
       // Every creator's accounts: `platform_accounts` is under RLS, so the admin role lists them (the owner's screen).
+      // An archived creator's are left out (recette L01-24): never offered, never linked by handle, refused if posed.
       return withAdmin(adminDb, async (tx) => {
         const rows = await tx
           .select({
@@ -380,7 +381,9 @@ export function createDrizzleSalesLedger(
           })
           .from(schema.platformAccounts)
           .innerJoin(schema.creators, eq(schema.creators.id, schema.platformAccounts.creatorId))
-          .where(eq(schema.platformAccounts.platform, platform))
+          .where(
+            and(eq(schema.platformAccounts.platform, platform), sql`${schema.creators.archivedAt} is null`),
+          )
           .orderBy(schema.platformAccounts.handle);
         return rows;
       });

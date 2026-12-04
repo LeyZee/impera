@@ -302,6 +302,41 @@ describe('à traiter', () => {
   });
 });
 
+describe('the wait of the fan himself (recette L01-02)', () => {
+  it('counts from his unanswered message, not from the handoff, as « À répondre » does', () => {
+    const [todo] = todos(
+      [
+        {
+          conversationId: CONVERSATION,
+          fanId: FAN,
+          fanName: 'A',
+          kind: 'other',
+          since: minutesAgo(4),
+          fanWaitingSince: minutesAgo(24 * 60),
+        },
+      ],
+      NOW,
+    );
+    expect(todo).toMatchObject({ waitingMinutes: 24 * 60, at: minutesAgo(24 * 60).toISOString() });
+  });
+
+  it('keeps the handoff when he was answered since, and puts the longest waiting fan first', () => {
+    const line = (fanName: string, since: number, fan: number | null): WaitingConversation => ({
+      conversationId: CONVERSATION,
+      fanId: FAN,
+      fanName,
+      kind: 'other',
+      since: minutesAgo(since),
+      fanWaitingSince: fan === null ? null : minutesAgo(fan),
+    });
+    const list = todos([line('handed early', 50, null), line('waits a day', 5, 24 * 60)], NOW);
+    expect(list.map((t) => [t.title, t.waitingMinutes])).toEqual([
+      ['waits a day', 24 * 60],
+      ['handed early', 50],
+    ]);
+  });
+});
+
 describe('an AI outage over (IA-07)', () => {
   const held = (
     fanName: string,
@@ -319,6 +354,13 @@ describe('an AI outage over (IA-07)', () => {
     ok: true,
     keyMissing: false,
     lastAnsweredAt: minutesAgo(minutes),
+  });
+
+  it('never offers to give him back while her Reveal messages are not read (recette L01-01)', () => {
+    const [todo] = todos([held('A')], NOW, { stopped: false, voice: answered(10), revealRead: false });
+    expect(todo).not.toHaveProperty('voiceBack');
+    expect(todo?.why).toContain('messagerie Reveal n’est pas lue');
+    expect(todo?.why).not.toContain('rends la main');
   });
 
   it('says the AI answers again and to give these fans back, once a model answered after him', () => {

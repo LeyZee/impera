@@ -74,7 +74,7 @@ import { DEFAULT_SCHEDULING_SETTINGS } from '../domain/shifts';
 import { addMinutes, wallClockToInstant } from '../domain/time';
 
 import { enqueueIncidentNotice } from './feedback-store';
-import type { EnqueuePayRecalculation } from './pay-reads';
+import { platformVatBps, type EnqueuePayRecalculation } from './pay-reads';
 import { checkOf, checkSettingsIn, type ShiftSalesReader } from './report-check';
 import {
   agencyTimeZone,
@@ -381,11 +381,17 @@ export function createDrizzleShiftReportStore(
           reports.find((one) => one.correctsId === null)?.period ??
           shiftPeriod(shift.startsAt, await agencyTimeZone(tx));
         const rules = await rulesOf(tx, shift.platformAccountId);
+        const inForce = payRulesFor(rules, period);
+        // The estimate takes the VAT pay will take (L01-16): the platform's read on the fortnight, else the rules'.
+        const read =
+          inForce === null
+            ? null
+            : await platformVatBps(tx, shift.platformAccountId, inForce.currency, period);
         return {
           shift,
           account: StoredAccountSchema.parse(account),
           period,
-          rules: payRulesFor(rules, period),
+          rules: inForce === null || read === null ? inForce : { ...inForce, vatBps: read },
           reports: await withChecks(
             tx,
             reports,

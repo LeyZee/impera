@@ -168,7 +168,14 @@ export function AlertHistoryPage({
           </div>
           {selected === null ? (
             <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
-              <Empty title="Choisis une alerte à gauche.">Sa conversation s’ouvre ici.</Empty>
+              {/* Nothing to choose from (L01-45): the pane says nothing rang, never « choose on the left ». */}
+              {merged.items.length === 0 ? (
+                <Empty title="Aucune alerte pour l’instant.">
+                  Quand une alerte sonnera, sa conversation s’ouvrira ici.
+                </Empty>
+              ) : (
+                <Empty title="Choisis une alerte à gauche.">Sa conversation s’ouvre ici.</Empty>
+              )}
             </section>
           ) : open === null ? (
             <section className="nv-plate tr-reader" aria-label="Conversation">

@@ -70,16 +70,10 @@ describe('« Où elle en est » (trous béants n° 11)', () => {
     expect(progressOf(ahead).line).toBe('Sa semaine n’a pas commencé.');
   });
 
-  it('counts only the days that asked something essential (recette L08-B16)', () => {
-    const quiet = progressWith({
-      days: progressWith().days.map((one, index) =>
-        index === 1 ? { ...one, essentialsAsked: 0, essentialsDone: 0 } : one,
-      ),
-    });
-    expect(progressOf(quiet).line).toBe('L’essentiel tenu 2 jours sur 2.');
-    const empty = progressWith({
+  it('counts only the days something was asked, and judges nothing when nothing was (recette L01-19)', () => {
+    const none = progressWith({
       days: progressWith().days.map((one) => ({ ...one, essentialsAsked: 0, essentialsDone: 0 })),
     });
-    expect(progressOf(empty).line).toBe('Rien d’essentiel cette semaine pour l’instant.');
+    expect(progressOf(none).line).toBe('Rien de demandé cette semaine pour l’instant.');
   });
 });

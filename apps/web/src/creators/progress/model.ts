@@ -67,9 +67,9 @@ export function progressOf(progress: CreatorProgress): ProgressView {
     };
   });
   const past = days.filter((day) => !day.ahead);
-  // Only a day that asked something essential counts (recette L08-B16): an empty day is no day missed.
-  const counted = past.filter((day) => day.asked > 0);
-  const held = counted.filter((day) => day.held).length;
+  const held = past.filter((day) => day.held).length;
+  // Days with an essential asked (L01-19): a day with nothing asked is neither held nor missed.
+  const askedDays = past.filter((day) => day.asked > 0);
   const rows: ProgressRow[] = [];
   if (progress.shoot !== null && progress.shoot.asked > 0) {
     const { done, asked } = progress.shoot;
@@ -102,9 +102,9 @@ export function progressOf(progress: CreatorProgress): ProgressView {
     line:
       past.length === 0
         ? 'Sa semaine n’a pas commencé.'
-        : counted.length === 0
-          ? 'Rien d’essentiel cette semaine pour l’instant.'
-          : `L’essentiel tenu ${String(held)} ${held === 1 ? 'jour' : 'jours'} sur ${String(counted.length)}.`,
+        : askedDays.length === 0
+          ? 'Rien de demandé cette semaine pour l’instant.'
+          : `L’essentiel tenu ${String(held)} ${held === 1 ? 'jour' : 'jours'} sur ${String(askedDays.length)}.`,
     days,
     rows,
   };

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
@@ -6,18 +6,23 @@ import { MessagesTodo } from './MessagesTodo';
 import { backupBannerOf, useBackupStatus } from './backups';
 import { paperworkLines } from './paperwork';
 import {
+  agencyShareItems,
   firstPayoutItem,
   lateItems,
   reportItems,
   salesFeedItems,
   TODO_SHOWN,
   todoItems,
+  vatGapItems,
   type TodoItem,
 } from './todo';
 
 import { usePendingDocuments } from '@/contractors/api';
+import { creatorsQuery } from '@/creators/api';
+import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
+import { creatorsSearch } from '@/creators/search';
 import { useInvoices } from '@/invoices/api';
-import { useReports } from '@/reports/api';
+import { usePayRules, useReports } from '@/reports/api';
 import { useOnDuty } from '@/scheduling/api';
 import { useNow } from '@/scheduling/useNow';
 import { useWaitingMessages } from '@/screens/today/to-agency/api';
@@ -55,6 +60,26 @@ export function TodoCard({
   const delay = useNotTakenDelay(forOwner || reviewsReports);
   // A sales read stopped (a key refused or revoked, recette L08-D02): the owner's, who alone connects the key again.
   const feeds = useQuery({ ...salesFeedsQuery, enabled: forOwner }).data;
+  // A VAT its rules say apart from the platform's (L01-16): the owner's, who sets the rules.
+  const payRules = usePayRules(forOwner);
+  // Her share at Reveal apart from her percentage (L01-16): each creator's, read as her Compte reads it.
+  const creators = useQuery({ ...creatorsQuery, enabled: forOwner });
+  const rates = useQueries({
+    queries: (forOwner ? (creators.data ?? []) : []).map((creator) => ({
+      queryKey: ratesQueryKey(creator.id),
+      queryFn: () => fetchAgencyRates(creator.id),
+      retry: 1,
+    })),
+  });
+  const shares = forOwner
+    ? agencyShareItems(
+        (creators.data ?? []).map((creator, index) => ({
+          creatorId: creator.id,
+          name: creator.displayName,
+          list: rates[index]?.data,
+        })),
+      )
+    : [];
   // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
   const [isOpen, setIsOpen] = useState(false);
 
@@ -66,6 +91,7 @@ export function TodoCard({
     reviewsReports && open.data !== undefined ? reportItems(open.data.reports, now) : [],
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
+    [...(forOwner ? vatGapItems(payRules.data) : []), ...shares],
     forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
   );
   if (items.length === 0 && written.length === 0) return null;
@@ -139,7 +165,13 @@ function Row({ item }: { item: TodoItem }): JSX.Element {
   );
   if (item.to === null) return <div className="db-todo__row">{body}</div>;
   return (
-    <Link to={item.to} className="db-todo__row db-todo__row--link">
+    <Link
+      to={item.to}
+      {...(item.to === '/creatrices' && item.creatorId !== undefined
+        ? { search: creatorsSearch('rate', item.creatorId) }
+        : {})}
+      className="db-todo__row db-todo__row--link"
+    >
       {body}
       <span className="db-todo__where">{item.where}</span>
       <svg

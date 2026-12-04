@@ -263,7 +263,7 @@ export function VaultPage({
         <Empty
           className="vp-empty-start"
           icon={<VaultArt />}
-          title="Rien dans Impera pour l’instant"
+          title="Aucun dossier de son coffre Reveal choisi"
           action={
             isOwner ? (
               // The screen's only action while it is empty: neon here, soft in the head once the vault holds something.

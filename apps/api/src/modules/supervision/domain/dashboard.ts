@@ -48,8 +48,9 @@ const WHY: Readonly<Record<WaitingConversation['kind'], string>> = {
   custom_alert: 'Une de ses alertes personnalisées a sonné. Lyah attend un humain.',
   identity_doubt: 'Le fan doute que ce soit vraiment elle. Un chatteur en poste lui répond.',
   persona_inactive:
-    // Read by a chatter or a manager too, who cannot activate one (recette CHT-13, MAN-01): the sentence says who can.
-    'Elle n’a pas de persona active : Lyah n’écrit rien. Le propriétaire en active une dans Créatrices › Persona.',
+    // Read by a chatter or a manager too, who cannot activate one (recette CHT-13, MAN-01): the sentence says where it
+    // is done and by whom, without speaking of the owner to the owner (L01-35).
+    'Elle n’a pas de persona active : Lyah n’écrit rien. Une persona s’active dans Créatrices › Persona (accès propriétaire).',
   custom_order: 'Il demande quelque chose fait pour lui : un humain prend la commande, Lyah ne promet rien.',
   sale_trouble:
     'Une vente coince encore : il n’arrive pas à ouvrir son achat, ou il se plaint à nouveau de ce qu’il a acheté. Un humain doit lui répondre.',
@@ -124,6 +125,16 @@ const KEY_MISSING_WHY =
   'Lyah n’a pas encore de clé IA : un chatteur prend le relais. Le propriétaire la branche dans Réglages › Modèles IA.';
 
 /**
+ * The models answer again, but her Reveal messages are not read (recette L01-01): Lyah cannot write to him, so the line
+ * never offers to give him back; it says who answers meanwhile.
+ */
+const VOICE_BACK_UNREAD_WHY =
+  'Les modèles IA répondent de nouveau, mais sa messagerie Reveal n’est pas lue : un chatteur lui répond dans Reveal.';
+
+/** Since when the fan himself waits (L01-02): his unanswered message when known, else since the line opened. */
+const waitStartOf = (w: WaitingConversation): Date => w.fanWaitingSince ?? w.since;
+
+/**
  * Whether a fan held for an outage since `since` may be told the AI is back (recette 27/11, A9): the models answer now
  * (none down, a key), and one of them answered a real call after he was handed over. Never from the time gone by nor
  * from a retry: an outage with no call since still is one, even when the last failure is old.
@@ -146,16 +157,24 @@ function aiBackSince(voice: VoiceHealth | undefined, since: Date): boolean {
 export function todos(
   waiting: readonly WaitingConversation[],
   now: Date,
-  agent: { readonly stopped: boolean; readonly voice?: VoiceHealth } = { stopped: false },
+  agent: {
+    readonly stopped: boolean;
+    readonly voice?: VoiceHealth;
+    /** Her Reveal messages are read and sent (L01-01): without it Lyah cannot take a fan back. Absent: read. */
+    readonly revealRead?: boolean;
+  } = { stopped: false },
 ): DashboardTodo[] {
   return waiting
     .filter((w) => !agent.stopped || GRAVE.has(w.kind))
     .sort(
       (a, b) =>
-        Number(GRAVE.has(b.kind)) - Number(GRAVE.has(a.kind)) || a.since.getTime() - b.since.getTime(),
+        Number(GRAVE.has(b.kind)) - Number(GRAVE.has(a.kind)) ||
+        waitStartOf(a).getTime() - waitStartOf(b).getTime(),
     )
     .map((w) => {
-      const back = w.kind === 'llm_unavailable' && aiBackSince(agent.voice, w.since);
+      const voiceBack = w.kind === 'llm_unavailable' && aiBackSince(agent.voice, w.since);
+      const back = voiceBack && agent.revealRead !== false;
+      const start = waitStartOf(w);
       return {
         id: `${w.kind}-${w.conversationId}`,
         tone: GRAVE.has(w.kind) ? 'bad' : 'warn',
@@ -163,11 +182,13 @@ export function todos(
         title: fanNameOf(w.fanName),
         why: back
           ? VOICE_BACK_WHY
-          : w.kind === 'llm_unavailable' && agent.voice?.keyMissing === true
-            ? KEY_MISSING_WHY
-            : (w.why ?? WHY[w.kind]),
-        at: w.since.toISOString(),
-        waitingMinutes: Math.max(0, Math.floor((now.getTime() - w.since.getTime()) / MINUTE_MS)),
+          : voiceBack
+            ? VOICE_BACK_UNREAD_WHY
+            : w.kind === 'llm_unavailable' && agent.voice?.keyMissing === true
+              ? KEY_MISSING_WHY
+              : (w.why ?? WHY[w.kind]),
+        at: start.toISOString(),
+        waitingMinutes: Math.max(0, Math.floor((now.getTime() - start.getTime()) / MINUTE_MS)),
         conversationId: ConversationIdSchema.parse(w.conversationId),
         fanId: FanIdSchema.parse(w.fanId),
         ...(back && { voiceBack: true as const }),
@@ -196,7 +217,11 @@ export function creatorQueue(
   return {
     creatorId,
     name: facts.creator.name,
-    todos: todos(facts.waiting, now, { stopped: modeOf(facts) === 'stop', ...(voice && { voice }) }),
+    todos: todos(facts.waiting, now, {
+      stopped: modeOf(facts) === 'stop',
+      revealRead: facts.reveal.connected && facts.reveal.outage === null,
+      ...(voice && { voice }),
+    }),
   };
 }
 
@@ -355,7 +380,11 @@ export function assembleDashboard(input: {
       alertAt: input.budget.alertAtEur,
       costPerEuroSold: null,
     },
-    todos: todos(facts.waiting, window.now, { stopped: modeOf(facts) === 'stop', voice: input.voice }),
+    todos: todos(facts.waiting, window.now, {
+      stopped: modeOf(facts) === 'stop',
+      voice: input.voice,
+      revealRead: facts.reveal.connected && facts.reveal.outage === null,
+    }),
     fans: facts.fans.map((fan) => ({
       id: FanIdSchema.parse(fan.id),
       name: fanNameOf(fan.name),

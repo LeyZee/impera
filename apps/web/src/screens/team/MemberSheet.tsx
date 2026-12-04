@@ -14,6 +14,7 @@ import {
   invitationState,
   longDay,
   noteDay,
+  payReserved,
   rateAhead,
   removalLine,
   ROLE_LABELS,
@@ -69,9 +70,11 @@ export function MemberSheet({
   const gone = member.status === 'left';
   // A share counts for a manager only (pay ignores a chatter's): a manager who became a chatter shows none.
   const share = member.teamRole === 'manager' ? (member.commission?.teamShareBps ?? null) : null;
+  // Another manager's rate, share and notes, for a manager: the owner's alone, never asked of the server (`payReserved`).
+  const reserved = payReserved(member, { isOwner: canManage, isSelf });
   // A rate set ahead shows from the day it is saved, not only once it starts (Équipe, #318).
   const today = useAgencyToday();
-  const rates = useRates(member.id, !gone);
+  const rates = useRates(member.id, !gone && !reserved);
   const ahead = today === null ? null : rateAhead(rates.data ?? [], today);
   const [editing, setEditing] = useState<'member' | 'rate' | 'status' | null>(null);
   const close = (): void => {
@@ -157,34 +160,37 @@ export function MemberSheet({
         <MemberSetupBlock memberId={member.id} />
       ) : null}
 
-      <div className="tm-figures">
-        <div className="tm-figure nv-enter" style={{ '--nv-i': 1 }}>
-          <span className="nv-figure__label">Commission</span>
-          {/* No rate yet is said in words, in muted ink: never a dash drawn at the size of a figure. */}
-          {member.commission === null ? (
-            <span className="tm-figure__value tm-figure__value--none">Pas encore de taux</span>
-          ) : (
-            <>
-              <span className="tm-figure__value">{formatRate(member.commission.rateBps)}</span>
-              <span className="tm-figure__note">
-                {`${preset === undefined ? 'Taux à la main' : preset.name} · depuis le ${longDay(member.commission.effectiveFrom)}`}
+      {/* A colleague manager's rate and share are the owner's alone: no tile at all, rather than one that says so. */}
+      {reserved ? null : (
+        <div className="tm-figures">
+          <div className="tm-figure nv-enter" style={{ '--nv-i': 1 }}>
+            <span className="nv-figure__label">Commission</span>
+            {/* No rate yet is said in words, in muted ink: never a dash drawn at the size of a figure. */}
+            {member.commission === null ? (
+              <span className="tm-figure__value tm-figure__value--none">Pas encore de taux</span>
+            ) : (
+              <>
+                <span className="tm-figure__value">{formatRate(member.commission.rateBps)}</span>
+                <span className="tm-figure__note">
+                  {`${preset === undefined ? 'Taux à la main' : preset.name} · depuis le ${longDay(member.commission.effectiveFrom)}`}
+                </span>
+              </>
+            )}
+            {ahead === null ? null : (
+              <span className="tm-figure__note tm-figure__ahead">
+                {formatRate(ahead.rateBps)} à partir du {longDay(ahead.effectiveFrom)}
               </span>
-            </>
-          )}
-          {ahead === null ? null : (
-            <span className="tm-figure__note tm-figure__ahead">
-              {formatRate(ahead.rateBps)} à partir du {longDay(ahead.effectiveFrom)}
-            </span>
+            )}
+          </div>
+          {share === null ? null : (
+            <div className="tm-figure nv-enter" style={{ '--nv-i': 2 }}>
+              <span className="nv-figure__label">Part de l’équipe</span>
+              <span className="tm-figure__value">{formatRate(share)}</span>
+              <span className="tm-figure__note">du net de l’équipe</span>
+            </div>
           )}
         </div>
-        {share === null ? null : (
-          <div className="tm-figure nv-enter" style={{ '--nv-i': 2 }}>
-            <span className="nv-figure__label">Part de l’équipe</span>
-            <span className="tm-figure__value">{formatRate(share)}</span>
-            <span className="tm-figure__note">du net de l’équipe</span>
-          </div>
-        )}
-      </div>
+      )}
 
       <dl className="tm-facts nv-enter" style={{ '--nv-i': 3 }}>
         <div>
@@ -237,9 +243,16 @@ export function MemberSheet({
         >
           Ses rapports
         </Link>
-        <Link to="/paie/quinzaine" search={{ membre: member.id }} className="nv-btn nv-btn--plain nv-btn--sm">
-          Son relevé
-        </Link>
+        {/* A colleague manager's statement is the owner's alone: no door to a page that would hold nothing. */}
+        {reserved ? null : (
+          <Link
+            to="/paie/quinzaine"
+            search={{ membre: member.id }}
+            className="nv-btn nv-btn--plain nv-btn--sm"
+          >
+            Son relevé
+          </Link>
+        )}
         {canManage ? (
           <Link
             to="/equipe/membres/$memberId/dossier"
@@ -300,7 +313,7 @@ export function MemberSheet({
         <MemberGameBlock memberId={member.id} name={member.displayName} />
       ) : null}
 
-      {isSelf ? null : <Notes memberId={member.id} name={member.displayName} />}
+      {isSelf || reserved ? null : <Notes memberId={member.id} name={member.displayName} />}
 
       {editing === 'member' ? <EditMemberPanel member={member} creators={creators} onClose={close} /> : null}
       {editing === 'rate' ? <RatePanel member={member} presets={presets} onClose={close} /> : null}
