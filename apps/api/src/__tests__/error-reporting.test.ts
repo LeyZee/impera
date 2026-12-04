@@ -140,7 +140,7 @@ describe('scrubEvent (OPS-18)', () => {
     user: { id: 'u1', email: EMAIL, ip_address: '203.0.113.9' },
     extra: { body: FAN_MESSAGE },
     breadcrumbs: [{ message: FAN_MESSAGE }],
-    tags: { service: 'api', route: '/v1/fans/:fanId', creatorName: 'Messa', attempt: 2 },
+    tags: { service: 'api', route: '/v1/fans/:fanId', creatorName: 'Lina', attempt: 2 },
     contexts: {
       runtime: { name: 'node', version: 'v22.23.4' },
       os: { name: 'Linux', version: '6.1', kernel_version: 'impera-host-7' },
@@ -153,7 +153,7 @@ describe('scrubEvent (OPS-18)', () => {
   it('keeps only the error, the release, the allowed tags, the runtime and the system', () => {
     const clean = scrubEvent(full);
     const written = JSON.stringify(clean);
-    for (const secret of [FAN_MESSAGE, EMAIL, COOKIE, 'impera-host-7', 'someone', '203.0.113.9', 'Messa']) {
+    for (const secret of [FAN_MESSAGE, EMAIL, COOKIE, 'impera-host-7', 'someone', '203.0.113.9', 'Lina']) {
       expect(written).not.toContain(secret);
     }
     expect(clean).toEqual({

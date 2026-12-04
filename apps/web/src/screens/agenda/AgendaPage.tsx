@@ -111,8 +111,8 @@ export function AgendaPage({
     else if (refused > 0)
       setNotice(
         refused === 1
-          ? 'Une coche faite hors ligne n’a pas pu compter : la tâche a changé, ou elle date de plus de 48 heures.'
-          : `${String(refused)} coches faites hors ligne n’ont pas pu compter : les tâches ont changé, ou elles datent de plus de 48 heures.`,
+          ? 'Une coche faite hors ligne n’a pas pu compter : la tâche a changé, ou elle date de trop longtemps.'
+          : `${String(refused)} coches faites hors ligne n’ont pas pu compter : les tâches ont changé, ou elles datent de trop longtemps.`,
       );
   }, []);
   useFlushOnReconnect(onSent);

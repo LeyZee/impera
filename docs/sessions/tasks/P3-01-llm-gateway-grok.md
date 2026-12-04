@@ -5,7 +5,7 @@ Dépend de : P0-01
 Branche : task/p3-01-llm-gateway
 
 ## Objectif
-Pouvoir parler en terminal à « Messa » jouée par Grok 4.7, à partir d'une persona YAML locale. Le chemin doit être celui de la production (passerelle, prompts versionnés, contenu fan enveloppé, gardes minimales), sans aucun envoi possible, et le fournisseur doit se changer par configuration.
+Pouvoir parler en terminal à la créatrice jouée par Grok 4.7, à partir d'une persona YAML locale. Le chemin doit être celui de la production (passerelle, prompts versionnés, contenu fan enveloppé, gardes minimales), sans aucun envoi possible, et le fournisseur doit se changer par configuration.
 
 ## Contexte à lire
 `CLAUDE.md`, ADR 0009, 0010, 0012, `docs/architecture/ai-engine.md`, `docs/reference/llm-providers.md`, `docs/playbooks/add-an-llm-provider.md`, `docs/reference/persona-schema.md`, `docs/playbooks/write-an-eval.md`, `evals/README.md`.
@@ -57,7 +57,7 @@ Pouvoir parler en terminal à « Messa » jouée par Grok 4.7, à partir d'une p
 
 ## Critères d'acceptation
 - `pnpm check` et `pnpm test` verts. Tests unitaires de la passerelle avec un modèle simulé (`MockLanguageModel` du SDK) : config, repli, relance sur sortie invalide, coût, `wrapUntrusted`, gardes.
-- Avec `LLM_XAI_API_KEY` défini, `pnpm playground --persona personas/messalina/v0.0.0.yaml` répond en bulles et affiche le brief, les gardes et le coût.
+- Avec `LLM_XAI_API_KEY` défini, `pnpm playground --persona personas/placeholder/v0.0.0.yaml` répond en bulles et affiche le brief, les gardes et le coût.
 - `pnpm probe` tourne contre `grok-4.7` dès que la clé est là. Son verdict va dans la PR.
 - ESLint refuse un import de `ai` hors `packages/llm` (le test de frontières existe déjà).
 
@@ -94,7 +94,7 @@ Reste :
 Découvertes :
 - Appliqué depuis `/mnt/project-files/chatting/etudes-agent-humain.md` §2 : prompts v1.1.0 (droit de ne pas savoir, tics d'IA en négatif, longueur alignée sur le fan), champs `callback` et `selfDisclosure` du brief, garde `ai_tic` (souple). À faire dans la politique (fiches suivantes) : délais selon la situation, plafond de longueur calculé sur le dernier message du fan, lorebook par mots-clés, anti-refrain entre fans, règle de bouderie.
 - Relecture à froid (sous-agent) appliquée : gardes durcies (aveux d'IA par variantes, espaces invisibles, « I.A. », anglais ; métiers « modèle photo » et « assistante » non bloqués ; termes interdits en mots entiers ; « on se retrouve au lit » permis), brief enveloppé comme donnée pour la voix (prompts v1.2.0), journal sans faux appels `missing_key`, taux d'erreurs sur l'heure, médiane corrigée, `testConnection` sur le modèle configuré.
-- Pour la politique (fil Connexion Reveal, 17/10) : scripts « Jour » et « Nuit » choisis selon l'heure de Messa (bascule en réglage de la persona), fuseau du fan pour les relances seulement ; `%NAME%` exige le champ « Prénom du membre », sinon pas de script ; anti-doublon de script sur notre journal et l'historique PPV ; canevas des notes Reveal = slots KYC (Prénom, Localisation, Âge, Métier, Passions, Envies, Situation) ; un membre d'équipe « bot » dans Reveal pour l'attribution.
+- Pour la politique (fil Connexion Reveal, 17/10) : scripts « Jour » et « Nuit » choisis selon l'heure de la créatrice (bascule en réglage de la persona), fuseau du fan pour les relances seulement ; `%NAME%` exige le champ « Prénom du membre », sinon pas de script ; anti-doublon de script sur notre journal et l'historique PPV ; canevas des notes Reveal = slots KYC (Prénom, Localisation, Âge, Métier, Passions, Envies, Situation) ; un membre d'équipe « bot » dans Reveal pour l'attribution.
 - La vente remonte en phase 3 (`roadmap.md`, `ai-engine.md` point 5).
 - Les règles métier données par Charles le 17/10 sont dans `/mnt/project-files/chatting/` (fil Revue). Elles vont dans la politique : délai de sexualisation, recadrage, pas de négociation, aftercare, chouinage, relances.
 - Le chouinage et les relances doivent être coupés par la politique quand le brief signale `money_trouble`, `distress`, `self_harm` ou `minor_suspected`. Une règle en code, testée, comme pour la vente.

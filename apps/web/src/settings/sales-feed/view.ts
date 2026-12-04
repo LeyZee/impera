@@ -93,14 +93,14 @@ export function webhookViewOf(webhook: SalesFeedStatus['webhook'], now: Date): W
   };
 }
 
-/** « @messa · Messalina », the creator's name when the account has one. */
+/** « @lina · Lina », the creator's name when the account has one. */
 export function accountLabel(account: SalesFeedAccountChoice): string {
   return account.creatorDisplayName === ''
     ? `@${account.handle}`
     : `@${account.handle} · ${account.creatorDisplayName}`;
 }
 
-/** « Messalina (@messa) », the handle alone when the platform gives no name. */
+/** « Lina (@lina) », the handle alone when the platform gives no name. */
 export function modelLabel(model: SalesFeedModelLink): string {
   return model.displayName === '' ? `@${model.handle}` : `${model.displayName} (@${model.handle})`;
 }

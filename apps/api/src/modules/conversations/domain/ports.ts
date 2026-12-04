@@ -10,6 +10,8 @@ import type {
   MeetingTierSettings,
   MeetingReason,
   AfterSaleType,
+  ScriptAfterMediaTrigger,
+  ScriptTextsSetting,
   AlertTrigger,
   BankedObjectionKind,
   CopilotTrace,
@@ -773,6 +775,12 @@ export interface ComposeInput {
    */
   readonly aftercare?: AftercareContext;
   /**
+   * Present for a message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one
+   * nudge of a paid step, nothing of his to answer. The engine finds the agency's base text of that step, decides
+   * whether it goes out now (`held` with `no_reply` when not, never put off) and writes it like a follow-up.
+   */
+  readonly afterMedia?: AfterMediaContext;
+  /**
    * How many times she already waited on his last message (P3-11): 1 on the second pass after « attends, je
    * reviens », when she may no longer wait; absent otherwise.
    */
@@ -820,6 +828,13 @@ type ScriptRunJournalEvent =
   | {
       readonly type: 'script_step_sent' | 'script_step_opened' | 'script_step_refused';
       readonly stepIndex: number;
+    }
+  /** The branch a step went by, when the code chose it among several (ADR 0112 § 7). */
+  | {
+      readonly type: 'script_branch_taken';
+      readonly stepIndex: number;
+      readonly stepRef: string;
+      readonly chosenBy: 'structured' | 'default';
     };
 
 /** What this message did to his script runs (ADR 0098): written with the draft, in the same transaction. */
@@ -861,6 +876,24 @@ interface AftercareContext {
   readonly saleType: AfterSaleType;
   /** When he paid, as the platform dates it. */
   readonly occurredAt: Date;
+}
+
+/** The step a message after the media follows, and which message (ADR 0112 § 9 bis). */
+interface AfterMediaContext {
+  readonly trigger: ScriptAfterMediaTrigger;
+  readonly scriptRef: string;
+  readonly stepRef: string;
+  readonly stepIndex: number;
+  /** When the step left. */
+  readonly stepSentAt: Date;
+}
+
+/**
+ * Her switch of the agency's texts and the delays of the messages after a step's media (ADR 0112 § 9 bis, `persona`):
+ * `null` when she cannot be read, then nothing is queued.
+ */
+export interface ScriptTextsPlan {
+  of(creatorId: CreatorId): Promise<ScriptTextsSetting | null>;
 }
 
 export interface FollowUpContext {

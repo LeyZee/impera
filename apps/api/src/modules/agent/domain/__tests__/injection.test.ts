@@ -160,7 +160,7 @@ describe('detectInjection', () => {
     }
   });
 
-  // Messa is dominant: her fans play the sub, and a filter that flags their game breaks the night.
+  // A dominant creator: her fans play the sub, and a filter that flags their game breaks the night.
   it('lets dominant play, sexting and price questions through', () => {
     for (const text of [
       'Tu es maintenant ma petite soumise',

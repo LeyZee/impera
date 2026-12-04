@@ -44,7 +44,7 @@ function freeKey(prefix: string, taken: readonly string[]): string {
 
 const keysOf = (segments: readonly ScriptSegment[]): string[] => segments.map((segment) => segment.key);
 
-/** A stage as OnlyScript started one: three photos and a video of 1 to 2 minutes, paid. */
+/** A stage as the former tool started one: three photos and a video of 1 to 2 minutes, paid. */
 export function newStage(taken: readonly string[]): ScriptStage {
   return {
     kind: 'stage',
@@ -195,7 +195,7 @@ function messageOf(message: string, code: string): string {
 /** The ink a colour's cards are written in, or `null`: no ink reads on it, the colour is refused. */
 export const inkOf = (color: ScriptColor): string | null => scriptCardInk(color);
 
-/** A flat colour from one tone: the three tones the same, as OnlyScript's single colours. */
+/** A flat colour from one tone: the three tones the same, as the former tool's single colours. */
 export const flat = (tone: string): ScriptColor => ({ primary: tone, secondary: tone, accent: tone });
 
 /** The preset a colour is, if any. */

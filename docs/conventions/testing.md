@@ -32,6 +32,6 @@ Un serveur HTTP (Fastify, dans `apps/api/src/__tests__/fake-reveal/`) qui imite 
 
 - `evals/scenarios/` : conversations simulées (fan joué par un script ou un modèle), un fichier par scénario, avec le résultat attendu du **cerveau** (décision, faits, risques) et la rubrique de la **voix**.
 - `evals/adversarial/` : injections et pièges.
-- `evals/regression/` : cas réels anonymisés et validés par Messa (plus tard), figés.
+- `evals/regression/` : cas réels anonymisés et validés par la créatrice (plus tard), figés.
 - Seuils dans `evals/thresholds.json` ; la CI échoue si le sous-ensemble `smoke` passe sous le seuil.
 - Pourquoi pas Promptfoo : un scénario doit passer par le même chemin qu’un vrai message (cerveau, politique `holdDecision` / `offerDecision`, voix, gardes dures, `composeTurn`). Promptfoo n’appellerait que des prompts isolés ; l’exécuteur maison appelle le code de l’agent, puis le rôle `judge` de `LlmGateway` note la réponse comme une donnée (`<candidate_reply>`).

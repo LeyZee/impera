@@ -6,7 +6,7 @@ Documents de fond, lus au besoin. Ils ne décident rien (les ADR décident) ; il
 |---|---|
 | `onlychat-analysis.md` | Ce qu'on a appris de l'outil de référence OnlyChat, et ce qu'on en reprend ou pas |
 | `desirely-analysis.md` | Ce qu'on a appris de l'outil concurrent Desirely (centre d'aide et playbook), et ce qu'on en reprend ou pas |
-| `legacy-projects.md` | Imperium et OnlyScript : ce qu'on emprunte (concepts), ce qu'on laisse (code) |
+| `legacy-projects.md` | Imperium et l'ancien outil : ce qu'on emprunte (concepts), ce qu'on laisse (code) |
 | `media-vocabulary.md` | Le vocabulaire structuré de description des médias (sens) |
 | `persona-schema.md` | Le schéma de la persona, champ par champ |
 | `reveal-connector-inventory.md` | Ce que le connecteur Reveal doit savoir faire, et ce que la capture doit montrer |
