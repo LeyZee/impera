@@ -8,12 +8,13 @@
   --_tint: var(--nv-identity-none);
   --_ground: 38%;
   --_ground-deep: 18%;
-  --_light: white;
+  --_light: var(--nv-on-neon);
   --_ink-mix: 45%;
 }
 :root[data-theme='light'] .avatar--creator {
   --_ground: 10%;
   --_ground-deep: 26%;
+  --_light: var(--nv-surface-raised);
   --_ink-mix: 75%;
 }
 .avatar--creator[data-tint='1'] {
