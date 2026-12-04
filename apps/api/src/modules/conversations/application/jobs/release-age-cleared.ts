@@ -27,7 +27,8 @@ export function createReleaseAgeClearedJob({ uow, clock, holds }: ReleaseAgeClea
       try {
         const done = await uow.inTenant(hold.creatorId, async (tx) => {
           const conversation = await tx.conversations.lock(hold.conversationId);
-          if (conversation === null || !(await tx.conversations.isHeldForAge(conversation.id))) return false;
+          if (conversation === null || !(await tx.conversations.isAgeHoldCleared(conversation.id)))
+            return false;
           const flags = await tx.gate.fanFlags(conversation);
           if (ageMuted(flags) || flags?.ageConfirmedAt === undefined) return false;
           if (nextState(conversation.state, 'release') === null) return false;

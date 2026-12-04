@@ -813,7 +813,7 @@ describe('GET /v1/dashboard', () => {
     expect((await call('/v1/dashboard/todos')).statusCode).toBe(401);
   });
   it('drops a settled age case from the grave lines, and gives a confirmed age back to the agent (recette L02-21)', async () => {
-    const seed = async (name: string): Promise<ConversationId> => {
+    const seed = async (name: string, detail?: readonly string[]): Promise<ConversationId> => {
       const { conversationId } = await app.modules.conversations.ingestMessage({
         creatorId,
         platformAccountId,
@@ -833,11 +833,18 @@ describe('GET /v1/dashboard', () => {
         },
         correlationId: 'seed',
       });
-      // The agent handed him over for his age; the hand is held by that handoff alone.
-      expect(
-        (await post(`/v1/conversations/${conversationId}/takeover?creatorId=${creatorId}`, {})).statusCode,
-      ).toBe(204);
-      await event(conversationId, 'handoff_requested', { conversationId, cause: 'minor' }, 'ai');
+      // The agent handed him over for his age; the hand is held by that handoff alone. Written as the journal says it,
+      // without the route: the file's takeovers stay under its rate limit.
+      await test.admin.db
+        .update(schema.conversations)
+        .set({ state: 'human' })
+        .where(eq(schema.conversations.id, conversationId));
+      await event(
+        conversationId,
+        'handoff_requested',
+        { conversationId, cause: 'minor', ...(detail !== undefined && { detail }) },
+        'ai',
+      );
       return conversationId;
     };
     const event = (id: ConversationId, type: string, payload: object, actor: string) =>
@@ -869,10 +876,13 @@ describe('GET /v1/dashboard', () => {
           sql`${schema.conversationEvents.conversationId} = ${id} and ${schema.conversationEvents.type} = 'takeover_ended'`,
         );
 
-    const at = new Date().toISOString();
+    // A person confirms after the handoffs below; an older confirmation predates them (revue Sécurité du 04/12).
+    const at = new Date(Date.now() + 60_000).toISOString();
+    const before = new Date(Date.now() - 86_400_000).toISOString();
     const someone = newId(TeamMemberIdSchema);
     // Hugo: « Bloquer et signaler » decided, the doubt stays. Ivan: false alarm. Jean: still in doubt. Karl: false
-    // alarm, but a person took him after the handoff.
+    // alarm, but a person took him after the handoff. Léo: his age was confirmed before the handoff, nobody settled it.
+    // Marc: the handoff came from limits that could not be saved, his old confirmation decides nothing.
     const hugo = await seed('Hugo');
     await flag(hugo, {
       ageDisputed: { since: at, by: 'policy', strong: true },
@@ -885,10 +895,14 @@ describe('GET /v1/dashboard', () => {
     const karl = await seed('Karl');
     await flag(karl, { ageConfirmedAt: at });
     await event(karl, 'takeover_started', { conversationId: karl, userId: someone }, 'human');
+    const leo = await seed('Léo');
+    await flag(leo, { ageConfirmedAt: before });
+    const marc = await seed('Marc', ['age_unconfirmed', 'limits_not_saved']);
+    await flag(marc, { ageConfirmedAt: at });
 
-    // Only Jean is still a doubt to settle: a confirmed age never reads « Il a peut-être moins de 18 ans ».
+    // Jean, Léo and Marc are still doubts to settle: an age confirmed since never reads « Il a peut-être moins de 18 ans ».
     const listed = await minorTitles();
-    expect(listed).toContain('Jean');
+    for (const doubt of ['Jean', 'Léo', 'Marc']) expect(listed).toContain(doubt);
     for (const settled of ['Hugo', 'Ivan', 'Karl']) expect(listed).not.toContain(settled);
 
     await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
@@ -906,7 +920,11 @@ describe('GET /v1/dashboard', () => {
         actor: 'system',
       },
     ]);
-    for (const kept of [hugo, jean, karl]) {
+    const answers = await test.admin.db.execute<{ key: string | null }>(
+      sql`select key from graphile_worker.jobs where task_identifier = 'conversation.respond'`,
+    );
+    expect(answers.rows.filter((job) => job.key?.endsWith(ivan) === true)).toHaveLength(1);
+    for (const kept of [hugo, jean, karl, leo, marc]) {
       expect(await stateOf(kept)).toBe('human');
       expect(await releases(kept)).toEqual([]);
     }

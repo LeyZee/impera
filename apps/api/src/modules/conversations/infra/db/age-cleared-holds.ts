@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { AgeClearedHolds } from '../../domain/ports';
 import { statesAllowing } from '../../domain/state-machine';
 
-import { heldForAge } from './holds';
+import { ageHoldCleared } from './holds';
 
 const { conversations, fans } = schema;
 
@@ -17,7 +17,7 @@ const AgeClearedHoldSchema = z.object({
 /**
  * The conversations a handoff for his age still holds once a person confirmed his age (ADR 0178 § 3, recette L02-21),
  * on the admin connection: the job runs for no creator. The handoff is the last word on the hand (no takeover nor
- * release since: a person who took him after it keeps him), his age is confirmed, no doubt is left, and « Bloquer et
+ * release since: a person who took him after it keeps him), his age was confirmed after it and not after limits that could not be saved (`ageHoldCleared`), no doubt is left, and « Bloquer et
  * signaler » was never decided (that fan stays muted for good). Only those in a state `release` allows. Read only; each
  * release is then written in its creator's transaction, where his limits are read again under the lock.
  */
@@ -35,7 +35,7 @@ export function createDrizzleAgeClearedHolds(adminDb: Database): AgeClearedHolds
               sql`${fans.flags} ? 'ageConfirmedAt'`,
               sql`not (${fans.flags} ? 'ageDisputed')`,
               sql`not (${fans.flags} ? 'minorReport')`,
-              heldForAge(),
+              ageHoldCleared(),
             ),
           )
           .orderBy(conversations.creatorId, conversations.id)

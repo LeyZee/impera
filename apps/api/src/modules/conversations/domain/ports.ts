@@ -198,10 +198,10 @@ interface ConversationRepository {
    */
   isHeldBy(id: ConversationId, userId: UserId): Promise<boolean>;
   /**
-   * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2): no takeover nor
-   * release since.
+   * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
+   * release since, and a person confirmed his age after it (never after limits that could not be saved).
    */
-  isHeldForAge(id: ConversationId): Promise<boolean>;
+  isAgeHoldCleared(id: ConversationId): Promise<boolean>;
 }
 
 /** A conversation still held by a team member who is no longer `active` (EQ-13). */

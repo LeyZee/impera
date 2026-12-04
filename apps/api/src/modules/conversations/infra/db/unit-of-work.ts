@@ -36,7 +36,7 @@ import { z } from 'zod';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { heldBy, heldForAge } from './holds';
+import { heldBy, ageHoldCleared } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -139,11 +139,11 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(and(eq(schema.conversations.id, id), heldBy(sql`${userId}`)));
         return row !== undefined;
       },
-      async isHeldForAge(id) {
+      async isAgeHoldCleared(id) {
         const [row] = await tx
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
-          .where(and(eq(schema.conversations.id, id), heldForAge()));
+          .where(and(eq(schema.conversations.id, id), ageHoldCleared()));
         return row !== undefined;
       },
     },
