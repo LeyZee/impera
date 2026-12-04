@@ -63,7 +63,7 @@ import {
   type OfferInput,
   type WaitingStep,
 } from '../domain/turn-scripts';
-import { runFactsOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
+import { runFactsOf, salesOpenOf, sextingMomentOf, type SextingMoment } from '../domain/turn-sexting';
 import { hisWornHint, wornHint, type FarewellKind } from '../domain/turn-texts';
 import { hisWornPhrases, wornPhrases } from '../domain/worn';
 
@@ -371,8 +371,9 @@ export function decideTurn(
     sexualizedAt: availability?.sexualizedAt ?? null,
     payer: paysNow(standingFacts, input.standingLimits),
     noSale,
-    // Something may be sold to him now: preparing the sale needs it (écarts vs vrais chatteurs, 03/12).
-    salesOpen: customAllowed && !salesHeld(offer.flags) && !warm,
+    // Something may be sold to him now (écarts vs vrais chatteurs, 03/12): off script, holding him back, no free finish
+    // and preparing the sale all need it; a warm-up evening sells nothing (Sécurité, relecture de #1135).
+    salesOpen: salesOpenOf({ customAllowed, flags: offer?.flags, warm }),
   });
   const fantasy: VoiceFantasy | undefined =
     sexting.playOn.length === 0 && sexting.noScript.length === 0

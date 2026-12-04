@@ -61,7 +61,7 @@ Exemples : `personas/messalina/v0.0.0.yaml` (placeholders, la vraie persona est 
 | `lifestyle` | (bloc P5-01, facultatif) | `occupation`, `area` (60 caractères : une région, jamais une adresse ni un lieu qui la retrouve), `routine`, `goals` | sa vie loin des fans |
 | `tastes` | (bloc P5-01, facultatif) | `likes[]`, `dislikes[]` (aucune entrée dans les deux) | ses goûts |
 | `intimate` | (bloc P5-01, facultatif) | `turn_ons[]`, `fantasies[]` (aucune que `limits.never_do` ou `limits.disgusts` refuse), `sexting_style` | l'intime ; ce qu'elle refuse reste dans `limits` |
-| `writing_style` | (bloc P5-01, facultatif) | `message_length` (`short` / `medium` / `long`), `emojis_preferred[]` et `emojis_forbidden[]` (un emoji par entrée, drapeaux, touches et séquences compris, 20 au plus, « ❤ » et « ❤️ » comptés comme un, aucun dans les deux), `punctuation`, `capitals` (`normal` / `lowercase` / `expressive`) | comment elle écrit |
+| `writing_style` | (bloc P5-01, facultatif) | `message_length` (`short` / `medium` / `long`), `emojis_preferred[]` et `emojis_forbidden[]` (un emoji par entrée, drapeaux, touches et séquences compris, 20 au plus, « ❤ » et « ❤️ » comptés comme un, aucun dans les deux), `punctuation`, `capitals` (`normal` / `lowercase` / `expressive`) | comment elle écrit ; `capitals` n'est qu'une ligne de texte que le modèle lit (« Majuscules : … »), jamais une règle : un mot en capitales est réécrit par la garde `shouting` quelle que soit la valeur, `expressive` compris, et la majuscule de début de bulle suit `behavior.capitalization` |
 | `sample_replies` | (bloc P5-01, facultatif) | dix au plus, chacune `situation` (nullable) et `reply` (500 caractères) | ses réponses types, inventées |
 
 Règles :

@@ -5,7 +5,7 @@ import { maySuggestCustom } from '../policy';
 import type { PlatformScriptView, ScriptRun } from '../script-run';
 import type { TurnReading } from '../turn-briefs';
 import type { OfferInput, ScriptsInput } from '../turn-scripts';
-import { runFactsOf, sextingMomentOf, type RunFacts } from '../turn-sexting';
+import { runFactsOf, salesOpenOf, sextingMomentOf, type RunFacts } from '../turn-sexting';
 
 const NOW = new Date('2026-11-20T21:00:00Z');
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
@@ -354,5 +354,27 @@ describe('a frank sexting with no script running (écarts vs vrais chatteurs, 03
       gauge: false,
       preparesSale: false,
     });
+  });
+
+  it('neither holds back, nor refuses a free finish, nor prepares a sale when nobody may sell to him', () => {
+    const close: TurnReading = { ...CRUDE, desireSignals: ['explicit_language', 'close_to_coming'] };
+    // A fan who never bought, his sales closed, a frank sexting off script: nothing of a sale to come.
+    expect(momentOf(close, { salesOpen: false })).toMatchObject({
+      offScript: true,
+      holdsBack: false,
+      noFreeFinish: false,
+      preparesSale: false,
+    });
+    expect(momentOf(CRUDE, { salesOpen: false })).toMatchObject({ noFreeFinish: false, preparesSale: false });
+  });
+
+  it('reads his sales closed when they are frozen, nothing may be suggested to him, or it is a warm-up evening', () => {
+    const frozen = { salesFrozen: { reason: 'operator' as const, since: '2026-11-01T00:00:00Z' } };
+    expect(salesOpenOf({ customAllowed: true, flags: {}, warm: false })).toBe(true);
+    expect(salesOpenOf({ customAllowed: true, flags: undefined, warm: false })).toBe(true);
+    expect(salesOpenOf({ customAllowed: true, flags: frozen, warm: false })).toBe(false);
+    expect(salesOpenOf({ customAllowed: false, flags: {}, warm: false })).toBe(false);
+    // Warm (broke until his pay, words only): sales closed, so none of holding back, no free finish, preparing a sale.
+    expect(salesOpenOf({ customAllowed: true, flags: {}, warm: true })).toBe(false);
   });
 });

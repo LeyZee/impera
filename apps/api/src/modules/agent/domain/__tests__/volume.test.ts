@@ -1,5 +1,7 @@
+import { CAPITALIZATIONS } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { DEFAULT_FORM_SETTINGS, formBubble } from '../form';
 import { checkVolume } from '../volume';
 
 const codes = (text: string) => checkVolume([text]).map((v) => v.code);
@@ -27,5 +29,15 @@ describe('checkVolume (Charles 04/12): no shouting', () => {
       'Ah ?',
     ])
       expect(codes(text), text).toEqual([]);
+  });
+
+  it('holds whatever her form of capitals: the form never makes her shout, and a shout stays one', () => {
+    for (const capitalization of CAPITALIZATIONS) {
+      const settings = { ...DEFAULT_FORM_SETTINGS, capitalization };
+      for (const calm of ['Mmh, continue', 'oui vas-y', 'OK bébé', 'J’adore !'])
+        expect(codes(formBubble(calm, settings)), `${capitalization}: ${calm}`).toEqual([]);
+      for (const loud of ['OUI vas-y', 'tu fais QUOI', 'j’adore !!'])
+        expect(codes(formBubble(loud, settings)), `${capitalization}: ${loud}`).toEqual(['shouting']);
+    }
   });
 });
