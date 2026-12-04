@@ -417,7 +417,6 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Bloc de l'agence | `withAgencyBlock` | Les lignes du canevas (Prénom… Situation) dans la note client : les seules que l'agent écrit ; toutes les autres lignes restent mot pour mot (P2-03). |
 | Interrupteur d'arrêt | `kill_switch` | Arrêt global, par créatrice ou par conversation. |
 | Chatteur | `operator` | Humain qui chatte ou supervise (vocabulaire Imperium : chatteur). |
-| Opérateur | rail `operator` (`railKindOf`) | Compte de l'agence sans fiche d'équipe (ni manager ni chatteur) : rail Dashboard, Suivi, Créatrices. Le menu du compte du CRM et le popup de l'extension l'écrivent ainsi. |
 | Fiche de tâche | `task card` | Une unité de travail pour une session (`docs/sessions/tasks/`). |
 | Fiche proposée | `proposed` | Fiche écrite par une session, sans ID, en attente de l'accord de Charles. |
 | Bulle | `bubble` | Un message envoyé d'un coup ; un draft est une liste de bulles. |
