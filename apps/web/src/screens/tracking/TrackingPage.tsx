@@ -76,6 +76,7 @@ export function TrackingPage({
   selfScope = false,
   nothingListed,
   nav,
+  section = 'Suivi',
   only = null,
 }: {
   /** The creator the menu's selector is set on, or null for all of them (« Toutes », and every account without it). */
@@ -106,6 +107,8 @@ export function TrackingPage({
   nothingListed?: ReactNode;
   /** Suivi's sub-views, for whoever reads the history of the alerts too (P4-01); a chatter has none. */
   nav?: ReactNode;
+  /** The section's name above the title: « À répondre » for the agency (écran des fans). */
+  section?: string;
 }): JSX.Element {
   const creatorsQuery = useCreators();
   const listed = creatorsQuery.data ?? [];
@@ -217,7 +220,7 @@ export function TrackingPage({
       <PageHeader
         // With its tabs, the section above and the open tab as the title (recette visuelle 16/11, T2); a chatter's Suivi
         // is one screen, named by the section itself.
-        eyebrow={nav === undefined ? oneName : suiviEyebrow(oneName)}
+        eyebrow={nav === undefined ? oneName : suiviEyebrow(oneName, section)}
         title={nav === undefined ? 'Suivi' : screenLabel('/suivi')}
         // Only what the mode means: the panels say the rest themselves (D-03).
         // Off shift or away, he decides nothing: what the mode asks of him is not his to read (EQ-13).

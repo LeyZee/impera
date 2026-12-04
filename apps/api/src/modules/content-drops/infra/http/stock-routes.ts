@@ -57,15 +57,20 @@ export function createStockRoutes(
     app.get(
       '/creators/:creatorId/stock',
       { ...team, schema: { params: CreatorParamsSchema, response: { 200: ContentStockSchema } } },
-      async (request) =>
-        contentStockOf(await stock.forTeam(request.params.creatorId, signedIn(request.user)), clock()),
+      async (request) => {
+        const read = await stock.forTeam(request.params.creatorId, signedIn(request.user));
+        return contentStockOf(read.rows, read.rhythm, clock());
+      },
     );
 
     app.get(
       '/creator-space/stock',
       { ...creatorOnly, schema: { response: { 200: ContentStockSchema } } },
       (request) =>
-        asCreator(async () => contentStockOf(await stock.forCreator(signedIn(request.user)), clock())),
+        asCreator(async () => {
+          const read = await stock.forCreator(signedIn(request.user));
+          return contentStockOf(read.rows, read.rhythm, clock());
+        }),
     );
 
     // The types a video to sell may take at the drop (ADR 0163 § 7): names only, never a price.

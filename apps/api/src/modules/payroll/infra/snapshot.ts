@@ -142,6 +142,11 @@ export async function settingsFor(tx: Transaction, period: PayPeriod): Promise<P
     nextMinimum:
       next === null ? null : { fromPeriod: next.fromPeriod, minimumPayoutMinor: next.minimumPayoutMinor },
     payoutDelayBusinessDays: row?.payoutDelayBusinessDays ?? null,
+    saleOwnerAboveMinor: row?.saleOwnerAboveMinor ?? null,
+    lateUnlock: {
+      afterSendHours: row?.lateUnlockAfterSendHours ?? null,
+      decisiveHours: row?.lateUnlockDecisiveHours ?? null,
+    },
   };
 }
 

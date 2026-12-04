@@ -144,3 +144,14 @@ La recette du 27/11 a demandé si la créatrice poste elle-même sa vidéo du jo
 - **Sa story qui mène à Reveal** (Instagram) reste une coche : aucune automatisation ne touche Instagram.
 - **Son coffre** ne dit plus « ta journée est bouclée ». Il dit ce qui manque à sa vidéo du jour, sinon ce qui lui donnerait de l'avance pour la semaine. Seul Aujourd'hui compte sa journée.
 - « Où elle en est » lit chaque jour de la même façon, avec les vidéos arrivées ce jour-là.
+
+## Avenant du 03/12/2026 : son rythme, un réglage par créatrice (audit des systèmes cœur)
+
+Le lot 3 annoncé ci-dessus arrive, sans écran pour l'instant. Le rythme ne vit plus dans le code : `WEEK_DEFAULTS` et `DAY_DEFAULTS` disparaissent, et le coffre (ADR 0163) perd ses règles écrites en dur. Ces chiffres vivaient en trois endroits du dépôt public, ce qui allait contre la règle 8 bis.
+
+- **Un seul réglage par créatrice** : `creator_rhythms`, une ligne par créatrice (`CreatorRhythm`). Le propriétaire le saisit (`PUT /v1/creators/:creatorId/rhythm`, audité), un manager actif qui l'a sur sa liste le lit, et `null` l'éteint. Sa semaine (`weekSettingsOf`), sa journée (`daySettingsOf`) et son coffre (`stockRulesOf`) lisent le même.
+- **Sans rythme, rien ne lui est demandé** : aucune semaine n'est proposée (le job le journalise), sa journée ne demande rien, et son coffre montre ses catégories sans objectif. Un rythme n'est jamais deviné.
+- **Sa semaine demande aussi son Instagram** : on lui demandait de publier chaque jour sans jamais lui demander de quoi. Désormais, la semaine demande les posts, les Reels et les photos de sa journée (pour ses stories) qui manquent, d'après son rythme et son stock (`instagram_post`, `instagram_reel`, `instagram_story`).
+- **Les cadeaux, un seul compte** : la semaine ne demande plus un nombre fixe de photos « cadeaux » par séance. Elle demande ce qui manque au coffre pour atteindre sa réserve de cadeaux (`giftsInStock`), compté comme le coffre le compte (seuls les cadeaux décrits doux ou suggestifs, ni planifiés ni sortis), réparti entre ses séances de la semaine. Coffre plein : la fiche de la séance ne parle plus de cadeaux. `giftsPerSession` disparaît du rythme.
+- L'échéance de la livraison reste le dimanche à 23 h (§ 9), fixée par cet ADR et non par un réglage.
+- L'écran de saisie attend sa maquette et le feu vert de Charles. D'ici là, Bilan saisit le rythme de chaque créatrice en ligne avant la mise en production.

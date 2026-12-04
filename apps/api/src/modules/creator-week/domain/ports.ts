@@ -1,4 +1,11 @@
-import type { AgencyCreatorWeek, CreatorTask, DayItem, DropCategory, WeekPlan } from '@impera/contracts';
+import type {
+  AgencyCreatorWeek,
+  CreatorRhythm,
+  CreatorTask,
+  DayItem,
+  DropCategory,
+  WeekPlan,
+} from '@impera/contracts';
 
 import type { WeekFacts } from './plan';
 
@@ -39,7 +46,11 @@ export interface WeekDraftStore {
  * job, which reads every creator; `arrivals` alone runs in her request, so in her own account.
  */
 /** Her figures as read: her last script as an instant, made her day by the week's job in her zone. */
-type WeekFactsRead = Omit<WeekFacts, 'lastScriptOn'> & { readonly lastScriptAt: Date | null };
+type WeekFactsRead = Omit<WeekFacts, 'lastScriptOn'> & {
+  readonly lastScriptAt: Date | null;
+  /** Her rhythm as the owner entered it (audit du 03/12); `null` while none: her week asks nothing. */
+  readonly rhythm: CreatorRhythm | null;
+};
 
 /** The feed's videos arrived by day (`YYYY-MM-DD` in her zone), and those waiting in her coffre. */
 export interface VideoCover {
@@ -101,6 +112,8 @@ interface DayTicksRead {
   readonly today: string;
   readonly timeZone: string;
   readonly done: Partial<Readonly<Record<DayItem, number>>>;
+  /** Her rhythm (audit du 03/12): what her day asks; none, it asks nothing. */
+  readonly rhythm: CreatorRhythm | null;
 }
 
 /** `creator_day_ticks` (ADR 0140, second avenant): her day, read and ticked on her own account only. */
@@ -120,6 +133,7 @@ export interface DayTickStore {
   ): Promise<{
     readonly today: string;
     readonly timeZone: string;
+    readonly rhythm: CreatorRhythm | null;
     readonly days: ReadonlyMap<string, Partial<Readonly<Record<DayItem, number>>>>;
   }>;
   /** How many of a line she did that day: today or yesterday in her zone, else `DayItemLate`; a replay changes nothing. */

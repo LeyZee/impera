@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { asksHerToTellIt } from '../fantasy-told';
 import type { TurnReading } from '../turn-briefs';
 import {
   asksAvailabilityNow,
@@ -14,10 +15,12 @@ import {
 import type { SextingMoment } from '../turn-sexting';
 import {
   ABANDON_HINTS,
+  ANNOYED_HINT,
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_HINT,
   CUSTOM_INSTEAD_HINT,
   CUSTOM_MID_SCRIPT_HINT,
+  EXPLICIT_PHOTO_HINTS,
   FAREWELL_HINTS,
   HE_CAME_EARLY_HINT,
   HE_CAME_HINT,
@@ -26,6 +29,7 @@ import {
   NO_MOANS_HINT,
   NOT_SHOWN_YET_HINT,
   PROOF_HINTS,
+  TELLS_FANTASY_HINT,
   REGISTER_HINTS,
   SPENDER_REGISTER_HINTS,
   TIME_WASTER_HINTS,
@@ -89,6 +93,8 @@ const PLAIN: TurnHintFacts = {
   meeting: undefined,
   insulted: false,
   afterInsult: false,
+  annoyed: false,
+  tellsFantasy: false,
   playsJealous: false,
   workPhase: undefined,
   noSale: false,
@@ -203,16 +209,54 @@ describe('the hints of a turn', () => {
       standing: 'new' as const,
       ageConfirmed: true,
       noExplicit: false,
+      knowsHim: true,
+      inSexting: false,
     };
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, facts)).toEqual([ASKS_IF_BOT_HINT]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, facts)).toEqual([PROOF_HINTS.relay]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, { ...facts, customOrder: true })).toEqual([]);
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, care: true })).toEqual([]);
+    // Asked again after a proof: she sulks, even with an order of his open, and nothing is passed on.
+    expect(
+      occasionHintsOf(
+        { ...READ, occasion: 'asks_proof' },
+        { ...facts, customOrder: true, proofAsksBefore: 1 },
+      ),
+    ).toEqual([PROOF_HINTS.sulk]);
+    const photo = { ...READ, occasion: 'unsolicited_explicit' as const };
+    expect(occasionHintsOf(photo, facts)).toEqual([EXPLICIT_PHOTO_HINTS.calm_down]);
+    expect(occasionHintsOf(photo, { ...facts, knowsHim: false })).toEqual([EXPLICIT_PHOTO_HINTS.displeased]);
+    expect(occasionHintsOf(photo, { ...facts, standing: 'payer' })).toEqual([
+      EXPLICIT_PHOTO_HINTS.starts_script,
+    ]);
+    expect(occasionHintsOf(photo, { ...facts, standing: 'payer', noExplicit: true })).toEqual([
+      EXPLICIT_PHOTO_HINTS.calm_down,
+    ]);
+    expect(occasionHintsOf(photo, { ...facts, inSexting: true })).toEqual([EXPLICIT_PHOTO_HINTS.welcomes]);
+  });
+
+  it('tells him the fantasy he asks for, in his words, only when sex may be offered him', () => {
+    expect(asksHerToTellIt('Raconte-moi ton fantasme le plus fou')).toBe(true);
+    expect(asksHerToTellIt('dis moi ce que tu me ferais là, avec mes mots')).toBe(true);
+    expect(asksHerToTellIt("c'est quoi ton plus gros fantasme ?")).toBe(true);
+    expect(asksHerToTellIt('tell me what you would do to me')).toBe(true);
+    expect(asksHerToTellIt('raconte-moi ta journée')).toBe(false);
+    expect(toneHintsOfTurn({ ...PLAIN, tellsFantasy: true })).toContain(TELLS_FANTASY_HINT);
+    expect(toneHintsOfTurn({ ...PLAIN, tellsFantasy: true, care: true })).not.toContain(TELLS_FANTASY_HINT);
   });
 
   it('asks his availability and paces her questions only when nothing else leads', () => {
     expect(asksAvailabilityNow(undefined, undefined, NO_LEADS)).toBe(false);
     expect(pacedHints({ action: 'offer' }, false, 'Salut', [], NO_LEADS)).toEqual([]);
     expect(pacedHints({ action: 'reply' }, false, 'Salut', [], { ...NO_LEADS, trapped: true })).toEqual([]);
+  });
+});
+
+describe('toneHintsOfTurn: he is annoyed with her (fan simulé, semaine 1)', () => {
+  it('tells her never to lecture him, unless he insults her or she is caring for him', () => {
+    expect(toneHintsOfTurn({ ...PLAIN, annoyed: true })).toContain(ANNOYED_HINT);
+    expect(toneHintsOfTurn({ ...PLAIN, annoyed: true, insulted: true })).not.toContain(ANNOYED_HINT);
+    expect(toneHintsOfTurn({ ...PLAIN, annoyed: true, care: true })).not.toContain(ANNOYED_HINT);
+    expect(toneHintsOfTurn(PLAIN)).not.toContain(ANNOYED_HINT);
   });
 });

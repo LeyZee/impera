@@ -72,6 +72,7 @@ function world(send: OutboundSender['sendText']) {
         return Promise.resolve();
       },
       idsInMode: unused,
+      idsAfter: unused,
       idsInState: unused,
       idOfFan: unused,
       isHeldBy: unused,
@@ -81,6 +82,7 @@ function world(send: OutboundSender['sendText']) {
       countForDraft: () => Promise.resolve(0),
       textsForDraft: unused,
       history: unused,
+      forAgeWatch: unused,
       herRecent: unused,
       fanStats: unused,
     },

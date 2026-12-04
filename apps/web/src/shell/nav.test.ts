@@ -109,9 +109,10 @@ describe('layoutRail, once every screen exists', () => {
 
 describe('railOf, with the screens of today', () => {
   it('shows only the tabs whose screen exists', () => {
+    // Suivi is « À répondre » for the owner and an active manager (écran des fans, 27/11); a chatter keeps « Suivi ».
     expect(labels(owner)).toEqual([
       'Dashboard',
-      'Suivi',
+      'À répondre',
       'Entraîner',
       'Créatrices',
       'Équipe',
@@ -128,7 +129,7 @@ describe('railOf, with the screens of today', () => {
     // Entraîner too, on the creators of his list (ADR 0092 § 8): he notes and corrects, the owner files.
     expect(labels(manager)).toEqual([
       'Dashboard',
-      'Suivi',
+      'À répondre',
       'Entraîner',
       'Créatrices',
       'Équipe',

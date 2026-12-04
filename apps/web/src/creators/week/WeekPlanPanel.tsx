@@ -27,6 +27,9 @@ const NEED_LABELS: Readonly<Record<WeekNeed, string>> = {
   mass_dm: 'Relance',
   idea: 'Idée',
   reveal_story: 'Stories',
+  instagram_post: 'Posts Instagram',
+  instagram_reel: 'Reels Instagram',
+  instagram_story: 'Photos pour les stories Instagram',
 };
 
 const DEFERRED = 'deferred';

@@ -49,8 +49,29 @@ export interface LanguageActor {
   readonly ip: string;
 }
 
+/** A fan as the platform names him on one of her accounts. */
+export interface PlatformFanKey {
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformFanId: string;
+}
+
+/**
+ * His seniority as read once on the platform (« fan repris », 03/12/2026): his first subscription, else when his
+ * conversation started there (`null`: the platform says neither), and whether his conversation started before Impera
+ * first read her account.
+ */
+export interface FanSeniority {
+  readonly platformSince: Date | null;
+  readonly resumed: boolean;
+}
+
 /** Storage port, implemented in `infra/` with `withTenant`. */
 export interface FanStore {
+  /** His seniority was never read and he is stored: the platform is asked once per fan, ever. */
+  seniorityUnread(key: PlatformFanKey): Promise<boolean>;
+  /** Keeps his seniority as just read, once: a fan already read keeps his first reading. */
+  recordSeniority(key: PlatformFanKey, seniority: FanSeniority, at: Date): Promise<void>;
   /** Creates the fan on first sight, otherwise refreshes its name and `last_seen_at`; idempotent. */
   upsert(sighting: FanSighting, newId: FanId): Promise<Fan>;
   get(creatorId: CreatorId, id: FanId): Promise<Fan | null>;
@@ -134,6 +155,11 @@ export interface FlagStore {
     change: (flags: FanFlags, scope: TeamScope | null) => FanFlags | null,
     event: FlagWrite,
   ): Promise<{ flags: FanFlags; scope: TeamScope | null }>;
+  /**
+   * When a person last confirmed his age (`fan_flag_set` written by a human), `null` when none did: the policy's own
+   * confirmation (his adult statement) is not one.
+   */
+  ageConfirmedByHumanAt(creatorId: CreatorId, fanId: FanId): Promise<Date | null>;
   /**
    * A person sets aside the AI's proposal to mark him « fragile » (ADR 0085 § 9, lot b2): `fan_fragile_dismissed`,
    * written as that person, in a transaction that checks the fan is hers (`FanNotFound` otherwise). Returns when.

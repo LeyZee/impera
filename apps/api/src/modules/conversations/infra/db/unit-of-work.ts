@@ -35,7 +35,7 @@ import { z } from 'zod';
 
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
-import { agentRulesFor, fanStanding, staircaseSettingOf } from './fan-standing';
+import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
 import { heldBy } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
@@ -97,6 +97,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .from(schema.conversations)
           .where(eq(schema.conversations.mode, mode))
           .orderBy(schema.conversations.id);
+        return rows.map((row) => ConversationIdSchema.parse(row.id));
+      },
+      async idsAfter(after, limit) {
+        const rows = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(after === null ? undefined : sql`${schema.conversations.id} > ${after}`)
+          .orderBy(schema.conversations.id)
+          .limit(limit);
         return rows.map((row) => ConversationIdSchema.parse(row.id));
       },
       async idsInState(state) {
@@ -212,6 +221,25 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           origin: row.origin === null ? null : MessageOriginSchema.parse(row.origin),
         }));
       },
+      async forAgeWatch(conversationId, limit) {
+        const rows = await tx
+          .select({
+            direction: schema.messages.direction,
+            text: schema.messages.text,
+            at: schema.messages.platformCreatedAt,
+            storedAt: schema.messages.createdAt,
+          })
+          .from(schema.messages)
+          .where(eq(schema.messages.conversationId, conversationId))
+          .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+          .limit(limit);
+        return rows.reverse().map((row) => ({
+          direction: MessageDirectionSchema.parse(row.direction),
+          text: row.text,
+          at: row.at,
+          storedAt: row.storedAt,
+        }));
+      },
       async herRecent(limit) {
         const rows = await tx
           .select({ conversationId: schema.messages.conversationId, text: schema.messages.text })
@@ -249,9 +277,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         const standing = await fanStanding(tx, CreatorIdSchema.parse(creatorId), fanId, now);
         const rules = await agentRulesFor(tx, CreatorIdSchema.parse(creatorId));
         const staircase = await staircaseSettingOf(tx, CreatorIdSchema.parse(creatorId));
+        const first = firstMessageAt === null ? null : new Date(firstMessageAt);
+        // His conversation existed before Impera (« fan repris »): his seniority is never his first message here.
+        const resumed = await fanResumed(tx, CreatorIdSchema.parse(creatorId), fanId, first);
         return {
           spentMinor: totals?.spentMinor ?? 0,
-          firstMessageAt: firstMessageAt === null ? null : new Date(firstMessageAt),
+          firstMessageAt: first,
+          ...(resumed !== undefined && { resumed }),
           biggestPurchaseMinor: biggestOf(totals?.biggestMinor ?? null),
           ...(standing !== null && {
             tier: standing.tier,

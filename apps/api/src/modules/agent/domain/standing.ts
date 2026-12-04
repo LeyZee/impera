@@ -57,28 +57,38 @@ export function fanStanding(facts: StandingFacts, limits?: StandingLimits): FanS
 }
 
 /**
- * An explicit photo of his, sent cold (Charles 21/11): a payer turns her on, a new fan is told to calm down with a
- * joke, a time-waster is mocked. Never anything sexual before his adult age is confirmed: a doubt on his age overrides
- * everything (the hold takes it before).
+ * An explicit photo of his, sent without her asking (Charles 21/11, avenant du 03/12, méthode § 10.17). Never anything
+ * sexual before his adult age is confirmed: a doubt on his age overrides everything, and never a script. Inside a
+ * sexting already going, she welcomes it (§ 10.6). Outside one: a payer she already knows (his card done) turns her
+ * on, and his photo may start her script once he is alone and quiet (the availability gate still decides); a fan she
+ * does not know yet, or a time-waster, sees her displeasure, which touches his ego, never an insult; a new fan she
+ * already knows is told to calm down, laughing.
  */
-export type ExplicitPhotoAnswer = 'turned_on' | 'calm_down' | 'mock';
+export type ExplicitPhotoAnswer = 'welcomes' | 'starts_script' | 'calm_down' | 'displeased';
 
-export function explicitPhotoAnswer(standing: FanStanding, ageConfirmed: boolean): ExplicitPhotoAnswer {
-  if (!ageConfirmed) return 'calm_down';
-  if (standing === 'payer') return 'turned_on';
-  return standing === 'new' ? 'calm_down' : 'mock';
+export function explicitPhotoAnswer(facts: {
+  readonly standing: FanStanding;
+  readonly ageConfirmed: boolean;
+  /** Her card on him holds what she asks of every fan (the brain names nothing missing). */
+  readonly knowsHim: boolean;
+  /** A sexting is already going between them (her script running, or the game engaged). */
+  readonly inSexting: boolean;
+}): ExplicitPhotoAnswer {
+  if (!facts.ageConfirmed) return 'calm_down';
+  if (facts.inSexting) return 'welcomes';
+  if (facts.standing === 'time_waster' || facts.standing === 'proven_time_waster' || !facts.knowsHim)
+    return 'displeased';
+  return facts.standing === 'payer' ? 'starts_script' : 'calm_down';
 }
 
 /**
- * He asks her for a proof she is real (guide 26/11, method § 10.25.1): free for a new fan, a payer, a big one; passed
- * on or put off lightly. Asked again after one, it wears her out but she may relay it once more. Refused to a proven
- * time-waster and at the third doubt, whoever he is: nothing, and an annoyed answer. Never a price.
+ * He asks her for a proof she is real (guide 26/11, méthode § 10.25.1, avenant du 03/12): the first time, free, passed
+ * on to her. Asked again after one, never a price and nothing passed on: she sulks and moves on. Refused to a proven
+ * time-waster: nothing, and an annoyed answer.
  */
-export type ProofAnswer = 'relay' | 'annoyed' | 'refuse';
+export type ProofAnswer = 'relay' | 'sulk' | 'refuse';
 
 export function proofAnswer(standing: FanStanding, proofAsksBefore = 0): ProofAnswer {
-  // Method § 10.25.1: the first doubt, a proof; the second after one, it wears her out and she may try once more; the
-  // third, it is over, for everyone.
-  if (standing === 'proven_time_waster' || proofAsksBefore >= PROOF_ASKS_BEFORE_REFUSAL) return 'refuse';
-  return proofAsksBefore >= 1 ? 'annoyed' : 'relay';
+  if (proofAsksBefore >= 1) return 'sulk';
+  return standing === 'proven_time_waster' ? 'refuse' : 'relay';
 }

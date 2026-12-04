@@ -72,6 +72,8 @@ export interface AvailabilityTurn {
 export function availabilityTurnOf(facts: {
   readonly brief: TurnReading | undefined;
   readonly fanText: string;
+  /** His explicit photo starts her script (`explicitPhotoAnswer`): it sexualizes like his words. */
+  readonly photoOpens?: boolean;
   readonly history: readonly HistoryTurn[];
   readonly situation: Situation;
   readonly previous: FanAvailabilityRecord | null | undefined;
@@ -89,7 +91,7 @@ export function availabilityTurnOf(facts: {
       : readAvailability({
           previous: facts.previous ?? null,
           signals: brief.desireSignals ?? [],
-          sexualizes: sexualizes(brief, facts.fanText),
+          sexualizes: sexualizes(brief, facts.fanText) || facts.photoOpens === true,
           desire: heat,
           threshold,
           now: situation.now,

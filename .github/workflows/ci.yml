@@ -218,7 +218,11 @@ jobs:
               echo "${prefix}_ACCESS_KEY_ID=ci"
               echo "${prefix}_SECRET_ACCESS_KEY=$(openssl rand -hex 24)"
             done
+            # Supabase's certificate authority, mounted read-only where the base is reached (deploy.md § 1.2): the CI's
+            # base needs no TLS, so a stand-in file only proves the mount.
+            echo "SUPABASE_CA_FILE=$RUNNER_TEMP/supabase-ca.crt"
           } > .env.prod
+          echo 'stand-in' > "$RUNNER_TEMP/supabase-ca.crt"
       - run: docker compose up -d --wait postgres
       - run: $COMPOSE up -d --build
       # Migrations applied, worker seen, dashboard served, /v1 forwarded to the API.
@@ -259,6 +263,20 @@ jobs:
             fi
           done
           $COMPOSE --profile ops run --rm --no-deps ops printenv DATABASE_ADMIN_URL >/dev/null
+      # The certificate authority reaches every service that connects to the base, read-only.
+      - name: Supabase's certificate where the base is reached
+        run: |
+          for service in api worker; do
+            $COMPOSE exec -T "$service" grep -qx stand-in /data/supabase-ca.crt
+            if $COMPOSE exec -T "$service" sh -c 'echo x >> /data/supabase-ca.crt' 2>/dev/null; then
+              echo "$service can write the certificate" >&2
+              exit 1
+            fi
+          done
+          for service in migrate backup; do
+            $COMPOSE run --rm --no-deps --entrypoint grep "$service" -qx stand-in /data/supabase-ca.crt
+          done
+          $COMPOSE --profile ops run --rm --no-deps --entrypoint grep ops -qx stand-in /data/supabase-ca.crt
       # The outside watcher's ping (OPS-22) reaches the worker, and only it: set in Coolify, it must not stay unread.
       - name: The worker's heartbeat ping only on the worker
         run: |

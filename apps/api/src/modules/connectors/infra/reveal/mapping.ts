@@ -2,6 +2,7 @@ import {
   BlurhashSchema,
   VAULT_DESCRIPTION_MAX,
   VAULT_FOLDER_NAME_MAX,
+  type ConversationSeniority,
   type ConversationSnapshot,
   type Currency,
   type ExternalMessage,
@@ -55,6 +56,8 @@ export function snapshotOf(item: ConversationItem): ConversationSnapshot {
     fanDisplayName: conversation.memberFirstname ?? member.userName,
     unreadCount: conversation.modelIsUnread ? 1 : 0,
     lastMessageAt: lastMessage?.createdAt ?? conversation.lastMessageAt,
+    // When the conversation started on Reveal: before Impera's first read, people followed him first (« fan repris »).
+    startedAt: conversation.createdAt,
     ...(lastMessage === null || lastMessage === undefined ? {} : { lastMessagePreview: lastMessage.content }),
   };
 }
@@ -171,6 +174,11 @@ export function transactionOf(transaction: WireTransaction): ExternalTransaction
     currency: REVEAL_CURRENCY,
     createdAt: transaction.createdAt,
   };
+}
+
+/** `getConversationSeniority`, from the conversation's stats alone (« fan repris », 03/12/2026). */
+export function seniorityOf(stats: Answer<'conversations.stats'>): ConversationSeniority {
+  return { subscribedAt: stats.firstSubscriptionAt };
 }
 
 /** `getFanProfile`, from the conversation item and its stats. */

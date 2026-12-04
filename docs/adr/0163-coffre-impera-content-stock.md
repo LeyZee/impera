@@ -31,3 +31,8 @@ Charles veut une vue « Coffre Impera », distincte du coffre de Reveal, qui cou
 - Une table de plus n'est pas nécessaire : une migration ajoute les catégories (`whale_gift`, les deux vocaux, les vidéos à vendre), les politiques qui laissent la créatrice relire ses descriptions, et l'index qui fait d'un envoi gratuit un envoi unique par fan et par média.
 - Les routes de l'espace créatrice entrent dans le balayage d'isolation des locataires.
 - Les couleurs par catégorie (dix) dépassent les quatre couleurs de série du design system : le fil Design les ajoute en jetons.
+
+## Avenant du 03/12/2026 : son rythme et « À refaire » (audit des systèmes cœur)
+
+- Les objectifs du § 2 (cadences, jours d'avance, stocks minimums) se lisent dans son **rythme**, le réglage par créatrice de l'ADR 0140 (avenant du 03/12), et plus dans le code. Sans rythme, ou pour une cadence à zéro, la catégorie est montrée sans objectif.
+- Un fichier que l'équipe a demandé à refaire (« À refaire ») ne compte plus dans son stock ni dans le stock que lit sa semaine, tant qu'il n'est pas remplacé.

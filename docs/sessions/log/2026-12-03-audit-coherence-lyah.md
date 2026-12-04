@@ -1,0 +1,3 @@
+# 2026-12-03 — Audit de cohérence de Lyah, premier passage — done
+Fait : l'ADR 0132 dit que les crans (décision du 27/11) remplacent le prix plus haut par branche de palier, qui n'a jamais été codé ; le glossaire ne donne plus les seuils du time waster « veille » (règle 8 bis). Rien de codé.
+Découvertes : seuils de la méthode encore écrits en dur dans le domaine de l'agent (time waster, sexto sans vente, preuve) ; l'alerte « doute sur la personne » met Lyah en pause dès la première question sincère quand un chatteur est en poste, alors que les décisions du 03/12 réservent le passage à l'humain au « testeur » ; l'entrée « nudge » du glossaire ne dit plus ce que Charles appelle nudge depuis le 03/12. Passés au fil Agent.

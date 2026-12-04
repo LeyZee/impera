@@ -98,6 +98,10 @@ Chaque effet est une valeur que le code lit ou un texte versionné que le code c
 - **Une seule définition.** Où il se tient (payeur, nouveau, time waster, time waster avéré) est lu une fois, par le job de réponse, avec la règle de la créatrice : la même lecture décide du rythme (« hésitant », « vraiment pénible ») et, dans le composeur, de la preuve et de la réponse à sa photo. Le composeur ne la recalcule que là où personne ne l'a lue (le bac à sable).
 - **Le troisième doute (méthode § 10.25.1).** Chaque preuve demandée est journalisée pour tout fan (`asks_proof`), jamais comptée comme un signe de time waster. À la deuxième demande, elle montre que ça la saoule et peut retenter une preuve ; à la troisième, plus aucune preuve, pour tout le monde, et s'il n'a jamais rien payé il est time waster avéré tout de suite, même sans règle saisie (il n'attend son tour que si la règle existe).
 
+## Avenant du 03/12/2026 : l'ancienneté d'un fan repris
+
+Statut : proposé (demande de Charles du 03/12/2026, recette « reprise des conversations »). L'ancienneté que lit le statut (§ 1) n'est jamais celle du premier message qu'Impera tient d'un fan repris (ADR 0085, avenant du 03/12/2026) : c'est celle que la plateforme donne, sinon une ancienneté inconnue mais longue, au-delà du seuil réglé. Un fan repris qui n'a jamais payé et laisse passer les offres est donc lu comme un time waster avéré, jamais comme nouveau ; ses achats au registre, complet, le sortent du statut comme avant.
+
 ## Partage du travail
 
 | Lot | Contenu | Fil |

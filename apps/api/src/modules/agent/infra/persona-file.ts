@@ -27,6 +27,7 @@ import { askableSlots } from '../domain/kyc';
 import type { OwnAccountHandles } from '../domain/own-accounts';
 import { DEFAULT_AFTER_PURCHASE_HOURS } from '../domain/policy';
 import type { OfferLimits } from '../domain/policy';
+import type { ResumedKycSettings } from '../domain/resumed';
 import type { SexualizationLimits } from '../domain/sexualization';
 
 /** Who she is for the models, read from the persona YAML: the playground and the drafts share it. */
@@ -78,6 +79,8 @@ export interface PersonaForModels {
   readonly form?: VoiceFormSettings;
   /** The canvas lines she tries to learn of each fan, in her order (`strategies.kyc.collect`, P5-01). */
   readonly kycSlots: readonly KycSlot[];
+  /** A fan resumed (`strategies.kyc.resumed_*`, « fan repris »): what she may seek a day, and her detour's form. */
+  readonly resumedKyc: ResumedKycSettings;
   /**
    * Her replies to a price objection (`agent.objection_replies`, ADR 0090 § B): code picks one, never the whole bank
    * in a prompt.
@@ -253,6 +256,14 @@ export function personaForModels(
       }),
     form: formOf(agent.behavior),
     kycSlots,
+    resumedKyc: {
+      linesPerDay: agent.strategies.kyc.resumed_lines_per_day ?? 0,
+      ...(agent.strategies.kyc.resumed_detour !== undefined &&
+        agent.strategies.kyc.resumed_detour !== null &&
+        agent.strategies.kyc.resumed_detour.trim() !== '' && {
+          detour: agent.strategies.kyc.resumed_detour.trim(),
+        }),
+    },
     objectionReplies: agent.objection_replies,
     spokenLanguages: spokenOf(sheet.identity.spoken_languages),
     languageExamples: agent.language_examples,

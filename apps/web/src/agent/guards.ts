@@ -57,4 +57,7 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   refund_unasked: 'un remboursement évoqué alors que le fan n’en demande pas',
   refund_promise: 'un remboursement promis ou décidé par elle (« je te rembourse »), qui se demande à Reveal',
   custom_unasked: 'une cam ou une vidéo sur mesure proposée alors que le fan n’en demande pas',
+  stranger_question:
+    'une question de premier contact (prénom, ville, âge, métier) posée à un fan repris, qui la connaît déjà',
+  stranger_age_question: 'l’âge du fan redemandé de front à un fan repris, au lieu d’y revenir par un détour',
 };

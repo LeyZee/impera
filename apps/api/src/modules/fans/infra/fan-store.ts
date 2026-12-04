@@ -13,7 +13,7 @@ import {
 import { and, eq, schema, sql, withTenant, type Database, type Transaction } from '@impera/db';
 
 import { FanNotFound } from '../domain/errors';
-import type { Fan, FanStore, KeptLanguage } from '../domain/fan';
+import type { Fan, FanStore, KeptLanguage, PlatformFanKey } from '../domain/fan';
 
 type FanRow = typeof schema.fans.$inferSelect;
 
@@ -52,8 +52,32 @@ async function readLanguage(
   };
 }
 
+/** One fan of one of her accounts, by his platform id. */
+const byPlatformFan = (key: PlatformFanKey) =>
+  and(
+    eq(schema.fans.creatorId, key.creatorId),
+    eq(schema.fans.platformAccountId, key.platformAccountId),
+    eq(schema.fans.platformFanId, key.platformFanId),
+  );
+
 export function createDrizzleFanStore(db: Database): FanStore {
   return {
+    seniorityUnread: (key) =>
+      withTenant(db, key.creatorId, async (tx) => {
+        const [row] = await tx
+          .select({ readAt: schema.fans.seniorityReadAt })
+          .from(schema.fans)
+          .where(byPlatformFan(key));
+        return row?.readAt === null;
+      }),
+    recordSeniority: (key, seniority, at) =>
+      withTenant(db, key.creatorId, async (tx) => {
+        // Once: a reading already kept is never replaced (two polls at once write the first one).
+        await tx
+          .update(schema.fans)
+          .set({ platformSince: seniority.platformSince, resumed: seniority.resumed, seniorityReadAt: at })
+          .where(and(byPlatformFan(key), sql`${schema.fans.seniorityReadAt} is null`));
+      }),
     upsert: (sighting, id) =>
       withTenant(db, sighting.creatorId, async (tx) => {
         const [row] = await tx
