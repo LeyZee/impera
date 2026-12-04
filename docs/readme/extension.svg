@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" role="img" aria-label="Le copilote : le panneau d'Impera ouvert à côté d'une conversation Reveal">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140a10"/><stop offset="1" stop-color="#050406"/></linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6"><circle cx="5" cy="5" r="4" fill="#ff2a4d"/></marker>
+    <style>
+      .t{font-family:'Instrument Serif',Georgia,'Times New Roman',serif;fill:#f8f3f4}
+      .s{font-family:Geist,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#f8f3f4}
+      .f{fill:#b9aeb1}
+      .p{fill:#ffffff;fill-opacity:.05;stroke:#ffffff;stroke-opacity:.14}
+      .ln{stroke:#ff2a4d;stroke-opacity:.8;stroke-width:1.5;fill:none;marker-start:url(#a)}
+    </style>
+  </defs>
+  <rect width="1200" height="660" rx="28" fill="url(#bg)"/>
+  <text x="60" y="76" class="t" font-size="40">Le copilote, à côté de Reveal</text>
+  <text x="60" y="108" class="s f" font-size="18">L'extension Chrome ouvre Impera dans le panneau latéral. Le chatteur garde la main sur chaque envoi.</text>
+
+  <!-- Navigateur -->
+  <rect x="40" y="140" width="820" height="480" rx="18" fill="#0c0b0d" stroke="#ffffff" stroke-opacity=".16"/>
+  <circle cx="66" cy="164" r="6" fill="#ff5f57" fill-opacity=".8"/><circle cx="86" cy="164" r="6" fill="#febc2e" fill-opacity=".8"/><circle cx="106" cy="164" r="6" fill="#28c840" fill-opacity=".8"/>
+  <rect x="130" y="153" width="380" height="22" rx="11" fill="#ffffff" fill-opacity=".06"/>
+  <text x="146" y="169" class="s f" font-size="12">Reveal · messages</text>
+  <line x1="40" y1="188" x2="860" y2="188" stroke="#ffffff" stroke-opacity=".1"/>
+
+  <!-- Conversation Reveal -->
+  <text x="64" y="220" class="s" font-size="15" font-weight="600">fan_alpha</text>
+  <text x="64" y="240" class="s f" font-size="12">conversation dans Reveal</text>
+  <g class="s" font-size="13.5">
+    <rect x="64" y="262" width="230" height="40" rx="14" fill="#ffffff" fill-opacity=".08"/>
+    <text x="80" y="287">tu fais quoi de beau ce soir ?</text>
+    <rect x="300" y="318" width="210" height="40" rx="14" fill="#ff2a4d" fill-opacity=".22"/>
+    <text x="316" y="343">je rentre à peine 😌</text>
+    <rect x="64" y="374" width="250" height="40" rx="14" fill="#ffffff" fill-opacity=".08"/>
+    <text x="80" y="399">raconte, t'étais où ?</text>
+  </g>
+  <rect x="64" y="552" width="446" height="44" rx="22" fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12"/>
+  <text x="86" y="579" class="s f" font-size="13">Ctrl+V ici, puis Envoyer : c'est le chatteur qui envoie</text>
+
+  <!-- Panneau latéral -->
+  <rect x="540" y="188" width="320" height="432" fill="#16090e" stroke="#ff2a4d" stroke-opacity=".5"/>
+  <g class="s">
+    <text x="560" y="216" font-size="12" class="f" font-weight="600" letter-spacing=".05em">IMPERA · COPILOTE</text>
+    <rect x="556" y="228" width="288" height="56" rx="12" class="p"/>
+    <text x="572" y="251" font-size="14" font-weight="600">fan_alpha</text>
+    <text x="572" y="271" font-size="12" class="f">désir, offre en attente, repères</text>
+
+    <rect x="556" y="294" width="288" height="62" rx="12" class="p"/>
+    <text x="572" y="317" font-size="12" class="f">Quoi faire</text>
+    <text x="572" y="338" font-size="14" font-weight="600">Faire connaissance</text>
+    <rect x="762" y="306" width="70" height="20" rx="10" fill="#22c55e" fill-opacity=".18"/>
+    <text x="797" y="320" text-anchor="middle" font-size="11" fill="#4ade80">Bon moment</text>
+
+    <rect x="556" y="366" width="288" height="128" rx="12" class="p"/>
+    <text x="572" y="389" font-size="12" class="f">Brouillon de Lyah</text>
+    <rect x="572" y="400" width="160" height="30" rx="12" fill="#ffffff" fill-opacity=".09"/>
+    <text x="586" y="420" font-size="13">chez une copine 🍷</text>
+    <rect x="572" y="436" width="200" height="30" rx="12" fill="#ffffff" fill-opacity=".09"/>
+    <text x="586" y="456" font-size="13">et toi, ta soirée ?</text>
+    <rect x="572" y="472" width="0" height="0"/>
+
+    <rect x="556" y="504" width="94" height="32" rx="16" fill="#ff2a4d"/>
+    <text x="603" y="525" text-anchor="middle" font-size="12" font-weight="600">A · Copier</text>
+    <rect x="658" y="504" width="90" height="32" rx="16" fill="#ffffff" fill-opacity=".1"/>
+    <text x="703" y="525" text-anchor="middle" font-size="12">E · Retoucher</text>
+    <rect x="756" y="504" width="88" height="32" rx="16" fill="#ffffff" fill-opacity=".1"/>
+    <text x="800" y="525" text-anchor="middle" font-size="12">R · Refuser</text>
+
+    <rect x="556" y="548" width="288" height="56" rx="12" class="p"/>
+    <text x="572" y="571" font-size="12" class="f">Fiche du fan</text>
+    <text x="572" y="592" font-size="12.5">L'essentiel · Vente · Lui · Elle · Intime</text>
+  </g>
+
+  <!-- Annotations -->
+  <g class="s" font-size="13.5">
+    <path class="ln" d="M846 256 H900"/>
+    <text x="910" y="250" font-weight="600">Le fan en un coup d'œil</text>
+    <text x="910" y="269" class="f" font-size="12.5">ce qui compte pour lui, maintenant</text>
+
+    <path class="ln" d="M846 325 H900"/>
+    <text x="910" y="319" font-weight="600">Le geste conseillé</text>
+    <text x="910" y="338" class="f" font-size="12.5">vert, ambre ou rouge : décidé par le code</text>
+
+    <path class="ln" d="M846 430 H900"/>
+    <text x="910" y="418" font-weight="600">Le brouillon, bulle par bulle</text>
+    <text x="910" y="437" class="f" font-size="12.5">dans la voix de la créatrice,</text>
+    <text x="910" y="454" class="f" font-size="12.5">relu par les gardes</text>
+
+    <path class="ln" d="M846 520 H900"/>
+    <text x="910" y="514" font-weight="600">Trois touches</text>
+    <text x="910" y="533" class="f" font-size="12.5">chaque retouche apprend à Lyah</text>
+
+    <path class="ln" d="M846 576 H900"/>
+    <text x="910" y="570" font-weight="600">Sa mémoire</text>
+    <text x="910" y="589" class="f" font-size="12.5">le sûr séparé du deviné</text>
+  </g>
+</svg>

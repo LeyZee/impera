@@ -41,6 +41,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // The agent reads the agency's active base style (ADR 0173) out of any session: one row, read only, no creator's data.
   'modules/persona': 1,
   'modules/providers': 7,
+  // The Publications screen (ADR 0181, PUB-04) lists every creator not archived (id, name, time zone) for the owner's
+  // view across creators; read only, owner route.
+  'modules/publications': 1,
   'modules/redirect-links': 2,
   'modules/rewards': 7,
   // +1 (EQ-23): the incident notice reads its facts and the agency's recipients across creators, under withAdmin.
@@ -66,7 +69,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // for every reader (recette 27/11). +2 for `pnpm ops:release-ai-account` (OPS-22): an operator command lists every
   // platform account and forgets one's session, across creators like the other ops commands of `ops.ts`.
   // -1 on 27/11/2026 (ADR 0176): no « mot de passe oublié » asked from the sign-in page.
-  root: 54,
+  // +1 on 04/12/2026 (grande recette): the worker deletes a keyed run Graphile superseded then saw fail, in Graphile's
+  // tables, closed to the app role, as the purge of the jobs given up on (`purgeSupersededJobs`).
+  root: 55,
   scripts: 1,
   // -2 on 27/11/2026 (ADR 0176): no sales nor alerts wired to Telegram.
   wiring: 5,

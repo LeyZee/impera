@@ -18,7 +18,7 @@ import { markFirstStep, readSession, SessionServerError, signOut, unkeptBackupCo
 import { watchSessionEnd } from './auth/session-end';
 import { listenForErrors } from './lib/error-reports';
 import { createQueryClient } from './lib/query-client';
-import { forgetDevice } from './pwa/device';
+import { claimDevice, endSessionOnDevice, forgetDevice } from './pwa/device';
 import { keepSession, keptSession } from './pwa/keptSession';
 import { listenForNotificationOpens } from './pwa/notificationOpen';
 import { isOnline } from './pwa/online';
@@ -69,11 +69,13 @@ export function App(): JSX.Element {
   const refresh = useCallback(() => {
     readSession().then(
       (current) => {
-        // No session any more (signed out here, revoked or expired elsewhere): the device forgets what it kept.
-        if (current.kind === 'signed_out') void forgetDevice();
+        // No session any more: the device forgets what it kept. Signed out here, everything; revoked or expired elsewhere,
+        // everything but the work not sent yet, kept for the same account (grande recette 04/12).
+        if (current.kind === 'signed_out') void (isLeaving.current ? forgetDevice() : endSessionOnDevice());
         // Signed in: the device's subscription is told to the server again, renewed if the server's key changed.
         if (current.kind === 'signed_in') {
           void refreshPushSubscription();
+          claimDevice(current.user.id);
           keepSession(current.user);
           setHasEnded(false);
           setPasswordChanged(null);
@@ -116,7 +118,8 @@ export function App(): JSX.Element {
       .then(
         (current) => {
           if (current.kind === 'signed_in' || isLeaving.current) return;
-          void forgetDevice();
+          // Ended without being asked to: the report being typed and the ticks not sent wait for the same account.
+          void endSessionOnDevice();
           forgetChosenPassword();
           setHasEnded(true);
           setSession({ status: current.kind });

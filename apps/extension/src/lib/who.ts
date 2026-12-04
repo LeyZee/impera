@@ -125,6 +125,8 @@ const ICONS: Readonly<Record<CrmSection, ShortcutIcon>> = {
   // Trafic is no role's shortcut today.
   '/trafic': 'creators',
   '/creatrices': 'creators',
+  // Publications is no role's shortcut today.
+  '/publications': 'creators',
   '/moi': 'me',
   '/reglages': 'settings',
 };
