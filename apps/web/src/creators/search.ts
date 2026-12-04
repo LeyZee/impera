@@ -17,7 +17,8 @@ export interface CreatorsSearch {
   readonly onglet?:
     'fans' | 'tournage' | 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
   /** The view inside the tab; the tab's first view leaves it out. */
-  readonly vue?: 'depots' | 'impera' | 'a-copier' | 'structures' | 'sur-mesure' | 'idees' | 'demandes';
+  readonly vue?:
+    'depots' | 'impera' | 'a-copier' | 'structures' | 'sur-mesure' | 'envies' | 'idees' | 'demandes';
   readonly creatrice?: CreatorId;
   /**
    * The vault folder opened in Médias (`dossier`, its platform id, `racine` for the vault's root): one the last sync no
@@ -73,6 +74,7 @@ export type CreatorSheet =
   | 'copy'
   | 'structures'
   | 'custom'
+  | 'wishes'
   | 'agenda'
   | 'ideas'
   | 'requests'
@@ -94,6 +96,7 @@ const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
   copy: 'scripts',
   structures: 'scripts',
   custom: 'scripts',
+  wishes: 'scripts',
   agenda: 'agenda',
   ideas: 'agenda',
   requests: 'agenda',
@@ -126,6 +129,7 @@ const VIEW_SLUGS: Partial<Readonly<Record<CreatorSheet, NonNullable<CreatorsSear
   copy: 'a-copier',
   structures: 'structures',
   custom: 'sur-mesure',
+  wishes: 'envies',
   ideas: 'idees',
   requests: 'demandes',
 };
@@ -153,6 +157,7 @@ const ALL_SHEETS: readonly CreatorSheet[] = [
   'copy',
   'structures',
   'custom',
+  'wishes',
   'agenda',
   'ideas',
   'requests',
@@ -183,6 +188,7 @@ export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly Creato
         'scripts',
         'copy',
         'custom',
+        'wishes',
         'agenda',
         'ideas',
         'requests',
@@ -205,7 +211,7 @@ const VIEWS_OF: Partial<
   Readonly<Record<NonNullable<CreatorsSearch['onglet']>, readonly NonNullable<CreatorsSearch['vue']>[]>>
 > = {
   medias: ['depots', 'impera'],
-  scripts: ['a-copier', 'structures', 'sur-mesure'],
+  scripts: ['a-copier', 'structures', 'sur-mesure', 'envies'],
   agenda: ['idees', 'demandes'],
 };
 
@@ -249,7 +255,9 @@ export function sheetOf(search: CreatorsSearch): CreatorSheet {
         ? 'structures'
         : view === 'sur-mesure'
           ? 'custom'
-          : 'scripts';
+          : view === 'envies'
+            ? 'wishes'
+            : 'scripts';
   if (tab === 'agenda') return view === 'idees' ? 'ideas' : view === 'demandes' ? 'requests' : 'agenda';
   return tab === 'alertes' ? 'alerts' : 'profile';
 }

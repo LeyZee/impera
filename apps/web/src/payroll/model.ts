@@ -72,6 +72,27 @@ const CURRENCY_UNITS: Readonly<Record<Currency, string>> = { EUR: '€', USD: '$
 export const rateText = (rateMicros: number, currency: Currency): string =>
   `1${NBSP}${CURRENCY_UNITS[currency]} = ${RATE.format(rateMicros / 1_000_000)}${NBSP}€`;
 
+/**
+ * Whom « Ajouter une prime ou un malus » offers (recette L02-28): never oneself nor a member gone; the owner, anyone;
+ * a manager, who adds penalties only, the chatters of his own creators (Charles, 27/11 and 04/12/2026), as the server
+ * holds. Sorted by name.
+ */
+export function entryTargets(
+  members: readonly TeamMember[],
+  reader: { readonly id: string; readonly creatorIds: readonly string[] },
+  owner: boolean,
+): TeamMember[] {
+  const mine = new Set(reader.creatorIds);
+  return members
+    .filter(
+      (member) =>
+        member.status !== 'left' &&
+        member.userId !== reader.id &&
+        (owner || (member.teamRole === 'chatter' && member.creatorIds.some((id) => mine.has(id)))),
+    )
+    .toSorted((a, b) => a.displayName.localeCompare(b.displayName, 'fr'));
+}
+
 /** The change from `before` to `now`, in basis points; `null` when there is nothing to compare with. */
 export function changeBps(now: number, before: number | null): number | null {
   if (before === null || before <= 0) return null;
@@ -1560,6 +1581,13 @@ export function heroPeriodOf(
 export interface MyStatementWords {
   readonly since: string;
   readonly label: string;
+  /**
+   * The amount under the label: what is paid, or, in a period under way that the minimum or a loss would carry over,
+   * what was earned so far, as the row of « Mes relevés » says it (recette 04/12, L03-20).
+   */
+  readonly amountMinor: number;
+  /** What the money path calls the amount paid at its end: the label, but for a period under way carried over. */
+  readonly payLabel?: string;
   readonly notes: readonly string[];
   /** A validated transfer that waits, and why (recette EQP-04); `null` when nothing stops it. */
   readonly hold: MyPayoutHold | null;
@@ -1597,6 +1625,7 @@ export function myStatementWords(
     return {
       since: `le ${dayMonthText(payment.paidOn)}`,
       label: 'Ce que tu as touché',
+      amountMinor: statement.payableMinor,
       notes: withCarry([
         `Payé le ${longDay(payment.paidOn)}${PAID_BY[payment.method]}${payment.reference === null ? '' : `, référence ${payment.reference}`}.`,
       ]),
@@ -1611,6 +1640,7 @@ export function myStatementWords(
     return {
       since: `le ${dayAt(statement.validatedAt, zone)}`,
       label: statement.payableMinor === 0 ? 'Ce que tu touches' : 'Ce que tu vas toucher',
+      amountMinor: statement.payableMinor,
       notes: withCarry([
         statement.payableMinor === 0 || hold !== null
           ? `Validé le ${momentAt(statement.validatedAt, zone)}.`
@@ -1630,7 +1660,13 @@ export function myStatementWords(
   if (!ended)
     return {
       since: `validation par l’agence à partir du ${dayMonthText(opensOn(statement.window))}`,
-      label: 'Ce que tu touches à ce jour',
+      ...(statement.carryOverOutMinor === 0
+        ? { label: 'Ce que tu touches à ce jour', amountMinor: statement.payableMinor }
+        : {
+            label: 'Gagné à ce jour',
+            amountMinor: statement.totalMinor,
+            payLabel: 'Ce que tu touches à ce jour',
+          }),
       notes: withCarry([
         `Calculé ${computed} sur ${basis}. ${delay ?? 'Le versement suit la validation de la quinzaine.'}`,
       ]),
@@ -1639,6 +1675,7 @@ export function myStatementWords(
   return {
     since: `depuis le ${dayMonthText(opensOn(statement.window))}`,
     label: 'Ce que tu vas toucher',
+    amountMinor: statement.payableMinor,
     notes: withCarry([
       `Calculé ${computed} sur ${basis}. L’agence valide, puis le versement suit${
         payoutDelayBusinessDays === null ? '' : `, en général ${payoutDelayText(payoutDelayBusinessDays)}`

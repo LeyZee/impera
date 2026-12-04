@@ -78,6 +78,32 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     expect(welcomeRoleOf({ ...base, role: 'owner' })).toBeNull();
     expect(welcomeRoleOf({ ...base, role: 'creator', team: null })).toBe('creator');
     expect(welcomeRoleOf(base)).toBe('chatter');
-    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' } })).toBe('manager');
+    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' }, teamScope: 'agency' })).toBe(
+      'manager',
+    );
+  });
+
+  it('gives a manager on leave the welcome of his menu, the chatter’s (fragility D-2)', () => {
+    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' }, teamScope: 'self' })).toBe(
+      'chatter',
+    );
+  });
+
+  it('gives an agency account without a team record the chatter’s welcome (Charles, 04/12/2026)', () => {
+    expect(welcomeRoleOf({ ...base, team: null })).toBe('chatter');
+  });
+
+  it('calls with one big button, the step it repeats kept soft (L03-02)', () => {
+    show(base, 'chatter');
+    expect(screen.getByRole('button', { name: 'Commencer par l’extension' }).className).toContain(
+      'nv-btn--neon',
+    );
+    expect(screen.getByRole('button', { name: 'Installer' }).className).not.toContain('nv-btn--neon');
+  });
+
+  it('welcomes no member who is not at work: his Aujourd’hui says why (L03-29)', () => {
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'suspended' } })).toBeNull();
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'left' } })).toBeNull();
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'on_leave' } })).toBe('chatter');
   });
 });

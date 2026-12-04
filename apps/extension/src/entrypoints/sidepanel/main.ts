@@ -167,7 +167,7 @@ async function copyNext(): Promise<void> {
 }
 
 const actions = {
-  openCrm: () => void browser.tabs.create({ url: `${origin}/` }),
+  openCrm: (path = '/') => void browser.tabs.create({ url: `${origin}${path}` }),
   pickTab: (next: PanelTab) => {
     if (next === tab) return;
     tab = next;
@@ -240,6 +240,25 @@ const actions = {
   },
 };
 
+/**
+ * A letter that follows another one within this time is a word typed in the wrong window, never a gesture: the chatter
+ * who thinks he writes in Reveal must not copy, retouch or refuse a draft by accident (recette du 04/12, L11-09).
+ */
+const TYPING_GAP_MS = 700;
+/** A lone letter waits this long before it runs: a second letter in the meantime cancels it (the first of a word). */
+const GESTURE_WAIT_MS = 250;
+let lastLetterAt = 0;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+
+/** Whether this key, a letter, comes in the middle of something typed: then no gesture runs, whatever the letter. */
+function typedInARow(event: KeyboardEvent): boolean {
+  if (!/^\p{L}$/u.test(event.key)) return false;
+  const now = event.timeStamp;
+  const inARow = event.repeat || now - lastLetterAt < TYPING_GAP_MS;
+  lastLetterAt = now;
+  return inARow;
+}
+
 /** The shortcuts work once the panel has the focus; it never takes Reveal's focus by itself (§ 10). */
 document.addEventListener('keydown', (event) => {
   const typing = event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement;
@@ -263,6 +282,10 @@ document.addEventListener('keydown', (event) => {
     actions.pickTab(next);
     return;
   }
+  if (typedInARow(event)) {
+    clearTimeout(waiting);
+    return;
+  }
   if (gesture?.mode !== 'idle') return;
   const run = {
     a: () => {
@@ -274,7 +297,8 @@ document.addEventListener('keydown', (event) => {
   }[event.key.toLowerCase()];
   if (run === undefined) return;
   event.preventDefault();
-  run();
+  clearTimeout(waiting);
+  waiting = setTimeout(run, GESTURE_WAIT_MS);
 });
 
 /**
@@ -455,14 +479,29 @@ async function refresh(): Promise<void> {
   show(cardScreen(true));
 }
 
-let timer: ReturnType<typeof setInterval> | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** Each loop of reads carries its number: a loop left (panel hidden, then shown) never schedules again. */
+let loop = 0;
 
-/** Reads every 5 s while the panel is shown, never while it is hidden (§ 9). */
+/**
+ * Reads while the panel is shown, never while it is hidden (§ 9): one round at a time, the next 5 s after the end of the
+ * last. A slow CRM is never asked twice at once, and its answer is never dropped for a round that started over it
+ * (recette du 04/12, L11-08).
+ */
 function schedule(): void {
-  clearInterval(timer);
+  clearTimeout(timer);
+  loop += 1;
   if (document.visibilityState !== 'visible') return;
-  timer = setInterval(() => void refresh(), DRAFT_EVERY_MS);
-  void refresh();
+  const mine = loop;
+  const round = (): void => {
+    void refresh()
+      .catch(() => undefined)
+      .finally(() => {
+        if (mine === loop && document.visibilityState === 'visible')
+          timer = setTimeout(round, DRAFT_EVERY_MS);
+      });
+  };
+  round();
 }
 
 async function start(): Promise<void> {

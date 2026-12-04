@@ -375,8 +375,21 @@ describe('conversations module (P0-05)', () => {
     expect(await events(conversationId)).toEqual(before);
     // Refused while the fan waits: the conversation stays with the human who refused (recette CHAT-25).
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
+    // Given back while he still waits: Lyah answers him at once (recette L02-15, Charles 04/12).
     await conversations.release(command(conversationId));
-    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+    const queued = (await jobs('conversation.respond')).filter((job) => job.key?.endsWith(conversationId));
+    expect(queued).toHaveLength(1);
+    const [ended] = await test.admin.db
+      .select({ payload: schema.conversationEvents.payload })
+      .from(schema.conversationEvents)
+      .where(
+        and(
+          eq(schema.conversationEvents.conversationId, conversationId),
+          eq(schema.conversationEvents.type, 'takeover_ended'),
+        ),
+      );
+    expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
     await expect(conversations.release(command(conversationId))).rejects.toMatchObject({
       code: 'transition_conflict',
     });
@@ -889,8 +902,9 @@ describe('conversations module (P0-05)', () => {
     }
     await conversations.jobs.send(payload, NO_LOG, MAX_SEND_ATTEMPTS);
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'error' });
+    // His message never got its answer: given back, Lyah answers it again (recette L02-15).
     await conversations.release(command(conversationId));
-    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
     // Only the last failure reaches the outbox, and both alerts' events name the conversation (ADR 0020).
     const published = await outboxOf(conversationId);
     const failures = published.filter((event) => event.type === 'send_failed');

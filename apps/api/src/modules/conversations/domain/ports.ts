@@ -197,6 +197,11 @@ interface ConversationRepository {
    * last word on who holds it (no release nor handoff since).
    */
   isHeldBy(id: ConversationId, userId: UserId): Promise<boolean>;
+  /**
+   * Whether a handoff for his age is the last word on who holds the conversation (ADR 0178 § 2), no takeover nor
+   * release since, and a person confirmed his age after it (never after limits that could not be saved).
+   */
+  isAgeHoldCleared(id: ConversationId): Promise<boolean>;
 }
 
 /** A conversation still held by a team member who is no longer `active` (EQ-13). */
@@ -213,6 +218,20 @@ interface AwayHold {
  */
 export interface AwayHolds {
   list(limit: number): Promise<readonly AwayHold[]>;
+}
+
+/** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */
+interface AgeClearedHold {
+  readonly creatorId: CreatorId;
+  readonly conversationId: ConversationId;
+}
+
+/**
+ * The conversations still held by a handoff for his age once his age was confirmed with no doubt left, read across
+ * creators on the admin connection: the job that hands them back runs for no creator. At most `limit`.
+ */
+export interface AgeClearedHolds {
+  list(limit: number): Promise<readonly AgeClearedHold[]>;
 }
 
 interface MessageRepository {
