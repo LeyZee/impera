@@ -100,3 +100,15 @@ Le 26/11 au soir, Charles a lu les vraies conversations de ses chatteurs analys�
 ## Avenant du 27/11/2026 : la sortie de plateforme épargne ses propres comptes
 
 Décision de Charles (27/11, méthode § 10.27 Q3, amendement de la faute de sortie de plateforme). Quand la relecture des chatteurs relèvera cette faute, elle épargnera deux cas : un chatteur qui demande le pseudo Instagram d'un fan pour une cam déjà payée ; un chatteur qui donne à un fan qui le demande le compte Instagram de la créatrice (wishlist, cam) ou son TikTok (lives), comparé exactement aux pseudos saisis dans sa fiche (avenant de l'ADR 0143 § 9). Le reste ne change pas : Snap, un appel, un paiement hors Reveal, tout autre compte, alerte dès la première fois. Au 27/11, aucune relecture ne produit encore de remarque dans le code (`ShiftRemarkSource` vide) et la grille des fautes vit en base (§ 9) : la règle s'appliquera au module qui les produira. La garde des approbations, elle, applique déjà la même exception aux messages des chatteurs.
+
+## Amendement du 04/12/2026 : l'échantillon de la semaine
+
+Décision de Charles (04/12, méthode § 10.18), maquette validée par Design puis par lui (« ok maquette échantillon »). Cet amendement ajoute à « Mon bilan » une lecture qualitative, à côté des cartes de faute, sans toucher au compteur.
+
+33. **L'échantillon de la semaine.**
+    - **Tirage par le code.** Chaque semaine, pour chaque chatteur et chaque créatrice, le code tire au hasard cinq conversations où il a écrit au moins cinq messages attribués (trois s'il en a moins). Le tirage est gardé avec sa graine, une fois par semaine ; le rejouer ne crée rien.
+    - **Lecture par l'agent.** Le module `agent` lit chaque conversation tirée en entier et rend, par conversation, ce qui est bien fait et ce qui est à revoir : le titre, ce que le fan a ressenti, une autre façon de faire en au plus trois messages, la culpabilisation signalée à part. Sa sortie est vérifiée par le contrat à la frontière ; ses mots sont des données, jamais du texte du dépôt.
+    - **Aucune faute comptée.** Un point de l'échantillon ne compte jamais au § 29. Quand il recoupe une remarque du bilan complet, il est montré comme « déjà dans ton bilan », jamais compté deux fois.
+    - **Le feu vert du propriétaire.** Le chatteur ne voit rien avant l'OK du propriétaire, qui valide depuis sa file « à valider » ou retire un point, avec une raison facultative que le chatteur ne voit jamais. Un point retiré peut être remis tant que l'échantillon attend. Une fois validé, plus rien ne change.
+    - **Expiration.** Un échantillon non validé ne part jamais seul : il expire quand l'échantillon suivant du même chatteur et de la même créatrice arrive, et seul le plus récent se valide.
+    - **Droits.** L'application ne crée jamais un échantillon ni un point ; le worker les écrit et ne les change jamais. Le chatteur ne lit que les siens, validés, sans les points retirés ni les raisons ; un manager n'en lit aucun. Les règles sont dans les politiques de la base (migration 0307, numéro provisoire).

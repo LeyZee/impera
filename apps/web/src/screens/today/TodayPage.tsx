@@ -21,6 +21,7 @@ import { MEMBER_STATUS, reportOf, toneOf, WITHOUT_PAY_EFFECT, withoutPayEffect }
 import { useReopening, type ReportDraft } from '@/reports/reopen';
 import '@/reports/reports.css';
 import { MyReviewCard } from '@/review/MyReviewCard';
+import { MySamplesCard } from '@/review/WeeklySample';
 import { MyProgressCard } from '@/rewards/MyProgressCard';
 import { RewardRevealGate } from '@/rewards/RewardRevealGate';
 import { ShiftChallengeCard } from '@/rewards/ShiftChallengeCard';
@@ -179,6 +180,8 @@ function Day({
         )}
         {/* « Mon bilan » of the shift that just ended (ADR 0170 §§ 26 to 31): nothing while it has no remark. */}
         {away === null && state.kind === 'ended' ? <MyReviewCard shift={state.shift} zone={zone} /> : null}
+        {/* The week's sample, once the owner gave his go (ADR 0170 § 33): nothing before, nor outside the team. */}
+        <MySamplesCard zone={zone} enabled={user.team !== null} />
         {away === null && open !== null ? <ToTalkCard creatorId={open.creatorId} now={now} /> : null}
         {user.team === null ? null : <AnnouncementsCard zone={zone} today={today} />}
         <TodoCard user={user} reports={reports} heroShiftId={heroShift?.id ?? null} onReport={onReport} />
