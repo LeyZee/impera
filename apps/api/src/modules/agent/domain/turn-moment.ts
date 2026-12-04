@@ -2,6 +2,7 @@ import type { FanAvailabilityRecord, FanTier } from '@impera/contracts';
 
 import { readAvailability, scriptStartGate, sexualizes, type ScriptStart } from './availability';
 import { freeSextingTurn, type FreeSextingOutcome } from './free-sexting';
+import type { OpeningRecord } from './opening';
 import { NO_SALE_RISKS, offerSignals } from './policy';
 import type { ScriptHistoryView } from './script-run';
 import type { Situation } from './situation';
@@ -60,7 +61,10 @@ export interface AvailabilityTurn {
   readonly free: FreeSextingOutcome | undefined;
   /** What the gate reads: once he bit at his work, his being busy no longer closes it. */
   readonly gateRecord: FanAvailabilityRecord | undefined;
-  /** What the conversation keeps: his availability, the work tease and the draw of the session, each when known. */
+  /**
+   * What the conversation keeps: his availability, the work tease, the draw of the session and her switch, each when
+   * known.
+   */
   readonly availabilityKept: FanAvailabilityRecord | undefined;
   readonly scriptStart: ScriptStart | undefined;
 }
@@ -77,6 +81,8 @@ export function availabilityTurnOf(facts: {
   readonly history: readonly HistoryTurn[];
   readonly situation: Situation;
   readonly previous: FanAvailabilityRecord | null | undefined;
+  /** Her switch after his message (`openingReplyOf`): kept as is; her new notch is added only once written. */
+  readonly opening?: OpeningRecord | null;
   readonly threshold: number | undefined;
   readonly heat: number;
   readonly scriptsBought: number;
@@ -134,6 +140,7 @@ export function availabilityTurnOf(facts: {
         : availability;
   const workRecord = work?.record ?? facts.previous?.workTease ?? null;
   const freeRecord = free?.record ?? facts.previous?.freeSexting ?? null;
+  const openingRecord = facts.opening ?? facts.previous?.opening ?? null;
   const availabilityKept: FanAvailabilityRecord | undefined =
     availability === undefined
       ? undefined
@@ -141,6 +148,7 @@ export function availabilityTurnOf(facts: {
           ...availability,
           ...(workRecord !== null && { workTease: workRecord }),
           ...(freeRecord !== null && { freeSexting: freeRecord }),
+          ...(openingRecord !== null && { opening: openingRecord }),
         };
   const scriptStart =
     gateRecord === undefined || threshold === undefined
