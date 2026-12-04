@@ -457,7 +457,7 @@ export const OPENING_NOTCH_HINTS: Readonly<Record<OpeningNotch, string>> = {
 /** Her avowal, his being alone not said in the session: she checks it in passing. */
 export const OPENING_ALONE_HINT = 'l’air de rien, elle s’assure qu’il est seul et tranquille';
 /** The lever of her notch (méthode « Switch »): one at a time, in her own words, never named. */
-export const FLIRT_LEVER_HINTS: Readonly<Record<FlirtLever, string>> = {
+const FLIRT_LEVER_HINTS: Readonly<Record<FlirtLever, string>> = {
   innuendo: 'une phrase innocente à double sens, dont elle fait mine de ne pas voir le sous-entendu',
   tease: 'elle le pique gentiment, puis le rassure',
   compliment_back:
