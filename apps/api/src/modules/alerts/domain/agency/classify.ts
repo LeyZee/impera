@@ -408,9 +408,9 @@ const READ_DOWN_TEXT: Readonly<Record<ConnectionDownReason, string>> = {
   unreachable:
     'Reveal ne répond plus depuis plusieurs minutes : Lyah ne lit plus les fans et ne leur répond plus.',
   session_expired:
-    'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte le « bot », puis « Synchroniser ».',
+    'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
   refused:
-    'Reveal refuse la session de Lyah : elle ne lit plus les fans. Reconnecte le « bot », puis « Synchroniser ».',
+    'Reveal refuse la session de Lyah : elle ne lit plus les fans. Reconnecte le compte Reveal de Lyah, puis « Synchroniser ».',
   low_credit: 'La lecture de Reveal est coupée : Lyah ne lit plus les fans et ne leur répond plus.',
 };
 

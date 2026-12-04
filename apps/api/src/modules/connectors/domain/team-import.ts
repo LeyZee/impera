@@ -50,9 +50,10 @@ export interface Proposal {
 const emailKey = (email: string): string => email.trim().toLowerCase();
 const personKey = (first: string, last: string): string => creatorNameKey(`${first} ${last}`);
 
-/** A name read as the agent's when the captured session's account is not known yet: « bot », any case or accent. */
+/** A name read as the agent's when the captured session's account is not known yet: « Lyah » or « bot », any case or accent. */
+const AGENT_NAMES: ReadonlySet<string> = new Set(['lyah', 'bot']);
 const isBotName = (chatter: PlatformChatter): boolean =>
-  creatorNameKey(`${chatter.firstName} ${chatter.lastName}`) === 'bot';
+  AGENT_NAMES.has(creatorNameKey(`${chatter.firstName} ${chatter.lastName}`));
 
 /** The e-mail of an agency account (not a provider's) is a member's, whether he is still in the team or left. */
 const memberOfEmail = (
