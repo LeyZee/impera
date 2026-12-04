@@ -82,10 +82,8 @@ describe('the code’s filters on the morning ideas (ADR 0060 § 4)', () => {
   it('says « jamais de nu » for a public output only', () => {
     const nude = { toShoot: 'Une photo topless de dos, lumière douce.' };
     expect(reasons([idea(nude)], context())).toEqual(['nudity']);
-    expect(reasons([idea({ ...nude, category: 'feed_video' })], context())).toEqual(['nudity']);
+    expect(reasons([idea({ ...nude, category: 'feed_shoot' })], context())).toEqual(['nudity']);
     expect(filterIdeas([idea({ ...nude, category: 'mass_dm' })], context()).kept).toHaveLength(1);
-    // A feed session is for her subscribers (Reveal plan § 5), not a public output.
-    expect(filterIdeas([idea({ ...nude, category: 'feed_shoot' })], context()).kept).toHaveLength(1);
   });
 
   it('holds the Instagram guard for an Instagram output only', () => {
