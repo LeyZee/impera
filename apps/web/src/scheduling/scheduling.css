@@ -944,6 +944,16 @@ button.sc-duty__one:active {
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
 }
+/* His own shift not taken yet (L08-A02): the warning, then the gesture under it. */
+.sc-sheet__checkin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nv-space-2);
+}
+.sc-sheet__checkin .tm-warn {
+  margin: 0;
+}
 .sc-sheet__facts {
   display: flex;
   flex-direction: column;
