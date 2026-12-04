@@ -143,10 +143,14 @@ export const TRANSCRIPTION_MODEL = {
   source: 'docs.x.ai/developers/models/speech-to-text (REST)',
 } as const satisfies ModelRef & Record<string, unknown>;
 
-/** Cost of one call in USD, or undefined when the model has no known price. */
+/**
+ * Cost of one call in USD, or undefined when the model has no known price or the provider said no usage at all: the
+ * gateway then counts its prudent estimate (`UNKNOWN_CALL_COST_USD`), never a free call (grande recette 04/12).
+ */
 export function costUsd(ref: ModelRef, usage: LanguageModelUsage): number | undefined {
   const pricing = findModel(ref)?.pricing;
   if (pricing === undefined) return undefined;
+  if (usage.inputTokens === undefined && usage.outputTokens === undefined) return undefined;
   const input = usage.inputTokens ?? 0;
   const long = pricing.longContext;
   const rates = long !== undefined && input >= long.fromInputTokens ? long : pricing;

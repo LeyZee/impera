@@ -139,3 +139,32 @@ export async function checkReadiness(db: Database, adminDb: Database): Promise<R
     orphanedJobs,
   };
 }
+
+/** How long one readiness check answers every caller: an uptime check every few seconds, never one each. */
+const READINESS_KEPT_MS = 5_000;
+
+/**
+ * `/ready` read through one check at a time (grande recette 04/12): callers at once share the check in flight, and its
+ * answer is kept `READINESS_KEPT_MS`. However often the route is called, the database sees at most one check per
+ * period: the uptime check and the host's health check get a fresh enough answer, the pools stay free for the app.
+ */
+export function sharedReadiness(
+  check: () => Promise<Readiness>,
+  now: () => number = Date.now,
+  keptMs: number = READINESS_KEPT_MS,
+): () => Promise<Readiness> {
+  let inFlight: Promise<Readiness> | undefined;
+  let kept: { readonly at: number; readonly value: Readiness } | undefined;
+  return () => {
+    if (kept !== undefined && now() - kept.at < keptMs) return Promise.resolve(kept.value);
+    inFlight ??= check()
+      .then((value) => {
+        kept = { at: now(), value };
+        return value;
+      })
+      .finally(() => {
+        inFlight = undefined;
+      });
+    return inFlight;
+  };
+}
