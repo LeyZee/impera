@@ -86,7 +86,8 @@ export function dayHeroOf(source: DayHeroSource): DayHero | null {
   if (sent > 0)
     chips.push({
       part: 'toSend',
-      label: 'À envoyer à l’agence',
+      // Short: the value beside it says « 1 envoi fait », a cut key word never reads (Design, L04).
+      label: 'Envois',
       done: delivered,
       total: sent,
       words:
