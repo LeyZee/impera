@@ -89,7 +89,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
  * A relay for his age (ADR 0178 § 2): the opposite of « take the conversation ». Nobody writes to him, here or in
  * Reveal, and the owner or a manager decides. Never his words nor his name (ADR 0020).
  */
-export const MINOR_RELAY = {
+const MINOR_RELAY = {
   title: 'Âge à vérifier',
   body: 'Ne lui écris pas\u00a0: personne ne lui écrit, ni ici ni dans Reveal, tant qu’un propriétaire ou un manager n’a pas tranché.',
 } as const;
