@@ -172,7 +172,7 @@ function Quiet({ view }: { view: PublicationsToday }): JSX.Element | null {
   const notWired = notWiredLine(view.networks);
   if (sent.length === 0 && notWired === null) return null;
   return (
-    <section className="nv-plate pb-quiet" aria-label="Le reste">
+    <section className="nv-plate nv-plate--pad pb-quiet" aria-label="Le reste">
       {sent.length === 0 ? null : (
         <div className="pb-gone">
           <span>Parti aujourd’hui :</span>
