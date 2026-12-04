@@ -442,6 +442,14 @@ function Loaded({
         </Section>
       )}
 
+      {/* A reader without the agency's figures (an operator, a scope of his own: ADR 0043 § 7) is told why no sale is
+          here, never left to think none was read (recette 04/12, L03-27). */}
+      {agency === undefined && !forOwner && sales === null && data.revealSales === null ? (
+        <p className="db-notice db-notice--quiet">
+          Les ventes de la créatrice se lisent au propriétaire et aux managers : elles ne s’affichent pas ici.
+        </p>
+      ) : null}
+
       <Section
         title="Meilleurs fans"
         sub={
