@@ -7,6 +7,8 @@ import {
   type FanWishesSetting,
 } from '@impera/contracts';
 
+import { amountOf } from '@/screens/sales/view';
+
 /** The tiers the owner picks from, rising. */
 export const WISH_TIERS: readonly FanWishTier[] = ['payer', 'good', 'very_good', 'whale'];
 export const WISH_TIER_LABELS: Readonly<Record<FanWishTier, string>> = {
@@ -19,8 +21,10 @@ export const WISH_TIER_LABELS: Readonly<Record<FanWishTier, string>> = {
 /** The tone of the screen's one sentence: green for an idea, amber for a setting missing, neutral otherwise. */
 export type WishTone = 'ok' | 'warn' | 'quiet';
 
-const money = (minor: number): string =>
-  `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(minor / 100))} €`;
+const money = (minor: number): string => amountOf(Math.round(minor / 100) * 100, 'EUR');
+
+/** An envie between French quotes, the spaces unbreakable: the closing « » » never starts a line on a phone. */
+export const quoted = (label: string): string => `«\u00a0${label}\u00a0»`;
 
 /** « 7 fans dont 2 baleines · 2 140 € dépensés par eux ». */
 export function wishFigures(wish: Pick<FanWish, 'fans' | 'whales' | 'spentMinor'>): string {
@@ -71,18 +75,24 @@ export function verdictOf(
       text:
         board.wishes.length === 0
           ? 'Aucune envie notée pour l’instant.'
-          : 'Ses scripts couvrent ce que ses payeurs demandent.',
+          : someUnserved(board)
+            ? `Aucune envie n’atteint encore ${String(setting.minFans)} fans sans script.`
+            : 'Ses scripts couvrent ce que ses payeurs demandent.',
       sub: counted,
     };
   return {
     tone: 'ok',
     text:
       first.coverage === 'missing'
-        ? `${String(first.unserved)} payeurs veulent « ${first.label} ». Aucun script ne l’a.`
-        : `${String(first.unserved)} payeurs veulent « ${first.label} » et ont déjà reçu ce qui le montre.`,
+        ? `${String(first.unserved)} payeurs veulent ${quoted(first.label)}. Aucun script ne l’a.`
+        : `${String(first.unserved)} payeurs veulent ${quoted(first.label)} et ont déjà reçu ce qui le montre.`,
     sub: `${counted} ${String(board.ideas.length)} envie${board.ideas.length > 1 ? 's' : ''} à tourner.`,
   };
 }
+
+/** Some fans still want an envie no script can serve them, though under the owner's number. */
+export const someUnserved = (board: Pick<FanWishesBoard, 'wishes'>): boolean =>
+  board.wishes.some((wish) => wish.unserved > 0);
 
 /** The setting as its fields read it: whole numbers, empty for none; `null` when a field does not read. */
 export function settingOfTexts(

@@ -1,9 +1,8 @@
-# 0179. Envies des fans : ce que les payeurs veulent voir, regroupé par le code, fait la tenue du prochain script
+# 0184. Envies des fans : ce que les payeurs veulent voir, regroupé par le code, fait la tenue du prochain script
 
 Statut : proposed (demande de Charles du 04/12/2026 ; plan et maquette validés le 04/12 à 14 h 33 UTC, « Go, plan et écran tels quels » ; déclencheurs et tenue automatique choisis le 04/12 à 14 h 37 UTC, « Automatique, je peux changer » ; fil « Proposer des scripts selon les envies des fans »)
 Date : 2026-12-04
 Précise : l'ADR 0085 (fiche du fan), l'ADR 0098 § 6 et son amendement du 26/11 (carte du désir, score de fantasme), l'ADR 0056 § 2 (demande de script), l'ADR 0128 § C (stock), l'ADR 0131 (goûts).
-Numéro à confirmer par Bilan.
 
 ## Contexte
 

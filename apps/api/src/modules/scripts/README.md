@@ -97,6 +97,6 @@ Chaque écriture ajoute une ligne `script_structure.create`, `.update`, `.archiv
 - `infra/http/` : les routes (`platform-script-routes.ts` pour les scripts natifs et leur identité, `prepared-routes.ts` pour les scripts en préparation).
 - `infra/card-rasterizer.ts` et `infra/fonts/` : le PNG d'un carton.
 
-## Envies des fans (ADR 0179)
+## Envies des fans (ADR 0184)
 
 `GET /v1/creators/:creatorId/fan-wishes` (propriétaire, manager actif qui l'a sur sa liste ; 404 `fan_wishes_not_found` sinon) : les envies de ses fans payeurs (cases `outfits` et `desires` de leur fiche, thèmes interdits retirés), regroupées et comparées à ses scripts jouables par les mots de l'agent (`wishKeyOf`, `scriptMeetsWish` du module `agent`), lues par `wishFansForTeam` (`conversations`) sous sa RLS. Règle pure : `domain/fan-wishes.ts` (`wishBoard`). Le réglage vit dans `creators.settings.fanWishes`, écrit par le propriétaire (`PUT /v1/creators/:id/fan-wishes/setting`, module `persona`) ; éteint ou un nombre manquant, rien n'est proposé. Aucun modèle appelé, rien d'écrit.

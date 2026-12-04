@@ -5,13 +5,21 @@ import type { JSX } from 'react';
 import { creatorsSearch } from '../search';
 
 import { useFanWishes } from './api';
-import { countedText, coverageText, verdictOf, wishFigures, type WishTone } from './model';
+import {
+  countedText,
+  coverageText,
+  settingComplete,
+  someUnserved,
+  verdictOf,
+  wishFigures,
+  type WishTone,
+} from './model';
 import './wishes.css';
 
 import { Failure, SkeletonCard } from '@/shell/states';
 
 /**
- * Créatrices › Scripts › Envies (ADR 0179, maquette validée le 04/12/2026): what her paying fans say they want to see
+ * Créatrices › Scripts › Envies (ADR 0184, maquette validée le 04/12/2026): what her paying fans say they want to see
  * her wear or do, put together by the code, and what no script of hers can still offer them. Read by the owner and the
  * active managers of her list. Its setting lives in Compte, the owner's alone (`FanWishesSettingSection`): here, one
  * line says what is counted and sends there. No fan is ever named here.
@@ -48,7 +56,7 @@ export function WishesView({
           <p className="ew-verdict__sub">{verdict.sub}</p>
         </div>
       </div>
-      {board.setting.enabled ? (
+      {board.setting.enabled && settingComplete(board.setting) ? (
         <div className="ew-grid">
           <section className="nv-plate ew-panel" aria-label="À tourner">
             <header className="ew-head">
@@ -57,7 +65,9 @@ export function WishesView({
             </header>
             {ideas.length === 0 ? (
               <p className="ew-empty">
-                Rien à tourner : chaque envie a un script qu’ils n’ont pas encore reçu.
+                {someUnserved(board)
+                  ? `Rien à tourner : aucune envie n’atteint encore ${String(board.setting.minFans)} fans sans script.`
+                  : 'Rien à tourner : chaque envie a un script qu’ils n’ont pas encore reçu.'}
               </p>
             ) : (
               ideas.map((wish) => <Idea key={wish.key} wish={wish} />)

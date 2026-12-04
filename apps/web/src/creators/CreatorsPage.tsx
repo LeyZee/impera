@@ -1,6 +1,6 @@
 import type { CreatorId, CreatorSummary, Me, PreparedScriptView } from '@impera/contracts';
 import { Link, useBlocker, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
 import { AccessSection } from './AccessSection';
 import { ArchivedCreators } from './ArchivedCreators';
@@ -407,7 +407,7 @@ export function CreatorsPage({
       );
     }
     if (shown === 'wishes' && current !== undefined) {
-      // Her paying fans' envies and what no script of hers can still offer them (ADR 0179).
+      // Her paying fans' envies and what no script of hers can still offer them (ADR 0184).
       return (
         <WishesView
           key={current.id}
@@ -531,6 +531,16 @@ export function CreatorsPage({
   const views = (TAB_VIEWS[shownTab]?.views ?? []).filter(([sheet]) => sheets.includes(sheet));
   const viewsLabel = TAB_VIEWS[shownTab]?.label ?? '';
 
+  // On a phone the views scroll sideways: the one on screen is brought into sight (Design, 04/12).
+  const viewsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = viewsRef.current;
+    const on = bar?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (bar === null || on === null || on === undefined) return;
+    if (on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth || on.offsetLeft < bar.scrollLeft)
+      bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+  }, [shown]);
+
   const lead = isOwner
     ? 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'
     : sheets.includes('agenda')
@@ -608,7 +618,7 @@ export function CreatorsPage({
           <CreatorSetupBlock key={`${current.id}:${shown}`} creatorId={current.id} />
         ) : null}
         {switchShown && views.length > 1 ? (
-          <div className="cr-views">
+          <div className="cr-views" ref={viewsRef}>
             <ViewsSelector
               label={viewsLabel}
               value={shown}

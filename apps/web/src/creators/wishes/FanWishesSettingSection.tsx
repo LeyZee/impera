@@ -9,7 +9,7 @@ import { settingOfTexts, WISH_TIER_LABELS, WISH_TIERS } from './model';
 import './wishes.css';
 
 /**
- * Créatrices › Compte › Envies des fans (ADR 0179), the owner's alone: on or off, and the three numbers the code never
+ * Créatrices › Compte › Envies des fans (ADR 0184), the owner's alone: on or off, and the three numbers the code never
  * gives (rule 8 bis). The view Scripts › Envies says what is counted and sends here, as the validated mockup did.
  */
 export function FanWishesSettingSection({ creatorId }: { creatorId: CreatorId }): JSX.Element | null {
@@ -73,34 +73,36 @@ function SettingForm({
             setNotice(null);
           }}
         />
-        <Field label="Envies notées depuis (jours)" id={`${id}-window`}>
-          <input
-            id={`${id}-window`}
-            className="nv-glass nv-field__control ps-input"
-            inputMode="numeric"
-            autoComplete="off"
-            value={texts.windowDays}
-            disabled={saving}
-            onChange={(event) => {
-              setTexts({ ...texts, windowDays: event.target.value });
-              setNotice(null);
-            }}
-          />
-        </Field>
-        <Field label="Fans sans script pour qu’une envie soit à tourner" id={`${id}-fans`}>
-          <input
-            id={`${id}-fans`}
-            className="nv-glass nv-field__control ps-input"
-            inputMode="numeric"
-            autoComplete="off"
-            value={texts.minFans}
-            disabled={saving}
-            onChange={(event) => {
-              setTexts({ ...texts, minFans: event.target.value });
-              setNotice(null);
-            }}
-          />
-        </Field>
+        <div className="ew-numbers">
+          <Field label="Envies notées depuis (jours)" id={`${id}-window`}>
+            <input
+              id={`${id}-window`}
+              className="nv-glass nv-field__control ps-input"
+              inputMode="numeric"
+              autoComplete="off"
+              value={texts.windowDays}
+              disabled={saving}
+              onChange={(event) => {
+                setTexts({ ...texts, windowDays: event.target.value });
+                setNotice(null);
+              }}
+            />
+          </Field>
+          <Field label="Fans sans script pour qu’une envie soit à tourner" id={`${id}-fans`}>
+            <input
+              id={`${id}-fans`}
+              className="nv-glass nv-field__control ps-input"
+              inputMode="numeric"
+              autoComplete="off"
+              value={texts.minFans}
+              disabled={saving}
+              onChange={(event) => {
+                setTexts({ ...texts, minFans: event.target.value });
+                setNotice(null);
+              }}
+            />
+          </Field>
+        </div>
         <div className="ew-tiers">
           <span className="ew-tiers__label" id={`${id}-tier`}>
             Compter à partir de

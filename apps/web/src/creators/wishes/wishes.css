@@ -1,4 +1,4 @@
-/* Créatrices › Scripts › Envies and Compte › Envies des fans (ADR 0179, maquette du 04/12/2026): Nuit pro, plat, des
+/* Créatrices › Scripts › Envies and Compte › Envies des fans (ADR 0184, maquette du 04/12/2026): Nuit pro, plat, des
    jetons seulement ; l'ambre dit ce qui manque, le rouge reste aux urgences. */
 .ew {
   display: flex;
@@ -18,7 +18,7 @@
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
   letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 650;
+  font-weight: 600;
 }
 .ew-verdict__sub {
   margin: var(--nv-space-1) 0 0;
@@ -125,19 +125,19 @@
 }
 .ew-rk__bar {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--nv-radius-full);
   background: var(--nv-fill-soft);
   overflow: hidden;
 }
 .ew-rk__bar i {
   display: block;
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--nv-radius-full);
   background: var(--nv-ink-muted);
 }
 .ew-rk__n {
   text-align: right;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .ew-rule {
@@ -175,6 +175,13 @@
   flex-direction: column;
   gap: var(--nv-space-4);
   margin-top: var(--nv-space-4);
+}
+/* The two numbers side by side, as wide as the fields of « Paliers de ses fans ». */
+.ew-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--nv-space-3);
+  max-width: 600px;
 }
 .ew-tiers__label {
   display: block;

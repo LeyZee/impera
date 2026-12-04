@@ -108,12 +108,27 @@ describe('WishesView', () => {
   it('says in one sentence the envie no script has, then what they ask and what is set aside', async () => {
     await show(false);
     expect(await screen.findByText('3 payeurs veulent « bas noirs ». Aucun script ne l’a.')).toBeTruthy();
-    expect(screen.getByText('3 fans dont 1 baleine · 420 € dépensés par eux')).toBeTruthy();
+    expect(screen.getByText(/^3 fans dont 1 baleine · 420\s€ dépensés par eux$/u)).toBeTruthy();
     expect(screen.getByText('1 script')).toBeTruthy();
     expect(screen.getByText('latex')).toBeTruthy();
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByText(/^Compté : payeurs et plus, 12 jours/u)).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Réglages' })).toBeNull();
+  });
+
+  it('says no envie reaches the owner’s number yet, never that her scripts cover them', async () => {
+    board = { ...ON, ideas: [], setting: { ...ON.setting, minFans: 5 } };
+    await show(false);
+    expect(await screen.findByText('Aucune envie n’atteint encore 5 fans sans script.')).toBeTruthy();
+    expect(screen.queryByText(/couvrent/u)).toBeNull();
+  });
+
+  it('shows no board while a number is missing', async () => {
+    board = { ...ON, setting: { ...ON.setting, minFans: null } };
+    await show(true);
+    expect(await screen.findByText('Il manque un réglage.')).toBeTruthy();
+    expect(screen.queryByText('À tourner')).toBeNull();
+    expect(screen.queryByText('Ce qu’ils demandent')).toBeNull();
   });
 
   it('sends the owner to Compte for the setting, and shows no setting here', async () => {
