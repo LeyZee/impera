@@ -28,6 +28,10 @@ import {
   KEEP_WARM_HINT,
   NO_MOANS_HINT,
   NOT_SHOWN_YET_HINT,
+  ONE_NOTCH_HINT,
+  OPENING_ALONE_HINT,
+  OPENING_NOTCH_HINTS,
+  leverHint,
   PROOF_HINTS,
   TELLS_FANTASY_HINT,
   REGISTER_HINTS,
@@ -59,6 +63,7 @@ const CALM: SextingMoment = {
   inTension: false,
   limitReached: false,
   opensItHerself: false,
+  opening: null,
   register: null,
   running: null,
   playOn: [],
@@ -184,6 +189,33 @@ describe('the hints of a turn', () => {
     expect(
       toneHintsOfTurn({ ...PLAIN, sexting: { ...CALM, register: 'explicit', running, sexualTurn: true } }),
     ).toContain(NOT_SHOWN_YET_HINT);
+  });
+
+  it('names her switch’s notch and lever, and checks he is alone only at her avowal (méthode « Switch »)', () => {
+    const at = (
+      notch: 'allusion' | 'avowal' | 'scene',
+      lever: 'moment' | 'callback' | null,
+      checksAlone: boolean,
+    ) =>
+      toneHintsOfTurn({
+        ...PLAIN,
+        sexting: { ...CALM, opensItHerself: true, opening: { notch, lever, checksAlone } },
+      });
+    expect(at('allusion', 'moment', true)).toEqual([
+      OPENING_NOTCH_HINTS.allusion,
+      leverHint('moment'),
+      ONE_NOTCH_HINT,
+    ]);
+    expect(at('avowal', 'callback', true)).toEqual([
+      OPENING_NOTCH_HINTS.avowal,
+      OPENING_ALONE_HINT,
+      leverHint('callback'),
+      ONE_NOTCH_HINT,
+    ]);
+    expect(at('avowal', 'callback', false)).not.toContain(OPENING_ALONE_HINT);
+    expect(at('scene', null, true)).toEqual([OPENING_NOTCH_HINTS.scene, ONE_NOTCH_HINT]);
+    // No notch chosen by code: nothing of the switch.
+    expect(toneHintsOfTurn({ ...PLAIN, sexting: { ...CALM, opensItHerself: true } })).toEqual([]);
   });
 
   it('drops the time-waster’s and the spender’s hints in care', () => {
