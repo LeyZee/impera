@@ -1,0 +1,91 @@
+# Nuit pro : le système de mise en page d'Impera
+
+Choisi par Charles le 04/12/2026 (carte « Garder le verre et les capsules, ou passer à Nuit pro plat ? » : Nuit pro), maquette du Dashboard validée le même jour (« c'est beaucoup mieux… refaire ça pour tout, pour tous les rôles »). Diagnostic et maquette : `/mnt/project-files/recette/2026-12-04/refonte-saas/` (hors dépôt).
+
+Ce document remplace, pour la mise en page, les sections « Le verre », « Typographie, espacement, rayons » et « Hiérarchie » de `README.md` à mesure que les lots migrent les écrans. Les règles de Charles qui y sont écrites (la règle d'écran, la hiérarchie d'abord, une icône se lit sans son texte, un graphique répond et bouge) restent en vigueur ; Nuit pro dit comment les tenir.
+
+## Ce qui reste
+
+La nuit chaude, le néon rouge comme seule lumière, Geist pour l'interface, Playfair Display pour le nom (`--nv-font-wordmark`), Instrument Serif pour `whisper`, le logo, les couleurs d'argent validées (bleu de l'agence, rose des créatrices, cyan des types de vente), les animations à l'entrée et au survol, Nuit et Jour, PC et téléphone.
+
+## Ce qui change
+
+Le verre et les capsules quittent le contenu et les contrôles de page. Une carte est une surface plate avec un filet d'un pixel ; un contrôle (segment, sélecteur, bouton) est plat, rayon 6 px. Le verre reste pour ce qui flotte au-dessus de la page : menus, fenêtres, info-bulles.
+
+## Une règle par problème
+
+### Texte : 7 tailles, 3 graisses
+
+| Rôle | Jeton | Taille | Graisse |
+|---|---|---|---|
+| Chiffre héros | `--nv-text-metric` | 32 px (22 sur téléphone) | 600 |
+| Titre de page | `--nv-text-title-1` | 28 px (22 sur téléphone) | 600 |
+| Titre de section | `--nv-text-title-2` | 20 px | 600 |
+| Titre de carte | `--nv-text-headline` | 16 px | 600 |
+| Texte (défaut) | `--nv-text-body` | 14 px | 400, 500 pour l'accent |
+| Secondaire | `--nv-text-footnote` | 13 px | 400 |
+| Légende | `--nv-text-caption` | 12 px | 500 |
+
+Graisses : 400, 500, 600 seulement. `large-title`, `callout` et `hero` disparaissent des écrans au fil des lots.
+
+### Espaces
+
+Grille de 4 : 4, 8, 12, 16, 24, 32, 48 (`--nv-space-1` à `-12`, sans `-5` ni `-10` dans les écrans). Rythme fixe :
+
+| Où | PC | Téléphone |
+|---|---|---|
+| Marge de page | 32 | 16 |
+| Intérieur de carte | 20 | 16 |
+| Entre deux cartes | 16 | 12 |
+| Entre deux bandes de page | 32 | 24 |
+| Entre un titre de carte et son contenu | 16 | 12 |
+
+### Rayons et surfaces
+
+Rayons : 6 px pour un contrôle, 10 px pour une carte, rond seulement pour un avatar, une pastille ou un compteur. Surfaces : le fond, la carte (plate, filet), le survol (voile léger). Une seule ombre, pour ce qui flotte.
+
+### Grille et gabarits
+
+Une grille de 12 colonnes, contenu de 1 280 px au plus, trois points de bascule : 640, 1 024, 1 440. Chaque écran prend l'un de trois gabarits :
+
+| Gabarit | Nom dans le code | Forme | Écrans |
+|---|---|---|---|
+| Vue d'ensemble | `overview` | en-tête ; rangée de 4 tuiles de chiffres (2 × 2 sur téléphone) ; cartes 8 + 4 puis 4 + 4 + 4 | Dashboard, Aujourd'hui (chatteur, créatrice), Ventes de la créatrice, Commissions |
+| Liste | `list` | en-tête ; barre de filtres ; tableau sur toute la largeur ; le détail s'ouvre à droite (4 colonnes) ou en page | À répondre, Fans, Équipe › Membres et Rapports, Paie › Relevés, Alertes, Trafic, Créatrices |
+| Fiche | `sheet` | fil d'Ariane ; en-tête avec statut et actions ; onglets soulignés ; contenu 8 + 4 | fiche créatrice, fiche membre, Réglages, Moi |
+
+Un écran sans tableau ni chiffres (formulaire, réglage) est une fiche dont la colonne de 4 porte l'aide ou le résumé. Aucun écran ne laisse une colonne vide à droite : un contenu étroit se centre dans sa carte, il ne laisse pas la moitié de la page vide.
+
+### En-tête de page
+
+Un seul : surtitre facultatif (section ou date), titre = libellé du menu (ou la réponse de l'écran quand il en a une, comme le verdict du Dashboard), actions à droite (au plus une en néon), onglets soulignés dessous. « Pas à pas » devient un bouton « ? » dans les actions. Les contrôles de période sont une seule rangée, repliée en un bouton sur téléphone.
+
+### Navigation
+
+Deux niveaux au plus sous le menu : onglets soulignés, puis segment discret. Jamais trois. Une action n'est jamais un onglet.
+
+### Couleur
+
+| Sens | Jeton | Quand |
+|---|---|---|
+| Urgent | `--nv-danger` | argent ou sécurité en jeu, à faire maintenant |
+| À faire | `--nv-warning` | à traiter aujourd'hui, au-delà du délai réglé dans le CRM |
+| Ça va | `--nv-success` (vert) | réussi, en poste, en hausse, interrupteur allumé |
+| Info | `--nv-ink-faint` | tout le reste |
+| Action | `--nv-neon` | icône de la section active, et au plus une action principale par écran |
+
+L'ambre n'est jamais une note sans action ni une attente normale : sans geste à faire, c'est de l'info (gris). Le rouge n'est jamais une non-urgence. Un même fait a la même couleur sur tous les écrans. L'info n'emprunte pas la teinte d'une série de graphique ni celle de l'agence ; une série garde le même sens d'un écran à l'autre (une seule correspondance série → sens, écrite dans `tokens.css`).
+
+Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est neutre par défaut : seule la cellule anormale prend sa couleur, et une ligne porte au plus une pastille. Une série de graphique n'est jamais en vert, rouge ou ambre : le vert va à la pastille de tendance.
+
+### Icônes
+
+Lucide seul, trait 1,6, 16 ou 20 px, par le dictionnaire `apps/web/src/shell/icons.ts` (un objet ou un geste → une icône). Une icône n'a qu'un sens, et un sens n'a qu'une icône (un seul cadenas, un seul chevron, une seule coche). Un écran n'en dessine pas.
+
+### États
+
+Un seul état vide (`<Empty>`) : une icône du dictionnaire, une phrase, l'action qui le remplit. Pas d'illustration géante, pas de serif centré.
+
+## Comment on y va
+
+Lots 0 à 6 (jetons et briques ; coque ; Dashboard ; listes ; fiche créatrice ; Paie et Réglages ; espaces chatteur et créatrice). À chaque lot : les 69 adresses de la recette du 04/12 recapturées avant et après, Nuit et Jour, PC et téléphone ; tests à jour ; accord du fil Design ; « ok captures » de Charles. `pnpm design:drift` compte les valeurs écrites en dur dans le CSS des écrans : il avertit, il ne bloque pas avant que le dernier écran soit migré.
