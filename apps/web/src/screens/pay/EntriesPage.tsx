@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { EntryForm, PENALTY_KINDS, type EntryAdded } from './EntryForm';
 import { PayNav } from './PayNav';
-import { useAgencySettingsDown, useCurrentPeriod, usePayNames, type PayMember } from './data';
+import { useAgencySettingsDown, useCurrentPeriod, usePayNames, useShownPeriod, type PayMember } from './data';
 import { Chip, Empty, Loading, PeriodArrows, Swatch, Unreachable } from './parts';
 
 import {
@@ -53,8 +53,8 @@ export function EntriesPage({
 }): JSX.Element {
   const current = useCurrentPeriod();
   const down = useAgencySettingsDown();
-  // The quinzaine the tabs carry (GES-02); without one, the one under way.
-  const period = chosen ?? current;
+  // The quinzaine the tabs carry (GES-02); without one, the one Quinzaine opens on, the same on every tab (L05-098).
+  const period = useShownPeriod(chosen, user.role === 'owner');
   const me = { id: user.id, name: user.name };
   // A bonus and an adjustment are the owner's alone; a manager adds and cancels a penalty.
   const owner = user.role === 'owner';

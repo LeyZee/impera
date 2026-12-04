@@ -20,11 +20,19 @@ const SHOWN = 3;
  * them. Nothing while nothing waits. A read that fails says so: it must never look like « nobody waits », since a
  * possible minor may be among them (grande recette 04/12).
  */
-export function UrgentCard({ opensTracking }: { opensTracking: boolean }): JSX.Element | null {
+export function UrgentCard({
+  opensTracking,
+  quiet = false,
+}: {
+  opensTracking: boolean;
+  /** The page already says the server is down, above: its own failure would be a second card (Design 04/12, L05-242). */
+  quiet?: boolean;
+}): JSX.Element | null {
   const query = useQuery({ ...todosAcrossQuery, enabled: opensTracking });
   const navigate = useNavigate();
   const { user } = useRouteContext({ from: '__root__' });
   if (opensTracking && query.isError && query.data === undefined) {
+    if (quiet) return null;
     return (
       <Failure title="Impossible de lire qui t’attend" onRetry={() => void query.refetch()}>
         {`Ouvre ${railLabel(railOf(user), '/suivi')} ou réessaie dans un instant.`}
