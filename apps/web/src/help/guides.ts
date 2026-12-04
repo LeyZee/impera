@@ -95,7 +95,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le.',
-            see: 'ce qui manque : persona active, 80 % de brouillons gardés sans retouche sur 100 décidés de cette version, test à l’aveugle passé.',
+            see: 'ce qui manque : persona active, assez de brouillons gardés sans retouche sur cette version (le survol dit combien), test à l’aveugle passé.',
           },
         ],
         rule: [
