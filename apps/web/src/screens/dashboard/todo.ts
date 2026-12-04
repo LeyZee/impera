@@ -1,4 +1,4 @@
-import type { OnDuty, ShiftReport } from '@impera/contracts';
+import type { OnDuty, SalesFeedStatus, ShiftReport } from '@impera/contracts';
 
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
@@ -18,7 +18,12 @@ export type TodoTone = 'danger' | 'warn' | 'neutral';
 
 /** Where a line is settled; a line of documents leads to each member's file instead. */
 export type TodoTarget =
-  '/paie/factures' | '/paie/quinzaine' | '/equipe/rapports' | '/equipe/planning' | '/reglages/sauvegardes';
+  | '/paie/factures'
+  | '/paie/quinzaine'
+  | '/equipe/rapports'
+  | '/equipe/planning'
+  | '/reglages/sauvegardes'
+  | '/reglages/ventes';
 
 export interface TodoItem {
   readonly key: string;
@@ -127,6 +132,27 @@ export function lateItems(onDuty: readonly OnDuty[], now: Date, delayMinutes: nu
   });
 }
 
+/**
+ * A platform's sales read stopped (recette L08-D02): the platform refused the key, so no sale comes in, and pay's
+ * figures stop with them. Red, the first line: nothing else on the screen would say it. Its sentence is the server's,
+ * Réglages › Plateformes' own; the line leads there, where the key is connected again.
+ */
+export function salesFeedItems(
+  stopped: readonly SalesFeedStatus[],
+  nameOf: (platform: SalesFeedStatus['platform']) => string,
+): TodoItem[] {
+  return stopped.map((feed) => ({
+    key: `sales-feed-${feed.platform}`,
+    tone: 'danger',
+    title: `Les ventes ${nameOf(feed.platform)} ne remontent plus`,
+    detail: [feed.message],
+    to: '/reglages/ventes',
+    where: 'Plateformes',
+    members: [],
+    more: false,
+  }));
+}
+
 /** How many lines the card shows before « Et N autres »: the figures stay close under it on a busy day. */
 export const TODO_SHOWN = 4;
 
@@ -137,8 +163,10 @@ export function todoItems(
   reports: readonly TodoItem[],
   firstPayout: TodoItem | null = null,
   late: readonly TodoItem[] = [],
+  salesFeeds: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
+    ...salesFeeds,
     // Someone missing on a shift under way comes first among the warnings: it costs now.
     ...late,
     ...(firstPayout === null ? [] : [firstPayout]),

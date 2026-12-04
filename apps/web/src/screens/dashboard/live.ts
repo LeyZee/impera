@@ -333,7 +333,15 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   if (unlinked) {
     // The sales key and the messaging session are two links: Réglages › Plateformes may show Reveal linked while the
     // agent reads nothing yet, so the page names the one missing (recette socle 11/11, point 4 ; choix de Charles 12/11).
-    const salesLinked = api.revealSales === null ? '' : 'Les ventes Reveal, elles, remontent déjà. ';
+    // A key linked is not a read that goes through: a key refused or revoked stops the sales too, and the sentence
+    // never says the opposite (recette L08-D02).
+    const stopped = api.revealSales?.stopped ?? [];
+    const salesLinked =
+      api.revealSales === null
+        ? ''
+        : stopped.length > 0
+          ? `Les ventes ${platformsText(stopped.map((one) => one.platform))} ne remontent plus non plus : la plateforme a refusé la clé, à reconnecter dans Réglages › Plateformes. `
+          : `Les ventes ${platformsText(api.revealSales.platforms)}, elles, remontent déjà. `;
     return {
       ...base,
       tone: 'idle',
@@ -527,7 +535,7 @@ function sellerOf(line: ApiSellerLine): RevealSeller {
 }
 
 /** « Reveal », « Reveal et OnlyFans », « Reveal, OnlyFans et Instagram »: never a platform written in the code. */
-function platformsText(platforms: ApiRevealSales['platforms']): string {
+function platformsText(platforms: readonly ApiRevealSales['platforms'][number][]): string {
   const names = platforms.map(platformName);
   const last = names.at(-1) ?? 'la plateforme';
   return names.length <= 1 ? last : `${names.slice(0, -1).join(', ')} et ${last}`;
@@ -545,6 +553,10 @@ export function revealSalesOf(sales: ApiRevealSales): RevealSales {
     creator: euros(sales.totals.creatorMinor),
     counts: countsOf(sales.totals),
     sellers: sales.bySeller?.map(sellerOf) ?? null,
+    stopped: sales.stopped.map(
+      ({ platform, lastReadAt }) =>
+        `Les ventes ${platformName(platform)} ne remontent plus : la plateforme a refusé la clé, à reconnecter dans Réglages › Plateformes.${lastReadAt === null ? '' : ` Dernière lecture à ${clockOf(lastReadAt)} : les chiffres s’arrêtent là.`}`,
+    ),
     notes: [
       `Lus chez ${where} : les montants au centime, chaque remboursement retiré du jour de sa vente.`,
       ...(dollars === undefined ? [] : [dollars]),
