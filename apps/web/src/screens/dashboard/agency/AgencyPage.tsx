@@ -42,7 +42,14 @@ import {
   subscribersLine,
   trafficLine,
 } from './owner';
-import { againstText, comparable, conclusionWait, readName, type AgencySelection } from './period';
+import {
+  againstText,
+  comparable,
+  conclusionWait,
+  readName,
+  TOO_YOUNG_TO_CONCLUDE,
+  type AgencySelection,
+} from './period';
 import { kindSlices } from './view';
 import './owner.css';
 
@@ -318,7 +325,11 @@ function digItems({
       icon: icon('hours'),
       // Too few sales to say when it sells (ADR 0092 § 5): the card waits, named in the quiet line (D5).
       answer: conclusionWait(insights) === null ? hoursLine(insights.hours) : null,
-      silent: 'quand ça vend (pas encore assez de ventes)',
+      // Why it waits, as `conclusionWait` says it: too few sales, or a register too young (L01-09).
+      silent:
+        conclusionWait(insights) === TOO_YOUNG_TO_CONCLUDE
+          ? 'quand ça vend (pas encore assez de recul)'
+          : 'quand ça vend (pas encore assez de ventes)',
       body: () => <Hours insights={insights} tip={tip} />,
     },
     {

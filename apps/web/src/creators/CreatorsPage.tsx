@@ -695,6 +695,7 @@ function CreatorAgentSwitch({
       read={overview.dataUpdatedAt}
       variant="header"
       readOnly={!canSwitch(user)}
+      isOwner={user.role === 'owner'}
     />
   );
 }
