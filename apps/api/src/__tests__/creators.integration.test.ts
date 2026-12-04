@@ -487,8 +487,8 @@ describe('creators (GET /v1/creators, pnpm creator:create)', () => {
   });
 
   it('lets the owner alone give her a tint, one of eight or none, with an audit line', async () => {
-    const zoe = await app.modules.persona.creators.create({ displayName: 'Zoé' });
-    const url = `/v1/creators/${zoe.id}`;
+    const elise = await app.modules.persona.creators.create({ displayName: 'Élise' });
+    const url = `/v1/creators/${elise.id}`;
     const owner = { cookie: await signIn(server, OWNER.email, OWNER.password), origin: DASHBOARD_ORIGIN };
     const operator = {
       cookie: await signIn(server, OPERATOR.email, OPERATOR.password),
@@ -503,12 +503,12 @@ describe('creators (GET /v1/creators, pnpm creator:create)', () => {
     const listed = async () =>
       CreatorListSchema.parse(
         (await server.inject({ method: 'GET', url: '/v1/creators', headers: owner })).json(),
-      ).creators.find((creator) => creator.id === zoe.id)?.tint;
+      ).creators.find((creator) => creator.id === elise.id)?.tint;
     const tints = () =>
       test.admin.db
         .select({ details: schema.auditLog.details })
         .from(schema.auditLog)
-        .where(sql`${schema.auditLog.entityId} = ${zoe.id} and ${schema.auditLog.action} = 'creator.tint'`);
+        .where(sql`${schema.auditLog.entityId} = ${elise.id} and ${schema.auditLog.action} = 'creator.tint'`);
 
     // Before one is chosen: none given, the neutral tint.
     expect(await listed()).toBeUndefined();
@@ -520,7 +520,7 @@ describe('creators (GET /v1/creators, pnpm creator:create)', () => {
 
     const tinted = await patch(owner, { tint: 4 });
     expect(tinted.statusCode).toBe(200);
-    expect(tinted.json()).toEqual({ id: zoe.id, displayName: 'Zoé', timezone: 'Europe/Paris', tint: 4 });
+    expect(tinted.json()).toEqual({ id: elise.id, displayName: 'Élise', timezone: 'Europe/Paris', tint: 4 });
     expect(await listed()).toBe(4);
     expect(await tints()).toEqual([{ details: { from: null, to: 4 } }]);
     // The same tint again: nothing written.
@@ -530,14 +530,14 @@ describe('creators (GET /v1/creators, pnpm creator:create)', () => {
     // Back to none.
     const neutral = await patch(owner, { tint: null });
     expect(neutral.statusCode).toBe(200);
-    expect(neutral.json()).toEqual({ id: zoe.id, displayName: 'Zoé', timezone: 'Europe/Paris' });
+    expect(neutral.json()).toEqual({ id: elise.id, displayName: 'Élise', timezone: 'Europe/Paris' });
     expect(await listed()).toBeUndefined();
     expect(await tints()).toHaveLength(2);
     expect(await tints()).toContainEqual({ details: { from: 4, to: null } });
 
     // The base refuses a tint out of range whoever writes it.
     await expect(
-      test.admin.db.update(schema.creators).set({ tint: 9 }).where(eq(schema.creators.id, zoe.id)),
+      test.admin.db.update(schema.creators).set({ tint: 9 }).where(eq(schema.creators.id, elise.id)),
     ).rejects.toThrow();
   });
 
