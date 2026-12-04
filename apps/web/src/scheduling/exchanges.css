@@ -283,8 +283,7 @@
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
 }
-.sc-mine__shift[data-unheld='true'] .sc-mine__range,
-.sc-mine__shift[data-unheld='true'] .sc-mine__who {
+.sc-mine__shift[data-unheld='true'] {
   color: var(--nv-ink-muted);
 }
 .sc-mine__swap {

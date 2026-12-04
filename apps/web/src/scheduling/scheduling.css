@@ -951,9 +951,6 @@ button.sc-duty__one:active {
   align-items: flex-start;
   gap: var(--nv-space-2);
 }
-.sc-sheet__checkin .tm-warn {
-  margin: 0;
-}
 .sc-sheet__facts {
   display: flex;
   flex-direction: column;

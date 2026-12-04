@@ -179,6 +179,8 @@
   --nv-shadow-switch-on: 0 4px 16px -6px rgba(47, 190, 115, 0.5);
   --nv-shadow-thumb: 0 3px 8px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.16);
   --nv-shadow-focus: 0 0 0 2px var(--nv-focus);
+  /* A badge on an icon's corner: a ring of the raised surface cuts it out of the drawing under it. */
+  --nv-shadow-cutout: 0 0 0 2px var(--nv-surface-raised);
   /* A floating card raised under the pointer (.nv-lift). */
   --nv-shadow-lift:
     0 0 0 0.5px var(--nv-glass-rim), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 10px rgba(0, 0, 0, 0.35),
