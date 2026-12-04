@@ -305,6 +305,24 @@ describe('RevealApiConnector: reading (spec §§ 4, 6)', () => {
     expect((await rejection(fresh.getConversation(fan('conv_inconnue')))).code).toBe('not_found');
   });
 
+  it('reads a fan’s seniority from his conversation’s stats alone, in one call (fan repris, 03/12/2026)', async () => {
+    const fake = world();
+    const routes: string[] = [];
+    const connector = connect(fake, { log: (entry) => routes.push(entry.route) });
+    const listed = (await connector.listConversations({})).find((c) => c.fanRef.id === 'fan_02');
+    if (listed === undefined) throw new Error('the default world has fan 02');
+    // The conversation's start comes with the list, at no extra call.
+    expect(typeof listed.startedAt).toBe('string');
+    routes.length = 0;
+    const seniority = await connector.getConversationSeniority(listed.ref);
+    expect(routes).toEqual(['conversations.stats']);
+    expect(Object.keys(seniority)).toEqual(['subscribedAt']);
+    expect(typeof seniority.subscribedAt).toBe('string');
+    expect((await rejection(connector.getConversationSeniority(fan('conv_inconnue')))).code).toBe(
+      'not_found',
+    );
+  });
+
   it('reads the fan beside his conversation: profile, note, the model’s notes, PPV tab', async () => {
     const connector = connect(world());
     await connector.listConversations({});
