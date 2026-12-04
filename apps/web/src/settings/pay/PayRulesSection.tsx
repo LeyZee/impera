@@ -509,7 +509,8 @@ function RulesPanel({
               {source === 'detected' && entry.checkedPeriod !== null
                 ? 'Les ventes relevées peuvent partir de la quinzaine vérifiée, tant qu’aucune quinzaine n’est clôturée depuis.'
                 : source === 'detected'
-                  ? 'Pour partir d’une quinzaine déjà commencée, lance d’abord la vérification de fiabilité de cette quinzaine dans Réglages › Plateformes.'
+                  ? // The server asks a clean check for any start (assertSourceSwitchable): said before the password (L08-M04).
+                    'Les ventes relevées demandent d’abord une vérification de fiabilité propre sur une quinzaine entière, dans Réglages › Plateformes. Sans elle, elles ne peuvent pas être posées.'
                   : first
                     ? 'Les premières règles d’un compte peuvent partir de la quinzaine en cours.'
                     : 'De nouvelles règles partent d’une quinzaine qui n’a pas commencé.'}
@@ -571,7 +572,11 @@ function RulesPanel({
             <button type="button" className="nv-btn nv-btn--plain" onClick={onClose}>
               Annuler
             </button>
-            <button type="submit" className="nv-btn nv-btn--neon" disabled={periods.length === 0}>
+            <button
+              type="submit"
+              className="nv-btn nv-btn--neon"
+              disabled={periods.length === 0 || (source === 'detected' && entry.checkedPeriod === null)}
+            >
               Vérifier
             </button>
           </div>

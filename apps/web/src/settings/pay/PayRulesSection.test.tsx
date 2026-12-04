@@ -615,6 +615,21 @@ describe('Réglages › Règles de paie', () => {
     );
   });
 
+  it('says « Ventes relevées » needs a clean check before the password, and does not go on without one (L08-M04)', async () => {
+    accounts = [{ account: account(2, 'Inès Moreau', 'ines'), rules: [], checkedPeriod: null }];
+    renderSection();
+    const card = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
+    if (card === null) throw new Error('No card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Poser les règles' }));
+    const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Ventes relevées par le connecteur' }));
+    expect(plain(dialog.textContent)).toContain(
+      'Les ventes relevées demandent d’abord une vérification de fiabilité propre sur une quinzaine entière',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Vérifier' })).toHaveProperty('disabled', true);
+    expect(writes).toEqual([]);
+  });
+
   it('switches a Reveal account to its sales read from the checked fortnight, said before it is posted (ADR 0084)', async () => {
     accounts = [{ account: account(2, 'Inès Moreau', 'ines'), rules: [], checkedPeriod: '2026-10-01' }];
     answer = { status: 201, body: rules(9, 2, '2026-10-01', { earningsSource: 'detected' }) };
