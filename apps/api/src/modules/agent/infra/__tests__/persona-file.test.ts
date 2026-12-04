@@ -26,6 +26,30 @@ describe('the demo read by the playground, the evals and the simulated fans', ()
   });
 });
 
+describe('her switch spaced out (Charles 04/12)', () => {
+  const demoText = readFileSync(
+    fileURLToPath(new URL('../../../../../../../personas/demo/v0.8.0.yaml', import.meta.url)),
+    'utf8',
+  );
+  const withPause = (pause: Readonly<Record<string, number>>) => {
+    const lines = Object.entries(pause).map(([key, value]) => `      ${key}: ${String(value)}`);
+    const text = demoText.replace(
+      '      min_desire_to_open: 45\n',
+      ['      min_desire_to_open: 45', ...lines, ''].join('\n'),
+    );
+    return readPersonaFile(text, 'Demo', '2026-11-26').sexualizationLimits.switchPause;
+  };
+
+  it('carries her pause only with both of her settings (invented values)', () => {
+    expect(withPause({ dodges_before_pause: 3, pause_days_after_dodges: 5 })).toEqual({
+      afterDodges: 3,
+      days: 5,
+    });
+    expect(withPause({ dodges_before_pause: 3 })).toBeUndefined();
+    expect(withPause({})).toBeUndefined();
+  });
+});
+
 describe('her close-only words and emoji streak, to the guards (Charles 26/11)', () => {
   it('carries them from her persona to the guards', () => {
     const settings = guardSettingsOf(demo('v0.7.0'));

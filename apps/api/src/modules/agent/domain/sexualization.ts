@@ -16,6 +16,11 @@ export interface SexualizationLimits {
   readonly minHoursBeforeFollowing: number;
   /** His desire score before she opens it herself (`strategies.sexualization.min_desire_to_open`, P3-12). */
   readonly minDesireToOpen: number;
+  /**
+   * Her switch spaced out (`dodges_before_pause`, `pause_days_after_dodges`, Charles 04/12): after this many days in a
+   * row he dodged it, a pause of so many days. Absent, she tries every day.
+   */
+  readonly switchPause?: { readonly afterDodges: number; readonly days: number };
 }
 
 export interface SexualizationContext {
