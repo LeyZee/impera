@@ -10,6 +10,7 @@ import { dropOf, fileOf, fileWithHead, requestOf } from './fixtures';
 import {
   acceptOf,
   acceptOfReplacing,
+  CATEGORY_HINTS,
   contentsOf,
   droppedOn,
   dropName,
@@ -389,5 +390,13 @@ describe('Contenu: a medium to replace (trou 7 du 21/11)', () => {
     expect(acceptOfReplacing(dropOf({ category: 'script', requestId: requestOf().id }), vocal)).toBe(
       'audio/*,.m4a,.mp3,.aac',
     );
+  });
+});
+
+describe('CATEGORY_HINTS (recette L08-B01)', () => {
+  it('tells her, on a tile seen by everyone on Reveal, that it is never explicit', () => {
+    expect(CATEGORY_HINTS.reveal_story).toMatch(/publique : jamais d’explicite/u);
+    expect(CATEGORY_HINTS.feed_video).toMatch(/jamais d’explicite/u);
+    expect(CATEGORY_HINTS.whale_gift).toMatch(/jamais nue/u);
   });
 });
