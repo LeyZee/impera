@@ -407,10 +407,18 @@ describe('the scripts in preparation', () => {
       preparedScriptId: ours,
       description: 'Un soir de pluie inventé.',
       moment: 'night',
-      steps: [
-        { branches: [{ priceMinor: 0, currency: 'EUR' }] },
-        { branches: [{ priceMinor: 1500, currency: 'EUR' }] },
-      ],
+      // Each step carries its rhythm and the agency's texts (ADR 0112 § 4, § 9 bis); none written here but the teaser.
+      steps: [0, 1500].map((priceMinor) => ({
+        rhythm: 3,
+        branches: [
+          {
+            priceMinor,
+            currency: 'EUR',
+            teaser: 'Accroche inventée',
+            afterMedia: { justAfter: '', unread: '', readNotBought: '' },
+          },
+        ],
+      })),
     });
     expect(scripts.find((each) => each.id === foreign)?.ours).toBeNull();
   });

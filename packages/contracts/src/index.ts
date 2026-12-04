@@ -97,6 +97,7 @@ export * from './publications';
 export * from './security';
 export * from './settings';
 export * from './step-price';
+export * from './script-texts';
 export * from './to-talk';
 export * from './setup';
 export * from './sale-claims';

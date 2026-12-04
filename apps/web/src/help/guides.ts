@@ -94,8 +94,8 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Copilote » allumé ; les brouillons arrivent chez les chatteurs.',
           },
           {
-            do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le.',
-            see: 'ce qui manque : persona active, 80 % de brouillons gardés sans retouche sur 100 décidés de cette version, test à l’aveugle passé.',
+            do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le, ou touche-le au téléphone.',
+            see: 'sa bulle, sur le Dashboard, liste ce qui manque et donne chaque compte : persona active, taux en réel, brouillons validés ou refusés, test à l’aveugle.',
           },
         ],
         rule: [
@@ -308,7 +308,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Doute sur l’âge : rendre la main ne suffit pas. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, sur sa carte en haut du Dashboard. Vois « Un fan à l’âge douteux ».',
+          'Doute sur l’âge : ni reprise ni rendu de la main. Ni Lyah ni les chatteurs ne lui écrivent tant que toi ou un manager n’avez pas tranché, avec une raison, sur sa carte en haut du Dashboard. Vois « Un fan à l’âge douteux ».',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
         ],
       },
@@ -1342,7 +1342,8 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Rendre la main ne lève pas un doute sur l’âge ni un fan en difficulté : vois « Un doute sur l’âge ».',
+          'Un doute sur l’âge : la main ne se reprend pas, personne ne lui écrit ; vois « Un doute sur l’âge ».',
+          'Rendre la main ne lève pas un fan en difficulté : préviens ton responsable.',
         ],
       },
       {

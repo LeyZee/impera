@@ -6,13 +6,18 @@ const CONVERSATION = '01900000-0000-7000-8000-000000000020';
 const ALERT = '01900000-0000-7000-8000-000000000030';
 
 describe('which alert of her tab an event is (ADR 0150 § B)', () => {
-  it('locks every human relay for safety into one alert', () => {
-    for (const cause of ['minor', 'non_consent', 'distress', 'meeting', 'manipulation']) {
+  it('locks every human relay for safety into one alert, his age said apart (recette L08)', () => {
+    for (const cause of ['non_consent', 'distress', 'meeting', 'manipulation']) {
       expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause })).toEqual({
         code: 'safety_handoff',
         conversationId: CONVERSATION,
       });
     }
+    expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause: 'minor' })).toEqual({
+      code: 'safety_handoff',
+      conversationId: CONVERSATION,
+      minor: true,
+    });
   });
 
   it('counts a custom order and a service asked as an offer outside the scripts (§ 12)', () => {
