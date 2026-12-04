@@ -279,6 +279,10 @@ export class RevealApiConnector implements PlatformConnector {
     const snapshots: ConversationSnapshot[] = [];
     await this.conversationPages((item) => {
       const snapshot = snapshotOf(item);
+      // A conversation with no message yet (a new subscriber, `lastMessageAt: null`) has nothing to read, wherever
+      // Reveal sorts it: passed over, never taken for the end of what moved (grande recette 04/12, where one at the top
+      // ended the read and the poll still moved on).
+      if (snapshot.lastMessageAt === null && opts.since !== undefined) return true;
       if (!isAfter(snapshot.lastMessageAt, opts.since)) return false;
       snapshots.push(snapshot);
       return opts.limit === undefined || snapshots.length < opts.limit;
