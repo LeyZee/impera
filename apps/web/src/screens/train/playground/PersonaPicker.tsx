@@ -4,7 +4,7 @@ import {
   type PersonaVersionId,
   type PlaygroundState,
 } from '@impera/contracts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useEffect,
   useId,
@@ -159,6 +159,20 @@ export function PersonaPicker({
     enabled: played !== null,
   });
   const active = overview.data === undefined || overview.data === null ? null : inForce(overview.data);
+  // Each creator's versions, read once for the chips (cached for the click): one without a version in force says so
+  // on her chip before it is chosen (recette L02-32), never one whose versions are still loading or did not load.
+  const theirs = useQueries({
+    queries: (creators.data ?? []).map((creator) => ({
+      queryKey: overviewKey(creator.id),
+      queryFn: () => fetchPersonaOverview(creator.id),
+    })),
+  });
+  const without = new Set(
+    (creators.data ?? []).flatMap((creator, i) => {
+      const read = theirs[i]?.data;
+      return read !== undefined && inForce(read) === null ? [creator.id] : [];
+    }),
+  );
   // One choice at a time, her versions' read included: a second click or key waits for the first to land.
   const pending = useRef(false);
   const [choosing, setChoosing] = useState(false);
@@ -263,6 +277,7 @@ export function PersonaPicker({
           options={(creators.data ?? []).map((creator) => ({
             value: creator.id,
             label: creator.displayName,
+            ...(without.has(creator.id) ? { hint: 'sans persona active' } : {}),
           }))}
         />
       )}

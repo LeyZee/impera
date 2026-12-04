@@ -10,6 +10,7 @@ import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-a
 import { createFollowUpJob } from './application/jobs/follow-up';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
+import { createReleaseAgeClearedJob } from './application/jobs/release-age-cleared';
 import { createReleaseUnavailableJob } from './application/jobs/release-unavailable';
 import { createReopenJob } from './application/jobs/reopen';
 import { createRespondJob } from './application/jobs/respond';
@@ -35,6 +36,7 @@ import type {
   ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
+import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
@@ -128,6 +130,8 @@ export interface ConversationsModule extends ConversationCommands {
     settlePlaced(payload: JobPayload<'conversation.settle_placed'>): Promise<void>;
     /** Each minute: what members who are no longer `active` still held is handed back (EQ-13). */
     releaseUnavailable(logger: JobLogger): Promise<void>;
+    /** Each minute: a conversation held for his age, his age confirmed since, goes back to the agent (ADR 0178 § 3). */
+    releaseAgeCleared(logger: JobLogger): Promise<void>;
   };
 }
 
@@ -314,6 +318,11 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         holds: createDrizzleAwayHolds(deps.adminDb),
+      }),
+      releaseAgeCleared: createReleaseAgeClearedJob({
+        uow,
+        clock,
+        holds: createDrizzleAgeClearedHolds(deps.adminDb),
       }),
     },
   };

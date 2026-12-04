@@ -202,7 +202,11 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
     expect(situationOf(conversation('1', { state: 'human', heldBy: 'other' }), true).label).toBe(
       'Un humain répond',
     );
-    expect(situationOf(conversation('1', { state: 'human' })).label).toBe('Un humain répond');
+    // A handoff nobody took: nobody answers him yet (recette L02-13).
+    expect(situationOf(conversation('1', { state: 'human', heldBy: null })).label).toBe('Personne ne répond');
+    expect(situationOf(conversation('1', { state: 'human', heldBy: 'other' })).label).toBe(
+      'Un humain répond',
+    );
   });
 
   it('puts another person’s hand with the quiet ones for a chatter, never a handoff nobody took (EQ-13)', () => {

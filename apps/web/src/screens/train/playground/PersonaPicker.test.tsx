@@ -215,7 +215,10 @@ describe('PersonaPicker (PRO-21, Charles 11/11)', () => {
       ...BASE,
       persona: { name: 'Mia', played: { creatorId: MIA, versionId: LIVE, version: '0.0.2' } },
     });
-    fireEvent.click(await screen.findByRole('radio', { name: 'Nina' }));
+    // Her chip says it before the click (recette L02-32); Mia's, in force, says nothing more.
+    const nina = await screen.findByRole('radio', { name: 'Nina · sans persona active' });
+    expect(screen.getByRole('radio', { name: 'Mia' })).toBeTruthy();
+    fireEvent.click(nina);
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Nina n’a pas de persona en vigueur : active-en une dans Créatrices › Persona.',
     );
@@ -274,7 +277,7 @@ describe('PersonaPicker (PRO-21, Charles 11/11)', () => {
       persona: { name: 'Mia', played: { creatorId: NINA, versionId: LIVE, version: '0.0.2' } },
     });
     const mia = await screen.findByRole('radio', { name: 'Mia' });
-    const nina = screen.getByRole('radio', { name: 'Nina' });
+    const nina = screen.getByRole('radio', { name: /^Nina/u });
     nina.focus();
     fireEvent.keyDown(nina, { key: 'ArrowLeft' });
     // The focus is on Mia, nothing chosen: choosing starts the scene over, so it waits for Enter or a click.
