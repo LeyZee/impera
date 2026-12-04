@@ -22,12 +22,20 @@ export type StockRule =
       readonly targetDays: number;
     }
   | { readonly mode: 'count'; readonly unit: 'drop' | 'file'; readonly target: number }
-  | { readonly mode: 'bonus'; readonly unit: 'file' };
+  | { readonly mode: 'bonus'; readonly unit: 'drop' | 'file' };
 
 const WEEK = 7;
 
 /** Nothing asked of her: shown, never lacking. */
 const BONUS: StockRule = { mode: 'bonus', unit: 'file' };
+
+/**
+ * A category whose use is a whole drop (a boudoir session, a script): counted by drop whether or not a pace is set, so
+ * that a script of sixteen media is one script out, never sixteen (recette L08-B09).
+ */
+const BY_DROP: ReadonlySet<DropCategory> = new Set(['feed_shoot', 'script']);
+const bonusOf = (category: DropCategory): StockRule =>
+  BY_DROP.has(category) ? { mode: 'bonus', unit: 'drop' } : BONUS;
 
 /**
  * Her coffre's rules from her rhythm (audit du 03/12): what each category asks is a setting per creator the owner
@@ -36,16 +44,16 @@ const BONUS: StockRule = { mode: 'bonus', unit: 'file' };
  */
 export function stockRulesOf(rhythm: CreatorRhythm | null): Readonly<Record<DropCategory, StockRule>> {
   const days = (unit: 'drop' | 'file', perDay: number, targetDays: number): StockRule =>
-    perDay > 0 ? { mode: 'days', unit, perDay, targetDays } : BONUS;
+    perDay > 0 ? { mode: 'days', unit, perDay, targetDays } : { mode: 'bonus', unit };
   const count = (unit: 'drop' | 'file', target: number): StockRule =>
-    target > 0 ? { mode: 'count', unit, target } : BONUS;
+    target > 0 ? { mode: 'count', unit, target } : { mode: 'bonus', unit };
   if (rhythm === null)
     return {
       feed_video: BONUS,
-      feed_shoot: BONUS,
+      feed_shoot: bonusOf('feed_shoot'),
       reveal_story: BONUS,
       mass_dm: BONUS,
-      script: BONUS,
+      script: bonusOf('script'),
       whale_gift: BONUS,
       voice_beep: BONUS,
       voice_real: BONUS,
