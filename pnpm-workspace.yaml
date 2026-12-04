@@ -50,6 +50,10 @@ auditConfig:
     # the fix needs this line gone first. The fix, 7.1.0, is of 28/11/2026 and still in quarantine (14 days): on
     # 12/12/2026, remove this line and add `cross-spawn@7: 7.1.x` above.
     - GHSA-ghv9-86vm-4v8m
+    # cross-spawn >= 7.0.4 < 7.1.0, published 04/12/2026: argument injection on Windows through backslashes before a
+    # double quote. Same reach and same fix (7.1.0) as the line above: out of reach on Linux, without a stdio
+    # transport; remove it with that line on 12/12/2026.
+    - GHSA-m6qr-m48x-3xhh
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
 # lefthook installs the git hooks.
