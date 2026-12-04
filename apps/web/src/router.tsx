@@ -119,6 +119,7 @@ import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
 import { ACCOUNT_SECURITY, canOpen, railOf, sectionOf, securityPathOf } from './shell/nav';
 import { MyStockPage } from './stock/MyStockPage';
+import { TO_VALIDATE, parseStockSearch } from './stock/search';
 
 /** What every screen can read: who is signed in, and how to sign out. Given by `App` once the session is known. */
 export interface RouterContext {
@@ -644,9 +645,28 @@ const content = createRoute({
 const contentStock = createRoute({
   getParentRoute: () => rootRoute,
   path: '/contenu/coffre',
+  validateSearch: parseStockSearch,
   component: function ContentStock() {
+    const { categorie } = contentStock.useSearch();
     const navigate = contentStock.useNavigate();
-    return <MyStockPage onDrop={(depot) => void navigate({ to: '/contenu', search: { depot } })} />;
+    return (
+      <MyStockPage
+        opened={
+          categorie === undefined
+            ? null
+            : categorie === TO_VALIDATE
+              ? { kind: 'to_validate' }
+              : { kind: 'category', category: categorie }
+        }
+        onOpen={(next) =>
+          void navigate({
+            search:
+              next === null ? {} : { categorie: next.kind === 'to_validate' ? TO_VALIDATE : next.category },
+          })
+        }
+        onDrop={(depot) => void navigate({ to: '/contenu', search: { depot } })}
+      />
+    );
   },
 });
 /** Her script, card by card (SC-02 lot b2): a drop of hers, by its id; any other address goes back to Contenu. */

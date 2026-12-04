@@ -1,5 +1,5 @@
 import type { ContentStock, DropCategory, HerDay, StockCategory } from '@impera/contracts';
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 
 import { StockCategoryView, type StockOpened } from './StockCategoryView';
 import { useStock, type StockDoor } from './api';
@@ -20,7 +20,16 @@ const DOOR: StockDoor = { kind: 'self' };
  * else the week's advance), two bonuses at most, then each of her categories as a ring of days of advance (7 fills it). Never red: a short stock is said, not
  * blamed. A ring opens her media of that category, each with what the AI understood, « C'est bien ça » and « Corriger ».
  */
-export function MyStockPage({ onDrop }: { onDrop: (category: DropCategory) => void }): JSX.Element {
+export function MyStockPage({
+  onDrop,
+  opened,
+  onOpen,
+}: {
+  onDrop: (category: DropCategory) => void;
+  /** The view open, from the address (`?categorie=`): a reload or « retour » keeps it (recette L04-17). */
+  opened: StockOpened | null;
+  onOpen: (opened: StockOpened | null) => void;
+}): JSX.Element {
   const stock = useStock(DOOR);
   // Her day as Aujourd'hui reads it, and the scripts the agency asks: the coffre says the same (recette MOD-01, MOD-02).
   const day = useCreatorDay().data ?? null;
@@ -29,7 +38,6 @@ export function MyStockPage({ onDrop }: { onDrop: (category: DropCategory) => vo
     requests?.filter((one) => one.category === 'script' && one.state === 'open' && one.dropId === null)
       .length ?? 0;
   const now = useNow();
-  const [opened, setOpened] = useState<StockOpened | null>(null);
 
   let body: JSX.Element;
   if (stock.data === undefined)
@@ -47,14 +55,12 @@ export function MyStockPage({ onDrop }: { onDrop: (category: DropCategory) => vo
         audience="her"
         now={now}
         onBack={() => {
-          setOpened(null);
+          onOpen(null);
         }}
       />
     );
   else
-    body = (
-      <Mine stock={stock.data} day={day} scriptsAsked={scriptsAsked} onDrop={onDrop} onOpen={setOpened} />
-    );
+    body = <Mine stock={stock.data} day={day} scriptsAsked={scriptsAsked} onDrop={onDrop} onOpen={onOpen} />;
 
   return (
     <Page className="st-mine" width="narrow">

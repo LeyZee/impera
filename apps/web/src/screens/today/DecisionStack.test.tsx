@@ -3,7 +3,7 @@ import { CreatorDecisionSchema, type CreatorDecision } from '@impera/contracts';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DecisionStack } from './DecisionStack';
+import { DecisionStack, laterWords } from './DecisionStack';
 
 /* Invented questions (ADR 0010). */
 const id = (n: number): string => `01936f00-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -87,6 +87,20 @@ describe('« À décider », hers (ADR 0164)', () => {
     await waitFor(() => {
       expect(onLater).toHaveBeenCalledWith(time);
     });
+    // She reads when it comes back, never a question gone without a word (L04-19).
+    expect((await screen.findByRole('status')).textContent).toMatch(
+      /^Je te la redemande vers |^Mise de côté/u,
+    );
+  });
+
+  it('says when a question put aside comes back, or that it ends first (L04-19)', () => {
+    const now = new Date('2026-11-21T12:00:00.000Z');
+    expect(laterWords({ expiresAt: '2026-11-21T20:00:00.000Z' }, now, 'Europe/Paris')).toMatch(
+      /^Je te la redemande vers 15\sh\.$/u,
+    );
+    expect(laterWords({ expiresAt: '2026-11-21T12:30:00.000Z' }, now, 'Europe/Paris')).toMatch(
+      /^Mise de côté : elle se termine à 13\sh\s30\.$/u,
+    );
   });
 
   it('says so when an answer could not be kept, and keeps the question', async () => {

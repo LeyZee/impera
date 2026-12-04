@@ -490,6 +490,20 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(drop?.body).toMatchObject({ files: [{ bytes: 14 }, { bytes: 12 }, { bytes: 13 }] });
   });
 
+  it('gives no order to a category that takes one file, only its refusal (L04-23)', async () => {
+    serve({ requests: [], drops: [] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Vidéo short/u }));
+    const dialog = screen.getByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_1.MOV', 'mov'), fileWithHead('IMG_2.MOV', 'mov', 1)]);
+    expect(within(dialog).queryByRole('list', { name: 'Ordre de publication' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Monter/u })).toBeNull();
+    expect(dialog.querySelector('.ct-chosen__grip')).toBeNull();
+    expect(within(dialog).getByText(/prend un seul fichier/u)).toBeDefined();
+  });
+
   it('lets her drag a file by its grip to its place, under « Ordre de publication » (Charles, 26/11)', async () => {
     serve({ requests: [], drops: [] });
     show();
