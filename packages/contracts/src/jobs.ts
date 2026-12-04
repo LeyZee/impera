@@ -728,7 +728,8 @@ export type JobPayload<J extends JobName> = z.infer<(typeof JOB_PAYLOADS)[J]>;
  */
 export const JOB_MAX_ATTEMPTS = {
   'conversation.respond': 3,
-  'conversation.send': 3,
+  // The same as `MAX_SEND_ATTEMPTS` (conversations): its last attempt is the one that closes a send as failed.
+  'conversation.send': 5,
   'conversation.follow_up': 3,
   'conversation.after_sale': 3,
   // Its key holds one per step and trigger; a draft of the same key is never written twice.
@@ -779,7 +780,9 @@ export const JOB_MAX_ATTEMPTS = {
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.
-  'scheduling.check_agency_shares': 3,
+  // Nine attempts: Graphile waits e^n seconds between them, so they cover about 1 h 20 instead of 10 s (grande recette
+  // 04/12: three attempts let a one-minute outage drop the fortnight's check).
+  'scheduling.check_agency_shares': 9,
   // Every five minutes, looking back a quarter of an hour: the next run is the retry, the event is published once.
   'scheduling.check_uncovered': 1,
   'scheduling.check_not_taken': 1,
@@ -854,8 +857,8 @@ export const JOB_MAX_ATTEMPTS = {
   // Each minute: the next run is the retry, from the cursor the last committed read left.
   'connector.read_sales': 1,
   // Twice a month and its recheck: a refusal of the platform (429, outage) is worth a retry, and a mismatch is
-  // published once per platform and fortnight whatever the attempts.
-  'connector.check_sales': 3,
+  // published once per platform and fortnight whatever the attempts. Nine attempts cover about 1 h 20 (see above).
+  'connector.check_sales': 9,
   // A platform or a storage out for a while: a few tries over some minutes, then her initials stay.
   'connector.copy_avatar': 5,
   // Each hour: the next run is the retry, and a reading is replayable (each row written over).

@@ -174,11 +174,65 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
     }
   }
 
+  /**
+   * The last attempt died outside the platform's answer (the database, a bug): no retry follows, so the send is closed
+   * as failed, the way a refused last send is, and the conversation leaves `sending` for `error`, where people see it
+   * (grande recette 04/12). Before, it stayed `sending` with its draft approved, and nobody was told.
+   */
+  async function closeAfterLastAttempt(
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+    attempt: number,
+    error: unknown,
+  ): Promise<void> {
+    try {
+      await uow.inTenant(payload.creatorId, async (tx) => {
+        const sendable = await lockSendable(tx, payload);
+        if (sendable === null) return;
+        await appendEvent(
+          tx,
+          sendable.conversation,
+          {
+            type: 'send_failed',
+            payload: {
+              conversationId: payload.conversationId,
+              draftId: payload.draftId,
+              idempotencyKey: payload.draftId,
+              attempt,
+              error: error instanceof DomainError ? error.code : 'send_error',
+              isFinal: true,
+            },
+          },
+          meta(payload),
+        );
+        await setDraftStatus(tx, sendable.draft, 'failed');
+      });
+    } catch (closing) {
+      logger.warn(
+        { draftId: payload.draftId, err: closing instanceof Error ? closing.name : 'unknown' },
+        'send: last attempt not closed',
+      );
+    }
+  }
+
   return async (
     payload: JobPayload<'conversation.send'>,
     logger: JobLogger,
     attempt: number,
   ): Promise<void> => {
+    try {
+      await sendDraft(payload, logger, attempt);
+    } catch (error) {
+      if (attempt >= MAX_SEND_ATTEMPTS) await closeAfterLastAttempt(payload, logger, attempt, error);
+      throw error;
+    }
+  };
+
+  async function sendDraft(
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+    attempt: number,
+  ): Promise<void> {
     const start = await uow.inTenant(payload.creatorId, async (tx) => {
       const sendable = await lockSendable(tx, payload, true);
       if (sendable === null) return null;
@@ -378,5 +432,5 @@ export function createSendJob({ uow, clock, sender, followUps, typing, scriptTex
       { draftId: payload.draftId, bubbles: bubbles.length, scriptStep: step !== null },
       'send: verified',
     );
-  };
+  }
 }

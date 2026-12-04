@@ -1,8 +1,44 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+/**
+ * Stamps the build into the copied `sw.js` (`const VERSION = '…'`): the browser offers « Mettre à jour » only when the
+ * bytes of /sw.js change, and a hand-bumped VERSION left every deployment invisible to an app already open. The stamp
+ * is a digest of the bundle's file names, which Vite hashes from their content: same code, same worker; new code, new
+ * worker and new caches.
+ */
+function stampServiceWorker(): Plugin {
+  let outDir = '';
+  let stamp = '';
+  return {
+    name: 'impera-stamp-sw',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir.startsWith('/')
+        ? config.build.outDir
+        : join(config.root, config.build.outDir);
+    },
+    generateBundle(_options, bundle) {
+      const names = Object.keys(bundle).sort().join('\n');
+      stamp = createHash('sha256').update(names).digest('hex').slice(0, 12);
+    },
+    closeBundle() {
+      const file = join(outDir, 'sw.js');
+      const source = readFileSync(file, 'utf8');
+      const stamped = source.replace(/const VERSION = '([^']*)';/, (_match, base: string) => {
+        return `const VERSION = '${base}-${stamp}';`;
+      });
+      if (stamped === source) throw new Error('sw.js : la ligne « const VERSION = … » est introuvable.');
+      writeFileSync(file, stamped);
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   // The address the dev server forwards /v1 to, from `.env.development`. It never reaches the bundle: the app always
@@ -14,7 +50,7 @@ export default defineConfig(({ mode }) => {
     'VITE_',
   ).VITE_API_PROXY_TARGET;
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), stampServiceWorker()],
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     // The API answers under /v1; proxied so that the session cookie stays first-party (same origin).
     server: { port: 5173, proxy: apiTarget === undefined ? undefined : { '/v1': apiTarget } },

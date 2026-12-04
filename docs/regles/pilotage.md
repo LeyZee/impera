@@ -12,6 +12,7 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
   - précisée ou complétée par : [0135](../adr/0135-time-waster-scarce-attention.md), [0150](../adr/0150-creator-alerts-by-role.md)
 - **0092** · [Piloter l'agence : la valeur de chaque chatteur, ce qui a changé chez une créatrice, les fans qui comptent](../adr/0092-agency-steering-chatter-value-changes-and-fans.md) — acceptée
   - précisée ou complétée par : [0101](../adr/0101-sale-given-to-the-decisive-chatter.md), [0104](../adr/0104-chatter-own-figures-and-game.md), [0124](../adr/0124-every-fan-listed-for-the-agency.md)
+- **0094** · [Alertes de pilotage : Impera prévient aussi des problèmes de business](../adr/0094-steering-alerts.md) — acceptée
 - **0106** · [Le Dashboard de l'agence sépare le chiffre d'affaires, le net, la part de la créatrice et celle de l'agence, et estime la TVA des virements](../adr/0106-agency-money-tiles-and-transfer-vat.md) — acceptée
   - précisée ou complétée par : [0146](../adr/0146-agency-calendar-periods-and-chosen-comparison.md)
 - **0146** · [Le Dashboard de l'agence se lit par jour, semaine, mois ou période choisie, et se compare à la période qu'on choisit](../adr/0146-agency-calendar-periods-and-chosen-comparison.md) — acceptée
