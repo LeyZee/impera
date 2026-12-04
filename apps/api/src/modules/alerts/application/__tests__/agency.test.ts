@@ -129,6 +129,7 @@ describe('alerts.remind_safety (27/11/2026)', () => {
           creatorId: NORA,
           conversationId: CONVERSATION,
           createdAt: new Date(NOW.getTime() - 11 * 60_000),
+          minor: false,
         },
       ],
       onShift: ['member-1'],
@@ -144,6 +145,28 @@ describe('alerts.remind_safety (27/11/2026)', () => {
       title: 'Nora · Relais de sécurité · personne ne l’a pris',
       body: 'Lyah a passé la main il y a 10 min et personne n’a repris la conversation.',
       url: `/suivi?conversation=${CONVERSATION}`,
+    });
+  });
+
+  it('reminds a relay for his age to who decides only, as a decision to take (recette L08)', async () => {
+    const h = harness({
+      waiting: [
+        {
+          id: 'event-6',
+          creatorId: NORA,
+          conversationId: CONVERSATION,
+          createdAt: new Date(NOW.getTime() - 11 * 60_000),
+          minor: true,
+        },
+      ],
+      onShift: ['member-1'],
+    });
+    expect(await h.remind()).toBe(3);
+    expect(h.asked.map((r) => r.userId)).toEqual(['owner-1', 'owner-2', 'manager']);
+    expect(h.asked[0]?.message).toEqual({
+      title: 'Nora · Âge à vérifier · personne n’a tranché',
+      body: 'Depuis 10 min, personne ne lui écrit et personne n’a tranché\u00a0: « Bloquer et signaler » ou lever le doute.',
+      url: '/',
     });
   });
 });

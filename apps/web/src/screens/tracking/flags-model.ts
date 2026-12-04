@@ -87,6 +87,11 @@ export function switchTone(flags: FanFlags, flag: SwitchFlag): FlagTone | null {
  * button is never a mystery.
  */
 export function ageLine(flags: FanFlags, mayConfirmDisputedAge = false): string {
+  // « Bloquer et signaler » decided (ADR 0178 § 3): the one gesture that is never undone, so no confirmation is offered.
+  if (flags.minorReport !== undefined)
+    return flags.minorReport.reportedAt === undefined
+      ? `« Bloquer et signaler » décidé le ${dayOf(flags.minorReport.decidedAt)}\u00a0: personne ne lui écrit, son âge ne se confirme plus.`
+      : `Bloqué et signalé le ${dayOf(flags.minorReport.reportedAt)}\u00a0: personne ne lui écrit, son âge ne se confirme plus.`;
   if (flags.ageDisputed !== undefined) {
     const day = dayOf(flags.ageDisputed.since);
     const who = mayConfirmDisputedAge ? '' : ' Seuls le propriétaire et les managers peuvent le confirmer.';

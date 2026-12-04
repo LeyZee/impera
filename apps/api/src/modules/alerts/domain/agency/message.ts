@@ -86,3 +86,19 @@ export function safetyReminderMessage(
     url: conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`,
   };
 }
+
+/**
+ * The reminder of a relay for his age (ADR 0178 § 2): nobody took a decision, never « nobody took the conversation »,
+ * since nobody writes to him. To the owners and her managers only, who decide; opens their « À toi ».
+ */
+export function minorReminderMessage(creatorName: string | null, reminder: number): PushMessage {
+  const minutes = reminder * (SAFETY_REMINDER_EVERY_MS / 60_000);
+  return {
+    title: cut(
+      [creatorName, 'Âge à vérifier', 'personne n’a tranché'].filter((part) => part !== null).join(' · '),
+      PUSH_TITLE_MAX,
+    ),
+    body: `Depuis ${String(minutes)} min, personne ne lui écrit et personne n’a tranché\u00a0: « Bloquer et signaler » ou lever le doute.`,
+    url: '/',
+  };
+}

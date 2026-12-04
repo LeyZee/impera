@@ -1,3 +1,4 @@
+import { UserIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -78,6 +79,23 @@ describe('the fan’s limits', () => {
     expect(ageLine(disputed, true)).toBe(
       'Contesté le 22 octobre : Lyah a relevé un signe de minorité. Rien d’explicite.',
     );
+    // « Bloquer et signaler » decided (ADR 0178 § 3): never offered a confirmation again, even to the owner.
+    const reported = {
+      ...disputed,
+      minorReport: {
+        decidedAt: '2026-10-23T10:00:00.000Z',
+        decidedBy: UserIdSchema.parse('0192f3a0-0000-7000-8000-000000000001'),
+      },
+    };
+    expect(ageLine(reported, true)).toBe(
+      '« Bloquer et signaler » décidé le 23 octobre\u00a0: personne ne lui écrit, son âge ne se confirme plus.',
+    );
+    expect(
+      ageLine({
+        ...reported,
+        minorReport: { ...reported.minorReport, reportedAt: '2026-10-24T10:00:00.000Z' },
+      }),
+    ).toBe('Bloqué et signalé le 24 octobre\u00a0: personne ne lui écrit, son âge ne se confirme plus.');
   });
 
   it('reads a disputed age as a suspected minor, never as an age nobody checked', () => {

@@ -308,7 +308,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Doute sur l’âge : rendre la main ne suffit pas. Lyah n’écrit rien tant que toi ou un manager n’avez pas confirmé son âge, avec une raison, sur la fiche du fan.',
+          'Doute sur l’âge : ni reprise ni rendu de la main, personne ne lui écrit tant que toi ou un manager n’avez pas levé le doute, avec une raison.',
           'Fan en difficulté : ventes gelées et rien d’explicite jusqu’à « Il va mieux », puis encore 30 jours.',
         ],
       },
@@ -581,9 +581,9 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'un-fan-a-l-age-douteux',
         icon: 'bell',
         title: 'Un fan à l’âge douteux',
-        summary: 'Lyah se tait jusqu’à ce qu’un humain tranche',
+        summary: 'Personne ne lui écrit jusqu’à ce qu’un humain tranche',
         minutes: '2 min',
-        why: 'Au moindre doute sur son âge, Lyah n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
+        why: 'Au moindre doute sur son âge, personne ne lui écrit : ni Lyah ni un chatteur, ni ici ni dans Reveal. Personne ne reprend la main. Seule une levée écrite, par toi ou un manager, rouvre la conversation.',
         steps: [
           {
             do: 'À répondre, la fiche du fan, « Limites du fan ».',
@@ -854,9 +854,9 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         id: 'un-fan-a-l-age-douteux',
         icon: 'bell',
         title: 'Un fan à l’âge douteux',
-        summary: 'Lyah se tait jusqu’à ce qu’un humain tranche',
+        summary: 'Personne ne lui écrit jusqu’à ce qu’un humain tranche',
         minutes: '2 min',
-        why: 'Au moindre doute sur son âge, Lyah n’écrit plus rien à ce fan. Rendre la main ne lève pas ce doute : seule une confirmation écrite le fait.',
+        why: 'Au moindre doute sur son âge, personne ne lui écrit : ni Lyah ni un chatteur, ni ici ni dans Reveal. Personne ne reprend la main. Seule une levée écrite, par toi ou un manager, rouvre la conversation.',
         steps: [
           {
             do: 'À répondre, la fiche du fan, « Limites du fan ».',
@@ -1175,7 +1175,8 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         never: [
-          'Rendre la main ne lève pas un doute sur l’âge ni un fan en difficulté : préviens ton responsable.',
+          'Un doute sur l’âge : la main ne se reprend pas, personne ne lui écrit ; préviens ton responsable ou demande la levée.',
+          'Rendre la main ne lève pas un fan en difficulté : préviens ton responsable.',
         ],
       },
       {

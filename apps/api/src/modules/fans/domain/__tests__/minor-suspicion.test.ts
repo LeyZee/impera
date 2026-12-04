@@ -12,6 +12,7 @@ import {
 } from '../errors';
 import {
   decisionOf,
+  mayConfirmAgeOf,
   withHumanConfirmation,
   withLiftDecision,
   withLiftRequest,
@@ -120,6 +121,22 @@ describe('« Bloquer et signaler » (ADR 0178 § 3)', () => {
       ),
     ).toThrow(MinorReported);
     expect(() => withoutFlag(reported, 'minorReport')).toThrow(AgeDisputeForbidden);
+    // A request left with the report is never accepted either.
+    const asked: FanFlags = {
+      ...reported,
+      ageLiftRequest: { at: now.toISOString(), by: owner, reason: 'x' },
+    };
+    expect(() => withLiftDecision(asked, true, { scope: 'owner', userId: owner }, later)).toThrow(
+      MinorReported,
+    );
+  });
+
+  it('offers no confirmation once decided, even to the owner (recette L08)', () => {
+    const reported: FanFlags = { ...strong, minorReport: { decidedAt: now.toISOString(), decidedBy: owner } };
+    expect(mayConfirmAgeOf(strong, 'owner')).toBe(true);
+    expect(mayConfirmAgeOf(strong, 'self')).toBe(false);
+    expect(mayConfirmAgeOf(reported, 'owner')).toBe(false);
+    expect(mayConfirmAgeOf(reported, 'agency')).toBe(false);
   });
 });
 

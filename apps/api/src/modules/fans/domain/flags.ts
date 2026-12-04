@@ -105,6 +105,13 @@ export function withMinorSuspicion(flags: FanFlags, suspicion: MinorSuspicion, n
 export const mayConfirmDisputedAge = (scope: TeamScope | null): boolean =>
   scope === 'owner' || scope === 'agency';
 
+/**
+ * Whether the reader is offered to confirm his age: the owner or an active manager, and never once « Bloquer et
+ * signaler » was decided (ADR 0178 § 3), the one gesture that is not undone. The server refuses it anyway.
+ */
+export const mayConfirmAgeOf = (flags: FanFlags, scope: TeamScope | null): boolean =>
+  mayConfirmDisputedAge(scope) && flags.minorReport === undefined;
+
 /** Who confirms, as the database says (`withTenantMember`), and the reason they wrote, if any. */
 export interface Confirmer {
   readonly scope: TeamScope | null;

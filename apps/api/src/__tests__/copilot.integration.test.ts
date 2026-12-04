@@ -219,7 +219,7 @@ describe('copilot panel (ADR 0086)', () => {
         handle: `${label}-reveal`,
       });
     }
-    for (const name of ['Julien', 'Marc', 'Paul', 'Theo']) await seed(nora, name);
+    for (const name of ['Julien', 'Marc', 'Paul', 'Theo', 'Ilan']) await seed(nora, name);
     await seed(ines, 'Hugo');
     const owner = { email: 'owner@example.test', name: 'Owner', password: PASSWORD };
     ({ userId: ownerId } = await createOwner(app.auth, app.db.db, owner));
@@ -409,6 +409,31 @@ describe('copilot panel (ADR 0086)', () => {
       headers: { 'x-extension-link': token },
     });
     expect([watch.statusCode, codeOf(watch)]).toEqual([403, 'trend_watch_forbidden']);
+  });
+
+  it('places nothing for a fan whose age is in doubt, and lets it through once lifted (ADR 0178 § 2)', async () => {
+    const onShift = await chatter({ from: -30, to: 60 });
+    const token = await linkOf(onShift.cookie);
+    const { draft } = await readyDraft('Ilan', onShift.cookie);
+    const [row] = await test.admin.db
+      .select({ fanId: schema.conversations.fanId })
+      .from(schema.drafts)
+      .innerJoin(schema.conversations, eq(schema.conversations.id, schema.drafts.conversationId))
+      .where(eq(schema.drafts.id, draft.draftId));
+    const flagsOf = (flags: object) =>
+      test.admin.db
+        .update(schema.fans)
+        .set({ flags })
+        .where(eq(schema.fans.id, row?.fanId ?? ''));
+    const placed = { kind: 'placed', creatorId: nora.creatorId, edited: false };
+
+    await flagsOf({ ageDisputed: { since: '2026-12-01T10:00:00.000Z', by: 'human' } });
+    const refused = await gesture(draft.draftId, placed, token);
+    expect([refused.statusCode, codeOf(refused)]).toEqual([409, 'age_in_doubt_conflict']);
+    expect(await draftRow(draft.draftId)).toMatchObject({ status: 'pending', placedAt: null });
+
+    await flagsOf({});
+    expect((await gesture(draft.draftId, placed, token)).statusCode).toBe(200);
   });
 
   it('rejects with a reason, writes one live rating without his words, and replays without writing again', async () => {

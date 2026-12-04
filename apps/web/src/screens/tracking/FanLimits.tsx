@@ -213,7 +213,9 @@ function Age({
           />
         ) : null}
       </span>
-      {!canDecide || (disputed && !mayConfirmDisputed) ? null : confirmed ? (
+      {!canDecide ||
+      flags.minorReport !== undefined ||
+      (disputed && !mayConfirmDisputed) ? null : confirmed ? (
         <button
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm"

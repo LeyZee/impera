@@ -1,4 +1,12 @@
-import { CreatorIdSchema, EventIdSchema, newId, TeamMemberIdSchema } from '@impera/contracts';
+import {
+  ConversationIdSchema,
+  CreatorIdSchema,
+  EventIdSchema,
+  FanIdSchema,
+  newId,
+  PlatformAccountIdSchema,
+  TeamMemberIdSchema,
+} from '@impera/contracts';
 import { schema } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -134,7 +142,7 @@ describe('the reads of alerts.route (ADR 0150 § 18)', () => {
       createdAt,
     });
     await test.admin.db.insert(schema.domainEvents).values([
-      event('handoff_requested', { conversationId: taken, cause: 'minor' }, minutesAgo(20)),
+      event('handoff_requested', { conversationId: taken, cause: 'non_consent' }, minutesAgo(20)),
       event('takeover_started', { conversationId: taken, userId: 'u1' }, minutesAgo(15)),
       event('handoff_requested', { conversationId: waiting, cause: 'distress' }, minutesAgo(12)),
       // A takeover before the relay does not answer it.
@@ -148,10 +156,75 @@ describe('the reads of alerts.route (ADR 0150 § 18)', () => {
     expect(
       relays.filter((relay) => relay.creatorId === creatorId).map((relay) => relay.conversationId),
     ).toEqual([waiting]);
+    expect(relays.find((relay) => relay.conversationId === waiting)?.minor).toBe(false);
     const agency = await reads.agencyEvents(minutesAgo(30));
     expect(agency.map((row) => row.type)).toEqual(
       expect.arrayContaining(['handoff_requested', 'backup_overdue']),
     );
     expect(agency.map((row) => row.type)).not.toContain('takeover_started');
+  });
+
+  it('keeps a relay for his age waiting on a decision, never on a takeover (recette L08)', async () => {
+    const creatorId = newId(CreatorIdSchema);
+    const accountId = newId(PlatformAccountIdSchema);
+    await test.admin.db
+      .insert(schema.creators)
+      .values({ id: creatorId, nameKey: creatorId, displayName: 'Test', timezone: 'Europe/Paris' });
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: accountId, creatorId, platform: 'reveal', handle: 'test-minor' });
+    const since = '2026-12-01T10:00:00.000Z';
+    // Invented fans (ADR 0010): one in doubt, one reported, one lifted.
+    const conversationWith = async (key: string, flags: object) => {
+      const fanId = newId(FanIdSchema);
+      const conversationId = newId(ConversationIdSchema);
+      await test.admin.db.insert(schema.fans).values({
+        id: fanId,
+        creatorId,
+        platformAccountId: accountId,
+        platformFanId: key,
+        displayName: key,
+        flags,
+      });
+      await test.admin.db.insert(schema.conversations).values({
+        id: conversationId,
+        creatorId,
+        platformAccountId: accountId,
+        fanId,
+        platformConversationId: key,
+      });
+      return conversationId;
+    };
+    const inDoubt = await conversationWith('minor-doubt', { ageDisputed: { since, by: 'policy' } });
+    const reported = await conversationWith('minor-reported', {
+      ageDisputed: { since, by: 'policy', strong: true },
+      minorReport: { decidedAt: since, decidedBy: 'u1' },
+    });
+    const lifted = await conversationWith('minor-lifted', { ageConfirmedAt: since });
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+    const relay = (conversationId: string) => ({
+      id: newId(EventIdSchema),
+      creatorId,
+      type: 'handoff_requested',
+      payload: { conversationId, cause: 'minor' },
+      actor: 'test',
+      correlationId: 'test',
+      createdAt: minutesAgo(12),
+    });
+    await test.admin.db.insert(schema.domainEvents).values([relay(inDoubt), relay(reported), relay(lifted)]);
+    // A takeover does not answer it: only a decision does.
+    await test.admin.db.insert(schema.domainEvents).values({
+      id: newId(EventIdSchema),
+      creatorId,
+      type: 'takeover_started',
+      payload: { conversationId: inDoubt, userId: 'u1' },
+      actor: 'test',
+      correlationId: 'test',
+      createdAt: minutesAgo(10),
+    });
+
+    const reads = createRouterReads(test.service.db, () => Promise.resolve('Europe/Paris'));
+    const relays = (await reads.waitingSafety(minutesAgo(65))).filter((one) => one.creatorId === creatorId);
+    expect(relays.map((one) => [one.conversationId, one.minor])).toEqual([[inDoubt, true]]);
   });
 });
