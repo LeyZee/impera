@@ -26,4 +26,4 @@ Précise : 0173 (style de base de l'agence). Ne remplace rien.
 - Changer une consigne ne demande ni commit, ni déploiement, et se retrouve dans le journal.
 - La bascule change la voix tant que les textes ne sont pas ressaisis : fusion après le test du 8/12, puis ressaisie en prod par Bilan sur le mot de Charles, depuis l'historique git, jamais recopiés dans le dépôt.
 - L'historique git garde les anciens textes jusqu'au passage du dépôt en privé (15/12).
-- La migration est la 0307 (`0307_agency_hints`, numéro donné par Bilan), générée de nouveau sur `main` une fois 0304, 0305 et 0306 fusionnées, pour que son `when` les suive.
+- La migration est la 0308 (`0308_agency_hints`, numéro donné par Bilan), générée de nouveau sur `main` une fois 0304 à 0307 fusionnées, pour que son `when` les suive.
