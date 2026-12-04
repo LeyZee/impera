@@ -39,18 +39,24 @@ async function computeWeek(
   week: string,
 ): Promise<WeekPlan | null> {
   const [read, previous, dispo] = await Promise.all([
-    deps.facts.facts(creatorId, addDays(week, 6)),
+    deps.facts.facts(creatorId, addDays(week, 6), week),
     deps.facts.shootDaysOf(creatorId, addDays(week, -7)),
     deps.facts.dispoMinutes(creatorId),
   ]);
-  const settings = deps.settings ?? (read.rhythm === null ? null : weekSettingsOf(read.rhythm));
+  const settings =
+    deps.settings ?? (read.rhythm === null ? null : weekSettingsOf(read.rhythm, read.adjustment));
   if (settings === null) return null;
   const facts = {
     ...read,
     lastScriptOn: read.lastScriptAt === null ? null : calendarDayIn(read.lastScriptAt, timeZone),
   };
   const days = chooseShootDays(week, previous, dispo, settings.shootDays);
-  const packed = packWeek(weekNeeds(facts, week, settings), days, settings.capacityMinutes);
+  const packed = packWeek(
+    weekNeeds(facts, week, settings),
+    days,
+    settings.capacityMinutes,
+    settings.reelsKept,
+  );
   return WeekPlanSchema.parse({
     shootDays: packed.shootDays,
     deferred: packed.deferred,

@@ -121,15 +121,15 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
 });
 
 describe('her Instagram, asked by her week too (audit du 03/12)', () => {
-  it('asks the posts, Reels and photos of her days her week lacks, each as one line, the stories last', () => {
+  it('asks the posts, Reels and photos of her days her week lacks, each as one line, the posed photos last', () => {
     const needs = weekNeeds(
       facts({ sessions: 3, videos: 7, stories: 0 }, [], RECENT, { posts: 10, reels: 7, stories: 3 }),
       WEEK,
       SETTINGS,
     );
     expect(needs.map((item) => [item.need, item.label, item.count, item.minutes])).toEqual([
-      ['instagram_post', '4 posts Instagram', 4, 40],
       ['instagram_story', '25 photos de ta journée', 25, 50],
+      ['instagram_post', '4 posts Instagram', 4, 40],
     ]);
   });
 
@@ -172,17 +172,18 @@ describe('her lines laid on her days (ADR 0140 § 5)', () => {
     expect(cut.reduce((sum, item) => sum + item.count, 0)).toBe(7);
   });
 
-  it('never makes a week heavier than her days: a daily video line is cut, the rest moves to the week after', () => {
+  it('never lets a script, a session or a video of the day recede: laid even on a full day, for the owner to read', () => {
     const packed = packWeek(needs, ['2026-11-25'], 250);
     const kept = packed.shootDays[0]?.items ?? [];
-    expect(kept.reduce((sum, item) => sum + item.minutes, 0)).toBeLessThanOrEqual(250);
-    expect(kept.map((item) => item.need)).toEqual(['script', 'script', 'feed_shoot', 'feed_video']);
-    expect(kept[3]).toMatchObject({ count: 2, label: '2 vidéos du jour', minutes: 10 });
-    expect(packed.deferred.map((item) => [item.need, item.count])).toEqual([
+    expect(kept.map((item) => [item.need, item.count])).toEqual([
+      ['script', 1],
+      ['script', 1],
       ['feed_shoot', 1],
       ['feed_shoot', 1],
-      ['feed_video', 5],
+      ['feed_shoot', 1],
+      ['feed_video', 7],
     ]);
+    expect(packed.deferred).toEqual([]);
   });
 
   it('defers everything when no day is left', () => {
@@ -263,5 +264,61 @@ describe('a week the contract takes, with ids a replay finds again (ADR 0140 § 
     expect(one).not.toBe(frameId('c', WEEK, 'shoot_day', '2026-11-28'));
     expect(one).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
     expect(lineId(one, 0)).not.toBe(lineId(one, 1));
+  });
+});
+
+describe('what recedes when her week is too full (onglet « Tournage », 03/12)', () => {
+  /* A demo week: no stock, her Instagram all to shoot, a Reel a day kept (invented values, rule 8 bis). */
+  const settings = weekSettingsOf({ ...DEMO_RHYTHM, instagramReelsKeptPerDay: 1 });
+  const needs = weekNeeds(
+    facts({ sessions: 3, videos: 7, stories: 0 }, [], RECENT, { posts: 0, reels: 0, stories: 0 }),
+    WEEK,
+    { ...settings, instagramPerWeek: { posts: 14, reels: 10, stories: 0 } },
+  );
+
+  it('lays the Reels kept right after the videos of the day, the posed photos last', () => {
+    expect(needs.map((item) => [item.need, item.count])).toEqual([
+      ['instagram_reel', 7],
+      ['instagram_reel', 3],
+      ['instagram_post', 14],
+    ]);
+  });
+
+  it('defers her posed photos first, then her Reels, never under the Reels kept', () => {
+    // 7 × 15 = 105 minutes kept; 120 leaves one more Reel, then nothing for the posts.
+    const packed = packWeek(needs, ['2026-11-25'], 120, settings.reelsKept);
+    expect(packed.shootDays[0]?.items.map((item) => [item.need, item.count, item.label])).toEqual([
+      ['instagram_reel', 8, '8 Reels Instagram'],
+    ]);
+    expect(packed.deferred.map((item) => [item.need, item.count])).toEqual([
+      ['instagram_reel', 2],
+      ['instagram_post', 14],
+    ]);
+  });
+
+  it('keeps the Reels kept even when the day has no room left', () => {
+    const packed = packWeek(needs, ['2026-11-25'], 30, settings.reelsKept);
+    expect(packed.shootDays[0]?.items.map((item) => [item.need, item.count])).toEqual([
+      ['instagram_reel', 7],
+    ]);
+    expect(packed.deferred.map((item) => [item.need, item.count])).toEqual([
+      ['instagram_reel', 3],
+      ['instagram_post', 14],
+    ]);
+  });
+
+  it('reads one week changed for that week only, her rhythm for the rest', () => {
+    const adjusted = weekSettingsOf(DEMO_RHYTHM, {
+      feedVideosPerWeek: 5,
+      sessionsPerWeek: 4,
+      shootDayMinutes: 300,
+    });
+    expect(adjusted).toMatchObject({
+      videosPerWeek: 5,
+      sessionsPerWeek: 4,
+      capacityMinutes: 300,
+      reelsKept: 0,
+    });
+    expect(adjusted.instagramPerWeek).toEqual(SETTINGS.instagramPerWeek);
   });
 });

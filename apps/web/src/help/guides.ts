@@ -215,6 +215,37 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         never: ['Créer un script dans Reveal pour l’importer : toujours dans Impera d’abord.'],
       },
       {
+        id: 'sa-to-do-de-contenu',
+        icon: 'creators',
+        title: 'Sa to-do de contenu',
+        summary: 'Ce qu’elle tourne chaque semaine, et où ça sort',
+        minutes: '5 min',
+        why: 'Tu règles une fois son gabarit ; sa semaine se calcule dessus, et tu ajustes une semaine quand il le faut.',
+        steps: [
+          {
+            do: 'Sa fiche, onglet Tournage. Sans gabarit : « Commencer son gabarit », règle son temps, puis « Enregistrer ».',
+            see: 'le verdict en haut : « Sa semaine tient dans ses … jours » ou, en ambre, de combien elle dépasse.',
+          },
+          {
+            do: '« Chaque semaine » : − / + sur une ligne.',
+            see: 'l’île « Enregistré … · Annuler » ; toutes ses semaines suivent.',
+          },
+          {
+            do: '« Semaine du … » : − / + pour cette semaine seulement.',
+            see: 'la ligne teintée en bleu, « au lieu de » ; « Toutes les semaines » sur l’île quand le chiffre se dit par jour.',
+          },
+          {
+            do: 'Ouvre une ligne › « Une sortie » : choisis ses formats par réseau.',
+            see: 'une pastille par sortie ; un format impossible est barré, avec sa raison.',
+          },
+        ],
+        rule: [
+          'Quand sa semaine déborde, ses photos posées passent d’abord à la semaine suivante, puis ses reels au-delà de ceux que tu gardes ; jamais ses séances, scripts ni vidéos du jour. Tu en es prévenu, elle ne voit jamais une semaine qui déborde.',
+          'Le payant ne sort jamais de Reveal : seul un extrait sage va sur X ou Telegram. Les reels ne vont que sur Instagram.',
+          'Elle garde la main sur la création : la to-do dit quoi et combien, jamais comment.',
+        ],
+      },
+      {
         id: 'un-script-tourne-par-elle',
         icon: 'creators',
         title: 'Un script tourné par elle',

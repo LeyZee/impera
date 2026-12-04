@@ -8,12 +8,12 @@ import { planWeeks, type PlanWeeksRun } from './application/plan-weeks';
 import type { AcceptSuggestion, WeekFactsReader } from './domain/ports';
 import { createDrizzleDayTickStore } from './infra/db/day-store';
 import { createDrizzleWeekDraftStore } from './infra/db/draft-store';
-import { createDrizzleRhythmStore } from './infra/db/rhythm-store';
+import { createDrizzleRhythmStore, createDrizzleWeekAdjustmentStore } from './infra/db/rhythm-store';
 import { createWeekRoutes, type RequireRole } from './infra/http/routes';
 
 export type { WeekFactsReader } from './domain/ports';
 /** Her rhythm in a transaction of the caller (audit du 03/12): her coffre and her week read the same one. */
-export { rhythmIn } from './infra/db/rhythm-store';
+export { adjustmentIn, rhythmIn } from './infra/db/rhythm-store';
 
 export interface CreatorWeekModule {
   readonly name: 'creator-week';
@@ -48,6 +48,7 @@ export function createCreatorWeekModule(deps: CreatorWeekDeps): CreatorWeekModul
       drafts,
       days: createDrizzleDayTickStore(deps.db),
       rhythms: createDrizzleRhythmStore(deps.db),
+      adjustments: createDrizzleWeekAdjustmentStore(deps.db),
       agenda: deps.agenda,
       accept: deps.accept,
       facts: deps.facts,

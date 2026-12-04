@@ -14,7 +14,8 @@ import { useSyncExternalStore } from 'react';
  * eleven tabs before them are read by `legacyCreatorsSearch` and redirected.
  */
 export interface CreatorsSearch {
-  readonly onglet?: 'fans' | 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
+  readonly onglet?:
+    'fans' | 'tournage' | 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
   /** The view inside the tab; the tab's first view leaves it out. */
   readonly vue?: 'depots' | 'impera' | 'a-copier' | 'structures' | 'sur-mesure' | 'idees' | 'demandes';
   readonly creatrice?: CreatorId;
@@ -39,10 +40,11 @@ export const CREATOR_GONE =
 
 /**
  * The tabs of a creator's sheet, in their order (ADR 0149 § 1): her fans first since the écran des fans (maquette
- * validée le 27/11), then the seven. Her links are Trafic's (`/trafic`).
+ * validée le 27/11), her to-do of content (« Tournage », maquette validée le 03/12), then the seven. Her links are Trafic's (`/trafic`).
  */
 export const CREATOR_TABS = [
   'fans',
+  'shoot',
   'persona',
   'ai',
   'media',
@@ -61,6 +63,7 @@ export type CreatorTabName = (typeof CREATOR_TABS)[number];
  */
 export type CreatorSheet =
   | 'fans'
+  | 'shoot'
   | 'persona'
   | 'hours'
   | 'vault'
@@ -81,6 +84,7 @@ export type CreatorSheet =
 
 const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
   fans: 'fans',
+  shoot: 'shoot',
   persona: 'persona',
   hours: 'ai',
   vault: 'media',
@@ -105,6 +109,7 @@ export const tabOf = (sheet: CreatorSheet): CreatorTabName => TAB_OF[sheet];
 
 const TAB_SLUGS = {
   fans: 'fans',
+  shoot: 'tournage',
   persona: 'persona',
   ai: 'ia',
   media: 'medias',
@@ -139,6 +144,7 @@ export const accountCardId = (sheet: CreatorSheet): string | undefined => ACCOUN
 const ALL_SHEETS: readonly CreatorSheet[] = [
   'persona',
   'fans',
+  'shoot',
   'hours',
   'vault',
   'content',
@@ -232,6 +238,7 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
 export function sheetOf(search: CreatorsSearch): CreatorSheet {
   const { onglet: tab, vue: view } = search;
   if (tab === 'fans') return 'fans';
+  if (tab === 'tournage') return 'shoot';
   if (tab === undefined || tab === 'persona') return 'persona';
   if (tab === 'ia') return 'hours';
   if (tab === 'medias') return view === 'depots' ? 'content' : view === 'impera' ? 'stock' : 'vault';

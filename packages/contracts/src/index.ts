@@ -21,6 +21,7 @@ export * from './connector';
 export * from './connector-reads';
 export * from './content-drops';
 export * from './content-stock';
+export * from './content-template';
 export * from './file-sniff';
 export * from './conversations';
 export * from './copilot';
