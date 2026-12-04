@@ -5,7 +5,7 @@ import type { Conversation, EventMeta, Transaction } from '../domain/ports';
 import { appendEvent } from './journal';
 
 /** His last message is still unanswered: nothing left the creator's side since he wrote. */
-export function fanWaits(conversation: Conversation): boolean {
+function fanWaits(conversation: Conversation): boolean {
   const asked = conversation.lastInboundAt;
   if (asked === null) return false;
   const answered = conversation.lastOutboundAt;
