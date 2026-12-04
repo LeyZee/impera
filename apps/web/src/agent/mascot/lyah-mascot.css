@@ -1,0 +1,544 @@
+/* Lyah's face (agent/mascot): each mood alive, transform and opacity only. Still under « réduire les animations ». */
+.lyah-mascot {
+  display: block;
+  overflow: visible;
+}
+.lyah-mascot .lyah-mascot__head,
+.lyah-mascot .lyah-mascot__tilt {
+  transform-box: view-box;
+  transform-origin: 50px 86px;
+}
+.lyah-mascot .lyah-mascot__eyes,
+.lyah-mascot .lyah-mascot__eyes-happy,
+.lyah-mascot .lyah-mascot__blush,
+.lyah-mascot .lyah-mascot__fx * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Breathing, under every mood */
+.lyah-mascot .lyah-mascot__head {
+  animation: lyah-mascot-breathe 3.6s ease-in-out infinite;
+}
+@keyframes lyah-mascot-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.012);
+  }
+}
+
+/* Idle: an 11 s loop. She looks left and right, tilting her head, then smiles with her eyes closed, and blinks. */
+.lyah-mascot[data-mood='idle'] .lyah-mascot__tilt {
+  animation: lyah-mascot-idle-tilt 11s ease-in-out infinite;
+}
+@keyframes lyah-mascot-idle-tilt {
+  0%,
+  8% {
+    transform: rotate(0);
+  }
+  14%,
+  26% {
+    transform: rotate(-6deg);
+  }
+  33%,
+  45% {
+    transform: rotate(5deg);
+  }
+  52%,
+  70% {
+    transform: rotate(-3deg) translateY(-0.6px);
+  }
+  78%,
+  100% {
+    transform: rotate(0);
+  }
+}
+.lyah-mascot[data-mood='idle'] .lyah-mascot__look {
+  animation: lyah-mascot-idle-look 11s ease-in-out infinite;
+}
+@keyframes lyah-mascot-idle-look {
+  0%,
+  8% {
+    transform: translate(0, 0);
+  }
+  13%,
+  26% {
+    transform: translate(-2.6px, 0.3px);
+  }
+  32%,
+  45% {
+    transform: translate(2.6px, 0.3px);
+  }
+  51%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+.lyah-mascot[data-mood='idle'] .lyah-mascot__eyes {
+  animation: lyah-mascot-idle-eyes 11s linear infinite;
+}
+@keyframes lyah-mascot-idle-eyes {
+  0%,
+  4% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  5% {
+    transform: scaleY(0.08);
+  }
+  6%,
+  29% {
+    transform: scaleY(1);
+  }
+  30% {
+    transform: scaleY(0.08);
+  }
+  31%,
+  53% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  54.5% {
+    transform: scaleY(0.08);
+    opacity: 1;
+  }
+  54.6%,
+  69.4% {
+    transform: scaleY(0.08);
+    opacity: 0;
+  }
+  69.5% {
+    transform: scaleY(0.08);
+    opacity: 1;
+  }
+  71%,
+  78% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  79% {
+    transform: scaleY(0.08);
+  }
+  80%,
+  82% {
+    transform: scaleY(1);
+  }
+  83% {
+    transform: scaleY(0.08);
+  }
+  84%,
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.lyah-mascot[data-mood='idle'] .lyah-mascot__eyes-happy {
+  animation: lyah-mascot-idle-happy 11s linear infinite;
+}
+@keyframes lyah-mascot-idle-happy {
+  0%,
+  54.5% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  54.6% {
+    opacity: 1;
+    transform: scaleY(0.2);
+  }
+  56.5%,
+  67.5% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  69.4% {
+    opacity: 1;
+    transform: scaleY(0.2);
+  }
+  69.5%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+.lyah-mascot[data-mood='idle'] .lyah-mascot__lips {
+  animation: lyah-mascot-idle-lips 11s linear infinite;
+}
+@keyframes lyah-mascot-idle-lips {
+  0%,
+  54.5% {
+    opacity: 1;
+  }
+  55.5%,
+  68.5% {
+    opacity: 0;
+  }
+  69.5%,
+  100% {
+    opacity: 1;
+  }
+}
+.lyah-mascot[data-mood='idle'] .lyah-mascot__smile {
+  animation: lyah-mascot-idle-smile 11s linear infinite;
+}
+@keyframes lyah-mascot-idle-smile {
+  0%,
+  54.5% {
+    opacity: 0;
+  }
+  55.5%,
+  68.5% {
+    opacity: 1;
+  }
+  69.5%,
+  100% {
+    opacity: 0;
+  }
+}
+.lyah-mascot[data-mood='idle'] .lyah-mascot__blush {
+  animation: lyah-mascot-idle-blush 11s ease-in-out infinite;
+}
+@keyframes lyah-mascot-idle-blush {
+  0%,
+  52%,
+  72%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  58%,
+  66% {
+    opacity: 0.75;
+    transform: scale(1.12);
+  }
+}
+
+/* Writing: she reads line after line, nodding. */
+.lyah-mascot[data-mood='writing'] .lyah-mascot__look {
+  animation: lyah-mascot-read 2.6s ease-in-out infinite;
+}
+@keyframes lyah-mascot-read {
+  0% {
+    transform: translate(-2px, 0);
+  }
+  70% {
+    transform: translate(1.8px, 0);
+  }
+  78% {
+    transform: translate(1.8px, 0.6px);
+  }
+  88%,
+  100% {
+    transform: translate(-2px, 0);
+  }
+}
+.lyah-mascot[data-mood='writing'] .lyah-mascot__tilt {
+  animation: lyah-mascot-nod 2.6s ease-in-out infinite;
+}
+@keyframes lyah-mascot-nod {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+  82% {
+    transform: rotate(1deg) translateY(0.6px);
+  }
+}
+.lyah-mascot[data-mood='writing'] .lyah-mascot__eyes {
+  animation: lyah-mascot-blink 5.2s linear infinite;
+}
+.lyah-mascot .lyah-mascot__dot {
+  animation: lyah-mascot-dot 1.1s ease-in-out infinite;
+}
+@keyframes lyah-mascot-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-2.2px);
+    opacity: 1;
+  }
+}
+
+@keyframes lyah-mascot-blink {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* Thinking: her head rocks, her eyes up. */
+.lyah-mascot[data-mood='thinking'] .lyah-mascot__tilt {
+  animation: lyah-mascot-ponder 5s ease-in-out infinite;
+}
+@keyframes lyah-mascot-ponder {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+.lyah-mascot[data-mood='thinking'] .lyah-mascot__look {
+  animation: lyah-mascot-ponder-look 5s ease-in-out infinite;
+}
+@keyframes lyah-mascot-ponder-look {
+  0%,
+  100% {
+    transform: translate(-1.6px, 0);
+  }
+  50% {
+    transform: translate(1.6px, -0.6px);
+  }
+}
+.lyah-mascot[data-mood='thinking'] .lyah-mascot__eyes {
+  animation: lyah-mascot-blink 5s linear infinite;
+  animation-delay: -2.2s;
+}
+.lyah-mascot .lyah-mascot__thought {
+  animation: lyah-mascot-thought 2.1s ease-in-out infinite;
+}
+@keyframes lyah-mascot-thought {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translateY(1px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+
+/* Asleep: she dozes, breathes slowly, her z float away. */
+.lyah-mascot[data-mood='asleep'] .lyah-mascot__head {
+  animation: lyah-mascot-breathe 5.5s ease-in-out infinite;
+}
+.lyah-mascot[data-mood='asleep'] .lyah-mascot__tilt {
+  animation: lyah-mascot-doze 5.5s ease-in-out infinite;
+}
+@keyframes lyah-mascot-doze {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  45% {
+    transform: rotate(4deg) translateY(1px);
+  }
+  55% {
+    transform: rotate(4.5deg) translateY(1.2px);
+  }
+}
+.lyah-mascot .lyah-mascot__z {
+  animation: lyah-mascot-z 3s ease-in-out infinite;
+}
+.lyah-mascot .lyah-mascot__z--late {
+  animation-delay: 1.5s;
+}
+@keyframes lyah-mascot-z {
+  0% {
+    opacity: 0;
+    transform: translate(-3px, 4px) scale(0.7);
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, -5px) scale(1.1);
+  }
+}
+
+/* Needs you: she glances at her badge, then at you, and hops. */
+.lyah-mascot[data-mood='needs_you'] .lyah-mascot__head {
+  animation: lyah-mascot-hop 2.4s cubic-bezier(0.3, 0.7, 0.4, 1) infinite;
+}
+@keyframes lyah-mascot-hop {
+  0%,
+  55%,
+  100% {
+    transform: translateY(0);
+  }
+  65% {
+    transform: translateY(-3.2px) scale(1.02);
+  }
+  75% {
+    transform: translateY(0);
+  }
+  82% {
+    transform: translateY(-1.2px);
+  }
+  88% {
+    transform: translateY(0);
+  }
+}
+.lyah-mascot[data-mood='needs_you'] .lyah-mascot__look {
+  animation: lyah-mascot-call-look 2.4s ease-in-out infinite;
+}
+@keyframes lyah-mascot-call-look {
+  0%,
+  35% {
+    transform: translate(2px, -1.6px);
+  }
+  50%,
+  100% {
+    transform: translate(0, 0);
+  }
+}
+.lyah-mascot[data-mood='needs_you'] .lyah-mascot__tilt {
+  animation: lyah-mascot-call-tilt 2.4s ease-in-out infinite;
+}
+@keyframes lyah-mascot-call-tilt {
+  0%,
+  35% {
+    transform: rotate(4deg);
+  }
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+}
+.lyah-mascot[data-mood='needs_you'] .lyah-mascot__eyes {
+  animation: lyah-mascot-blink 2.4s linear infinite;
+  animation-delay: -0.95s;
+}
+.lyah-mascot .lyah-mascot__badge {
+  animation: lyah-mascot-pulse 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes lyah-mascot-pulse {
+  0%,
+  50%,
+  100% {
+    transform: scale(1);
+  }
+  65% {
+    transform: scale(1.22);
+  }
+  80% {
+    transform: scale(1);
+  }
+}
+
+/* Happy: she sways, her cheeks blush, gold stars twinkle. */
+.lyah-mascot[data-mood='happy'] .lyah-mascot__head {
+  animation: lyah-mascot-bounce 0.9s ease-in-out infinite;
+}
+@keyframes lyah-mascot-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.4px);
+  }
+}
+.lyah-mascot[data-mood='happy'] .lyah-mascot__tilt {
+  animation: lyah-mascot-sway 1.8s ease-in-out infinite;
+}
+@keyframes lyah-mascot-sway {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+.lyah-mascot[data-mood='happy'] .lyah-mascot__blush {
+  animation: lyah-mascot-blush-pulse 1.8s ease-in-out infinite;
+}
+@keyframes lyah-mascot-blush-pulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+.lyah-mascot[data-mood='happy'] .lyah-mascot__laurel {
+  animation: lyah-mascot-glow 1.8s ease-in-out infinite;
+}
+@keyframes lyah-mascot-glow {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+.lyah-mascot .lyah-mascot__star {
+  animation: lyah-mascot-twinkle 1.4s ease-in-out infinite;
+}
+.lyah-mascot .lyah-mascot__star + .lyah-mascot__star {
+  animation-delay: 0.7s;
+}
+@keyframes lyah-mascot-twinkle {
+  0%,
+  100% {
+    transform: scale(0.6) rotate(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.15) rotate(20deg);
+    opacity: 1;
+  }
+}
+
+/* « Réduire les animations »: still, each mood read from the drawing alone. */
+@media (prefers-reduced-motion: reduce) {
+  .lyah-mascot,
+  .lyah-mascot * {
+    animation: none !important;
+  }
+}
+
+/* Her place in the bar's pill, in the dot's stead: a little larger than the line, overflowing it a little. */
+.lyah-mascot--rail {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-block: -4px;
+}
+.lyah-mascot--preview {
+  width: 72px;
+  height: 72px;
+}
+.lyah-mascot-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.lyah-mascot-choice__switch {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+/* Red when the pill is red (Reveal cut, no model answers), amber otherwise, as the pill's own dot. */
+.lyah-mascot__badge circle:first-of-type {
+  fill: var(--nv-warning);
+}
+[data-tone='bad'] .lyah-mascot__badge circle:first-of-type {
+  fill: var(--nv-danger);
+}

@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 
 import { MeNav } from './MeNav';
 
+import { LyahMascotToggle } from '@/agent/mascot/LyahMascotToggle';
 import { isStandalone } from '@/pwa/install';
 import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { playsTheGame } from '@/rewards/api';
@@ -38,6 +39,15 @@ export function MyPreferencesPage({ user, onSignOut }: { user: Me; onSignOut: ()
         <Panel className="nv-enter" eyebrow="Ce navigateur" title="Apparence">
           <div className="me-prefs__body">
             <AppearanceChoice />
+          </div>
+        </Panel>
+        <Panel className="nv-enter" eyebrow="Ce navigateur" title="Visage de Lyah">
+          <div className="me-prefs__body">
+            <p className="me-prefs__text">
+              Dans la barre, à la place du point : Lyah se repose, réfléchit, dort, t’appelle ou sourit après
+              une vente.
+            </p>
+            <LyahMascotToggle />
           </div>
         </Panel>
         {seesHerMedia(user) ? (
