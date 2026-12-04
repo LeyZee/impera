@@ -57,6 +57,19 @@ describe('Équipe › Factures : le dépôt dans un seau S3 verrouillé (ADR 003
     expect(new Uint8Array(await request.arrayBuffer())).toEqual(BYTES);
   });
 
+  it('observes only the payload size before a PUT and still sends if the observer fails', async () => {
+    const bucket = provider(() => new Response(null, { status: 200 }));
+    const observations: number[] = [];
+    const store = createS3InvoiceStore(CONFIG, bucket.fetch, (bytes) => {
+      expect(bucket.requests).toHaveLength(0);
+      observations.push(bytes);
+      throw new Error('test logger is unavailable');
+    });
+    expect(await store.writeOnce(KEY, BYTES, SHA, LOCK)).toBe('written');
+    expect(observations).toEqual([BYTES.byteLength]);
+    expect(bucket.requests.map((request) => request.method)).toEqual(['PUT']);
+  });
+
   it('says « exists » when the key already holds an object (412)', async () => {
     const store = createS3InvoiceStore(CONFIG, provider(() => new Response(null, { status: 412 })).fetch);
     expect(await store.writeOnce(KEY, BYTES, SHA, LOCK)).toBe('exists');

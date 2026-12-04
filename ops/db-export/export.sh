@@ -118,6 +118,9 @@ case "$BACKUP_TARGET" in
     # A bucket with Object Lock refuses a PUT without an integrity checksum. Both forms are sent: the SHA-256 the
     # bucket checks and keeps, and Content-MD5 for a provider that still asks for it. Both are signed (SigV4).
     md5=$(md5sum "$work/$name" | cut -d ' ' -f 1)
+    if [ "${STORAGE_BUDGET_OBSERVE:-0}" = '1' ]; then
+      printf '{"event":"storage_budget_upload","bucketRole":"backups","bytes":%s}\n' "$size" >&2 || true
+    fi
     # The credentials go through stdin, never the command line (ps would show them).
     printf 'user = "%s:%s"\n' "$BACKUP_S3_ACCESS_KEY_ID" "$BACKUP_S3_SECRET_ACCESS_KEY" |
       curl --config - --fail-with-body --silent --show-error --max-time 900 \

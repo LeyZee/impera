@@ -75,7 +75,11 @@ function lockHolds(headers: Headers): boolean {
   return Number.isNaN(until.getTime()) || until.getTime() > Date.now();
 }
 
-export function createS3InvoiceStore(config: S3BucketConfig, fetchLike?: FetchLike): InvoiceObjectStore {
+export function createS3InvoiceStore(
+  config: S3BucketConfig,
+  fetchLike?: FetchLike,
+  observeUpload?: (bytes: number) => void,
+): InvoiceObjectStore {
   const client = new AwsClient({
     accessKeyId: config.accessKeyId,
     secretAccessKey: config.secretAccessKey,
@@ -151,6 +155,11 @@ export function createS3InvoiceStore(config: S3BucketConfig, fetchLike?: FetchLi
     async writeOnce(key, bytes, sha256, retainUntil, mediaType = 'application/pdf') {
       if (createHash('sha256').update(bytes).digest('hex') !== sha256) {
         throw new Error(`The SHA-256 given for ${key} is not that of its bytes`);
+      }
+      try {
+        observeUpload?.(bytes.byteLength);
+      } catch {
+        // A telemetry failure has no effect on a storage write.
       }
       const response = await call(key, {
         method: 'PUT',
