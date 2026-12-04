@@ -184,7 +184,8 @@ export function SettingsLayout(): JSX.Element {
               ),
             })}
         title={open?.label ?? 'Réglages'}
-        lead="Les réglages de toute l’agence."
+        // An unknown address has no lead: « les réglages de toute l'agence » would contradict its title.
+        {...(lost ? {} : { lead: 'Les réglages de toute l’agence.' })}
       />
       <div className="rgl-body" data-open={open === null ? undefined : ''}>
         <SettingsList groups={groups} />
