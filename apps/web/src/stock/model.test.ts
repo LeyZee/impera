@@ -15,6 +15,8 @@ import {
   headlineOf,
   herFocusOf,
   mediaCountOf,
+  paceOf,
+  paceSet,
   ringSub,
   unitsOf,
 } from './model';
@@ -104,6 +106,58 @@ describe('Coffre Impera model', () => {
   });
 });
 
+describe('a coffre without a rhythm (recette L02-11)', () => {
+  it('never says it holds the week while her rhythm asks nothing', () => {
+    const stock: ContentStock = {
+      asOf: NOW.toISOString(),
+      categories: [
+        category({
+          category: 'feed_video',
+          mode: 'bonus',
+          stockUnits: 0,
+          daysAhead: null,
+          target: null,
+          lacking: 0,
+        }),
+        category({
+          category: 'script',
+          mode: 'bonus',
+          stockUnits: 0,
+          daysAhead: null,
+          target: null,
+          lacking: 0,
+        }),
+      ],
+      media: [],
+    };
+    expect(paceSet(stock)).toBe(false);
+    const headline = headlineOf(stock, NOW);
+    expect(headline.tone).toBe('warn');
+    expect(headline.title).toBe('Aucun rythme réglé');
+    expect(headline.lead).toContain('onglet Tournage');
+    expect(headline.lead).toContain('Rien en stock');
+    expect(paceOf(category({ category: 'feed_video', mode: 'bonus' }), false)).toBe('Rythme à régler');
+  });
+
+  it('counts a minimum lacking even where no platform has days', () => {
+    const stock: ContentStock = {
+      asOf: NOW.toISOString(),
+      categories: [
+        category({
+          category: 'script',
+          mode: 'count',
+          stockUnits: 0,
+          target: 2,
+          daysAhead: null,
+          lacking: 2,
+        }),
+      ],
+      media: [],
+    };
+    expect(headlineOf(stock, NOW)).toMatchObject({ title: 'Il manque des médias', tone: 'warn' });
+  });
+});
+
 describe('ringSub', () => {
   it('counts a minimum against its target, and a bonus without one', () => {
     expect(ringSub(category({ category: 'script', mode: 'count', stockUnits: 4, target: 4 }))).toBe(
@@ -173,6 +227,25 @@ describe('her coffre says what Aujourd’hui says (recette du 27/11, MOD-01, MOD
     expect(herFocusOf({ ...stock, categories: stock.categories.slice(2) }, day(1), 1).category).toBe(
       'script',
     );
+  });
+
+  it('never calls her coffre full when the agency set no advance (L04-01)', () => {
+    const none = (units: number): ContentStock => ({
+      ...stock,
+      categories: [
+        category({ category: 'feed_video', mode: 'bonus', stockUnits: units, target: null, lacking: 0 }),
+      ],
+    });
+    expect(herFocusOf(none(0), null, 0)).toMatchObject({
+      title: 'Ton coffre est vide pour l’instant',
+      full: false,
+    });
+    expect(herFocusOf(none(1), null, 0)).toMatchObject({ title: 'Ton coffre se remplit', full: false });
+    const held: ContentStock = {
+      ...stock,
+      categories: [category({ category: 'feed_video', stockUnits: 7, daysAhead: 7, target: 7, lacking: 0 })],
+    };
+    expect(herFocusOf(held, null, 0)).toMatchObject({ title: 'Ton coffre est plein d’avance', full: true });
   });
 
   it('draws a ring without a target empty at nothing, never full (MOD-11)', () => {

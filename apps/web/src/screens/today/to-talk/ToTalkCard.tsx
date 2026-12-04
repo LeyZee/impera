@@ -11,7 +11,16 @@ import './to-talk.css';
  * who wait, then the new ones, then the big payers gone quiet; each with his tier, what he spent and when he last
  * bought, as Reveal shows it. A doubt on age is said in red and never listed: a human lifts it first.
  */
-export function ToTalkCard({ creatorId, now }: { creatorId: string; now: Date }): JSX.Element | null {
+export function ToTalkCard({
+  creatorId,
+  now,
+  calls = true,
+}: {
+  creatorId: string;
+  now: Date;
+  /** Its lead in neon; soft while the shift's card calls first, one neon on the page (recette 04/12, L03-09). */
+  calls?: boolean;
+}): JSX.Element | null {
   const read = useToTalk(creatorId);
   const data = read.data;
   // Silent while it loads or fails: the hero's « Ouvrir Suivi » stays the way in.
@@ -31,7 +40,7 @@ export function ToTalkCard({ creatorId, now }: { creatorId: string; now: Date })
       </header>
       {empty ? <p className="tt-empty">Personne n’attend : tout le monde a sa réponse.</p> : null}
       {first === undefined ? null : (
-        <Lead fan={first} creatorId={creatorId} now={now} silent={data.silent[0] === first} />
+        <Lead fan={first} creatorId={creatorId} now={now} silent={data.silent[0] === first} calls={calls} />
       )}
       <Group title="Payeurs qui attendent" fans={others(data.waiting)} creatorId={creatorId} now={now} />
       <Group title="Nouveaux à accueillir" fans={others(data.newcomers)} creatorId={creatorId} now={now} />
@@ -111,11 +120,13 @@ function Lead({
   creatorId,
   now,
   silent,
+  calls,
 }: {
   fan: ToTalkFan;
   creatorId: string;
   now: Date;
   silent: boolean;
+  calls: boolean;
 }): JSX.Element {
   const when = whenOf(fan, now);
   return (
@@ -134,7 +145,7 @@ function Lead({
       <Link
         to="/suivi"
         search={{ conversation: fan.conversationId, creatrice: creatorId }}
-        className="nv-btn nv-btn--neon tt-lead__go"
+        className={`nv-btn ${calls ? 'nv-btn--neon' : 'nv-btn--soft'} tt-lead__go`}
       >
         {silent ? 'Voir avant de le relancer' : 'Voir sa conversation'}
       </Link>

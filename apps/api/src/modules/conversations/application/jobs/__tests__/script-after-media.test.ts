@@ -75,6 +75,7 @@ function world(
       idsInState: unused,
       idOfFan: unused,
       isHeldBy: unused,
+      isAgeHoldCleared: unused,
     },
     messages: {
       insertIfNew: unused,
@@ -103,6 +104,7 @@ function world(
       append: () => Promise.resolve(1),
       publish: () => Promise.resolve(),
       list: unused,
+      last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
       scriptsExhaustedSaid: unused,

@@ -102,6 +102,40 @@ export const sendFeedback = (shiftId: string, body: PutShiftFeedbackBody): Promi
 export const stepIncident = (feedbackId: string, step: ShiftIncidentStep): Promise<FeedbackOutcome> =>
   write('POST', `/v1/scheduling/shift-feedback/${feedbackId}/incident`, { step });
 
+/** What « Vu » or « Réglé » answered, said as the screen says it. */
+export type IncidentStepOutcome =
+  { readonly kind: 'ok' } | { readonly kind: 'refused'; readonly text: string } | { readonly kind: 'failed' };
+
+const REPORT_INCIDENT_ERRORS: Readonly<Record<string, string>> = {
+  shift_report_not_found: 'Ce rapport n’existe plus, ou ne porte pas d’incident : la liste est relue.',
+  shift_incident_forbidden: 'Ton propre incident se suit par quelqu’un d’autre.',
+  role_forbidden: 'Ton rôle ne permet pas ce geste.',
+};
+
+/**
+ * « Vu » or « Réglé » on an end-of-shift report's incident (recette L08-A01), as on a mini feedback's: the server
+ * answers the report, which the list read again shows.
+ */
+export async function stepReportIncident(
+  reportId: string,
+  step: ShiftIncidentStep,
+): Promise<IncidentStepOutcome> {
+  try {
+    const response = await fetch(`/v1/scheduling/shift-reports/${reportId}/incident`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ step }),
+    });
+    if (response.ok) return { kind: 'ok' };
+    const parsed = ApiErrorSchema.safeParse(await response.json().catch(() => null));
+    const text = parsed.success ? REPORT_INCIDENT_ERRORS[parsed.data.error.code] : undefined;
+    return text === undefined ? { kind: 'failed' } : { kind: 'refused', text };
+  } catch {
+    return { kind: 'failed' };
+  }
+}
+
 /** After a write: the feedbacks, and the planning they hang on. */
 export function useRefreshFeedbacks(): () => Promise<void> {
   const client = useQueryClient();

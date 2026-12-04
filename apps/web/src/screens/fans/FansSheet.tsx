@@ -9,7 +9,7 @@ import { useDeferredValue, useId, useState, type JSX } from 'react';
 import { FANS_ERRORS, fansErrorKind, useFans } from './api';
 import './fans.css';
 import { EMPTY_LINES, FILTERS, PERIOD_LABELS, SORT_LABELS, countLine, filterLabel, verdictOf } from './model';
-import { CutIsland, Line, Verdict, useAiSwitch, useNow } from './parts';
+import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
 
 import { Reader } from '@/screens/tracking/Reader';
 import '@/screens/tracking/tracking.css';
@@ -39,7 +39,7 @@ export function FansSheet({
   const [period, setPeriod] = useState<AgencyPeriod>('month');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<string | null>(null);
-  const { cut, failure, switchAi, undo } = useAiSwitch();
+  const { cuts, failure, switchAi, undo } = useAiSwitch();
   const q = useDeferredValue(search);
   const fans = useFans({ creatorId, filter, sort, period, q });
   const now = useNow();
@@ -212,7 +212,7 @@ export function FansSheet({
       ) : (
         list
       )}
-      <CutIsland cut={cut} onUndo={() => void undo()} />
+      <CutIslands cuts={cuts} onUndo={(conversationId) => void undo(conversationId)} />
     </div>
   );
 }

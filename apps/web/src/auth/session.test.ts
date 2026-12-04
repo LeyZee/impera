@@ -49,6 +49,22 @@ describe('dashboard session', () => {
     expect(await signIn('a@example.test', 'x')).toBe('unavailable');
   });
 
+  it('says a member who left that his account is closed, and only on its own code (Charles, 04/12, L03-30)', async () => {
+    answer(403, {
+      error: {
+        code: 'account_closed_forbidden',
+        message: 'Ce compte est fermé',
+        details: {},
+        requestId: 'r1',
+      },
+    });
+    expect(await signIn('a@example.test', 'x')).toBe('account_closed');
+    answer(403, {
+      error: { code: 'origin_forbidden', message: 'Origine non autorisée', details: {}, requestId: 'r2' },
+    });
+    expect(await signIn('a@example.test', 'x')).toBe('unavailable');
+  });
+
   it('asks for the code when the password was right on an account whose code is active (ADR 0046)', async () => {
     answer(200, { twoFactorRedirect: true });
     expect(await signIn('a@example.test', 'x')).toBe('code_required');

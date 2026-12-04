@@ -6,6 +6,7 @@ import {
   PlatformAccountIdSchema,
   ShiftFeedbackIdSchema,
   ShiftIdSchema,
+  ShiftReportIdSchema,
   TeamMemberIdSchema,
 } from './ids';
 import { CurrencySchema } from './money';
@@ -217,10 +218,36 @@ export type ShiftIncidentStepBody = z.infer<typeof ShiftIncidentStepBodySchema>;
 export const ShiftFeedbackQuerySchema = z.object({ period: PayPeriodSchema.optional() });
 export type ShiftFeedbackQuery = z.infer<typeof ShiftFeedbackQuerySchema>;
 
+/**
+ * An end-of-shift report's incident not « Réglé » yet (recette L08-A01), on the agency's list of incidents to follow
+ * beside the mini feedbacks': « Vu » and « Réglé » go to `POST /v1/scheduling/shift-reports/:shiftReportId/incident`.
+ */
+export const ReportIncidentLineSchema = z.object({
+  id: ShiftReportIdSchema,
+  shiftId: ShiftIdSchema,
+  creatorId: CreatorIdSchema,
+  platformAccountId: PlatformAccountIdSchema,
+  memberId: TeamMemberIdSchema,
+  period: PayPeriodSchema,
+  incident: z.string(),
+  /** When the report was first made: the incident's moment. */
+  createdAt: z.iso.datetime(),
+  incidentSeenAt: z.iso.datetime().nullable(),
+  incidentResolvedAt: z.iso.datetime().nullable(),
+  shiftStartsAt: z.iso.datetime(),
+  shiftEndsAt: z.iso.datetime(),
+});
+export type ReportIncidentLine = z.infer<typeof ReportIncidentLineSchema>;
+
 export const ShiftFeedbackListSchema = z.object({
   feedbacks: z.array(
     ShiftFeedbackSchema.extend({ shiftStartsAt: z.iso.datetime(), shiftEndsAt: z.iso.datetime() }),
   ),
+  /**
+   * Without a period: the incidents of end-of-shift reports not « Réglé » yet, read as the reports are (recette
+   * L08-A01), the most recent first. Empty with a period: the period's reports carry their own.
+   */
+  reportIncidents: z.array(ReportIncidentLineSchema).default([]),
   /**
    * With a period, for the agency: the shifts left without their feedback (retour léger, 26/11), a later shift of their
    * member having opened its own. Empty without a period and for anyone else.

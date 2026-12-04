@@ -36,7 +36,12 @@ async function send<T>(
 }
 
 /** Who plays: a chatter. The owner, a manager and a creator have no case here (§ 20). */
-export const playsTheGame = (user: Me): boolean => user.role === 'operator' && user.team?.role === 'chatter';
+export const playsTheGame = (user: Me): boolean =>
+  user.role === 'operator' &&
+  user.team?.role === 'chatter' &&
+  // A suspended or gone chatter is out of the game: his Aujourd'hui says why, nothing else (recette 04/12, L03-29).
+  user.team.status !== 'suspended' &&
+  user.team.status !== 'left';
 
 /** The session's trophy case; read again every minute, a gain is noted by a job. */
 export function useMyTrophyCase(enabled: boolean): UseQueryResult<TrophyCase> {

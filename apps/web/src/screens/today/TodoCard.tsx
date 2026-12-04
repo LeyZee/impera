@@ -49,7 +49,9 @@ export function TodoCard({
   const now = useNow();
   // His linked browsers: none yet, and the extension joins the list. A read that fails says nothing.
   const links = useQuery({ queryKey: ['extension-links'], queryFn: fetchExtensionLinks, retry: false });
-  const unlinked = links.data?.length === 0;
+  // Not for a member who is out of work (suspended, gone): he has no shift to equip for (recette 04/12, L03-29).
+  const atWork = user.team?.status !== 'suspended' && user.team?.status !== 'left';
+  const unlinked = atWork && links.data?.length === 0;
 
   const list = reports.list;
   const accounts = new Map((list?.accounts ?? []).map((account) => [account.id, account]));
@@ -118,7 +120,7 @@ export function TodoCard({
             index={index++}
             tone="due"
             title="Installer et relier l’extension"
-            sub="Ton outil de travail pendant le shift : à faire une fois sur ton ordinateur, avant ton premier shift."
+            sub="Ton outil de travail pendant le shift : à faire une fois sur ton ordinateur."
             go="Installer"
             to="/aide/extension"
           />

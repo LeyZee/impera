@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
-import { McpGrantSchema, REAUTHENTICATION_ERROR_CODE } from '@impera/contracts';
+import { McpGrantSchema, REAUTHENTICATION_ERROR_CODE, type McpGrant } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AgentsSection, claudeCodeCommand, grantState, labelProblem, serverUrl } from './AgentsSection';
+import {
+  AgentsSection,
+  claudeCodeCommand,
+  daysLeft,
+  grantState,
+  labelProblem,
+  serverUrl,
+} from './AgentsSection';
 import { CAPABILITY_CHOICES } from './capabilities';
 
 /** Invented accesses and an invented token: nothing real. */
@@ -89,6 +96,22 @@ describe('the rules of the screen', () => {
     expect(claudeCodeCommand(url, TOKEN)).toBe(
       `claude mcp add --transport http impera http://localhost:5173/v1/mcp --header "Authorization: Bearer ${TOKEN}"`,
     );
+  });
+
+  it('counts the days left on the calendar: 30 the day a 30-day token is made, 0 on its last (recette L08-D16)', () => {
+    const now = new Date(2026, 10, 20, 9, 0);
+    const at = (days: number, hour: number): McpGrant =>
+      McpGrantSchema.parse({ ...LIVE, expiresAt: new Date(2026, 10, 20 + days, hour, 0).toISOString() });
+    expect(daysLeft(at(30, 9), new Date(now.getTime() + 60_000))).toBe(30);
+    expect(daysLeft(at(0, 18), now)).toBe(0);
+    expect(daysLeft(at(1, 1), now)).toBe(1);
+  });
+
+  it('stops the name where the server would refuse it', async () => {
+    serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    expect(screen.getByLabelText('Nom de l’agent').getAttribute('maxlength')).toBe('40');
   });
 
   it('tells a live access from a revoked or an expired one', () => {
@@ -197,6 +220,41 @@ describe('Réglages › Agents connectés', () => {
       await screen.findByText('Pour créer ce jeton, confirme ton mot de passe et ton code.'),
     ).toBeTruthy();
     expect(screen.queryByLabelText('Jeton de l’agent')).toBeNull();
+  });
+
+  it('creates the token once the password and the code are confirmed (recette L08-D01)', async () => {
+    const calls = serve({
+      [`GET ${GRANTS}`]: [
+        { status: 200, body: { items: [] } },
+        { status: 200, body: { items: [LIVE] } },
+      ],
+      [`POST ${GRANTS}`]: [
+        { status: 403, body: apiError(REAUTHENTICATION_ERROR_CODE) },
+        { status: 201, body: { ...LIVE, token: TOKEN } },
+      ],
+      'POST /v1/auth/reauthenticate': [{ status: 204 }],
+      'GET /v1/creators': [CREATORS],
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Claude du PC' } });
+    fireEvent.click(screen.getByRole('switch', { name: /^Chiffres et état/u }));
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
+    const confirm = await screen.findByRole('button', { name: 'Confirmer' });
+    // The prompt's form stands on its own: inside the creation form, the browser would drop it and « Confirmer »
+    // would submit the creation natively, reloading the page.
+    expect(confirm.closest('form')?.parentElement?.closest('form') ?? null).toBeNull();
+    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'staple battery horse' } });
+    fireEvent.change(screen.getByLabelText('Code à 6 chiffres ou de secours'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(confirm);
+    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
+      GRANTS,
+      '/v1/auth/reauthenticate',
+      GRANTS,
+    ]);
   });
 
   it('revokes after a confirmation', async () => {

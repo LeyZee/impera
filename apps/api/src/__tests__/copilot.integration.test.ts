@@ -1,4 +1,5 @@
 import {
+  ConversationDetailSchema,
   CopilotDraftViewSchema,
   CopilotSwitchesSchema,
   CopilotVerdictResultSchema,
@@ -409,6 +410,63 @@ describe('copilot panel (ADR 0086)', () => {
       headers: { 'x-extension-link': token },
     });
     expect([watch.statusCode, codeOf(watch)]).toEqual([403, 'trend_watch_forbidden']);
+  });
+
+  it('takes a draft copied from Suivi as placed, on the conversation’s rights, and says her account sends nothing (L03-23)', async () => {
+    const onShift = await chatter({ from: -30, to: 60 });
+    const { draft, conversation } = await readyDraft('Marc', onShift.cookie);
+    const base = `/v1/conversations/${conversation.conversationId}`;
+    const detail = await call('GET', `${base}?creatorId=${nora.creatorId}`, onShift.cookie);
+    expect(detail.statusCode).toBe(200);
+    // Her account's write guard is off (the default): Suivi offers to copy instead of « Valider ».
+    expect(ConversationDetailSchema.parse(detail.json()).sendable).toBe(false);
+    const away = await chatter();
+    const refused = await call(
+      'POST',
+      `${base}/drafts/${draft.draftId}/placed?creatorId=${nora.creatorId}`,
+      away.cookie,
+      { edited: false },
+    );
+    // A chatter off shift reaches neither the conversation nor its draft.
+    expect([403, 404]).toContain(refused.statusCode);
+    // A draft of another conversation is not this one's, whatever his rights here (relecture Sécurité, 04/12).
+    const other = await readyDraft('Julien', onShift.cookie);
+    const crossed = await call(
+      'POST',
+      `${base}/drafts/${other.draft.draftId}/placed?creatorId=${nora.creatorId}`,
+      onShift.cookie,
+      { edited: false },
+    );
+    expect([crossed.statusCode, codeOf(crossed)]).toEqual([404, 'draft_not_found']);
+    expect(await draftRow(other.draft.draftId)).toMatchObject({ status: 'pending', placedAt: null });
+    // His age in doubt: nothing is copied into Reveal for him, by this route either (ADR 0178 § 2).
+    const [fan] = await test.admin.db
+      .select({ fanId: schema.conversations.fanId })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.id, conversation.conversationId));
+    const flagsOf = (flags: object) =>
+      test.admin.db
+        .update(schema.fans)
+        .set({ flags })
+        .where(eq(schema.fans.id, fan?.fanId ?? ''));
+    await flagsOf({ ageDisputed: { since: '2026-12-01T10:00:00.000Z', by: 'human' } });
+    const muted = await call(
+      'POST',
+      `${base}/drafts/${draft.draftId}/placed?creatorId=${nora.creatorId}`,
+      onShift.cookie,
+      { edited: false },
+    );
+    expect([muted.statusCode, codeOf(muted)]).toEqual([409, 'age_in_doubt_conflict']);
+    expect(await draftRow(draft.draftId)).toMatchObject({ status: 'pending', placedAt: null });
+    await flagsOf({});
+    const placed = await call(
+      'POST',
+      `${base}/drafts/${draft.draftId}/placed?creatorId=${nora.creatorId}`,
+      onShift.cookie,
+      { edited: true },
+    );
+    expect(placed.statusCode).toBe(204);
+    expect(await draftRow(draft.draftId)).toMatchObject({ status: 'pending', placedBy: onShift.userId });
   });
 
   it('places nothing for a fan whose age is in doubt, and lets it through once lifted (ADR 0178 § 2)', async () => {

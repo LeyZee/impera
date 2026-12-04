@@ -218,7 +218,9 @@ export function createSetupReader(
           MemberRow,
           sql`select m.id, m.team_role, ${invitationOf('member_id', sql`m.id`)} as invitation,
                 (u.two_factor_enabled or exists (select 1 from passkey p where p.user_id = u.id)) as second_factor,
-                exists (select 1 from extension_links l where l.user_id = u.id and l.revoked_at is null) as extension,
+                -- Linked once the extension presented its code: a code made and never pasted is not (recette L08-D06).
+                exists (select 1 from extension_links l
+                        where l.user_id = u.id and l.revoked_at is null and l.last_used_at is not null) as extension,
                 exists (select 1 from sales_feed_chatters c where c.member_id = m.id) as linked,
                 (select count(*) from creators c where c.id = any(u.creator_ids) and c.archived_at is null)
                   as creators,

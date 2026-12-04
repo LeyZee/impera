@@ -24,7 +24,6 @@ const manager: Me = {
   team: { role: 'manager', status: 'active' },
   teamScope: 'agency',
 };
-const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
@@ -71,8 +70,8 @@ function renderApp(user: Me, path: string): void {
 }
 
 /**
- * Before any creator exists (DASH-13): only the owner adds one (Créatrices), so only he is asked to; a manager or an
- * operator reads that none is entrusted to him yet, with no button that leads to a screen where he can add nothing.
+ * Before any creator exists (DASH-13): only the owner adds one (Créatrices), so only he is asked to; a manager
+ * reads that none is entrusted to him yet, with no button that leads to a screen where he can add nothing.
  */
 describe('the Dashboard and Suivi before any creator, as each role opens them', () => {
   it('asks the owner for his first creator, on the Dashboard and in Suivi', async () => {
@@ -85,8 +84,8 @@ describe('the Dashboard and Suivi before any creator, as each role opens them', 
     expect(screen.getByRole('link', { name: 'Aller à Créatrices' })).toBeDefined();
   });
 
-  it('never asks a manager nor an operator to add one: none is entrusted to him yet', async () => {
-    for (const user of [manager, operator]) {
+  it('never asks a manager to add one: none is entrusted to him yet', async () => {
+    for (const user of [manager]) {
       renderApp(user, '/');
       expect(await screen.findByText(/ne t’est confiée/u), user.team?.role ?? user.role).toBeDefined();
       expect(

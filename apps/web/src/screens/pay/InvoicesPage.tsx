@@ -5,7 +5,7 @@ import { useId, useState, type JSX, type ReactNode } from 'react';
 import { AnswerDialog, DetailDialog, InvoiceRow, SettleDialog } from './InvoiceRow';
 import { InvoiceYears } from './InvoiceYears';
 import { PayNav } from './PayNav';
-import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod } from './data';
+import { useAgencySettingsDown, useAgencyToday, useCurrentPeriod, useShownPeriod } from './data';
 import { Empty, Loading, PayoutHoldLine, PeriodArrows, Unreachable } from './parts';
 
 import { useInvoices, useInvoiceYears } from '@/invoices/api';
@@ -13,7 +13,7 @@ import { usePayPeriod } from '@/payroll/api';
 import '@/payroll/pay.css';
 import { useSchedulingSettings } from '@/reports/api';
 import '@/reports/reports.css';
-import { amountText, previousPeriod } from '@/reports/model';
+import { amountText } from '@/reports/model';
 import '@/scheduling/scheduling.css';
 import { useMembers } from '@/screens/team/api';
 import '@/screens/team/team.css';
@@ -52,18 +52,17 @@ export function InvoicesPage({
   const id = useId();
   const owner = user.role === 'owner';
   const current = useCurrentPeriod();
+  const shown = useShownPeriod(chosen, owner);
   const down = useAgencySettingsDown();
   const today = useAgencyToday();
   const timeZone = useSchedulingSettings().data?.timeZone ?? null;
   const members = useMembers();
   const [opened, setOpened] = useState<Opened | null>(null);
 
-  // A member read over a year, else the team by quinzaine: the one shown first is the last one ended, documents being
-  // issued at a period's validation.
+  // A member read over a year, else the team by quinzaine: the one every tab of Paie opens on (recette L05-098).
   const memberId = member === null ? undefined : TeamMemberIdSchema.safeParse(member).data;
   const whose = memberId === undefined ? {} : { memberId };
-  const period =
-    memberId === undefined ? (chosen ?? (current === null ? null : previousPeriod(current))) : null;
+  const period = memberId === undefined ? shown : null;
   const contests = useInvoices({ acceptance: ['contested'], ...whose });
   const dues = useInvoices({ due: ['soon', 'overdue'], ...whose });
   const byPeriod = useInvoices(period === null ? null : { period });

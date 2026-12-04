@@ -328,17 +328,25 @@ export function MySwaps({
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const open = mine.filter((swap) => swap.status === 'proposed').length;
+  // Received and waiting for his answer: shown at the page's top, counted here too, never « Aucun » (L03-07).
+  const received = list.swapRequests.filter(
+    (swap) => swap.targetMemberId === memberId && swap.status === 'proposed',
+  ).length;
   const names = namesOf(list);
   return (
     <details className="nv-disclosure nv-plate sc-fold">
       <summary>
         <span className="nv-disclosure__title">Mes échanges</span>
         <span className="nv-disclosure__sum">
-          {mine.length === 0
-            ? 'Aucun ces deux dernières semaines'
-            : open === 0
-              ? `${String(mine.length)} ces deux dernières semaines`
-              : `${String(open)} en attente de réponse`}
+          {received > 0
+            ? received === 1
+              ? '1 reçu, à répondre en haut'
+              : `${String(received)} reçus, à répondre en haut`
+            : mine.length === 0
+              ? 'Aucun ces deux dernières semaines'
+              : open === 0
+                ? `${String(mine.length)} ces deux dernières semaines`
+                : `${String(open)} en attente de réponse`}
         </span>
       </summary>
       <div className="nv-disclosure__body">

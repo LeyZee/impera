@@ -1,7 +1,7 @@
 import { awayReleaseReason } from '../../domain/away';
 import type { AwayHolds, Clock, JobLogger, UnitOfWork } from '../../domain/ports';
 import { nextState } from '../../domain/state-machine';
-import { appendEvent } from '../journal';
+import { endTakeover } from '../release';
 
 /** Conversations handed back per run: an agency holds far fewer, the next minute takes any rest. */
 const RELEASE_BATCH = 200;
@@ -39,16 +39,13 @@ export function createReleaseUnavailableJob({ uow, clock, holds }: ReleaseUnavai
             );
             return false;
           }
-          await appendEvent(
+          await endTakeover(
             tx,
             conversation,
             {
-              type: 'takeover_ended',
-              payload: {
-                conversationId: conversation.id,
-                userId: hold.userId,
-                reason: awayReleaseReason(hold.status),
-              },
+              conversationId: conversation.id,
+              userId: hold.userId,
+              reason: awayReleaseReason(hold.status),
             },
             { actor: 'system', correlationId: `release_unavailable:${conversation.id}`, at: clock.now() },
           );

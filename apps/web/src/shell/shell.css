@@ -141,6 +141,11 @@
   flex: none;
   margin-left: auto;
 }
+/* A sales read stopped (recette L08-D02): a still red dot at Réglages' row end, on the icon's corner without labels. */
+.nv-rail__alarm {
+  flex: none;
+  margin-left: auto;
+}
 .nv-rail__item:hover {
   color: var(--nv-ink);
 }
@@ -1603,6 +1608,13 @@
   .nv-rail__agent::before {
     display: none;
   }
+  .nv-rail__item .nv-rail__alarm {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    margin: 0;
+    box-shadow: var(--nv-shadow-cutout);
+  }
   /* Icons only: the count sits on the icon's corner. */
   .nv-rail__item .nv-rail__count {
     position: absolute;
@@ -1611,7 +1623,7 @@
     margin: 0;
     /* Over the icon's corner: an opaque ground, so the drawing never shows through the figure. */
     background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
-    box-shadow: 0 0 0 2px var(--nv-surface-raised);
+    box-shadow: var(--nv-shadow-cutout);
   }
   /* Icons only: a family heading becomes a hairline, which says the same without words. */
   .nv-rail__heading {
@@ -1754,7 +1766,14 @@
     position: absolute;
     top: 4px;
     left: calc(50% + 8px);
-    box-shadow: 0 0 0 2px var(--nv-surface-raised);
+    box-shadow: var(--nv-shadow-cutout);
+  }
+  .nv-rail__item .nv-rail__alarm {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    margin: 0;
+    box-shadow: var(--nv-shadow-cutout);
   }
   /* The phone's bar: the count on the icon's corner, as on the icons-only rail. */
   .nv-rail__item .nv-rail__count {
@@ -1764,7 +1783,7 @@
     margin: 0;
     /* Over the icon's corner: an opaque ground, so the drawing never shows through the figure. */
     background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
-    box-shadow: 0 0 0 2px var(--nv-surface-raised);
+    box-shadow: var(--nv-shadow-cutout);
   }
   .nv-rail__item[aria-current='page'],
   .nv-rail__more[data-current='true'],
@@ -2410,6 +2429,15 @@ label.nv-notif__row {
 .nv-rail__under .nv-count {
   display: none;
 }
+/* Réglages under « Plus » with its sales read stopped: its red dot on the corner, over the quiet one of the counts. */
+.nv-rail__under .nv-rail__alarm {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 8px);
+  z-index: 1;
+  margin: 0;
+  box-shadow: var(--nv-shadow-cutout);
+}
 .nv-rail__under:has(.nv-count)::after {
   content: '';
   position: absolute;
@@ -2419,7 +2447,7 @@ label.nv-notif__row {
   height: 8px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-ink-muted);
-  box-shadow: 0 0 0 2px var(--nv-surface-raised);
+  box-shadow: var(--nv-shadow-cutout);
 }
 
 /* ───────────── /extension/lier (ADR 0067, amendement du 19/11): where to click, the icon in sight or behind the puzzle.

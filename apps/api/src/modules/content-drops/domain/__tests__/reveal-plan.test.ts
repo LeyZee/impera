@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { addDays, wallClockToInstant } from '../../../scheduling/pure';
 import {
+  isRevealPublicCategory,
   planRevealWeek,
+  publicOutputRefusal,
   spreadDays,
   type MediaIntensity,
   type PlannableMedia,
@@ -167,5 +169,35 @@ describe('her Reveal week (ADR 0136, CR-08 lot b)', () => {
       .filter((output) => output.output === 'video_feed')
       .map((output) => output.fileId);
     expect(feeds).toEqual(['f1', 'f2']);
+  });
+});
+
+describe('publicOutputRefusal (recette L08-B01)', () => {
+  it('goes out in public only described, validated, and soft or suggestive', () => {
+    expect(publicOutputRefusal([])).toBe('not_described_for_public');
+    expect(publicOutputRefusal([{ validated: false, intensity: null }])).toBe('not_described_for_public');
+    expect(
+      publicOutputRefusal([
+        { validated: true, intensity: 'soft' },
+        { validated: false, intensity: null },
+      ]),
+    ).toBe('not_described_for_public');
+    for (const intensity of ['explicit', 'hardcore', 'not_visible', 'unknown'])
+      expect(publicOutputRefusal([{ validated: true, intensity }]), intensity).toBe(
+        'too_explicit_for_public',
+      );
+    expect(
+      publicOutputRefusal([
+        { validated: true, intensity: 'soft' },
+        { validated: true, intensity: 'suggestive' },
+      ]),
+    ).toBeNull();
+  });
+
+  it('guards the video of the public feed and the story, never a session for her subscribers', () => {
+    expect(isRevealPublicCategory('feed_video')).toBe(true);
+    expect(isRevealPublicCategory('reveal_story')).toBe(true);
+    expect(isRevealPublicCategory('feed_shoot')).toBe(false);
+    expect(isRevealPublicCategory('whale_gift')).toBe(false);
   });
 });

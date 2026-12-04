@@ -168,8 +168,16 @@ export const ShiftReportSchema = z
     correctsId: ShiftReportIdSchema.nullable(),
     amount: MoneySchema.extend({ amountMinor: AmountMinorSchema }),
     comment: z.string().nullable(),
-    /** What went wrong during the shift, said to the agency; `null` when nothing did. */
+    /**
+     * What went wrong during the shift, said to the agency; `null` when nothing did. Followed as the mini feedback's
+     * (recette L08-A01): the owner and the active managers are told at once, and say « Vu » then « Réglé »
+     * (`POST /v1/scheduling/shift-reports/:shiftReportId/incident`, `ShiftIncidentStepBodySchema`).
+     */
     incident: z.string().nullable(),
+    /** When the owner or a manager said « Vu » on its incident; « Réglé » counts as seen. Null without an incident. */
+    incidentSeenAt: z.iso.datetime().nullable().default(null),
+    /** When the owner or a manager said « Réglé » on its incident. Null without an incident or until then. */
+    incidentResolvedAt: z.iso.datetime().nullable().default(null),
     status: ShiftReportStatusSchema,
     version: z.number().int().min(1),
     byAgency: z.boolean(),

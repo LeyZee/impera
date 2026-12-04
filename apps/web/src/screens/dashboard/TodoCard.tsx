@@ -10,6 +10,7 @@ import {
   firstPayoutItem,
   lateItems,
   reportItems,
+  salesFeedItems,
   TODO_SHOWN,
   todoItems,
   vatGapItems,
@@ -26,6 +27,8 @@ import { useOnDuty } from '@/scheduling/api';
 import { useNow } from '@/scheduling/useNow';
 import { useWaitingMessages } from '@/screens/today/to-agency/api';
 import { useNotTakenDelay } from '@/settings/alerts/api';
+import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
+import { platformName } from '@/settings/sales-feed/shown';
 import { useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 
 /**
@@ -55,6 +58,8 @@ export function TodoCard({
   const onDuty = useOnDuty(forOwner || reviewsReports);
   // After the agency's delay of « chatteur pas là » (ADR 0094 § 1), none while it is not set.
   const delay = useNotTakenDelay(forOwner || reviewsReports);
+  // A sales read stopped (a key refused or revoked, recette L08-D02): the owner's, who alone connects the key again.
+  const feeds = useQuery({ ...salesFeedsQuery, enabled: forOwner }).data;
   // A VAT its rules say apart from the platform's (L01-16): the owner's, who sets the rules.
   const payRules = usePayRules(forOwner);
   // Her share at Reveal apart from her percentage (L01-16): each creator's, read as her Compte reads it.
@@ -87,6 +92,7 @@ export function TodoCard({
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
     [...(forOwner ? vatGapItems(payRules.data) : []), ...shares],
+    forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
   );
   if (items.length === 0 && written.length === 0) return null;
   const count = items.length + written.length;

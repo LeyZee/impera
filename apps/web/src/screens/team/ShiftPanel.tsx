@@ -57,6 +57,8 @@ export interface ShiftStart {
   readonly day: string;
   readonly hours?: { readonly startMinute: number; readonly endMinute: number };
   readonly fill?: Fill;
+  /** Opened from an « À pourvoir » stretch: the panel says « Pourvoir un shift » (recette L02-24). */
+  readonly open?: boolean;
 }
 
 /**
@@ -242,7 +244,13 @@ export function ShiftPanel({
 
   return (
     <Dialog
-      title={fill !== undefined ? 'Pourvoir un shift' : weekly ? 'Nouveau modèle de shift' : 'Nouveau shift'}
+      title={
+        fill !== undefined || start.open === true
+          ? 'Pourvoir un shift'
+          : weekly
+            ? 'Nouveau modèle de shift'
+            : 'Nouveau shift'
+      }
       lead={
         fill === undefined
           ? `À l’heure de l’agence (${cityOf(zone)}).`

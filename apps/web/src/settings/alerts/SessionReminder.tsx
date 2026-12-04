@@ -91,7 +91,7 @@ export function SessionReminder({ index }: { index: number }): JSX.Element {
       </div>
       <p className="al-line__does">
         Le jeton Reveal de Lyah ne dure que 24 h. À cette heure, chaque propriétaire est prévenu de
-        reconnecter le « bot », encore une heure après si rien n’a bougé, et 2 h avant la fin d’un jeton.
+        reconnecter son compte, encore une heure après si rien n’a bougé, et 2 h avant la fin d’un jeton.
       </p>
       {reminder.data === undefined && reminder.isError ? (
         <Failure

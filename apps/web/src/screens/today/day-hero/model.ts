@@ -11,6 +11,8 @@ export interface DayHeroSource {
   readonly tasks: { readonly done: number; readonly total: number } | null;
   /** Requests of the agency due today or late: each one is still to send, never ticked here. */
   readonly toSend: number | null;
+  /** Requests due today a drop already answers: counted done, so that sending never empties her day (L04-02). */
+  readonly sent?: number | null;
 }
 
 export type DayHeroPart = 'essentials' | 'tasks' | 'toSend';
@@ -55,8 +57,10 @@ const leftOf = (left: number, only: DayHeroPart | undefined): string => {
 export function dayHeroOf(source: DayHeroSource): DayHero | null {
   const { essentials, tasks, toSend } = source;
   if (essentials === null && tasks === null && toSend === null) return null;
-  const sent = toSend ?? 0;
-  const done = (essentials?.done ?? 0) + (tasks?.done ?? 0);
+  const owed = toSend ?? 0;
+  const delivered = source.sent ?? 0;
+  const sent = owed + delivered;
+  const done = (essentials?.done ?? 0) + (tasks?.done ?? 0) + delivered;
   const total = (essentials?.total ?? 0) + (tasks?.total ?? 0) + sent;
   const chips: DayHeroChip[] = [];
   if (essentials !== null && essentials.total > 0)
@@ -82,11 +86,15 @@ export function dayHeroOf(source: DayHeroSource): DayHero | null {
   if (sent > 0)
     chips.push({
       part: 'toSend',
-      label: 'À envoyer à l’agence',
-      done: 0,
+      // Short: the value beside it says « 1 envoi fait », a cut key word never reads (Design, L04).
+      label: 'Envois',
+      done: delivered,
       total: sent,
-      words: `${plural(sent, 'envoi', 'envois')} à faire`,
-      settled: false,
+      words:
+        owed === 0
+          ? plural(delivered, 'envoi fait', 'envois faits')
+          : `${plural(owed, 'envoi', 'envois')} à faire`,
+      settled: owed === 0,
       colour: 'var(--nv-series-3)',
     });
   const left = total - done;
@@ -95,8 +103,7 @@ export function dayHeroOf(source: DayHeroSource): DayHero | null {
     done,
     total,
     share: total === 0 ? 0 : done / total,
-    title:
-      total === 0 ? 'Rien d’attendu aujourd’hui' : left === 0 ? 'Tout est fait' : 'Ce qu’on attend de toi',
+    title: total === 0 ? 'Rien d’attendu aujourd’hui' : left === 0 ? 'Tout est fait' : 'À faire aujourd’hui',
     line:
       total === 0
         ? 'Profite : rien ne t’attend pour l’instant.'

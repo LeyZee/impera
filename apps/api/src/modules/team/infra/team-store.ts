@@ -29,6 +29,7 @@ import {
   eq,
   inArray,
   membersInReach,
+  payInReach,
   schema,
   sql,
   withMember,
@@ -114,6 +115,8 @@ const rateColumns = {
 interface ManagerReach {
   readonly userId: string;
   readonly members: ReadonlySet<string>;
+  /** Those of `members` whose rate he reads: his own record and the members who are not managers (`payInReach`). */
+  readonly pay: ReadonlySet<string>;
   readonly creators: ReadonlySet<string>;
 }
 
@@ -122,6 +125,7 @@ async function reachOf(tx: Transaction, userId: UserId, scope: TeamScope): Promi
   return {
     userId,
     members: await membersInReach(tx, userId),
+    pay: await payInReach(tx, userId),
     creators: new Set(await creatorListOf(tx, userId)),
   };
 }
@@ -134,6 +138,10 @@ const outOfReach = (reach: ManagerReach | null, memberId: TeamMemberId): boolean
  * The notes about a member are out of an active manager's reach when the member is, and when he is a manager: those are
  * the owner's alone (Charles, 04/12/2026, « Tout borner »). Answered as a member that does not exist.
  */
+/** Whether the member's rate is out of the actor's reach: another manager's is the owner's alone (Charles, 04/12/2026). */
+const rateOutOfReach = (reach: ManagerReach | null, memberId: string): boolean =>
+  reach !== null && !reach.pay.has(memberId);
+
 const notesOutOfReach = (reach: ManagerReach | null, memberId: TeamMemberId, teamRole: string): boolean =>
   reach !== null && (!reach.members.has(memberId) || teamRole === 'manager');
 
@@ -206,7 +214,7 @@ async function readMembers(
       return TeamMemberSchema.parse({
         ...row,
         commission:
-          rate === null
+          rate === null || rateOutOfReach(reach, row.id)
             ? null
             : {
                 rateBps: rate.rateBps,
@@ -463,7 +471,7 @@ export function createDrizzleTeamStore(
           .select({ id: teamMembers.id })
           .from(teamMembers)
           .where(eq(teamMembers.id, id));
-        if (member === undefined || outOfReach(await reachOf(tx, actor, scope), id)) return null;
+        if (member === undefined || rateOutOfReach(await reachOf(tx, actor, scope), id)) return null;
         const rows = await tx
           .select(rateColumns)
           .from(memberCommissionRates)

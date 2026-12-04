@@ -566,8 +566,16 @@ export const SalesFeedCheckNoteSchema = z.discriminatedUnion('kind', [
    * register. The statistics took them off that sale's day, outside the days compared.
    */
   z.object({ kind: z.literal('refund_without_sale'), count: z.number().int().min(1) }),
-  /** A bot of the platform not linked to the agent: its sales would count for nobody, or for a member. */
-  z.object({ kind: z.literal('bot_not_linked_to_agent'), platformChatterId: z.string().min(1) }),
+  /**
+   * A bot of the platform not linked to the agent: its sales would count for nobody, or for a member. `linkedTo` says
+   * which (Charles, 04/12/2026, recette L08-M03): a bot linked to a member holds the switch, since its sales would pay
+   * him a commission; one linked to nobody is a notice only. Absent on reports kept before: read as a member's.
+   */
+  z.object({
+    kind: z.literal('bot_not_linked_to_agent'),
+    platformChatterId: z.string().min(1),
+    linkedTo: z.enum(['member', 'none']).optional(),
+  }),
   /** A model of the export that is neither a model id nor a handle of the platform's: its rows are left out. */
   z.object({ kind: z.literal('export_unknown_model'), model: z.string().min(1).max(100) }),
   /** Rows of the export outside the days checked, left out. */

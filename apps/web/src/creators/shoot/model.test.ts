@@ -10,6 +10,13 @@ import {
   outputsOf,
   publicationsOf,
   recessionOf,
+  MINUTES_FIELDS,
+  RESERVE_FIELDS,
+  rhythmWith,
+  settingsComplete,
+  settingValuesOf,
+  TIME_FIELDS,
+  TODO_FIELDS,
   toggledOutputs,
   weekValueAsTemplate,
   weekWords,
@@ -50,11 +57,15 @@ const WEEK = { kind: 'week', week: '2026-12-14' } as const;
 
 describe('her to-do as the owner reads it (onglet « Tournage »)', () => {
   it('reads each line of her rhythm as a counter, a weekly count and a time', () => {
-    const lines = linesOf(RHYTHM, TEMPLATE, null);
+    const lines = linesOf(RHYTHM, TEMPLATE, null, 9);
     const reels = lines.find((line) => line.def.source === 'reel');
     expect(reels).toMatchObject({ value: 2, unit: '2 par jour', perWeek: 14, minutes: 168, locked: false });
+    // Her scripts' cadence is Agenda › Demandes' (9 days), never her rhythm's inherited one (recette L08-B03).
     expect(lines.find((line) => line.def.source === 'script')).toMatchObject({
-      unit: 'tous les 10 jours',
+      value: 9,
+      unit: 'tous les 9 jours',
+      locked: true,
+      setInRequests: true,
       minutes: 50,
     });
     expect(lines.find((line) => line.def.source === 'gift')).toMatchObject({
@@ -66,7 +77,7 @@ describe('her to-do as the owner reads it (onglet « Tournage »)', () => {
   });
 
   it('reads a week as weekly totals, what it changes marked with her rhythm’s value', () => {
-    const lines = linesOf(RHYTHM, WEEK, { feedVideosPerWeek: 5 });
+    const lines = linesOf(RHYTHM, WEEK, { feedVideosPerWeek: 5 }, 9);
     expect(lines.find((line) => line.def.source === 'feed_video')).toMatchObject({
       value: 5,
       was: 7,
@@ -98,7 +109,7 @@ describe('her to-do as the owner reads it (onglet « Tournage »)', () => {
   });
 
   it('defers her posed photos first, then her Reels beyond those kept, as the planner does', () => {
-    const lines = linesOf(RHYTHM, TEMPLATE, null);
+    const lines = linesOf(RHYTHM, TEMPLATE, null, 9);
     const load = loadOf(RHYTHM, lines, null);
     expect(load).toMatchObject({ capacity: 400, asked: 389 });
     // 30 minutes over: 5 posts of 6 minutes.
@@ -111,7 +122,7 @@ describe('her to-do as the owner reads it (onglet « Tournage »)', () => {
   });
 
   it('counts her publications by network, never a script nor a gift, the Mass DM by its own rhythm', () => {
-    const lines = linesOf(RHYTHM, TEMPLATE, null);
+    const lines = linesOf(RHYTHM, TEMPLATE, null, 9);
     const counts = publicationsOf(RHYTHM, lines);
     expect(counts.get('reveal')?.get('reveal.mass_dm')).toBe(2);
     expect(counts.get('reveal')?.has('reveal.script')).toBe(false);
@@ -133,5 +144,18 @@ describe('her to-do as the owner reads it (onglet « Tournage »)', () => {
     expect(minutesWords(40)).toBe('40 min');
     expect(weekWords('2026-12-14')).toBe('Semaine du 14 déc.');
     expect(weekWords('2027-02-01')).toBe('Semaine du 1er févr.');
+  });
+
+  it('starts her gabarit empty and makes a rhythm of what the owner chose only (recette L08-B03)', () => {
+    const fields = [...TIME_FIELDS, ...TODO_FIELDS, ...MINUTES_FIELDS, ...RESERVE_FIELDS];
+    expect(settingValuesOf(null, fields)).toEqual({});
+    expect(settingsComplete(fields, {})).toBe(false);
+    expect(fields.map((field) => field.key)).not.toContain('scriptEveryDays');
+    // Every field chosen (invented values): a whole rhythm, and nothing in it the dialog did not show.
+    const chosen = Object.fromEntries(fields.map((field) => [field.key, field.min]));
+    expect(settingsComplete(fields, chosen)).toBe(true);
+    const made = rhythmWith(null, chosen);
+    expect(made).not.toBeNull();
+    expect(Object.keys(made ?? {}).sort()).toEqual(fields.map((field) => field.key).sort());
   });
 });

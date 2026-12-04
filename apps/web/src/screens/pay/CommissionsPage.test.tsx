@@ -175,12 +175,12 @@ function renderPage(user: Me = THEO_ME): void {
   );
 }
 
-const panel = (eyebrow: string): HTMLElement => {
+const panel = (eyebrow: string | RegExp): HTMLElement => {
   const found = screen
     .getAllByText(eyebrow, { selector: '.nv-eyebrow' })
     .map((one) => one.closest('section'))
     .find((one) => one !== null);
-  if (found === undefined) throw new Error(`No panel ${eyebrow}`);
+  if (found === undefined) throw new Error(`No panel ${String(eyebrow)}`);
   return found;
 };
 
@@ -441,6 +441,21 @@ describe('CommissionsPage', () => {
     const again = await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
     await waitFor(() => {
       expect(text(again)).toContain('+ 2 rapports en attente de validation, pas encore comptés');
+    });
+    cleanup();
+
+    // Recette L08-E03 : un compte passé aux ventes lues ne comptera jamais ses rapports, ils ne sont pas « en attente ».
+    reports = {
+      [OCT2]: [
+        { ...sent(5, 'submitted'), earningsSource: 'detected' },
+        { ...sent(6, 'submitted'), earningsSource: 'detected' },
+        sent(7, 'submitted'),
+      ],
+    };
+    renderPage();
+    const detected = await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
+    await waitFor(() => {
+      expect(text(detected)).toContain('+ 1 rapport en attente de validation, pas encore compté');
     });
   });
 
@@ -715,7 +730,7 @@ describe('CommissionsPage', () => {
       onNet(OCT2);
       mySales[OCT2] = { '': pageOf(OCT2, october) };
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       expect(text(mine)).toContain('2 ventes lues · 1 remboursement · 91,00 €');
       expect(text(mine)).toContain('Les ventes de Reveal que ta quinzaine compte pour toi.');
       expect(days(mine).map((day) => text(day.querySelector('summary')))).toEqual([
@@ -741,6 +756,20 @@ describe('CommissionsPage', () => {
       expect(mine.innerHTML).not.toMatch(/vente-\d/u);
     });
 
+    it('lists the sales of the period under way too, under its own title, beside the one validated (L03-19)', async () => {
+      onNet(OCT2);
+      mySales[OCT2] = { '': pageOf(OCT2, october) };
+      mySales[NOV1] = {
+        '': pageOf(NOV1, [lineOf(5, { occurredAt: '2026-11-03T21:05:00.000Z' })], {
+          days: [{ day: '2026-11-03', sales: 1, refunds: 0, nets: [{ currency: 'EUR', netMinor: 4_200 }] }],
+        }),
+      };
+      renderPage();
+      const running = await waitFor(() => panel(/^Mes ventes lues · .*, en cours$/u));
+      expect(text(running)).toContain('1 vente lue');
+      expect(panel(/^Mes ventes lues · /u)).not.toBe(running);
+    });
+
     it('says on a line the sale the validator gave or shared, with whom and why (ADR 0101 §§ 6, 15)', async () => {
       onNet(OCT2);
       const note = 'Lou a convaincu le fan après le média';
@@ -760,7 +789,7 @@ describe('CommissionsPage', () => {
         ]),
       };
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       const away = within(mine).getByText('Vente de 22 h 05').closest('li');
       const shared = within(mine).getByText('Vente de 9 h').closest('li');
       if (away === null || shared === null) throw new Error('No line');
@@ -776,7 +805,7 @@ describe('CommissionsPage', () => {
       onNet(OCT2);
       mySales[OCT2] = { '': pageOf(OCT2, october) };
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       const refund = within(mine).getByText('Remboursement de 10 h 15').closest('li');
       if (refund === null) throw new Error('No line');
       expect(text(refund)).toContain('−10,00 €');
@@ -815,7 +844,7 @@ describe('CommissionsPage', () => {
         },
       });
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       const evening = within(mine).getByText('Vente de 22 h 05').closest('li');
       if (evening === null) throw new Error('No line');
       fireEvent.click(within(evening).getByRole('button', { name: 'Ce n’est pas ma vente' }));
@@ -857,7 +886,9 @@ describe('CommissionsPage', () => {
         },
       ]);
       const signalled = await waitFor(() => {
-        const found = within(panel('Mes ventes lues')).getByText('Vente de 22 h 05').closest('li');
+        const found = within(panel(/^Mes ventes lues/u))
+          .getByText('Vente de 22 h 05')
+          .closest('li');
         if (found === null || !text(found).includes('Signalée')) throw new Error('Not yet');
         return found;
       });
@@ -878,7 +909,7 @@ describe('CommissionsPage', () => {
         },
       });
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       fireEvent.click(within(mine).getAllByRole('button', { name: 'Ce n’est pas ma vente' })[0] ?? mine);
       const dialog = await screen.findByRole('dialog');
       fireEvent.click(within(dialog).getByRole('button', { name: 'Signaler la vente' }));
@@ -929,7 +960,7 @@ describe('CommissionsPage', () => {
         ),
       };
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       expect(days(mine).map((day) => [text(day.querySelector('.py-mine__title')), day.open])).toEqual([
         ['Vendredi 6 novembre', true],
         ['Jeudi 5 novembre', false],
@@ -952,7 +983,7 @@ describe('CommissionsPage', () => {
         ),
       };
       renderPage();
-      const closed = await waitFor(() => panel('Mes ventes lues'));
+      const closed = await waitFor(() => panel(/^Mes ventes lues/u));
       expect(text(closed)).toContain('Tu l’avais signalée, la clôture l’a comptée pour toi.');
       expect(within(closed).queryByRole('button', { name: /signal|pas ma vente/u })).toBeNull();
     });
@@ -964,20 +995,20 @@ describe('CommissionsPage', () => {
         'page-2': pageOf(OCT2, october.slice(2)),
       };
       renderPage();
-      const mine = await waitFor(() => panel('Mes ventes lues'));
+      const mine = await waitFor(() => panel(/^Mes ventes lues/u));
       expect(days(mine)).toHaveLength(2);
       fireEvent.click(within(mine).getByRole('button', { name: 'Ventes plus anciennes' }));
       await waitFor(() => {
-        expect(days(panel('Mes ventes lues'))).toHaveLength(3);
+        expect(days(panel(/^Mes ventes lues/u))).toHaveLength(3);
       });
       expect(
-        within(panel('Mes ventes lues')).queryByRole('button', { name: 'Ventes plus anciennes' }),
+        within(panel(/^Mes ventes lues/u)).queryByRole('button', { name: 'Ventes plus anciennes' }),
       ).toBeNull();
 
       cleanup();
       mySalesDown = true;
       renderPage();
-      const down = await waitFor(() => panel('Mes ventes lues'));
+      const down = await waitFor(() => panel(/^Mes ventes lues/u));
       expect(text(down)).toContain('Le serveur ne répond pas');
     });
 

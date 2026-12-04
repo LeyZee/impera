@@ -329,7 +329,7 @@
   color: var(--nv-warning);
   font-weight: 600;
 }
-/* Red: a fan one no longer writes to, a disputed age (IA-06). */
+/* Red: a fan one no longer writes to, a strong suspicion of a minor (IA-06, ADR 0178). */
 .tr-bad {
   margin: 0;
   color: var(--nv-danger);
@@ -467,7 +467,7 @@
   border-radius: 0;
   background: none;
 }
-/* What she has still to learn: laid out like the folded limits line, never amber, since it stops nothing. */
+/* A line laid out like the folded limits line, never amber, since it stops nothing (the card that cannot be read). */
 .tr-learn {
   display: flex;
   align-items: baseline;
@@ -652,6 +652,10 @@
 .tr-row__creator {
   flex: none;
 }
+/* « Maintenant », the word of Aujourd'hui's « À qui parler » (L03-11): his next fan, in the agent's calm tone. */
+.tr-row__now {
+  flex: none;
+}
 /*
  * In a narrow list (the side column on a computer, the whole screen on a phone), the state pill and the creator's tag
  * left the pseudo a few pixels: « f… » (EXT-02). There, the pill goes under the pseudo, and the pseudo keeps the line.
@@ -754,6 +758,10 @@
 }
 .tr-alert--stop {
   --_c: var(--nv-danger);
+}
+/* A doubt on his age, in the amber of his conversation's banner (ADR 0178, L03-13). */
+.tr-alert--doubt {
+  --_c: var(--nv-warning);
 }
 .tr-alert strong {
   color: var(--_c);
@@ -946,7 +954,8 @@
   flex-grow: 1.6;
 }
 /* While retouching, the labels are longer (« Envoyer la retouche », « Annuler la retouche »): the send takes its own
- * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11). */
+ * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11).
+ * « Copier pour Reveal », when sending is cut, takes the same layout (recette 04/12, L03-23, phone). */
 .tr-draft .nv-draft-panel__actions.tr-draft__actions--editing {
   flex-wrap: wrap;
 }
@@ -998,6 +1007,15 @@
   gap: var(--nv-space-2);
   padding: 0 var(--nv-space-3) var(--nv-space-3);
 }
+/* Many fans at once wait for « Confirmer » (recette L02-16): the question and its two answers on one line. */
+.tr-group__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
 .tr-group__note {
   flex: 1 1 12rem;
   margin: 0;
@@ -1027,4 +1045,17 @@
 /* Its button starts where the sentence does, not indented by its own padding. */
 .tr-group__filter > .nv-btn {
   padding-inline: 0;
+}
+
+/* « Signaler un doute sur l'âge » under the fan's name, never between his messages (L03-24). */
+.tr-reader__age {
+  padding: 0 var(--nv-space-1);
+}
+.tr-reader__age > :first-child {
+  margin-top: 0;
+}
+
+/* « Âge contesté » under a strong suspicion: the red of « Ne lui écris pas. », not the status amber (Design, 04/12). */
+.nv-status.tr-status--danger {
+  --_c: var(--nv-danger);
 }
