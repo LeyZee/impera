@@ -59,7 +59,7 @@ const lost = (n: number): string => `${String(n)} ${n === 1 ? 'fan perdu' : 'fan
 const rateText = (rate: number | null): string => (rate === null ? '—' : `${String(rate)} %`);
 
 /**
- * The answer without opening: « IA 8 % · équipe 21 % (9 fans perdus) »; `null` while nothing is counted (no rule
+ * The answer without opening: « IA x % · équipe y % (n fans perdus) »; `null` while nothing is counted (no rule
  * set, or no acquired fan followed in the period), so the card waits in the quiet line.
  */
 export function burnedLine(burned: AgencyBurnedFans | undefined): string | null {
