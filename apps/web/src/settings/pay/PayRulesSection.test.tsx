@@ -442,7 +442,7 @@ describe('Réglages › Règles de paie', () => {
     const set = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
     if (set === null) throw new Error('No card');
     expect(await within(set).findByText('À son envoyeur pendant 30 heures après l’envoi')).toBeTruthy();
-    expect(within(set).getByText(/moins de 3 heures avant l’achat, la vente va à l’IA/u)).toBeTruthy();
+    expect(within(set).getByText(/moins de 3 heures avant l’achat, la vente va à Lyah/u)).toBeTruthy();
   });
 
   it('announces a payout delay the owner sets, and withdraws it', async () => {

@@ -65,9 +65,9 @@ function MeetingTiersForm({
         Paliers de rencontre
       </h2>
       <p className="ft-lead">
-        Quand un fan demande à la voir, l’agent répond selon son palier : nouveau, quelques jours, proche,
-        très proche. Les durées sont comptées depuis le premier message échangé avec lui. Proche et très
-        proche demandent qu’il ait payé. Sans ces durées, aucun fan ne dépasse {QUELQUES_JOURS}.
+        Quand un fan demande à la voir, Lyah répond selon son palier : nouveau, quelques jours, proche, très
+        proche. Les durées sont comptées depuis le premier message échangé avec lui. Proche et très proche
+        demandent qu’il ait payé. Sans ces durées, aucun fan ne dépasse {QUELQUES_JOURS}.
       </p>
       <form
         className="ft-fields mt-fields"

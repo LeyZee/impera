@@ -998,7 +998,7 @@ function RemoveDialog({
     >
       <div className="tm-dialog__body">
         <ul className="vp-dialog__left vp-dialog__left--plain">
-          <li>L’IA, les scripts et les chatteurs ne verront plus {media}.</li>
+          <li>Lyah, les scripts et les chatteurs ne verront plus {media}.</li>
           <li>Rien ne bouge dans Reveal.</li>
           <li>Leurs descriptions sont gardées : elles reviennent si tu les réimportes.</li>
         </ul>
@@ -1140,7 +1140,7 @@ function DescribeDialog({
   return (
     <Dialog
       title="Décrire par IA"
-      lead="L’IA regarde chaque média et écrit ce qu’il montre : l’agent de chatting le sait ensuite sans le voir."
+      lead="Lyah regarde chaque média et écrit ce qu’il montre : elle le sait ensuite sans le voir."
       busy={busy}
       className="vp-dialog"
       onClose={onClose}

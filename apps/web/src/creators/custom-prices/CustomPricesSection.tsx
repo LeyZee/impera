@@ -267,7 +267,7 @@ function GridSheet({
         {draft.supplements.length === 0 ? (
           <p className="ps-muted smp-empty">
             Aucun supplément pour l’instant. Ajoute ce qui rend une demande plus chère, et éteins « Elle le
-            fait » pour ce qu’elle refuse : l’IA déclinera sans lui demander.
+            fait » pour ce qu’elle refuse : Lyah déclinera sans lui demander.
           </p>
         ) : (
           <>
@@ -456,7 +456,7 @@ function FormatRow({
           )}
         </>
       ) : (
-        <p className="ps-muted smp-row__never">L’IA décline sans lui demander.</p>
+        <p className="ps-muted smp-row__never">Lyah décline sans lui demander.</p>
       )}
       <Offered
         label={label}
@@ -523,7 +523,7 @@ function SupplementRow({
           }}
         />
       ) : (
-        <p className="ps-muted smp-row__never">L’IA décline.</p>
+        <p className="ps-muted smp-row__never">Lyah décline.</p>
       )}
       <Offered
         label={label}

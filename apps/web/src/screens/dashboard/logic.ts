@@ -182,8 +182,8 @@ export function chartTip(period: Period, series: SalesSeries, i: number): ChartT
     chatters: eur(chatters),
     footer:
       period === 'day' && past !== undefined
-        ? `Agent hier à la même heure : ${eur(past)}`
-        : `${String(sharePercent(agent, chatters))} % vendu par l’agent`,
+        ? `Lyah hier à la même heure : ${eur(past)}`
+        : `${String(sharePercent(agent, chatters))} % vendu par Lyah`,
   };
 }
 
@@ -226,7 +226,7 @@ export const agentRuns = (agent: Pick<AgentState, 'tone' | 'stalled'>): boolean 
   agent.tone !== 'bad' && agent.tone !== 'idle' && agent.stalled !== true;
 
 const modeLead = (mode: AgentMode): string =>
-  mode === 'auto' ? 'L’agent écrit seul' : 'L’agent propose, les chatteurs valident dans Reveal';
+  mode === 'auto' ? 'Lyah écrit seule' : 'Lyah propose, les chatteurs valident dans Reveal';
 
 const GLOBAL_STOP_LEAD =
   'Un arrêt général est posé pour toutes les créatrices : seul un opérateur peut le lever.';
@@ -252,7 +252,7 @@ export function heroState(
     const why = globalStop ? GLOBAL_STOP_LEAD : 'Plus rien ne part en son nom.';
     return {
       tone: 'bad',
-      headline: 'L’agent est **arrêté**',
+      headline: 'Lyah est **arrêtée**',
       lead:
         urgent === 0
           ? `${why} Les chatteurs gardent la main dans Reveal.`
@@ -286,7 +286,7 @@ export function heroState(
     return {
       tone: 'warn',
       headline: waiting,
-      lead: withBudget('Rien d’urgent : l’agent continue sur les autres conversations.', agent),
+      lead: withBudget('Rien d’urgent : Lyah continue sur les autres conversations.', agent),
     };
   }
   // Only urgencies: named as such. Otherwise how many of them are. Red, as the line it names (« urgent panne », 06/11).

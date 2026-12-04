@@ -276,7 +276,7 @@ function Ceiling({ flags, canDecide, pending, change }: RowProps): JSX.Element {
         <span className="tr-limit__hint">
           {limit === undefined
             ? 'Aucun plafond.'
-            : `Il a fixé ${euros(limit)} : l’agent ne propose rien au-delà.`}
+            : `Il a fixé ${euros(limit)} : Lyah ne propose rien au-delà.`}
         </span>
         {editing && problem !== null ? (
           <span className="tr-limit__hint tr-warn" role="status">

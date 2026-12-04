@@ -66,7 +66,7 @@ const answer = (draft: Draft, panel: PanelKey, key: string, value: Answer): Draf
 
 describe('The screen of ADR 0079', () => {
   it('has two tabs, her sheet then the agent’s settings, and Desirali’s seven panels', () => {
-    expect(TABS.map((t) => t.label)).toEqual(['Sa fiche', 'Réglages de l’agent']);
+    expect(TABS.map((t) => t.label)).toEqual(['Sa fiche', 'Réglages de Lyah']);
     expect(PERSONA_SHEET.map((s) => panelTitle(s.key))).toEqual([
       'Identité et informations de base',
       'Mode de vie',
@@ -260,7 +260,7 @@ describe('Importing a file', () => {
       'Ce fichier ne passe pas la vérification de la persona : 2 problèmes ; le premier, dans « Identité et informations de base » (sheet.identity.nickname) : À remplir. Rien n’a changé.',
     );
     expect(fileRefusal([{ field: 'agent.behavior.pet_names', message: 'x' }])).toMatch(
-      /dans « Réglages de l’agent »/u,
+      /dans « Réglages de Lyah »/u,
     );
     expect(fileRefusal([{ field: 'details.first_name', message: 'À remplir' }], 1)).toBe(
       'Ce fichier ne passe pas la vérification de la persona : un problème, (details.first_name) : À remplir. Rien n’a changé.',
@@ -289,7 +289,7 @@ describe('« Réponses typiques » refused by the guards', () => {
     expect(rest).toEqual([]);
     expect(issue?.field).toBe(TYPICAL_RESPONSES);
     expect(issue?.message).toMatch(
-      /^L’agent ne les enverrait pas : ligne 1 \([^)]+\) ; ligne 5 \([^)]+\)\. Corrige ou retire ces lignes\.$/u,
+      /^Lyah ne les enverrait pas : ligne 1 \([^)]+\) ; ligne 5 \([^)]+\)\. Corrige ou retire ces lignes\.$/u,
     );
     expect(refusedLineIssues([], text)).toEqual([]);
     // A line the text sent does not have: the refusal does not read.
@@ -322,7 +322,7 @@ describe('Her objection replies refused by the guards (ADR 0090 § B)', () => {
     expect(rest).toEqual([]);
     expect(issue?.field).toBe('agent.objection_replies.too_expensive');
     expect(issue?.message).toMatch(
-      /^L’agent ne les dirait pas : réplique 2 \([^)]+\)\. Corrige ou retire cette réplique\.$/u,
+      /^Lyah ne les dirait pas : réplique 2 \([^)]+\)\. Corrige ou retire cette réplique\.$/u,
     );
     expect(refusedLineIssues(faults, 'a')).toEqual([]);
     // A reply the bank sent does not have: the refusal does not read.

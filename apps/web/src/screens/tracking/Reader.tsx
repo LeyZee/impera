@@ -372,7 +372,7 @@ function Loaded({
         : !isHuman
           ? 'Reprendre la main'
           : note.trim() === ''
-            ? 'Rendre la main à l’agent'
+            ? 'Rendre la main à Lyah'
             : 'Rendre la main (avec la note)'}
     </button>
   );
@@ -448,7 +448,7 @@ function Loaded({
       {fanWaits ? (
         <div className="tr-hand tr-hand--alert">
           <p>
-            Personne n’a répondu à son dernier message, et l’agent n’écrira qu’à son prochain.
+            Personne n’a répondu à son dernier message, et Lyah n’écrira qu’à son prochain.
             {canDecide ? ' Reprends la main pour lui répondre dans Reveal.' : ''}
           </p>
           {canDecide ? <div className="tr-hand__give">{handButton}</div> : null}
@@ -459,15 +459,15 @@ function Loaded({
           <p>
             {why === null ? (mine ? 'Tu as la main.' : 'Un humain a la main.') : `${why}.`}
             {mine
-              ? ' Tu réponds dans Reveal ; l’agent n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
-              : ' Il répond dans Reveal ; l’agent n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
+              ? ' Tu réponds dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
+              : ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
           {canGiveBack && ageInDoubt ? <p className="tr-line">{AGE_IN_DOUBT_TEXT}</p> : null}
           {canGiveBack && !ageInDoubt ? (
             <div className="tr-hand__give">
               <label className="nv-field">
-                <span className="nv-field__label">Note pour l’agent (facultatif)</span>
+                <span className="nv-field__label">Note pour Lyah (facultatif)</span>
                 <input
                   className="nv-field__control"
                   maxLength={NOTE_MAX}
@@ -482,8 +482,8 @@ function Loaded({
               {confirming && grave !== null ? (
                 <div className="tr-hand__confirm" role="alert">
                   <p>
-                    L’agent a passé la main pour « {grave} ». Rends-la seulement si tu as vérifié : il écrira
-                    à ce fan dès son prochain message.
+                    Lyah a passé la main pour « {grave} ». Rends-la seulement si tu as vérifié : elle écrira à
+                    ce fan dès son prochain message.
                   </p>
                   <div className="tr-hand__confirm-actions">
                     <button
@@ -685,7 +685,7 @@ function DraftPanel({
 
   return (
     <section className="nv-draft-panel tr-draft" aria-label="Brouillon à valider">
-      <span className="nv-draft-label">Brouillon de l’agent</span>
+      <span className="nv-draft-label">Brouillon de Lyah</span>
       {step === 'editing' ? (
         <label className="nv-field">
           <span className="nv-field__label">Une bulle par ligne</span>
@@ -711,7 +711,7 @@ function DraftPanel({
       {retried === null ? null : <p className="nv-draft-panel__brief tr-draft__retried">{retried}</p>}
       {step === 'rejecting' ? (
         <label className="nv-field">
-          <span className="nv-field__label">Pourquoi ? (facultatif, ça sert à entraîner l’agent)</span>
+          <span className="nv-field__label">Pourquoi ? (facultatif, ça sert à entraîner Lyah)</span>
           <input
             className="nv-field__control"
             maxLength={500}
@@ -734,7 +734,7 @@ function DraftPanel({
       )}
       {blocked === 'human' ? (
         <p className="nv-draft-panel__brief">
-          Un humain a la main : rends-la à l’agent pour décider de ce brouillon.
+          Un humain a la main : rends-la à Lyah pour décider de ce brouillon.
         </p>
       ) : blocked === 'reader' ? (
         <p className="nv-draft-panel__brief">Tu lis seulement : l’équipe décide.</p>

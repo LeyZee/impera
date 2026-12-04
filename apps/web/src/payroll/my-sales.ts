@@ -127,7 +127,7 @@ function refundNote(sale: Pick<MySale, 'state' | 'open'>, closed: boolean): stri
 export function mySaleGivenText(sale: Pick<MySale, 'given'>): string | null {
   const { given } = sale;
   if (given === null) return null;
-  const other = given.other.kind === 'agent' ? 'l’IA' : given.other.displayName;
+  const other = given.other.kind === 'agent' ? 'Lyah' : given.other.displayName;
   if (given.myShareBp > 0 && given.myShareBp < SALE_WHOLE_BP)
     return `Partagée avec ${other}${NBSP}: ${String(Math.round(given.myShareBp / 100))}${NBSP}% pour toi`;
   return given.role === 'author' ? `Donnée à ${other}` : `Reçue de ${other}`;

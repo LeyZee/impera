@@ -177,7 +177,7 @@ function HoursForm({
       setStored({ ...saved, hours: sorted });
       setDraft(sorted);
       if (sorted.reply.mode === 'slots') setKeptSlots(sorted.reply.slots);
-      setNotice('Enregistré : l’agent suit ces heures dès maintenant.');
+      setNotice('Enregistré : Lyah suit ces heures dès maintenant.');
     } catch (error) {
       if (error instanceof ReauthRequired) setReauth(true);
       else {
@@ -205,14 +205,14 @@ function HoursForm({
         : stored.invalidStored && sameHours(draft, stored.hours)
           ? {
               dot: 'warn',
-              text: 'Son réglage enregistré ne se lit plus : l’agent suit les réglages d’origine. Enregistre pour le remplacer.',
+              text: 'Son réglage enregistré ne se lit plus : Lyah suit les réglages d’origine. Enregistre pour le remplacer.',
             }
           : changed
             ? { dot: 'ok', text: 'Modifié, prêt à enregistrer' }
             : notice !== null
               ? { dot: 'ok', text: notice }
               : stored.isDefault
-                ? { dot: 'idle', text: 'Réglages d’origine : l’agent répond à toute heure' }
+                ? { dot: 'idle', text: 'Réglages d’origine : Lyah répond à toute heure' }
                 : { dot: 'idle', text: 'Aucune modification' };
 
   const slots = draft.reply.mode === 'slots' ? draft.reply.slots : null;
@@ -296,7 +296,7 @@ function HoursForm({
             Réponses
           </p>
           <Segment
-            label="Quand l’agent répond"
+            label="Quand Lyah répond"
             options={[
               { value: 'always', label: 'À toute heure' },
               { value: 'slots', label: 'Par créneaux' },
@@ -309,12 +309,12 @@ function HoursForm({
             }}
           />
           {slots === null ? (
-            <p className="ps-lead">L’agent répond à toute heure, de jour comme de nuit.</p>
+            <p className="ps-lead">Lyah répond à toute heure, de jour comme de nuit.</p>
           ) : (
             <div className="ps-stack ps-reveal">
               {/* Said only in this mode: « À toute heure » has no slot to be out of (CREA-23). */}
               <p className="ps-lead">
-                Hors de ses créneaux, l’agent n’écrit rien : les messages attendent, et il y répond à
+                Hors de ses créneaux, Lyah n’écrit rien : les messages attendent, et elle y répond à
                 l’ouverture, le plus ancien d’abord. Un chatteur en poste répond dans Reveal, à toute heure.
               </p>
               <Week slots={slots} quiet={draft.followUpQuiet} />
@@ -513,7 +513,7 @@ function DayLine({
     <li className="hr-day" data-empty={lines.length === 0 ? 'true' : undefined}>
       <span className="hr-day__name">{name}</span>
       <div className="hr-day__slots">
-        {lines.length === 0 ? <span className="ps-hint">Aucun créneau : l’agent n’écrit pas</span> : null}
+        {lines.length === 0 ? <span className="ps-hint">Aucun créneau : Lyah n’écrit pas</span> : null}
         {lines.map(({ slot, index }) => (
           <SlotLine
             key={index}

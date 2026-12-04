@@ -91,7 +91,7 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
         { grossMinor: 2_500, currency: 'EUR', by, memberId: null },
         seller,
       );
-    expect(said('agent')).toMatchObject({ title: 'Nora · Vente de 25,00\u00a0€', body: 'Vendue par l’IA.' });
+    expect(said('agent')).toMatchObject({ title: 'Nora · Vente de 25,00\u00a0€', body: 'Vendue par Lyah.' });
     // The member by his name; his name unknown, the one on shift (recette 27/11, G19).
     expect(said('member', 'Basile').body).toBe('Vendue par Basile.');
     expect(said('member').body).toBe('Vendue par le chatteur en poste.');

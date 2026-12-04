@@ -77,10 +77,10 @@ describe('Réglages’ list', () => {
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
   });
 
-  it('gives no tab to Appareils nor Mode de l’agent while their screens only say « à venir »', async () => {
+  it('gives no tab to Appareils nor Mode de Lyah while their screens only say « à venir »', async () => {
     const tabs = await settingsTabs(owner);
     expect(tabs).not.toContain('Appareils');
-    expect(tabs).not.toContain('Mode de l’agent');
+    expect(tabs).not.toContain('Mode de Lyah');
   });
 });
 

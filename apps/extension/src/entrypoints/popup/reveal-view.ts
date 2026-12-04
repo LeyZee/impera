@@ -209,10 +209,10 @@ export function failureOf(
     case 'other-member':
       return {
         cause:
-          'Cet onglet est connecté avec un autre membre que celui retenu pour l’IA à la première synchro.',
+          'Cet onglet est connecté avec un autre membre que celui retenu pour Lyah à la première synchro.',
         gesture: 'Connecte-toi à Reveal avec le « bot », puis resynchronise.',
         otherwise:
-          'Si la première synchro a été faite avec un autre compte, demande à un propriétaire de libérer le compte de l’IA, puis refais-la avec le « bot ».',
+          'Si la première synchro a été faite avec un autre compte, demande à un propriétaire de libérer le compte de Lyah, puis refais-la avec le « bot ».',
       };
     case 'refused':
       return {
@@ -447,7 +447,7 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
               { class: 'nv-note__title' },
               'Connecte-toi avec le « bot », jamais ton compte ni celui d’un chatteur.',
             ),
-            h('span', {}, 'Ce compte deviendra celui de l’IA : ses messages et ses ventes seront à son nom.'),
+            h('span', {}, 'Ce compte deviendra celui de Lyah : ses messages et ses ventes seront à son nom.'),
           ),
         ]
       : []),

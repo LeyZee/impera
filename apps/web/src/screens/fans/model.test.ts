@@ -44,7 +44,7 @@ describe('the words of the list of fans (ADR 0124, avis Design 16/11)', () => {
   });
 
   it('names who holds him, the member when a human does', () => {
-    expect(holderLine({ holder: 'agent', holderName: null })).toBe('Agent');
+    expect(holderLine({ holder: 'agent', holderName: null })).toBe('Lyah');
     expect(holderLine({ holder: 'human', holderName: 'Maya' })).toBe('Maya');
     expect(holderLine({ holder: 'human', holderName: null })).toBe('Un humain');
     expect(holderLine({ holder: 'none', holderName: null })).toBe('—');
@@ -71,8 +71,8 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
   };
 
   it('says who answers him, red when the member who holds him is gone', () => {
-    expect(whoLine(base, NOW)).toEqual({ text: 'L’IA répond', tone: null });
-    expect(whoLine({ ...base, holder: 'copilot' }, NOW).text).toBe('L’IA, un chatteur valide');
+    expect(whoLine(base, NOW)).toEqual({ text: 'Lyah répond', tone: null });
+    expect(whoLine({ ...base, holder: 'copilot' }, NOW).text).toBe('Lyah, un chatteur valide');
     expect(
       whoLine(
         { ...base, holder: 'human', holderName: 'Inès', hold: { by: 'member', since: ago(12), away: false } },
@@ -164,7 +164,7 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
       sub: null,
     });
     expect(verdictOf({ counts: { unanswered: 0, noAi: 3 }, items: [] }, NOW).sub).toBe(
-      '3 fans sont sans IA.',
+      '3 fans sont sans Lyah.',
     );
     const nico = item('nico.r', {
       holder: 'human',
@@ -175,14 +175,14 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
     expect(verdictOf({ counts: { unanswered: 1, noAi: 1 }, items: [nico] }, NOW)).toEqual({
       tone: 'bad',
       text: 'nico.r attend depuis 22 min.',
-      sub: 'Personne ne lui répond : ouvre-le, ou rends-le à l’IA.',
+      sub: 'Personne ne lui répond : ouvre-le, ou rends-le à Lyah.',
     });
     expect(
       verdictOf(
         { counts: { unanswered: 2, noAi: 1 }, items: [nico, item('tom', { waitingSince: ago(5) })] },
         NOW,
       ).sub,
-    ).toBe('Personne ne répond à nico.r : ouvre-le, ou rends-le à l’IA.');
+    ).toBe('Personne ne répond à nico.r : ouvre-le, ou rends-le à Lyah.');
     const tom = item('tom', { waitingSince: ago(5) });
     expect(
       verdictOf(

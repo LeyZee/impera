@@ -154,7 +154,7 @@ export function FansSheet({
             <span className="fa-num">Dépensé</span>
             <span className="fa-num">Dernier achat</span>
             <span className="fa-num">Scripts achetés</span>
-            <span className="fa-cap-head">IA</span>
+            <span className="fa-cap-head">Lyah</span>
           </div>
           <ul className="nv-list fa-list" aria-label="Fans" aria-busy={fans.isPlaceholderData}>
             {items.map((item) => (

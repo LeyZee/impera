@@ -103,7 +103,7 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
     const { since, zone: outageZone } = input.aiOutage;
     return {
       kind: 'outage',
-      label: 'IA indisponible',
+      label: 'Lyah indisponible',
       detail: since === null ? 'un humain répond' : `depuis ${clockAt(since, outageZone)}, un humain répond`,
       tone: 'bad',
     };
@@ -112,14 +112,14 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
     case 'global_stop':
       return {
         kind: 'global',
-        label: 'IA coupée pour toute l’agence',
+        label: 'Lyah coupée pour toute l’agence',
         detail: 'Un arrêt général est posé : il se lève dans Réglages, pas ici.',
         tone: 'warn',
       };
     case 'paused':
       return {
         kind: 'paused',
-        label: 'IA en pause',
+        label: 'Lyah en pause',
         detail:
           input.pausedUntil === null
             ? `reprend seule, en ${MODE_LABEL[input.resumesAs]}`
@@ -127,7 +127,7 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
         tone: 'warn',
       };
     case 'stopped':
-      return { kind: 'off', label: 'IA coupée', detail: 'jusqu’à ce qu’on la rallume', tone: 'warn' };
+      return { kind: 'off', label: 'Lyah coupée', detail: 'jusqu’à ce qu’on la rallume', tone: 'warn' };
     case 'session_expired':
       return {
         kind: 'expired',
@@ -138,21 +138,21 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
     case 'no_persona':
       return {
         kind: 'idle',
-        label: 'IA en attente de sa persona',
+        label: 'Lyah en attente de sa persona',
         detail: 'aucun brouillon tant qu’aucune persona n’est active',
         tone: 'warn',
       };
     case 'no_scripts':
       return {
         kind: 'no_scripts',
-        label: 'IA en attente de scripts',
-        detail: 'aucun script prêt dans Reveal : l’agent n’a rien à proposer',
+        label: 'Lyah en attente de scripts',
+        detail: 'aucun script prêt dans Reveal : Lyah n’a rien à proposer',
         tone: 'warn',
       };
     case 'off_hours':
       return {
         kind: 'out',
-        label: 'IA hors de ses heures',
+        label: 'Lyah hors de ses heures',
         detail:
           input.hoursNow?.changesAt == null
             ? 'aucune heure ouverte cette semaine'
@@ -162,7 +162,7 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
     case 'drafts_off':
       return {
         kind: 'drafts_off',
-        label: 'IA prête · brouillons éteints',
+        label: 'Lyah prête · brouillons éteints',
         detail: 'les chatteurs écrivent seuls dans Reveal',
         tone: 'calm',
       };
@@ -170,7 +170,7 @@ export function agentStateOf(input: AgentStateInput, zone: string, now: Date): A
     case 'auto':
       return {
         kind: 'on',
-        label: `IA active · ${MODE_LABEL[status]}`,
+        label: `Lyah active · ${MODE_LABEL[status]}`,
         detail: input.hoursNow?.changesAt == null ? null : untilWords(input.hoursNow.changesAt, zone, now),
         tone: 'ok',
       };

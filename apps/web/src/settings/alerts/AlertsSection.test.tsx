@@ -164,9 +164,7 @@ describe('her own alerts', () => {
     fireEvent.click(open);
     expect(within(item).getByText('Toutes les créatrices')).toBeTruthy();
     expect(within(item).getByText('« Le fan demande une vidéo faite pour lui »')).toBeTruthy();
-    expect(
-      within(item).getByText('Met l’agent en pause sur ce fan et passe la main à un humain'),
-    ).toBeTruthy();
+    expect(within(item).getByText('Met Lyah en pause sur ce fan et passe la main à un humain')).toBeTruthy();
     // It tells the team: nothing more to say, and Telegram is the channels' only.
     expect(within(item).queryByText(/sans notification/)).toBeNull();
     expect(screen.queryByText(/Telegram/)).toBeNull();
@@ -179,7 +177,7 @@ describe('her own alerts', () => {
     // Opened, one line says it once, and never « prévient » (Design, 27/11).
     expect(
       within(item).getByText(
-        'Met l’agent en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.',
+        'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.',
       ),
     ).toBeTruthy();
     expect(within(item).queryByText(/sans notification/)).toBeNull();
@@ -301,7 +299,7 @@ describe('her own alerts', () => {
     const save = within(form).getByRole('button', { name: 'Enregistrer' });
     // Nothing changed yet: nothing to save.
     expect(save).toHaveProperty('disabled', true);
-    fireEvent.click(within(form).getByRole('switch', { name: /Mettre l’agent en pause/ }));
+    fireEvent.click(within(form).getByRole('switch', { name: /Mettre Lyah en pause/ }));
     fireEvent.click(save);
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'PUT')).toBe(true);
@@ -471,10 +469,10 @@ describe('the system’s alerts', () => {
 
     const status = within(form).getByRole('status');
     await waitFor(() => {
-      expect(status.textContent).toContain('Elle sonnerait, et mettrait l’agent en pause pour ce fan.');
+      expect(status.textContent).toContain('Elle sonnerait, et mettrait Lyah en pause pour ce fan.');
     });
     expect(status.textContent).toContain('Mot-clé trouvé : « custom ».');
-    expect(status.textContent).toContain('L’IA ne reconnaît pas la situation de la phrase.');
+    expect(status.textContent).toContain('Lyah ne reconnaît pas la situation de la phrase.');
     expect(calls.find((call) => call.url === '/v1/alerts/test')?.body).toEqual({
       creatorId: NORA,
       alert: { phrase: 'Le fan demande une vidéo faite pour lui', keywords: ['vidéo perso', 'custom'] },

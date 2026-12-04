@@ -91,7 +91,7 @@ export function WhyPanel({
           type="button"
           className="pg-why__rail"
           aria-expanded="false"
-          title="Pourquoi l’agent a répondu ça"
+          title="Pourquoi Lyah a répondu ça"
           onClick={onToggle}
         >
           <span>Pourquoi</span>
@@ -107,7 +107,7 @@ export function WhyPanel({
         <span className={`pg-why__dot is-${DOTS[level]}`} />
         <span className="pg-why__t">
           <b>{TITLES[level]}</b>
-          <span>Pourquoi l’agent a répondu ça</span>
+          <span>Pourquoi Lyah a répondu ça</span>
         </span>
         <button type="button" className="pg-why__x" aria-expanded="true" title="Replier" onClick={onToggle}>
           ×

@@ -62,7 +62,7 @@ export interface TeamImport {
 const ROW_ERRORS: Readonly<Record<TeamImportRowErrorKind, string>> = {
   own_link: 'Le lien vers ta propre fiche est au propriétaire',
   external_owner_only: 'Relier le compte d’un prestataire à un membre est réservé au propriétaire',
-  external_no_agent: 'Le compte d’un prestataire se relie à un membre ou à personne, jamais à l’agent',
+  external_no_agent: 'Le compte d’un prestataire se relie à un membre ou à personne, jamais à Lyah',
   not_listed: 'Ce compte n’est plus dans la liste de la plateforme',
   member_unknown: 'Ce membre n’existe pas ou est parti',
 };

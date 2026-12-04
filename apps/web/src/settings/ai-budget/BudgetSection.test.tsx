@@ -86,7 +86,7 @@ describe('BudgetSection', () => {
     const daily = screen.getByLabelText('Plafond du jour');
     fireEvent.change(daily, { target: { value: '5' } });
     expect(flat(screen.getByRole('status').textContent)).toBe(
-      '7,40 € sont déjà dépensés aujourd’hui : dès l’enregistrement, l’agent s’arrête et les chatteurs prennent le relais jusqu’à minuit.',
+      '7,40 € sont déjà dépensés aujourd’hui : dès l’enregistrement, Lyah s’arrête et les chatteurs prennent le relais jusqu’à minuit.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText(/^Plafond du jour atteint/u)).toBeTruthy();

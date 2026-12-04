@@ -248,7 +248,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(mixed?.querySelector('.cp-ident__line')?.textContent).toBe('Alpha·Lyon');
     expect(mixed?.querySelector('.cp-field__quote')?.textContent).toBe('Ville : il a écrit je suis à Lyon');
     expect(mixed?.querySelector('.cp-field__check')?.textContent).toBe(
-      'À vérifier, ville : l’agent a lu « Villeurbanne »',
+      'À vérifier, ville : Lyah a lu « Villeurbanne »',
     );
     expect(ident(card({}))).toBeNull();
 
@@ -445,7 +445,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(him.querySelectorAll('.cp-scroll .cp-field')).toHaveLength(1);
     expect(him.textContent).not.toContain('Pas encore su');
     expect(him.querySelector('[data-field="job"] .cp-field__check')?.textContent).toBe(
-      'À vérifier : l’agent a lu « aide-soignant »',
+      'À vérifier : Lyah a lu « aide-soignant »',
     );
     // A click picks a tab; the arrows walk them, round.
     tabs[1]?.click();
@@ -480,7 +480,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
       );
       expect(pin?.querySelector('.cp-field__quote')?.textContent).toBe('Il a écrit : doucement');
       expect(pin?.querySelector('.cp-field__check')?.textContent).toBe(
-        'À vérifier : l’agent a lu « pas de photos »',
+        'À vérifier : Lyah a lu « pas de photos »',
       );
     }
     // Not said twice: the brief no longer holds it.
@@ -498,7 +498,7 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(root.querySelector('.cp-notice__title')?.textContent).toBe(
       'La fiche du fan est éteinte pour cette créatrice',
     );
-    expect(root.querySelector('.cp-notice__text')?.textContent).toBe('Elle s’allume dans Créatrices › IA.');
+    expect(root.querySelector('.cp-notice__text')?.textContent).toBe('Elle s’allume dans Créatrices › Lyah.');
     expect(root.querySelector('.cp-field')).toBeNull();
     // EXT-17: a chatter has no Créatrices; his manager turns it on.
     const chatter = draw({ ...screen, cardOn: false, opensCreators: false }).root;
@@ -580,10 +580,10 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     ).not.toBeNull();
   });
 
-  it('shows no draft when her drafts are off or none waits, and « L’agent écrit… » while it writes', () => {
+  it('shows no draft when her drafts are off or none waits, and « Lyah écrit… » while it writes', () => {
     expect(draw(onCard(card({}))).root.querySelector('.cp-draft')).toBeNull();
     const writing = draw(onCard(card({}), [], { draft: { kind: 'writing' } })).root;
-    expect(writing.querySelector('.cp-draft')?.textContent).toBe('L’agent écrit…');
+    expect(writing.querySelector('.cp-draft')?.textContent).toBe('Lyah écrit…');
   });
 
   it('puts the draft in the core, above the card, with its three gestures and their keys', () => {
@@ -1015,7 +1015,7 @@ describe('what to do now, and where the sale stands (ADR 0141, lot a)', () => {
   });
 
   // Design 16/11: each cut said once. Under the sentence, the draft adds no line of its own.
-  it('says a cut once: the sentence above the draft, and no line under « Brouillon de l’agent »', () => {
+  it('says a cut once: the sentence above the draft, and no line under « Brouillon de Lyah »', () => {
     for (const flags of [
       { salesFrozen: { reason: 'distress', since: now.toISOString() }, fragile: true },
       { salesFrozen: { reason: 'distress', since: now.toISOString() } },

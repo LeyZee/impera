@@ -925,7 +925,7 @@ const SELLER_MARK: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
   none: '–',
 };
 export const SELLER_NAME: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {
-  agent: 'Agent IA',
+  agent: 'Lyah',
   unlinked: 'Chatteur non relié',
   none: 'Sans chatteur',
 };
@@ -1741,7 +1741,7 @@ export function AgencyInsightsPanel({
 
           <Section
             title="Qui a vendu"
-            sub="chaque chatteur et l’agent, le plus gros chiffre d’abord ; les ventes sans vendeur en dessous"
+            sub="chaque chatteur et Lyah, le plus gros chiffre d’abord ; les ventes sans vendeur en dessous"
             index={next()}
           >
             <Sellers insights={insights} tip={tip} />

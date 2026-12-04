@@ -58,10 +58,10 @@ describe('Services view rules', () => {
       detail: 'd',
     };
     expect(leadOf(refused, [status('xai', 'needs_reconnect'), status('mistral', 'not_connected')])).toBe(
-      'L’agent n’écrit plus : xAI refuse la clé de Grok et aucun relais n’est branché.',
+      'Lyah n’écrit plus : xAI refuse la clé de Grok et aucun relais n’est branché.',
     );
     expect(leadOf(refused, [status('xai', 'needs_reconnect'), status('mistral', 'needs_reconnect')])).toMatch(
-      /^L’agent n’écrit plus/,
+      /^Lyah n’écrit plus/,
     );
     expect(leadOf(refused, [status('xai', 'needs_reconnect'), status('mistral', 'connected')])).toBe(
       'xAI refuse la clé. Mistral écrit à la place de Grok.',
@@ -74,7 +74,7 @@ describe('Services view rules', () => {
         { ...status('xai', 'needs_reconnect'), isUnreadable: true },
         status('mistral', 'not_connected'),
       ]),
-    ).toBe('L’agent n’écrit plus : Impera ne peut plus lire la clé de Grok et aucun relais n’est branché.');
+    ).toBe('Lyah n’écrit plus : Impera ne peut plus lire la clé de Grok et aucun relais n’est branché.');
     // Another service's action keeps the server's words.
     const google = { ...refused, provider: 'google' as const, lead: 'Google refuse la clé.' };
     expect(leadOf(google, [status('google', 'needs_reconnect')])).toBe('Google refuse la clé.');

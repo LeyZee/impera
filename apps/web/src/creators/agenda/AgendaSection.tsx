@@ -250,7 +250,7 @@ function Row({
         <span className="aa-row__meta">
           {CREATOR_TASK_CATEGORY_LABELS[suggestion.category]} ·{' '}
           <span className="nv-num">{askedWhen(suggestion, zone)}</span>
-          {suggestion.origin === 'ai' ? ' · Idée de l’IA' : null}
+          {suggestion.origin === 'ai' ? ' · Idée de Lyah' : null}
         </span>
         {suggestion.purpose === null ? null : <span className="aa-row__purpose">{suggestion.purpose}</span>}
         {followed.detail === null ? null : <span className="aa-row__detail nv-num">{followed.detail}</span>}

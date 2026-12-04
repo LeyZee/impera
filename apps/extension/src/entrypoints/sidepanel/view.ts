@@ -328,8 +328,8 @@ const checksOf = (
       'span',
       { class: 'cp-field__check' },
       part === undefined
-        ? `À vérifier : l’agent a lu « ${valueText(name, value.items)} »`
-        : `À vérifier, ${part} : l’agent a lu « ${valueText(name, value.items)} »`,
+        ? `À vérifier : Lyah a lu « ${valueText(name, value.items)} »`
+        : `À vérifier, ${part} : Lyah a lu « ${valueText(name, value.items)} »`,
       quote(value.sourceQuote),
     ),
   );
@@ -985,7 +985,7 @@ function essentialsPane(
           'p',
           { class: 'cp-notice__text' },
           screen.opensCreators
-            ? 'Elle s’allume dans Créatrices › IA.'
+            ? 'Elle s’allume dans Créatrices › Lyah.'
             : 'Demande à ton manager de l’allumer.',
         ),
       ),
@@ -1251,7 +1251,7 @@ function doneLines(done: GestureDone, salePrice: number | null, pending: boolean
     sent: null,
     unlinked:
       'Ce geste n’a pas compté : relie l’extension (clique sur l’icône Impera, puis «\u00a0Relier\u00a0»).',
-    refused: 'Ce brouillon n’est plus à jour : l’agent en refait un.',
+    refused: 'Ce brouillon n’est plus à jour : Lyah en refait un.',
     unreachable: 'Le CRM ne répond pas : ce geste n’a pas compté.',
   };
   const text = status[done.sent];
@@ -1353,19 +1353,19 @@ function draftPart(
   if (draft.kind === 'writing')
     return h(
       'section',
-      { class: 'cp-draft', 'aria-label': 'Brouillon de l’agent', 'data-state': 'writing' },
-      h('p', { class: 'cp-draft__writing' }, 'L’agent écrit…'),
+      { class: 'cp-draft', 'aria-label': 'Brouillon de Lyah', 'data-state': 'writing' },
+      h('p', { class: 'cp-draft__writing' }, 'Lyah écrit…'),
     );
   // A note on the text goes with the draft, never in « pourquoi » (Design 16/11).
   const head = h(
     'header',
     { class: 'cp-draft__head' },
-    h('span', { class: 'cp-overline' }, 'Brouillon de l’agent'),
+    h('span', { class: 'cp-overline' }, 'Brouillon de Lyah'),
     notes.length === 0 ? null : h('span', { class: 'cp-draft__about' }, notes.join(' · ')),
   );
   const section = h('section', {
     class: 'cp-draft',
-    'aria-label': 'Brouillon de l’agent',
+    'aria-label': 'Brouillon de Lyah',
     'data-state': draft.mode,
   });
   if (draft.mode === 'editing') {

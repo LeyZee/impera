@@ -33,7 +33,7 @@ describe('fromApi', () => {
     const data = fromApi(apiDashboard({ todos: [draft, down(1), down(2), down(3)] }));
     const { todos } = data;
     expect(todos.map((t) => [t.kind, t.title, t.tone])).toEqual([
-      ['IA indisponible', '3 fans', 'bad'],
+      ['Lyah indisponible', '3 fans', 'bad'],
       ['À valider dans Suivi', first.title, 'warn'],
     ]);
     // The longest wait is the group's; it opens the latest conversation.
@@ -45,7 +45,7 @@ describe('fromApi', () => {
     expect(hero.lead).toBe('Aucun modèle IA n’a répondu : 3 fans attendent un chatteur.');
   });
 
-  it('names an outage over « IA de retour », never « IA indisponible » above « L’IA répond de nouveau » (audit 27/11)', () => {
+  it('names an outage over « Lyah de retour », never « Lyah indisponible » above « Lyah répond de nouveau » (audit 27/11)', () => {
     const [first] = apiDashboard().todos;
     if (first === undefined) throw new Error('the fake dashboard has a todo');
     const back = (n: number): DashboardTodo => ({
@@ -58,7 +58,7 @@ describe('fromApi', () => {
       conversationId: ConversationIdSchema.parse(`0192f3a0-0000-7000-8000-00000000030${String(n)}`),
     });
     const { todos } = fromApi(apiDashboard({ todos: [back(1), back(2)] }));
-    expect(todos.map((t) => [t.kind, t.tone])).toEqual([['IA de retour', 'warn']]);
+    expect(todos.map((t) => [t.kind, t.tone])).toEqual([['Lyah de retour', 'warn']]);
   });
 
   it('writes the todos in the trade’s words, how long they wait, the hour at her time (DASH-11, DASH-26)', () => {
@@ -209,9 +209,9 @@ describe('fromApi', () => {
     const near = fromApi(
       apiDashboard({ budget: { spentToday: 18.62, cap: 20, alertAt: 16, costPerEuroSold: null } }),
     );
-    expect(flat(near.agent.budgetNote)).toBe('À 18,62 € sur 20 € de budget IA, l’agent s’arrêtera bientôt.');
+    expect(flat(near.agent.budgetNote)).toBe('À 18,62 € sur 20 € de budget IA, Lyah s’arrêtera bientôt.');
     expect(near.agency.budget?.tone).toBe('warn');
-    expect(flat(near.agency.budget?.sub)).toBe('alerte à 16 €, l’agent s’arrête à 20 €');
+    expect(flat(near.agency.budget?.sub)).toBe('alerte à 16 €, Lyah s’arrête à 20 €');
     expect(fromApi(apiDashboard()).agent.budgetNote).toBeUndefined();
   });
 
@@ -229,7 +229,7 @@ describe('fromApi', () => {
     );
     // The last read as a clock time, never a second duration beside the card's (Design, 27/11/2026).
     expect(offline.agent.lead).toMatch(
-      /^La session Reveal de l’IA a expiré\. Dernière lecture à \d{1,2}\sh\s\d{2}\. /u,
+      /^La session Reveal de Lyah a expiré\. Dernière lecture à \d{1,2}\sh\s\d{2}\. /u,
     );
   });
 
@@ -283,7 +283,7 @@ describe('fromApi', () => {
       }),
     );
     expect(salesOnly.agent.headline).toBe('La messagerie Reveal n’est **pas encore reliée**');
-    expect(salesOnly.agent.lead).toMatch(/^Les ventes Reveal, elles, remontent déjà\. L’agent commencera/u);
+    expect(salesOnly.agent.lead).toMatch(/^Les ventes Reveal, elles, remontent déjà\. Lyah commencera/u);
   });
 
   it('says a missing key is a step to take, in amber, and where the key goes', () => {
@@ -421,7 +421,7 @@ describe('fromApi', () => {
     });
     expect(cut('format_changed').agent.actionStrong).toBeUndefined();
     expect(cut('format_changed').agent.lead).toMatch(
-      /^Reveal a changé sa façon de répondre : l’IA ne lit plus les fans et ne leur répond plus\. Dernière lecture à .+\. Rien à réparer de ton côté : Impera s’en occupe\. Vérifie qu’un chatteur est en poste\.$/u,
+      /^Reveal a changé sa façon de répondre : Lyah ne lit plus les fans et ne leur répond plus\. Dernière lecture à .+\. Rien à réparer de ton côté : Impera s’en occupe\. Vérifie qu’un chatteur est en poste\.$/u,
     );
     expect(cut('unreachable').agent.lead).toMatch(/^Reveal ne répond plus : /u);
     expect(card('reveal', cut('unreachable'))).toMatchObject({ tone: 'bad', value: 'Lecture coupée' });

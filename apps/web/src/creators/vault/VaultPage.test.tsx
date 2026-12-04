@@ -551,7 +551,7 @@ describe('« Son coffre » (ADR 0099, ADR 0145 § 5 and its avenant du 20/11)', 
     });
     show(true);
     const grid = await screen.findByRole('list', { name: 'Médias de Matin ☀️' });
-    expect(await within(grid).findByText('Illisible par l’IA : à décrire par l’agence')).toBeDefined();
+    expect(await within(grid).findByText('Illisible par Lyah : à décrire par l’agence')).toBeDefined();
     const labels = () =>
       [...document.querySelectorAll('.vp-grid .vp-tile')].map((tile) => tile.getAttribute('aria-label'));
     // The one Reveal removed has its own group, titled.

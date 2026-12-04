@@ -225,7 +225,7 @@ function NotRetainedDialog({
             rows={2}
             maxLength={CLAIM_NOTE_MAX}
             value={note}
-            placeholder="La vente est arrivée avant ton shift, sur la relance de l’IA."
+            placeholder="La vente est arrivée avant ton shift, sur la relance de Lyah."
             onChange={(event) => {
               setNote(event.target.value);
             }}

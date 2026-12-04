@@ -136,20 +136,20 @@ describe('« À répondre » (écran des fans, maquette du 27/11)', () => {
       'li',
     );
     if (tom === null) throw new Error('no line');
-    fireEvent.click(within(tom).getByRole('switch', { name: 'L’IA répond à tom_bzh : la couper' }));
+    fireEvent.click(within(tom).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/takeover?creatorId=${LEA}`,
         method: 'POST',
       });
     });
-    expect(await screen.findByText('IA coupée sur tom_bzh.')).toBeDefined();
+    expect(await screen.findByText('Lyah coupée sur tom_bzh.')).toBeDefined();
   });
 
   it('says when nobody waits, and why the list is empty', async () => {
     serve(CALM);
     show();
     expect(await screen.findByText('Personne n’attend de réponse.')).toBeDefined();
-    expect(screen.getByText(/^L’IA répond à chaque fan de tes créatrices/u)).toBeDefined();
+    expect(screen.getByText(/^Lyah répond à chaque fan de tes créatrices/u)).toBeDefined();
   });
 });

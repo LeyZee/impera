@@ -242,7 +242,7 @@ export function PersonaPicker({
   });
 
   const hint = pg.client.isDemo
-    ? 'En démonstration, sans serveur, l’agent parle avec une persona inventée.'
+    ? 'En démonstration, sans serveur, Lyah parle avec une persona inventée.'
     : played !== null
       ? 'Sa version en vigueur, celle que lisent ses fans. Tes notes vont à cette créatrice ; changer recommence la conversation.'
       : opening === 'none'

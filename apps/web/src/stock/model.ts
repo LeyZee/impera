@@ -39,7 +39,7 @@ export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
   feed_shoot: 'Trois par semaine. Chaque séance nourrit les posts du feed, les relances et les cadeaux.',
   reveal_story: 'En bonus : sa story reprend la vidéo du feed, avec sa propre légende.',
   mass_dm: 'Les médias offerts des relances : jamais payants, trois par semaine et par fan au plus.',
-  script: 'Ce que l’IA vend. Il en faut trois prêts.',
+  script: 'Ce que Lyah vend. Il en faut trois prêts.',
   whale_gift: 'Courts, inédits, jamais de nu. Offerts aux gros fans, jamais revendus.',
   voice_beep: 'Sa vraie voix, « laisse-moi un message après le bip », pour le fan qui la croit un robot.',
   voice_real: 'Un ou deux vocaux « je suis bien réelle », la preuve quand le doute reste.',
@@ -60,7 +60,7 @@ export const HER_USES: Readonly<Record<DropCategory, string>> = {
   feed_shoot: 'Trois par semaine. Chaque séance nourrit tes posts du feed, tes relances et tes cadeaux.',
   reveal_story: 'En bonus : ta story reprend ta vidéo du feed, avec sa propre légende.',
   mass_dm: 'Les médias offerts de tes relances : jamais payants, trois par semaine et par fan au plus.',
-  script: 'Ce que l’IA vend pour toi. Il en faut trois prêts.',
+  script: 'Ce que Lyah vend pour toi. Il en faut trois prêts.',
   whale_gift: 'Courts, inédits, jamais de nu. Offerts à tes plus gros fans, jamais revendus.',
   voice_beep: 'Ta vraie voix, « laisse-moi un message après le bip », pour le fan qui doute que ce soit toi.',
   voice_real: 'Un ou deux vocaux « je suis bien réelle », la preuve quand le doute reste.',
@@ -279,7 +279,7 @@ export const DESCRIPTION_LABELS: Readonly<Record<StockDescriptionState, string>>
   validated: 'Description validée',
   to_validate: 'À valider',
   pending: 'Pas encore décrite',
-  failed: 'L’IA n’a pas su la décrire',
+  failed: 'Lyah n’a pas su la décrire',
 };
 
 export const STOCK_FILTERS = ['all', 'stock', 'scheduled', 'out', 'to_validate'] as const;

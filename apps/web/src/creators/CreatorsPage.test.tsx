@@ -196,7 +196,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
       expect(within(anna).getByText('1 846,50 €')).toBeDefined();
     });
     // Her AI's switch on her card (ADR 0148 § 1): the state in words, and the owner's gestures.
-    expect(within(anna).getByText('IA active · Copilote')).toBeDefined();
+    expect(within(anna).getByText('Lyah active · Copilote')).toBeDefined();
     expect(within(anna).getByRole('button', { name: 'Pause' })).toBeDefined();
     expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
     expect(within(anna).getByText('du 16 au 20 nov.')).toBeDefined();
@@ -232,7 +232,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     expect(screen.getByRole('link', { name: 'Anna' })).toBeDefined();
   });
 
-  it('says what her agent actually does, not « IA active · Copilote » without a script (recette 27/11, G18, PRO-03)', async () => {
+  it('says what her agent actually does, not « Lyah active · Copilote » without a script (recette 27/11, G18, PRO-03)', async () => {
     await serve([ANNA]);
     vi.mocked(fetch).mockImplementation((url: string | URL | Request) => {
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
@@ -257,9 +257,9 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     renderAt(operator, '/creatrices');
     const anna = await cardOf('Anna');
     await waitFor(() => {
-      expect(within(anna).getByText('IA en attente de scripts')).toBeDefined();
+      expect(within(anna).getByText('Lyah en attente de scripts')).toBeDefined();
     });
-    expect(within(anna).queryByText('IA active · Copilote')).toBeNull();
+    expect(within(anna).queryByText('Lyah active · Copilote')).toBeNull();
   });
 
   it('says the AI outage on her card and her header, red, an Arrêt staying an Arrêt (recette 27/11, A9)', async () => {
@@ -299,24 +299,24 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     const router = renderAt(owner, '/creatrices');
     const anna = await cardOf('Anna');
     await waitFor(() => {
-      expect(within(anna).getByText('IA indisponible')).toBeDefined();
+      expect(within(anna).getByText('Lyah indisponible')).toBeDefined();
     });
     expect(within(anna).getByText(/^depuis 14\sh\s05, un humain répond$/u)).toBeDefined();
-    expect(within(anna).queryByText('IA active · Copilote')).toBeNull();
+    expect(within(anna).queryByText('Lyah active · Copilote')).toBeNull();
     expect(anna.querySelector('.ai-switch__dot--outage')).not.toBeNull();
     // Its label is red by its state (switch.css), as the pill's.
     expect(anna.querySelector(".ai-switch[data-state='outage'] .ai-switch__label")?.textContent).toBe(
-      'IA indisponible',
+      'Lyah indisponible',
     );
     // Cut by someone: still said as such during the outage.
     const bea = await cardOf('Bea');
-    expect(within(bea).getByText('IA coupée')).toBeDefined();
-    expect(within(bea).queryByText('IA indisponible')).toBeNull();
+    expect(within(bea).getByText('Lyah coupée')).toBeDefined();
+    expect(within(bea).queryByText('Lyah indisponible')).toBeNull();
     // Her sheet's header says it as her card does.
     router.history.push(`/creatrices?creatrice=${ANNA.id}`);
     await waitFor(() => {
       const header = document.querySelector('.ai-switch--header');
-      expect(header?.textContent).toContain('IA indisponible');
+      expect(header?.textContent).toContain('Lyah indisponible');
       expect(header?.querySelector('.ai-switch__dot--outage')).not.toBeNull();
     });
   });
@@ -337,7 +337,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     const router = renderAt(operator, '/creatrices');
     const anna = await cardOf('Anna');
     await waitFor(() => {
-      expect(within(anna).getByText('IA active · Automatique')).toBeDefined();
+      expect(within(anna).getByText('Lyah active · Automatique')).toBeDefined();
     });
     // A scope of one's own reads the state and never changes it (ADR 0148 § 1).
     expect(within(anna).queryByRole('button', { name: 'Pause' })).toBeNull();
@@ -439,7 +439,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     fireEvent.change(await screen.findByLabelText('Surnom'), { target: { value: 'Elenaa' } });
     expect(screen.getByText(/à changer dans Heures d’activité/u)).toBeDefined();
-    fireEvent.click(screen.getByRole('tab', { name: /Réglages de l’agent/u }));
+    fireEvent.click(screen.getByRole('tab', { name: /Réglages de Lyah/u }));
     fireEvent.click(await screen.findByRole('link', { name: 'Réglages › Alertes' }));
     await screen.findByText('Tes modifications ne sont pas enregistrées.');
     fireEvent.click(screen.getByRole('button', { name: 'Les abandonner' }));
@@ -513,7 +513,7 @@ describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05
       'Fans',
       'Tournage',
       'Persona',
-      'IA',
+      'Lyah',
       'Médias',
       'Scripts',
       'Agenda',
