@@ -177,6 +177,8 @@ describe('her channel’s week on Postgres', () => {
           links: [link],
           channelLinkId: linkId,
           publishing: creatorId === nora,
+          // Chosen on purpose here: off by default, every post waits for its review (L01-30).
+          publishWithoutValidation: true,
         },
         'owner-week',
       );

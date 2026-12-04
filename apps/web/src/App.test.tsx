@@ -593,7 +593,7 @@ describe('App on the screens of a contractor’s file', () => {
     window.history.replaceState(null, '', '/aide/reveal');
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Reconnecter Reveal' })).toBeDefined();
-    expect(screen.getByText(/membre d’équipe « bot »/u)).toBeDefined();
+    expect(screen.getByText(/compte Reveal de Lyah/u)).toBeDefined();
   });
 
   it('keeps the extension’s guide to the team: a creator who opens its address is sent home (CREA-13)', async () => {

@@ -31,7 +31,7 @@ import { Failure } from '@/shell/states';
 
 /** Why the control cannot change the mode under an operator's global switch: the hero says it too (DASH-08). */
 const GLOBAL_NOTE =
-  'Un arrêt général retient Lyah pour toutes les créatrices : seul un opérateur peut le lever.';
+  'Un arrêt général retient Lyah pour toutes les créatrices : seul le propriétaire peut le lever.';
 
 /** The days of Reveal's register the panel sums, each sale on its own day (CRM-04 lot c). */
 const REVEAL_SUB: Record<Period, string> = {

@@ -51,10 +51,10 @@ export const CRM_SECTION_LABELS: Readonly<Record<CrmSection, string>> = {
 export type RailFamily = 'chatting' | 'agency';
 
 /**
- * Which menu an account gets. `operator` is today's operator: no team row, so no team tab. `creator` is a creator in
+ * Which menu an account gets: the four roles of the agency (Charles, 04/12/2026), no other. `creator` is a creator in
  * her own space (ADR 0042 § 8).
  */
-export type RailKind = 'owner' | 'manager' | 'chatter' | 'operator' | 'creator';
+export type RailKind = 'owner' | 'manager' | 'chatter' | 'creator';
 
 export interface RailPlan {
   /** In the order of ADR 0024, each with its family when the menu has families. */
@@ -128,19 +128,6 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     phone: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
     shortcuts: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
   },
-  // No Entraîner for an operator nor a creator: the playground is the owner's alone on the server
-  // (`requireRole('owner')`), and a tab never leads to a screen that can only refuse. Nor Réglages: every page of it
-  // is the owner's, and the appearance lives in the account's menu (NAV-03, NAV-18).
-  operator: {
-    sections: [
-      ['/', null],
-      ['/suivi', 'chatting'],
-      ['/creatrices', 'agency'],
-    ],
-    settings: false,
-    phone: ['/', '/suivi', '/creatrices'],
-    shortcuts: ['/', '/suivi', '/creatrices'],
-  },
   // Agenda holds her tasks and dispos (CR-05); Ventes her fans first, then her earnings and her sales (CR-04); Contenu
   // what she is asked for and what she drops (CR-06 d, ADR 0055 § 8); her persona lives in Moi. Five: all on the bar.
   creator: {
@@ -167,13 +154,13 @@ export const POPUP_SHORTCUTS_MAX = 4;
 
 /**
  * The owner gets his menu; a manager gets his while his scope is `agency`; any other team member, a manager on leave
- * included, gets the chatter's, as his scope does. An operator without a team row keeps today's menu; a creator gets
- * her own space's.
+ * included, gets the chatter's, as his scope does; a creator gets her own space's. An agency account without a team
+ * row is no role of its own (Charles, 04/12/2026): it gets the chatter's menu, never a supervisor's gesture, until the
+ * owner gives it a team record.
  */
 export function railKindOf(me: Pick<Me, 'role' | 'teamScope' | 'team'>): RailKind {
   if (me.role === 'owner') return 'owner';
   if (me.role === 'creator') return 'creator';
   if (me.teamScope === 'agency') return 'manager';
-  if (me.team !== null) return 'chatter';
-  return 'operator';
+  return 'chatter';
 }

@@ -72,6 +72,21 @@
   font-size: var(--nv-text-footnote);
 }
 
+/* What the switch lacks to run (L01-36): the warning ink, as its notice, on a line of its own under the state, the
+   owner's way to Modèles IA underlined as the Playground's « Ses scripts » (avis Design, #1156). */
+.ai-switch__missing {
+  min-width: 0;
+  margin: 0;
+  color: var(--nv-warning);
+  font-size: var(--nv-text-footnote);
+  text-wrap: pretty;
+}
+.ai-switch__missing a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .ai-switch__actions {
   display: flex;
   flex-wrap: wrap;
@@ -103,6 +118,11 @@
 }
 .ai-switch--header .ai-switch__state {
   text-align: start;
+}
+/* A row: what is missing takes a line of its own (a card is a column already, a basis there would be a height). */
+.ai-switch--header .ai-switch__missing {
+  flex-basis: 100%;
+  text-align: end;
 }
 
 /* The dialogs' sentence over the whole width under the title. */
@@ -145,5 +165,12 @@
     flex: 1;
     flex-wrap: nowrap;
     justify-content: space-between;
+  }
+  /* What is missing goes under the state, never beside it in a narrow column (avis Design, #1156). */
+  .ai-switch--header:has(.ai-switch__missing) {
+    flex-wrap: wrap;
+  }
+  .ai-switch--header .ai-switch__missing {
+    text-align: start;
   }
 }

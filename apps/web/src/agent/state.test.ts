@@ -224,13 +224,13 @@ describe('an AI outage (recette 27/11, A9)', () => {
 });
 
 describe('canSwitch (ADR 0148 § 1, grande recette 04/12, L08-C15)', () => {
-  it('gives her switch to the owner, an active manager and the operator of the creator', () => {
+  it('gives her switch to the owner and an active manager, no one else', () => {
     expect(canSwitch({ role: 'owner', team: null, teamScope: 'owner' })).toBe(true);
     expect(
       canSwitch({ role: 'operator', team: { role: 'manager', status: 'active' }, teamScope: 'agency' }),
     ).toBe(true);
-    // The account without a team row: the Dashboard gives him Arrêt and Copilote, her card and her sheet too.
-    expect(canSwitch({ role: 'operator', team: null, teamScope: 'self' })).toBe(true);
+    // An account without a team row is no role of its own (Charles, 04/12/2026): never a supervisor's gesture.
+    expect(canSwitch({ role: 'operator', team: null, teamScope: 'self' })).toBe(false);
   });
 
   it('never gives it to a chatter, a manager on leave nor the creator', () => {

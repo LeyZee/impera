@@ -44,11 +44,14 @@ import { HoldProvider } from '@/reports/Hold';
 import { ReopenProvider } from '@/reports/reopen';
 import { RewardOwedNotice } from '@/rewards/RewardOwedNotice';
 
-/** What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. */
+/**
+ * What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. An agency
+ * account without a team record is none of the four roles (Charles, 04/12/2026): it says what it lacks.
+ */
 function roleLabel(user: Me): string {
   if (user.role === 'owner') return 'Propriétaire';
   if (user.role === 'creator') return 'Créatrice';
-  if (user.team === null) return 'Opérateur';
+  if (user.team === null) return 'Sans fiche d’équipe';
   return user.team.role === 'manager' ? 'Manager' : 'Chatteur';
 }
 
