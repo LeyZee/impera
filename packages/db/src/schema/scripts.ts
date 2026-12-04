@@ -79,6 +79,11 @@ export const scriptStructures = pgTable(
     id: id(),
     /** Kept for one creator, asked of her alone; `null`: any creator. */
     reservedCreatorId: uuid('reserved_creator_id').references(() => creators.id),
+    /**
+     * Offered to start a new structure from (« Structure de départ », ADR 0064 § 4 as amended): the agency's own data,
+     * marked by the owner on the screen, never shipped by the repository.
+     */
+    starter: boolean('starter').notNull().default(false),
     createdBy: text('created_by')
       .notNull()
       .references(() => user.id),

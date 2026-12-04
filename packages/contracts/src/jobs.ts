@@ -23,6 +23,7 @@ import {
   UserIdSchema,
 } from './ids';
 import { PayPeriodSchema } from './pay-periods';
+import { ScriptAfterMediaTriggerSchema } from './script-texts';
 import { TELEGRAM_JOB_PAYLOADS } from './telegram';
 
 /**
@@ -45,6 +46,7 @@ export const JOB_NAMES = [
   'conversation.send',
   'conversation.follow_up',
   'conversation.after_sale',
+  'conversation.script_after_media',
   'conversation.record_facts',
   'conversation.reopen',
   'conversation.watch_keywords',
@@ -139,6 +141,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.send': 'Envoi des messages',
   'conversation.follow_up': 'Relances des fans',
   'conversation.after_sale': 'Mot d’après-achat',
+  'conversation.script_after_media': 'Messages après le média d’une étape de script',
   'conversation.record_facts': 'Mémoire des fans',
   'conversation.reopen': 'Reprise à l’ouverture de ses heures',
   'conversation.watch_keywords': 'Mots d’alerte lus quand l’IA ne répond pas',
@@ -257,6 +260,20 @@ export const JOB_PAYLOADS = {
     saleType: z.enum(AFTER_SALE_TYPES),
     occurredAt: z.iso.datetime(),
     correlationId: z.string().min(1),
+  }),
+  /**
+   * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid
+   * step. Queued by `conversation.send` once the step left, at the owner's delay, under the key
+   * `conversation.script_after_media:<conversationId>:<scriptRef>:<stepIndex>:<trigger>`. A message of his since, a run that moved
+   * or ended, or anything that stops her writing: it falls, never put off.
+   */
+  'conversation.script_after_media': conversationJob.extend({
+    scriptRef: z.string().min(1),
+    stepRef: z.string().min(1),
+    stepIndex: z.number().int().min(0),
+    /** When the step left: his messages are read against it. */
+    stepSentAt: z.iso.datetime(),
+    trigger: ScriptAfterMediaTriggerSchema,
   }),
   /**
    * What she learnt about the fan becomes facts (P3-02): the facts the brief proposed for a draft a human approved,
@@ -715,6 +732,8 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.send': 5,
   'conversation.follow_up': 3,
   'conversation.after_sale': 3,
+  // Its key holds one per step and trigger; a draft of the same key is never written twice.
+  'conversation.script_after_media': 3,
   'conversation.record_facts': 3,
   'conversation.reopen': 3,
   'conversation.watch_keywords': 3,

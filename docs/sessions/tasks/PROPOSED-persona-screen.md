@@ -12,7 +12,7 @@ Créatrices › Persona montre et édite la persona de la créatrice onglet par 
 
 ## À faire
 - [x] Écran `apps/web/src/creators/persona/` : en-tête (version, état du brouillon, action unique), sept onglets, validation par `PersonaSchema` avec messages français, pastilles d'erreurs par onglet, blocs secondaires repliés derrière une ligne de synthèse.
-- [x] Lecture derrière un seul hook (`usePersona`) ; tant que l'API n'existe pas, il lit `personas/messalina/v0.0.0.yaml` avec la pastille « Exemple » et le bouton « Enregistrer une version » reste désactivé.
+- [x] Lecture derrière un seul hook (`usePersona`) ; tant que l'API n'existe pas, il lit `personas/placeholder/v0.0.0.yaml` avec la pastille « Exemple » et le bouton « Enregistrer une version » reste désactivé.
 - [x] Persona rangée dans l'onglet Créatrices (`/creatrices`, demande de Charles du 17/10 à 21h51), nom de la créatrice lu par `GET /v1/creators`, choix de la créatrice quand il y en a plusieurs.
 - [x] Finitions : point néon sur chaque champ et onglet modifié, nombre de modifications dans l'en-tête, « Tout annuler », − / + sur les nombres, « Voir le premier » qui ouvre l'onglet, déplie le bloc et place le curseur dans le champ, panneau qui glisse du côté de l'onglet choisi, squelette au chargement, l'exemple `<à remplir>` remplacé à la première saisie.
 - [x] Genre retiré de l'écran (Charles, 22h11 : Impera sert des créatrices) ; langues parlées en liste déroulante à choix multiples avec recherche.

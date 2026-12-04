@@ -40,7 +40,7 @@ import type { Situation } from '../domain/situation';
 import type { SpenderRegister } from '../domain/spender-register';
 import type { FanStanding, StandingLimits } from '../domain/standing';
 import type { TrapAssessment } from '../domain/traps';
-import type { AftercareTurn, FollowUpTurn } from '../domain/turn-briefs';
+import type { AfterMediaTurn, AftercareTurn, FollowUpTurn } from '../domain/turn-briefs';
 import type { OfferRefusal } from '../domain/turn-sale';
 import type { OfferInput, ScriptsInput } from '../domain/turn-scripts';
 import type { HerRecentMessage, WornLimits } from '../domain/worn';
@@ -142,6 +142,12 @@ export interface ComposeTurnInput {
    * (thanks and tenderness, nothing to buy, nothing explicit), one bubble checked by every guard.
    */
   readonly aftercare?: AftercareTurn;
+  /**
+   * A message after the media of a step of her script (ADR 0112 § 9 bis), not an answer: like a follow-up, no brain
+   * call, a brief set by code and the agency's base text in the `<script_step>` block, one bubble checked by every
+   * guard.
+   */
+  readonly afterMedia?: AfterMediaTurn & { readonly baseText: string; readonly paid: boolean };
   /**
    * She already waited once for his last message (« attends, je reviens », P3-11): a brain that would wait again is
    * overruled, she asks him lightly whether he is back.

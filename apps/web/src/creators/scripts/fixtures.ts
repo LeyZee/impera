@@ -14,6 +14,7 @@ export const structureOf = (id: string, name: string, moment: ScriptMoment): Scr
   ScriptStructureSchema.parse({
     id,
     reservedCreatorId: null,
+    starter: false,
     current: {
       id: id.replace(/.$/u, 'f'),
       version: 1,

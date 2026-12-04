@@ -9,7 +9,7 @@
 
 ## Contexte
 
-Elle est aimable, disponible et égale en toute circonstance. Sur la durée, c'est ce qui trahit une IA : elle ne dit jamais au revoir, ne se vexe jamais, répète le même refus poli au fan lourd, et passe la main à un humain à la première insulte. Sa mémoire n'a pas de date. Charles veut qu'elle se comporte comme une vraie fille, en restant Messa : très aimable par défaut, mais capable de bouder, de se lasser et de remettre un fan à sa place sans jamais l'insulter.
+Elle est aimable, disponible et égale en toute circonstance. Sur la durée, c'est ce qui trahit une IA : elle ne dit jamais au revoir, ne se vexe jamais, répète le même refus poli au fan lourd, et passe la main à un humain à la première insulte. Sa mémoire n'a pas de date. Charles veut qu'elle se comporte comme une vraie fille, en restant elle-même : très aimable par défaut, mais capable de bouder, de se lasser et de remettre un fan à sa place sans jamais l'insulter.
 
 Les recherches (fil d'audit) donnent trois appuis : c'est l'**écart** avec son habitude qui se lit (réponse plus lente, plus courte, sans emoji, sans question) ; le silence fait mal vite, donc il faut toujours une porte de sortie ; rejeter un homme en ligne déclenche souvent de l'agressivité, donc **une seule pique, jamais un échange**.
 
@@ -85,7 +85,7 @@ Définition validée par Charles (20/11 à 14 h 34 UTC) : il redemande la même 
 
 35. Aujourd'hui la voix ne voit que deux sources d'exemples : les « Réponses types » de sa fiche (10 au plus) et les corrections du Playground (12 au plus, et seulement celles de la version de fiche active : une nouvelle version repart de zéro). C'est trop peu au regard de ce que Charles a fourni (WhatsApp, Instagram, Telegram).
 36. Une banque de voix par créatrice : des échanges réels **anonymisés** (le moment, puis sa réponse), triés par situation (accueil, compliment, refus, bouderie, répartie, au revoir, attention, relance…). À chaque tour, le code choisit les quelques exemples les plus proches de la situation du moment, au lieu d'une liste fixe.
-37. Le circuit reste celui du dossier « voix de Messa » : les exports bruts restent sur le PC de Charles, l'outil d'analyse tourne là-bas par le fil Bilan, seuls les échanges anonymisés et relus entrent dans la base, chiffrée, jamais dans le dépôt, les fichiers partagés ni le chat.
+37. Le circuit reste celui du dossier « voix de la créatrice » : les exports bruts restent sur le PC de Charles, l'outil d'analyse tourne là-bas par le fil Bilan, seuls les échanges anonymisés et relus entrent dans la base, chiffrée, jamais dans le dépôt, les fichiers partagés ni le chat.
 38. Les corrections du Playground y entrent aussi et survivent à une nouvelle version de la fiche, sauf si la nouvelle version les contredit.
 
 ### L. Vendre par script comme une fille, jamais comme un portefeuille (Charles, 20/11 à 14 h 32 UTC)

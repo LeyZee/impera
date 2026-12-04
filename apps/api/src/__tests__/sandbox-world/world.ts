@@ -243,7 +243,7 @@ export function createWorld(
     return { data: [{ id: 'mistral-large-4' }, { id: 'mistral-small-latest' }] };
   });
 
-  // ElevenLabs: the month's characters (almost spent for `credit`) and the voices, one named after Messa.
+  // ElevenLabs: the month's characters (almost spent for `credit`) and the voices, one cloned on the account.
   const elevenlabs = (body: () => object) => (request: FastifyRequest, reply: FastifyReply) => {
     const result = outcome('elevenlabs', keyOf(request, 'xi-api-key'));
     if (trouble(reply, result) !== null) return reply;
@@ -262,8 +262,8 @@ export function createWorld(
     '/elevenlabs/v1/voices',
     elevenlabs(() => ({
       voices: [
-        { voice_id: 'voice_recette_messa', name: 'Messa (recette)' },
-        { voice_id: 'voice_recette_autre', name: 'Autre voix (recette)' },
+        { voice_id: 'voice_recette_autre', name: 'Autre voix (recette)', category: 'premade' },
+        { voice_id: 'voice_recette_lina', name: 'Lina (recette)', category: 'cloned' },
       ],
     })),
   );

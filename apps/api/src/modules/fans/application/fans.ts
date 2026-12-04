@@ -46,7 +46,7 @@ import {
   withDeclaredAge,
   withFlag,
   withFlagIfUnset,
-  mayConfirmDisputedAge,
+  mayConfirmAgeOf,
   withHumanConfirmation,
   withoutFlag,
   type FlagAuthor,
@@ -77,7 +77,7 @@ interface FlagsAfter {
 /** What a written change returns, from the store's one transaction. */
 const after = ({ flags, scope }: { flags: FanFlags; scope: TeamScope | null }): FlagsAfter => ({
   flags,
-  mayConfirmDisputedAge: mayConfirmDisputedAge(scope),
+  mayConfirmDisputedAge: mayConfirmAgeOf(flags, scope),
 });
 
 export interface FansService {
@@ -282,7 +282,7 @@ export function createFansService(
     flags: (creatorId, fanId) => flagStore.read(creatorId, fanId),
     flagsFor: async (creatorId, fanId, userId) => {
       const { flags, scope } = await flagStore.readAs(creatorId, fanId, userId);
-      return { flags, mayConfirmDisputedAge: mayConfirmDisputedAge(scope) };
+      return { flags, mayConfirmDisputedAge: mayConfirmAgeOf(flags, scope) };
     },
     setFlag: (creatorId, fanId, change, command) => {
       // A human confirming his age settles a dispute (the owner or a manager, with a reason); the policy never does.
