@@ -221,7 +221,7 @@ export interface AwayHolds {
 }
 
 /** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */
-export interface AgeClearedHold {
+interface AgeClearedHold {
   readonly creatorId: CreatorId;
   readonly conversationId: ConversationId;
 }
