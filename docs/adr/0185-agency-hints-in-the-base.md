@@ -1,6 +1,6 @@
-# 0182. Les consignes de méthode de Lyah en base, avec le style de base de l'agence
+# 0185. Les consignes de méthode de Lyah en base, avec le style de base de l'agence
 
-Statut : proposed (demande de Sécurité du 04/12/2026, périmètre et frontière validés par Sécurité ; numéro à confirmer par Bilan)
+Statut : proposed (demande de Sécurité du 04/12/2026, périmètre et frontière validés par Sécurité, numéro donné par Bilan)
 Date : 2026-12-04
 Précise : 0173 (style de base de l'agence). Ne remplace rien.
 
@@ -26,4 +26,4 @@ Précise : 0173 (style de base de l'agence). Ne remplace rien.
 - Changer une consigne ne demande ni commit, ni déploiement, et se retrouve dans le journal.
 - La bascule change la voix tant que les textes ne sont pas ressaisis : fusion après le test du 8/12, puis ressaisie en prod par Bilan sur le mot de Charles, depuis l'historique git, jamais recopiés dans le dépôt.
 - L'historique git garde les anciens textes jusqu'au passage du dépôt en privé (15/12).
-- La migration est la 0306 (`0306_agency_hints`, numéro à confirmer par Bilan).
+- La migration est la 0307 (`0307_agency_hints`, numéro donné par Bilan), générée de nouveau sur `main` une fois 0304, 0305 et 0306 fusionnées, pour que son `when` les suive.

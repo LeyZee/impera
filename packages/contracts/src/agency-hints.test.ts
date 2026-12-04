@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { AGENCY_HINT_MAX, AgencyHintsSchema, readAgencyHints } from './agency-hints';
 
-// Invented texts only: the agency's real words live in its base (ADR 0182).
-describe('the agency’s words for its moments (ADR 0182)', () => {
+// Invented texts only: the agency's real words live in its base (ADR 0185).
+describe('the agency’s words for its moments (ADR 0185)', () => {
   it('takes known keys only, each a bounded text, trimmed', () => {
     expect(AgencyHintsSchema.parse({ 'bot_question.first': '  Consigne inventée  ' })).toEqual({
       'bot_question.first': 'Consigne inventée',

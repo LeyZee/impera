@@ -16,7 +16,7 @@ export interface AgencyStyleStore {
   overview(userId: string): Promise<AgencyStyleOverview>;
   /**
    * A new version, never active, numbered after the last (`agency_style.create`). Without hints, it keeps the active
-   * version's (ADR 0182).
+   * version's (ADR 0185).
    */
   save(content: SaveAgencyStyleBody, userId: string): Promise<AgencyStyleVersion>;
   /**

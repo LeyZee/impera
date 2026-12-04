@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * The agency's own words for a moment code recognises (ADR 0182): how she goes about it, which is the agency's method
+ * The agency's own words for a moment code recognises (ADR 0185): how she goes about it, which is the agency's method
  * and never the repo's. Code decides when a moment comes and what stays forbidden in it; the agency's text, kept with
  * its base style (ADR 0173), says how she plays it. A key without text: code's neutral fallback.
  *

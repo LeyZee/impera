@@ -77,7 +77,7 @@ export interface ComposerPersona {
   /** The agency's base style (ADR 0173), before her sheet in the voice's prompt; her sheet wins. Absent: none. */
   readonly agencyStyle?: AgencyStyleText;
   /**
-   * The agency's words for the moments code recognises (ADR 0182), from its active base style: each one replaces
+   * The agency's words for the moments code recognises (ADR 0185), from its active base style: each one replaces
    * code's neutral fallback, the limits still told. Absent: the fallbacks.
    */
   readonly agencyHints?: AgencyHints;

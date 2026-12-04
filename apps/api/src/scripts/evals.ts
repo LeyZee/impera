@@ -12,7 +12,7 @@
  * repository root), with
  * LLM_XAI_API_KEY in the environment, or `--key-from-crm`: the keys saved in Réglages › Modèles IA of the database
  * DATABASE_ADMIN_URL names, opened with CREDENTIALS_ENCRYPTION_KEYS (`readSavedProviderKeys`), kept in memory only.
- * The agency's words for its moments (ADR 0182) never live in the repo: without `--agency-hints` (a JSON file outside
+ * The agency's words for its moments (ADR 0185) never live in the repo: without `--agency-hints` (a JSON file outside
  * the repo, or under `.scratch/`) or `--agency-hints-from-crm` (the active base style's), the voice reads code's neutral
  * fallbacks, and the run measures those, not the agency's voice.
  */
@@ -103,7 +103,7 @@ const { values } = parseArgs({
     match: { type: 'string' },
     'key-from-crm': { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
-    /** The agency's words for its moments (ADR 0182), from a JSON file kept out of the repo. */
+    /** The agency's words for its moments (ADR 0185), from a JSON file kept out of the repo. */
     'agency-hints': { type: 'string' },
     /** The same, from the active base style of the database `.env` names, read on a connection that cannot write. */
     'agency-hints-from-crm': { type: 'boolean', default: false },
@@ -220,7 +220,7 @@ const persona = values['persona-from-crm']
   ? await crmPersona()
   : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
 /**
- * The agency's words for its moments (ADR 0182), never in the repo: a file outside it (or under `.scratch/`, which git
+ * The agency's words for its moments (ADR 0185), never in the repo: a file outside it (or under `.scratch/`, which git
  * ignores), or the active base style of the CRM. Only the keys given are printed, never a text.
  */
 async function agencyHintsOfRun(): Promise<AgencyHints | undefined> {
@@ -234,7 +234,7 @@ async function agencyHintsOfRun(): Promise<AgencyHints | undefined> {
     const path = resolve(file);
     const inRepo = !relative(ROOT, path).startsWith('..');
     if (inRepo && relative(resolve(ROOT, '.scratch'), path).startsWith('..')) {
-      console.error('evals --agency-hints : le fichier vit hors du dépôt, ou dans .scratch/ (ADR 0182).');
+      console.error('evals --agency-hints : le fichier vit hors du dépôt, ou dans .scratch/ (ADR 0185).');
       process.exit(1);
     }
     const parsed = AgencyHintsSchema.safeParse(JSON.parse(readFileSync(path, 'utf8')));

@@ -651,7 +651,7 @@ describe('createDraftComposer', () => {
       await draftComposer.compose(input);
       return seen.voiceInputs?.[0]?.brief.toneHints ?? [];
     };
-    // Her move is the agency's, in its base (ADR 0182): without it, code's neutral fallback, never an avowal.
+    // Her move is the agency's, in its base (ADR 0185): without it, code's neutral fallback, never an avowal.
     const bot = await hintsFor({ ...BRIEF, intent: 'asks_if_bot' });
     expect(bot).toContain(agencyHint('bot_question.first', undefined));
     const love = await hintsFor({ ...BRIEF, occasion: 'says_love' });
@@ -847,7 +847,7 @@ describe('createDraftComposer', () => {
     expect(seen.voiceCalls).toBe(0);
   });
 
-  it('tells the agency’s words for its moments from its base, never letting them weaken a guard (ADR 0182)', async () => {
+  it('tells the agency’s words for its moments from its base, never letting them weaken a guard (ADR 0185)', async () => {
     const persona = {
       creatorName: 'Lina',
       personaSheet: 'fiche',

@@ -1,7 +1,7 @@
 import type { AgencyHintKey, AgencyHints } from '@impera/contracts';
 
 /**
- * The moments whose move is the agency's (ADR 0182): code decides when one comes and keeps what stays forbidden in
+ * The moments whose move is the agency's (ADR 0185): code decides when one comes and keeps what stays forbidden in
  * it; how she plays it is the agency's text, kept in its base (`agency_styles.hints`), never in the repo. Without
  * that text, a neutral fallback: she answers naturally, the interdicts still told.
  */

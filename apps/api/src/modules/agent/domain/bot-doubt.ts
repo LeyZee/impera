@@ -4,7 +4,7 @@ import type { HistoryTurn } from './turn-history';
 
 /**
  * His doubt that she is real: the first time and his coming back to it are two moments, each answered by the agency's
- * words in its base (ADR 0182, `bot_question.first` and `bot_question.again`). Code tells the two apart on his earlier
+ * words in its base (ADR 0185, `bot_question.first` and `bot_question.again`). Code tells the two apart on his earlier
  * messages: the brain reads only this one (`asks_if_bot`).
  */
 

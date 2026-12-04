@@ -249,7 +249,7 @@ describe('the hints of a turn', () => {
       knowsHim: true,
       inSexting: false,
     };
-    // Her move is the agency's (ADR 0182): without its text, code's fallback; he comes back to it, the second one.
+    // Her move is the agency's (ADR 0185): without its text, code's fallback; he comes back to it, the second one.
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, facts)).toEqual([
       agencyHint('bot_question.first', undefined),
     ]);

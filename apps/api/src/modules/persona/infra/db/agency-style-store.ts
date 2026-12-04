@@ -41,7 +41,7 @@ interface Row {
 
 /**
  * A stored row, its form read through its schema: one that no longer reads counts as no rule set. Its hints are read
- * key by key (ADR 0182): a key retired since, or a text that no longer reads, falls back on code's.
+ * key by key (ADR 0185): a key retired since, or a text that no longer reads, falls back on code's.
  */
 const toVersion = (row: Row): AgencyStyleVersion => {
   const form = VoiceFormSettingsSchema.safeParse(row.form);

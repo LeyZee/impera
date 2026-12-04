@@ -130,7 +130,7 @@ describe('the agency’s base style (GET, PUT /v1/agency/style, POST …/activat
     expect(activations).toHaveLength(2);
   });
 
-  it('keeps the agency’s words for its moments, validated, carried over when a save leaves them out (ADR 0182)', async () => {
+  it('keeps the agency’s words for its moments, validated, carried over when a save leaves them out (ADR 0185)', async () => {
     const hints = { 'bot_question.first': 'Consigne inventée' };
     expect((await put(owner, { ...CONTENT, hints: { unknown_moment: 'x' } })).statusCode).toBe(400);
     expect(

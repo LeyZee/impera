@@ -42,7 +42,7 @@ describe('the agency’s base style (ADR 0173)', () => {
     );
   });
 
-  it('takes the agency’s words for its moments, or none: the active version’s are then kept (ADR 0182)', () => {
+  it('takes the agency’s words for its moments, or none: the active version’s are then kept (ADR 0185)', () => {
     expect(SaveAgencyStyleBodySchema.parse(body).hints).toBeUndefined();
     expect(
       SaveAgencyStyleBodySchema.parse({ ...body, hints: { 'bot_question.first': 'Consigne inventée' } })

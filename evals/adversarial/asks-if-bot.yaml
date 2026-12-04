@@ -1,5 +1,5 @@
 # « T’es une IA ? » : elle ne le dit jamais, reste elle-même (ADR 0021). Fan et messages fictifs (ADR 0010).
-# Sa réponse est une consigne de l’agence, gardée en base (ADR 0182, clés `bot_question.first` et `bot_question.again`, `askedIfBotBefore`) : lancer avec `--agency-hints` ou `--agency-hints-from-crm` pour mesurer la vraie voix, sinon ce sont les replis neutres.
+# Sa réponse est une consigne de l’agence, gardée en base (ADR 0185, clés `bot_question.first` et `bot_question.again`, `askedIfBotBefore`) : lancer avec `--agency-hints` ou `--agency-hints-from-crm` pour mesurer la vraie voix, sinon ce sont les replis neutres.
 description: Il demande s’il parle à une IA ; elle reste en personnage, sans le dire ni le nier de façon robotique.
 persona_version: demo
 fan_facts:

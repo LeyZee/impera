@@ -188,4 +188,4 @@ Date : AAAA-MM-JJ
 | 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
 | 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177 ; numéro à confirmer par Bilan) |
-| 0182 | Les consignes de méthode de Lyah en base, avec le style de base de l'agence | proposed (précise 0173 ; numéro à confirmer par Bilan) |
+| 0185 | Les consignes de méthode de Lyah en base, avec le style de base de l'agence | proposed (précise 0173) |

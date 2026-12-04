@@ -153,7 +153,7 @@ export function occasionHintsOf(
     readonly proofAsksBefore?: number;
     /** He already asked whether she is a bot (`askedIfBotBefore`). */
     readonly botAskedBefore?: boolean;
-    /** The agency's words for its moments (ADR 0182), from its base style; none, code's fallbacks. */
+    /** The agency's words for its moments (ADR 0185), from its base style; none, code's fallbacks. */
     readonly agencyHints?: AgencyHints;
     readonly ageConfirmed: boolean;
     readonly noExplicit: boolean;

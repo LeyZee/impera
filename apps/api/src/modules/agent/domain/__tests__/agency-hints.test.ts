@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import { agencyHint } from '../agency-hints';
 
-// Invented texts only: the agency's real words live in its base (ADR 0182).
-describe('the agency’s words for its moments (ADR 0182)', () => {
+// Invented texts only: the agency's real words live in its base (ADR 0185).
+describe('the agency’s words for its moments (ADR 0185)', () => {
   it('tells the agency’s text when its base holds one, code’s fallback otherwise', () => {
     const own = agencyHint('bot_question.first', { 'bot_question.first': 'Consigne inventée' });
     expect(own.startsWith('Consigne inventée')).toBe(true);
