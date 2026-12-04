@@ -178,7 +178,9 @@ function CaseCard({
           aria-hidden="true"
         />
         <div>
-          <p className="nv-eyebrow mc-kick">{kickerOf(stage, creatorName)}</p>
+          <p className={`nv-eyebrow mc-kick${stage === 'done' ? ' mc-kick--done' : ''}`}>
+            {kickerOf(stage, creatorName)}
+          </p>
           <h2 className="nv-h2 mc-h">{headlineOf(item, zone)}</h2>
           <p className="mc-lead">{leadOf(stage)}</p>
         </div>
@@ -268,7 +270,7 @@ function CaseCard({
         </Actions>
       )}
       {error === null ? null : (
-        <p className="mc-error" role="alert">
+        <p className="nv-note nv-note--danger" role="alert">
           {error}
         </p>
       )}

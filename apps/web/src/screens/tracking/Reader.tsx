@@ -461,7 +461,14 @@ function Loaded({
         <AgeStop flags={flags.data.flags}>{chatterAge}</AgeStop>
       ) : null}
       {alertAt === null ? null : (
-        <AlertContext creatorId={creatorId} conversationId={detail.id} at={alertAt} />
+        <AlertContext
+          creatorId={creatorId}
+          conversationId={detail.id}
+          at={alertAt}
+          strong={
+            flags.data?.flags.ageDisputed?.strong === true || flags.data?.flags.minorReport !== undefined
+          }
+        />
       )}
       {/* Never shown to a creator: her inbox is the agency's (ADR 0063). */}
       {detail.careSince === null || !canDecide ? null : (

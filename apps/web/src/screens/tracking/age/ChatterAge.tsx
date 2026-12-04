@@ -40,7 +40,7 @@ export function ChatterAge({
   if (flags.minorReport !== undefined || disputed?.strong === true) return null;
   const errorLine =
     error === null ? null : (
-      <p className="ag-error" role="alert">
+      <p className="nv-note nv-note--danger" role="alert">
         {error}
       </p>
     );

@@ -26,10 +26,13 @@ export function AlertContext({
   creatorId,
   conversationId,
   at,
+  strong,
 }: {
   creatorId: string;
   conversationId: string;
   at: string;
+  /** Red for a strong suspicion only; a doubt is circled in amber (scene 12). */
+  strong: boolean;
 }): JSX.Element | null {
   const query = useQuery({
     queryKey: ['messages-around', creatorId, conversationId, at],
@@ -45,7 +48,10 @@ export function AlertContext({
   if (query.data === undefined || items.length === 0) return null;
   const zone = readerZone();
   return (
-    <section className="ag-context" aria-label="Le message qui a alerté, avec son contexte">
+    <section
+      className={`ag-context${strong ? '' : ' ag-context--doubt'}`}
+      aria-label="Le message qui a alerté, avec son contexte"
+    >
       <p className="ag-cap">
         <i />
         Ouverte sur le message qui a alerté · ses mots ne sortent pas d’ici
