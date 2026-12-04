@@ -15,7 +15,7 @@ import {
 } from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
@@ -24,6 +24,7 @@ import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../modul
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { clearOfParisMidnight } from './support/paris';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -47,9 +48,15 @@ describe('/v1/creator-space/agenda and the agency’s suggestions', () => {
     manager: '',
     chatter: '',
   };
-  const today = calendarDayIn(new Date(), PARIS);
+  // Her today, read again before each test, clear of midnight: the server ticks and takes back on its own clock.
+  let today = '';
   // Next week's Wednesday: always ahead, whatever today is.
-  const nextWednesday = addDays(today, 7 - isoWeekday(today) + 3);
+  let nextWednesday = '';
+  beforeEach(async () => {
+    await clearOfParisMidnight();
+    today = calendarDayIn(new Date(), PARIS);
+    nextWednesday = addDays(today, 7 - isoWeekday(today) + 3);
+  });
   const at = (day: string, hour: number) => wallClockToInstant(day, hour * 60, PARIS).toISOString();
 
   const call = (

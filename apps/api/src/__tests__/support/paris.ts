@@ -5,9 +5,9 @@ export const PARIS = 'Europe/Paris';
 
 const MINUTE = 60_000;
 
-/** The grid's day (Paris), shifted by `days`. */
-export function parisDay(days = 0): string {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: PARIS }).format(new Date());
+/** The grid's day (Paris) at `at`, now by default, shifted by `days`. */
+export function parisDay(days = 0, at: Date = new Date()): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: PARIS }).format(at);
   const day = new Date(`${today}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() + days);
   return day.toISOString().slice(0, 10);
@@ -64,3 +64,12 @@ export const aMinuteAgoToday = (at: Date = new Date()): Date =>
  */
 export const fortnightDawn = (at: Date = new Date()): Date =>
   new Date(parisInstant(payPeriodAt(at, PARIS), 0).getTime() + 30_000);
+
+/**
+ * Waits past midnight in Paris when it is less than `marginMs` away: a test that reads her today and asks a route that
+ * reads the server's clock then sees the same day from start to end.
+ */
+export async function clearOfParisMidnight(marginMs = 60_000): Promise<void> {
+  const left = parisInstant(parisDay(1), 0).getTime() - Date.now();
+  if (left > 0 && left < marginMs) await new Promise((resolve) => setTimeout(resolve, left + 1000));
+}
