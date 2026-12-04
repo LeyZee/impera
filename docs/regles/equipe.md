@@ -21,5 +21,7 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0149** · [La fiche d'une créatrice en sept onglets : tout ce qui la concerne au même endroit, la section Scripts du menu retirée](../adr/0149-creator-sheet-in-seven-tabs.md) — acceptée
   - précisée ou complétée par : [0150](../adr/0150-creator-alerts-by-role.md), [0153](../adr/0153-chatter-sees-a-short-creator-sheet-on-shift.md)
 - **0164** · [« À décider » : une question à la fois posée à la créatrice, deux ou trois réponses, le propriétaire en secours](../adr/0164-creator-decisions.md) — acceptée
+- **0166** · [Le départ d'un membre : une heure de fin, la coche Reveal, un espace de départ fermé](../adr/0166-member-departure-and-departure-space.md) — proposée, pas encore acceptée
+- **0171** · [Les dispos hebdomadaires du chatteur, et qui est dispo sur chaque place libre](../adr/0171-chatter-weekly-availability.md) — proposée, pas encore acceptée
 
 Retour au [sommaire des règles](README.md).

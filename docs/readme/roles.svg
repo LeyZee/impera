@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" role="img" aria-label="Les quatre espaces d'Impera : propriétaire, manager, chatteur, créatrice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140a10"/><stop offset="1" stop-color="#050406"/></linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".07"/><stop offset="1" stop-color="#ffffff" stop-opacity=".02"/></linearGradient>
+    <style>
+      .t{font-family:'Instrument Serif',Georgia,'Times New Roman',serif;fill:#f8f3f4}
+      .s{font-family:Geist,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#f8f3f4}
+      .f{fill:#b9aeb1}
+      .b{font-weight:600}
+    </style>
+  </defs>
+  <rect width="1200" height="600" rx="28" fill="url(#bg)"/>
+  <text x="60" y="78" class="t" font-size="40">Un outil, quatre espaces</text>
+  <text x="60" y="112" class="s f" font-size="18">Chacun ne voit que ce qui sert son travail. Le rôle décide du menu, le serveur décide des droits.</text>
+
+  <!-- card helper: x, colour -->
+  <g transform="translate(60,150)">
+    <rect width="252" height="400" rx="20" fill="url(#plate)" stroke="#d4af7c" stroke-opacity=".45"/>
+    <circle cx="44" cy="48" r="22" fill="#d4af7c" fill-opacity=".18" stroke="#d4af7c"/>
+    <path d="M33 54l4-14 7 8 7-8 4 14z" fill="#d4af7c"/>
+    <text x="24" y="108" class="t" font-size="28">Propriétaire</text>
+    <text x="24" y="134" class="s f" font-size="14">Il règle l'agence.</text>
+    <g class="s" font-size="15">
+      <text x="24" y="182">Dashboard : l'argent d'abord</text>
+      <text x="24" y="214">Mode de Lyah par créatrice</text>
+      <text x="24" y="246">Fiche de chaque créatrice</text>
+      <text x="24" y="278">Paie, factures, exports</text>
+      <text x="24" y="310">Coût de l'IA plafonné</text>
+      <text x="24" y="342">Sauvegardes chiffrées</text>
+    </g>
+    <rect x="24" y="360" width="60" height="4" rx="2" fill="#d4af7c"/>
+  </g>
+
+  <g transform="translate(336,150)">
+    <rect width="252" height="400" rx="20" fill="url(#plate)" stroke="#5b8def" stroke-opacity=".5"/>
+    <circle cx="44" cy="48" r="22" fill="#5b8def" fill-opacity=".18" stroke="#5b8def"/>
+    <rect x="33" y="38" width="22" height="20" rx="3" fill="none" stroke="#5b8def" stroke-width="2.5"/><path d="M33 45h22M40 34v7M48 34v7" stroke="#5b8def" stroke-width="2.5"/>
+    <text x="24" y="108" class="t" font-size="28">Manager</text>
+    <text x="24" y="134" class="s f" font-size="14">Il fait tourner l'équipe.</text>
+    <g class="s" font-size="15">
+      <text x="24" y="182">Planning et dispos</text>
+      <text x="24" y="214">« À répondre » : qui attend</text>
+      <text x="24" y="246">Rapports validés en lot</text>
+      <text x="24" y="278">Corriger Lyah au playground</text>
+      <text x="24" y="310">Trancher un doute sur l'âge</text>
+      <text x="24" y="342">Annonces à l'équipe</text>
+    </g>
+    <rect x="24" y="360" width="60" height="4" rx="2" fill="#5b8def"/>
+  </g>
+
+  <g transform="translate(612,150)">
+    <rect width="252" height="400" rx="20" fill="url(#plate)" stroke="#a78bfa" stroke-opacity=".5"/>
+    <circle cx="44" cy="48" r="22" fill="#a78bfa" fill-opacity=".18" stroke="#a78bfa"/>
+    <path d="M32 40h24v14H42l-6 5v-5h-4z" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="24" y="108" class="t" font-size="28">Chatteur</text>
+    <text x="24" y="134" class="s f" font-size="14">Il tient les conversations.</text>
+    <g class="s" font-size="15">
+      <text x="24" y="182">Copilote à côté de Reveal</text>
+      <text x="24" y="214">Brouillon bulle par bulle</text>
+      <text x="24" y="246">Fiche du fan en 5 onglets</text>
+      <text x="24" y="278">Rapport de fin de shift</text>
+      <text x="24" y="310">Commission et factures</text>
+      <text x="24" y="342">Rang et trophées, pour le jeu</text>
+    </g>
+    <rect x="24" y="360" width="60" height="4" rx="2" fill="#a78bfa"/>
+  </g>
+
+  <g transform="translate(888,150)">
+    <rect width="252" height="400" rx="20" fill="url(#plate)" stroke="#f472b6" stroke-opacity=".5"/>
+    <circle cx="44" cy="48" r="22" fill="#f472b6" fill-opacity=".18" stroke="#f472b6"/>
+    <rect x="36" y="34" width="16" height="28" rx="4" fill="none" stroke="#f472b6" stroke-width="2.5"/><circle cx="44" cy="56" r="1.8" fill="#f472b6"/>
+    <text x="24" y="108" class="t" font-size="28">Créatrice</text>
+    <text x="24" y="134" class="s f" font-size="14">Une appli sur son téléphone.</text>
+    <g class="s" font-size="15">
+      <text x="24" y="182">Sa journée d'un coup d'œil</text>
+      <text x="24" y="214">Sa semaine de tournage</text>
+      <text x="24" y="246">Ses dispos, ses dispos cam</text>
+      <text x="24" y="278">Dépôts lourds qui reprennent</text>
+      <text x="24" y="310">Ses fans et ses gains</text>
+      <text x="24" y="342">Sa persona, ses liens</text>
+    </g>
+    <rect x="24" y="360" width="60" height="4" rx="2" fill="#f472b6"/>
+  </g>
+</svg>

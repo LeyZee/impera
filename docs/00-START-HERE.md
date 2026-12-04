@@ -11,7 +11,7 @@ Ce dépôt est conçu pour être travaillé par des sessions d'agents codeurs (C
 1. `CLAUDE.md` : les règles.
 2. `docs/sessions/README.md` : comment se déroule une session (début, pendant, fin).
 3. Ta fiche de tâche dans `docs/sessions/tasks/`. Elle liste les docs spécifiques à lire.
-4. `docs/sessions/LOG.md` (index) et les 5 dernières entrées de `docs/sessions/log/` : ce que les sessions précédentes ont fait, découvert, laissé.
+4. Les 5 dernières entrées de `docs/sessions/log/` (le dossier est l'index ; `docs/sessions/LOG.md` ne prend plus de ligne, avenant du 27/11/2026) : ce que les sessions précédentes ont fait, découvert, laissé.
 
 ## Selon la tâche
 
@@ -45,4 +45,4 @@ Ce dépôt est conçu pour être travaillé par des sessions d'agents codeurs (C
 ## Ce que ce dépôt n'est pas
 
 - Pas une copie d'Imperium ni d'OnlyScript. Leurs concepts sont reconstruits de zéro dans Impera (l'équipe et la paie d'Imperium par l'ADR 0023, les scripts d'OnlyScript en second temps), aucun code repris (voir `docs/reference/legacy-projects.md`).
-- Pas un SaaS multi-agences pour l'instant. Une créatrice (Messalina), une plateforme (Reveal), un objectif : fiabilité du connecteur, qualité du chatting, propreté de l'architecture.
+- Pas un SaaS multi-agences pour l'instant. Une première créatrice, une plateforme (Reveal), un objectif : fiabilité du connecteur, qualité du chatting, propreté de l'architecture. *(Avenant du 04/12/2026, audit des guides : la créatrice n'est plus nommée, règle 8 bis de `CLAUDE.md`.)*

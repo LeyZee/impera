@@ -1,4 +1,5 @@
 import {
+  OPENING_DODGES_MAX,
   OPENING_NOTCHES,
   type FanAvailabilityRecord,
   type FlirtLever,
@@ -54,6 +55,12 @@ export function openingLightOf(brief: {
   return signals.some((signal) => ORANGE_SIGNALS.includes(signal)) ? 'orange' : 'green';
 }
 
+const DAY_MS = 86_400_000;
+
+/** Whole days from one of her days to another (`YYYY-MM-DD`). */
+const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+
 /** Her day on her clock (`YYYY-MM-DD`): one try a day is counted on it. */
 export function openingDayOf(now: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -64,18 +71,57 @@ export function openingDayOf(now: Date, timeZone: string): string {
   }).format(now);
 }
 
+const WARM_SIGNALS: readonly string[] = [
+  'steers_to_intimate',
+  'body_compliment',
+  'asks_about_her_body',
+  'states_desire',
+  'hot_media_reaction',
+  'roleplay',
+];
+const WARM_INTENTS: readonly string[] = ['flirt', 'sexting'];
+
+/**
+ * He answered her notch warmly: he plays along (flirt, arousal, a hot signal), a suggestive emoji, or he picks it up and
+ * asks her back. A bare « ok » or « lol » is none of these: green, yet no reason to go a notch up (relecture Sécurité de
+ * #1139).
+ */
+export function warmAnswerOf(
+  brief: {
+    readonly intent: string;
+    readonly sentiment: string;
+    readonly desireSignals?: readonly string[] | undefined;
+  },
+  measured: { readonly suggestiveEmojis: number; readonly asksBack?: boolean } | undefined,
+): boolean {
+  return (
+    WARM_INTENTS.includes(brief.intent) ||
+    brief.sentiment === 'aroused' ||
+    (brief.desireSignals ?? []).some((signal) => WARM_SIGNALS.includes(signal)) ||
+    (measured?.suggestiveEmojis ?? 0) > 0 ||
+    measured?.asksBack === true
+  );
+}
+
 export interface OpeningReply {
   /** The record after his message: a dodge or his following stamped, the day's try closed. */
   readonly kept: OpeningRecord | null;
-  /** She tried today already and he dodged or followed: no new switch of hers today. */
+  /**
+   * He dodged her switch today: she does not open the intimate again today. Not when he followed her into it: then the
+   * intimate is open, and nothing holds her back.
+   */
   readonly triedToday: boolean;
-  /** Her switch goes on: the notch she wrote last, which he answered well. `null`: none going. */
+  /** Her switch of the day is over, dodged or followed: no new notch of hers today. */
+  readonly done: boolean;
+  /** Her switch goes on: the notch she wrote last. `null`: none going. */
   readonly going: OpeningNotch | null;
+  /** He answered that notch warmly: the next one may come. Otherwise she stays where she is on this message. */
+  readonly climbs: boolean;
 }
 
 /**
  * His message read against her switch of the day: he followed her into it (he sexualizes himself), went on with her
- * (green), or dodged (anything else). A switch of another day is over.
+ * (green, warm or not), or dodged (anything else). A switch of another day is over.
  */
 export function openingReplyOf(facts: {
   readonly previous: OpeningRecord | null;
@@ -84,15 +130,39 @@ export function openingReplyOf(facts: {
   readonly light: OpeningLight;
   /** His message sexualizes, in his own words (`sexualizes`). */
   readonly heSexualizes: boolean;
+  /** He answered warmly (`warmAnswerOf`). */
+  readonly warm: boolean;
+  /** Her pause after his dodges in a row (`SexualizationLimits.switchPause`); absent, a try every day. */
+  readonly pause?: { readonly afterDodges: number; readonly days: number } | undefined;
 }): OpeningReply {
-  const { previous, now } = facts;
-  if (previous?.day !== openingDayOf(now, facts.timeZone))
-    return { kept: previous, triedToday: false, going: null };
-  if (previous.dodgedAt !== null || previous.followedAt !== null)
-    return { kept: previous, triedToday: true, going: null };
-  if (facts.heSexualizes) return { kept: { ...previous, followedAt: now }, triedToday: true, going: null };
-  if (facts.light !== 'green') return { kept: { ...previous, dodgedAt: now }, triedToday: true, going: null };
-  return { kept: previous, triedToday: false, going: previous.notch };
+  const { previous, now, pause } = facts;
+  const over = { going: null, climbs: false, done: true } as const;
+  const today = openingDayOf(now, facts.timeZone);
+  const fresh = { triedToday: false, done: false, going: null, climbs: false } as const;
+  if (previous === null) return { kept: null, ...fresh };
+  if (previous.day !== today) {
+    // He goes there himself: his dodges in a row are over, whatever her pause.
+    if (facts.heSexualizes && (previous.dodges ?? 0) > 0)
+      return { kept: { ...previous, dodges: 0 }, ...fresh };
+    // His last dodges in a row reached her count: she lets it rest so many days, the cursor closed as on a dodge.
+    const resting =
+      previous.dodgedAt !== null &&
+      pause !== undefined &&
+      (previous.dodges ?? 1) >= pause.afterDodges &&
+      daysBetween(previous.day, today) <= pause.days;
+    return resting ? { kept: previous, triedToday: true, ...over } : { kept: previous, ...fresh };
+  }
+  if (previous.dodgedAt !== null) return { kept: previous, triedToday: true, ...over };
+  if (previous.followedAt !== null) return { kept: previous, triedToday: false, ...over };
+  if (facts.heSexualizes)
+    return { kept: { ...previous, followedAt: now, dodges: 0 }, triedToday: false, ...over };
+  if (facts.light !== 'green')
+    return {
+      kept: { ...previous, dodgedAt: now, dodges: Math.min((previous.dodges ?? 0) + 1, OPENING_DODGES_MAX) },
+      triedToday: true,
+      ...over,
+    };
+  return { kept: previous, triedToday: false, done: false, going: previous.notch, climbs: facts.warm };
 }
 
 /** The levers that fit each notch: a light hint first, then an avowal, then a scene he builds with her. */
@@ -157,7 +227,9 @@ export function openingTurnOf(facts: {
   readonly complimented: boolean;
 }): OpeningTurn {
   const { reply, now } = facts;
-  if (!facts.opens || reply.triedToday) return { notch: null, lever: null, written: reply.kept };
+  // Not while she may not, once the day's switch is over, nor a notch up on a lukewarm answer: she waits for his.
+  if (!facts.opens || reply.done || (reply.going !== null && !reply.climbs))
+    return { notch: null, lever: null, written: reply.kept };
   const used = reply.kept?.levers ?? [];
   const going = reply.going;
   const notch: OpeningNotch = going === null ? 'allusion' : nextNotch(going);
@@ -172,6 +244,7 @@ export function openingTurnOf(facts: {
       dodgedAt: null,
       followedAt: null,
       levers: withUsed(used, lever),
+      ...(reply.kept?.dodges !== undefined && { dodges: reply.kept.dodges }),
     },
   };
 }
