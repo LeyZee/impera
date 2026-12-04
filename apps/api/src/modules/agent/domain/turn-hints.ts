@@ -23,6 +23,7 @@ import {
   ANNOYED_HINT,
   AFTER_PURCHASE_HINT,
   ASK_AVAILABILITY_HINT,
+  ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
@@ -154,6 +155,8 @@ export function occasionHintsOf(
     readonly standing: FanStanding;
     /** His proofs asked before this message (§ 10.25.1). */
     readonly proofAsksBefore?: number;
+    /** He already asked whether she is a bot (`askedIfBotBefore`). */
+    readonly botAskedBefore?: boolean;
     readonly ageConfirmed: boolean;
     readonly noExplicit: boolean;
     /** Her card on him holds what she asks of every fan. */
@@ -166,7 +169,9 @@ export function occasionHintsOf(
   return brief === undefined || facts.care
     ? []
     : [
-        ...(brief.intent === 'asks_if_bot' ? [ASKS_IF_BOT_HINT] : []),
+        ...(brief.intent === 'asks_if_bot'
+          ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
+          : []),
         ...(brief.occasion === 'says_love' ? [SAYS_LOVE_HINT] : []),
         ...(brief.occasion === 'partner_returns' ? [PARTNER_RETURNS_HINT] : []),
         // Relayed, her answer is the custom order's: no hint of her own beside it.

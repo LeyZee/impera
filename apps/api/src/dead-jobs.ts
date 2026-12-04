@@ -25,3 +25,29 @@ export async function purgeDeadJobs(adminDb: Database): Promise<number> {
     returning id`);
   return PurgedSchema.parse(result.rows).length;
 }
+
+/**
+ * A keyed job added again while it ran (a fan writing during his answer, a dispatch tick during a poll): Graphile
+ * clears its key and spends its attempts, so the run that ends with an error is given up on at once, while its newer
+ * sibling does the work. Left there, it read as « bloquée » on her Dashboard for 30 days (grande recette 04/12). Deleted
+ * here once the worker saw it fail with attempts left, only while it is still that superseded row: keyless, attempts
+ * spent, held by nobody. Says which ids are settled (deleted, or no longer there to delete).
+ */
+export async function purgeSupersededJobs(
+  adminDb: Database,
+  ids: readonly string[],
+): Promise<readonly string[]> {
+  if (ids.length === 0) return [];
+  const list = sql.join(
+    ids.map((id) => sql`${id}::bigint`),
+    sql`, `,
+  );
+  const result = await adminDb.execute(sql`
+    delete from graphile_worker._private_jobs
+     where id in (${list})
+       and key is null
+       and attempts >= max_attempts
+       and locked_at is null
+    returning id`);
+  return PurgedSchema.parse(result.rows).map((row) => String(row.id));
+}

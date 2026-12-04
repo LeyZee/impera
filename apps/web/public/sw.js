@@ -9,7 +9,8 @@
 // it to take over (message 'apply-update'): never a reload forced on someone in the middle of a shift.
 //
 // Served from the root with `Cache-Control: no-cache` (nginx.conf.template, `location /`), never under /assets/,
-// so the browser always sees a new version. Hand-written, no build dependency: bump VERSION when this file changes.
+// so the browser always sees a new version. The build stamps VERSION with a digest of the bundle (vite.config.ts),
+// so each deployment that changes the code brings a new worker; bump the base when this file changes.
 
 const VERSION = 'v4';
 const SHELL = `impera-shell-${VERSION}`;
