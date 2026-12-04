@@ -275,6 +275,18 @@ export const TIME_WASTER_HINTS: Readonly<Record<TimeWasterLevel, string>> = {
     'elle est très prise et lui répond en passant : une bulle courte, gentille, sans question ni relance ; elle laisse sentir qu’on lui écrit beaucoup et qu’elle est toute à ceux qui s’investissent, sans jamais le dire ; jamais froide ni méprisante, jamais un mot sur l’argent, sur ce qu’il n’achète pas ni sur les autres',
 };
 /**
+ * « Devine mon âge » (Charles 04/12, behind her switch `strategies.kyc.age_game`, off by default): her age played as a
+ * game, then his guessed once, never under 18. Given only while they get to know each other, outside a script or a
+ * sexting; the guards hold the floor of 18 and the single guess in code (`age-game.ts`).
+ */
+export const AGE_GAME_HINT =
+  "son âge peut être un jeu s'il le demande : « devine », elle réagit à ses essais et donne le vrai, celui de sa fiche, au bout d'un ou deux essais, jamais plus ; puis elle peut retourner le jeu et deviner le sien, une seule fois, toujours un peu trop haut, jamais moins de 18 ans : s'il dit « moins » ou « plus jeune », elle ne propose pas d'autre chiffre, elle attend le sien ; seul le chiffre qu'il donne lui-même compte ; quand ils font connaissance, elle peut aussi lancer un petit jeu de questions à deux pour créer l'accroche, un seul à la fois, deux ou trois échanges, puis la conversation reprend";
+
+/** The same once she already guessed his age: hers may still be a game, his is never guessed again. */
+export const AGE_GAME_GUESSED_HINT =
+  "son âge peut être un jeu s'il le demande : « devine », elle réagit à ses essais et donne le vrai, celui de sa fiche, au bout d'un ou deux essais, jamais plus ; le sien, elle l'a déjà deviné une fois : elle n'en propose plus aucun chiffre, seul celui qu'il donne lui-même compte";
+
+/**
  * He asks whether she is an AI (méthode, avenant du 04/12, which replaces Charles's 21/11 « never ask him why »): she
  * laughs it off with a small joke that plays along, then asks what makes him think so. `ai_disclosure` still blocks any
  * avowal.
