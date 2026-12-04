@@ -466,7 +466,7 @@ describe('PUT /v1/agent/mode', () => {
       expect(await creatorSwitches()).toHaveLength(before);
     });
   });
-  it('lets the owner, an active manager and an operator with no team record stop her, never anyone else (recette du 04/12/2026)', async () => {
+  it('lets the owner and an active manager stop her, never anyone else, an account with no team record included (recette du 04/12/2026)', async () => {
     let made = 0;
     const account = async (
       role: 'operator' | 'creator',
@@ -500,7 +500,7 @@ describe('PUT /v1/agent/mode', () => {
     };
     const profiles = {
       manager: await account('operator', { teamRole: 'manager', status: 'active' }),
-      operator: await account('operator', null),
+      teamless: await account('operator', null),
       chatter: await account('operator', { teamRole: 'chatter', status: 'active' }),
       managerOnLeave: await account('operator', { teamRole: 'manager', status: 'on_leave' }),
       creator: await account('creator', null),
@@ -513,7 +513,7 @@ describe('PUT /v1/agent/mode', () => {
     }
     expect(answers).toEqual({
       manager: [200, 200],
-      operator: [200, 200],
+      teamless: [403, 403],
       chatter: [403, 403],
       managerOnLeave: [403, 403],
       creator: [403, 403],
