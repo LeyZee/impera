@@ -16,7 +16,7 @@ import { ShiftSheet } from './ShiftSheet';
 import { OnLeave, PendingLeaves, TeamSwaps, type InTheWay } from './TeamExchanges';
 import { TeamNav } from './TeamNav';
 import { useMembers } from './api';
-import { unheldLabel } from './model';
+import { openStart, unheldLabel } from './model';
 import './team.css';
 
 import { ReportPanel } from '@/reports/ReportPanel';
@@ -1236,7 +1236,7 @@ function Cell({
 
 /**
  * « À pourvoir » on what is left of a créneau with nobody: its hours, « maintenant – 0 h » for the créneau under way
- * (never « 20 h 01 », recette #564), and the new-shift panel opens on them, from the present minute. In amber within
+ * (never « 20 h 01 », recette #564), and the panel « Pourvoir un shift » opens on them, from the next quarter hour. In amber within
  * the next day only, quiet further on: the grid shows who works, the corner counts the places (GES-05).
  */
 function OpenStretch({
@@ -1265,7 +1265,7 @@ function OpenStretch({
   agentWords?: string;
   /** « 2 dispos »: members whose week covers the whole of it (ADR 0171 § 5); `null` for none or not read. */
   dispos?: string | null;
-  onAdd: (hours: Pick<ShiftStart, 'day' | 'hours'>) => void;
+  onAdd: (hours: Pick<ShiftStart, 'day' | 'hours' | 'open'>) => void;
 }): JSX.Element {
   const hours = open.now
     ? `maintenant – ${clockAt(open.to.toISOString(), zone)}`
@@ -1278,9 +1278,11 @@ function OpenStretch({
       data-soon={soon ? 'true' : undefined}
       aria-label={`${second ? '2e chatteur à pourvoir' : places === 2 ? 'À pourvoir, 2 places' : 'À pourvoir'} : ${hours}, le ${longDay(dayOf(open.from, zone))} sur ${where}${agentWords}${dispos === null ? '' : `, ${dispos}`}`}
       onClick={() => {
+        const endMinute = minuteOf(open.to, agency);
         onAdd({
           day: dayOf(open.from, agency),
-          hours: { startMinute: minuteOf(open.from, agency), endMinute: minuteOf(open.to, agency) },
+          hours: { startMinute: openStart(open, agency, endMinute), endMinute },
+          open: true,
         });
       }}
     >

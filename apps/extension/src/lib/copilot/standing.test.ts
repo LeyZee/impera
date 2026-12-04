@@ -30,6 +30,18 @@ describe('where things stand with him (ADR 0086 § 3.1)', () => {
     expect(withheldOf(standingOf('unread', null))).toBe('unread');
     expect(withheldOf(standingOf({ doNotContact: true }, null))).toBe('no_contact');
     expect(withheldOf(standingOf({}, null))).toBeNull();
+    // Recette du 04/12, L11-01: his age in doubt, nobody writes to him, a draft from before the doubt included.
+    expect(
+      withheldOf(standingOf({ ageDisputed: { since: '2026-11-08T18:00:00Z', by: 'policy' } }, null)),
+    ).toBe('age_doubt');
+    expect(
+      withheldOf(
+        standingOf(
+          { doNotContact: true, ageDisputed: { since: '2026-11-08T18:00:00Z', by: 'policy' } },
+          null,
+        ),
+      ),
+    ).toBe('no_contact');
     expect(
       withheldOf(standingOf({ salesFrozen: { reason: 'distress', since: '2026-11-08T18:00:00Z' } }, null)),
     ).toBeNull();

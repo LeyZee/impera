@@ -92,7 +92,7 @@ export function PersonaSection({
   creatorId: string | null;
   /** The owner and the creator herself save versions; chatters read. */
   canSave: boolean;
-  /** Only the owner reaches Heures d'activité and Réglages: the others read where a setting lives, without a link. */
+  /** Only the owner reaches her hours (onglet Lyah) and Réglages: the others read where a setting lives, without a link. */
   isOwner?: boolean;
   /** The owner and an active manager read the corrections she proposed (CREA-01 b); the owner marks them handled. */
   readsCorrections?: boolean;

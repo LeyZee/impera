@@ -8,12 +8,26 @@ import {
 } from '@impera/contracts';
 
 import { defineTask } from '../jobs';
-import { fanScriptStock, playableFamiliesIn, type AgentScriptView } from '../modules/agent';
+import {
+  fanScriptStock,
+  playableFamiliesIn,
+  playableScripts,
+  scriptMeetsWish,
+  touchesTerm,
+  wishItemsKept,
+  wishKeyOf,
+  type AgentScriptView,
+} from '../modules/agent';
 import { PlatformReadUnavailable, salesFeedTimeZone, type ConnectorsModule } from '../modules/connectors';
 import type { ContentDropsModule } from '../modules/content-drops';
-import { scriptBuyersForJob, scriptRunsForTeam } from '../modules/conversations';
+import { scriptBuyersForJob, scriptRunsForTeam, wishFansForTeam } from '../modules/conversations';
 import type { PersonaModule } from '../modules/persona';
-import { createScriptsModule, type ScriptsModule } from '../modules/scripts';
+import {
+  createFanWishRoutes,
+  createScriptsModule,
+  fanWishesBoard,
+  type ScriptsModule,
+} from '../modules/scripts';
 
 import { agentScriptViewOf } from './agent-scripts';
 import type { Routes, Shared, TasksOf } from './shared';
@@ -123,6 +137,43 @@ export function wireScripts(
     },
   });
   const now = deps.now ?? (() => new Date());
+  /**
+   * « Envies des fans » (Charles, 04/12/2026): her paying fans' card envies, forbidden themes left out, against her
+   * playable scripts on all her accounts, read with the agent's words; her persona's limits refuse an envie as they
+   * refuse a stage. Read under her RLS by her owner or an active manager of her list; `null` for anyone else.
+   */
+  const fanWishRoutes = createFanWishRoutes(
+    (creatorId, userId, at) =>
+      fanWishesBoard(
+        async () => {
+          const setting = await deps.persona.creators.fanWishes(creatorId);
+          if (setting === null) return null;
+          const read = await wishFansForTeam(shared.db, creatorId, userId, at);
+          if (read === null) return null;
+          const catalogue: AgentScriptView[] = [];
+          for (const account of read.accounts) {
+            const scripts = await module.forJobs.accountScripts(
+              creatorId,
+              PlatformAccountIdSchema.parse(account),
+            );
+            catalogue.push(...scripts.flatMap((script) => agentScriptViewOf(script) ?? []));
+          }
+          const active = await deps.persona.versions.active(creatorId);
+          const rules = active === null ? null : asPersonaV2(active.persona).agent.rules;
+          const terms = rules === null ? [] : [...rules.never_do, ...rules.never_show, ...rules.disgusts];
+          return {
+            setting,
+            fans: read.fans.map((fan) => ({ ...fan, ...wishItemsKept(fan) })),
+            scripts: playableScripts(catalogue).map((script) => ({ ...script, ref: script.scriptRef })),
+            refuses: (item) => terms.some((term) => touchesTerm(item, term)),
+            reading: { keyOf: wishKeyOf, meets: scriptMeetsWish },
+          };
+        },
+        creatorId,
+        at,
+      ),
+    shared.requireRole,
+  );
   return {
     module,
     tasks: {
@@ -155,6 +206,6 @@ export function wireScripts(
         },
       ),
     },
-    routes: [module.routes, module.platformScriptRoutes, module.preparedScriptRoutes],
+    routes: [module.routes, module.platformScriptRoutes, module.preparedScriptRoutes, fanWishRoutes],
   };
 }

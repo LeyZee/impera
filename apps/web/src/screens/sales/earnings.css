@@ -262,11 +262,14 @@
   font-weight: 600;
   white-space: nowrap;
 }
-/* A refund reads as one, the whole line muted: never as a sale. */
+/* A refund reads as one, never as a sale: its word muted, its amount in the warning colour (recette L04-21). */
 .vt-earn__line.is-refund .vt-earn__what b,
 .vt-earn__line.is-refund .vt-earn__amount {
   font-weight: 500;
   color: var(--nv-ink-muted);
+}
+.vt-earn__line.is-refund .vt-earn__amount {
+  color: var(--nv-warning);
 }
 .vt-earn__none {
   margin: var(--nv-space-3) 0 0;

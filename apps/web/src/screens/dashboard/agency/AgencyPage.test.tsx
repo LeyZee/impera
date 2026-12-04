@@ -280,7 +280,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
       [CREATOR],
     );
     show(agencyPage);
-    const set = await screen.findByRole('button', { name: 'Fixer l’objectif du mois' });
+    const set = await screen.findByRole('button', { name: 'Fixer les objectifs des créatrices' });
     // Never « Dans les clous » or « En retard » against nothing.
     expect(screen.queryByText(/Dans les clous|En retard/u)).toBeNull();
     expect(document.querySelector('.own-pace')).toBeNull();
@@ -316,7 +316,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     show(agencyPage);
     expect(await screen.findByText('Dans les clous')).toBeTruthy();
     expect(document.querySelector('.own-pace .nv-meter .nv-meter__mark')).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Fixer l’objectif du mois' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Fixer l/u })).toBeNull();
   });
 
   it('says a cut read of Reveal in red above the money, with the gesture (Design 03/12)', async () => {

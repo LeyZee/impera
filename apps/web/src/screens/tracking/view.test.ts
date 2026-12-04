@@ -131,6 +131,22 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
   const answered = { lastInboundAt: '2026-10-17T20:00:00Z', lastOutboundAt: '2026-10-17T20:05:00Z' };
   const unanswered = { lastInboundAt: '2026-10-17T20:10:00Z', lastOutboundAt: '2026-10-17T20:05:00Z' };
 
+  it('says « Âge à vérifier » on the line of a fan nobody writes to, never « Tu as la main » (Design, 04/12)', () => {
+    const muted = conversation('1', { state: 'human', heldBy: 'you', ageMuted: true, ...unanswered });
+    expect(situationOf(muted)).toEqual({ hand: 'yours', label: 'Âge à vérifier', pill: 'nv-status--error' });
+    expect(situationOf(muted, true).hand).toBe('quiet');
+  });
+
+  it('says his line in the reader’s badge words: « Âge contesté » in red, « Bloqué et signalé » in ink (Design, 04/12)', () => {
+    const at = (ageState: 'doubt' | 'disputed' | 'reported') =>
+      situationOf(
+        conversation('1', { state: 'human', heldBy: 'you', ageMuted: true, ageState, ...unanswered }),
+      );
+    expect(at('disputed')).toEqual({ hand: 'yours', label: 'Âge contesté', pill: 'tr-status--danger' });
+    expect(at('reported')).toEqual({ hand: 'yours', label: 'Bloqué et signalé', pill: 'nv-status--idle' });
+    expect(at('doubt').label).toBe('Âge à vérifier');
+  });
+
   it('says « Mode soin » instead of « Rien à faire » under his care mode, never over a task (Design 21/11)', () => {
     const quiet = situationOf(conversation('1', { state: 'idle', ...answered }));
     expect(withCare(quiet, true)).toEqual({ hand: 'care', label: 'Mode soin', pill: 'tr-status--care' });
@@ -186,7 +202,11 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
     expect(situationOf(conversation('1', { state: 'human', heldBy: 'other' }), true).label).toBe(
       'Un humain répond',
     );
-    expect(situationOf(conversation('1', { state: 'human' })).label).toBe('Un humain répond');
+    // A handoff nobody took: nobody answers him yet (recette L02-13).
+    expect(situationOf(conversation('1', { state: 'human', heldBy: null })).label).toBe('Personne ne répond');
+    expect(situationOf(conversation('1', { state: 'human', heldBy: 'other' })).label).toBe(
+      'Un humain répond',
+    );
   });
 
   it('puts another person’s hand with the quiet ones for a chatter, never a handoff nobody took (EQ-13)', () => {
@@ -254,6 +274,16 @@ describe('parseTrackingSearch', () => {
       conversation: id,
       creatrice: creator,
     });
+  });
+});
+
+describe('parseTrackingSearch and « À répondre » (recette 04/12, L07-11)', () => {
+  it('keeps the line open beside the list, only with its creator and only as ids', () => {
+    const fan = '0192f3a0-0000-7000-8000-000000000001';
+    const creator = '0192f3a0-0000-7000-8000-0000000000a1';
+    expect(parseTrackingSearch({ fan, creatrice: creator })).toEqual({ fan, creatrice: creator });
+    expect(parseTrackingSearch({ fan })).toEqual({});
+    expect(parseTrackingSearch({ fan: '<script>', creatrice: creator })).toEqual({});
   });
 });
 

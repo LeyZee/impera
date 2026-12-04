@@ -55,6 +55,8 @@ export const IRIS_ME: Me = {
   id: payId(34),
   name: 'Iris',
   role: 'operator',
+  // Her creators, as her member row says (IRIS below): a manager reaches the chatters of these only.
+  creatorIds: [payId(2)],
   team: { role: 'manager', status: 'active' },
   teamScope: 'agency',
   preferences: { sounds: true },

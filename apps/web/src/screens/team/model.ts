@@ -15,7 +15,7 @@ import {
 import { countryName } from '@/lib/country';
 import { memberOf } from '@/lib/utils';
 import { platformName, type Unheld } from '@/scheduling/model';
-import { clockAt, mondayOf, readerZone, withFirstOfMonth } from '@/scheduling/time';
+import { clockAt, minuteOf, mondayOf, readerZone, withFirstOfMonth } from '@/scheduling/time';
 
 /**
  * Équipe › Membres, without React (EQ-01): who shows in which tab, how a status, a rate, a country and an invitation
@@ -127,6 +127,18 @@ export function parseRate(text: string): number | null {
   if (!/^\d{1,3}(\.\d{1,2})?$/u.test(trimmed)) return null;
   const bps = Math.round(Number(trimmed) * 100);
   return bps <= 10_000 ? bps : null;
+}
+
+/**
+ * Another manager's rate, pay and notes are the owner's alone (Charles, 04/12/2026): a manager who opens a colleague's
+ * record reads his planning and his activity, never those. The server answers nothing of them; the screen says so in
+ * words rather than « Pas encore de taux ».
+ */
+export function payReserved(
+  member: { readonly teamRole: string },
+  viewer: { readonly isOwner: boolean; readonly isSelf: boolean },
+): boolean {
+  return !viewer.isOwner && !viewer.isSelf && member.teamRole === 'manager';
 }
 
 /** The line of a rate: the preset's name when it comes from one, then the figure. */
@@ -388,3 +400,22 @@ export const removalLine = (removal: TeamPlatformRemoval, status: TeamMemberStat
     ? `Plus dans l’équipe ${platform}, ${here}`
     : `Retiré de ${platform} le ${noteDay(removal.removedAt)}, ${here}`;
 };
+
+/** A shift's start falls on a quarter hour (recette L02-24): never « 14 h 37 » in the planning. */
+const QUARTER = 15;
+
+/**
+ * Where a shift opened on an « À pourvoir » stretch starts: its own start, or for the créneau under way the next
+ * quarter hour from now (« maintenant » is 14 h 37, the shift starts at 14 h 45), the present minute when that quarter
+ * would reach its end.
+ */
+export function openStart(
+  open: { readonly from: Date; readonly now: boolean },
+  zone: string,
+  endMinute: number,
+): number {
+  const start = minuteOf(open.from, zone);
+  if (!open.now) return start;
+  const rounded = Math.ceil(start / QUARTER) * QUARTER;
+  return rounded < (endMinute === 0 ? 24 * 60 : endMinute) ? rounded : start;
+}

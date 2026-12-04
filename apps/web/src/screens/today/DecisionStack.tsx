@@ -1,6 +1,7 @@
 import {
   CAPTION_HINT_LABELS,
   CAPTION_HINTS,
+  DECISION_LATER_MINUTES,
   DECISION_WISH_MAX,
   type CreatorDecision,
   type CreatorDecisionKind,
@@ -9,6 +10,19 @@ import {
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { initialOf } from '@/lib/utils';
+import { clockAt, readerZone } from '@/scheduling/time';
+
+/**
+ * What « Plus tard » says (recette L04-19): when the question comes back, as the server puts it aside (the pause or its
+ * end, whichever is first), read in her time.
+ */
+export function laterWords(decision: Pick<CreatorDecision, 'expiresAt'>, now: Date, zone: string): string {
+  const back = now.getTime() + DECISION_LATER_MINUTES * 60_000;
+  const ends = Date.parse(decision.expiresAt);
+  return back < ends
+    ? `Je te la redemande vers ${clockAt(new Date(back), zone)}.`
+    : `Mise de côté : elle se termine à ${clockAt(new Date(ends), zone)}.`;
+}
 
 interface Hint {
   /** How the server names it. */
@@ -161,7 +175,10 @@ export function DecisionStack({
               ? {}
               : {
                   onLater: () => {
-                    run(() => onLater(current));
+                    run(async () => {
+                      await onLater(current);
+                      setNoted({ id: current.id, text: laterWords(current, new Date(), readerZone()) });
+                    });
                   },
                 })}
             {...(onOtherIdeas === undefined

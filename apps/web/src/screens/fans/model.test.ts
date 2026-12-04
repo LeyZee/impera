@@ -189,6 +189,6 @@ describe('the line of a fan on the écran des fans (maquette du 27/11)', () => {
         { counts: { unanswered: 2, noAi: 0 }, items: [tom, item('léo', { waitingSince: ago(3) })] },
         NOW,
       ),
-    ).toEqual({ tone: 'warn', text: '2 fans attendent une réponse.', sub: null });
+    ).toEqual({ tone: 'warn', text: '2 fans sans réponse.', sub: null });
   });
 });

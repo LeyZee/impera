@@ -24,7 +24,7 @@ import {
   linkedChoiceOf,
   matchLine,
   modelsLine,
-  newcomersLine,
+  toConfirmLine,
   optionsOf,
   removalsLine,
   removedLine,
@@ -329,7 +329,7 @@ export function RevealPage({
         folded.every((row) => row.link !== null || row.dismissedAt !== null) ? null : (
           <Section
             title="À confirmer"
-            count={data.newCount === 0 ? null : newcomersLine(data.newCount, name)}
+            count={toConfirmLine(data.newCount, toConfirm, name)}
             lede={
               toConfirm.length === 0
                 ? null

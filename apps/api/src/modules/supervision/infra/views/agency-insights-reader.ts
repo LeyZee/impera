@@ -69,6 +69,7 @@ const HourSchema = z.array(
     sale_type: SaleTypeSchema,
     currency: CurrencySchema,
     gross: z.coerce.number().int(),
+    refunded: z.coerce.number().int(),
   }),
 );
 const FanSchema = z.array(
@@ -129,8 +130,13 @@ export function createAgencyInsightsReader(
             await tx.execute(sql`
               select extract(isodow from l.occurred_at at time zone ${zone})::int as iso_day,
                      extract(hour from l.occurred_at at time zone ${zone})::int as hour,
-                     l.sale_type, l.currency, sum(l.gross_incl_vat_minor)::bigint as gross
+                     l.sale_type, l.currency, sum(l.gross_incl_vat_minor)::bigint as gross,
+                     coalesce(sum(r.gross_incl_vat_minor), 0)::bigint as refunded
                 from platform_sales l
+                -- Its refund, whenever refunded (at most one: the register is unique by sale and event).
+                left join platform_sales r
+                  on r.creator_id = ${creatorId}::uuid and r.event = 'refund'
+                 and r.platform = l.platform and r.platform_sale_id = l.platform_sale_id
                where l.creator_id = ${creatorId}::uuid and l.event = 'sale'
                  and l.occurred_at >= ${start} and l.occurred_at < ${end}
                group by 1, 2, 3, 4`)
@@ -225,6 +231,7 @@ export function createAgencyInsightsReader(
               saleType: row.sale_type,
               currency: row.currency,
               grossMinor: row.gross,
+              refundedMinor: row.refunded,
             })),
             fans: fans.map((row) => ({
               key: `${row.account}:${row.fan}`,

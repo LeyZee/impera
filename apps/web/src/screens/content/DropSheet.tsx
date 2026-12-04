@@ -2,6 +2,7 @@ import {
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   DROP_CATEGORY_LABELS,
+  DROP_FORMAT_RULES,
   declaredFileRefusal,
   dropCountRefusal,
   kindOfMime,
@@ -115,6 +116,9 @@ export function DropSheet({
   }, [chosen]);
 
   const countRefusal = chosen.length === 0 ? null : dropCountRefusal(category, chosen.length);
+  // An order to give only where the category takes several files: one that takes one shows no handles nor arrows for
+  // the file too many, only its refusal (recette L04-23).
+  const orderable = chosen.length > 1 && DROP_FORMAT_RULES[category].maxFiles > 1;
   const total = chosen.reduce((sum, item) => sum + item.file.size, 0);
   const refused = chosen.filter((item) => item.refusal !== null).length;
   const ready =
@@ -271,16 +275,12 @@ export function DropSheet({
 
         {chosen.length === 0 ? null : (
           <>
-            {chosen.length > 1 ? (
+            {orderable ? (
               <span className="nv-field__label ct-order" id={`${dropId}-order`}>
                 Ordre de publication
               </span>
             ) : null}
-            <ul
-              className="ct-chosen"
-              ref={rows}
-              aria-labelledby={chosen.length > 1 ? `${dropId}-order` : undefined}
-            >
+            <ul className="ct-chosen" ref={rows} aria-labelledby={orderable ? `${dropId}-order` : undefined}>
               {chosen.map((item, index) => {
                 const kind = item.mime === null ? null : kindOfMime(item.mime);
                 const label = mediaLabel(kind, item.ms);
@@ -291,7 +291,7 @@ export function DropSheet({
                     data-id={item.id}
                     className={held === item.id ? 'ct-chosen__item ct-chosen__item--held' : 'ct-chosen__item'}
                   >
-                    {chosen.length > 1 ? (
+                    {orderable ? (
                       <span
                         className="ct-chosen__grip"
                         aria-hidden="true"
@@ -356,7 +356,7 @@ export function DropSheet({
                         ) : null}
                       </span>
                     </div>
-                    {chosen.length > 1 ? (
+                    {orderable ? (
                       <span className="ct-chosen__move">
                         <button
                           type="button"
@@ -397,7 +397,7 @@ export function DropSheet({
                 );
               })}
             </ul>
-            {chosen.length > 1 ? (
+            {orderable ? (
               <p className="ct-note">Glisse une vignette par sa poignée pour la déplacer.</p>
             ) : null}
           </>

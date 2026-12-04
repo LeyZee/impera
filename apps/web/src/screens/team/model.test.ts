@@ -2,6 +2,7 @@ import { CommissionPresetSchema, TeamMemberSchema, TimezoneSchema, type TeamMemb
 import { describe, expect, it } from 'vitest';
 
 import {
+  openStart,
   FIRST_COUNTRIES,
   formatRate,
   invitationState,
@@ -15,6 +16,7 @@ import {
   parseRate,
   parseReportsSearch,
   parseTeamSearch,
+  payReserved,
   rateAhead,
   rateLine,
   suggestedZone,
@@ -103,6 +105,15 @@ describe('rates', () => {
     expect(rateLine(from, presets)).toMatch(/^Confirmé · 15\s%$/u);
     expect(rateLine({ rateBps: 1250, presetId: null }, presets)).toMatch(/^12,5\s%$/u);
     expect(rateLine(null, presets)).toBe('Pas encore de taux');
+  });
+
+  it('keeps another manager’s pay for the owner: a manager reads his own and a chatter’s only', () => {
+    const manager = { teamRole: 'manager' };
+    const chatter = { teamRole: 'chatter' };
+    expect(payReserved(manager, { isOwner: false, isSelf: false })).toBe(true);
+    expect(payReserved(manager, { isOwner: false, isSelf: true })).toBe(false);
+    expect(payReserved(manager, { isOwner: true, isSelf: false })).toBe(false);
+    expect(payReserved(chatter, { isOwner: false, isSelf: false })).toBe(false);
   });
 });
 
@@ -226,5 +237,26 @@ describe('a rate set ahead (EQ-10)', () => {
     expect(rateAhead(rates, '2026-12-01')).toBeNull();
     expect(lastRate(rates)?.rateBps).toBe(4500);
     expect(lastRate([])).toBeNull();
+  });
+});
+
+describe('openStart (recette L02-24)', () => {
+  const zone = 'Europe/Paris';
+  it('starts the créneau under way at the next quarter hour, a later one at its own start', () => {
+    // 14 h 37 in Paris.
+    const now = new Date('2026-12-04T13:37:00Z');
+    expect(openStart({ from: now, now: true }, zone, 18 * 60)).toBe(14 * 60 + 45);
+    expect(openStart({ from: new Date('2026-12-04T13:30:00Z'), now: true }, zone, 18 * 60)).toBe(
+      14 * 60 + 30,
+    );
+    expect(openStart({ from: new Date('2026-12-04T17:00:00Z'), now: false }, zone, 0)).toBe(18 * 60);
+  });
+
+  it('keeps the present minute when the quarter would reach the end', () => {
+    expect(openStart({ from: new Date('2026-12-04T16:52:00Z'), now: true }, zone, 18 * 60)).toBe(
+      17 * 60 + 52,
+    );
+    // A créneau ending at midnight.
+    expect(openStart({ from: new Date('2026-12-04T22:52:00Z'), now: true }, zone, 0)).toBe(23 * 60 + 52);
   });
 });

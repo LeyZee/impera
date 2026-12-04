@@ -104,11 +104,8 @@ export function DayView({
       <DayStrip agenda={agenda} monday={monday} day={day} onDay={onDay} />
       <Glance plan={plan} agenda={agenda} now={now} nowMinute={nowMinute} />
       {wide ? <Frieze plan={plan} nowMinute={nowMinute} onTask={actions.onTask} /> : null}
-      {isToday ? (
-        <UndatedSuggestions agenda={agenda} onDecline={actions.onDecline} onPlace={actions.onPlace} />
-      ) : null}
       {cards.length === 0 ? null : (
-        // Titled like « Sans date » above it, so that a dated card is never read as one of those (CRE-07).
+        // Titled like « Sans date » below it, so that a dated card is never read as one of those (CRE-07).
         <section className="ag-sec" aria-labelledby={decideId}>
           <div className="ag-sec__head">
             <h2 className="nv-h2" id={decideId}>
@@ -127,6 +124,10 @@ export function DayView({
           ))}
         </section>
       )}
+      {/* What is proposed for this day first, then what has no date yet (recette L04-08). */}
+      {isToday ? (
+        <UndatedSuggestions agenda={agenda} onDecline={actions.onDecline} onPlace={actions.onPlace} />
+      ) : null}
       <div className="ag-cols">
         {plan.todo.length === 0 ? null : (
           <section className="ag-sec">
