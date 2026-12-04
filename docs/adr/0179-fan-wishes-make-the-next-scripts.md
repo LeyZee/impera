@@ -7,7 +7,7 @@ Numéro à confirmer par Bilan.
 
 ## Contexte
 
-Charles (04/12) : ce que les payeurs et les baleines disent vouloir voir doit donner des idées de scripts à demander à la créatrice : ce qui revient le plus, ce qui manque. À l'aftercare, Lyah demande « la prochaine fois, tu voudrais que je porte quoi ? » (la question est de la méthode, en base). La réponse entre dans la fiche du fan comme toute envie (`outfits`, `desires`). Rien ne regroupe aujourd'hui ces envies entre fans.
+Charles (04/12) : ce que les payeurs et les baleines disent vouloir voir doit donner des idées de scripts à demander à la créatrice : ce qui revient le plus, ce qui manque. Une question posée à l'aftercare, tenue en base, fait aussi dire au fan ce qu'il aimerait voir. La réponse entre dans la fiche du fan comme toute envie (`outfits`, `desires`). Rien ne regroupe aujourd'hui ces envies entre fans.
 
 ## Décision
 
@@ -21,15 +21,17 @@ Charles (04/12) : ce que les payeurs et les baleines disent vouloir voir doit do
 - Les envies se regroupent par leurs mots porteurs (`wishKeyOf`, les mots du score de fantasme : ordre, accents, pluriel lus pareil). Un fan compte une fois par envie ; le libellé est la tournure la plus dite.
 - Une envie est **couverte** par un script jouable quand le score de fantasme de l'agent la lui ferait proposer (`scriptMeetsWish`) : jamais un second avis.
 - Trois états : **Aucun script** ; **Déjà reçu** (des scripts la montrent, mais certains fans qui la veulent les ont tous déjà reçus) ; **Couverte**.
+- Une envie dite par **un seul fan** n'est ni montrée ni proposée : c'est sa tournure, elle peut porter un détail de sa vie (plancher de confidentialité, pas un réglage de la méthode).
+- Un fan dont l'âge est mis en doute, qui a été bloqué et signalé comme mineur, à qui rien ne s'écrit, ou dont les drapeaux ne se lisent plus (échec fermé) n'est jamais compté : ses envies ne remontent pas et ne décident d'aucun script (Sécurité, 04/12).
 - Une envie **vaut un script** quand au moins N fans la veulent sans qu'aucun script puisse encore la leur offrir. Ordre : les plus de fans non servis, puis de baleines, puis de dépense.
 
 ### 3. Réglages de Charles, éteint par défaut
 
-`creators.settings.fanWishes` (`FanWishesSettingSchema`) : l'interrupteur, la fenêtre en jours, le palier minimum, le nombre de fans. Rien n'est écrit dans le dépôt ; tant qu'un nombre manque, rien n'est proposé. Le propriétaire seul l'écrit, audité (`creator.fan_wishes`).
+`creators.settings.fanWishes` (`FanWishesSettingSchema`) : l'interrupteur, la fenêtre en jours, le palier minimum, le nombre de fans. Rien n'est écrit dans le dépôt ; tant qu'un nombre manque, rien n'est proposé. Le propriétaire seul l'écrit, audité (`creator.fan_wishes`), dans Créatrices › Compte › Envies des fans ; la vue Scripts › Envies en dit une ligne (« Compté : … Réglé dans Compte ») et y renvoie, comme la maquette validée.
 
 ### 4. Qui lit
 
-`GET /v1/creators/:id/fan-wishes` : le propriétaire et un manager actif qui l'a sur sa liste, sous la RLS de la créatrice ; le même 404 pour tout autre et pour une créatrice inconnue. Jamais un nom de fan ni son identifiant Reveal. La créatrice ne le voit pas (ADR 0042).
+`GET /v1/creators/:id/fan-wishes` : le propriétaire et un manager actif qui l'a sur sa liste, sous la RLS de la créatrice ; un manager sans elle sur sa liste reçoit le même refus que pour toute route d'une créatrice (`creator_forbidden`). Jamais un nom de fan ni son identifiant Reveal. La créatrice ne le voit pas (ADR 0042).
 
 ### 5. Ce qui déclenche une demande (lot suivant)
 

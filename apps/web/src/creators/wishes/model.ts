@@ -102,3 +102,12 @@ export function settingOfTexts(
   if (windowDays === undefined || minFans === undefined) return null;
   return { enabled, windowDays, fromTier, minFans };
 }
+
+/** The line under the board: what is counted, and where it is set (« Compté : payeurs et plus, 30 jours. »). */
+export function countedText(setting: FanWishesSetting): string {
+  if (!setting.enabled) return 'Éteint. Réglé dans Compte.';
+  if (!settingComplete(setting)) return 'Réglage incomplet. Réglé dans Compte.';
+  const from = setting.fromTier === null ? '' : WISH_TIER_LABELS[setting.fromTier].toLowerCase();
+  const above = setting.fromTier === 'whale' ? 'baleines' : `${from} et plus`;
+  return `Compté : ${above}, ${String(setting.windowDays)} jours, une envie à tourner dès ${String(setting.minFans)} fans sans script. Réglé dans Compte.`;
+}

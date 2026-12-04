@@ -46,6 +46,7 @@ import { ShootSection } from './shoot/ShootSection';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
 import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
+import { FanWishesSettingSection } from './wishes/FanWishesSettingSection';
 import { WishesView } from './wishes/WishesView';
 import './sheet.css';
 
@@ -473,6 +474,11 @@ export function CreatorsPage({
           {isOwner ? (
             <div id="rencontre" className="cr-account__card">
               <MeetingTiersSection creatorId={current.id} />
+            </div>
+          ) : null}
+          {isOwner ? (
+            <div id="envies" className="cr-account__card">
+              <FanWishesSettingSection creatorId={current.id} />
             </div>
           ) : null}
           <div id={accountCardId('profile')} className="cr-account__card">

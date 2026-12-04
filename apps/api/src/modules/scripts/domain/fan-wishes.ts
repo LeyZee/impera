@@ -66,6 +66,12 @@ const EMPTY_BOARD: WishBoard = { fans: 0, whales: 0, wishes: [], ideas: [], refu
 
 const DAY_MS = 86_400_000;
 
+/**
+ * An envie said by one fan alone is his own wording and may carry a detail of his life: never shown, never proposed
+ * (Sécurité, 04/12/2026). A floor of privacy, not a setting of the method.
+ */
+const SHOWN_FROM_FANS = 2;
+
 /** The setting is on and every number is typed: anything else proposes nothing (rule 8 bis). */
 export function wishesReady(setting: FanWishesSetting): setting is FanWishesSetting & {
   readonly enabled: true;
@@ -127,7 +133,7 @@ function coverageOf(tally: Tally): FanWishCoverage {
 }
 
 /**
- * The board of her envies: each fan counted once per envie, the most fans first; the envies worth a script (no
+ * The board of her envies: each fan counted once per envie, an envie of one fan alone never shown, the most fans first; the envies worth a script (no
  * script can still serve at least `minFans` of the fans who want it), the most unserved first, then the most whales,
  * then the most spent; the envies her persona refuses, counted apart and never proposed. Nothing while the setting is
  * off or a number is missing.
@@ -180,6 +186,7 @@ export function wishBoard<S extends WishScript>(input: WishBoardInput<S>): WishB
     }
   }
   const wishes: FanWish[] = [...tallies.entries()]
+    .filter(([, tally]) => tally.fans >= SHOWN_FROM_FANS)
     .map(([key, tally]) => ({
       key,
       label: labelOf(tally.wordings),
@@ -211,6 +218,7 @@ export function wishBoard<S extends WishScript>(input: WishBoardInput<S>): WishB
     wishes,
     ideas,
     refused: [...refused.values()]
+      .filter((tally) => tally.fans >= SHOWN_FROM_FANS)
       .map((tally) => ({ label: labelOf(tally.wordings), fans: tally.fans }))
       .sort((a, b) => b.fans - a.fans || a.label.localeCompare(b.label)),
   };

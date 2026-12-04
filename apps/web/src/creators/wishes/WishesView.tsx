@@ -1,11 +1,11 @@
-import type { CreatorId, FanWish, FanWishTier, FanWishesSetting } from '@impera/contracts';
-import { useQueryClient } from '@tanstack/react-query';
-import { useId, useState, type JSX } from 'react';
+import type { CreatorId, FanWish, FanWishCoverage } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
+import type { JSX } from 'react';
 
-import { Field } from '../persona/fields';
+import { creatorsSearch } from '../search';
 
-import { fanWishesKey, saveFanWishesSetting, useFanWishes } from './api';
-import { coverageText, settingOfTexts, verdictOf, wishFigures, WISH_TIER_LABELS, WISH_TIERS } from './model';
+import { useFanWishes } from './api';
+import { countedText, coverageText, verdictOf, wishFigures, type WishTone } from './model';
 import './wishes.css';
 
 import { Failure, SkeletonCard } from '@/shell/states';
@@ -13,7 +13,8 @@ import { Failure, SkeletonCard } from '@/shell/states';
 /**
  * Créatrices › Scripts › Envies (ADR 0179, maquette validée le 04/12/2026): what her paying fans say they want to see
  * her wear or do, put together by the code, and what no script of hers can still offer them. Read by the owner and the
- * active managers of her list; the setting, the owner's alone. No fan is ever named here.
+ * active managers of her list. Its setting lives in Compte, the owner's alone (`FanWishesSettingSection`): here, one
+ * line says what is counted and sends there. No fan is ever named here.
  */
 export function WishesView({
   creatorId,
@@ -40,8 +41,8 @@ export function WishesView({
   const most = Math.max(1, ...board.wishes.map((wish) => wish.fans));
   return (
     <div className="fw">
-      <div className={`fw-verdict fw-verdict--${verdict.tone}`}>
-        <span className="fw-verdict__orb" aria-hidden="true" />
+      <div className="fw-verdict">
+        <span className={`nv-orb ${TONE_CLASS[verdict.tone]} fw-verdict__orb`} aria-hidden="true" />
         <div>
           <p className="fw-verdict__text">{verdict.text}</p>
           <p className="fw-verdict__sub">{verdict.sub}</p>
@@ -63,7 +64,7 @@ export function WishesView({
             )}
             {board.refused.map((one) => (
               <p key={one.label} className="fw-refused">
-                <span className="fw-cov fw-cov--off">Écarté</span>
+                <Coverage tone="nv-status--idle" text="Écarté" />
                 <span>
                   <b>{one.label}</b> · {one.fans} fan{one.fans > 1 ? 's' : ''}. Touche ses limites : jamais
                   proposé.
@@ -81,13 +82,13 @@ export function WishesView({
             ) : (
               <ul className="fw-rank">
                 {board.wishes.map((wish) => (
-                  <li key={wish.key} className="fw-rk">
+                  <li key={wish.key} className="fw-rk" aria-label={`${wish.label} : ${wishFigures(wish)}`}>
                     <span className="fw-rk__t">{wish.label}</span>
                     <span className="fw-rk__bar" aria-hidden="true">
                       <i style={{ width: `${String((wish.fans / most) * 100)}%` }} />
                     </span>
                     <span className="fw-rk__n">{wish.fans}</span>
-                    <span className={`fw-cov fw-cov--${wish.coverage}`}>{coverageText(wish)}</span>
+                    <Coverage tone={COVERAGE_CLASS[wish.coverage]} text={coverageText(wish)} />
                   </li>
                 ))}
               </ul>
@@ -99,10 +100,43 @@ export function WishesView({
           </section>
         </div>
       ) : null}
-      {isOwner ? (
-        <SettingCard key={JSON.stringify(board.setting)} creatorId={creatorId} initial={board.setting} />
-      ) : null}
+      <div className="fw-counted">
+        <span>{countedText(board.setting)}</span>
+        {isOwner ? (
+          <Link
+            to="/creatrices"
+            search={creatorsSearch('profile', creatorId)}
+            hash="envies"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+          >
+            Réglages
+          </Link>
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+/** The orb of the screen's sentence: green for a script to shoot, amber for a setting missing, quiet otherwise. */
+const TONE_CLASS: Readonly<Record<WishTone, string>> = {
+  ok: 'nv-tone--ok',
+  warn: 'nv-tone--warn',
+  quiet: '',
+};
+
+/** What her scripts do for an envie: amber when none has it, neutral when they already received it, green covered. */
+const COVERAGE_CLASS: Readonly<Record<FanWishCoverage, string>> = {
+  missing: 'nv-status--awaiting-approval',
+  seen: 'nv-status--pending',
+  covered: 'nv-status--sent',
+};
+
+function Coverage({ tone, text }: { tone: string; text: string }): JSX.Element {
+  return (
+    <span className={`nv-status ${tone} fw-cov`}>
+      <span className="nv-status__dot" />
+      {text}
+    </span>
   );
 }
 
@@ -112,143 +146,9 @@ function Idea({ wish }: { wish: FanWish }): JSX.Element {
       <h3 className="nv-h3">{wish.label}</h3>
       <p className="fw-idea__n">{wishFigures(wish)}</p>
       <p className="fw-idea__c">
-        <span className={`fw-cov fw-cov--${wish.coverage}`}>{coverageText(wish)}</span>
+        <Coverage tone={COVERAGE_CLASS[wish.coverage]} text={coverageText(wish)} />
         {wish.kind === 'outfit' ? 'Une tenue' : 'Un fantasme'}
       </p>
     </article>
-  );
-}
-
-/** The owner's setting: on or off, the window, the lowest tier, the number of fans. Every number his. */
-function SettingCard({
-  creatorId,
-  initial,
-}: {
-  creatorId: CreatorId;
-  initial: FanWishesSetting;
-}): JSX.Element {
-  const id = useId();
-  const client = useQueryClient();
-  const [enabled, setEnabled] = useState(initial.enabled);
-  const [tier, setTier] = useState<FanWishTier | null>(initial.fromTier);
-  const [texts, setTexts] = useState({
-    windowDays: initial.windowDays === null ? '' : String(initial.windowDays),
-    minFans: initial.minFans === null ? '' : String(initial.minFans),
-  });
-  const [notice, setNotice] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const setting = settingOfTexts(enabled, texts, tier);
-  const dirty = setting === null || JSON.stringify(setting) !== JSON.stringify(initial);
-
-  async function save(): Promise<void> {
-    if (setting === null) return;
-    setSaving(true);
-    const ok = await saveFanWishesSetting(creatorId, setting);
-    setSaving(false);
-    setNotice(ok ? 'Réglage enregistré.' : 'Pas enregistré : réessaie dans un instant.');
-    if (ok) await client.invalidateQueries({ queryKey: fanWishesKey(creatorId) });
-  }
-
-  return (
-    <section className="nv-plate fw-setting" aria-labelledby={`${id}-title`}>
-      <div className="fw-setting__top">
-        <div>
-          <h2 id={`${id}-title`} className="nv-h2">
-            Envies des fans
-          </h2>
-          <p>Éteint, rien n’est compté. Chaque nombre est le tien : tant qu’un manque, rien n’est proposé.</p>
-        </div>
-        <input
-          type="checkbox"
-          role="switch"
-          className="nv-switch"
-          checked={enabled}
-          disabled={saving}
-          aria-label={`Envies des fans : ${enabled ? 'allumées' : 'éteintes'}`}
-          onChange={(event) => {
-            setEnabled(event.target.checked);
-            setNotice(null);
-          }}
-        />
-      </div>
-      <form
-        className="fw-fields"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        <Field label="Envies notées depuis (jours)" id={`${id}-window`}>
-          <input
-            id={`${id}-window`}
-            className="nv-glass nv-field__control ps-input"
-            inputMode="numeric"
-            autoComplete="off"
-            value={texts.windowDays}
-            disabled={saving}
-            onChange={(event) => {
-              setTexts({ ...texts, windowDays: event.target.value });
-              setNotice(null);
-            }}
-          />
-        </Field>
-        <Field label="Fans sans script pour qu’une envie soit à tourner" id={`${id}-fans`}>
-          <input
-            id={`${id}-fans`}
-            className="nv-glass nv-field__control ps-input"
-            inputMode="numeric"
-            autoComplete="off"
-            value={texts.minFans}
-            disabled={saving}
-            onChange={(event) => {
-              setTexts({ ...texts, minFans: event.target.value });
-              setNotice(null);
-            }}
-          />
-        </Field>
-        <div className="fw-tiers">
-          <span className="fw-tiers__label" id={`${id}-tier`}>
-            Compter à partir de
-          </span>
-          <div className="fw-tiers__row" role="radiogroup" aria-labelledby={`${id}-tier`}>
-            {WISH_TIERS.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={tier === value}
-                className="nv-chip fw-tier"
-                disabled={saving}
-                onClick={() => {
-                  setTier(value);
-                  setNotice(null);
-                }}
-              >
-                {WISH_TIER_LABELS[value]}
-              </button>
-            ))}
-          </div>
-        </div>
-        {setting === null ? (
-          <p className="fw-problem" role="alert">
-            Un nombre entier, à partir de 1, ou vide.
-          </p>
-        ) : null}
-        <div className="fw-actions">
-          <button
-            type="submit"
-            className="nv-btn nv-btn--neon"
-            disabled={!dirty || saving || setting === null}
-          >
-            {saving ? 'Enregistrement…' : 'Enregistrer'}
-          </button>
-          {notice === null ? null : (
-            <span className="fw-notice" role="status">
-              {notice}
-            </span>
-          )}
-        </div>
-      </form>
-    </section>
   );
 }

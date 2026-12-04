@@ -122,20 +122,33 @@ describe('wishBoard', () => {
       fan({ desires: ['chemise'] }),
     ]);
     expect(result.ideas).toEqual(['plage', 'talon', 'robe rouge']);
-    expect(result.wishes.find((wish) => wish.key === 'chemise')).toMatchObject({ kind: 'desire', fans: 1 });
-    expect(board([fan({ desires: ['chemise'] })], [], { ...SETTING, minFans: 1 }).ideas).toEqual(['chemise']);
+    expect(result.wishes.find((wish) => wish.key === 'plage')).toMatchObject({ kind: 'desire', fans: 3 });
+    const twice = [fan({ desires: ['chemise'] }), fan({ desires: ['chemise'] })];
+    expect(board(twice, [], { ...SETTING, minFans: 1 }).ideas).toEqual(['chemise']);
+  });
+
+  it('never shows nor proposes an envie of one fan alone, whatever the setting', () => {
+    const result = board(
+      [fan({ outfits: ['robe rouge', 'latex'] }), fan({ outfits: ['robe rouge'] })],
+      [],
+      { ...SETTING, minFans: 1 },
+      (item) => item.includes('latex'),
+    );
+    expect(result.wishes.map((wish) => wish.key)).toEqual(['robe rouge']);
+    expect(result.refused).toEqual([]);
+    expect(result.fans).toBe(2);
   });
 
   it('counts apart what her persona refuses and never proposes it', () => {
     const result = board(
-      [fan({ outfits: ['latex', 'robe rouge'] }), fan({ outfits: ['latex'] })],
+      [fan({ outfits: ['latex', 'robe rouge'] }), fan({ outfits: ['latex', 'robe rouge'] })],
       [],
       SETTING,
       (item) => item.includes('latex'),
     );
     expect(result.refused).toEqual([{ label: 'latex', fans: 2 }]);
     expect(result.wishes.map((wish) => wish.key)).toEqual(['robe rouge']);
-    expect(result.ideas).toEqual([]);
+    expect(result.ideas).toEqual(['robe rouge']);
   });
 
   it('leaves out fans outside the window or below the tier, and envies of no word', () => {

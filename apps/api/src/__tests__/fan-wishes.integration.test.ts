@@ -9,6 +9,7 @@ import {
   newId,
   PlatformAccountIdSchema,
   SalesLineIdSchema,
+  TeamMemberIdSchema,
   type CreatorId,
   type PlatformAccountId,
 } from '@impera/contracts';
@@ -30,7 +31,7 @@ const DAY = 86_400_000;
 /**
  * « Envies des fans » through the real app (Charles, 04/12/2026): off by default with nothing counted, the owner alone
  * sets it, then her paying fans' card envies are grouped, a fan who never paid never counts, a forbidden theme never
- * shows, and a manager without her on his list reads nothing. Everything is invented, every number too (rule 8 bis).
+ * shows, a fan in doubt of age, reported, not to be written to or whose flags do not read never counts, and a manager without her on his list reads nothing. Everything is invented, every number too (rule 8 bis).
  */
 describe('GET /v1/creators/:id/fan-wishes and PUT /v1/creators/:id/fan-wishes/setting', () => {
   let test: TestDb;
@@ -46,6 +47,7 @@ describe('GET /v1/creators/:id/fan-wishes and PUT /v1/creators/:id/fan-wishes/se
     platformFanId: string,
     card: { outfits?: string; desires?: string },
     paidMinor: number | null,
+    flags: Record<string, unknown> = {},
   ) {
     const id = newId(FanIdSchema);
     await test.admin.db.insert(schema.fans).values({
@@ -55,6 +57,7 @@ describe('GET /v1/creators/:id/fan-wishes and PUT /v1/creators/:id/fan-wishes/se
       platformFanId,
       displayName: platformFanId,
       firstSeenAt: new Date(now - 60 * DAY),
+      flags,
     });
     await test.admin.db.insert(schema.conversations).values({
       id: newId(ConversationIdSchema),
@@ -123,6 +126,18 @@ describe('GET /v1/creators/:id/fan-wishes and PUT /v1/creators/:id/fan-wishes/se
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [...creatorIds] })
       .where(eq(schema.user.id, userId));
+    // An active manager of the agency (ADR 0023): his list decides which creators he reads.
+    await test.admin.db.insert(schema.teamMembers).values({
+      id: newId(TeamMemberIdSchema),
+      userId,
+      teamRole: 'manager',
+      firstName: 'Prénom',
+      lastName: 'Inventé',
+      displayName: `Manager ${email}`,
+      country: 'BJ',
+      timeZone: 'Africa/Porto-Novo',
+      joinedOn: '2026-10-01',
+    });
     return signIn(server, email, PASSWORD);
   }
 
@@ -156,6 +171,17 @@ describe('GET /v1/creators/:id/fan-wishes and PUT /v1/creators/:id/fan-wishes/se
     await fan('fan_a', { outfits: 'bas noirs · robe rouge' }, 60_000);
     await fan('fan_b', { outfits: 'bas noirs', desires: 'jeu de rôle prof-élève mineure' }, 3_000);
     await fan('fan_c', { outfits: 'bas noirs' }, null);
+    await fan('fan_e', { outfits: 'robe rouge' }, 4_000);
+    // Paying fans the board never reads: his age in doubt, blocked and reported, nothing written to him, and flags
+    // that no longer read (failure closed). Each wants « corset »: it must never show, nor raise « bas noirs ».
+    const since = new Date(now - DAY).toISOString();
+    const by = randomUUID();
+    await fan('fan_d', { outfits: 'bas noirs · corset' }, 5_000, { ageDisputed: { since, by: 'policy' } });
+    await fan('fan_f', { outfits: 'bas noirs · corset' }, 5_000, {
+      minorReport: { decidedAt: since, decidedBy: by },
+    });
+    await fan('fan_g', { outfits: 'corset' }, 5_000, { doNotContact: true });
+    await fan('fan_h', { outfits: 'corset' }, 5_000, { ageConfirmedAt: 'pas une date' });
   });
 
   afterAll(async () => {
@@ -188,16 +214,26 @@ describe('GET /v1/creators/:id/fan-wishes and PUT /v1/creators/:id/fan-wishes/se
     const answer = await board('manager');
     expect(answer.statusCode, answer.body).toBe(200);
     const result = FanWishesBoardSchema.parse(answer.json());
-    expect(result.fans).toBe(2);
+    expect(result.fans).toBe(3);
     expect(result.wishes.map((wish) => [wish.label, wish.fans, wish.coverage])).toEqual([
+      // As many fans each: the one whose fans spent more first.
+      ['robe rouge', 2, 'missing'],
       ['bas noirs', 2, 'missing'],
-      ['robe rouge', 1, 'missing'],
     ]);
-    expect(result.ideas).toHaveLength(1);
+    expect(result.ideas).toHaveLength(2);
     expect(JSON.stringify(result)).not.toContain('mineure');
   });
 
-  it('gives a manager without her on his list the same 404 as a creator who does not exist', async () => {
-    expect((await board('stranger')).statusCode).toBe(404);
+  it('never reads a fan whose age is in doubt, reported, not to be written to, or whose flags do not read', async () => {
+    const result = FanWishesBoardSchema.parse((await board()).json());
+    expect(JSON.stringify(result)).not.toContain('corset');
+    expect(result.wishes.find((wish) => wish.label === 'bas noirs')?.fans).toBe(2);
+  });
+
+  it('refuses a manager without her on his list, as every route of a creator does', async () => {
+    const answer = await board('stranger');
+    expect(answer.statusCode, answer.body).toBe(403);
+    expect(answer.json()).toMatchObject({ error: { code: 'creator_forbidden' } });
+    expect(answer.body).not.toContain('bas noirs');
   });
 });
