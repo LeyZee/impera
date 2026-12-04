@@ -56,9 +56,15 @@ Une grille de 12 colonnes, contenu de 1 280 px au plus, trois points de bascule 
 
 Un écran sans tableau ni chiffres (formulaire, réglage) est une fiche dont la colonne de 4 porte l'aide ou le résumé. Aucun écran ne laisse une colonne vide à droite : un contenu étroit se centre dans sa carte, il ne laisse pas la moitié de la page vide.
 
+Quatre formes à part, qui gardent l'en-tête, la grille et les briques des trois gabarits : **calendrier** (Planning de l'équipe et du chatteur, Agenda de la créatrice : la grille de la semaine prend les 12 colonnes), **guide** (les aides pas à pas : une colonne de lecture de 8, centrée), **atelier** (Playground : la conversation en 8, les réglages en 4) et **accès** (connexion, bienvenue, introuvable : une carte centrée, sans menu).
+
+Une section garde la même largeur d'un onglet à l'autre : changer d'onglet ne fait jamais sauter le contenu. Une colonne de lecture étroite (Moi, guides, Notifications) se centre, elle ne se colle pas à gauche.
+
+La panne et le chargement appartiennent au gabarit : l'en-tête (titre, statut, onglets) est rendu tout de suite, le squelette ou la panne prend la place du contenu seulement. Une panne d'un bloc ne cache jamais les urgences.
+
 ### En-tête de page
 
-Un seul : surtitre facultatif (section ou date), titre = libellé du menu (ou la réponse de l'écran quand il en a une, comme le verdict du Dashboard), actions à droite (au plus une en néon), onglets soulignés dessous. « Pas à pas » devient un bouton « ? » dans les actions. Les contrôles de période sont une seule rangée, repliée en un bouton sur téléphone.
+Un seul : surtitre facultatif (section ou date), titre = libellé du menu (ou la réponse de l'écran quand il en a une, comme le verdict du Dashboard), actions à droite (au plus une en néon), onglets soulignés dessous. « Pas à pas » devient un bouton « ? » dans les actions, et le bloc « Mise en route » une ligne repliable sous l'en-tête, à une place fixe : ni l'un ni l'autre ne décale le contenu. Les contrôles de période sont une seule rangée, repliée en un bouton sur téléphone, à la même place sur tous les onglets d'une section, et la période choisie reste la même quand on change d'onglet.
 
 ### Navigation
 
