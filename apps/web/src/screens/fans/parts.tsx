@@ -21,7 +21,7 @@ import {
   type Verdict,
 } from './model';
 
-import { giveBack, takeOver, undoTakeOver } from '@/screens/tracking/api';
+import { giveBack, takeOver } from '@/screens/tracking/api';
 
 /** A cut just made, while it can be undone. */
 interface Cut {
@@ -118,7 +118,7 @@ export function useAiSwitch(): {
       const cut = cuts.find((one) => one.conversationId === conversationId);
       if (cut === undefined) return;
       forget(conversationId);
-      const answer = await undoTakeOver(cut.creatorId, cut.conversationId);
+      const answer = await giveBack(cut.creatorId, cut.conversationId);
       refresh(cut.creatorId);
       if (!answer.ok) setFailure(answer.message);
     },

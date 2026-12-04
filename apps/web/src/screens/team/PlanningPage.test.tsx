@@ -488,7 +488,7 @@ describe('Équipe › Planning', () => {
     fireEvent.click(
       within(cells[3] ?? row).getByRole('button', { name: /^À pourvoir : 6\sh – 12\sh, le jeudi 29/u }),
     );
-    const panel = await screen.findByRole('dialog', { name: 'Nouveau shift' });
+    const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
     expect(
       within(panel)
         .getByRole('radio', { name: /^6\sh – 12\sh$/u })
@@ -528,7 +528,7 @@ describe('Équipe › Planning', () => {
     });
     expect(text(morning.querySelector('.sc-slot__dispos'))).toBe('1 dispo');
     fireEvent.click(morning);
-    const panel = await screen.findByRole('dialog', { name: 'Nouveau shift' });
+    const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
     const chips = within(within(panel).getByRole('radiogroup', { name: 'Membre' })).getAllByRole('radio');
     expect(chips.map((chip) => text(chip))).toEqual(['Théo dispo', 'Basile 8 h – 12 h']);
   });

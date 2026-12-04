@@ -214,20 +214,6 @@ const handoffPayload = z.object({
 /** Who took the conversation, with its id: an alert sent for it is closed by this event (ADR 0020). */
 const takeoverPayload = controlPayload.extend({ conversationId: ConversationIdSchema });
 
-/**
- * A takeover. `resumable`: when it was taken, the agent was answering a fan who waited (`pending`, `drafting`,
- * `awaiting_approval`): « Annuler » right after gives the answer back to the agent (recette L08-C04). Absent on the
- * events written before.
- */
-const takeoverStartedPayload = takeoverPayload.extend({ resumable: z.literal(true).optional() });
-
-/**
- * The hand given back. `leavesFanWaiting`: « Annuler » of a resumable takeover, nothing having happened since: the
- * conversation goes back to `pending` and the agent answers the fan who still waits (recette L08-C04). Absent
- * otherwise, and on the events written before: the agent answers from his next message.
- */
-const takeoverEndedPayload = takeoverPayload.extend({ leavesFanWaiting: z.literal(true).optional() });
-
 const commercePayload = z.object({
   offerId: z.uuid().optional(),
   saleId: z.uuid().optional(),
@@ -509,8 +495,15 @@ export const EVENT_PAYLOADS = {
     conversationId: ConversationIdSchema,
     reason: z.string().trim().min(1).max(500).optional(),
   }),
-  takeover_started: takeoverStartedPayload,
-  takeover_ended: takeoverEndedPayload,
+  takeover_started: takeoverPayload,
+  takeover_ended: takeoverPayload.extend({
+    /**
+     * His last message was still unanswered when the hand came back, as the command saw it (recette L02-15, Charles
+     * 04/12): the conversation waits for Lyah's answer (`pending`) and she answers it at once. Absent on the events
+     * written before: they replay as they were decided.
+     */
+    leavesFanWaiting: z.literal(true).optional(),
+  }),
   mode_changed: controlPayload,
   kill_switch_toggled: z.object({
     scope: KillSwitchScopeSchema,

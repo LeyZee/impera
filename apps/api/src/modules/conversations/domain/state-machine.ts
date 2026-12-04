@@ -78,9 +78,8 @@ const TRANSITIONS: Readonly<Record<ConversationCommand, Transitions>> = {
   // while he waited for the agent: nothing of the agent goes over it (ADR 0110 § 2). Never while a draft is leaving.
   answered_on_platform: { pending: 'idle', drafting: 'idle', awaiting_approval: 'idle' },
   release: { human: 'idle', error: 'idle' },
-  // « Annuler » right after a cut, the agent having been answering a fan who still waits (recette L08-C04): she answers
-  // him again, as if the cut had not been made.
-  release_waiting: { human: 'pending' },
+  // The hand comes back while he still waits for an answer: Lyah answers him at once (recette L02-15, Charles 04/12).
+  release_waiting: { human: 'pending', error: 'pending' },
 };
 
 /** The state after `command`, or `null` when the command is not allowed in `state`. */

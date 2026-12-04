@@ -12,6 +12,8 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { askScripts, type AskScriptsRun } from './application/ask-scripts';
+export { fanWishesBoard } from './application/fan-wishes';
+export { createFanWishRoutes } from './infra/http/fan-wish-routes';
 import { importPlatformScripts, type ImportPlatformScriptsRun } from './application/import-platform-scripts';
 import {
   creatorPlatformScripts,

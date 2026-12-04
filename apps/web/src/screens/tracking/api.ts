@@ -214,14 +214,6 @@ export function giveBack(creatorId: string, conversationId: string, note?: strin
   return command(creatorId, conversationId, 'release', note === undefined ? {} : { note });
 }
 
-/**
- * « Annuler » of the cut just made (recette L08-C04): the hand goes back, and when the agent was answering a fan who
- * still waits, she answers him again; the server decides, any other case is a plain release.
- */
-export function undoTakeOver(creatorId: string, conversationId: string): Promise<Decision> {
-  return command(creatorId, conversationId, 'release', { undo: true });
-}
-
 const flagsPath = (creatorId: string, fanId: string): string =>
   `/v1/fans/${encodeURIComponent(fanId)}/flags?${new URLSearchParams({ creatorId }).toString()}`;
 

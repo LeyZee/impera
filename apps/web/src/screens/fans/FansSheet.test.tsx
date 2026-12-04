@@ -197,7 +197,7 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     await waitFor(() => {
       expect(bodies).toContainEqual({
         url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
-        body: { undo: true },
+        body: {},
       });
     });
     await waitFor(() => {

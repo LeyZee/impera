@@ -18,6 +18,7 @@ import {
   ENTRY_KIND_LABELS,
   entryByText,
   entryRows,
+  entryTargets,
   payRefusalText,
   penaltyTaken,
   spanText,
@@ -73,9 +74,7 @@ export function EntriesPage({
   const data = entries.data?.period === period ? entries.data : undefined;
   const statements = read.data?.period === period ? read.data : undefined;
   const zone = settings.data?.timeZone ?? readerZone();
-  const eligible = names.members
-    .filter((member) => member.status !== 'left' && member.userId !== user.id)
-    .toSorted((a, b) => a.displayName.localeCompare(b.displayName, 'fr'));
+  const eligible = entryTargets(names.members, user, owner);
   const rows =
     data === undefined
       ? []

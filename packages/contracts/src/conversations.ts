@@ -226,19 +226,9 @@ export const TakeoverBodySchema = z.object({ reason: z.string().trim().min(1).ma
  * to forget.
  */
 export const TAKEOVER_UNDO_SECONDS = 8;
-/** The server takes « Annuler » this long after the cut: the island's seconds and the network's slack (L08-C04). */
-export const TAKEOVER_UNDO_WINDOW_MS = (TAKEOVER_UNDO_SECONDS + 22) * 1000;
 
-/**
- * `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02), one line.
- * `undo`: « Annuler » of the cut just made (recette L08-C04): when the cut is the last thing that happened, by the same
- * person within `TAKEOVER_UNDO_WINDOW_MS`, and the agent was answering a fan who waited, she answers him again; any
- * other release stays a plain one (the agent answers from his next message).
- */
-export const ReleaseBodySchema = z.object({
-  note: z.string().trim().min(1).max(300).optional(),
-  undo: z.literal(true).optional(),
-});
+/** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02), one line. */
+export const ReleaseBodySchema = z.object({ note: z.string().trim().min(1).max(300).optional() });
 export const SetModeBodySchema = z.object({ mode: ConversationModeSchema });
 /** `POST /v1/conversations/:id/care/close`: « Il va mieux », a manager or the owner closes the care mode (ADR 0088 § 7). */
 export const CloseCareBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });

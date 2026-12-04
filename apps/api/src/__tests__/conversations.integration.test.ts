@@ -8,7 +8,6 @@ import {
   JOB_PAYLOADS,
   newId,
   PlatformAccountIdSchema,
-  TAKEOVER_UNDO_WINDOW_MS,
   UserIdSchema,
   type ConversationId,
   type CreatorId,
@@ -389,8 +388,21 @@ describe('conversations module (P0-05)', () => {
     expect(await events(conversationId)).toEqual(before);
     // Refused while the fan waits: the conversation stays with the human who refused (recette CHAT-25).
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
+    // Given back while he still waits: Lyah answers him at once (recette L02-15, Charles 04/12).
     await conversations.release(command(conversationId));
-    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+    const queued = (await jobs('conversation.respond')).filter((job) => job.key?.endsWith(conversationId));
+    expect(queued).toHaveLength(1);
+    const [ended] = await test.admin.db
+      .select({ payload: schema.conversationEvents.payload })
+      .from(schema.conversationEvents)
+      .where(
+        and(
+          eq(schema.conversationEvents.conversationId, conversationId),
+          eq(schema.conversationEvents.type, 'takeover_ended'),
+        ),
+      );
+    expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
     await expect(conversations.release(command(conversationId))).rejects.toMatchObject({
       code: 'transition_conflict',
     });
@@ -903,8 +915,9 @@ describe('conversations module (P0-05)', () => {
     }
     await conversations.jobs.send(payload, NO_LOG, MAX_SEND_ATTEMPTS);
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'error' });
+    // His message never got its answer: given back, Lyah answers it again (recette L02-15).
     await conversations.release(command(conversationId));
-    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
     // Only the last failure reaches the outbox, and both alerts' events name the conversation (ADR 0020).
     const published = await outboxOf(conversationId);
     const failures = published.filter((event) => event.type === 'send_failed');
@@ -927,7 +940,7 @@ describe('conversations module (P0-05)', () => {
     const thrown = await respond(conversationId);
     await conversations.takeover(command(conversationId));
     clock.advance(5);
-    await conversations.release({ ...command(conversationId), undo: true });
+    await conversations.release(command(conversationId));
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
     const [ended] = (await outboxOf(conversationId)).filter((event) => event.type === 'takeover_ended');
     expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
@@ -939,30 +952,6 @@ describe('conversations module (P0-05)', () => {
     expect(await conversations.rebuildProjection(creatorId, conversationId)).toMatchObject({
       state: 'awaiting_approval',
     });
-  });
-
-  it('keeps a plain release for « Annuler » too late, after a message, or of a cut with nobody waiting (L08-C04)', async () => {
-    const late = (await ingest('c-undo-late')).conversationId;
-    await respond(late);
-    await conversations.takeover(command(late));
-    clock.advance(TAKEOVER_UNDO_WINDOW_MS / 1000 + 1);
-    await conversations.release({ ...command(late), undo: true });
-    expect(await conversationRow(late)).toMatchObject({ state: 'idle' });
-
-    const answered = (await ingest('c-undo-answered')).conversationId;
-    await respond(answered);
-    await conversations.takeover(command(answered));
-    clock.advance(1);
-    await ingest('c-undo-answered', { ...fanMessage('c-undo-answered'), direction: 'outbound' });
-    await conversations.release({ ...command(answered), undo: true });
-    expect(await conversationRow(answered)).toMatchObject({ state: 'idle' });
-
-    const quiet = (await ingest('c-undo-quiet')).conversationId;
-    await conversations.rejectDraft({ ...command(quiet), draftId: await respond(quiet), reason: 'Non' });
-    await conversations.release(command(quiet));
-    await conversations.takeover(command(quiet));
-    await conversations.release({ ...command(quiet), undo: true });
-    expect(await conversationRow(quiet)).toMatchObject({ state: 'idle' });
   });
 
   it('rebuilds the projection from a journal of 20 varied events', async () => {

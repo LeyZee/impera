@@ -1007,6 +1007,15 @@
   gap: var(--nv-space-2);
   padding: 0 var(--nv-space-3) var(--nv-space-3);
 }
+/* Many fans at once wait for « Confirmer » (recette L02-16): the question and its two answers on one line. */
+.tr-group__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
 .tr-group__note {
   flex: 1 1 12rem;
   margin: 0;
