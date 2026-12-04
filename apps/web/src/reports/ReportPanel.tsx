@@ -9,7 +9,7 @@ import {
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
-import { FeedbackPanel } from './FeedbackPanel';
+import { FeedbackPanel, IncidentTrack } from './FeedbackPanel';
 import { useAppHold, type HoldResult } from './Hold';
 import {
   changeReport,
@@ -259,6 +259,7 @@ function Body({
     <Form
       data={data}
       zone={zone}
+      today={dayOf(now, zone)}
       report={correcting ? null : report}
       corrected={correcting ? report : null}
       memberName={agency?.memberName ?? null}
@@ -421,6 +422,15 @@ function Validated({
         ) : null}
         {report.comment === null ? null : <p className="rp-figure__note">« {report.comment} »</p>}
       </div>
+      {/* Its incident, and where the agency stands on it (recette L08-A01). */}
+      {report.incident === null ? null : (
+        <div className="rp-sent-incident nv-enter">
+          <p className="rp-review__incident">
+            <span className="rp-review__flag">Incident</span> {report.incident}
+          </p>
+          <IncidentTrack feedback={report} zone={zone} today={today} />
+        </div>
+      )}
       {corrections.length === 0 ? null : (
         <div className="rp-corrections nv-enter" style={{ '--nv-i': 1 }}>
           <p className="nv-eyebrow">Corrections</p>
@@ -470,6 +480,7 @@ function Validated({
 function Form({
   data,
   zone,
+  today,
   report,
   corrected,
   memberName,
@@ -479,6 +490,8 @@ function Form({
 }: {
   data: ShiftReportContext;
   zone: string;
+  /** The reader's day, for when the agency said « Vu » or « Réglé » on its incident. */
+  today: string;
   report: ShiftReport | null;
   corrected: ShiftReport | null;
   /** The member whose report the agency corrects; `null` when the member writes their own. */
@@ -819,6 +832,7 @@ function Form({
             setComment(event.target.value);
           }}
         />
+        <p className="tm-hint">Jamais le message ni le nom d’un fan.</p>
       </div>
 
       {correcting ? null : (
@@ -842,7 +856,7 @@ function Form({
           {incidentOn ? (
             <div
               className="nv-field tm-field nv-enter"
-              data-invalid={touched && incidentProblem !== null ? 'true' : undefined}
+              data-invalid={tries > 0 && incidentProblem !== null ? 'true' : undefined}
             >
               <label className="nv-field__label" htmlFor={`${id}-incident`}>
                 Ce qui s’est passé
@@ -853,16 +867,18 @@ function Form({
                 rows={3}
                 maxLength={COMMENT_MAX}
                 value={incident}
-                aria-invalid={touched && incidentProblem !== null}
+                aria-invalid={tries > 0 && incidentProblem !== null}
                 onChange={(event) => {
                   setIncident(event.target.value);
                 }}
               />
-              {touched && incidentProblem !== null ? (
+              {tries > 0 && incidentProblem !== null ? (
                 <p className="tm-hint tm-hint--error">{incidentProblem}</p>
               ) : null}
             </div>
           ) : null}
+          {/* Sent: where the agency stands on it, as for the mini feedback's (recette L08-A01). */}
+          {report === null ? null : <IncidentTrack feedback={report} zone={zone} today={today} />}
         </div>
       )}
 

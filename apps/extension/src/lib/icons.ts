@@ -179,6 +179,17 @@ const SHAPES = {
     ['path', { d: 'M2.5 19.5v-.6c0-3 2.5-5.4 6.5-5.4 1.3 0 2.5.3 3.5.7' }],
     ['path', { d: 'm18 11.6 1.3 3.1 3.1 1.3-3.1 1.3-1.3 3.1-1.3-3.1-3.1-1.3 3.1-1.3z' }],
   ],
+  // Contenu and Trafic, the CRM menu's own (apps/web/src/shell/NavIcon.tsx), recette du 04/12, L11-21.
+  content: [
+    ['rect', { x: '3.5', y: '5.5', width: '13', height: '13', rx: '3' }],
+    ['path', { d: 'm3.5 15.5 3.6-3.6a1.5 1.5 0 0 1 2.1 0l4.3 4.3' }],
+    ['circle', { cx: '12.6', cy: '9.4', r: '1.2', fill: 'currentColor' }],
+    ['path', { d: 'M19.5 21v-7M17 16.4l2.5-2.5 2.5 2.5' }],
+  ],
+  traffic: [
+    ['path', { d: 'M10.2 13.8a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2' }],
+    ['path', { d: 'M13.8 10.2a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2' }],
+  ],
   planning: [
     ['rect', { x: '3.5', y: '5', width: '17', height: '15.5', rx: '3' }],
     ['path', { d: 'M3.5 10h17' }],

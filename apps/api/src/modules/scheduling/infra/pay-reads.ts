@@ -26,7 +26,10 @@ import { reportSource } from './rows';
  * the accounts' rules, pay gets these functions through the module's `index.ts`, never the tables.
  */
 
-/** A validated report as pay counts it: its amount, and the rules of its account for the period it was made in. */
+/**
+ * A validated report as pay counts it: its amount, and the rules of its account for the period it was made in, with
+ * the VAT the platform read on that fortnight in place of the rules' own when it read one (L01-16).
+ */
 export interface ValidatedReportForPay {
   readonly id: ShiftReportId;
   readonly memberId: TeamMemberId;
@@ -37,6 +40,43 @@ export interface ValidatedReportForPay {
   readonly currency: Currency;
   readonly vatBps: number;
   readonly platformFeeBps: number;
+}
+
+type SQL = ReturnType<typeof sql>;
+
+/**
+ * The VAT the platform read on an account's sales of a fortnight, in its currency (Charles, 04/12, L01-16): what it
+ * took off the price the fans paid, over what was left, as `observedVatBps` says it to the owner; `vat_bps` is null when
+ * it read no sale. The fortnight's days are taken in UTC: a sale at the edge only moves a sample of a rate, never a sum.
+ * One query for pay and for the estimate of a report, so that the two never read two VATs.
+ */
+const platformVat = (account: SQL, currency: SQL, period: SQL): SQL => sql`
+      select case when sum(s.gross_excl_vat_minor) > 0
+                   and sum(s.gross_incl_vat_minor) >= sum(s.gross_excl_vat_minor)
+                  then round((sum(s.gross_incl_vat_minor) - sum(s.gross_excl_vat_minor)) * 10000.0
+                             / sum(s.gross_excl_vat_minor))::int end as vat_bps
+      from platform_sales s
+      where s.platform_account_id = ${account} and s.currency = ${currency} and s.event = 'sale'
+        and s.occurred_at >= (${period})::date::timestamp at time zone 'UTC'
+        and s.occurred_at < (case when extract(day from (${period})::date) = 1 then (${period})::date + 15
+                                  else (date_trunc('month', (${period})::date) + interval '1 month')::date end)::timestamp
+                            at time zone 'UTC'`;
+
+/**
+ * The VAT the platform read on `platformAccountId`'s sales of `period` in `currency`, `null` when it read none: the
+ * estimate of a report takes it in place of the rules' own, as pay does (`validatedReports`).
+ */
+export async function platformVatBps(
+  tx: Transaction,
+  platformAccountId: string,
+  currency: Currency,
+  period: PayPeriod,
+): Promise<number | null> {
+  const result = await tx.execute(
+    platformVat(sql`${platformAccountId}::uuid`, sql`${currency}`, sql`${period}`),
+  );
+  return z.object({ vat_bps: z.number().int().nullable() }).parse(result.rows[0] ?? { vat_bps: null })
+    .vat_bps;
 }
 
 const RowSchema = z.object({
@@ -52,15 +92,19 @@ const RowSchema = z.object({
 
 /** The validated reports made for `upTo` or an earlier period that the transaction reads. */
 async function validatedReports(tx: Transaction, upTo: PayPeriod): Promise<ValidatedReportForPay[]> {
+  // The VAT is the one the platform read on the account's sales of the report's fortnight (`platformVat`); the rules'
+  // VAT is the fallback, for a fortnight where the platform read no sale in the report's currency.
   const result = await tx.execute(sql`
     select r.id, r.member_id, r.platform_account_id, r.period::text as period, r.amount_minor, r.currency,
-      rules.vat_bps, rules.platform_fee_bps
+      coalesce(read.vat_bps, rules.vat_bps) as vat_bps, rules.platform_fee_bps
     from shift_reports r
     left join lateral (
       select a.vat_bps, a.platform_fee_bps from account_pay_rules a
       where a.platform_account_id = r.platform_account_id and a.from_period <= r.period
       order by a.from_period desc limit 1
     ) rules on true
+    left join lateral (${platformVat(sql`r.platform_account_id`, sql`r.currency`, sql`r.period`)}
+    ) read on true
     where r.status = 'validated' and r.period <= ${upTo}
     order by r.id`);
   return result.rows.map((raw) => {

@@ -13,12 +13,14 @@ import { BillingSection } from '@/settings/billing/BillingSection';
 import { LinkServiceCard } from '@/settings/link-service/LinkServiceCard';
 import { PayRulesSection } from '@/settings/pay/PayRulesSection';
 import { SalesFeedSection } from '@/settings/sales-feed/SalesFeedSection';
-import { newModelsQuery } from '@/settings/sales-feed/api';
+import { newModelsQuery, salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
 import { newModelsLabel } from '@/settings/sales-feed/importing';
 import { ServicesSection } from '@/settings/services/ServicesSection';
 import { TelegramSection } from '@/settings/telegram/TelegramSection';
+import { CompassArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
+import { Empty } from '@/shell/states';
 
 import './settings.css';
 
@@ -29,6 +31,8 @@ interface SettingsItem {
   readonly count?: number;
   /** What the count is, for a screen reader and on hover (« 3 nouvelles créatrices sur Reveal »). */
   readonly countLabel?: string;
+  /** Something stopped behind the line, said by a still red dot (a sales read stopped, recette L08-D02). */
+  readonly alarm?: string;
 }
 
 /** A group of Réglages' list: a short title in sentence case, then its sections. */
@@ -110,6 +114,12 @@ function SettingsList({ groups }: { groups: readonly SettingsGroup[] }): JSX.Ele
                   activeProps={{ 'aria-current': 'page' }}
                 >
                   <span className="rgl-list__label">{one.label}</span>
+                  {one.alarm === undefined ? null : (
+                    <>
+                      <span className="nv-dot nv-tone--bad" aria-hidden="true" title={one.alarm} />
+                      <span className="sr-only">{`, ${one.alarm}`}</span>
+                    </>
+                  )}
                   {one.count === undefined || one.count === 0 ? null : one.countLabel === undefined ? (
                     <span className="nv-count">{one.count}</span>
                   ) : (
@@ -141,15 +151,29 @@ export function SettingsLayout(): JSX.Element {
   // A count read in the base: a failure or a wait shows the line bare, never a wrong number.
   const newModels = useQuery(newModelsQuery).data;
   const countLabel = newModels === undefined ? null : newModelsLabel(newModels);
+  const feeds = useQuery(salesFeedsQuery).data;
+  const isStopped = feeds !== undefined && stoppedFeeds(feeds).length > 0;
   const groups = GROUPS.map((group) => ({
     ...group,
-    items: group.items.map((one) =>
-      one.to === '/reglages/ventes' && newModels !== undefined && countLabel !== null
-        ? { ...one, count: newModels.total, countLabel }
-        : one,
-    ),
+    items: group.items.map((one) => {
+      if (one.to !== '/reglages/ventes') return one;
+      return {
+        ...one,
+        ...(newModels !== undefined && countLabel !== null ? { count: newModels.total, countLabel } : {}),
+        ...(isStopped ? { alarm: 'lecture des ventes arrêtée' } : {}),
+      };
+    }),
   }));
-  const open = openItem(pathname);
+  // An address under Réglages that leads nowhere (recette 04/12, L07-13): said in the section's place, under one title,
+  // and on a phone too, where the list alone would read as if the link had opened Réglages.
+  // The router then matches Réglages alone, its deepest route short of the address (as the shell reads it, NAV-01).
+  const lost = useRouterState({
+    select: (state) => {
+      const deepest = (state.matches.at(-1)?.pathname ?? '').replace(/\/+$/u, '');
+      return deepest === '/reglages' && state.location.pathname.replace(/\/+$/u, '') !== '/reglages';
+    },
+  });
+  const open = lost ? LOST : openItem(pathname);
   // « Se déconnecter » lives in the account's menu, on the phone too (NAV-02, NAV-04).
   return (
     <Page className="rgl-page">
@@ -173,7 +197,8 @@ export function SettingsLayout(): JSX.Element {
               ),
             })}
         title={open?.label ?? 'Réglages'}
-        lead="Les réglages de toute l’agence."
+        // An unknown address has no lead: « les réglages de toute l'agence » would contradict its title.
+        {...(lost ? {} : { lead: 'Les réglages de toute l’agence.' })}
       />
       <div className="rgl-body" data-open={open === null ? undefined : ''}>
         <SettingsList groups={groups} />
@@ -182,6 +207,28 @@ export function SettingsLayout(): JSX.Element {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** What the header says over an address under Réglages that leads nowhere. */
+const LOST = { label: 'Page introuvable' } as const;
+
+/** The page of an address under Réglages that leads nowhere: the header already says it, the way back is Réglages. */
+export function SettingsNotFound(): JSX.Element {
+  return (
+    <Empty
+      plate
+      className="nv-notfound"
+      art={<CompassArt />}
+      title="Cette page n’existe pas"
+      action={
+        <Link to="/reglages" className="nv-btn nv-btn--soft">
+          Retour : Réglages
+        </Link>
+      }
+    >
+      L’adresse est peut-être mal écrite, ou la page a changé de place.
+    </Empty>
   );
 }
 

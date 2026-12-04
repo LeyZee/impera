@@ -64,6 +64,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_unavailable'] },
   },
+  // A conversation handed over for his age, whose age a person confirmed since, goes back to the agent within the
+  // minute (ADR 0178 § 3): « La sourdine tombe, Lyah et les ventes reprennent ». No backfill: the next run finds them.
+  {
+    task: 'conversation.release_age_cleared',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_age_cleared'] },
+  },
   // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
   // next run reads everything anyway.
   {

@@ -1,10 +1,24 @@
-import { PUSH_BODY_MAX, type NotificationRequest, type ShiftFeedbackId } from '@impera/contracts';
+import {
+  PUSH_BODY_MAX,
+  type NotificationRequest,
+  type ShiftFeedbackId,
+  type ShiftReportId,
+} from '@impera/contracts';
 
 import { clockIn } from './report-reminders';
 
 /** What the notice of an incident says, read on the service connection: never the incident's own words. */
+/**
+ * Where an incident was said: a mini feedback (trous béants n° 1) or an end-of-shift report (recette L08-A01). Both
+ * follow the same path: told at once, then « Vu » and « Réglé ».
+ */
+export type IncidentSource =
+  | { readonly kind: 'feedback'; readonly id: ShiftFeedbackId }
+  | { readonly kind: 'report'; readonly id: ShiftReportId };
+
 export interface IncidentFacts {
-  readonly feedbackId: ShiftFeedbackId;
+  /** The feedback's or the report's id: ids are unique across both, one notice per incident. */
+  readonly incidentId: ShiftFeedbackId | ShiftReportId;
   /** The account that wrote it: never told of their own incident. */
   readonly authorUserId: string;
   readonly memberName: string;
@@ -36,7 +50,7 @@ export function incidentNotices(
     .map((one) => ({
       userId: one.userId,
       reason: 'team',
-      objectKey: `shift-incident:${facts.feedbackId}`,
+      objectKey: `shift-incident:${facts.incidentId}`,
       timeZone: one.timeZone,
       message: {
         title: 'Incident signalé',
@@ -45,7 +59,7 @@ export function incidentNotices(
           PUSH_BODY_MAX,
         ),
         url: REPORTS_PATH,
-        tag: `shift-incident:${facts.feedbackId}`,
+        tag: `shift-incident:${facts.incidentId}`,
       },
     }));
 }

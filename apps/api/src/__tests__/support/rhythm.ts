@@ -8,7 +8,6 @@ export const DEMO_RHYTHM: CreatorRhythm = CreatorRhythmSchema.parse({
   sessionsPerWeek: 3,
   feedVideosPerDay: 1,
   massDmPerWeek: 3,
-  scriptEveryDays: 14,
   scriptsInStock: 3,
   giftsInStock: 3,
   voiceBeepsInStock: 1,
@@ -30,3 +29,9 @@ export const DEMO_RHYTHM: CreatorRhythm = CreatorRhythmSchema.parse({
   minutesPerInstagramReel: 15,
   minutesPerInstagramStory: 2,
 });
+
+/**
+ * A demo cadence of her scripts in days (recette L08-B03): what Agenda › Demandes sets and her week reads, invented
+ * like the rhythm above.
+ */
+export const DEMO_SCRIPT_CADENCE_DAYS = 14;

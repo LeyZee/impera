@@ -115,6 +115,8 @@ describe('Commissions › « J’ai été décisif sur une vente » (trou 15)', 
     });
     expect(text()).toContain('Réponse : « La vente est arrivée avant ton shift »');
     expect(text()).toContain('Nora Vidal · @nora sur Reveal · sam. 21 nov. · 14 h 05 – 20 h 05');
+    // Recette L08-E05 : la même règle que chez le manager, une vente arrivée pendant SON shift.
+    expect(text()).toContain('Un fan a acheté pendant ton shift, mais la vente est comptée à un autre');
     fireEvent.click(screen.getByRole('button', { name: 'Signaler un shift' }));
     const dialog = await screen.findByRole('dialog');
     const send = within(dialog).getByRole('button', { name: 'Envoyer à mon manager' });

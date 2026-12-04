@@ -30,7 +30,8 @@ function suggestedWhen(suggestion: CreatorSuggestion, zone: string): string {
 /**
  * One of the agency's suggestions in her agenda (ADR 0042 § 4): what it is, what it is for, when. She accepts it as
  * it is, places it herself when it found no room, or says « Non merci ». She never reads where it came from beyond
- * « Proposé par l'agence ».
+ * « Proposé par l'agence ». Its yes is a soft button: « Ajouter » is the screen's one neon, never five of them stacked
+ * (recette L04-08).
  */
 export function SuggestionCard({
   suggestion,
@@ -102,7 +103,7 @@ export function SuggestionCard({
           {undated ? (
             <button
               type="button"
-              className="nv-btn nv-btn--neon nv-btn--sm"
+              className="nv-btn nv-btn--soft nv-btn--sm"
               onClick={() => {
                 onPlace(suggestion);
               }}
@@ -112,7 +113,7 @@ export function SuggestionCard({
           ) : (
             <button
               type="button"
-              className="nv-btn nv-btn--neon nv-btn--sm"
+              className="nv-btn nv-btn--soft nv-btn--sm"
               disabled={busy}
               aria-busy={busy}
               onClick={accept}

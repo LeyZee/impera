@@ -10,6 +10,15 @@
   flex-direction: column;
   min-width: 0;
 }
+/* A received exchange breathes under the bar of choices, as the week's sum does (L03-05). */
+.sc-stack > .sc-answers:not(:first-child) {
+  margin-top: var(--nv-space-5);
+}
+/* What waits for him on a fold, in the amber of « À faire » (L03-06). */
+.sc-fold .nv-disclosure__sum[data-tone='due'] {
+  color: var(--nv-warning);
+  font-weight: 600;
+}
 .sc-section__title {
   margin: 0;
 }
@@ -274,6 +283,16 @@
   margin: 2px 0 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+/* A shift he does not hold while away (L08-A06): said under it, the row quieter. */
+.sc-mine__unheld {
+  margin: var(--nv-space-1) 0 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.sc-mine__shift[data-unheld='true'] {
   color: var(--nv-ink-muted);
 }
 .sc-mine__swap {

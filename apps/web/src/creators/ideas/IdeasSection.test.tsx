@@ -135,6 +135,9 @@ describe('Idées du jour', () => {
     // Recette 11/11: no promise of a 7 a.m. job that does not run yet (VEI-03).
     expect(screen.getByText(IDEAS_NOT_MADE_YET)).toBeTruthy();
     expect(screen.queryByText(/Chaque matin à 7 h/u)).toBeNull();
+    // Recette L08-B02: no job makes them, so never « pas encore produites » as if they were on their way.
+    expect(IDEAS_NOT_MADE_YET).toMatch(/pas encore en service/u);
+    expect(screen.queryByText(/ne sont pas encore produites/u)).toBeNull();
     expect(screen.getByRole('button', { name: 'Jour suivant' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Jour précédent' }));
     expect(await screen.findByText('Pas d’idée ce jour-là')).toBeTruthy();

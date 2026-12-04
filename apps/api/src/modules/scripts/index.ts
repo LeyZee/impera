@@ -12,6 +12,8 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { askScripts, type AskScriptsRun } from './application/ask-scripts';
+export { fanWishesBoard } from './application/fan-wishes';
+export { createFanWishRoutes } from './infra/http/fan-wish-routes';
 import { importPlatformScripts, type ImportPlatformScriptsRun } from './application/import-platform-scripts';
 import {
   creatorPlatformScripts,
@@ -50,6 +52,9 @@ import { createFrozenVersionReader, createRequestFreezer } from './infra/db/vers
 import { createPlatformScriptRoutes } from './infra/http/platform-script-routes';
 import { createPreparedScriptRoutes } from './infra/http/prepared-routes';
 import { createScriptRoutes, type RequireRole } from './infra/http/routes';
+
+/** Her scripts' cadence in the caller's transaction (recette L08-B03): what her week (`creator-week`) reads. */
+export { scriptCadenceDaysUnscoped } from './infra/db/cadence-store';
 
 export interface ScriptsModule {
   readonly name: 'scripts';

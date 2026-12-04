@@ -64,6 +64,7 @@ import { MAX_SEND_ATTEMPTS } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
+import { endTakeover } from './release';
 
 /**
  * Automatique switched on by a person (ADR 0046 § 8): its line of `audit_log`, then the security alert the urgent
@@ -139,7 +140,10 @@ export interface ConversationCommands {
    */
   settlePlacedDraft(input: Omit<ConversationCommand, 'userId'> & { draftId: DraftId }): Promise<void>;
   takeover(input: ConversationCommand & { reason?: string }): Promise<void>;
-  /** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). */
+  /**
+   * `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). « Annuler »
+   * of a cut is a release: a fan who still waits is answered by her at once (`endTakeover`, L02-15 and L08-C04).
+   */
   release(input: ConversationCommand & { note?: string }): Promise<void>;
   setMode(input: ConversationCommand & { mode: ConversationMode }): Promise<void>;
   /** « Il va mieux » (ADR 0088 § 7): the care mode closes; his frozen sales and « Rien d'explicite » stay set. */
@@ -714,12 +718,7 @@ export function createConversationCommands({
         // ADR 0178 § 2). Read under the conversation's lock; limits that cannot be read keep it too.
         if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const meta = humanMeta(input);
-        await appendEvent(
-          tx,
-          conversation,
-          { type: 'takeover_ended', payload: { conversationId: conversation.id, userId: input.userId } },
-          meta,
-        );
+        await endTakeover(tx, conversation, { conversationId: conversation.id, userId: input.userId }, meta);
         if (input.note !== undefined) {
           await tx.jobs.enqueue(
             'conversation.record_facts',

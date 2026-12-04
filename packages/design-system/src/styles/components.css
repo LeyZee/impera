@@ -341,7 +341,8 @@
   font-size: var(--nv-text-headline);
   padding: 0 var(--nv-space-6);
 }
-.nv-btn:disabled {
+.nv-btn:disabled,
+.nv-btn[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
   transform: none;
@@ -4367,4 +4368,11 @@ button.nv-tile:focus-visible {
   .nv-check:active:not(:disabled) {
     transform: none;
   }
+}
+
+/* Nuit pro (ADR 0179) : une icône du dictionnaire (`apps/web/src/shell/icons.ts`), à la couleur de son texte. */
+.nv-icon {
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+  stroke: currentColor;
 }

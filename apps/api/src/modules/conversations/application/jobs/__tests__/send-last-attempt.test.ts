@@ -66,6 +66,7 @@ function world(
   send: OutboundSender['sendText'],
   flags: FanFlags | null = {},
   blockedReason: () => Promise<null> = () => Promise.resolve(null),
+  insertIfNew: () => Promise<boolean> = () => Promise.resolve(true),
 ) {
   const changes: StatusChange[] = [];
   const failures: { readonly error: string; readonly isFinal: boolean | undefined }[] = [];
@@ -83,9 +84,10 @@ function world(
       idsInState: unused,
       idOfFan: unused,
       isHeldBy: unused,
+      isAgeHoldCleared: unused,
     },
     messages: {
-      insertIfNew: () => Promise.resolve(true),
+      insertIfNew,
       countForDraft: () => Promise.resolve(0),
       textsForDraft: unused,
       history: unused,
@@ -116,6 +118,7 @@ function world(
       },
       publish: () => Promise.resolve(),
       list: unused,
+      last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
       scriptsExhaustedSaid: unused,
@@ -182,5 +185,37 @@ describe('conversation.send, a last attempt that dies outside the send', () => {
     }
     expect(failures.map((failure) => failure.isFinal)).toEqual([false, false, false, false, true]);
     expect(changes.map((change) => change.status)).toEqual(['failed']);
+  });
+
+  it('an attempt that dies after the platform took the bubble: every retry sends it under the same key, never twice', async () => {
+    // The platform as the connector promises it (spec § 5): one message per key, a second call answers the first.
+    const delivered = new Map<string, string>();
+    const keys: string[] = [];
+    let records = 0;
+    const { changes, run } = world(
+      (_conversation, text, key) => {
+        keys.push(key);
+        if (!delivered.has(key)) delivered.set(key, text);
+        return Promise.resolve({
+          messageRef: { platform: 'reveal', id: `msg_${key}` },
+          sentAt: now.toISOString(),
+        });
+      },
+      {},
+      undefined,
+      // The first record of what the platform took dies: the process lost its database right after the send.
+      () => {
+        records += 1;
+        return records === 1
+          ? Promise.reject(new Error('Connection terminated unexpectedly'))
+          : Promise.resolve(true);
+      },
+    );
+    await expect(run(1)).rejects.toThrow('Connection terminated');
+    await run(2);
+    expect(keys.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(keys).size).toBe(1);
+    expect([...delivered.values()]).toEqual(['coucou toi']);
+    expect(changes.map((change) => change.status)).not.toContain('failed');
   });
 });

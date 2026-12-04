@@ -20,6 +20,16 @@ export const CLAIM_STATE_LABELS: Readonly<Record<SaleClaimState, string>> = {
   withdrawn: 'Retiré',
 };
 
+/** The tag of a claim: its state's, or « Décision retirée » once the sale given has left his statement (L08-E04). */
+export const claimStateLabel = (claim: Pick<SaleClaim, 'state' | 'saleTakenBack'>): string =>
+  claim.state === 'settled' && claim.saleTakenBack === true
+    ? 'Décision retirée'
+    : CLAIM_STATE_LABELS[claim.state];
+
+/** The tone a claim's tag takes (`data-state`): a gift taken back reads as a refusal, never as settled. */
+export const claimStateTone = (claim: Pick<SaleClaim, 'state' | 'saleTakenBack'>): SaleClaimState =>
+  claim.state === 'settled' && claim.saleTakenBack === true ? 'not_retained' : claim.state;
+
 /** « Nora Vidal · @nora sur Reveal · sam. 21 nov. · 14 h 05 – 20 h 05 »: the shift a claim is about. */
 /** The two lines of a shift to choose: its day and hours first, its creator and account under them. */
 export function claimShiftParts(
@@ -61,12 +71,17 @@ export const pendingCountText = (count: number): string => `${String(count)}${NB
  * What the member reads under his claim, beside its state's tag: who answered is not his to know, the word of a refusal
  * is. The tag already says the state: the line never repeats it.
  */
-export function claimAnswerText(claim: Pick<SaleClaim, 'state' | 'answerNote'>): string | null {
+export function claimAnswerText(
+  claim: Pick<SaleClaim, 'state' | 'answerNote' | 'saleTakenBack'>,
+): string | null {
   switch (claim.state) {
     case 'waiting':
       return 'Un manager regarde les ventes de ce shift.';
     case 'settled':
-      return 'La vente apparaît « Reçue de … » sur ton relevé.';
+      // Recette L08-E04 : la décision retirée après « Réglé », la vente a quitté son relevé ; jamais « elle apparaît ».
+      return claim.saleTakenBack === true
+        ? 'La décision a été retirée : la vente n’est plus sur ton relevé. Demande à ton manager pourquoi.'
+        : 'La vente apparaît « Reçue de … » sur ton relevé.';
     case 'not_retained':
       return claim.answerNote === null ? null : `Réponse : ${quoted(claim.answerNote)}`;
     case 'withdrawn':

@@ -496,7 +496,14 @@ export const EVENT_PAYLOADS = {
     reason: z.string().trim().min(1).max(500).optional(),
   }),
   takeover_started: takeoverPayload,
-  takeover_ended: takeoverPayload,
+  takeover_ended: takeoverPayload.extend({
+    /**
+     * His last message was still unanswered when the hand came back, as the command saw it (recette L02-15, Charles
+     * 04/12): the conversation waits for Lyah's answer (`pending`) and she answers it at once. Absent on the events
+     * written before: they replay as they were decided.
+     */
+    leavesFanWaiting: z.literal(true).optional(),
+  }),
   mode_changed: controlPayload,
   kill_switch_toggled: z.object({
     scope: KillSwitchScopeSchema,

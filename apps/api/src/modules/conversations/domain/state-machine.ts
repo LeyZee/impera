@@ -19,7 +19,8 @@ export type ConversationCommand =
   | 'handoff'
   | 'skip_reply'
   | 'answered_on_platform'
-  | 'release';
+  | 'release'
+  | 'release_waiting';
 
 type Transitions = Readonly<Partial<Record<ConversationState, ConversationState>>>;
 
@@ -77,6 +78,8 @@ const TRANSITIONS: Readonly<Record<ConversationCommand, Transitions>> = {
   // while he waited for the agent: nothing of the agent goes over it (ADR 0110 § 2). Never while a draft is leaving.
   answered_on_platform: { pending: 'idle', drafting: 'idle', awaiting_approval: 'idle' },
   release: { human: 'idle', error: 'idle' },
+  // The hand comes back while he still waits for an answer: Lyah answers him at once (recette L02-15, Charles 04/12).
+  release_waiting: { human: 'pending', error: 'pending' },
 };
 
 /** The state after `command`, or `null` when the command is not allowed in `state`. */

@@ -97,7 +97,8 @@ function serve(): void {
   );
 }
 
-function renderPage(user: Me, initial = '/paie/objectifs'): void {
+/** The quinzaine these tests read, chosen as the tabs carry it: what opens without a choice is tested on its own. */
+function renderPage(user: Me, initial = `/paie/objectifs?quinzaine=${NOV1}`): void {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,

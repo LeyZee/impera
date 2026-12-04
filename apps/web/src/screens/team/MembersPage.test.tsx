@@ -1109,6 +1109,29 @@ describe('a link from the sheet', () => {
     expect(screen.queryByRole('region', { name: 'Notes internes' })).toBeNull();
   });
 
+  it('shows a manager a colleague’s record without his rate, his share nor the notes about him', async () => {
+    const share = { rateBps: 1500, teamShareBps: 300, presetId: null, effectiveFrom: '2026-09-01' };
+    const colleague = member(17, {
+      displayName: 'Rose',
+      firstName: 'Rose',
+      teamRole: 'manager',
+      commission: share,
+    });
+    serve({ members: { status: 200, body: { members: [INES, colleague] } } });
+    renderPage(`/equipe/membres?onglet=managers&membre=${colleague.id}`, false, INES.userId);
+    const sheet = await screen.findByRole('region', { name: 'Rose' });
+    expect(within(sheet).queryByText('Commission')).toBeNull();
+    // Her rate is never shown. Her local hour under the name may hold « 15 », so the rate is looked for as a rate.
+    expect(sheet.textContent).not.toMatch(/\b15(?:[.,]\d+)?\s?%/u);
+    expect(within(sheet).queryByText('Part de l’équipe')).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: 'Son relevé' })).toBeNull();
+    expect(within(sheet).getByRole('link', { name: 'Ses shifts' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Notes internes' })).toBeNull();
+    // Nor on his line of the list.
+    const row = screen.getByRole('button', { name: /Rose/u });
+    expect(row.textContent).not.toContain('%');
+  });
+
   it('opens the fold of those who left when the search finds only them', async () => {
     serve();
     renderPage();

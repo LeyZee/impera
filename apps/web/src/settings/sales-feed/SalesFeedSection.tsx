@@ -13,6 +13,7 @@ import {
   fetchFeeds,
   fetchOverview,
   newModelsQuery,
+  salesFeedsQuery,
   type FeedResult,
 } from './api';
 import { platformName, shownOf, type Notice } from './shown';
@@ -113,6 +114,8 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
   const [now, setNow] = useState(() => new Date());
   const [isKeyOpen, setIsKeyOpen] = useState(false);
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
+  /** « Couper » asks first, as « Retirer la clé » does (recette L08-M05). */
+  const [isConfirmingCut, setIsConfirmingCut] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState<Pending | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -158,10 +161,12 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
   useEffect(() => {
     if (overview === null) return;
     if (seenOverview.current) void client.invalidateQueries({ queryKey: newModelsQuery.queryKey });
+    // The Dashboard's line and Réglages' mark follow each read of the panel: a key connected again clears them at once.
+    void client.invalidateQueries({ queryKey: salesFeedsQuery.queryKey });
     seenOverview.current = true;
   }, [overview, client]);
 
-  const isIdle = !isKeyOpen && !isConfirmingRemove && pending === null && busy === null;
+  const isIdle = !isKeyOpen && !isConfirmingRemove && !isConfirmingCut && pending === null && busy === null;
   useEffect(() => {
     if (!isIdle) return undefined;
     const timer = window.setInterval(() => void refresh(), REFRESH_MS);
@@ -378,15 +383,46 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
                 <button
                   type="button"
                   className="nv-btn nv-btn--plain nv-btn--sm"
-                  disabled={busy !== null}
+                  disabled={busy !== null || isConfirmingCut}
                   onClick={() => {
                     setPending(null);
-                    run('unwebhook');
+                    setIsConfirmingCut(true);
                   }}
                 >
                   {busy === 'unwebhook' ? 'Coupure…' : 'Couper'}
                 </button>
               )}
+            </div>
+          </div>
+        ) : null}
+
+        {isConfirmingCut ? (
+          <div className="nv-confirm sv-confirm">
+            <p>
+              <b>Couper la réception instantanée ?</b> Les ventes arriveront dans la minute au lieu de
+              quelques secondes. Aucune vente n’est perdue, et tu peux la réactiver ensuite ; le compte des
+              ventes reçues par ce chemin repartira de zéro.
+            </p>
+            <div className="nv-confirm__actions">
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft nv-btn--sm"
+                onClick={() => {
+                  setIsConfirmingCut(false);
+                }}
+              >
+                Garder
+              </button>
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
+                onClick={() => {
+                  setIsConfirmingCut(false);
+                  run('unwebhook');
+                }}
+              >
+                Couper
+              </button>
             </div>
           </div>
         ) : null}

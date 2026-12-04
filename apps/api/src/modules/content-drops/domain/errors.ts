@@ -206,6 +206,10 @@ const EXPORT_SENTENCES: Readonly<Record<ScriptExportRefusal, string>> = {
     'Cette structure se tourne de jour comme de nuit : le moment de ce script n’est pas encore fixé',
   too_large: 'Ce script pèse plus de 4 Go : il ne tient pas dans une seule archive',
   redo_pending: 'Un média de ce dépôt est à refaire : l’archive attend son remplacement',
+  not_described_for_public:
+    'Ce dépôt part en public sur Reveal : valide d’abord la description de chacun de ses médias',
+  too_explicit_for_public:
+    'Ce dépôt part en public sur Reveal, et un de ses médias est plus que suggestif : il ne se publie pas en public, choisis-en un autre',
 };
 
 /** A script's archive refused (SC-03 c): `details.reason` says why, the sentence says it to the agency. */

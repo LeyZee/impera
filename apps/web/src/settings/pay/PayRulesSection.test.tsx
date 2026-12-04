@@ -137,7 +137,7 @@ afterEach(() => {
 });
 
 describe('Réglages › Règles de paie', () => {
-  it('warns in amber when the VAT of the rules in force is not the one Reveal reads, and changes nothing (recette PARC-10)', async () => {
+  it('warns in amber when the VAT of the rules in force is not the one Reveal reads, says pay follows Reveal, and changes nothing (recette PARC-10, L01-16)', async () => {
     accounts = [
       {
         account: account(1, 'Anna Lys', 'anna'),
@@ -157,7 +157,7 @@ describe('Réglages › Règles de paie', () => {
     const note = await screen.findByText('TVA différente de celle de Reveal');
     const block = note.closest('.nv-note');
     expect(plain(block?.textContent)).toContain(
-      'Les règles prennent 0 % de TVA ; Reveal en lit 20 % sur ses ventes des 30 derniers jours. La paie garde tes règles : à vérifier.',
+      'Reveal lit 20 % de TVA sur ses ventes des 30 derniers jours ; tes règles disent 0 %. La paie prend la TVA lue par Reveal ; tes règles ne servent qu’aux quinzaines sans vente lue. Corrige-les pour qu’elles disent la même chose.',
     );
     expect(screen.getAllByText('TVA différente de celle de Reveal')).toHaveLength(1);
     expect(writes).toEqual([]);
@@ -613,6 +613,21 @@ describe('Réglages › Règles de paie', () => {
     expect((await within(dialog).findByRole('alert')).textContent).toBe(
       'La dernière vérification de fiabilité ne peut pas porter la bascule : il en faut une sur une quinzaine entière, où les ventes lues concordent avec les statistiques par jour (et avec l’export, facultatif, s’il est joint) et où aucune note ne reste à régler. Refais-la dans Réglages › Plateformes.',
     );
+  });
+
+  it('says « Ventes relevées » needs a clean check before the password, and does not go on without one (L08-M04)', async () => {
+    accounts = [{ account: account(2, 'Inès Moreau', 'ines'), rules: [], checkedPeriod: null }];
+    renderSection();
+    const card = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
+    if (card === null) throw new Error('No card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Poser les règles' }));
+    const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Ventes relevées par le connecteur' }));
+    expect(plain(dialog.textContent)).toContain(
+      'Les ventes relevées demandent d’abord une vérification de fiabilité propre sur une quinzaine entière',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Vérifier' })).toHaveProperty('disabled', true);
+    expect(writes).toEqual([]);
   });
 
   it('switches a Reveal account to its sales read from the checked fortnight, said before it is posted (ADR 0084)', async () => {

@@ -320,7 +320,6 @@ export function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: F
         breakNote="La plus forte baisse face aux 30 jours d’avant : c’est ici qu’il faut agir."
         tip={tip}
       />
-      <p className="stg-traffic__scale">Largeurs resserrées pour garder les petites étapes lisibles.</p>
       {nested ? null : (
         <p className="ins-note" role="note">
           Une étape compte plus de fans que celle d’avant : ce ne sont pas les mêmes fans (des abonnés plus
