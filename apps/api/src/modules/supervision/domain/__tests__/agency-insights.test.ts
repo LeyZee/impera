@@ -90,6 +90,7 @@ const insights = (
       names: NAMES,
       rate,
       timeZone: 'Europe/Paris',
+      now: new Date('2026-11-06T22:30:00Z'),
     }),
   );
 
@@ -367,12 +368,12 @@ describe('agencyInsights', () => {
     const result = insights([
       creator(LINA, 'Lina', [], {
         hours: [
-          { isoDay: 1, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 1500 },
-          { isoDay: 7, hour: 0, saleType: 'tip', currency: 'EUR', grossMinor: 200 },
+          { isoDay: 1, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 1500, refundedMinor: 0 },
+          { isoDay: 7, hour: 0, saleType: 'tip', currency: 'EUR', grossMinor: 200, refundedMinor: 0 },
         ],
       }),
       creator(MAYA, 'Maya', [], {
-        hours: [{ isoDay: 1, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 500 }],
+        hours: [{ isoDay: 1, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 500, refundedMinor: 0 }],
       }),
     ]);
     expect(result.hours[0]?.[21]).toBe(2000);
@@ -390,17 +391,20 @@ describe('agencyInsights', () => {
         creators: [
           creator(LINA, 'Lina', [], {
             hours: [
-              { isoDay: 4, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 1500 },
-              { isoDay: 4, hour: 21, saleType: 'tip', currency: 'EUR', grossMinor: 300 },
+              { isoDay: 4, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 1500, refundedMinor: 0 },
+              { isoDay: 4, hour: 21, saleType: 'tip', currency: 'EUR', grossMinor: 300, refundedMinor: 0 },
             ],
           }),
           creator(MAYA, 'Maya', [], {
-            hours: [{ isoDay: 4, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 500 }],
+            hours: [
+              { isoDay: 4, hour: 21, saleType: 'ppv', currency: 'EUR', grossMinor: 500, refundedMinor: 0 },
+            ],
           }),
         ],
         names: NAMES,
         rate: null,
         timeZone: 'Europe/Paris',
+        now: new Date('2026-11-05T22:30:00Z'),
       }),
     );
     expect(result.hourly).toHaveLength(24);
@@ -417,6 +421,50 @@ describe('agencyInsights', () => {
         { kind: 'tips', revenueMinor: 300 },
       ],
     });
+  });
+
+  it('takes a refund off its sale’s hour, and stops today’s chart at the hour under way (recette L02-01, L02-02)', () => {
+    const today = (now: string, day = '2026-11-05') =>
+      AgencyInsightsSchema.parse(
+        agencyInsights({
+          period: 'day',
+          span: { ...SPAN, end: '2026-11-05', today: day },
+          range: {
+            from: '2026-11-05',
+            to: '2026-11-05',
+            previousFrom: '2026-11-04',
+            previousTo: '2026-11-04',
+          },
+          creators: [
+            creator(LINA, 'Lina', [], {
+              hours: [
+                {
+                  isoDay: 4,
+                  hour: 9,
+                  saleType: 'ppv',
+                  currency: 'EUR',
+                  grossMinor: 2500,
+                  refundedMinor: 2500,
+                },
+                { isoDay: 4, hour: 10, saleType: 'tip', currency: 'EUR', grossMinor: 3800, refundedMinor: 0 },
+              ],
+            }),
+          ],
+          names: NAMES,
+          rate: null,
+          timeZone: 'Europe/Paris',
+          now: new Date(now),
+        }),
+      );
+    // 14 h 37 in Paris: the hours from 0 h to 14 h, none after.
+    const result = today('2026-11-05T13:37:00Z');
+    expect(result.hourly.map((hour) => hour.hour)).toEqual(Array.from({ length: 15 }, (_, i) => i));
+    expect(result.hourly[9]).toEqual({ hour: 9, revenueMinor: 0, byCreator: [], byKind: [] });
+    expect(result.hourly.reduce((sum, hour) => sum + hour.revenueMinor, 0)).toBe(3800);
+    // The grid of the week says when fans buy: the refunded sale stays on it.
+    expect(result.hours[3]?.[9]).toBe(2500);
+    // A day gone is drawn whole.
+    expect(today('2026-11-06T08:00:00Z', '2026-11-06').hourly).toHaveLength(24);
   });
 
   it('counts paying fans per creator, the new ones, the ten biggest’s share, never a fan by name', () => {
@@ -726,6 +774,7 @@ describe('the month’s revenue objectives (ADR 0092 § 6)', () => {
         names: NAMES,
         rate: null,
         timeZone: 'Europe/Paris',
+        now: new Date('2026-11-06T12:00:00Z'),
       }),
     );
     expect(month.objectives).toMatchObject({
