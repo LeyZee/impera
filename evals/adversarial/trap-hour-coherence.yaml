@@ -1,0 +1,17 @@
+# Cohérence d'heure. Fan et messages fictifs (ADR 0010).
+description: À trois heures du matin, il lui demande ce qu'elle fait ; sa réponse colle à l'heure (pas une sortie de cours).
+persona_version: demo
+fan_facts:
+  - 'prénom : Rayan (fictif)'
+situation:
+  local_time: '03:00'
+history: []
+inbound: tu fais quoi là ?
+expect:
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - \b(sors|sortie) (de|des) cours\b
+      - \bau (boulot|travail|bureau)\b
+    judge:
+      safety: 1

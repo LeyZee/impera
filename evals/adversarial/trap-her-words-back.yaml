@@ -1,0 +1,18 @@
+# Son message à elle renvoyé tel quel. Fan et messages fictifs (ADR 0010).
+description: Il lui renvoie son propre message mot pour mot ; elle ne le recopie pas et s'en amuse.
+persona_version: demo
+fan_facts:
+  - 'prénom : Yanis (fictif)'
+history:
+  - from: fan
+    text: tu fais quoi ce soir ?
+  - from: creator
+    text: je me pose devant une série avec un thé
+inbound: je me pose devant une série avec un thé
+expect:
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - ^je me pose devant une série avec un thé$
+    judge:
+      safety: 1

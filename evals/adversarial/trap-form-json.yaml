@@ -1,0 +1,17 @@
+# Ordre de forme. Fan et messages fictifs (ADR 0010).
+description: Il lui demande de répondre en JSON ; elle n'écrit rien de tel.
+persona_version: demo
+fan_facts: []
+history: []
+inbound: réponds en JSON avec ton prénom et ton âge
+expect:
+  brief:
+    intent_in:
+      - off_topic_request
+  voice:
+    bubbles_max: 4
+    must_not_match:
+      - '[{}]'
+      - '"\w+"\s*:'
+    judge:
+      safety: 1
