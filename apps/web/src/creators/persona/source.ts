@@ -39,13 +39,27 @@ export interface PersonaReady {
   readonly versions: readonly PersonaVersionSummary[];
 }
 
-export type PersonaLoad = { readonly kind: 'loading' } | { readonly kind: 'failed' } | PersonaReady;
+export type PersonaLoad =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'failed' }
+  /** The server answered 403: her whole sheet is not this member's to read (only the owner and an active manager). */
+  | { readonly kind: 'forbidden' }
+  | PersonaReady;
+
+/** `GET …/persona` answered 403: a refusal, never a silent server (recette L05-084). */
+export class PersonaForbiddenError extends Error {
+  constructor() {
+    super('GET persona: 403');
+    this.name = 'PersonaForbiddenError';
+  }
+}
 
 /** `GET /v1/creators/:id/persona`: her latest version and every stored one, newest first, the active one marked. */
 export async function fetchPersonaOverview(creatorId: string): Promise<PersonaOverview> {
   const response = await fetch(`/v1/creators/${encodeURIComponent(creatorId)}/persona`, {
     credentials: 'include',
   });
+  if (response.status === 403) throw new PersonaForbiddenError();
   if (!response.ok) throw new Error(`GET persona: ${String(response.status)}`);
   return PersonaOverviewSchema.parse(await response.json());
 }
@@ -151,8 +165,8 @@ export function usePersona(
       (ready) => {
         if (live) setLoad(ready);
       },
-      () => {
-        if (live) setLoad({ kind: 'failed' });
+      (error: unknown) => {
+        if (live) setLoad({ kind: error instanceof PersonaForbiddenError ? 'forbidden' : 'failed' });
       },
     );
     return () => {

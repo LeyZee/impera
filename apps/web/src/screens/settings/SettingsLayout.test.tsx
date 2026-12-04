@@ -151,6 +151,26 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
   });
 });
 
+describe('An address under Réglages that names no section (recette L05-135)', () => {
+  it.each([
+    ['a computer', true],
+    ['a phone', false],
+  ])('says « Page introuvable » once, the card in the section’s place, on %s', async (_, wide) => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: wide, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    await settingsTabs(owner, '/reglages/xyz');
+    expect(screen.getAllByRole('heading', { level: 1 }).map((one) => one.textContent)).toEqual([
+      'Page introuvable',
+    ]);
+    expect(screen.getByRole('heading', { name: 'Cette page n’existe pas' })).toBeDefined();
+    // The section shows, so a phone does not fall back on the list alone.
+    expect(document.querySelector('.rgl-body')?.hasAttribute('data-open')).toBe(true);
+    expect(screen.getByRole('link', { name: 'Retour : Réglages' }).getAttribute('href')).toBe('/reglages');
+  });
+});
+
 describe('Pages without a screen (recette 05/11, PRO-25)', () => {
   it.each([
     ['/entrainer/tests', '/entrainer/playground'],

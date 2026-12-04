@@ -422,4 +422,20 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     const figures = await screen.findByRole('heading', { name: /L’argent/u });
     expect(urgent.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+
+  it('says a failing server once, above « À toi », never under « L’argent » (recette L05-241)', async () => {
+    serveDashboard((url) => {
+      if (url.pathname === '/v1/dashboard/agency') return { status: 503 };
+      if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };
+      if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
+      return { status: 200, body: apiDashboard() };
+    });
+    show(agencyPage);
+    const failure = await screen.findByRole('heading', { name: 'Le serveur ne répond pas' });
+    const todo = screen.getByRole('heading', { name: /À toi/u });
+    // The failure comes first in the page, and only once.
+    expect(failure.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('heading', { name: 'Le serveur ne répond pas' })).toHaveLength(1);
+    expect(screen.queryByRole('heading', { name: /L’argent/u })).toBeNull();
+  });
 });

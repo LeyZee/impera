@@ -19,6 +19,7 @@ import { ServicesSection } from '@/settings/services/ServicesSection';
 import { TelegramSection } from '@/settings/telegram/TelegramSection';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
+import { Empty } from '@/shell/states';
 
 import './settings.css';
 
@@ -150,11 +151,15 @@ export function SettingsLayout(): JSX.Element {
     ),
   }));
   const open = openItem(pathname);
+  // An address under Réglages that names no section (recette L05-135): one title, « Page introuvable », under the
+  // eyebrow, and the card in the section's place, on a phone too, where the list alone said nothing.
+  const lost = open === null && pathname.replace(/\/+$/u, '') !== '/reglages';
+  const titled = open !== null || lost;
   // « Se déconnecter » lives in the account's menu, on the phone too (NAV-02, NAV-04).
   return (
     <Page className="rgl-page">
       <PageHeader
-        {...(open === null
+        {...(!titled
           ? {}
           : {
               eyebrow: (
@@ -172,13 +177,27 @@ export function SettingsLayout(): JSX.Element {
                 </>
               ),
             })}
-        title={open?.label ?? 'Réglages'}
+        title={lost ? 'Page introuvable' : (open?.label ?? 'Réglages')}
         lead="Les réglages de toute l’agence."
       />
-      <div className="rgl-body" data-open={open === null ? undefined : ''}>
+      <div className="rgl-body" data-open={titled ? '' : undefined}>
         <SettingsList groups={groups} />
         <div className="rgl-section">
-          <Outlet />
+          {lost ? (
+            <Empty
+              plate
+              title="Cette page n’existe pas"
+              action={
+                <Link to="/reglages" activeOptions={{ exact: true }} className="nv-btn nv-btn--soft">
+                  Retour : Réglages
+                </Link>
+              }
+            >
+              L’adresse est peut-être mal écrite, ou le réglage a changé de place.
+            </Empty>
+          ) : (
+            <Outlet />
+          )}
         </div>
       </div>
     </Page>
