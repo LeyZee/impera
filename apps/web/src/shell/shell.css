@@ -141,6 +141,11 @@
   flex: none;
   margin-left: auto;
 }
+/* A sales read stopped (recette L08-D02): a still red dot at Réglages' row end, on the icon's corner without labels. */
+.nv-rail__alarm {
+  flex: none;
+  margin-left: auto;
+}
 .nv-rail__item:hover {
   color: var(--nv-ink);
 }
@@ -1603,6 +1608,13 @@
   .nv-rail__agent::before {
     display: none;
   }
+  .nv-rail__item .nv-rail__alarm {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    margin: 0;
+    box-shadow: 0 0 0 2px var(--nv-surface-raised);
+  }
   /* Icons only: the count sits on the icon's corner. */
   .nv-rail__item .nv-rail__count {
     position: absolute;
@@ -1754,6 +1766,13 @@
     position: absolute;
     top: 4px;
     left: calc(50% + 8px);
+    box-shadow: 0 0 0 2px var(--nv-surface-raised);
+  }
+  .nv-rail__item .nv-rail__alarm {
+    position: absolute;
+    top: 4px;
+    left: calc(50% + 8px);
+    margin: 0;
     box-shadow: 0 0 0 2px var(--nv-surface-raised);
   }
   /* The phone's bar: the count on the icon's corner, as on the icons-only rail. */
@@ -2409,6 +2428,15 @@ label.nv-notif__row {
 }
 .nv-rail__under .nv-count {
   display: none;
+}
+/* Réglages under « Plus » with its sales read stopped: its red dot on the corner, over the quiet one of the counts. */
+.nv-rail__under .nv-rail__alarm {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 8px);
+  z-index: 1;
+  margin: 0;
+  box-shadow: 0 0 0 2px var(--nv-surface-raised);
 }
 .nv-rail__under:has(.nv-count)::after {
   content: '';

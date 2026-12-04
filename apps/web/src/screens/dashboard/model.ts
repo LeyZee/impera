@@ -156,6 +156,11 @@ export interface RevealSales {
   readonly counts: string;
   /** Who sold, the largest revenue first; null for whoever does not see it (ADR 0043 § 7). */
   readonly sellers: readonly RevealSeller[] | null;
+  /**
+   * Her platforms whose sales read stopped (a key refused or revoked, recette L08-D02), one sentence each: said in red
+   * above the figures, which stop at the last read.
+   */
+  readonly stopped: readonly string[];
   /** Footnotes: where the figures come from, how dollars were counted, refunds older than the register. */
   readonly notes: readonly string[];
 }

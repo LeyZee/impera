@@ -13,6 +13,7 @@ import {
   fetchFeeds,
   fetchOverview,
   newModelsQuery,
+  salesFeedsQuery,
   type FeedResult,
 } from './api';
 import { platformName, shownOf, type Notice } from './shown';
@@ -160,6 +161,8 @@ function FeedPanel({ platform }: { platform: Platform }): JSX.Element {
   useEffect(() => {
     if (overview === null) return;
     if (seenOverview.current) void client.invalidateQueries({ queryKey: newModelsQuery.queryKey });
+    // The Dashboard's line and Réglages' mark follow each read of the panel: a key connected again clears them at once.
+    void client.invalidateQueries({ queryKey: salesFeedsQuery.queryKey });
     seenOverview.current = true;
   }, [overview, client]);
 

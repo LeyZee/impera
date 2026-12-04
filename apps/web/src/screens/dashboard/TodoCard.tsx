@@ -1,10 +1,19 @@
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { MessagesTodo } from './MessagesTodo';
 import { backupBannerOf, useBackupStatus } from './backups';
 import { paperworkLines } from './paperwork';
-import { firstPayoutItem, lateItems, reportItems, TODO_SHOWN, todoItems, type TodoItem } from './todo';
+import {
+  firstPayoutItem,
+  lateItems,
+  reportItems,
+  salesFeedItems,
+  TODO_SHOWN,
+  todoItems,
+  type TodoItem,
+} from './todo';
 
 import { usePendingDocuments } from '@/contractors/api';
 import { useInvoices } from '@/invoices/api';
@@ -13,6 +22,8 @@ import { useOnDuty } from '@/scheduling/api';
 import { useNow } from '@/scheduling/useNow';
 import { useWaitingMessages } from '@/screens/today/to-agency/api';
 import { useNotTakenDelay } from '@/settings/alerts/api';
+import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
+import { platformName } from '@/settings/sales-feed/shown';
 import { useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 
 /**
@@ -42,6 +53,8 @@ export function TodoCard({
   const onDuty = useOnDuty(forOwner || reviewsReports);
   // After the agency's delay of « chatteur pas là » (ADR 0094 § 1), none while it is not set.
   const delay = useNotTakenDelay(forOwner || reviewsReports);
+  // A sales read stopped (a key refused or revoked, recette L08-D02): the owner's, who alone connects the key again.
+  const feeds = useQuery({ ...salesFeedsQuery, enabled: forOwner }).data;
   // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
   const [isOpen, setIsOpen] = useState(false);
 
@@ -53,6 +66,7 @@ export function TodoCard({
     reviewsReports && open.data !== undefined ? reportItems(open.data.reports, now) : [],
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
+    forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
   );
   if (items.length === 0 && written.length === 0) return null;
   const count = items.length + written.length;
