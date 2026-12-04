@@ -42,6 +42,17 @@ describe('the agency’s base style (ADR 0173)', () => {
     );
   });
 
+  it('takes the agency’s words for its moments, or none: the active version’s are then kept (ADR 0185)', () => {
+    expect(SaveAgencyStyleBodySchema.parse(body).hints).toBeUndefined();
+    expect(
+      SaveAgencyStyleBodySchema.parse({ ...body, hints: { 'bot_question.first': 'Consigne inventée' } })
+        .hints,
+    ).toEqual({ 'bot_question.first': 'Consigne inventée' });
+    expect(SaveAgencyStyleBodySchema.safeParse({ ...body, hints: { unknown_moment: 'x' } }).success).toBe(
+      false,
+    );
+  });
+
   it('refuses what it does not name, and a body without one of its parts', () => {
     expect(SaveAgencyStyleBodySchema.safeParse({ ...body, isActive: true }).success).toBe(false);
     expect(SaveAgencyStyleBodySchema.safeParse({ ...body, form: { tone: 'doux' } }).success).toBe(false);
@@ -54,6 +65,7 @@ describe('the agency’s base style (ADR 0173)', () => {
     expect(
       AgencyStyleVersionSchema.safeParse({
         ...body,
+        hints: {},
         id: '0199f2a0-0000-7000-8000-0000000000a1',
         version: 1,
         isActive: false,

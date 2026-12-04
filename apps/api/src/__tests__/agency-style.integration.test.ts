@@ -129,4 +129,29 @@ describe('the agency’s base style (GET, PUT /v1/agency/style, POST …/activat
       .where(eq(schema.auditLog.action, 'agency_style.activate'));
     expect(activations).toHaveLength(2);
   });
+
+  it('keeps the agency’s words for its moments, validated, carried over when a save leaves them out (ADR 0185)', async () => {
+    const hints = { 'bot_question.first': 'Consigne inventée' };
+    expect((await put(owner, { ...CONTENT, hints: { unknown_moment: 'x' } })).statusCode).toBe(400);
+    expect(
+      (await put(owner, { ...CONTENT, hints: { 'bot_question.first': 'x'.repeat(1_201) } })).statusCode,
+    ).toBe(400);
+    const active = (await get(owner)).json<AgencyStyleOverview>().active;
+    const withHints = (await put(owner, { ...CONTENT, hints })).json<AgencyStyleVersion>();
+    expect(withHints.hints).toEqual(hints);
+    await activate(owner, withHints.id, active?.id ?? null);
+    // Saved without them, the new version keeps the active one's: never dropped in silence.
+    const kept = (
+      await put(owner, { ...CONTENT, publicStyle: 'Autre phrase inventée' })
+    ).json<AgencyStyleVersion>();
+    expect(kept.hints).toEqual(hints);
+    // Emptied on purpose, they are empty.
+    expect((await put(owner, { ...CONTENT, hints: {} })).json<AgencyStyleVersion>().hints).toEqual({});
+    expect((await app.modules.persona.agencyStyle.activeUnscoped())?.hints).toEqual(hints);
+    const audited = await test.admin.db
+      .select({ details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.entity, 'agency_style'));
+    expect(JSON.stringify(audited)).not.toContain('Consigne inventée');
+  });
 });

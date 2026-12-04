@@ -3,9 +3,9 @@ import { normaliseWords } from '@impera/contracts';
 import type { HistoryTurn } from './turn-history';
 
 /**
- * His doubt that she is real (méthode, avenant du 04/12): the first time, she laughs it off and asks what makes him
- * think so; if he comes back to it, she says it hurts and asks what it would change. Code tells the two apart on his
- * earlier messages: the brain reads only this one (`asks_if_bot`).
+ * His doubt that she is real: the first time and his coming back to it are two moments, each answered by the agency's
+ * words in its base (ADR 0185, `bot_question.first` and `bot_question.again`). Code tells the two apart on his earlier
+ * messages: the brain reads only this one (`asks_if_bot`).
  */
 
 const ASKS_IF_BOT =

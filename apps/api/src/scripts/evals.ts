@@ -8,9 +8,13 @@
  * other), reported in the order of their files, and never so many that the cap could be passed (`runScheduled`).
  * Usage: `pnpm evals [--full] [--draws 3] [--cap-eur 6] [--concurrency 4] [--transcripts <dir>] [--file evals/adversarial/asks-if-bot.yaml]
  * [--match compliment-]
- * [--persona-from-crm [--creator <id>]]` (the path from the repository root), with
+ * [--persona-from-crm [--creator <id>]] [--agency-hints <file.json> | --agency-hints-from-crm]` (the path from the
+ * repository root), with
  * LLM_XAI_API_KEY in the environment, or `--key-from-crm`: the keys saved in Réglages › Modèles IA of the database
  * DATABASE_ADMIN_URL names, opened with CREDENTIALS_ENCRYPTION_KEYS (`readSavedProviderKeys`), kept in memory only.
+ * The agency's words for its moments (ADR 0185) never live in the repo: without `--agency-hints` (a JSON file outside
+ * the repo, or under `.scratch/`) or `--agency-hints-from-crm` (the active base style's), the voice reads code's neutral
+ * fallbacks, and the run measures those, not the agency's voice.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
@@ -18,11 +22,14 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 import {
+  AgencyHintsSchema,
   CreatorIdSchema,
   desireBandOf,
   MessageIdSchema,
   newId,
+  readAgencyHints,
   StoredPersonaSchema,
+  type AgencyHints,
 } from '@impera/contracts';
 import { eq, schema } from '@impera/db';
 import {
@@ -96,6 +103,10 @@ const { values } = parseArgs({
     match: { type: 'string' },
     'key-from-crm': { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
+    /** The agency's words for its moments (ADR 0185), from a JSON file kept out of the repo. */
+    'agency-hints': { type: 'string' },
+    /** The same, from the active base style of the database `.env` names, read on a connection that cannot write. */
+    'agency-hints-from-crm': { type: 'boolean', default: false },
     creator: { type: 'string' },
     draws: { type: 'string', default: String(DEFAULT_DRAWS) },
     'cap-eur': { type: 'string', default: String(EVALS_CAP_EUR) },
@@ -208,6 +219,51 @@ async function crmPersona(): Promise<PersonaForModels> {
 const persona = values['persona-from-crm']
   ? await crmPersona()
   : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
+/**
+ * The agency's words for its moments (ADR 0185), never in the repo: a file outside it (or under `.scratch/`, which git
+ * ignores), or the active base style of the CRM. Only the keys given are printed, never a text.
+ */
+async function agencyHintsOfRun(): Promise<AgencyHints | undefined> {
+  const file = values['agency-hints'];
+  if (file !== undefined && values['agency-hints-from-crm']) {
+    console.error('evals : --agency-hints ou --agency-hints-from-crm, pas les deux.');
+    process.exit(1);
+  }
+  let hints: AgencyHints | undefined;
+  if (file !== undefined) {
+    const path = resolve(file);
+    const inRepo = !relative(ROOT, path).startsWith('..');
+    if (inRepo && relative(resolve(ROOT, '.scratch'), path).startsWith('..')) {
+      console.error('evals --agency-hints : le fichier vit hors du dépôt, ou dans .scratch/ (ADR 0185).');
+      process.exit(1);
+    }
+    const parsed = AgencyHintsSchema.safeParse(JSON.parse(readFileSync(path, 'utf8')));
+    if (!parsed.success) {
+      console.error('evals --agency-hints : un objet JSON { clé : texte } aux clés de AGENCY_HINT_KEYS.');
+      process.exit(1);
+    }
+    hints = parsed.data;
+  } else if (values['agency-hints-from-crm']) {
+    const admin = readOnlyAdminDb('evals --agency-hints-from-crm', false);
+    try {
+      const [active] = await admin.db
+        .select({ hints: schema.agencyStyles.hints })
+        .from(schema.agencyStyles)
+        .where(eq(schema.agencyStyles.isActive, true));
+      hints = readAgencyHints(active?.hints);
+    } finally {
+      await admin.close();
+    }
+  }
+  console.log(
+    hints === undefined || Object.keys(hints).length === 0
+      ? 'Consignes de l’agence : aucune, replis neutres du code'
+      : `Consignes de l’agence : ${Object.keys(hints).join(', ')}`,
+  );
+  return hints;
+}
+const agencyHints = await agencyHintsOfRun();
+
 const judgeArg = z.enum(JUDGE_CHOICES).optional().safeParse(values.judge);
 if (!judgeArg.success) {
   console.error(`evals --judge : ${JUDGE_CHOICES.join(' ou ')}.`);
@@ -372,6 +428,7 @@ async function runTurn(
       splitMessages: persona.splitMessages,
       // Her languages as the real path reads them (`composerFields`): without them, l1-l3 failed in French only.
       ...languagesOf(persona),
+      ...(agencyHints !== undefined && { agencyHints }),
     },
     {
       history,
