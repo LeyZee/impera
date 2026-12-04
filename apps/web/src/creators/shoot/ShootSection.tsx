@@ -750,7 +750,8 @@ function SourceRow({
         value={line.value}
         min={line.min}
         max={line.max}
-        unit={line.locked ? `${line.unit} · du gabarit` : line.unit}
+        // Locked in a week: the tile's lock says it comes from her rhythm, the unit stays short (Design, 04/12).
+        unit={line.unit}
         disabled={line.locked}
         onChange={onCount}
       />

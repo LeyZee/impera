@@ -817,8 +817,13 @@
   .sh-src .nv-stepper {
     margin-left: 62px;
   }
+  .sh-src .nv-stepper {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
   .sh-src .nv-stepper__unit {
     min-width: 0;
+    white-space: normal;
   }
   .sh-src__det {
     padding-left: 0;
