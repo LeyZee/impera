@@ -48,8 +48,9 @@ const WHY: Readonly<Record<WaitingConversation['kind'], string>> = {
   custom_alert: 'Une de ses alertes personnalisées a sonné. Lyah attend un humain.',
   identity_doubt: 'Le fan doute que ce soit vraiment elle. Un chatteur en poste lui répond.',
   persona_inactive:
-    // Read by a chatter or a manager too, who cannot activate one (recette CHT-13, MAN-01): the sentence says who can.
-    'Elle n’a pas de persona active : Lyah n’écrit rien. Le propriétaire en active une dans Créatrices › Persona.',
+    // Read by a chatter or a manager too, who cannot activate one (recette CHT-13, MAN-01): the sentence says where it
+    // is done and by whom, without speaking of the owner to the owner (L01-35).
+    'Elle n’a pas de persona active : Lyah n’écrit rien. Une persona s’active dans Créatrices › Persona (accès propriétaire).',
   custom_order: 'Il demande quelque chose fait pour lui : un humain prend la commande, Lyah ne promet rien.',
   sale_trouble:
     'Une vente coince encore : il n’arrive pas à ouvrir son achat, ou il se plaint à nouveau de ce qu’il a acheté. Un humain doit lui répondre.',

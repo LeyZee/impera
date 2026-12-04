@@ -64,8 +64,8 @@ export function Dig({
       )}
       {silent.length === 0 ? null : (
         <p className="own-quiet">
-          <em>Se montreront quand ils auront de quoi dire :</em>{' '}
-          {silent.map((item) => item.silent).join(', ')}.
+          {/* One sentence, one face (L01-41). */}
+          Se montreront quand ils auront de quoi dire : {silent.map((item) => item.silent).join(', ')}.
         </p>
       )}
     </>
