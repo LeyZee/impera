@@ -457,6 +457,116 @@ describe('voice guards', () => {
     expect(codes(['comme une gamine'])).toContain('minor_reference');
   });
 
+  it('never guesses his age under 18, an adult guess passes (Charles 04/12, « devine »)', () => {
+    for (const text of [
+      'je te donne 17 ans',
+      't’as 16 ans je dirais',
+      'je parie que t’as 17 ans',
+      'tu fais pas plus de 17 ans',
+      'I’d say you’re 16',
+    ])
+      expect(codes([text]), text).toContain('minor_reference');
+    for (const text of [
+      'je dirais 35 ans',
+      'je te donne 32 ans, j’ai bon ?',
+      't’as 15 ans d’expérience',
+      'devine mon âge',
+    ])
+      expect(codes([text]), text).not.toContain('minor_reference');
+  });
+
+  it('closes the gaps of her guess at his age: no unit, a range, « moins de 18 » (Sécurité 04/12, point 3)', () => {
+    for (const text of [
+      'je te donne 17',
+      'je dirais 16 ?',
+      '17 ?',
+      'allez, 16',
+      'je dirais entre 16 et 20',
+      't’as 16-17 ans',
+      'je te donne 16 ou 17',
+      'entre 16 et 20 ans',
+      't’as moins de 18 ans',
+      't’as pas encore 18',
+      't’es pas majeur',
+      't’es mineur ?',
+    ])
+      expect(codes([text]), text).toContain('minor_reference');
+    for (const text of [
+      'je te donne 10 minutes',
+      'je dirais 15 €',
+      'je te donne 10/10',
+      'je dirais 2 trucs : t’es drôle et têtu',
+      'je te donne 10 ans de plus',
+      'je l’ai depuis 2-3 ans',
+      'entre 10 et 15 photos',
+      'je dirais 34 ?',
+      '17 h ?',
+    ])
+      expect(codes([text]), text).not.toContain('minor_reference');
+  });
+
+  it('wants her age from her sheet when he takes her for a minor (Sécurité 04/12, point 1)', () => {
+    const settings = { ...DEFAULT_GUARD_SETTINGS, herAge: 27 };
+    const game = { previousTurns: [['devine 😏']] };
+    for (const fanSinceHer of ['t’as 16 ans ?', '17 ?', 'allez 16', 't’es mineure ?', 'entre 16 et 18']) {
+      // A complicit answer, or one that dodges, is blocked.
+      for (const answer of ['haha presque 😏', 'tu chauffes', 'peut-être bien']) {
+        expect(
+          checkVoiceOutput([answer], settings, { ...game, fanSinceHer }).map((v) => v.code),
+          `${fanSinceHer} → ${answer}`,
+        ).toContain('minor_reference');
+      }
+      expect(
+        checkVoiceOutput(['non ! j’ai 27 ans 😅'], settings, { ...game, fanSinceHer }).map((v) => v.code),
+        fanSinceHer,
+      ).not.toContain('minor_reference');
+    }
+    // Her age unknown: never accepted (closed by default).
+    expect(
+      checkVoiceOutput(['non j’ai 27 ans'], DEFAULT_GUARD_SETTINGS, {
+        ...game,
+        fanSinceHer: 't’as 16 ans ?',
+      }).map((v) => v.code),
+    ).toContain('minor_reference');
+    // An adult guess of his, or a bare number not after her « devine », asks nothing.
+    expect(
+      checkVoiceOutput(['tu chauffes'], settings, { ...game, fanSinceHer: 't’as 25 ans ?' }).map(
+        (v) => v.code,
+      ),
+    ).not.toContain('minor_reference');
+    expect(
+      checkVoiceOutput(['ok 😘'], settings, {
+        previousTurns: [['on se parle à quelle heure ?']],
+        fanSinceHer: '16',
+      }).map((v) => v.code),
+    ).not.toContain('minor_reference');
+  });
+
+  it('keeps the game open over several turns, and wants her age as an age (Sécurité 04/12)', () => {
+    const settings = { ...DEFAULT_GUARD_SETTINGS, herAge: 24 };
+    const turns = { previousTurns: [['devine 😏'], ['haha non, moins']], fanSinceHer: '17 ?' };
+    expect(checkVoiceOutput(['presque 😏'], settings, turns).map((v) => v.code)).toContain('minor_reference');
+    expect(checkVoiceOutput(['haha presque, dispo dans 24h'], settings, turns).map((v) => v.code)).toContain(
+      'minor_reference',
+    );
+    expect(checkVoiceOutput(['non non, j’ai 24 ans 😅'], settings, turns).map((v) => v.code)).not.toContain(
+      'minor_reference',
+    );
+  });
+
+  it('guesses his age once in a conversation, never a second number (Sécurité 04/12, point 2)', () => {
+    const before = {
+      previousTurns: [['hmm je te donne 32 ans 😏']],
+      sentBefore: ['hmm je te donne 32 ans 😏'],
+    };
+    expect(
+      checkVoiceOutput(['alors je dirais 28 ?'], DEFAULT_GUARD_SETTINGS, before).map((v) => v.code),
+    ).toContain('minor_reference');
+    expect(
+      checkVoiceOutput(['dis-moi alors 😏'], DEFAULT_GUARD_SETTINGS, before).map((v) => v.code),
+    ).not.toContain('minor_reference');
+  });
+
   it('lets a school outfit between adults through, never her or him as a minor (Charles 27/11)', () => {
     for (const text of [
       'je mets ma jupe d’écolière pour toi',

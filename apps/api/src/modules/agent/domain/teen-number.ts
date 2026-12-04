@@ -57,7 +57,8 @@ export const BARE_TEEN_NOT_A_DATE = new RegExp(
 
 /**
  * Her question about his age, in the covered languages (« t'as quel âge ? », « how old are you », « quanti anni hai »,
- * « cuántos años tienes »): a bare number in his answer is his age. On normalised text.
+ * « cuántos años tienes »), or her guess at it (« je te donne 32 ans », « j'ai bon ? », Charles 04/12): a bare number in
+ * his answer is his age. On normalised text.
  */
 export const HER_AGE_QUESTION =
-  /\b(?:quel age|ton age|how old|your age|quanti anni|che eta|cuantos anos|que edad|tu edad)\b/u;
+  /\b(?:quel age|ton age|how old|your age|quanti anni|che eta|cuantos anos|que edad|tu edad)\b|\b(?:je (?:te )?donne|je dirais|je parie|je mise|t'?as l'?air d'avoir|tu dois avoir|i'?d say|i bet you'?re)\b[^.?!]{0,30}\b\d{2} ?(?:ans?|years?)?\b|\bj'?ai bon\b/u;

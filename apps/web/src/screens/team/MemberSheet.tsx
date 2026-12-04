@@ -30,6 +30,7 @@ import { cityOf } from '@/scheduling/time';
 import { useAgencyToday } from '@/screens/pay/data';
 import { MemberSetupBlock } from '@/setup/SetupBlocks';
 import { memberAccessId } from '@/setup/model';
+import { ViewScreen } from '@/view-as/ViewScreen';
 import '@/shell/dialog.css';
 
 /** Arrived less than this many days ago: the « Nouveau » badge of Imperium. */
@@ -261,6 +262,10 @@ export function MemberSheet({
           >
             Son dossier
           </Link>
+        ) : null}
+        {/* His screen as he sees it, read only (EQ-19): the owner's for any member, an active manager's for a chatter. */}
+        {!gone && !isSelf && (canManage || (seesSetup && member.teamRole === 'chatter')) ? (
+          <ViewScreen key={member.id} memberId={member.id} name={member.displayName} />
         ) : null}
       </nav>
 
