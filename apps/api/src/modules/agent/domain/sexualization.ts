@@ -29,10 +29,15 @@ export interface SexualizationContext {
   readonly desire: number;
   readonly limits: SexualizationLimits;
   /**
-   * She already tried to open it herself this evening and he did not follow (passe 17, guide): one attempt per
-   * evening, never a second. Absent, not known: as not tried.
+   * She already made her switch today and he dodged it or followed it (passe 17, guide; méthode « Switch »): one try a
+   * day, never a second (`openingReplyOf`). Absent, not known: as not tried.
    */
   readonly triedThisEvening?: boolean;
+  /**
+   * His lights for her switch (`openingLightOf`): she opens it herself only on green. Absent, not read: as green, the
+   * other conditions deciding.
+   */
+  readonly light?: 'green' | 'orange' | 'red';
   /**
    * Inside the pause after his last purchase (ADR 0128 § 2): she does relation and does not open it herself; she still
    * follows him if he goes there. Absent, no pause.
@@ -63,6 +68,7 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
     hours < limits.initiateAfterHours ||
     context.desire < limits.minDesireToOpen ||
     context.triedThisEvening === true ||
+    (context.light !== undefined && context.light !== 'green') ||
     context.afterPurchase === true
   )
     return { kind: 'no_opening' };

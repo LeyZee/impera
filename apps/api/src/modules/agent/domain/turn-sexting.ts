@@ -1,4 +1,4 @@
-import { desireBandOf, type FanFlags } from '@impera/contracts';
+import { desireBandOf, type FanFlags, type FlirtLever, type OpeningNotch } from '@impera/contracts';
 
 import { abandonTease, type AbandonTease } from './abandon';
 import { fantasyMatchOf, mentions, type DesireMap } from './fantasy-match';
@@ -104,6 +104,12 @@ export interface SextingMoment {
   /** His staircase is at its top (ADR 0098, avenant du 27/11/2026): no paid step tonight, she ends it warmly. */
   readonly limitReached: boolean;
   readonly opensItHerself: boolean;
+  /** Her switch's notch on this message, and its lever (`openingTurnOf`); `null` when she does not switch. */
+  readonly opening: {
+    readonly notch: OpeningNotch;
+    readonly lever: FlirtLever | null;
+    readonly checksAlone: boolean;
+  } | null;
   /** How frank her words may be: suggestive until the action is engaged, then her own crude words (Charles 21/11). */
   readonly register: Register | null;
   /** The script running with him this evening, its run open. */
@@ -190,6 +196,12 @@ export function sextingMomentOf(facts: {
   readonly degradingWords: readonly string[];
   /** His first sexual message of this hot session (`FanAvailabilityRecord.sexualizedAt`); `null`, none. */
   readonly sexualizedAt?: Date | null;
+  /** Her switch's notch on this message (`openingTurnOf`); absent or `null`, she does not switch. */
+  readonly opening?: {
+    readonly notch: OpeningNotch;
+    readonly lever: FlirtLever | null;
+    readonly checksAlone: boolean;
+  } | null;
   /** He pays her now (`paysNow`): she may let him finish without a script. */
   readonly payer?: boolean;
   /** This hot session goes without a sale (`freeSextingTurn`): words only, no sale to prepare. */
@@ -211,10 +223,13 @@ export function sextingMomentOf(facts: {
     !eveningRun.steps.some((step) => step.kind === 'paid' && step.outcome === 'bought');
   const inTension = scripts?.decision.kind === 'none' && scripts.decision.reason === 'in_tension';
   const limitReached = scripts?.decision.kind === 'none' && scripts.decision.reason === 'limit_reached';
+  const opening = facts.opening ?? null;
+  // She makes the switch herself only on a notch code chose (his lights green, not tried today).
   const opensItHerself =
     brief !== undefined &&
     facts.sexualization?.kind === 'free' &&
-    !offerSignals(brief, facts.fanText).fanSexualizes;
+    !offerSignals(brief, facts.fanText).fanSexualizes &&
+    opening !== null;
   const seenOfEvening = seenRun(eveningRun, facts.situation.now);
   const register: Register | null =
     brief === undefined || care || !HEATED_INTENTS.includes(brief.intent)
@@ -345,6 +360,7 @@ export function sextingMomentOf(facts: {
     inTension,
     limitReached,
     opensItHerself,
+    opening: opensItHerself ? opening : null,
     register,
     running,
     playOn,
