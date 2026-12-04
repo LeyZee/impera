@@ -31,6 +31,8 @@ export {
 } from './domain/guards';
 /** @public The one reading of a persona's limits, for `scripts` too (SC-02, ADR 0056 § 1): whole words, plurals folded. */
 export { touchesTerm } from './domain/guards';
+/** « Envies des fans » (Charles, 04/12/2026): the agent's reading of an envie, for the scripts module. */
+export { playableScripts, scriptMeetsWish, wishItemsKept, wishKeyOf } from './domain/wish-reading';
 /** @public The emoji rule (Charles 26/11), pure, for another surface of hers (her public replies): the chat's own reading. */
 export {
   checkEmojiUse,
