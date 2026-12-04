@@ -10,7 +10,17 @@ import {
   type TeamMemberId,
   type UserId,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withAdmin, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  eq,
+  memberInReach,
+  schema,
+  sql,
+  withAdmin,
+  withMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 import { z } from 'zod';
 
 import type { ChallengeShift, TimedNet } from '../domain/challenge';
@@ -223,13 +233,16 @@ export function createDrizzleRewardsStore(
     },
 
     ofMember: (viewerId, memberId) =>
-      withMember(db, viewerId, async (tx) => {
-        // The database decides who sees the member (the owner and an active manager; anyone their own record).
+      withMember(db, viewerId, async (tx, scope) => {
+        // The database decides who sees the member (the owner and an active manager; anyone their own record), and an
+        // active manager only those within his reach (avenant du 04/12/2026 à l'ADR 0023).
         const [member] = await tx
           .select({ userId: teamMembers.userId })
           .from(teamMembers)
           .where(and(eq(teamMembers.id, memberId), plays));
-        return member === undefined ? null : gainsAndStreakOf(tx, member.userId);
+        if (member === undefined) return null;
+        if (scope === 'agency' && !(await memberInReach(tx, viewerId, memberId))) return null;
+        return gainsAndStreakOf(tx, member.userId);
       }),
 
     thresholds: (userId) => withMember(db, userId, thresholdsOf),

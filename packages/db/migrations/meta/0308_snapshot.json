@@ -1,6 +1,6 @@
 {
-  "id": "b84408dc-cbf1-48ed-9278-9fbcf16cb86c",
-  "prevId": "1560f998-f4a3-490b-8821-511a302000d4",
+  "id": "5bb4859c-d197-49e3-bfb2-bede51fd4a7d",
+  "prevId": "a4f688f2-9085-4a58-97be-cc7314ac7c9c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -24323,6 +24323,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "starter": {
+          "name": "starter",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_by": {
           "name": "created_by",

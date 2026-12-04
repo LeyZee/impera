@@ -42,9 +42,28 @@ export function useStarters(): UseQueryResult<ScriptStarter[]> {
     queryKey: [...structuresKey, 'starters'],
     queryFn: () =>
       read('/v1/script-structures/starters', (body) => ScriptStarterListSchema.parse(body).starters),
-    staleTime: Infinity,
     retry: 1,
   });
+}
+
+/**
+ * Marks a saved structure as a structure de départ, or takes the mark off (ADR 0180), the owner's. The structure as
+ * stored now, or `null` when the server refused or did not answer.
+ */
+export async function markStarter(id: ScriptStructureId, starter: boolean): Promise<ScriptStructure | null> {
+  try {
+    const response = await fetch(`/v1/script-structures/${encodeURIComponent(id)}/starter`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ starter }),
+    });
+    if (!response.ok) return null;
+    const structure = ScriptStructureSchema.safeParse(await response.json().catch(() => null));
+    return structure.success ? structure.data : null;
+  } catch {
+    return null;
+  }
 }
 
 export type SaveResult =

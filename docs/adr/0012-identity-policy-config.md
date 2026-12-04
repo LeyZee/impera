@@ -5,7 +5,7 @@ Date : 2026-10-16
 
 ## Contexte
 
-Charles a tranché : le bot ne doit **jamais** dire qu'il est une IA. Usage personnel, seule créatrice Messalina, seuls utilisateurs Charles et Messa. Les faits connus et notés une fois : l'AI Act (art. 50) prévoit une obligation de transparence pour les systèmes qui interagissent avec des personnes, et la politique d'usage de xAI interdit « not being transparent regarding your use of AI ». Ces faits sont consignés ici pour que personne n'ait à les redécouvrir ; la décision appartient à Charles et n'est pas rediscutée dans le code.
+Charles a tranché : le bot ne doit **jamais** dire qu'il est une IA. Usage personnel, une seule créatrice, seuls utilisateurs Charles et la créatrice. Les faits connus et notés une fois : l'AI Act (art. 50) prévoit une obligation de transparence pour les systèmes qui interagissent avec des personnes, et la politique d'usage de xAI interdit « not being transparent regarding your use of AI ». Ces faits sont consignés ici pour que personne n'ait à les redécouvrir ; la décision appartient à Charles et n'est pas rediscutée dans le code.
 
 ## Décision
 

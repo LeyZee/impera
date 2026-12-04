@@ -250,7 +250,7 @@ function RateSheet({
               </div>
               {percentWrong ? (
                 <p className="ps-error" id={`${id}-percent-error`}>
-                  Un pourcentage de 0 à 100, comme 35 ou 35,5.
+                  Un pourcentage de 0 à 100, une décimale permise.
                 </p>
               ) : null}
             </Field>

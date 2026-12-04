@@ -1636,7 +1636,14 @@
     {
       "idx": 233,
       "version": "7",
-      "when": 1796399297009,
+      "when": 1796392362737,
+      "tag": "0305_script_structure_starter",
+      "breakpoints": true
+    },
+    {
+      "idx": 234,
+      "version": "7",
+      "when": 1796402410893,
       "tag": "0308_agency_hints",
       "breakpoints": true
     }

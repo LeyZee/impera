@@ -75,7 +75,7 @@ describe('PERSONA_SHEET (ADR 0079)', () => {
 describe('PersonaV2Schema', () => {
   it('reads the demo and the placeholder of the repository', () => {
     expect(demo().sheet.identity.nickname).toBe('Elena');
-    expect(PersonaV2Schema.safeParse(personaFile('messalina/v0.1.0.yaml')).success).toBe(true);
+    expect(PersonaV2Schema.safeParse(personaFile('placeholder/v0.1.0.yaml')).success).toBe(true);
   });
 
   it('takes free text where we had choice lists: an eye colour is written as she says it', () => {
@@ -182,7 +182,7 @@ describe('StoredPersonaSchema', () => {
 
 describe('personaSheetFromV1 (ADR 0079 § 5)', () => {
   it('gives a valid format-2 draft for every format-1 file of the repository', () => {
-    for (const path of ['demo/v0.1.0.yaml', 'demo/v0.2.0.yaml', 'messalina/v0.0.0.yaml']) {
+    for (const path of ['demo/v0.1.0.yaml', 'demo/v0.2.0.yaml', 'placeholder/v0.0.0.yaml']) {
       const { persona } = personaSheetFromV1(v1(path));
       expect(PersonaV2Schema.safeParse(persona).success, path).toBe(true);
     }
@@ -241,7 +241,7 @@ describe('personaSheetFromV1 (ADR 0079 § 5)', () => {
   });
 
   it('says no move for a value left empty', () => {
-    const before = v1('messalina/v0.0.0.yaml');
+    const before = v1('placeholder/v0.0.0.yaml');
     const { moved } = personaSheetFromV1({ ...before, additional_info: '' });
     expect(moved.map((m) => m.from)).not.toContain('Informations additionnelles');
   });
@@ -281,7 +281,7 @@ describe('personaSheetCompletion', () => {
         { section: 'relationships', left: 1 },
       ],
     });
-    const empty = personaSheetFromV1(v1('messalina/v0.0.0.yaml')).persona.sheet;
+    const empty = personaSheetFromV1(v1('placeholder/v0.0.0.yaml')).persona.sheet;
     expect(personaSheetCompletion(empty).missing.map((m) => m.section)).toContain('boundaries');
   });
 });
