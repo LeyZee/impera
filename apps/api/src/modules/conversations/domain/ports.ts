@@ -631,6 +631,8 @@ export interface FanDirectory {
       readonly confidence?: number;
       /** His message the brain read it in: a declared age confirms only when the number is in it. */
       readonly sourceMessageId?: string | null;
+      /** When it was learned: a fan resumed learns one line of his card a day at most (« fan repris »). */
+      readonly observedAt?: Date;
     }[]
   >;
 }
@@ -692,6 +694,11 @@ interface FanStats {
   /** Paid messages (PPV bought), in minor units. */
   readonly spentMinor: number;
   readonly firstMessageAt: Date | null;
+  /**
+   * His conversation existed before Impera (« fan repris », 03/12/2026: `resumedOf`), with his seniority as the platform
+   * gave it, `null` when it did not; absent, he is not resumed.
+   */
+  readonly resumed?: { readonly platformSince: Date | null };
   /** His tier from her sales register and her thresholds (`fanTierOf`); absent when it cannot be read. */
   readonly tier?: FanTier | null;
   /** His last purchase in her sales register (ADR 0128 § 1); `null` never; absent, not read. */
@@ -720,6 +727,9 @@ interface FanContext extends FanStats {
   readonly cardAge?: number;
   /** His card's age was stated by him or noted by a human, not only guessed: an adult one confirms his age. */
   readonly cardAgeStated?: boolean;
+  /** The lines of his card (`KycSlot`) with an active value, and when each of them was learned (« fan repris »). */
+  readonly kycKnown?: readonly string[];
+  readonly kycLearnedAt?: readonly Date[];
 }
 
 /** A fact as the brief proposes it: its category is the model's word until `conversations` reads it (P3-02). */

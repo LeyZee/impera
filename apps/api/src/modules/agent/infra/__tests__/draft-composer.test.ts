@@ -2487,6 +2487,28 @@ describe('createDraftComposer, a follow-up on his silence (P3-10)', () => {
     );
   });
 
+  it('tells a follow-up what she already wrote him since his last message (fan simulé, semaine 1)', async () => {
+    const { limits } = limitsOf({});
+    const { draftComposer, seen } = composer({}, undefined, limits);
+    await draftComposer.compose({
+      ...FOLLOW_UP,
+      history: [
+        ...FOLLOW_UP.history,
+        {
+          direction: 'outbound',
+          text: 'Tes trois points ont tenu jusqu’au sifflet ?',
+          at: new Date('2026-10-17T10:00:00Z'),
+        },
+      ],
+      followUp: { step: 1, steps: 2, silentSince: new Date('2026-10-16T21:58:00Z') },
+    });
+    const hints = seen.voiceInputs?.[0]?.brief.toneHints ?? [];
+    expect(hints.some((hint) => hint.includes('« Tes trois points ont tenu jusqu’au sifflet ? »'))).toBe(
+      true,
+    );
+    expect(hints.some((hint) => hint.includes('ne le redit pas'))).toBe(true);
+  });
+
   it('never writes to a fan nobody may write to, nor without his limits: no alert either', async () => {
     const { draftComposer, seen } = composer({}, undefined, limitsOf({ doNotContact: true }).limits);
     expect(await draftComposer.compose(FOLLOW_UP)).toEqual({
@@ -3193,23 +3215,23 @@ describe('createDraftComposer, a custom order and a price objection (ADR 0090)',
     ).not.toMatchObject({ reason: 'handoff', cause: 'custom_order' });
   });
 
-  it('counts each proof asked, wears her out at the second and refuses the third (method § 10.25.1)', async () => {
+  it('counts each proof asked, and sulks at any doubt after one, nothing passed on (avenant du 03/12)', async () => {
     const proof: Brief = { ...BRIEF, intent: 'other', occasion: 'asks_proof' };
     const first = ordering({ brief: proof, voice: { bubbles: ['t’es mignon toi 🙈'] } });
     expect((await first.draftComposer.compose(INPUT)).fanSigns).toEqual(['asks_proof']);
 
     const second = ordering({ brief: proof, voice: { bubbles: ['encore ? 🙄'] } });
-    expect(await second.draftComposer.compose({ ...INPUT, proofAsksBefore: 1 })).toMatchObject({
-      customOrderOpened: true,
-    });
-    expect(second.seen.voiceInputs?.[0]?.brief.toneHints.some((hint) => hint.includes('ça la saoule'))).toBe(
+    expect(await second.draftComposer.compose({ ...INPUT, proofAsksBefore: 1 })).not.toHaveProperty(
+      'customOrderOpened',
+    );
+    expect(second.seen.voiceInputs?.[0]?.brief.toneHints.some((hint) => hint.includes('elle boude'))).toBe(
       true,
     );
 
     const third = ordering({ brief: proof, voice: { bubbles: ['non là c’est bon 🙄'] } });
     const refused = await third.draftComposer.compose({
       ...INPUT,
-      proofAsksBefore: 2,
+      proofAsksBefore: 0,
       standing: 'proven_time_waster',
     });
     expect(refused).not.toMatchObject({ customOrderOpened: true });

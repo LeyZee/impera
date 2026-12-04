@@ -14,6 +14,11 @@ export type { MeetingReason };
 export interface Relationship {
   readonly knownHours: number;
   readonly hasBought: boolean;
+  /**
+   * A fan resumed whose start the platform did not date (`longKnown`): « unknown » is not « the oldest », so he never
+   * reaches the very close tier (fil « Trous de l'IA », 03/12/2026, default awaiting Charles).
+   */
+  readonly seniorityUnknown?: true;
 }
 
 /**
@@ -28,7 +33,7 @@ export function relationshipTier(
   const { knownHours, hasBought } = relationship;
   if (settings === undefined) return hasBought ? 2 : 1;
   if (!hasBought) return knownHours >= settings.newFanHours ? 2 : 1;
-  if (knownHours >= settings.veryCloseFanHours) return 5;
+  if (knownHours >= settings.veryCloseFanHours && relationship.seniorityUnknown !== true) return 5;
   return knownHours >= settings.closeFanHours ? 4 : 3;
 }
 

@@ -35,6 +35,7 @@ function storeOf(held: ConnectorAccount): AccountStore & { failures: number } {
     get: () => Promise.resolve(held),
     sessionOf: unused,
     recordPoll: unused,
+    recordFirstRead: unused,
     recordProfileBio: unused,
     profileBioOf: unused,
     recordFailure: () => {

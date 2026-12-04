@@ -123,6 +123,7 @@ export function createFollowUpJob({ uow, clock, fans, composer, followUps, reply
         flags: await tx.gate.fanFlags(conversation),
         careOpen: conversation.careSince !== null,
         firstMessageAt: stats.firstMessageAt,
+        resumed: stats.resumed ?? null,
         spentMinor: Math.max(stats.spentMinor, stats.registerSpentMinor ?? 0),
         lastPurchaseAt: stats.lastPurchaseAt,
         unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
