@@ -770,6 +770,10 @@ const NEVER_IN_A_VIEW: readonly RegExp[] = [
   /\/(pdf|file|export|script-export|archive|media|preview|thumbnail)$/u,
   /\.csv$/u,
   /^\/v1\/payroll\/(contractors|accounting)(\/|$)/u,
+  // The image of a script structure's card: a file that leaves the screen like a preview (Bilan, 04/12).
+  /^\/v1\/script-structures\/[^/]+\/cards(\/|$)/u,
+  // « Aller à… » is the viewer's own tool, never the member's screen (ADR 0187 § 3).
+  /^\/v1\/fans\/goto$/u,
 ];
 
 /** Whether a request may be served inside a view: a read of a section the list names, never a file that leaves. */
