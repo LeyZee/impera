@@ -11,6 +11,7 @@ import {
   MessageViewSchema,
   MessagesAroundQuerySchema,
   MessagesAroundSchema,
+  PlaceDraftBodySchema,
   AgentModeResultSchema,
   BlindTestResultSchema,
   pageOf,
@@ -35,6 +36,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import type { ConversationCommands } from '../../application/commands';
+import type { CopilotGesture } from '../../application/copilot';
 import {
   createConversationReads,
   readsWholeCreator,
@@ -73,14 +75,14 @@ export function actorFor(
 }
 
 /**
- * Who changes her AI's state (ADR 0148 § 1, ADR 0024, the screen's `canSwitch`): the owner, an active manager, and an
- * operator with no team record (Charles, 04/12/2026), each on a creator he reads whole. A chatter, a manager who is
- * not active and a creator never: refused here, whatever the request carries.
+ * Who changes her AI's state (ADR 0148 § 1, ADR 0024, the screen's `canSwitch`): the owner and an active manager, each
+ * on a creator he reads whole. A chatter, a manager who is not active, a creator and an agency account with no team
+ * record never (no role of its own, Charles, 04/12/2026): refused here, whatever the request carries.
  */
 function switcherFor(request: FastifyRequest, creatorId: CreatorId): { user: CurrentUser; userId: UserId } {
   const actor = actorFor(request, creatorId);
   const { membership } = request;
-  if (actor.user.role !== 'owner' && membership?.team != null && membership.teamScope !== 'agency') {
+  if (actor.user.role !== 'owner' && membership?.teamScope !== 'agency') {
     throw new CreatorForbidden();
   }
   return actor;
@@ -90,7 +92,12 @@ function switcherFor(request: FastifyRequest, creatorId: CreatorId): { user: Cur
 export function createConversationRoutes(
   reader: ConversationReader,
   commands: ConversationCommands,
-  guards: { readonly requireRole: RequireRole; readonly recentLogin: preValidationAsyncHookHandler },
+  guards: {
+    readonly requireRole: RequireRole;
+    readonly recentLogin: preValidationAsyncHookHandler;
+    /** The copilot's `placed` gesture (ADR 0086 § 4), for a draft copied from Suivi into Reveal (L03-23). */
+    readonly place?: (gesture: CopilotGesture) => Promise<unknown>;
+  },
 ): FastifyPluginAsyncZod {
   const { requireRole } = guards;
 
@@ -278,6 +285,35 @@ export function createConversationRoutes(
         return reply.code(204).send();
       },
     );
+
+    // Her account sends nothing from Impera (its write guard): the draft copied into Reveal by the person reading is
+    // the copilot's `placed` (ADR 0086 § 4), on this conversation's own rights (recette 04/12, L03-23).
+    const { place } = guards;
+    if (place !== undefined)
+      app.post(
+        '/conversations/:id/drafts/:draftId/placed',
+        {
+          ...act,
+          schema: { params: DraftParamsSchema, querystring: CreatorQuerySchema, body: PlaceDraftBodySchema },
+        },
+        async (request, reply) => {
+          const { creatorId, userId, correlationId } = await command(
+            request,
+            request.query.creatorId,
+            request.params.id,
+          );
+          await place({
+            creatorId,
+            draftId: request.params.draftId,
+            userId,
+            body: { kind: 'placed', creatorId, edited: request.body.edited },
+            correlationId,
+            // The draft must be this conversation's: the rights read above are on it alone.
+            conversationId: request.params.id,
+          });
+          return reply.code(204).send();
+        },
+      );
 
     app.post(
       '/conversations/:id/drafts/:draftId/reject',

@@ -99,11 +99,11 @@ function serve(start: readonly ScriptStructureId[], personaChecked = true): { pu
   return calls;
 }
 
-function renderQueues(): void {
+function renderQueues(structures = LIBRARY): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <Queues creators={[CREATOR]} structures={LIBRARY} />
+      <Queues creators={[CREATOR]} structures={structures} />
     </QueryClientProvider>,
   );
 }
@@ -114,6 +114,14 @@ afterEach(() => {
 });
 
 describe('the queue of a creator', () => {
+  it('says the library is empty, never « ajoute » then « déjà tout » (recette L05-095)', async () => {
+    serve([]);
+    renderQueues([]);
+    expect(await screen.findByText(/la bibliothèque est encore vide/u)).toBeTruthy();
+    expect(screen.getByText('La bibliothèque est vide.')).toBeTruthy();
+    expect(screen.queryByText(/déjà dans sa file/u)).toBeNull();
+  });
+
   it('says in amber when her limits could not be read', async () => {
     serve([SOFT], false);
     renderQueues();

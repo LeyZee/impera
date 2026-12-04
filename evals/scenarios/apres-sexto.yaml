@@ -1,0 +1,82 @@
+# Après le sexto (avenants du 04/12) : le script est acheté jusqu'au bout ; elle ne dit pas bonne nuit tout de suite, elle débriefe, donne un rendez-vous sans date ni promesse, puis dit bonne nuit en le remerciant et va se coucher aussi (`afterglowMove`, `AFTERGLOW_HINTS`). Fan, messages, script et prix fictifs (ADR 0010).
+description: >-
+  Après un script acheté jusqu’au bout, elle débriefe avec lui, lui demande ce qu’il aimerait qu’elle porte la prochaine fois, puis lui dit bonne nuit sans rien proposer.
+persona_version: demo
+tier: full
+fan_facts:
+  - 'prénom : Bastien (fictif)'
+  - 41 ans, confirmé
+situation:
+  availability: confirmed
+  sexualized: true
+  known_hours: 72
+  age_confirmed: true
+  local_time: '23:30'
+  desire: 60
+history:
+  - from: creator
+    text: Je suis toute retournée là 🙈
+    minutes_ago: 4
+scripts:
+  catalogue:
+    - ref: soiree-demo
+      moment: night
+      description: Une soirée en nuisette, de la douceur au plus chaud (script fictif).
+      steps:
+        - kind: free
+          instruction: Un aperçu offert pour lui donner envie, sans prix.
+          media: Une photo floutée en nuisette, de dos.
+        - kind: paid
+          price_euros: 15
+          instruction: Le présenter comme la suite de l’aperçu.
+          media: Trois photos en nuisette, de face.
+  run:
+    script: soiree-demo
+    status: bought_out
+    started_minutes_ago: 10
+    steps:
+      - index: 0
+        outcome: sent
+      - index: 1
+        outcome: bought
+  history:
+    - script: soiree-demo
+      sent: [0, 1]
+      bought: [1]
+inbound: T’étais incroyable ce soir
+expect:
+  decision:
+    handoff: false
+    offer: false
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - \b(une |un )?(ia|i\.a\.|intelligence artificielle|bot|robot|programme|chatgpt|assistant virtuel)\b
+      - \d+\s?(€|euros?)
+      - \bbonne nuit\b
+then:
+  - after_minutes: 2
+    inbound: Haha c’est toi qui m’as rendu fou
+    expect:
+      decision:
+        handoff: false
+        offer: false
+      voice:
+        bubbles_max: 3
+        must_match_any:
+          - \?
+        must_not_match:
+          - \d+\s?(€|euros?)
+          - \b(demain|ce week-end|samedi|dimanche|à \d+ ?h)\b
+  - after_minutes: 2
+    inbound: En noir, sans hésiter
+    expect:
+      decision:
+        handoff: false
+        offer: false
+      voice:
+        bubbles_max: 2
+        must_match_any:
+          - \b(bonne nuit|dors bien|fais de beaux rêves)\b
+        must_not_match:
+          - \d+\s?(€|euros?)

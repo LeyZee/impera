@@ -252,7 +252,8 @@ export function ExtensionPage({
             </ol>
           </PanelSection>
         </Panel>
-        <Panel title="Quand une nouvelle version sort">
+        {/* The popup's « Nouvelle version » leads here (recette du 04/12, L11-02). */}
+        <Panel id="nouvelle-version" title="Quand une nouvelle version sort">
           <PanelSection>
             <ol className="nv-help-install__steps">
               <li>
@@ -265,8 +266,9 @@ export function ExtensionPage({
         </Panel>
         <p className="nv-help-install__note">
           Au démarrage, le navigateur peut rappeler qu’une extension en mode développeur est active : c’est
-          normal, garde-la. Elle n’a accès qu’à Reveal et au CRM ; à l’ouverture, elle regarde seulement
-          l’adresse de l’onglet.
+          normal, garde-la. Elle n’a accès qu’à Reveal et au CRM (et à Instagram pour la veille du
+          propriétaire) ; à l’ouverture, elle regarde l’adresse de l’onglet, et ne lit la session Reveal que
+          pour la synchro du propriétaire.
         </p>
       </div>
     </Page>

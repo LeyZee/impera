@@ -32,7 +32,13 @@ export interface WaitingConversation {
   readonly fanId: string;
   readonly fanName: string;
   readonly kind: HandoffCause | 'awaiting_approval' | 'send_failed' | 'unanswered' | 'fragile_proposed';
+  /** Since when it waits for a human: the handoff, the order, the draft, the failed send. */
   readonly since: Date;
+  /**
+   * Since when the fan himself waits (recette L01-02): his last message with nothing sent after it; `null` or absent
+   * once he was answered. The wait shown, so the Dashboard and « À répondre » give the same one.
+   */
+  readonly fanWaitingSince?: Date | null;
   /** Its own sentence, where the kind's is not enough (the signs of a « fragile » proposal). */
   readonly why?: string;
 }

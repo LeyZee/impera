@@ -228,6 +228,22 @@ export async function membersInReach(tx: Transaction, userId: string): Promise<R
   return new Set(rows.map((row) => row.id));
 }
 
+/**
+ * The members whose pay an active manager reads (Charles, 04/12/2026): his own, and those of `membersInReach` who are not
+ * managers. Another manager's rate, pay, bonuses, penalties, invoices and file are the owner's alone, whatever his
+ * creators; his planning and his activity stay in reach. Same transaction and same scope rule as `membersInReach`.
+ */
+export async function payInReach(tx: Transaction, userId: string): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ id: schema.teamMembers.id })
+    .from(schema.teamMembers)
+    .innerJoin(schema.user, eq(schema.user.id, schema.teamMembers.userId))
+    .where(
+      sql`(${schema.teamMembers.userId} = ${userId} or (${schema.teamMembers.teamRole} <> 'manager' and ${schema.user.creatorIds} && (select u.creator_ids from "user" u where u.id = ${userId})))`,
+    );
+  return new Set(rows.map((row) => row.id));
+}
+
 /** Whether one member is within an active manager's reach (`membersInReach`). */
 export async function memberInReach(tx: Transaction, userId: string, memberId: string): Promise<boolean> {
   return (await membersInReach(tx, userId)).has(memberId);

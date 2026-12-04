@@ -71,7 +71,7 @@ import {
 import { fullDay } from '@/scheduling/time';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { Dialog } from '@/shell/Dialog';
-import { Failure } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 import './persona.css';
 
 /**
@@ -92,7 +92,7 @@ export function PersonaSection({
   creatorId: string | null;
   /** The owner and the creator herself save versions; chatters read. */
   canSave: boolean;
-  /** Only the owner reaches Heures d'activité and Réglages: the others read where a setting lives, without a link. */
+  /** Only the owner reaches her hours (onglet Lyah) and Réglages: the others read where a setting lives, without a link. */
   isOwner?: boolean;
   /** The owner and an active manager read the corrections she proposed (CREA-01 b); the owner marks them handled. */
   readsCorrections?: boolean;
@@ -113,7 +113,11 @@ export function PersonaSection({
   if (load.kind !== 'ready') {
     return (
       <section className="ps-page" aria-busy={load.kind === 'loading'}>
-        {load.kind === 'failed' ? (
+        {load.kind === 'forbidden' ? (
+          <Empty title="Sa fiche complète ne t’est pas ouverte." plate>
+            Elle est réservée au propriétaire et aux managers actifs.
+          </Empty>
+        ) : load.kind === 'failed' ? (
           <Failure onRetry={reload} />
         ) : (
           <>

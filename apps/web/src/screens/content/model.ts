@@ -28,10 +28,13 @@ import { MOMENT_EMOJIS, MOMENT_LABELS } from '@/creators/scripts/model';
  * so that the screen only lays them out and the tests read them without a browser.
  */
 
-/** One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. */
+/**
+ * One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. 🎬 is the
+ * agenda's « Tournage » only: one emoji never says two things (recette L04-05).
+ */
 export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   feed_shoot: '📸',
-  feed_video: '🎬',
+  feed_video: '🎥',
   script: '📜',
   mass_dm: '💌',
   reveal_story: '✨',
@@ -42,7 +45,7 @@ export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   whale_gift: '🎁',
   voice_beep: '🎙️',
   voice_real: '🎙️',
-  sale_video: '🎬',
+  sale_video: '🔒',
 };
 
 /** What she puts in each category, in her words (ADR 0055 § 1, « Ce qu'elle y met »). */
@@ -597,6 +600,25 @@ export function dueOf(dueOn: string, today: string): { readonly text: string; re
  */
 export const dueNow = (items: readonly ToShoot[], today: string): ToShoot[] =>
   items.filter((item) => item.request !== null && item.request.dueOn <= today);
+
+/**
+ * What the agency asked for today that a drop already answers (recette 04/12, L04-02): her morning ring counts it done,
+ * instead of forgetting it once sent. A drop still going up does not count yet.
+ */
+export function sentToday(
+  requests: readonly ContentRequest[],
+  drops: readonly ContentDrop[],
+  today: string,
+): number {
+  const goingUp = new Set(drops.filter((drop) => drop.state === 'uploading').map((drop) => drop.id));
+  return requests.filter(
+    (request) =>
+      request.state === 'open' &&
+      request.dueOn === today &&
+      request.dropId !== null &&
+      !goingUp.has(request.dropId),
+  ).length;
+}
 
 /** « Aujourd’hui », « Hier », « Lundi », « 12 nov. »: when she dropped it, in her own time. */
 export function droppedOn(createdAt: string, today: string, zone: string): string {

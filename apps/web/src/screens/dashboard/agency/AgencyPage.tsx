@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { AgencyStrip } from '../AgencyStrip';
@@ -40,7 +41,14 @@ import {
   subscribersLine,
   trafficLine,
 } from './owner';
-import { againstText, comparable, conclusionWait, readName, type AgencySelection } from './period';
+import {
+  againstText,
+  comparable,
+  conclusionWait,
+  readName,
+  TOO_YOUNG_TO_CONCLUDE,
+  type AgencySelection,
+} from './period';
 import { kindSlices } from './view';
 import './owner.css';
 
@@ -104,6 +112,7 @@ export function AgencyPage({
   canAddCreator: boolean;
 }): JSX.Element {
   const tip = useFloatingTip();
+  const client = useQueryClient();
   // The followed creator's Dashboard also carries what is the agency's (the day's AI budget, the stuck jobs), and
   // says when there is no creator yet: then the screen leads to Créatrices, never to empty charts.
   const view = useDashboard('week', forOwner ? 'owner' : 'team');
@@ -127,6 +136,8 @@ export function AgencyPage({
     });
   };
   const data = insights.data;
+  // Nothing to show of the money: the server failed (a refusal, NotYours, is not a failure).
+  const down = data === undefined && insights.isError && !(insights.error instanceof NotYours);
   return (
     <div className="db own">
       {/* The period at the top (D3): the money and the folded cards follow it, « À toi » is now. */}
@@ -139,6 +150,16 @@ export function AgencyPage({
         }
       />
 
+      {/* The server does not answer: said once, at the top, before « À toi », never under « L’argent » as if only the
+          figures were missing, and never read as « nothing waits » (recette L05-241). */}
+      {down ? (
+        <Failure
+          onRetry={() => {
+            void client.refetchQueries({ queryKey: ['dashboard'] });
+          }}
+        />
+      ) : null}
+
       {/* What waits on the reader, before any figure; nothing when nothing waits (the heading goes with it). */}
       <section className="db-sect own-todo nv-enter" style={{ '--nv-i': 1 }} aria-labelledby="own-todo-title">
         <div className="db-sect__head">
@@ -150,24 +171,20 @@ export function AgencyPage({
           {/* A fan whose age waits on a person, before anything else (ADR 0178): a chatter is answered with nothing. */}
           <MinorCases creators={creators.data ?? []} enabled />
           <RevealCutCard view={view} opensSettings={forOwner} />
-          <UrgentCard opensTracking={opensTracking} />
+          <UrgentCard opensTracking={opensTracking} quiet={down} />
           <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
           {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
         </div>
       </section>
 
-      {insights.error instanceof NotYours ? null : data === undefined ? (
+      {insights.error instanceof NotYours || down ? null : data === undefined ? (
         <Section title="L’argent" sub="lu dans le registre des ventes" index={2}>
-          {insights.isError ? (
-            <Failure onRetry={() => void insights.refetch()} />
-          ) : (
-            <div
-              className="db-loading nv-plate own-loading"
-              role="status"
-              aria-busy="true"
-              aria-label="Chargement des chiffres"
-            />
-          )}
+          <div
+            className="db-loading nv-plate own-loading"
+            role="status"
+            aria-busy="true"
+            aria-label="Chargement des chiffres"
+          />
         </Section>
       ) : data.creators.length === 0 ? (
         // No creator linked to the register yet: the panel says so and leads to the setting, as before.
@@ -311,7 +328,11 @@ function digItems({
       icon: icon('hours'),
       // Too few sales to say when it sells (ADR 0092 § 5): the card waits, named in the quiet line (D5).
       answer: conclusionWait(insights) === null ? hoursLine(insights.hours) : null,
-      silent: 'quand ça vend (pas encore assez de ventes)',
+      // Why it waits, as `conclusionWait` says it: too few sales, or a register too young (L01-09).
+      silent:
+        conclusionWait(insights) === TOO_YOUNG_TO_CONCLUDE
+          ? 'quand ça vend (pas encore assez de recul)'
+          : 'quand ça vend (pas encore assez de ventes)',
       body: () => <Hours insights={insights} tip={tip} />,
     },
     {

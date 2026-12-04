@@ -95,7 +95,8 @@ export const DROP_CATEGORY_LABELS: Readonly<Record<DropCategory, string>> = {
   telegram_post: 'Telegram',
   whale_gift: 'Cadeaux baleines',
   voice_beep: 'Vocal du bip',
-  voice_real: 'Vocal « bien réelle »',
+  // Non-breaking spaces inside the quotes: the closing one never falls alone on a line (Design, 27/11).
+  voice_real: 'Vocal «\u00a0bien réelle\u00a0»',
   sale_video: 'Vidéos à vendre',
 };
 

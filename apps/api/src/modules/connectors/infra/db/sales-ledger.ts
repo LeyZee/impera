@@ -313,6 +313,22 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
             changed.push({ platformSaleId: sale.platformSaleId, event: sale.event });
           }
         }
+        // A sale just read reaches Commissions within a minute, not at the hour's recalculation (recette 04/12,
+        // L03-21): pay's open periods are computed again once the page commits, one waiting run for every page read
+        // meanwhile (each pushes it back a little; the hourly run stays the net).
+        if (recorded > 0) {
+          await tx.execute(
+            sql`select public.enqueue_job(
+              task => ${'payroll.recalculate_open'},
+              payload => ${'{}'}::jsonb,
+              queue_name => null,
+              run_at => now() + interval '20 seconds',
+              max_attempts => ${JOB_MAX_ATTEMPTS['payroll.recalculate_open']}::int,
+              job_key => ${'payroll.recalculate_open:sales'},
+              job_key_mode => ${'replace'}
+            )`,
+          );
+        }
         // A page with nothing after it: the register was read to its end at `at` (ADR 0073 § 2).
         await tx
           .update(cursors)
@@ -356,6 +372,7 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
 
     accounts(platform) {
       // Every creator's accounts: `platform_accounts` is under RLS, so the admin role lists them (the owner's screen).
+      // An archived creator's are left out (recette L01-24): never offered, never linked by handle, refused if posed.
       return withAdmin(adminDb, async (tx) => {
         const rows = await tx
           .select({
@@ -366,7 +383,9 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
           })
           .from(schema.platformAccounts)
           .innerJoin(schema.creators, eq(schema.creators.id, schema.platformAccounts.creatorId))
-          .where(eq(schema.platformAccounts.platform, platform))
+          .where(
+            and(eq(schema.platformAccounts.platform, platform), sql`${schema.creators.archivedAt} is null`),
+          )
           .orderBy(schema.platformAccounts.handle);
         return rows;
       });

@@ -7,7 +7,7 @@ import {
   type ShiftReportEstimate,
   type UserId,
 } from '@impera/contracts';
-import { withMember, type Database } from '@impera/db';
+import { payInReach, withMember, type Database } from '@impera/db';
 
 import { commissionOfGross } from '../domain/commission-statements';
 import { RATE_SCALE } from '../domain/rounding';
@@ -46,7 +46,7 @@ const UNKNOWN: ShiftReportEstimate = { commissionMinor: null };
  * `GET /v1/payroll/shifts/:shiftId/estimate` (reco 19): what an amount typed in the report brings the shift's member,
  * by pay's chain on that amount alone (`commissionOfGross`). The member's rate and the currency's rate are those a
  * draft of the period counts: in force on the period's last day, the newest exchange rate on or before it. Read as the
- * reader (`withMember`): the member reads only his own rate, the owner and an active manager every member's. Nothing
+ * reader (`withMember`): the member reads only his own rate, the owner every member's, an active manager those of `payInReach`. Nothing
  * is said, never guessed, without rules, on sales the connector reads, without a rate for the member, or without an
  * exchange rate yet.
  */
@@ -59,7 +59,9 @@ export function createReportEstimate(
     const { memberId, period, rules } = await shiftFacts(actor, shiftId);
     if (rules?.earningsSource !== 'declared') return UNKNOWN;
     const day = payPeriodLastDay(period);
-    return withMember(db, actor, async (tx) => {
+    return withMember(db, actor, async (tx, scope) => {
+      // Another manager's rate is the owner's alone (Charles, 04/12/2026): nothing is said of it, as without a rate.
+      if (scope === 'agency' && !(await payInReach(tx, actor)).has(memberId)) return UNKNOWN;
       const rate = (await members(tx, day)).find((one) => one.id === memberId)?.rate ?? null;
       if (rate === null) return UNKNOWN;
       let rateMicros = RATE_SCALE;

@@ -29,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function show(user: Me, role: WelcomeRole): ReturnType<typeof vi.fn> {
@@ -51,6 +52,9 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
   });
 
   it('gives the model her three settings, and opens her day', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    );
     const onGo = show({ ...base, name: 'Nora', role: 'creator', team: null }, 'creator');
     expect(screen.getByText('Active les notifications')).toBeTruthy();
     expect(screen.getByText('Connexion avec Face ID')).toBeTruthy();
@@ -61,9 +65,21 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
       'Mets Impera sur ton écran d’accueil',
       'Active les notifications',
     ]);
-    expect(screen.getByText('Ce qui n’est pas fait t’attendra dans Moi › Préférences.')).toBeTruthy();
+    // Face ID is in Moi › Sécurité, the notifications in Préférences: « dans Moi » says both (L04-13).
+    expect(screen.getByText('Ce qui n’est pas fait t’attendra dans Moi.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Voir ma journée' }));
     expect(onGo).toHaveBeenCalledWith('/aujourdhui');
+  });
+
+  it('speaks of a computer’s own key and window at the computer, never of Face ID (L04-13)', () => {
+    show({ ...base, name: 'Nora', role: 'creator', team: null }, 'creator');
+    const steps = [...document.querySelectorAll('.fw__step b')].map((step) => step.textContent);
+    expect(steps).toEqual([
+      'Connexion avec une clé d’accès',
+      'Installe Impera sur ton ordinateur',
+      'Active les notifications',
+    ]);
+    expect(screen.queryByText(/Face ID/u)).toBeNull();
   });
 
   it('tells the manager where to look and what stays the owner’s', () => {
@@ -78,6 +94,32 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     expect(welcomeRoleOf({ ...base, role: 'owner' })).toBeNull();
     expect(welcomeRoleOf({ ...base, role: 'creator', team: null })).toBe('creator');
     expect(welcomeRoleOf(base)).toBe('chatter');
-    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' } })).toBe('manager');
+    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' }, teamScope: 'agency' })).toBe(
+      'manager',
+    );
+  });
+
+  it('gives a manager on leave the welcome of his menu, the chatter’s (fragility D-2)', () => {
+    expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' }, teamScope: 'self' })).toBe(
+      'chatter',
+    );
+  });
+
+  it('gives an agency account without a team record the chatter’s welcome (Charles, 04/12/2026)', () => {
+    expect(welcomeRoleOf({ ...base, team: null })).toBe('chatter');
+  });
+
+  it('calls with one big button, the step it repeats kept soft (L03-02)', () => {
+    show(base, 'chatter');
+    expect(screen.getByRole('button', { name: 'Commencer par l’extension' }).className).toContain(
+      'nv-btn--neon',
+    );
+    expect(screen.getByRole('button', { name: 'Installer' }).className).not.toContain('nv-btn--neon');
+  });
+
+  it('welcomes no member who is not at work: his Aujourd’hui says why (L03-29)', () => {
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'suspended' } })).toBeNull();
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'left' } })).toBeNull();
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'on_leave' } })).toBe('chatter');
   });
 });

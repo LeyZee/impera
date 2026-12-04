@@ -2,6 +2,7 @@ import type { FanFlags, FanFlagsView, SetFanFlagBody } from '@impera/contracts';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
+import { AGE_BADGES } from './age-badge';
 import { FanFlagsRefused, fetchFanFlags, setFanFlag } from './api';
 import {
   ageLine,
@@ -11,6 +12,7 @@ import {
   euros,
   flagsSummary,
   isAgeDisputed,
+  ageTone,
   attentionTone,
   isOn,
   SWITCHES,
@@ -18,6 +20,7 @@ import {
   switchTone,
   type FlagTone,
   type SwitchFlag,
+  ageStateOf,
 } from './flags-model';
 
 const flagsKey = (creatorId: string, fanId: string): string[] => ['fan-flags', creatorId, fanId];
@@ -185,7 +188,9 @@ function Age({
   // « Bloquer et signaler » (ADR 0178 § 3): amber while the report is under way, plain ink once nothing waits.
   const reported = flags.minorReport?.reportedAt !== undefined;
   const reporting = flags.minorReport !== undefined && !reported;
-  const tone = reported ? '' : reporting ? ' tr-warn' : disputed ? ' tr-bad' : '';
+  // Before a report, amber for a doubt and red for a strong suspicion, as his conversation's banner says it (L03-13).
+  const doubt = ageTone(flags);
+  const tone = reported ? '' : reporting ? ' tr-warn' : doubt === null ? '' : ` tr-${doubt}`;
   const reasonMissing = disputed && reason.trim() === '';
   const stop = (): void => {
     setAsking(false);
@@ -195,7 +200,8 @@ function Age({
     <div className="tr-limit">
       <span className="tr-limit__text">
         <span className={`tr-limit__label${tone}`}>
-          {reported ? 'Bloqué et signalé' : disputed ? 'Âge contesté' : 'Âge confirmé'}
+          {/* His line's and badge's word (Design, 04/12). */}
+          {disputed || reported ? AGE_BADGES[ageStateOf(flags) ?? 'doubt'].label : 'Âge confirmé'}
         </span>
         <span className={`tr-limit__hint${asking ? '' : tone}`}>
           {asking ? ageQuestion(flags) : ageLine(flags, mayConfirmDisputed)}

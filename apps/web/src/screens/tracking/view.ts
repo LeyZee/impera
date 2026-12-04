@@ -1,5 +1,7 @@
 import type { ConversationMode, ConversationState, ConversationSummary } from '@impera/contracts';
 
+import { AGE_BADGES } from './age-badge';
+
 import { DESIRE_BAND_LABELS } from '@/agent/desire';
 import { clockAt, readerZone } from '@/scheduling/time';
 
@@ -60,6 +62,9 @@ export const HAND_TITLES: Readonly<Record<Hand, string>> = {
   quiet: 'Rien à faire',
 };
 
+/** The hand the code took from Lyah and no person took yet (recette L02-13). */
+export const NOBODY_ANSWERS = 'Personne ne répond';
+
 /** Where a conversation stands for the person reading, in a word, and the pill that says it. */
 export interface Situation {
   readonly hand: Hand;
@@ -76,15 +81,23 @@ export interface Situation {
  * (PRO-03, CHAT-25).
  */
 export function situationOf(
-  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'>,
+  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState'>>,
   selfScope = false,
 ): Situation {
   const { state } = conversation;
   const pill = statusClass(state);
+  // Nobody writes to a fan whose age waits on a person (ADR 0178): never « Tu as la main » on his line (Design, 04/12).
+  // The owner and a manager have it to settle; a chatter has nothing to do but wait.
+  // In the reader's badge's words and tint (Design, 04/12); a doubt from an older server that only says it is muted.
+  const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
+  if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };
-    const theirs = selfScope && conversation.heldBy === 'other';
+    // A handoff nobody took: no human answers him yet, never « Un humain répond » (recette L02-13).
+    if (conversation.heldBy === null) return { hand: 'yours', label: NOBODY_ANSWERS, pill };
+    const theirs = selfScope;
     return { hand: theirs ? 'quiet' : 'yours', label: STATE_LABELS[state], pill };
   }
   if (state === 'error') return { hand: 'yours', label: 'Pas parti', pill };
@@ -314,6 +327,8 @@ export function storeListOrder(order: ListOrder): void {
 /** `/suivi?conversation=<id>`: the conversation the reader opens (the link of a Telegram alert, a line of the list). */
 export interface TrackingSearch {
   readonly conversation?: string;
+  /** The conversation open beside « À répondre » (owner, active manager), with `creatrice` (L07-11). */
+  readonly fan?: string;
   /**
    * The creator the conversation belongs to, when the link knows it (the Dashboard's fan reader): Suivi opens it
    * even outside her 200 latest conversations and her « À traiter ».
@@ -339,8 +354,10 @@ const isInstant = (value: unknown): value is string =>
  * A creator alone opens nothing.
  */
 export function parseTrackingSearch(search: Record<string, unknown>): TrackingSearch {
-  const { conversation, creatrice, alerte } = search;
-  if (!isId(conversation)) return {};
+  const { conversation, creatrice, alerte, fan } = search;
+  // « À répondre » keeps the line it opened in its address (recette 04/12, L07-11): the reload, « Précédent » and a link
+  // sent to someone find it again. Its conversation and her creator, both needed to read it.
+  if (!isId(conversation)) return isId(fan) && isId(creatrice) ? { fan, creatrice } : {};
   if (!isId(creatrice)) return { conversation };
   return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }
