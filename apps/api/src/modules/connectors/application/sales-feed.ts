@@ -540,10 +540,12 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
           models: listedModels.value,
           linked: new Set(links.keys()),
           dismissed: new Set(dismissals.keys()),
-          accounts: platformAccounts.map((account) => ({
-            creatorId: CreatorIdSchema.parse(account.creatorId),
-            handle: account.handle,
-          })),
+          accounts: platformAccounts
+            .filter((account) => !account.archived)
+            .map((account) => ({
+              creatorId: CreatorIdSchema.parse(account.creatorId),
+              handle: account.handle,
+            })),
           creators,
         });
         for (const model of listedModels.value) {

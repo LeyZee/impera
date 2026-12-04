@@ -415,6 +415,8 @@ export function createDrizzleSalesLedger(
       const rows = await db
         .select({ creatorId: schema.creators.id, displayName: schema.creators.displayName })
         .from(schema.creators)
+        // An archived creator is never proposed to link to, by name or by handle (recette L08-M06).
+        .where(sql`${schema.creators.archivedAt} is null`)
         .orderBy(schema.creators.displayName);
       return rows.map((row) => ({ ...row, creatorId: CreatorIdSchema.parse(row.creatorId) }));
     },

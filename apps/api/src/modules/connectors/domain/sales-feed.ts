@@ -286,7 +286,7 @@ export interface SalesLedger {
   ): Promise<'linked' | 'conflict'>;
   /** Further lines of the model wait in quarantine; those recorded stay. */
   unlinkModel(platform: Platform, platformModelId: string, by: string | null): Promise<void>;
-  /** Every creator, for the import's name match (CRM-07). */
+  /** Every creator not archived, for the import's name match (CRM-07; recette L08-M06). */
   creators(): Promise<readonly ImportableCreator[]>;
   /** The models set aside from the import, with when (`sales_feed_model_dismissals`). */
   dismissals(platform: Platform): Promise<ReadonlyMap<string, Date>>;

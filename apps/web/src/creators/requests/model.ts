@@ -77,8 +77,9 @@ export function requestGroups(
     return {
       request,
       standing,
+      // A done request is never « en retard »: the date it was asked for, in grey (recette L08-B06, captures).
       due:
-        request.state === 'open'
+        request.state === 'open' && standing !== 'done'
           ? dueOf(request.dueOn, today)
           : { text: `Pour ${namedDay(request.dueOn, today)}`, late: false },
       structureName: request.structureId === null ? null : (names.get(request.structureId) ?? null),

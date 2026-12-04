@@ -538,6 +538,12 @@ describe('sales feed (CRM-01)', () => {
       linkedTo: null,
     });
     expect(overview.accounts.find((one) => one.platformAccountId === accountId)?.archived).toBe(false);
+    // Nor proposed to the import: the model is to create, never to link to her.
+    expect(
+      overview.candidates.find((one) => one.model.platformModelId === 'model_test_03')?.proposal,
+    ).toEqual({
+      kind: 'create',
+    });
   });
 
   /** FakeReveal's cursor of the line after a sale (its cursors count up from 1001). */

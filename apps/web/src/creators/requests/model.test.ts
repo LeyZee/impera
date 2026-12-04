@@ -78,6 +78,8 @@ describe('Créatrices › Demandes: what the screen says (MED-09)', () => {
     expect(groups.done.map((row) => [row.request.id, row.standing, row.cancellable])).toEqual([
       [published.id, 'done', false],
     ]);
+    // Done, never « en retard », whatever its date.
+    expect(groups.done[0]?.due.late).toBe(false);
     expect(groups.closed).toEqual([]);
   });
 
