@@ -18,6 +18,7 @@ import { buildServer, type Server } from '../server';
 import { testConfig } from './support/config';
 import { activateDemoPersona } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -84,6 +85,7 @@ describe('the fan’s language (GET and PUT /v1/fans/:id/language, ADR 0168 § 3
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [anna] })
       .where(eq(schema.user.id, operatorId));
+    await giveTeamPlace(test.admin.db, operatorId);
     const { userId: creatorUserId } = await createOwner(app.auth, app.db.db, CREATOR);
     await test.admin.db
       .update(schema.user)

@@ -23,6 +23,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -229,6 +230,7 @@ describe('history of her alerts (P4-01, /v1/alerts/triggers)', () => {
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [nora.id] })
       .where(eq(schema.user.id, userId));
+    await giveTeamPlace(test.admin.db, userId);
     const owner = { cookie: await signIn(server, OWNER.email, OWNER.password), origin: DASHBOARD_ORIGIN };
     const operator = {
       cookie: await signIn(server, OPERATOR.email, OPERATOR.password),

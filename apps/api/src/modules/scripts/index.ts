@@ -53,6 +53,9 @@ import { createPlatformScriptRoutes } from './infra/http/platform-script-routes'
 import { createPreparedScriptRoutes } from './infra/http/prepared-routes';
 import { createScriptRoutes, type RequireRole } from './infra/http/routes';
 
+/** Her scripts' cadence in the caller's transaction (recette L08-B03): what her week (`creator-week`) reads. */
+export { scriptCadenceDaysUnscoped } from './infra/db/cadence-store';
+
 export interface ScriptsModule {
   readonly name: 'scripts';
   /** The agency's structures and each creator's queue; `freeze` is what a request (SC-02) will call. */

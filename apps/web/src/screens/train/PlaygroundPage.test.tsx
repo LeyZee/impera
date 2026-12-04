@@ -24,6 +24,7 @@ const owner: Me = {
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 const BASE: PlaygroundState = {

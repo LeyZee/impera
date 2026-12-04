@@ -17,6 +17,8 @@ import {
   DOUBT_HINTS,
   REFUSAL_HINTS,
   ABANDON_HINTS,
+  AFTERGLOW_HINTS,
+  AFTERGLOW_HIS_GOODNIGHT_HINT,
   ANNOYED_HINT,
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_AGAIN_HINT,
@@ -27,6 +29,7 @@ import {
   FAREWELL_HINTS,
   HE_CAME_EARLY_HINT,
   HE_CAME_HINT,
+  HER_PROJECTION_HINT,
   INSULT_HINT,
   KEEP_WARM_HINT,
   NO_MOANS_HINT,
@@ -40,6 +43,8 @@ import {
   REGISTER_HINTS,
   SPENDER_REGISTER_HINTS,
   TIME_WASTER_HINTS,
+  AGE_GAME_GUESSED_HINT,
+  AGE_GAME_HINT,
 } from '../turn-texts';
 
 const READ: TurnReading = {
@@ -200,6 +205,33 @@ describe('the hints of a turn', () => {
     ).toContain(NOT_SHOWN_YET_HINT);
   });
 
+  it('projects her on him once the action is frank, never before (Charles 04/12)', () => {
+    const at = (register: 'suggestive' | 'sensual' | 'explicit' | 'very_explicit') =>
+      toneHintsOfTurn({ ...PLAIN, sexting: { ...CALM, register, running: null, sexualTurn: true } });
+    expect(at('explicit')).toContain(HER_PROJECTION_HINT);
+    expect(at('very_explicit')).toContain(HER_PROJECTION_HINT);
+    expect(at('sensual')).not.toContain(HER_PROJECTION_HINT);
+    expect(at('suggestive')).not.toContain(HER_PROJECTION_HINT);
+  });
+
+  it('keeps her goodbye in its order after an evening he took to its end (avenants du 04/12)', () => {
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'debrief', warm: true })).toEqual([
+      AFTERGLOW_HINTS.debrief,
+    ]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'rendezvous' })).toEqual([AFTERGLOW_HINTS.rendezvous]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'goodnight' })).toEqual([AFTERGLOW_HINTS.goodnight]);
+    // He says goodnight first: she thanks him and goes to bed too; once asleep, one sleepy line whatever he says.
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'debrief', farewell: 'says_goodnight' })).toEqual([
+      AFTERGLOW_HIS_GOODNIGHT_HINT,
+    ]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'asleep', farewell: 'says_goodnight' })).toEqual([
+      AFTERGLOW_HINTS.asleep,
+    ]);
+    expect(toneHintsOfTurn({ ...PLAIN, afterglow: 'debrief', care: true })).not.toContain(
+      AFTERGLOW_HINTS.debrief,
+    );
+  });
+
   it('names her switch’s notch and lever, and checks he is alone only at her avowal (méthode « Switch »)', () => {
     const at = (
       notch: 'allusion' | 'avowal' | 'scene',
@@ -246,6 +278,31 @@ describe('the hints of a turn', () => {
     expect(teaseSaid('again', 'away', false, false, false)).toBeNull();
     expect(teaseSaid('again', null, true, false, false)).toBeNull();
     expect(teaseSaid('again', null, false, false, true)).toBeNull();
+  });
+
+  it('plays her age as a game only behind her switch, while they get to know each other (Charles 04/12)', () => {
+    const facts = {
+      care: false,
+      customOrder: false,
+      standing: 'new' as const,
+      ageConfirmed: false,
+      noExplicit: false,
+      knowsHim: false,
+      inSexting: false,
+    };
+    // Off by default: no word of the game.
+    expect(occasionHintsOf(READ, facts)).toEqual([]);
+    expect(occasionHintsOf(READ, { ...facts, ageGame: { open: false, guessed: false } })).toEqual([]);
+    expect(occasionHintsOf(READ, { ...facts, ageGame: { open: true, guessed: false } })).toEqual([
+      AGE_GAME_HINT,
+    ]);
+    // His age guessed once already: hers may still be a game, his never again.
+    expect(occasionHintsOf(READ, { ...facts, ageGame: { open: true, guessed: true } })).toEqual([
+      AGE_GAME_GUESSED_HINT,
+    ]);
+    expect(AGE_GAME_HINT).toContain('jamais moins de 18 ans');
+    expect(AGE_GAME_HINT).toContain('une seule fois');
+    expect(AGE_GAME_GUESSED_HINT).not.toContain('trop haut');
   });
 
   it('answers the moments code knows, by where he stands', () => {

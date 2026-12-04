@@ -116,6 +116,8 @@ export const toShiftReportDto = (report: StoredShiftReport, reader: Reader): Shi
   check: report.check,
   earningsSource: report.earningsSource,
   createdAt: report.createdAt.toISOString(),
+  incidentSeenAt: isoOrNull(report.incidentSeenAt),
+  incidentResolvedAt: isoOrNull(report.incidentResolvedAt),
 });
 
 export const toPayRulesDto = (rules: StoredPayRules): AccountPayRules => ({

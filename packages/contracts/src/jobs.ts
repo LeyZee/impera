@@ -64,6 +64,7 @@ export const JOB_NAMES = [
   'fans.read_card',
   'fans.purge_facts',
   'rate_limit.purge',
+  'view_as.close_expired',
   'backups.check',
   'rewards.evaluate',
   'rewards.evaluate_creator',
@@ -160,6 +161,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'fans.read_card': 'Fiche des fans remplie par l’IA',
   'fans.purge_facts': 'Nettoyage de la mémoire des fans',
   'rate_limit.purge': 'Nettoyage des limites de connexion',
+  'view_as.close_expired': 'Fin des « Voir comme » arrivés à leur terme',
   'backups.check': 'Vérification des sauvegardes',
   'rewards.evaluate': 'Gains du jeu des chatteurs',
   'rewards.evaluate_creator': 'Gains de la créatrice après son geste',
@@ -365,6 +367,7 @@ export const JOB_PAYLOADS = {
   'fans.read_card': conversationJob,
   'fans.purge_facts': z.object({}),
   'rate_limit.purge': z.object({}),
+  'view_as.close_expired': z.object({}),
   'backups.check': z.object({}),
   /** What each chatter earned since the last run (ADR 0104 § 12 to § 15): replayable, a gain is written once. */
   'rewards.evaluate': z.object({}),
@@ -456,7 +459,11 @@ export const JOB_PAYLOADS = {
    */
   'scheduling.remind_reports': z.object({}),
   // The creator rides with the feedback so that the read of its facts is bounded to her (Sécurité, #992).
-  'scheduling.notify_incident': z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+  'scheduling.notify_incident': z.union([
+    z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+    // An incident of the end-of-shift report follows the same path (recette L08-A01).
+    z.object({ shiftReportId: z.uuid(), creatorId: z.uuid() }),
+  ]),
   /** Each member's record takes the role in force today (`member_roles`), a role dated for today taking effect. */
   'team.apply_roles': z.object({}),
   /**
@@ -763,6 +770,8 @@ export const JOB_MAX_ATTEMPTS = {
   'fans.read_card': 3,
   'fans.purge_facts': 1,
   'rate_limit.purge': 1,
+  // Every minute: the next run is the retry.
+  'view_as.close_expired': 1,
   'backups.check': 1,
   // Every ten minutes: the next run is the retry.
   'rewards.evaluate': 1,

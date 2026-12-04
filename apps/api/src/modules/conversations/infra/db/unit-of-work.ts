@@ -644,6 +644,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .orderBy(schema.conversationEvents.seq);
         return rows.map(toStoredEvent);
       },
+      async last(conversationId) {
+        const [row] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(eq(schema.conversationEvents.conversationId, conversationId))
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        return row === undefined ? null : toStoredEvent(row);
+      },
     },
 
     jobs: {

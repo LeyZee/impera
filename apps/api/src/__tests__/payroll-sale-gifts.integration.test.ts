@@ -3,7 +3,9 @@ import {
   calendarDayAt,
   newId,
   PayPeriodSchema,
+  MySaleClaimsSchema,
   PaySaleDecisionIdSchema,
+  SaleClaimIdSchema,
   SalesLineIdSchema,
   ShiftIdSchema,
   type TeamMember,
@@ -308,6 +310,50 @@ describe('Équipe › Paie : donner ou partager une vente avec le chatteur déci
     });
     // Given away, it pays Théo nothing: his days hold his morning sale only.
     expect(forTheo.days.flatMap((day) => day.nets.map((one) => one.netMinor))).toEqual([5_000]);
+  });
+
+  it('says to Léa her settled claim was taken back once the gift is withdrawn, and settled again once given again (L08-E04)', async () => {
+    const db = team.test.admin.db;
+    const [shiftRow] = await db
+      .select()
+      .from(schema.shifts)
+      .where(and(eq(schema.shifts.memberId, lea.id), eq(schema.shifts.platformAccountId, team.annas)));
+    if (shiftRow === undefined) throw new Error('Léa has no shift');
+    const claimId = newId(SaleClaimIdSchema);
+    await db.insert(schema.paySaleClaims).values({
+      id: claimId,
+      memberId: lea.id,
+      creatorId: team.anna,
+      shiftId: shiftRow.id,
+      platformAccountId: team.annas,
+      period: P1,
+      shiftStartsAt: shiftRow.startsAt,
+      shiftEndsAt: shiftRow.endsAt,
+      platform: 'reveal',
+      handle: 'anna_test',
+      creatorName: 'Anna',
+      note: 'Le fan a payé après ma relance',
+      createdBy: lea.userId,
+    });
+    await db
+      .insert(schema.paySaleClaimAnswers)
+      .values({ claimId, outcome: 'settled', answeredBy: team.ownerId });
+    const mine = async () => {
+      const response = await team.call('GET', '/payroll/sale-claims/mine', leaCookie);
+      expect(response.statusCode, response.body).toBe(200);
+      return MySaleClaimsSchema.parse(response.json()).claims.find((one) => one.id === claimId);
+    };
+    // The sale given whole to Léa in her shift is on her statement: settled, nothing taken back.
+    expect(await mine()).toMatchObject({ state: 'settled' });
+    expect((await mine())?.saleTakenBack).toBeUndefined();
+
+    expect((await decide({ sale: 'sale_whole', outcome: 'withdraw' })).statusCode).toBe(201);
+    await team.recalculate(P1);
+    expect(await mine()).toMatchObject({ state: 'settled', saleTakenBack: true });
+
+    expect((await decide({ sale: 'sale_whole', outcome: 'give', to: lea })).statusCode).toBe(201);
+    await team.recalculate(P1);
+    expect((await mine())?.saleTakenBack).toBeUndefined();
   });
 
   it('shares a sale: each member counts their part, the recipient’s rounded once, the rest to the author', async () => {

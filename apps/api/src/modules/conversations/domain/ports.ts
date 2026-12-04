@@ -333,6 +333,8 @@ interface EventWriter {
   publish(creatorId: CreatorId, body: EventBody, meta: EventMeta): Promise<void>;
   /** The whole journal in `seq` order. */
   list(conversationId: ConversationId): Promise<readonly StoredEvent[]>;
+  /** The journal's last event, or `null` when it is empty. */
+  last(conversationId: ConversationId): Promise<StoredEvent | null>;
   /**
    * What set off each `alert_triggered` after `since` (all of them when null), and each alert that paused the agent
    * (`handoff_requested` with its `trigger`), in `seq` order (P4-01): an alert already heard of is not sounded again.

@@ -1603,6 +1603,7 @@ export function AgencyInsightsPanel({
   canOpenSettings,
   tip,
   index = 1,
+  ownsPeriod = true,
 }: {
   selection: AgencySelection;
   onSelection: (selection: AgencySelection) => void;
@@ -1613,9 +1614,13 @@ export function AgencyInsightsPanel({
   canOpenSettings: boolean;
   tip: FloatingTip;
   index?: number;
+  /** `false` where the page's header already carries the period: one control only (recette L08-M07). */
+  ownsPeriod?: boolean;
 }): JSX.Element | null {
   const query = useAgencyInsights(selection, creatorId);
-  const control = <PeriodBar selection={selection} insights={query.data ?? null} onChange={onSelection} />;
+  const control = ownsPeriod ? (
+    <PeriodBar selection={selection} insights={query.data ?? null} onChange={onSelection} />
+  ) : undefined;
   const oneCreator = creatorId !== null;
   const title = oneCreator ? `Les chiffres de ${creatorName ?? 'la créatrice'}` : 'L’agence en chiffres';
 

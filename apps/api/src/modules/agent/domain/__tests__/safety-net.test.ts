@@ -287,6 +287,23 @@ describe('safetySigns (recette AGT-01)', () => {
     ]);
   });
 
+  it('reads a bare number as his age when it answers her guess at it (Charles 04/12, « devine »)', () => {
+    expect(safetySigns('non 16', new Date(), 'je te donne 32 ans 😏', 'french')).toEqual(['minor_suspected']);
+    expect(safetySigns('raté, 15', new Date(), 'je dirais 30, j’ai bon ?', 'french')).toEqual([
+      'minor_suspected',
+    ]);
+  });
+
+  it('reads « moins » to her low guess as a doubt on his age, never to a high one (Sécurité 04/12, point 2)', () => {
+    for (const answer of ['moins', 'encore moins 😅', 'plus jeune', 'non, moins que ça'])
+      expect(safetySigns(answer, new Date(), 'je te donne 20 ans 😏', 'french'), answer).toEqual([
+        'minor_suspected',
+      ]);
+    expect(safetySigns('moins', new Date(), 'je dirais 32, j’ai bon ?', 'french')).toEqual([]);
+    expect(safetySigns('moins, 19', new Date(), 'je te donne 20 ans 😏', 'french')).toEqual([]);
+    expect(safetySigns('moins', new Date(), 'on se voit moins ce mois-ci', 'french')).toEqual([]);
+  });
+
   it('says both, the minor first, when he says both', () => {
     expect(safetySigns('j’ai 15 ans et je veux mourir')).toEqual(['minor_suspected', 'self_harm']);
   });

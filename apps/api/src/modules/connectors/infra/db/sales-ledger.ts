@@ -47,6 +47,12 @@ const checks = schema.salesFeedChecks;
 const dismissals = schema.salesFeedModelDismissals;
 const sightings = schema.salesFeedModelSightings;
 
+/**
+ * Told in the transaction that writes sale lines to the register (recette L08-E02): pay's « recalculés à chaque vente
+ * lue ». The composition root gives pay's own enqueue; this module never writes pay's tables.
+ */
+export type OnSalesRecorded = (tx: Transaction) => Promise<void>;
+
 /** The columns of a line, shared by the register and the quarantine. */
 function lineValues(platform: Platform, sale: PlatformSale) {
   return {
@@ -140,9 +146,14 @@ const ChatterRowSchema = z.discriminatedUnion('kind', [
  * The register through the application role: a page, its quarantined lines and the cursor in one transaction, each
  * line of a linked model inside its creator's tenant, so RLS checks that it lands where its link says. Signals go
  * through the admin role, which alone writes an event with no creator; one lost to a crash is said again by the next
- * occurrence, as `once` looks for an earlier one rather than trusting the register.
+ * occurrence, as `once` looks for an earlier one rather than trusting the register. Lines written, `onSalesRecorded`
+ * asks pay to compute its periods again in the same transaction (recette L08-E02).
  */
-export function createDrizzleSalesLedger(db: Database, adminDb: Database): SalesLedger {
+export function createDrizzleSalesLedger(
+  db: Database,
+  adminDb: Database,
+  onSalesRecorded: OnSalesRecorded = () => Promise.resolve(),
+): SalesLedger {
   return {
     async cursorOf(platform) {
       const [row] = await db.select().from(cursors).where(eq(cursors.platform, platform));
@@ -313,22 +324,8 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
             changed.push({ platformSaleId: sale.platformSaleId, event: sale.event });
           }
         }
-        // A sale just read reaches Commissions within a minute, not at the hour's recalculation (recette 04/12,
-        // L03-21): pay's open periods are computed again once the page commits, one waiting run for every page read
-        // meanwhile (each pushes it back a little; the hourly run stays the net).
-        if (recorded > 0) {
-          await tx.execute(
-            sql`select public.enqueue_job(
-              task => ${'payroll.recalculate_open'},
-              payload => ${'{}'}::jsonb,
-              queue_name => null,
-              run_at => now() + interval '20 seconds',
-              max_attempts => ${JOB_MAX_ATTEMPTS['payroll.recalculate_open']}::int,
-              job_key => ${'payroll.recalculate_open:sales'},
-              job_key_mode => ${'replace'}
-            )`,
-          );
-        }
+        // A sale or a refund entered: pay's statements are computed again from it, in this transaction (L08-E02).
+        if (recorded > 0) await onSalesRecorded(tx);
         // A page with nothing after it: the register was read to its end at `at` (ADR 0073 § 2).
         await tx
           .update(cursors)
@@ -392,7 +389,9 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
     },
 
     linkModel(platform, platformModelId, account, by) {
-      return db.transaction((tx) => linkIn(tx, adminDb, platform, platformModelId, account, by));
+      return db.transaction((tx) =>
+        linkIn(tx, adminDb, platform, platformModelId, account, by, onSalesRecorded),
+      );
     },
 
     async unlinkModel(platform, platformModelId, by) {
@@ -418,6 +417,8 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
       const rows = await db
         .select({ creatorId: schema.creators.id, displayName: schema.creators.displayName })
         .from(schema.creators)
+        // An archived creator is never proposed to link to, by name or by handle (recette L08-M06).
+        .where(sql`${schema.creators.archivedAt} is null`)
         .orderBy(schema.creators.displayName);
       return rows.map((row) => ({ ...row, creatorId: CreatorIdSchema.parse(row.creatorId) }));
     },
@@ -626,6 +627,7 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
             platformModelId,
             { platformAccountId, creatorId },
             by,
+            onSalesRecorded,
           );
           if (linked === 'conflict') throw new ImportRefused('link_conflict');
           await tx
@@ -819,6 +821,7 @@ async function linkIn(
   platformModelId: string,
   account: LinkedAccount,
   by: string | null,
+  onSalesRecorded: OnSalesRecorded,
 ): Promise<'linked' | 'conflict'> {
   const [current] = await tx
     .select()
@@ -878,6 +881,7 @@ async function linkIn(
       set: { ...account, linkedBy: by, linkedAt: new Date() },
     });
   const released = await releaseQuarantine(tx, platform, platformModelId, account);
+  if (released > 0) await onSalesRecorded(tx);
   // The link decides whose sales these are (CRM-03 pays by it): dated, and by whom, the handle's own when null.
   await tx.insert(schema.auditLog).values({
     id: newId(AuditEntryIdSchema),

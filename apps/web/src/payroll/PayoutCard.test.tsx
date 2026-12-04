@@ -213,6 +213,33 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
     expect(await screen.findByText(/touche à l’argent/u)).toBeTruthy();
     expect(writes).toEqual([]);
   });
+  it('refuses a wrong IBAN at its field, before the password, and says why (recette L08-E01)', async () => {
+    confirmedUntil = null;
+    wrap(<MyPayoutCard memberId={MEMBER} zone="Europe/Paris" />);
+    await screen.findByText('À remplir');
+    fireEvent.click(screen.getByRole('radio', { name: 'Compte bancaire' }));
+    fillWho();
+    fireEvent.change(screen.getByLabelText('Téléphone de contact'), { target: { value: '+22900000002' } });
+    fireEvent.change(screen.getByLabelText('IBAN ou RIB'), { target: { value: 'FR76 1234 5678 9012' } });
+    fireEvent.change(screen.getByLabelText('Banque'), { target: { value: 'Banque imaginaire' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText('Un IBAN FR a 27 caractères : il en manque 11.')).toBeTruthy();
+    expect(screen.queryByText(/touche à l’argent/u)).toBe(null);
+    expect(writes).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('IBAN ou RIB'), {
+      target: { value: 'FR76 1234 5678 9012 3456 7890 123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/un caractère est faux/u)).toBeTruthy();
+    expect(writes).toEqual([]);
+
+    fireEvent.change(screen.getByLabelText('IBAN ou RIB'), {
+      target: { value: 'fr14 2004 1010 0505 0001 3m02 606' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/touche à l’argent/u)).toBeTruthy();
+  });
 });
 
 describe('Paie › « Marquer payé » : où le verser (ADR 0165)', () => {

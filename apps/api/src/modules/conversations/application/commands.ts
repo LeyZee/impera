@@ -140,7 +140,10 @@ export interface ConversationCommands {
    */
   settlePlacedDraft(input: Omit<ConversationCommand, 'userId'> & { draftId: DraftId }): Promise<void>;
   takeover(input: ConversationCommand & { reason?: string }): Promise<void>;
-  /** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). */
+  /**
+   * `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). « Annuler »
+   * of a cut is a release: a fan who still waits is answered by her at once (`endTakeover`, L02-15 and L08-C04).
+   */
   release(input: ConversationCommand & { note?: string }): Promise<void>;
   setMode(input: ConversationCommand & { mode: ConversationMode }): Promise<void>;
   /** « Il va mieux » (ADR 0088 § 7): the care mode closes; his frozen sales and « Rien d'explicite » stay set. */
