@@ -30,7 +30,7 @@ export function audienceOf(user: Me): HelpAudience {
  * essai »); the same guide stays whole in Moi › Aide (Réglages › Aide for the owner).
  */
 export const GUIDES_BESIDE: Readonly<Record<string, Partial<Record<HelpAudience, readonly string[]>>>> = {
-  '/': { owner: ['choisir-le-mode-de-l-ia'] },
+  '/': { owner: ['choisir-le-mode-de-l-ia', 'un-fan-a-l-age-douteux'], manager: ['un-fan-a-l-age-douteux'] },
   '/creatrices': { owner: ['mettre-une-creatrice-en-route'] },
   '/suivi/alertes': { owner: ['une-alerte-urgente'], manager: ['une-alerte'] },
   '/equipe/planning': { manager: ['construire-le-planning'] },
@@ -44,10 +44,14 @@ export const GUIDES_BESIDE: Readonly<Record<string, Partial<Record<HelpAudience,
   '/reglages/consommation-ia': { owner: ['surveiller-le-cout-de-l-ia'] },
   '/reglages/agents-connectes': { owner: ['brancher-un-agent-ia'] },
   '/reglages/telegram': { owner: ['publier-sur-son-canal'] },
+  '/reglages/regles-de-paie': { owner: ['ppv-achete-apres-le-shift'] },
   '/reglages/securite': { owner: ['ton-code-a-deux-facteurs'] },
-  '/planning': { chatter: ['echanger-un-shift', 'demander-un-conge', 'tes-shifts-dans-ton-calendrier'] },
+  '/planning': {
+    chatter: ['tes-dispos', 'echanger-un-shift', 'demander-un-conge', 'tes-shifts-dans-ton-calendrier'],
+  },
   '/commissions': { chatter: ['ta-commission-et-tes-factures'] },
   '/contenu': { creator: ['deposer-ton-contenu'] },
+  '/agenda': { creator: ['ta-semaine-de-tournage', 'tes-dispos-cam'] },
   '/moi/trophees': { chatter: ['ton-rang-et-ta-progression'] },
   '/moi/securite': { manager: ['ton-code-a-deux-facteurs'], chatter: ['ton-code-a-deux-facteurs'] },
   '/moi/liens': { creator: ['tes-liens'] },
