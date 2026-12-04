@@ -386,7 +386,7 @@ const traffic = createRoute({
     // A link that names a creator opens her links without moving the selector (A1, 27/11).
     const scoped = useScopedCreator(scopesCreators(user));
     const shown = creatrice !== undefined && !gone ? creatrice : scoped;
-    return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} />;
+    return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} picksInMenu={scopesCreators(user)} />;
   },
 });
 // Suivi › Fans became the first tab of each creator (écran des fans, maquette validée le 27/11): its address leads

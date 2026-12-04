@@ -553,7 +553,9 @@ function ToConfirmRow({
   const canAct = row.actions.length > 0;
   return (
     <li
-      className={canAct ? (isInvite ? 'sf-imp rv-row rv-inviting' : 'sf-imp rv-row') : 'sf-imp rv-row rv-own'}
+      className={
+        canAct ? (isInvite ? 'sf-imp rva-row rv-inviting' : 'sf-imp rva-row') : 'sf-imp rva-row rv-own'
+      }
     >
       {canAct && !isInvite ? (
         <input

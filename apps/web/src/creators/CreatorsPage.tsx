@@ -547,7 +547,8 @@ export function CreatorsPage({
     ? 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'
     : sheets.includes('agenda')
       ? 'Les créatrices qui te sont confiées. Ouvre-en une pour sa fiche.'
-      : 'Les créatrices qui te sont confiées. Ouvre-en une pour sa persona.';
+      : // Her whole sheet is the owner's and an active manager's (persona_full_forbidden): no promise of it here (L08-M10).
+        'Les créatrices qui te sont confiées.';
 
   return (
     <Page>
