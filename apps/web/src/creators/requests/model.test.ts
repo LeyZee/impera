@@ -68,6 +68,19 @@ describe('Créatrices › Demandes: what the screen says (MED-09)', () => {
     ]);
   });
 
+  it('moves a request whose drop the team said out to « Faites », out of « En cours » (recette L08-B06)', () => {
+    const out = dropOf({ state: 'ready', exportedAt: '2026-11-05T18:00:00.000Z' });
+    const published = requestOf({ dueOn: '2026-11-05', dropId: out.id });
+    const waiting = dropOf({ state: 'ready' });
+    const dropped = requestOf({ dueOn: '2026-11-07', dropId: waiting.id });
+    const groups = requestGroups(content([published, dropped], [out, waiting]), [], TODAY);
+    expect(groups.current.map((row) => [row.request.id, row.standing])).toEqual([[dropped.id, 'dropped']]);
+    expect(groups.done.map((row) => [row.request.id, row.standing, row.cancellable])).toEqual([
+      [published.id, 'done', false],
+    ]);
+    expect(groups.closed).toEqual([]);
+  });
+
   it('says « À refaire » of a request sent back to her, still the agency’s to cancel (trou 7 du 21/11)', () => {
     const back = requestOf({ redo: { sentence: 'Trop sombre', at: '2026-11-05T10:00:00.000Z' } });
     const [row] = requestGroups(content([back]), [], TODAY).current;

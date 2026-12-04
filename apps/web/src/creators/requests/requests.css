@@ -153,6 +153,12 @@
 .rq-state[data-tone='dropped']::before {
   background: var(--nv-success);
 }
+.rq-state[data-tone='done'] {
+  color: var(--nv-success);
+}
+.rq-state[data-tone='done']::before {
+  background: var(--nv-success);
+}
 
 .rq-reason {
   margin: 0;

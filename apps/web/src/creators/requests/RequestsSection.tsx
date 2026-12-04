@@ -69,7 +69,7 @@ export function RequestsSection({
       return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall" aria-busy="true" />;
     }
     const groups = requestGroups(content.data, structures.data ?? [], today);
-    if (groups.current.length === 0 && groups.closed.length === 0)
+    if (groups.current.length === 0 && groups.done.length === 0 && groups.closed.length === 0)
       return (
         <div className="nv-plate aa-empty">
           <p className="aa-empty__title">Aucune demande pour l’instant</p>
@@ -105,6 +105,18 @@ export function RequestsSection({
             </ul>
           )}
         </section>
+        {groups.done.length === 0 ? null : (
+          <section className="rq-group" aria-label="Faites">
+            <h3 className="nv-h3 rq-group__title">
+              Faites <span className="rq-count nv-num">{groups.done.length}</span>
+            </h3>
+            <ul className="rq-list">
+              {groups.done.map((row, index) => (
+                <RequestCard key={row.request.id} row={row} index={index} onCancel={null} />
+              ))}
+            </ul>
+          </section>
+        )}
         {groups.closed.length === 0 ? null : (
           <section className="rq-group" aria-label="Refusées ou annulées">
             <h3 className="nv-h3 rq-group__title">
