@@ -855,7 +855,7 @@ function DraftPanel({
                 disabled={pending || edited === null}
                 onClick={() => void copyForReveal()}
               >
-                {pending ? 'Envoi au serveur…' : placed ? 'Copier à nouveau' : 'Copier pour Reveal'}
+                {pending ? 'Copie…' : placed ? 'Copier à nouveau' : 'Copier pour Reveal'}
               </button>
             )}
             {sendable ? (

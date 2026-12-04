@@ -810,7 +810,11 @@ function Row({
             {creatorName === undefined ? null : (
               <span className="nv-tag nv-tag--declared tr-row__creator">{creatorName}</span>
             )}
-            {isNow ? <span className="nv-tag tr-row__now">Maintenant</span> : null}
+            {isNow ? (
+              <span className="nv-tag nv-tag--tint tr-row__now" style={{ '--_c': 'var(--nv-success)' }}>
+                Maintenant
+              </span>
+            ) : null}
           </span>
           <span className="nv-convo__preview">
             {line.band === null ? line.text : `${line.text} · ${line.band}`}

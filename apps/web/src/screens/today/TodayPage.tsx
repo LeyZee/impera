@@ -47,6 +47,7 @@ import {
   untilOf,
 } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { Chevron } from '@/screens/dashboard/parts';
 import { MyFortnightCard } from '@/screens/pay/MyFigures';
 import { useMembers } from '@/screens/team/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
@@ -367,7 +368,7 @@ function Hero({
         <Link to="/suivi" className="td-urgent nv-tap">
           <span className="nv-dot nv-tone--bad" aria-hidden="true" />
           {urgent === 1 ? '1 urgence à traiter d’abord' : `${String(urgent)} urgences à traiter d’abord`}
-          <span aria-hidden="true"> ›</span>
+          <Chevron className="td-urgent__go" />
         </Link>
       )}
       {state.kind === 'later' ? null : (

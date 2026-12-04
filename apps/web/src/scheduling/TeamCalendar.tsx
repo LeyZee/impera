@@ -66,14 +66,24 @@ const initialsOf = (name: string): string =>
  */
 const membersOf = (calendar: Calendar): Map<string, PlanningMember> =>
   new Map(
-    calendar.members
-      .toSorted((a, b) => a.id.localeCompare(b.id))
-      .map((member, index) => [
-        member.id,
-        member.color === null
-          ? { ...member, color: MEMBER_PALETTE[index % MEMBER_PALETTE.length]?.hex ?? null }
-          : member,
-      ]),
+    (() => {
+      // A colour someone chose in Équipe is never given to another (Design, 04/12): the free ones go first, and only a
+      // team larger than the palette shares one.
+      const chosen = new Set(
+        calendar.members.flatMap((member) => (member.color === null ? [] : [member.color.toLowerCase()])),
+      );
+      const free = MEMBER_PALETTE.map((one) => one.hex).filter((hex) => !chosen.has(hex.toLowerCase()));
+      const pool = free.length === 0 ? MEMBER_PALETTE.map((one) => one.hex) : free;
+      let next = 0;
+      return calendar.members
+        .toSorted((a, b) => a.id.localeCompare(b.id))
+        .map((member) => {
+          if (member.color !== null) return [member.id, member] as const;
+          const color = pool[next % pool.length] ?? null;
+          next += 1;
+          return [member.id, { ...member, color }] as const;
+        });
+    })(),
   );
 
 /** The agent's line under a creator's name, in its violet: what mode, what hours. */

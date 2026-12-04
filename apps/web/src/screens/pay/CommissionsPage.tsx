@@ -434,8 +434,8 @@ function Hero({
       <p className="py-hero__value nv-num nv-swap" key={statement.revision}>
         {amountText(words.amountMinor, 'EUR')}
       </p>
-      {statement.payableMinor === 0 || !cfa ? null : (
-        <p className="py-hero__note nv-num">{fcfaText(statement.payableMinor)}</p>
+      {words.amountMinor === 0 || !cfa ? null : (
+        <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
       )}
       {words.notes.map((note) => (
         <p key={note} className="py-hero__note nv-num">
@@ -830,8 +830,8 @@ function MyStatementDialog({
               <div className="py-hero">
                 <p className="py-hero__label">{words.label}</p>
                 <p className="py-hero__value nv-num">{amountText(words.amountMinor, 'EUR')}</p>
-                {statement.payableMinor === 0 || !cfa ? null : (
-                  <p className="py-hero__note nv-num">{fcfaText(statement.payableMinor)}</p>
+                {words.amountMinor === 0 || !cfa ? null : (
+                  <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
                 )}
               </div>
               {words.notes.map((note) => (
