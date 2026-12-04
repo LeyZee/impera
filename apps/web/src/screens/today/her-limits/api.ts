@@ -28,14 +28,17 @@ export function useMyLimits(): UseQueryResult<CreatorLimits> {
   return useQuery({ queryKey: MINE_KEY, queryFn: () => readLimits('/v1/creator-space/limits'), retry: 1 });
 }
 
-/** `GET /v1/creators/:id/limits`: what a chatter on shift reads of her. */
+/**
+ * `GET /v1/creators/:id/limits`: what a chatter on shift reads of her, read again every minute like the rest of
+ * Aujourd'hui: an absence she sets or cancels reaches him within the minute, as her screen promises (recette L08-A04).
+ */
 export function useCreatorLimits(creatorId: CreatorId | null): UseQueryResult<CreatorLimits> {
   return useQuery({
     queryKey: ['creator-limits', creatorId],
     queryFn: () => readLimits(`/v1/creators/${String(creatorId)}/limits`),
     enabled: creatorId !== null,
     retry: 1,
-    refetchInterval: 600_000,
+    refetchInterval: 60_000,
   });
 }
 
