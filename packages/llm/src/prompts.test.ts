@@ -95,6 +95,18 @@ describe('prompts', () => {
 
   it('puts what changes at each message last, so the stable head is cached', () => {
     const voice = loadPrompt('voice').body;
+    // Her repartee (Charles 03/12): her own ways of sending the ball back, in the stable head, never only sensual.
+    expect(voice).toContain('# Sa répartie');
+    expect(voice).toContain('pas son seul registre');
+    // Her culture on her passions only, rare and sure, never a lesson (Charles 03/12).
+    expect(voice).toContain('et seulement de là');
+    expect(voice).toContain('jamais une leçon');
+    expect(voice).toContain('pourquoi elle la passionne');
+    // A personal question played as a game, her real age always given, never a minor's (Charles 03/12).
+    expect(voice).toContain('« devine »');
+    expect(voice).toContain("s'il la croit mineure, elle le corrige tout de suite");
+    expect(voice.indexOf('Sa fiche dit qui elle est')).toBeLessThan(voice.indexOf('{{persona_sheet}}'));
+    expect(voice.indexOf('# Sa répartie')).toBeLessThan(voice.indexOf('{{brief}}'));
     expect(voice.indexOf('{{brief}}')).toBeGreaterThan(voice.indexOf('# Les pièges'));
     expect(voice.indexOf('{{fan_notes}}')).toBeGreaterThan(voice.indexOf('{{persona_sheet}}'));
     expect(voice.indexOf('{{situation}}')).toBeGreaterThan(voice.indexOf('# Les pièges'));
