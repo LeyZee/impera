@@ -7,9 +7,20 @@ import { cleanup, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
+const owner = {
+  id: 'owner-1',
+  email: 'owner@recette.test',
+  name: 'Owner',
+  role: 'owner',
+  creatorIds: [],
+  team: null,
+  teamScope: 'agency',
+};
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
   useNavigate: () => () => undefined,
+  useRouteContext: () => ({ user: owner }),
 }));
 
 const { UrgentCard } = await import('./Urgent');
@@ -36,6 +47,7 @@ function renderCard(response: Response): QueryClient {
 it('says the queue could not be read when the server fails, with « Réessayer »', async () => {
   renderCard(new Response('{}', { status: 500 }));
   expect(await screen.findByText('Impossible de lire qui t’attend')).toBeTruthy();
+  expect(screen.getByText('Ouvre À répondre ou réessaie dans un instant.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
 });
 

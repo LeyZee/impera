@@ -1,12 +1,13 @@
 import type { CreatorTodo } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useRouteContext } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { Chevron } from '../parts';
 
 import { lengthOf } from '@/scheduling/time';
 import { todosAcrossQuery } from '@/screens/tracking/api';
+import { railLabel, railOf } from '@/shell/nav';
 import { Failure } from '@/shell/states';
 
 /** At most this many lines: the rest one tap away, in Suivi. */
@@ -22,10 +23,11 @@ const SHOWN = 3;
 export function UrgentCard({ opensTracking }: { opensTracking: boolean }): JSX.Element | null {
   const query = useQuery({ ...todosAcrossQuery, enabled: opensTracking });
   const navigate = useNavigate();
+  const { user } = useRouteContext({ from: '__root__' });
   if (opensTracking && query.isError && query.data === undefined) {
     return (
       <Failure title="Impossible de lire qui t’attend" onRetry={() => void query.refetch()}>
-        Ouvre Suivi ou réessaie dans un instant.
+        {`Ouvre ${railLabel(railOf(user), '/suivi')} ou réessaie dans un instant.`}
       </Failure>
     );
   }
