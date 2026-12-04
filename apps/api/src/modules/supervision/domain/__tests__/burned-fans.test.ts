@@ -263,7 +263,7 @@ describe('a bounded read (Sécurité, #1176)', () => {
     expect(known.burns).toMatchObject([{ kind: 'certain', reason: 'complaint' }]);
   });
 
-  it('counts an invented agency of 3,000 fans with 120 messages each in well under a second', () => {
+  it('counts an invented agency of 3,000 fans with 120 messages each without the per-message cost it once had (14 s)', () => {
     const many: BurnFan[] = Array.from({ length: 3000 }, (_, n) =>
       fan(
         Array.from({ length: 120 }, (__, k) =>
@@ -284,7 +284,8 @@ describe('a bounded read (Sécurité, #1176)', () => {
       now: at(1000),
       timeZone: zone,
     });
-    expect(performance.now() - started).toBeLessThan(1500);
+    // A guard against the old per-message cost (14 s), with room for a slow CI runner (1.6 s seen on 04/12).
+    expect(performance.now() - started).toBeLessThan(5000);
     expect(result).toMatchObject({ state: 'counted', ai: { held: 3000 } });
   });
 });
