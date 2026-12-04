@@ -1,4 +1,4 @@
-import type { CreatorId, CreatorSummary, PreparedScriptView } from '@impera/contracts';
+import type { CreatorId, CreatorSummary, Me, PreparedScriptView } from '@impera/contracts';
 import { Link, useBlocker, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 
@@ -664,7 +664,7 @@ function CreatorAgentSwitch({
   user,
 }: {
   creator: CreatorSummary;
-  user: { readonly role: string; readonly teamScope: string | null };
+  user: Pick<Me, 'role' | 'teamScope' | 'team'>;
 }): JSX.Element | null {
   const overview = useCreatorsOverview();
   // Her card says whether a persona is active for her, to every reader; the owner's « Mise en route » too (PRO1-03).
