@@ -57,11 +57,11 @@ export const IdeaDropCategorySchema = DropCategorySchema.exclude(['script']);
 export type IdeaDropCategory = z.infer<typeof IdeaDropCategorySchema>;
 
 /**
- * The categories that leave for a public output (ADR 0055 § 1: feed, stories, Instagram, Telegram), where « jamais de
- * nu » holds. A script and a relance go to one fan, behind a payment or in a conversation.
+ * The categories that leave for a public output (ADR 0055 § 1: public feed video, stories, Instagram, Telegram), where
+ * « jamais de nu » holds. A script and a relance go to one fan, behind a payment or in a conversation; a feed session
+ * is for her subscribers, as the Reveal plan says (§ 5; recette L08-B01, 04/12).
  */
 export const PUBLIC_DROP_CATEGORIES: ReadonlySet<DropCategory> = new Set([
-  'feed_shoot',
   'feed_video',
   'reveal_story',
   'instagram_story',
