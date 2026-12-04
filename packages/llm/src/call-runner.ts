@@ -160,10 +160,12 @@ export function classify(error: unknown): Classified {
         ...(wait !== undefined && { retryAfterMs: wait }),
       };
     }
-    // No HTTP answer at all (DNS, connection refused or reset): the provider never got the request, so it bills
-    // nothing; counted as unavailable, never at the estimate of a call it may have billed (grande recette 04/12).
-    if (status === undefined) return { outcome: 'unavailable', isTransient: true, message: 'network' };
-    return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status)}` };
+    // No connection made at all (DNS, refused, unreachable): the provider never got the request, so it bills nothing;
+    // counted as unavailable, never at the estimate of a call it may have billed (grande recette 04/12). A connection
+    // cut after the request left may have been billed: it keeps the estimate (relecture Sécurité).
+    if (status === undefined && neverConnected(error))
+      return { outcome: 'unavailable', isTransient: true, message: 'network' };
+    return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status ?? '?')}` };
   }
   if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     return { outcome: 'timeout', isTransient: true, message: 'timeout' };
@@ -524,4 +526,25 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     }
     return err({ code: 'all_models_failed', attempts });
   };
+}
+
+/** The system codes of a connection never made: the request did not leave this machine. */
+const NOT_CONNECTED = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+/** Whether an error, or one of its causes, says the connection was never made. */
+function neverConnected(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    const code: unknown = Reflect.get(current, 'code');
+    if (typeof code === 'string' && NOT_CONNECTED.has(code)) return true;
+    current = current.cause;
+  }
+  return false;
 }

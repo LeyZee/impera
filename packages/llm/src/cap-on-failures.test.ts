@@ -39,8 +39,8 @@ const INPUT: VoiceInput = {
   },
 };
 
-/** What `fetch` throws when the host is down (DNS, refused connection): the SDK wraps it, no status, retryable. */
-const networkDown = (): MockLanguageModelV4 =>
+/** What `fetch` throws on a failed connection: the SDK wraps it, no status, retryable; `code` says which failure. */
+const networkFails = (code: string): MockLanguageModelV4 =>
   new MockLanguageModelV4({
     doGenerate: () =>
       Promise.reject(
@@ -49,9 +49,11 @@ const networkDown = (): MockLanguageModelV4 =>
           url: 'https://example.invalid',
           requestBodyValues: {},
           isRetryable: true,
+          cause: new TypeError('fetch failed', { cause: Object.assign(new Error(code), { code }) }),
         }),
       ),
   });
+const networkDown = (): MockLanguageModelV4 => networkFails('ECONNREFUSED');
 
 const ok = (usage: typeof USAGE | typeof NO_USAGE = USAGE): MockLanguageModelV4 =>
   new MockLanguageModelV4({
@@ -89,6 +91,14 @@ describe('the daily cap when a provider fails', () => {
     expect(records.map((r) => r.outcome)).toEqual(['unavailable', 'unavailable', 'unavailable', 'ok']);
     const realEur = (records.at(-1)?.costUsd ?? 0) / DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur;
     expect(budgetStatus(DEFAULT_LLM_CONFIG.dailyBudget, 25, log, at()).spentEur).toBeCloseTo(realEur, 10);
+  });
+
+  it('counts the estimate for a connection cut after the request left: it may have been billed', async () => {
+    const { gateway, log, at } = setup({ xai: networkFails('ECONNRESET'), mistral: ok() });
+    await gateway.voice(INPUT);
+    const records = log.since(new Date(0));
+    expect(records.slice(0, 3).map((r) => r.outcome)).toEqual(['error', 'error', 'error']);
+    expect(budgetStatus(DEFAULT_LLM_CONFIG.dailyBudget, 25, log, at()).spentEur).toBeGreaterThan(0.1);
   });
 
   it('counts the prudent estimate for an answer that says no usage, never a free call', async () => {
