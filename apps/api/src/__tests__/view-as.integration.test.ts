@@ -4,11 +4,13 @@ import {
   MeSchema,
   newId,
   TeamMemberIdSchema,
+  VIEW_AS_HEADER,
   ViewAsOpenedSchema,
+  ViewAsSessionIdSchema,
   ViewAsSettingsSchema,
   type TeamMember,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withAdmin } from '@impera/db';
+import { eq, schema, sql, withAdmin } from '@impera/db';
 import type { LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -83,6 +85,32 @@ describe('« Voir comme » : l’écran d’un membre, en lecture seule (EQ-19)'
       .where(eq(schema.teamMembers.id, member.id));
   const views = () =>
     team.test.admin.db.select().from(schema.viewAsSessions).orderBy(schema.viewAsSessions.openedAt);
+  /** A call of a page that believes it is in the view `viewId`, as the dashboard's guard makes it. */
+  const named = (method: 'GET' | 'PUT', url: string, cookie: string, viewId: string, payload?: object) =>
+    team.server.inject({
+      method,
+      url: `/v1${url}`,
+      headers: { cookie, origin: DASHBOARD_ORIGIN, [VIEW_AS_HEADER]: viewId },
+      ...(payload !== undefined && { payload }),
+    });
+  const gone = (response: LightMyRequestResponse) => [response.statusCode, refusal(response).code];
+  const endedBy = async (viewId: string) =>
+    (
+      await team.test.admin.db
+        .select({ endedBy: schema.viewAsSessions.endedBy })
+        .from(schema.viewAsSessions)
+        .where(eq(schema.viewAsSessions.id, viewId))
+    )[0]?.endedBy;
+  const creatorsOf = (userId: string, creatorIds: readonly string[]) =>
+    team.test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [...creatorIds] })
+      .where(eq(schema.user.id, userId));
+  const expire = (viewId: string) =>
+    team.test.admin.db
+      .update(schema.viewAsSessions)
+      .set({ openedAt: sql`now() - interval '31 minutes'`, expiresAt: sql`now() - interval '1 minute'` })
+      .where(eq(schema.viewAsSessions.id, viewId));
   const sessionsOf = async (userId: string) =>
     (await team.test.admin.db.select().from(schema.session).where(eq(schema.session.userId, userId))).length;
 
@@ -243,7 +271,6 @@ describe('« Voir comme » : l’écran d’un membre, en lecture seule (EQ-19)'
       [
         'DELETE /v1/mcp',
         'POST /v1/auth/passkey/verify-authentication',
-        'POST /v1/auth/password-reset',
         'POST /v1/auth/password-reset/inspect',
         'POST /v1/auth/password-reset/redeem',
         'POST /v1/auth/sign-in/email',
@@ -350,14 +377,78 @@ describe('« Voir comme » : l’écran d’un membre, en lecture seule (EQ-19)'
     expect((await me(team.owner)).role).toBe('owner');
   });
 
+  it('refuses a manager a chatter who holds a creator outside her list, at the opening and while she looks', async () => {
+    await creatorsOf(mona.userId, [team.anna]);
+    const { code, details } = refusal(await open(monaCookie, theo));
+    expect([code, details['refusal']]).toEqual(['view_as_forbidden', 'outside_creators']);
+    // Away, his session reads no creator, but they are still his: the rule weighs them all the same.
+    await status(theo, 'on_leave');
+    expect(refusal(await open(monaCookie, theo)).details['refusal']).toBe('outside_creators');
+    await status(theo, 'active');
+    // The owner holds them all.
+    expect((await open(team.owner, theo)).statusCode).toBe(201);
+    expect((await leave(team.owner)).statusCode).toBe(204);
+    // On her creators only, she sees him; a creator given to him while she looks ends the view at once.
+    await creatorsOf(theo.userId, [team.anna]);
+    const opened = ViewAsOpenedSchema.parse((await open(monaCookie, theo)).json());
+    expect((await me(monaCookie)).id).toBe(theo.userId);
+    await creatorsOf(theo.userId, [team.anna, team.bea]);
+    expect((await me(monaCookie)).id).toBe(mona.userId);
+    expect(await endedBy(opened.viewId)).toBe('revoked');
+    await creatorsOf(mona.userId, [team.anna, team.bea]);
+  });
+
+  it('serves nothing to a page that still names a view that ended, neither a read nor a write', async () => {
+    const settings = async () =>
+      ViewAsSettingsSchema.parse((await send('GET', '/view-as/settings', team.owner)).json());
+    const before = await settings();
+    const change = { minutes: before.minutes === 20 ? 25 : 20 };
+    // Open and named, the page reads the member; any other id is refused.
+    let opened = ViewAsOpenedSchema.parse((await open(team.owner, theo)).json());
+    expect(MeSchema.parse((await named('GET', '/me', team.owner, opened.viewId)).json()).id).toBe(
+      theo.userId,
+    );
+    expect(gone(await named('GET', '/me', team.owner, newId(ViewAsSessionIdSchema)))).toEqual([
+      410,
+      'view_as_gone',
+    ]);
+    // Over its time: nothing as the member, nothing as the owner, and the write the owner's rights would allow is not made.
+    await expire(opened.viewId);
+    expect(gone(await named('GET', '/me', team.owner, opened.viewId))).toEqual([410, 'view_as_gone']);
+    expect(gone(await named('PUT', '/view-as/settings', team.owner, opened.viewId, change))).toEqual([
+      410,
+      'view_as_gone',
+    ]);
+    expect(await endedBy(opened.viewId)).toBe('expired');
+    // Closed by the job while the page still shows it.
+    opened = ViewAsOpenedSchema.parse((await open(team.owner, theo)).json());
+    await expire(opened.viewId);
+    const { closeExpiredViewsUnscoped } = await import('../view-as');
+    expect(await closeExpiredViewsUnscoped(team.app.adminDb.db)).toBe(1);
+    expect(gone(await named('GET', '/team/members', team.owner, opened.viewId))).toEqual([
+      410,
+      'view_as_gone',
+    ]);
+    expect(gone(await named('PUT', '/view-as/settings', team.owner, opened.viewId, change))).toEqual([
+      410,
+      'view_as_gone',
+    ]);
+    // Revoked: the manager is suspended while she looks.
+    opened = ViewAsOpenedSchema.parse((await open(monaCookie, theo)).json());
+    await status(mona, 'suspended');
+    expect(gone(await named('GET', '/me', monaCookie, opened.viewId))).toEqual([410, 'view_as_gone']);
+    expect(gone(await named('PUT', '/view-as/settings', monaCookie, opened.viewId, change))).toEqual([
+      410,
+      'view_as_gone',
+    ]);
+    expect(await endedBy(opened.viewId)).toBe('revoked');
+    await status(mona, 'active');
+    // Nothing was written, and the page that reloads, naming no view, is the owner's own again.
+    expect(await settings()).toEqual(before);
+    expect((await me(team.owner)).role).toBe('owner');
+  });
+
   it('ends at once when the viewer or the member is no longer who the rule asks', async () => {
-    const endedBy = async (viewId: string) =>
-      (
-        await team.test.admin.db
-          .select({ endedBy: schema.viewAsSessions.endedBy })
-          .from(schema.viewAsSessions)
-          .where(and(eq(schema.viewAsSessions.id, viewId)))
-      )[0]?.endedBy;
     // The manager is suspended while she looks.
     let opened = ViewAsOpenedSchema.parse((await open(monaCookie, theo)).json());
     await status(mona, 'suspended');

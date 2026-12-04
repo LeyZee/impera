@@ -45,13 +45,9 @@
 .va-band__leave {
   flex: none;
 }
-/* On the phone the band holds one line: the short name, « lecture seule », « Revenir ». */
+/* On the phone the band says the short of it, « Vu comme Julien · lecture seule », whole: on two lines if a long name
+   asks for it, « Revenir » kept on the right (recette Design 04/12). */
 @media (max-width: 699px) {
-  .va-band__text {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
   .va-band__long,
   .va-band__until {
     display: none;

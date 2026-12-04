@@ -142,6 +142,10 @@ describe('« Aller à… »', () => {
     expect(viewableMembers(MANAGER, [julien, mona, marc, maxime]).map((m) => m.displayName)).toEqual([
       'Julien Démo',
     ]);
+    // A chatter who holds a creator the manager does not: absent too, the server would refuse it.
+    const wider = TeamMemberSchema.parse({ ...julien, creatorIds: [creators[1]?.id] });
+    const holding = { ...MANAGER, creatorIds: [creators[0]?.id ?? ''] };
+    expect(viewableMembers(holding, [julien, wider]).map((m) => m.id)).toEqual([julien.id]);
     const asManager = gotoGroups('ma', sources({ viewer: MANAGER }));
     expect(asManager.find((g) => g.kind === 'viewAs')).toBeUndefined();
     const asOwner = flatRows(gotoGroups('ma', sources())).filter((row) => row.kind === 'viewAs');

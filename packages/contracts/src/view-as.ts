@@ -26,16 +26,28 @@ export const VIEW_AS_REFUSALS = [
   'not_a_member',
   /** A manager sees a chatter's screen only, never another manager's. */
   'not_a_chatter',
+  /**
+   * A manager sees a chatter's screen only when every creator of the chatter is one of his: the view would otherwise
+   * open him a creator he does not hold. Refused, never narrowed to the creators they share (Sécurité, 04/12).
+   */
+  'outside_creators',
 ] as const;
 export type ViewAsRefusal = (typeof VIEW_AS_REFUSALS)[number];
 
 /** What the rule reads of the two accounts. */
 export interface ViewAsFacts {
-  readonly viewer: { readonly userId: string; readonly scope: TeamScope };
+  readonly viewer: {
+    readonly userId: string;
+    readonly scope: TeamScope;
+    /** The creators the viewer holds; read for a manager only, the owner holds them all. */
+    readonly creatorIds: readonly string[];
+  };
   readonly target: {
     readonly userId: string;
     readonly role: UserRole;
     readonly team: { readonly role: TeamRole; readonly status: TeamMemberStatus } | null;
+    /** Every creator given to the member, whether or not he is at work now (away, between two shifts). */
+    readonly creatorIds: readonly string[];
   };
 }
 
@@ -46,6 +58,8 @@ export function viewAsRefusal({ viewer, target }: ViewAsFacts): ViewAsRefusal | 
   if (target.role !== 'operator' || target.team === null || target.team.status === 'left')
     return 'not_a_member';
   if (viewer.scope === 'agency' && target.team.role !== 'chatter') return 'not_a_chatter';
+  if (viewer.scope === 'agency' && target.creatorIds.some((id) => !viewer.creatorIds.includes(id)))
+    return 'outside_creators';
   return null;
 }
 
@@ -70,7 +84,16 @@ export type ViewAsOpened = z.infer<typeof ViewAsOpenedSchema>;
 export const ViewAsSettingsSchema = z.strictObject({ minutes: ViewAsMinutesSchema });
 export type ViewAsSettings = z.infer<typeof ViewAsSettingsSchema>;
 
+/**
+ * The header the page sends on every call while it believes it is in a view, with that view's id: a view that ended
+ * in between (its time, a revocation, the job) is then refused with `view_as_gone`, never served with the viewer's own
+ * rights to a screen that still says « Vu comme » (Sécurité, 04/12).
+ */
+export const VIEW_AS_HEADER = 'x-impera-view';
+
 export const VIEW_AS_ERROR_CODES = [
+  /** The page names a view no longer open on this session: nothing is served, the page goes back to the account. */
+  'view_as_gone',
   /** The viewer may not see this screen (`VIEW_AS_REFUSALS`, in `details.refusal`). */
   'view_as_forbidden',
   /** No such member. */

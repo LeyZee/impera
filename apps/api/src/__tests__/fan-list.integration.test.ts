@@ -444,7 +444,7 @@ describe('GET /v1/fans, every fan of a creator for the agency (ADR 0124)', () =>
       server.inject({
         method: 'GET',
         url: `/v1/fans/goto?${new URLSearchParams({ q }).toString()}`,
-        headers: { origin: DASHBOARD_ORIGIN, cookie: who === null ? undefined : cookies.get(who) },
+        headers: { origin: DASHBOARD_ORIGIN, ...(who === null ? {} : { cookie: cookies.get(who) ?? '' }) },
       });
     const found = async (who: Who, q: string) => {
       const answer = await goto(who, q);

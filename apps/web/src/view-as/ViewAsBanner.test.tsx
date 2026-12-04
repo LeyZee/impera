@@ -40,7 +40,7 @@ describe('the band of « Voir comme »', () => {
     const band = screen.getByRole('status', { name: 'Voir comme, lecture seule' });
     expect(band.classList.contains('va-band')).toBe(true);
     expect(band.textContent).toMatch(/Tu vois comme Julien Démo, chatteur/u);
-    expect(band.textContent).toMatch(/Tu vois comme Julien/u);
+    expect(band.textContent).toMatch(/Vu comme Julien/u);
     expect(band.textContent).toMatch(/· lecture seule/u);
     expect(screen.getByRole('button', { name: /Revenir à mon compte/u })).toBeTruthy();
   });

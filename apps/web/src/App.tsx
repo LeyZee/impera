@@ -84,7 +84,8 @@ export function App(): JSX.Element {
           const viewing = current.user.viewAs !== null;
           // A view (EQ-19): from here the page sends no write, before any screen opens. This device stays the
           // viewer's: nothing of the member is subscribed, claimed nor kept on it.
-          if (viewing && !isViewing.current) installReadOnlyGuard();
+          if (current.user.viewAs !== null && !isViewing.current)
+            installReadOnlyGuard(current.user.viewAs.viewId);
           isViewing.current = viewing;
           if (!viewing) {
             void refreshPushSubscription();

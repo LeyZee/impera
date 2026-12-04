@@ -30,6 +30,7 @@ import {
   TeamMembershipSchema,
   UserIdSchema,
   UserRoleSchema,
+  VIEW_AS_HEADER,
   type CurrentUser,
   type Me,
   type PasskeyErrorCode,
@@ -717,6 +718,24 @@ class ViewAsReadOnly extends DomainError {
   }
 }
 
+/**
+ * The page names a view that is no longer open on its session (over, revoked, closed by the job, or another one): it is
+ * served nothing, neither as the member nor as the viewer, and goes back to the viewer's account on its own.
+ */
+class ViewAsGone extends DomainError {
+  constructor() {
+    super('view_as_gone', 'La vue est terminée : retour à ton compte');
+  }
+}
+
+/** The view the page believes it is in, from `VIEW_AS_HEADER`, or `null` when it names none. */
+function namedViewOf(request: FastifyRequest): string | null {
+  const named = request.headers[VIEW_AS_HEADER];
+  if (named === undefined) return null;
+  // Sent twice, or empty: no view it can be, refused like a view that ended.
+  return typeof named === 'string' ? named : '';
+}
+
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
@@ -840,6 +859,9 @@ export function createRequireRole(
       // « Voir comme » (EQ-19): while a view is open on this session, the request is the member's, read only. Decided
       // here, from the server's row, for every guarded route at once: no route chooses, no parameter asks.
       const seen = await views(own.sessionId, own);
+      // The page still shows a view that ended in between: never its own rights under a band that says otherwise.
+      const believed = namedViewOf(request);
+      if (believed !== null && believed !== seen?.state.viewId) throw new ViewAsGone();
       if (seen !== null) {
         if (!isShownInAView(request.method, request.routeOptions.url ?? request.url))
           throw new ViewAsReadOnly();

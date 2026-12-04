@@ -135,11 +135,12 @@ export function viewableMembers(viewer: Me, members: readonly TeamMember[]): Tea
   return members.filter(
     (member) =>
       viewAsRefusal({
-        viewer: { userId: viewer.id, scope: viewer.teamScope },
+        viewer: { userId: viewer.id, scope: viewer.teamScope, creatorIds: viewer.creatorIds },
         target: {
           userId: member.userId,
           role: 'operator',
           team: { role: member.teamRole, status: member.status },
+          creatorIds: member.creatorIds,
         },
       }) === null,
   );

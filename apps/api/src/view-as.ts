@@ -41,6 +41,7 @@ class ViewAsForbidden extends DomainError {
       not_allowed: 'Réservé au propriétaire et aux managers actifs',
       not_a_member: 'Ce compte n’est pas un membre de l’équipe',
       not_a_chatter: 'Un manager voit l’écran d’un chatteur seulement',
+      outside_creators: 'Ce chatteur tient une créatrice qui n’est pas dans ta liste',
     };
     super('view_as_forbidden', message[refusal], { details: { refusal } });
   }
@@ -76,16 +77,39 @@ function scopeOfViewer(viewer: {
   return viewer.membership?.teamScope ?? 'self';
 }
 
-/** Why this viewer may not see this member's screen right now, or `null`. */
-function refusalFor(
+/**
+ * Every creator given to an account, from its row: an away chatter's session reads none, a chatter at work reads them
+ * as routed, but the view must weigh all of them, whatever the hour (Sécurité, 04/12).
+ */
+async function assignedCreatorsOf(db: Database, userId: string): Promise<readonly string[]> {
+  const [row] = await db
+    .select({ creatorIds: schema.user.creatorIds })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  return row?.creatorIds ?? [];
+}
+
+/**
+ * Why this viewer may not see this member's screen right now, or `null`. A manager's own list is his `creatorIds`
+ * (his scope `agency` keeps them there); the member's is read from his row.
+ */
+async function refusalFor(
+  adminDb: Database,
   viewer: { user: CurrentUser; membership: { teamScope: TeamScope } | null },
   target: ResolvedActor | null,
   targetUserId: string,
-): ViewAsRefusal | null {
+): Promise<ViewAsRefusal | null> {
   if (target === null) return viewer.user.id === targetUserId ? 'self' : 'not_a_member';
+  const scope = scopeOfViewer(viewer);
   return viewAsRefusal({
-    viewer: { userId: viewer.user.id, scope: scopeOfViewer(viewer) },
-    target: { userId: target.user.id, role: target.user.role, team: target.membership.team },
+    viewer: { userId: viewer.user.id, scope, creatorIds: viewer.user.creatorIds },
+    target: {
+      userId: target.user.id,
+      role: target.user.role,
+      team: target.membership.team,
+      // Read only where the rule weighs it: the owner holds every creator.
+      creatorIds: scope === 'agency' ? await assignedCreatorsOf(adminDb, targetUserId) : [],
+    },
   });
 }
 
@@ -156,7 +180,8 @@ export function createViewReader(
     if (row.expiresAt.getTime() <= now().getTime()) return close('expired');
     if (row.viewerUserId !== viewer.user.id) return close('revoked');
     const target = await resolveActor(db, shiftCreators, row.targetUserId);
-    if (target === null || refusalFor(viewer, target, row.targetUserId) !== null) return close('revoked');
+    if (target === null || (await refusalFor(adminDb, viewer, target, row.targetUserId)) !== null)
+      return close('revoked');
     return {
       actor: target,
       state: {
@@ -230,7 +255,7 @@ async function openViewUnscoped(
     .where(eq(schema.teamMembers.id, input.memberId));
   if (member === undefined) throw new ViewAsMemberNotFound();
   const target = await resolveActor(db, shiftCreators, member.userId);
-  const refusal = refusalFor(input.viewer, target, member.userId);
+  const refusal = await refusalFor(adminDb, input.viewer, target, member.userId);
   if (refusal !== null) throw new ViewAsForbidden(refusal);
   return withAdmin(adminDb, async (tx) => {
     const minutes = await minutesOf(tx);

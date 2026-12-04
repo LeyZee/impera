@@ -70,7 +70,7 @@ export function ViewAsBanner({ user }: { user: Me }): JSX.Element | null {
           <span className="va-band__long">
             Tu vois comme {user.name}, {role}
           </span>
-          <span className="va-band__short">Tu vois comme {first}</span>
+          <span className="va-band__short">Vu comme {first}</span>
         </span>{' '}
         <span className="va-band__mode">· lecture seule</span>{' '}
         <span className="va-band__until">
