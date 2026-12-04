@@ -654,10 +654,15 @@ function Week({
       </p>
       {leaves}
       {earlier.length === 0 ? null : (
-        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier">
+        // A report due is the page's one action: the fold opens on it, said in the amber of « À faire » (L03-06).
+        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier" open={foldSum !== ''}>
           <summary>
             <span className="nv-disclosure__title">Plus tôt cette semaine ({earlierCount})</span>
-            {foldSum === '' ? null : <span className="nv-disclosure__sum">{foldSum}</span>}
+            {foldSum === '' ? null : (
+              <span className="nv-disclosure__sum" data-tone="due">
+                {foldSum}
+              </span>
+            )}
           </summary>
           <div className="nv-disclosure__body sc-mine">
             {earlier.map((one, index) => daySection(one, index))}

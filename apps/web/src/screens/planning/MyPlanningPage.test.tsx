@@ -445,10 +445,12 @@ describe('the chatter’s Planning', () => {
     await screen.findByRole('region', { name: 'Aujourd’hui' });
     const fold = await screen.findByText('Plus tôt cette semaine (2)');
     const details = fold.closest('details');
-    expect(details?.open).toBe(false);
     await waitFor(() => {
       expect(text(details?.querySelector('summary'))).toContain('1 rapport à faire');
     });
+    // A report due opens the fold on it, said in amber (recette 04/12, L03-06).
+    expect(details?.open).toBe(true);
+    expect(details?.querySelector('.nv-disclosure__sum')?.getAttribute('data-tone')).toBe('due');
     // Today comes before nothing: the folded days sit above it, out of the way.
     expect(details?.compareDocumentPosition(screen.getByRole('region', { name: 'Aujourd’hui' }))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -592,6 +594,8 @@ describe('the chatter’s Planning', () => {
     expect(text(asks)).toContain('Tu prendrais');
     expect(text(asks)).toContain('ven. 30 oct. · 19 h – 1 h · Nora Vidal');
     expect(text(asks)).toContain('Tu peux me remplacer ?');
+    // « Mes échanges » counts it too, never « Aucun » (recette 04/12, L03-07).
+    expect(text(screen.getByText('Mes échanges').closest('summary'))).toContain('1 reçu, à répondre en haut');
     fireEvent.click(within(asks).getByRole('button', { name: 'Accepter' }));
     expect(text(await screen.findByRole('status'))).toContain(
       'Cet échange ne tient plus : un des shifts a commencé, a été annulé ou a changé de mains.',
@@ -801,6 +805,9 @@ describe('the chatter’s Planning', () => {
     expect(text(panel)).toContain('Du mar. 3 nov. au jeu. 5 nov., 3 jours.');
     fireEvent.change(within(panel).getByLabelText('Dernier jour'), { target: { value: '2026-12-10' } });
     expect(text(panel)).toContain('Un congé dure 31 jours au plus');
+    // Typed a few days before the first, the last day read next year's: said as an end before the start (L03-04).
+    fireEvent.change(within(panel).getByLabelText('Dernier jour'), { target: { value: '2027-10-30' } });
+    expect(text(panel)).toContain('Le dernier jour vient après le premier.');
     expect(within(panel).getByRole('button', { name: 'Envoyer la demande' }).hasAttribute('disabled')).toBe(
       true,
     );
@@ -958,6 +965,15 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(within(row).getAllByText('Lyah seule').length).toBeGreaterThan(0);
     // A chatter reads an empty créneau ahead « Libre », in the legend too.
     expect(document.querySelector('.cal-legend__keys')?.textContent).toContain('Libre');
+    // Each member in a colour of his own, never one grey for all; the « suite » mark said once (L03-31).
+    const swatches = [...document.querySelectorAll<HTMLElement>('.cal-legend__member')].map((one) =>
+      one.style.getPropertyValue('--sc-color'),
+    );
+    expect(swatches.every((color) => color !== '')).toBe(true);
+    expect(new Set(swatches).size).toBe(swatches.length);
+    expect(document.querySelector('.cal-legend__keys')?.textContent).toContain(
+      'Suite d’un shift commencé avant',
+    );
     // « Mes congés » and « Mes échanges » under it, as wide as the calendar.
     expect(document.querySelector('.sc-folds')?.getAttribute('data-wide')).toBe('true');
   });

@@ -107,4 +107,18 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
     expect(chatter).toHaveBeenCalledWith('/suivi');
   });
+
+  it('calls with one big button, the step it repeats kept soft (L03-02)', () => {
+    show(base, 'chatter');
+    expect(screen.getByRole('button', { name: 'Commencer par l’extension' }).className).toContain(
+      'nv-btn--neon',
+    );
+    expect(screen.getByRole('button', { name: 'Installer' }).className).not.toContain('nv-btn--neon');
+  });
+
+  it('welcomes no member who is not at work: his Aujourd’hui says why (L03-29)', () => {
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'suspended' } })).toBeNull();
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'left' } })).toBeNull();
+    expect(welcomeRoleOf({ ...base, team: { role: 'chatter', status: 'on_leave' } })).toBe('chatter');
+  });
 });

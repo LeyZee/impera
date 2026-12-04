@@ -276,6 +276,15 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     const firstTold = await told();
     expect(firstTold.map((one) => one.platform_sale_id)).toEqual(first.map((one) => one.platform_sale_id));
     for (const one of firstTold) expect(one.key).toBe(`notifications.creator_sale:${one.line_id}`);
+    // Pay's open periods are computed again soon after, one waiting run for the page (recette 04/12, L03-21). Each page
+    // replaces it and pushes it back: under a stream that never stops it may never run, and the hourly
+    // `payroll.recalculate_open` stays the net (relecture Sécurité, 04/12).
+    const recalculations = await test.admin.db.execute(sql`
+      select j.key
+        from graphile_worker._private_jobs j
+        join graphile_worker._private_tasks t on t.id = j.task_id
+       where t.identifier = 'payroll.recalculate_open'`);
+    expect(recalculations.rows).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
     // A step he bought or a tip wakes his conversation, by his member id, once per line (ADR 0156 § 2).
     const firstWoken = await woken();
     expect(firstWoken.map((one) => one.platform_sale_id)).toEqual(first.map((one) => one.platform_sale_id));

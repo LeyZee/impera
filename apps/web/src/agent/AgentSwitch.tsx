@@ -48,7 +48,6 @@ export function AgentSwitch({
     state.kind === 'out' ||
     state.kind === 'expired' ||
     state.kind === 'no_scripts' ||
-    state.kind === 'drafts_off' ||
     state.kind === 'outage';
   const stopped = state.kind === 'paused' || state.kind === 'off';
   // No model reachable for want of a key (an outage with no start, L01-36): pausing or cutting an agent that cannot

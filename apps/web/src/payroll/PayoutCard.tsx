@@ -7,6 +7,7 @@ import {
   PAYOUT_NOTE_MAX,
   PAYOUT_ORGANISATION_MAX,
   PAYOUT_RECEIVE_METHODS,
+  PayoutCountrySchema,
   PutPayoutDetailsBodySchema,
   type PayoutCountry,
   type PayoutDestination,
@@ -37,6 +38,7 @@ import '@/scheduling/exchanges.css';
 import { countryFlag, countryName } from '@/lib/country';
 import { dayOf, longDay } from '@/scheduling/time';
 import { Loading } from '@/screens/pay/parts';
+import { useMembers } from '@/screens/team/api';
 import { FIRST_COUNTRIES } from '@/screens/team/model';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 import { Select } from '@/shell/Select';
@@ -183,15 +185,45 @@ interface Draft {
   readonly note: string;
 }
 
-/** Where the agency's chatters mostly live (Charles, 27/10): the form starts there. */
+/** Where the agency's chatters mostly live (Charles, 27/10): the form starts there when his country is not known. */
 const FIRST_COUNTRY: PayoutCountry = 'BJ';
 
-function draftOf(details: PayoutDetails | null): Draft {
+/** Where mobile money is how most people receive: the form starts on it there, on a bank account elsewhere. */
+const MOBILE_MONEY_FIRST: ReadonlySet<string> = new Set([
+  'BF',
+  'BJ',
+  'CD',
+  'CG',
+  'CI',
+  'CM',
+  'GA',
+  'GH',
+  'GN',
+  'KE',
+  'MG',
+  'ML',
+  'NE',
+  'RW',
+  'SN',
+  'TD',
+  'TG',
+  'TZ',
+  'UG',
+]);
+
+/** His country on the team's record, when the payout list has it (recette 04/12, L03-26: France opened on Bénin). */
+function homeOf(country: string | undefined): PayoutCountry | null {
+  const read = PayoutCountrySchema.safeParse(country);
+  return read.success ? read.data : null;
+}
+
+function draftOf(details: PayoutDetails | null, home: PayoutCountry | null = null): Draft {
   if (details === null) {
-    const prefix = `${dialPrefix(FIRST_COUNTRY)} `;
+    const country = home ?? FIRST_COUNTRY;
+    const prefix = `${dialPrefix(country)} `;
     return {
-      method: 'mobile_money',
-      country: FIRST_COUNTRY,
+      method: MOBILE_MONEY_FIRST.has(country) ? 'mobile_money' : 'bank_account',
+      country,
       firstName: '',
       lastName: '',
       city: '',
@@ -312,18 +344,21 @@ function TextField({
 function PayoutForm({
   memberId,
   current,
+  home = null,
   onDone,
   onCancel,
 }: {
   memberId: string;
   current: PayoutDetails | null;
+  /** His country on the team's record: a first form starts there. */
+  home?: PayoutCountry | null;
   onDone: () => void;
   onCancel: (() => void) | null;
 }): JSX.Element {
   const id = useId();
   const refresh = useRefreshPayouts();
   const confirm = useConfirmAgain();
-  const [draft, setDraft] = useState<Draft>(() => draftOf(current));
+  const [draft, setDraft] = useState<Draft>(() => draftOf(current, home));
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -508,7 +543,9 @@ function PayoutForm({
             hint={
               draft.method === 'mobile_money'
                 ? `${phoneHint} Il peut être différent de ton numéro de contact.`
-                : 'Recopie-le de ton relevé : au Bénin, le RIB a 23 caractères.'
+                : draft.country === 'BJ'
+                  ? 'Recopie-le de ton relevé : au Bénin, le RIB a 23 caractères.'
+                  : 'Recopie-le de ton relevé de compte, tel qu’il y est écrit.'
             }
             problem={
               draft.method === 'mobile_money'
@@ -600,6 +637,10 @@ function Answer({ destination, zone }: { destination: PayoutDestination; zone: s
 export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: string }): JSX.Element {
   const read = useOwnPayout(memberId);
   const [editing, setEditing] = useState(false);
+  // His country, read before a first form opens so that it starts where he lives; a list that fails keeps Bénin.
+  const firstForm = read.data?.details === null;
+  const members = useMembers(firstForm);
+  const home = homeOf(members.data?.find((member) => member.id === memberId)?.country);
   if (read.isError) {
     return (
       <Panel className="po-card nv-enter" eyebrow="Où te verser">
@@ -623,6 +664,13 @@ export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: strin
     );
   }
   const details = destination.details;
+  if (firstForm && members.isPending) {
+    return (
+      <Panel className="po-card nv-enter" eyebrow="Où te verser">
+        <Loading rows={2} />
+      </Panel>
+    );
+  }
   return (
     <Panel
       className="po-card nv-enter"
@@ -647,6 +695,7 @@ export function MyPayoutCard({ memberId, zone }: { memberId: string; zone: strin
           <PayoutForm
             memberId={memberId}
             current={details}
+            home={home}
             onDone={() => {
               setEditing(false);
             }}

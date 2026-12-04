@@ -162,6 +162,10 @@ describe('agentRowLabel', () => {
   it('says the mode and the hours of the agent', () => {
     expect(agentRowLabel(agentOf('auto', []))).toBe('Lyah automatique · jour et nuit');
     expect(agentRowLabel(agentOf('stop', []))).toBe('Lyah à l’arrêt');
+    // What keeps her from writing comes first (L01-03), an Arrêt stays an Arrêt.
+    expect(agentRowLabel(agentOf('copilot', []), 'no_scripts')).toBe('Lyah copilote · en attente de scripts');
+    expect(agentRowLabel(agentOf('copilot', []), 'copilot')).toBe('Lyah copilote · jour et nuit');
+    expect(agentRowLabel(agentOf('stop', []), 'no_persona')).toBe('Lyah à l’arrêt');
     const week = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
       day,
       startMinute: 540,

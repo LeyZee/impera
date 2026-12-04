@@ -288,7 +288,9 @@ async function facts(
             and e.seq > coalesce((select max(t.seq) from conversation_events t
                                   where t.conversation_id = c.id and t.type = 'takeover_ended'), -1)
           order by e.seq desc limit 1) h on true
-        where c.state = 'human'`,
+        where c.state = 'human'
+          -- Blocked and reported, nothing is left to do for him: he stays muted, never « à traiter » (Design, 04/12).
+          and f.flags->'minorReport'->>'reportedAt' is null`,
   );
   // His custom order waits for the team (ADR 0090 § A): opened with nobody on shift, no takeover since. One taken by a
   // chatter on shift is already a handoff above.

@@ -78,8 +78,8 @@ function headline(
     return { text: `Les chatteurs de ${name} ont les brouillons, sans la fiche du fan.`, tone: 'on' };
   return {
     text: switches.fanCard
-      ? `Brouillons éteints\u00a0: les chatteurs de ${name} écrivent seuls, avec la fiche du fan.`
-      : `Rien d’allumé\u00a0: les chatteurs de ${name} n’ont ni fiche ni brouillon.`,
+      ? `Pas de brouillon dans l’extension\u00a0: les chatteurs de ${name} y ont la fiche du fan, les brouillons de Lyah restent dans Suivi.`
+      : `Rien dans l’extension\u00a0: les chatteurs de ${name} n’y ont ni fiche ni brouillon.`,
     tone: 'off',
   };
 }

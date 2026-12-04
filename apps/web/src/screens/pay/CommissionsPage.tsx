@@ -270,7 +270,7 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                     statement={statement}
                     names={heroNames}
                     you
-                    payLabel={myStatementWords(statement, heroData.ended, now, delay).label}
+                    payLabel={payLabelOf(myStatementWords(statement, heroData.ended, now, delay))}
                   />
                 </div>
               </Panel>
@@ -279,6 +279,7 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                 names={heroNames}
                 expected={statement.lines.some((line) => line.base === 'platform_net')}
                 now={now}
+                eyebrow={hero === current ? 'Mes ventes lues' : `Mes ventes lues · ${periodLine(hero)}`}
               />
               <MySaleClaimsPanel />
               {plain ? (
@@ -290,6 +291,16 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
             </>
           )}
           <MyDaysCard />
+          {/* The period under way has its sales too, each with « Ce n'est pas ma vente » while it is open (L03-19). */}
+          {hero === current ? null : (
+            <MySalesPanel
+              period={current}
+              names={nowNames}
+              expected={false}
+              now={now}
+              eyebrow={`Mes ventes lues · ${periodLine(current)}, en cours`}
+            />
+          )}
           {plain ? <MyFiguresAside /> : null}
           {plain ? <MyRankCard user={user} /> : null}
         </div>
@@ -413,7 +424,7 @@ function Hero({
   const cfa = useCfaFrancs(statement.memberId);
   return (
     <section
-      className="nv-plate nv-panel nv-stat--hero py-mehero nv-enter"
+      className="nv-plate nv-panel py-mehero nv-enter"
       aria-label={words.label}
       data-stale={period.blocked === null ? undefined : 'true'}
     >
@@ -424,10 +435,10 @@ function Hero({
       </div>
       <p className="py-hero__label">{words.label}</p>
       <p className="py-hero__value nv-num nv-swap" key={statement.revision}>
-        {amountText(statement.payableMinor, 'EUR')}
+        {amountText(words.amountMinor, 'EUR')}
       </p>
-      {statement.payableMinor === 0 || !cfa ? null : (
-        <p className="py-hero__note nv-num">{fcfaText(statement.payableMinor)}</p>
+      {words.amountMinor === 0 || !cfa ? null : (
+        <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
       )}
       {words.notes.map((note) => (
         <p key={note} className="py-hero__note nv-num">
@@ -821,9 +832,9 @@ function MyStatementDialog({
             <div className="py-dialog__hero" data-stale={data.blocked ? 'true' : undefined}>
               <div className="py-hero">
                 <p className="py-hero__label">{words.label}</p>
-                <p className="py-hero__value nv-num">{amountText(statement.payableMinor, 'EUR')}</p>
-                {statement.payableMinor === 0 || !cfa ? null : (
-                  <p className="py-hero__note nv-num">{fcfaText(statement.payableMinor)}</p>
+                <p className="py-hero__value nv-num">{amountText(words.amountMinor, 'EUR')}</p>
+                {words.amountMinor === 0 || !cfa ? null : (
+                  <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
                 )}
               </div>
               {words.notes.map((note) => (
@@ -834,7 +845,7 @@ function MyStatementDialog({
             </div>
             {words.hold === null ? null : <MyHoldNotice hold={words.hold} />}
             <EmptyPayoutNotice statement={statement} />
-            <MoneyPath statement={statement} names={names} you payLabel={words.label} />
+            <MoneyPath statement={statement} names={names} you payLabel={payLabelOf(words)} />
           </>
         )}
         <div className="py-dialog__foot">
@@ -851,3 +862,7 @@ function MyStatementDialog({
     </Dialog>
   );
 }
+
+/** The money path's last row: what is paid, never « Gagné à ce jour » (L03-20). */
+const payLabelOf = (words: { readonly label: string; readonly payLabel?: string }): string =>
+  words.payLabel ?? words.label;
