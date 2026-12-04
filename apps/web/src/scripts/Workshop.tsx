@@ -13,7 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 
 import { Counts, SegmentEditor } from './SegmentEditor';
-import { saveStructure, structuresKey, type SaveResult } from './api';
+import { markStarter, saveStructure, structuresKey, type SaveResult } from './api';
 import { ScIcon } from './icons';
 import {
   addBridgeAfter,
@@ -44,6 +44,8 @@ export interface WorkshopStart {
   readonly basedOnVersion: number | null;
   /** Already asked of a creator: saving writes the next version, the one asked stays as it was. */
   readonly frozen: boolean;
+  /** Offered to start a new structure from (« Structure de départ », ADR 0180). */
+  readonly starter: boolean;
 }
 
 const MOMENTS: readonly { value: ScriptMoment; label: string }[] = [
@@ -85,6 +87,8 @@ export function Workshop({
   const [saved, setSaved] = useState<Draft>(start.draft);
   const [basedOn, setBasedOn] = useState(start.basedOnVersion);
   const [frozen, setFrozen] = useState(start.frozen);
+  const [starter, setStarter] = useState(start.starter);
+  const [marking, setMarking] = useState(false);
   const [selected, setSelected] = useState(start.draft.segments[0]?.key ?? '');
   const [variant, setVariant] = useState<ScriptVariantLetter | null>(null);
   const [saving, setSaving] = useState(false);
@@ -203,6 +207,21 @@ export function Workshop({
     segments(move(draft.segments, at, event.key === 'ArrowUp' ? -1 : 1), key);
   };
 
+  /** Offered, or no longer, to start a new structure from: stored at once, apart from « Enregistrer ». */
+  const markAsStarter = async (next: boolean): Promise<void> => {
+    setMarking(true);
+    setProblem(null);
+    const marked = await markStarter(start.id, next);
+    setMarking(false);
+    if (marked === null) {
+      setProblem('Le serveur n’a pas pris ce choix. Réessaie dans un instant.');
+      return;
+    }
+    setStarter(marked.starter);
+    setNotice(marked.starter ? 'Proposée pour démarrer une structure' : 'Plus proposée pour démarrer');
+    await queryClient.invalidateQueries({ queryKey: structuresKey });
+  };
+
   const issueCount = [...issues.values()].flat().length;
   const state: { tone: 'warn' | 'dirty' | 'ok'; text: string } =
     notice !== null
@@ -225,12 +244,12 @@ export function Workshop({
 
   return (
     <section className="ps-page st-workshop" aria-label="Atelier de la structure">
-      <div className="nv-glass nv-glass--thin st-bar">
-        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm st-bar__back" onClick={onClose}>
+      <div className="nv-glass nv-glass--thin st-wbar">
+        <button type="button" className="nv-btn nv-btn--plain nv-btn--sm st-wbar__back" onClick={onClose}>
           ← Structures
         </button>
         <span
-          className="st-bar__chip"
+          className="st-wbar__chip"
           style={{ background: scriptGradient(draft.color) }}
           aria-hidden="true"
         />
@@ -240,7 +259,7 @@ export function Workshop({
         <input
           ref={nameRef}
           id={`${id}-name`}
-          className="st-bar__name"
+          className="st-wbar__name"
           value={draft.name}
           maxLength={SCRIPT_STRUCTURE_NAME_MAX}
           placeholder="Nom de la structure"
@@ -249,13 +268,27 @@ export function Workshop({
             edit({ name: event.target.value });
           }}
         />
-        <span className="st-bar__state" data-state={state.tone} aria-live="polite">
+        <span className="st-wbar__state" data-state={state.tone} aria-live="polite">
           <span className="ps-dot" data-dot={state.tone === 'warn' ? 'warn' : 'ok'} />
           {state.text}
         </span>
+        {basedOn === null ? null : (
+          <label className="st-wbar__starter">
+            <span>Structure de départ</span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="nv-switch"
+              checked={starter}
+              disabled={marking}
+              aria-label={`Structure de départ : ${starter ? 'proposée pour démarrer' : 'non proposée'}`}
+              onChange={(event) => void markAsStarter(event.target.checked)}
+            />
+          </label>
+        )}
         <button
           type="button"
-          className="nv-btn nv-btn--neon nv-btn--sm"
+          className="nv-btn nv-btn--neon nv-btn--sm st-wbar__save"
           disabled={saving || (!dirty && basedOn !== null)}
           aria-busy={saving}
           onClick={() => void save()}

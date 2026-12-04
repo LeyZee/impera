@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { SCRIPT_STARTERS } from '@impera/contracts';
+import { EXAMPLE_SCRIPT_STRUCTURE } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -21,7 +21,7 @@ function serve(): void {
     vi.fn((url: string) => {
       const body =
         url === '/v1/script-structures/starters'
-          ? { starters: SCRIPT_STARTERS }
+          ? { starters: [{ key: 'exemple', body: EXAMPLE_SCRIPT_STRUCTURE }] }
           : url === '/v1/script-structures'
             ? { structures: [] }
             : { creators: [] };
@@ -58,9 +58,7 @@ describe('Structures, the library', () => {
   it('counts what a tile has to shoot as the workshop does, bridges included (recette 05/11, PRO-05)', async () => {
     serve();
     renderPage();
-    const starter = SCRIPT_STARTERS[0];
-    if (starter === undefined) throw new Error('no starter');
-    const summary = stackSummary(starter.body.segments);
+    const summary = stackSummary(EXAMPLE_SCRIPT_STRUCTURE.segments);
     expect(summary).toMatch(/ponts? ·/u);
     expect(await screen.findByText(new RegExp(`· ${summary}$`, 'u'))).toBeDefined();
   });

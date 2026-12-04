@@ -290,7 +290,7 @@ export function GoalsPage({
   );
 }
 
-/** « 2 paliers, de 80 % à 100 % »: a goal's tiers in a few words. */
+/** « 2 paliers, de 10 % à 20 % »: a goal's tiers in a few words. */
 function goalTiersLine(goal: CollectiveGoal): string {
   const tiers = goalTiersInOrder(goal.tiers);
   const [first] = tiers;

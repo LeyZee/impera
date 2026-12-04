@@ -252,7 +252,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
 /** Reads the persona and the ratings kept so far, then builds the module. Throws when the persona is unreadable. */
 export async function startPlaygroundModule(options: PlaygroundStartOptions): Promise<PlaygroundModule> {
   const today = new Date().toISOString().slice(0, 10);
-  const persona = readPersonaFile(await readFile(options.personaPath, 'utf8'), 'Messa', today);
+  const persona = readPersonaFile(await readFile(options.personaPath, 'utf8'), 'Lina', today);
   const linesPath = join(options.trainingDir, 'ratings.jsonl');
   const lines = createJsonlCalibrationStore(linesPath);
   const store = options.ratings ?? lines;

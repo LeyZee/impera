@@ -1,6 +1,6 @@
 # 06 · Interface : extension, connexion à Reveal, playground (17 octobre 2026)
 
-Demande de Charles : « commencer à travailler sur l'interface : l'extension et son design, la connexion avec Reveal (Messalina est enfin reliée à mon Reveal), un playground de test intégré pour discuter avec l'IA et voir ses fautes avant la mise en ligne. Et comment on apprend à l'agent à naviguer sur Reveal ? ». Brainstorm par Opus 5.5, sans code. Rien ici ne remplace un ADR : ce qui est retenu par Charles deviendra fiches (et ADR si structurant).
+Demande de Charles : « commencer à travailler sur l'interface : l'extension et son design, la connexion avec Reveal (la créatrice est enfin reliée à mon Reveal), un playground de test intégré pour discuter avec l'IA et voir ses fautes avant la mise en ligne. Et comment on apprend à l'agent à naviguer sur Reveal ? ». Brainstorm par Opus 5.5, sans code. Rien ici ne remplace un ADR : ce qui est retenu par Charles deviendra fiches (et ADR si structurant).
 
 Maquettes (esquisses, hors dépôt) : six écrans du popup de l'extension et deux états du Playground (jugement, correction), rendus avec `@nirvana/design-system` et le lockup de `brand/`, livrés dans le fil du projet. Version 2 après le retour de Charles du 17/10 (logo exact, choix de plateforme, textes et hiérarchie).
 
@@ -15,7 +15,7 @@ Il y a donc deux apprentissages, faits par deux « élèves » différents :
 | | Qui apprend | Quoi | Comment | Combien de fois |
 |---|---|---|---|---|
 | **Le protocole Reveal** | le code (le connecteur) | quelles requêtes le site envoie pour lister les conversations, lire, envoyer, vendre ; comment la session est authentifiée | Charles navigue normalement sur Reveal pendant que l'**enregistreur** de l'extension note les échanges réseau ; une session de code (P1-02) en déduit le connecteur | une fois, puis à chaque changement de Reveal (l'enregistreur sert alors de détecteur) |
-| **Le métier** | l'IA (persona, prompts, règles) | parler comme Messa, faire le KYC, vendre au bon moment, au bon prix | corpus (fil « Voix de Messa »), documentation chatting de Charles, **playground**, puis mode copilote | en continu |
+| **Le métier** | l'IA (persona, prompts, règles) | parler comme la créatrice, faire le KYC, vendre au bon moment, au bon prix | corpus (fil « Voix de la créatrice »), documentation chatting de Charles, **playground**, puis mode copilote | en continu |
 
 Une fois le connecteur écrit, l'IA reçoit seulement des conversations propres (« Julien a écrit : … ; voici ce qu'on sait de lui ») et rend un brouillon. Elle ne sait même pas qu'il s'agit de Reveal : c'est ce qui permettra de brancher OnlyFans ou notre plateforme sans la ré-entraîner (ADR 0003).
 
@@ -26,8 +26,8 @@ Une fois le connecteur écrit, l'IA reçoit seulement des conversations propres 
 ### Étape 0, côté Charles (maintenant que l'accès existe)
 
 1. **Lire les CGU de Reveal** sur l'automatisation et les outils tiers. Une recherche web ne les trouve pas : il faut les lire connecté. C'est la condition de P1-03 et le premier risque du projet (bannissement, `threat-model.md`).
-2. **Dire par quel compte on se connecte** : celui de Messa directement, ou le compte de Charles qui gère celui de Messa (« reliée à mon Reveal »). Ça change la session à capturer, et peut-être l'API elle-même (les accès agence ont souvent leurs propres routes). L'enregistreur tranchera, mais il faut enregistrer avec le compte qu'on utilisera en production.
-3. **Créer un compte fan de test** sur Reveal, abonné à Messa. C'est le bac à sable réel : on peut lui écrire, lui envoyer un média payant, l'acheter au prix minimum, sans jamais toucher un vrai fan (règle 12). Sans lui, impossible d'observer un envoi ou une vente proprement.
+2. **Dire par quel compte on se connecte** : celui de la créatrice directement, ou le compte de Charles qui gère celui de la créatrice (« reliée à mon Reveal »). Ça change la session à capturer, et peut-être l'API elle-même (les accès agence ont souvent leurs propres routes). L'enregistreur tranchera, mais il faut enregistrer avec le compte qu'on utilisera en production.
+3. **Créer un compte fan de test** sur Reveal, abonné à la créatrice. C'est le bac à sable réel : on peut lui écrire, lui envoyer un média payant, l'acheter au prix minimum, sans jamais toucher un vrai fan (règle 12). Sans lui, impossible d'observer un envoi ou une vente proprement.
 
 ### Étape 1, apprendre le protocole (phase 1)
 
@@ -90,13 +90,13 @@ Le playground est un onglet de la section **Entraîner** du dashboard (prototype
 
 Colonne de gauche, la partie, de la décision la plus fréquente à la plus rare :
 
-- **Qui écrit côté fan** (segment) : *Moi* (Charles ou Messa écrit comme un fan) ; *Fan simulé* (une IA joue un fan) ; *Rejeu* (on rejoue une vraie conversation passée, anonymisée, et on regarde ce que l'agent aurait répondu à chaque tour).
+- **Qui écrit côté fan** (segment) : *Moi* (Charles ou la créatrice écrit comme un fan) ; *Fan simulé* (une IA joue un fan) ; *Rejeu* (on rejoue une vraie conversation passée, anonymisée, et on regarde ce que l'agent aurait répondu à chaque tour).
 - **Profil du fan**, en quatre familles lisibles plutôt qu'une liste technique : nouvel abonné, habitué qui dépense, méfiant (« t'es vraiment toi ? »), cas sensibles (rencontre, âge douteux, détresse).
 - **Réglages de la partie** : persona, modèles, moment simulé (l'agent ne parle pas pareil à 23 h 40 un mardi), délais de réponse réels ou accélérés ; le reste derrière « Tous les réglages ».
 - **Ce que l'agent sait de lui** (mémoire, éditable) : on peut démarrer avec un fan qui a déjà dépensé 200 €. Ce qui manque est écrit « inconnue », pas laissé vide.
 - Plus tard : catalogue fictif (P6), dépôt d'une image pour tester le rôle sens.
 
-Au centre, la conversation, la proposition en pointillés néon (`nv-bubble--draft`), et sous elle une seule question : **« Elle aurait dit ça ? »** avec trois réponses au clavier, **les mêmes touches qu'en copilote** : **C'est elle** (A), **Corriger** (E), **Rejeter** (R, qui régénère et garde le rejet). « Corriger » ouvre un panneau à la place du champ de saisie : une ou plusieurs raisons (pas son style, trop robot, trop direct, fait faux, répète, trop tôt pour vendre, occasion de vente ratée, aurait dû passer la main), ce qu'elle aurait écrit, et **ce que devient la leçon** : test (rejoué à chaque version), exemple de voix (proposé pour la persona, validé par Messa) ou règle à coder (part dans les fiches). On peut aussi revenir à n'importe quel tour et repartir de là (branche).
+Au centre, la conversation, la proposition en pointillés néon (`nv-bubble--draft`), et sous elle une seule question : **« Elle aurait dit ça ? »** avec trois réponses au clavier, **les mêmes touches qu'en copilote** : **C'est elle** (A), **Corriger** (E), **Rejeter** (R, qui régénère et garde le rejet). « Corriger » ouvre un panneau à la place du champ de saisie : une ou plusieurs raisons (pas son style, trop robot, trop direct, fait faux, répète, trop tôt pour vendre, occasion de vente ratée, aurait dû passer la main), ce qu'elle aurait écrit, et **ce que devient la leçon** : test (rejoué à chaque version), exemple de voix (proposé pour la persona, validé par la créatrice) ou règle à coder (part dans les fiches). On peut aussi revenir à n'importe quel tour et repartir de là (branche).
 
 À droite, **pourquoi cette réponse**, dans l'ordre où on le lit : un verdict en tête (« Toutes les règles passent », ou la règle qui a bloqué), puis ce que l'agent a compris (intention, ton, action, brief en une phrase), les règles appliquées écrites en français (avec le nom technique au survol), la relecture avant envoi (gardes, réécritures), et les détails techniques (hash des prompts, coût, latence) en dernier. C'est ce panneau qui transforme « elle a dit un truc bizarre » en « l'agent a mal lu l'intention » ou « la voix a ignoré le brief ».
 
@@ -106,8 +106,8 @@ Prototype cliquable : https://claude.ai/artifact/TZjCUAPFhxN4pJn978A9zz (animati
 
 Ajouté, parce que chaque correction doit aboutir quelque part :
 
-- **Corrections** : la banque de toutes les corrections (playground et copilote), filtrable, avec qui a corrigé (Charles ou Messa), ce qu'elle devient et son état (à traiter, dans la persona, fiche ouverte, test réussi).
-- **Tests** : rejouer toute la suite sur une persona brouillon avant de la passer en ligne, score par famille, historique par version (« v0.4.0 : +2 réussis, 0 régression ») ; le test à l'aveugle de Messa y vit aussi.
+- **Corrections** : la banque de toutes les corrections (playground et copilote), filtrable, avec qui a corrigé (Charles ou la créatrice), ce qu'elle devient et son état (à traiter, dans la persona, fiche ouverte, test réussi).
+- **Tests** : rejouer toute la suite sur une persona brouillon avant de la passer en ligne, score par famille, historique par version (« v0.4.0 : +2 réussis, 0 régression ») ; le test à l'aveugle de la créatrice y vit aussi.
 - **Comparer** : deux propositions côte à côte dans la même conversation, on clique la meilleure.
 - **Copilote** : la même barre « Elle aurait dit ça ? » que le playground, posée dans Reveal par l'extension, pour que la production nourrisse l'entraînement. Le panneau latéral (question 5) devient donc nécessaire, pas optionnel.
 - **Dashboard** (v4, inspiré du tableau de bord Reveal) : revenu net, part vendue par l'agent, ventes, nouveaux abonnés, projection, panier moyen, offres acceptées, temps de réponse ; revenu par jour comparé à la période précédente, répartition par type de revenu, ventes par heure, fans qui rapportent le plus avec la part agent ou humain. Ces chiffres supposent les sources de revenus encore absentes du modèle de données (manques métier, en pause).
@@ -122,13 +122,13 @@ Chaque « Faux » ou « Réécrire » est enregistré. Un bouton le transforme e
 Deux modes de plus, utiles tôt :
 
 - **Côte à côte** : la même réplique du fan, deux réponses (deux fournisseurs, ou deux versions de persona), on choisit la meilleure. C'est le moyen le plus rapide de trancher Grok 4.3 contre Mistral sur du vrai ressenti, en plus des évals.
-- **À l'aveugle pour Messa** : elle voit des répliques sans savoir si elles viennent d'elle (corpus) ou du bot, et dit « ça, c'est moi / ça, ce n'est pas moi ». Un score de voix simple et honnête.
+- **À l'aveugle pour la créatrice** : elle voit des répliques sans savoir si elles viennent d'elle (corpus) ou du bot, et dit « ça, c'est moi / ça, ce n'est pas moi ». Un score de voix simple et honnête.
 
 Un plafond de dépense par jour pour le playground (réglage), parce qu'un fan simulé qui parle à un bot peut consommer vite.
 
 ### Quand le construire
 
-Le playground n'a **pas besoin de Reveal**. Il lui faut les fondations (P0), la passerelle LLM et le moteur (P3), et une persona (fil « Voix de Messa »). Proposition : ne pas attendre la phase 2 ; faire tourner le spike Reveal (P1) et le moteur IA avec son playground (début de P3) **en parallèle**, puis brancher le connecteur. Ainsi, le jour où Reveal est connecté, la voix a déjà été corrigée pendant des semaines. Ça modifie `roadmap.md` (ordre des phases), donc c'est une décision de Charles.
+Le playground n'a **pas besoin de Reveal**. Il lui faut les fondations (P0), la passerelle LLM et le moteur (P3), et une persona (fil « Voix de la créatrice »). Proposition : ne pas attendre la phase 2 ; faire tourner le spike Reveal (P1) et le moteur IA avec son playground (début de P3) **en parallèle**, puis brancher le connecteur. Ainsi, le jour où Reveal est connecté, la voix a déjà été corrigée pendant des semaines. Ça modifie `roadmap.md` (ordre des phases), donc c'est une décision de Charles.
 
 ### Nom
 
@@ -145,7 +145,7 @@ Charles veut saisir la persona dans l'interface, calquée sur la fiche créatric
 - **Relances** (délais, type, texte) et **petits rappels** (« nudges » d'OnlyChat).
 - **Notifications** : ventes, agent coupé, plus de script, limite de plateforme, et **mots-clés** : dès qu'un fan en écrit un, l'agent prévient tout de suite et attend, pour qu'un humain reprenne la main. C'est obligatoire, donc appliqué par le code.
 
-Comportement, Stratégies, Relances et Notifications reprennent pour l'instant la configuration OnlyChat du bot Telegram ; ils sont à retravailler pour Reveal avec la documentation d'OnlyChat. Les deux fiches OnlyChat de Messalina (OnlyFans et Telegram) se contredisent sur l'âge, les yeux, les tatouages, le métier et les animaux : ces champs sont marqués « à confirmer avec Messa ». Écarts admis seulement s'ils viennent d'une décision : `identity_policy` verrouillée (ADR 0012), délais et cooldowns appliqués par le code (CLAUDE.md, règle 3), versions testées et validées (ADR 0010). Le contenu réel reste hors du dépôt et hors de la maquette en ligne (ADR 0010).
+Comportement, Stratégies, Relances et Notifications reprennent pour l'instant la configuration OnlyChat du bot Telegram ; ils sont à retravailler pour Reveal avec la documentation d'OnlyChat. Les deux fiches OnlyChat de la créatrice (OnlyFans et Telegram) se contredisent sur l'âge, les yeux, les tatouages, le métier et les animaux : ces champs sont marqués « à confirmer avec la créatrice ». Écarts admis seulement s'ils viennent d'une décision : `identity_policy` verrouillée (ADR 0012), délais et cooldowns appliqués par le code (CLAUDE.md, règle 3), versions testées et validées (ADR 0010). Le contenu réel reste hors du dépôt et hors de la maquette en ligne (ADR 0010).
 
 ### Créatrices : liste, fiche et suppression (prototype, 17/10)
 
@@ -183,8 +183,8 @@ Rien ici n'est bloqué par eux, mais deux points en dépendent et attendent la d
 
 ## Questions ouvertes pour Charles
 
-1. On se connecte avec le compte de Messa ou avec ton compte agence ?
-2. D'accord pour créer un compte fan de test abonné à Messa ?
+1. On se connecte avec le compte de la créatrice ou avec ton compte agence ?
+2. D'accord pour créer un compte fan de test abonné à la créatrice ?
 3. Le raccourci HAR anonymisé sur ton PC (fiche P1-00), oui ou non ?
 4. Playground en parallèle du spike Reveal, avant le connecteur (change la roadmap) ?
 5. Panneau latéral dans Reveal : confirmer « pas maintenant » ?
