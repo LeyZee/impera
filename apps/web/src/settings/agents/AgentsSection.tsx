@@ -364,137 +364,147 @@ export function AgentsSection(): JSX.Element {
               </h2>
             </div>
           </div>
-          <form
+          {/*
+           * The steps are the form; the foot (summary, prompt, buttons) sits beside it, never in it: the reconfirmation
+           * prompt is a form of its own, and a form inside a form is dropped by the browser, its « Confirmer » then
+           * submitting this one natively and reloading the page (recette L08-D01).
+           */}
+          <div
             className="nv-panel__sec mca-steps"
-            noValidate
-            aria-label="Connecter un agent"
-            onSubmit={(event) => void create(event)}
             onKeyDown={(event) => {
               if (event.key === 'Escape' && !busy) reset();
             }}
           >
-            <div className="mca-step">
-              <p className="mca-step__title">
-                <span className="mca-step__num">1</span>Pour quoi faire&nbsp;?
-              </p>
-              <div className="sc-options" role="radiogroup" aria-label="Pour quoi faire">
-                {PRESETS.map((one) => (
-                  <button
-                    key={one.id}
-                    type="button"
-                    role="radio"
-                    className="sc-option"
-                    aria-checked={preset === one.id}
-                    disabled={busy || reauth}
-                    onClick={() => {
-                      choose(one);
-                    }}
-                  >
-                    <span className="sc-option__text">
-                      <span className="sc-option__title">{one.title}</span>
-                      <span className="sc-option__sub">{one.detail}</span>
-                    </span>
-                  </button>
-                ))}
+            <form
+              id={`${labelId}-form`}
+              className="mca-steps"
+              noValidate
+              aria-label="Connecter un agent"
+              onSubmit={(event) => void create(event)}
+            >
+              <div className="mca-step">
+                <p className="mca-step__title">
+                  <span className="mca-step__num">1</span>Pour quoi faire&nbsp;?
+                </p>
+                <div className="sc-options" role="radiogroup" aria-label="Pour quoi faire">
+                  {PRESETS.map((one) => (
+                    <button
+                      key={one.id}
+                      type="button"
+                      role="radio"
+                      className="sc-option"
+                      aria-checked={preset === one.id}
+                      disabled={busy || reauth}
+                      onClick={() => {
+                        choose(one);
+                      }}
+                    >
+                      <span className="sc-option__text">
+                        <span className="sc-option__title">{one.title}</span>
+                        <span className="sc-option__sub">{one.detail}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="mca-step">
-              <p className="mca-step__title">
-                <span className="mca-step__num">2</span>Son nom et ce qu’il voit
-              </p>
-              <label className="nv-field" htmlFor={labelId}>
-                <span className="nv-field__label">Nom de l’agent</span>
-                <input
-                  id={labelId}
-                  className={reauth ? 'nv-field__control nv-field__control--readonly' : 'nv-field__control'}
-                  value={label}
-                  maxLength={60}
-                  autoComplete="off"
-                  placeholder="Clairière, Claude du PC…"
-                  readOnly={busy || reauth}
-                  onChange={(event) => {
-                    setLabel(event.target.value);
-                    setProblem(null);
-                  }}
-                />
-              </label>
-              <div className="ps-chips" role="radiogroup" aria-label="Ce qu’il voit">
-                {scopes.map((choice) => (
-                  <button
-                    key={choice.id ?? 'agency'}
-                    type="button"
-                    role="radio"
-                    className="nv-chip"
-                    aria-checked={creatorId === choice.id}
-                    disabled={busy || reauth}
-                    onClick={() => {
-                      setCreatorId(choice.id);
+              <div className="mca-step">
+                <p className="mca-step__title">
+                  <span className="mca-step__num">2</span>Son nom et ce qu’il voit
+                </p>
+                <label className="nv-field" htmlFor={labelId}>
+                  <span className="nv-field__label">Nom de l’agent</span>
+                  <input
+                    id={labelId}
+                    className={reauth ? 'nv-field__control nv-field__control--readonly' : 'nv-field__control'}
+                    value={label}
+                    maxLength={60}
+                    autoComplete="off"
+                    placeholder="Clairière, Claude du PC…"
+                    readOnly={busy || reauth}
+                    onChange={(event) => {
+                      setLabel(event.target.value);
+                      setProblem(null);
                     }}
-                  >
-                    {choice.name}
-                  </button>
-                ))}
+                  />
+                </label>
+                <div className="ps-chips" role="radiogroup" aria-label="Ce qu’il voit">
+                  {scopes.map((choice) => (
+                    <button
+                      key={choice.id ?? 'agency'}
+                      type="button"
+                      role="radio"
+                      className="nv-chip"
+                      aria-checked={creatorId === choice.id}
+                      disabled={busy || reauth}
+                      onClick={() => {
+                        setCreatorId(choice.id);
+                      }}
+                    >
+                      {choice.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="mca-step">
-              <p className="mca-step__title">
-                <span className="mca-step__num">3</span>Ce qu’il peut lire
-              </p>
-              <div>
-                {CAPABILITY_GROUPS.map((group) => (
-                  <div key={group.title} className="mca-group">
-                    <p className="nv-eyebrow mca-group__title">
-                      {group.title}
-                      {group.sensitive === true ? (
-                        <span className="mca-group__sensitive">· sensible</span>
-                      ) : null}
-                    </p>
-                    <div className="ps-switches">
-                      {group.capabilities.map((capability) => {
-                        const choice = CAPABILITY_CHOICES.find((one) => one.capability === capability);
-                        if (choice === undefined) return null;
-                        return (
-                          <SwitchRow
-                            key={capability}
-                            label={choice.label}
-                            detail={choice.detail}
-                            checked={ticked.includes(capability)}
-                            onChange={(value) => {
-                              toggle(capability, value);
-                            }}
-                          />
-                        );
-                      })}
+              <div className="mca-step">
+                <p className="mca-step__title">
+                  <span className="mca-step__num">3</span>Ce qu’il peut lire
+                </p>
+                <div>
+                  {CAPABILITY_GROUPS.map((group) => (
+                    <div key={group.title} className="mca-group">
+                      <p className="nv-eyebrow mca-group__title">
+                        {group.title}
+                        {group.sensitive === true ? (
+                          <span className="mca-group__sensitive">· sensible</span>
+                        ) : null}
+                      </p>
+                      <div className="ps-switches">
+                        {group.capabilities.map((capability) => {
+                          const choice = CAPABILITY_CHOICES.find((one) => one.capability === capability);
+                          if (choice === undefined) return null;
+                          return (
+                            <SwitchRow
+                              key={capability}
+                              label={choice.label}
+                              detail={choice.detail}
+                              checked={ticked.includes(capability)}
+                              onChange={(value) => {
+                                toggle(capability, value);
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="mca-step">
-              <p className="mca-step__title">
-                <span className="mca-step__num">4</span>Combien de temps
-              </p>
-              <div className="ps-chips" role="radiogroup" aria-label="Durée du jeton">
-                {DURATIONS.map((one) => (
-                  <button
-                    key={one}
-                    type="button"
-                    role="radio"
-                    className="nv-chip"
-                    aria-checked={days === one}
-                    disabled={busy || reauth}
-                    onClick={() => {
-                      setDays(one);
-                    }}
-                  >
-                    {`${String(one)} jours`}
-                  </button>
-                ))}
+              <div className="mca-step">
+                <p className="mca-step__title">
+                  <span className="mca-step__num">4</span>Combien de temps
+                </p>
+                <div className="ps-chips" role="radiogroup" aria-label="Durée du jeton">
+                  {DURATIONS.map((one) => (
+                    <button
+                      key={one}
+                      type="button"
+                      role="radio"
+                      className="nv-chip"
+                      aria-checked={days === one}
+                      disabled={busy || reauth}
+                      onClick={() => {
+                        setDays(one);
+                      }}
+                    >
+                      {`${String(one)} jours`}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            </form>
 
             <div className="flex flex-col gap-3">
               {ticked.length === 0 ? null : (
@@ -527,7 +537,12 @@ export function AgentsSection(): JSX.Element {
                 />
               ) : (
                 <div className="flex gap-2">
-                  <button type="submit" className="nv-btn nv-btn--neon" disabled={busy}>
+                  <button
+                    type="submit"
+                    form={`${labelId}-form`}
+                    className="nv-btn nv-btn--neon"
+                    disabled={busy}
+                  >
                     {busy ? 'Création…' : 'Créer le jeton'}
                   </button>
                   <button type="button" className="nv-btn nv-btn--plain" disabled={busy} onClick={reset}>
@@ -536,7 +551,7 @@ export function AgentsSection(): JSX.Element {
                 </div>
               )}
             </div>
-          </form>
+          </div>
         </section>
       ) : null}
     </div>

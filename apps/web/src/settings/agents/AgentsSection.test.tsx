@@ -199,6 +199,41 @@ describe('Réglages › Agents connectés', () => {
     expect(screen.queryByLabelText('Jeton de l’agent')).toBeNull();
   });
 
+  it('creates the token once the password and the code are confirmed (recette L08-D01)', async () => {
+    const calls = serve({
+      [`GET ${GRANTS}`]: [
+        { status: 200, body: { items: [] } },
+        { status: 200, body: { items: [LIVE] } },
+      ],
+      [`POST ${GRANTS}`]: [
+        { status: 403, body: apiError(REAUTHENTICATION_ERROR_CODE) },
+        { status: 201, body: { ...LIVE, token: TOKEN } },
+      ],
+      'POST /v1/auth/reauthenticate': [{ status: 204 }],
+      'GET /v1/creators': [CREATORS],
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.change(screen.getByLabelText('Nom de l’agent'), { target: { value: 'Claude du PC' } });
+    fireEvent.click(screen.getByRole('switch', { name: /^Chiffres et état/u }));
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le jeton' }));
+    const confirm = await screen.findByRole('button', { name: 'Confirmer' });
+    // The prompt's form stands on its own: inside the creation form, the browser would drop it and « Confirmer »
+    // would submit the creation natively, reloading the page.
+    expect(confirm.closest('form')?.parentElement?.closest('form') ?? null).toBeNull();
+    fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'staple battery horse' } });
+    fireEvent.change(screen.getByLabelText('Code à 6 chiffres ou de secours'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(confirm);
+    expect(await screen.findByLabelText('Jeton de l’agent')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
+      GRANTS,
+      '/v1/auth/reauthenticate',
+      GRANTS,
+    ]);
+  });
+
   it('revokes after a confirmation', async () => {
     const calls = serve({
       [`GET ${GRANTS}`]: [
