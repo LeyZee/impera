@@ -133,6 +133,26 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
     expect(vatGapItems(rulesList(2_000, 2_001))).toEqual([]);
     expect(vatGapItems(rulesList(0, null))).toEqual([]);
     expect(vatGapItems(undefined)).toEqual([]);
+    // Two accounts apart: one line counting them (avis Design, #1156).
+    const one = rulesList(0, 2_001);
+    const [first] = one.accounts;
+    if (first === undefined) throw new Error('fixture');
+    const two: AccountPayRulesList = {
+      ...one,
+      accounts: [
+        first,
+        {
+          ...first,
+          account: {
+            ...first.account,
+            id: PlatformAccountIdSchema.parse('01a24130-a961-70f6-b98a-6039f5218c92'),
+          },
+        },
+      ],
+    };
+    expect(vatGapItems(two).map((item) => [item.title, item.to])).toEqual([
+      ['TVA différente de Reveal sur 2 comptes', '/reglages/regles-de-paie'],
+    ]);
   });
 
   it('says a share at the platform apart from her percentage, and opens her sheet', () => {
@@ -166,5 +186,20 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
     expect(line).toMatchObject({ tone: 'warn', to: '/creatrices', creatorId: LINA });
     expect(agencyShareItems([{ creatorId: LINA, name: 'Lina Test', list: list(false) }])).toEqual([]);
     expect(agencyShareItems([{ creatorId: LINA, name: 'Lina Test', list: undefined }])).toEqual([]);
+    // Two creators apart: one line counting them, to the list of Créatrices (avis Design, #1156).
+    const both = agencyShareItems([
+      { creatorId: LINA, name: 'Lina Test', list: list(true) },
+      {
+        creatorId: CreatorIdSchema.parse('01a24130-a96b-75c9-a872-e169ba20c731'),
+        name: 'Maya Démo',
+        list: list(true),
+      },
+    ]);
+    expect(both).toHaveLength(1);
+    expect(both[0]).toMatchObject({
+      title: 'Part de l’agence : écart avec Reveal sur 2 créatrices',
+      to: '/creatrices',
+    });
+    expect(both[0]?.creatorId).toBeUndefined();
   });
 });

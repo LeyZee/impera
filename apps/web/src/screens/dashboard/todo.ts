@@ -150,38 +150,56 @@ const percent = (bps: number): string =>
 
 /**
  * A money gap the agency must settle (L01-16): an account whose rules say another VAT than the one its platform reads.
- * Pay follows the platform (Charles, 04/12); the line sends the owner to correct the rules, one amber line each.
+ * Pay follows the platform (Charles, 04/12); the line sends the owner to correct the rules: one amber line, naming the
+ * account when it is alone, counting them when there are several.
  */
 export function vatGapItems(list: AccountPayRulesList | undefined): TodoItem[] {
   if (list === undefined) return [];
-  return list.accounts.flatMap((entry): TodoItem[] => {
+  const gaps = list.accounts.flatMap((entry) => {
     const gap = vatGapOf(
       payRulesFor(entry.rules, list.currentPeriod),
       entry.account.platform,
       entry.observedVatBps,
     );
-    if (gap === null) return [];
-    const platform = platformName(entry.account.platform);
+    return gap === null ? [] : [{ entry, gap, platform: platformName(entry.account.platform) }];
+  });
+  const [only] = gaps;
+  if (only === undefined) return [];
+  const common = {
+    tone: 'warn',
+    to: '/reglages/regles-de-paie',
+    where: 'Règles de paie',
+    members: [],
+    more: false,
+  } as const;
+  if (gaps.length > 1) {
+    // Several accounts: one line for them all (avis Design, #1156), so that money never takes the card's every place.
+    const platforms = new Set(gaps.map((one) => one.platform));
+    const platform = platforms.size === 1 ? only.platform : 'la plateforme';
     return [
       {
-        key: `vat-${entry.account.id}`,
-        tone: 'warn',
-        title: `TVA de ${entry.account.creatorName} : ${platform} lit ${percent(gap.read)}, tes règles ${percent(gap.rules)}`,
-        detail: [
-          `La paie prend celle de ${platform}. Corrige tes règles pour qu’elles disent la même chose.`,
-        ],
-        to: '/reglages/regles-de-paie',
-        where: 'Règles de paie',
-        members: [],
-        more: false,
+        ...common,
+        key: 'vat',
+        title: `TVA différente de ${platform} sur ${String(gaps.length)} comptes`,
+        detail: ['La paie prend la TVA lue. Corrige tes règles pour qu’elles disent la même chose.'],
       },
     ];
-  });
+  }
+  return [
+    {
+      ...common,
+      key: `vat-${only.entry.account.id}`,
+      title: `TVA de ${only.entry.account.creatorName} : ${only.platform} lit ${percent(only.gap.read)}, tes règles ${percent(only.gap.rules)}`,
+      detail: [
+        `La paie prend celle de ${only.platform}. Corrige tes règles pour qu’elles disent la même chose.`,
+      ],
+    },
+  ];
 }
 
 /**
- * Her share at the platform apart from her percentage (L01-16, ADR 0054 § 6), as the server reads it: one amber line
- * per creator, leading to her Compte where the percentage is set.
+ * Her share at the platform apart from her percentage (L01-16, ADR 0054 § 6), as the server reads it: one amber line,
+ * to her Compte where the percentage is set when she is alone, counting them to Créatrices when there are several.
  */
 export function agencyShareItems(
   lists: readonly {
@@ -190,23 +208,35 @@ export function agencyShareItems(
     readonly list: CreatorAgencyRateList | undefined;
   }[],
 ): TodoItem[] {
-  return lists.flatMap(({ creatorId, name, list }): TodoItem[] =>
-    list === undefined || sharesOffRate(list).length === 0
-      ? []
-      : [
-          {
-            key: `share-${creatorId}`,
-            tone: 'warn',
-            title: `Part de l’agence de ${name} : écart avec Reveal sur 30 jours`,
-            detail: ['Vérifie le partage chez Reveal ou règle un nouveau pourcentage.'],
-            to: '/creatrices',
-            where: 'Sa fiche',
-            members: [],
-            more: false,
-            creatorId,
-          },
-        ],
-  );
+  const off = lists.filter(({ list }) => list !== undefined && sharesOffRate(list).length > 0);
+  const [only] = off;
+  if (only === undefined) return [];
+  const common = {
+    tone: 'warn',
+    detail: ['Vérifie le partage chez Reveal ou règle un nouveau pourcentage.'],
+    to: '/creatrices',
+    members: [],
+    more: false,
+  } as const;
+  // Several creators: one line for them all (avis Design, #1156), to the list of Créatrices.
+  return off.length > 1
+    ? [
+        {
+          ...common,
+          key: 'share',
+          title: `Part de l’agence : écart avec Reveal sur ${String(off.length)} créatrices`,
+          where: 'Créatrices',
+        },
+      ]
+    : [
+        {
+          ...common,
+          key: `share-${only.creatorId}`,
+          title: `Part de l’agence de ${only.name} : écart avec Reveal sur 30 jours`,
+          where: 'Sa fiche',
+          creatorId: only.creatorId,
+        },
+      ];
 }
 
 /** How many lines the card shows before « Et N autres »: the figures stay close under it on a busy day. */

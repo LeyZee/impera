@@ -154,7 +154,6 @@ export function dailyOf(
     projectedMinor: projectionOf(counted, range, rate, nowHour, todayMinor),
     days,
     averageMinor,
-    creatorsWithoutObjective: set.length === 0 ? 0 : creators.length - set.length,
   };
 }
 

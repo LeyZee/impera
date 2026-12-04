@@ -502,10 +502,3 @@
     animation: none;
   }
 }
-/* Who the day's objective leaves out (L01-51): a quiet line under the verdict. */
-.stg-day__note {
-  margin: var(--nv-space-1) 0 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  color: var(--nv-ink-muted);
-}

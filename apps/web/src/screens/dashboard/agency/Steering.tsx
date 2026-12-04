@@ -155,13 +155,6 @@ function DayBars({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JS
   );
 }
 
-/** Who the day's objective leaves out (L01-51): a creator with no objective this month, her sales with her. */
-export function withoutObjectiveNote(count: number): string {
-  return count === 1
-    ? 'Une créatrice n’a pas d’objectif ce mois-ci : ses ventes ne comptent pas ici.'
-    : `${String(count)} créatrices n’ont pas d’objectif ce mois-ci : leurs ventes ne comptent pas ici.`;
-}
-
 function DayCard({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JSX.Element {
   const verdict = dayVerdict(daily);
   const past = daily.days.slice(0, -1);
@@ -178,9 +171,6 @@ function DayCard({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JS
             {verdict.tag === null ? null : <span className="stg-day__tag">{verdict.tag}</span>}
             {verdict.text}
           </p>
-          {daily.creatorsWithoutObjective === 0 ? null : (
-            <p className="stg-day__note">{withoutObjectiveNote(daily.creatorsWithoutObjective)}</p>
-          )}
           <dl className="stg-figures">
             <div>
               <dt>

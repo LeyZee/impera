@@ -97,7 +97,6 @@ describe('dailyOf', () => {
     );
     expect(daily.targetMinor).toBe(10_000);
     expect(daily.todayMinor).toBe(5_000);
-    expect(daily.creatorsWithoutObjective).toBe(1);
     // None set: every creator counts, nobody is left out.
     const none = dailyOf(
       [creator({ days: today(5_000) }), creator({ creatorId: MAYA, days: today(9_000) })],
@@ -106,7 +105,6 @@ describe('dailyOf', () => {
       12,
     );
     expect(none.todayMinor).toBe(14_000);
-    expect(none.creatorsWithoutObjective).toBe(0);
   });
 
   it('has no target without an objective, and converts dollars at the rate', () => {
