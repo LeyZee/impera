@@ -141,6 +141,7 @@ export function availabilityTurnOf(facts: {
   const workRecord = work?.record ?? facts.previous?.workTease ?? null;
   const freeRecord = free?.record ?? facts.previous?.freeSexting ?? null;
   const openingRecord = facts.opening ?? facts.previous?.opening ?? null;
+  const doubts = facts.previous?.doubts ?? [];
   const availabilityKept: FanAvailabilityRecord | undefined =
     availability === undefined
       ? undefined
@@ -149,6 +150,7 @@ export function availabilityTurnOf(facts: {
           ...(workRecord !== null && { workTease: workRecord }),
           ...(freeRecord !== null && { freeSexting: freeRecord }),
           ...(openingRecord !== null && { opening: openingRecord }),
+          ...(doubts.length > 0 && { doubts }),
         };
   const scriptStart =
     gateRecord === undefined || threshold === undefined
