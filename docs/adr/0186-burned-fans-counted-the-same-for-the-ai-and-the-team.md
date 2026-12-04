@@ -48,7 +48,7 @@ Les quatre nombres (S jours de silence, N messages et J jours pour « acquis »,
 
 ### 6. Où on le lit, et qui
 
-`GET /v1/dashboard/agency/burned-fans`, sur la période choisie en haut du Dashboard, lu par le propriétaire et un manager actif sur ses créatrices (règle de l'ADR 0078 § 1) ; jamais un chatteur, jamais la créatrice. Le Dashboard du propriétaire le montre dans « Pour creuser » : une ligne (« IA 8 % · équipe 21 % (9 fans perdus) »), puis l'IA, l'équipe et chaque chatteur nommé. Jamais un fan, ni son pseudo ni ses mots.
+`GET /v1/dashboard/agency/burned-fans`, sur la période choisie en haut du Dashboard, lu par le propriétaire et un manager actif sur ses créatrices (règle de l'ADR 0078 § 1) ; jamais un chatteur, jamais la créatrice. Le Dashboard du propriétaire le montre dans « Pour creuser » : une ligne (« IA x % · équipe y % (n fans perdus) »), puis l'IA, l'équipe et chaque chatteur nommé. Jamais un fan, ni son pseudo ni ses mots.
 
 ### 7. Ce que ce compteur ne fait jamais
 
