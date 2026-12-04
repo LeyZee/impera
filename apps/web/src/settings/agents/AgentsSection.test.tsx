@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
-import { McpGrantSchema, REAUTHENTICATION_ERROR_CODE } from '@impera/contracts';
+import { McpGrantSchema, REAUTHENTICATION_ERROR_CODE, type McpGrant } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { AgentsSection, claudeCodeCommand, grantState, labelProblem, serverUrl } from './AgentsSection';
+import {
+  AgentsSection,
+  claudeCodeCommand,
+  daysLeft,
+  grantState,
+  labelProblem,
+  serverUrl,
+} from './AgentsSection';
 import { CAPABILITY_CHOICES } from './capabilities';
 
 /** Invented accesses and an invented token: nothing real. */
@@ -89,6 +96,22 @@ describe('the rules of the screen', () => {
     expect(claudeCodeCommand(url, TOKEN)).toBe(
       `claude mcp add --transport http impera http://localhost:5173/v1/mcp --header "Authorization: Bearer ${TOKEN}"`,
     );
+  });
+
+  it('counts the days left on the calendar: 30 the day a 30-day token is made, 0 on its last (recette L08-D16)', () => {
+    const now = new Date(2026, 10, 20, 9, 0);
+    const at = (days: number, hour: number): McpGrant =>
+      McpGrantSchema.parse({ ...LIVE, expiresAt: new Date(2026, 10, 20 + days, hour, 0).toISOString() });
+    expect(daysLeft(at(30, 9), new Date(now.getTime() + 60_000))).toBe(30);
+    expect(daysLeft(at(0, 18), now)).toBe(0);
+    expect(daysLeft(at(1, 1), now)).toBe(1);
+  });
+
+  it('stops the name where the server would refuse it', async () => {
+    serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    expect(screen.getByLabelText('Nom de l’agent').getAttribute('maxlength')).toBe('40');
   });
 
   it('tells a live access from a revoked or an expired one', () => {

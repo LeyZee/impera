@@ -46,10 +46,13 @@ export function claudeCodeCommand(url: string, token: string): string {
   return `claude mcp add --transport http impera ${url} --header "Authorization: Bearer ${token}"`;
 }
 
+/** The schema's bound, typed no further: the field stops where the server would refuse (recette L08-D16). */
+const LABEL_MAX = McpGrantLabelSchema.maxLength ?? 40;
+
 /** Why the name cannot be sent as it is; `null` when it can. */
 export function labelProblem(label: string): string | null {
   if (label.trim() === '') return 'Donne un nom à cet agent.';
-  return McpGrantLabelSchema.safeParse(label).success ? null : '40 caractères au plus.';
+  return McpGrantLabelSchema.safeParse(label).success ? null : `${String(LABEL_MAX)} caractères au plus.`;
 }
 
 /** An access's state, as its line says it. */
@@ -58,9 +61,14 @@ export function grantState(grant: McpGrant, now: Date): 'live' | 'revoked' | 'ex
   return Date.parse(grant.expiresAt) <= now.getTime() ? 'expired' : 'live';
 }
 
-/** Whole days left before an access ends, today not counted; 0 on its last day. */
+/**
+ * Calendar days left before an access ends, on this device's calendar; 0 on its last day. A token of 30 days says
+ * « 30 j » the day it is made, never « 29 j » for the hours already gone (recette L08-D16).
+ */
 export function daysLeft(grant: McpGrant, now: Date): number {
-  return Math.max(0, Math.floor((Date.parse(grant.expiresAt) - now.getTime()) / DAY_MS));
+  const dayOf = (at: Date): number => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
+  // Rounded: a day of a clock change lasts 23 or 25 hours.
+  return Math.max(0, Math.round((dayOf(new Date(grant.expiresAt)) - dayOf(now)) / DAY_MS));
 }
 
 /** The dot of a live access: green once it called within a day, grey while it never called or keeps quiet. */
@@ -418,7 +426,7 @@ export function AgentsSection(): JSX.Element {
                     id={labelId}
                     className={reauth ? 'nv-field__control nv-field__control--readonly' : 'nv-field__control'}
                     value={label}
-                    maxLength={60}
+                    maxLength={LABEL_MAX}
                     autoComplete="off"
                     placeholder="Clairière, Claude du PC…"
                     readOnly={busy || reauth}
