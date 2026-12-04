@@ -91,7 +91,7 @@ describe('the week’s sample in « Mon bilan » (ADR 0170 § 33)', () => {
     expect(document.querySelector('.rv-sample__answer')?.textContent).toBe(
       '2 conversations relues : 1 chose bien, 1 à revoir',
     );
-    expect(document.querySelectorAll('.rv-sample__dots .rv-sample__dot')).toHaveLength(2);
+    expect(document.querySelectorAll('.rv-sample__dots .nv-dot')).toHaveLength(2);
     expect(screen.getByText('Culpabilisation')).toBeDefined();
     expect(screen.getByText('Rien à redire')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Retirer' })).toBeNull();

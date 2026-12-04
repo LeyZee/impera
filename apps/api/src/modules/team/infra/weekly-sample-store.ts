@@ -25,6 +25,7 @@ import type { StoredSample, StoredSamplePoint, WeeklySampleStore } from '../appl
 
 const {
   chatterSampleConversations,
+  chatterSampleSettings,
   chatterSamplePoints,
   chatterSampleRemovalReasons,
   chatterSampleRemovals,
@@ -108,6 +109,12 @@ const HEAD = {
   status: chatterWeeklySamples.status,
 };
 
+const SETTINGS = {
+  size: chatterSampleSettings.size,
+  sizeFew: chatterSampleSettings.sizeFew,
+  minMessages: chatterSampleSettings.minMessages,
+};
+
 /** The newest pending sample, the owner's only; its pending status is read under lock. */
 async function pendingSample(tx: Transaction, sampleId: WeeklySampleId): Promise<boolean> {
   const [row] = await tx
@@ -119,7 +126,7 @@ async function pendingSample(tx: Transaction, sampleId: WeeklySampleId): Promise
 }
 
 /**
- * The week's sample (migration 0307). The account's reads and writes go through `withMember`, whose scope the policies
+ * The week's sample (migration 0312). The account's reads and writes go through `withMember`, whose scope the policies
  * read: the owner sees every sample, the chatter his validated ones. The worker writes with the service connection.
  */
 export function createDrizzleWeeklySampleStore(db: Database, adminDb: Database): WeeklySampleStore {
@@ -190,6 +197,33 @@ export function createDrizzleWeeklySampleStore(db: Database, adminDb: Database):
           .set({ status: 'approved', approvedBy: userId, approvedAt: sql`now()` })
           .where(eq(chatterWeeklySamples.id, sampleId));
         return 'approved';
+      });
+    },
+
+    async settings(userId) {
+      return withMember(db, userId, async (tx, scope) => {
+        if (scope !== 'owner') return null;
+        const [row] = await tx.select(SETTINGS).from(chatterSampleSettings);
+        return row ?? null;
+      });
+    },
+
+    async saveSettings(userId, settings) {
+      return withMember(db, userId, async (tx, scope) => {
+        if (scope !== 'owner') return false;
+        const values = { ...settings, updatedBy: userId, updatedAt: sql`now()` };
+        await tx
+          .insert(chatterSampleSettings)
+          .values(values)
+          .onConflictDoUpdate({ target: chatterSampleSettings.id, set: values });
+        return true;
+      });
+    },
+
+    async drawSettings() {
+      return withAdmin(adminDb, async (tx) => {
+        const [row] = await tx.select(SETTINGS).from(chatterSampleSettings);
+        return row ?? null;
       });
     },
 

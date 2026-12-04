@@ -60,8 +60,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/supervision': 2,
   // +1 for a departure at its hour (ADR 0166 § 2): the owners in office, read only, so that a departure never depends
   // on the owner who set it still being one. +1 for the week's sample (ADR 0170 § 33, EQ-29): the weekly job writes the
-  // drawn sample, its conversations and the agent's points, tables the app role may read but never write.
-  'modules/team': 3,
+  // drawn sample, its conversations and the agent's points, tables the app role may read but never write; +1 for the
+  // job's reading of the draw's settings, one row of the agency's, for no person.
+  'modules/team': 4,
   // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
   'modules/telegram': 6,
   'modules/trends': 8,

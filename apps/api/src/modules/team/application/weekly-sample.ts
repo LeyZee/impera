@@ -1,7 +1,5 @@
 import {
   SampledConversationReviewSchema,
-  WEEKLY_SAMPLE_MIN_MESSAGES,
-  WEEKLY_SAMPLE_SIZE,
   type ConversationId,
   type CreatorId,
   type MessageId,
@@ -16,10 +14,12 @@ import {
   type TeamMemberId,
   type UserId,
   type WeeklySampleId,
+  type WeeklySampleSettings,
+  type WeeklySampleSettingsRead,
   type WeeklySampleView,
 } from '@impera/contracts';
 
-import { SampleNotFound, SamplePointNotFound } from '../domain/errors';
+import { SampleNotFound, SamplePointNotFound, TeamScopeForbidden } from '../domain/errors';
 import type { CreatorNames, RemarkExcerpts } from '../domain/ports';
 
 /** A validated sample stays in « Mon bilan » two weeks after its own: the next one has replaced it by then. */
@@ -67,7 +67,7 @@ interface SampleDraw {
   }[];
 }
 
-/** The `team` side of the week's sample (migration 0307): the policies decide who reads and writes what. */
+/** The `team` side of the week's sample (migration 0312): the policies decide who reads and writes what. */
 export interface WeeklySampleStore {
   /** The owner's pending samples, the newest of each chatter and creator: an older pending one has expired. */
   queue(userId: UserId): Promise<readonly StoredSample[]>;
@@ -88,6 +88,12 @@ export interface WeeklySampleStore {
   ): Promise<'restored' | 'sample_not_found' | 'point_not_found'>;
   /** The owner's go: once, and only for the newest pending sample of its chatter and creator. */
   approve(userId: UserId, sampleId: WeeklySampleId): Promise<'approved' | 'not_found'>;
+  /** The draw's settings as the owner reads them; `null` for anyone else or before he sets them. */
+  settings(userId: UserId): Promise<WeeklySampleSettings | null>;
+  /** The owner sets the draw's numbers; false for anyone else. */
+  saveSettings(userId: UserId, settings: WeeklySampleSettings): Promise<boolean>;
+  /** The worker's reading of the settings (service role): `null`, no sample is drawn. */
+  drawSettings(): Promise<WeeklySampleSettings | null>;
   /**
    * The worker's draw and the agent's reading of each conversation, in one transaction (service role): false when the
    * week was already drawn, so that a job replays safely.
@@ -113,7 +119,9 @@ export interface WeeklySampleReader {
     readonly creatorId: CreatorId;
     readonly memberId: TeamMemberId;
     readonly weekStart: string;
+    /** The owner's numbers (rule 8 bis): never more than `size` conversations, `sizeFew` when he has fewer. */
     readonly size: number;
+    readonly sizeFew: number;
     readonly minMessages: number;
   }): Promise<SampleDraw>;
   review(input: {
@@ -136,6 +144,9 @@ export interface WeeklySampleService {
   ): Promise<void>;
   restorePoint(userId: UserId, sampleId: WeeklySampleId, pointId: SamplePointId): Promise<void>;
   approve(userId: UserId, sampleId: WeeklySampleId): Promise<void>;
+  /** The draw's settings, the owner's alone (rule 8 bis). */
+  settings(userId: UserId): Promise<WeeklySampleSettingsRead>;
+  saveSettings(userId: UserId, settings: WeeklySampleSettings): Promise<void>;
   /**
    * `team.weekly_sample` for one chatter and creator: draws the week, has each conversation read, then keeps it all at
    * once. A week already kept is not kept twice; how many conversations were kept.
@@ -236,15 +247,23 @@ export function createWeeklySampleService(deps: {
       if ((await deps.store.approve(userId, sampleId)) === 'not_found') throw new SampleNotFound();
     },
 
+    async settings(userId) {
+      return { settings: await deps.store.settings(userId) };
+    },
+
+    async saveSettings(userId, settings) {
+      if (!(await deps.store.saveSettings(userId, settings))) throw new TeamScopeForbidden();
+    },
+
     async prepare({ creatorId, memberId, weekStart }) {
-      const draw = await reader.draw({
-        creatorId,
-        memberId,
-        weekStart,
-        size: WEEKLY_SAMPLE_SIZE,
-        minMessages: WEEKLY_SAMPLE_MIN_MESSAGES,
-      });
+      // No numbers entered by the owner, no draw: nothing of the method is written in the code (rule 8 bis).
+      const settings = await deps.store.drawSettings();
+      if (settings === null) return 0;
+      const draw = await reader.draw({ creatorId, memberId, weekStart, ...settings });
       if (draw.conversations.length === 0) return 0;
+      const drawn = new Set(draw.conversations.map((c) => c.conversationId));
+      if (draw.conversations.length > settings.size || drawn.size !== draw.conversations.length)
+        throw new Error('weekly sample: the draw broke the owner’s settings');
       const points = new Map<ConversationId, (SampledPoint & { readonly kind: 'good' | 'bad' })[]>();
       for (const { conversationId } of draw.conversations) {
         // The agent's output is checked at the border, whatever its module promised.

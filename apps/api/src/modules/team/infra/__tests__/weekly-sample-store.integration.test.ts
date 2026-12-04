@@ -174,4 +174,15 @@ describe('the week’s sample store (ADR 0170 § 33), as the application and the
     expect(await store.mine(chatterB)).toEqual([]);
     expect((await store.queue(owner)).map((s) => s.memberName)).toEqual(['Basile']);
   });
+  it('keeps the owner’s numbers of the draw: none before he enters them, his alone to read and change', async () => {
+    expect(await store.drawSettings()).toBeNull();
+    expect(await store.settings(owner)).toBeNull();
+    // Invented numbers, never the agency's (rule 8 bis).
+    expect(await store.saveSettings(chatterA, { size: 4, sizeFew: 2, minMessages: 7 })).toBe(false);
+    expect(await store.saveSettings(owner, { size: 4, sizeFew: 2, minMessages: 7 })).toBe(true);
+    expect(await store.saveSettings(owner, { size: 6, sizeFew: 3, minMessages: 2 })).toBe(true);
+    expect(await store.settings(owner)).toEqual({ size: 6, sizeFew: 3, minMessages: 2 });
+    expect(await store.settings(chatterA)).toBeNull();
+    expect(await store.drawSettings()).toEqual({ size: 6, sizeFew: 3, minMessages: 2 });
+  });
 });

@@ -9,11 +9,31 @@ import { ConversationIdSchema, CreatorIdSchema, MessageIdSchema, TeamMemberIdSch
  * counter stays the full review's (§ 29). The points' words are data the agent writes, never text of this repository.
  */
 
-/** How many conversations a week draws, and how many when he has fewer (§ 10.18). */
-export const WEEKLY_SAMPLE_SIZE = 5;
-export const WEEKLY_SAMPLE_SIZE_FEW = 3;
-/** A conversation counts as his when he wrote at least this many attributed messages in it that week. */
-export const WEEKLY_SAMPLE_MIN_MESSAGES = 5;
+/**
+ * How many conversations a week draws, and when one counts as his, are the agency's (method, never written here: rule
+ * 8 bis): the owner sets them (`GET`, `PUT /v1/team/samples/settings`). Until he does, no sample is drawn. The code
+ * keeps only technical bounds, the cost of a whole reading.
+ */
+export const WEEKLY_SAMPLE_SIZE_MAX = 20;
+export const WEEKLY_SAMPLE_MIN_MESSAGES_MAX = 500;
+export const WeeklySampleSettingsSchema = z
+  .strictObject({
+    /** Conversations drawn a week. */
+    size: z.number().int().min(1).max(WEEKLY_SAMPLE_SIZE_MAX),
+    /** Conversations drawn when he has fewer than `size` that count. */
+    sizeFew: z.number().int().min(1).max(WEEKLY_SAMPLE_SIZE_MAX),
+    /** A conversation counts as his when he wrote at least this many attributed messages in it that week. */
+    minMessages: z.number().int().min(1).max(WEEKLY_SAMPLE_MIN_MESSAGES_MAX),
+  })
+  .refine((settings) => settings.sizeFew <= settings.size, {
+    message: 'Pas plus de conversations quand il en a peu',
+    path: ['sizeFew'],
+  });
+export type WeeklySampleSettings = z.infer<typeof WeeklySampleSettingsSchema>;
+/** The owner's settings as read: `null` until he sets them. */
+export const WeeklySampleSettingsReadSchema = z.object({ settings: WeeklySampleSettingsSchema.nullable() });
+export type WeeklySampleSettingsRead = z.infer<typeof WeeklySampleSettingsReadSchema>;
+
 /** At most three messages in the other way of doing it, as on a fault card (ADR 0170 § 12). */
 export const SAMPLE_INSTEAD_MAX = 3;
 /** The owner's reason for removing a point, in one line. */

@@ -1,5 +1,5 @@
 {
-  "id": "d3b95526-0437-40b3-9e96-5b086e3efe39",
+  "id": "9b26b698-c023-4d49-ba99-3c410ec07a09",
   "prevId": "67ba0893-5d99-4b6e-b35c-75763eb8ef35",
   "version": "7",
   "dialect": "postgresql",
@@ -19549,7 +19549,7 @@
       "checkConstraints": {
         "chatter_sample_conversations_position_check": {
           "name": "chatter_sample_conversations_position_check",
-          "value": "\"chatter_sample_conversations\".\"position\" between 0 and 9"
+          "value": "\"chatter_sample_conversations\".\"position\" >= 0 and \"chatter_sample_conversations\".\"position\" < 20"
         },
         "chatter_sample_conversations_messages_check": {
           "name": "chatter_sample_conversations_messages_check",
@@ -19845,6 +19845,103 @@
         }
       },
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.chatter_sample_settings": {
+      "name": "chatter_sample_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_few": {
+          "name": "size_few",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_messages": {
+          "name": "min_messages",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_sample_settings_updated_by_user_id_fk": {
+          "name": "chatter_sample_settings_updated_by_user_id_fk",
+          "tableFrom": "chatter_sample_settings",
+          "tableTo": "user",
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_read": {
+          "name": "owner_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "owner_insert": {
+          "name": "owner_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_sample_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
+        },
+        "owner_update": {
+          "name": "owner_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_sample_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
+        }
+      },
+      "checkConstraints": {
+        "chatter_sample_settings_single_check": {
+          "name": "chatter_sample_settings_single_check",
+          "value": "\"chatter_sample_settings\".\"id\" = 1"
+        },
+        "chatter_sample_settings_size_check": {
+          "name": "chatter_sample_settings_size_check",
+          "value": "\"chatter_sample_settings\".\"size\" between 1 and 20 and \"chatter_sample_settings\".\"size_few\" between 1 and \"chatter_sample_settings\".\"size\""
+        },
+        "chatter_sample_settings_messages_check": {
+          "name": "chatter_sample_settings_messages_check",
+          "value": "\"chatter_sample_settings\".\"min_messages\" between 1 and 500"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.chatter_weekly_samples": {

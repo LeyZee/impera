@@ -6,6 +6,8 @@ import {
   SamplePointParamsSchema,
   SampleQueueSchema,
   UserIdSchema,
+  WeeklySampleSettingsReadSchema,
+  WeeklySampleSettingsSchema,
   type UserId,
 } from '@impera/contracts';
 import type { FastifyRequest } from 'fastify';
@@ -22,7 +24,7 @@ function userOf(request: FastifyRequest): UserId {
 
 /**
  * `/v1/team/samples` (ADR 0170 § 33): the owner's queue of the week's samples, his removals and his go; the chatter's
- * validated samples in « Mon bilan ». Who reads what is the policies' call (`withMember`, migration 0307).
+ * validated samples in « Mon bilan ». Who reads what is the policies' call (`withMember`, migration 0312).
  */
 export function createWeeklySampleRoutes(
   samples: WeeklySampleService,
@@ -65,6 +67,22 @@ export function createWeeklySampleRoutes(
       { preValidation: owner, schema: { params: SamplePointParamsSchema } },
       async (request, reply) => {
         await samples.restorePoint(userOf(request), request.params.sampleId, request.params.pointId);
+        return reply.code(204).send();
+      },
+    );
+
+    // The draw's numbers (rule 8 bis): entered by the owner, never written in the code.
+    app.get(
+      '/team/samples/settings',
+      { preValidation: owner, schema: { response: { 200: WeeklySampleSettingsReadSchema } } },
+      async (request) => samples.settings(userOf(request)),
+    );
+
+    app.put(
+      '/team/samples/settings',
+      { preValidation: owner, schema: { body: WeeklySampleSettingsSchema } },
+      async (request, reply) => {
+        await samples.saveSettings(userOf(request), request.body);
         return reply.code(204).send();
       },
     );

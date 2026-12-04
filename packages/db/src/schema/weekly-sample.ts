@@ -1,4 +1,8 @@
-import { SAMPLE_REMOVAL_REASON_MAX } from '@impera/contracts';
+import {
+  SAMPLE_REMOVAL_REASON_MAX,
+  WEEKLY_SAMPLE_MIN_MESSAGES_MAX,
+  WEEKLY_SAMPLE_SIZE_MAX,
+} from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   boolean,
@@ -9,6 +13,7 @@ import {
   pgPolicy,
   pgTable,
   primaryKey,
+  smallint,
   text,
   unique,
   uuid,
@@ -104,7 +109,10 @@ export const chatterSampleConversations = pgTable(
   (t) => [
     primaryKey({ columns: [t.sampleId, t.conversationId] }),
     unique('chatter_sample_conversations_position_unique').on(t.sampleId, t.position),
-    check('chatter_sample_conversations_position_check', sql`${t.position} between 0 and 9`),
+    check(
+      'chatter_sample_conversations_position_check',
+      sql`${t.position} >= 0 and ${t.position} < ${sql.raw(String(WEEKLY_SAMPLE_SIZE_MAX))}`,
+    ),
     check('chatter_sample_conversations_messages_check', sql`${t.memberMessages} >= 0`),
     pgPolicy('owner_or_mine_read', {
       for: 'select',
@@ -206,5 +214,44 @@ export const chatterSampleRemovalReasons = pgTable(
     pgPolicy('owner_read', { for: 'select', using: isOwner }),
     pgPolicy('owner_insert', { for: 'insert', withCheck: sql`${isOwner} and ${removalPending(t.pointId)}` }),
     pgPolicy('owner_delete', { for: 'delete', using: sql`${isOwner} and ${removalPending(t.pointId)}` }),
+  ],
+);
+
+/**
+ * The owner's settings of the draw (rule 8 bis: the method's numbers are entered, never written in the code). One row
+ * for the agency; no row, no sample drawn. The worker reads it with the service role, never writes it.
+ */
+export const chatterSampleSettings = pgTable(
+  'chatter_sample_settings',
+  {
+    id: smallint('id').primaryKey().default(1),
+    size: integer('size').notNull(),
+    sizeFew: integer('size_few').notNull(),
+    minMessages: integer('min_messages').notNull(),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => user.id),
+    updatedAt: timestampTz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    check('chatter_sample_settings_single_check', sql`${t.id} = 1`),
+    check(
+      'chatter_sample_settings_size_check',
+      sql`${t.size} between 1 and ${sql.raw(String(WEEKLY_SAMPLE_SIZE_MAX))} and ${t.sizeFew} between 1 and ${t.size}`,
+    ),
+    check(
+      'chatter_sample_settings_messages_check',
+      sql`${t.minMessages} between 1 and ${sql.raw(String(WEEKLY_SAMPLE_MIN_MESSAGES_MAX))}`,
+    ),
+    pgPolicy('owner_read', { for: 'select', using: isOwner }),
+    pgPolicy('owner_insert', {
+      for: 'insert',
+      withCheck: sql`${isOwner} and ${t.updatedBy} = ${currentUser}`,
+    }),
+    pgPolicy('owner_update', {
+      for: 'update',
+      using: isOwner,
+      withCheck: sql`${isOwner} and ${t.updatedBy} = ${currentUser}`,
+    }),
   ],
 );

@@ -227,6 +227,36 @@ describe('the week’s sample (ADR 0170 § 33): the owner’s go before the chat
     }
   });
 
+  it('the draw’s numbers are the owner’s to enter, read by the worker, by no one else (rule 8 bis)', async () => {
+    // Invented numbers, never the agency's.
+    const numbers = { size: 4, sizeFew: 2, minMessages: 7 };
+    for (const by of [manager, chatterA]) {
+      expect(
+        await failure(
+          as(by, (tx) => tx.insert(s.chatterSampleSettings).values({ ...numbers, updatedBy: by })),
+        ),
+      ).toMatch(/row-level security/u);
+    }
+    await as(owner, (tx) => tx.insert(s.chatterSampleSettings).values({ ...numbers, updatedBy: owner }));
+    expect(
+      await failure(
+        as(owner, (tx) =>
+          tx
+            .insert(s.chatterSampleSettings)
+            .values({ size: 2, sizeFew: 3, minMessages: 1, updatedBy: owner }),
+        ),
+      ),
+    ).not.toBe('no error');
+    for (const by of [manager, chatterA]) {
+      expect(await as(by, (tx) => tx.select().from(s.chatterSampleSettings))).toHaveLength(0);
+    }
+    const read = await withAdmin(test.service.db, (tx) => tx.select().from(s.chatterSampleSettings));
+    expect(read.map((r) => r.size)).toEqual([4]);
+    expect(
+      await failure(withAdmin(test.service.db, (tx) => tx.update(s.chatterSampleSettings).set({ size: 3 }))),
+    ).toMatch(/permission denied/u);
+  });
+
   it('a validated sample keeps its removals: nothing is put back nor removed after the go', async () => {
     const restored = await as(owner, (tx) =>
       tx

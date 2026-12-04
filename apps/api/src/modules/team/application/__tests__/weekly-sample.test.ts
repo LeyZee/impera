@@ -67,6 +67,9 @@ const sample = (weekStart: string, status: 'pending' | 'approved' = 'pending'): 
   ],
 });
 
+/** Invented numbers, never the agency's (rule 8 bis). */
+const INVENTED = { size: 4, sizeFew: 2, minMessages: 7 };
+
 function fakeStore(overrides: Partial<WeeklySampleStore> = {}): WeeklySampleStore {
   return {
     queue: () => Promise.resolve([sample('2026-11-30')]),
@@ -75,6 +78,9 @@ function fakeStore(overrides: Partial<WeeklySampleStore> = {}): WeeklySampleStor
     restorePoint: () => Promise.resolve('restored'),
     approve: () => Promise.resolve('approved'),
     saveSample: () => Promise.resolve(true),
+    settings: () => Promise.resolve(INVENTED),
+    saveSettings: () => Promise.resolve(true),
+    drawSettings: () => Promise.resolve(INVENTED),
     ...overrides,
   };
 }
@@ -175,7 +181,7 @@ describe('the week’s sample (ADR 0170 § 33)', () => {
       reader,
     });
     expect(await service.prepare({ creatorId: nora, memberId: theo, weekStart: '2026-11-30' })).toBe(1);
-    expect(draw).toHaveBeenCalledWith(expect.objectContaining({ size: 5, minMessages: 5 }));
+    expect(draw).toHaveBeenCalledWith(expect.objectContaining(INVENTED));
     const saved = saveSample.mock.calls[0]?.[0];
     expect(saved?.points.get(conversation)?.map((p) => p.kind)).toEqual(['good']);
     saveSample.mockResolvedValueOnce(false);
@@ -204,6 +210,37 @@ describe('the week’s sample (ADR 0170 § 33)', () => {
     await expect(
       service.prepare({ creatorId: nora, memberId: theo, weekStart: '2026-11-30' }),
     ).rejects.toThrow();
+    expect(saveSample).not.toHaveBeenCalled();
+  });
+
+  it('draws nothing before the owner enters the numbers, and refuses a draw that breaks them', async () => {
+    const draw = vi.fn<WeeklySampleReader['draw']>(() =>
+      Promise.resolve({
+        seed: 'g',
+        conversations: [conversation, conversation].map((conversationId) => ({
+          conversationId,
+          memberMessages: 9,
+          firstAt: null,
+        })),
+      }),
+    );
+    const reader: WeeklySampleReader = { draw, review: () => Promise.resolve({ good: [], bad: [] }) };
+    const saveSample = vi.fn<WeeklySampleStore['saveSample']>(() => Promise.resolve(true));
+    const unset = createWeeklySampleService({
+      store: fakeStore({ saveSample, drawSettings: () => Promise.resolve(null) }),
+      excerpts: () => Promise.resolve([]),
+      creatorNames: names,
+      reader,
+    });
+    expect(await unset.prepare({ creatorId: nora, memberId: theo, weekStart: '2026-11-30' })).toBe(0);
+    expect(draw).not.toHaveBeenCalled();
+    const set = createWeeklySampleService({
+      store: fakeStore({ saveSample }),
+      excerpts: () => Promise.resolve([]),
+      creatorNames: names,
+      reader,
+    });
+    await expect(set.prepare({ creatorId: nora, memberId: theo, weekStart: '2026-11-30' })).rejects.toThrow();
     expect(saveSample).not.toHaveBeenCalled();
   });
 

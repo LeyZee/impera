@@ -75,7 +75,7 @@ export function SampleSummary({ sample }: { sample: WeeklySampleView }): JSX.Ele
       {/* The tags of each row say the same in words: the dots are a picture of it. */}
       <div className="rv-sample__dots" aria-hidden="true">
         {sample.conversations.map((c) => (
-          <span key={c.conversationId} className="rv-sample__dot" style={{ '--_c': colourOf(c) }} />
+          <span key={c.conversationId} className="nv-dot" style={{ '--_c': colourOf(c) }} />
         ))}
       </div>
     </div>
@@ -270,11 +270,13 @@ function Conversation({
       : dayLabel(conversation.firstAt, zone);
   const shown = hands === null ? live(conversation.points) : conversation.points;
   return (
-    <details className="nv-disclosure rv-sample__row" open={open}>
+    <details className="nv-disclosure rv-sample__row rv-sample__convo" open={open}>
       <summary>
-        <span className="rv-sample__dot" style={{ '--_c': colourOf(conversation) }} aria-hidden="true" />
         <span className="rv-sample__who">
-          <span className="nv-disclosure__title">Fan •••• · {when}</span>
+          <span className="nv-disclosure__title">
+            <span className="nv-dot" style={{ '--_c': colourOf(conversation) }} aria-hidden="true" />
+            Fan •••• · {when}
+          </span>
           <span className="rv-sample__sub">
             {creatorName} · {plural(conversation.memberMessages, 'message', 'messages')}{' '}
             {hands === null ? 'de toi' : `de ${hands.memberName}`}
