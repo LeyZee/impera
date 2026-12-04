@@ -1120,9 +1120,11 @@ describe('a link from the sheet', () => {
     serve({ members: { status: 200, body: { members: [INES, colleague] } } });
     renderPage(`/equipe/membres?onglet=managers&membre=${colleague.id}`, false, INES.userId);
     const sheet = await screen.findByRole('region', { name: 'Rose' });
-    expect(within(sheet).getByText('Réservé au propriétaire')).toBeDefined();
+    expect(within(sheet).queryByText('Commission')).toBeNull();
     expect(sheet.textContent).not.toContain('15');
     expect(within(sheet).queryByText('Part de l’équipe')).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: 'Son relevé' })).toBeNull();
+    expect(within(sheet).getByRole('link', { name: 'Ses shifts' })).toBeDefined();
     expect(screen.queryByRole('region', { name: 'Notes internes' })).toBeNull();
     // Nor on his line of the list.
     const row = screen.getByRole('button', { name: /Rose/u });
