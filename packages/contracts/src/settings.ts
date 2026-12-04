@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { LlmRoleSchema } from './enums';
+import { FanWishesSettingSchema } from './fan-wishes';
 import { MeetingTierSettingsSchema } from './meeting-tiers';
 import { StaircaseSettingSchema } from './step-price';
 import { FanTiersSettingSchema } from './to-talk';
@@ -71,5 +72,7 @@ export const CreatorSettingsSchema = z.object({
   staircase: StaircaseSettingSchema.prefault({}),
   /** When a fan asking to see her moves up a tier (guide 26/11), set by the owner; absent, nobody past the second. */
   meetingTiers: MeetingTierSettingsSchema.optional(),
+  /** « Envies des fans » (Charles, 04/12/2026), set by the owner; absent, off and nothing typed. */
+  fanWishes: FanWishesSettingSchema.optional(),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;

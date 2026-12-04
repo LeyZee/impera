@@ -98,7 +98,7 @@ export function playableFamiliesIn(
 }
 
 /** Validated, clear of her limits, and with no fault: a script that may ever be offered. */
-function isPlayable(script: PlatformScriptView): boolean {
+export function isPlayable(script: PlatformScriptView): boolean {
   return (
     script.mediaValidated &&
     script.descriptionValidated &&

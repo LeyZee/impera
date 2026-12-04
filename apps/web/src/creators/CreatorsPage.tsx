@@ -46,6 +46,7 @@ import { ShootSection } from './shoot/ShootSection';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
 import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
+import { WishesView } from './wishes/WishesView';
 import './sheet.css';
 
 import { AgentSwitch } from '@/agent/AgentSwitch';
@@ -103,6 +104,7 @@ const TAB_VIEWS: Partial<
       ['copy', 'À copier'],
       ['structures', 'Structures'],
       ['custom', 'Sur mesure'],
+      ['wishes', 'Envies'],
     ],
   },
   agenda: {
@@ -399,6 +401,17 @@ export function CreatorsPage({
             setOpening(script);
             void navigate({ to: '/creatrices', search: scriptSearch(current.id, script.id) });
           }}
+        />
+      );
+    }
+    if (shown === 'wishes' && current !== undefined) {
+      // Her paying fans' envies and what no script of hers can still offer them (ADR 0179).
+      return (
+        <WishesView
+          key={current.id}
+          creatorId={current.id}
+          creatorName={current.displayName}
+          isOwner={isOwner}
         />
       );
     }

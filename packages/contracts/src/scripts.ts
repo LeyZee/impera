@@ -691,6 +691,8 @@ export const SCRIPT_ERROR_CODES = [
   'platform_script_description_stale_conflict',
   /** A description that waits for a human (ADR 0083 § 3 to 5) is validated alone, never with others. */
   'platform_script_description_alone_conflict',
+  /** « Envies des fans »: no such creator, or a reader who may not read her fans. */
+  'fan_wishes_not_found',
 ] as const;
 export type ScriptErrorCode = (typeof SCRIPT_ERROR_CODES)[number];
 

@@ -5,6 +5,7 @@ import type {
   ArchivedCreator,
   CopilotSwitches,
   FanTiersSetting,
+  FanWishesSetting,
   StaircaseSetting,
   CreatorId,
   MeetingTiersBody,
@@ -77,6 +78,10 @@ export interface CreatorDirectory {
    * exist.
    */
   staircase(id: CreatorId): Promise<StaircaseSetting | null>;
+  /** Her « Envies des fans » setting (Charles, 04/12/2026), off when never set; `null` when she does not exist. */
+  fanWishes(id: CreatorId): Promise<FanWishesSetting | null>;
+  /** Replaces it whole, audited with the owner who set it; `null` when she does not exist. */
+  setFanWishes(id: CreatorId, setting: FanWishesSetting, userId: string): Promise<FanWishesSetting | null>;
   /** Replaces them whole, audited with the owner who set them; `null` when she does not exist. */
   setStaircase(id: CreatorId, setting: StaircaseSetting, userId: string): Promise<StaircaseSetting | null>;
   /**
