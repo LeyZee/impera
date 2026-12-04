@@ -13,7 +13,16 @@ const plural = (n: number, one: string, many: string): string => `${String(n)} $
  * session cost sit in retreat on the right. The action lives under the answer, not here.
  * This is the playground rate (ADR 0019): it calibrates a voice version and never opens the automatic mode.
  */
-export function RateBar({ state, isDemo }: { state: PlaygroundState; isDemo: boolean }): JSX.Element {
+export function RateBar({
+  state,
+  isDemo,
+  creatorName = null,
+}: {
+  state: PlaygroundState;
+  isDemo: boolean;
+  /** Whose persona is played (L01-34), when the screen knows her name. */
+  creatorName?: string | null;
+}): JSX.Element {
   const { target, rated, trendPoints, previousVersion } = state.rate;
   // In the demo nothing is rated for real: its rate is made up, so the screen's one number stays empty.
   const rate = isDemo ? null : state.rate.rate;
@@ -79,7 +88,7 @@ export function RateBar({ state, isDemo }: { state: PlaygroundState; isDemo: boo
         calibrates the voice on it, not on the persona she writes with (M13).
       */}
       <span className="pg-bar__meta" title={state.persona.played === null ? FICTIONAL : PLAYED}>
-        {personaLabel(state)}
+        {personaLabel(state, creatorName)}
       </span>
       {isDemo ? (
         <span

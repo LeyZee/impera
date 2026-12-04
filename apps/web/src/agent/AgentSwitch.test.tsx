@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -144,6 +151,48 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
     show({ ...on, hoursNow: { open: false, changesAt: '2026-11-20T10:00:00Z' } });
     expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Couper' })).toBeDefined();
+  });
+
+  it('offers no pause nor cut while no model has a key, and says what is missing (recette L01-36)', () => {
+    show({ ...on, aiOutage: { since: null, zone: PARIS } });
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Couper' })).toBeNull();
+    expect(screen.getByText('Ce qui manque : une clé IA, dans Réglages › Modèles IA.')).toBeTruthy();
+    cleanup();
+    // An outage under way keeps its gestures: a model may come back.
+    show({ ...on, aiOutage: { since: '2026-11-20T10:00:00Z', zone: PARIS } });
+    expect(screen.getByRole('button', { name: 'Couper' })).toBeTruthy();
+  });
+
+  it('gives the owner the way to Modèles IA when no model has a key (avis Design, #1156)', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const root = createRootRoute();
+    const page = createRoute({
+      getParentRoute: () => root,
+      path: '/creatrices',
+      component: () => (
+        <AgentSwitch
+          creatorId={CREATOR}
+          creatorName="Anna"
+          zone={PARIS}
+          state={{ ...on, aiOutage: { since: null, zone: PARIS } }}
+          read={1}
+          variant="header"
+          isOwner
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([page]),
+      history: createMemoryHistory({ initialEntries: ['/creatrices'] }),
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole('link', { name: 'Réglages › Modèles IA' });
+    expect(link.getAttribute('href')).toBe('/reglages/modeles-ia');
   });
 
   it('the global switch is said, never lifted from here; a reader without the right gets no gesture', () => {

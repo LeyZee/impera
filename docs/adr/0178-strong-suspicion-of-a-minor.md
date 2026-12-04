@@ -3,7 +3,6 @@
 Statut : proposed (choix de Charles du 03/12/2026 sur les cartes du fil Sécurité : « Coupe seul, un humain confirme », puis « Toi et les managers » ; maquette du 03/12 validée « on part dessus », avec l'ouverture au message qui a alerté ; « au moindre doute, IA et chatteurs ne lui écrivent pas »)
 Date : 2026-12-03
 Précise : SUIVI-04 (l'âge contesté), l'ADR 0063 (le mode soin, même forme de garde), l'ADR 0150 (les alertes de chaque créatrice), l'ADR 0176 (les notifications d'Impera).
-Numéro à confirmer par Bilan.
 
 ## Contexte
 

@@ -453,6 +453,14 @@ describe('leaves', () => {
     expect(plain(leaveDaysLine(one))).toBe('Le mer. 4 nov.');
     expect(leaveLength(one)).toBe('1 jour');
     expect(plain(leaveDaysLine(three))).toBe('Du mar. 3 nov. au jeu. 5 nov.');
+    // Another year than the reader's says it (recette 04/12, L03-04).
+    expect(plain(leaveDaysLine(three, '2026'))).toBe('Du mar. 3 nov. au jeu. 5 nov.');
+    expect(plain(leaveDaysLine({ firstDay: '2027-12-01', lastDay: '2027-12-03' }, '2026'))).toBe(
+      'Du mer. 1er déc. au ven. 3 déc. 2027',
+    );
+    expect(plain(leaveDaysLine({ firstDay: '2026-12-28', lastDay: '2027-01-03' }, '2026'))).toBe(
+      'Du lun. 28 déc. 2026 au dim. 3 janv. 2027',
+    );
     expect(leaveLength(three)).toBe('3 jours');
     // Over the change of hour (25/10), days stay whole.
     expect(leaveLength({ firstDay: '2026-10-24', lastDay: '2026-10-26' })).toBe('3 jours');

@@ -1,4 +1,6 @@
 import {
+  BonusIdSchema,
+  BonusSchema,
   ContractorDocumentIdSchema,
   DraftIdSchema,
   newId,
@@ -771,5 +773,92 @@ describe('no route lets the people of one creator reach another one (audit des t
     expect(rules.body).toContain(team.annas);
     expect(rules.body).not.toContain(team.beas);
     expect((await team.call('GET', '/team/pay-rules', managerOfBoth.cookie)).body).toContain(team.beas);
+  });
+
+  it('keeps another manager’s rate and pay for the owner: a colleague reads his planning and his activity only (04/12/2026)', async () => {
+    const { anna } = team;
+    const colleague = await member('lison@example.test', 'Lison', [anna], 'manager');
+    const chatter = await member('noam@example.test', 'Noam', [anna]);
+    const period = payPeriodOfDay(new Date().toISOString().slice(0, 10));
+
+    // Garde-fou (Sécurité, 04/12): every GET of the server that names a member in its path, asked by a manager about
+    // a colleague manager of the same creator. His record and his role answer; any other route says nothing of him (the
+    // trophies are a chatter's game, the moves of his zone the owner's). A route added tomorrow is refused here unless
+    // it is added to this list, which says why.
+    const ACTIVITY: ReadonlySet<string> = new Set([
+      '/v1/team/members/:memberId',
+      '/v1/team/members/:memberId/role',
+    ]);
+    const ofMember = routesOf(team.server.printRoutes({ commonPrefix: false })).filter(
+      (route) =>
+        route.method === 'GET' &&
+        route.path.split('/').some((segment) => namesOf(segment).includes('memberId')),
+    );
+    expect(ofMember.length).toBeGreaterThan(ACTIVITY.size);
+    const answers = async (memberId: string) =>
+      Promise.all(
+        ofMember.map(async (route) => {
+          const url = route.path
+            .split('/')
+            .map((segment) => {
+              const names = namesOf(segment);
+              if (names.length === 0) return segment;
+              return names.includes('memberId') ? memberId : filler(names[0] ?? '');
+            })
+            .join('/')
+            .slice(3);
+          const { statusCode } = await team.call('GET', url, managerOfA.cookie);
+          return [route.path, statusCode >= 200 && statusCode < 300] as const;
+        }),
+      );
+    expect(Object.fromEntries(await answers(colleague.member.id))).toEqual(
+      Object.fromEntries(ofMember.map((route) => [route.path, ACTIVITY.has(route.path)])),
+    );
+    // A chatter of his creators: his rate is the manager's to read, as before.
+    expect(
+      (await team.call('GET', `/team/members/${chatter.member.id}/commission`, managerOfA.cookie)).statusCode,
+    ).toBe(200);
+
+    // In the team's list, the colleague is there without his rate; the owner reads it.
+    const commissionOf = async (cookie: string, id: string) => {
+      const response = await team.call('GET', '/team/members', cookie);
+      expect(response.statusCode, response.body).toBe(200);
+      return TeamMemberListSchema.parse(response.json()).members.find((one) => one.id === id)?.commission;
+    };
+    expect(await commissionOf(managerOfA.cookie, colleague.member.id)).toBeNull();
+    expect(await commissionOf(managerOfA.cookie, chatter.member.id)).not.toBeNull();
+    expect(await commissionOf(managerOfA.cookie, managerOfA.member.id)).not.toBeNull();
+    expect(await commissionOf(team.owner, colleague.member.id)).not.toBeNull();
+
+    // His bonus, given by the owner, is not in the colleague's entries of the period; a chatter's is.
+    const bonusTo = async (memberId: string) => {
+      const given = await team.call('POST', '/payroll/bonuses', team.owner, {
+        id: newId(BonusIdSchema),
+        memberId,
+        period,
+        amountMinor: 1_000,
+        reason: 'Prime inventée',
+      });
+      expect(given.statusCode, given.body).toBe(201);
+      return BonusSchema.parse(given.json()).id;
+    };
+    const ofColleague = await bonusTo(colleague.member.id);
+    const ofChatter = await bonusTo(chatter.member.id);
+    const entries = await team.call('GET', `/payroll/entries?period=${period}`, managerOfA.cookie);
+    expect(entries.statusCode, entries.body).toBe(200);
+    expect(entries.body).not.toContain(ofColleague);
+    expect(entries.body).toContain(ofChatter);
+    expect((await team.call('GET', `/payroll/entries?period=${period}`, team.owner)).body).toContain(
+      ofColleague,
+    );
+
+    // His documents: the list asked for him answers none.
+    const invoices = await team.call(
+      'GET',
+      `/payroll/invoices?memberId=${colleague.member.id}&period=${period}`,
+      managerOfA.cookie,
+    );
+    expect(invoices.statusCode, invoices.body).toBe(200);
+    expect(invoices.body).not.toContain(colleague.member.id);
   });
 });

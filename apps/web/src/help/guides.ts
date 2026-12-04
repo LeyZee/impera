@@ -7,7 +7,7 @@ import type { NavIconName } from '@/shell/NavIcon';
  * écrit ici ; un geste en file arrive avec sa PR. `<kbd>X</kbd>` marque une touche du clavier.
  */
 
-/** Who a book is for: the rail's kind (`railKindOf`), the operator without a team reading the chatter's. */
+/** Who a book is for: the rail's kind (`railKindOf`). */
 export type HelpAudience = 'owner' | 'manager' | 'chatter' | 'creator';
 
 /** What a chip's dot means: the colour of the state it names on screen. */
@@ -65,7 +65,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       {
         id: 'choisir-le-mode-de-l-ia',
         icon: 'settings',
-        title: 'Choisir le mode de Lyah',
+        title: 'Changer le mode de Lyah',
         summary: 'Automatique, Copilote ou Arrêt',
         minutes: '1 min',
         essential: true,

@@ -1,0 +1,7 @@
+# 2026-12-04 — Le compte d'agence sans fiche d'équipe n'est plus un rôle — sécurité
+Fait : un compte d'agence est manager ou chatteur (Charles, 04/12/2026). Le plan de menu « Opérateur » sort de `CRM_RAILS` et `railKindOf` lit un compte sans fiche d'équipe comme un chatteur ; son libellé sort de l'extension et son entrée du glossaire ; le menu du compte du CRM écrit « Sans fiche d'équipe ». L'interrupteur de l'IA (pause, couper, rallumer) est au propriétaire et au manager actif seulement, à l'écran (`canSwitch`) comme au serveur (`switcherFor`, test d'intégration des profils mis à jour). `docs/regles/equipe.md` § 1 mis à jour.
+Pas fait : le serveur laisse encore un compte sans fiche d'équipe lire la créatrice entière (`userOf`) ; le fermer attend le compte des comptes concernés en production (demandé à Bilan) et le mot de Charles, parce qu'un compte existant pourrait se retrouver dehors. Aucune donnée touchée.
+Décisions : le rôle technique `operator` du compte reste (manager et chatteur le portent) ; seul le cas sans fiche d'équipe disparaît.
+Découvertes : la page `/compte/securite` hors menu n'a plus de lecteur (tout compte hors propriétaire a « Moi ») ; beaucoup de tests d'intégration créent un compte d'agence sans fiche d'équipe par commodité, à reprendre avec la fermeture côté serveur.
+Candidats à suppression : la page `/compte/securite` et sa route.
+Vérifié : tests web, extension, contracts ; intégration agent-mode, automatic-lock, tenant-isolation sur Postgres local ; `pnpm check`.

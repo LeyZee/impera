@@ -671,8 +671,9 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #e8c37a;
-  box-shadow: 0 0 8px rgb(240 196 106 / 0.7);
+  /* A good news, never the amber of a warning (L03-16). */
+  background: var(--nv-success);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--nv-success) 70%, transparent);
 }
 .rw-owed .nv-btn {
   flex: none;

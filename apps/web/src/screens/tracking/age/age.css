@@ -51,6 +51,10 @@
   justify-items: start;
   margin-top: 6px;
 }
+/* « Pourquoi lever le doute ? » takes the banner's width: its example is never cut (L03-13). */
+.ag-chatter > .nv-field {
+  justify-self: stretch;
+}
 .ag-row {
   display: flex;
   flex-wrap: wrap;
