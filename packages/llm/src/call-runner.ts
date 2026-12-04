@@ -160,7 +160,10 @@ export function classify(error: unknown): Classified {
         ...(wait !== undefined && { retryAfterMs: wait }),
       };
     }
-    return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status ?? '?')}` };
+    // No HTTP answer at all (DNS, connection refused or reset): the provider never got the request, so it bills
+    // nothing; counted as unavailable, never at the estimate of a call it may have billed (grande recette 04/12).
+    if (status === undefined) return { outcome: 'unavailable', isTransient: true, message: 'network' };
+    return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status)}` };
   }
   if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     return { outcome: 'timeout', isTransient: true, message: 'timeout' };
