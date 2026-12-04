@@ -68,11 +68,11 @@ export function headlineOf(item: AgeCase, zone: string): string {
 export function leadOf(stage: CaseStage): string {
   switch (stage) {
     case 'strong':
-      return 'Impera a tout coupé pour lui. Il reste une chose qu’Impera ne peut pas faire à ta place : le bloquer et le signaler sur Reveal, ou dire que c’est une fausse alerte.';
+      return 'Impera a tout coupé pour lui. Il reste une chose qu’Impera ne peut pas faire à ta place\u00a0: le bloquer et le signaler sur Reveal, ou dire que c’est une fausse alerte.';
     case 'doubt':
       return 'Ni Lyah ni les chatteurs ne lui écrivent. Lis la conversation, puis lève le doute si tu es sûr qu’il est majeur.';
     case 'request':
-      return 'Personne ne lui écrit en attendant. Lis la conversation, puis valide ou refuse : le chatteur ne lève jamais seul.';
+      return 'Personne ne lui écrit en attendant. Lis la conversation, puis valide ou refuse\u00a0: le chatteur ne lève jamais seul.';
     case 'done':
       return 'Il n’y a plus rien à faire. Il reste en sourdine dans Impera.';
     case 'blocking':

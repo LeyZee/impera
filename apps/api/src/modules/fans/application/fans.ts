@@ -359,9 +359,9 @@ export function createFansService(
     },
     decideAgeLift: async (creatorId, fanId, accept, command) => {
       const userId = personOf(command.author);
-      // The chatter's reason goes with the event: who confirmed is the decider, why is what the chatter wrote.
-      const asked = (await flagStore.read(creatorId, fanId)).ageLiftRequest?.reason;
-      const reason = asked === undefined ? {} : { reason: asked };
+      // The chatter's reason goes with the event, read under the same lock as the decision: who confirmed is the
+      // decider, why is what the chatter wrote.
+      const reason = { reasonFrom: (before: FanFlags) => before.ageLiftRequest?.reason };
       return flagStore
         .change(
           creatorId,

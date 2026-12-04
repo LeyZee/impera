@@ -67,11 +67,12 @@ export function createDrizzleFlagStore(db: Database): FlagStore {
         const after = change(before, scope);
         if (after === null) return { flags: before, scope };
         await tx.update(schema.fans).set({ flags: after }).where(eq(schema.fans.id, fanId));
+        const reason = event.reason ?? event.reasonFrom?.(before);
         const payload: EventPayload<'fan_flag_set'> = {
           fanId,
           flag: event.flag,
           flags: after,
-          ...(event.reason !== undefined && { reason: event.reason }),
+          ...(reason !== undefined && { reason }),
           ...decisionOf(before, after, scope),
         };
         await tx.insert(schema.domainEvents).values({

@@ -75,7 +75,13 @@ export function MinorCases({
       ))}
       {cases.length > 1 ? (
         <div className="mc-pile">
-          <h2 className="nv-h3">{red > 0 ? 'Forte suspicion de mineur' : 'Doute sur l’âge'}</h2>
+          <h2 className="nv-h3">
+            {red === cases.length
+              ? 'Forte suspicion de mineur'
+              : red === 0
+                ? 'Doute sur l’âge'
+                : 'Âge à vérifier'}
+          </h2>
           <span className="nv-count mc-n" data-tone={red > 0 ? 'bad' : 'warn'}>
             {cases.length}
           </span>
@@ -281,7 +287,7 @@ function CaseCard({
 const ACTIONS_NOTE: Partial<Record<CaseStage, string>> = {
   strong: 'Rappelée aux propriétaires et aux managers tant que personne n’a tranché.',
   doubt: '« C’est un mineur » ouvre le guide pour le bloquer et le signaler.',
-  request: 'Le chatteur ne lève jamais seul : ta réponse est gardée.',
+  request: 'Le chatteur ne lève jamais seul\u00a0: ta réponse est gardée.',
 };
 
 function Actions({
@@ -353,7 +359,7 @@ function Facts({ one }: { one: CreatorCase }): JSX.Element {
         <ul className="mc-facts">
           {[
             'Lyah ne lui écrit plus',
-            'Sourdine : plus aucun envoi depuis Impera',
+            'Sourdine\u00a0: plus aucun envoi depuis Impera',
             'Script arrêté, ventes gelées',
           ].map((line) => (
             <li key={line}>
@@ -405,7 +411,9 @@ function Why({
   const empty = reason.trim() === '';
   return (
     <div className="mc-why">
-      <h3 className="nv-h3">{strong ? 'Fausse alerte : pourquoi ?' : 'Lever le doute : pourquoi ?'}</h3>
+      <h3 className="nv-h3">
+        {strong ? 'Fausse alerte\u00a0: pourquoi\u00a0?' : 'Lever le doute\u00a0: pourquoi\u00a0?'}
+      </h3>
       <p>
         {strong
           ? `Tu confirmes que ${pseudo} est majeur. La sourdine tombe, Lyah et les ventes reprennent. Ta raison, ton nom et l’heure sont gardés.`
@@ -430,7 +438,7 @@ function Why({
         />
       </label>
       {empty ? (
-        <span className="mc-need">Raison obligatoire : sans elle, le bouton reste éteint.</span>
+        <span className="mc-need">Raison obligatoire&nbsp;: sans elle, le bouton reste éteint.</span>
       ) : null}
       <div className="mc-r">
         <button
@@ -494,7 +502,7 @@ function Guide({
               <>
                 <p>
                   Le blocage se fait dans la messagerie de Reveal, depuis sa conversation. C’est le seul vrai
-                  verrou : une fois bloqué, plus personne ne peut lui écrire, même par un envoi groupé.
+                  verrou&nbsp;: une fois bloqué, plus personne ne peut lui écrire, même par un envoi groupé.
                 </p>
                 <div className="mc-r">
                   <button
@@ -522,13 +530,14 @@ function Guide({
             <h3 className="nv-h3">Signale-le au support de Reveal</h3>
             {stage === 'blocking' ? (
               <p>
-                Reveal n’a pas de bouton pour signaler : le message est déjà prêt, tu n’auras qu’à le copier.
+                Reveal n’a pas de bouton pour signaler&nbsp;: le message est déjà prêt, tu n’auras qu’à le
+                copier.
               </p>
             ) : stage === 'reporting' ? (
               <>
                 <p>
-                  Reveal n’a pas de bouton pour signaler : seul son support le reçoit. Le message est prêt, tu
-                  le copies et tu l’envoies.
+                  Reveal n’a pas de bouton pour signaler&nbsp;: seul son support le reçoit. Le message est
+                  prêt, tu le copies et tu l’envoies.
                 </p>
                 <div className="mc-msg">{message}</div>
                 <div className="mc-r">
@@ -548,7 +557,7 @@ function Guide({
                   </button>
                   {copied === false ? (
                     <span className="mc-need" role="status">
-                      La copie a échoué : sélectionne le texte à la main.
+                      La copie a échoué&nbsp;: sélectionne le texte à la main.
                     </span>
                   ) : null}
                 </div>
@@ -564,8 +573,8 @@ function Guide({
             <div>
               <h3 className="nv-h3">C’est gardé</h3>
               <p>
-                La date et ton nom s’inscrivent sur sa fiche. La conversation n’est jamais supprimée : elle
-                sert de preuve.
+                La date et ton nom s’inscrivent sur sa fiche. La conversation n’est jamais supprimée&nbsp;:
+                elle sert de preuve.
               </p>
             </div>
           </li>

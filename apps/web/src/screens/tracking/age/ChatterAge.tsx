@@ -63,11 +63,11 @@ export function ChatterAge({
       </div>
     );
   if (flags.ageLiftRequest !== undefined)
-    return <p className="ag-quiet">Levée demandée : un manager ou un propriétaire valide ou refuse.</p>;
+    return <p className="ag-quiet">Levée demandée&nbsp;: un manager ou un propriétaire valide ou refuse.</p>;
   return asking ? (
     <div className="ag-chatter">
       <label className="nv-field">
-        <span className="nv-field__label">Pourquoi lever le doute ?</span>
+        <span className="nv-field__label">Pourquoi lever le doute&nbsp;?</span>
         <textarea
           autoFocus
           className="nv-field__control"
