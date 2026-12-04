@@ -437,6 +437,42 @@ export function createDrizzleCreatorDirectory(
       });
     },
 
+    async burnedFansSetting(id) {
+      const [row] = await db
+        .select({ settings: schema.creators.settings })
+        .from(schema.creators)
+        .where(eq(schema.creators.id, id));
+      return row === undefined ? null : { setting: settingsOf(row.settings).burnedFans ?? null };
+    },
+
+    setBurnedFansSetting(id, setting, userId) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ settings: schema.creators.settings })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (row === undefined) return null;
+        const before = settingsOf(row.settings).burnedFans ?? null;
+        // Only her `burnedFans` key is written: the rest of her settings stays as stored.
+        await tx
+          .update(schema.creators)
+          .set({
+            settings: sql`${schema.creators.settings} || jsonb_build_object('burnedFans', ${JSON.stringify(setting)}::jsonb)`,
+          })
+          .where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.burned_fans',
+          entity: 'creator',
+          entityId: id,
+          details: { from: before, to: setting },
+        });
+        return { setting };
+      });
+    },
+
     async staircase(id) {
       const [row] = await db
         .select({ settings: schema.creators.settings })

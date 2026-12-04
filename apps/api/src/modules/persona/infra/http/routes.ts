@@ -3,6 +3,8 @@ import {
   ArchivedCreatorListSchema,
   ArchivedCreatorSchema,
   CopilotSwitchesSchema,
+  BurnedFansSettingSchema,
+  BurnedFansSettingViewSchema,
   FanTiersSettingSchema,
   StaircaseSettingSchema,
   MeetingTiersBodySchema,
@@ -214,6 +216,39 @@ export function createCreatorRoutes(
         const tiers = await directory.setFanTiers(request.params.id, request.body, user.id);
         if (tiers === null) throw new CreatorNotFound();
         return tiers;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: her « fans brûlés » rule (ADR 0186), the owner's numbers, none in the repository.
+    app.get(
+      '/creators/:id/burned-fans-setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: BurnedFansSettingViewSchema } },
+      },
+      async (request) => {
+        const view = await directory.burnedFansSetting(request.params.id);
+        if (view === null) throw new CreatorNotFound();
+        return view;
+      },
+    );
+
+    app.put(
+      '/creators/:id/burned-fans-setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: BurnedFansSettingSchema,
+          response: { 200: BurnedFansSettingViewSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const view = await directory.setBurnedFansSetting(request.params.id, request.body, user.id);
+        if (view === null) throw new CreatorNotFound();
+        return view;
       },
     );
 

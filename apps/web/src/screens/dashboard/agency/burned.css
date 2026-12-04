@@ -1,0 +1,48 @@
+/* Dashboard › Pour creuser › Fans brûlés (ADR 0186). */
+.own-burn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.own-burn__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.own-burn__row {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) auto;
+  grid-template-areas:
+    'who rate'
+    'detail detail';
+  gap: var(--nv-space-1) var(--nv-space-3);
+  padding: var(--nv-space-3) 0;
+  border-top: 1px solid var(--nv-plate-edge);
+  font-variant-numeric: tabular-nums;
+}
+.own-burn__row:first-child {
+  border-top: 0;
+}
+.own-burn__row[data-chatter] {
+  padding-left: var(--nv-space-4);
+}
+.own-burn__who {
+  grid-area: who;
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.own-burn__rate {
+  grid-area: rate;
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.own-burn__detail {
+  grid-area: detail;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.own-burn__note {
+  margin: 0;
+  color: var(--nv-ink-faint);
+  font-size: var(--nv-text-caption);
+}

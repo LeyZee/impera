@@ -190,3 +190,4 @@ Date : AAAA-MM-JJ
 | 0179 | Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose | proposed (amende 0015 et `docs/design/README.md`) |
 | 0180 | Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt | accepted (remplace 0064 § 4) |
 | 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177 ; numéro à confirmer par Bilan) |
+| 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | proposed (précise 0078, 0146, 0170 § 7 ; numéro à confirmer par Bilan) |
