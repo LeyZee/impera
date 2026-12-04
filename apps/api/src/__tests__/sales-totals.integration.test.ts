@@ -581,4 +581,41 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
       expect((await earnings('period=month', refused)).statusCode).toBe(403);
     }
   });
+
+  it('asks pay to recompute its open periods when a sale or a refund is read, once a burst, never for a replay (L08-E02)', async () => {
+    /** The `payroll.recalculate_open` waiting for read sales: one at most, by its key. */
+    const asked = async () => {
+      const result = await test.admin.db.execute(sql`
+        select j.key
+          from graphile_worker._private_jobs j
+          join graphile_worker._private_tasks t on t.id = j.task_id
+         where t.identifier = 'payroll.recalculate_open'`);
+      return z.array(z.object({ key: z.string().nullable() })).parse(result.rows);
+    };
+    const forget = () =>
+      test.admin.db.execute(sql`
+        delete from graphile_worker._private_jobs
+         where key = 'payroll.recalculate_open:sales'`);
+    await forget();
+
+    const at = new Date(Date.now() - 30_000).toISOString();
+    crm.sell({ id: 'sale_pay_one', createdAt: at });
+    crm.sell({ id: 'sale_pay_two', createdAt: at, type: 'tip' });
+    await read();
+    expect(await asked()).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
+
+    // Nothing new read: nothing asked.
+    await forget();
+    await test.admin.db
+      .update(schema.salesFeedCursors)
+      .set({ position: null })
+      .where(eq(schema.salesFeedCursors.platform, 'reveal'));
+    await read();
+    expect(await asked()).toEqual([]);
+
+    // A refund read asks again, once.
+    crm.refund('sale_pay_one', new Date().toISOString());
+    await read();
+    expect(await asked()).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
+  });
 });
