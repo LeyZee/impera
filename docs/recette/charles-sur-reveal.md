@@ -4,7 +4,7 @@ Tout se fait avec le **fan « test »** (seule cible d'envoi) et la **session du
 
 ## Avant la capture (10 min)
 
-1. **Réactive l'abonnement du fan « test »** sur ton téléphone, et vérifie qu'il reçoit un message de Messa.
+1. **Réactive l'abonnement du fan « test »** sur ton téléphone, et vérifie qu'il reçoit un message de la créatrice.
 2. **Crée le membre « bot »** dans l'équipe Reveal (adresse mail à toi), puis connecte-le dans un profil de navigateur séparé. Dis-moi s'il voit : les scripts, le coffre, la note client, la note du modèle, l'onglet PPV, les statistiques, les ventes.
 
 ## La capture (50 min, une fois)
@@ -17,8 +17,8 @@ Tout se fait avec le **fan « test »** (seule cible d'envoi) et la **session du
 
 ## L'API CRM de Reveal (20 min)
 
-5. **Crée une clé d'agence** dans Reveal (Paramètres › CRM / API), limitée à Messa, et **colle-la dans Impera › Réglages › Ventes** (jamais ailleurs).
-6. **Relie** dans Réglages › Ventes le modèle de Messa à sa fiche, et le membre « bot » à l'agent. Dis-moi si une vente apparaît en « chatteur non relié ».
+5. **Crée une clé d'agence** dans Reveal (Paramètres › CRM / API), limitée à la créatrice, et **colle-la dans Impera › Réglages › Ventes** (jamais ailleurs).
+6. **Relie** dans Réglages › Ventes le modèle de la créatrice à sa fiche, et le membre « bot » à l'agent. Dis-moi si une vente apparaît en « chatteur non relié ».
 7. **Télécharge l'export CSV** du dashboard Reveal sur la dernière quinzaine terminée (du 16 au 31/10), puis lance **« Vérifier »** dans Réglages › Ventes avec ce fichier. Envoie-moi seulement le verdict affiché (concorde, écart, incomplet) et le nom des colonnes si Impera dit qu'il ne les reconnaît pas, jamais le fichier.
 8. **Fais acheter le bundle de 5 €** au fan « test » (si les frais restent raisonnables). Dans les deux minutes, la vente doit apparaître dans Impera (Dashboard, ventes lues chez Reveal), attribuée à l'agent. Dis-moi le délai observé.
 

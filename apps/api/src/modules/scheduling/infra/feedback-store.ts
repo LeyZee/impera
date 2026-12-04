@@ -18,6 +18,7 @@ import {
   type ShiftFeedbackId,
   type ShiftId,
   type TeamMemberId,
+  type TeamScope,
   type UserId,
 } from '@impera/contracts';
 import {
@@ -385,10 +386,14 @@ export function createDrizzleShiftFeedbackStore(
     );
   }
 
-  async function inShiftCreator<T>(shiftId: ShiftId, userId: string, fn: (tx: Transaction) => Promise<T>) {
+  async function inShiftCreator<T>(
+    shiftId: ShiftId,
+    userId: string,
+    fn: (tx: Transaction, scope: TeamScope, creatorId: string) => Promise<T>,
+  ) {
     const creatorId = await creatorOfUnscoped(adminDb, shifts, shiftId);
     if (creatorId === null) throw new ShiftNotFound();
-    return withTenantMember(db, creatorId, userId, (tx) => fn(tx));
+    return withTenantMember(db, creatorId, userId, (tx, scope) => fn(tx, scope, creatorId));
   }
 
   async function inFeedbackCreator<T>(
@@ -404,7 +409,10 @@ export function createDrizzleShiftFeedbackStore(
 
   return {
     read: (actor, shiftId, now) =>
-      inShiftCreator(shiftId, actor, async (tx) => {
+      inShiftCreator(shiftId, actor, async (tx, scope, creatorId) => {
+        // An active manager reads the feedbacks of the shifts of his own creators only (avenant du 04/12/2026 à
+        // l'ADR 0023): another one's shift answers as an unknown id.
+        if (scope === 'agency' && !(await onCreatorList(tx, actor, creatorId))) throw new ShiftNotFound();
         // The shift as his policies show it: one he does not see answers as an unknown id, never `null`, which would
         // tell him it exists (isolation sweep of the 06/11).
         const shift = await shiftIn(tx, shiftId);

@@ -13,9 +13,9 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 
 ## Décisions, de la plus ancienne à la plus récente
 
-- **0056** · [Scripts : l'agence écrit ses structures, la créatrice tourne carton par carton, Nirvana range dans l'ordre et téléverse](../adr/0056-scripts-shot-by-the-creator-with-cards.md) — acceptée ; en partie changée par [Cartons de script : la couleur du script et le dessin d'OnlyScript](../adr/0064-script-cards-in-the-script-colour.md)
+- **0056** · [Scripts : l'agence écrit ses structures, la créatrice tourne carton par carton, Nirvana range dans l'ordre et téléverse](../adr/0056-scripts-shot-by-the-creator-with-cards.md) — acceptée ; en partie changée par [Cartons de script : la couleur du script et le dessin de l'ancien outil](../adr/0064-script-cards-in-the-script-colour.md)
   - précisée ou complétée par : [0060](../adr/0060-trend-watch-and-content-ideas.md), [0083](../adr/0083-creator-media-described-on-drop.md), [0098](../adr/0098-script-runs-per-fan.md), [0128](../adr/0128-sparing-sales-scripts.md), [0131](../adr/0131-script-choice-by-fan-tastes.md), [0140](../adr/0140-creator-week-shoot-days-and-delivery.md), [0145](../adr/0145-vault-folders-by-role.md)
-- **0064** · [Cartons de script : la couleur du script et le dessin d'OnlyScript](../adr/0064-script-cards-in-the-script-colour.md) — acceptée
+- **0064** · [Cartons de script : la couleur du script et le dessin de l'ancien outil](../adr/0064-script-cards-in-the-script-colour.md) — acceptée
   - précisée ou complétée par : [0098](../adr/0098-script-runs-per-fan.md)
 - **0090** · [Une demande sur mesure passe à un chatteur qui prend la commande ; une objection de prix reçoit une réplique de la banque de l'agence](../adr/0090-custom-order-handoff-and-objection-replies.md) — acceptée ; en partie changée par [Une demande sur mesure passe par l'accord et le prix de la créatrice ; l'IA prend la commande avec un acompte par pourboire et livre depuis un dossier rattaché au fan](../adr/0159-custom-order-creator-price-and-tip-deposit.md)
   - précisée ou complétée par : [0111](../adr/0111-heart-game-judged-by-code.md), [0112](../adr/0112-branched-sales-scripts.md)

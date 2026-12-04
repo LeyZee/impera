@@ -499,7 +499,7 @@ describe('/v1/playground', () => {
   it('keeps each user’s conversation apart', async () => {
     const { app, post, headers } = await server();
     await post('/messages', { text: 'Salut' });
-    const other = { ...headers, 'x-test-user': 'messa' };
+    const other = { ...headers, 'x-test-user': 'lina' };
     const mine = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers }));
     const hers = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers: other }));
     expect(mine.history).toHaveLength(2);

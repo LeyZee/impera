@@ -10,7 +10,7 @@ Le dispositif tient : méthode HAR « sanitized », anonymiseur testé qui refus
 
 | # | Problème | Effet | Correction |
 |---|---|---|---|
-| 1 | `reveal-recording.md` disait d'ouvrir Chrome « avec le profil connecté au compte créatrice de Messalina », alors que l'étape 0 et la décision du 17/10 disent : session du membre « bot », jamais celle de Charles | capture faite avec le mauvais compte : on ne saurait pas ce que le bot voit | les deux pages disent « profil séparé connecté en tant que bot » |
+| 1 | `reveal-recording.md` disait d'ouvrir Chrome « avec le profil connecté au compte de la créatrice », alors que l'étape 0 et la décision du 17/10 disent : session du membre « bot », jamais celle de Charles | capture faite avec le mauvais compte : on ne saurait pas ce que le bot voit | les deux pages disent « profil séparé connecté en tant que bot » |
 | 2 | La page express n'envoyait aucun PPV (bundle), mais demandait d'« ouvrir le bundle envoyé » | E2 et L14 (média verrouillé) absents | étape ajoutée : un bundle à 5 € au fan « test » |
 | 3 | Pas de vocal (E7) dans la page express | on ne sait pas si un vocal cloné peut partir | étape ajoutée |
 | 4 | Pas de fiche du fan, de statistiques du compte, ni d'ouverture d'une vidéo de script ou du coffre en grand (L5, L6, L12, L15) | l'agent ne pourrait ni lire les achats ni décrire les médias des scripts | étapes ajoutées |
@@ -24,7 +24,7 @@ Le dispositif tient : méthode HAR « sanitized », anonymiseur testé qui refus
 ## Ce qui reste hors de la capture (à savoir)
 
 - **Marquer lu et « en train d'écrire » (E6)** : ils passent d'eux-mêmes pendant la navigation ; rien à faire de plus.
-- **Écrire les notes du modèle (E4b)** : volontairement absent, on ne touche pas la fiche de Messa dans Reveal sans demande de Charles.
+- **Écrire les notes du modèle (E4b)** : volontairement absent, on ne touche pas la fiche de la créatrice dans Reveal sans demande de Charles.
 - **Mass DM, feed, publication** (CR-08, CR-11) : pas dans cette capture ; une deuxième capture courte, plus tard, si Charles veut ces fonctions.
 - **Export CSV du dashboard** : ce n'est pas la capture HAR mais il manque autant (noms de colonnes jamais vus) : il est dans la liste de Charles.
 - **Deuxième capture** (10 min, un autre jour) : vérifie que les identifiants et les adresses ne changent pas. Toujours prévue.

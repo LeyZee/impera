@@ -298,6 +298,8 @@ describe('Équipe › Membres (/v1/team, EQ-01)', () => {
       timeZone: 'Europe/Paris',
       color: '#c2410c',
       joinedOn: agencyDay(),
+      // She follows Théo's creator: a manager reaches the members of the creators of his list (avenant du 04/12/2026).
+      creatorIds: [anna],
       commission: { rateBps: 1000 },
       teamShareBps: 500,
     });
