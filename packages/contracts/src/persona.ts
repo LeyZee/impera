@@ -58,6 +58,7 @@ export const PERSONA_BOUNDS = {
   scriptMinDesire: [50, 90],
   scriptCooldownHours: [0, 24],
   scriptAfterPurchaseHours: [24, 72],
+  scriptFirstSaleAfterHours: [0, 336],
   postOfferDelayDays: [1, 60],
   followUpDelayHours: [1, 168],
   nudgeDelayMinutes: [1, 120],
@@ -262,6 +263,16 @@ export const PersonaStrategiesSchema = z.strictObject({
        * absent, 48 (`DEFAULT_AFTER_PURCHASE_HOURS`).
        */
       after_purchase_hours: intIn(PERSONA_BOUNDS.scriptAfterPurchaseHours).optional(),
+      /**
+       * The first sale to a new fan (méthode § 10.35, avenant du 03/12): hours of relationship before she opens his first
+       * script herself; absent, no wait. Lifted when he takes her to the sexting himself, his age confirmed.
+       */
+      first_sale_after_hours: intIn(PERSONA_BOUNDS.scriptFirstSaleAfterHours).optional(),
+      /**
+       * The lines of her card on him she knows before his first script (méthode § 10.35); absent or empty, none. Read on
+       * what the brain names missing, so only lines of `kyc.collect` hold anything.
+       */
+      first_sale_kyc: z.array(KycSlotSchema).max(KycSlotSchema.options.length).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   post_offer: z

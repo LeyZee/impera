@@ -293,3 +293,31 @@ export function checkWelcome(bubbles: readonly string[]): GuardViolation[] {
   });
   return violations;
 }
+
+// Her words that close the door once the intimate is open between them (écarts vs vrais chatteurs, 03/12): « on se
+// connaît à peine », « pas si vite », « on se calme », « tu t'emballes ». A playful « doucement » stays hers.
+const DOOR_CLOSING = new RegExp(
+  [
+    String.raw`\bon se connait (?:a peine|meme pas|pas)\b`,
+    String.raw`\b(?:trop|pas si) vite\b`,
+    String.raw`\bon va (?:pas )?trop vite\b`,
+    String.raw`\bon se calme\b`,
+    String.raw`\bcalme[- ]toi\b`,
+    String.raw`\btu t'?emballes?\b`,
+    String.raw`\b(?:tu y vas|t'?y vas|tu vas|tu fonces)\b.{0,15}\b(?:fort|vite)\b`,
+  ].join('|'),
+  'u',
+);
+
+/**
+ * She never closes a door she opened (écarts vs vrais chatteurs, 03/12): once she may follow him there, or he asks to
+ * see her, a brake on him is a fault, written once more. Soft: a style fault, never a human's.
+ */
+export function checkDoorKept(bubbles: readonly string[]): GuardViolation[] {
+  const violations: GuardViolation[] = [];
+  bubbles.forEach((bubble, bubbleIndex) => {
+    const match = DOOR_CLOSING.exec(normalise(bubble))?.[0];
+    if (match !== undefined) violations.push({ code: 'door_closed', severity: 'soft', bubbleIndex, match });
+  });
+  return violations;
+}

@@ -153,6 +153,8 @@ describe('her own accounts in a turn (Charles 27/11, Sécurité)', () => {
         salesHeld: false,
         checksCommitment: false,
         checksWelcome: false,
+        checksDoor: false,
+        checksStockMedia: false,
         worn: [],
       },
     );

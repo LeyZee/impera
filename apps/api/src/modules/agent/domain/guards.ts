@@ -1696,6 +1696,10 @@ export const REWRITTEN_SOFT: readonly GuardCode[] = [
   'custom_unasked',
   'stranger_question',
   'stranger_age_question',
+  // Écarts vs vrais chatteurs and Charles 04/12: written once more, then it goes (a style fault, never a human's).
+  'door_closed',
+  'stock_media_made_his',
+  'shouting',
 ];
 
 /**

@@ -154,6 +154,19 @@ export async function composeTurn(
     // Not on his « je t'aime » nor his asking to see her: « c'est tôt, on se connaît à peine » is then the rule's own
     // answer (passe 2 du 26/11, conversation 21).
     checksWelcome: decided.sexualization?.kind === 'no_opening' && !care && !slowsByRule,
+    // Once she may follow him there, or he asks to see her with his age confirmed, she never closes the door she
+    // opened (écarts vs vrais chatteurs, 03/12); her script's tension and her holding him back stay hers.
+    checksDoor:
+      (decided.sexualization?.kind === 'free' ||
+        decided.sexualization?.kind === 'suggestive_only' ||
+        (brief?.intent === 'asks_for_media' && decided.ageConfirmed)) &&
+      !care &&
+      !slowsByRule &&
+      sexting.running === null &&
+      !sexting.inTension &&
+      !sexting.holdsBack,
+    // A step of her script goes with her words: its media is stock, shot for every fan (Charles 04/12).
+    checksStockMedia: scriptStep !== undefined,
     worn: decided.worn,
     ...(input.situation.resumed !== undefined && {
       resumed: { ageOpen: input.situation.resumed.ageOpen },

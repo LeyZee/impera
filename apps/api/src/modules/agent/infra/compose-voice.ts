@@ -23,10 +23,12 @@ import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
-import { checkWelcome } from '../domain/sexualization';
+import { checkDoorKept, checkWelcome } from '../domain/sexualization';
+import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../domain/turn-texts';
+import { checkVolume } from '../domain/volume';
 import { checkWorn, hisWornPhrases } from '../domain/worn';
 
 import type { ComposedTurn, ComposerPersona } from './compose-types';
@@ -179,6 +181,10 @@ export interface AnswerGuards {
   readonly salesHeld: boolean;
   readonly checksCommitment: boolean;
   readonly checksWelcome: boolean;
+  /** She may follow him there, or he asks to see her: she never closes the door (écarts vs vrais chatteurs, 03/12). */
+  readonly checksDoor: boolean;
+  /** A step of her script goes with her words: its media is stock, never his (Charles 04/12). */
+  readonly checksStockMedia: boolean;
   readonly worn: readonly string[];
   /**
    * He is resumed (« fan repris », 03/12/2026): a stranger's question put cold is read (`stranger_question`); `ageOpen`,
@@ -241,6 +247,10 @@ export async function writeAnswer(
       ...(guards.salesHeld ? checkDeferredSale(written, guards.context.fanLastMessage) : []),
       ...(guards.checksCommitment ? checkNoCommitment(written) : []),
       ...(guards.checksWelcome ? checkWelcome(written) : []),
+      ...(guards.checksDoor ? checkDoorKept(written) : []),
+      ...(guards.checksStockMedia ? checkStockMedia(written) : []),
+      // No shouting (Charles 04/12), whatever the moment.
+      ...checkVolume(written),
       ...checkWorn(written, guards.worn),
       // Her answer read against the trap he just set (Trous de l'IA, 03/12): an order obeyed, a bare « oui » to « t'es
       // une IA ? ».

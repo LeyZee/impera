@@ -1,7 +1,8 @@
-import { desireBandOf } from '@impera/contracts';
+import { desireBandOf, type FanFlags } from '@impera/contracts';
 
 import { abandonTease, type AbandonTease } from './abandon';
 import { fantasyMatchOf, mentions, type DesireMap } from './fantasy-match';
+import { salesHeld } from './frozen-sales';
 import { gaugeDue, holdsBackNow, projectionDue } from './gauge';
 import { touchesTerm } from './guards';
 import { keepsWarm, offerSignals, saysNoMoneyNow } from './policy';
@@ -134,6 +135,35 @@ export interface SextingMoment {
   readonly degradedByHim: boolean;
   /** The media sheet of the last step he bought: what his disappointment is compared with. */
   readonly boughtMediaSheet: string | undefined;
+  /**
+   * A frank sexting with no script running (écarts vs vrais chatteurs, 03/12): the gauge and the holding back apply as in
+   * a script, counted from his first sexual message of the session.
+   */
+  readonly offScript: boolean;
+  /**
+   * Off script, with a fan who never bought, no session without a sale and his sales open (`salesOpen`): she never takes
+   * him to the end for free; she makes him want what she has to show (écarts vs vrais chatteurs, 03/12). Sales closed
+   * (frozen, a risk, a warm-up evening): none of it, nor the holding back, nor preparing the sale.
+   */
+  readonly noFreeFinish: boolean;
+  /**
+   * Hot, off script, no step going now, her sales open: she prepares the ground towards her media, a pretext and the
+   * wish to see, never a precise promise nor a price (écarts vs vrais chatteurs, 03/12).
+   */
+  readonly preparesSale: boolean;
+}
+
+/**
+ * Something may be sold to him at all this turn (`salesOpen` of the sexting): something made for him may be suggested
+ * (`maySuggestCustom`), his sales are not frozen (`salesHeld`) and it is no warm-up evening (`keepsWarm`, words only).
+ * Off script, holding him back, no free finish and preparing the sale all need it (Sécurité, relecture de #1135).
+ */
+export function salesOpenOf(facts: {
+  readonly customAllowed: boolean;
+  readonly flags: FanFlags | undefined;
+  readonly warm: boolean;
+}): boolean {
+  return facts.customAllowed && !salesHeld(facts.flags) && !facts.warm;
 }
 
 export function sextingMomentOf(facts: {
@@ -158,6 +188,17 @@ export function sextingMomentOf(facts: {
   readonly desireMap: DesireMap;
   readonly uncovered: readonly string[];
   readonly degradingWords: readonly string[];
+  /** His first sexual message of this hot session (`FanAvailabilityRecord.sexualizedAt`); `null`, none. */
+  readonly sexualizedAt?: Date | null;
+  /** He pays her now (`paysNow`): she may let him finish without a script. */
+  readonly payer?: boolean;
+  /** This hot session goes without a sale (`freeSextingTurn`): words only, no sale to prepare. */
+  readonly noSale?: boolean;
+  /**
+   * Something may be sold to him at all (no frozen sales, no risk, money now, no warm-up evening): holding him back off
+   * script, no free finish and preparing the sale all need it.
+   */
+  readonly salesOpen?: boolean;
 }): SextingMoment {
   const { brief, scripts, scriptsIn, care, run } = facts;
   const { heCame, storedRun } = run;
@@ -202,22 +243,42 @@ export function sextingMomentOf(facts: {
       ? []
       : (fantasyMatchOf(runningScript, facts.desireMap)?.matches ?? []);
   const noScript = fantasyAllowed && register !== null ? facts.uncovered : [];
-  // He is about to come while her script runs: she asks him to hold back, and the run goes on (Charles 26/11).
+  // Frank words and no script running (écarts vs vrais chatteurs, 03/12): the sexting is open all the same.
+  const offScript =
+    running === null &&
+    fantasyAllowed &&
+    !heCame &&
+    !facts.hasScriptStep &&
+    (register === 'explicit' || register === 'very_explicit');
+  const payer = facts.payer === true;
+  const noSale = facts.noSale === true;
+  // Off script, holding him back is for a sale to come: never to a fan nobody may sell to (frozen sales, a risk, no money
+  // now, a warm-up evening, `salesOpen` false), who is never left wanting for nothing (Sécurité, relecture de #1135).
+  const offScriptSale = offScript && !payer && !noSale && facts.salesOpen === true;
+  // He is about to come while her script runs: she asks him to hold back, and the run goes on (Charles 26/11). Off
+  // script, a fan who never bought is held back too, his sales open: nothing taken to the end for free (03/12).
   const holdsBack =
     !care &&
     !heCame &&
-    running !== null &&
-    holdsBackNow(brief?.desireSignals, peakSeen(running, runningScript));
+    ((running !== null && holdsBackNow(brief?.desireSignals, peakSeen(running, runningScript))) ||
+      (offScriptSale && holdsBackNow(brief?.desireSignals)));
   // Every few of her messages while her script runs, she checks where he is (Charles 26/11); not when she brings a step
-  // or holds him back.
-  const herMessagesInRun = running === null ? 0 : herAnswersSince(facts.history, running.startedAt);
+  // or holds him back. Off script, counted from his first sexual message of the session.
+  const herMessagesInRun =
+    running !== null
+      ? herAnswersSince(facts.history, running.startedAt)
+      : offScript
+        ? herAnswersSince(facts.history, facts.sexualizedAt ?? null)
+        : 0;
   const gauge =
     fantasyAllowed &&
-    running !== null &&
+    (running !== null || offScript) &&
     !holdsBack &&
     !heCame &&
     !facts.hasScriptStep &&
     gaugeDue(herMessagesInRun);
+  const noFreeFinish = offScriptSale;
+  const preparesSale = offScript && !noSale && !holdsBack && facts.salesOpen === true;
   // Between two steps, the sexting feeds on what he has in front of him (Charles 26/11 at 22:47): the last step he can
   // see, offered or bought, never a paid step still locked.
   const currentStepSheet =
@@ -305,5 +366,8 @@ export function sextingMomentOf(facts: {
     otherManWanted,
     degradedByHim,
     boughtMediaSheet,
+    offScript,
+    noFreeFinish,
+    preparesSale,
   };
 }

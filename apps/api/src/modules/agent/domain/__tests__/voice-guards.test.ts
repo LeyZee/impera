@@ -17,7 +17,9 @@ import {
 } from '../guards';
 import { checkPlaceNames } from '../place-names';
 import { checkStrangerQuestions } from '../resumed';
-import { checkWelcome } from '../sexualization';
+import { checkDoorKept, checkWelcome } from '../sexualization';
+import { checkStockMedia } from '../stock-media';
+import { checkVolume } from '../volume';
 
 const codes = (bubbles: string[], context: GuardContext = {}): GuardCode[] =>
   checkVoiceOutput(bubbles, DEFAULT_GUARD_SETTINGS, context).map((v) => v.code);
@@ -243,6 +245,9 @@ describe('voice guards (P3-13)', () => {
       ...checkPlaceNames(['Dimanche à Valbrume'], ['valbrume']).map((v) => v.code),
       ...checkStrangerQuestions(['t’as quel âge ?'], false).map((v) => v.code),
       ...checkStrangerQuestions(['t’as quel âge ?'], true).map((v) => v.code),
+      ...checkDoorKept(['on se connaît à peine']).map((v) => v.code),
+      ...checkStockMedia(['je l’ai filmée rien que pour toi']).map((v) => v.code),
+      ...checkVolume(['OUI !!']).map((v) => v.code),
     ]);
     const known: readonly string[] = GUARD_CODES;
     expect([...emitted].filter((code) => !known.includes(code))).toEqual([]);
