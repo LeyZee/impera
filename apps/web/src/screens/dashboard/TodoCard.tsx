@@ -13,6 +13,7 @@ import {
   TODO_SHOWN,
   todoItems,
   vatGapItems,
+  vatSampleItems,
   type TodoItem,
 } from './todo';
 
@@ -86,7 +87,7 @@ export function TodoCard({
     reviewsReports && open.data !== undefined ? reportItems(open.data.reports, now) : [],
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
-    [...(forOwner ? vatGapItems(payRules.data) : []), ...shares],
+    [...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []), ...shares],
   );
   if (items.length === 0 && written.length === 0) return null;
   const count = items.length + written.length;

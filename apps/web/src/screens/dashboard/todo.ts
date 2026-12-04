@@ -198,6 +198,39 @@ export function vatGapItems(list: AccountPayRulesList | undefined): TodoItem[] {
 }
 
 /**
+ * A fortnight whose read VAT rests on few sales (Charles, 04/12, L01-16): pay takes it all the same, the owner is told
+ * before pay, under the sample he set in Réglages › Alertes (nothing said while he set none). One amber line, naming
+ * the account when it is alone, counting them when there are several.
+ */
+export function vatSampleItems(list: AccountPayRulesList | undefined): TodoItem[] {
+  const min = list?.vatMinSales ?? null;
+  if (list === undefined || min === null) return [];
+  const few = list.accounts.flatMap((entry) => {
+    const sales = entry.fortnightSales;
+    return sales !== null && sales > 0 && sales < min ? [{ entry, sales }] : [];
+  });
+  const [only] = few;
+  if (only === undefined) return [];
+  const common = {
+    tone: 'warn',
+    detail: ['La paie prend la TVA lue sur la quinzaine : vérifie-la avant la paie.'],
+    to: '/reglages/regles-de-paie',
+    where: 'Règles de paie',
+    members: [],
+    more: false,
+  } as const;
+  return few.length > 1
+    ? [{ ...common, key: 'vat-sample', title: `TVA lue sur peu de ventes sur ${String(few.length)} comptes` }]
+    : [
+        {
+          ...common,
+          key: `vat-sample-${only.entry.account.id}`,
+          title: `TVA de ${only.entry.account.creatorName} : ${String(only.sales)} vente${only.sales > 1 ? 's' : ''} lue${only.sales > 1 ? 's' : ''} sur la quinzaine`,
+        },
+      ];
+}
+
+/**
  * Her share at the platform apart from her percentage (L01-16, ADR 0054 § 6), as the server reads it: one amber line,
  * to her Compte where the percentage is set when she is alone, counting them to Créatrices when there are several.
  */

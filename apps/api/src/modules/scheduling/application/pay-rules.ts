@@ -3,6 +3,7 @@ import type {
   AccountPayRulesList,
   CreateAccountPayRulesBodySchema,
   UserId,
+  VatSample,
 } from '@impera/contracts';
 import type { z } from 'zod';
 
@@ -21,6 +22,9 @@ export interface PayRulesService {
     actor: Actor,
     body: z.output<typeof CreateAccountPayRulesBodySchema>,
   ): Promise<{ rules: AccountPayRules; created: boolean }>;
+  /** The owner's sample of the read VAT (L01-16): read by the owner and an active manager, set by the owner. */
+  vatSample(actor: UserId): Promise<VatSample>;
+  saveVatSample(actor: Actor, sample: VatSample): Promise<VatSample>;
 }
 
 export function createPayRulesService(
@@ -40,11 +44,12 @@ export function createPayRulesService(
       return {
         currentPeriod: read.currentPeriod,
         accounts: read.accounts
-          .map(({ account, rules, checkedPeriod, observedVatBps }) => ({
+          .map(({ account, rules, checkedPeriod, observedVatBps, fortnightSales }) => ({
             account: toPlanningAccount(account, creatorNames),
             rules: rules.map(toPayRulesDto),
             checkedPeriod,
             observedVatBps,
+            fortnightSales,
           }))
           .toSorted(
             (a, b) =>
@@ -52,8 +57,13 @@ export function createPayRulesService(
               a.account.handle.localeCompare(b.account.handle, 'fr') ||
               a.account.id.localeCompare(b.account.id),
           ),
+        vatMinSales: read.vatMinSales,
       };
     },
+
+    vatSample: (actor) => store.vatSample(actor),
+
+    saveVatSample: (actor, sample) => store.saveVatSample(actor, sample),
 
     create: async (actor, body) => {
       const { rules, created } = await store.create(actor, body, now());
