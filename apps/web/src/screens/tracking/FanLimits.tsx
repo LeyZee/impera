@@ -2,6 +2,7 @@ import type { FanFlags, FanFlagsView, SetFanFlagBody } from '@impera/contracts';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
+import { AGE_BADGES } from './age-badge';
 import { FanFlagsRefused, fetchFanFlags, setFanFlag } from './api';
 import {
   ageLine,
@@ -19,6 +20,7 @@ import {
   switchTone,
   type FlagTone,
   type SwitchFlag,
+  ageStateOf,
 } from './flags-model';
 
 const flagsKey = (creatorId: string, fanId: string): string[] => ['fan-flags', creatorId, fanId];
@@ -198,7 +200,8 @@ function Age({
     <div className="tr-limit">
       <span className="tr-limit__text">
         <span className={`tr-limit__label${tone}`}>
-          {reported ? 'Bloqué et signalé' : disputed ? 'Âge contesté' : 'Âge confirmé'}
+          {/* His line's and badge's word (Design, 04/12). */}
+          {disputed || reported ? AGE_BADGES[ageStateOf(flags) ?? 'doubt'].label : 'Âge confirmé'}
         </span>
         <span className={`tr-limit__hint${asking ? '' : tone}`}>
           {asking ? ageQuestion(flags) : ageLine(flags, mayConfirmDisputed)}

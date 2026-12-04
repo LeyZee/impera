@@ -5,7 +5,6 @@ import { DesireSheet } from './Desire';
 import { FanLimits, useFanFlags } from './FanLimits';
 import { useFanKyc } from './FanToLearn';
 import { FragileProposal, useFragileTodo } from './FragileProposal';
-import { AGE_DISPUTED_LABEL } from './age-badge';
 import { FanFlagsRefused } from './api';
 import { FanCard } from './card/FanCard';
 import { useFanCard } from './card/api';
@@ -74,7 +73,7 @@ export function FanSheet({
   const alerts = flags.data === undefined ? [] : alertsOf(flags.data.flags);
   // On a phone the reader's « Ne lui écris pas. » already says his disputed age above the thread: its band goes inside
   // the folded sheet, never two red blocks one under the other (Design, 04/12). Beside the reader it stays on top.
-  const ageAlerts = layout === 'aside' ? [] : alerts.filter((alert) => alert.label === AGE_DISPUTED_LABEL);
+  const ageAlerts = layout === 'aside' ? [] : alerts.filter((alert) => alert.age === true);
   const topAlerts = alerts.filter((alert) => !ageAlerts.includes(alert));
   const alertList =
     topAlerts.length === 0 && facts.flags !== 'refused' && proposal === undefined ? null : (

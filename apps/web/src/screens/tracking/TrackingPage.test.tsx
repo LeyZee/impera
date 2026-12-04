@@ -555,7 +555,7 @@ describe('TrackingPage', () => {
     expect(await screen.findByText('Ne lui écris pas.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Rendre la main à Lyah' })).toBeNull();
     expect(screen.queryByText(/réponds dans Reveal/)).toBeNull();
-    expect(screen.getByText('Âge à vérifier')).toBeDefined();
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
     expect(screen.queryByText('Tu as la main')).toBeNull();
   });
 
@@ -1553,13 +1553,18 @@ describe('the reader of Suivi', () => {
       mayConfirmDisputedAge: true,
     });
     renderPage(OPEN);
-    expect(await screen.findByText('Âge contesté', { selector: '.tr-alert--doubt strong' })).toBeDefined();
+    // Its band and its limits say his line's word for a doubt, « Âge à vérifier », in amber (Design, 04/12).
+    expect(await screen.findByText('Âge à vérifier', { selector: '.tr-alert--doubt strong' })).toBeDefined();
     // On a phone its band waits in the folded sheet, under the reader's own « Ne lui écris pas. » (Design, 04/12).
     expect(screen.queryByRole('list', { name: 'Avant de lui écrire' })).toBeNull();
     expect(screen.getByRole('list', { name: 'Son âge' }).closest('details')).not.toBeNull();
     expect(screen.getByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
-    expect(screen.getByText('Âge contesté', { selector: '.tr-limit__label' }).className).toContain('tr-warn');
-    expect(screen.getByText('Âge contesté', { selector: '.tr-limits__sum' }).className).toContain('tr-warn');
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-limit__label' }).className).toContain(
+      'tr-warn',
+    );
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-limits__sum' }).className).toContain(
+      'tr-warn',
+    );
     expect(screen.getByText(/Lyah a relevé un signe de minorité/u)).toBeDefined();
     expect(screen.queryByText(/Pas encore confirmé/u)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmer son âge' }));

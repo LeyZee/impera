@@ -9,7 +9,7 @@ import {
   type SalesFreezeReason,
 } from '@impera/contracts';
 
-import { AGE_DISPUTED_LABEL } from './age-badge';
+import { AGE_BADGES } from './age-badge';
 
 import { withFirstOfMonth } from '@/scheduling/time';
 
@@ -130,8 +130,10 @@ export const ageQuestion = (flags: FanFlags): string =>
 
 /** The folded line of the section: a disputed age first, then the limits on, or that there are none. */
 export function flagsSummary(flags: FanFlags): string {
+  const age = ageStateOf(flags);
   const on = [
-    ...(isReported(flags) ? ['Bloqué et signalé'] : isAgeDisputed(flags) ? [AGE_DISPUTED_LABEL] : []),
+    // His age in the words of his line and badge (Design, 04/12): « Âge à vérifier », « Âge contesté », « Bloqué et signalé ».
+    ...(age === null ? [] : [AGE_BADGES[age].label]),
     ...SWITCHES.filter((s) => isOn(flags, s.flag)).map((s) => s.label),
   ];
   if (flags.spendingLimitMinor !== undefined) on.push(`plafond de ${euros(flags.spendingLimitMinor)}`);
@@ -235,6 +237,8 @@ export interface FanAlert {
   readonly level: 'stop' | 'doubt' | 'care';
   readonly label: string;
   readonly text: string;
+  /** The band of his age, which the reader's « Ne lui écris pas. » already says on a phone (Design, 04/12). */
+  readonly age?: true;
 }
 
 /** Where his age stands (ADR 0178), read from his limits: `null` when it stops nobody (Design, 04/12). */
@@ -262,7 +266,8 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
   if (isAgeDisputed(flags) && flags.minorReport === undefined)
     alerts.push({
       level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
-      label: AGE_DISPUTED_LABEL,
+      label: AGE_BADGES[ageTone(flags) === 'bad' ? 'disputed' : 'doubt'].label,
+      age: true,
       text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });
   if (flags.salesFrozen !== undefined)

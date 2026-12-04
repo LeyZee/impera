@@ -72,7 +72,10 @@ describe('the fan’s limits', () => {
     expect(switchTone({ fragile: true }, 'fragile')).toBeNull();
     const levels = (flags: Parameters<typeof alertsOf>[0]) => alertsOf(flags).map((a) => [a.label, a.level]);
     expect(levels(frozen)).toEqual([['Ventes gelées', 'care']]);
-    expect(levels(disputed)).toEqual([['Âge contesté', 'doubt']]);
+    expect(levels(disputed)).toEqual([['Âge à vérifier', 'doubt']]);
+    expect(levels({ ageDisputed: { ...disputed.ageDisputed, strong: true } })).toEqual([
+      ['Âge contesté', 'stop'],
+    ]);
     expect(levels({ doNotContact: true })).toEqual([['Ne plus lui écrire', 'stop']]);
   });
 
@@ -122,7 +125,7 @@ describe('the fan’s limits', () => {
       'Contesté le 28 octobre : Lyah a relevé un signe de minorité. Rien d’explicite.',
     );
     expect(ageLine(byHuman, true)).toBe('Contesté le 28 octobre par un humain. Rien d’explicite.');
-    expect(flagsSummary({ ...byAgent, doNotContact: true })).toBe('Âge contesté · ne plus lui écrire');
+    expect(flagsSummary({ ...byAgent, doNotContact: true })).toBe('Âge à vérifier · ne plus lui écrire');
     expect(attentionTone(byAgent)).toBe('warn');
     expect(attentionTone({ fragile: true })).toBeNull();
     expect(ageQuestion(byAgent)).toContain('Ça lève la contestation');
@@ -197,7 +200,7 @@ describe('the fan’s limits', () => {
       alertsOf({ ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'human' }, noExplicit: true }).map(
         (a) => a.label,
       ),
-    ).toEqual(['Âge contesté']);
+    ).toEqual(['Âge à vérifier']);
     expect(alertsOf({})).toEqual([]);
   });
 

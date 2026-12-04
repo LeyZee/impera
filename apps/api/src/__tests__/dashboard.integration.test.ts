@@ -278,6 +278,27 @@ describe('GET /v1/dashboard', () => {
     expect(response.body).not.toContain('Julien');
   });
 
+  it('leaves a fan blocked and reported out of « à traiter »: nothing is left to do (Design, 04/12)', async () => {
+    const leo = conversations.get('Leo')!;
+    const flagsOf = (flags: object) =>
+      test.admin.db.execute(sql`
+        update fans set flags = ${JSON.stringify(flags)}::jsonb
+        where id = (select fan_id from conversations where id = ${leo}::uuid)`);
+    const todos = async () =>
+      DashboardSchema.parse(
+        (await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json(),
+      ).todos.map((t) => t.title);
+    const report = {
+      decidedAt: '2026-10-29T10:00:00.000Z',
+      decidedBy: '0199f2a0-0000-7000-8000-000000000001',
+    };
+    await flagsOf({ minorReport: report });
+    expect(await todos()).toContain('Leo');
+    await flagsOf({ minorReport: { ...report, reportedAt: '2026-10-29T11:00:00.000Z' } });
+    expect(await todos()).not.toContain('Leo');
+    await flagsOf({});
+  });
+
   it('asks a human to look at a send that failed for good', async () => {
     // Marc's approved draft could not leave: the conversation stops in `error` and nothing retries it.
     const marc = conversations.get('Marc')!;
