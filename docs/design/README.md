@@ -2,6 +2,8 @@
 
 Dernière revue : 2026-10-25 (images refaites depuis le CRM). Fiche : D-01. Code : `packages/design-system` (ADR 0015).
 
+> **Changé en partie depuis le 04/12/2026** ([ADR 0179](../adr/0179-nuit-pro-flat-surfaces-grid-and-templates.md), « Nuit pro », choisi par Charles) : le verre et les capsules quittent le contenu et les contrôles de page, la mise en page suit [`nuit-pro.md`](nuit-pro.md). Le texte ci-dessous reste valable pour ce que Nuit pro ne change pas, et pour les écrans pas encore migrés.
+
 ## En images
 
 Captures du CRM refait (23/10), prises dans Chromium à 2×, mouvement réduit, avec des données inventées (prénoms fictifs, aucune vraie conversation). La palette et la typographie sont rendues depuis le package lui-même : les valeurs affichées sont lues dans `tokens.css` au moment de la capture. Si une image et le CSS divergent, le CSS a raison et l'image est à refaire.

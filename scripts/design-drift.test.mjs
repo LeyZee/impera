@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scan } from './design-drift.mjs';
+
+const rules = (css) => scan(css).map((h) => h.rule);
+
+test('a declaration that uses tokens is clean', () => {
+  assert.deepEqual(
+    rules(
+      '.a { font-size: var(--nv-text-body); padding: var(--nv-space-4) 8px; border-radius: var(--nv-radius-sm); color: var(--nv-ink); }',
+    ),
+    [],
+  );
+});
+
+test('hard-coded values are counted, one per rule', () => {
+  assert.deepEqual(rules('.a { font-size: 15px; }'), ['font-size']);
+  assert.deepEqual(rules('.a { font-weight: 700; }'), ['font-weight']);
+  assert.deepEqual(rules('.a { border-radius: 14px; }'), ['radius']);
+  assert.deepEqual(rules('.a { gap: 10px; }'), ['spacing']);
+  assert.deepEqual(rules('.a { color: #5fd4ff; }'), ['color']);
+  assert.deepEqual(rules('.a { box-shadow: 0 1px 2px black; }'), ['shadow']);
+  assert.deepEqual(rules('.a { backdrop-filter: blur(8px); }'), ['blur']);
+});
+
+test('the 4-px grid and allowed weights pass', () => {
+  assert.deepEqual(rules('.a { gap: 12px; margin: 0 -16px; font-weight: 600; }'), []);
+});
+
+test('a custom property may hold a raw colour, comments are ignored, lines are reported', () => {
+  assert.deepEqual(rules('.a { --local: #fff; }'), []);
+  assert.deepEqual(rules('/* color: #fff; */'), []);
+  assert.deepEqual(scan('.a {\n  font-size: 13px;\n}'), [{ rule: 'font-size', line: 2 }]);
+});
