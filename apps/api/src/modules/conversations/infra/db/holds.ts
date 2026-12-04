@@ -39,3 +39,19 @@ export function holderFor(userId: SQL): SQL {
       limit 1
     ) end) as taker) h)`;
 }
+
+/**
+ * Whether the row of `conversations` in scope is held by a handoff for his age (ADR 0178 § 2): a `handoff_requested`
+ * of cause `minor` is the last word on the hand, no takeover nor release since. A person who took him after it keeps
+ * him. One condition for the admin's read across creators and the tenant's check under the lock.
+ */
+export function heldForAge(): SQL {
+  return sql`coalesce((
+    select e.type = 'handoff_requested' and e.payload->>'cause' = 'minor'
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false)`;
+}

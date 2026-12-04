@@ -83,6 +83,7 @@ function world(
       idsInState: unused,
       idOfFan: unused,
       isHeldBy: unused,
+      isHeldForAge: unused,
     },
     messages: {
       insertIfNew: () => Promise.resolve(true),

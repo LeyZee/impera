@@ -254,6 +254,9 @@ async function facts(
   );
   // His conversation handed to a human by the agent, with the cause of that handoff. A handoff leaves once the hand
   // was given back (`takeover_ended`); a person who takes the hand of their own accord is on it, so it never enters.
+  // A handoff for his age leaves once a person settled it (ADR 0178 § 3, recette L02-21): « Bloquer et signaler »
+  // decided, its guide carries on in its own card; his age confirmed with no doubt left, the hand goes back to the
+  // agent (`conversation.release_age_cleared`). The same test as the safety relay's reminders (`waitingSafety`).
   const handedOver = await rows(
     tx,
     z.object({
@@ -272,7 +275,9 @@ async function facts(
             and e.seq > coalesce((select max(t.seq) from conversation_events t
                                   where t.conversation_id = c.id and t.type = 'takeover_ended'), -1)
           order by e.seq desc limit 1) h on true
-        where c.state = 'human'`,
+        where c.state = 'human'
+          and not (h.cause = 'minor'
+                   and (f.flags ? 'minorReport' or (not (f.flags ? 'ageDisputed') and f.flags ? 'ageConfirmedAt')))`,
   );
   // His custom order waits for the team (ADR 0090 § A): opened with nobody on shift, no takeover since. One taken by a
   // chatter on shift is already a handoff above.

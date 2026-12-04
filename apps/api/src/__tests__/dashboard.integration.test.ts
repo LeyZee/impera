@@ -812,4 +812,101 @@ describe('GET /v1/dashboard', () => {
     expect((await call('/v1/dashboard/todos', creatorCookie)).statusCode).toBe(403);
     expect((await call('/v1/dashboard/todos')).statusCode).toBe(401);
   });
+  it('drops a settled age case from the grave lines, and gives a confirmed age back to the agent (recette L02-21)', async () => {
+    const seed = async (name: string): Promise<ConversationId> => {
+      const { conversationId } = await app.modules.conversations.ingestMessage({
+        creatorId,
+        platformAccountId,
+        platformConversationId: `c-${name}`,
+        platformFanId: `f-${name}`,
+        fanDisplayName: name,
+        message: {
+          ref: { platform: 'reveal', id: `m-${name}` },
+          conversationRef: { platform: 'reveal', id: `c-${name}` },
+          direction: 'inbound',
+          text: `Coucou, c'est ${name}`,
+          media: [],
+          priceMinor: null,
+          currency: null,
+          isPaid: false,
+          createdAt: new Date().toISOString(),
+        },
+        correlationId: 'seed',
+      });
+      // The agent handed him over for his age; the hand is held by that handoff alone.
+      expect(
+        (await post(`/v1/conversations/${conversationId}/takeover?creatorId=${creatorId}`, {})).statusCode,
+      ).toBe(204);
+      await event(conversationId, 'handoff_requested', { conversationId, cause: 'minor' }, 'ai');
+      return conversationId;
+    };
+    const event = (id: ConversationId, type: string, payload: object, actor: string) =>
+      test.admin.db.execute(sql`
+        insert into conversation_events (id, creator_id, conversation_id, seq, type, payload, actor, correlation_id)
+        select ${newId(EventIdSchema)}::uuid, ${creatorId}::uuid, ${id}::uuid, max(seq) + 1, ${type},
+               ${JSON.stringify(payload)}::jsonb, ${actor}, 'seed'
+        from conversation_events where conversation_id = ${id}::uuid`);
+    const flag = (id: ConversationId, flags: object) =>
+      test.admin.db.execute(sql`
+        update fans set flags = ${JSON.stringify(flags)}::jsonb
+        where id = (select fan_id from conversations where id = ${id}::uuid)`);
+    const minorTitles = async () =>
+      DashboardSchema.parse((await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json())
+        .todos.filter((t) => t.kind === 'minor')
+        .map((t) => t.title);
+    const stateOf = async (id: ConversationId) =>
+      (
+        await test.admin.db
+          .select({ state: schema.conversations.state })
+          .from(schema.conversations)
+          .where(eq(schema.conversations.id, id))
+      )[0]?.state;
+    const releases = async (id: ConversationId) =>
+      await test.admin.db
+        .select({ payload: schema.conversationEvents.payload, actor: schema.conversationEvents.actor })
+        .from(schema.conversationEvents)
+        .where(
+          sql`${schema.conversationEvents.conversationId} = ${id} and ${schema.conversationEvents.type} = 'takeover_ended'`,
+        );
+
+    const at = new Date().toISOString();
+    const someone = newId(TeamMemberIdSchema);
+    // Hugo: « Bloquer et signaler » decided, the doubt stays. Ivan: false alarm. Jean: still in doubt. Karl: false
+    // alarm, but a person took him after the handoff.
+    const hugo = await seed('Hugo');
+    await flag(hugo, {
+      ageDisputed: { since: at, by: 'policy', strong: true },
+      minorReport: { decidedAt: at, decidedBy: someone },
+    });
+    const ivan = await seed('Ivan');
+    await flag(ivan, { ageConfirmedAt: at });
+    const jean = await seed('Jean');
+    await flag(jean, { ageDisputed: { since: at, by: 'policy' } });
+    const karl = await seed('Karl');
+    await flag(karl, { ageConfirmedAt: at });
+    await event(karl, 'takeover_started', { conversationId: karl, userId: someone }, 'human');
+
+    // Only Jean is still a doubt to settle: a confirmed age never reads « Il a peut-être moins de 18 ans ».
+    const listed = await minorTitles();
+    expect(listed).toContain('Jean');
+    for (const settled of ['Hugo', 'Ivan', 'Karl']) expect(listed).not.toContain(settled);
+
+    await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
+    // Twice: a second run writes nothing.
+    await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
+    expect(await stateOf(ivan)).not.toBe('human');
+    expect(await releases(ivan)).toEqual([
+      {
+        payload: {
+          conversationId: ivan,
+          reason: 'Rendue automatiquement : son âge est confirmé, Lyah reprend.',
+        },
+        actor: 'system',
+      },
+    ]);
+    for (const kept of [hugo, jean, karl]) {
+      expect(await stateOf(kept)).toBe('human');
+      expect(await releases(kept)).toEqual([]);
+    }
+  });
 });
