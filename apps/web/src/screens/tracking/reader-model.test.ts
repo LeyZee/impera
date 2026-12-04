@@ -327,8 +327,11 @@ describe('retriedLine (IA-08)', () => {
 });
 
 describe('decisionError', () => {
-  it('says a fan whose age is in doubt needs his age confirmed before the agent gets him back (IA-01)', () => {
-    expect(decisionError(409, apiError('age_in_doubt_conflict', {}))).toContain('Confirmer son âge');
+  it('says nobody writes to a fan whose age is in doubt, never to answer him in Reveal (ADR 0178 § 2)', () => {
+    const said = decisionError(409, apiError('age_in_doubt_conflict', {}));
+    expect(said).toContain('personne ne lui écrit');
+    expect(said).toContain('propriétaire ou un manager');
+    expect(said).not.toMatch(/réponds|rends la main/u);
   });
 
   it('says a creator without an active persona sends nothing, and where to activate one (recette G4)', () => {

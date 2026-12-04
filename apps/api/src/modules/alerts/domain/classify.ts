@@ -22,6 +22,11 @@ export interface ClassifiedAlert {
    * and she is told too, without the fan nor the word (decision of 27/11/2026).
    */
   readonly herWords?: true;
+  /**
+   * A relay for his age (cause `minor`, ADR 0178 § 2): nobody writes to him and nobody takes the hand, so its
+   * notification says so instead of asking for someone to take the conversation (recette L08).
+   */
+  readonly minor?: true;
 }
 
 /** Whether what set an alert off is one of her persona's words (the system's `keyword`), not one of her own alerts. */
@@ -78,8 +83,13 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
       if (!parsed.success) return null;
       const code = handoffAlert(parsed.data.cause);
       if (code === null) return null;
-      const { conversationId, trigger } = parsed.data;
-      return { code, conversationId, ...(isHerWord(trigger) && { herWords: true as const }) };
+      const { conversationId, trigger, cause } = parsed.data;
+      return {
+        code,
+        conversationId,
+        ...(isHerWord(trigger) && { herWords: true as const }),
+        ...(cause === 'minor' && { minor: true as const }),
+      };
     }
     case 'alert_triggered': {
       const parsed = EVENT_PAYLOADS.alert_triggered.safeParse(payload);
