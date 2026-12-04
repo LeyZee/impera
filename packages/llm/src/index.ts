@@ -90,6 +90,7 @@ export {
   type VoiceFantasy,
   type AgencyStyleText,
   type VoiceLanguage,
+  type VoiceBaseTextMoment,
   type VoiceScriptStep,
   type VoiceWaitingStep,
 } from './gateway';

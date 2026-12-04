@@ -31,7 +31,7 @@ export function AgentSwitch({
   /** When the server last answered the page: a refusal stays said until the next answer. */
   read: number;
   variant: 'card' | 'header';
-  /** The reader may say the state but not change it (a chatter, a scope of one's own): no gesture shown. */
+  /** The reader may say the state but not change it (a chatter, a manager on leave): no gesture shown. */
   readOnly?: boolean;
 }): JSX.Element {
   const writer = useAgentModeWriter(creatorId, read);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { LlmRoleSchema } from './enums';
 import { FanWishesSettingSchema } from './fan-wishes';
 import { MeetingTierSettingsSchema } from './meeting-tiers';
+import { ScriptTextsSettingSchema } from './script-texts';
 import { StaircaseSettingSchema } from './step-price';
 import { FanTiersSettingSchema } from './to-talk';
 
@@ -74,5 +75,10 @@ export const CreatorSettingsSchema = z.object({
   meetingTiers: MeetingTierSettingsSchema.optional(),
   /** « Envies des fans » (Charles, 04/12/2026), set by the owner; absent, off and nothing typed. */
   fanWishes: FanWishesSettingSchema.optional(),
+  /**
+   * The agency's texts around a step's media and each step's rhythm, played by the agent (ADR 0112 § 4, § 9 and § 9 bis),
+   * set by the owner; off by default, each delay unset.
+   */
+  scriptTexts: ScriptTextsSettingSchema.prefault({}),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;

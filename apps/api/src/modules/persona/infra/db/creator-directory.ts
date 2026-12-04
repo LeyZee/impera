@@ -510,6 +510,42 @@ export function createDrizzleCreatorDirectory(
       });
     },
 
+    async scriptTexts(id) {
+      const [row] = await db
+        .select({ settings: schema.creators.settings })
+        .from(schema.creators)
+        .where(eq(schema.creators.id, id));
+      return row === undefined ? null : settingsOf(row.settings).scriptTexts;
+    },
+
+    setScriptTexts(id, setting, userId) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ settings: schema.creators.settings })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (row === undefined) return null;
+        const before = settingsOf(row.settings).scriptTexts;
+        // Only her `scriptTexts` key is written: the rest of her settings stays as stored.
+        await tx
+          .update(schema.creators)
+          .set({
+            settings: sql`${schema.creators.settings} || jsonb_build_object('scriptTexts', ${JSON.stringify(setting)}::jsonb)`,
+          })
+          .where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.script_texts',
+          entity: 'creator',
+          entityId: id,
+          details: { from: before, to: setting },
+        });
+        return setting;
+      });
+    },
+
     async meetingTiers(id) {
       const [row] = await db
         .select({ settings: schema.creators.settings })

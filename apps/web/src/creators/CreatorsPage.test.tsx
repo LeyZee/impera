@@ -29,7 +29,7 @@ const base = {
   preferences: { sounds: true },
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
-/** An operator without a team row: the rail that still opens Créatrices, read-only. */
+/** An operator without a team row: the rail that still opens Créatrices, her switch in hand, her settings read-only. */
 const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
 /** Anna herself, in her own space (ADR 0042). */
 const anna: Me = { ...base, role: 'creator', creatorIds: [ANNA.id], team: null, teamScope: 'self' };
@@ -339,9 +339,9 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     await waitFor(() => {
       expect(within(anna).getByText('Lyah active · Automatique')).toBeDefined();
     });
-    // A scope of one's own reads the state and never changes it (ADR 0148 § 1).
-    expect(within(anna).queryByRole('button', { name: 'Pause' })).toBeNull();
-    expect(within(anna).queryByRole('button', { name: 'Couper' })).toBeNull();
+    // The operator of the creator pauses and cuts her AI here as on the Dashboard (ADR 0148 § 1, Charles 04/12).
+    expect(within(anna).getByRole('button', { name: 'Pause' })).toBeDefined();
+    expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
     expect(within(anna).queryByText('Chiffre d’affaires')).toBeNull();
     expect(within(anna).queryByText('En poste')).toBeNull();
     expect(within(anna).queryByText('Contenu attendu')).toBeNull();
@@ -486,6 +486,7 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'paliers',
       'rencontre',
       'envies',
+      'textes-scripts',
       'profil',
       'telegram',
     ]);

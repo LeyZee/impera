@@ -7,6 +7,7 @@ import {
   StaircaseSettingSchema,
   FanWishesSettingSchema,
   MeetingTiersBodySchema,
+  ScriptTextsBodySchema,
   CreatorIdSchema,
   CreatorListSchema,
   CreatorSummarySchema,
@@ -317,6 +318,40 @@ export function createCreatorRoutes(
         const tiers = await directory.setMeetingTiers(request.params.id, request.body, user.id);
         if (tiers === null) throw new CreatorNotFound();
         return tiers;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: whether Lyah plays the agency's texts around a step's media, and after how many
+    // seconds each message after it leaves (ADR 0112 § 9 bis). The owner's alone; off and unset by default.
+    app.get(
+      '/creators/:id/script-texts',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: ScriptTextsBodySchema } },
+      },
+      async (request) => {
+        const setting = await directory.scriptTexts(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/script-texts',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: ScriptTextsBodySchema,
+          response: { 200: ScriptTextsBodySchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setScriptTexts(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
       },
     );
 

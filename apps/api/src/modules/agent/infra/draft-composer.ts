@@ -19,6 +19,7 @@ import type {
   ObjectionReplies,
   OpenCustomOrder,
   Result,
+  ScriptAfterMediaTrigger,
 } from '@impera/contracts';
 import { ConversationIdSchema } from '@impera/contracts';
 import {
@@ -73,12 +74,18 @@ import {
 } from '../domain/resumed';
 import { safetySigns, statesMinor } from '../domain/safety-net';
 import { NO_SALE_TROUBLE, type SaleTroubleKind, type SaleTroubleSeen } from '../domain/sale-trouble';
-import type { PlatformScriptView, ScriptHistoryView, ScriptRun } from '../domain/script-run';
+import {
+  scriptStepsHeld,
+  type PlatformScriptView,
+  type ScriptHistoryView,
+  type ScriptRun,
+} from '../domain/script-run';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
 import type { SexualizationLimits } from '../domain/sexualization';
 import { fanSignsOf } from '../domain/signs';
 import { spenderRegisterOf } from '../domain/spender-register';
 import type { FanStanding } from '../domain/standing';
+import { afterMediaApplies, afterMediaText } from '../domain/step-texts';
 import { handoffCauseOf } from '../domain/traps';
 import type { HerRecentMessage } from '../domain/worn';
 
@@ -234,6 +241,18 @@ export interface AgentComposeInput {
     readonly saleType: AfterSaleType;
     /** When he paid. */
     readonly occurredAt: Date;
+  };
+  /**
+   * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid
+   * step, not an answer to a message of his. Written like a follow-up from the agency's base text of that step; never
+   * put off.
+   */
+  readonly afterMedia?: {
+    readonly trigger: ScriptAfterMediaTrigger;
+    readonly scriptRef: string;
+    readonly stepRef: string;
+    readonly stepIndex: number;
+    readonly stepSentAt: Date;
   };
   /** A custom order of his already waits for the team (ADR 0090 § A): she does not open another. */
   readonly customOrderOpen?: boolean;
@@ -891,10 +910,50 @@ const NOT_FOLLOWED_UP = (detail: string, costUsd = 0): Held => ({
   costUsd,
 });
 
-/** A turn of hers that answers nothing of his: a follow-up on his silence, or her word after a sale of his. */
+/** A turn of hers that answers nothing of his: a follow-up, her word after a sale, or a message after the media. */
 type QuietTurn =
   | { readonly kind: 'follow_up'; readonly step: number; readonly steps: number; readonly silentSince: Date }
-  | { readonly kind: 'aftercare'; readonly saleType: AfterSaleType };
+  | { readonly kind: 'aftercare'; readonly saleType: AfterSaleType }
+  | {
+      readonly kind: 'after_media';
+      readonly trigger: ScriptAfterMediaTrigger;
+      readonly baseText: string;
+      readonly paid: boolean;
+    };
+
+/**
+ * A message after the media (ADR 0112 § 9 bis), read before anything is written: his run still on that step (a nudge
+ * only while the paid step waits), the step still the one that left, and the agency's base text for it, played only
+ * when her switch is on (her catalogue carries texts then). Reveal does not tell the core yet whether he read the
+ * step: the nudge says « lu, pas acheté », else « pas lu » (`afterMediaText`). Anything missing: it falls.
+ */
+async function afterMediaTurn(
+  deps: DraftComposerDeps,
+  input: AgentComposeInput,
+  afterMedia: NonNullable<AgentComposeInput['afterMedia']>,
+): Promise<AgentComposeResult> {
+  const applies = afterMediaApplies(input.scriptRun ?? null, afterMedia);
+  if (!applies.ok) return NOT_FOLLOWED_UP(`after_media_${applies.reason}`);
+  if (deps.scripts === undefined || input.platformAccountId === undefined)
+    return NOT_FOLLOWED_UP('after_media_no_catalogue');
+  let catalogue: readonly PlatformScriptView[];
+  try {
+    catalogue = await deps.scripts.catalogue(input.creatorId, input.platformAccountId);
+  } catch {
+    return NOT_FOLLOWED_UP('after_media_no_catalogue');
+  }
+  const script = catalogue.find((one) => one.scriptRef === afterMedia.scriptRef);
+  const step = script?.steps[afterMedia.stepIndex];
+  if (step?.stepRef !== afterMedia.stepRef) return NOT_FOLLOWED_UP('after_media_run_moved');
+  const baseText = afterMediaText(step.texts, afterMedia.trigger, 'unknown', applies.paid);
+  if (baseText === null) return NOT_FOLLOWED_UP('after_media_no_text');
+  return quietTurn(deps, input, {
+    kind: 'after_media',
+    trigger: afterMedia.trigger,
+    baseText,
+    paid: applies.paid,
+  });
+}
 
 /**
  * A follow-up on his silence (P3-10), or her word after a sale of his (ADR 0156 § 2): his limits read first, then
@@ -930,7 +989,14 @@ async function quietTurn(
     ...(input.exceptions !== undefined && { exceptions: input.exceptions }),
   });
   if (decision.kind === 'skip') return NOT_FOLLOWED_UP(decision.reason);
-  if (decision.kind === 'later') return { ...NOT_FOLLOWED_UP(decision.reason), retryAt: decision.at };
+  // A message after the media is never put off (ADR 0112 § 9 bis): out of her hours, it falls.
+  if (decision.kind === 'later')
+    return turn.kind === 'after_media'
+      ? NOT_FOLLOWED_UP(decision.reason)
+      : { ...NOT_FOLLOWED_UP(decision.reason), retryAt: decision.at };
+  // Every step of a run is held for a fragile fan, frozen sales or care (ADR 0098 § 7): so is what follows its media.
+  if (turn.kind === 'after_media' && scriptStepsHeld(flags, input.care !== undefined))
+    return NOT_FOLLOWED_UP('after_media_held');
   // Without her active persona, nothing is written: no alert either, he is no emergency.
   const her = await herPersona(deps, input);
   if ('missing' in her) return NOT_FOLLOWED_UP(`${prefix}_${her.missing}`);
@@ -962,13 +1028,15 @@ async function quietTurn(
             spirit: her.deps.followUpSpirit ?? null,
           },
         }
-      : {
-          aftercare: {
-            saleType: turn.saleType,
-            // A step bought while his run is open: the script goes on, so does the moment (Charles, 20/11).
-            scriptGoesOn: turn.saleType === 'ppv' && input.scriptRun?.status === 'open',
-          },
-        }),
+      : turn.kind === 'after_media'
+        ? { afterMedia: { trigger: turn.trigger, baseText: turn.baseText, paid: turn.paid } }
+        : {
+            aftercare: {
+              saleType: turn.saleType,
+              // A step bought while his run is open: the script goes on, so does the moment (Charles, 20/11).
+              scriptGoesOn: turn.saleType === 'ppv' && input.scriptRun?.status === 'open',
+            },
+          }),
   });
   const { costUsd } = composed;
   if (composed.droppedNotes !== undefined) {
@@ -1284,6 +1352,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         return quietTurn(deps, input, { kind: 'follow_up', ...input.followUp });
       if (input.aftercare !== undefined)
         return quietTurn(deps, input, { kind: 'aftercare', saleType: input.aftercare.saleType });
+      if (input.afterMedia !== undefined) return afterMediaTurn(deps, input, input.afterMedia);
       const stop = await stopped(deps.limits, input);
       if ('held' in stop) return stop.held;
       const lastAnswer = input.history.findLastIndex((m) => m.direction === 'outbound');
