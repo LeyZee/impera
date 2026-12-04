@@ -466,6 +466,33 @@
     transform: translate(-0.4px, 0.4px);
   }
 }
+/* Publications: the megaphone's two waves go out, the near one first, and settle. */
+.is-playing .nav-wave-a,
+.is-playing .nav-wave-b {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.is-playing .nav-wave-a {
+  animation: nv-nav-wave var(--_play) linear both;
+}
+.is-playing .nav-wave-b {
+  animation: nv-nav-wave var(--_play) linear 80ms both;
+}
+@keyframes nv-nav-wave {
+  0% {
+    opacity: 0;
+    transform: translateX(-2px) scale(0.6);
+    animation-timing-function: var(--_rise);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(1.2px) scale(1.12);
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: translateX(-0.3px) scale(0.97);
+  }
+}
 /* Entraîner: the dumbbell is dropped, hits the floor, bounces once and comes to rest; its weights rattle. */
 .is-playing .nav-lift {
   transform-origin: 12px 17px;
