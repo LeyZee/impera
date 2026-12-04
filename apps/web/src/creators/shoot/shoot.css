@@ -389,6 +389,20 @@
 .sh-src .nv-stepper__unit {
   min-width: 104px;
 }
+/* Her scripts' cadence, read here and set in Agenda › Demandes (recette L08-B03). */
+.sh-src__set {
+  grid-area: stp;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0;
+}
+.sh-src__every {
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
 .sh-src__more {
   grid-area: more;
   width: 34px;
@@ -646,6 +660,11 @@
 .sh-set__r:first-child {
   border-top: 0;
 }
+.sh-set__wait {
+  margin: 12px 0 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
 .sh-set__acts {
   display: flex;
   justify-content: flex-end;
@@ -816,6 +835,10 @@
   }
   .sh-src .nv-stepper {
     margin-left: 62px;
+  }
+  .sh-src__set {
+    align-items: flex-start;
+    margin-left: 64px;
   }
   .sh-src .nv-stepper {
     min-width: 0;
