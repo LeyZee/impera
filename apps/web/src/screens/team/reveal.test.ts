@@ -134,6 +134,17 @@ describe('a choice', () => {
     );
   });
 
+  it('names the member linked now even where this reader may not pick a member, never by his value (Design 04/12)', () => {
+    const linked = row({
+      link: { kind: 'member', memberId: mid(4), memberDisplayName: 'Iris' },
+      actions: ['link_none', 'dismiss'],
+    });
+    expect(optionsOf(linked, [])).toEqual([
+      { value: `member:${id(4)}`, label: 'Iris' },
+      { value: 'none', label: 'Personne' },
+    ]);
+  });
+
   it('keeps the member the server named, even when the team cannot be read', () => {
     const named = row({
       suggestion: {

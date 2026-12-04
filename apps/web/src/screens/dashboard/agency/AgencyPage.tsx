@@ -164,7 +164,7 @@ export function AgencyPage({
           {/* A fan whose age waits on a person, before anything else (ADR 0178): a chatter is answered with nothing. */}
           <MinorCases creators={creators.data ?? []} enabled />
           <RevealCutCard view={view} opensSettings={forOwner} />
-          <UrgentCard opensTracking={opensTracking} />
+          <UrgentCard opensTracking={opensTracking} quiet={down} />
           <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
           {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
         </div>

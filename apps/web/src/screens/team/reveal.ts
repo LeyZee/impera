@@ -96,6 +96,11 @@ export function optionsOf(row: TeamImportRow, members: readonly TeamMember[]): C
     for (const member of gone)
       options.push({ value: `member:${member.id}`, label: departedLabel(member.displayName) });
   }
+  // The member linked now always has his line, by name, even when this viewer may not pick a member: the list says
+  // who, never the value behind it (« member:… », Design 04/12 sur L05-127).
+  if (row.link?.kind === 'member' && !options.some((option) => option.value === linkedChoiceOf(row))) {
+    options.unshift({ value: linkedChoiceOf(row), label: row.link.memberDisplayName });
+  }
   if (row.actions.includes('link_agent')) options.push({ value: 'agent', label: 'Lyah' });
   if (row.actions.includes('invite')) options.push({ value: 'invite', label: 'Inviter dans l’équipe' });
   if (row.actions.includes('link_none')) options.push({ value: 'none', label: 'Personne' });
