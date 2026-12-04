@@ -310,6 +310,7 @@ export const EVENT_TYPES = [
   'script_step_opened',
   'script_step_refused',
   'script_ended',
+  'script_branch_taken',
   'scripts_exhausted',
   'sale_trouble',
   'script_abandon_teased',
@@ -526,6 +527,16 @@ export const EVENT_PAYLOADS = {
   script_step_opened: scriptPayload,
   script_step_refused: scriptPayload,
   script_ended: scriptPayload,
+  /**
+   * The branch a step of her script went by (ADR 0112 § 7): its step, its `stepRef`, and what chose it, a structured
+   * condition or the step's default. Never the text sent.
+   */
+  script_branch_taken: z.strictObject({
+    scriptRunId: z.uuid(),
+    stepIndex: z.number().int().min(0),
+    stepRef: z.string().min(1),
+    chosenBy: z.enum(['structured', 'default']),
+  }),
   /**
    * The agent would open a script for him (the gate of ADR 0103 open, his desire at the threshold, no pause) and none
    * is playable for him any more (ADR 0150 § 9): once per episode, until a script starts again for him. Nothing else.
@@ -917,6 +928,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('script_step_opened'),
   typedEvent('script_step_refused'),
   typedEvent('script_ended'),
+  typedEvent('script_branch_taken'),
   typedEvent('scripts_exhausted'),
   typedEvent('sale_trouble'),
   typedEvent('script_abandon_teased'),
