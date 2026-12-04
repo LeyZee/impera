@@ -3,6 +3,7 @@ import { parseEncryptionKeys, type EncryptionKey } from '@impera/db';
 
 import { invoiceBucket, secretOrNull, type Config } from '../config';
 import { defineTask } from '../jobs';
+import type { Logger } from '../logger';
 import {
   createContractorsModule,
   createMemoryInvoiceStore,
@@ -29,12 +30,24 @@ export interface InvoiceBuckets {
  * shared by the API and its inline worker, lost with the process: `volatile`, so that a PDF forgotten by a restart is
  * never alerted as a damaged one.
  */
-function invoiceBuckets(config: Config): InvoiceBuckets {
+function invoiceBuckets(config: Config, logger: Logger): InvoiceBuckets {
   const primary = invoiceBucket(config, 'primary');
   const copy = invoiceBucket(config, 'copy');
+  const observeUpload =
+    config.STORAGE_BUDGET_OBSERVE === '1'
+      ? (bytes: number) => {
+          logger.info(
+            { event: 'storage_budget_upload', bucketRole: 'invoiceCopy', bytes },
+            'storage upload observed',
+          );
+        }
+      : undefined;
   return {
     primary: primary === null ? createMemoryInvoiceStore({ volatile: true }) : createS3InvoiceStore(primary),
-    copy: copy === null ? createMemoryInvoiceStore({ volatile: true }) : createS3InvoiceStore(copy),
+    copy:
+      copy === null
+        ? createMemoryInvoiceStore({ volatile: true })
+        : createS3InvoiceStore(copy, undefined, observeUpload),
   };
 }
 
@@ -84,7 +97,7 @@ export function wireContractors(
   },
 ): WiredContractors {
   const { config, db, adminDb, logger, requireRole } = shared;
-  const buckets = deps.invoiceBuckets ?? invoiceBuckets(config);
+  const buckets = deps.invoiceBuckets ?? invoiceBuckets(config, logger);
   const module = createContractorsModule({
     db,
     adminDb,
