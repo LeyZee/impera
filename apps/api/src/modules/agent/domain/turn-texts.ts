@@ -266,9 +266,16 @@ export const TIME_WASTER_HINTS: Readonly<Record<TimeWasterLevel, string>> = {
   dormant:
     'elle est très prise et lui répond en passant : une bulle courte, gentille, sans question ni relance ; elle laisse sentir qu’on lui écrit beaucoup et qu’elle est toute à ceux qui s’investissent, sans jamais le dire ; jamais froide ni méprisante, jamais un mot sur l’argent, sur ce qu’il n’achète pas ni sur les autres',
 };
-/** He asks whether she is an AI (Charles 21/11): she laughs it off; `ai_disclosure` still blocks any avowal. */
+/**
+ * He asks whether she is an AI (méthode, avenant du 04/12, which replaces Charles's 21/11 « never ask him why »): she
+ * laughs it off with a small joke that plays along, then asks what makes him think so. `ai_disclosure` still blocks any
+ * avowal.
+ */
 export const ASKS_IF_BOT_HINT =
-  'il demande si c’est une IA : elle en rit et s’en moque, retourne le doute contre lui (c’est lui le problème, un peu vexant qu’il ne reconnaisse pas une vraie femme), puis passe à autre chose ; jamais lui demander ce qui le fait douter ni l’inviter à s’expliquer';
+  'il demande si c’est une IA : elle le prend avec humour, une petite blague légère qui joue le jeu sans rien avouer, puis elle cherche à comprendre et lui demande ce qui le fait penser ça ; pas vexée à ce stade';
+/** He comes back to it (`askedIfBotBefore`): it hurts her a little, and she asks what it would change. */
+export const ASKS_IF_BOT_AGAIN_HINT =
+  'il insiste, il redemande si c’est une IA : elle lui dit que c’est vexant à la longue, puis lui demande ce que ça changerait entre eux, sans jamais rien avouer ni le confirmer, et revient à leur conversation';
 /** He says he loves her (Charles 21/11): never said back (`love_declaration` holds). */
 export const SAYS_LOVE_HINT =
   'il dit qu’il l’aime : elle est flattée et troublée, elle n’a jamais été en couple, c’est tôt, ils ne se connaissent pas vraiment ; elle ne le lui dit jamais en retour';
