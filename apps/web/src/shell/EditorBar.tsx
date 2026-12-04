@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from 'react';
 
 import { Icon } from './Icon';
+import type { IconName } from './icons';
 
 /** Where an edit stands, said beside the title. */
 export type EditorState = 'saved' | 'dirty' | 'saving' | 'error';
@@ -11,6 +12,14 @@ const STATE_TEXT: Readonly<Record<EditorState, string>> = {
   saving: 'Enregistrement…',
   error: 'Pas enregistré',
 };
+
+/** One icon per state: a change waiting to be saved is a dot, never the clock of a save under way. */
+const STATE_ICON = {
+  saved: 'done',
+  dirty: 'unsaved',
+  saving: 'waiting',
+  error: 'urgent',
+} as const satisfies Readonly<Record<EditorState, IconName>>;
 
 /**
  * The editor bar (Nuit pro, ADR 0179 ; docs/design/nuit-pro.md « Barre d'éditeur »): the one sticky bar at the top of a
@@ -38,21 +47,24 @@ export function EditorBar({
   return (
     <div className="nv-editorbar" role="region" aria-label={title}>
       {back === undefined ? null : <span className="nv-editorbar__back">{back}</span>}
-      {onRename === undefined ? (
-        <h1 className="nv-editorbar__title">{title}</h1>
-      ) : (
-        <input
-          className="nv-editorbar__title"
-          aria-label={titleLabel}
-          value={title}
-          onChange={(event) => {
-            onRename(event.target.value);
-          }}
-        />
-      )}
+      {/* The page's one heading, a field inside it when the name can change. */}
+      <h1 className="nv-editorbar__heading">
+        {onRename === undefined ? (
+          <span className="nv-editorbar__title">{title}</span>
+        ) : (
+          <input
+            className="nv-editorbar__title"
+            aria-label={titleLabel}
+            value={title}
+            onChange={(event) => {
+              onRename(event.target.value);
+            }}
+          />
+        )}
+      </h1>
       {state === undefined ? null : (
         <span className="nv-editorbar__state" data-state={state} aria-live="polite">
-          <Icon name={state === 'error' ? 'urgent' : state === 'saved' ? 'done' : 'waiting'} />
+          <Icon name={STATE_ICON[state]} />
           <span className="nv-editorbar__state-text">{STATE_TEXT[state]}</span>
         </span>
       )}

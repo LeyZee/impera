@@ -1,5 +1,6 @@
 import { useState, type JSX } from 'react';
 
+import { AppearanceChoice } from './AppearanceChoice';
 import { EditorBar, type EditorState } from './EditorBar';
 import { Empty } from './Empty';
 import { Icon } from './Icon';
@@ -12,6 +13,7 @@ const isIconName = (name: string): name is IconName => name in ICONS;
 
 const STATES: readonly EditorState[] = ['saved', 'dirty', 'saving', 'error'];
 const TEXT_SIZES = ['metric', 'title-1', 'title-2', 'headline', 'body', 'footnote', 'caption'] as const;
+const STATUSES = ['sent', 'pending', 'human', 'error', 'sale'] as const;
 const TONES = ['danger', 'warning', 'success', 'info'] as const;
 
 /**
@@ -20,6 +22,7 @@ const TONES = ['danger', 'warning', 'success', 'info'] as const;
  */
 export function Vitrine(): JSX.Element {
   const [title, setTitle] = useState('Sexto du soir');
+  const [on, setOn] = useState(true);
   if (!import.meta.env.DEV) return <NotFoundPage />;
   return (
     <div className="dsv-page">
@@ -93,6 +96,44 @@ export function Vitrine(): JSX.Element {
             />
           </div>
         ))}
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-controls">
+        <h2 id="dsv-controls" className="nv-h2">
+          Contrôles
+        </h2>
+        <div className="dsv-frame dsv-frame--pad">
+          <AppearanceChoice />
+          <label className="dsv-row">
+            <input
+              type="checkbox"
+              role="switch"
+              className="nv-switch"
+              checked={on}
+              onChange={(event) => {
+                setOn(event.target.checked);
+              }}
+            />
+            Interrupteur {on ? 'allumé' : 'éteint'}
+          </label>
+          <label className="nv-field">
+            <span className="nv-field__label">Champ</span>
+            <input className="nv-field__control" defaultValue="Texte saisi" />
+          </label>
+          <div className="dsv-row">
+            {STATUSES.map((status) => (
+              <span key={status} className={`nv-status nv-status--${status}`}>
+                <span className="nv-status__dot" aria-hidden="true" />
+                {status}
+              </span>
+            ))}
+          </div>
+          <div className="nv-tags">
+            <span className="nv-tag">Étiquette</span>
+            <span className="nv-tag nv-tag--tint">Teintée</span>
+            <span className="nv-tag nv-tag--inferred">Déduite</span>
+          </div>
+        </div>
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-empty">

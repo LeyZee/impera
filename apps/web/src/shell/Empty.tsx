@@ -19,9 +19,9 @@ export function Empty({
   action?: ReactNode;
 }): JSX.Element {
   return (
-    <div className="nv-empty">
-      <Icon name={icon} size={20} className="nv-empty__icon" />
-      <p className="nv-empty__text">{children}</p>
+    <div className="nv-empty-state">
+      <Icon name={icon} size={20} className="nv-empty-state__icon" />
+      <p className="nv-empty-state__text">{children}</p>
       {action}
     </div>
   );

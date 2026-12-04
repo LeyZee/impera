@@ -23,6 +23,7 @@ import {
   Flame,
   Heart,
   CircleHelp,
+  CircleSmall,
   Image,
   Inbox,
   Info,
@@ -93,6 +94,7 @@ export const ICONS = {
   automatic: Zap, // runs by itself, can be switched off
   blocked: Ban,
   waiting: Clock, // a delay, a time of day
+  unsaved: CircleSmall, // a change not saved yet (filled by its brick)
 
   // Things
   lyah: Sparkles, // Lyah and anything the AI did, violet, everywhere

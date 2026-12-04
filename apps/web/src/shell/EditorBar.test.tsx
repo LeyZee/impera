@@ -21,6 +21,17 @@ describe('EditorBar (Nuit pro, ADR 0179)', () => {
       target: { value: 'Sexto du soir' },
     });
     expect(onRename).toHaveBeenCalledWith('Sexto du soir');
+    // The page keeps its one heading, the field inside it.
+    expect(screen.getByRole('heading').querySelector('input')).not.toBeNull();
+  });
+
+  it('gives each state its own icon, and keeps its words for a screen reader', () => {
+    const { container, rerender } = render(<EditorBar title="Sexto" state="dirty" />);
+    const icon = (): string => container.querySelector('.nv-editorbar__state svg')?.outerHTML ?? '';
+    const dirty = icon();
+    rerender(<EditorBar title="Sexto" state="saving" />);
+    expect(icon()).not.toBe(dirty);
+    expect(screen.getByText('Enregistrement…')).toBeDefined();
   });
 
   it('shows the back and the actions it is given', () => {
