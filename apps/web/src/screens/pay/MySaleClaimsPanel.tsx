@@ -15,11 +15,12 @@ import {
 import { payRefusalText } from '@/payroll/model';
 import {
   CLAIM_NOTE_MAX,
-  CLAIM_STATE_LABELS,
   claimAnswerText,
   claimBlockedText,
   claimShiftLine,
   claimShiftParts,
+  claimStateLabel,
+  claimStateTone,
   quoted,
 } from '@/payroll/sale-claims';
 import { useSchedulingSettings } from '@/reports/api';
@@ -98,8 +99,8 @@ export function MySaleClaimsPanel(): JSX.Element | null {
                     {answer === null ? null : <p className="py-held__reason">{answer}</p>}
                   </div>
                   <div className="py-held__side">
-                    <span className="nv-tag nv-tag--tint py-claim__state" data-state={claim.state}>
-                      {CLAIM_STATE_LABELS[claim.state]}
+                    <span className="nv-tag nv-tag--tint py-claim__state" data-state={claimStateTone(claim)}>
+                      {claimStateLabel(claim)}
                     </span>
                     {claim.state === 'waiting' ? (
                       <div className="py-held__acts">
