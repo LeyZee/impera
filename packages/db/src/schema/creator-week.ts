@@ -6,6 +6,7 @@ import {
   jsonb,
   pgPolicy,
   pgTable,
+  primaryKey,
   text,
   unique,
   uuid,
@@ -95,6 +96,47 @@ export const creatorRhythms = pgTable(
     check('creator_rhythms_rhythm_check', sql`${t.rhythm} is null or jsonb_typeof(${t.rhythm}) = 'object'`),
     pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('creator_read', { for: 'select', using: ofHer(t.creatorId) }),
+    pgPolicy('owner_insert', {
+      for: 'insert',
+      withCheck: sql`${ofHerOwner(t.creatorId)} and ${t.updatedBy} = ${currentUser}`,
+    }),
+    pgPolicy('owner_update', {
+      for: 'update',
+      using: ofHerOwner(t.creatorId),
+      withCheck: sql`${ofHerOwner(t.creatorId)} and ${t.updatedBy} = ${currentUser}`,
+    }),
+  ],
+);
+
+/*
+ * One week of her to-do changed for that week only (onglet « Tournage », 03/12/2026): `WeekAdjustmentSchema` parsed on
+ * write and on read, entered by the owner, read by her team and by the week's job (`withAdmin`). She never reads it:
+ * her week, computed with it, is what reaches her. Never deleted: the owner's `PUT` of `null` keeps the row, its
+ * `adjustment` null.
+ */
+export const creatorWeekAdjustments = pgTable(
+  'creator_week_adjustments',
+  {
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    /** Her Monday. */
+    week: date('week', { mode: 'string' }).notNull(),
+    adjustment: jsonb('adjustment'),
+    updatedBy: text('updated_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.creatorId, t.week] }),
+    check('creator_week_adjustments_week_check', sql`extract(isodow from ${t.week}) = 1`),
+    check(
+      'creator_week_adjustments_adjustment_check',
+      sql`${t.adjustment} is null or jsonb_typeof(${t.adjustment}) = 'object'`,
+    ),
+    pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('owner_insert', {
       for: 'insert',
       withCheck: sql`${ofHerOwner(t.creatorId)} and ${t.updatedBy} = ${currentUser}`,
