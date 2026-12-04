@@ -84,8 +84,9 @@
 }
 .avatar__initial {
   fill: color-mix(in srgb, var(--_tint) var(--_ink-mix), var(--nv-ink));
-  /* A monogram is in Geist 600, never in the name's Playfair (COH-09). */
-  font-family: var(--nv-font-sans);
+  /* Her initial in Playfair italic, as validated by Charles (04/12/2026); the team's initials stay in Geist 600. */
+  font-family: var(--nv-font-wordmark);
+  font-style: italic;
   font-weight: 600;
   text-anchor: middle;
 }

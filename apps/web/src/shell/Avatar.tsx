@@ -118,7 +118,7 @@ export function Avatar({
             <circle cx="50" cy="86.3" r="2.6" className="avatar__knot" />
           </>
         ) : null}
-        <text x="50" y={full ? 64 : 70} fontSize={full ? 40 : 56} className="avatar__initial">
+        <text x="50" y={full ? 64 : 70} fontSize={full ? 42 : 58} className="avatar__initial">
           {initialsOf(name, 1)}
         </text>
       </svg>
