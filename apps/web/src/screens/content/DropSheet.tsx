@@ -1,4 +1,5 @@
 import {
+  CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   DROP_CATEGORY_LABELS,
@@ -13,10 +14,11 @@ import {
   type ReadyVideoId,
 } from '@impera/contracts';
 import { prefersReducedMotion } from '@impera/design-system';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState, type JSX } from 'react';
 
 import { Thumb } from './Thumb';
-import { Refused, createDrop, useReadyVideoTypes } from './api';
+import { CONTENT_KEY, Refused, createDrop, useReadyVideoTypes } from './api';
 import { factsOf } from './media-length';
 import {
   CATEGORY_HINTS,
@@ -61,6 +63,18 @@ const chosenOf = (category: DropCategory, file: File): Chosen => {
 };
 
 /**
+ * Her request no longer waits for this drop (recette L08-B07): the agency withdrew it while she was choosing, or it was
+ * answered meanwhile. Never « vérifie ta connexion »: trying again changes nothing. A script only comes from a request.
+ */
+export const requestGoneSentence = (category: DropCategory): string =>
+  category === 'script'
+    ? 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Rien n’est parti.'
+    : 'Cette demande n’attend plus rien : l’agence l’a retirée ou elle est déjà reçue. Tu peux l’envoyer quand même comme contenu libre, depuis sa tuile.';
+
+/** Not a refusal the server explained, nor a network failure: the send did not go. */
+const NOT_SENT = 'Ce n’est pas parti : vérifie ta connexion et réessaie.';
+
+/**
  * The drop sheet (ADR 0055 § 8): three gestures, the category (already chosen), the files from her gallery, a sentence
  * if she wants. Each file is checked before anything goes (relecture Extension): its type, its weight, how many, and
  * that its first bytes are what its type says (recette CRE-12: a text renamed `.jpg` is refused here, never sent).
@@ -76,6 +90,7 @@ export function DropSheet({
   onClose: () => void;
   onDropped: (drop: ContentDrop, files: ReadonlyMap<ContentDropFileId, File>) => void;
 }): JSX.Element {
+  const client = useQueryClient();
   const picker = useRef<HTMLInputElement>(null);
   const rows = useRef<HTMLUListElement>(null);
   // The file she holds by its grip, while she drags it (Charles, 26/11: the order she sees is the order published).
@@ -182,8 +197,16 @@ export function DropSheet({
             list.map((item) => ({ ...item, refusal: byFile.get(item.id) ?? item.refusal })),
           );
           setFailed(byFile.get(null) ?? null);
+        } else if (
+          request !== null &&
+          error instanceof Refused &&
+          error.code === CONTENT_DROP_REQUEST_UNPROCESSABLE
+        ) {
+          setFailed(requestGoneSentence(category));
+          // Her list reads the request as it is now: its card leaves « À tourner ».
+          void client.invalidateQueries({ queryKey: CONTENT_KEY });
         } else {
-          setFailed('Ce n’est pas parti : vérifie ta connexion et réessaie.');
+          setFailed(NOT_SENT);
         }
       })
       .finally(() => {

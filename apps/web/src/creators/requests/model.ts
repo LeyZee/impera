@@ -21,13 +21,14 @@ export const ASKABLE_CATEGORIES: readonly DropCategory[] = [
   'script',
 ];
 
-export type RequestStanding = 'todo' | 'redo' | 'shooting' | 'dropped' | 'refused' | 'cancelled';
+export type RequestStanding = 'todo' | 'redo' | 'shooting' | 'dropped' | 'done' | 'refused' | 'cancelled';
 
 export const STANDING_LABELS: Readonly<Record<RequestStanding, string>> = {
   todo: 'À faire',
   redo: 'À refaire',
   shooting: 'En tournage',
   dropped: 'Déposée',
+  done: 'Faite',
   refused: 'Refusée',
   cancelled: 'Annulée',
 };
@@ -48,12 +49,17 @@ function standingOf(request: ContentRequest, drops: ReadonlyMap<string, ContentD
   if (request.state === 'cancelled') return 'cancelled';
   // Sent back by the team, or nothing of her drop kept (trou 7 du 21/11): asked of her again.
   if (request.dropId === null) return request.redo === null ? 'todo' : 'redo';
-  return drops.get(request.dropId)?.state === 'filling' ? 'shooting' : 'dropped';
+  const drop = drops.get(request.dropId);
+  if (drop?.state === 'filling') return 'shooting';
+  // Its drop said out by the team (« Publié », « Copié », « Rangé »): nothing more is under way (recette L08-B06).
+  return drop === undefined || drop.exportedAt === null ? 'dropped' : 'done';
 }
 
 export interface RequestGroups {
   /** Open, the nearest day first. */
   readonly current: readonly RequestRow[];
+  /** Answered by a drop the team said out (recette L08-B06), the latest first. */
+  readonly done: readonly RequestRow[];
   /** Refused or cancelled, the latest first. */
   readonly closed: readonly RequestRow[];
 }
@@ -81,8 +87,11 @@ export function requestGroups(
   });
   return {
     current: rows
-      .filter((row) => row.request.state === 'open')
+      .filter((row) => row.request.state === 'open' && row.standing !== 'done')
       .sort((a, b) => a.request.dueOn.localeCompare(b.request.dueOn)),
+    done: rows
+      .filter((row) => row.request.state === 'open' && row.standing === 'done')
+      .sort((a, b) => b.request.dueOn.localeCompare(a.request.dueOn)),
     closed: rows
       .filter((row) => row.request.state !== 'open')
       .sort((a, b) => b.request.createdAt.localeCompare(a.request.createdAt)),

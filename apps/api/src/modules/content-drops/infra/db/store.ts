@@ -88,6 +88,11 @@ import type {
   ReadyVideoLines,
 } from '../../domain/ports';
 import { keptUntil } from '../../domain/retention';
+import {
+  isRevealPublicCategory,
+  publicOutputRefusal,
+  type PublicOutputMedia,
+} from '../../domain/reveal-plan';
 import { shotMoment } from '../../domain/shot-moment';
 
 import { enqueueDescription } from './description-queue';
@@ -858,7 +863,30 @@ async function confirmDropExportIn(
   now: Date,
 ): Promise<ContentDrop> {
   const sent = await sentDropIn(tx, dropId);
+  if (isRevealPublicCategory(sent.category)) {
+    const refusal = publicOutputRefusal(await publicVisualsIn(tx, dropId));
+    if (refusal !== null) throw new ContentDropExportUnprocessable(refusal);
+  }
   return markExportedIn(tx, userId, dropId, now, { category: sent.category });
+}
+
+/**
+ * Each live kept visual of a drop with its latest validated description's intensity (recette L08-B01): what the guard
+ * of a public output reads. A vocal has no description and shows nothing: it is left out.
+ */
+async function publicVisualsIn(tx: Transaction, dropId: string): Promise<PublicOutputMedia[]> {
+  const rows = await tx.execute<{ validated: boolean; intensity: string | null }>(sql`
+    select shown.id is not null as validated, shown.content ->> 'intensity' as intensity
+      from content_drop_files f
+      left join lateral (
+        select md.id, md.content from media_descriptions md
+         where md.media_asset_id = f.media_asset_id and md.validated_at is not null
+         order by md.validated_at desc, md.created_at desc, md.id desc
+         limit 1
+      ) shown on true
+     where f.drop_id = ${dropId}::uuid and f.replaced_at is null
+       and f.state in ('kept', 'duplicate') and f.kind <> 'audio'`);
+  return rows.rows.map((row) => ({ validated: row.validated, intensity: row.intensity }));
 }
 
 /**

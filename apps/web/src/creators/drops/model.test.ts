@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { herDrops, holdsLine, summaryLine } from './model';
+import { duplicatesLine, herDrops, holdsLine, summaryLine } from './model';
 
 import { dropOf, fileOf, requestOf } from '@/screens/content/fixtures';
 
@@ -73,5 +73,16 @@ describe('Créatrices › Contenu (recette créatrice 1)', () => {
     );
     expect(holdsLine({ photos: 0, videos: 0, vocals: 2, bytes: 1_500_000_000 })).toBe('2 vocaux · 1,5 Go');
     expect(holdsLine({ photos: 0, videos: 0, vocals: 0, bytes: 0 })).toBe('Aucun média gardé');
+  });
+
+  it('marks a drop of files she had already sent (recette L08-B05)', () => {
+    const twice = dropOf({ category: 'feed_video', files: [fileOf({ state: 'duplicate', kind: 'video' })] });
+    const [row] = herDrops(content([twice]));
+    expect(row?.duplicates).toBe(1);
+    expect(row === undefined ? null : duplicatesLine(row)).toMatch(/^Déjà reçu/u);
+    expect(duplicatesLine({ duplicates: 1, photos: 2, videos: 0, vocals: 0 })).toMatch(
+      /^Un de ses fichiers/u,
+    );
+    expect(duplicatesLine({ duplicates: 0, photos: 2, videos: 0, vocals: 0 })).toBeNull();
   });
 });

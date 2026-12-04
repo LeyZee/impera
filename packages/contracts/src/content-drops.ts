@@ -688,6 +688,10 @@ export const SCRIPT_EXPORT_REFUSALS = [
   'too_large',
   // A medium of it the agency asked again (trou 7 du 21/11): the archive waits for her replacement.
   'redo_pending',
+  // A public output on Reveal (the video of the feed, the story) said out while a visual of it is not validated, or is
+  // more than suggestive (recette L08-B01): anyone sees it, so it never goes out unread nor explicit.
+  'not_described_for_public',
+  'too_explicit_for_public',
 ] as const;
 export const ScriptExportRefusalSchema = z.enum(SCRIPT_EXPORT_REFUSALS);
 export type ScriptExportRefusal = z.infer<typeof ScriptExportRefusalSchema>;

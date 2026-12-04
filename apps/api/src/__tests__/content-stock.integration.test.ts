@@ -480,4 +480,39 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
     expect(intoSale.statusCode, intoSale.body).toBe(422);
     expect(intoSale.json()).toMatchObject({ error: { code: 'content_drop_ready_video_unprocessable' } });
   });
+
+  it('counts a file sent twice once: its duplicate is no medium of its own (recette L08-B05)', async () => {
+    const before = await stockOf(`/v1/creators/${nora}/stock`, 'owner');
+    const dropId = newId(ContentDropIdSchema);
+    await test.admin.db
+      .insert(schema.contentDrops)
+      .values({ id: dropId, creatorId: nora, category: 'feed_video', state: 'ready', createdBy: users.nora });
+    const [original] = await test.admin.db
+      .select()
+      .from(schema.contentDropFiles)
+      .where(eq(schema.contentDropFiles.id, video.fileIds[0] ?? ''));
+    const twice = newId(ContentDropFileIdSchema);
+    await test.admin.db.insert(schema.contentDropFiles).values({
+      id: twice,
+      creatorId: nora,
+      dropId,
+      position: 0,
+      kind: 'image',
+      mime: 'image/jpeg',
+      bytes: 1000,
+      state: 'duplicate',
+      mediaAssetId: original?.mediaAssetId ?? null,
+    });
+    const after = await stockOf(`/v1/creators/${nora}/stock`, 'owner');
+    expect(after.media.some((one) => one.fileId === twice)).toBe(false);
+    expect(after.media).toHaveLength(before.media.length);
+    expect(after.categories).toEqual(before.categories);
+    // Its original withdrawn, the duplicate is the one that holds her medium: it counts.
+    await test.admin.db
+      .update(schema.contentDrops)
+      .set({ state: 'withdrawn', withdrawnBy: users.nora, withdrawnAt: new Date() })
+      .where(eq(schema.contentDrops.id, video.dropId));
+    const alone = await stockOf(`/v1/creators/${nora}/stock`, 'owner');
+    expect(alone.media.some((one) => one.fileId === twice)).toBe(true);
+  });
 });
