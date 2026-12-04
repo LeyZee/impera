@@ -90,8 +90,9 @@ describe('fan limits set by the policy, through the fans module', () => {
           eq(schema.domainEvents.correlationId, 'correlation-1'),
         ),
       );
+    // His age is put in doubt as a set of `ageDisputed`, which takes back his confirmation (ADR 0178 § 1).
     expect(events.map((event) => [event.type, event.actor]).sort()).toEqual([
-      ['fan_flag_cleared', 'system'],
+      ['fan_flag_set', 'system'],
       ['fan_flag_set', 'system'],
     ]);
     expect(events[0]?.payload).toMatchObject({ reason: 'possible_minor, harassment' });

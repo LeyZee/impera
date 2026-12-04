@@ -44,8 +44,8 @@ async function checkOne(
   if (!read?.messages.some((message) => message.direction === 'inbound')) return false;
   if (whole && read.messages.length >= WHOLE_WINDOW)
     logger.warn({ conversationId: target.conversationId }, 'check_age: conversation longer than the window');
-  const signs = await watch.signsIn(target.creatorId, read.fanId, read.messages);
-  if (signs.length === 0) return false;
+  const reading = await watch.signsIn(target.creatorId, read.fanId, read.messages);
+  if (reading === null) return false;
   const at = clock.now();
   await uow.inTenant(target.creatorId, async (tx) => {
     let conversation = await tx.conversations.lock(target.conversationId);
@@ -59,12 +59,16 @@ async function checkOne(
       conversation,
       {
         type: 'handoff_requested',
-        payload: { conversationId: conversation.id, cause: 'minor', detail: ['stored_messages', ...signs] },
+        payload: {
+          conversationId: conversation.id,
+          cause: 'minor',
+          detail: ['stored_messages', ...reading.signs, ...(reading.strong ? ['said_minor'] : [])],
+        },
       },
       meta,
     );
   });
-  await watch.dispute(target.creatorId, read.fanId, signs, correlationId, at);
+  await watch.dispute(target.creatorId, read.fanId, reading, target.conversationId, correlationId, at);
   return true;
 }
 

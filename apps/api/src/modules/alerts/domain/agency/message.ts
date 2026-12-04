@@ -30,6 +30,7 @@ const SUBJECTS: Readonly<Record<Signal['kind'], string>> = {
   agency_share_mismatch: 'Part de l’agence',
   agency_share_changed: 'Part de l’agence',
   account_uncovered: 'Compte sans personne',
+  minor_case: 'Âge d’un fan',
 };
 
 const cut = (text: string, max: number): string => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);

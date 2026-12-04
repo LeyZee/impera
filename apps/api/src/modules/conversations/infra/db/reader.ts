@@ -19,6 +19,8 @@ import {
   MessageDirectionSchema,
   MessageIdSchema,
   PlatformSchema,
+  type CreatorId,
+  type MessageView,
   type ConversationDesire,
   type ConversationId,
   type ConversationSummary,
@@ -303,6 +305,29 @@ export function createDrizzleConversationReader(
   clock: Clock,
   mediaDescriptions: MediaDescriptions,
 ): ConversationReader {
+  /** Stored messages as the reader shows them, newest first, their media described by the `media` module. */
+  const views = async (
+    creatorId: CreatorId,
+    rows: readonly (typeof schema.messages.$inferSelect)[],
+  ): Promise<MessageView[]> => {
+    // Outside the read: the `media` module reads its own table, in its own transaction.
+    const stored = rows.flatMap((row) => row.mediaIds.map((m) => MediaAssetIdSchema.parse(m)));
+    const descriptions =
+      stored.length === 0 ? new Map<string, string>() : await mediaDescriptions.of(creatorId, stored);
+    return rows.map((row) => ({
+      id: MessageIdSchema.parse(row.id),
+      direction: MessageDirectionSchema.parse(row.direction),
+      author: MessageAuthorSchema.parse(row.author),
+      text: row.text,
+      media: mediaOf(row.platformMedia, row.mediaIds, descriptions),
+      priceMinor: row.priceMinor,
+      currency: row.currency === null ? null : CurrencySchema.parse(row.currency),
+      isPaid: row.isPaid,
+      draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
+      platformCreatedAt: row.platformCreatedAt.toISOString(),
+    }));
+  };
+
   return {
     // The same latest-switch-per-scope rule as the send gate (unit-of-work `blockedReason`), without the conversation.
     sendingStopped: (creatorId) =>
@@ -553,25 +578,39 @@ export function createDrizzleConversationReader(
         return paged(rows, page, (last) => encodeCursor(last.cursorAt, last.row.id));
       });
       if (read === null) return null;
-      // Outside the read: the `media` module reads its own table, in its own transaction.
-      const stored = read.items.flatMap(({ row }) => row.mediaIds.map((m) => MediaAssetIdSchema.parse(m)));
-      const descriptions =
-        stored.length === 0 ? new Map<string, string>() : await mediaDescriptions.of(creatorId, stored);
       return {
-        items: read.items.map(({ row }) => ({
-          id: MessageIdSchema.parse(row.id),
-          direction: MessageDirectionSchema.parse(row.direction),
-          author: MessageAuthorSchema.parse(row.author),
-          text: row.text,
-          media: mediaOf(row.platformMedia, row.mediaIds, descriptions),
-          priceMinor: row.priceMinor,
-          currency: row.currency === null ? null : CurrencySchema.parse(row.currency),
-          isPaid: row.isPaid,
-          draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
-          platformCreatedAt: row.platformCreatedAt.toISOString(),
-        })),
+        items: await views(
+          creatorId,
+          read.items.map(({ row }) => row),
+        ),
         nextCursor: read.nextCursor,
       };
+    },
+
+    messagesAround: async (creatorId, id, at, span) => {
+      const rows = await withTenant(db, creatorId, async (tx) => {
+        if (!(await exists(tx, id))) return null;
+        const [before, after] = await Promise.all([
+          tx
+            .select()
+            .from(schema.messages)
+            .where(
+              and(eq(schema.messages.conversationId, id), sql`${schema.messages.platformCreatedAt} <= ${at}`),
+            )
+            .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+            .limit(span + 1),
+          tx
+            .select()
+            .from(schema.messages)
+            .where(
+              and(eq(schema.messages.conversationId, id), sql`${schema.messages.platformCreatedAt} > ${at}`),
+            )
+            .orderBy(sql`${schema.messages.platformCreatedAt} asc, ${schema.messages.id} asc`)
+            .limit(span),
+        ]);
+        return [...after.reverse(), ...before];
+      });
+      return rows === null ? null : views(creatorId, rows);
     },
 
     events: (creatorId, id, page) =>

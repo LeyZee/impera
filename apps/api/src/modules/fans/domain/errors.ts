@@ -1,5 +1,10 @@
 import {
   AGE_DISPUTE_FORBIDDEN,
+  AGE_LIFT_REQUEST_MISSING,
+  AGE_LIFT_REQUEST_STRONG,
+  AGE_NOT_DISPUTED,
+  MINOR_REPORT_STEP,
+  MINOR_REPORTED,
   AGE_DISPUTE_REASON_INVALID,
   DomainError,
   FAN_CARD_OTHER_NOT_FOUND,
@@ -52,5 +57,40 @@ export class FanCardValueRefused extends DomainError {
 export class FanCardOtherNotFound extends DomainError {
   constructor() {
     super(FAN_CARD_OTHER_NOT_FOUND, 'Cette ligne n’est plus sur sa fiche');
+  }
+}
+
+/** A step about a fan whose age is in doubt, on a fan whose age is not (ADR 0178). */
+export class AgeNotDisputed extends DomainError {
+  constructor() {
+    super(AGE_NOT_DISPUTED, 'Son âge n’est pas en doute');
+  }
+}
+
+/** « Bloquer et signaler » was decided: no false alarm, no lift any more; he stays muted (ADR 0178 § 3). */
+export class MinorReported extends DomainError {
+  constructor() {
+    super(MINOR_REPORTED, 'Bloquer et signaler a été décidé pour ce fan : son âge ne se confirme plus');
+  }
+}
+
+/** A strong suspicion is decided by the owner or a manager, never lifted on a chatter's request (ADR 0178 § 5). */
+export class AgeLiftRequestStrong extends DomainError {
+  constructor() {
+    super(AGE_LIFT_REQUEST_STRONG, 'Une forte suspicion se tranche par le propriétaire ou un manager');
+  }
+}
+
+/** An answer to a request that is no longer there (answered by someone else, or the doubt lifted). */
+export class AgeLiftRequestMissing extends DomainError {
+  constructor() {
+    super(AGE_LIFT_REQUEST_MISSING, 'Aucune demande de levée en attente pour ce fan');
+  }
+}
+
+/** A step of the guide ticked before « Bloquer et signaler » was decided. */
+export class MinorReportStep extends DomainError {
+  constructor() {
+    super(MINOR_REPORT_STEP, 'Appuie d’abord sur Bloquer et signaler');
   }
 }

@@ -206,3 +206,15 @@ export function stepCutBy(flags: FanFlags | null, careSince: Date | null): StepC
   if (flags.ageDisputed !== undefined) return 'age_disputed';
   return null;
 }
+
+/** Why a draft expired at the send while his age is in doubt (ADR 0178 § 2): said in « Suivi ». */
+export const AGE_MUTED_REASON = 'Âge du fan en doute : personne ne lui écrit';
+
+/**
+ * Nobody writes to him from Impera while his age is in doubt, nor once « Bloquer et signaler » was decided (ADR 0178
+ * § 2, Charles 03/12: « au moindre doute, ni l'IA ni les chatteurs »): no draft approved, no bubble sent, whoever wrote
+ * it. Limits that cannot be read keep it too (fail closed, like `stepCutBy`).
+ */
+export function ageMuted(flags: FanFlags | null): boolean {
+  return flags === null || flags.ageDisputed !== undefined || flags.minorReport !== undefined;
+}

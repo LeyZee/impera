@@ -1007,7 +1007,8 @@ interface AgeWatchMessage {
 /**
  * The safety net over his stored messages, implemented by the agent's adapter (in code, at no cost): what
  * `conversation.check_age` reads whoever answers him and however his messages reached us. `signsIn` writes nothing and
- * answers none once his age is in doubt or a person settled it; `dispute` sets his limits as the agent's turn does.
+ * answers none once a person settled it, nor once his age is in doubt unless he now says it himself (a strong
+ * suspicion, ADR 0178); `dispute` sets his limits as the agent's turn does.
  * Named by codes, never with his words.
  */
 export interface AgeWatch {
@@ -1015,14 +1016,23 @@ export interface AgeWatch {
     creatorId: CreatorId,
     fanId: FanId,
     messages: readonly AgeWatchMessage[],
-  ): Promise<readonly string[]>;
+  ): Promise<AgeWatchReading | null>;
   dispute(
     creatorId: CreatorId,
     fanId: FanId,
-    signs: readonly string[],
+    reading: AgeWatchReading,
+    conversationId: ConversationId,
     correlationId: string,
     now: Date,
   ): Promise<void>;
+}
+
+/** What the age watch read (ADR 0178): its signs, whether he said it himself, and the message that raised it. */
+interface AgeWatchReading {
+  readonly signs: readonly string[];
+  readonly strong: boolean;
+  readonly at: Date;
+  readonly readLate: boolean;
 }
 
 /**
@@ -1161,6 +1171,16 @@ export interface ConversationReader {
   get(creatorId: CreatorId, id: ConversationId, userId: UserId): Promise<ConversationDetail | null>;
   /** `null` when the creator has no such conversation, as for `get`: never an empty page that hides it. */
   messages(creatorId: CreatorId, id: ConversationId, page: PageRequest): Promise<Page<MessageView> | null>;
+  /**
+   * The messages around a date, newest first: `span` up to it (it included) and `span` after it, for the card of a
+   * fan whose age is in doubt to open on the message that raised it (ADR 0178 § 2). `null` as for `messages`.
+   */
+  messagesAround(
+    creatorId: CreatorId,
+    id: ConversationId,
+    at: Date,
+    span: number,
+  ): Promise<MessageView[] | null>;
   events(
     creatorId: CreatorId,
     id: ConversationId,

@@ -47,6 +47,7 @@ export const AGENCY_EVENT_TYPES = [
   'invoice_due_soon',
   'invoice_overdue',
   'security_alert',
+  'fan_flag_set',
   'sales_feed_mismatch',
   'connection_state_changed',
   'agency_share_mismatch',
@@ -729,6 +730,48 @@ export function classify(signal: Signal): Notice | null {
         threadKey: null,
         title: 'URGENT',
         ...securityNotice(signal.alert),
+      };
+    case 'minor_case':
+      return minorCaseNotice(signal);
+  }
+}
+
+/** « À toi », where the card waits (ADR 0178 § 2). */
+const TO_YOU_LINK = { label: 'Ouvrir À toi', path: '/' };
+
+/**
+ * A fan whose age is in doubt (ADR 0178): a strong suspicion rings day and night, a manager's decision is told to the
+ * owners. The reason only, never the fan nor his words.
+ */
+function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
+  const threadKey = signal.conversationId === null ? null : `conversation:${signal.conversationId}`;
+  switch (signal.what) {
+    case 'strong':
+      return {
+        kind: 'notice',
+        topic: 'urgent',
+        threadKey,
+        title: 'URGENT',
+        body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Bloquer et signaler, ou fausse alerte : à trancher dans À toi.',
+        link: TO_YOU_LINK,
+      };
+    case 'reported_by_manager':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        threadKey,
+        title: 'Important',
+        body: 'Un manager a choisi Bloquer et signaler pour un fan dont l’âge était en doute. Le guide de Reveal suit dans À toi.',
+        link: TO_YOU_LINK,
+      };
+    case 'lifted_by_manager':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        threadKey,
+        title: 'Important',
+        body: `Un manager a levé ${signal.lifted === 'strong' ? 'une forte suspicion de mineur (fausse alerte)' : 'un doute sur l’âge d’un fan'}, avec une raison écrite : Lyah et les chatteurs peuvent lui réécrire.`,
+        link: TO_YOU_LINK,
       };
   }
 }

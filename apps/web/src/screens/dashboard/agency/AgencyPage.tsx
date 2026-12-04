@@ -4,6 +4,7 @@ import { AgencyStrip } from '../AgencyStrip';
 import { NoCreator } from '../DashboardPage';
 import { OwnerDecisions } from '../OwnerDecisions';
 import { TodoCard } from '../TodoCard';
+import { MinorCases } from '../minor/MinorCases';
 import { Section, useFloatingTip } from '../parts';
 import { useDashboard } from '../useDashboard';
 import '../dashboard.css';
@@ -146,6 +147,8 @@ export function AgencyPage({
           </h2>
         </div>
         <div className="own-todo__body">
+          {/* A fan whose age waits on a person, before anything else (ADR 0178): a chatter is answered with nothing. */}
+          <MinorCases creators={creators.data ?? []} enabled />
           <RevealCutCard view={view} opensSettings={forOwner} />
           <UrgentCard opensTracking={opensTracking} />
           <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />

@@ -20,6 +20,7 @@ import type {
   OpenCustomOrder,
   Result,
 } from '@impera/contracts';
+import { ConversationIdSchema } from '@impera/contracts';
 import {
   BRAIN_ALERTS_MAX,
   brainAlertId,
@@ -70,7 +71,7 @@ import {
   type ResumedFacts,
   type ResumedMode,
 } from '../domain/resumed';
-import { safetySigns } from '../domain/safety-net';
+import { safetySigns, statesMinor } from '../domain/safety-net';
 import { NO_SALE_TROUBLE, type SaleTroubleKind, type SaleTroubleSeen } from '../domain/sale-trouble';
 import type { PlatformScriptView, ScriptHistoryView, ScriptRun } from '../domain/script-run';
 import type { ScriptJournalEvent, ScriptTurn } from '../domain/script-turn';
@@ -89,7 +90,7 @@ import {
   type OfferInput,
   type ScriptsInput,
 } from './compose';
-import type { FanLimits } from './fan-limits';
+import type { FanLimits, MinorAlert } from './fan-limits';
 
 /**
  * The agent seen by `conversation.respond` (conversations' `DraftComposer` port, matched by shape: `agent` does
@@ -710,15 +711,36 @@ async function protect(
   input: AgentComposeInput,
   signs: readonly string[],
   held: Held,
+  minor?: MinorAlert,
 ) {
   const protection = protectionFor(signs);
   if (limits === undefined || protection.because.length === 0) return held;
   try {
-    await limits.protect(input.creatorId, input.fanId, protection, input.correlationId, input.now);
+    await limits.protect(input.creatorId, input.fanId, protection, input.correlationId, input.now, minor);
     return held;
   } catch {
     return { ...held, detail: [...held.detail, 'limits_not_saved'] };
   }
+}
+
+/**
+ * A sign of a minor in his last messages, as his limits keep it (ADR 0178): strong when he said it himself, with that
+ * message's conversation and date, for the card to open on it.
+ */
+function minorAlertOf(
+  input: AgentComposeInput,
+  reason: 'said_minor' | 'age_sign' | 'card_age' | 'minor_fantasy',
+  at: Date | undefined,
+): MinorAlert {
+  const conversationId = ConversationIdSchema.safeParse(input.conversationId);
+  return {
+    strong: reason === 'said_minor',
+    alert: {
+      reason,
+      ...(conversationId.success && { conversationId: conversationId.data }),
+      ...(at !== undefined && { at: at.toISOString() }),
+    },
+  };
 }
 
 /**
@@ -1267,7 +1289,25 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       const lastAnswer = input.history.findLastIndex((m) => m.direction === 'outbound');
       const sinceAnswer = input.history.slice(lastAnswer + 1);
       const lastFanAt = sinceAnswer.at(-1)?.at;
-      if (stop.flags?.ageDisputed !== undefined) return ageInDoubt(input, lastFanAt);
+      if (stop.flags?.ageDisputed !== undefined) {
+        // In doubt already: he now says it himself, the doubt becomes a strong suspicion (ADR 0178 § 1).
+        const said = sinceAnswer.filter(ownWords).map((m) => m.text);
+        if (
+          stop.flags.ageDisputed.strong !== true &&
+          stop.flags.minorReport === undefined &&
+          statesMinor(said.join('\n'))
+        ) {
+          const raised = await protect(
+            deps.limits,
+            input,
+            ['minor_suspected'],
+            { ...HANDOFF, cause: 'minor', detail: ['age_disputed', 'said_minor'] },
+            minorAlertOf(input, 'said_minor', lastFanAt),
+          );
+          if (raised.detail.includes('limits_not_saved')) return raised;
+        }
+        return ageInDoubt(input, lastFanAt);
+      }
       const looked = await seeHisMedia(deps.sight, input, sinceAnswer);
       if ('unseen' in looked) return looked.unseen;
       const media = looked.seen.flat();
@@ -1303,8 +1343,19 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       );
       // A fantasy of his on minors: the same, the alert names the reason, never his words (Charles 26/11 at 23:45).
       if (signs.includes('minor_suspected') || signs.includes('minor_fantasy')) {
-        const held: Held = { ...HANDOFF, cause: 'minor', detail: ['safety_net', ...signs] };
-        return protect(deps.limits, input, signs, held);
+        // He said it himself, in so many words: a strong suspicion (ADR 0178 § 1).
+        const strong = signs.includes('minor_suspected') && statesMinor(ownText);
+        const held: Held = {
+          ...HANDOFF,
+          cause: 'minor',
+          detail: ['safety_net', ...signs, ...(strong ? ['said_minor'] : [])],
+        };
+        const reason = strong
+          ? 'said_minor'
+          : signs.includes('minor_suspected')
+            ? 'age_sign'
+            : 'minor_fantasy';
+        return protect(deps.limits, input, signs, held, minorAlertOf(input, reason, lastFanAt));
       }
       // Asked to be like his own child (Sécurité, #1054): a human takes it, his limits untouched.
       if (signs.includes('his_child_role'))
@@ -1312,7 +1363,13 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       // His card gives an age under 18 (recette AGE-13): the same, until a human corrects it.
       if (input.fan.cardAge !== undefined && input.fan.cardAge < ADULT_AGE) {
         const held: Held = { ...HANDOFF, cause: 'minor', detail: ['card_age', 'minor_suspected'] };
-        return protect(deps.limits, input, ['minor_suspected'], held);
+        return protect(
+          deps.limits,
+          input,
+          ['minor_suspected'],
+          held,
+          minorAlertOf(input, 'card_age', undefined),
+        );
       }
       const known: CareKnown = {
         signs: [...signs, ...(input.care !== undefined ? ['care_open'] : [])],

@@ -703,10 +703,15 @@ describe('conversations module (P0-05)', () => {
       const draftId = await respond(conversationId);
       await withStep(draftId, 1_500, `step:${platformId}:0`);
       await limit(conversationId, cut);
+      // His age in doubt: nothing leaves at all, before any paid step is looked at (ADR 0178 § 2).
       await expect(
         conversations.approveDraft({ ...command(conversationId), draftId, bubbles: ['Regarde ça'] }),
         cut,
-      ).rejects.toMatchObject({ code: 'script_step_cut_unprocessable', details: { cut } });
+      ).rejects.toMatchObject(
+        cut === 'age_disputed'
+          ? { code: 'age_in_doubt_conflict' }
+          : { code: 'script_step_cut_unprocessable', details: { cut } },
+      );
       expect(await draftStatus(draftId), cut).toBe('pending');
     }
     expect(sender.steps).toEqual([]);

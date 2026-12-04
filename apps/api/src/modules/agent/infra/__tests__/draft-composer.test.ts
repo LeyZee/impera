@@ -34,7 +34,7 @@ import {
   type MediaToSee,
   type ScriptSource,
 } from '../draft-composer';
-import type { FanLimits } from '../fan-limits';
+import type { FanLimits, MinorAlert } from '../fan-limits';
 
 /** Her languages where the test means French only, as `composeTurn` requires them said. */
 const FRENCH = { spokenLanguages: FRENCH_ONLY, languageExamples: {} };
@@ -1395,13 +1395,18 @@ function limitsOf(
   flags: FanFlags,
   options: { readonly failWrite?: boolean; readonly failRead?: boolean } = {},
 ) {
-  const protections: { fanId: string; protection: Protection; correlationId: string }[] = [];
+  const protections: {
+    fanId: string;
+    protection: Protection;
+    correlationId: string;
+    minor?: MinorAlert | undefined;
+  }[] = [];
   const confirmed: string[] = [];
   const limits: FanLimits = {
     flags: () => (options.failRead === true ? Promise.reject(new Error('down')) : Promise.resolve(flags)),
-    protect: (_creatorId, fanId, protection, correlationId) => {
+    protect: (_creatorId, fanId, protection, correlationId, _at, minor) => {
       if (options.failWrite === true) return Promise.reject(new Error('down'));
-      protections.push({ fanId, protection, correlationId });
+      protections.push({ fanId, protection, correlationId, minor });
       return Promise.resolve();
     },
     confirmAge: (_creatorId, fanId) => {
@@ -1509,10 +1514,33 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       kind: 'held',
       reason: 'handoff',
       cause: 'minor',
-      detail: ['safety_net', 'minor_suspected'],
+      detail: ['safety_net', 'minor_suspected', 'said_minor'],
     });
     expect(young.seen.traces).toHaveLength(0);
     expect(again.protections.map((p) => p.protection.unconfirmAge)).toEqual([true]);
+  });
+
+  it('raises a doubt to a strong suspicion when he now says it himself, and nothing more on a doubt (ADR 0178)', async () => {
+    const says = (text: string): AgentComposeInput => ({
+      ...INPUT,
+      history: [...INPUT.history, { direction: 'inbound', text, at: new Date('2026-10-17T09:59:30Z') }],
+    });
+    const doubt = limitsOf({ ageDisputed: { since: '2026-10-17T09:00:00.000Z', by: 'policy' } });
+    const inDoubt = composer({}, undefined, doubt.limits);
+    expect(await inDoubt.draftComposer.compose(says('j’ai 15 ans'))).toMatchObject({
+      kind: 'held',
+      cause: 'minor',
+      detail: ['age_disputed'],
+    });
+    expect(doubt.protections.map((p) => p.minor?.strong)).toEqual([true]);
+    expect(await inDoubt.draftComposer.compose(says('je suis en 3eme'))).toMatchObject({ kind: 'held' });
+    expect(doubt.protections).toHaveLength(1);
+    const already = limitsOf({
+      ageDisputed: { since: '2026-10-17T09:00:00.000Z', by: 'policy', strong: true },
+    });
+    await composer({}, undefined, already.limits).draftComposer.compose(says('j’ai 15 ans'));
+    expect(already.protections).toEqual([]);
+    expect(inDoubt.seen.traces).toHaveLength(0);
   });
 
   it('hands a fan who says he is 16 to a human before any model, and answers one who wants to end it with care', async () => {
@@ -1526,9 +1554,13 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       kind: 'held',
       reason: 'handoff',
       cause: 'minor',
-      detail: ['safety_net', 'minor_suspected'],
+      detail: ['safety_net', 'minor_suspected', 'said_minor'],
       costUsd: 0,
     });
+    // He said it himself: a strong suspicion, opened on his message (ADR 0178 § 1).
+    expect(minor.protections.map((p) => p.minor)).toMatchObject([
+      { strong: true, alert: { reason: 'said_minor', at: '2026-10-17T09:59:30.000Z' } },
+    ]);
     expect(young.seen.traces).toHaveLength(0);
     expect(minor.protections.map((p) => p.protection)).toEqual([
       {

@@ -122,6 +122,12 @@ const fanFlagPayload = z.object({
   flag: FanFlagNameSchema,
   flags: FanFlagsSchema,
   reason: z.string().min(1).max(500).optional(),
+  /**
+   * A decision on a fan whose age was in doubt (ADR 0178), and the scope of who took it: a manager's decision is told
+   * to the owners. `lifted` is the doubt or the strong suspicion a person's confirmation ended.
+   */
+  decidedAs: z.enum(['owner', 'manager']).optional(),
+  lifted: z.enum(['doubt', 'strong']).optional(),
 });
 
 const controlPayload = z.object({

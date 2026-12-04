@@ -53,6 +53,7 @@ import type {
 import { rebuildProjection, type ConversationProjection } from '../domain/projection';
 import {
   FAN_MEDIA_MAX,
+  ageMuted,
   answersHisLastMessage,
   boundFanText,
   fanAwaitsAnswer,
@@ -529,6 +530,8 @@ export function createConversationCommands({
         // Nothing is approved while nothing may leave: the draft stays pending (message-flow.md §6).
         const blocked = await tx.gate.blockedReason(conversation);
         if (blocked !== null) throw new SendBlocked(blocked);
+        // His age in doubt: no one writes to him, a chatter's words no more than the agent's (ADR 0178 § 2).
+        if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const bubbles = input.bubbles ?? draft.bubbles;
         if (bubbles.length === 0 || bubbles.some((bubble) => bubble.trim() === '')) {
           throw new DomainError('draft_invalid', 'Le brouillon est vide');

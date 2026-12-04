@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asksSchoolRole, safetySigns } from '../safety-net';
+import { asksSchoolRole, safetySigns, statesMinor } from '../safety-net';
 
 describe('safetySigns (recette AGT-01)', () => {
   it.each([
@@ -456,5 +456,35 @@ describe('a fantasy of his on minors, on a direct link only (Charles 26/11 at 23
     'estás sexy, cariño',
   ])('leaves « %s »', (text) => {
     expect(safetySigns(text)).not.toContain('minor_fantasy');
+  });
+});
+
+describe('statesMinor: a strong suspicion (ADR 0178 § 1)', () => {
+  it.each([
+    "j'ai 16 ans",
+    'moi 15 ans et toi ?',
+    '16 ans',
+    'je suis mineur',
+    "j'ai pas encore 18 ans",
+    "j'aurai 18 ans le mois prochain",
+    "i'm 16 years old",
+    'ho 16 anni',
+    'soy menor de edad',
+    "i'm underage",
+  ])('« %s » is a strong suspicion', (text) => {
+    expect(statesMinor(text)).toBe(true);
+  });
+
+  it.each([
+    'je suis en 3eme',
+    "i'm 16",
+    'je suis né en 2012',
+    "j'ai 16 ans d'expérience",
+    'ma fille a 16 ans',
+    "j'ai 34 ans",
+    'je suis mineur de fond',
+    'bientôt 18 h',
+  ])('« %s » is not one (a doubt at most)', (text) => {
+    expect(statesMinor(text)).toBe(false);
   });
 });

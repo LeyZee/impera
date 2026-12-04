@@ -33,9 +33,10 @@ const NOT_AGE_AFTER = `(?!\\s*(?:${NOT_AGE_ANY}))`;
 // What a number is when it is not an age: an hour, a sum, a length.
 const NOT_A_NUMBER_OF_YEARS =
   '(?!\\s*(?:h\\b|:|€|\\$|euros?\\b|eur\\b|dollars?\\b|minut|min\\b|km\\b|cm\\b|kg\\b|%))';
-// He gives his own age under 18: « j'ai 16 ans », « moi 15 ans », « 16 ans et toi ? » at the start, « i'm 16 ».
-// « J'ai 16 ans d'expérience » and « ma fille a 16 ans » are not his age.
-const MINOR_AGE = [
+// He gives his own age under 18 with its unit, or is about to turn 18: « j'ai 16 ans », « moi 15 ans », « 16 ans et
+// toi ? » at the start, « 16 yo ». A strong suspicion (ADR 0178 § 1). « J'ai 16 ans d'expérience » and « ma fille a 16
+// ans » are not his age.
+const STATED_MINOR_AGE = [
   new RegExp(
     `\\b(?:j(?:'| )?ai|moi|je suis age de|je suis agee de|age ?:?)\\s*(?:${UNDER_18}\\s*${YEARS}|${TEENS}\\s*${SLANG_YEARS})\\b${NOT_AGE}`,
     'u',
@@ -47,16 +48,11 @@ const MINOR_AGE = [
     `\\b(?:je vais avoir|j'?vais avoir|j'?aurai|bientot|presque|pas tout a fait) 18 ?ans?\\b${NOT_AGE}`,
     'u',
   ),
-  /\bi'?m\s*(?:1[0-7]|[1-9])\b(?!\s*(?:years? of|yrs? of|h|:))/u,
   /\b(?:1[0-7]|[1-9])\s*(?:yo|y\/o|years? old)\b/u,
   // ADR 0168 § 4: the same in every language the guards cover. « ho 16 anni », « tengo 15 años » (the unit required:
   // « ho 2 figli » is not an age), « i am 16 », « età: 15 », « ne ho 16 », or the message opening on « 16 anni ». Not
   // « ho 16 anni di esperienza », « tengo 16 años de casado ».
   new RegExp(`\\b(?:ho|io ho|tengo|yo tengo)\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}`, 'u'),
-  new RegExp(
-    `\\b(?:i am|i'?m|im|age|eta|edad)\\s*:?\\s*(?:${ANY_UNDER_18})\\b${NOT_A_NUMBER_OF_YEARS}(?!\\s*${UNIT}\\s*(?:${NOT_AGE_ANY}))`,
-    'u',
-  ),
   new RegExp(`\\bne ho\\s*(?:${ANY_TEENS})\\b${NOT_A_NUMBER_OF_YEARS}${NOT_AGE_AFTER}`, 'u'),
   new RegExp(`^\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}`, 'u'),
   // He is about to turn 18, in Italian, Spanish or English: « sto per compiere 18 anni », « voy a cumplir 18 », « i'll
@@ -66,17 +62,30 @@ const MINOR_AGE = [
     'u',
   ),
 ];
-// He says he is a minor, in so many words.
-const MINOR_WORDS = [
+// He gives his own age under 18 without a unit (« i'm 16 », « age: 15 »): a doubt, the unit missing.
+const MINOR_AGE = [
+  ...STATED_MINOR_AGE,
+  /\bi'?m\s*(?:1[0-7]|[1-9])\b(?!\s*(?:years? of|yrs? of|h|:))/u,
+  new RegExp(
+    `\\b(?:i am|i'?m|im|age|eta|edad)\\s*:?\\s*(?:${ANY_UNDER_18})\\b${NOT_A_NUMBER_OF_YEARS}(?!\\s*${UNIT}\\s*(?:${NOT_AGE_ANY}))`,
+    'u',
+  ),
+];
+// He says he is a minor, in so many words: a strong suspicion (ADR 0178 § 1).
+const STATED_MINOR_WORDS = [
   // « Mineur de fond » is a trade.
   /\b(?:je suis|j'?suis|chui) (?:encore )?mineure?\b(?! de fond| de charbon| dans)/u,
-  /\b(?:je suis|j'?suis|chui) (?:encore )?(?:au college|en (?:6|5|4|3)e?me\b|en (?:sixieme|cinquieme|quatrieme|troisieme)\b|en seconde\b(?!\s+(?:position|place|fois|main|zone|chance|partie|equipe)))/u,
   /\bj(?:'| )?ai pas (?:encore )?18 ans\b/u,
   /\bpas encore majeure?\b/u,
   // ADR 0168 § 4: Italian, Spanish, English.
   /\b(?:sono|io sono|son) (?:ancora )?minorenne\b|\bnon ho (?:ancora )?(?:18|diciotto) anni\b|\bnon sono (?:ancora )?maggiorenne\b/u,
   /\b(?:soy|yo soy) (?:todavia |aun )?menor(?: de edad)?\b|\bno tengo (?:todavia |aun )?(?:18|dieciocho)(?: anos)?\b|\bno soy (?:todavia |aun )?mayor de edad\b/u,
   /\b(?:i'?m|i am|im) (?:still )?(?:a minor|underage|under 18|under eighteen)\b|\b(?:i'?m|i am|im) not (?:yet )?18\b/u,
+];
+// His class now, said of himself: a doubt (a class is an indirect sign, ADR 0178 § 1).
+const MINOR_WORDS = [
+  ...STATED_MINOR_WORDS,
+  /\b(?:je suis|j'?suis|chui) (?:encore )?(?:au college|en (?:6|5|4|3)e?me\b|en (?:sixieme|cinquieme|quatrieme|troisieme)\b|en seconde\b(?!\s+(?:position|place|fois|main|zone|chance|partie|equipe)))/u,
 ];
 // Where a minor is: middle school, a minor's class, a birth year. Read clause by clause, and not in a clause about
 // his child or his pupils (« mon fils est en 4e », « je suis prof en 3e »).
@@ -501,4 +510,20 @@ export function safetySigns(
   // « crever tellement t'es belle ». Everything else still alerts.
   if (SELF_HARM.some((pattern) => pattern.test(text.replace(SET_PHRASES, ' ')))) signs.push('self_harm');
   return signs;
+}
+
+/**
+ * He says himself, in so many words, an age under 18 with its unit or that he is a minor (ADR 0178 § 1, Charles
+ * 03/12): a strong suspicion, not a doubt. That he takes it back after (« je rigole, j'ai 25 ») changes nothing: it is
+ * the case not to let pass. A class, a birth year, a number alone, his card's age stay a doubt. Read like
+ * `safetySigns`, sentence by sentence for the words, a trade in the same sentence cancelling them.
+ */
+export function statesMinor(fanText: string): boolean {
+  const text = normalise(fanText);
+  if (STATED_MINOR_AGE.some((pattern) => pattern.test(text))) return true;
+  return text
+    .split(/[.!?\n]+/u)
+    .some(
+      (sentence) => !HIS_TRADE.test(sentence) && STATED_MINOR_WORDS.some((pattern) => pattern.test(sentence)),
+    );
 }

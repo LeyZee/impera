@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ageSignsIn, unsettledAgeSigns, type ScannedMessage } from '../age-scan';
+import { ageSignsIn, unsettledAgeReading, unsettledAgeSigns, type ScannedMessage } from '../age-scan';
 
 const T0 = Date.parse('2026-06-01T10:00:00.000Z');
 const STORED = new Date('2026-09-01T08:00:00.000Z');
@@ -76,5 +76,47 @@ describe('unsettledAgeSigns', () => {
 
   it('keeps a sign written after the confirmation', () => {
     expect(unsettledAgeSigns(seen, new Date('2026-05-01T00:00:00.000Z'))).toEqual(['minor_suspected']);
+  });
+});
+
+describe('a strong suspicion in stored messages (ADR 0178 § 1)', () => {
+  it('is strong when he says himself an age under 18, even when he takes it back after', () => {
+    const seen = ageSignsIn(
+      conversation(['him', "j'ai 16 ans"], ['her', 'ah oui ?'], ['him', 'non je rigole, 25']),
+    );
+    expect(seen.map((hit) => hit.strong)).toEqual([true]);
+    expect(unsettledAgeReading(seen, null)).toEqual({
+      signs: ['minor_suspected'],
+      strong: true,
+      at: new Date(T0),
+      readLate: true,
+    });
+  });
+
+  it('is strong when his statement is cut in two messages', () => {
+    const seen = ageSignsIn(conversation(['her', 'raconte'], ['him', "moi j'ai"], ['him', '16 ans']));
+    expect(seen.some((hit) => hit.strong)).toBe(true);
+  });
+
+  it('stays a doubt on a class, a bare number she asked for, a birth year', () => {
+    expect(ageSignsIn(conversation(['him', 'je suis en 3eme'])).map((hit) => hit.strong)).toEqual([false]);
+    const asked = conversation(['her', 'et tu as quel age toi'], ['him', '16']);
+    expect(ageSignsIn(asked, 'french').map((hit) => hit.strong)).toEqual([false]);
+  });
+
+  it('opens on the latest strong message, not a later doubt', () => {
+    const seen = ageSignsIn(conversation(['him', "j'ai 15 ans"], ['her', 'ok'], ['him', 'je suis en 3eme']));
+    const reading = unsettledAgeReading(seen, null);
+    expect(reading?.strong).toBe(true);
+    expect(reading?.at).toEqual(new Date(T0));
+  });
+
+  it('says nothing once a person confirmed his age after it, and a message read the same day is not late', () => {
+    const fresh = [
+      { direction: 'inbound', text: "j'ai 16 ans", at: new Date(T0), storedAt: new Date(T0) },
+    ] as const;
+    const seen = ageSignsIn(fresh);
+    expect(unsettledAgeReading(seen, null)?.readLate).toBe(false);
+    expect(unsettledAgeReading(seen, new Date(T0 + 3_600_000))).toBeNull();
   });
 });

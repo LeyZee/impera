@@ -55,6 +55,10 @@ function fakeReader(options: { held?: boolean; has?: boolean } = {}) {
       calls.push('messages');
       return Promise.resolve(empty);
     },
+    messagesAround: () => {
+      calls.push('around');
+      return Promise.resolve([]);
+    },
     events: () => Promise.resolve(empty),
     desireCurve: () => Promise.resolve(null),
     sendingStopped: () => Promise.resolve(true),

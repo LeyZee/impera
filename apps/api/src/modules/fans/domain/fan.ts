@@ -132,6 +132,8 @@ interface FlagWrite {
   readonly flag: FanFlagName;
   readonly author: FlagAuthor;
   readonly reason?: string;
+  /** The reason read from his flags before the change, in the same locked transaction (a chatter's request). */
+  readonly reasonFrom?: (before: FanFlags) => string | undefined;
   readonly correlationId: string;
 }
 

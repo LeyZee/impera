@@ -44,7 +44,7 @@ export class AgeInDoubtConflict extends DomainError {
   constructor() {
     super(
       'age_in_doubt_conflict',
-      'Son âge est en doute : Lyah ne lui écrit plus tant que le propriétaire ou un manager ne l’a pas confirmé',
+      'Son âge est en doute : personne ne lui écrit, ni Lyah ni les chatteurs, tant que le propriétaire ou un manager n’a pas tranché',
     );
   }
 }

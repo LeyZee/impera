@@ -152,6 +152,14 @@ export const MessageViewSchema = z.object({
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
 
+/**
+ * `GET /v1/conversations/:id/messages/around?at=`: the messages around the one that raised a doubt on his age (ADR
+ * 0178 § 2), newest first, for the owner and the managers of her.
+ */
+export const MessagesAroundQuerySchema = z.object({ at: z.iso.datetime() });
+export const MessagesAroundSchema = z.object({ items: z.array(MessageViewSchema) });
+export type MessagesAround = z.infer<typeof MessagesAroundSchema>;
+
 export const ConversationEventViewSchema = z.intersection(
   z.object({ seq: z.number().int().min(1), actor: z.string(), createdAt: z.iso.datetime() }),
   EventBodySchema,

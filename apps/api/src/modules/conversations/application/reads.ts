@@ -99,6 +99,16 @@ export interface ConversationReads {
     page: PageRequest,
     origin: ReadOrigin,
   ): Promise<Page<MessageView>>;
+  /**
+   * The messages around the one that raised a doubt on his age (ADR 0178 § 2), newest first: the owner and the
+   * managers of her only (scene 6, « Propriétaire et managers seulement »); 403 `creator_forbidden` for anyone else.
+   */
+  messagesAround(
+    viewer: ConversationViewer,
+    creatorId: CreatorId,
+    conversationId: ConversationId,
+    at: Date,
+  ): Promise<MessageView[]>;
   events(
     viewer: ConversationViewer,
     creatorId: CreatorId,
@@ -113,6 +123,9 @@ export interface ConversationReads {
     origin: ReadOrigin,
   ): Promise<DesireCurve>;
 }
+
+/** Messages shown on each side of the one that raised a doubt on his age: enough to read it in its context. */
+const AROUND_SPAN = 12;
 
 export function createConversationReads(reader: ConversationReader): ConversationReads {
   const actorOn: ConversationReads['actorOn'] = async (viewer, creatorId, conversationId) => {
@@ -178,6 +191,10 @@ export function createConversationReads(reader: ConversationReader): Conversatio
     async messages(viewer, creatorId, conversationId, page, origin) {
       await readerOn(viewer, creatorId, conversationId, origin, 'messages');
       return found(await reader.messages(creatorId, conversationId, page));
+    },
+    async messagesAround(viewer, creatorId, conversationId, at) {
+      if (!readsWholeCreator(viewer, creatorId)) throw new CreatorForbidden();
+      return found(await reader.messagesAround(creatorId, conversationId, at, AROUND_SPAN));
     },
     async events(viewer, creatorId, conversationId, page, origin) {
       await readerOn(viewer, creatorId, conversationId, origin, 'events');

@@ -239,6 +239,22 @@ describe('parseTrackingSearch', () => {
     expect(parseTrackingSearch({ conversation: id, creatrice: 'Anna' })).toEqual({ conversation: id });
     expect(parseTrackingSearch({ creatrice: creator })).toEqual({});
   });
+
+  it('keeps the instant of the message that alerted, only as an instant and only with its creator (ADR 0178)', () => {
+    const id = '0192f3a0-0000-7000-8000-000000000001';
+    const creator = '0192f3a0-0000-7000-8000-0000000000a1';
+    const at = '2026-12-03T20:12:00.000Z';
+    expect(parseTrackingSearch({ conversation: id, creatrice: creator, alerte: at })).toEqual({
+      conversation: id,
+      creatrice: creator,
+      alerte: at,
+    });
+    expect(parseTrackingSearch({ conversation: id, alerte: at })).toEqual({ conversation: id });
+    expect(parseTrackingSearch({ conversation: id, creatrice: creator, alerte: 'hier' })).toEqual({
+      conversation: id,
+      creatrice: creator,
+    });
+  });
 });
 
 describe('bubblesFromText', () => {
