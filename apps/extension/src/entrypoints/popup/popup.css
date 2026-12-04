@@ -57,8 +57,12 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
   /* The focus rings and the glass shadows are not cut by the scroll. */
-  margin: -4px;
-  padding: 4px;
+  margin: calc(-1 * var(--nv-space-1));
+  padding: var(--nv-space-1);
+}
+/* What scrolls keeps its size: a column that overflows never squeezes its cards. */
+.pp-body > * {
+  flex-shrink: 0;
 }
 
 /* The greeting: the serif voice, the first name lit by the neon. */
@@ -160,8 +164,7 @@ body {
 .pp-tile:focus-visible,
 .pp-account:focus-visible,
 .pp-address:focus-visible,
-.pp-link:focus-visible,
-.pp-update:focus-visible {
+.pp-link:focus-visible {
   outline: 2px solid var(--nv-focus);
   outline-offset: 2px;
 }
@@ -625,38 +628,15 @@ body {
 /* ───────────── A newer version (recette du 04/12, L11-02) ───────────── */
 
 .pp-update {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: var(--nv-space-2);
-  width: 100%;
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
+  justify-content: flex-start;
+}
+.pp-update .popup-icon:first-child {
   color: var(--nv-warning);
-  font-size: var(--nv-text-footnote);
-  text-align: left;
-  transition: background-color var(--nv-dur-fast) var(--nv-ease-out);
-}
-.pp-update:hover {
-  background: var(--nv-plate-hover);
-}
-.pp-update__icon,
-.pp-update__go {
-  flex: none;
-  display: inline-flex;
 }
 .pp-update__text {
   flex: 1 1 auto;
   min-width: 0;
-}
-.pp-update__go {
-  color: var(--nv-ink-faint);
+  text-align: left;
 }
 
 /* ───────────── Foot ───────────── */
@@ -741,9 +721,6 @@ body {
 .pp-foot__where--changed .pp-address > span {
   white-space: normal;
   overflow-wrap: anywhere;
-}
-.pp-foot__where--changed .pp-revert {
-  margin-left: -8px;
 }
 .pp-revert {
   flex: none;

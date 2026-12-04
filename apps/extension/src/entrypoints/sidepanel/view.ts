@@ -1123,8 +1123,22 @@ export function panelTabs(screen: PanelScreen): readonly PanelTab[] {
 }
 
 /**
+ * One card of the loading screen, the design system's shapes (`nv-skeleton`, as the CRM's `SkeletonCard`): the band,
+ * the draft and the card that follow, their height given by their lines (recette du 04/12, L11-18).
+ */
+function skeletonCard(lines: number, title: boolean): HTMLElement {
+  return h(
+    'div',
+    { class: 'nv-plate nv-plate--pad nv-skeleton__card' },
+    title ? h('i', { class: 'nv-skeleton__bar nv-skeleton__bar--title' }) : null,
+    ...Array.from({ length: lines }, () => h('i', { class: 'nv-skeleton__bar' })),
+  );
+}
+
+/**
  * The tab bar under the draft (Charles 21/11, piste C; Design's corrections): an icon and a count per tab, the word
- * only on the open one, its key in a corner. A tab waiting for a check carries an amber dot.
+ * only on the open one, its key in a corner. A tab waiting for a check carries an amber dot. An icon is read alone
+ * (Design, recette du 04/12, L11-14): a closed tab says its word and its key on hover, and every tab shows its key.
  */
 function tabBar(specs: readonly TabSpec[], current: PanelTab): HTMLElement {
   return h(
@@ -1132,6 +1146,7 @@ function tabBar(specs: readonly TabSpec[], current: PanelTab): HTMLElement {
     { class: 'cp-tabs', role: 'tablist', 'aria-label': 'Fiche du fan' },
     ...specs.map((spec, index) => {
       const on = spec.tab === current;
+      const key = String(index + 1);
       return h(
         'button',
         {
@@ -1142,14 +1157,15 @@ function tabBar(specs: readonly TabSpec[], current: PanelTab): HTMLElement {
           'data-tab': spec.tab,
           'aria-selected': on ? 'true' : 'false',
           'aria-controls': 'cp-pane',
-          'aria-label': spec.said,
+          'aria-label': `${spec.said} · touche ${key}`,
+          title: on ? undefined : `${spec.word} · touche ${key}`,
           tabindex: on ? 0 : -1,
         },
         icon(spec.icon, 18),
         on ? h('span', { class: 'cp-tab__word' }, spec.word) : null,
         spec.count === null ? null : h('span', { class: 'cp-tab__count' }, spec.count),
         spec.checks === 0 ? null : h('span', { class: 'cp-tab__check' }),
-        h('span', { class: 'cp-tab__key', 'aria-hidden': 'true' }, String(index + 1)),
+        h('kbd', { class: 'cp-tab__key nv-kbd', 'aria-hidden': 'true' }, key),
       );
     }),
   );
@@ -1784,10 +1800,10 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
           ? // A plate the size of what follows, as the popup's (recette du 04/12, L11-18): never bare text.
             h(
               'div',
-              { class: 'cp-loading', 'aria-busy': 'true', 'aria-label': 'Un instant…' },
-              h('span', { class: 'cp-skeleton cp-skeleton--band' }),
-              h('span', { class: 'cp-skeleton cp-skeleton--draft' }),
-              h('span', { class: 'cp-skeleton cp-skeleton--card' }),
+              { class: 'cp-loading nv-skeleton', 'aria-busy': 'true', 'aria-label': 'Un instant…' },
+              skeletonCard(1, false),
+              skeletonCard(4, true),
+              skeletonCard(5, true),
             )
           : notice(screen.kind),
       ),

@@ -390,12 +390,17 @@ const UPDATE_PATH = '/aide/extension#nouvelle-version';
 
 /** A newer version is served by the CRM: said once, in amber, under the account, and the guide one click away. */
 function updateRow(version: string, actions: Actions): HTMLElement {
+  // The system's soft button, full width (avis Design du 04/12): hover, focus and radius come from `nv-btn`.
   const element = h(
     'button',
-    { type: 'button', class: 'pp-update nv-enter', style: '--nv-i: 2' },
-    h('span', { class: 'pp-update__icon' }, icon('rotate', 16)),
-    h('span', { class: 'pp-update__text' }, `Nouvelle version ${version} : mets l’extension à jour.`),
-    h('span', { class: 'pp-update__go' }, icon('chevronRight', 16)),
+    {
+      type: 'button',
+      class: 'nv-btn nv-btn--soft nv-btn--sm pp-btn pp-wide pp-update nv-enter',
+      style: '--nv-i: 2',
+    },
+    icon('rotate', 16),
+    h('span', { class: 'pp-update__text' }, `Nouvelle version ${version} disponible`),
+    icon('chevronRight', 16),
   );
   element.addEventListener('click', () => {
     actions.open(UPDATE_PATH);

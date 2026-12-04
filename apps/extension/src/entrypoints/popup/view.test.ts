@@ -550,7 +550,7 @@ describe('popup', () => {
     expect(draw(screen).root.querySelector('.pp-update')).toBeNull();
     const { root, actions } = draw(screen, { ...frame, update: '0.1.3' });
     const row = root.querySelector<HTMLButtonElement>('.pp-update');
-    expect(row?.textContent).toBe('Nouvelle version 0.1.3 : mets l’extension à jour.');
+    expect(row?.textContent).toBe('Nouvelle version 0.1.3 disponible');
     expect(row?.previousElementSibling?.classList.contains('pp-account')).toBe(true);
     row?.click();
     expect(actions.open).toHaveBeenCalledWith('/aide/extension#nouvelle-version');
