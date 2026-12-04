@@ -55,7 +55,7 @@ export interface QueueRefusal {
 export interface ScriptStructureStore {
   /** The structures not archived, newest first, each with its latest version. */
   list(userId: string): Promise<ScriptStructureList>;
-  /** The structures de départ: those the owner marked, not archived, newest first (ADR 0179). */
+  /** The structures de départ: those the owner marked, not archived, newest first (ADR 0180). */
   starters(userId: string): Promise<ScriptStarterList>;
   /** Marks it as a structure de départ or takes the mark off, audited; `null` for an unknown or archived structure. */
   setStarter(id: ScriptStructureId, starter: boolean, userId: string): Promise<ScriptStructure | null>;

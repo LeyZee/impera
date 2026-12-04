@@ -162,7 +162,7 @@ describe('the workshop of a structure', () => {
     expect(sent.segments.at(-1)).toMatchObject({ kind: 'stage', name: 'Nouvelle étape' });
   });
 
-  it('marks a saved structure as a structure de départ at once, never a structure not yet written (ADR 0179)', async () => {
+  it('marks a saved structure as a structure de départ at once, never a structure not yet written (ADR 0180)', async () => {
     serve();
     renderWorkshop();
     expect(screen.queryByRole('switch', { name: /Structure de départ/u })).toBeNull();

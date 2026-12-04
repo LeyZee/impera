@@ -505,7 +505,7 @@ export type ScriptStructureVersion = z.infer<typeof ScriptStructureVersionSchema
 export const ScriptStructureSchema = z.object({
   id: ScriptStructureIdSchema,
   reservedCreatorId: CreatorIdSchema.nullable(),
-  /** Offered to start a new structure from (« Structure de départ », ADR 0179). */
+  /** Offered to start a new structure from (« Structure de départ », ADR 0180). */
   starter: z.boolean(),
   current: ScriptStructureVersionSchema,
   createdAt: z.iso.datetime(),

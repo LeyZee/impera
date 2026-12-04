@@ -44,7 +44,7 @@ export interface WorkshopStart {
   readonly basedOnVersion: number | null;
   /** Already asked of a creator: saving writes the next version, the one asked stays as it was. */
   readonly frozen: boolean;
-  /** Offered to start a new structure from (« Structure de départ », ADR 0179). */
+  /** Offered to start a new structure from (« Structure de départ », ADR 0180). */
   readonly starter: boolean;
 }
 

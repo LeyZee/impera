@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { SCRIPT_COLOR_PRESETS, ScriptStructureBodySchema } from './scripts';
 
 /**
- * Structures de départ (ADR 0064 § 4, as amended by ADR 0179): what the workshop offers to duplicate. They are the
+ * Structures de départ (ADR 0064 § 4, as amended by ADR 0180): what the workshop offers to duplicate. They are the
  * agency's own structures, marked by the owner on the screen and read from the database: the repository ships none,
  * because a structure is the agency's method (CLAUDE.md, rule 8 bis). Duplicating one is an ordinary POST of its body
  * under a new id.

@@ -1,5 +1,5 @@
 // The real names the public repository must never carry (CLAUDE.md, rule 8 bis: no creator named, nor the agency's
-// former scripts tool, ADR 0179), used by check 11 of
+// former scripts tool, ADR 0180), used by check 11 of
 // scripts/check-repo.mjs. Each is kept as the SHA-256 of the lowercased word, so that the check does not write them
 // itself. A name to add: `printf %s <word> | sha256sum`, lowercased, one word per entry.
 import { createHash } from 'node:crypto';

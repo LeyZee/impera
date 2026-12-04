@@ -256,7 +256,7 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Carton | `card` | Séparateur visuel d'étape (PNG), hérité de l'ancien outil, dans la couleur du script (ADR 0064). |
 | Couleur du script | `script_color` | Les trois tons d'une structure, qui colorent tous ses cartons pour qu'on retrouve le script d'un coup d'œil (ADR 0064). |
 | Structure | `script_structure` | Ossature d'un script, tenue par l'agence : segments ordonnés (étapes et ponts), emplacements attendus, intention, moment ; versionnée, figée dès qu'elle est demandée (ADR 0056). |
-| Structure de départ | `script_starter` | Structure de la bibliothèque que le propriétaire a marquée (`script_structures.starter`) : l'atelier la propose à dupliquer puis ajuster. Donnée de l'agence en base, jamais livrée par le dépôt (ADR 0179). |
+| Structure de départ | `script_starter` | Structure de la bibliothèque que le propriétaire a marquée (`script_structures.starter`) : l'atelier la propose à dupliquer puis ajuster. Donnée de l'agence en base, jamais livrée par le dépôt (ADR 0180). |
 | Tenue | `outfit` | Ce que la créatrice porte pour une étape (« Lingerie noire ») ; `null` quand l'agence la laisse choisir. Le mode tournage regroupe les étapes par tenue (SC-07). |
 | Lieu | `place` | Où se tourne une étape (« Chambre ») ; `null` quand l'agence la laisse choisir. Le mode tournage regroupe ensuite par lieu (SC-07). |
 | Pont | `bridge` | Segment d'une structure entre deux étapes, qui teaser la suivante et les désigne par leur clé (ADR 0056). Un seul nom affiché partout, écrans et cartons : « Pont vers l'étape N », N étant l'étape où il mène (`bridgeName`). |

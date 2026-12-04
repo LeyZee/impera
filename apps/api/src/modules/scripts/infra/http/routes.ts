@@ -148,7 +148,7 @@ export function createScriptRoutes(
       (request) => store.list(signedIn(request.user)),
     );
 
-    // The structures de départ the workshop offers to duplicate (ADR 0179): the agency's own, marked by the owner and
+    // The structures de départ the workshop offers to duplicate (ADR 0180): the agency's own, marked by the owner and
     // read under her session; none until one is marked. Duplicating one is an ordinary POST of its body under a new id.
     app.get(
       '/script-structures/starters',

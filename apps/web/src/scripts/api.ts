@@ -47,7 +47,7 @@ export function useStarters(): UseQueryResult<ScriptStarter[]> {
 }
 
 /**
- * Marks a saved structure as a structure de départ, or takes the mark off (ADR 0179), the owner's. The structure as
+ * Marks a saved structure as a structure de départ, or takes the mark off (ADR 0180), the owner's. The structure as
  * stored now, or `null` when the server refused or did not answer.
  */
 export async function markStarter(id: ScriptStructureId, starter: boolean): Promise<ScriptStructure | null> {

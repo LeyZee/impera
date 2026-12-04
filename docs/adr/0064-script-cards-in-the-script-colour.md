@@ -53,7 +53,7 @@ Dans l'ancien outil, chaque script avait sa couleur, un aplat ou un dégradé de
 
 ### 4. Les structures de départ
 
-Remplacé par l'[ADR 0179](0179-script-starters-are-agency-data.md) (04/12/2026) : une structure de départ est une structure de la bibliothèque de l'agence, marquée par le propriétaire, en base ; le dépôt n'en livre aucune.
+Remplacé par l'[ADR 0180](0180-script-starters-are-agency-data.md) (04/12/2026) : une structure de départ est une structure de la bibliothèque de l'agence, marquée par le propriétaire, en base ; le dépôt n'en livre aucune.
 
 ## Conséquences
 

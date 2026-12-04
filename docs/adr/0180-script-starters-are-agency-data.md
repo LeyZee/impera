@@ -1,10 +1,9 @@
-# 0179. Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt
+# 0180. Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt
 
 Statut : accepted (décision de Charles du 04/12/2026, 13 h 40, relayée dans le fil « Retirer le prénom de la créatrice du dépôt » : « Oui, vas-y, tu peux faire ça » ; le code reste public et la méthode sort du code pour vivre en base)
 Date : 2026-12-04
 Remplace : l'ADR 0064 § 4 (la structure de départ livrée dans le dépôt, choix du 03/11/2026, 12 h 51).
 Précise : la règle 8 bis de `CLAUDE.md` (rien de la méthode de vente dans le dépôt public).
-Numéro à confirmer par Bilan.
 
 ## Contexte
 
@@ -12,7 +11,7 @@ L'ADR 0064 § 4 livrait dans le dépôt une structure de départ : ses noms d'é
 
 ## Décision
 
-1. **Une structure de départ est une structure de la bibliothèque de l'agence**, marquée par le propriétaire : la colonne `script_structures.starter` (migration 0304), fausse par défaut. Rien n'est semé depuis le dépôt.
+1. **Une structure de départ est une structure de la bibliothèque de l'agence**, marquée par le propriétaire : la colonne `script_structures.starter` (migration 0305), fausse par défaut. Rien n'est semé depuis le dépôt.
 2. **Le propriétaire la marque dans l'atelier**, sur une structure déjà enregistrée : l'interrupteur « Structure de départ » à côté d'« Enregistrer », enregistré tout de suite et journalisé (`script_structure.starter`). Un opérateur la voit, ne la marque pas.
 3. **`GET /v1/script-structures/starters` lit la base sous la session du membre** (RLS de la bibliothèque, jamais le rôle de service) : les structures marquées, non archivées, les plus récentes d'abord. Aucune marquée : une liste vide, et l'écran ne montre pas le bloc « Pour démarrer ».
 4. **Dupliquer reste un `POST` ordinaire** du corps sous un nouvel identifiant : la copie n'est pas une structure de départ.
