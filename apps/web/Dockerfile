@@ -28,9 +28,12 @@ ARG WEB_ORIGIN=""
 ARG RELEASE=""
 RUN VITE_EXTENSION_CRM_ORIGIN="$EXTENSION_CRM_ORIGIN" VITE_RELEASE="$RELEASE" pnpm turbo run build --filter=@impera/web
 # The extension the team downloads from the guide (/aide/extension, ADR 0067): built with the CRM, so both ship together.
+# Its version beside it: the popup compares it with its own and says when a newer one is served (recette du 04/12, L11-02).
 RUN EXTENSION_CRM_ORIGIN="$EXTENSION_CRM_ORIGIN" WEB_ORIGIN="$WEB_ORIGIN" pnpm --filter @impera/extension zip \
  && mkdir -p apps/web/dist/extension \
- && cp apps/extension/.output/impera.zip apps/web/dist/extension/impera.zip
+ && cp apps/extension/.output/impera.zip apps/web/dist/extension/impera.zip \
+ && node -e "process.stdout.write(JSON.stringify({version: require('./apps/extension/package.json').version}))" \
+    > apps/web/dist/extension/version.json
 
 FROM ${NGINX_IMAGE} AS runtime
 # Where nginx forwards /v1: the API service on the deployment's private network.

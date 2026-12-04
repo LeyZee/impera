@@ -771,6 +771,25 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(last.querySelector('[data-gesture="copy-next"]')).toBeNull();
   });
 
+  // Recette du 04/12, L11-01 (règle du 04/12, #1131): his age in doubt, no text to copy, only the refusal, said once.
+  it('offers no text to copy while his age is in doubt', () => {
+    const contested = standingOf({ ageDisputed: { since: now.toISOString(), by: 'policy' } }, 'hot');
+    const { root } = draw(
+      onCard(card({}), [], {
+        standing: contested,
+        draft: ready(),
+        assist: assistOf({ cuts: ['age_doubt'], sale: null }),
+      }),
+    );
+    expect(root.querySelector('[data-gesture="place"]')).toBeNull();
+    expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
+    expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
+    expect(root.querySelector('.cp-draft__stop')?.textContent).toBe(
+      'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
+    );
+    expect(root.textContent).not.toContain('un humain doit le lever avant tout');
+  });
+
   // EXT-05: « Ne plus lui écrire » forbids any word to him; the panel offers nothing to copy, only the refusal.
   it('offers no text to copy for a fan he must no longer write to, and says why in red', () => {
     const stop = standingOf({ doNotContact: true }, null);

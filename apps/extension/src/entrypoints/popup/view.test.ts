@@ -283,6 +283,19 @@ describe('popup', () => {
     expect(actions.retry).toHaveBeenCalledOnce();
   });
 
+  // Recette du 04/12, L11-11: a slow CRM is not « Rien à l’adresse », and the address is not offered to change.
+  it('says a slow CRM is slow, without sending to the address', () => {
+    const { root, actions } = draw({ kind: 'slow' });
+    const notice = root.querySelector('.pp-notice--amber');
+    expect(notice?.textContent).toContain('Le CRM met trop de temps à répondre');
+    expect(notice?.textContent).not.toContain('Rien à l’adresse');
+    expect([...root.querySelectorAll('.pp-notice button')].map((b) => b.textContent.trim())).toEqual([
+      'Réessayer',
+    ]);
+    buttonNamed(root, 'Réessayer').click();
+    expect(actions.retry).toHaveBeenCalledOnce();
+  });
+
   // EXT-08 and EXT-18: a server error is no wrong address, and has the panel's title.
   it('says a CRM in error like the panel does, without sending to the address', () => {
     const { root, actions } = draw({ kind: 'server_down' });
@@ -303,7 +316,7 @@ describe('popup', () => {
     const { root, actions } = draw({ kind: 'not_crm' });
     expect(root.querySelector('.pp-notice__title')?.textContent).toBe('Ce n’est pas un CRM Impera');
     expect(root.textContent).toContain('Quelque chose répond à localhost:5173, mais pas le CRM.');
-    expect(root.querySelector('.nv-status--error')?.textContent).toContain('Injoignable');
+    expect(root.querySelector('.nv-status--error')?.textContent).toContain('Mauvaise adresse');
     expect([...root.querySelectorAll('.pp-notice button')].map((b) => b.textContent.trim())).toEqual([
       'Changer l’adresse',
       'Réessayer',
@@ -501,5 +514,57 @@ describe('popup', () => {
       expect(root.querySelector('.pp-address--changed')).toBeNull();
       expect(root.querySelector('.pp-revert')).toBeNull();
     }
+  });
+
+  // Recette du 04/12, L11-04: a manager on leave was shown « Chatteur ».
+  it('says a manager on leave is a manager, with the menu of his leave', () => {
+    const away: Me = {
+      ...ME,
+      name: 'Maëlle Essai',
+      role: 'operator',
+      team: { role: 'manager', status: 'on_leave' },
+      teamScope: 'self',
+    };
+    const { root } = draw({
+      kind: 'signed_in',
+      me: away,
+      place: 'elsewhere',
+      copilot: null,
+      watch: null,
+      sync: null,
+    });
+    expect(root.querySelector('.pp-account__sub')?.textContent).toBe('Manager · alex@exemple.fr');
+    expect(root.querySelector('.pp-pill')?.textContent).toContain('En congé');
+  });
+
+  // Recette du 04/12, L11-02: nothing said a newer extension was out.
+  it('says once, under the account, that the CRM serves a newer version, and leads to the guide', () => {
+    const screen: Screen = {
+      kind: 'signed_in',
+      me: ME,
+      place: 'elsewhere',
+      copilot: null,
+      watch: null,
+      sync: null,
+    };
+    expect(draw(screen).root.querySelector('.pp-update')).toBeNull();
+    const { root, actions } = draw(screen, { ...frame, update: '0.1.3' });
+    const row = root.querySelector<HTMLButtonElement>('.pp-update');
+    expect(row?.textContent).toBe('Nouvelle version 0.1.3 : mets l’extension à jour.');
+    expect(row?.previousElementSibling?.classList.contains('pp-account')).toBe(true);
+    row?.click();
+    expect(actions.open).toHaveBeenCalledWith('/aide/extension#nouvelle-version');
+  });
+
+  // Recette du 04/12, L11-07: the address of another CRM was cut by the way back.
+  it('writes the address of another CRM whole, on its own line', () => {
+    const { root } = draw(
+      { kind: 'signed_out' },
+      { ...frame, origin: 'https://autre-crm.exemple.fr', builtIn: 'https://crm.exemple.fr' },
+    );
+    expect(root.querySelector('.pp-foot__where--changed .pp-address')?.textContent).toBe(
+      'autre-crm.exemple.fr',
+    );
+    expect(root.querySelector('.pp-foot__where--changed .pp-revert')).not.toBeNull();
   });
 });

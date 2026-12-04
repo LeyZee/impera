@@ -36,6 +36,15 @@ export function kindLabel(kind: Kind): string {
   return LABELS[kind];
 }
 
+/**
+ * What the person is in the agency, as the account card says it: a manager on leave keeps the chatter's menu but stays a
+ * manager (recette du 04/12, L11-04).
+ */
+export function roleLabelOf(me: Pick<Me, 'role' | 'teamScope' | 'team'>): string {
+  if (me.team?.role === 'manager') return LABELS.manager;
+  return LABELS[railKindOf(me)];
+}
+
 /** The words of a name that hold a letter or a digit: an emoji alone is no name (recette du 16/11, EXT-22). */
 function wordsOf(name: string): readonly string[] {
   return name
@@ -100,7 +109,18 @@ export function awayTitle(away: Away): string {
 }
 
 type ShortcutIcon =
-  'dashboard' | 'today' | 'tracking' | 'train' | 'team' | 'creators' | 'planning' | 'pay' | 'me' | 'settings';
+  | 'dashboard'
+  | 'today'
+  | 'tracking'
+  | 'train'
+  | 'team'
+  | 'creators'
+  | 'planning'
+  | 'pay'
+  | 'me'
+  | 'settings'
+  | 'content'
+  | 'traffic';
 
 export interface Shortcut {
   readonly path: string;
@@ -118,12 +138,11 @@ const ICONS: Readonly<Record<CrmSection, ShortcutIcon>> = {
   '/planning': 'planning',
   '/commissions': 'pay',
   '/ventes': 'pay',
-  // Contenu is no role's shortcut today (her four stay Aujourd'hui, Agenda, Ventes, Moi).
-  '/contenu': 'today',
+  // The CRM menu's own icons (apps/web/src/shell/nav.ts), even for a section no role has as a shortcut (L11-21).
+  '/contenu': 'content',
   '/equipe': 'team',
   '/paie': 'pay',
-  // Trafic is no role's shortcut today.
-  '/trafic': 'creators',
+  '/trafic': 'traffic',
   '/creatrices': 'creators',
   // Publications is no role's shortcut today.
   '/publications': 'creators',

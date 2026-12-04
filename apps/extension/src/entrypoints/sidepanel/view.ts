@@ -156,7 +156,8 @@ export type DraftPart =
     };
 
 export interface PanelActions {
-  readonly openCrm: () => void;
+  /** Opens a page of the CRM in a new tab: its home, or the place a notice sends to (recette du 04/12, L11-13). */
+  readonly openCrm: (path?: string) => void;
   readonly pickTab: (tab: PanelTab) => void;
   readonly toggleDiscover: (open: boolean) => void;
   readonly toggleCams: (open: boolean) => void;
@@ -202,7 +203,7 @@ const NOTICES: Readonly<
   off_shift: {
     icon: 'planning',
     title: 'Tu n’es pas en poste sur cette créatrice',
-    text: 'Le panneau s’ouvre pendant ton shift.',
+    text: 'Le panneau s’ouvre pendant ton shift : tes shifts sont dans le CRM.',
   },
   forbidden: {
     icon: 'shield',
@@ -239,9 +240,16 @@ function notice(kind: keyof typeof NOTICES): HTMLElement {
     h('span', { class: 'cp-notice__icon', 'aria-hidden': 'true' }, icon(name, 18)),
     h('p', { class: 'cp-notice__title' }, title),
     h('p', { class: 'cp-notice__text' }, text),
-    kind === 'signed_out'
+    // Every notice the chatter cannot mend from here has its way out (recette du 04/12, L11-13).
+    kind === 'signed_out' || kind === 'off_shift'
       ? h('button', { type: 'button', class: 'nv-btn nv-btn--soft', 'data-action': 'crm' }, 'Ouvrir le CRM')
-      : null,
+      : kind === 'conflict'
+        ? h(
+            'button',
+            { type: 'button', class: 'nv-btn nv-btn--soft', 'data-action': 'crm', 'data-path': '/suivi' },
+            'Ouvrir dans le CRM',
+          )
+        : null,
   );
 }
 
@@ -1290,11 +1298,17 @@ const withheldLine = (withheld: Withheld): HTMLElement =>
         { class: 'cp-draft__stop', role: 'status' },
         'Ne plus lui écrire : rien ne part vers lui. Refuse ce brouillon.',
       )
-    : h(
-        'p',
-        { class: 'cp-draft__warn', role: 'status' },
-        'Impossible de lire ses limites pour l’instant\u00a0: rien à copier tant que ce n’est pas rétabli. Tu peux refuser ce brouillon.',
-      );
+    : withheld === 'age_doubt'
+      ? h(
+          'p',
+          { class: 'cp-draft__stop', role: 'status' },
+          'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
+        )
+      : h(
+          'p',
+          { class: 'cp-draft__warn', role: 'status' },
+          'Impossible de lire ses limites pour l’instant\u00a0: rien à copier tant que ce n’est pas rétabli. Tu peux refuser ce brouillon.',
+        );
 
 /** Rows for the retouched text, from its length as well as its lines: a long bubble is read whole (EXT-20). */
 const rowsOf = (text: string): number =>
@@ -1552,7 +1566,10 @@ function draftPart(
 }
 
 function wire(root: ParentNode, actions: PanelActions): void {
-  root.querySelector('[data-action="crm"]')?.addEventListener('click', actions.openCrm);
+  const crm = root.querySelector<HTMLElement>('[data-action="crm"]');
+  crm?.addEventListener('click', () => {
+    actions.openCrm(crm.dataset['path']);
+  });
   root.querySelector('[data-action="more-signals"]')?.addEventListener('click', actions.showSignals);
   const tabs = [...root.querySelectorAll<HTMLElement>('.cp-tab')];
   tabs.forEach((node, index) => {
@@ -1667,6 +1684,7 @@ function sameAsDraft(cut: CopilotCut | null, draft: DraftPart, withheld: Withhel
   if (!saysIt) return false;
   return (
     (cut === 'do_not_contact' && withheld === 'no_contact') ||
+    (cut === 'age_doubt' && withheld === 'age_doubt') ||
     (cut === 'limits_unread' && withheld === 'unread')
   );
 }
@@ -1763,7 +1781,14 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
         'div',
         { class: 'cp-scroll' },
         screen.kind === 'loading'
-          ? h('p', { class: 'cp-loading', 'aria-busy': 'true' }, 'Un instant…')
+          ? // A plate the size of what follows, as the popup's (recette du 04/12, L11-18): never bare text.
+            h(
+              'div',
+              { class: 'cp-loading', 'aria-busy': 'true', 'aria-label': 'Un instant…' },
+              h('span', { class: 'cp-skeleton cp-skeleton--band' }),
+              h('span', { class: 'cp-skeleton cp-skeleton--draft' }),
+              h('span', { class: 'cp-skeleton cp-skeleton--card' }),
+            )
           : notice(screen.kind),
       ),
     );

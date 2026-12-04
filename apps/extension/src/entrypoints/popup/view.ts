@@ -1,6 +1,6 @@
 import type { Me } from '@impera/contracts';
 
-import { shortAddress } from '../../lib/crm-address';
+import { DEFAULT_CRM_ADDRESS, shortAddress } from '../../lib/crm-address';
 import type { LinkOffer } from '../../lib/crm-link-page';
 import { h } from '../../lib/dom';
 import { icon, type IconName } from '../../lib/icons';
@@ -11,8 +11,8 @@ import {
   awayTitle,
   firstNameOf,
   initialOf,
-  kindLabel,
   kindOf,
+  roleLabelOf,
   shortcutsFor,
   type Shortcut,
 } from '../../lib/who';
@@ -35,6 +35,8 @@ export type Screen =
   | { readonly kind: 'signed_out' }
   | { readonly kind: 'second_factor' }
   | { readonly kind: 'unreachable' }
+  /** No answer in time: the address may be right (recette du 04/12, L11-11). */
+  | { readonly kind: 'slow' }
   /** The CRM answers with a server error (EXT-08): the same title as the panel's (EXT-18). */
   | { readonly kind: 'server_down' }
   /** Something answers at the address, but not the CRM (EXT-08). */
@@ -111,6 +113,11 @@ export interface Frame {
   readonly dev: boolean;
   /** The CRM a hosted build was made for (ADR 0067, second amendement), null without one. */
   readonly builtIn: string | null;
+  /**
+   * A newer version the CRM serves than the one installed (recette du 04/12, L11-02), null when this one is the latest
+   * or the CRM does not say.
+   */
+  readonly update?: string | null;
 }
 
 /** « Bonjour » from 5 h to 17 h 59, « Bonsoir » the rest of the day. */
@@ -166,8 +173,12 @@ function pillOf(screen: Screen): HTMLElement | null {
     case 'signed_out':
       return pill('idle', 'Déconnecté');
     case 'unreachable':
-    case 'not_crm':
       return pill('error', 'Injoignable');
+    case 'slow':
+      return pill('awaiting-approval', 'Lent');
+    // Something answers there: the address is wrong, the CRM is not out of reach (recette du 04/12, L11-15).
+    case 'not_crm':
+      return pill('error', 'Mauvaise adresse');
     case 'server_down':
       return pill('error', 'Indisponible');
     case 'refused':
@@ -232,7 +243,8 @@ function signedOut(actions: Actions): HTMLElement {
 }
 
 function account(me: Me, onOpen: () => void): HTMLElement {
-  const kind = kindOf(me);
+  // His role in the agency, never his menu's: a manager on leave stays « Manager » (recette du 04/12, L11-04).
+  const role = roleLabelOf(me);
   const unnamed = me.name.trim() === '';
   const name = unnamed ? me.email : me.name;
   const element = h(
@@ -251,7 +263,7 @@ function account(me: Me, onOpen: () => void): HTMLElement {
       { class: 'pp-account__text' },
       h('span', { class: 'pp-account__name' }, name),
       // An account with no name shows its e-mail once (V-EXT-27).
-      h('span', { class: 'pp-account__sub' }, unnamed ? kindLabel(kind) : `${kindLabel(kind)} · ${me.email}`),
+      h('span', { class: 'pp-account__sub' }, unnamed ? role : `${role} · ${me.email}`),
     ),
     h('span', { class: 'pp-account__go' }, icon('chevronRight', 16)),
   );
@@ -303,7 +315,12 @@ function cardsOf(screen: Extract<Screen, { kind: 'signed_in' }>, actions: Action
     copilotCard(
       screen.copilot,
       // One neon per screen: a session to send is the owner's action, the copilot steps back.
-      { compact: session !== null, neon: !syncWanted(screen.sync), index: 3 },
+      {
+        compact: session !== null,
+        neon: !syncWanted(screen.sync),
+        index: 3,
+        owner: kindOf(screen.me) === 'owner',
+      },
       actions.openPanel,
       actions.copilot,
     ),
@@ -323,6 +340,9 @@ function signedIn(
   // With a card, the popup holds under the browser's 600 px (EXT-12, V-EXT-01): no greeting, the shortcuts on one row,
   // and « Ouvrir le CRM » left to them.
   const compact = cards.length > 0;
+  // While a session waits for « Envoyer », its buttons come first: the shortcuts step aside so the popup holds in the
+  // browser's 600 px (recette du 04/12, L11-03).
+  const confirming = screen.sync !== null && screen.sync.confirm !== null;
   return [
     compact
       ? null
@@ -336,16 +356,19 @@ function signedIn(
     account(me, () => {
       actions.open(accountPathOf(me));
     }),
+    frame.update === undefined || frame.update === null ? null : updateRow(frame.update, actions),
     ...cards,
-    h(
-      'nav',
-      {
-        class: compact ? 'pp-tiles pp-tiles--compact' : 'pp-tiles',
-        'aria-label': 'Raccourcis du CRM',
-        'data-count': String(shortcuts.length),
-      },
-      ...shortcuts.map((shortcut, index) => tile(shortcut, index, actions.open)),
-    ),
+    confirming
+      ? null
+      : h(
+          'nav',
+          {
+            class: compact ? 'pp-tiles pp-tiles--compact' : 'pp-tiles',
+            'aria-label': 'Raccourcis du CRM',
+            'data-count': String(shortcuts.length),
+          },
+          ...shortcuts.map((shortcut, index) => tile(shortcut, index, actions.open)),
+        ),
     compact
       ? null
       : h(
@@ -360,6 +383,24 @@ function signedIn(
           ),
         ),
   ].filter((node): node is HTMLElement => node !== null);
+}
+
+/** The page of the guide that says how to put a new version in place (apps/web/src/pwa/ExtensionPage.tsx). */
+const UPDATE_PATH = '/aide/extension#nouvelle-version';
+
+/** A newer version is served by the CRM: said once, in amber, under the account, and the guide one click away. */
+function updateRow(version: string, actions: Actions): HTMLElement {
+  const element = h(
+    'button',
+    { type: 'button', class: 'pp-update nv-enter', style: '--nv-i: 2' },
+    h('span', { class: 'pp-update__icon' }, icon('rotate', 16)),
+    h('span', { class: 'pp-update__text' }, `Nouvelle version ${version} : mets l’extension à jour.`),
+    h('span', { class: 'pp-update__go' }, icon('chevronRight', 16)),
+  );
+  element.addEventListener('click', () => {
+    actions.open(UPDATE_PATH);
+  });
+  return element;
 }
 
 function loading(): HTMLElement {
@@ -395,7 +436,11 @@ function addressForm(
     'aria-describedby': 'crm-address-hint',
   });
   const back = frame.dev
-    ? h('button', { type: 'button', class: 'pp-link', 'data-action': 'reset' }, 'Revenir à localhost:5173')
+    ? h(
+        'button',
+        { type: 'button', class: 'pp-link', 'data-action': 'reset' },
+        `Revenir à ${shortAddress(DEFAULT_CRM_ADDRESS)}`,
+      )
     : null;
   back?.addEventListener('click', actions.resetAddress);
   const form = h(
@@ -555,6 +600,17 @@ function body(screen: Screen, frame: Frame, actions: Actions): readonly HTMLElem
           ],
         ),
       ];
+    // Recette du 04/12, L11-11: something may be there, so no « Rien à l’adresse » and no change of address offered.
+    case 'slow':
+      return [
+        notice(
+          'amber',
+          'alert',
+          'Le CRM met trop de temps à répondre',
+          `${where} n’a pas répondu à temps : le serveur est peut-être chargé. Réessaie dans un instant.`,
+          [button('Réessayer', actions.retry, { variant: 'soft', icon: 'rotate', wide: true })],
+        ),
+      ];
     case 'server_down':
       return [
         notice(
@@ -643,6 +699,7 @@ export function render(root: HTMLElement, screen: Screen, frame: Frame, actions:
   const builtIn = frame.builtIn;
   const changed = builtIn !== null && frame.origin !== builtIn;
   if (changed) address.classList.add('pp-address--changed');
+  // The address another CRM is reached at is read whole: it is where the gestures go (recette du 04/12, L11-07).
   const revert = changed
     ? h(
         'button',
@@ -680,7 +737,12 @@ export function render(root: HTMLElement, screen: Screen, frame: Frame, actions:
         screen.kind === 'linked' ||
         screen.kind === 'change-crm'
         ? h('span', {})
-        : h('span', { class: 'pp-foot__where' }, address, revert),
+        : h(
+            'span',
+            { class: changed ? 'pp-foot__where pp-foot__where--changed' : 'pp-foot__where' },
+            address,
+            revert,
+          ),
       h('span', { class: 'pp-version' }, `v${frame.version}`),
     ),
   );
