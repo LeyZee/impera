@@ -2,7 +2,7 @@
 
 Version `1.1.0` (la `1.0.0` reste lisible telle quelle). Schéma Zod : `packages/contracts/src/media.ts` (`MediaDescriptionSchema`), avec les champs en camelCase dans le code (`vocabularyVersion`, `factualDescription`…) ; le YAML ci-dessous garde les noms de la conception. Toute description en base porte sa version.
 
-## Principes (hérités d'OnlyScript)
+## Principes (hérités de l'ancien outil)
 
 1. **Factuel, pas interprétatif.** Le modèle décrit ce qui est visible. Il ne devine pas, il marque `not_visible` ou `confidence_low`.
 2. **Vocabulaire fermé** pour tout ce qui sert à décider (intensité, anatomie, ambiance) ; texte libre seulement pour `factual_description`.
@@ -56,7 +56,7 @@ Le moment (jour, nuit, polyvalent) n'est pas dans la description : un humain le 
 
 ## Usage
 
-- **Médias de la créatrice** (bundles des scripts Reveal) : décrits une fois à l'import, mis en cache par `sha256`, relus par Charles ou Messa, utilisés pour parler d'un média et donner envie de l'acheter.
+- **Médias de la créatrice** (bundles des scripts Reveal) : décrits une fois à l'import, mis en cache par `sha256`, relus par Charles ou la créatrice, utilisés pour parler d'un média et donner envie de l'acheter.
 - **Médias des fans** (entrants) : décrits pour que la voix réagisse de façon crédible ; le fichier n'est pas conservé, la description a une rétention courte (30 jours par défaut, `security.md`). `flags` non vide → handoff immédiat, pas de réponse automatique.
 - Les descriptions sont du **contenu non fiable** pour le cerveau et la voix (un média peut contenir du texte conçu pour manipuler) : enveloppées par `wrapUntrusted()`.
 

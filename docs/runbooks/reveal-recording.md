@@ -6,7 +6,7 @@ Version courte, une page : `reveal-capture-express.md`. Cette méthode utilise l
 
 ## Les règles
 
-- **Rien n'est envoyé à un vrai fan.** Les écritures (message, PPV, script, note) se font uniquement vers un **fan test** : un compte Reveal à toi, abonné à Messalina. Sans fan test, saute les étapes marquées ✉.
+- **Rien n'est envoyé à un vrai fan.** Les écritures (message, PPV, script, note) se font uniquement vers un **fan test** : un compte Reveal à toi, abonné à la créatrice. Sans fan test, saute les étapes marquées ✉.
 - **Le fichier brut ne sort jamais du PC.** Il contient les conversations de vrais fans. Seul le fichier `.anon.json` produit par le script est partagé, et il reste dans `.scratch/inbox/` (ignoré par git). Jamais sur GitHub (ADR 0010), jamais collé dans le chat, jamais dans le dossier partagé du projet.
 - **Si un cookie ou un jeton a pu fuiter** (fichier brut envoyé par erreur, export « avec données sensibles ») : déconnecte-toi de Reveal sur tous les appareils, reconnecte-toi, et préviens dans le chat du projet. La déconnexion invalide la session capturée.
 
@@ -35,10 +35,10 @@ Fais les étapes dans l'ordre, sans te presser : chaque clic produit les requêt
 | 8 | Ouvre le coffre (médias), parcours un dossier | L10 coffre |
 | 8b | Ouvre en grand une **vidéo** d'une étape de script (page Scripts), lance-la 10 secondes, puis fais de même avec une vidéo du Vault. Si un bouton « télécharger » existe, clique dessus | L15 fichiers originaux |
 | 9 | Ouvre la page des ventes ou statistiques, puis un relevé détaillé | L6 ventes |
-| 10 | ✉ Depuis ton téléphone, avec le fan test, écris à Messalina. Garde la conversation ouverte sur le PC et attends que le message arrive | L4 temps réel |
+| 10 | ✉ Depuis ton téléphone, avec le fan test, écris à la créatrice. Garde la conversation ouverte sur le PC et attends que le message arrive | L4 temps réel |
 | 11 | ✉ Dans la conversation du fan test : envoie un texte, puis un PPV (un média du coffre, 5 $), puis une étape d'un script | E1, E2, E3 |
 | 11a | ✉ Juste après le texte de l'étape 11, note l'heure à la seconde, puis recharge la conversation (`F5`) et remonte jusqu'à ce message. Ne renvoie rien d'autre. La capture garde ce que Reveal répond à l'envoi (identifiant du message, horodatage) et la relecture du fil : c'est ce qui permet de vérifier qu'un envoi est bien parti avant de le refaire | E5 vérification d'envoi |
-| 11b | ✉ Avec le fan test, envoie à Messalina une photo puis une courte vidéo. Sur le PC, dans la conversation : ouvre la photo en grand, puis clic droit « Ouvrir l'image dans un nouvel onglet » (ou bouton télécharger s'il existe) ; lance la vidéo 10 secondes, puis télécharge-la si un bouton le permet. Ouvre aussi en grand un média du bundle envoyé à l'étape 11, **pas encore acheté** par le fan test (média verrouillé) | L14 fichiers des médias de fan, `FetchMedia` (vision) |
+| 11b | ✉ Avec le fan test, envoie à la créatrice une photo puis une courte vidéo. Sur le PC, dans la conversation : ouvre la photo en grand, puis clic droit « Ouvrir l'image dans un nouvel onglet » (ou bouton télécharger s'il existe) ; lance la vidéo 10 secondes, puis télécharge-la si un bouton le permet. Ouvre aussi en grand un média du bundle envoyé à l'étape 11, **pas encore acheté** par le fan test (média verrouillé) | L14 fichiers des médias de fan, `FetchMedia` (vision) |
 | 11d | ✉ Attends au moins 15 minutes (fais les étapes 12 et 13 pendant ce temps), puis rouvre la photo et la vidéo du fan test de l'étape 11b. La capture montre alors si les liens des fichiers expirent et comment Reveal en donne de nouveaux | L14 liens signés |
 | 11c | ✉ Au fan test : enregistre un vocal de 10 s avec le bouton micro et envoie-le. Essaie ensuite d'importer un petit fichier audio (.mp3) dans « Envoyer des médias », puis dans un bundle à 5 €. Sur ton téléphone (fan test), regarde si chacun s'affiche comme un vocal (lecteur avec onde) ou comme un fichier | E7 vocal |
 | 12 | ✉ Rouvre le sélecteur de scripts du fan test : l'étape envoyée est-elle marquée ? | L9, E3 |

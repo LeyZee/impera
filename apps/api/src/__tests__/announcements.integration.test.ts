@@ -1,7 +1,7 @@
 import {
   AnnouncementListSchema,
-  ApiErrorSchema,
   AnnouncementReaderListSchema,
+  ApiErrorSchema,
   AnnouncementReadSchema,
   AnnouncementSchema,
   CreatorIdSchema,
@@ -318,5 +318,30 @@ describe('announcements to the team (EQ-12)', () => {
     const all = await write(ownerCookie, 'À toute l’équipe, inventé encore', null);
     expect(await find(manager.cookie, all.id)).toBeDefined();
     expect(await find(ownerCookie, toInes.id)).toBeDefined();
+  });
+  it('shows a suspended member nothing of the team, and a manager the readers within his reach only', async () => {
+    const all = await write(ownerCookie, 'Annonce inventée pendant une suspension', null);
+    const suspended = await person('chatter', [nora]);
+    expect(await find(suspended.cookie, all.id)).toBeDefined();
+    await test.admin.db
+      .update(schema.teamMembers)
+      .set({ status: 'suspended' })
+      .where(eq(schema.teamMembers.id, suspended.memberId));
+    expect(await listOf(suspended.cookie)).toEqual([]);
+    // On leave, a member still reads them.
+    await test.admin.db
+      .update(schema.teamMembers)
+      .set({ status: 'on_leave' })
+      .where(eq(schema.teamMembers.id, suspended.memberId));
+    expect(await find(suspended.cookie, all.id)).toBeDefined();
+
+    const readersAs = async (cookie: string) => {
+      const response = await call('GET', `/v1/team/announcements/${all.id}/readers`, cookie);
+      expect(response.statusCode, response.body).toBe(200);
+      return AnnouncementReaderListSchema.parse(response.json()).readers.map((one) => one.memberId);
+    };
+    expect(await readersAs(manager.cookie)).not.toContain(onInes.memberId);
+    expect(await readersAs(manager.cookie)).toContain(onNora.memberId);
+    expect(await readersAs(ownerCookie)).toContain(onInes.memberId);
   });
 });

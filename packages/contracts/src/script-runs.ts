@@ -19,14 +19,30 @@ export const SCRIPT_STEP_OUTCOMES = ['sent', 'opened', 'bought', 'refused'] as c
 export const ScriptStepOutcomeSchema = z.enum(SCRIPT_STEP_OUTCOMES);
 export type ScriptStepOutcome = z.infer<typeof ScriptStepOutcomeSchema>;
 
-/** Open, or how it ended: all bought, refused, stalled (no answer, or the hot session over), or a human took over. */
-export const SCRIPT_RUN_STATUSES = ['open', 'bought_out', 'refused', 'stalled', 'closed_by_human'] as const;
+/**
+ * Open, or how it ended: all bought, refused, stalled (no answer, or the hot session over), a human took over, or no
+ * branch of the next step applied to him and none is the default (ADR 0112 § 6): the script stops there, never played
+ * again with him.
+ */
+export const SCRIPT_RUN_STATUSES = [
+  'open',
+  'bought_out',
+  'refused',
+  'stalled',
+  'closed_by_human',
+  'no_branch',
+] as const;
 export const ScriptRunStatusSchema = z.enum(SCRIPT_RUN_STATUSES);
 export type ScriptRunStatus = z.infer<typeof ScriptRunStatusSchema>;
 
 /** One step sent, as `script_runs.steps` keeps it: known by its index in the platform's script. */
 export const ScriptRunStepSchema = z.strictObject({
   stepIndex: z.number().int().nonnegative(),
+  /**
+   * The branch taken at this step, by the platform's `stepRef` (ADR 0112 § 12), when its step has several. Absent: a
+   * step of one branch, or a run kept before branches were played.
+   */
+  stepRef: z.string().min(1).optional(),
   kind: ScriptStepKindSchema,
   outcome: ScriptStepOutcomeSchema,
   /** In minor units, a paid step only: the price the decision was taken at. */
