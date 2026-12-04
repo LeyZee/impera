@@ -189,5 +189,5 @@ Date : AAAA-MM-JJ
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
 | 0179 | Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose | proposed (amende 0015 et `docs/design/README.md`) |
 | 0180 | Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt | accepted (remplace 0064 § 4) |
-| 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177 ; numéro à confirmer par Bilan) |
+| 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177) |
 | 0183 | La paie prend la TVA lue par la plateforme, et un post du canal attend sa relecture par défaut | accepted (amende 0023, 0080 § 2.6) |
