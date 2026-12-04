@@ -1,4 +1,8 @@
-import type { PasswordResetPreview } from '@impera/contracts';
+import {
+  INVITATION_LINK_HOURS,
+  PASSWORD_RESET_LINK_MINUTES,
+  type PasswordResetPreview,
+} from '@impera/contracts';
 import { useCallback, useEffect, useState, type JSX, type ReactNode, type SyntheticEvent } from 'react';
 
 import { PublicBrand } from './PublicBrand';
@@ -137,10 +141,16 @@ function NoLink({ onLeave }: { onLeave: () => void }): JSX.Element {
     <section className="flex flex-col gap-5">
       <header className="nv-enter flex flex-col gap-2" style={{ '--nv-i': 1 }}>
         <h1 className="text-title-1 font-bold text-balance">Mot de passe oublié</h1>
-        <p>Demande un nouveau lien à ton agence. Il vaut {keepUnits('15 minutes')} et sert une fois.</p>
+        {/* The agency's link is the one a member gets (EQ-10): its own lifetime, never the server's (recette L08-D04). */}
+        <p>
+          Demande un nouveau lien à ton agence. Il vaut {keepUnits(`${String(INVITATION_LINK_HOURS)} heures`)}{' '}
+          et sert une fois.
+        </p>
       </header>
+      {/* Apart, addressed to the owner alone: the server's link, which he gets from whoever runs it. */}
       <p className="nv-enter text-sm text-[var(--nv-ink-faint)]" style={{ '--nv-i': 2 }}>
-        Tu es propriétaire&nbsp;: le lien se fait sur le serveur, par qui le gère.
+        Propriétaire de l’agence&nbsp;? Ton lien se fait sur le serveur, par qui le gère. Il vaut{' '}
+        {keepUnits(`${String(PASSWORD_RESET_LINK_MINUTES)} minutes`)}.
       </p>
       <button
         type="button"

@@ -30,6 +30,12 @@ export function isPasswordTooPlain(password: string): boolean {
   return password.trim().length < PASSWORD_MIN_LENGTH || new Set(password).size < PASSWORD_MIN_DISTINCT;
 }
 
+/**
+ * How long a link the agency makes is valid (EQ-10): an invitation, a new password, a creator's account. The pages say
+ * it from here, never a figure of their own (recette L08-D04).
+ */
+export const INVITATION_LINK_HOURS = 72;
+
 /** At least 128 random bits, base64url: what the page reads after `#t=` and posts back. */
 export const InvitationLinkTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{22,128}$/);
 
