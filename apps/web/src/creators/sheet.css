@@ -34,17 +34,21 @@
 }
 
 @media (max-width: 640px) {
-  /* On a phone the selector takes the width, each view an equal share: nothing wraps nor scrolls. */
+  /* On a phone the views scroll sideways, as the bar of tabs above does: every name stays whole (Design, 04/12). */
+  .cr-views {
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .cr-views::-webkit-scrollbar {
+    display: none;
+  }
   .cr-views > .nv-seg {
-    width: 100%;
+    flex: none;
+    max-width: none;
   }
   .cr-views .nv-seg__opt {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 0 var(--nv-space-1);
-    /* Four views on a narrow phone: a name too long is cut, never laid over its neighbour. */
-    overflow: hidden;
-    text-overflow: ellipsis;
+    flex: none;
     white-space: nowrap;
   }
 }

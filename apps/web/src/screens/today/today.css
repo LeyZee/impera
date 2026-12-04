@@ -24,6 +24,14 @@
   color: var(--nv-danger);
   font-size: var(--nv-text-footnote);
   font-weight: 650;
+  text-decoration: none;
+}
+.td-urgent:hover {
+  text-decoration: underline;
+}
+.td-urgent__go {
+  width: 14px;
+  height: 14px;
 }
 
 /* The lines sit at the panel head's inset, like every other list in a panel. */

@@ -21,6 +21,7 @@ const base = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
 const manager: Me = {
@@ -52,7 +53,8 @@ describe('railKindOf', () => {
     // On leave, a manager reads his own rows only: his rail says the same.
     const away: Me = { ...manager, team: { role: 'manager', status: 'on_leave' }, teamScope: 'self' };
     expect(railKindOf(away)).toBe('chatter');
-    expect(railKindOf(operator)).toBe('operator');
+    // No team row is no role of its own (Charles, 04/12/2026): the chatter's rail.
+    expect(railKindOf(operator)).toBe('chatter');
     expect(railKindOf(creator)).toBe('creator');
   });
 });
@@ -122,10 +124,8 @@ describe('railOf, with the screens of today', () => {
       'Trafic',
       'Réglages',
     ]);
-    // An operator without a team row keeps today's rail: no Équipe.
-    // Nor Entraîner: the server keeps the playground to the owner.
-    // Nor Réglages: every page of it is the owner's (NAV-18).
-    expect(labels(operator)).toEqual(['Dashboard', 'Suivi', 'Créatrices']);
+    // An agency account without a team row has no menu of its own (Charles, 04/12/2026): the chatter's.
+    expect(labels(operator)).toEqual(labels(chatter));
     // Moi, the fifth tab of the chatter, on the phone's bar too (EQ-06 lot 8b): no « Plus ». The manager's sixth,
     // Créatrices for her agenda alone (CR-05 lot c), sends it and Moi to « Plus » on the phone.
     // Entraîner too, on the creators of his list (ADR 0092 § 8): he notes and corrects, the owner files.
@@ -142,10 +142,9 @@ describe('railOf, with the screens of today', () => {
     expect(labels(chatter)).toEqual(['Aujourd’hui', 'Suivi', 'Planning', 'Commissions', 'Moi']);
     expect(railOf(chatter).more.size).toBe(0);
     // The chatter's bar ends there: Moi › Préférences holds what « Plus » held (D-03). The manager, whose sixth tab
-    // overflows, and the operator, without Moi, keep it.
+    // overflows, keeps it.
     expect(railOf(chatter).phoneMenu).toBe(false);
     expect(railOf(manager).phoneMenu).toBe(true);
-    expect(railOf(operator).phoneMenu).toBe(true);
     // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Agenda, Ventes (her fans first), Contenu (CR-06 d)
     // and Moi; never Suivi nor the agency's Dashboard, her persona being in Moi.
     expect(labels(creator)).toEqual(['Aujourd’hui', 'Agenda', 'Ventes', 'Contenu', 'Moi']);
@@ -159,8 +158,8 @@ describe('railOf, with the screens of today', () => {
     expect([...rail.more]).toEqual(['/entrainer', '/publications', '/paie', '/trafic', '/reglages']);
   });
 
-  it('titles nothing for an operator, whose Suivi and Créatrices are alone, and needs no « Plus »', () => {
-    const rail = railOf(operator);
+  it('titles nothing for a chatter, whose five tabs are alone, and needs no « Plus »', () => {
+    const rail = railOf(chatter);
     expect([...rail.headed]).toEqual([]);
     expect(rail.more.size).toBe(0);
   });
@@ -236,17 +235,16 @@ describe('offRailSectionOf', () => {
     },
   );
 
-  // Recette visuelle 16/11 (T9): the owner has no Moi; his guides hang from Réglages, as an operator's from nothing.
+  // Recette visuelle 16/11 (T9): the owner has no Moi; his guides hang from Réglages.
   it.each(['/aide/installer', '/aide/extension', '/aide/reveal'])(
     'lights Réglages on %s for the owner',
     (path) => {
       expect(offRailSectionOf(path, railOf(owner))).toBe('/reglages');
-      expect(offRailSectionOf(path, railOf(operator))).toBeNull();
     },
   );
 
   it('lights nothing for an account without Moi, nor on other pages', () => {
-    for (const me of [owner, operator]) expect(offRailSectionOf('/notifications', railOf(me))).toBeNull();
+    expect(offRailSectionOf('/notifications', railOf(owner))).toBeNull();
     expect(offRailSectionOf('/aide/reveal', railOf(chatter))).toBeNull();
     expect(offRailSectionOf('/compte/securite', railOf(chatter))).toBeNull();
     expect(offRailSectionOf('/nulle-part', railOf(chatter))).toBeNull();

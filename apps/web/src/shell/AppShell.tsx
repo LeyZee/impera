@@ -35,6 +35,7 @@ import {
 
 import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
+import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
 import { GuidesBesideProvider } from '@/help/beside';
 import { initialOf } from '@/lib/utils';
 import { InstallNudge } from '@/pwa/InstallNudge';
@@ -43,12 +44,19 @@ import { useOnline } from '@/pwa/online';
 import { HoldProvider } from '@/reports/Hold';
 import { ReopenProvider } from '@/reports/reopen';
 import { RewardOwedNotice } from '@/rewards/RewardOwedNotice';
+import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/shell/mascot/where';
+import { ViewAsBanner } from '@/view-as/ViewAsBanner';
+import { READ_ONLY_EVENT } from '@/view-as/read-only';
 
-/** What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. */
+/**
+ * What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. An agency
+ * account without a team record is none of the four roles (Charles, 04/12/2026): it says what it lacks.
+ */
 function roleLabel(user: Me): string {
   if (user.role === 'owner') return 'Propriétaire';
   if (user.role === 'creator') return 'Créatrice';
-  if (user.team === null) return 'Opérateur';
+  if (user.team === null) return 'Sans fiche d’équipe';
   return user.team.role === 'manager' ? 'Manager' : 'Chatteur';
 }
 
@@ -64,6 +72,11 @@ export interface Account {
   readonly extension: boolean;
   /** « Flou des médias » (SC-04 lot c4), for those who see her media: the owner and an active manager. */
   readonly media: boolean;
+  /**
+   * « Visage de Lyah » in the account's menu, for the rails that show the agent's pill and have no Moi to hold it (the
+   * owner, the operator). Not in « Plus »: the phone's bar has no pill.
+   */
+  readonly agent: boolean;
 }
 
 export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
@@ -79,8 +92,9 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
       security: securityPathOf(user),
       extension: user.role !== 'creator',
       media: seesHerMedia(user),
+      agent: showsTheMascotSwitch(rail, 'menu'),
     }),
-    [user],
+    [user, rail],
   );
   // The address on screen: while the next one loads, the screen, its tab and its title are still the last one's.
   const pathname = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
@@ -130,6 +144,23 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     setSaid({ text: notice, at: Date.now() });
     router.history.replace(arrived.href, { ...arrived.state, notice: undefined });
   }, [notice, router]);
+  // In a view (EQ-19), a gesture that would change something is not sent: said once here, whatever the screen.
+  const seenName = user.viewAs === null ? null : user.name;
+  useEffect(() => {
+    if (seenName === null) return undefined;
+    const say = (): void => {
+      // Only for a gesture of the reader: what a screen sends on its own while opening stays silent.
+      if (!navigator.userActivation.isActive) return;
+      setSaid({
+        text: `Lecture seule : rien ne change pendant que tu regardes l’écran de ${seenName}.`,
+        at: Date.now(),
+      });
+    };
+    window.addEventListener(READ_ONLY_EVENT, say);
+    return () => {
+      window.removeEventListener(READ_ONLY_EVENT, say);
+    };
+  }, [seenName]);
   useEffect(() => {
     if (said === null) return undefined;
     const timer = setTimeout(() => {
@@ -143,6 +174,12 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   // No network (CREA-04): a pill above the tab bar, out of the page's way, on every screen but her agenda, which says
   // it in its own words with the ticks that wait (CREA-24). Hers takes her to it: it is what stays readable.
   const online = useOnline();
+  // « Aller à… » (L07-19): the owner's and an active manager's, never inside a view.
+  const goto = hasGoto(user, rail.kind);
+  const pages = useMemo(
+    () => [...rail.items, ...(rail.settings === null ? [] : [rail.settings])],
+    [rail.items, rail.settings],
+  );
   const offline = !online && !pathname.startsWith('/agenda');
 
   // The hold outlives the screens: a report sent on leaving Aujourd'hui says its refusal in Suivi, and « Rouvrir »
@@ -164,7 +201,14 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
             current={lit}
             onSignOut={onSignOut}
             account={account}
-            head={scopesCreators(user) ? <CreatorScope place="rail" /> : undefined}
+            head={
+              scopesCreators(user) || goto ? (
+                <>
+                  {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
+                  {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
+                </>
+              ) : undefined
+            }
             creatorSheet={creatorSheet}
           >
             <UserMenu account={account} onSignOut={onSignOut} />
@@ -176,6 +220,8 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
               stage={main}
               scoped={scopesCreators(user)}
               home={rail.home}
+              user={user}
+              goto={goto ? pages : null}
             />
           </GuidesBesideProvider>
           {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
@@ -220,22 +266,30 @@ function Stage({
   stage,
   scoped,
   home,
+  user,
+  goto,
 }: {
   pathname: string;
+  /** The pages « Aller à… » offers, whose button heads the page on the phone; `null` without it. */
+  goto: readonly NavItem[] | null;
   /** The role's home screen, the only one the install card heads (choice of 21/11). */
   home: string;
   stage: RefObject<HTMLElement | null>;
   /** The account chooses a creator: on a phone the selector heads the page, the menu having no room for it. */
   scoped: boolean;
+  user: Me;
 }): JSX.Element {
   const [first] = useState(pathname);
   const [within, setWithin] = useState(false);
   if (!within && pathname !== first) setWithin(true);
   return (
     <main className="nv-stage" id="contenu" tabIndex={-1} ref={stage} data-within={within ? '' : undefined}>
+      {/* In a view (EQ-19) the banner heads every screen and stays in sight while the page scrolls. */}
+      <ViewAsBanner user={user} />
       {/* On a phone the install card heads the role's home screen, in its flow: it never covers what the page shows
-          (recette 11/11, SOC-14). A computer keeps it in its corner. */}
-      <InstallNudge home={home} />
+          (recette 11/11, SOC-14). A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
+      {user.viewAs === null ? <InstallNudge home={home} /> : null}
+      {goto === null ? null : <GotoLauncher user={user} pages={goto} place="page" />}
       {scoped ? <CreatorScope place="page" /> : null}
       <Outlet />
     </main>
@@ -649,6 +703,9 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
       {open ? (
         <div className="nv-user__menu nv-glass nv-glass--thick" id="nv-user-menu">
           <AppearanceChoice />
+          {account.agent ? (
+            <LyahMascotToggle variant="menu" className="nv-btn nv-btn--plain nv-btn--sm" />
+          ) : null}
           <Link
             to="/notifications"
             className="nv-btn nv-btn--plain nv-btn--sm"

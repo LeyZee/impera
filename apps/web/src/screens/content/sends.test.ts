@@ -2,7 +2,7 @@ import { ContentDropFileIdSchema, ContentDropIdSchema, type DropFileUpload } fro
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { dropOf } from './fixtures';
-import { forgetSends, holds, queueSend, retryNow, sendAgain } from './sends';
+import { forgetSend, forgetSends, holds, queueSend, retryNow, sendAgain } from './sends';
 import { ServerTrouble, UploadStopped, type UploadDoors } from './upload';
 
 const DROP = ContentDropIdSchema.parse('00000000-0000-4000-8000-00000000e001');
@@ -58,6 +58,24 @@ describe('the sends this phone runs (recette CRE-10)', () => {
       () => undefined,
       doorsOf([() => Promise.reject(new UploadStopped('withdrawn'))]),
     );
+    expect(holds(FILE)).toBe(false);
+    const settled = vi.fn();
+    sendAgain([FILE], settled);
+    expect(settled).not.toHaveBeenCalled();
+  });
+
+  it('never sends again the file of a slot she replaced (recette L04-10)', async () => {
+    void queueSend(
+      DROP,
+      FILE,
+      new Blob(['abcd']),
+      () => undefined,
+      doorsOf([() => Promise.reject(new ServerTrouble('503'))]),
+    );
+    await vi.waitFor(() => {
+      expect(holds(FILE)).toBe(true);
+    });
+    forgetSend(FILE);
     expect(holds(FILE)).toBe(false);
     const settled = vi.fn();
     sendAgain([FILE], settled);

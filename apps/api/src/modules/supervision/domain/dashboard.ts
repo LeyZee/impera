@@ -120,6 +120,10 @@ const GRAVE: ReadonlySet<WaitingConversation['kind']> = new Set(['minor', 'non_c
  */
 const VOICE_BACK_WHY = 'Lyah répond de nouveau : rends la main à ces fans.';
 
+/** No model has a key yet: not an outage, a step left (recette L08-M01, the first day of an agency). */
+const KEY_MISSING_WHY =
+  'Lyah n’a pas encore de clé IA : un chatteur prend le relais. Le propriétaire la branche dans Réglages › Modèles IA.';
+
 /**
  * The models answer again, but her Reveal messages are not read (recette L01-01): Lyah cannot write to him, so the line
  * never offers to give him back; it says who answers meanwhile.
@@ -176,7 +180,13 @@ export function todos(
         tone: GRAVE.has(w.kind) ? 'bad' : 'warn',
         kind: w.kind,
         title: fanNameOf(w.fanName),
-        why: back ? VOICE_BACK_WHY : voiceBack ? VOICE_BACK_UNREAD_WHY : (w.why ?? WHY[w.kind]),
+        why: back
+          ? VOICE_BACK_WHY
+          : voiceBack
+            ? VOICE_BACK_UNREAD_WHY
+            : w.kind === 'llm_unavailable' && agent.voice?.keyMissing === true
+              ? KEY_MISSING_WHY
+              : (w.why ?? WHY[w.kind]),
         at: start.toISOString(),
         waitingMinutes: Math.max(0, Math.floor((now.getTime() - start.getTime()) / MINUTE_MS)),
         conversationId: ConversationIdSchema.parse(w.conversationId),

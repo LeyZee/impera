@@ -1650,8 +1650,22 @@
     {
       "idx": 235,
       "version": "7",
-      "when": 1796405481700,
-      "tag": "0307_vat_min_sales",
+      "when": 1796402512467,
+      "tag": "0307_shift_report_incident_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 236,
+      "version": "7",
+      "when": 1796418518878,
+      "tag": "0308_view_as",
+      "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1796422566675,
+      "tag": "0309_vat_min_sales",
       "breakpoints": true
     }
   ]

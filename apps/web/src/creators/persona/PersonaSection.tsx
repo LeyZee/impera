@@ -71,7 +71,7 @@ import {
 import { fullDay } from '@/scheduling/time';
 import { PasswordPrompt } from '@/settings/services/PasswordPrompt';
 import { Dialog } from '@/shell/Dialog';
-import { Failure } from '@/shell/states';
+import { Empty, Failure } from '@/shell/states';
 import './persona.css';
 
 /**
@@ -113,7 +113,11 @@ export function PersonaSection({
   if (load.kind !== 'ready') {
     return (
       <section className="ps-page" aria-busy={load.kind === 'loading'}>
-        {load.kind === 'failed' ? (
+        {load.kind === 'forbidden' ? (
+          <Empty title="Sa fiche complète ne t’est pas ouverte." plate>
+            Elle est réservée au propriétaire et aux managers actifs.
+          </Empty>
+        ) : load.kind === 'failed' ? (
           <Failure onRetry={reload} />
         ) : (
           <>

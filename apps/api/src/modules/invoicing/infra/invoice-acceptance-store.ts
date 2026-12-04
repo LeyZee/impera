@@ -18,12 +18,14 @@ import {
   type InvoiceList,
   type InvoiceListQuery,
   type InvoiceSettlement,
+  type TeamScope,
   type UserId,
 } from '@impera/contracts';
 import {
   and,
   eq,
   inArray,
+  payInReach,
   schema,
   sql,
   withAdmin,
@@ -109,6 +111,31 @@ async function documentOf(tx: Transaction, invoiceId: string): Promise<Document 
   return row ?? null;
 }
 
+/**
+ * The members whose documents an active manager reads (Charles, 04/12/2026): his own and those of `payInReach`, never
+ * another manager's nor those of a member out of his reach. `null` for the owner and a member, whom the policies bound.
+ */
+async function documentReach(
+  tx: Transaction,
+  scope: TeamScope,
+  userId: string,
+): Promise<ReadonlySet<string> | null> {
+  return scope === 'agency' ? payInReach(tx, userId) : null;
+}
+
+/** The document, if the reader reaches it: one out of reach is answered as one that does not exist. */
+async function reachedDocumentOf(
+  tx: Transaction,
+  scope: TeamScope,
+  userId: string,
+  invoiceId: string,
+): Promise<Document | null> {
+  const document = await documentOf(tx, invoiceId);
+  if (document === null) return null;
+  const reach = await documentReach(tx, scope, userId);
+  return reach === null || reach.has(document.memberId) ? document : null;
+}
+
 /** One write at a time on a document's acceptance: an answer, a refusal, the lapse, the alert. */
 async function lockDocument(tx: Transaction, invoiceId: string): Promise<void> {
   await tx.execute(
@@ -165,8 +192,13 @@ const hasStep = (kinds: SQL): SQL =>
  * a list without dates stays bounded. The exact filters on `due` and `acceptance` are applied after, on the computed
  * states. `ofPeriod` holds the statements of the quinzaine asked, as pay gives them.
  */
-function listConditions(query: InvoiceListQuery, ofPeriod: readonly string[]): SQL[] {
+function listConditions(
+  query: InvoiceListQuery,
+  ofPeriod: readonly string[],
+  reach: ReadonlySet<string> | null,
+): SQL[] {
   const conditions: SQL[] = [];
+  if (reach !== null) conditions.push(reach.size === 0 ? sql`false` : inArray(invoices.memberId, [...reach]));
   if (query.memberId !== undefined) conditions.push(eq(invoices.memberId, query.memberId));
   // A quinzaine's documents are those its statements issued: a credit note or a corrective invoice counts with the
   // statement that owed it, not with the period it corrects and prints; one without a statement, with that period.
@@ -197,6 +229,7 @@ async function listOf(
   query: InvoiceListQuery,
   timeZone: string,
   today: string,
+  reach: ReadonlySet<string> | null,
 ): Promise<InvoiceList> {
   const ofPeriod =
     query.period === undefined ? [] : await payReads.idsOfPeriod(tx, query.period, query.memberId);
@@ -218,7 +251,7 @@ async function listOf(
       deadline: invoices.acceptanceDeadline,
     })
     .from(invoices)
-    .where(and(...listConditions(query, ofPeriod)))
+    .where(and(...listConditions(query, ofPeriod, reach)))
     .orderBy(sql`${invoices.issuedOn} desc`, sql`${invoices.number} desc`);
   const ids = rows.map((row) => row.id);
   // The quinzaine of the statement that issued each document, where the screens lead.
@@ -404,15 +437,21 @@ export function createDrizzlePayrollInvoiceAcceptanceStore(
 ): PayrollInvoiceAcceptanceStore {
   return {
     read: (userId, invoiceId) =>
-      withMember(db, userId, async (tx) => {
-        const document = await documentOf(tx, invoiceId);
+      withMember(db, userId, async (tx, scope) => {
+        const document = await reachedDocumentOf(tx, scope, userId, invoiceId);
         return document === null ? null : viewOf(tx, document);
       }),
 
     list: (userId, query) =>
-      withMember(db, userId, async (tx) => {
+      withMember(db, userId, async (tx, scope) => {
         const timeZone = await reads.agencyTimeZone(tx);
-        return listOf(tx, query, timeZone, calendarDayAt(now(), timeZone));
+        return listOf(
+          tx,
+          query,
+          timeZone,
+          calendarDayAt(now(), timeZone),
+          await documentReach(tx, scope, userId),
+        );
       }),
 
     answer: (actor, invoiceId, answer) =>

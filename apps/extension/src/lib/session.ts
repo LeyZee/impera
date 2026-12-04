@@ -15,12 +15,17 @@ export type CrmSession =
   | { readonly kind: 'refused' }
   /** Something answers at the address, but not the CRM: a page, a 404, an answer outside the contract (EXT-08). */
   | { readonly kind: 'not_crm' }
-  /** No answer at all, or none in time: the address is wrong or the CRM is down. */
-  | { readonly kind: 'unreachable' };
+  /** No answer at all: the address is wrong or the CRM is down. */
+  | { readonly kind: 'unreachable' }
+  /**
+   * No answer in time: something may be there, only slow (a loaded server). Told apart from `unreachable` so the
+   * popup does not send to the address (recette du 04/12, L11-11).
+   */
+  | { readonly kind: 'slow' };
 
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-/** A CRM that takes longer than this to say who is signed in is reported as unreachable. */
+/** A CRM that takes longer than this to say who is signed in is reported as slow. */
 const SESSION_TIMEOUT_MS = 6000;
 
 async function errorCodeOf(response: Response): Promise<string | null> {
@@ -38,8 +43,10 @@ export async function readCrmSession(origin: string, fetchFn: Fetch = fetch): Pr
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
     });
-  } catch {
-    return { kind: 'unreachable' };
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'TimeoutError'
+      ? { kind: 'slow' }
+      : { kind: 'unreachable' };
   }
   if (response.status === 401) return { kind: 'signed_out' };
   if (response.status === 403) {

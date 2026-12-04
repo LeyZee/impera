@@ -23,8 +23,12 @@ export interface WeekSettings {
   readonly sessionsPerWeek: number;
   /** Short videos for Reveal's public video feed a week (Charles, 20/11: one a day). */
   readonly videosPerWeek: number;
-  /** A script is asked when none arrived for this many days and none is asked already (Charles, 20/11: two weeks). */
-  readonly scriptEveryDays: number;
+  /**
+   * A script is asked when none arrived for this many days and none is asked already: the cadence of her scripts that
+   * Agenda › Demandes sets (ADR 0056 § 2, module `scripts`), the one that asks them, never a second one of her rhythm
+   * (recette L08-B03, Charles 04/12).
+   */
+  readonly scriptCadenceDays: number;
   /**
    * The gifts to the whales her coffre keeps in reserve, never published, never nude (Charles, 20/11): her sessions
    * bring back what it lacks (audit du 03/12), one count for her coffre and her week.
@@ -44,10 +48,12 @@ const DUE_MINUTE = 23 * 60;
 
 /**
  * Her week's settings from her rhythm (audit du 03/12), as one week of her to-do changes it for that week only
- * (onglet « Tournage », 03/12): one setting per creator, read by her coffre and her day too.
+ * (onglet « Tournage », 03/12): one setting per creator, read by her coffre and her day too. Her scripts follow the
+ * cadence of Agenda › Demandes (`scriptCadenceDays`); her rhythm's `scriptEveryDays`, inherited, is ignored.
  */
 export function weekSettingsOf(
   rhythm: CreatorRhythm,
+  scriptCadenceDays: number,
   adjustment: WeekAdjustment | null = null,
 ): WeekSettings {
   const totals = weekTotalsOf(rhythm, adjustment);
@@ -56,7 +62,7 @@ export function weekSettingsOf(
     capacityMinutes: totals.shootDayMinutes,
     sessionsPerWeek: totals.sessions,
     videosPerWeek: totals.feedVideos,
-    scriptEveryDays: rhythm.scriptEveryDays,
+    scriptCadenceDays,
     giftsInStock: rhythm.giftsInStock,
     minutes: {
       script: rhythm.minutesPerScript,
@@ -161,7 +167,7 @@ function countLabel(need: WeekNeed, count: number): string {
 
 /**
  * What there is to shoot for the week (§ 4), in the order a full week keeps them (§ 5): each script asked, or the next
- * script when none arrived for `scriptEveryDays`; the boudoir sessions the stock lacks; the videos of the public feed as
+ * script when none arrived for `scriptCadenceDays`; the boudoir sessions the stock lacks; the videos of the public feed as
  * one line. No story: her Reveal story is the feed's video. A session feeds its Mass DM and the gifts too, said on its sheet. The ideas join
  * when they do: none is ever made up here.
  */
@@ -175,7 +181,7 @@ export function weekNeeds(facts: WeekFacts, week: string, settings: WeekSettings
     requestId: script.requestId,
   }));
   const scriptDue =
-    facts.lastScriptOn === null || facts.lastScriptOn <= addDays(week, -settings.scriptEveryDays);
+    facts.lastScriptOn === null || facts.lastScriptOn <= addDays(week, -settings.scriptCadenceDays);
   if (items.length === 0 && scriptDue)
     items.push({
       need: 'script',

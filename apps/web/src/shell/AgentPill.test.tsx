@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentPill } from './AgentPill';
 import { RevealCutMark } from './RevealCutMark';
 
+import { setLyahMascot } from '@/shell/mascot/preference';
 import { apiDashboard, CREATOR, serveDashboard } from '@/test/fakes';
 
 async function renderPill(at = '/suivi'): Promise<HTMLElement> {
@@ -415,5 +416,40 @@ describe('AgentPill', () => {
     });
     expect(pill.textContent).not.toContain('Reveal');
     expect(screen.queryByRole('img', { name: 'Lecture de Reveal coupée' })).toBeNull();
+  });
+});
+
+describe('AgentPill with Lyah’s face (Charles, 04/12/2026)', () => {
+  afterEach(() => {
+    setLyahMascot(false);
+  });
+
+  it('keeps the plain dot until this browser asks for her face', async () => {
+    serveDashboard(live('copilot'));
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Copilote');
+    });
+    expect(pill.querySelector('.lyah-mascot')).toBeNull();
+    expect(pill.querySelector('.nv-dot')).not.toBeNull();
+  });
+
+  it('shows her face with the tone dot pinned to it, at rest while she runs, asleep on an Arrêt', async () => {
+    setLyahMascot(true);
+    serveDashboard(live('copilot'));
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('idle');
+    });
+    // The tone dot stays, pinned to her face: green, amber and red still say the state (Design, 04/12).
+    expect(pill.querySelector('.lyah-mascot-face .nv-dot')).not.toBeNull();
+    // Decoration: the pill's label already says her state.
+    expect(pill.querySelector('.lyah-mascot')?.getAttribute('aria-hidden')).toBe('true');
+    cleanup();
+    serveDashboard(live('stop'));
+    const stopped = await renderPill();
+    await waitFor(() => {
+      expect(stopped.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('asleep');
+    });
   });
 });

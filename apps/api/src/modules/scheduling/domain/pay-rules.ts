@@ -74,7 +74,7 @@ export function switchablePeriodOf(facts: SwitchFacts): PayPeriod | null {
  * The switch guard (ADR 0050 § 8, CRM-03): `declared` always; `detected` only for an account that pay can read on its
  * platform's net, so that it is never paid nothing nor paid twice. Its platform gives a net (`earningsBaseOf`), one of
  * the platform's models is linked to it (its sales are recorded), and the platform's latest reliability check is a
- * clean match (CRM-02: one whole fortnight, no bot outside the agent, no model of the export unknown) over that very
+ * clean match (CRM-02: one whole fortnight, no bot linked to a member, no model of the export unknown) over that very
  * fortnight (ADR 0084) or one that ends before `fromPeriod`: Charles saw the net agree before it pays. The latest check
  * alone counts: a newer one that does not agree withdraws the agreement of an older one.
  */

@@ -20,6 +20,7 @@ import {
   type SalesFeedRegistry,
 } from '../modules/connectors';
 import { createFfmpegMediaTools, sniffMediaType } from '../modules/media';
+import { enqueuePayRecalculationOfSales } from '../modules/payroll';
 import { salesCheckReads } from '../modules/scheduling';
 import { sandboxOf } from '../sandbox';
 
@@ -122,6 +123,8 @@ export function wireConnectors(
     ...(deps.now !== undefined && { clock: { now: deps.now } }),
     ...(deps.onVaultSyncAsked !== undefined && { onVaultSyncAsked: deps.onVaultSyncAsked }),
     ...(deps.onVaultSynced !== undefined && { onVaultSynced: deps.onVaultSynced }),
+    // A sale or a refund read recomputes pay's open periods (recette L08-E02), through pay's own enqueue.
+    onSalesRecorded: enqueuePayRecalculationOfSales,
   });
   return {
     module,

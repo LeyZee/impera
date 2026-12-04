@@ -18,11 +18,16 @@ const THEO: Me = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 const CODES = Array.from({ length: 10 }, (_, i) => `code${String(i)}-inven`);
 
 /** The session of an account at its first steps; `codes`: what the server still shows of its backup codes. */
-function serve(firstSteps: FirstSteps | undefined, codes: readonly string[] | null = null): string[] {
+function serve(
+  firstSteps: FirstSteps | undefined,
+  codes: readonly string[] | null = null,
+  me: Me = THEO,
+): string[] {
   const calls: string[] = [];
   vi.stubGlobal('scrollTo', vi.fn());
   vi.stubGlobal(
@@ -44,7 +49,7 @@ function serve(firstSteps: FirstSteps | undefined, codes: readonly string[] | nu
         return Promise.resolve(
           Response.json({
             state: 'signed_in',
-            me: THEO,
+            me,
             ...(firstSteps === undefined ? {} : { firstSteps }),
           }),
         );
@@ -81,6 +86,22 @@ describe('App at an account’s first steps (recette 27/11, A8)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
     expect(calls).toEqual(['/v1/me/first-steps/welcomed']);
     expect(screen.queryByText('Bienvenue, Théo')).toBeNull();
+  });
+
+  it('shows neither his welcome nor his backup codes to whoever sees his screen (EQ-19)', async () => {
+    const calls = serve({ codesKept: false, welcomed: false }, CODES, {
+      ...THEO,
+      viewAs: {
+        viewId: '00000000-0000-4000-8000-0000000000aa',
+        viewerName: 'Proprio Démo',
+        openedAt: '2026-12-04T17:00:00.000Z',
+        expiresAt: '2099-12-04T17:15:00.000Z',
+      },
+    });
+    render(<App />);
+    expect(await screen.findByRole('status', { name: 'Voir comme, lecture seule' })).toBeDefined();
+    expect(screen.queryByText('Bienvenue, Théo')).toBeNull();
+    expect(calls).toEqual([]);
   });
 
   it('shows no welcome to an account that saw it, nor to an answer that does not say', async () => {

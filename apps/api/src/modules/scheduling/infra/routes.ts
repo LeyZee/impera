@@ -623,6 +623,20 @@ export function createSchedulingRoutes(
       (request) => reports.reject(actorOf(request), request.params.shiftReportId, request.body),
     );
 
+    // « Vu », « Réglé » on a report's incident (recette L08-A01): as on a mini feedback's, said once.
+    app.post(
+      '/scheduling/shift-reports/:shiftReportId/incident',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          params: ReportParamsSchema,
+          body: ShiftIncidentStepBodySchema,
+          response: { 200: ShiftReportSchema },
+        },
+      },
+      (request) => reports.stepIncident(actorOf(request), request.params.shiftReportId, request.body.step),
+    );
+
     // The threshold of a report against the platform (ADR 0073 § 3): read by the agency, set by the owner. A report in
     // it validates itself into pay: set like the pay rules, with the password and the code (EQ-15).
     app.get(

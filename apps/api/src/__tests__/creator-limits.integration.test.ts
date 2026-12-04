@@ -21,6 +21,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const PASSWORD = 'correct horse battery';
 const PARIS = 'Europe/Paris';
@@ -55,6 +56,7 @@ describe('what she tells the agency: her absences and what she no longer does', 
   async function account(email: string, set: Partial<typeof schema.user.$inferInsert>) {
     const { userId } = await createOwner(app.auth, app.db.db, { email, name: email, password: PASSWORD });
     await test.admin.db.update(schema.user).set(set).where(eq(schema.user.id, userId));
+    if (set.role === 'operator') await giveTeamPlace(test.admin.db, userId);
     return signIn(server, email, PASSWORD);
   }
 

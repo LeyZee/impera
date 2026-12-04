@@ -3,7 +3,6 @@
 Statut : proposed (maquette Publications validée par Charles le 03/12/2026)
 Date : 2026-12-04
 Précise : l'ADR 0057 (publication sur les réseaux), l'ADR 0162 (la semaine du canal Telegram), l'ADR 0177 (X).
-Numéro à confirmer par Bilan (0179 et 0180 sont déjà pris par des PR ouvertes).
 
 ## Contexte
 

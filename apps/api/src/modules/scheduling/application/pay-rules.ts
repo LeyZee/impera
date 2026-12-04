@@ -22,7 +22,7 @@ export interface PayRulesService {
     actor: Actor,
     body: z.output<typeof CreateAccountPayRulesBodySchema>,
   ): Promise<{ rules: AccountPayRules; created: boolean }>;
-  /** The owner's sample of the read VAT (L01-16): read by the owner and an active manager, set by the owner. */
+  /** The owner's sample of the read VAT (L01-16): read by the agency like its neighbours, set by the owner. */
   vatSample(actor: UserId): Promise<VatSample>;
   saveVatSample(actor: Actor, sample: VatSample): Promise<VatSample>;
 }

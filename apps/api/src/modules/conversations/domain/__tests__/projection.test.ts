@@ -45,6 +45,17 @@ describe('conversation projection', () => {
     expect(applyEvent(sending, expired(false), at(2)).state).toBe('idle');
   });
 
+  it('gives the hand back to a fan who still waits as a conversation waiting for Lyah (recette L02-15)', () => {
+    const released = (leavesFanWaiting: boolean) =>
+      EventBodySchema.parse({
+        type: 'takeover_ended',
+        payload: { conversationId: CONVERSATION, ...(leavesFanWaiting && { leavesFanWaiting: true }) },
+      });
+    const held = { ...INITIAL_PROJECTION, state: 'human' as const, lastInboundAt: at(1) };
+    expect(applyEvent(held, released(true), at(2)).state).toBe('pending');
+    expect(applyEvent(held, released(false), at(2)).state).toBe('idle');
+  });
+
   it('moves nothing on a draft the chatter sent by hand, and sends an approved one as before (ADR 0086 § 5)', () => {
     const decided = (type: 'draft_approved' | 'draft_edited', sentOnPlatform: boolean) =>
       EventBodySchema.parse({

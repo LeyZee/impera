@@ -50,6 +50,11 @@ export const SaleClaimSchema = z.object({
   answerNote: z.string().min(1).nullable(),
   createdAt: z.iso.datetime(),
   answeredAt: z.iso.datetime().nullable(),
+  /**
+   * `settled`, but the sale given to its member on that shift is no longer on his statements: the decision was taken
+   * back (recette L08-E04). Said to him only, in « Mes signalements »; absent or false otherwise.
+   */
+  saleTakenBack: z.boolean().optional(),
 });
 export type SaleClaim = z.infer<typeof SaleClaimSchema>;
 

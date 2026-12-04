@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { CreatorIdSchema, PutCreatorRhythmBodySchema, PutWeekAdjustmentBodySchema } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ShootSection } from './ShootSection';
@@ -35,6 +35,19 @@ const RHYTHM = {
   minutesPerInstagramStory: 1,
 };
 
+const CADENCE = {
+  creatorId: CREATOR,
+  days: 9,
+  lastDueOn: null,
+  outcome: null,
+  skipped: [],
+  checkedAt: null,
+  stockFloor: null,
+  stockShare: null,
+  stockActiveDays: null,
+  stock: null,
+};
+
 function serve(rhythm: unknown): { puts: { url: string; body: unknown }[] } {
   const puts: { url: string; body: unknown }[] = [];
   let current = rhythm;
@@ -44,6 +57,8 @@ function serve(rhythm: unknown): { puts: { url: string; body: unknown }[] } {
     vi.fn((input: string, init?: RequestInit) => {
       const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
       if (init?.method === 'PUT') puts.push({ url: input, body });
+      // Her scripts' cadence, as Agenda › Demandes sets it (invented: 9 days).
+      if (input.endsWith('/script-cadence')) return Promise.resolve(new Response(JSON.stringify(CADENCE)));
       if (input.endsWith('/rhythm')) {
         if (init?.method === 'PUT') current = PutCreatorRhythmBodySchema.parse(body).rhythm;
         return Promise.resolve(new Response(JSON.stringify({ rhythm: current })));
@@ -111,10 +126,43 @@ describe('her to-do of content (onglet « Tournage »)', () => {
     expect(screen.getByRole('button', { name: 'Photo' }).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('starts her rhythm from nothing prefilled', async () => {
-    serve(null);
+  it('starts her rhythm from nothing prefilled, « Enregistrer » off until each counter is chosen (L08-B03)', async () => {
+    const { puts } = serve(null);
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Commencer son gabarit' }));
     expect(await screen.findByText('Chaque réglage est le tien : rien n’est prérempli.')).toBeTruthy();
+    const dialog = screen.getByRole('dialog');
+    const counters = within(dialog).getAllByRole('group');
+    expect(counters.length).toBeGreaterThan(0);
+    for (const counter of counters) expect(within(counter).getByText('—')).toBeTruthy();
+    const save = within(dialog).getByRole('button', { name: 'Enregistrer' });
+    expect(save.hasAttribute('disabled')).toBe(true);
+    // Each counter chosen but the last: still off.
+    const plus = within(dialog).getAllByRole('button', { name: /: plus$/u });
+    for (const button of plus.slice(0, -1)) fireEvent.click(button);
+    expect(save.hasAttribute('disabled')).toBe(true);
+    const last = plus.at(-1);
+    if (last !== undefined) fireEvent.click(last);
+    expect(save.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(save);
+    await waitFor(() => {
+      expect(puts.at(-1)?.url).toMatch(/\/rhythm$/u);
+    });
+    // Only what the dialog showed, never a cadence of her scripts of its own.
+    const written = PutCreatorRhythmBodySchema.parse(puts.at(-1)?.body).rhythm;
+    expect(written).not.toBeNull();
+    expect(Object.keys(written ?? {})).toHaveLength(counters.length);
+    expect(written).not.toHaveProperty('scriptEveryDays');
+  });
+
+  it('shows her scripts at the cadence of Agenda › Demandes, read only, with where it is set (L08-B03)', async () => {
+    serve(RHYTHM);
+    show();
+    expect(await screen.findByText('tous les 9 jours')).toBeTruthy();
+    // Her rhythm's inherited `scriptEveryDays` (10) is never shown, and the line has no counter.
+    expect(screen.queryByText(/tous les 10 jours/u)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Script : plus' })).toBeNull();
+    const link = screen.getByRole('link', { name: 'réglé dans Agenda › Demandes' });
+    expect(link.getAttribute('href')).toBe(`/creatrices?onglet=agenda&vue=demandes&creatrice=${CREATOR}`);
   });
 });

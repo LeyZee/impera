@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CLOSED_ERROR_CODE,
   ApiErrorSchema,
   UnkeptBackupCodesSchema,
   type UnkeptBackupCodes,
@@ -91,6 +92,8 @@ export type SignInResult =
   /** The password was right; the code of the authenticator app comes next (ADR 0046). */
   | 'code_required'
   | 'wrong_credentials'
+  /** The right password of a member who left the agency: his account is closed (Charles, 04/12, L03-30). */
+  | 'account_closed'
   | 'too_many_attempts'
   | 'unavailable';
 
@@ -102,6 +105,8 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   }
   if (response.status === 401 || response.status === 400) return 'wrong_credentials';
   if (response.status === 429) return 'too_many_attempts';
+  if (response.status === 403 && (await errorCodeOf(response)) === ACCOUNT_CLOSED_ERROR_CODE)
+    return 'account_closed';
   return 'unavailable';
 }
 

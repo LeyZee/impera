@@ -64,6 +64,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_unavailable'] },
   },
+  // A conversation handed over for his age, whose age a person confirmed since, goes back to the agent within the
+  // minute (ADR 0178 § 3): « La sourdine tombe, Lyah et les ventes reprennent ». No backfill: the next run finds them.
+  {
+    task: 'conversation.release_age_cleared',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_age_cleared'] },
+  },
   // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
   // next run reads everything anyway.
   {
@@ -172,6 +179,13 @@ const CRON_JOBS: readonly CronJob[] = [
     task: 'rate_limit.purge',
     match: '*/10 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['rate_limit.purge'] },
+  },
+  // A « Voir comme » past its time is closed and its end written in the journal (EQ-19): a viewer who shut his tab
+  // never asks again, and the journal must still say when the view ended.
+  {
+    task: 'view_as.close_expired',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['view_as.close_expired'] },
   },
   // A daily export missing for 26 hours alerts the owner (ADR 0028 § 5); the next hour is the retry.
   {

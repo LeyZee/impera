@@ -8,6 +8,7 @@ import {
   moneyShares,
   sellerRanking,
   shareOf,
+  sharesOf,
   slotLabel,
 } from './view';
 
@@ -125,10 +126,17 @@ export function kindsLine(kinds: AgencyInsights['kinds']): string | null {
   const slices = kindSlices(kinds).filter((slice) => slice.cents > 0);
   const total = slices.reduce((sum, slice) => sum + slice.cents, 0);
   if (total <= 0) return null;
+  // Settled together as the ring's legend settles them, so the folded line and the open card say the same share
+  // (recette L05-012: 40 % here, 41 % there).
+  const shares = sharesOf(
+    slices.map((slice) => slice.cents),
+    total,
+  );
   return slices
-    .toSorted((a, b) => b.cents - a.cents)
+    .map((slice, index) => ({ slice, share: shares[index] ?? 0 }))
+    .toSorted((a, b) => b.slice.cents - a.slice.cents)
     .slice(0, 3)
-    .map((slice) => `${slice.label} ${String(shareOf(slice.cents, total))} %`)
+    .map(({ slice, share }) => `${slice.label} ${String(share)} %`)
     .join(' · ');
 }
 
@@ -192,5 +200,5 @@ export function refundsLine(insights: Pick<AgencyInsights, 'refundList'>): strin
 
 /** « Net 6 970 € · 94 ventes »: the answer of the detail of the money. */
 export function detailLine(current: AgencyInsights['totals']['current']): string {
-  return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ventes`;
+  return `Net ${euros(current.netMinor)} · ${frNumber(current.sales)} ${current.sales > 1 ? 'ventes' : 'vente'}`;
 }

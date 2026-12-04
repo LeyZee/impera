@@ -1,5 +1,5 @@
 {
-  "id": "cff0d55d-3525-4918-a492-e451897d6d77",
+  "id": "cd70d6e1-2ffa-4762-9b1b-b01f97476b43",
   "prevId": "67ba0893-5d99-4b6e-b35c-75763eb8ef35",
   "version": "7",
   "dialect": "postgresql",
@@ -19954,12 +19954,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "vat_min_sales": {
-          "name": "vat_min_sales",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "session_reminder_minute": {
           "name": "session_reminder_minute",
           "type": "integer",
@@ -20035,10 +20029,6 @@
         "scheduling_settings_not_taken_delay_check": {
           "name": "scheduling_settings_not_taken_delay_check",
           "value": "\"scheduling_settings\".\"not_taken_delay_minutes\" is null or \"scheduling_settings\".\"not_taken_delay_minutes\" between 5 and 240"
-        },
-        "scheduling_settings_vat_min_sales_check": {
-          "name": "scheduling_settings_vat_min_sales_check",
-          "value": "\"scheduling_settings\".\"vat_min_sales\" is null or \"scheduling_settings\".\"vat_min_sales\" between 1 and 10000"
         },
         "scheduling_settings_session_reminder_check": {
           "name": "scheduling_settings_session_reminder_check",
@@ -20669,6 +20659,103 @@
         "shift_incident_steps_step_check": {
           "name": "shift_incident_steps_step_check",
           "value": "\"shift_incident_steps\".\"step\" in ('seen', 'resolved')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.shift_report_incident_steps": {
+      "name": "shift_report_incident_steps",
+      "schema": "",
+      "columns": {
+        "shift_report_id": {
+          "name": "shift_report_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "step": {
+          "name": "step",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "said_by": {
+          "name": "said_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "said_at": {
+          "name": "said_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "shift_report_incident_steps_shift_report_id_shift_reports_id_fk": {
+          "name": "shift_report_incident_steps_shift_report_id_shift_reports_id_fk",
+          "tableFrom": "shift_report_incident_steps",
+          "tableTo": "shift_reports",
+          "columnsFrom": ["shift_report_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "shift_report_incident_steps_creator_id_creators_id_fk": {
+          "name": "shift_report_incident_steps_creator_id_creators_id_fk",
+          "tableFrom": "shift_report_incident_steps",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "shift_report_incident_steps_said_by_user_id_fk": {
+          "name": "shift_report_incident_steps_said_by_user_id_fk",
+          "tableFrom": "shift_report_incident_steps",
+          "tableTo": "user",
+          "columnsFrom": ["said_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "shift_report_incident_steps_shift_report_id_step_pk": {
+          "name": "shift_report_incident_steps_shift_report_id_step_pk",
+          "columns": ["shift_report_id", "step"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {
+        "report_read": {
+          "name": "report_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "\"shift_report_incident_steps\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and exists (select 1 from shift_reports r where r.id = \"shift_report_incident_steps\".\"shift_report_id\")"
+        },
+        "agency_insert": {
+          "name": "agency_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "\"shift_report_incident_steps\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from \"user\" u where u.id = nullif(current_setting('app.user_id', true), '') and \"shift_report_incident_steps\".\"creator_id\" = any(u.creator_ids)))) and \"shift_report_incident_steps\".\"said_by\" = nullif(current_setting('app.user_id', true), '') and \"shift_report_incident_steps\".\"said_at\" = now() and exists (select 1 from shift_reports r where r.id = \"shift_report_incident_steps\".\"shift_report_id\" and r.creator_id = \"shift_report_incident_steps\".\"creator_id\" and r.corrects_id is null and r.incident is not null and not exists (select 1 from team_members m where m.id = r.member_id and m.user_id = nullif(current_setting('app.user_id', true), '')))"
+        }
+      },
+      "checkConstraints": {
+        "shift_report_incident_steps_step_check": {
+          "name": "shift_report_incident_steps_step_check",
+          "value": "\"shift_report_incident_steps\".\"step\" in ('seen', 'resolved')"
         }
       },
       "isRLSEnabled": false

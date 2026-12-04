@@ -59,6 +59,14 @@ export function isDatabaseUnavailable(error: unknown): boolean {
   });
 }
 
+/**
+ * A write Postgres refused because the request is served read only (« Voir comme », EQ-19: SQLSTATE 25006,
+ * `read_only_sql_transaction`). The refusal is the rule working, not a fault of the server.
+ */
+export function isReadOnlyRefusal(error: unknown): boolean {
+  return postgresCode(error) === '25006';
+}
+
 function detailOf(error: unknown): string {
   for (const link of causes(error)) {
     if (typeof link === 'object' && link !== null && 'detail' in link && typeof link.detail === 'string') {

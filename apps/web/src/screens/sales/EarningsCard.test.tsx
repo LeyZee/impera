@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,7 +157,7 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
     fireEvent.click(rows[1] ?? card);
     const detail = within(card).getByRole('button', { expanded: true }).closest('li');
     expect(plain(detail?.querySelector('ul')?.textContent ?? '')).toBe(
-      'TVA10 €Reveal10 €Agence15,50 €Toi24,50 € · 61,3 % du net',
+      'TVA−10 €Reveal−10 €Agence−15,50 €Toi24,50 € · 61,3 % du net',
     );
     // No later period while today is the current one.
     expect(screen.getByRole('button', { name: 'Période suivante' }).hasAttribute('disabled')).toBe(true);
@@ -176,10 +176,30 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
       expect.anything(),
     );
     expect(screen.getByText('Aucune vente sur cette période.')).toBeDefined();
-    expect(screen.getByText(/^lu chez Reveal$/u)).toBeDefined();
+    // Nothing read at Reveal for that month: the card does not claim it read there (L04-27).
+    expect(screen.queryByText(/lu chez Reveal/u)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Revenir à aujourd’hui' }));
     await waitFor(() => {
       expect(screen.getByText('novembre 2026')).toBeDefined();
     });
+  });
+
+  it('never keeps today’s figures under « Quinzaine » when the fortnight cannot be read (recette L08-E22)', async () => {
+    serve();
+    show();
+    await screen.findByText('Aujourd’hui');
+    // The network gone: the read of the fortnight waits, the card says so instead of today's figures.
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(screen.getByRole('radio', { name: 'Quinzaine' }));
+      expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeDefined();
+      expect(screen.queryByText('Aujourd’hui')).toBeNull();
+      expect(screen.getByRole('radio', { name: 'Quinzaine' }).getAttribute('aria-checked')).toBe('true');
+      // Back to the day she had: its figures again, from the cache.
+      fireEvent.click(screen.getByRole('radio', { name: 'Jour' }));
+      expect(await screen.findByText('Aujourd’hui')).toBeDefined();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

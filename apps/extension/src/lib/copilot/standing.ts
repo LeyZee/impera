@@ -26,11 +26,16 @@ export interface Standing {
  * Why the panel offers no text to copy, or null when it may. Closed by default: limits that could not be read, or not
  * read yet, may hide « Ne plus lui écrire », so nothing is offered until they are (relecture de Bilan, PR du panneau).
  */
-export type Withheld = 'no_contact' | 'unread';
+export type Withheld = 'no_contact' | 'age_doubt' | 'unread';
 
+/**
+ * « Âge contesté » withholds the text too (règle de Charles du 04/12, #1131 : au moindre doute, ni Lyah ni un chatteur
+ * n'écrivent ; recette du 04/12, L11-01): a draft written before the doubt is never copied, only refused.
+ */
 export function withheldOf(standing: Standing | null): Withheld | null {
   if (standing === null || standing.unread) return 'unread';
-  return standing.noContact ? 'no_contact' : null;
+  if (standing.noContact) return 'no_contact';
+  return standing.ageDisputed ? 'age_doubt' : null;
 }
 
 export const DESIRE_WORDS: Readonly<Record<DesireBand, string>> = {

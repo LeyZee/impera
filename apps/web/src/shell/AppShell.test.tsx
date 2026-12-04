@@ -26,6 +26,7 @@ const base = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
 const manager: Me = {
@@ -257,7 +258,7 @@ describe('Réglages › Sauvegardes', () => {
   });
 
   // Réglages is the owner's alone (NAV-18): any of its addresses sends anyone else to his first tab, and says why.
-  it('sends an operator or a creator from any page of Réglages to the first tab, and says why (NAV-21)', async () => {
+  it('sends an account without a team row or a creator from any page of Réglages to the first tab, and says why (NAV-21)', async () => {
     for (const path of [
       '/reglages/ventes',
       '/reglages/sauvegardes',
@@ -273,7 +274,8 @@ describe('Réglages › Sauvegardes', () => {
       ] satisfies Me[]) {
         const router = renderApp(user, path);
         await waitFor(() => {
-          expect(router.state.location.pathname).toBe(user.role === 'creator' ? '/aujourdhui' : '/');
+          // No team row is no role of its own (Charles, 04/12/2026): the chatter's menu, so its first tab.
+          expect(router.state.location.pathname).toBe('/aujourdhui');
         });
         const said = await screen.findByText('Cette page n’est pas dans ton espace.');
         expect(said.closest('[role="status"]')).not.toBeNull();
@@ -355,7 +357,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
     for (const [user, home] of [
       [chatter, '/aujourdhui'],
       [onLeave, '/aujourdhui'],
-      [operator, '/'],
+      [operator, '/aujourdhui'],
       [creator, '/aujourdhui'],
     ] as const) {
       await landing(user, '/equipe/reveal', home);
@@ -364,7 +366,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
     }
   });
 
-  it('keeps Mes liens hers: a member of the team lands on his profile, an account without Moi on its first tab', async () => {
+  it('keeps Mes liens hers: a member of the team lands on his profile, the owner on his first tab', async () => {
     await landing(creator, '/moi/liens', '/moi/liens');
     expect(await screen.findByRole('heading', { level: 1, name: 'Mes liens' })).toBeDefined();
     cleanup();
@@ -372,7 +374,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
       [manager, '/moi/profil'],
       [chatter, '/moi/profil'],
       [owner, '/'],
-      [operator, '/'],
+      [operator, '/moi/profil'],
     ] as const) {
       await landing(user, '/moi/liens', home);
       expect(await screen.findByText('Cette page n’est pas dans ton espace.')).toBeDefined();
@@ -846,7 +848,7 @@ describe('the account’s security, from its menu (SEC-04)', () => {
       [owner, '/reglages/securite'],
       [manager, '/moi/securite'],
       [chatter, '/moi/securite'],
-      [operator, '/compte/securite'],
+      [operator, '/moi/securite'],
       // Hers is in her Moi (ADR 0042 § 8).
       [creator, '/moi/securite'],
     ] satisfies [Me, string][]) {
@@ -859,22 +861,12 @@ describe('the account’s security, from its menu (SEC-04)', () => {
     }
   });
 
-  it('opens outside the rail for an operator, never sent home, with a way back to his first tab', async () => {
-    const router = renderApp(operator, '/compte/securite');
-    const title = await screen.findByRole('heading', { level: 1, name: 'Sécurité' });
-    expect(router.state.location.pathname).toBe('/compte/securite');
-    expect(document.title).toBe('Sécurité · Impera');
-    expect(screen.queryByRole('heading', { name: 'Comptes de l’agence' })).toBeNull();
-    const back = within(title.parentElement ?? document.body).getByRole('link', { name: '← Dashboard' });
-    expect(back.getAttribute('href')).toBe('/');
-    expect(title.closest('.nv-page')?.getAttribute('data-width')).toBe('narrow');
-  });
-
   // Recette visuelle 16/11 (CHA-16, CRE-07, GES-11): one page for one's security, not a second one off the rail.
   it('leads every other account from /compte/securite to its own page, its query kept', async () => {
     for (const [user, path] of [
       [manager, '/moi/securite'],
       [chatter, '/moi/securite'],
+      [operator, '/moi/securite'],
       [creator, '/moi/securite'],
       [owner, '/reglages/securite'],
     ] satisfies [Me, string][]) {
@@ -896,15 +888,6 @@ describe('the account’s security, from its menu (SEC-04)', () => {
     const rail = await screen.findByRole('navigation', { name: 'Navigation' });
     expect(rail.querySelectorAll('.nv-rail__heading')).toHaveLength(0);
     expect(rail.querySelectorAll('.nv-rail__gap')).toHaveLength(0);
-  });
-
-  it('is in « Plus » on the phone', async () => {
-    renderApp(operator, '/');
-    fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
-    const sheet = screen.getByRole('dialog', { name: 'Plus' });
-    expect(within(sheet).getByRole('link', { name: 'Sécurité' }).getAttribute('href')).toBe(
-      '/compte/securite',
-    );
   });
 });
 
@@ -947,8 +930,7 @@ describe('the shell while a screen loads (review of #313)', () => {
   });
 
   it('says « pas dans ton espace » on a link followed inside the app, even to the screen already shown', async () => {
-    const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
-    const router = renderApp(operator, '/');
+    const router = renderApp(manager, '/');
     await screen.findByRole('navigation', { name: 'Navigation' });
     const region = screen.getAllByRole('status').find((node) => node.classList.contains('nv-notice-region'));
     // The region is there before it speaks: a screen reader announces what comes into it.
@@ -996,8 +978,7 @@ describe('the shell while a screen loads (review of #313)', () => {
 
   it('says it once: neither « Précédent » nor a reload says it again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
-    const router = renderApp(operator, '/reglages/alertes');
+    const router = renderApp(manager, '/reglages/alertes');
     expect(await screen.findByText('Cette page n’est pas dans ton espace.')).toBeDefined();
     await waitFor(() => {
       expect(router.state.location.state.notice).toBeUndefined();
