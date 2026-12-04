@@ -3,6 +3,7 @@ import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
+import { afterglowMove } from '../domain/afterglow';
 import { sexualizes } from '../domain/availability';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
@@ -54,6 +55,7 @@ import {
   askedHisAge,
   datedOf,
   earlierFanTexts,
+  herAnswersSince,
   knownHoursOf,
   relationshipOf,
   sittingFanTexts,
@@ -393,6 +395,21 @@ export function decideTurn(
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
+  // The end of an evening he took to its end (méthode § 2.5): debrief, rendezvous, goodnight, then asleep.
+  const latestRun = input.scripts?.latest ?? null;
+  const afterglow = afterglowMove({
+    now: situation.now,
+    run: latestRun,
+    herAnswersSince: herAnswersSince(input.history, latestRun?.endedAt ?? null),
+    held:
+      care ||
+      trapped ||
+      complaint ||
+      saleTrouble !== undefined ||
+      hasScriptStep ||
+      (brief?.risks.length ?? 0) > 0 ||
+      brief?.intent === 'distress',
+  });
   const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
   const customAllowed =
     brief !== undefined &&
@@ -446,6 +463,7 @@ export function decideTurn(
       care,
       heCame,
       farewell,
+      afterglow,
       asking,
       paced,
       dayAnswered: hisDayAnswered(input.history.map((turn) => ({ ...datedOf(turn), text: turn.text }))),

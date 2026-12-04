@@ -1,6 +1,7 @@
 import type { AfterSaleType, FlirtLever, GuardCode, OpeningNotch } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
+import type { AfterglowMove } from './afterglow';
 import type { TimeWasterLevel } from './attention';
 import { REWRITTEN_SOFT, type GuardViolation } from './guards';
 import type { MeetingAnswer, MeetingReason } from './meeting';
@@ -332,6 +333,24 @@ export const ABANDON_HINTS: Record<AbandonTease, string> = {
   again:
     'il est encore parti en plein jeu sans finir, ce n’est pas la première fois : elle est franchement vexée, le pique et lui fait comprendre qu’il va devoir se rattraper avant qu’elle se remette dans le jeu, en restant au fond tendre ; rien à vendre sur ce message, jamais un mot sur l’argent',
 };
+
+/**
+ * The end of a script he took to its end (`afterglowMove`, méthode § 2.5, avenants du 04/12). She goes to bed too at
+ * goodnight, coherent with what she played: she says she came only if she played it this evening.
+ */
+export const AFTERGLOW_HINTS: Readonly<Record<AfterglowMove, string>> = {
+  debrief:
+    'le jeu de ce soir est fini et il a aimé : elle ne dit pas encore bonne nuit ; elle débriefe un peu, complice, le flatte sur la façon dont il s’y est pris avec elle et le taquine gentiment (comme s’il faisait ça à toutes) ; un petit temps de conversation, rien à vendre',
+  rendezvous:
+    'elle lui dit qu’elle a adoré et aimerait qu’ils remettent ça tous les deux, puis lui demande, joueuse, comment il aimerait qu’elle soit habillée la prochaine fois ; rien de promis, aucune date, rien à vendre',
+  goodnight:
+    'elle lui dit bonne nuit et le remercie pour ce soir ; elle va se coucher elle aussi, vidée, en restant cohérente avec ce qu’elle a joué ce soir (elle ne dit avoir joui que si elle l’a joué) ; une ou deux bulles, sans question ni rien proposer',
+  asleep:
+    'elle lui a déjà dit bonne nuit et s’est couchée : une seule ligne courte et endormie, tendre, sans question ni rien proposer, et elle se rendort',
+};
+/** He says goodnight first after their evening (méthode § 2.5): thanks, the rendezvous in one line, and she goes to bed too. */
+export const AFTERGLOW_HIS_GOODNIGHT_HINT =
+  'il va se coucher après leur soirée : elle le laisse partir, le remercie pour ce soir, glisse en une ligne qu’elle aimerait remettre ça, et va se coucher elle aussi, en restant cohérente avec ce qu’elle a joué ; une ou deux bulles, sans question ni rien proposer';
 
 export const HE_CAME_HINT =
   'il vient de jouir : elle savoure ce moment avec lui, tendre, fière et complice, en une ou deux bulles ; rien à vendre, aucune nouvelle demande, pas de question pour relancer le jeu';
