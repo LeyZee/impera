@@ -2,6 +2,9 @@ import type { FanFlags, FanSign, TimeWasterSetting } from '@impera/contracts';
 
 import {
   fanStanding,
+  knownHoursFrom,
+  relationshipStartOf,
+  type ResumedFacts,
   type FanStanding,
   nextLocalTime,
   slowedReplyAt,
@@ -24,6 +27,8 @@ export interface TimeWasterRead {
   readonly flags: FanFlags | null;
   readonly careOpen: boolean;
   readonly firstMessageAt: Date | null;
+  /** His conversation existed before Impera (« fan repris », 03/12/2026): never known since his first message here. */
+  readonly resumed?: ResumedFacts | null;
   /** What he spent: the larger of her messages paid and her sales register, refunds out. */
   readonly spentMinor: number;
   readonly lastPurchaseAt: Date | null | undefined;
@@ -63,8 +68,11 @@ export function standingOf(read: Omit<TimeWasterRead, 'flags' | 'careOpen' | 'hi
   return fanStanding(
     {
       now: read.now,
+      // A fan resumed is known long when the platform gave no date (« fan repris »), never since his first message here.
       knownHours:
-        read.firstMessageAt === null ? 0 : (read.now.getTime() - read.firstMessageAt.getTime()) / HOUR_MS,
+        read.firstMessageAt === null && (read.resumed ?? null) === null
+          ? 0
+          : knownHoursFrom({ now: read.now, ...relationshipStartOf(read, read.now) }),
       spentCents: read.spentMinor,
       ...(read.lastPurchaseAt !== undefined && { lastSpentAt: read.lastPurchaseAt }),
       unenteredScripts: read.unboughtRuns,

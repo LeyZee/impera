@@ -178,7 +178,12 @@ export function decideTurn(
   const within =
     sexualization === undefined || trapped
       ? read
-      : withinCursor(read, sexualization, ageDeclared !== null || askedHisAge(input.history));
+      : withinCursor(
+          read,
+          sexualization,
+          ageDeclared !== null || askedHisAge(input.history),
+          situation.resumed !== undefined,
+        );
   const cursored = cameBackIfWaited(within, input.waited === true);
   const steersBack = sexualization?.kind === 'steer_back';
   const standingFacts = standingFactsOf(situation, input.scripts?.history);

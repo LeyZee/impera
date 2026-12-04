@@ -81,6 +81,7 @@ export {
   type DesireState,
 } from './domain/desire';
 export { describeSituation, isNight, isTimeZone, nextLocalTime, type Situation } from './domain/situation';
+export { knownHoursFrom, relationshipStartOf, type ResumedFacts } from './domain/resumed';
 export {
   parseRejection,
   rateReport,
@@ -260,6 +261,7 @@ export function composerFields(
       guardSettings,
       splitMessages: persona.splitMessages,
       playsJealous: persona.playsJealous,
+      resumedKyc: persona.resumedKyc,
       ...(profileBio !== null && profileBio.trim() !== '' && { profileBio }),
       ...(baseStyle !== null && {
         agencyStyle: { publicStyle: baseStyle.publicStyle, privateStyle: baseStyle.privateStyle },
