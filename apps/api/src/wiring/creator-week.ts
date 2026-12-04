@@ -2,7 +2,12 @@ import { ContentRequestIdSchema, JOB_PAYLOADS } from '@impera/contracts';
 import { withAdmin, withCreatorAccount, withTenantMember } from '@impera/db';
 
 import { defineTask } from '../jobs';
-import { feedVideoCover, weekArrivals, weekStockUnscoped } from '../modules/content-drops';
+import {
+  feedVideoCover,
+  giftsInStockUnscoped,
+  weekArrivals,
+  weekStockUnscoped,
+} from '../modules/content-drops';
 import {
   dispoMinutesByWeekdayUnscoped,
   shootDaysOfWeekUnscoped,
@@ -48,6 +53,7 @@ export function wireCreatorWeek(
             reels: read.stock.instagram_reel ?? 0,
             stories: read.stock.instagram_story ?? 0,
           },
+          gifts: await giftsInStockUnscoped(tx, creatorId),
           lastScriptAt: read.lastScriptAt,
           rhythm: await rhythmIn(tx, creatorId),
           scripts: read.scripts.map((script) => ({

@@ -17,8 +17,11 @@ export interface WeekSettings {
   readonly videosPerWeek: number;
   /** A script is asked when none arrived for this many days and none is asked already (Charles, 20/11: two weeks). */
   readonly scriptEveryDays: number;
-  /** Photos kept from each session for the gifts to the whales, never published, never nude (Charles, 20/11). */
-  readonly giftsPerSession: number;
+  /**
+   * The gifts to the whales her coffre keeps in reserve, never published, never nude (Charles, 20/11): her sessions
+   * bring back what it lacks (audit du 03/12), one count for her coffre and her week.
+   */
+  readonly giftsInStock: number;
   /** The estimated shooting time of one of each need (§ 5). */
   readonly minutes: Readonly<Record<WeekNeed, number>>;
   /** Her Instagram a week (audit du 03/12): posts, Reels and photos of her days for her stories. */
@@ -37,7 +40,7 @@ export function weekSettingsOf(rhythm: CreatorRhythm): WeekSettings {
     sessionsPerWeek: rhythm.sessionsPerWeek,
     videosPerWeek: rhythm.feedVideosPerDay * 7,
     scriptEveryDays: rhythm.scriptEveryDays,
-    giftsPerSession: rhythm.giftsPerSession,
+    giftsInStock: rhythm.giftsInStock,
     minutes: {
       script: rhythm.minutesPerScript,
       feed_shoot: rhythm.minutesPerSession,
@@ -84,6 +87,8 @@ export interface WeekFacts {
   readonly lastScriptOn: string | null;
   /** Her Instagram drops received and not out yet (audit du 03/12). */
   readonly instagram: { readonly posts: number; readonly reels: number; readonly stories: number };
+  /** Her gifts in reserve, as her coffre counts them (audit du 03/12). */
+  readonly gifts: number;
 }
 
 /** Her sheets, written by the code (§ 14: without the AI, the week leaves all the same). */
@@ -102,13 +107,21 @@ const SHEETS = {
 /** A boudoir session's sheet: everything it feeds, so that she brings back each piece in one sitting. */
 const sessionSheet = (gifts: number): string =>
   [
-    'Une tenue, une lumière : de quoi faire le post, le Mass DM et les cadeaux.',
+    gifts === 0
+      ? 'Une tenue, une lumière : de quoi faire le post et le Mass DM.'
+      : 'Une tenue, une lumière : de quoi faire le post, le Mass DM et les cadeaux.',
     'Tu ramènes :',
     '• les photos et deux ou trois vidéos de quelques secondes pour le post du feed ;',
-    '• une photo ou une vidéo pour annoncer la séance en Mass DM ;',
-    gifts === 1
-      ? '• 1 jolie photo sexy rien que pour les cadeaux, jamais publiée, jamais nue.'
-      : `• ${String(gifts)} jolies photos sexy rien que pour les cadeaux, jamais publiées, jamais nues.`,
+    gifts === 0
+      ? '• une photo ou une vidéo pour annoncer la séance en Mass DM.'
+      : '• une photo ou une vidéo pour annoncer la séance en Mass DM ;',
+    ...(gifts === 0
+      ? []
+      : [
+          gifts === 1
+            ? '• 1 jolie photo sexy rien que pour les cadeaux, jamais publiée, jamais nue.'
+            : `• ${String(gifts)} jolies photos sexy rien que pour les cadeaux, jamais publiées, jamais nues.`,
+        ]),
   ].join('\n');
 
 /** « 1 vidéo du jour », « 7 vidéos du jour »: the label of a line cut by count (a story line of an older week too). */
@@ -148,11 +161,13 @@ export function weekNeeds(facts: WeekFacts, week: string, settings: WeekSettings
       requestId: null,
     });
   const sessions = Math.max(0, settings.sessionsPerWeek - facts.stock.sessions);
+  // What her coffre of gifts lacks (audit du 03/12), shared across her sessions, the first ones taking the remainder.
+  const giftsLacking = Math.max(0, settings.giftsInStock - facts.gifts);
   for (let index = 0; index < sessions; index += 1)
     items.push({
       need: 'feed_shoot',
       label: 'Une séance boudoir',
-      sheet: sessionSheet(settings.giftsPerSession),
+      sheet: sessionSheet(Math.floor(giftsLacking / sessions) + (index < giftsLacking % sessions ? 1 : 0)),
       minutes: settings.minutes.feed_shoot,
       count: 1,
       requestId: null,
