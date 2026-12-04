@@ -392,14 +392,14 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
           />
         </Field>
         <Field
-          label="Elle fait une pause après des esquives de suite"
+          label="Elle fait une pause après"
           id={`${id}-sp`}
-          hint="Jours de suite où il esquive son switch avant qu’elle laisse reposer. Vide, elle retente chaque jour."
+          hint="Il esquive le sujet ce nombre de jours de suite, elle laisse reposer. Vide, elle retente chaque jour."
           path="strategies.sexualization.dodges_before_pause"
         >
           <NumberInput
             id={`${id}-sp`}
-            unit="esquives"
+            unit="jours d’esquive de suite"
             nullable
             bounds={PERSONA_BOUNDS.sexualizationDodgesBeforePause}
             value={s.sexualization.dodges_before_pause ?? null}
@@ -409,9 +409,9 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
           />
         </Field>
         <Field
-          label="Durée de la pause"
+          label="Elle retente après"
           id={`${id}-spd`}
-          hint="Jours sans switch de sa part après ces esquives. S’il y va lui-même, la pause s’arrête."
+          hint="Jours sans relancer le sujet après ces esquives. S’il y vient lui-même, la pause s’arrête."
           path="strategies.sexualization.pause_days_after_dodges"
         >
           <NumberInput

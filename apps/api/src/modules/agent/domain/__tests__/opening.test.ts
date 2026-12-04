@@ -223,6 +223,7 @@ describe('her pause after his dodges in a row', () => {
   it('counts his dodges in a row, and forgets them once he follows', () => {
     expect(reply(started({ dodges: 1 }), '2026-11-10', { light: 'orange' }).kept?.dodges).toBe(2);
     expect(reply(started(), '2026-11-10', { light: 'orange' }).kept?.dodges).toBe(1);
+    expect(reply(started({ dodges: 1000 }), '2026-11-10', { light: 'orange' }).kept?.dodges).toBe(1000);
     expect(reply(started({ dodges: 3 }), '2026-11-10', { heSexualizes: true }).kept?.dodges).toBe(0);
   });
 

@@ -74,6 +74,9 @@ export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
  * whether he is free (once per session). `hotAt`: when his desire first reached her script threshold in the session, so
  * that the session's end (his heat back under it) is known.
  */
+/** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
+export const OPENING_DODGES_MAX = 1000;
+
 export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
   seen: z.array(z.enum(FAN_AVAILABILITY_POSITIVE_SIGNALS)).max(FAN_AVAILABILITY_POSITIVE_SIGNALS.length),
   sexualizedAt: z.coerce.date().nullable(),
@@ -116,7 +119,7 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
       followedAt: z.coerce.date().nullable(),
       levers: z.array(FlirtLeverSchema).max(FLIRT_LEVERS.length),
       /** The days in a row he dodged her switch, this one included; back to 0 once he follows her. */
-      dodges: z.int().min(0).max(1000).optional(),
+      dodges: z.int().min(0).max(OPENING_DODGES_MAX).optional(),
     })
     .nullish(),
 });

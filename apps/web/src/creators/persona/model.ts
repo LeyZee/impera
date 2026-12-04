@@ -201,7 +201,7 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.kyc.min_hours_before_following': 'h',
   'agent.strategies.sexualization.initiate_after_hours': 'h',
   'agent.strategies.sexualization.min_desire_to_open': 'sur 100',
-  'agent.strategies.sexualization.dodges_before_pause': 'esquives',
+  'agent.strategies.sexualization.dodges_before_pause': 'jours d’esquive de suite',
   'agent.strategies.sexualization.pause_days_after_dodges': 'jours',
   'agent.strategies.script_launch.cooldown_hours': 'h',
   'agent.strategies.script_launch.min_desire': 'sur 100',

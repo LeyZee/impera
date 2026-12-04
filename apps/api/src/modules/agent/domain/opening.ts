@@ -1,4 +1,5 @@
 import {
+  OPENING_DODGES_MAX,
   OPENING_NOTCHES,
   type FanAvailabilityRecord,
   type FlirtLever,
@@ -157,7 +158,7 @@ export function openingReplyOf(facts: {
     return { kept: { ...previous, followedAt: now, dodges: 0 }, triedToday: false, ...over };
   if (facts.light !== 'green')
     return {
-      kept: { ...previous, dodgedAt: now, dodges: (previous.dodges ?? 0) + 1 },
+      kept: { ...previous, dodgedAt: now, dodges: Math.min((previous.dodges ?? 0) + 1, OPENING_DODGES_MAX) },
       triedToday: true,
       ...over,
     };
