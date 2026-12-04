@@ -10,6 +10,7 @@ import {
   ReportSignalSchema,
   ShiftFeedbackIdSchema,
   ShiftIdSchema,
+  ShiftReportIdSchema,
   TeamMemberIdSchema,
   UserIdSchema,
   type CreatorId,
@@ -51,12 +52,14 @@ import {
   missingFeedbacks,
   type LastOpenedShift,
 } from '../domain/feedback-due';
+import type { IncidentSource } from '../domain/incident-notice';
 import type {
   ShiftFeedbackInput,
   ShiftFeedbackListRead,
   ShiftFeedbackStore,
   StoredAccount,
   StoredMissingFeedback,
+  StoredReportIncident,
   StoredShift,
   StoredShiftDigest,
   StoredShiftFeedback,
@@ -78,7 +81,15 @@ import {
   toShift,
 } from './rows';
 
-const { accountPayRules, platformAccounts, shiftFeedbacks, shiftIncidentSteps, shifts, teamMembers } = schema;
+const {
+  accountPayRules,
+  platformAccounts,
+  shiftFeedbacks,
+  shiftIncidentSteps,
+  shiftReports,
+  shifts,
+  teamMembers,
+} = schema;
 
 /** When its incident was first looked at: « Vu », or « Réglé » said straight away. */
 const seenAt = sql`(select min(s.said_at) from shift_incident_steps s where s.shift_feedback_id = ${shiftFeedbacks.id})`;
@@ -479,7 +490,9 @@ export function createDrizzleShiftFeedbackStore(
         }
         await audit(tx, actor, 'shift_feedback.create', { kind: 'shift_feedback', id: sent.id }, { period });
         // An incident tells the owner and the managers at once, once it commits (trous béants n° 1): one job per feedback.
-        if (sent.incident !== null) await enqueueIncidentNotice(tx, sent.id, shift.creatorId);
+        if (sent.incident !== null) {
+          await enqueueIncidentNotice(tx, { kind: 'feedback', id: sent.id }, shift.creatorId);
+        }
         // A signal linked to a fan goes into his card, « par un chatteur » (ADR 0170 § 4): the note « Rendre la main »
         // writes, through the conversations' own job, once it commits.
         for (const [index, signal] of sent.signals.entries()) {
@@ -508,8 +521,9 @@ export function createDrizzleShiftFeedbackStore(
           // Anyone else than the agency reads their own, as the reports.
           const own = isAgency(reader) ? null : reader.memberId;
           if (!isAgency(reader) && own === null)
-            return { feedbacks: [], accounts: [], members: [], missing: [] };
+            return { feedbacks: [], accounts: [], members: [], missing: [], reportIncidents: [] };
           const feedbacks: (StoredShiftFeedback & { shiftStartsAt: Date; shiftEndsAt: Date })[] = [];
+          const reportIncidents: StoredReportIncident[] = [];
           const accounts: StoredAccount[] = [];
           for (const creatorId of creatorIds) {
             // A manager reads the creators of his list only, as the reports (Sécurité, #992); the owner reads all.
@@ -533,7 +547,10 @@ export function createDrizzleShiftFeedbackStore(
               shiftEndsAt: row.shiftEndsAt,
             }));
             feedbacks.push(...read);
-            const accountIds = [...new Set(read.map((one) => one.platformAccountId))];
+            // Without a period, the reports' incidents still open too (recette L08-A01), under the same rights.
+            const fromReports = period === null ? await openReportIncidents(tx, own) : [];
+            reportIncidents.push(...fromReports);
+            const accountIds = [...new Set([...read, ...fromReports].map((one) => one.platformAccountId))];
             if (accountIds.length > 0) {
               const found = await tx
                 .select(accountColumns)
@@ -560,7 +577,7 @@ export function createDrizzleShiftFeedbackStore(
             accounts.push(...found.map((row) => StoredAccountSchema.parse(row)));
           }
           const memberIds = [
-            ...new Set([...feedbacks.map((one) => one.memberId), ...missing.map((one) => one.memberId)]),
+            ...new Set([...feedbacks, ...missing, ...reportIncidents].map((one) => one.memberId)),
           ];
           const members =
             memberIds.length === 0
@@ -571,6 +588,9 @@ export function createDrizzleShiftFeedbackStore(
             accounts,
             members: members.map(toMember),
             missing,
+            reportIncidents: reportIncidents.toSorted(
+              (a, b) => b.createdAt.getTime() - a.createdAt.getTime() || a.id.localeCompare(b.id),
+            ),
           };
         },
         SNAPSHOT_READ,
@@ -611,18 +631,76 @@ export function createDrizzleShiftFeedbackStore(
   };
 }
 
-/** `scheduling.notify_incident` for a feedback with an incident, once its transaction commits; one per feedback. */
-async function enqueueIncidentNotice(
+const reportSeenAt = sql`(select min(s.said_at) from shift_report_incident_steps s where s.shift_report_id = ${shiftReports.id})`;
+const reportResolvedAt = sql`(select s.said_at from shift_report_incident_steps s where s.shift_report_id = ${shiftReports.id} and s.step = 'resolved')`;
+
+const ReportIncidentRowSchema = z.object({
+  id: ShiftReportIdSchema,
+  shiftId: ShiftIdSchema,
+  creatorId: CreatorIdSchema,
+  platformAccountId: PlatformAccountIdSchema,
+  memberId: TeamMemberIdSchema,
+  period: PayPeriodSchema,
+  incident: z.string(),
+  createdAt: z.date(),
+  // Read through a subquery: Postgres gives the instant back as text there.
+  incidentSeenAt: z.coerce.date().nullable(),
+  incidentResolvedAt: z.coerce.date().nullable(),
+  shiftStartsAt: z.date(),
+  shiftEndsAt: z.date(),
+});
+
+/**
+ * The incidents of the creator in scope's end-of-shift reports not « Réglé » yet (recette L08-A01): a report's own,
+ * never a correction's; `own`, only that member's. The reports' policies decide what is read.
+ */
+async function openReportIncidents(tx: Transaction, own: string | null): Promise<StoredReportIncident[]> {
+  const rows = await tx
+    .select({
+      id: shiftReports.id,
+      shiftId: shiftReports.shiftId,
+      creatorId: shiftReports.creatorId,
+      platformAccountId: shiftReports.platformAccountId,
+      memberId: shiftReports.memberId,
+      period: shiftReports.period,
+      incident: shiftReports.incident,
+      createdAt: shiftReports.createdAt,
+      incidentSeenAt: reportSeenAt,
+      incidentResolvedAt: reportResolvedAt,
+      shiftStartsAt: shifts.startsAt,
+      shiftEndsAt: shifts.endsAt,
+    })
+    .from(shiftReports)
+    .innerJoin(shifts, eq(shifts.id, shiftReports.shiftId))
+    .where(
+      and(
+        sql`${shiftReports.correctsId} is null and ${shiftReports.incident} is not null and ${reportResolvedAt} is null`,
+        own === null ? undefined : eq(shiftReports.memberId, own),
+      ),
+    );
+  return rows.map((row) => ReportIncidentRowSchema.parse(row));
+}
+
+/**
+ * `scheduling.notify_incident` for a feedback or a report (recette L08-A01) with an incident, once its transaction
+ * commits; one per feedback or report.
+ */
+export async function enqueueIncidentNotice(
   tx: Transaction,
-  shiftFeedbackId: ShiftFeedbackId,
+  source: IncidentSource,
   creatorId: CreatorId,
 ): Promise<void> {
+  const payload = JOB_PAYLOADS['scheduling.notify_incident'].parse(
+    source.kind === 'feedback'
+      ? { shiftFeedbackId: source.id, creatorId }
+      : { shiftReportId: source.id, creatorId },
+  );
   await tx.execute(
     sql`select public.enqueue_job(
       task => 'scheduling.notify_incident',
-      payload => ${JSON.stringify({ shiftFeedbackId, creatorId })}::jsonb,
+      payload => ${JSON.stringify(payload)}::jsonb,
       max_attempts => ${JOB_MAX_ATTEMPTS['scheduling.notify_incident']}::int,
-      job_key => ${`scheduling.notify_incident:${shiftFeedbackId}`},
+      job_key => ${`scheduling.notify_incident:${source.id}`},
       job_key_mode => 'preserve_run_at'
     )`,
   );

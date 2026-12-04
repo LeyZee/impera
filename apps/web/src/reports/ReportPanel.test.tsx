@@ -623,6 +623,23 @@ describe('Mes rapports', () => {
     expect(await screen.findByRole('dialog', { name: 'Corriger mon rapport' })).toBeTruthy();
   });
 
+  it('says a validated report’s incident and where the agency stands on it (L08-A01)', async () => {
+    served.reports = [
+      report({
+        status: 'validated',
+        reviewedAt: '2026-10-26T08:00:00.000Z',
+        incident: 'Coupure de connexion inventée',
+        incidentSeenAt: '2026-10-26T07:00:00.000Z',
+      }),
+    ];
+    renderPage();
+    fireEvent.click(await screen.findByText('Tous mes rapports'));
+    fireEvent.click(await screen.findByRole('button', { name: /Validé/u }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mon rapport' });
+    expect(dialog.textContent).toContain('Coupure de connexion inventée');
+    expect(within(dialog).getByRole('list', { name: 'Incident : Vu' })).toBeTruthy();
+  });
+
   it('writes the true minus sign in a correction, as its hint and its estimate do (captures of #591)', async () => {
     served.reports = [report({ status: 'validated', reviewedAt: '2026-10-26T08:00:00.000Z' })];
     renderPage();

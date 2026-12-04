@@ -49,6 +49,7 @@ import {
   ShiftReportExists,
   ShiftReportForbidden,
   ShiftReportInvalid,
+  ShiftIncidentForbidden,
   ShiftReportNotFound,
   ShiftReportValidated,
 } from '../domain/errors';
@@ -72,6 +73,7 @@ import {
 import { DEFAULT_SCHEDULING_SETTINGS } from '../domain/shifts';
 import { addMinutes, wallClockToInstant } from '../domain/time';
 
+import { enqueueIncidentNotice } from './feedback-store';
 import type { EnqueuePayRecalculation } from './pay-reads';
 import { checkOf, checkSettingsIn, type ShiftSalesReader } from './report-check';
 import {
@@ -96,6 +98,7 @@ const {
   platformAccounts,
   salesFeedCursors,
   schedulingSettings,
+  shiftReportIncidentSteps,
   shiftReports,
   shifts,
   teamMembers,
@@ -106,6 +109,10 @@ const {
  * them all, so the reports a person still has to decide (a gap, a member not linked) never hide a newer one.
  */
 const CHECK_PAGE = 200;
+
+/** When its incident was first looked at: « Vu », or « Réglé » said straight away (recette L08-A01). */
+const incidentSeenAt = sql`(select min(s.said_at) from shift_report_incident_steps s where s.shift_report_id = ${shiftReports.id})`;
+const incidentResolvedAt = sql`(select s.said_at from shift_report_incident_steps s where s.shift_report_id = ${shiftReports.id} and s.step = 'resolved')`;
 
 const reportColumns = {
   id: shiftReports.id,
@@ -130,6 +137,8 @@ const reportColumns = {
   explanation: shiftReports.explanation,
   reviewCheck: shiftReports.reviewCheck,
   createdAt: shiftReports.createdAt,
+  incidentSeenAt,
+  incidentResolvedAt,
 };
 
 const ReportRowSchema = z.object({
@@ -156,6 +165,9 @@ const ReportRowSchema = z.object({
   /** Parsed by `checkOf` through `ReviewCheckSchema`, once validated. */
   reviewCheck: z.unknown(),
   createdAt: z.date(),
+  // Read through a subquery: Postgres gives the instant back as text there.
+  incidentSeenAt: z.coerce.date().nullable(),
+  incidentResolvedAt: z.coerce.date().nullable(),
 });
 
 /** A report as stored, before its check against the platform is attached (`withChecks`). */
@@ -499,6 +511,10 @@ export function createDrizzleShiftReportStore(
           { kind: 'shift_report', id: report.id },
           { period, byAgency },
         );
+        // An incident tells the owner and the managers at once, as the mini feedback's (recette L08-A01).
+        if (!correcting && report.incident !== null) {
+          await enqueueIncidentNotice(tx, { kind: 'report', id: report.id }, shift.creatorId);
+        }
         return { report: await reportAfterWrite(tx, report.id, now), created: true, reader };
       });
     },
@@ -561,6 +577,36 @@ export function createDrizzleShiftReportStore(
           { kind: 'shift_report', id },
           { version: report.version + 1 },
         );
+        // An incident said or changed on the report tells the agency, as at its making (recette L08-A01).
+        if (report.correctsId === null && next.incident !== null && next.incident !== report.incident) {
+          await enqueueIncidentNotice(tx, { kind: 'report', id }, report.creatorId);
+        }
+        return { report: await reportAfterWrite(tx, id, now), reader };
+      }),
+
+    stepIncident: (actor, id, step, now) =>
+      inReportCreator(id, actor.userId, async (tx, reader) => {
+        const report = await readReport(tx, id);
+        if (report?.correctsId !== null || report.incident === null) throw new ShiftReportNotFound();
+        // A manager off the creator's list is told nothing exists (Sécurité, #992), as for a feedback.
+        if (reader.scope === 'agency' && !(await onCreatorList(tx, actor.userId, report.creatorId))) {
+          throw new ShiftReportNotFound();
+        }
+        if (report.memberId === reader.memberId || !isAgency(reader)) throw new ShiftIncidentForbidden();
+        const already = step === 'resolved' ? report.incidentResolvedAt : report.incidentSeenAt;
+        if (already === null) {
+          await tx
+            .insert(shiftReportIncidentSteps)
+            .values({ shiftReportId: id, creatorId: report.creatorId, step, saidBy: actor.userId })
+            .onConflictDoNothing();
+          await audit(
+            tx,
+            actor,
+            step === 'resolved' ? 'shift_incident.resolved' : 'shift_incident.seen',
+            { kind: 'shift_report', id },
+            { period: report.period },
+          );
+        }
         return { report: await reportAfterWrite(tx, id, now), reader };
       }),
 
