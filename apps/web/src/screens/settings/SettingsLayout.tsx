@@ -153,8 +153,12 @@ export function SettingsLayout(): JSX.Element {
   }));
   // An address under Réglages that leads nowhere (recette 04/12, L07-13): said in the section's place, under one title,
   // and on a phone too, where the list alone would read as if the link had opened Réglages.
+  // The router then matches Réglages alone, its deepest route short of the address (as the shell reads it, NAV-01).
   const lost = useRouterState({
-    select: (state) => state.matches.some((match) => match.status === 'notFound'),
+    select: (state) => {
+      const deepest = (state.matches.at(-1)?.pathname ?? '').replace(/\/+$/u, '');
+      return deepest === '/reglages' && state.location.pathname.replace(/\/+$/u, '') !== '/reglages';
+    },
   });
   const open = lost ? LOST : openItem(pathname);
   // « Se déconnecter » lives in the account's menu, on the phone too (NAV-02, NAV-04).
