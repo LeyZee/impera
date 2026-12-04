@@ -107,6 +107,7 @@ describe('the rail of each role', () => {
       'À répondre',
       'Entraîner',
       'Créatrices',
+      'Publications',
       'Équipe',
       'Paie',
       'Trafic',

@@ -28,6 +28,7 @@ export type NavIconName =
   | 'compass'
   | 'clapper'
   | 'traffic'
+  | 'publish'
   | 'heart'
   | 'help';
 
@@ -49,6 +50,15 @@ const PEOPLE = (
 );
 
 const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
+  // Publications: a megaphone, what is announced to the world (maquette du 03/12); its two waves go out.
+  publish: (
+    <>
+      <path d="M3.5 10v4a1.5 1.5 0 0 0 1.5 1.5h2L14 20V4L7 8.5H5A1.5 1.5 0 0 0 3.5 10z" />
+      <path d="M7.5 15.5 9 21" />
+      <path className="nav-wave-a" d="M17.5 9.2a4 4 0 0 1 0 5.6" />
+      <path className="nav-wave-b" d="M20 6.8a7.5 7.5 0 0 1 0 10.4" />
+    </>
+  ),
   // Trafic: a chain link, its two halves closing on each other (ADR 0134 § 9).
   traffic: (
     <>

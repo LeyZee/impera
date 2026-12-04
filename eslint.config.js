@@ -74,6 +74,9 @@ const MODULE_DEPENDENCIES = {
   // ADR 0026, 0105: a second door on the modules' commands. Lot a so far: its pure rules and its own accesses
   // (`mcp_grants`); the modules it reads join this list with the tools' wiring.
   mcp: [],
+  // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
+  // plugs (`PublicationsSource`), so it imports no module.
+  publications: [],
 };
 
 const moduleNames = Object.keys(MODULE_DEPENDENCIES);
