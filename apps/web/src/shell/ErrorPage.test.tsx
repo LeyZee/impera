@@ -49,6 +49,7 @@ describe('ErrorPage (recette 16/11, CHT-06)', () => {
       routedCreatorIds: [],
       shiftCreatorIds: [],
       preferences: { sounds: true },
+      viewAs: null,
       role: 'operator',
       team: { role: 'chatter', status: 'active' },
       teamScope: 'self',

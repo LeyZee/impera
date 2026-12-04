@@ -18,6 +18,7 @@ const base: Me = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 beforeEach(() => {
@@ -49,6 +50,34 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     expect(screen.getByText('Installe l’extension Impera')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Commencer par l’extension' }));
     expect(onGo).toHaveBeenCalledWith('/aide/extension');
+  });
+
+  it('says the next shift, never « premier », an account having maybe worked already (recette L05-171)', async () => {
+    const next = {
+      id: '0199f2a0-0000-7000-8000-0000000000f1',
+      creatorId: '0199f2a0-0000-7000-8000-0000000000c1',
+      platformAccountId: '0199f2a0-0000-7000-8000-0000000000a1',
+      memberId: '0199f2a0-0000-7000-8000-0000000000e1',
+      startsAt: '2026-10-28T23:00:00Z',
+      endsAt: '2026-10-29T05:00:00Z',
+      templateId: null,
+      stoppedAt: null,
+      checkedInAt: null,
+      creatorName: 'Lina Test',
+      platform: 'reveal',
+      handle: 'lina',
+      accessStartsAt: '2026-10-28T22:45:00Z',
+      accessEndsAt: '2026-10-29T05:15:00Z',
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(new Response(JSON.stringify({ current: null, next, ended: null }), { status: 200 })),
+      ),
+    );
+    show(base, 'chatter');
+    expect(await screen.findByText(/^Ton prochain shift/u)).toBeTruthy();
+    expect(screen.queryByText(/Ton premier shift/u)).toBeNull();
   });
 
   it('gives the model her three settings, and opens her day', () => {

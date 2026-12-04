@@ -18,6 +18,7 @@ const base: Omit<Me, 'role' | 'team' | 'teamScope'> = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const AUDIENCES: readonly HelpAudience[] = ['owner', 'manager', 'chatter', 'creator'];
 const PEOPLE: Readonly<Record<HelpAudience, Me>> = {

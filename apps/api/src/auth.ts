@@ -30,14 +30,16 @@ import {
   TeamMembershipSchema,
   UserIdSchema,
   UserRoleSchema,
+  VIEW_AS_HEADER,
   type CurrentUser,
   type Me,
   type PasskeyErrorCode,
   type SecondFactorCode,
   type UserRole,
+  type ViewAsState,
   limitKeyOf,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withMember, type Database } from '@impera/db';
+import { and, eq, requestMode, schema, sql, withMember, type Database } from '@impera/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, isAPIError } from 'better-auth/api';
@@ -76,6 +78,11 @@ declare module 'fastify' {
     user: CurrentUser | null;
     /** The team membership `requireRole` already read for an operator, so `/v1/me` does not read it twice. */
     membership: Membership | null;
+    /**
+     * The view this request is served in (« Voir comme », EQ-19): `user` and `membership` are then the member's whose
+     * screen is read, and the request writes nothing. `null` outside a view.
+     */
+    viewAs: ViewAsState | null;
   }
 }
 
@@ -653,12 +660,124 @@ async function currentUser(
   shiftCreators: ShiftCreators,
   request: FastifyRequest,
   reply?: FastifyReply,
-): Promise<{ user: CurrentUser; membership: Membership | null; secondFactorEnabled: boolean } | null> {
+): Promise<SignedIn | null> {
   const result = await sessionOf(auth, db, request, new Date(), reply);
   if (result === null) return null;
   const signedIn = await userOf(db, shiftCreators, result.user);
   if (signedIn === null) return null;
-  return { ...signedIn, secondFactorEnabled: result.user.twoFactorEnabled === true };
+  return {
+    ...signedIn,
+    sessionId: result.session.id,
+    secondFactorEnabled: result.user.twoFactorEnabled === true,
+  };
+}
+
+/** The account a session belongs to, as itself: never the member whose screen it may be reading. */
+interface SignedIn {
+  readonly sessionId: string;
+  readonly user: CurrentUser;
+  readonly membership: Membership | null;
+  readonly secondFactorEnabled: boolean;
+}
+
+/**
+ * The account signed in on this request, whatever view its session is in (EQ-19): what opening and leaving a view
+ * read, since `request.user` is the member's while the view lasts. 401 without a session, 403 before the second factor.
+ */
+export async function viewerSessionOf(
+  auth: Auth,
+  db: Database,
+  shiftCreators: ShiftCreators,
+  request: FastifyRequest,
+): Promise<SignedIn> {
+  const session = await currentUser(auth, db, shiftCreators, request);
+  if (session === null) throw new SessionUnauthenticated();
+  if (!session.secondFactorEnabled) throw new SecondFactorRequired();
+  return session;
+}
+
+/** A view open on a session: the member as his own session would read him now, and what `/v1/me` says of the view. */
+interface SeenScreen {
+  readonly actor: ResolvedActor;
+  readonly state: ViewAsState;
+}
+
+/**
+ * The view open on a session, if any (`createViewReader`, EQ-19). It applies the rule again at each call and ends a
+ * view that no longer holds, so `null` is the answer for « no view » and for « no longer ».
+ */
+export type ViewReader = (
+  sessionId: string,
+  viewer: { readonly user: CurrentUser; readonly membership: Membership | null },
+) => Promise<SeenScreen | null>;
+
+/** Anything but a read asked from inside a view, or a read of what a view never shows. */
+class ViewAsReadOnly extends DomainError {
+  constructor() {
+    super('view_as_read_only_forbidden', 'Lecture seule : tu regardes l’écran d’un membre');
+  }
+}
+
+/**
+ * The page names a view that is no longer open on its session (over, revoked, closed by the job, or another one): it is
+ * served nothing, neither as the member nor as the viewer, and goes back to the viewer's account on its own.
+ */
+class ViewAsGone extends DomainError {
+  constructor() {
+    super('view_as_gone', 'La vue est terminée : retour à ton compte');
+  }
+}
+
+/** The view the page believes it is in, from `VIEW_AS_HEADER`, or `null` when it names none. */
+function namedViewOf(request: FastifyRequest): string | null {
+  const named = request.headers[VIEW_AS_HEADER];
+  if (named === undefined) return null;
+  // Sent twice, or empty: no view it can be, refused like a view that ended.
+  return typeof named === 'string' ? named : '';
+}
+
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * The sections a view shows (EQ-19), by the first segment of the route: what a chatter's or a manager's screens read,
+ * and nothing else. A list of what is allowed, not of what is refused: a section added tomorrow stays closed to a view
+ * until it is named here. His sign-in, his notifications and every setting are never in it.
+ */
+const SHOWN_IN_A_VIEW: ReadonlySet<string> = new Set([
+  'me',
+  'conversations',
+  'fans',
+  'creators',
+  'dashboard',
+  'scheduling',
+  'payroll',
+  'rewards',
+  'team',
+  'alerts',
+  'trends',
+  'script-structures',
+  'publications',
+  'creator-messages',
+  'search',
+]);
+
+/**
+ * What a view never shows even inside those sections: a file that leaves the screen (a PDF, an export, a CSV, an
+ * archive, a media, a preview), and the member's own papers (his contractor file and its documents). A view reads the
+ * screen, never what could be taken away from it.
+ */
+const NEVER_IN_A_VIEW: readonly RegExp[] = [
+  /\/(pdf|file|export|script-export|archive|media|preview|thumbnail)$/u,
+  /\.csv$/u,
+  /^\/v1\/payroll\/(contractors|accounting)(\/|$)/u,
+];
+
+/** Whether a request may be served inside a view: a read of a section the list names, never a file that leaves. */
+export function isShownInAView(method: string, route: string): boolean {
+  if (!READS.has(method)) return false;
+  const [, version, section] = route.split('/');
+  if (version !== 'v1' || section === undefined || !SHOWN_IN_A_VIEW.has(section)) return false;
+  return !NEVER_IN_A_VIEW.some((never) => never.test(route));
 }
 
 /** The columns of `user` that `/v1/me` starts from. */
@@ -691,7 +810,15 @@ async function userOf(
   const member = await membership(db, user.id);
   // A session still open when the member left is refused at its next request (ADR 0023), even before it is revoked.
   if (member.team?.status === 'left') return null;
-  if (member.team === null || member.teamScope !== 'self') return { user, membership: member };
+  // An agency account with no team record is no role of its own (Charles, 04/12/2026): it reads no creator until the
+  // owner gives it its place in the team, as a manager or a chatter.
+  if (member.team === null) {
+    return {
+      user: { ...user, creatorIds: [], routedCreatorIds: [], shiftCreatorIds: [] },
+      membership: member,
+    };
+  }
+  if (member.teamScope !== 'self') return { user, membership: member };
   // Away (on leave, sick, travelling, suspended), he reads no conversation at all, not even one still routed to him:
   // the job `conversation.release_unavailable` hands those back within the minute (EQ-13, Charles's « oui » of 01/11).
   if (member.team.status !== 'active') {
@@ -726,12 +853,33 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
  * whatever its role (ADR 0046 § 1: the activation is the only way in); a session with another role → 403
  * (security.md §6).
  */
-export function createRequireRole(auth: Auth, db: Database, shiftCreators: ShiftCreators): RequireRole {
+export function createRequireRole(
+  auth: Auth,
+  db: Database,
+  shiftCreators: ShiftCreators,
+  views: ViewReader,
+): RequireRole {
   return (...roles) =>
     async (request, reply) => {
-      const session = await currentUser(auth, db, shiftCreators, request, reply);
-      if (session === null) throw new SessionUnauthenticated();
-      if (!session.secondFactorEnabled) throw new SecondFactorRequired();
+      const own = await currentUser(auth, db, shiftCreators, request, reply);
+      if (own === null) throw new SessionUnauthenticated();
+      if (!own.secondFactorEnabled) throw new SecondFactorRequired();
+      // « Voir comme » (EQ-19): while a view is open on this session, the request is the member's, read only. Decided
+      // here, from the server's row, for every guarded route at once: no route chooses, no parameter asks.
+      const seen = await views(own.sessionId, own);
+      // The page still shows a view that ended in between: never its own rights under a band that says otherwise.
+      const believed = namedViewOf(request);
+      if (believed !== null && believed !== seen?.state.viewId) throw new ViewAsGone();
+      if (seen !== null) {
+        if (!isShownInAView(request.method, request.routeOptions.url ?? request.url))
+          throw new ViewAsReadOnly();
+        // From here every query of the request runs read only (`requestMode`): Postgres refuses a write whatever the
+        // code. Without the request's mode nothing could hold that promise, so the view answers nothing.
+        const mode = requestMode.getStore();
+        if (mode === undefined) throw new Error('a view is served only inside the request mode');
+        mode.readOnly = true;
+      }
+      const session = seen === null ? own : { user: seen.actor.user, membership: seen.actor.membership };
       if (!roles.includes(session.user.role)) throw new RoleForbidden();
       // An operator, chatter or manager alike, reaches only the creators of his list, on every route that names one in
       // its path: her content, her ideas, her suggestions, her scripts (Charles, recette 05/11, reco 8). His team role
@@ -745,6 +893,7 @@ export function createRequireRole(auth: Auth, db: Database, shiftCreators: Shift
       }
       request.user = session.user;
       request.membership = session.membership;
+      request.viewAs = seen?.state ?? null;
     };
 }
 
@@ -962,6 +1111,7 @@ export async function meOf(db: Database, shiftCreators: ShiftCreators, row: Acco
     ...signedIn.user,
     ...(signedIn.membership ?? (await membership(db, signedIn.user.id))),
     preferences: await preferencesOf(db, signedIn.user.id),
+    viewAs: null,
   };
 }
 
@@ -1028,10 +1178,12 @@ export function createAuthRoutes(
   requireRole: RequireRole,
   logger: Logger,
   shiftCreators: ShiftCreators,
+  views: ViewReader,
 ): FastifyPluginAsyncZod {
   return (app) => {
     app.decorateRequest('user', null);
     app.decorateRequest('membership', null);
+    app.decorateRequest('viewAs', null);
 
     // Both fail closed (security.md): if the counters cannot be read, a refusal (503) beats a burst of passwords.
     const perIp = {
@@ -1676,6 +1828,7 @@ export function createAuthRoutes(
           ...request.user,
           ...(request.membership ?? (await membership(db, request.user.id))),
           preferences: await preferencesOf(db, request.user.id),
+          viewAs: request.viewAs,
         };
       },
     );
@@ -1738,13 +1891,17 @@ export function createAuthRoutes(
     // The dashboard's first read (recette 05/11, SEC-13): 200 with or without a session, so that every public page
     // does not log « 401 » in the console. It opens nothing: the guarded routes still refuse on their own.
     app.get('/session', { schema: { response: { 200: DashboardSessionSchema } } }, async (request, reply) => {
-      const session = await currentUser(auth, db, shiftCreators, request, reply);
-      if (session === null) return { state: 'signed_out' as const };
-      if (!session.secondFactorEnabled) return { state: 'second_factor_required' as const };
+      const own = await currentUser(auth, db, shiftCreators, request, reply);
+      if (own === null) return { state: 'signed_out' as const };
+      if (!own.secondFactorEnabled) return { state: 'second_factor_required' as const };
+      // In a view (EQ-19) the dashboard starts as the member's: the same `Me` his own session would read.
+      const seen = await views(own.sessionId, own);
+      const session = seen === null ? own : { user: seen.actor.user, membership: seen.actor.membership };
       const me = {
         ...session.user,
         ...(session.membership ?? (await membership(db, session.user.id))),
         preferences: await preferencesOf(db, session.user.id),
+        viewAs: seen?.state ?? null,
       };
       return { state: 'signed_in' as const, me, firstSteps: await firstStepsOf(db, session.user.id) };
     });

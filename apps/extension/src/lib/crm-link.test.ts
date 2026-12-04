@@ -15,6 +15,7 @@ const ME: Me = {
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 const SIGNED_IN: CrmSession = { kind: 'signed_in', me: ME };
