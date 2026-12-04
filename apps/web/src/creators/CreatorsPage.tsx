@@ -537,9 +537,11 @@ export function CreatorsPage({
     const bar = viewsRef.current;
     const on = bar?.querySelector<HTMLElement>('[aria-checked="true"]');
     if (bar === null || on === null || on === undefined) return;
-    if (on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth || on.offsetLeft < bar.scrollLeft)
-      bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
-  }, [shown]);
+    const box = bar.getBoundingClientRect();
+    const one = on.getBoundingClientRect();
+    if (one.right > box.right || one.left < box.left)
+      bar.scrollLeft += one.left - box.left - (box.width - one.width) / 2;
+  }, [shown, switchShown, views.length]);
 
   const lead = isOwner
     ? 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'

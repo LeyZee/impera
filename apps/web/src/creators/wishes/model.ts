@@ -7,7 +7,7 @@ import {
   type FanWishesSetting,
 } from '@impera/contracts';
 
-import { amountOf } from '@/screens/sales/view';
+import { euros } from '@/screens/dashboard/agency/view';
 
 /** The tiers the owner picks from, rising. */
 export const WISH_TIERS: readonly FanWishTier[] = ['payer', 'good', 'very_good', 'whale'];
@@ -21,7 +21,7 @@ export const WISH_TIER_LABELS: Readonly<Record<FanWishTier, string>> = {
 /** The tone of the screen's one sentence: green for an idea, amber for a setting missing, neutral otherwise. */
 export type WishTone = 'ok' | 'warn' | 'quiet';
 
-const money = (minor: number): string => amountOf(Math.round(minor / 100) * 100, 'EUR');
+const money = (minor: number): string => euros(Math.round(minor / 100) * 100);
 
 /** An envie between French quotes, the spaces unbreakable: the closing « » » never starts a line on a phone. */
 export const quoted = (label: string): string => `«\u00a0${label}\u00a0»`;
