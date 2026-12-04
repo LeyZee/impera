@@ -436,7 +436,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     fireEvent.change(await screen.findByLabelText('Surnom'), { target: { value: 'Elenaa' } });
-    expect(screen.getByText(/à changer dans Heures d’activité/u)).toBeDefined();
+    expect(screen.getByText(/à changer dans l’onglet Lyah/u)).toBeDefined();
     fireEvent.click(screen.getByRole('tab', { name: /Réglages de Lyah/u }));
     fireEvent.click(await screen.findByRole('link', { name: 'Réglages › Alertes' }));
     await screen.findByText('Tes modifications ne sont pas enregistrées.');

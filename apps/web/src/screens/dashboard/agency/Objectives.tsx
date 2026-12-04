@@ -246,6 +246,24 @@ function ObjectiveRow({
   );
 }
 
+/**
+ * Under the agency's line (Charles, 04/12, L01-51): its objective is the sum of the creators', and a creator without
+ * one is named, her sales out of the agency's gauge, so a partial objective is never read as the whole agency's.
+ */
+export function agencyObjectiveNote(objectives: Objectives, names: ReadonlyMap<string, string>): string {
+  if (objectives.objectiveMinor === null)
+    return 'L’objectif de l’agence est la somme de ceux des créatrices : fixe le leur pour le voir.';
+  const without = objectives.creators
+    .filter((row) => row.objectiveMinor === null)
+    .map((row) => names.get(row.creatorId) ?? 'Une créatrice');
+  if (without.length === 0) return 'L’objectif de l’agence est la somme de ceux des créatrices.';
+  const who =
+    without.length === 1
+      ? `${without[0] ?? ''} n’a pas d’objectif : ses ventes ne comptent pas`
+      : `${without.slice(0, -1).join(', ')} et ${without.at(-1) ?? ''} n’ont pas d’objectif : leurs ventes ne comptent pas`;
+  return `L’objectif de l’agence est la somme de ceux des créatrices. ${who} dans celui de l’agence.`;
+}
+
 /** « Novembre 2026 · jour 16 sur 30 · interne à l’agence »: the card's subtitle, the month's day in it. */
 export function objectivesSub(objectives: Objectives): string {
   const day =
@@ -304,7 +322,7 @@ export function ObjectivesCard({
           />
         ))}
       </ul>
-      {several ? <p className="ins-goals__note">L’objectif de l’agence est la somme de ceux fixés.</p> : null}
+      {several ? <p className="ins-goals__note">{agencyObjectiveNote(objectives, names)}</p> : null}
     </div>
   );
 }

@@ -20,17 +20,25 @@ export async function forgetDevice(): Promise<void> {
  */
 export async function endSessionOnDevice(): Promise<void> {
   dropKept(true);
+  dropStaleWork();
+  try {
+    if (localStorage.getItem(KEPT_AT_KEY) === null) localStorage.setItem(KEPT_AT_KEY, String(Date.now()));
+  } catch {
+    // Storage blocked: nothing is kept.
+  }
   await Promise.all([dropCaches(), dropPushSubscription()]);
 }
 
 /**
- * Someone signed in on this device: the work kept for another account is forgotten, then this account owns what it
- * types from now on. Never throws.
+ * Someone signed in on this device: the work kept for another account, or kept longer than `KEPT_WORK_MS`, is
+ * forgotten, then this account owns what it types from now on. Never throws.
  */
 export function claimDevice(userId: string): void {
   try {
+    dropStaleWork();
     const owner = localStorage.getItem(OWNER_KEY);
     if (owner !== null && owner !== userId) dropWork();
+    localStorage.removeItem(KEPT_AT_KEY);
     localStorage.setItem(OWNER_KEY, userId);
   } catch {
     // Storage blocked: nothing is kept, nothing to hand over.
@@ -45,6 +53,13 @@ const AGENDA_PENDING_KEY = `${AGENDA_PREFIX}pending`;
 const REPORT_DRAFT_PREFIX = 'impera.report-draft.';
 /** The account the kept work belongs to (`claimDevice`). */
 const OWNER_KEY = 'impera.device-owner';
+/** When a session ran out with work kept (`endSessionOnDevice`), in milliseconds since the epoch. */
+const KEPT_AT_KEY = 'impera.device-kept-at';
+/**
+ * How long the work of a session that ran out waits for its account (relecture Sécurité, grande recette 04/12): past
+ * it, a device nobody signed in on again keeps nothing of it. A safety bound, not a setting of the method.
+ */
+const KEPT_WORK_MS = 3 * 24 * 3_600_000;
 
 const isWork = (key: string): boolean => key === AGENDA_PENDING_KEY || key.startsWith(REPORT_DRAFT_PREFIX);
 
@@ -65,7 +80,10 @@ function dropKept(keepWork = false): void {
       if (keepWork && isWork(key)) continue;
       if (prefixes.some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key);
     }
-    if (!keepWork) localStorage.removeItem(OWNER_KEY);
+    if (!keepWork) {
+      localStorage.removeItem(OWNER_KEY);
+      localStorage.removeItem(KEPT_AT_KEY);
+    }
   } catch {
     // Storage blocked: nothing was kept either.
   }
@@ -73,6 +91,21 @@ function dropKept(keepWork = false): void {
 
 function dropWork(): void {
   for (const key of keptKeys()) if (isWork(key)) localStorage.removeItem(key);
+}
+
+/** The work kept past `KEPT_WORK_MS` (or with an unreadable date) is forgotten, with whose it was. Never throws. */
+function dropStaleWork(): void {
+  try {
+    const keptAt = localStorage.getItem(KEPT_AT_KEY);
+    if (keptAt === null) return;
+    const at = Number(keptAt);
+    if (Number.isFinite(at) && Date.now() - at <= KEPT_WORK_MS) return;
+    dropWork();
+    localStorage.removeItem(OWNER_KEY);
+    localStorage.removeItem(KEPT_AT_KEY);
+  } catch {
+    // Storage blocked: nothing was kept either.
+  }
 }
 
 /** The prefixes of the app's copies, the one from before the rename included (`public/sw.js` keeps the same list). */

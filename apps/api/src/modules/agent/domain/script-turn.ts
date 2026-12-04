@@ -1,9 +1,11 @@
 import type { StepPriceTrace } from '@impera/contracts';
 
+import type { BranchChosenBy } from './branch-choice';
 import { sameEvening } from './policy';
 import type { ScriptReply } from './script-reply';
 import {
   applyScriptRunEvent,
+  branchViewOf,
   nextScriptStep,
   openScriptRun,
   paidWaiting,
@@ -28,7 +30,14 @@ export type ScriptJournalEvent =
       readonly type: 'script_step_sent' | 'script_step_opened' | 'script_step_refused';
       readonly stepIndex: number;
     }
-  | { readonly type: 'script_ended' };
+  | { readonly type: 'script_ended' }
+  /** The branch a step went by, when it has several (ADR 0112 § 7); after its `script_step_sent`. */
+  | {
+      readonly type: 'script_branch_taken';
+      readonly stepIndex: number;
+      readonly stepRef: string;
+      readonly chosenBy: BranchChosenBy;
+    };
 
 export interface ScriptTurnInput extends Omit<NextScriptStepInput, 'latest'> {
   /** His latest run as stored, open or ended; `null` when he never had one. */
@@ -104,13 +113,29 @@ const retired = (scriptRef: string): PlatformScriptView => ({
 const stamp = (run: ScriptRun): string =>
   JSON.stringify(run, (_, value: unknown) => (value instanceof Date ? value.toISOString() : value));
 
-/** The events that take `before` to `after` (§ 2): a bought step is the platform's sale, journaled by its connector. */
-function journalOf(before: ScriptRun | null, after: ScriptRun): ScriptJournalEvent[] {
+/** The branch the code chose for the step decided at this message (ADR 0112 § 7). */
+interface BranchTaken {
+  readonly stepIndex: number;
+  readonly chosenBy: BranchChosenBy;
+}
+
+/**
+ * The events that take `before` to `after` (§ 2): a bought step is the platform's sale, journaled by its connector. A
+ * branch is journaled only where the code chose it: one Reveal says a chatter sent is Reveal's, not a choice.
+ */
+function journalOf(before: ScriptRun | null, after: ScriptRun, taken?: BranchTaken): ScriptJournalEvent[] {
   const events: ScriptJournalEvent[] = before === null ? [{ type: 'script_started' }] : [];
   const known = new Map((before?.steps ?? []).map((step) => [step.stepIndex, step.outcome]));
   for (const step of after.steps) {
     const was = known.get(step.stepIndex);
     if (was === undefined) events.push({ type: 'script_step_sent', stepIndex: step.stepIndex });
+    if (was === undefined && step.stepRef !== undefined && taken?.stepIndex === step.stepIndex)
+      events.push({
+        type: 'script_branch_taken',
+        stepIndex: step.stepIndex,
+        stepRef: step.stepRef,
+        chosenBy: taken.chosenBy,
+      });
     if (was === step.outcome) continue;
     if (step.outcome === 'opened') events.push({ type: 'script_step_opened', stepIndex: step.stepIndex });
     if (step.outcome === 'refused') events.push({ type: 'script_step_refused', stepIndex: step.stepIndex });
@@ -154,6 +179,13 @@ function answersTonight(run: ScriptRun, input: ScriptTurnInput): boolean {
     sameEvening(input.now, waiting.sentAt, input.offer.limits.cooldownHours, input.offer.timeZone)
   );
 }
+
+/** The branch chosen for a step to send, when its step has several. */
+const takenOf = (step: {
+  readonly stepIndex: number;
+  readonly chosenBy?: BranchChosenBy;
+}): BranchTaken | undefined =>
+  step.chosenBy === undefined ? undefined : { stepIndex: step.stepIndex, chosenBy: step.chosenBy };
 
 const noStep = (decision: ScriptStepDecision): boolean =>
   decision.kind !== 'start' && decision.kind !== 'send_step';
@@ -212,7 +244,9 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   if (decision.kind === 'start' || (decision.kind === 'send_step' && latest !== null)) {
     const target = decision.kind === 'start' ? decision.script : (latest?.script ?? null);
     const base = decision.kind === 'start' ? openScriptRun(decision.step.scriptRef, now) : current;
-    const platformStep = target?.steps[decision.step.stepIndex];
+    const step = target?.steps[decision.step.stepIndex];
+    // The branch decided, as the catalogue lists it now (ADR 0112 § 12).
+    const platformStep = step === undefined ? undefined : branchViewOf(step, decision.step.stepRef);
     if (target === null || base === null || platformStep === undefined) {
       final = { kind: 'none', reason: 'no_script' };
     } else if (stepPriceCheck(decision.step, platformStep) === 'price_mismatch') {
@@ -222,12 +256,13 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
       const sent = applyScriptRunEvent(base, target, {
         type: 'step_sent',
         stepIndex: decision.step.stepIndex,
+        stepRef: decision.step.stepRef,
         at: now,
       });
       if (!sent.ok) {
         final = { kind: 'none', reason: 'no_script' };
       } else if (decision.kind === 'start') {
-        opened = { run: sent.run, events: journalOf(null, sent.run) };
+        opened = { run: sent.run, events: journalOf(null, sent.run, takenOf(decision.step)) };
         script = target;
       } else {
         current = sent.run;
@@ -237,7 +272,8 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   }
   if (final.kind === 'wait' && storedScript !== null && current !== null) {
     const waiting = paidWaiting(current);
-    const platformStep = waiting === undefined ? undefined : storedScript.steps[waiting.stepIndex];
+    const waitingStep = waiting === undefined ? undefined : storedScript.steps[waiting.stepIndex];
+    const platformStep = waitingStep === undefined ? undefined : branchViewOf(waitingStep, waiting?.stepRef);
     if (
       waiting !== undefined &&
       platformStep !== undefined &&
@@ -246,10 +282,19 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
       priceMismatch = { scriptRef: storedScript.scriptRef, stepIndex: waiting.stepIndex };
     }
   }
+  // No branch of the next step for him (ADR 0112 § 6): the run ends here, never played again with him.
+  if (final.kind === 'end' && final.status === 'no_branch' && current?.status === 'open') {
+    const stopped = applyScriptRunEvent(current, storedScript ?? retired(current.scriptRef), {
+      type: 'no_branch',
+      at: now,
+    });
+    if (stopped.ok) current = stopped.run;
+  }
+  const taken = final.kind === 'send_step' ? takenOf(final.step) : undefined;
   const changed = (after: ScriptRun | null): RunChange | null =>
     stored === null || after === null || stamp(stored) === stamp(after)
       ? null
-      : { run: after, events: journalOf(stored, after) };
+      : { run: after, events: journalOf(stored, after, taken) };
   const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
   return {
     decision: final,
