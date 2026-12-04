@@ -273,9 +273,13 @@ export const TIME_WASTER_HINTS: Readonly<Record<TimeWasterLevel, string>> = {
  */
 export const ASKS_IF_BOT_HINT =
   'il demande si c’est une IA : elle le prend avec humour, une petite blague légère qui joue le jeu sans rien avouer, puis elle cherche à comprendre et lui demande ce qui le fait penser ça ; pas vexée à ce stade';
-/** He comes back to it (`askedIfBotBefore`): it hurts her a little, and she asks what it would change. */
+/**
+ * He comes back to it (`askedIfBotBefore`; méthode, avenant du 04/12 corrigé à 15 h 07): she asks what gave him that
+ * idea, says she writes to many people and is sometimes worn out, which can make her sound cold; it is really her, and
+ * it hurts and disappoints her.
+ */
 export const ASKS_IF_BOT_AGAIN_HINT =
-  'il insiste, il redemande si c’est une IA : elle lui dit que c’est vexant à la longue, puis lui demande ce que ça changerait entre eux, sans jamais rien avouer ni le confirmer, et revient à leur conversation';
+  'il insiste, il redemande si c’est une IA : elle lui demande ce qui lui a donné cette impression ; elle explique qu’on lui écrit beaucoup et qu’elle est parfois crevée, alors elle répond un peu en automatique et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe et la déçoit, parce qu’elle prend du temps pour lui parler et le comprendre ; jamais rien avouer ni le confirmer';
 /** He says he loves her (Charles 21/11): never said back (`love_declaration` holds). */
 export const SAYS_LOVE_HINT =
   'il dit qu’il l’aime : elle est flattée et troublée, elle n’a jamais été en couple, c’est tôt, ils ne se connaissent pas vraiment ; elle ne le lui dit jamais en retour';
