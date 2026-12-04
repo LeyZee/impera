@@ -50,6 +50,7 @@ function setup(profileBioReadAt: Date | null) {
     get: () => Promise.resolve(held),
     sessionOf: unused,
     recordPoll: () => Promise.resolve(),
+    recordFirstRead: () => Promise.resolve(),
     recordProfileBio: (_creatorId, _id, bio) => {
       recorded.push(bio);
       return Promise.resolve();

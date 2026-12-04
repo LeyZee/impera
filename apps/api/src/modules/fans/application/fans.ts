@@ -25,12 +25,14 @@ import {
 } from '../domain/facts';
 import type {
   Fan,
+  FanSeniority,
   FanSighting,
   FanStore,
   FactStore,
   FlagStore,
   KeptLanguage,
   LanguageActor,
+  PlatformFanKey,
 } from '../domain/fan';
 import {
   withAgeDisputed,
@@ -65,6 +67,10 @@ const after = ({ flags, scope }: { flags: FanFlags; scope: TeamScope | null }): 
 
 export interface FansService {
   upsertFanByPlatformId(sighting: FanSighting): Promise<Fan>;
+  /** His seniority was never read on the platform and he is stored (« fan repris », 03/12/2026). */
+  seniorityUnread(key: PlatformFanKey): Promise<boolean>;
+  /** His seniority as read once on the platform: kept the first time only. */
+  recordSeniority(key: PlatformFanKey, seniority: FanSeniority): Promise<void>;
   /** His kept language (ADR 0168 § 3), `null` before any; 404 unknown. */
   language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
   /** Code read his language on his message: kept unless a person set it. */
@@ -178,6 +184,8 @@ export function createFansService(
 ): FansService {
   return {
     upsertFanByPlatformId: (sighting) => store.upsert(sighting, newId(FanIdSchema)),
+    seniorityUnread: (key) => store.seniorityUnread(key),
+    recordSeniority: (key, seniority) => store.recordSeniority(key, seniority, now()),
     getFan: (creatorId, id) => store.get(creatorId, id),
     language: (creatorId, fanId) => store.language(creatorId, fanId),
     keepDetectedLanguage: (creatorId, fanId, language) =>

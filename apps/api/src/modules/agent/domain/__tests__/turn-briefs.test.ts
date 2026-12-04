@@ -93,6 +93,15 @@ describe('the brief as code reshapes it', () => {
     expect(withinCursor(READ, steer, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
   });
 
+  it('asks a fan resumed his age by a detour when he goes too fast without it (fil Trous, 03/12)', () => {
+    const steer = { kind: 'steer_back', reason: 'age_unconfirmed' } as const;
+    expect(withinCursor(READ, steer, false, true).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed_resumed);
+    expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('par détour');
+    expect(withinCursor(READ, steer, true, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+    const early = { kind: 'steer_back', reason: 'too_early' } as const;
+    expect(withinCursor(READ, early, false, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+  });
+
   it('welcomes a flirt it may not take further, in code’s words', () => {
     const flirt: TurnReading = { ...READ, intent: 'flirt' };
     expect(withinCursor(flirt, { kind: 'no_opening' }, false)).toMatchObject({

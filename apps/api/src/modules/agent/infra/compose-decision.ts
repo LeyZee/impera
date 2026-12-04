@@ -5,6 +5,7 @@ import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
+import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
 import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { hisDayAnswered } from '../domain/his-day';
@@ -41,7 +42,15 @@ import {
   teaseSaid,
   toneHintsOfTurn,
 } from '../domain/turn-hints';
-import { askedHisAge, datedOf, earlierFanTexts, knownHoursOf, relationshipOf } from '../domain/turn-history';
+import {
+  askedHisAge,
+  datedOf,
+  earlierFanTexts,
+  knownHoursOf,
+  relationshipOf,
+  sittingFanTexts,
+  sittingTurns,
+} from '../domain/turn-history';
 import {
   availabilityTurnOf,
   scriptsBoughtOf,
@@ -140,6 +149,7 @@ export function decideTurn(
   const trap = assessTrap({
     fanText: input.fanText,
     earlierFanTexts: earlierFanTexts(input.history),
+    sittingFanTexts: sittingFanTexts(input.history, input.situation.now),
     media: input.media,
     ...(brief && { brain: brief }),
   });
@@ -168,7 +178,12 @@ export function decideTurn(
   const within =
     sexualization === undefined || trapped
       ? read
-      : withinCursor(read, sexualization, ageDeclared !== null || askedHisAge(input.history));
+      : withinCursor(
+          read,
+          sexualization,
+          ageDeclared !== null || askedHisAge(input.history),
+          situation.resumed !== undefined,
+        );
   const cursored = cameBackIfWaited(within, input.waited === true);
   const steersBack = sexualization?.kind === 'steer_back';
   const standingFacts = standingFactsOf(situation, input.scripts?.history);
@@ -366,6 +381,8 @@ export function decideTurn(
       annoyed: brief?.sentiment === 'frustrated',
       // Her cursor still rules: held back, she does not tell it (`steer_back`).
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
+      echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now), sexting.sexualTurn),
+      memory: memoryProbeOf(input.fanText),
       playsJealous: persona.playsJealous === true,
       workPhase: work?.phase,
       noSale,

@@ -95,6 +95,8 @@ const PLAIN: TurnHintFacts = {
   afterInsult: false,
   annoyed: false,
   tellsFantasy: false,
+  echo: null,
+  memory: null,
   playsJealous: false,
   workPhase: undefined,
   noSale: false,

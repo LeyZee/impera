@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import { CopyButton } from '@/auth/BackupCodesList';
 import {
   createCalendarLink,
   revokeCalendarLink,
@@ -10,6 +9,7 @@ import {
 } from '@/scheduling/api';
 import { feedAddresses, type FeedAddresses } from '@/scheduling/calendar-link';
 import { ERROR_MESSAGES } from '@/scheduling/model';
+import { CopyButton } from '@/shell/CopyButton';
 
 const MUTED = 'text-sm text-[var(--nv-ink-muted)]';
 const UNAVAILABLE = 'Le serveur ne répond pas. Réessaie dans un instant.';

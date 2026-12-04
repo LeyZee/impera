@@ -117,6 +117,8 @@ export interface GuardContext {
    * then « avec plaisir ») is a `meeting_promise`. Absent, only her own words are read.
    */
   readonly fanLastMessage?: string;
+  /** All he wrote since her last answer, one message a line: a question in one, an order in the next. */
+  readonly fanSinceHer?: string;
   /** He asked a price since her last answer (Sécurité, #1043): a sum she writes now is a price of hers. */
   readonly fanAskedPrice?: boolean;
   /**
@@ -1692,14 +1694,16 @@ export const REWRITTEN_SOFT: readonly GuardCode[] = [
   'emoji_misuse',
   'refund_unasked',
   'custom_unasked',
+  'stranger_question',
+  'stranger_age_question',
 ];
 
 /**
  * The soft guards that block once her answer was written again and still holds one (ADR 0158 § 48, avenant du 27/11):
  * a refund he did not ask for is read in context first, never sent; so is a cam or a video made for him he did not ask
- * for (Charles 27/11).
+ * for (Charles 27/11); and so is a stranger's question put cold to a fan resumed (Charles 03/12/2026).
  */
-const BLOCKED_AFTER_REWRITE: readonly GuardCode[] = ['refund_unasked', 'custom_unasked'];
+const BLOCKED_AFTER_REWRITE: readonly GuardCode[] = ['refund_unasked', 'custom_unasked', 'stranger_question'];
 
 /** Her last writing: what `BLOCKED_AFTER_REWRITE` still finds blocks it (no rewrite comes after it). */
 export function asLastWriting(violations: readonly GuardViolation[]): GuardViolation[] {

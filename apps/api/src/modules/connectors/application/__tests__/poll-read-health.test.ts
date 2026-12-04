@@ -50,6 +50,7 @@ function setup(
     listSyncable: unused,
     get: () => Promise.resolve(held),
     sessionOf: unused,
+    recordFirstRead: () => Promise.resolve(),
     recordPoll: (_c, _i, at) => {
       held = { ...held, lastPollAt: at, consecutiveErrors: 0, pausedUntil: null };
       return Promise.resolve();
