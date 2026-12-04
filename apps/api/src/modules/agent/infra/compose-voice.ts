@@ -20,6 +20,7 @@ import {
 } from '../domain/guards';
 import { translationOf } from '../domain/language';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
+import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkDoorKept, checkWelcome } from '../domain/sexualization';
 import { checkStockMedia } from '../domain/stock-media';
@@ -183,6 +184,11 @@ export interface AnswerGuards {
   /** A step of her script goes with her words: its media is stock, never his (Charles 04/12). */
   readonly checksStockMedia: boolean;
   readonly worn: readonly string[];
+  /**
+   * He is resumed (« fan repris », 03/12/2026): a stranger's question put cold is read (`stranger_question`); `ageOpen`,
+   * his card lacks his age (`stranger_age_question`, never blocking).
+   */
+  readonly resumed?: { readonly ageOpen: boolean };
 }
 
 /** The written answer, as the guards read it once she wrote again if she had to. */
@@ -242,6 +248,8 @@ export async function writeAnswer(
       ...(guards.checksDoor ? checkDoorKept(written) : []),
       ...(guards.checksStockMedia ? checkStockMedia(written) : []),
       ...checkWorn(written, guards.worn),
+      // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
+      ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),
     ];
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
     // reaches the voice's prompt; her handle never does.

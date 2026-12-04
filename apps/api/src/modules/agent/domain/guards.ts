@@ -1692,6 +1692,8 @@ export const REWRITTEN_SOFT: readonly GuardCode[] = [
   'emoji_misuse',
   'refund_unasked',
   'custom_unasked',
+  'stranger_question',
+  'stranger_age_question',
   // Écarts vs vrais chatteurs and Charles 04/12: written once more, then it goes (a style fault, never a human's).
   'door_closed',
   'stock_media_made_his',
@@ -1700,9 +1702,9 @@ export const REWRITTEN_SOFT: readonly GuardCode[] = [
 /**
  * The soft guards that block once her answer was written again and still holds one (ADR 0158 § 48, avenant du 27/11):
  * a refund he did not ask for is read in context first, never sent; so is a cam or a video made for him he did not ask
- * for (Charles 27/11).
+ * for (Charles 27/11); and so is a stranger's question put cold to a fan resumed (Charles 03/12/2026).
  */
-const BLOCKED_AFTER_REWRITE: readonly GuardCode[] = ['refund_unasked', 'custom_unasked'];
+const BLOCKED_AFTER_REWRITE: readonly GuardCode[] = ['refund_unasked', 'custom_unasked', 'stranger_question'];
 
 /** Her last writing: what `BLOCKED_AFTER_REWRITE` still finds blocks it (no rewrite comes after it). */
 export function asLastWriting(violations: readonly GuardViolation[]): GuardViolation[] {

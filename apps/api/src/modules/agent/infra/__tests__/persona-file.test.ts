@@ -17,6 +17,15 @@ const demo = (version: string) =>
     '2026-11-26',
   );
 
+describe('the demo read by the playground, the evals and the simulated fans', () => {
+  it('carries the invented resumed-fan settings', () => {
+    expect(demo('v0.8.0').resumedKyc).toEqual({
+      linesPerDay: 1,
+      detour: 'en passant, à propos d’autre chose',
+    });
+  });
+});
+
 describe('her close-only words and emoji streak, to the guards (Charles 26/11)', () => {
   it('carries them from her persona to the guards', () => {
     const settings = guardSettingsOf(demo('v0.7.0'));

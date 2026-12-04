@@ -2,6 +2,7 @@ import type {
   ConnectorCapabilities,
   ConnectorErrorCode,
   ConnectorEvent,
+  ConversationSeniority,
   ConversationSnapshot,
   CreatorNote,
   CreatorProfile,
@@ -56,6 +57,11 @@ export interface PlatformConnector {
    */
   /** `fanProfile`. */
   getFanProfile?(fanRef: ExternalRef): Promise<FanProfile>;
+  /**
+   * `fanProfile` too (« fan repris », 03/12/2026): his first subscription alone, read from the conversation's stats in
+   * one call; the poll reads it once per fan and keeps it. An unknown conversation fails with `not_found`.
+   */
+  getConversationSeniority?(conversationRef: ExternalRef): Promise<ConversationSeniority>;
   /** `fanNoteRead`: read live, never stored nor logged (ADR 0018 § 1). */
   getFanNote?(fanRef: ExternalRef): Promise<FanNote>;
   /**

@@ -1,5 +1,6 @@
 import type {
   ConnectorCapabilities,
+  ConversationSeniority,
   ConversationSnapshot,
   CreatorNote,
   CreatorProfile,
@@ -54,6 +55,7 @@ import {
   profileOf,
   scriptsOf,
   sentStepsOf,
+  seniorityOf,
   snapshotOf,
   transactionOf,
   vaultMediaOf,
@@ -515,6 +517,20 @@ export class RevealApiConnector implements PlatformConnector {
     return profileOf(
       item,
       await client.get('conversations.stats', REVEAL_ENDPOINTS['conversations.stats'].shape, conversationId),
+    );
+  }
+
+  /**
+   * `GET /conversations/:id/stats` alone (« fan repris », 03/12/2026): one call per fan, at his first read, then kept by
+   * the caller; never `conversations.get` as well.
+   */
+  async getConversationSeniority(conversationRef: ExternalRef): Promise<ConversationSeniority> {
+    return seniorityOf(
+      await this.session().get(
+        'conversations.stats',
+        REVEAL_ENDPOINTS['conversations.stats'].shape,
+        conversationRef.id,
+      ),
     );
   }
 

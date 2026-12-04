@@ -168,6 +168,9 @@ export async function composeTurn(
     // A step of her script goes with her words: its media is stock, shot for every fan (Charles 04/12).
     checksStockMedia: scriptStep !== undefined,
     worn: decided.worn,
+    ...(input.situation.resumed !== undefined && {
+      resumed: { ageOpen: input.situation.resumed.ageOpen },
+    }),
   });
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
 }
