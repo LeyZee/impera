@@ -15,7 +15,7 @@ import {
 import { countryName } from '@/lib/country';
 import { memberOf } from '@/lib/utils';
 import { platformName, type Unheld } from '@/scheduling/model';
-import { clockAt, mondayOf, readerZone, withFirstOfMonth } from '@/scheduling/time';
+import { clockAt, minuteOf, mondayOf, readerZone, withFirstOfMonth } from '@/scheduling/time';
 
 /**
  * Équipe › Membres, without React (EQ-01): who shows in which tab, how a status, a rate, a country and an invitation
@@ -400,3 +400,22 @@ export const removalLine = (removal: TeamPlatformRemoval, status: TeamMemberStat
     ? `Plus dans l’équipe ${platform}, ${here}`
     : `Retiré de ${platform} le ${noteDay(removal.removedAt)}, ${here}`;
 };
+
+/** A shift's start falls on a quarter hour (recette L02-24): never « 14 h 37 » in the planning. */
+const QUARTER = 15;
+
+/**
+ * Where a shift opened on an « À pourvoir » stretch starts: its own start, or for the créneau under way the next
+ * quarter hour from now (« maintenant » is 14 h 37, the shift starts at 14 h 45), the present minute when that quarter
+ * would reach its end.
+ */
+export function openStart(
+  open: { readonly from: Date; readonly now: boolean },
+  zone: string,
+  endMinute: number,
+): number {
+  const start = minuteOf(open.from, zone);
+  if (!open.now) return start;
+  const rounded = Math.ceil(start / QUARTER) * QUARTER;
+  return rounded < (endMinute === 0 ? 24 * 60 : endMinute) ? rounded : start;
+}

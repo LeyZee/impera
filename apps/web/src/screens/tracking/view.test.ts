@@ -202,7 +202,11 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
     expect(situationOf(conversation('1', { state: 'human', heldBy: 'other' }), true).label).toBe(
       'Un humain répond',
     );
-    expect(situationOf(conversation('1', { state: 'human' })).label).toBe('Un humain répond');
+    // A handoff nobody took: nobody answers him yet (recette L02-13).
+    expect(situationOf(conversation('1', { state: 'human', heldBy: null })).label).toBe('Personne ne répond');
+    expect(situationOf(conversation('1', { state: 'human', heldBy: 'other' })).label).toBe(
+      'Un humain répond',
+    );
   });
 
   it('puts another person’s hand with the quiet ones for a chatter, never a handoff nobody took (EQ-13)', () => {
@@ -270,6 +274,16 @@ describe('parseTrackingSearch', () => {
       conversation: id,
       creatrice: creator,
     });
+  });
+});
+
+describe('parseTrackingSearch and « À répondre » (recette 04/12, L07-11)', () => {
+  it('keeps the line open beside the list, only with its creator and only as ids', () => {
+    const fan = '0192f3a0-0000-7000-8000-000000000001';
+    const creator = '0192f3a0-0000-7000-8000-0000000000a1';
+    expect(parseTrackingSearch({ fan, creatrice: creator })).toEqual({ fan, creatrice: creator });
+    expect(parseTrackingSearch({ fan })).toEqual({});
+    expect(parseTrackingSearch({ fan: '<script>', creatrice: creator })).toEqual({});
   });
 });
 
