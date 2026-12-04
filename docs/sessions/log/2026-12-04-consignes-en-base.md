@@ -1,0 +1,7 @@
+# 2026-12-04 — Consignes de méthode de Lyah en base — agent, persona
+Fait : ADR 0182. Les consignes qui disent comment elle joue un moment sortent du dépôt : colonne `hints` du style de base de l'agence (migration 0306, numéro provisoire), clés neutres en liste fermée (`AGENCY_HINT_KEYS`), `agencyHint(key, texts)` qui dit le texte de l'agence ou un repli neutre, puis toujours les interdits du code. `ASKS_IF_BOT_HINT` et `ASKS_IF_BOT_AGAIN_HINT` remplacés par `bot_question.first/again`. `PUT /v1/agency/style` sans `hints` garde ceux de la version active. Évals : `--agency-hints <fichier>` (hors dépôt ou `.scratch/`) et `--agency-hints-from-crm`. Docs nettoyées (ai-engine, éval asks-if-bot, journal bot-humour).
+Pas fait : brancher `refusal_alt.*` (#1151), `after_script.*` et `in_action` (#1158), qui ne sont pas sur `main` ; lot 2 (le reste de `turn-texts.ts`, avec un écran).
+Décisions : frontière et noms neutres validés par Sécurité ; fusion après le test du 8/12, puis ressaisie en prod par Bilan sur le mot de Charles ; pas d'écran dans ce lot (Charles, 04/12).
+Découvertes : le reste de `turn-texts.ts` (TIME_WASTER_HINTS, PROOF_HINTS, SAYS_LOVE_HINT, MEETING_REASON_HINTS…) relève aussi de la méthode (lot 2).
+Candidats à suppression : aucun.
+Vérifié : tests unitaires agent, persona, playground, contracts ; tsc. Intégration `agency-style` écrite, non lancée ici (pas de Docker) : la CI la joue.

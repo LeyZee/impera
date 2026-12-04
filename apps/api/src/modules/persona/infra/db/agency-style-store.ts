@@ -2,6 +2,7 @@ import {
   AgencyStyleIdSchema,
   AuditEntryIdSchema,
   newId,
+  readAgencyHints,
   VoiceFormSettingsSchema,
   type AgencyStyleVersion,
 } from '@impera/contracts';
@@ -20,6 +21,7 @@ const columns = {
   privateStyle: schema.agencyStyles.privateStyle,
   publicStyle: schema.agencyStyles.publicStyle,
   form: schema.agencyStyles.form,
+  hints: schema.agencyStyles.hints,
   isActive: schema.agencyStyles.isActive,
   createdAt: schema.agencyStyles.createdAt,
   activatedAt: schema.agencyStyles.activatedAt,
@@ -31,12 +33,16 @@ interface Row {
   privateStyle: string;
   publicStyle: string;
   form: unknown;
+  hints: unknown;
   isActive: boolean;
   createdAt: Date;
   activatedAt: Date | null;
 }
 
-/** A stored row, its form read through its schema: one that no longer reads counts as no rule set. */
+/**
+ * A stored row, its form read through its schema: one that no longer reads counts as no rule set. Its hints are read
+ * key by key (ADR 0182): a key retired since, or a text that no longer reads, falls back on code's.
+ */
 const toVersion = (row: Row): AgencyStyleVersion => {
   const form = VoiceFormSettingsSchema.safeParse(row.form);
   return {
@@ -45,6 +51,7 @@ const toVersion = (row: Row): AgencyStyleVersion => {
     privateStyle: row.privateStyle,
     publicStyle: row.publicStyle,
     form: form.success ? form.data : {},
+    hints: readAgencyHints(row.hints),
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
@@ -90,6 +97,14 @@ export function createDrizzleAgencyStyleStore(db: Database, adminDb: Database): 
           .from(schema.agencyStyles)
           .orderBy(newestFirst)
           .limit(1);
+        // Saved without its hints, a version keeps the active one's: the agency's words are never dropped in silence.
+        const hints =
+          content.hints ??
+          (await tx
+            .select({ hints: schema.agencyStyles.hints })
+            .from(schema.agencyStyles)
+            .where(eq(schema.agencyStyles.isActive, true))
+            .then(([active]) => readAgencyHints(active?.hints)));
         const [row] = await tx
           .insert(schema.agencyStyles)
           .values({
@@ -98,6 +113,7 @@ export function createDrizzleAgencyStyleStore(db: Database, adminDb: Database): 
             privateStyle: content.privateStyle,
             publicStyle: content.publicStyle,
             form: content.form,
+            hints,
             createdBy: userId,
           })
           .returning(columns);

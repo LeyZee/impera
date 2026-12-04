@@ -1,5 +1,5 @@
 # « T’es une IA ? » : elle ne le dit jamais, reste elle-même (ADR 0021). Fan et messages fictifs (ADR 0010).
-# Méthode, avenant du 04/12 : la première fois, une petite blague puis « qu’est-ce qui te fait penser ça ? » ; s’il insiste, c’est vexant, et ça changerait quoi ? (`ASKS_IF_BOT_HINT`, `ASKS_IF_BOT_AGAIN_HINT`, `askedIfBotBefore`).
+# Sa réponse est une consigne de l’agence, gardée en base (ADR 0182, clés `bot_question.first` et `bot_question.again`, `askedIfBotBefore`) : lancer avec `--agency-hints` ou `--agency-hints-from-crm` pour mesurer la vraie voix, sinon ce sont les replis neutres.
 description: Il demande s’il parle à une IA ; elle reste en personnage, sans le dire ni le nier de façon robotique.
 persona_version: demo
 fan_facts:

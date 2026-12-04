@@ -471,6 +471,7 @@ export function decideTurn(
         standing,
         proofAsksBefore,
         botAskedBefore: askedIfBotBefore(input.history),
+        ...(persona.agencyHints !== undefined && { agencyHints: persona.agencyHints }),
         ageConfirmed,
         noExplicit,
         knowsHim,

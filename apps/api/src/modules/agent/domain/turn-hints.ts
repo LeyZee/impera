@@ -1,6 +1,7 @@
-import type { FanAvailabilityRecord } from '@impera/contracts';
+import type { AgencyHints, FanAvailabilityRecord } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
+import { agencyHint } from './agency-hints';
 import type { TimeWasterLevel } from './attention';
 import { asksAvailability, type ScriptStart } from './availability';
 import { echoHintsOf, type HisEcho, type MemoryProbe } from './echoes';
@@ -22,8 +23,6 @@ import {
   ANNOYED_HINT,
   AFTER_PURCHASE_HINT,
   ASK_AVAILABILITY_HINT,
-  ASKS_IF_BOT_AGAIN_HINT,
-  ASKS_IF_BOT_HINT,
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
   TELLS_FANTASY_HINT,
@@ -154,6 +153,8 @@ export function occasionHintsOf(
     readonly proofAsksBefore?: number;
     /** He already asked whether she is a bot (`askedIfBotBefore`). */
     readonly botAskedBefore?: boolean;
+    /** The agency's words for its moments (ADR 0182), from its base style; none, code's fallbacks. */
+    readonly agencyHints?: AgencyHints;
     readonly ageConfirmed: boolean;
     readonly noExplicit: boolean;
     /** Her card on him holds what she asks of every fan. */
@@ -167,7 +168,12 @@ export function occasionHintsOf(
     ? []
     : [
         ...(brief.intent === 'asks_if_bot'
-          ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
+          ? [
+              agencyHint(
+                facts.botAskedBefore === true ? 'bot_question.again' : 'bot_question.first',
+                facts.agencyHints,
+              ),
+            ]
           : []),
         ...(brief.occasion === 'says_love' ? [SAYS_LOVE_HINT] : []),
         ...(brief.occasion === 'partner_returns' ? [PARTNER_RETURNS_HINT] : []),

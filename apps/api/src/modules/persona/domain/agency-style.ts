@@ -1,10 +1,10 @@
 import {
   DomainError,
-  type AgencyStyleContent,
   type AgencyStyleErrorCode,
   type AgencyStyleId,
   type AgencyStyleOverview,
   type AgencyStyleVersion,
+  type SaveAgencyStyleBody,
 } from '@impera/contracts';
 
 /**
@@ -14,8 +14,11 @@ import {
 export interface AgencyStyleStore {
   /** The active version and the latest ones, newest first; the owner's alone (RLS). */
   overview(userId: string): Promise<AgencyStyleOverview>;
-  /** A new version, never active, numbered after the last (`agency_style.create`). */
-  save(content: AgencyStyleContent, userId: string): Promise<AgencyStyleVersion>;
+  /**
+   * A new version, never active, numbered after the last (`agency_style.create`). Without hints, it keeps the active
+   * version's (ADR 0182).
+   */
+  save(content: SaveAgencyStyleBody, userId: string): Promise<AgencyStyleVersion>;
   /**
    * Makes it the active one (`agency_style.activate`), only over the active version the screen read: otherwise
    * `AgencyStyleConflict`. Already active, nothing is written.

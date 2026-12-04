@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AgencyHintsSchema } from './agency-hints';
 import { AgencyStyleIdSchema } from './ids';
 import { VoiceFormSettingsSchema } from './voice-form';
 
@@ -21,11 +22,19 @@ const AgencyStyleContentSchema = z.strictObject({
   publicStyle: styleText(AGENCY_PUBLIC_STYLE_MAX),
   /** The default form of her bubbles and her emoji streak; each rule absent, the code's. */
   form: VoiceFormSettingsSchema,
+  /** Her moves in the moments code recognises, in the agency's words (ADR 0182); each absent, code's fallback. */
+  hints: AgencyHintsSchema,
 });
 export type AgencyStyleContent = z.infer<typeof AgencyStyleContentSchema>;
 
-/** `PUT /v1/agency/style`: a new version, never active, numbered after the last. */
-export const SaveAgencyStyleBodySchema = AgencyStyleContentSchema;
+/**
+ * `PUT /v1/agency/style`: a new version, never active, numbered after the last. Without `hints`, the new version keeps
+ * the active one's (ADR 0182): a style saved without them never drops the agency's words in silence.
+ */
+export const SaveAgencyStyleBodySchema = AgencyStyleContentSchema.extend({
+  hints: AgencyHintsSchema.optional(),
+});
+export type SaveAgencyStyleBody = z.infer<typeof SaveAgencyStyleBodySchema>;
 
 export const AgencyStyleVersionSchema = AgencyStyleContentSchema.extend({
   id: AgencyStyleIdSchema,

@@ -267,6 +267,7 @@ export function composerFields(
       ...(baseStyle !== null && {
         agencyStyle: { publicStyle: baseStyle.publicStyle, privateStyle: baseStyle.privateStyle },
       }),
+      ...(baseStyle !== null && Object.keys(baseStyle.hints).length > 0 && { agencyHints: baseStyle.hints }),
       ...(examples.length > 0 && { voiceExamples: examples }),
       ...languagesOf(persona),
     },

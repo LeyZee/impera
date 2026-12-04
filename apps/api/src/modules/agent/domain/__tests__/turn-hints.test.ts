@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { agencyHint } from '../agency-hints';
 import { asksHerToTellIt } from '../fantasy-told';
 import type { TurnReading } from '../turn-briefs';
 import {
@@ -17,8 +18,6 @@ import {
   ABANDON_HINTS,
   ANNOYED_HINT,
   ASK_AVAILABILITY_HINT,
-  ASKS_IF_BOT_AGAIN_HINT,
-  ASKS_IF_BOT_HINT,
   CUSTOM_INSTEAD_HINT,
   CUSTOM_MID_SCRIPT_HINT,
   EXPLICIT_PHOTO_HINTS,
@@ -250,11 +249,19 @@ describe('the hints of a turn', () => {
       knowsHim: true,
       inSexting: false,
     };
-    expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, facts)).toEqual([ASKS_IF_BOT_HINT]);
-    // He comes back to it: it hurts a little, and what would it change (méthode, avenant du 04/12).
-    expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, botAskedBefore: true })).toEqual([
-      ASKS_IF_BOT_AGAIN_HINT,
+    // Her move is the agency's (ADR 0182): without its text, code's fallback; he comes back to it, the second one.
+    expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, facts)).toEqual([
+      agencyHint('bot_question.first', undefined),
     ]);
+    expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, botAskedBefore: true })).toEqual([
+      agencyHint('bot_question.again', undefined),
+    ]);
+    expect(
+      occasionHintsOf(
+        { ...READ, intent: 'asks_if_bot' },
+        { ...facts, botAskedBefore: true, agencyHints: { 'bot_question.again': 'Consigne inventée' } },
+      ),
+    ).toEqual([agencyHint('bot_question.again', { 'bot_question.again': 'Consigne inventée' })]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, facts)).toEqual([PROOF_HINTS.relay]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, { ...facts, customOrder: true })).toEqual([]);
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, care: true })).toEqual([]);

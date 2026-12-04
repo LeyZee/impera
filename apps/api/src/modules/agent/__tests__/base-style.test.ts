@@ -13,6 +13,7 @@ const STYLE: AgencyStyleContent = {
   publicStyle: 'Phrase de style publique inventée',
   privateStyle: 'Phrase de style inventée',
   form: { capitalization: 'capital', mark_spacing: 'space', emoji_streak_max: 5 },
+  hints: { 'bot_question.first': 'Consigne inventée' },
 };
 
 const persona = StoredPersonaSchema.parse(
