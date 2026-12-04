@@ -8,8 +8,8 @@ const STEPS: readonly string[] = [
   'Sur ton PC, ouvre Reveal dans Chrome ou Edge, là où l’extension Impera est installée.',
   'Connecte-toi avec le compte Reveal de Lyah (le membre d’équipe qui porte son nom), jamais avec le tien ni celui d’un chatteur : ses messages partent sous ce membre.',
   'Ouvre la messagerie de Reveal et choisis la créatrice du compte à reconnecter.',
-  'Clique l’icône Impera : sous « Session du connecteur », clique « Synchroniser » sur la ligne de son compte.',
-  'La ligne passe à « Session valide » : le connecteur reprend seul et rattrape les messages manqués.',
+  'Clique l’icône Impera : sous « Session Reveal », clique « Synchroniser » sur la ligne de son compte.',
+  'La ligne passe à « Connectée » : le connecteur reprend seul et rattrape les messages manqués.',
 ];
 
 const TROUBLES: readonly { readonly title: string; readonly text: string }[] = [
