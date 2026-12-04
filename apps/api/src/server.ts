@@ -1,9 +1,11 @@
+import { AsyncResource } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit, { type FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import { DomainError, limitKeyOf, type ApiError } from '@impera/contracts';
+import { requestMode } from '@impera/db';
 import Fastify, {
   LogController,
   type FastifyError,
@@ -26,6 +28,7 @@ import {
   isDatabaseUnavailable,
   isMissingReference,
   isNestedDeeperThan,
+  isReadOnlyRefusal,
   jsonWithoutNul,
   storableError,
 } from './database-errors';
@@ -48,6 +51,10 @@ export interface ServerDeps {
 }
 
 declare module 'fastify' {
+  interface FastifyRequest {
+    /** The async scope that carries the request's mode (`requestMode`), entered again after the body is parsed. */
+    modeScope: AsyncResource | null;
+  }
   interface FastifyContextConfig {
     /** `false` exempts a route from the dashboard's Origin check: it authenticates otherwise (device token). */
     originCheck?: boolean;
@@ -139,6 +146,24 @@ export async function buildServer(deps: ServerDeps): Promise<Server> {
     reply.header('x-request-id', request.id);
     // The dashboard shows its « Bac à sable » banner from this (ADR 0075).
     if (config.IMPERA_SANDBOX) reply.header(SANDBOX_HEADER, '1');
+  });
+
+  // The request's mode (EQ-19): one store per request, which `requireRole` turns read only while a view is open, and
+  // which every database client reads. The body is parsed outside the scope that `run` opened, so the scope is
+  // entered again before the guards: a guard, a handler and their queries all read the same store.
+  server.decorateRequest('modeScope', null);
+  server.addHook('onRequest', (request, _reply, done) => {
+    requestMode.run({ readOnly: false }, () => {
+      request.modeScope = new AsyncResource('impera.request');
+      done();
+    });
+  });
+  server.addHook('preValidation', (request, _reply, done) => {
+    if (request.modeScope === null) {
+      done();
+      return;
+    }
+    request.modeScope.runInAsyncScope(done);
   });
 
   // CSRF (security.md §6): a mutation must come from the dashboard. `SameSite=Lax` cookies plus this check, no
@@ -242,6 +267,19 @@ export async function buildServer(deps: ServerDeps): Promise<Server> {
     if (error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500) {
       // Malformed JSON, unsupported media type and the like: the client's fault, nothing internal to hide.
       return reply.code(400).send(errorBody(request, 'request_invalid', 'Requête invalide'));
+    }
+    if (isReadOnlyRefusal(error)) {
+      // A read that writes on its way (a trace, a stamp), asked from inside a view: refused like any write there.
+      request.log.info({ err: storableError(error) }, 'write refused in a read-only request');
+      return reply
+        .code(403)
+        .send(
+          errorBody(
+            request,
+            'view_as_read_only_forbidden',
+            'Lecture seule : tu regardes l’écran d’un membre',
+          ),
+        );
     }
     if (isDatabaseUnavailable(error)) {
       request.log.warn({ err: storableError(error) }, 'database unavailable');

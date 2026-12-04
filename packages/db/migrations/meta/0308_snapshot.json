@@ -1,5 +1,5 @@
 {
-  "id": "303a11c4-fb45-40c7-86bf-b93b0f1e5401",
+  "id": "6f79461f-1146-49fd-9fac-75ba3a0b3e21",
   "prevId": "cd70d6e1-2ffa-4762-9b1b-b01f97476b43",
   "version": "7",
   "dialect": "postgresql",
@@ -28122,12 +28122,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "tint": {
-          "name": "tint",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "archived_at": {
           "name": "archived_at",
           "type": "timestamp with time zone",
@@ -28167,10 +28161,6 @@
         "creators_avatar_key_check": {
           "name": "creators_avatar_key_check",
           "value": "\"creators\".\"avatar_key\" is null or char_length(\"creators\".\"avatar_key\") between 1 and 200"
-        },
-        "creators_tint_check": {
-          "name": "creators_tint_check",
-          "value": "\"creators\".\"tint\" is null or \"creators\".\"tint\" between 1 and 8"
         },
         "creators_agent_hours_object_check": {
           "name": "creators_agent_hours_object_check",
@@ -29227,6 +29217,200 @@
         "trend_signals_reading_check": {
           "name": "trend_signals_reading_check",
           "value": "(\"trend_signals\".\"source\" = 'passive_capture') = (\"trend_signals\".\"reading_id\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.view_as_sessions": {
+      "name": "view_as_sessions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "viewer_user_id": {
+          "name": "viewer_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_user_id": {
+          "name": "target_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_by": {
+          "name": "ended_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "view_as_sessions_open_unique": {
+          "name": "view_as_sessions_open_unique",
+          "columns": [
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"view_as_sessions\".\"ended_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "view_as_sessions_target_opened_idx": {
+          "name": "view_as_sessions_target_opened_idx",
+          "columns": [
+            {
+              "expression": "target_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "opened_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "view_as_sessions_viewer_user_id_user_id_fk": {
+          "name": "view_as_sessions_viewer_user_id_user_id_fk",
+          "tableFrom": "view_as_sessions",
+          "tableTo": "user",
+          "columnsFrom": ["viewer_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "view_as_sessions_target_user_id_user_id_fk": {
+          "name": "view_as_sessions_target_user_id_user_id_fk",
+          "tableFrom": "view_as_sessions",
+          "tableTo": "user",
+          "columnsFrom": ["target_user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "view_as_sessions_not_self_check": {
+          "name": "view_as_sessions_not_self_check",
+          "value": "\"view_as_sessions\".\"viewer_user_id\" <> \"view_as_sessions\".\"target_user_id\""
+        },
+        "view_as_sessions_length_check": {
+          "name": "view_as_sessions_length_check",
+          "value": "\"view_as_sessions\".\"expires_at\" > \"view_as_sessions\".\"opened_at\" and \"view_as_sessions\".\"expires_at\" <= \"view_as_sessions\".\"opened_at\" + make_interval(mins => 60)"
+        },
+        "view_as_sessions_end_check": {
+          "name": "view_as_sessions_end_check",
+          "value": "(\"view_as_sessions\".\"ended_at\" is null) = (\"view_as_sessions\".\"ended_by\" is null)"
+        },
+        "view_as_sessions_ended_by_check": {
+          "name": "view_as_sessions_ended_by_check",
+          "value": "\"view_as_sessions\".\"ended_by\" in ('left', 'expired', 'revoked')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.view_as_settings": {
+      "name": "view_as_settings",
+      "schema": "",
+      "columns": {
+        "singleton": {
+          "name": "singleton",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "minutes": {
+          "name": "minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "view_as_settings_updated_by_user_id_fk": {
+          "name": "view_as_settings_updated_by_user_id_fk",
+          "tableFrom": "view_as_settings",
+          "tableTo": "user",
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "view_as_settings_singleton_check": {
+          "name": "view_as_settings_singleton_check",
+          "value": "\"view_as_settings\".\"singleton\""
+        },
+        "view_as_settings_minutes_check": {
+          "name": "view_as_settings_minutes_check",
+          "value": "\"view_as_settings\".\"minutes\" between 5 and 60"
         }
       },
       "isRLSEnabled": false

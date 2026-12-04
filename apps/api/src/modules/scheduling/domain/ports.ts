@@ -21,6 +21,7 @@ import type {
   Platform,
   PlatformAccountId,
   NotTakenDelay,
+  VatSample,
   SessionReminder,
   ReportGapThreshold,
   ReportSignal,
@@ -691,8 +692,16 @@ export interface PayRulesStore {
       checkedPeriod: PayPeriod | null;
       /** The VAT its platform read on its sales of the last 30 days (recette PARC-10), the owner's alone. */
       observedVatBps: number | null;
+      /** How many sales its platform read on it in the period running now (L01-16), the owner's alone. */
+      fortnightSales: number | null;
     }[];
+    /** The owner's sample of the read VAT (L01-16), `null` while not set. */
+    vatMinSales: number | null;
   }>;
+  /** The owner's sample of the read VAT (L01-16): read by the agency like its neighbours, set by the owner. */
+  vatSample(actor: UserId): Promise<VatSample>;
+  /** Owner only. */
+  saveVatSample(actor: Actor, sample: VatSample): Promise<VatSample>;
   /** Owner; `created` is false when the same rules were already recorded. */
   create(actor: Actor, rules: NewPayRules, now: Date): Promise<{ rules: StoredPayRules; created: boolean }>;
 }

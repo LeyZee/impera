@@ -26,6 +26,7 @@ describe('dashboard session', () => {
       team: null,
       teamScope: 'owner',
       preferences: { sounds: true },
+      viewAs: null,
     };
     answer(200, { state: 'signed_in', me: user });
     expect(await fetchCurrentUser()).toEqual(user);

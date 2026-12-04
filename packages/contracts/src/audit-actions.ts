@@ -183,6 +183,12 @@ function action<S extends z.ZodObject>(
 }
 
 const none = z.object({});
+/** How a « Voir comme » ended, as its journal says it. */
+const VIEW_END_NAMES: Readonly<Record<string, string>> = {
+  left: 'quitté',
+  expired: 'temps écoulé',
+  revoked: 'droits changés',
+};
 const memberLink = (memberId: string | null | undefined): AuditLink | null =>
   memberId === null || memberId === undefined ? null : { kind: 'member', id: memberId };
 const creatorLink = (creatorId: string | null | undefined): AuditLink | null =>
@@ -440,6 +446,26 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'team',
     z.object({ from: zone.nullable().optional(), to: zone }),
     (d) => `a suivi le fuseau de son téléphone : ${d.to}`,
+  ),
+  // « Voir comme » (EQ-19): who looked at whose screen and how long; the member is not told (Charles, 04/12/2026).
+  'view_as.opened': action(
+    'access',
+    z.object({ memberId: id, minutes: count }),
+    (d, c) =>
+      `a ouvert « Voir comme » ${c.member(d.memberId)} (${plural(d.minutes, 'minute au plus', 'minutes au plus')})`,
+    (d) => memberLink(d.memberId),
+  ),
+  'view_as.closed': action(
+    'access',
+    z.object({ memberId: id, endedBy: code, seconds: count }),
+    (d, c) =>
+      `a fermé « Voir comme » ${c.member(d.memberId)} (${VIEW_END_NAMES[d.endedBy] ?? d.endedBy}, ${plural(Math.max(1, Math.round(d.seconds / 60)), 'minute', 'minutes')})`,
+    (d) => memberLink(d.memberId),
+  ),
+  'view_as.settings': action(
+    'access',
+    z.object({ minutes: count }),
+    (d) => `a réglé la durée de « Voir comme » à ${plural(d.minutes, 'minute', 'minutes')}`,
   ),
   'team_member_note.create': action('team', none, (_d, c) => `a ajouté une note sur ${c.member(c.entityId)}`),
   'team_role.create': action(

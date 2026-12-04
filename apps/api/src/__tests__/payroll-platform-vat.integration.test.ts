@@ -1,4 +1,10 @@
-import { newId, PayPeriodSchema, SalesLineIdSchema, type TeamMember } from '@impera/contracts';
+import {
+  AccountPayRulesListSchema,
+  newId,
+  PayPeriodSchema,
+  SalesLineIdSchema,
+  type TeamMember,
+} from '@impera/contracts';
 import { and, eq, schema } from '@impera/db';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -77,5 +83,55 @@ describe('Équipe › Paie : la TVA lue par la plateforme (L01-16)', () => {
     await team.recalculate(P1);
     expect((await team.validate(team.owner, theo, P1)).statusCode).toBe(200);
     expect(await lineOf(P1)).toMatchObject({ vatBps: 2_000, grossMinor: 12_000, exclVatMinor: 10_000 });
+  });
+  it('keeps the owner’s sample of the read VAT, and says how many sales the fortnight read (L01-16)', async () => {
+    const { cookie: manager } = await team.addMember('nora@example.test', 'Nora', 'manager');
+    // Nothing set: no sample, nothing said.
+    const before = AccountPayRulesListSchema.parse(
+      (await team.call('GET', '/team/pay-rules', team.owner)).json(),
+    );
+    expect(before.vatMinSales).toBeNull();
+    // The owner alone sets it (an invented figure); a manager reads it and is refused the write.
+    expect((await team.call('PUT', '/scheduling/vat-sample', manager, { minSales: 9 })).statusCode).toBe(403);
+    const put = await team.call('PUT', '/scheduling/vat-sample', team.owner, { minSales: 9 });
+    expect(put.statusCode).toBe(200);
+    expect((await team.call('GET', '/scheduling/vat-sample', manager)).json()).toEqual({ minSales: 9 });
+    expect((await team.call('PUT', '/scheduling/vat-sample', team.owner, { minSales: 0 })).statusCode).toBe(
+      400,
+    );
+    // One sale read now on Anna's account: the fortnight running counts it, for the owner alone.
+    await team.test.admin.db.insert(schema.platformSales).values({
+      id: newId(SalesLineIdSchema),
+      creatorId: team.anna,
+      platformAccountId: team.annas,
+      platform: 'reveal',
+      platformSaleId: 'sale_vat_now',
+      event: 'sale',
+      saleType: 'ppv',
+      status: 'paid',
+      occurredAt: new Date(),
+      platformModelId: 'model_test_01',
+      platformChatterId: null,
+      platformFanId: null,
+      currency: 'EUR',
+      grossInclVatMinor: 1_200,
+      grossExclVatMinor: 1_000,
+      netMinor: 800,
+      agencyMinor: 400,
+      creatorMinor: 400,
+      position: 'sale_vat_now:sale',
+      inputsHash: 'hash_test',
+      recordedAt: new Date(),
+    });
+    const owner = AccountPayRulesListSchema.parse(
+      (await team.call('GET', '/team/pay-rules', team.owner)).json(),
+    );
+    expect(owner.vatMinSales).toBe(9);
+    const annas = owner.accounts.find((entry) => entry.account.id === team.annas);
+    const beas = owner.accounts.find((entry) => entry.account.id === team.beas);
+    expect(annas?.fortnightSales).toBe(1);
+    expect(beas?.fortnightSales).toBe(0);
+    const read = AccountPayRulesListSchema.parse((await team.call('GET', '/team/pay-rules', manager)).json());
+    expect(read.accounts.every((entry) => entry.fortnightSales === null)).toBe(true);
   });
 });
