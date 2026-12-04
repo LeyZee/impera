@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+import { CreatorIdSchema, type Publication, type PublicationsToday } from '@impera/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TodayPage } from './TodayPage';
+
+import { clockAt, readerZone } from '@/scheduling/time';
+
+/* Invented creators and posts (ADR 0010). */
+const LEA = '0199f2a0-0000-7000-8000-000000000001';
+const POST = '0199f2a0-0000-7000-8000-00000000aa01';
+const HOUR = 3_600_000;
+
+function publication(at: Date, extra: Partial<Publication> = {}): Publication {
+  return {
+    id: `telegram:${POST}`,
+    source: { kind: 'telegram_channel_post', postId: POST },
+    creatorId: CreatorIdSchema.parse(LEA),
+    creatorName: 'Léa',
+    network: 'telegram',
+    kind: 'channel_post',
+    at: at.toISOString(),
+    day: at.toISOString().slice(0, 10),
+    state: 'to_review',
+    text: 'Ce soir je teste une nouvelle tenue, tu me dis ?',
+    thumbnail: null,
+    reused: false,
+    reviewedBy: null,
+    reason: null,
+    ...extra,
+  };
+}
+
+const NETWORKS: PublicationsToday['networks'] = [
+  { network: 'reveal', wired: false },
+  { network: 'instagram', wired: false },
+  { network: 'x', wired: false },
+  { network: 'telegram', wired: true },
+];
+
+interface Call {
+  readonly method: string;
+  readonly url: string;
+  readonly body: unknown;
+}
+
+function serve(views: PublicationsToday[]): Call[] {
+  const calls: Call[] = [];
+  let read = 0;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+      calls.push({ method, url, body });
+      if (url === '/v1/publications') {
+        const view = views[Math.min(read, views.length - 1)];
+        read += 1;
+        return Promise.resolve(new Response(JSON.stringify(view), { status: 200 }));
+      }
+      if (url === `/v1/creators/${LEA}/telegram-channel/posts/${POST}` && method === 'POST') {
+        return Promise.resolve(new Response(JSON.stringify({}), { status: 500 }));
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }),
+  );
+  return calls;
+}
+
+function renderPage(): void {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const rootRoute = createRootRoute();
+  const page = createRoute({ getParentRoute: () => rootRoute, path: '/', component: TodayPage });
+  const sheet = createRoute({ getParentRoute: () => rootRoute, path: '/creatrices', component: () => null });
+  const week = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/publications/semaine',
+    component: () => null,
+  });
+  const router = createRouter({
+    routeTree: rootRoute.addChildren([page, sheet, week]),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn());
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('Publications › À faire', () => {
+  it('says in red what leaves soon without a read, and validates it in one gesture through its network', async () => {
+    const soon = publication(new Date(Date.now() + HOUR));
+    const urgent: PublicationsToday = {
+      verdict: { tone: 'urgent', reason: 'leaves_soon_unread', focusId: soon.id, toReview: 1 },
+      toReview: [soon],
+      upcoming: [],
+      today: [],
+      networks: NETWORKS,
+    };
+    const calm: PublicationsToday = {
+      verdict: { tone: 'calm', reason: 'all_read', focusId: null, toReview: 0 },
+      toReview: [],
+      upcoming: [{ ...soon, state: 'reviewed', reviewedBy: 'Charles' }],
+      today: [],
+      networks: NETWORKS,
+    };
+    const calls = serve([urgent, calm]);
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        // The screen's no-break spaces read as spaces once normalised.
+        `Personne n’a encore relu le post Telegram de Léa, qui part à ${clockAt(soon.at, readerZone())}.`.replace(
+          /\u00a0/gu,
+          ' ',
+        ),
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Relire et valider' }).getAttribute('href')).toContain(
+      '/creatrices',
+    );
+    expect(screen.getByText('Telegram · canal')).toBeTruthy();
+    expect(
+      screen.getByText('Reveal, Instagram et X arrivent ici dès que leur publication est branchée.'),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Valider tel quel' }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === 'POST')).toBe(true);
+    });
+    const gesture = calls.find((call) => call.method === 'POST');
+    expect(gesture).toEqual({
+      method: 'POST',
+      url: `/v1/creators/${LEA}/telegram-channel/posts/${POST}`,
+      body: { gesture: 'validate' },
+    });
+    // Whatever the network answered, the screen reads again what it now holds.
+    expect(await screen.findByText('Tout est prêt jusqu’à demain soir.')).toBeTruthy();
+    expect(screen.getByText('Rien à valider.')).toBeTruthy();
+  });
+
+  it('says calmly when there is nothing to read', async () => {
+    serve([
+      {
+        verdict: { tone: 'calm', reason: 'all_read', focusId: null, toReview: 0 },
+        toReview: [],
+        upcoming: [],
+        today: [],
+        networks: NETWORKS,
+      },
+    ]);
+    renderPage();
+    expect(await screen.findByText('Tout est prêt jusqu’à demain soir.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Valider tel quel' })).toBeNull();
+  });
+});

@@ -29,6 +29,8 @@ const PERSONA: ComposerPersona = {
 };
 
 const CALM: Brief = { ...BRIEF, intent: 'small_talk', sentiment: 'positive', desireSignals: [] };
+// He plays along with her notch.
+const PLAYS: Brief = { ...CALM, intent: 'flirt' };
 
 const QUIET: FanAvailabilityRecord = {
   state: 'unknown',
@@ -103,7 +105,12 @@ describe('her switch over his messages (méthode « Switch »)', () => {
     expect(first.hints).toContain(OPENING_NOTCH_HINTS.allusion);
     expect(first.record.opening).toMatchObject({ day: '2026-11-20', notch: 'allusion', dodgedAt: null });
 
-    const second = await turn(3, first.record, CALM, 'Ah ouais ? raconte');
+    // A bare « ok »: she stays where she is.
+    const lukewarm = await turn(2, first.record, CALM, 'ok');
+    expect(lukewarm.hints.some((hint) => Object.values(OPENING_NOTCH_HINTS).includes(hint))).toBe(false);
+    expect(lukewarm.record.opening?.notch).toBe('allusion');
+
+    const second = await turn(3, lukewarm.record, PLAYS, 'Ah ouais ? raconte');
     expect(second.hints).toContain(OPENING_NOTCH_HINTS.avowal);
     expect(second.record.opening?.notch).toBe('avowal');
     expect(second.record.opening?.levers).toHaveLength(2);
@@ -121,6 +128,55 @@ describe('her switch over his messages (méthode « Switch »)', () => {
     // The same day, warm again: no other try.
     const later = await turn(60, dodge.record, CALM, 'Bon et toi ta soirée ?');
     expect(later.hints.some((hint) => Object.values(OPENING_NOTCH_HINTS).includes(hint))).toBe(false);
+  });
+
+  it('holds nothing back the day he followed her into it', async () => {
+    const followed: FanAvailabilityRecord = {
+      ...QUIET,
+      opening: {
+        day: '2026-11-20',
+        notch: 'avowal',
+        at: NOW,
+        dodgedAt: null,
+        followedAt: minutesLater(1),
+        levers: ['moment', 'troubled_avowal'],
+      },
+    };
+    const plain = await turn(10, followed, CALM, 'Attends je reviens');
+    expect(plain.hints).not.toContain(NO_OPENING_HINT);
+    expect(plain.hints.some((hint) => Object.values(OPENING_NOTCH_HINTS).includes(hint))).toBe(false);
+  });
+
+  it('lets it rest after his dodges in a row, with her pause set (invented values)', async () => {
+    const dodged: FanAvailabilityRecord = {
+      ...QUIET,
+      opening: {
+        day: '2026-11-19',
+        notch: 'allusion',
+        at: hoursAgo(24),
+        dodgedAt: hoursAgo(23),
+        followedAt: null,
+        levers: ['moment'],
+        dodges: 2,
+      },
+    };
+    const input = inputAt(0, dodged, 'Ça va bien, tu fais quoi ce soir ?');
+    const limits = { initiateAfterHours: 3, minHoursBeforeFollowing: 1, minDesireToOpen: 30 };
+    const seen = (): GatewaySeen => ({ voiceCalls: 0, traces: [], brainInputs: [], voiceInputs: [] });
+    const hintsWith = async (switchPause?: { afterDodges: number; days: number }) => {
+      const watched = seen();
+      await composeTurn(fakeGateway({ brief: CALM, voice: { bubbles: ['Mmh'] } }, watched), PERSONA, {
+        ...input,
+        sexualization: {
+          ageConfirmed: true,
+          noExplicit: false,
+          limits: { ...limits, ...(switchPause !== undefined && { switchPause }) },
+        },
+      });
+      return watched.voiceInputs?.[0]?.brief.toneHints ?? [];
+    };
+    expect(await hintsWith({ afterDodges: 2, days: 3 })).not.toContain(OPENING_NOTCH_HINTS.allusion);
+    expect(await hintsWith()).toContain(OPENING_NOTCH_HINTS.allusion);
   });
 
   it('never opens on his red light, and keeps nothing of a notch never written', async () => {

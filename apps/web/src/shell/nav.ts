@@ -37,6 +37,7 @@ export const READY_SECTIONS = [
   '/paie',
   '/trafic',
   '/creatrices',
+  '/publications',
   '/moi',
   '/reglages',
 ] as const;
@@ -67,6 +68,7 @@ const ICONS: Readonly<Record<Section, NavIconName>> = {
   '/paie': 'pay',
   '/trafic': 'traffic',
   '/creatrices': 'creators',
+  '/publications': 'publish',
   '/moi': 'me',
   '/reglages': 'settings',
 };
@@ -208,6 +210,8 @@ export function railLabel(rail: Rail, section: Section): string {
  * « Rapports · Équipe » so that Équipe › Rapports and Équipe › Planning read apart (NAV-12).
  */
 const SCREENS = {
+  '/publications/a-faire': 'À faire',
+  '/publications/semaine': 'Semaine',
   '/creatrices/structures': 'Structures',
   '/suivi': 'Conversations',
   '/suivi/conversations': 'Conversations',

@@ -96,10 +96,10 @@ describe('the guides beside their screen', () => {
     const fold = document.querySelector<HTMLDetailsElement>('.nv-page__head > details.nv-page__guides');
     expect(fold?.open).toBe(false);
     expect(fold?.querySelector('summary')?.textContent).toBe(
-      'Pas à pasÉchanger un shift · Demander un congé · Tes shifts dans ton calendrier',
+      'Pas à pasTes dispos · Échanger un shift · Demander un congé · Tes shifts dans ton calendrier',
     );
     const guides = [...(fold?.querySelectorAll<HTMLDetailsElement>('details.nv-guide') ?? [])];
-    expect(guides.map((guide) => guide.open)).toEqual([false, false, false]);
+    expect(guides.map((guide) => guide.open)).toEqual([false, false, false, false]);
     expect(guides[0]?.style.getPropertyValue('--_c')).toBe('var(--nv-content-5)');
   });
 

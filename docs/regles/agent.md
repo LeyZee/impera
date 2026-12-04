@@ -37,5 +37,7 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0158** · [Elle a du caractère, et elle vend comme une fille : au revoir, bouderie, lassitude, répartie, mémoire datée, rythme d'un script](../adr/0158-she-has-character-and-sells-like-a-girl.md) — acceptée
 - **0168** · [La langue du fan est décidée par le code, donnée à la voix comme une consigne fixe, et les filets la lisent](../adr/0168-fan-language-decided-in-code.md) — acceptée
 - **0172** · [Un fan joué par une IA teste l'agent sur des semaines fictives](../adr/0172-fan-simule.md) — proposée, pas encore acceptée
+- **0173** · [Style de base de l'agence en base, la fiche le complète](../adr/0173-agency-base-style.md) — acceptée
+- **0178** · [Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal](../adr/0178-strong-suspicion-of-a-minor.md) — proposée, pas encore acceptée
 
 Retour au [sommaire des règles](README.md).

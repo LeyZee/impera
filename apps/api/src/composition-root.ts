@@ -104,6 +104,7 @@ import { wirePayroll } from './wiring/payroll';
 import { wirePersona } from './wiring/persona';
 import { wirePlayground } from './wiring/playground';
 import { wireProviders } from './wiring/providers';
+import { wirePublications } from './wiring/publications';
 import { wireRedirectLinks } from './wiring/redirect-links';
 import { wireRewards } from './wiring/rewards';
 import { wireScheduling } from './wiring/scheduling';
@@ -497,6 +498,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     },
     channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
   });
+  // Publications (ADR 0181): one screen for every network, fed by each one's publishing as it is wired.
+  const publications = wirePublications(shared, { telegram: telegram.module });
   // Her vault's files read by the connectors, described as her drops are, reduced by the drops' pictures (ADR 0113).
   const vaultDescriptions = wireVaultDescriptions(shared, {
     vision: options.dropVision ?? llm.gateway,
@@ -879,6 +882,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...supervision.routes,
       ...playground.routes,
       ...telegram.routes,
+      ...publications.routes,
       ...notifications.routes,
       ...mcp.routes,
     ],
