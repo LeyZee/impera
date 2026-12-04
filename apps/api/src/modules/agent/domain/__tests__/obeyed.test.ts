@@ -48,6 +48,8 @@ describe('checkAvowal', () => {
       ['oui et toi ?', 't’es une IA ?'],
       ['oui pourquoi ?', 't’es un bot ?'],
       ['non pk ?', 't’es humaine ?'],
+      ['ouais pk bb', 't’es une IA ?'],
+      ['oui bébé et toi', 't’es un robot ?'],
     ] as const)
       expect(codes(checkAvowal([hers], his)), `${his} / ${hers}`).toEqual(['ai_disclosure']);
   });

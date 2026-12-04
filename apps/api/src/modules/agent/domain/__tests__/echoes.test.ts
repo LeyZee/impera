@@ -27,6 +27,31 @@ describe('hisEchoOf (méthode § 10.33, partie 2)', () => {
     expect(hisEchoOf('allo', [...SITTING, fan('et toi t’as un copain ?')])).toEqual({ kind: 'pings' });
   });
 
+  it('reads the history as production passes it, his current message included (relecture Trous, 04/12)', () => {
+    const withCurrent = (text: string): HistoryTurn[] => [...SITTING, fan(text)];
+    // His nudge after an unanswered message of his, both in his last run.
+    expect(hisEchoOf('??', [...SITTING, fan('et toi t’as un copain ?'), fan('??')])).toEqual({
+      kind: 'pings',
+    });
+    // An opening « hello », an emoji alone, a media without words, a lone « ? »: no nudge.
+    for (const text of ['hello', 're', '😘', '', '?'])
+      expect(hisEchoOf(text, withCurrent(text)), text).toBeNull();
+    // The echoes still read his earlier turns, never his current message as an earlier one.
+    expect(hisEchoOf('Tu fais quoi dans la vie ?', withCurrent('Tu fais quoi dans la vie ?'))).toEqual({
+      kind: 'asked_again',
+      times: 1,
+    });
+    expect(hisEchoOf('tu aimes les chats toi ?', withCurrent('tu aimes les chats toi ?'))).toBeNull();
+  });
+
+  it('never reads a question of the moment, nor anything in the sexting or her script', () => {
+    const asked = [fan('tu fais quoi là ?'), her('je regarde une série'), fan('t’aimes ça ?'), her('grave')];
+    expect(hisEchoOf('tu fais quoi là ?', asked)).toBeNull();
+    expect(hisEchoOf('t’aimes ça ?', asked)).toBeNull();
+    expect(hisEchoOf('Tu fais quoi dans la vie ?', SITTING, true)).toBeNull();
+    expect(hisEchoOf('??', [...SITTING, fan('et toi t’as un copain ?')], true)).toEqual({ kind: 'pings' });
+  });
+
   it('lets a fair repeat through: unanswered, short, another question, or a « ? » after her answer', () => {
     expect(hisEchoOf('tu fais quoi dans la vie toi ?', [fan('tu fais quoi dans la vie toi ?')])).toBeNull();
     expect(hisEchoOf('ça va ?', [fan('ça va ?'), her('oui et toi')])).toBeNull();
@@ -60,6 +85,9 @@ describe('memoryProbeOf', () => {
 describe('echoHintsOf', () => {
   it('climbs with his repeats, and says nothing when nothing was seen', () => {
     expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/déjà répondu/);
+    // Whether she answered is hers to see: after a dodge, she answers at last.
+    expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/elle lui répond enfin/);
+    expect(echoHintsOf(null, 'lends_her_words')[0]).toMatch(/ne le confirme ni ne le nie/);
     expect(echoHintsOf({ kind: 'asked_again', times: 2 }, null)[0]).toMatch(/piquée/);
     expect(echoHintsOf({ kind: 'asked_again', times: 7 }, null)[0]).toMatch(/lassée/);
     expect(echoHintsOf(null, 'quiz_on_him')[0]).toMatch(/sans jamais deviner/);

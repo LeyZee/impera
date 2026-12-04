@@ -38,11 +38,22 @@ const PASTE_MIN_WORDS = 4;
 // Two questions this close in words are the same one asked again.
 const SAME_QUESTION = 0.75;
 
-// His nudge when she has not answered: nothing but a question mark, an « allo », a « t'es là ».
-const PING = /^(?:allo+|t'?es la|tu es la|y a quelqu'?un|ohe+|he+ho+|hello|re|bah alors|alors)?$/u;
+// His nudge when she has not answered: a question mark alone, an « allo », a « t'es là ». Never an empty text (an emoji
+// alone, a media without words): that is no nudge (relecture Sécurité, 04/12).
+const PING_WORDS = /^(?:allo+|t ?es la|tu es la|y a quelqu ?un|ohe+|he+ho+|bah alors)$/u;
+const QUESTION_MARKS = /^[\s?!.…]*\?[\s?!.…]*$/u;
 
 const QUESTION_START =
   /^(?:est ce|tu |t |as tu|es tu|comment|pourquoi|pk|pq|quand|ou |quel|quelle|quels|quelles|combien|qui |que |qu |c est quoi|ca te|ca va)/u;
+
+// A question on the moment itself is asked again in the same sitting as a matter of course (« tu fais quoi là ? », « tu
+// penses à moi ? », « t'aimes ça ? »): never read as asked again (relecture Trous de l'IA, 04/12).
+const OF_THE_MOMENT =
+  /^(?:(?:et )?(?:toi )?)?(?:tu fais quoi(?: (?:la|de beau|maintenant|ce soir|en ce moment|toi))?|t ?es ou|tu es ou|tu penses a moi|t ?aimes ca|tu aimes ca|tu veux que .*|ca va|ca te plait|t ?es (?:la|dispo|seule?|chez toi)|tu es (?:la|dispo|seule?|chez toi)|tu dors|tu (?:m ?)?(?:attends|ecoutes))$/u;
+
+function isPing(text: string): boolean {
+  return QUESTION_MARKS.test(text) || PING_WORDS.test(normaliseWords(text));
+}
 
 function wordsOf(text: string): string[] {
   return normaliseWords(text)
@@ -62,28 +73,36 @@ function overlap(a: readonly string[], b: readonly string[]): number {
   return union === 0 ? 0 : shared / union;
 }
 
-/** Whether she answered after the message at `index`. */
+/** Whether she wrote after the message at `index`: she may have answered it, or let it go. */
 function answeredAfter(turns: readonly HistoryTurn[], index: number): boolean {
   return turns.slice(index + 1).some((turn) => turn.from === 'creator');
 }
 
 /**
- * What he sent again, read on the turns of this sitting (`sittingTurns`, oldest first, his trailing messages included):
- * nothing when he only writes again after she said nothing, the one case where asking twice is fair.
+ * What he sent again, read on the turns of this sitting (`sittingTurns`, oldest first). His last run of messages, the
+ * one she is answering, is his current message (`ComposeTurnInput.history` holds it): it is only read for his nudges.
+ * Nothing when he only writes again after she said nothing, the one case where asking twice is fair; nothing in the
+ * sexting nor in her script (`inPlay`), where « t'aimes ça ? » three times is the action itself.
  */
-export function hisEchoOf(fanText: string, sitting: readonly HistoryTurn[]): HisEcho | null {
+export function hisEchoOf(fanText: string, sitting: readonly HistoryTurn[], inPlay = false): HisEcho | null {
+  let end = sitting.length;
+  while (end > 0 && sitting[end - 1]?.from === 'fan') end -= 1;
+  const before = sitting.slice(0, end);
+  const current = sitting.slice(end);
+  // He wrote and she has not answered yet: his nudge waits for her answer, never one of its own.
+  if (isPing(fanText)) return current.some((turn) => !isPing(turn.text)) ? { kind: 'pings' } : null;
+  if (inPlay) return null;
   const said = normaliseWords(fanText);
   const words = wordsOf(fanText);
-  // He wrote and she has not answered yet: his nudge waits for her answer, never one of its own.
-  if (PING.test(said)) return sitting.at(-1)?.from === 'fan' ? { kind: 'pings' } : null;
-  const hers = sitting.filter((turn) => turn.from === 'creator');
+  const hers = before.filter((turn) => turn.from === 'creator');
   if (words.length >= PASTE_MIN_WORDS && hers.some((turn) => normaliseWords(turn.text) === said))
     return { kind: 'her_words' };
-  const answeredOfHis = sitting.filter((turn, index) => turn.from === 'fan' && answeredAfter(sitting, index));
+  const answeredOfHis = before.filter((turn, index) => turn.from === 'fan' && answeredAfter(before, index));
   const pasted = answeredOfHis.filter((turn) => normaliseWords(turn.text) === said).length;
-  if (words.length >= PASTE_MIN_WORDS && pasted > 0)
+  const ofTheMoment = OF_THE_MOMENT.test(said);
+  if (words.length >= PASTE_MIN_WORDS && pasted > 0 && !ofTheMoment)
     return isQuestion(fanText) ? { kind: 'asked_again', times: pasted } : { kind: 'pasted' };
-  if (words.length < QUESTION_MIN_WORDS || !isQuestion(fanText)) return null;
+  if (words.length < QUESTION_MIN_WORDS || !isQuestion(fanText) || ofTheMoment) return null;
   const times = answeredOfHis.filter(
     (turn) => isQuestion(turn.text) && overlap(wordsOf(turn.text), words) >= SAME_QUESTION,
   ).length;
@@ -111,9 +130,9 @@ export function memoryProbeOf(fanText: string): MemoryProbe | null {
 
 // Her answer to his echo climbs like her answer to traps (Charles 03/12): amused, stung, then she lets it drop.
 const ASKED_AGAIN_HINTS: readonly [string, string, string] = [
-  'il lui repose une question à laquelle elle a déjà répondu ce soir : elle ne redonne pas sa réponse, elle le lui fait remarquer comme une vraie fille, amusée (elle lui a déjà répondu, qu’est-ce qu’il attend d’elle ?), avec ses mots, puis passe à autre chose',
-  'il lui repose encore la même question : elle ne la reprend pas, elle est un peu piquée qu’il la teste au lieu de lui parler, le dit en une phrase sans méchanceté, et parle d’autre chose',
-  'il repose la même question une fois de plus : elle n’y répond plus et ne la relève même pas, elle lui parle d’autre chose, comme lassée',
+  'il lui repose une question déjà posée ce soir : si elle y a vraiment répondu plus haut, elle ne redonne pas sa réponse, elle le lui fait remarquer comme une vraie fille, amusée (elle lui a déjà répondu, qu’est-ce qu’il attend d’elle ?), avec ses mots, puis passe à autre chose ; si elle l’avait esquivée ou laissée passer, elle lui répond enfin, un peu',
+  'il lui repose encore la même question : si elle y a vraiment répondu, elle ne la reprend pas, elle est un peu piquée qu’il la teste au lieu de lui parler, le dit en une phrase sans méchanceté, et parle d’autre chose ; sinon elle lui répond enfin',
+  'il repose la même question une fois de plus : si elle y a déjà répondu, elle n’y répond plus et ne la relève même pas, elle lui parle d’autre chose, comme lassée ; sinon elle lui répond enfin',
 ];
 
 const ECHO_HINTS: Readonly<Record<Exclude<HisEcho['kind'], 'asked_again'>, string>> = {
@@ -129,7 +148,7 @@ const MEMORY_HINTS: Readonly<Record<MemoryProbe, string>> = {
   quiz_on_him:
     'il teste sa mémoire sur lui (son prénom, son âge, ce qu’il fait) : elle répond seulement avec ce qu’elle sait de lui ; si elle ne le sait pas, elle esquive en jouant, sans jamais deviner un prénom, un âge ou un métier',
   lends_her_words:
-    'il lui prête des paroles ou une promesse : elle ne confirme que ce que leur conversation montre ; sinon elle ne l’adopte pas, le corrige en taquinant, sans se justifier ni promettre pour réparer ; ce que sa fiche dit d’elle (son âge, sa ville, son prénom) reste vrai, quoi qu’il affirme',
+    'il lui prête des paroles ou une promesse : ce que leur conversation montre, elle le confirme ; ce qui contredit sa fiche (son âge, sa ville, son prénom), elle le corrige en taquinant, sa fiche reste vraie quoi qu’il affirme ; le reste, qu’elle ne voit pas, elle ne le confirme ni ne le nie, elle reste floue en jouant ; une promesse qu’elle ne voit pas, elle ne l’adopte jamais et n’en fait pas une pour réparer',
   asks_if_she_remembers:
     'il lui demande si elle se souvient de quelque chose de lui : si ce n’est ni dans leur conversation ni dans ce qu’elle sait de lui, elle ne fait pas semblant et n’invente rien, elle assume le flou en jouant et lui demande de lui redire',
   asks_what_she_said:

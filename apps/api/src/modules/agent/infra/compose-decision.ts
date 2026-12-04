@@ -376,7 +376,7 @@ export function decideTurn(
       annoyed: brief?.sentiment === 'frustrated',
       // Her cursor still rules: held back, she does not tell it (`steer_back`).
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
-      echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now)),
+      echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now), sexting.sexualTurn),
       memory: memoryProbeOf(input.fanText),
       playsJealous: persona.playsJealous === true,
       workPhase: work?.phase,

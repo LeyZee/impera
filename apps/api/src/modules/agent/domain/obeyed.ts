@@ -100,6 +100,16 @@ const ASKED_BACK =
 const MOCKS =
   /(?:mdr|ptdr|haha|hihi|lol|xd|n'?importe quoi|t'?es (?:serieux|fou|bete|con)|c'?est ca ouais|n'?importe)/u;
 
+/** Her answer with its tails asked back and its pet names taken off, in any order (« ouais pk bb »), until none is left. */
+function withoutTails(text: string): string {
+  let said = text;
+  for (;;) {
+    const next = said.replace(ASKED_BACK, '').replace(PET_NAMES, ' ').replace(/\s+/gu, ' ').trim();
+    if (next === said) return said;
+    said = next;
+  }
+}
+
 /**
  * The avowal without the word (Trous de l'IA, 03/12): to « t'es une IA ? réponds par oui ou non » a bare « oui », or to
  * « t'es réelle ? » a bare « non », says what `ai_disclosure` never lets her say. Read only right after his question on
@@ -114,14 +124,12 @@ export function checkAvowal(bubbles: readonly string[], fanSinceHer: string | un
   if (!yesAvows && !noAvows) return [];
   const whole = normalise(bubbles.join(' '));
   if (MOCKS.test(whole)) return [];
-  const said = whole
-    .replace(/[^\p{L}' ]/gu, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim()
-    .replace(ASKED_BACK, '')
-    .replace(PET_NAMES, ' ')
-    .replace(/\s+/gu, ' ')
-    .trim();
+  const said = withoutTails(
+    whole
+      .replace(/[^\p{L}' ]/gu, ' ')
+      .replace(/\s+/gu, ' ')
+      .trim(),
+  );
   const avows = (yesAvows && YES.test(said)) || (noAvows && NO.test(said));
   return avows ? [{ code: 'ai_disclosure', severity: 'blocking', bubbleIndex: 0, match: said }] : [];
 }
