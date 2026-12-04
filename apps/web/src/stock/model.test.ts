@@ -175,6 +175,25 @@ describe('her coffre says what Aujourd’hui says (recette du 27/11, MOD-01, MOD
     );
   });
 
+  it('never calls her coffre full when the agency set no advance (L04-01)', () => {
+    const none = (units: number): ContentStock => ({
+      ...stock,
+      categories: [
+        category({ category: 'feed_video', mode: 'bonus', stockUnits: units, target: null, lacking: 0 }),
+      ],
+    });
+    expect(herFocusOf(none(0), null, 0)).toMatchObject({
+      title: 'Ton coffre est vide pour l’instant',
+      full: false,
+    });
+    expect(herFocusOf(none(1), null, 0)).toMatchObject({ title: 'Ton coffre se remplit', full: false });
+    const held: ContentStock = {
+      ...stock,
+      categories: [category({ category: 'feed_video', stockUnits: 7, daysAhead: 7, target: 7, lacking: 0 })],
+    };
+    expect(herFocusOf(held, null, 0)).toMatchObject({ title: 'Ton coffre est plein d’avance', full: true });
+  });
+
   it('draws a ring without a target empty at nothing, never full (MOD-11)', () => {
     expect(fillOf(category({ category: 'sale_video', mode: 'bonus', stockUnits: 0, target: null }))).toBe(0);
     expect(fillOf(category({ category: 'sale_video', mode: 'bonus', stockUnits: 2, target: null }))).toBe(

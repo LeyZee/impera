@@ -79,7 +79,12 @@ function Mine({
 }): JSX.Element {
   const focus = herFocusOf(stock, day, scriptsAsked);
   const hers = stock.categories.filter((one) => HER_CATEGORIES.has(one.category));
-  const colour = focus.category === null ? 'var(--nv-success)' : STOCK_COLOURS[focus.category];
+  const colour =
+    focus.category !== null
+      ? STOCK_COLOURS[focus.category]
+      : focus.full
+        ? 'var(--nv-success)'
+        : 'var(--nv-ink-muted)';
   return (
     <div className="st-mine__body nv-swap">
       <section

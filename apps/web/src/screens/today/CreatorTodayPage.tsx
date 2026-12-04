@@ -155,7 +155,8 @@ function HerDay({
     );
   const plan = planOf(agenda, agenda.today);
   const waiting = agenda.suggestions.length;
-  // The glance counts today's; « À décider » the week's, saying how many of them are today's (CRE-05).
+  // The glance counts today's; « Propositions de l'agence » the week's, saying how many of them are today's (CRE-05).
+  // Never titled « À décider », the questions' card on top (recette L04-04): one name per gesture.
   const ofToday = plan.suggestions.length;
   return (
     <>
@@ -176,11 +177,11 @@ function HerDay({
       {waiting === 0 ? null : (
         <section className="nv-plate sc-decide nv-enter">
           <div className="sc-decide__text">
-            <h2 className="nv-h2 sc-fans__title">À décider</h2>
+            <h2 className="nv-h2 sc-fans__title">Propositions de l’agence</h2>
             <p className="sc-fans__line">
               {waiting > 1
-                ? `${String(waiting)} propositions de l’agence attendent ta réponse cette semaine`
-                : 'Une proposition de l’agence attend ta réponse cette semaine'}
+                ? `${String(waiting)} attendent ta réponse cette semaine`
+                : 'Une attend ta réponse cette semaine'}
               {ofToday === 0 || waiting === 1
                 ? '.'
                 : ofToday === waiting
@@ -201,14 +202,15 @@ function HerDay({
 const TO_SEND_SHOWN = 2;
 
 /**
- * « À envoyer » (recette visuelle 16/11, CRE-01): the requests of the agency due today or late, the late first, two
- * lines at most, and « Déposer », the page's one neon, which opens Contenu's sheet on the first. Nothing at all while
- * nothing is due, or while Contenu is not read: Contenu says when its server is silent, this page does not twice.
+ * « À envoyer » (recette visuelle 16/11, CRE-01): the requests of the agency due today or late, and tomorrow's so she
+ * sees the evening before what to shoot (recette L04-03), the late first, two lines at most, and « Déposer », the
+ * page's one neon, which opens Contenu's sheet on the first. Nothing at all while nothing is due, or while Contenu is
+ * not read: Contenu says when its server is silent, this page does not twice.
  */
 function ToSend({ today }: { today: string }): JSX.Element | null {
   const content = useContent();
   if (content.data === undefined) return null;
-  const due = dueNow(toShoot(content.data.requests, content.data.drops), today);
+  const due = dueNow(toShoot(content.data.requests, content.data.drops), addDays(today, 1));
   const [first] = due;
   if (first === undefined) return null;
   const rest = due.length - TO_SEND_SHOWN;

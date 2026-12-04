@@ -124,7 +124,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
       document.querySelector<HTMLElement>('.ct-tile .ct-kind')?.style.getPropertyValue('--wk-feed_shoot'),
     ).toBe('var(--wk-sw-rose)');
     const reveal = [...document.querySelectorAll('.ct-tile')].slice(0, 4).map((tile) => tile.textContent);
-    expect(reveal.join(' ')).not.toMatch(/📸|🎬|✨|💌/u);
+    expect(reveal.join(' ')).not.toMatch(/📸|🎥|✨|💌/u);
   });
 
   it('lists her requests, the nearest first, a late one in amber', async () => {

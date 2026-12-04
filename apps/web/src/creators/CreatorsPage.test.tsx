@@ -201,7 +201,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
     expect(within(anna).getByText('du 16 au 20 nov.')).toBeDefined();
     expect(within(anna).getByText(/^Théo jusqu’à/u)).toBeDefined();
-    expect(within(anna).getByText('🎬 Feed · Vidéo short')).toBeDefined();
+    expect(within(anna).getByText('🎥 Feed · Vidéo short')).toBeDefined();
     expect(within(anna).getByText(/^En retard depuis .* · 1 autre attendu$/u)).toBeDefined();
     expect(within(anna).getByText('3, dont 1 urgent')).toBeDefined();
 
