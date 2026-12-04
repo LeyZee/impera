@@ -17,11 +17,15 @@
 //     merge conflict; `pnpm sessions:log` reads the folder instead).
 // 10. No merge conflict marker left in a text file: a line opening with seven `<` or seven `>` and a space (#775 let
 //     two through to main, in Markdown that no compiler reads).
+// 11. No real creator's name in a path or a text file, brainstorm/ included (CLAUDE.md, rule 8 bis): the names are
+//     kept hashed in scripts/real-names.mjs. The two guides another session rewrites only warn until then.
 // No dependency: Node 22 only.
 import { execSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { createRealNameFinder } from './real-names.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
@@ -283,6 +287,35 @@ if (!stagedOnly) {
     errors.push(
       `docs/sessions/LOG.md: the index is frozen at ${String(LOG_INDEX_ROWS)} rows (${String(rows)} now); a session writes its own file in docs/sessions/log/ and adds no row`,
     );
+}
+
+// 11. No real creator's name, in a path or in the text
+{
+  const holdsRealName = createRealNameFinder();
+  // Rewritten by the session in charge of the guides; an error again once they are clean.
+  const pending = new Set(['docs/00-START-HERE.md', 'docs/roadmap.md']);
+  const brainstorm = join(root, 'brainstorm');
+  const scanned = stagedOnly || !existsSync(brainstorm) ? files : [...files, ...walk(brainstorm)];
+  for (const f of scanned) {
+    const r = rel(f);
+    const where = [];
+    if (holdsRealName(r)) where.push(r);
+    // Drizzle's snapshots and the compiler's state are generated from the code checked here (check 3).
+    const generated =
+      r.endsWith('.tsbuildinfo') || /^packages\/db\/migrations\/meta\/\d{4}_snapshot\.json$/.test(r);
+    const text = TEXT_FILE.test(r) && !generated ? readFileSync(f, 'utf8') : '';
+    // The whole file first, its lines only when it holds a name.
+    if (holdsRealName(text)) {
+      text.split('\n').forEach((line, i) => {
+        if (holdsRealName(line)) where.push(`${r}:${String(i + 1)}`);
+      });
+    }
+    for (const at of where) {
+      (pending.has(r) ? warnings : errors).push(
+        `${at}: a real creator's name (CLAUDE.md, rule 8 bis): write « la créatrice », or the demo's name in code`,
+      );
+    }
+  }
 }
 
 for (const w of warnings) console.warn(`warning: ${w}`);

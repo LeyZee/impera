@@ -16,7 +16,14 @@ const SubscriptionSchema = z.object({
 });
 
 const VoicesSchema = z.object({
-  voices: z.array(z.object({ voice_id: z.string().min(1), name: z.string().min(1) })),
+  voices: z.array(
+    z.object({
+      voice_id: z.string().min(1),
+      name: z.string().min(1),
+      /** `premade` for the library's stock voices; `cloned` or `professional` for a voice made from hers. */
+      category: z.string().optional(),
+    }),
+  ),
 });
 
 /** `{"detail":{"status":"missing_permissions","message":"… missing the permission voices_read …"}}` */
@@ -46,13 +53,20 @@ function refusal(reply: HttpReply): RefusedKey | null {
   return null;
 }
 
-/** Keeps the voice already picked if it still exists, else the one named after Messa. */
+/** Voices made from a real voice, hers: the account's stock voices are never picked on their own. */
+const OWN_VOICE_CATEGORIES = new Set(['cloned', 'professional']);
+
+/**
+ * Keeps the voice already picked if it still exists, else the first voice cloned on the account; none when there is
+ * none, and the owner picks one on the connection sheet.
+ */
 function pickVoice(
   voices: readonly ProviderVoice[],
+  ownVoiceIds: ReadonlySet<string>,
   current: ProviderVoice | undefined,
 ): ProviderVoice | undefined {
   if (current !== undefined && voices.some((v) => v.id === current.id)) return current;
-  return voices.find((v) => /messa/i.test(v.name));
+  return voices.find((v) => ownVoiceIds.has(v.id));
 }
 
 export function createElevenLabsVerifier(options: ElevenLabsVerifierOptions): ProviderVerifier {
@@ -79,7 +93,12 @@ export function createElevenLabsVerifier(options: ElevenLabsVerifierOptions): Pr
       const resetUnix = subscription.data.next_character_count_reset_unix;
       const left = Math.max(0, limit - used);
       const voices = voiceList.data.voices.map((v) => ({ id: v.voice_id, name: v.name }));
-      const voice = pickVoice(voices, settings.voice);
+      const ownVoiceIds = new Set(
+        voiceList.data.voices
+          .filter((v) => v.category !== undefined && OWN_VOICE_CATEGORIES.has(v.category))
+          .map((v) => v.voice_id),
+      );
+      const voice = pickVoice(voices, ownVoiceIds, settings.voice);
       return {
         ok: true,
         keyLabel: null,

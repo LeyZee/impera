@@ -5,7 +5,7 @@ Dépend de : P3-13 (gardes de voix), décision de Charles du 02/11 à 01h00 (« 
 Branche : claude/project-thread-e0j3ow (fil Agent)
 
 ## Objectif
-La garde bloquante `platform_meeting_word` (P3-13) bloquait « rdv », « rendez-vous », « se rencontrer », « IRL » ou « se voir en vrai » même dans un refus, sur la foi d'un document qui décrit OnlyFans. Reveal ne repère aucun mot : Messa doit pouvoir dire « pas de rdv » ou « on ne va pas se rencontrer tu sais ». Ce qui reste interdit, c'est de proposer ou promettre une rencontre (`meeting_promise`, la voix, le juge).
+La garde bloquante `platform_meeting_word` (P3-13) bloquait « rdv », « rendez-vous », « se rencontrer », « IRL » ou « se voir en vrai » même dans un refus, sur la foi d'un document qui décrit OnlyFans. Reveal ne repère aucun mot : la créatrice doit pouvoir dire « pas de rdv » ou « on ne va pas se rencontrer tu sais ». Ce qui reste interdit, c'est de proposer ou promettre une rencontre (`meeting_promise`, la voix, le juge).
 
 ## À faire
 - [x] Retirer `platform_meeting_word` de `checkVoiceOutput` et sa liste (`PLATFORM_MEETING_WORDS`, `PLATFORM_MEETING_WORDS_VERSION`).

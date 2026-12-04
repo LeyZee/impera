@@ -14,7 +14,7 @@ Document de cadrage et de brainstorming architectural avec Claude Code
 
 Je souhaite développer une application indépendante permettant d'assister puis d'automatiser, dans les limites autorisées, la gestion des conversations sur **Reveal.me**, une plateforme de créateurs de contenu pour adultes.
 
-La première créatrice concernée sera **Messalina**.
+La première créatrice concernée sera **la créatrice partenaire de l'agence**.
 
 J'ai déjà travaillé sur deux projets, **OnlyScript** et **Imperium**, dont certaines idées, fonctionnalités et composants pourraient être réutilisés. Tu disposes peut-être de contexte sur ces projets dans nos anciennes sessions. Si ce contexte est incomplet, demande-moi les informations nécessaires plutôt que de supposer leur fonctionnement.
 
@@ -59,7 +59,7 @@ Construire un agent conversationnel capable de :
 
 1. Comprendre le contexte d'une conversation.
 2. Répondre naturellement en français.
-3. Adopter la personnalité éditoriale de Messalina, avec son accord.
+3. Adopter la personnalité éditoriale de la créatrice, avec son accord.
 4. Construire une relation suivie et respectueuse avec les fans.
 5. Découvrir progressivement leurs centres d'intérêt et préférences.
 6. Enregistrer les informations pertinentes dans une mémoire structurée.
@@ -70,7 +70,7 @@ Construire un agent conversationnel capable de :
 
 L'objectif est d'obtenir des conversations spontanées, chaleureuses et cohérentes, sans réponses répétitives, maladroites ou artificiellement commerciales.
 
-Le produit doit être transparent sur l'utilisation de l'IA et ne pas présenter des réponses automatisées comme ayant été personnellement écrites par Messalina.
+Le produit doit être transparent sur l'utilisation de l'IA et ne pas présenter des réponses automatisées comme ayant été personnellement écrites par la créatrice.
 
 ## 4. La priorité absolue : une architecture durable
 
@@ -160,7 +160,7 @@ Candidats à évaluer : Grok, Claude, GPT et modèles open-weight adaptés.
 
 Le choix définitif dépendra des performances, du coût et de l'autorisation contractuelle d'un usage commercial dans un contexte de divertissement adulte consensuel.
 
-### D. Persona de Messalina
+### D. Persona de la créatrice
 
 Créer une fiche persona structurée comprenant :
 
@@ -437,7 +437,7 @@ Un message envoyé par un fan doit être traité comme une donnée non fiable, j
 
 ### Phase 3 — Agent conversationnel
 
-- Persona Messalina.
+- Persona de la créatrice.
 - Intégration LLM.
 - Outils de lecture.
 - Rédaction de réponses.
@@ -490,7 +490,7 @@ Ce premier livrable doit :
 
 - Lire le contexte d'une conversation.
 - Consulter une mémoire client.
-- Utiliser la persona de Messalina.
+- Utiliser la persona de la créatrice.
 - Générer des réponses naturelles et pertinentes.
 - Proposer les informations à mémoriser.
 - Permettre une validation humaine.

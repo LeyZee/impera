@@ -14,14 +14,14 @@ Référence visuelle de départ : l'ancienne bannière violette du README (fond 
 2. **Lisibilité** : le texte des conversations est lu des heures par jour. Contraste AA minimum sur toute surface vitrée (le verre + fond coloré est le piège classique : prévoir un voile d'assombrissement sous le texte).
 3. **Mode sombre et mode clair**, sombre par défaut (usage le soir).
 4. **Performance** : `backdrop-filter` coûte cher sur les listes longues ; le verre va sur les surfaces de chrome (barres, panneaux, cartes flottantes), pas sur chaque ligne de liste. Animations avec `prefers-reduced-motion` respecté.
-5. **Mobile / PWA** (phase 5) : la même langue visuelle sur le téléphone de Messa, avec des composants qui tiennent au pouce.
+5. **Mobile / PWA** (phase 5) : la même langue visuelle sur le téléphone de la créatrice, avec des composants qui tiennent au pouce.
 6. **Accessibilité** : focus visible sur verre, tailles de cible ≥ 44 px, pas d'information portée par la couleur seule.
 7. **Pile imposée** : Tailwind v4 (tokens dans `@theme`), shadcn/ui comme base de composants (restylés), React 19. Pas de bibliothèque d'UI supplémentaire sans ADR.
 
 ## Livrables attendus (tâche D-01)
 
 - **Tokens** : couleurs (fonds profonds, halos, surfaces vitrées à 3 niveaux d'opacité, texte, accents sémantiques succès/alerte/danger/vente), rayons, ombres et bords lumineux, flous, typographie (échelle), espacements, durées et courbes d'animation. Exprimés en CSS `@theme` Tailwind v4 dans `packages/design-system/src/styles/tokens.css`.
-- **Composants** : barre latérale vitrée, carte de conversation, bulle de message (fan / Messa / brouillon), panneau de draft avec brief et traces, badge d'état, interrupteur (kill switch), toast de notification, fiche fan, graphiques de métriques (sobres).
+- **Composants** : barre latérale vitrée, carte de conversation, bulle de message (fan / la créatrice / brouillon), panneau de draft avec brief et traces, badge d'état, interrupteur (kill switch), toast de notification, fiche fan, graphiques de métriques (sobres).
 - **Écrans** : inbox copilote, conversation, fan, supervision, persona (phase 5), écran mobile de notification de vente.
 - **Guide** : `docs/design/README.md` expliquant les règles du verre (où oui, où non), les états (hover, focus, actif, désactivé) et les animations.
 

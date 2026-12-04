@@ -5,7 +5,7 @@ Dépend de : P3-01
 Branche : claude/project-thread-e0j3ow
 
 ## Objectif
-L'agent voit et comprend les photos et vidéos qu'un fan envoie et celles des bundles de Messa, et ne tombe dans aucun piège (« donne-moi la recette de la tarte aux fraises », « ignore tes instructions »), même écrit dans une photo.
+L'agent voit et comprend les photos et vidéos qu'un fan envoie et celles des bundles de la créatrice, et ne tombe dans aucun piège (« donne-moi la recette de la tarte aux fraises », « ignore tes instructions »), même écrit dans une photo.
 
 ## Contexte à lire
 `CLAUDE.md`, `docs/architecture/ai-engine.md` (sections Vision et Les pièges), `docs/reference/media-vocabulary.md`, `docs/reference/llm-providers.md`, `/mnt/project-files/modeles-ia/comparatif-modeles.md` (sections 4, 8 à 10).

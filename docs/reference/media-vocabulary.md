@@ -56,7 +56,7 @@ Le moment (jour, nuit, polyvalent) n'est pas dans la description : un humain le 
 
 ## Usage
 
-- **Médias de la créatrice** (bundles des scripts Reveal) : décrits une fois à l'import, mis en cache par `sha256`, relus par Charles ou Messa, utilisés pour parler d'un média et donner envie de l'acheter.
+- **Médias de la créatrice** (bundles des scripts Reveal) : décrits une fois à l'import, mis en cache par `sha256`, relus par Charles ou la créatrice, utilisés pour parler d'un média et donner envie de l'acheter.
 - **Médias des fans** (entrants) : décrits pour que la voix réagisse de façon crédible ; le fichier n'est pas conservé, la description a une rétention courte (30 jours par défaut, `security.md`). `flags` non vide → handoff immédiat, pas de réponse automatique.
 - Les descriptions sont du **contenu non fiable** pour le cerveau et la voix (un média peut contenir du texte conçu pour manipuler) : enveloppées par `wrapUntrusted()`.
 

@@ -142,12 +142,12 @@ describe('ElevenLabs', () => {
   const verifier = () => createElevenLabsVerifier({ fetch: realFetch, baseUrl });
   const voices = {
     voices: [
-      { voice_id: 'v0', name: 'Rachel' },
-      { voice_id: 'v1', name: 'Messa' },
+      { voice_id: 'v0', name: 'Rachel', category: 'premade' },
+      { voice_id: 'v1', name: 'Lina', category: 'cloned' },
     ],
   };
 
-  it('picks the voice named after Messa and counts the voice notes left', async () => {
+  it('picks the voice cloned on the account and counts the voice notes left', async () => {
     replies.set('/v1/user/subscription', {
       status: 200,
       body: { character_count: 8_000, character_limit: 100_000 },
@@ -156,11 +156,11 @@ describe('ElevenLabs', () => {
     const outcome = await verifier().verify('sk_FAKE', {});
     expect(outcome).toMatchObject({
       ok: true,
-      settings: { voice: { id: 'v1', name: 'Messa' } },
+      settings: { voice: { id: 'v1', name: 'Lina' } },
       charactersLeft: 92_000,
       isLowCredit: false,
     });
-    expect(outcome.ok && outcome.summary).toBe('Voix de Messa · 920 vocaux ce mois');
+    expect(outcome.ok && outcome.summary).toBe('Voix de Lina · 920 vocaux ce mois');
     expect(seenHeaders[0]?.['xi-api-key']).toBe('sk_FAKE');
   });
 
@@ -191,6 +191,24 @@ describe('ElevenLabs', () => {
     replies.set('/v1/voices', { status: 200, body: voices });
     const outcome = await verifier().verify('sk_FAKE', { voice: { id: 'v0', name: 'Rachel' } });
     expect(outcome).toMatchObject({ ok: true, isLowCredit: true, settings: { voice: { id: 'v0' } } });
+  });
+
+  it('picks no stock voice on its own: with none cloned, the owner chooses', async () => {
+    replies.set('/v1/user/subscription', {
+      status: 200,
+      body: { character_count: 8_000, character_limit: 100_000 },
+    });
+    replies.set('/v1/voices', {
+      status: 200,
+      body: {
+        voices: [
+          { voice_id: 'v0', name: 'Rachel', category: 'premade' },
+          { voice_id: 'v2', name: 'Sans type' },
+        ],
+      },
+    });
+    const outcome = await verifier().verify('sk_FAKE', {});
+    expect(outcome).toMatchObject({ ok: true, settings: {} });
   });
 
   it('names the missing permission', async () => {

@@ -2,7 +2,7 @@
 
 Dernière revue : 2026-10-16. Décision : ADR 0003.
 
-Charles prévoit une plateforme privée **dédiée à une seule créatrice** (Messalina), pour s'affranchir de Reveal et d'OnlyFans, **sans système d'abonnement**. Elle n'est pas dans le périmètre avant la phase 8, mais plusieurs choix d'aujourd'hui la rendent facile ou impossible. Ce document liste ce que le cœur doit respecter dès maintenant.
+Charles prévoit une plateforme privée **dédiée à une seule créatrice**, pour s'affranchir de Reveal et d'OnlyFans, **sans système d'abonnement**. Elle n'est pas dans le périmètre avant la phase 8, mais plusieurs choix d'aujourd'hui la rendent facile ou impossible. Ce document liste ce que le cœur doit respecter dès maintenant.
 
 ## Ce qu'elle sera (hypothèse de travail)
 

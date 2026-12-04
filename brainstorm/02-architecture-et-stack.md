@@ -113,9 +113,9 @@ Chaque message plateforme a un `platform_message_id` unique → dédoublonnage e
 
 | Rôle | Fait quoi | Sortie | Contraintes |
 |---|---|---|---|
-| **Sens** (media understanding) | Décrit photos/vidéos/vocaux : ceux de Messa (catalogue) et ceux que les fans envoient | JSON au vocabulaire OnlyScript (`factual_description`, `not_visible`, `intensity`, …) | Doit accepter l'explicite **en entrée**, vidéo native ou par frames |
+| **Sens** (media understanding) | Décrit photos/vidéos/vocaux : ceux de la créatrice (catalogue) et ceux que les fans envoient | JSON au vocabulaire OnlyScript (`factual_description`, `not_visible`, `intensity`, …) | Doit accepter l'explicite **en entrée**, vidéo native ou par frames |
 | **Cerveau** (brain) | Lit le contexte, décide : intention du fan, émotion, faits à mémoriser (déclaré / déduit), slots KYC manquants, risques (mineur suspecté, détresse, demande de rencontre, litige), **action** (répondre / proposer / attendre / relancer / passer la main) et un **brief de réponse** | JSON strict (Zod) | Décision commerciale **validée par le code** ensuite, jamais exécutée par le modèle |
-| **Voix** (voice) | Écrit le ou les messages dans la voix de Messa à partir du brief + persona + exemples + mémoire | Texte, découpé en bulles | Doit écrire cru sans filtre, en français féminin naturel |
+| **Voix** (voice) | Écrit le ou les messages dans la voix de la créatrice à partir du brief + persona + exemples + mémoire | Texte, découpé en bulles | Doit écrire cru sans filtre, en français féminin naturel |
 
 Et un 4e rôle hors production : **Juge** (évaluations automatiques dans le Playground).
 
@@ -135,9 +135,9 @@ Pourquoi séparer : (1) tu changes de fournisseur rôle par rôle, (2) le cervea
 | Claude / GPT | Interdits en génération explicite | Oui | Non | Excellent | **Hors runtime**. Ils servent à développer, pas à chatter. Même le cerveau les mettrait en refus sur un sexting. |
 
 **[Reco]** Plan d'évaluation plutôt qu'un choix sur papier :
-- **Voix** : xAI vs Mistral vs Venice, sur le même jeu de 30 scénarios (teasing, KYC, sexting cru, fan qui doute, fan qui marchande, fan triste, fan qui demande un rendez-vous). Juge = rubrique en 8 critères (ton §9), noté par un modèle juge + toi et Messa sur un échantillon.
+- **Voix** : xAI vs Mistral vs Venice, sur le même jeu de 30 scénarios (teasing, KYC, sexting cru, fan qui doute, fan qui marchande, fan triste, fan qui demande un rendez-vous). Juge = rubrique en 8 critères (ton §9), noté par un modèle juge + toi et la créatrice sur un échantillon.
 - **Cerveau** : xAI vs Mistral, sur des décisions (pas de vente pendant KYC, détection des risques, extraction mémoire correcte sans inventer).
-- **Sens** : Gemini Vertex vs Qwen3-VL (Novita) vs Venice, sur 20 médias de Messa + 10 médias « type fan ». Critère : exactitude de `factual_description` et de `not_visible`.
+- **Sens** : Gemini Vertex vs Qwen3-VL (Novita) vs Venice, sur 20 médias de la créatrice + 10 médias « type fan ». Critère : exactitude de `factual_description` et de `not_visible`.
 - Tout passe par une **passerelle unique** (`LlmGateway`) : changer de fournisseur = une ligne de config par rôle.
 
 ### 3.3 Ce qui vit dans le code, pas dans le prompt
@@ -174,8 +174,8 @@ Principe que j'applique : **choisir ce qu'on ne regrettera pas, et rester ennuye
 | Extension | **WXT** (MV3, TS, HMR) | Plasmo | Plus maintenu, plus proche des standards. |
 | Couche LLM | **Vercel AI SDK** (providers xAI, Mistral, Vertex, OpenAI-compatible pour Venice/Novita) derrière **notre** `LlmGateway` ; sorties structurées Zod | LangChain, appels HTTP maison, OpenRouter seul | AI SDK = un seul code pour N fournisseurs, structured outputs propres, streaming. Notre passerelle au-dessus pour pouvoir le remplacer, logger chaque appel (modèle, tokens, coût, latence, hash du prompt) et imposer les timeouts. |
 | Observabilité LLM | **Langfuse** (auto-hébergé dans le Compose, ou cloud UE) | Table maison seule | Traces par conversation, coûts, versions de prompts, datasets d'éval. C'est l'outil fait pour ce problème. |
-| Évaluations | **Promptfoo** (YAML, compare fournisseurs côte à côte, juge LLM avec rubrique) + nos tests de rejeu | Playground maison seul | Ton §9 décrit Promptfoo sans le nommer. Le Playground UI vient après, pour Messa. |
-| Persona | Fichiers **YAML versionnés** dans le dépôt (`personas/messalina/v1.yaml`), schéma Zod, chargés en base avec version | Prompt en dur, formulaire uniquement | « Améliorer le style sans toucher au code » + diff Git + rollback. L'édition par formulaire viendra écrire ces mêmes fichiers. |
+| Évaluations | **Promptfoo** (YAML, compare fournisseurs côte à côte, juge LLM avec rubrique) + nos tests de rejeu | Playground maison seul | Ton §9 décrit Promptfoo sans le nommer. Le Playground UI vient après, pour la créatrice. |
+| Persona | Fichiers **YAML versionnés** dans le dépôt (`personas/placeholder/v1.yaml`), schéma Zod, chargés en base avec version | Prompt en dur, formulaire uniquement | « Améliorer le style sans toucher au code » + diff Git + rollback. L'édition par formulaire viendra écrire ces mêmes fichiers. |
 | Auth dashboard | **Better Auth** (email + passkeys) + **Cloudflare Access** devant le dashboard | Clerk, Auth0 | Deux utilisateurs au départ, pas besoin d'un SaaS d'auth. Cloudflare Access ajoute une porte gratuite avant même l'app. |
 | Logs / erreurs | **pino** (JSON) + **Sentry** | Stack Grafana complète, OpenTelemetry dès le départ | OTel viendra si on en a besoin. Ne pas sur-construire. |
 | Secrets | `.env` chiffré géré par Coolify, `.env.example` committé, **gitleaks** en pré-commit + secret scanning GitHub | Vault | Cf. l'alerte Imperium. |
@@ -317,8 +317,8 @@ Ce qui est réversible et qu'on ne doit pas sur-réfléchir : framework HTTP, li
 |---|---|---|
 | **0. Fondations** (maintenant) | Décisions ci-dessus validées. Squelette monorepo, CI, lint/boundaries, schéma v0, `CLAUDE.md` + `AGENTS.md` + docs par module + ADR + glossaire. FakeConnector. | Un agent codeur ouvre le dépôt et sait où mettre quoi sans te poser de question. CI verte sur un module vide. |
 | **1. Découverte Reveal** (dès l'accès) | Extension WXT en mode « enregistreur », HAR, fiche « API Reveal observée », choix B/C, FakeReveal généré. | Les 8 questions du §2 ont une réponse écrite. |
-| **2. Connecteur lecture seule** | `RevealApiConnector` : liste, lecture, détection des nouveaux messages, santé de session, réconciliation. Dashboard inbox en lecture. | 48 h en continu sur le compte de Messa : 0 message perdu (vérifié à la main), 0 doublon, latence de détection < 60 s, session expirée détectée et notifiée. |
-| **3. Mémoire + persona + agent en Playground** | Persona v1 (depuis ses données, voir §8), faits/résumé/slots KYC, pipeline sens→cerveau→politique→voix→gardes, Promptfoo, choix des fournisseurs par rôle. | Score Promptfoo ≥ seuil fixé avec Messa sur 30 scénarios ; 0 violation des gardes sur 200 générations ; Messa valide « ça sonne comme moi » sur un échantillon. |
+| **2. Connecteur lecture seule** | `RevealApiConnector` : liste, lecture, détection des nouveaux messages, santé de session, réconciliation. Dashboard inbox en lecture. | 48 h en continu sur le compte de la créatrice : 0 message perdu (vérifié à la main), 0 doublon, latence de détection < 60 s, session expirée détectée et notifiée. |
+| **3. Mémoire + persona + agent en Playground** | Persona v1 (depuis ses données, voir §8), faits/résumé/slots KYC, pipeline sens→cerveau→politique→voix→gardes, Promptfoo, choix des fournisseurs par rôle. | Score Promptfoo ≥ seuil fixé avec la créatrice sur 30 scénarios ; 0 violation des gardes sur 200 générations ; la créatrice valide « ça sonne comme moi » sur un échantillon. |
 | **4. Copilote en production** | Drafts sur vraies conversations, approbation en 1 clic, édition, envoi par le connecteur, `verifySent`, mémoire écrite sur approbation. | 1 semaine : taux d'approbation sans édition > 60 % ; 0 double envoi ; 0 envoi non vérifié. |
 | **5. Auto par catégories** | Auto-approbation sur les catégories sûres (small talk, KYC, réponses à des médias), relances, horaires de persona ; humain sur les ventes et les risques. | Taux d'intervention humaine < 30 %, temps de réponse médian < 2 min, 0 incident de garde. |
 | **6. Commercial** | Catalogue + descriptions (sens), offres à prix codés, scripts/structures/cartons, cooldowns, ventes détectées, stats. | Première vente PPV faite par le bot sans intervention, tracée de bout en bout. |
@@ -328,9 +328,9 @@ Ton « premier livrable » (§12 de ta doc) = fin de phase 4.
 
 ---
 
-## 8. Imprégnation de la persona de Messa (plus tard, pour mémoire)
+## 8. Imprégnation de la persona de la créatrice (plus tard, pour mémoire)
 
-Accès qu'il faudra : l'**export officiel Instagram** (« Télécharger vos informations », JSON, messages inclus) plutôt que de faire défiler ; l'**historique e-chat** (export depuis ton desktop ou via le MCP e-chat). Pipeline : anonymisation des fans → extraction d'un guide de style (longueur, ponctuation, emojis, expressions, tics, ce qu'elle ne dit jamais) → bibliothèque d'exemples validés par Messa → jeu de scénarios de test pour Promptfoo. Rien de tout ça ne se lance dans ce fil sans que tu le demandes.
+Accès qu'il faudra : l'**export officiel Instagram** (« Télécharger vos informations », JSON, messages inclus) plutôt que de faire défiler ; l'**historique e-chat** (export depuis ton desktop ou via le MCP e-chat). Pipeline : anonymisation des fans → extraction d'un guide de style (longueur, ponctuation, emojis, expressions, tics, ce qu'elle ne dit jamais) → bibliothèque d'exemples validés par la créatrice → jeu de scénarios de test pour Promptfoo. Rien de tout ça ne se lance dans ce fil sans que tu le demandes.
 
 ---
 
