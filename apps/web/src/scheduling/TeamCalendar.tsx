@@ -1,4 +1,5 @@
 import type { Calendar, CalendarAgent, PlanningMember } from '@impera/contracts';
+import { useQuery } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
@@ -24,6 +25,8 @@ import './calendar.css';
 import { accountLine, leftOf, phaseOf } from './model';
 import { dayNumber, lengthOf, longDay, rangeAt, shortDay, zonedInstant } from './time';
 
+import { pillStatusLabel } from '@/agent/state';
+import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { MEMBER_PALETTE } from '@/screens/team/palette';
 import { Panel } from '@/shell/layout';
 import { Empty, Failure } from '@/shell/states';
@@ -80,10 +83,14 @@ function AgentLine({ row }: { row: CalendarRow }): JSX.Element | null {
 
 /** The agent of a creator in its violet, by mode and hours: « IA automatique · 9 h – 1 h » (ADR 0048 § 2). */
 export function AgentLabel({ agent }: { agent: CalendarAgent }): JSX.Element {
+  // What runs for her, from her card as the bar's pill reads it (L01-03): a reader without the list keeps her mode.
+  const overview = useQuery(creatorsOverviewQuery);
+  const status = overview.data?.find((card) => card.creatorId === agent.creatorId)?.agentStatus;
+  const held = agent.mode !== 'stop' && pillStatusLabel(status) !== null;
   return (
-    <span className="cal-agent" data-mode={agent.mode}>
+    <span className="cal-agent" data-mode={agent.mode} data-held={held ? 'true' : undefined}>
       <span className="cal-agent__dot" aria-hidden="true" />
-      {agentRowLabel(agent)}
+      {agentRowLabel(agent, status)}
     </span>
   );
 }
