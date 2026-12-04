@@ -3,7 +3,6 @@
 Statut : accepted (Charles, 04/12/2026, 14 h 42 UTC, réponses aux questions de la recette L01)
 Date : 2026-12-04
 Amende : l'ADR 0023 (chaîne de calcul de la paie : la TVA retirée d'un montant déclaré) et la phrase de PARC-10 « un signal seulement : la paie garde les règles du propriétaire » ; l'ADR 0080 § 2.6 (« Publier sans validation » allumé par défaut).
-Numéro à confirmer par Bilan (0179 à 0182 sont pris par des PR ouvertes).
 
 ## Contexte
 
@@ -22,7 +21,7 @@ La grande recette du 04/12 (lot L01, persona propriétaire) a relevé deux régl
 
 ## Conséquences
 
-- Une commission calculée sur un rapport peut baisser là où les règles disaient une TVA plus basse que celle de la plateforme. L'estimation montrée au chatteur pendant son rapport (reco 19) garde la TVA des règles : elle peut donc différer un peu du relevé ; à aligner dans une tâche à part.
+- Une commission calculée sur un rapport peut baisser là où les règles disaient une TVA plus basse que celle de la plateforme. L'estimation montrée au chatteur pendant son rapport (reco 19) prend la même TVA, lue par la même requête : elle ne diffère pas du relevé.
 - Sans vente lue sur la quinzaine (compte non relié, aucune vente), rien ne change : les règles s'appliquent.
 - Un canal Telegram créé après cette décision ne publie rien sans relecture, même une fois « Publier » allumé.
 
