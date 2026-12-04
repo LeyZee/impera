@@ -54,3 +54,18 @@ test('a class defined by two stylesheets is a collision, state and design-system
     [{ name: 'st-row', files: ['a.css', 'b.css'] }],
   );
 });
+
+test('a coloured bar on the left edge and a bare native control are counted', () => {
+  assert.deepEqual(
+    scan(
+      '.a { border-left: 3px solid var(--nv-warning); } .b { border-left: 1px solid var(--nv-hairline); }',
+    ).map((h) => h.rule),
+    ['left-bar'],
+  );
+  assert.deepEqual(
+    scanMarkup('<input type="checkbox" /><input type="text" /><input className="x" type="range" />').map(
+      (h) => h.rule,
+    ),
+    ['native-control', 'native-control'],
+  );
+});

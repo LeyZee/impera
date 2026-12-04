@@ -68,7 +68,7 @@ Un seul : surtitre facultatif (section ou date), titre = libellé du menu (ou la
 
 ### Barre d'éditeur
 
-Un écran qui modifie un objet (atelier des structures, fiche avec enregistrement, persona) a une seule barre collante en haut : retour, titre modifiable, état (« Enregistré », « Modifié », « Enregistrement… »), actions (au plus une en néon). Une brique commune la porte ; aujourd'hui elle existe sous trois formes, réunies au lot 0.
+Un écran qui modifie un objet (atelier des structures, fiche avec enregistrement, persona) a une seule barre collante en haut : retour, titre modifiable, état (« Enregistré », « Modifié », « Enregistrement… »), actions (au plus une en néon). La brique `<EditorBar>` (`apps/web/src/shell/EditorBar.tsx`) la porte ; les trois formes d'aujourd'hui la prennent au lot de leur écran (persona et fiches au lot 4, structures au lot 3).
 
 ### Navigation
 
@@ -88,14 +88,22 @@ L'ambre n'est jamais une note sans action ni une attente normale : sans geste à
 
 Une sélection (segment, onglet de page) reste neutre. Une ligne de liste est neutre par défaut : seule la cellule anormale prend sa couleur, et une ligne porte au plus une pastille. Une série de graphique n'est jamais en vert, rouge ou ambre : le vert va à la pastille de tendance.
 
+### Contrôles et bords
+
+Pas de barre colorée sur le bord gauche d'une carte ou d'une ligne : un état se dit par sa pastille ou sa cellule. Aucun contrôle natif nu (case, bouton radio, date, heure, curseur, sélecteur) : chacun passe par sa brique du design system. `design:drift` compte les deux.
+
 ### Icônes
 
 Lucide seul, trait 1,6, 16 ou 20 px, par le dictionnaire `apps/web/src/shell/icons.ts` (un objet ou un geste → une icône). Une icône n'a qu'un sens, et un sens n'a qu'une icône (un seul cadenas, un seul chevron, une seule coche). Un écran n'en dessine pas.
 
 ### États
 
-Un seul état vide (`<Empty>`) : une icône du dictionnaire, une phrase, l'action qui le remplit. Pas d'illustration géante, pas de serif centré.
+Un seul état vide (`<Empty>`, `apps/web/src/shell/Empty.tsx`) : une icône du dictionnaire, une phrase, l'action qui le remplit. Pas d'illustration géante, pas de serif centré.
 
 ## Comment on y va
 
 Lots 0 à 6 (jetons et briques ; coque ; Dashboard ; listes ; fiche créatrice ; Paie et Réglages ; espaces chatteur et créatrice). À chaque lot : les 69 adresses de la recette du 04/12 recapturées avant et après, Nuit et Jour, PC et téléphone ; tests à jour ; accord du fil Design ; « ok captures » de Charles. `pnpm design:drift` compte les écarts au design system dans les écrans (valeurs écrites en dur dans le CSS, dessins SVG et sélecteurs natifs hors des briques). C'est un cliquet : `pnpm check` (et donc la CI) refuse tout compte qui monte au-dessus de `scripts/design-drift.baseline.json` ; chaque lot l'abaisse avec `pnpm design:drift --update` et donne le compte restant. À zéro, `--strict` remplace le cliquet et plus aucun écart n'entre. Il compte aussi les classes CSS qu'au moins deux feuilles d'écran définissent (un préfixe partagé fait que la dernière feuille chargée gagne sur les deux écrans) : chaque feuille garde son propre préfixe.
+
+## Vitrine
+
+`/vitrine`, en développement seulement : chaque brique dans ses états (texte, couleurs, boutons, barre d'éditeur, état vide, dictionnaire d'icônes). Une brique nouvelle y entre dans la même PR.

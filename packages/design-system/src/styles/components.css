@@ -4376,3 +4376,96 @@ button.nv-tile:focus-visible {
   vertical-align: -0.125em;
   stroke: currentColor;
 }
+
+/*
+ * Nuit pro (ADR 0179) : la barre d'éditeur. Un écran qui modifie un objet (structure, fiche, persona) la porte en haut,
+ * collée : retour, titre modifiable, état, actions (au plus une en néon). Plate, un filet dessous ; elle ne flotte pas.
+ */
+.nv-editorbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 56px;
+  padding: var(--nv-space-2) var(--nv-space-8);
+  background: var(--nv-abyss);
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.nv-editorbar__back {
+  flex: none;
+}
+.nv-editorbar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--nv-space-1) var(--nv-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--nv-radius-control);
+  background: transparent;
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-headline);
+  line-height: var(--nv-text-headline-leading);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nv-editorbar__title:hover {
+  border-color: var(--nv-hairline);
+}
+.nv-editorbar__title:focus-visible {
+  outline: none;
+  border-color: var(--nv-ink-faint);
+}
+.nv-editorbar__state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.nv-editorbar__state[data-state='error'] {
+  color: var(--nv-danger);
+}
+.nv-editorbar__actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+@media (max-width: 640px) {
+  .nv-editorbar {
+    padding: var(--nv-space-2) var(--nv-space-4);
+    gap: var(--nv-space-2);
+  }
+  .nv-editorbar__state-text {
+    display: none;
+  }
+}
+
+/*
+ * Nuit pro (ADR 0179) : le seul état vide. Une icône du dictionnaire, une phrase, l'action qui le remplit.
+ * Pas d'illustration géante, pas de serif centré.
+ */
+.nv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-6) var(--nv-space-5);
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+}
+.nv-empty__icon {
+  color: var(--nv-ink-faint);
+}
+.nv-empty__text {
+  margin: 0;
+  max-width: 48ch;
+}

@@ -339,6 +339,9 @@
   --nv-radius-md: 18px;
   --nv-radius-lg: 26px;
   --nv-radius-xl: 34px;
+  /* Nuit pro (ADR 0179) : un contrôle de page, une carte. */
+  --nv-radius-control: 6px;
+  --nv-radius-card: 10px;
   --nv-radius-full: 999px;
 
   /* Glass blur radii, always combined with saturate(180%) */

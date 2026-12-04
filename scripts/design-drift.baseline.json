@@ -5,8 +5,10 @@
   "spacing": 1176,
   "color": 46,
   "shadow": 320,
+  "left-bar": 0,
   "blur": 31,
   "svg": 171,
   "native-select": 0,
+  "native-control": 38,
   "shared-class": 102
 }
