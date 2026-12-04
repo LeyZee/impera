@@ -7,7 +7,7 @@ describe('« Voir comme » : la liste blanche des lectures (EQ-19)', () => {
     for (const route of [
       '/v1/me',
       '/v1/conversations/:conversationId',
-      '/v1/fans/goto',
+      '/v1/fans',
       '/v1/scheduling/shifts',
       '/v1/payroll/me/statements',
       '/v1/team/members',
@@ -46,6 +46,8 @@ describe('« Voir comme » : la liste blanche des lectures (EQ-19)', () => {
       '/v1/conversations/:conversationId/media',
       '/v1/creators/:creatorId/media/:mediaId/preview',
       '/v1/creators/:creatorId/media/:mediaId/thumbnail',
+      '/v1/script-structures/:structureId/cards/:segmentKey',
+      '/v1/fans/goto',
       '/v1/payroll/contractors/me',
       '/v1/payroll/contractors/me/documents',
       '/v1/payroll/accounting',

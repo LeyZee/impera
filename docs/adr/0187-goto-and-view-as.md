@@ -22,6 +22,8 @@ La recette de la navigation (L07) a montré qu'on se perd : pour retrouver une c
 ### 2. Lecture seule, deux barrières
 
 - `requireRole` décide pour toutes les routes à la fois : dans une vue, seule une lecture d'une **liste blanche** de sections passe (`isShownInAView`) ; une section ajoutée demain reste fermée tant qu'elle n'y est pas nommée. Jamais un fichier qui sort de l'écran (PDF, export, CSV, archive, média, aperçu) ni les papiers du membre (dossier de prestataire, comptabilité).
+- Aucune écriture au nom du membre ni sur ses données. Les routes hors `requireRole` (quitter la vue, se déconnecter, la connexion elle-même) agissent sur le compte de celui qui regarde : c'est voulu, pour qu'il puisse toujours sortir.
+- « Aller à… » (`GET /v1/fans/goto`) et l'image des cartes de structure de script sont refusés dans une vue, comme les fichiers qui sortent de l'écran.
 - Toute requête servie dans une vue tourne dans une transaction Postgres en lecture seule : une lecture qui écrirait en passant (présence, conversation lue, trace) est refusée par la base, quel que soit le code.
 - Seule la session cookie du CRM peut être dans une vue : l'extension, le MCP et les agents viennent avec leurs propres jetons et n'en voient jamais.
 - Le navigateur ajoute une garde (`installReadOnlyGuard`) et n'active ni notifications ni appareil dans une vue ; elle n'est qu'un confort, le serveur décide.
@@ -35,6 +37,6 @@ La recette de la navigation (L07) a montré qu'on se perd : pour retrouver une c
 
 ## Conséquences
 
-- Une nouvelle section d'API n'est pas visible en « Voir comme » tant qu'on ne l'ajoute pas à la liste ; le balayage des routes (`view-as.integration.test.ts`) le vérifie, et refuse toute écriture.
+- Une nouvelle section d'API n'est pas visible en « Voir comme » tant qu'on ne l'ajoute pas à la liste ; le balayage des routes (`view-as.integration.test.ts`) le vérifie, et refuse toute écriture au nom du membre ni sur ses données.
 - Le membre vu n'est pas prévenu : c'est une décision de Charles du 04/12, à revoir avec lui seulement.
 - Migration `view_as_sessions` et `view_as_settings`, RLS forcée, droits refaits de zéro pour le rôle de service (lecture, ajout, mise à jour de colonnes).
