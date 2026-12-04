@@ -40,12 +40,15 @@ import type {
   LlmFailure,
   LlmGateway,
   LlmGatewayDeps,
+  ReviewInput,
   ScriptIdentityInput,
   ScriptSummaryInput,
   VideoKeyframes,
 } from './gateway-types';
 import { computeHealth } from './health';
-import { loadPrompt, renderPrompt } from './prompts';
+import { brainModulesOf, voiceModulesOf } from './prompt-modules';
+import { loadPrompt, renderPrompt, renderSelected, selectModules, type PromptTemplate } from './prompts';
+import { REVIEW_HISTORY_MAX, REVIEWER_ROLE, ReviewOutputSchema } from './review';
 import {
   BriefFromModelSchema,
   ChannelPollOutputSchema,
@@ -81,7 +84,20 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const scriptSummaryPrompt = prompts.scriptSummary ?? loadPrompt('brain', 'script-summary');
   const scriptIdentityPrompt = prompts.scriptIdentity ?? loadPrompt('brain', 'script-identity');
   const fanCardPrompt = prompts.fanCard ?? loadPrompt('brain', 'fan-card');
+  const reviewerPrompt = prompts.reviewer ?? loadPrompt('judge', 'reviewer');
   const canary = deps.canary ?? `nv-${randomBytes(6).toString('hex')}`;
+  /**
+   * The prompt a turn reads (ADR 0179 § 1): whole when the prompt by phase is off, word for word as before; its core and
+   * the modules its turn needs when it is on. The journal keeps the whole prompt's hash: the version is the file's.
+   */
+  const promptFor = (
+    whole: PromptTemplate,
+    modules: ReadonlySet<string>,
+    values: Readonly<Record<string, string>>,
+  ): string =>
+    deps.promptByPhase === true
+      ? renderSelected(whole, selectModules(whole, modules), values)
+      : renderPrompt(whole, values);
 
   const reportRefusal = (provider: ProviderId, status: 401 | 403): void => {
     try {
@@ -145,7 +161,50 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     ...(deps.hedgeTimer !== undefined && { hedgeTimer: deps.hedgeTimer }),
   });
 
+  // The reviewer's small model under the role `judge` of the journal (ADR 0179 § 3): its own runner, the same journal,
+  // keys and daily cap.
+  const runReview = createCallRunner({
+    config: { ...deps.config, roles: { ...deps.config.roles, judge: REVIEWER_ROLE } },
+    log,
+    resolveModel: deps.resolveModel,
+    now,
+    canary,
+    reportRefusal,
+    overBudget,
+    ...(deps.sleep !== undefined && { sleep: deps.sleep }),
+    ...(deps.hedgeTimer !== undefined && { hedgeTimer: deps.hedgeTimer }),
+  });
+  const review = (input: ReviewInput) => {
+    const system = renderPrompt(reviewerPrompt, {
+      creator_name: input.creatorName,
+      persona_sheet: input.personaSheet,
+      canary,
+    });
+    // Everything the reviewer reads of this turn is data, each in its typed block, after the conversation.
+    const sentMedia = input.sentMedia?.trim() ?? '';
+    const turn = [
+      wrapUntrusted('brief', `${input.brief.intent} : ${input.brief.replyBrief}`),
+      sentMedia === '' ? '' : wrapUntrusted('sent_media', sentMedia),
+      wrapUntrusted('draft_reply', input.bubbles.join('\n')),
+    ]
+      .filter((block) => block !== '')
+      .join('\n');
+    return runReview(
+      'judge',
+      reviewerPrompt,
+      system,
+      () =>
+        Promise.resolve([
+          ...toMessages(input.history.slice(-REVIEW_HISTORY_MAX)),
+          { role: 'user' as const, content: turn },
+        ]),
+      ReviewOutputSchema,
+      input.trace,
+    );
+  };
+
   return {
+    ...(deps.reviewer === true && { review }),
     async sense(input) {
       const system = renderPrompt(prompts.sense, { canary });
       let pending: Promise<VideoKeyframes> | undefined;
@@ -211,7 +270,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     },
 
     brain(input) {
-      const system = renderPrompt(prompts.brain, {
+      const system = promptFor(prompts.brain, brainModulesOf(input), {
         creator_name: input.creatorName,
         persona_sheet: input.personaSheet,
         profile_bio: profileBioBlock(input.profileBio),
@@ -233,7 +292,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     },
 
     voice(input) {
-      const system = renderPrompt(prompts.voice, {
+      const system = promptFor(prompts.voice, voiceModulesOf(input), {
         creator_name: input.creatorName,
         agency_style: agencyStyleBlock(input.agencyStyle),
         persona_sheet: input.personaSheet,

@@ -18,7 +18,14 @@ import type { Logger } from './logger';
 /** What every gateway of the app shares: keys, one call journal (so the daily cap is one), the listeners. */
 type AppLlmDeps = Pick<
   LlmGatewayDeps,
-  'credentials' | 'log' | 'onKeyRefused' | 'onBudget' | 'dailyCapEur' | 'trendWatchCapEur'
+  | 'credentials'
+  | 'log'
+  | 'onKeyRefused'
+  | 'onBudget'
+  | 'dailyCapEur'
+  | 'trendWatchCapEur'
+  | 'promptByPhase'
+  | 'reviewer'
 >;
 
 export interface AppLlm {
@@ -42,6 +49,8 @@ export interface AppLlmOptions {
   readonly baseUrls?: ProviderBaseUrls;
   /** The caps the owner sets in Réglages › Modèles IA (ai-budget module); the code's defaults when absent. */
   readonly caps?: Pick<LlmGatewayDeps, 'dailyCapEur' | 'trendWatchCapEur'>;
+  /** Lyah's prompt by phase and reviewer (ADR 0179), `LYAH_PROMPT_BY_PHASE` and `LYAH_REVIEWER`: off when absent. */
+  readonly lyah?: Pick<LlmGatewayDeps, 'promptByPhase' | 'reviewer'>;
 }
 
 /** The one LLM gateway of the app (ADR 0009), built once by the composition root and handed to the modules. */
@@ -52,6 +61,8 @@ export function createAppLlm(options: AppLlmOptions): AppLlm {
     log: options.log ?? createInMemoryCallLog(),
     ...(options.caps?.dailyCapEur !== undefined && { dailyCapEur: options.caps.dailyCapEur }),
     ...(options.caps?.trendWatchCapEur !== undefined && { trendWatchCapEur: options.caps.trendWatchCapEur }),
+    ...(options.lyah?.promptByPhase === true && { promptByPhase: true }),
+    ...(options.lyah?.reviewer === true && { reviewer: true }),
     onKeyRefused: ({ provider, status }) => {
       void options
         .reportRefusedKey(provider, status === 401 ? 'unauthorized' : 'missing_permission')

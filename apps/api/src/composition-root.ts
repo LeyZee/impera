@@ -408,6 +408,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     publishBudget: (crossing) => publishBudgetThreshold(adminDb.db, crossing),
     logger,
     ...(sandbox !== null && { baseUrls: sdkBaseUrlsOf(sandbox) }),
+    lyah: { promptByPhase: config.LYAH_PROMPT_BY_PHASE === 'on', reviewer: config.LYAH_REVIEWER === 'on' },
   });
   const persona = wirePersona(shared);
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
