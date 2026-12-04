@@ -2,6 +2,7 @@ import type { SalesFeedModelLink, SalesFeedStatus } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  accountLabel,
   accountOptionsOf,
   ago,
   dotOf,
@@ -114,8 +115,20 @@ describe('accountOptionsOf', () => {
   const ACCOUNT_A = '00000000-0000-4000-8000-00000000000a';
   const ACCOUNT_B = '00000000-0000-4000-8000-00000000000b';
   const accounts = [
-    { platformAccountId: ACCOUNT_A, handle: 'lune', creatorDisplayName: 'Lune', linkedTo: 'm1' },
-    { platformAccountId: ACCOUNT_B, handle: 'soleil', creatorDisplayName: '', linkedTo: null },
+    {
+      platformAccountId: ACCOUNT_A,
+      handle: 'lune',
+      creatorDisplayName: 'Lune',
+      linkedTo: 'm1',
+      archived: false,
+    },
+    {
+      platformAccountId: ACCOUNT_B,
+      handle: 'soleil',
+      creatorDisplayName: '',
+      linkedTo: null,
+      archived: false,
+    },
   ];
   const models = [model('m1', 'lune', ACCOUNT_A), model('m2', 'soleil_off', null)];
 
@@ -140,5 +153,19 @@ describe('quarantine lines', () => {
     expect(modelQuarantineLine(2)).toBe(
       '2 ventes en attente : relier ce modèle les fait entrer au registre.',
     );
+  });
+});
+
+describe('accountLabel', () => {
+  it('says an archived creator’s account as archived (recette L08-M06)', () => {
+    const account = {
+      platformAccountId: '00000000-0000-4000-8000-00000000000a',
+      handle: 'zoe_test',
+      creatorDisplayName: 'Zoé Test',
+      linkedTo: null,
+      archived: false,
+    };
+    expect(accountLabel(account)).toBe('@zoe_test · Zoé Test');
+    expect(accountLabel({ ...account, archived: true })).toBe('@zoe_test · Zoé Test (archivée)');
   });
 });

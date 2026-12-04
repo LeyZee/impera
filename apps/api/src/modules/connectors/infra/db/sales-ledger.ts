@@ -363,6 +363,7 @@ export function createDrizzleSalesLedger(db: Database, adminDb: Database): Sales
             creatorId: schema.platformAccounts.creatorId,
             handle: schema.platformAccounts.handle,
             creatorDisplayName: schema.creators.displayName,
+            archived: sql<boolean>`${schema.creators.archivedAt} is not null`,
           })
           .from(schema.platformAccounts)
           .innerJoin(schema.creators, eq(schema.creators.id, schema.platformAccounts.creatorId))

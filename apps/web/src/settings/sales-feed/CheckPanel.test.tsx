@@ -56,6 +56,7 @@ const OVERVIEW: SalesFeedOverview = {
       handle: 'lune',
       creatorDisplayName: 'Lune',
       linkedTo: 'm1',
+      archived: false,
     },
   ],
   chatters: [

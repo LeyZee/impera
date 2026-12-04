@@ -368,6 +368,8 @@ export const SalesFeedAccountChoiceSchema = z.object({
   handle: z.string().min(1),
   creatorDisplayName: z.string(),
   linkedTo: z.string().min(1).nullable(),
+  /** Her creator archived (ADR 0071): said on the row, never linked by the handle alone (recette L08-M06). */
+  archived: z.boolean().default(false),
 });
 export type SalesFeedAccountChoice = z.infer<typeof SalesFeedAccountChoiceSchema>;
 

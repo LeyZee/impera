@@ -60,8 +60,20 @@ function overview(patch: Partial<SalesFeedOverview> = {}): SalesFeedOverview {
       },
     ],
     accounts: [
-      { platformAccountId: ACCOUNT_LUNE, handle: 'lune', creatorDisplayName: 'Lune', linkedTo: 'm1' },
-      { platformAccountId: ACCOUNT_SOLEIL, handle: 'soleil', creatorDisplayName: 'Soleil', linkedTo: null },
+      {
+        platformAccountId: ACCOUNT_LUNE,
+        handle: 'lune',
+        creatorDisplayName: 'Lune',
+        linkedTo: 'm1',
+        archived: false,
+      },
+      {
+        platformAccountId: ACCOUNT_SOLEIL,
+        handle: 'soleil',
+        creatorDisplayName: 'Soleil',
+        linkedTo: null,
+        archived: false,
+      },
     ],
     chatters: [
       {
