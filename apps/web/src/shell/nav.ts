@@ -37,6 +37,7 @@ export const READY_SECTIONS = [
   '/paie',
   '/trafic',
   '/creatrices',
+  '/publications',
   '/moi',
   '/reglages',
 ] as const;
@@ -67,6 +68,7 @@ const ICONS: Readonly<Record<Section, NavIconName>> = {
   '/paie': 'pay',
   '/trafic': 'traffic',
   '/creatrices': 'creators',
+  '/publications': 'publish',
   '/moi': 'me',
   '/reglages': 'settings',
 };
@@ -198,11 +200,18 @@ export function sectionLabel(section: Section): string {
   return CRM_SECTION_LABELS[section];
 }
 
+/** What a section is called on this rail: its own label (Suivi is « À répondre » for the agency), else its name. */
+export function railLabel(rail: Rail, section: Section): string {
+  return rail.items.find((item) => item.to === section)?.label ?? sectionLabel(section);
+}
+
 /**
  * The screens inside a section, by address: the names of their sub-tabs, and of the browser tab's title, which says
  * « Rapports · Équipe » so that Équipe › Rapports and Équipe › Planning read apart (NAV-12).
  */
 const SCREENS = {
+  '/publications/a-faire': 'À faire',
+  '/publications/semaine': 'Semaine',
   '/creatrices/structures': 'Structures',
   '/suivi': 'Conversations',
   '/suivi/conversations': 'Conversations',

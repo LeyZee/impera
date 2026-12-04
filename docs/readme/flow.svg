@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" role="img" aria-label="Le trajet d'un message de fan dans Impera, de la lecture à l'envoi">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140a10"/><stop offset="1" stop-color="#050406"/></linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff2a4d"/><stop offset="1" stop-color="#ff8fa0"/></linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff2a4d"/></marker>
+    <style>
+      .t{font-family:'Instrument Serif',Georgia,'Times New Roman',serif;fill:#f8f3f4}
+      .s{font-family:Geist,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#f8f3f4}
+      .f{fill:#b9aeb1}
+      .n{fill:#ffffff;fill-opacity:.05;stroke:#ffffff;stroke-opacity:.16}
+      .code{fill:#ff2a4d;fill-opacity:.10;stroke:#ff2a4d;stroke-opacity:.7}
+      .ai{fill:#a78bfa;fill-opacity:.10;stroke:#a78bfa;stroke-opacity:.7}
+      .l{stroke:#ff2a4d;stroke-width:2;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1200" height="470" rx="28" fill="url(#bg)"/>
+  <text x="60" y="76" class="t" font-size="40">Le trajet d'un message</text>
+  <text x="60" y="108" class="s f" font-size="18">Le modèle d'IA écrit le texte. Tout ce qui compte se décide dans du code testé.</text>
+
+  <!-- nodes y=150..260 -->
+  <g class="s">
+    <rect x="40" y="160" width="150" height="110" rx="16" class="n"/>
+    <text x="115" y="200" text-anchor="middle" font-size="26">💬</text>
+    <text x="115" y="232" text-anchor="middle" font-size="16" class="b" font-weight="600">Le fan écrit</text>
+    <text x="115" y="254" text-anchor="middle" font-size="13" class="f">texte, photo, vocal</text>
+
+    <rect x="222" y="160" width="150" height="110" rx="16" class="ai"/>
+    <text x="297" y="200" text-anchor="middle" font-size="26">👁</text>
+    <text x="297" y="232" text-anchor="middle" font-size="16" font-weight="600">Lire</text>
+    <text x="297" y="254" text-anchor="middle" font-size="13" class="f">texte et images</text>
+
+    <rect x="404" y="160" width="170" height="110" rx="16" class="ai"/>
+    <text x="489" y="200" text-anchor="middle" font-size="26">🧠</text>
+    <text x="489" y="232" text-anchor="middle" font-size="16" font-weight="600">Comprendre</text>
+    <text x="489" y="254" text-anchor="middle" font-size="13" class="f">risques et mémoire</text>
+
+    <rect x="606" y="160" width="170" height="110" rx="16" class="code"/>
+    <text x="691" y="200" text-anchor="middle" font-size="26">⚖️</text>
+    <text x="691" y="232" text-anchor="middle" font-size="16" font-weight="600">Décider</text>
+    <text x="691" y="254" text-anchor="middle" font-size="13" class="f">vendre ? quoi ? quand ?</text>
+
+    <rect x="808" y="160" width="150" height="110" rx="16" class="ai"/>
+    <text x="883" y="200" text-anchor="middle" font-size="26">✍️</text>
+    <text x="883" y="232" text-anchor="middle" font-size="16" font-weight="600">Écrire</text>
+    <text x="883" y="254" text-anchor="middle" font-size="13" class="f">dans sa voix</text>
+
+    <rect x="990" y="160" width="170" height="110" rx="16" class="code"/>
+    <text x="1075" y="200" text-anchor="middle" font-size="26">🛡️</text>
+    <text x="1075" y="232" text-anchor="middle" font-size="16" font-weight="600">Gardes</text>
+    <text x="1075" y="254" text-anchor="middle" font-size="13" class="f">relu avant de partir</text>
+  </g>
+  <path class="l" d="M192 215h26"/><path class="l" d="M374 215h26"/><path class="l" d="M576 215h26"/><path class="l" d="M778 215h26"/><path class="l" d="M960 215h26"/>
+
+  <!-- outcomes -->
+  <path class="l" d="M1075 272v36H765v22"/>
+  <path class="l" d="M1075 272v36H415v22"/>
+  <g class="s">
+    <rect x="250" y="334" width="330" height="92" rx="16" class="n"/>
+    <text x="272" y="366" font-size="17" font-weight="600">Copilote</text>
+    <text x="272" y="392" font-size="14" class="f">Un chatteur lit, copie, envoie dans Reveal.</text>
+    <text x="272" y="412" font-size="14" class="f">Ce qu'il change apprend à Lyah.</text>
+    <rect x="600" y="334" width="330" height="92" rx="16" class="n"/>
+    <text x="622" y="366" font-size="17" font-weight="600">Automatique</text>
+    <text x="622" y="392" font-size="14" class="f">Lyah envoie seule, au rythme d'une personne,</text>
+    <text x="622" y="412" font-size="14" class="f">une fois qu'elle a fait ses preuves.</text>
+  </g>
+  <g class="s" font-size="13">
+    <rect x="980" y="350" width="14" height="14" rx="4" class="code"/><text x="1002" y="362" class="f">du code</text>
+    <rect x="980" y="378" width="14" height="14" rx="4" class="ai"/><text x="1002" y="390" class="f">un modèle d'IA</text>
+  </g>
+</svg>
