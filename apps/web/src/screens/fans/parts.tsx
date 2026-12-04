@@ -141,6 +141,9 @@ export function Verdict({ verdict }: { verdict: Verdict }): JSX.Element {
   );
 }
 
+/** At most three islands at once on any screen, the oldest leaving first: more would cover the list on a phone. */
+const MAX_ISLANDS = 3;
+
 /** « Lyah coupée sur … », with « Annuler » while it can be undone: one island per cut, the latest at the bottom. */
 export function CutIslands({
   cuts,
@@ -152,7 +155,7 @@ export function CutIslands({
   if (cuts.length === 0) return null;
   return (
     <div className="fa-islands">
-      {cuts.map((cut) => (
+      {cuts.slice(-MAX_ISLANDS).map((cut) => (
         <div key={cut.conversationId} className="nv-island nv-glass fa-island" role="status">
           <div className="nv-island__body">
             <p className="nv-island__title">Lyah coupée sur {cut.name}.</p>

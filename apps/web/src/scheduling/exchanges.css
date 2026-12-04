@@ -278,7 +278,7 @@
 }
 /* A shift he does not hold while away (L08-A06): said under it, the row quieter. */
 .sc-mine__unheld {
-  margin: 2px 0 0;
+  margin: var(--nv-space-1) 0 0;
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
