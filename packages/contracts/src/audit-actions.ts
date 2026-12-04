@@ -607,6 +607,11 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     none,
     (_d, c) => `a changé les paliers de rencontre de ${c.creator(c.entityId)}`,
   ),
+  'creator.script_texts': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les textes de scripts joués par Lyah pour ${c.creator(c.entityId)}`,
+  ),
   'automatic.on': agent('a allumé l’Automatique'),
   'conversation.takeover': agent('a pris la main sur une conversation'),
   'conversation.release': agent('a rendu une conversation à l’agent'),
