@@ -5,7 +5,6 @@ import {
   type PayPeriod,
   type Platform,
   type PlatformAccountId,
-  type ShiftFeedbackId,
   type ShiftId,
   type UserId,
 } from '@impera/contracts';
@@ -25,7 +24,7 @@ import { createShiftReportService } from './application/reports';
 import { createSchedulingService } from './application/scheduling';
 import { createSwapService } from './application/swaps';
 import { createSchedulingReads, type SchedulingReads } from './application/team-reads';
-import { incidentNotices } from './domain/incident-notice';
+import { incidentNotices, type IncidentSource } from './domain/incident-notice';
 import type { CreatorAgendaFeed, CreatorDirectory, JobLogger, Notify, OnShift } from './domain/ports';
 import type { ShiftFactsForPay } from './domain/reports';
 import { calendarDayIn } from './domain/time';
@@ -240,12 +239,11 @@ export interface SchedulingModule {
      */
     readonly remindReports: (() => Promise<ReportRemindersRun>) | null;
     /**
-     * `scheduling.notify_incident` (trous béants n° 1), queued by a feedback with an incident: the owners and the
+     * `scheduling.notify_incident` (trous béants n° 1), queued by a feedback or a report (L08-A01) with an incident: the owners and the
      * active managers of its creator told on their phone, once each; how many rang. Null when push is off: the
      * incident still leads Équipe › Rapports.
      */
-    readonly notifyIncident:
-      ((shiftFeedbackId: ShiftFeedbackId, creatorId: CreatorId) => Promise<number>) | null;
+    readonly notifyIncident: ((source: IncidentSource, creatorId: CreatorId) => Promise<number>) | null;
   };
 }
 
@@ -444,8 +442,8 @@ export function createSchedulingModule(deps: SchedulingDeps): SchedulingModule {
       notifyIncident:
         notify === null
           ? null
-          : async (shiftFeedbackId, creatorId) => {
-              const read = await incidentReads.factsUnscoped(shiftFeedbackId, creatorId);
+          : async (source, creatorId) => {
+              const read = await incidentReads.factsUnscoped(source, creatorId);
               if (read === null) return 0;
               let rang = 0;
               for (const request of incidentNotices(read.facts, read.recipients)) {

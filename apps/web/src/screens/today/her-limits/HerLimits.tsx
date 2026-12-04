@@ -46,7 +46,7 @@ export function HerLimits({ today }: { today: string }): JSX.Element | null {
         <h2 id="hl-title" className="nv-h2 sc-fans__title">
           Prévenir l’agence
         </h2>
-        <p className="hl-lead">Ton équipe le voit tout de suite.</p>
+        <p className="hl-lead">Ton équipe le voit dans la minute.</p>
       </div>
       {limits.absences.length + limits.stops.length === 0 ? null : (
         <ul className="hl-list">

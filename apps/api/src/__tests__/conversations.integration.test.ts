@@ -8,6 +8,7 @@ import {
   JOB_PAYLOADS,
   newId,
   PlatformAccountIdSchema,
+  TAKEOVER_UNDO_WINDOW_MS,
   UserIdSchema,
   type ConversationId,
   type CreatorId,
@@ -906,6 +907,49 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
     const published = await outboxOf(conversationId);
     expect(published.filter((event) => event.type === 'takeover_started')).toHaveLength(2);
+  });
+
+  it('« Annuler » right after a cut gives the waiting fan back to the agent, who answers him again (L08-C04)', async () => {
+    const { conversationId } = await ingest('c-undo');
+    const thrown = await respond(conversationId);
+    await conversations.takeover(command(conversationId));
+    clock.advance(5);
+    await conversations.release({ ...command(conversationId), undo: true });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+    const [ended] = (await outboxOf(conversationId)).filter((event) => event.type === 'takeover_ended');
+    expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
+    expect((await jobs('conversation.respond')).some((job) => job.key?.endsWith(conversationId))).toBe(true);
+    // Her turn writes the answer the cut threw away, and the rebuild agrees with the row.
+    const again = await respond(conversationId);
+    expect(again).not.toBe(thrown);
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'awaiting_approval' });
+    expect(await conversations.rebuildProjection(creatorId, conversationId)).toMatchObject({
+      state: 'awaiting_approval',
+    });
+  });
+
+  it('keeps a plain release for « Annuler » too late, after a message, or of a cut with nobody waiting (L08-C04)', async () => {
+    const late = (await ingest('c-undo-late')).conversationId;
+    await respond(late);
+    await conversations.takeover(command(late));
+    clock.advance(TAKEOVER_UNDO_WINDOW_MS / 1000 + 1);
+    await conversations.release({ ...command(late), undo: true });
+    expect(await conversationRow(late)).toMatchObject({ state: 'idle' });
+
+    const answered = (await ingest('c-undo-answered')).conversationId;
+    await respond(answered);
+    await conversations.takeover(command(answered));
+    clock.advance(1);
+    await ingest('c-undo-answered', { ...fanMessage('c-undo-answered'), direction: 'outbound' });
+    await conversations.release({ ...command(answered), undo: true });
+    expect(await conversationRow(answered)).toMatchObject({ state: 'idle' });
+
+    const quiet = (await ingest('c-undo-quiet')).conversationId;
+    await conversations.rejectDraft({ ...command(quiet), draftId: await respond(quiet), reason: 'Non' });
+    await conversations.release(command(quiet));
+    await conversations.takeover(command(quiet));
+    await conversations.release({ ...command(quiet), undo: true });
+    expect(await conversationRow(quiet)).toMatchObject({ state: 'idle' });
   });
 
   it('rebuilds the projection from a journal of 20 varied events', async () => {

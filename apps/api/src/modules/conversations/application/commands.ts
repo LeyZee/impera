@@ -11,6 +11,7 @@ import {
   pauseEndJobKey,
   queueNameFor,
   resumeRunAt,
+  TAKEOVER_UNDO_WINDOW_MS,
   type AgentMode,
   type AutomaticGate,
   type BlindTestResult,
@@ -139,8 +140,11 @@ export interface ConversationCommands {
    */
   settlePlacedDraft(input: Omit<ConversationCommand, 'userId'> & { draftId: DraftId }): Promise<void>;
   takeover(input: ConversationCommand & { reason?: string }): Promise<void>;
-  /** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). */
-  release(input: ConversationCommand & { note?: string }): Promise<void>;
+  /**
+   * `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). `undo`:
+   * « Annuler » of the cut just made (recette L08-C04), see `undoesCut`.
+   */
+  release(input: ConversationCommand & { note?: string; undo?: boolean }): Promise<void>;
   setMode(input: ConversationCommand & { mode: ConversationMode }): Promise<void>;
   /** « Il va mieux » (ADR 0088 § 7): the care mode closes; his frozen sales and « Rien d'explicite » stay set. */
   closeCare(input: ConversationCommand & { reason?: string }): Promise<void>;
@@ -242,6 +246,31 @@ async function settleSentByHand(
       {},
     );
   return current;
+}
+
+/** The states in which the agent is answering a fan: a cut made then can be undone into her answer (L08-C04). */
+const AGENT_ANSWERING: readonly ConversationState[] = ['pending', 'drafting', 'awaiting_approval'];
+
+/**
+ * « Annuler » undoes the cut (recette L08-C04) only when that cut is the journal's last word, by the same person, within
+ * `TAKEOVER_UNDO_WINDOW_MS`, made while the agent was answering, and the fan still waits: nothing came in or went out
+ * since, nobody answered him by hand. Otherwise the release is a plain one.
+ */
+async function undoesCut(
+  tx: Transaction,
+  conversation: Conversation,
+  userId: UserId,
+  at: Date,
+): Promise<boolean> {
+  if (conversation.state !== 'human' || !fanAwaitsAnswer(conversation)) return false;
+  const last = await tx.events.last(conversation.id);
+  return (
+    last !== null &&
+    last.body.type === 'takeover_started' &&
+    last.body.payload.resumable === true &&
+    last.body.payload.userId === userId &&
+    at.getTime() - last.at.getTime() <= TAKEOVER_UNDO_WINDOW_MS
+  );
 }
 
 /**
@@ -683,6 +712,8 @@ export function createConversationCommands({
         let conversation = await lockConversation(tx, input.conversationId);
         // His age in doubt: no one takes the hand to write to him, a chatter no more than the agent (ADR 0178 § 2).
         if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
+        // Read before its drafts expire: the agent was answering a fan who waits, so « Annuler » gives it back.
+        const resumable = AGENT_ANSWERING.includes(conversation.state) && fanAwaitsAnswer(conversation);
         // Before the state changes: a draft is expired from the state it was written for.
         conversation = await expireOpenDrafts(tx, conversation, TAKEN_OVER, { ...meta, actor: 'system' });
         await appendEvent(
@@ -694,6 +725,7 @@ export function createConversationCommands({
               conversationId: conversation.id,
               userId: input.userId,
               ...(input.reason === undefined ? {} : { reason: input.reason }),
+              ...(resumable && { resumable: true }),
             },
           },
           meta,
@@ -714,12 +746,35 @@ export function createConversationCommands({
         // ADR 0178 § 2). Read under the conversation's lock; limits that cannot be read keep it too.
         if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const meta = humanMeta(input);
+        const resumes = input.undo === true && (await undoesCut(tx, conversation, input.userId, meta.at));
         await appendEvent(
           tx,
           conversation,
-          { type: 'takeover_ended', payload: { conversationId: conversation.id, userId: input.userId } },
+          {
+            type: 'takeover_ended',
+            payload: {
+              conversationId: conversation.id,
+              userId: input.userId,
+              ...(resumes && { leavesFanWaiting: true }),
+            },
+          },
           meta,
         );
+        if (resumes) {
+          // The answer the cut threw away is written again, through the agent's own turn and all its guards.
+          await tx.jobs.enqueue(
+            'conversation.respond',
+            {
+              creatorId: input.creatorId,
+              conversationId: conversation.id,
+              correlationId: input.correlationId,
+            },
+            {
+              queueName: queueNameFor(conversation.id),
+              jobKey: jobKeyFor('conversation.respond', conversation.id),
+            },
+          );
+        }
         if (input.note !== undefined) {
           await tx.jobs.enqueue(
             'conversation.record_facts',

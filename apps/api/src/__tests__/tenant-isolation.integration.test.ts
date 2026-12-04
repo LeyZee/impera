@@ -88,6 +88,7 @@ const bodiesFor = (
   'PUT /v1/dashboard/agency/objectives/:creatorId/:month': { amountMinor: 100_000 },
   'PATCH /v1/scheduling/shift-reports/:shiftReportId': { version: 1, amountMinor: 1 },
   'POST /v1/scheduling/shift-reports/:shiftReportId/reject': { version: 1, note: 'Note inventée' },
+  'POST /v1/scheduling/shift-reports/:shiftReportId/incident': { step: 'seen' },
   'PATCH /v1/scheduling/shifts/:shiftId': { memberId: ids.member },
   'POST /v1/team/members/:memberId/notes': { body: 'Note inventée' },
   'POST /v1/scheduling/shift-feedback/:shiftFeedbackId/incident': { step: 'seen' },

@@ -1,6 +1,7 @@
 import {
   REPORT_SIGNAL_CATEGORIES,
   type PayPeriod,
+  type ReportIncidentLine,
   type ReportSignalCategory,
   type ShiftFeedbackLine,
   type ShiftFeedbackList,
@@ -17,7 +18,9 @@ import {
   incidentStage,
   SIGNAL_CATEGORIES,
   stepIncident,
+  stepReportIncident,
   useRefreshFeedbacks,
+  type IncidentStepOutcome,
   useShiftFeedbacks,
 } from '@/reports/feedback';
 import { periodLine } from '@/reports/model';
@@ -66,6 +69,11 @@ function Whose({
   );
 }
 
+/** An incident to follow: a mini feedback's, or an end-of-shift report's (recette L08-A01). */
+type IncidentLine =
+  | { readonly source: 'feedback'; readonly line: ShiftFeedbackLine }
+  | { readonly source: 'report'; readonly line: ReportIncidentLine };
+
 /**
  * The incidents not « Réglé » yet, first on Équipe › Rapports (trous béants n° 1): red, each with its track, « Vu » and
  * « Réglé » beside it. Absent when none waits: an urgency is never an empty card.
@@ -91,20 +99,33 @@ export function IncidentsCard({ zone }: { zone: string }): JSX.Element | null {
     );
   }
   const list = open.data;
-  if (list === undefined || list.feedbacks.length === 0) return null;
-  const waiting = list.feedbacks.filter((one) => incidentStage(one) === 'sent').length;
+  if (list === undefined) return null;
+  // The mini feedbacks' incidents and the end-of-shift reports' (recette L08-A01), on one list: the ones nobody saw
+  // first, then the most recent.
+  const lines: readonly IncidentLine[] = [
+    ...list.feedbacks.map((line) => ({ source: 'feedback' as const, line })),
+    ...list.reportIncidents.map((line) => ({ source: 'report' as const, line })),
+  ].toSorted(
+    (a, b) =>
+      Number(incidentStage(b.line) === 'sent') - Number(incidentStage(a.line) === 'sent') ||
+      b.line.createdAt.localeCompare(a.line.createdAt),
+  );
+  if (lines.length === 0) return null;
+  const waiting = lines.filter((one) => incidentStage(one.line) === 'sent').length;
 
-  const say = async (line: ShiftFeedbackLine, step: ShiftIncidentStep): Promise<void> => {
+  const say = async ({ source, line }: IncidentLine, step: ShiftIncidentStep): Promise<void> => {
     setBusy(line.id);
     setRefusal(null);
-    const outcome = await stepIncident(line.id, step);
+    const outcome = await (source === 'report'
+      ? stepReportIncident(line.id, step)
+      : stepIncident(line.id, step).then((said): IncidentStepOutcome =>
+          said.kind === 'refused' ? { kind: 'refused', text: FEEDBACK_ERRORS[said.code] } : said,
+        ));
     if (outcome.kind !== 'ok') {
       setRefusal({
         id: line.id,
         text:
-          outcome.kind === 'refused'
-            ? FEEDBACK_ERRORS[outcome.code]
-            : 'Le serveur ne répond pas : rien n’a été enregistré.',
+          outcome.kind === 'refused' ? outcome.text : 'Le serveur ne répond pas : rien n’a été enregistré.',
       });
     }
     await refresh();
@@ -115,7 +136,7 @@ export function IncidentsCard({ zone }: { zone: string }): JSX.Element | null {
     <Panel
       className="rp-incidents nv-enter"
       eyebrow="Urgent"
-      title={plural(list.feedbacks.length, 'incident à suivre', 'incidents à suivre')}
+      title={plural(lines.length, 'incident à suivre', 'incidents à suivre')}
     >
       <div className="rp-sec">
         <p className="rp-incidents__lead">
@@ -124,7 +145,8 @@ export function IncidentsCard({ zone }: { zone: string }): JSX.Element | null {
             : `${plural(waiting, 'pas encore vu', 'pas encore vus')} : le chatteur attend ta réponse.`}
         </p>
         <ul className="rp-incidents__list">
-          {list.feedbacks.map((line, index) => {
+          {lines.map((one, index) => {
+            const { line } = one;
             const stage = incidentStage(line);
             return (
               <li
@@ -148,7 +170,7 @@ export function IncidentsCard({ zone }: { zone: string }): JSX.Element | null {
                       className="nv-btn nv-btn--plain nv-btn--sm rp-icon-btn"
                       disabled={busy !== null}
                       onClick={() => {
-                        void say(line, 'seen');
+                        void say(one, 'seen');
                       }}
                     >
                       <RpIcon name="seen" />
@@ -160,7 +182,7 @@ export function IncidentsCard({ zone }: { zone: string }): JSX.Element | null {
                     className="nv-btn nv-btn--soft nv-btn--sm rp-icon-btn rp-incident-line__done"
                     disabled={busy !== null}
                     onClick={() => {
-                      void say(line, 'resolved');
+                      void say(one, 'resolved');
                     }}
                   >
                     <RpIcon name="done" />
