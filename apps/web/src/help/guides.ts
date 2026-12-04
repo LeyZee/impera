@@ -7,7 +7,7 @@ import type { NavIconName } from '@/shell/NavIcon';
  * écrit ici ; un geste en file arrive avec sa PR. `<kbd>X</kbd>` marque une touche du clavier.
  */
 
-/** Who a book is for: the rail's kind (`railKindOf`), the operator without a team reading the chatter's. */
+/** Who a book is for: the rail's kind (`railKindOf`). */
 export type HelpAudience = 'owner' | 'manager' | 'chatter' | 'creator';
 
 /** What a chip's dot means: the colour of the state it names on screen. */

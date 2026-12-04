@@ -73,14 +73,14 @@ export function actorFor(
 }
 
 /**
- * Who changes her AI's state (ADR 0148 § 1, ADR 0024, the screen's `canSwitch`): the owner, an active manager, and an
- * operator with no team record (Charles, 04/12/2026), each on a creator he reads whole. A chatter, a manager who is
- * not active and a creator never: refused here, whatever the request carries.
+ * Who changes her AI's state (ADR 0148 § 1, ADR 0024, the screen's `canSwitch`): the owner and an active manager, each
+ * on a creator he reads whole. A chatter, a manager who is not active, a creator and an agency account with no team
+ * record never (no role of its own, Charles, 04/12/2026): refused here, whatever the request carries.
  */
 function switcherFor(request: FastifyRequest, creatorId: CreatorId): { user: CurrentUser; userId: UserId } {
   const actor = actorFor(request, creatorId);
   const { membership } = request;
-  if (actor.user.role !== 'owner' && membership?.team != null && membership.teamScope !== 'agency') {
+  if (actor.user.role !== 'owner' && membership?.teamScope !== 'agency') {
     throw new CreatorForbidden();
   }
   return actor;
