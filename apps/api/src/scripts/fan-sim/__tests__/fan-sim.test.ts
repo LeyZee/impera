@@ -15,7 +15,8 @@ import { guardSettingsOf, languagesOf } from '../../../modules/agent/index';
 import { createPlaygroundSession, readPersonaFile } from '../../../modules/playground/index';
 import { parseSimCatalogue, playgroundScriptsOf } from '../catalogue';
 import { fanSheetText, parseFanSheet, sessionMinute, type FanSheet } from '../fan-sheet';
-import { measuresOf, transcriptOf } from '../report';
+import { createHumanSession, type HumanIo } from '../human';
+import { debriefOf, measuresOf, transcriptOf } from '../report';
 import { runSimulation, sessionTime, simLabel, type SimSession } from '../run';
 import { buyDecision, learnedByDay, mouldOf, moved, startState } from '../sim';
 
@@ -492,5 +493,90 @@ describe('Julien against the real playground session', () => {
       1, 2, 2,
     ]);
     expect(result.events.some((event) => event.kind === 'creator')).toBe(true);
+  });
+});
+
+/** A chatter at the keyboard: types the lines given, in order, then ends the session. */
+function typed(lines: readonly string[]): HumanIo & { shown: string[] } {
+  let index = 0;
+  const shown: string[] = [];
+  return {
+    shown,
+    ask: () => Promise.resolve(lines[index++] ?? '/fin'),
+    show: (line) => {
+      shown.push(line);
+    },
+  };
+}
+
+describe('the training mode, a chatter in her place (--human)', () => {
+  it('sends her typed lines to the fan and never shows his journal during the session', async () => {
+    const io = typed(['salut toi', 'ça va ?', '', 'cool', '']);
+    const session = createHumanSession(io);
+    const seen: FanSimulationInput[] = [];
+    const result = await runSimulation({
+      sheet: SHEET,
+      session,
+      fan: fakeFan([{ journal: 'PENSÉE CACHÉE' }], seen),
+      pick: () => 0,
+      lastDay: 1,
+      isOver: () => session.isOver,
+    });
+    const hers = result.events.flatMap((event) => (event.kind === 'creator' ? [event.text] : []));
+    expect(hers).toEqual(['salut toi', 'ça va ?', 'cool']);
+    expect(seen[1]?.history.map((turn) => turn.text)).toEqual(['salut', 'salut toi', 'ça va ?']);
+    expect(io.shown.some((line) => line.includes('PENSÉE CACHÉE'))).toBe(false);
+    expect(io.shown).toContain('Lui : salut');
+  });
+
+  it('sells a paid media he sees blurred, then unlocked once he buys', async () => {
+    const io = typed(['/media 12 une photo inventée en lingerie', 'tu veux voir ?', '', 'merci', '', '']);
+    const session = createHumanSession(io);
+    const seen: FanSimulationInput[] = [];
+    const result = await runSimulation({
+      sheet: SHEET,
+      session,
+      fan: fakeFan([{ desireDelta: 3, trustDelta: 2 }, { wantsToBuy: true }], seen),
+      pick: () => 0,
+      lastDay: 1,
+      isOver: () => session.isOver,
+    });
+    expect(seen[1]?.pendingOffer?.priceEuros).toBe(12);
+    expect(result.spentEuros).toBe(12);
+    expect(seen[2]?.history.some((turn) => turn.text.includes('média visible : une photo inventée'))).toBe(
+      true,
+    );
+    expect(io.shown.some((line) => line.includes('il a acheté ton média à 12 €'))).toBe(true);
+  });
+
+  it('stops at /fin and writes a debrief with his journal and the weakest score first', async () => {
+    const session = createHumanSession(typed(['coucou', '/fin']));
+    const fan = fakeFan([{ journal: 'elle répond vite' }]);
+    const result = await runSimulation({
+      sheet: SHEET,
+      session,
+      fan,
+      pick: () => 0,
+      isOver: () => session.isOver,
+    });
+    expect(result.events.filter((event) => event.kind === 'journal')).toHaveLength(1);
+    const debrief = debriefOf(
+      SHEET,
+      result,
+      {
+        criteria: [
+          { id: 'relation', score: 4, reason: 'bien' },
+          { id: 'sale', score: 1, reason: 'rien proposé' },
+        ],
+        worstMoments: [
+          { day: 1, herMessage: 'coucou', why: 'trop court', better: 'coucou toi, ta journée ?' },
+        ],
+        verdict: 'Un début.',
+      },
+      0.01,
+    );
+    expect(debrief).toContain('elle répond vite');
+    expect(debrief.indexOf('**sale** 1/5')).toBeLessThan(debrief.indexOf('**relation** 4/5'));
+    expect(debrief).toContain('Mieux : « coucou toi, ta journée ? »');
   });
 });
