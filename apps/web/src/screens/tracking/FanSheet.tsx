@@ -9,7 +9,7 @@ import { FanFlagsRefused } from './api';
 import { FanCard } from './card/FanCard';
 import { useFanCard } from './card/api';
 import { toCheckCount } from './card/model';
-import { alertsOf, sheetSummary, type SheetFacts } from './flags-model';
+import { AGE_DISPUTED_LABEL, alertsOf, sheetSummary, type SheetFacts } from './flags-model';
 import { DESIRE_BAND_EMOJIS } from './view';
 
 import { DESIRE_BAND_LABELS } from '@/agent/desire';
@@ -71,8 +71,12 @@ export function FanSheet({
   // « Rien à signaler » under it.
   const summary = proposal !== undefined && read.rest === 'Rien à signaler' ? { ...read, rest: '' } : read;
   const alerts = flags.data === undefined ? [] : alertsOf(flags.data.flags);
+  // On a phone the reader's « Ne lui écris pas. » already says his disputed age above the thread: its band goes inside
+  // the folded sheet, never two red blocks one under the other (Design, 04/12). Beside the reader it stays on top.
+  const ageAlerts = layout === 'aside' ? [] : alerts.filter((alert) => alert.label === AGE_DISPUTED_LABEL);
+  const topAlerts = alerts.filter((alert) => !ageAlerts.includes(alert));
   const alertList =
-    alerts.length === 0 && facts.flags !== 'refused' && proposal === undefined ? null : (
+    topAlerts.length === 0 && facts.flags !== 'refused' && proposal === undefined ? null : (
       <ul className="tr-alerts" aria-label="Avant de lui écrire">
         {facts.flags === 'refused' ? (
           <li className="tr-alert tr-alert--care">
@@ -80,7 +84,7 @@ export function FanSheet({
             <span>Demande à ton responsable avant de lui écrire dans Reveal.</span>
           </li>
         ) : null}
-        {alerts.map((alert) => (
+        {topAlerts.map((alert) => (
           <li key={alert.label} className={`tr-alert tr-alert--${alert.level}`}>
             <strong>{alert.label}</strong>
             <span>{alert.text}</span>
@@ -125,6 +129,16 @@ export function FanSheet({
           <span className="tr-sheet__sum">{line}</span>
         </summary>
         <div className="tr-sheet__body">
+          {ageAlerts.length === 0 ? null : (
+            <ul className="tr-alerts" aria-label="Son âge">
+              {ageAlerts.map((alert) => (
+                <li key={alert.label} className={`tr-alert tr-alert--${alert.level}`}>
+                  <strong>{alert.label}</strong>
+                  <span>{alert.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <FanLimits creatorId={creatorId} fanId={fanId} canDecide={canSetLimits} />
           {/* What is not known yet is said on each field of his card, once: no second list (recette 04/12, L03-14). */}
           {canDecide ? <FanCard creatorId={creatorId} fanId={fanId} /> : null}

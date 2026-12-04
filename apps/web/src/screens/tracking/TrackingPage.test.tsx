@@ -1533,6 +1533,18 @@ describe('the reader of Suivi', () => {
     expect(flagCalls).toHaveLength(1);
   });
 
+  it('badges a strong suspicion « Âge contesté » in red, the sheet’s word (Design, 04/12)', async () => {
+    serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ state: 'human', openDrafts: [] }) }),
+      flags: { before: { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'policy', strong: true } } },
+    });
+    renderPage(OPEN);
+    const badge = await screen.findByText('Âge contesté', { selector: '.tr-reader__state-label' });
+    expect(badge.closest('.nv-status')?.className).toContain('tr-status--danger');
+    expect(screen.queryByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeNull();
+  });
+
   it('reads a doubt on his age in one amber everywhere, as his banner does, and says confirming lifts it (L03-13)', async () => {
     serve({
       ...withDraft,
@@ -1542,6 +1554,10 @@ describe('the reader of Suivi', () => {
     });
     renderPage(OPEN);
     expect(await screen.findByText('Âge contesté', { selector: '.tr-alert--doubt strong' })).toBeDefined();
+    // On a phone its band waits in the folded sheet, under the reader's own « Ne lui écris pas. » (Design, 04/12).
+    expect(screen.queryByRole('list', { name: 'Avant de lui écrire' })).toBeNull();
+    expect(screen.getByRole('list', { name: 'Son âge' }).closest('details')).not.toBeNull();
+    expect(screen.getByText('Âge à vérifier', { selector: '.tr-reader__state-label' })).toBeDefined();
     expect(screen.getByText('Âge contesté', { selector: '.tr-limit__label' }).className).toContain('tr-warn');
     expect(screen.getByText('Âge contesté', { selector: '.tr-limits__sum' }).className).toContain('tr-warn');
     expect(screen.getByText(/Lyah a relevé un signe de minorité/u)).toBeDefined();

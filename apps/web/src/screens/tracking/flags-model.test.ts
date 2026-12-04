@@ -3,6 +3,7 @@ import { UserIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ageBadgeOf,
   ageLine,
   alertsOf,
   ageQuestion,
@@ -230,5 +231,21 @@ describe('the fan’s limits', () => {
     expect(flagError(400, refusal('age_dispute_reason_invalid'))).toBe(
       'Écris pourquoi tu confirmes son âge : rien n’a changé.',
     );
+  });
+
+  it('badges his age in the sheet’s words: red when strong, amber for a doubt, ink once reported (Design, 04/12)', () => {
+    const doubt = { ageDisputed: { since: '2026-10-28T10:00:00.000Z', by: 'human' as const } };
+    const strong = { ageDisputed: { ...doubt.ageDisputed, strong: true as const } };
+    const report = MinorReportSchema.parse({
+      decidedAt: '2026-10-29T10:00:00.000Z',
+      decidedBy: '0199f2a0-0000-7000-8000-000000000001',
+    });
+    expect(ageBadgeOf({})).toBeNull();
+    expect(ageBadgeOf(doubt)).toEqual({ label: 'Âge à vérifier', tone: 'warn' });
+    expect(ageBadgeOf(strong)).toEqual({ label: 'Âge contesté', tone: 'bad' });
+    expect(ageBadgeOf({ ...strong, minorReport: report })).toEqual({ label: 'Âge contesté', tone: 'bad' });
+    expect(
+      ageBadgeOf({ ...strong, minorReport: { ...report, reportedAt: '2026-10-29T11:00:00.000Z' } }),
+    ).toEqual({ label: 'Bloqué et signalé', tone: 'done' });
   });
 });

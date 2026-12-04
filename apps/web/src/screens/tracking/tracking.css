@@ -1045,3 +1045,8 @@
 .tr-reader__age .ag-chatter {
   margin-top: 0;
 }
+
+/* « Âge contesté » under a strong suspicion: the red of « Ne lui écris pas. », not the status amber (Design, 04/12). */
+.nv-status.tr-status--danger {
+  --_c: var(--nv-danger);
+}

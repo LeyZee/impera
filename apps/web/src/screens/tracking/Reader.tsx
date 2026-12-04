@@ -20,6 +20,7 @@ import {
   type ConversationRead,
   type Decision,
 } from './api';
+import { ageBadgeOf } from './flags-model';
 import {
   draftsOf,
   endsRun,
@@ -45,6 +46,13 @@ import {
 
 import { initialOf } from '@/lib/utils';
 import { Empty, Failure, Skeleton } from '@/shell/states';
+
+/** The badge's colour while his age waits (Design, 04/12): red for a strong suspicion, amber for a doubt, ink once settled. */
+const AGE_BADGE_CLASS = {
+  bad: 'tr-status--danger',
+  warn: 'nv-status--error',
+  done: 'nv-status--idle',
+} as const;
 
 /** The reader follows the conversation more closely than the list: a draft or a fan's message shows up quickly. */
 const REFRESH_MS = 10_000;
@@ -301,6 +309,7 @@ function Loaded({
   // The server refuses each gesture; the screen only stops offering them.
   const flags = useFanFlags(creatorId, detail.fanId);
   const muted = flags.data !== undefined && isAgeMuted(flags.data.flags);
+  const ageBadge = flags.data === undefined ? null : ageBadgeOf(flags.data.flags);
   const client = useQueryClient();
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
   const chatterAge =
@@ -412,12 +421,14 @@ function Loaded({
             {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
               {/* His age waits on a person (ADR 0178 § 2): never « Tu as la main » above « Ne lui écris pas. ». */}
-              <span className={`nv-status ${muted ? 'nv-status--error' : situation.pill}`}>
+              <span
+                className={`nv-status ${ageBadge === null ? situation.pill : AGE_BADGE_CLASS[ageBadge.tone]}`}
+              >
                 <span className="nv-status__dot" />
                 {/* The reader has room for what to do about a send that failed (#537, CHAT-12). */}
                 <span className="tr-reader__state-label">
-                  {muted
-                    ? 'Âge à vérifier'
+                  {ageBadge !== null
+                    ? ageBadge.label
                     : drafts.state === 'error'
                       ? READER_STATE_LABELS.error
                       : situation.label}

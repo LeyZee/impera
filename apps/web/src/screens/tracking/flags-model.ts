@@ -128,7 +128,7 @@ export const ageQuestion = (flags: FanFlags): string =>
 /** The folded line of the section: a disputed age first, then the limits on, or that there are none. */
 export function flagsSummary(flags: FanFlags): string {
   const on = [
-    ...(isReported(flags) ? ['Bloqué et signalé'] : isAgeDisputed(flags) ? ['Âge contesté'] : []),
+    ...(isReported(flags) ? ['Bloqué et signalé'] : isAgeDisputed(flags) ? [AGE_DISPUTED_LABEL] : []),
     ...SWITCHES.filter((s) => isOn(flags, s.flag)).map((s) => s.label),
   ];
   if (flags.spendingLimitMinor !== undefined) on.push(`plafond de ${euros(flags.spendingLimitMinor)}`);
@@ -234,6 +234,24 @@ export interface FanAlert {
   readonly text: string;
 }
 
+/** The word for his disputed age, the same on the reader's badge, the sheet's band and its summary (Design, 04/12). */
+export const AGE_DISPUTED_LABEL = 'Âge contesté';
+
+/**
+ * The reader's badge while his age waits on a person (ADR 0178), in the sheet's words (Design, 04/12): « Âge contesté »
+ * in red under a strong suspicion or once « Bloquer et signaler » is decided, « Âge à vérifier » in amber for a mere
+ * doubt, « Bloqué et signalé » in plain ink once nothing waits. `null` when his age stops nobody.
+ */
+export function ageBadgeOf(
+  flags: FanFlags,
+): { readonly label: string; readonly tone: 'bad' | 'warn' | 'done' } | null {
+  if (isReported(flags)) return { label: 'Bloqué et signalé', tone: 'done' };
+  if (flags.minorReport !== undefined || ageTone(flags) === 'bad')
+    return { label: AGE_DISPUTED_LABEL, tone: 'bad' };
+  if (isAgeDisputed(flags)) return { label: 'Âge à vérifier', tone: 'warn' };
+  return null;
+}
+
 /**
  * What a person must know before writing to him, unfolded above his sheet (CHAT-23): what forbids first, in red (no
  * more messages, a disputed age), then in amber what changes how one writes (sales frozen, fragile, nothing explicit,
@@ -252,7 +270,7 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
   if (isAgeDisputed(flags) && flags.minorReport === undefined)
     alerts.push({
       level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
-      label: 'Âge contesté',
+      label: AGE_DISPUTED_LABEL,
       text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });
   if (flags.salesFrozen !== undefined)
