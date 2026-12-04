@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan } from './design-drift.mjs';
+import { rises, scan, scanMarkup } from './design-drift.mjs';
 
 const rules = (css) => scan(css).map((h) => h.rule);
 
@@ -31,4 +31,16 @@ test('a custom property may hold a raw colour, comments are ignored, lines are r
   assert.deepEqual(rules('.a { --local: #fff; }'), []);
   assert.deepEqual(rules('/* color: #fff; */'), []);
   assert.deepEqual(scan('.a {\n  font-size: 13px;\n}'), [{ rule: 'font-size', line: 2 }]);
+});
+
+test('hand-made markup in a screen is counted', () => {
+  assert.deepEqual(
+    scanMarkup('<svg viewBox="0 0 24 24"/><select></select><Select />').map((h) => h.rule),
+    ['svg', 'native-select'],
+  );
+});
+
+test('the ratchet refuses any count that rises, and accepts one that falls', () => {
+  assert.deepEqual(rises({ color: 4, svg: 2 }, { color: 5, svg: 1 }), [{ id: 'color', was: 4, now: 5 }]);
+  assert.deepEqual(rises({ color: 4 }, { color: 3, blur: 1 }), [{ id: 'blur', was: 0, now: 1 }]);
 });

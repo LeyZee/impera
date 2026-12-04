@@ -18,7 +18,7 @@ Le 04/12, à la grande recette, Charles trouve l'application « brouillonne, dé
 6. **Couleur** : rouge = urgent, ambre = à faire au-delà du délai réglé dans le CRM, vert = ça va (`--nv-success` passe du cyan au vert), gris = info ; le néon = l'icône de la section active et au plus une action principale par écran. Une sélection reste neutre ; une ligne de liste aussi, sauf sa cellule anormale.
 7. **Navigation** : deux niveaux au plus sous le menu (onglets soulignés, puis segment discret) ; le titre de page est le libellé du menu.
 8. **Icônes** : une seule bibliothèque, par un dictionnaire unique (un sens → une icône) ; un écran n'en dessine pas.
-9. **Garde-fou** : `pnpm design:drift` compte les valeurs écrites en dur dans le CSS des écrans ; il avertit et ne bloque qu'une fois le dernier écran migré.
+9. **Garde-fou** : `pnpm design:drift` compte les écarts au design system dans les écrans (valeurs en dur dans le CSS, dessins et sélecteurs natifs hors des briques). Un cliquet dans `pnpm check` refuse toute hausse ; chaque lot fait baisser le compte, et à zéro il refuse tout écart (demande de Charles du 04/12 : « un design system unifié dans toute l'app… minutieux »).
 
 Le détail (tableaux, jetons, trames) est dans [`docs/design/nuit-pro.md`](../design/nuit-pro.md).
 

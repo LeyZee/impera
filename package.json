@@ -15,7 +15,7 @@
     "dev": "turbo run dev --parallel",
     "dev:crm": "turbo run dev --parallel --filter=@impera/api --filter=@impera/web",
     "build": "turbo run build",
-    "check": "turbo run typecheck lint && prettier --check . && knip && node scripts/check-repo.mjs && pnpm --filter @impera/db drift",
+    "check": "turbo run typecheck lint && prettier --check . && knip && node scripts/check-repo.mjs && node scripts/design-drift.mjs --check && pnpm --filter @impera/db drift",
     "check:repo": "node scripts/check-repo.mjs",
     "design:drift": "node scripts/design-drift.mjs",
     "sessions:log": "node scripts/session-log.mjs",

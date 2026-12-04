@@ -1,13 +1,18 @@
 #!/usr/bin/env node
 // Nuit pro (ADR 0179) guard: counts hard-coded values in the screens' CSS
 // (apps/web/src/**/*.css) that should come from a design-system token.
-// Warns only: exits 0 unless --strict is passed (turned on once every screen is migrated).
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+// A ratchet: `--check` (run by `pnpm check`) fails when a count rises above
+// scripts/design-drift.baseline.json; `--update` lowers the baseline after a lot. `--strict` fails on anything
+// left, and replaces `--check` once every count is at zero.
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCREENS = join(ROOT, 'apps/web/src');
+const BASELINE = join(ROOT, 'scripts/design-drift.baseline.json');
+// Where a drawing is allowed: the shell's own bricks (navigation gestures, art, figures).
+const DRAWING_HOME = join(SCREENS, 'shell');
 
 const ALLOWED_WEIGHTS = new Set(['400', '500', '600', 'inherit', 'normal']);
 
@@ -69,30 +74,72 @@ export function scan(css) {
   return hits;
 }
 
-function cssFiles(dir) {
+/** Hand-made markup in a screen's TSX: a drawn `<svg>`, a native `<select>`. */
+export const MARKUP_RULES = [
+  { id: 'svg', label: 'dessin SVG dans un écran (icône ou graphique hors briques)', pattern: /<svg\b/g },
+  { id: 'native-select', label: 'sélecteur natif', pattern: /<select\b/g },
+];
+
+export function scanMarkup(tsx) {
+  return MARKUP_RULES.flatMap((rule) => [...tsx.matchAll(rule.pattern)].map(() => ({ rule: rule.id })));
+}
+
+function files(dir, keep) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return cssFiles(path);
-    return name.endsWith('.css') ? [path] : [];
+    if (statSync(path).isDirectory()) return files(path, keep);
+    return keep(name) ? [path] : [];
   });
+}
+
+/** Counts that rose above the baseline: [{ id, was, now }]. A rule missing from the baseline counts as 0. */
+export function rises(baseline, totals) {
+  return Object.entries(totals)
+    .filter(([id, now]) => now > (baseline[id] ?? 0))
+    .map(([id, now]) => ({ id, was: baseline[id] ?? 0, now }));
 }
 
 function main() {
   const strict = process.argv.includes('--strict');
+  const check = process.argv.includes('--check');
+  const update = process.argv.includes('--update');
   const verbose = process.argv.includes('--files');
-  const totals = Object.fromEntries(RULES.map((r) => [r.id, 0]));
+  const all = [...RULES, ...MARKUP_RULES];
+  const totals = Object.fromEntries(all.map((r) => [r.id, 0]));
   const perFile = [];
-  for (const file of cssFiles(SCREENS)) {
+  for (const file of files(SCREENS, (n) => n.endsWith('.css'))) {
     const hits = scan(readFileSync(file, 'utf8'));
     for (const h of hits) totals[h.rule] += 1;
     if (hits.length) perFile.push([relative(ROOT, file), hits.length]);
   }
+  const isScreenTsx = (n) => n.endsWith('.tsx') && !n.endsWith('.test.tsx');
+  for (const file of files(SCREENS, isScreenTsx)) {
+    if (file.startsWith(DRAWING_HOME)) continue;
+    const hits = scanMarkup(readFileSync(file, 'utf8'));
+    for (const h of hits) totals[h.rule] += 1;
+    if (hits.length) perFile.push([relative(ROOT, file), hits.length]);
+  }
   const sum = Object.values(totals).reduce((a, b) => a + b, 0);
-  console.log(`design:drift : ${sum} valeur(s) écrites en dur dans le CSS des écrans (Nuit pro, ADR 0179)`);
-  for (const rule of RULES) console.log(`  ${String(totals[rule.id]).padStart(5)}  ${rule.label}`);
+  console.log(`design:drift : ${sum} écart(s) au design system dans les écrans (Nuit pro, ADR 0179)`);
+  for (const rule of all) console.log(`  ${String(totals[rule.id]).padStart(5)}  ${rule.label}`);
   if (verbose) {
     perFile.sort((a, b) => b[1] - a[1]);
     for (const [file, n] of perFile) console.log(`  ${String(n).padStart(5)}  ${file}`);
+  }
+  if (update) {
+    writeFileSync(BASELINE, `${JSON.stringify(totals, null, 2)}\n`);
+    console.log(`Cliquet abaissé : ${relative(ROOT, BASELINE)}`);
+  }
+  if (check) {
+    const baseline = JSON.parse(readFileSync(BASELINE, 'utf8'));
+    const up = rises(baseline, totals);
+    for (const r of up)
+      console.error(
+        `design:drift : « ${r.id} » monte de ${r.was} à ${r.now}. Utilise un jeton ou une brique du design system.`,
+      );
+    if (up.length) process.exitCode = 1;
+    else if (Object.entries(baseline).some(([id, n]) => totals[id] < n))
+      console.log('Ça baisse : lance `pnpm design:drift --update` pour abaisser le cliquet.');
   }
   if (strict && sum > 0) process.exitCode = 1;
 }
