@@ -53,6 +53,8 @@ type WeekFactsRead = Omit<WeekFacts, 'lastScriptOn'> & {
   readonly rhythm: CreatorRhythm | null;
   /** Her week changed for that week only (onglet « Tournage », 03/12); `null` while none. */
   readonly adjustment: WeekAdjustment | null;
+  /** The cadence of her scripts in days, as Agenda › Demandes sets it (ADR 0056 § 2, module `scripts`). */
+  readonly scriptCadenceDays: number;
 };
 
 /** The feed's videos arrived by day (`YYYY-MM-DD` in her zone), and those waiting in her coffre. */

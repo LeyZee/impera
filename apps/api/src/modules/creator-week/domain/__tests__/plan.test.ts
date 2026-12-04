@@ -1,7 +1,8 @@
 import { ContentRequestIdSchema, WeekPlanSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
+import { DEMO_RHYTHM, DEMO_SCRIPT_CADENCE_DAYS } from '../../../../__tests__/support/rhythm';
+import { addDays } from '../../../scheduling/pure';
 import { frameId, lineId } from '../ids';
 import {
   chooseShootDays,
@@ -22,7 +23,7 @@ const request = (n: number) =>
   ContentRequestIdSchema.parse(`00000000-0000-4000-8000-00000000000${String(n)}`);
 
 /** The demo creator's rhythm (never a real one, CLAUDE.md rule 8 bis). */
-const SETTINGS = weekSettingsOf(DEMO_RHYTHM);
+const SETTINGS = weekSettingsOf(DEMO_RHYTHM, DEMO_SCRIPT_CADENCE_DAYS);
 
 const RECENT = '2026-11-16';
 const facts = (
@@ -105,6 +106,18 @@ describe('what there is to shoot (ADR 0140 § 4, Charles’s rhythm of 20/11)', 
     ).toEqual(['Ton prochain script']);
   });
 
+  it('asks her next script by the cadence of Agenda › Demandes, never by her rhythm’s inherited one (L08-B03)', () => {
+    // An inherited `scriptEveryDays` of one day, a cadence of ten days in Demandes (invented values, rule 8 bis).
+    const settings = weekSettingsOf({ ...DEMO_RHYTHM, scriptEveryDays: 1 }, 10);
+    expect(settings.scriptCadenceDays).toBe(10);
+    const due = (lastScriptOn: string) =>
+      weekNeeds(facts({ sessions: 3, videos: 7, stories: 7 }, [], lastScriptOn), WEEK, settings).map(
+        (item) => item.label,
+      );
+    expect(due(addDays(WEEK, -9))).toEqual([]);
+    expect(due(addDays(WEEK, -10))).toEqual(['Ton prochain script']);
+  });
+
   it('asks the Mass DM of each session in her delivery', () => {
     expect([
       ...deliveryAsks([
@@ -134,12 +147,10 @@ describe('her Instagram, asked by her week too (audit du 03/12)', () => {
   });
 
   it('asks nothing of a network her rhythm leaves at zero', () => {
-    const quiet = weekSettingsOf({
-      ...DEMO_RHYTHM,
-      instagramPostsPerDay: 0,
-      instagramReelsPerDay: 0,
-      instagramStoriesPerDay: 0,
-    });
+    const quiet = weekSettingsOf(
+      { ...DEMO_RHYTHM, instagramPostsPerDay: 0, instagramReelsPerDay: 0, instagramStoriesPerDay: 0 },
+      DEMO_SCRIPT_CADENCE_DAYS,
+    );
     expect(
       weekNeeds(
         facts({ sessions: 3, videos: 7, stories: 0 }, [], RECENT, { posts: 0, reels: 0, stories: 0 }),
@@ -269,7 +280,7 @@ describe('a week the contract takes, with ids a replay finds again (ADR 0140 § 
 
 describe('what recedes when her week is too full (onglet « Tournage », 03/12)', () => {
   /* A demo week: no stock, her Instagram all to shoot, a Reel a day kept (invented values, rule 8 bis). */
-  const settings = weekSettingsOf({ ...DEMO_RHYTHM, instagramReelsKeptPerDay: 1 });
+  const settings = weekSettingsOf({ ...DEMO_RHYTHM, instagramReelsKeptPerDay: 1 }, DEMO_SCRIPT_CADENCE_DAYS);
   const needs = weekNeeds(
     facts({ sessions: 3, videos: 7, stories: 0 }, [], RECENT, { posts: 0, reels: 0, stories: 0 }),
     WEEK,
@@ -308,7 +319,7 @@ describe('what recedes when her week is too full (onglet « Tournage », 03/12)'
   });
 
   it('reads one week changed for that week only, her rhythm for the rest', () => {
-    const adjusted = weekSettingsOf(DEMO_RHYTHM, {
+    const adjusted = weekSettingsOf(DEMO_RHYTHM, DEMO_SCRIPT_CADENCE_DAYS, {
       feedVideosPerWeek: 5,
       sessionsPerWeek: 4,
       shootDayMinutes: 300,
