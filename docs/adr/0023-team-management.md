@@ -38,6 +38,8 @@ Pas de nouveau rôle d'accès. Le chatteur et le manager sont des `operator` (`c
 
 > Avenant du 03/12/2026 (décisions de Charles des 27/11 et 03/12, fiches SEC-19 et SEC-20) : ce qu'un manager voit en plus se borne aux créatrices de sa liste. Les rapports de fin de shift : ceux de ses créatrices. Les relevés de commissions : ceux dont toutes les créatrices sont dans sa liste, lus et validés ; les autres sont au propriétaire. Son malus ne vise qu'un chatteur.
 
+> Avenant du 04/12/2026 (choix de Charles « Tout borner », fil Sécurité) : la même borne vaut pour l'équipe elle-même. Un manager actif ne lit que les membres à sa portée : sa fiche, et ceux dont le compte suit au moins une créatrice de sa liste ; un membre partagé lui apparaît avec les seules créatrices de sa liste. Leur fiche, leur taux, leur rôle, leurs trophées, les primes, malus et ajustements d'une quinzaine, les règles de paie des comptes, l'équipe d'une plateforme et le retour d'un shift suivent la même borne ; un membre hors de portée lui répond comme un membre qui n'existe pas. Il ne pose et n'annule un malus que sur un chatteur à sa portée. Les notes posées sur un manager sont au propriétaire seul, lues comme écrites. Le propriétaire n'est pas borné ; un manager dont la liste tient toutes les créatrices voit ce qu'il voyait.
+
 ### Une seule source de revenus par compte
 
 Pour chaque compte plateforme, la paie lit **une** source par période : les montants **déclarés** dans les rapports de fin de shift validés, ou les ventes **détectées** par le connecteur. Le choix est un réglage du compte, il ne change qu'à une frontière de période. Une même vente ne peut donc jamais compter deux fois. Tant que le connecteur Reveal n'écrit pas les ventes, tous les comptes sont en « déclaré ».
