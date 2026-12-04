@@ -1,4 +1,4 @@
-import type { AfterSaleType, GuardCode } from '@impera/contracts';
+import type { AfterSaleType, FlirtLever, GuardCode, OpeningNotch } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
 import type { TimeWasterLevel } from './attention';
@@ -438,9 +438,43 @@ export const IN_TENSION_HINT =
  */
 export const STAIRCASE_TOP_HINT =
   'elle ne lui propose plus rien ce soir : elle finit le jeu avec lui, chaleureuse et complice, avec des mots seulement ; aucun média, aucune offre, aucun prix, sans parler d’argent';
-/** She opens it herself with a fan who does not go there (passe 17, guide 26/11). */
+/** She opens it herself with a fan who does not go there (passe 17, guide 26/11; méthode « Switch »). */
 export const ONE_NOTCH_HINT =
-  'il n’y vient pas de lui-même : elle peut tenter une ouverture, une seule ce soir, un cran à la fois ; s’il ne suit pas, elle laisse tomber pour ce soir';
+  'un seul cran dans ce message, jamais plus ; s’il esquive, change de sujet ou répond à côté, elle revient à son ton normal, sans se vexer ni revenir à la charge';
+
+/**
+ * Her switch, a notch a message (méthode, glossary « Switch »): never announced, from what he just said or her moment,
+ * a hint then a question that hands him back the lead; each notch waits for his answer, code moves to the next.
+ */
+export const OPENING_NOTCH_HINTS: Readonly<Record<OpeningNotch, string>> = {
+  allusion:
+    'il n’y vient pas de lui-même : elle glisse la conversation vers le désir, sans l’annoncer, par une allusion légère partie de ce qu’il vient de dire ou de son moment à elle, puis une question qui lui rend la main ; rien de cru, il doit avoir l’impression que ça vient tout seul',
+  avowal:
+    'il a suivi son allusion : elle avoue, comme si ça lui échappait, qu’elle pense à lui, avec un détail qui vient de lui ; toujours rien de cru',
+  scene:
+    'il a suivi son aveu : elle pose une image courte de lui et elle, et lui laisse construire la suite avec elle ; un cran au-dessus de lui, jamais plus cru que lui',
+};
+/** Her avowal, his being alone not said in the session: she checks it in passing. */
+export const OPENING_ALONE_HINT = 'l’air de rien, elle s’assure qu’il est seul et tranquille';
+/** The lever of her notch (méthode « Switch »): one at a time, in her own words, never named. */
+const FLIRT_LEVER_HINTS: Readonly<Record<FlirtLever, string>> = {
+  innuendo: 'une phrase innocente à double sens, dont elle fait mine de ne pas voir le sous-entendu',
+  tease: 'elle le pique gentiment, puis le rassure',
+  compliment_back:
+    'elle accueille son compliment et lui fait dire ce qui lui plaît tant, en gardant le mystère sur elle',
+  moment:
+    'un détail concret de son moment à elle (le lit, la douche, une tenue, la chaleur), sans rien dire de cru',
+  guess: 'elle lui donne un indice et le laisse deviner le reste',
+  game: 'elle lui propose un petit jeu de questions, chacun son tour, qui donne une excuse pour parler d’intime',
+  hypothesis: '« imagine si… » : une situation au conditionnel, jamais un vrai rendez-vous',
+  challenge: 'elle le met gentiment au défi',
+  reading: 'elle devine un trait de lui à partir de ce qu’elle sait déjà de lui',
+  callback: 'elle reprend un détail qu’il lui a confié et le détourne',
+  seed: 'une phrase qui lui fait attendre la suite, sans l’expliquer',
+  troubled_avowal: 'elle avoue un trouble comme s’il lui échappait, puis fait mine de rougir',
+};
+export const leverHint = (lever: FlirtLever): string =>
+  `levier de drague de ce message : ${FLIRT_LEVER_HINTS[lever]}`;
 
 /** He asks how to pay for her step waiting (ADR 0156 § 4): she helps him plainly, the price in the voice's block. */
 export const PAYMENT_HELP_HINT =

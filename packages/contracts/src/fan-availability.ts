@@ -42,12 +42,41 @@ export type FanAvailability = z.infer<typeof FanAvailabilitySchema>;
 export const FREE_SEXTING_SESSIONS_KEPT = 8;
 
 /**
+ * The switch she makes herself (méthode, glossary « Switch »): her notches, in order, each waiting for his answer
+ * before the next (allusion, then avowal, then a scene he builds with her).
+ */
+export const OPENING_NOTCHES = ['allusion', 'avowal', 'scene'] as const;
+export const OpeningNotchSchema = z.enum(OPENING_NOTCHES);
+export type OpeningNotch = z.infer<typeof OpeningNotchSchema>;
+
+/** The flirting levers her switch draws on, one a notch, never the same twice with the same fan while another is left. */
+export const FLIRT_LEVERS = [
+  'innuendo',
+  'tease',
+  'compliment_back',
+  'moment',
+  'guess',
+  'game',
+  'hypothesis',
+  'challenge',
+  'reading',
+  'callback',
+  'seed',
+  'troubled_avowal',
+] as const;
+export const FlirtLeverSchema = z.enum(FLIRT_LEVERS);
+export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
+
+/**
  * What the conversation keeps (`conversations.fan_availability`, event `fan_availability_changed`): his availability,
  * plus what the session remembers for the script gate. `seen`: his positive signals in the session (he says « seul »,
  * then « j'ai le temps »). `sexualizedAt`: the last message of his that sexualized. `askedAt`: when she last asked
  * whether he is free (once per session). `hotAt`: when his desire first reached her script threshold in the session, so
  * that the session's end (his heat back under it) is known.
  */
+/** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
+export const OPENING_DODGES_MAX = 1000;
+
 export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
   seen: z.array(z.enum(FAN_AVAILABILITY_POSITIVE_SIGNALS)).max(FAN_AVAILABILITY_POSITIVE_SIGNALS.length),
   sexualizedAt: z.coerce.date().nullable(),
@@ -74,6 +103,23 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
       sessionAt: z.coerce.date(),
       noSale: z.boolean(),
       noSaleSessions: z.array(z.coerce.date()).max(FREE_SEXTING_SESSIONS_KEPT),
+    })
+    .nullish(),
+  /**
+   * Her switch (glossary « Switch »): the day it was tried on her clock (`YYYY-MM-DD`), the last notch she wrote and
+   * when, when he dodged it or followed it (then no other try that day), and the levers used with him, least recent
+   * first, kept across days. Absent or `null`: never tried.
+   */
+  opening: z
+    .object({
+      day: z.iso.date(),
+      notch: OpeningNotchSchema,
+      at: z.coerce.date(),
+      dodgedAt: z.coerce.date().nullable(),
+      followedAt: z.coerce.date().nullable(),
+      levers: z.array(FlirtLeverSchema).max(FLIRT_LEVERS.length),
+      /** The days in a row he dodged her switch, this one included; back to 0 once he follows her. */
+      dodges: z.int().min(0).max(OPENING_DODGES_MAX).optional(),
     })
     .nullish(),
 });

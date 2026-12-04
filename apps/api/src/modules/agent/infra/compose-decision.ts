@@ -3,6 +3,7 @@ import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
+import { sexualizes } from '../domain/availability';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
@@ -11,6 +12,13 @@ import { salesHeld } from '../domain/frozen-sales';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
+import {
+  openingLightOf,
+  openingReplyOf,
+  openingTurnOf,
+  warmAnswerOf,
+  type OpeningTurn,
+} from '../domain/opening';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
 import type { SaleTroubleOutcome } from '../domain/sale-trouble';
@@ -132,6 +140,8 @@ export interface DecidedTurn {
   readonly teases: AbandonTease | null;
   readonly moreTonight: boolean;
   readonly sexting: SextingMoment;
+  /** Her switch on this message, and its record once written (kept only if the voice wrote). */
+  readonly opening: OpeningTurn;
   readonly fantasy: VoiceFantasy | undefined;
   /** Her words worn across her fans: named to the voice, read again on what it wrote. */
   readonly worn: readonly string[];
@@ -169,6 +179,17 @@ export function decideTurn(
   const heat = counted?.score ?? desireNow(input.desire?.previous, situation.now);
   const ageConfirmed = input.sexualization?.ageConfirmed === true || ageDeclared !== null;
   const noExplicit = input.sexualization?.noExplicit === true;
+  // Her switch of the day (méthode « Switch »): his lights, and his answer to her last notch.
+  const light = brief === undefined ? undefined : openingLightOf(brief);
+  const openingReply = openingReplyOf({
+    previous: input.availability?.opening ?? null,
+    now: situation.now,
+    timeZone: situation.timeZone,
+    light: light ?? 'green',
+    heSexualizes: brief !== undefined && sexualizes(brief, input.fanText),
+    warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
+    pause: input.sexualization?.limits.switchPause,
+  });
   const sexualization =
     brief === undefined
       ? undefined
@@ -180,6 +201,8 @@ export function decideTurn(
           desire: heat,
           limits: input.sexualization?.limits ?? NO_LIMITS,
           afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
+          triedThisEvening: openingReply.triedToday,
+          ...(light !== undefined && { light }),
         });
   const within =
     sexualization === undefined || trapped
@@ -228,6 +251,7 @@ export function decideTurn(
     history: input.history,
     situation,
     previous: input.availability,
+    opening: openingReply.kept,
     threshold: input.offer?.limits.minDesire,
     heat,
     scriptsBought: scriptsBoughtOf(input.scripts?.history),
@@ -236,6 +260,23 @@ export function decideTurn(
     random: input.random ?? Math.random,
   });
   const { availability, work, free, gateRecord, scriptStart } = moment;
+  // She makes the switch herself, a notch on this message: the cursor free, he does not go there, has not this session
+  // and asks for nothing of hers, nothing in the way.
+  const opening: OpeningTurn = openingTurnOf({
+    reply: openingReply,
+    opens:
+      brief !== undefined &&
+      sexualization?.kind === 'free' &&
+      !offerSignals(brief, input.fanText).fanSexualizes &&
+      !offerSignals(brief, input.fanText).fanAsksForPaid &&
+      brief.intent !== 'asks_for_media' &&
+      (availability?.sexualizedAt ?? null) === null &&
+      !trapped &&
+      !care,
+    now: situation.now,
+    timeZone: situation.timeZone,
+    complimented: brief?.intent === 'flirt' || brief?.desireSignals?.includes('body_compliment') === true,
+  });
   const noSale = free?.noSale === true;
   // A new fan before his first script (méthode § 10.35): what the policy weighs against her first-sale settings.
   const offer: OfferInput | undefined =
@@ -379,6 +420,15 @@ export function decideTurn(
     uncovered,
     degradingWords: persona.guardSettings.degradingWords ?? [],
     sexualizedAt: availability?.sexualizedAt ?? null,
+    opening:
+      opening.notch === null
+        ? null
+        : {
+            notch: opening.notch,
+            lever: opening.lever,
+            // Her avowal checks, in passing, that he is alone and quiet, unless he already said so in the session.
+            checksAlone: availability?.state !== 'confirmed',
+          },
     payer: paysNow(standingFacts, input.standingLimits),
     noSale,
     // Something may be sold to him now (écarts vs vrais chatteurs, 03/12): off script, holding him back, no free finish
@@ -467,6 +517,7 @@ export function decideTurn(
     teases,
     moreTonight,
     sexting,
+    opening,
     fantasy,
     worn,
     voiceBrief,

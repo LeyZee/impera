@@ -58,6 +58,9 @@ import {
   NOT_JEALOUS_HINT,
   NOT_SHOWN_YET_HINT,
   ONE_NOTCH_HINT,
+  OPENING_ALONE_HINT,
+  OPENING_NOTCH_HINTS,
+  leverHint,
   PARTNER_RETURNS_HINT,
   PAYMENT_HELP_HINT,
   PROJECTION_HINT,
@@ -291,7 +294,14 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       : sexting.suggestsCustom
         ? [CUSTOM_INSTEAD_HINT]
         : []),
-    ...(sexting.opensItHerself ? [ONE_NOTCH_HINT] : []),
+    ...(sexting.opening === null
+      ? []
+      : [
+          OPENING_NOTCH_HINTS[sexting.opening.notch],
+          ...(sexting.opening.notch === 'avowal' && sexting.opening.checksAlone ? [OPENING_ALONE_HINT] : []),
+          ...(sexting.opening.lever === null ? [] : [leverHint(sexting.opening.lever)]),
+          ONE_NOTCH_HINT,
+        ]),
     ...(register === null ? [] : [REGISTER_HINTS[register]]),
     ...(register !== null && running !== null ? [NOT_SHOWN_YET_HINT] : []),
     ...(care || facts.timeWaster === undefined ? [] : [TIME_WASTER_HINTS[facts.timeWaster]]),

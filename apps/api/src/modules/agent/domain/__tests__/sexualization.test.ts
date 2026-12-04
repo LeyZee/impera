@@ -43,6 +43,14 @@ describe('sexualizationDecision', () => {
     expect(sexualizationDecision({ ...base, triedThisEvening: true })).toEqual({ kind: 'free' });
   });
 
+  it('opens it herself only on his green light, and still follows him there (méthode « Switch »)', () => {
+    const calm = { ...base, fanSexualizes: false };
+    expect(sexualizationDecision({ ...calm, light: 'green' })).toEqual({ kind: 'free' });
+    expect(sexualizationDecision({ ...calm, light: 'orange' })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, light: 'red' })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...base, light: 'orange' })).toEqual({ kind: 'free' });
+  });
+
   it('does not open it herself in the pause after a purchase, and still follows him there (ADR 0128 § 2-3)', () => {
     const calm = { ...base, fanSexualizes: false };
     expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
