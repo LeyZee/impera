@@ -51,10 +51,11 @@ export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
 /** What she puts in each category, in her words (ADR 0055 § 1, « Ce qu'elle y met »). */
 export const CATEGORY_HINTS: Readonly<Record<DropCategory, string>> = {
   feed_shoot: 'Quelques photos sexy et de courtes vidéos d’une même séance',
-  feed_video: 'Une vidéo verticale',
+  // Public, seen by everyone (recette L08-B01): like the gifts, she reads the limit before she drops.
+  feed_video: 'Une vidéo verticale, vue de tous : jamais d’explicite',
   script: 'Le script à tourner, étape par étape',
   mass_dm: 'Une petite photo, une petite vidéo ou un petit vocal',
-  reveal_story: 'Une photo ou une vidéo verticale',
+  reveal_story: 'Une photo ou une vidéo verticale, publique : jamais d’explicite',
   instagram_story: 'Une photo ou une vidéo verticale',
   instagram_reel: 'Une vidéo verticale',
   instagram_post: 'Une ou plusieurs photos',
@@ -466,6 +467,8 @@ export function linesOf(drop: ContentDrop): ContentDropFile[] {
   return drop.files.filter(
     (file) =>
       file.state === 'refused' ||
+      // Already in her library (recette L08-B05): said on the card once settled, not only while it went up.
+      file.state === 'duplicate' ||
       file.redo !== null ||
       file.state === 'awaiting' ||
       file.state === 'received',

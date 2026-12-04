@@ -306,6 +306,19 @@ describe('conversations module (P0-05)', () => {
     });
   });
 
+  it('writes one draft when the same answer job runs twice (the next key only after a closed draft, L08-C04)', async () => {
+    const { conversationId } = await ingest('c-replayed');
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await conversations.jobs.respond(job, NO_LOG);
+    await conversations.jobs.respond(job, NO_LOG);
+    const drafts = await test.admin.db
+      .select({ key: schema.drafts.idempotencyKey })
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    expect(drafts).toHaveLength(1);
+    expect((await events(conversationId)).filter((type) => type === 'draft_created')).toHaveLength(1);
+  });
+
   it('slows down to one answer every three minutes past 60 answers in the hour, and still answers', async () => {
     const { conversationId } = await ingest('c-pace');
     const [row] = await test.admin.db
@@ -920,6 +933,25 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
     const published = await outboxOf(conversationId);
     expect(published.filter((event) => event.type === 'takeover_started')).toHaveLength(2);
+  });
+
+  it('« Annuler » right after a cut gives the waiting fan back to the agent, who answers him again (L08-C04)', async () => {
+    const { conversationId } = await ingest('c-undo');
+    const thrown = await respond(conversationId);
+    await conversations.takeover(command(conversationId));
+    clock.advance(5);
+    await conversations.release(command(conversationId));
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+    const [ended] = (await outboxOf(conversationId)).filter((event) => event.type === 'takeover_ended');
+    expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
+    expect((await jobs('conversation.respond')).some((job) => job.key?.endsWith(conversationId))).toBe(true);
+    // Her turn writes the answer the cut threw away, and the rebuild agrees with the row.
+    const again = await respond(conversationId);
+    expect(again).not.toBe(thrown);
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'awaiting_approval' });
+    expect(await conversations.rebuildProjection(creatorId, conversationId)).toMatchObject({
+      state: 'awaiting_approval',
+    });
   });
 
   it('rebuilds the projection from a journal of 20 varied events', async () => {

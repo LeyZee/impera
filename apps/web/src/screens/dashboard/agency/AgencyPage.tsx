@@ -190,6 +190,7 @@ export function AgencyPage({
         // No creator linked to the register yet: the panel says so and leads to the setting, as before.
         <AgencyInsightsPanel
           index={2}
+          ownsPeriod={false}
           selection={selection}
           onSelection={onSelection}
           creatorId={null}

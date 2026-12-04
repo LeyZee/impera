@@ -580,7 +580,7 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
               { above: true },
             )}
           >
-            <p className="mf-record__label">Meilleur jour</p>
+            <p className="mf-record__label">Meilleur jour, en net vendu</p>
             <p className="mf-record__value nv-num">{amountText(bestDay.netMinor, bestDay.currency)}</p>
             <p className="mf-record__when">
               {recordToday(figures) ? 'Aujourd’hui, et ça continue' : `Le ${longDay(bestDay.day)}`}
@@ -607,7 +607,7 @@ function Records({ figures, tip }: { figures: MyFigures; tip: FloatingTip }): JS
               { above: true },
             )}
           >
-            <p className="mf-record__label">Meilleure quinzaine</p>
+            <p className="mf-record__label">Meilleure quinzaine, en net vendu</p>
             <p className="mf-record__value nv-num">{amountText(bestPeriod.netMinor, bestPeriod.currency)}</p>
             <p className="mf-record__when">
               {bestPeriod.period === figures.period

@@ -45,6 +45,7 @@ describe('/v1/creator-space/content and the agency’s requests', () => {
   let server: Server;
   let nora: CreatorId;
   let ines: CreatorId;
+  let ownerId = '';
   const cookies: Record<'nora' | 'ines' | 'owner' | 'manager' | 'chatter', string> = {
     nora: '',
     ines: '',
@@ -90,11 +91,11 @@ describe('/v1/creator-space/content and the agency’s requests', () => {
       await test.admin.db
         .insert(schema.creators)
         .values({ id, nameKey: id, displayName: label, timezone: PARIS });
-    await createOwner(app.auth, app.db.db, {
+    ({ userId: ownerId } = await createOwner(app.auth, app.db.db, {
       email: 'owner@example.test',
       name: 'Owner',
       password: PASSWORD,
-    });
+    }));
     cookies.owner = await signIn(server, 'owner@example.test', PASSWORD);
     for (const teamRole of ['manager', 'chatter'] as const) {
       // Both creators are on his list: a manager reaches only those (recette 05/11, reco 8).
@@ -626,6 +627,54 @@ describe('/v1/creator-space/content and the agency’s requests', () => {
     expect((await replace(other.id, fresh)).statusCode).toBe(200);
     await settle(fresh.id, 'kept');
     expect(await dropRow(seance.id)).toMatchObject({ state: 'ready', blockedReason: null });
+  });
+
+  it('never lets the team say a public Reveal output went out unread or explicit (recette L08-B01)', async () => {
+    const shot = photo();
+    const story = { id: newId(ContentDropIdSchema), category: 'reveal_story', files: [shot] };
+    expect((await call('POST', '/v1/creator-space/drops', 'nora', story)).statusCode).toBe(200);
+    await settle(shot.id, 'kept');
+    expect(await dropRow(story.id)).toMatchObject({ state: 'ready' });
+    const confirm = () => call('POST', `/v1/creators/${nora}/drops/${story.id}/export/confirm`, 'owner');
+    // No validated description: refused, with the sentence the screen says.
+    const unread = await confirm();
+    expect(unread.statusCode, unread.body).toBe(422);
+    const refusal = ApiErrorSchema.parse(unread.json()).error;
+    expect(refusal.details).toMatchObject({ reason: 'not_described_for_public' });
+    expect(refusal.message).toContain('valide d’abord la description');
+    const [file] = await test.admin.db
+      .select()
+      .from(schema.contentDropFiles)
+      .where(eq(schema.contentDropFiles.id, shot.id));
+    const describe = async (intensity: string, validated: boolean) =>
+      test.admin.db.insert(schema.mediaDescriptions).values({
+        id: randomUUID(),
+        creatorId: nora,
+        mediaAssetId: file?.mediaAssetId ?? '',
+        vocabularyVersion: 'test',
+        content: { detailed: 'Une photo inventée', intensity },
+        model: 'vision-test',
+        // One description per describer and medium: each row its own (`media_descriptions_drop_unique`).
+        promptHash: `drop-test-${intensity}`,
+        ...(validated ? { validatedBy: ownerId, validatedAt: new Date() } : {}),
+      });
+    // Described but not validated yet: still refused.
+    await describe('soft', false);
+    expect((await confirm()).json()).toMatchObject({
+      error: { details: { reason: 'not_described_for_public' } },
+    });
+    // Validated, but more than suggestive: never in public.
+    await describe('explicit', true);
+    const explicit = await confirm();
+    expect(explicit.statusCode).toBe(422);
+    expect(explicit.json()).toMatchObject({ error: { details: { reason: 'too_explicit_for_public' } } });
+    expect(await dropRow(story.id)).toMatchObject({ exportedAt: null });
+    // A newer validated description says suggestive: it goes out.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await describe('suggestive', true);
+    const out = await confirm();
+    expect(out.statusCode, out.body).toBe(200);
+    expect((await dropRow(story.id))?.exportedAt).not.toBeNull();
   });
 
   it('asks a medium of a script already copied into Reveal again: it is to copy again once its new one is kept', async () => {

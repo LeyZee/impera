@@ -1,4 +1,9 @@
-import type { FanListItem, FanListPage, FanWaitingPage } from '@impera/contracts';
+import {
+  TAKEOVER_UNDO_SECONDS,
+  type FanListItem,
+  type FanListPage,
+  type FanWaitingPage,
+} from '@impera/contracts';
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useEffect, useId, useState, type JSX } from 'react';
 
@@ -18,10 +23,7 @@ import {
 
 import { giveBack, takeOver } from '@/screens/tracking/api';
 
-/** How long « Annuler » stays after a cut (maquette du 27/11): long enough to see the mistake, short enough to forget. */
-const UNDO_SECONDS = 8;
-
-/** The cut just made, while it can be undone. */
+/** A cut just made, while it can be undone. */
 interface Cut {
   readonly name: string;
   readonly creatorId: string;
@@ -31,30 +33,35 @@ interface Cut {
 
 /**
  * The capsule's gesture, shared by her Fans tab and « À répondre »: cut the agent off (his line says it at once,
- * « Annuler » follows for a few seconds) or give him back. The server keeps the rights; a refusal is said.
+ * « Annuler » follows for a few seconds) or give him back. Each cut keeps its own « Annuler »: a second cut never takes
+ * the first one's away (recette L08-C04). The server keeps the rights; a refusal is said.
  */
 export function useAiSwitch(): {
-  readonly cut: Cut | null;
+  readonly cuts: readonly Cut[];
   readonly failure: string | null;
   readonly switchAi: (creatorId: string, item: FanListItem, to: 'off' | 'on') => Promise<void>;
-  readonly undo: () => Promise<void>;
+  readonly undo: (conversationId: string) => Promise<void>;
 } {
   const client = useQueryClient();
-  const [cut, setCut] = useState<Cut | null>(null);
+  const [cuts, setCuts] = useState<readonly Cut[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
 
-  // « Annuler » counts down, then leaves.
+  // Each « Annuler » counts down, then leaves.
   useEffect(() => {
-    if (cut === null) return undefined;
+    if (cuts.length === 0) return undefined;
     const timer = window.setTimeout(() => {
-      setCut((current) =>
-        current === null ? null : current.left <= 1 ? null : { ...current, left: current.left - 1 },
+      setCuts((current) =>
+        current.filter((one) => one.left > 1).map((one) => ({ ...one, left: one.left - 1 })),
       );
     }, 1000);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [cut]);
+  }, [cuts]);
+
+  const forget = (conversationId: string): void => {
+    setCuts((current) => current.filter((one) => one.conversationId !== conversationId));
+  };
 
   const refresh = (creatorId: string): void => {
     void client.invalidateQueries({ queryKey: ['fans'] });
@@ -84,31 +91,34 @@ export function useAiSwitch(): {
   };
 
   return {
-    cut,
+    cuts,
     failure,
     switchAi: async (creatorId, item, to) => {
-      if (item.conversationId === null) return;
+      const { conversationId } = item;
+      if (conversationId === null) return;
       setFailure(null);
-      if (to === 'off') showCut(item.conversationId);
+      if (to === 'off') showCut(conversationId);
       const answer =
-        to === 'off'
-          ? await takeOver(creatorId, item.conversationId)
-          : await giveBack(creatorId, item.conversationId);
+        to === 'off' ? await takeOver(creatorId, conversationId) : await giveBack(creatorId, conversationId);
       refresh(creatorId);
       if (!answer.ok) {
         setFailure(answer.message);
         return;
       }
-      setCut(
-        to === 'off'
-          ? { name: nameOf(item), creatorId, conversationId: item.conversationId, left: UNDO_SECONDS }
-          : null,
-      );
+      if (to === 'on') {
+        forget(conversationId);
+        return;
+      }
+      setCuts((current) => [
+        ...current.filter((one) => one.conversationId !== conversationId),
+        { name: nameOf(item), creatorId, conversationId, left: TAKEOVER_UNDO_SECONDS },
+      ]);
     },
-    undo: async () => {
-      if (cut === null) return;
+    undo: async (conversationId) => {
+      const cut = cuts.find((one) => one.conversationId === conversationId);
+      if (cut === undefined) return;
+      forget(conversationId);
       const answer = await giveBack(cut.creatorId, cut.conversationId);
-      setCut(null);
       refresh(cut.creatorId);
       if (!answer.ok) setFailure(answer.message);
     },
@@ -131,18 +141,38 @@ export function Verdict({ verdict }: { verdict: Verdict }): JSX.Element {
   );
 }
 
-/** « IA coupée sur … », with « Annuler » while it can be undone. */
-export function CutIsland({ cut, onUndo }: { cut: Cut | null; onUndo: () => void }): JSX.Element | null {
-  if (cut === null) return null;
+/** At most three islands at once on any screen, the oldest leaving first: more would cover the list on a phone. */
+const MAX_ISLANDS = 3;
+
+/** « Lyah coupée sur … », with « Annuler » while it can be undone: one island per cut, the latest at the bottom. */
+export function CutIslands({
+  cuts,
+  onUndo,
+}: {
+  cuts: readonly Cut[];
+  onUndo: (conversationId: string) => void;
+}): JSX.Element | null {
+  if (cuts.length === 0) return null;
   return (
-    <div className="nv-island nv-glass fa-island" role="status">
-      <div className="nv-island__body">
-        <p className="nv-island__title">Lyah coupée sur {cut.name}.</p>
-        <p className="nv-island__text">Tu as la main : réponds-lui dans Reveal.</p>
-      </div>
-      <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onUndo}>
-        Annuler · {cut.left}&nbsp;s
-      </button>
+    <div className="fa-islands">
+      {cuts.slice(-MAX_ISLANDS).map((cut) => (
+        <div key={cut.conversationId} className="nv-island nv-glass fa-island" role="status">
+          <div className="nv-island__body">
+            <p className="nv-island__title">Lyah coupée sur {cut.name}.</p>
+            <p className="nv-island__text">Tu as la main : réponds-lui dans Reveal.</p>
+          </div>
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            aria-label={`Annuler la coupure sur ${cut.name}`}
+            onClick={() => {
+              onUndo(cut.conversationId);
+            }}
+          >
+            Annuler · {cut.left}&nbsp;s
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

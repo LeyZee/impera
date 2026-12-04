@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   ScriptStructureIdSchema,
@@ -12,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ContentPage } from './ContentPage';
+import { requestGoneSentence } from './DropSheet';
 import { dropOf, fileOf, fileWithHead, requestOf, scriptDropOf } from './fixtures';
 
 const queueSend = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -301,6 +303,47 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     const labels = [...dialog.querySelectorAll('.ct-chosen__name')].map((name) => name.textContent);
     expect(labels).toEqual(['Photo', 'Vidéo']);
     expect(dialog.querySelectorAll('.ct-thumb__play')).toHaveLength(1);
+  });
+
+  it('says a request withdrawn while she chose is gone, never « vérifie ta connexion » (recette L08-B07)', async () => {
+    const request = requestOf({ dueOn: '2026-11-06', reason: 'La séance promise' });
+    const calls = serve(
+      { requests: [request], drops: [] },
+      {
+        'POST /v1/creator-space/drops': () =>
+          Response.json(
+            {
+              error: {
+                code: CONTENT_DROP_REQUEST_UNPROCESSABLE,
+                message: 'Cette demande n’attend plus de dépôt',
+                details: {},
+                requestId: 'req-test',
+              },
+            },
+            { status: 422 },
+          ),
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ContentPage onOpenScript={openScript} asked={request.id} onAsked={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_0042.HEIC', 'heic')]);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+    });
+    const reads = calls.filter((call) => call.url === '/v1/creator-space/content').length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    expect(await within(dialog).findByText(requestGoneSentence('feed_shoot'))).toBeTruthy();
+    expect(within(dialog).queryByText(/vérifie ta connexion/u)).toBeNull();
+    // Her list is read again: the card of the withdrawn request leaves « À tourner ».
+    await waitFor(() => {
+      expect(calls.filter((call) => call.url === '/v1/creator-space/content').length).toBeGreaterThan(reads);
+    });
   });
 
   it('drops the files she chose, then sends each one in the background', async () => {

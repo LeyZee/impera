@@ -3,7 +3,15 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
 import { confirmOut, dropArchiveHref, redoDrop } from './api';
-import { OUT_LABELS, OUT_PLACES, herDrops, holdsLine, summaryLine, type HerDropRow } from './model';
+import {
+  OUT_LABELS,
+  OUT_PLACES,
+  duplicatesLine,
+  herDrops,
+  holdsLine,
+  summaryLine,
+  type HerDropRow,
+} from './model';
 
 import { ScriptReview } from '@/creators/scripts/ScriptReview';
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
@@ -173,6 +181,11 @@ function DropCard({
           Déposé le {dayLabel(row.sentAt, timezone)} · {holdsLine(row)}
         </p>
         {row.sentence === null ? null : <p className="sx-meta">« {row.sentence} »</p>}
+        {duplicatesLine(row) === null ? null : (
+          <p className="sx-note" data-tone="warn">
+            {duplicatesLine(row)}
+          </p>
+        )}
       </div>
       {row.exportedAt !== null && row.originalsUntil !== null ? (
         <p className="sx-note nv-num">

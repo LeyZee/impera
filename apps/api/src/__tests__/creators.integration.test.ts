@@ -22,6 +22,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -83,6 +84,7 @@ describe('creators (GET /v1/creators, pnpm creator:create)', () => {
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [anna.id] })
       .where(eq(schema.user.id, userId));
+    await giveTeamPlace(test.admin.db, userId);
 
     expect((await server.inject({ method: 'GET', url: '/v1/creators' })).statusCode).toBe(401);
     const owner = await server.inject({

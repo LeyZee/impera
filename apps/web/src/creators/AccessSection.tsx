@@ -90,9 +90,9 @@ export function AccessSection({
       <h2 className="nv-h2 ps-title">Accès à son espace</h2>
       <p className="ps-muted">
         {access.kind === 'signed-in'
-          ? `Son mot de passe est choisi. Elle se connecte avec ${account.email}. Si elle l’oublie, crée-lui un lien pour en choisir un nouveau.`
+          ? `Son mot de passe est choisi. Elle se connecte avec ${account.email}. Si elle l’oublie, crée-lui un lien pour en choisir un nouveau. Ce lien remet aussi à zéro son code à 6 chiffres et ses clés : elle devra les remettre en place.`
           : access.kind === 'reset-sent'
-            ? `Son mot de passe est choisi. Un lien pour en choisir un nouveau a été créé : il marche jusqu’à ${deadline(access.until)}.`
+            ? `Son mot de passe est choisi. Un lien pour en choisir un nouveau a été créé : il marche jusqu’à ${deadline(access.until)}. Ce lien remet aussi à zéro son code à 6 chiffres et ses clés : elle devra les remettre en place.`
             : access.kind === 'valid'
               ? `Lien d’invitation créé pour ${account.email}, pas encore utilisé. Il marche jusqu’à ${deadline(access.until)}.`
               : access.kind === 'expired'

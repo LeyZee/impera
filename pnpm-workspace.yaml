@@ -48,12 +48,17 @@ auditConfig:
     # apps/api): command injection when spawning Windows batch files. Out of reach: the server runs on Linux, and
     # nothing in apps or packages uses the SDK's stdio client transport (no StdioClientTransport); adding one before
     # the fix needs this line gone first. The fix, 7.1.0, is of 28/11/2026 and still in quarantine (14 days): on
-    # 12/12/2026, remove this line and add `cross-spawn@7: 7.1.x` above.
+    # 12/12/2026, see the GHSA-w3gc-668g-rf8f line below: the fix to take is now 7.1.1.
     - GHSA-ghv9-86vm-4v8m
     # cross-spawn >= 7.0.4 < 7.1.0, published 04/12/2026: argument injection on Windows through backslashes before a
     # double quote. Same reach and same fix (7.1.0) as the line above: out of reach on Linux, without a stdio
-    # transport; remove it with that line on 12/12/2026.
+    # transport; removed with it (see below).
     - GHSA-m6qr-m48x-3xhh
+    # cross-spawn >= 7.0.0 < 7.1.1, published 04/12/2026: command injection on Windows when the command is not a plain
+    # program name or path. Same reach as the two lines above: out of reach on Linux, without a stdio transport. Its
+    # fix, 7.1.1, is of 04/12/2026 and in quarantine until 18/12/2026: on that day remove the three cross-spawn lines
+    # and add `cross-spawn@7: 7.1.x` (7.1.1 or later) above.
+    - GHSA-w3gc-668g-rf8f
 
 # pnpm 10 blocks install scripts by default. These need theirs: esbuild and unrs-resolver download a native binary,
 # lefthook installs the git hooks.

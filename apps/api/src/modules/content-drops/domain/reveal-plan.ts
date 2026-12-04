@@ -1,3 +1,5 @@
+import type { DropCategory } from '@impera/contracts';
+
 /*
  * Her Reveal week, planned by the code (ADR 0136, CR-08 lot b): the boudoir sessions for her subscribers, the video of
  * the public video feed, and the story that takes the same video with a caption of its own (§ 11, Charles, 27/11).
@@ -99,9 +101,41 @@ function afterLives(at: Date, lives: readonly LiveWindow[]): { at: Date; moved: 
   return { at: current, moved };
 }
 
+const PUBLIC_INTENSITY_SET: ReadonlySet<string> = new Set(PUBLIC_INTENSITIES);
+
 /** Whether a media may go out where anyone can see it. */
-function fitForPublic(media: Pick<PlannableMedia, 'intensity'>): boolean {
-  return media.intensity !== null && PUBLIC_INTENSITIES.includes(media.intensity);
+function fitForPublic(media: { readonly intensity: string | null }): boolean {
+  return media.intensity !== null && PUBLIC_INTENSITY_SET.has(media.intensity);
+}
+
+/**
+ * The drop categories that go out where anyone sees them on Reveal (§ 11; Charles, 03/12): the video of the public
+ * feed and the story. A boudoir session is for her subscribers (§ 5).
+ */
+const REVEAL_PUBLIC_CATEGORIES: ReadonlySet<DropCategory> = new Set(['feed_video', 'reveal_story']);
+
+/** Whether a drop of this category goes out in public on Reveal. */
+export const isRevealPublicCategory = (category: DropCategory): boolean =>
+  REVEAL_PUBLIC_CATEGORIES.has(category);
+
+/** A visual of a drop as the guard of a public output reads it: its validated description's intensity, if any. */
+export interface PublicOutputMedia {
+  /** Its description is validated (ADR 0083); an unread media never goes out in public. */
+  readonly validated: boolean;
+  /** The intensity its validated description says; null while none is. */
+  readonly intensity: string | null;
+}
+
+/**
+ * Why the team may not say a public output went out (recette L08-B01), the same rule as the plan's: each visual of it
+ * described and validated, and soft or suggestive, never more. `null` when it may.
+ */
+export function publicOutputRefusal(
+  media: readonly PublicOutputMedia[],
+): 'not_described_for_public' | 'too_explicit_for_public' | null {
+  if (media.length === 0 || media.some((item) => !item.validated || item.intensity === null))
+    return 'not_described_for_public';
+  return media.every(fitForPublic) ? null : 'too_explicit_for_public';
 }
 
 /**
