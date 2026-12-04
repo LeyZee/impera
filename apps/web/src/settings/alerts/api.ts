@@ -5,6 +5,7 @@ import {
   ApiErrorSchema,
   CustomAlertGroupSchema,
   NotTakenDelaySchema,
+  VatSampleSchema,
   SessionReminderSchema,
   SystemAlertSettingSchema,
   type AlertErrorCode,
@@ -16,6 +17,7 @@ import {
   type CustomAlertGroup,
   type CustomAlertGroupId,
   type NotTakenDelay,
+  type VatSample,
   type SessionReminder,
   type SetSystemAlertBody,
   type SystemAlertCode,
@@ -167,6 +169,24 @@ export function useNotTakenDelay(enabled = true): UseQueryResult<NotTakenDelay> 
 /** Writes the delay, or `null` to stop the signal; the same body sent again answers what is stored. */
 export const saveNotTakenDelay = (body: NotTakenDelay): Promise<NotTakenDelay> =>
   call('/v1/scheduling/not-taken-delay', (answer) => NotTakenDelaySchema.safeParse(answer), {
+    method: 'PUT',
+    ...json(body),
+  });
+
+export const VAT_SAMPLE_QUERY_KEY = ['scheduling', 'vat-sample'] as const;
+
+/** The owner's sample of the read VAT (L01-16): under it, « À faire » says the fortnight's VAT rests on few sales. */
+export function useVatSample(enabled = true): UseQueryResult<VatSample> {
+  return useQuery({
+    queryKey: VAT_SAMPLE_QUERY_KEY,
+    queryFn: () => call('/v1/scheduling/vat-sample', (body) => VatSampleSchema.safeParse(body)),
+    enabled,
+  });
+}
+
+/** Writes the sample, or `null` to say nothing; the same body sent again answers what is stored. */
+export const saveVatSample = (body: VatSample): Promise<VatSample> =>
+  call('/v1/scheduling/vat-sample', (answer) => VatSampleSchema.safeParse(answer), {
     method: 'PUT',
     ...json(body),
   });
