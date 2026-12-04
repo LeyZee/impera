@@ -109,7 +109,7 @@ export function WishesView({
 function Idea({ wish }: { wish: FanWish }): JSX.Element {
   return (
     <article className="fw-idea">
-      <h3>{wish.label}</h3>
+      <h3 className="nv-h3">{wish.label}</h3>
       <p className="fw-idea__n">{wishFigures(wish)}</p>
       <p className="fw-idea__c">
         <span className={`fw-cov fw-cov--${wish.coverage}`}>{coverageText(wish)}</span>

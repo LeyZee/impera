@@ -78,9 +78,6 @@
 }
 .fw-idea h3 {
   margin: 0;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 660;
 }
 .fw-idea__n {
   margin: 6px 0 0;
@@ -181,7 +178,7 @@
   color: var(--nv-ink-muted);
 }
 .fw-setting {
-  padding: 20px 22px;
+  padding: var(--nv-plate-pad);
   max-width: 760px;
 }
 .fw-setting__top {
@@ -260,8 +257,5 @@
   .fw-empty {
     padding-left: 14px;
     padding-right: 14px;
-  }
-  .fw-setting {
-    padding: 16px 14px;
   }
 }
