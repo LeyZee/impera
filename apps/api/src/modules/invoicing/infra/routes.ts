@@ -39,7 +39,7 @@ const actorOf = (request: FastifyRequest): Actor => ({ userId: userOf(request), 
 /**
  * The invoices and credit notes under `/v1/payroll/invoices` (EQ-06, ADR 0047 § 1): the owner and the team's accounts
  * reach them, a creator never. The list (lot 8) follows the invoices' policy: one's own for a contractor, all of them
- * for the owner and an active manager, always within a bound. A document is answered by its contractor only, and its
+ * for the owner, those of `payInReach` for an active manager (04/12/2026), always within a bound. A document is answered by its contractor only, and its
  * contest refused or upheld with its correction by the owner only (ADR 0039); the same answer sent again gives back
  * what was recorded (200).
  */
