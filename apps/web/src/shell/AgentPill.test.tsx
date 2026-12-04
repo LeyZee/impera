@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentPill } from './AgentPill';
 import { RevealCutMark } from './RevealCutMark';
 
-import { setLyahMascot } from '@/agent/mascot/preference';
+import { setLyahMascot } from '@/shell/mascot/preference';
 import { apiDashboard, CREATOR, serveDashboard } from '@/test/fakes';
 
 async function renderPill(at = '/suivi'): Promise<HTMLElement> {

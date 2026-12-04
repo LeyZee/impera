@@ -4,8 +4,6 @@ import type { JSX } from 'react';
 
 import { MeNav } from './MeNav';
 
-import { LyahMascotToggle } from '@/agent/mascot/LyahMascotToggle';
-import { showsTheMascotSwitch } from '@/agent/mascot/where';
 import { isStandalone } from '@/pwa/install';
 import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { playsTheGame } from '@/rewards/api';
@@ -13,6 +11,8 @@ import { AppearanceChoice } from '@/shell/AppearanceChoice';
 import { MediaBlurToggle } from '@/shell/MediaBlurToggle';
 import { NavIcon } from '@/shell/NavIcon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
+import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/shell/mascot/where';
 import { seesHerMedia } from '@/shell/media-blur';
 import { railOf } from '@/shell/nav';
 import './me.css';

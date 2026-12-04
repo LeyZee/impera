@@ -33,8 +33,6 @@ import {
   type Rail,
 } from './nav';
 
-import { LyahMascotToggle } from '@/agent/mascot/LyahMascotToggle';
-import { showsTheMascotSwitch } from '@/agent/mascot/where';
 import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
 import { GuidesBesideProvider } from '@/help/beside';
@@ -45,6 +43,8 @@ import { useOnline } from '@/pwa/online';
 import { HoldProvider } from '@/reports/Hold';
 import { ReopenProvider } from '@/reports/reopen';
 import { RewardOwedNotice } from '@/rewards/RewardOwedNotice';
+import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/shell/mascot/where';
 
 /** What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. */
 function roleLabel(user: Me): string {

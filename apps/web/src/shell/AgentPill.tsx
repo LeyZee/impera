@@ -2,10 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useRouterState } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { LyahMascot } from '@/agent/mascot/LyahMascot';
-import { moodOf } from '@/agent/mascot/mood';
-import { useLyahMascot } from '@/agent/mascot/preference';
-import { useMomentary } from '@/agent/mascot/useMomentary';
 import { pillOf } from '@/agent/mode';
 import { pillStatusLabel } from '@/agent/state';
 import { useAgentMode } from '@/agent/useAgentMode';
@@ -13,6 +9,10 @@ import { useCreators } from '@/creators/api';
 import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { outageWords } from '@/screens/tracking/view';
+import { LyahMascot } from '@/shell/mascot/LyahMascot';
+import { moodOf } from '@/shell/mascot/mood';
+import { useLyahMascot } from '@/shell/mascot/preference';
+import { useMomentary } from '@/shell/mascot/useMomentary';
 
 /** How long a read of Reveal keeps her thinking, and a new sale keeps her smiling. */
 const READ_MS = 4_000;
