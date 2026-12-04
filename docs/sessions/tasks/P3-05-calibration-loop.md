@@ -5,7 +5,7 @@ Dépend de : P3-04
 Branche : claude/project-thread-e0j3ow
 
 ## Objectif
-Charles et Messa entraînent le bot dans le playground : ils notent chaque réponse, la corrigent ou la rejettent avec une raison, mettent le fan en situation, rejouent et comparent, et suivent un seul chiffre, le taux au playground (objectif 80 %, ADR 0019). Le moteur et le terminal d'abord ; l'écran Entraîner du CRM se branchera sur ce même code (fil Extension).
+Charles et la créatrice entraînent le bot dans le playground : ils notent chaque réponse, la corrigent ou la rejettent avec une raison, mettent le fan en situation, rejouent et comparent, et suivent un seul chiffre, le taux au playground (objectif 80 %, ADR 0019). Le moteur et le terminal d'abord ; l'écran Entraîner du CRM se branchera sur ce même code (fil Extension).
 
 ## Contexte à lire
 `CLAUDE.md`, `docs/architecture/ai-engine.md`, la spec `/mnt/project-files/moteur-ia/playground-entrainement.md` (sections 2 à 6 et 8), `apps/api/src/scripts/playground.ts`.
@@ -26,6 +26,6 @@ Charles et Messa entraînent le bot dans le playground : ils notent chaque répo
 L'écran du CRM (fil Extension), la base (P0-03), le juge IA qui pré-note, le Coach sur les vraies conversations (spec, section 9), les règles de politique codées (sexualisation, relances).
 
 ## Reste
-- Calibrer pour de vrai avec `LLM_XAI_API_KEY` : Charles et Messa notent une cinquantaine de réponses par préréglage.
+- Calibrer pour de vrai avec `LLM_XAI_API_KEY` : Charles et la créatrice notent une cinquantaine de réponses par préréglage.
 - Brancher l'écran Entraîner du CRM sur ce code (fil Extension) et les notes sur la base (P0-03). Écran en cours (journal `2026-10-17-web-coquille-playground.md`), en mode démo jusqu'aux routes P3-06.
 - Construire la passerelle dans `composition-root` au branchement de l'agent sur `conversations` (après P0-05, accord du coordinateur), avec les clés du CRM : `credentials: app.modules.providers.apiKeySource` et `onKeyRefused: ({ provider, status }) => { void modules.providers.reportRefusedKey(provider, status === 401 ? 'unauthorized' : 'missing_permission').catch((err) => logger.warn({ err, provider }, 'key refusal not recorded')); }` (convenu avec le fil Connecteurs, 17/10).

@@ -33,7 +33,7 @@ const issuePaths = (result: ReturnType<typeof withChange>) =>
 
 describe('PersonaSchema', () => {
   it('accepts the placeholder and the fictional demo persona', () => {
-    expect(PersonaSchema.safeParse(personaFile('messalina/v0.0.0.yaml')).success).toBe(true);
+    expect(PersonaSchema.safeParse(personaFile('placeholder/v0.0.0.yaml')).success).toBe(true);
     expect(demo().details.first_name).toBe('Elena');
   });
 

@@ -485,6 +485,7 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'part',
       'paliers',
       'rencontre',
+      'textes-scripts',
       'profil',
       'telegram',
     ]);

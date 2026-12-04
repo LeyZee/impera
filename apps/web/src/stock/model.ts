@@ -35,18 +35,18 @@ export const STOCK_NAMES: Readonly<Record<DropCategory, string>> = {
 
 /** What it is for, in one sentence: the rhythm the agency asks and what it feeds. */
 export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
-  feed_video: 'Une vidéo courte par jour sur le feed public. Le soir, la même part sur Telegram.',
-  feed_shoot: 'Trois par semaine. Chaque séance nourrit les posts du feed, les relances et les cadeaux.',
+  feed_video: 'Des vidéos courtes pour le feed public. Le soir, la même part sur Telegram.',
+  feed_shoot: 'Chaque séance nourrit les posts du feed, les relances et les cadeaux.',
   reveal_story: 'En bonus : sa story reprend la vidéo du feed, avec sa propre légende.',
-  mass_dm: 'Les médias offerts des relances : jamais payants, trois par semaine et par fan au plus.',
-  script: 'Ce que Lyah vend. Il en faut trois prêts.',
+  mass_dm: 'Les médias offerts des relances : jamais payants, au rythme réglé pour chaque fan.',
+  script: 'Ce que Lyah vend, médias et prix prêts.',
   whale_gift: 'Courts, inédits, jamais de nu. Offerts aux gros fans, jamais revendus.',
   voice_beep: 'Sa vraie voix, « laisse-moi un message après le bip », pour le fan qui la croit un robot.',
-  voice_real: 'Un ou deux vocaux « je suis bien réelle », la preuve quand le doute reste.',
+  voice_real: 'Des vocaux « je suis bien réelle », la preuve quand le doute reste.',
   sale_video: 'Des vidéos de côté, vendues hors scripts au prix de la grille.',
-  instagram_post: 'Au moins deux posts par jour.',
-  instagram_reel: 'Un Reel d’essai par jour, pour aller chercher de nouveaux abonnés.',
-  instagram_story: 'Quatre par jour, dont une avec l’appel vers Reveal.',
+  instagram_post: 'Les posts photo du compte Instagram.',
+  instagram_reel: 'Des Reels d’essai, pour aller chercher de nouveaux abonnés.',
+  instagram_story: 'Les stories du compte, dont celles avec l’appel vers Reveal.',
   telegram_post: 'En bonus : la vidéo du feed part déjà le soir sur Telegram.',
 };
 
@@ -56,14 +56,14 @@ export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
  */
 export const HER_USES: Readonly<Record<DropCategory, string>> = {
   ...STOCK_USES,
-  feed_video: 'Une vidéo courte par jour sur le fil public de Reveal : l’agence la publie pour toi.',
-  feed_shoot: 'Trois par semaine. Chaque séance nourrit tes posts du feed, tes relances et tes cadeaux.',
+  feed_video: 'Des vidéos courtes pour le fil public de Reveal : l’agence les publie pour toi.',
+  feed_shoot: 'Chaque séance nourrit tes posts du feed, tes relances et tes cadeaux.',
   reveal_story: 'En bonus : ta story reprend ta vidéo du feed, avec sa propre légende.',
-  mass_dm: 'Les médias offerts de tes relances : jamais payants, trois par semaine et par fan au plus.',
-  script: 'Ce que Lyah vend pour toi. Il en faut trois prêts.',
+  mass_dm: 'Les médias offerts de tes relances : jamais payants, au rythme réglé pour chaque fan.',
+  script: 'Ce que Lyah vend pour toi, médias et prix prêts.',
   whale_gift: 'Courts, inédits, jamais de nu. Offerts à tes plus gros fans, jamais revendus.',
   voice_beep: 'Ta vraie voix, « laisse-moi un message après le bip », pour le fan qui doute que ce soit toi.',
-  voice_real: 'Un ou deux vocaux « je suis bien réelle », la preuve quand le doute reste.',
+  voice_real: 'Des vocaux « je suis bien réelle », la preuve quand le doute reste.',
   sale_video: 'Des vidéos de côté, vendues hors scripts au prix de ta grille.',
   telegram_post: 'En bonus : ta vidéo du feed part déjà le soir sur Telegram.',
 };
@@ -131,7 +131,7 @@ export function daysLabel(days: number): string {
   return `${days.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} j`;
 }
 
-/** Its pace in words: « 1 par jour », « 3 par semaine », « 4 au moins », « en bonus ». */
+/** Its pace in words: « N par jour », « N par semaine », « N au moins », « en bonus ». */
 export function paceOf(category: StockCategory): string {
   if (category.mode === 'bonus') return 'En bonus';
   if (category.mode === 'count') return `${String(category.target ?? 0)} au moins`;

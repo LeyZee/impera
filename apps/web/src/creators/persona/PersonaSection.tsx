@@ -647,7 +647,7 @@ const plural = (n: number, one: string, many: string): string => `${String(n)} $
 
 /**
  * « Activer la version N » opens this dialog, never a second click on the same button that a hurried hand misses
- * (recette persona Messa 06/11: an activation thought done had sent nothing). It says what changes for her fans, then
+ * (recette persona 06/11: an activation thought done had sent nothing). It says what changes for her fans, then
  * « Activer » sends it. On a sign-in over 10 minutes old (audit de sécurité du 02/11, M1) the same dialog asks the
  * password and the code, as « Passer en Automatique », and activates once they are confirmed.
  */

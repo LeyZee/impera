@@ -94,8 +94,8 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Copilote » allumé ; les brouillons arrivent chez les chatteurs.',
           },
           {
-            do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le.',
-            see: 'ce qui manque : persona active, 80 % de brouillons gardés sans retouche sur 100 décidés de cette version, test à l’aveugle passé.',
+            do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le, ou touche-le au téléphone.',
+            see: 'sa bulle, sur le Dashboard, liste ce qui manque et donne chaque compte : persona active, taux en réel, brouillons validés ou refusés, test à l’aveugle.',
           },
         ],
         rule: [

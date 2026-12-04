@@ -82,4 +82,4 @@ Session du 08/11/2026 (branche de la session `claude/project-thread-0r0fge`, à 
 ### Ce qui reste
 
 - Recette téléphone : mesurer les zones grisées sur un iPhone et un Android à côté d'un vrai Reel, et corriger `reel-zones.ts` (valeurs et date).
-- Sans persona active, une suggestion pour une sortie est refusée (422), comme une idée : la persona de Messa est encore inactive.
+- Sans persona active, une suggestion pour une sortie est refusée (422), comme une idée : la persona de la créatrice est encore inactive.

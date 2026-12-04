@@ -38,7 +38,7 @@ Appliquer en code ce que la méthode de chatting (document hors dépôt, tenu pa
 
 ## Hors périmètre
 
-Le catalogue et la synchronisation des scripts (P6-01), les textes de vente propres à Messa, tout envoi réel.
+Le catalogue et la synchronisation des scripts (P6-01), les textes de vente propres à la créatrice, tout envoi réel.
 
 ## Notes de session
 

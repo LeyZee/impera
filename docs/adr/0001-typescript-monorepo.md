@@ -5,7 +5,7 @@ Date : 2026-10-16
 
 ## Contexte
 
-Le projet comprend une API, un worker, un dashboard web, une extension Chrome, des contrats partagés et des packages (db, llm). Charles est formé au développement web ; les sessions de code sont des agents Opus 5.5. Les prédécesseurs (Imperium en JS, OnlyScript en Python) ont montré le coût d'un typage faible et de contrats dupliqués entre front et back.
+Le projet comprend une API, un worker, un dashboard web, une extension Chrome, des contrats partagés et des packages (db, llm). Charles est formé au développement web ; les sessions de code sont des agents Opus 5.5. Les prédécesseurs (Imperium en JS, l'ancien outil en Python) ont montré le coût d'un typage faible et de contrats dupliqués entre front et back.
 
 ## Décision
 
@@ -23,6 +23,6 @@ Le projet comprend une API, un worker, un dashboard web, une extension Chrome, d
 
 ## Alternatives rejetées
 
-- **Python (FastAPI) pour l'API** comme OnlyScript : excellent pour l'IA, mais deux langages, deux systèmes de types, contrats dupliqués avec le front et l'extension.
+- **Python (FastAPI) pour l'API** comme l'ancien outil : excellent pour l'IA, mais deux langages, deux systèmes de types, contrats dupliqués avec le front et l'extension.
 - **Polyrepo** : synchronisation des contrats manuelle, exactement le problème à éviter.
 - **Nx** : plus puissant, plus lourd ; Turborepo suffit à cette taille.

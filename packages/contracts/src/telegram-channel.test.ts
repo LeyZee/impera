@@ -35,7 +35,7 @@ describe('the setting of a creator’s Telegram channel (ADR 0080)', () => {
       'www.reveal.me',
       'bit.ly/abc',
       'viens sur t.me',
-      'reveal.me/messa ✨',
+      'reveal.me/lina ✨',
     ]) {
       expect(labelHasAddress(text)).toBe(true);
     }

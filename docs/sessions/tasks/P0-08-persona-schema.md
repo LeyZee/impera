@@ -13,15 +13,15 @@ ADR 0010 et 0012, `docs/reference/persona-schema.md`, `brainstorm/06-interface-e
 ## À faire
 - [x] `packages/contracts/src/persona.ts` : `PersonaSchema` (Zod, clés inconnues refusées), types inférés, `PERSONA_OPTIONS` (valeurs et libellés français), `PERSONA_BOUNDS`, `ageOn`.
 - [x] Sections : `meta`, `details`, `additional_info`, `behavior`, `strategies`, `follow_ups`, `notifications`, `limits`.
-- [x] `personas/messalina/v0.0.0.yaml` réécrit en placeholders ; `personas/demo/v0.1.0.yaml`, créatrice fictive.
+- [x] `personas/placeholder/v0.0.0.yaml` réécrit en placeholders ; `personas/demo/v0.1.0.yaml`, créatrice fictive.
 - [x] Tests : les deux fichiers valident ; listes, bornes, style personnalisé, délais croissants, doublons, 6 000 caractères, âge minimal, fuseau.
 - [x] Le playground de P3-01 lit la persona par `PersonaSchema` (`apps/api/src/modules/agent/infra/persona-file.ts`).
 - [x] `docs/reference/persona-schema.md`, `docs/playbooks/edit-the-persona.md`, glossaire, `ai-engine.md` (contexte).
 
 ## Critères d'acceptation
 - `pnpm --filter @nirvana/contracts test` vert ; `pnpm check` vert.
-- `personas/messalina/v0.0.0.yaml` et `personas/demo/v0.1.0.yaml` passent `PersonaSchema`.
-- Aucune donnée réelle de Messa ni de fan (ADR 0010).
+- `personas/placeholder/v0.0.0.yaml` et `personas/demo/v0.1.0.yaml` passent `PersonaSchema`.
+- Aucune donnée réelle de la créatrice ni de fan (ADR 0010).
 
 ## Hors périmètre
 Le reste de P0-02 (ids, money, events, jobs, settings, media), le chargement en base (`persona:load`), l'éditeur du dashboard, l'import depuis OnlyChat, les gardes.

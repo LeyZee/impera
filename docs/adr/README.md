@@ -90,7 +90,7 @@ Date : AAAA-MM-JJ
 | 0060 | Veille et idées de contenu : signaux de sources propres, capture passive par l'extension, idées filtrées par le code et validées par l'agence | accepted (§ 2, « la moyenne de son compte », remplacée par la médiane de 0082 ; § 4 et § 5 précisés par 0082 : écart, fiche reel ; § 2 amendé par 0120 : la lecture des statistiques n'attend plus la publication) |
 | 0062 | Le projet s'appelle Impera : un renommage mécanique, en une PR, dans une fenêtre de gel | accepted |
 | 0063 | La créatrice ne lit aucune note de ses fans, seulement des chiffres sur l'ensemble de sa base | accepted (remplace dans 0042 § 2 la phrase « Elle voit tout son compte » ; § 3 en partie remplacé et § 2 précisé par 0065) |
-| 0064 | Cartons de script : la couleur du script et le dessin d'OnlyScript | accepted (remplace dans 0056 § 3 la phrase sur la palette) |
+| 0064 | Cartons de script : la couleur du script et le dessin de l'ancien outil | accepted (remplace dans 0056 § 3 la phrase sur la palette) |
 | 0065 | La créatrice voit qui a écrit chaque message, et des chiffres sur ses fans | accepted (remplace dans 0042 § 2 la phrase sur l'auteur d'un message, dans 0063 § 3 « sans jamais voir qui a écrit un message » ; précise 0063 § 2) ; nombre au survol du § 2 remplacé par 0074 |
 | 0066 | Le popup de l'extension : la connexion est celle du CRM, l'extension ne garde aucun secret de connexion | accepted (précise 0008 et 0062 § 8) |
 | 0067 | L'équipe installe l'extension depuis le CRM, puis depuis le Chrome Web Store en « non répertoriée » | accepted (précise 0066 et 0027) |
@@ -187,5 +187,6 @@ Date : AAAA-MM-JJ
 | 0176 | Telegram ne sert plus qu'aux canaux des créatrices ; les alertes passent par les notifications d'Impera | accepted (remplace 0020 ; amende 0046 § 8, 0059, 0068, 0080, 0088 § 5, 0150 ; acceptée le 27/11, code fusionné par #1052) |
 | 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
+| 0180 | Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt | accepted (remplace 0064 § 4) |
 | 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177 ; numéro à confirmer par Bilan) |
 | 0183 | La paie prend la TVA lue par la plateforme, et un post du canal attend sa relecture par défaut | accepted (amende 0023, 0080 § 2.6 ; numéro à confirmer par Bilan) |

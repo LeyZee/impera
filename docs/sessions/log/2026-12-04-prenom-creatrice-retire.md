@@ -1,0 +1,8 @@
+# 2026-12-04 — Le prénom de la créatrice réelle retiré du dépôt public — review
+Fait : dossier `personas/placeholder/` (champ `creator: placeholder`) à la place du dossier nommé d'après elle, imports du web, tests de contrats et empreinte canonique mis à jour ; dans le code et les tests, la démo « Lina » remplace le prénom (défaut du script playground, nom de repli du module playground, exemples du flux de ventes, tests) ; dans les docs, journaux, ADR, brainstorm et cahier des charges, « la créatrice » (texte seul, sens inchangé) ; contrôle 11 de `scripts/check-repo.mjs` : aucun prénom réel dans un chemin ni dans un fichier texte, `brainstorm/` compris, les noms gardés en SHA-256 dans `scripts/real-names.mjs` (tests `scripts/real-names.test.mjs`).
+Changement de comportement : le vérificateur ElevenLabs ne présélectionne plus la voix dont le nom contient le prénom, mais la première voix clonée du compte (`category` `cloned` ou `professional`) ; sans voix clonée, rien n'est choisi et le propriétaire choisit sur la fiche de connexion, comme avant.
+Pas fait : `docs/00-START-HERE.md` et `docs/roadmap.md`, laissés à la session qui réécrit les guides ; le contrôle 11 n'y donne qu'un avertissement jusque-là. L'historique git garde le prénom (pas de réécriture).
+Décisions : constat d'audit confirmé par Sécurité (règle 8 bis, aucune créatrice nommée), corrigé sans redemander.
+Découvertes : quand les deux guides seront propres, retirer la liste `pending` du contrôle 11.
+Candidats à suppression : aucun.
+Vérifié : check-repo (0 erreur), `pnpm test:scripts`, unitaires api (persona, providers, playground, telegram, agent, sandbox-world), contracts, llm, web (creators, sales-feed).
