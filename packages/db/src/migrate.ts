@@ -48,7 +48,12 @@ export async function runMigrations(admin: DbClient): Promise<void> {
  */
 export async function ensureServiceLogin(admin: DbClient, serviceUrl: string): Promise<boolean> {
   const url = new URL(serviceUrl);
-  if (decodeURIComponent(url.username) !== SERVICE_ROLE) {
+  const username = decodeURIComponent(url.username);
+  // Supabase's shared session pooler routes role.project-ref to the project's PostgreSQL role.
+  const isSupabaseSessionPooler =
+    url.hostname.toLowerCase().endsWith('.pooler.supabase.com') && url.port === '5432';
+  const roleName = isSupabaseSessionPooler ? username.replace(/\.[a-z]{20}$/, '') : username;
+  if (roleName !== SERVICE_ROLE) {
     throw new Error(`DATABASE_SERVICE_URL must connect as ${SERVICE_ROLE} (ADR 0087).`);
   }
   const password = decodeURIComponent(url.password);
