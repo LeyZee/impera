@@ -34,8 +34,10 @@ export function CreatorSalesPage({
   // The same read as the panel's (one cache). Either read failing is the server silent: the page says it once, on
   // top, and the panel and the list say nothing of their own (recette CRE-31, ETA-05).
   const insights = useCreatorFanInsights();
+  // No network and nothing read yet is said the same way, « Pas de réseau », never endless skeletons (recette L04-12).
   const silent =
-    (fans.isError && fans.data === undefined) || (insights.isError && insights.data === undefined);
+    (fans.data === undefined && (fans.isError || fans.fetchStatus === 'paused')) ||
+    (insights.data === undefined && (insights.isError || insights.fetchStatus === 'paused'));
   const now = useNow();
   const zone = readerZone();
   const list = fans.data?.pages.flatMap((page) => page.items) ?? [];

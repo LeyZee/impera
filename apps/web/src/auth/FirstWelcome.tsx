@@ -6,7 +6,8 @@ import { PublicBrand } from './PublicBrand';
 import './first-welcome.css';
 
 import { useCreators } from '@/creators/api';
-import { isStandalone } from '@/pwa/install';
+import { isStandalone, platformOf } from '@/pwa/install';
+import { pushState } from '@/pwa/push';
 import { useMyShifts } from '@/scheduling/api';
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
@@ -138,6 +139,10 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
   const keys = useQuery({ queryKey: ['passkeys', 'own'], queryFn: fetchOwnPasskeys, retry: false });
   const hasKey = (keys.data?.length ?? 0) > 0;
   const installed = isStandalone();
+  // Her notifications, read from this browser: « Activées » once on, as the two steps above say theirs (L04-13).
+  const push = useQuery({ queryKey: ['push', 'state'], queryFn: pushState, retry: false });
+  // A computer has no Face ID nor home screen: its words say what it has (recette L04-13).
+  const phone = platformOf(navigator.userAgent, navigator.maxTouchPoints) !== 'other';
   return (
     <>
       <Hello
@@ -148,8 +153,12 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={1}
           next={!hasKey}
-          title="Connexion avec Face ID"
-          text="Un geste suffit pour entrer, sans mot de passe ni code."
+          title={phone ? 'Connexion avec Face ID' : 'Connexion avec une clé d’accès'}
+          text={
+            phone
+              ? 'Un geste suffit pour entrer, sans mot de passe ni code.'
+              : 'Touch ID, Windows Hello ou ton téléphone : un geste suffit, sans mot de passe ni code.'
+          }
           action="Activer"
           done={hasKey ? 'Activée' : null}
           onClick={() => {
@@ -161,8 +170,12 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={2}
           next={hasKey && !installed}
-          title="Mets Impera sur ton écran d’accueil"
-          text="Elle s’ouvre comme une app, en plein écran."
+          title={phone ? 'Mets Impera sur ton écran d’accueil' : 'Installe Impera sur ton ordinateur'}
+          text={
+            phone
+              ? 'Elle s’ouvre comme une app, en plein écran.'
+              : 'Elle s’ouvre comme une app, dans sa fenêtre.'
+          }
           action="Me montrer"
           done={installed ? 'Faite' : null}
           onClick={() => {
@@ -175,6 +188,7 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           title="Active les notifications"
           text="Tu sais tout de suite quand l’agence te demande un contenu, ou qu’un fan achète."
           action="Activer"
+          done={push.data === 'on' ? 'Activées' : null}
           onClick={() => {
             onGo('/notifications');
           }}
@@ -194,7 +208,8 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         >
           Voir ma journée
         </button>
-        <p className="fw__note">Ce qui n’est pas fait t’attendra dans Moi › Préférences.</p>
+        {/* Face ID lives in Moi › Sécurité, the notifications in Moi › Préférences: « dans Moi » says both (L04-13). */}
+        <p className="fw__note">Ce qui n’est pas fait t’attendra dans Moi.</p>
       </div>
     </>
   );

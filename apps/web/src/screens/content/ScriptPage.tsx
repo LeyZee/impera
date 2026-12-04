@@ -37,7 +37,7 @@ import {
   slotLine,
   type ScriptCard,
 } from './script-model';
-import { holds, isSending, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
+import { forgetSend, holds, isSending, queueSend, retryNow, sendAgain, useLiveSends } from './sends';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
 import { Page, PageHeader } from '@/shell/layout';
@@ -447,6 +447,7 @@ function SlotTile({
   const picker = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [replaced, setReplaced] = useState(false);
   const live = file === undefined ? undefined : sends.get(file.id);
   const local = file === undefined ? undefined : chosen.get(file.id);
   const interrupted = file !== undefined && isInterrupted(file, live);
@@ -463,6 +464,7 @@ function SlotTile({
 
   const choose = async (picked: File): Promise<void> => {
     setRefusal(null);
+    setReplaced(false);
     // The same file again after a cut send: it goes on where it stopped (the server checks its bytes anyway).
     if (file !== undefined && interrupted && picked.size === file.bytes) {
       // Its first bytes too (recette CRE-12): a file of the same size that is not what was declared never goes up.
@@ -504,7 +506,14 @@ function SlotTile({
       }
     }
     try {
-      onFilled(picked, declared, await fillSlot(dropId, slot.key, declared));
+      const next = await fillSlot(dropId, slot.key, declared);
+      // Another file in place of one cut or already there: its old send is forgotten, never sent again later onto a
+      // file the drop no longer has, and she reads that it was replaced (recette L04-10).
+      if (file !== undefined) {
+        forgetSend(file.id);
+        setReplaced(true);
+      }
+      onFilled(picked, declared, next);
     } catch (error) {
       setRefusal(
         error instanceof Refused && error.sentences.length > 0
@@ -530,8 +539,18 @@ function SlotTile({
       {file === undefined ? null : (
         <div className="sk-slot__file">
           {local === undefined ? (
-            <span className="ct-thumb sk-slot__done" aria-hidden="true">
-              {file.state === 'refused' ? '!' : '✓'}
+            // A check only once received: a cut or waiting send shows its own mark, in amber (recette L04-09).
+            <span
+              className={warn ? 'ct-thumb sk-slot__done sk-slot__done--warn' : 'ct-thumb sk-slot__done'}
+              aria-hidden="true"
+            >
+              {file.state === 'refused' || file.state === 'duplicate'
+                ? '!'
+                : file.state === 'received' || file.state === 'kept'
+                  ? '✓'
+                  : interrupted
+                    ? '↻'
+                    : '…'}
             </span>
           ) : (
             <Thumb file={local} kind={file.kind} />
@@ -554,7 +573,15 @@ function SlotTile({
         </div>
       ) : null}
       {interrupted && !held ? (
-        <p className="sk-slot__resume">Touche « Reprendre » et rechoisis le même fichier dans ta galerie.</p>
+        <p className="sk-slot__resume">
+          Touche « Reprendre » et rechoisis le même fichier dans ta galerie. Un autre fichier remplace
+          celui-ci.
+        </p>
+      ) : null}
+      {replaced ? (
+        <p className="sk-slot__resume" role="status">
+          Remplacé : ce nouveau fichier prend sa place.
+        </p>
       ) : null}
       {refusal === null ? null : (
         <p className="sk-slot__refusal" role="alert">

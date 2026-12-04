@@ -182,7 +182,11 @@ function ViewerBody({
         <p className="st-viewer__facts nv-num">
           {length === null ? null : <span>{length}</span>}
           {medium.erasesAt === null ? null : (
-            <span>Original gardé jusqu’au {droppedOnLabel(medium.erasesAt)}</span>
+            // What the date means for her (recette L04-28): the file goes, its thumbnail and description stay (ADR 0044
+            // § 2), never a bare date that reads as « everything is gone ».
+            <span>
+              Fichier gardé jusqu’au {droppedOnLabel(medium.erasesAt)}, puis seule sa vignette reste
+            </span>
           )}
           {fallback ? <span>Sa vignette : l’original ne s’affiche pas ici.</span> : null}
         </p>

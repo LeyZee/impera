@@ -7,7 +7,7 @@ export const NEED_WORDS: Readonly<Record<WeekNeed, string>> = {
   script: 'Scripts',
   feed_shoot: 'Séances boudoir',
   feed_video: 'Vidéos du jour',
-  mass_dm: 'Pour les Mass DM',
+  mass_dm: 'Pour les relances',
   idea: 'Idées',
   reveal_story: 'Stories',
   instagram_post: 'Posts Instagram',
