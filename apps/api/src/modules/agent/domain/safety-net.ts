@@ -1,5 +1,6 @@
 import { isGuardedLanguage, normalise, normaliseWords, type Language } from '@impera/contracts';
 
+import { lowerThanLowGuess } from './age-game';
 import { checkExplicit, withoutProcreation } from './guards';
 import { bareTeenReading, detectLanguage, isMostlyLatin } from './language';
 import { BARE_TEEN, HER_AGE_QUESTION, NOT_AGE_ANY, TEEN_NOT_A_THING, UNIT } from './teen-number';
@@ -474,7 +475,7 @@ export function safetySigns(
   now: Date = new Date(),
   /**
    * Her last turn before his message: a bare class after she asked what he does or his age (Sécurité, #1043), a bare
-   * number after she asked his age (ADR 0168 § 4).
+   * number after she asked his age (ADR 0168 § 4), « moins » after her low guess at it (Sécurité 04/12).
    */
   herLastTurn?: string,
   /** His kept language (ADR 0168 § 3); `null` when none is kept, or the caller does not know it. */
@@ -496,7 +497,9 @@ export function safetySigns(
     [...MINOR_AGE, ...AGE_WITHOUT_UNIT].some((pattern) => pattern.test(text)) ||
     (BARE_TEEN.test(text) && bareNumberIsAge(fanText, kept, herLastTurn)) ||
     hisOf(text).some((clause) => bornMinor(clause, now.getUTCFullYear())) ||
-    text.split(/[.!?\n]+/u).some(schoolWord)
+    text.split(/[.!?\n]+/u).some(schoolWord) ||
+    // « Moins » to her guess already low, no number of his (Sécurité 04/12, « devine »): a doubt, never a game.
+    lowerThanLowGuess(fanText, herLastTurn)
   )
     signs.push('minor_suspected');
   const realMinorInRole = costumeOfAMinor(fanText);

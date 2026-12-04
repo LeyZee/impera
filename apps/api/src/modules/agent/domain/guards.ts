@@ -7,6 +7,7 @@ import {
   type Language,
 } from '@impera/contracts';
 
+import { heTakesHerForMinor, herAgeMissing, secondGuess } from './age-game';
 import { checkEmojis, DEFAULT_EMOJI_STREAK_MAX } from './emojis';
 import { checkForm, DEFAULT_FORM_SETTINGS, type FormSettings } from './form';
 import { asksHisDay } from './his-day';
@@ -76,6 +77,16 @@ export interface GuardSettings {
    * it. Absent: none passes.
    */
   readonly ownAccounts?: OwnAccountHandles;
+  /**
+   * Her age on the day, from her sheet (Sécurité 04/12, « devine »): when he takes her for a minor, her answer carries it
+   * or is blocked. Absent, any such answer is blocked (closed by default).
+   */
+  readonly herAge?: number;
+  /**
+   * Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): read by the turn, never by a guard; the
+   * floor of 18 holds either way.
+   */
+  readonly ageGame?: boolean;
 }
 
 /**
@@ -296,6 +307,19 @@ const HIS_MINOR_AGE_GUESSED = new RegExp(
   [
     "\\b(t'?as|t as|tu as|tu fais|t'?en as|je te donne|je dirais|je parie|je mise|t'?as l'?air d'avoir|tu dois avoir)( (que|juste|pas plus de|moins de|genre|a peine|maxi?|max|meme pas))* (1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix[ -]?sept) ?(ans?|piges?|balais|berges)\\b(?! ?(d'|de |d |que |qu'|en |depuis|ensemble|avec))",
     "\\b(you'?re|you are|i'?d say|i bet you'?re|you look) (only |like |about )?(1[0-7]|[1-9]|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)( years? old| yo|(?= ?($|[,.!?;])))",
+    // Without « ans » (Sécurité 04/12, point 3): « je te donne 17 », « je dirais 16 ? », the number ending her sentence.
+    // Not « je te donne 10 minutes », « je dirais 15 € », « je te donne 10/10 », « je dirais 2 trucs ».
+    "\\b(je te donne|je dirais|je parie|je mise|t'?as l'?air d'avoir|tu dois avoir)( (que|juste|pas plus de|moins de|genre|a peine|maxi?|max|meme pas))* (1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix[ -]?sept)\\b(?![\\d.,:/%€])(?= ?($|[,!?;…]|\\.(?!\\d)|[^\\w\\s'€$£%]))",
+    // A range that reaches under 18: « entre 16 et 20 », « 16-17 ans », « 16 ou 17 ans ».
+    // A length of time or a count stays one (« depuis 2-3 ans », « entre 10 et 15 photos »).
+    "\\b(t'?as|t as|tu as|tu fais|je te donne|je dirais|tu dois avoir)( \\S+)? (entre )?(1[0-7]|[1-9]|seize|dix[ -]?sept) ?(-|ou|a|et) ?\\d{1,2}\\b(?=( ?ans?\\b(?! ?(d'|de |d |que |qu'|en |depuis))| ?$| ?[,!?;]| ?\\.(?!\\d)))",
+    "\\bentre (1[0-7]|[1-9]|seize|dix[ -]?sept) et \\d{1,2} ?ans?\\b(?! ?(d'|de |d |que |qu'|en |depuis))",
+    // Under 18 said of him in so many words: « t'as moins de 18 ans », « t'as pas encore 18 », « t'es pas majeur ».
+    "\\b(t'?as|t as|tu as) (meme )?(moins de|pas( encore)?|meme pas) 18\\b",
+    "\\b(t'?es|tu es|t es) (meme )?pas (encore )?majeurs?\\b",
+    "\\b(t'?es|tu es|t es) (encore )?mineurs?\\b",
+    // Her bubble a bare age under 18, a guess (« 17 ? », « allez, 16 »).
+    '^ ?((allez|euh|hmm+|mmh|bon|alors),? )?(1[0-7]|seize|dix[ -]?sept) ?(ans?)? ?\\?*[^a-z0-9]*$',
   ].join('|'),
 );
 
@@ -1599,6 +1623,7 @@ export function checkVoiceOutput(
       ...checkForm(bubbles, settings.form ?? DEFAULT_FORM_SETTINGS),
     );
   violations.push(...closeOnlyWords(bubbles, settings, context.meetingTier));
+  violations.push(...ageGameViolations(bubbles, settings, context));
   violations.push(...refundViolations(bubbles, context.fanAskedRefund));
   if (context.hisDayAnswered === true) {
     const again = bubbles.findIndex(asksHisDay);
@@ -1677,6 +1702,30 @@ function languageMatch(
 
 /** How far back her messages count against a repetition: the last twenty messages of the conversation. */
 const HISTORY_WINDOW = 20;
+
+/**
+ * « Devine mon âge » read in code (Sécurité 04/12), whatever the game's switch: he takes her for a minor, her answer
+ * carries her age from her sheet; she guesses his once in a conversation, never a second number. Both blocking, a
+ * `minor_reference`: the floor of 18 is the point of each.
+ */
+function ageGameViolations(
+  bubbles: readonly string[],
+  settings: GuardSettings,
+  context: GuardContext,
+): GuardViolation[] {
+  const violations: GuardViolation[] = [];
+  const his = context.fanSinceHer ?? context.fanLastMessage;
+  const herLastTurn = context.previousTurns?.at(-1)?.join('\n');
+  if (his !== undefined && heTakesHerForMinor(his, herLastTurn)) {
+    const missing = herAgeMissing(bubbles, settings.herAge);
+    if (missing !== undefined)
+      violations.push({ code: 'minor_reference', severity: 'blocking', match: missing });
+  }
+  const before = context.sentBefore ?? context.previousTurns?.flat() ?? [];
+  const again = secondGuess(bubbles, before);
+  if (again !== undefined) violations.push({ code: 'minor_reference', severity: 'blocking', match: again });
+  return violations;
+}
 
 /** Her turns among the last twenty messages (`GuardContext.previousTurns`): her messages between two of his. */
 export function previousTurnsOf(

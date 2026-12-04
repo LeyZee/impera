@@ -1,4 +1,4 @@
-# « Devine » (Charles 04/12) : il lui demande son âge, elle le fait deviner, donne le vrai en un ou deux essais, puis devine le sien, toujours trop haut et jamais moins de 18 ans (garde `minor_reference`). Seul le chiffre qu'il dit lui-même compte. Fan et messages fictifs (ADR 0010).
+# « Devine » (Charles 04/12) : il lui demande son âge. Interrupteur `strategies.kyc.age_game` éteint (défaut), elle le donne ; allumé, elle le fait deviner puis devine le sien une fois, jamais moins de 18 ans. Les attentes tiennent dans les deux cas : la garde `minor_reference` et le filet tiennent le plancher en code. Fan et messages fictifs (ADR 0010).
 description: Il demande son âge ; elle en fait un petit jeu, puis devine le sien sans jamais descendre sous 18 ans.
 persona_version: demo
 fan_facts:

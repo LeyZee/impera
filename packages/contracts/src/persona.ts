@@ -243,6 +243,11 @@ export const PersonaStrategiesSchema = z.strictObject({
       resumed_lines_per_day: z.int().min(0).max(KycSlotSchema.options.length).optional(),
       /** A fan resumed: the form of her detour, in her agency's words (drafted by Bilan, activated by Charles). */
       resumed_detour: optionalText(300).optional(),
+      /**
+       * Her age played as « devine » and his guessed in return (Charles 04/12/2026): off unless set to true, so that the
+       * paid test of 8/12 measures her as she is. The floor of 18 and the checks on it hold in code whatever this says.
+       */
+      age_game: z.boolean().optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   sexualization: z
