@@ -79,6 +79,9 @@ export function newId<S extends z.ZodType<string>>(schema: S): z.output<S> {
 /** A member of the agency's team (ADR 0023), linked to one dashboard account (`user`). */
 export const TeamMemberIdSchema = uuid.brand<'TeamMemberId'>();
 export type TeamMemberId = z.infer<typeof TeamMemberIdSchema>;
+/** One time someone read a member's screen (« Voir comme », EQ-19). */
+export const ViewAsSessionIdSchema = uuid.brand<'ViewAsSessionId'>();
+export type ViewAsSessionId = z.infer<typeof ViewAsSessionIdSchema>;
 
 export const TeamMemberNoteIdSchema = uuid.brand<'TeamMemberNoteId'>();
 export type TeamMemberNoteId = z.infer<typeof TeamMemberNoteIdSchema>;

@@ -18,6 +18,7 @@ const base: Me = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 beforeEach(() => {

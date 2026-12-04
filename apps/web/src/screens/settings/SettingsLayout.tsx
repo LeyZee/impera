@@ -21,6 +21,7 @@ import { CompassArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
 import { Empty } from '@/shell/states';
+import { ViewDurationPanel } from '@/view-as/ViewDurationPanel';
 
 import './settings.css';
 
@@ -291,5 +292,11 @@ export function BackupsPage(): JSX.Element {
 
 /** Réglages › Sécurité (SEC-04): the owner's sessions and backup codes, and every account's second factor. */
 export function SecurityPage({ userId }: { userId: string }): JSX.Element {
-  return <SecuritySection ownerId={userId} extensionLinks="watch" />;
+  return (
+    <div className="flex flex-col gap-4">
+      <SecuritySection ownerId={userId} extensionLinks="watch" />
+      {/* How long a view of a member's screen lasts (EQ-19): the owner's choice. */}
+      <ViewDurationPanel />
+    </div>
+  );
 }

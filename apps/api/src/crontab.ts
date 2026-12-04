@@ -173,6 +173,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '*/10 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['rate_limit.purge'] },
   },
+  // A « Voir comme » past its time is closed and its end written in the journal (EQ-19): a viewer who shut his tab
+  // never asks again, and the journal must still say when the view ended.
+  {
+    task: 'view_as.close_expired',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['view_as.close_expired'] },
+  },
   // A daily export missing for 26 hours alerts the owner (ADR 0028 § 5); the next hour is the retry.
   {
     task: 'backups.check',

@@ -49,6 +49,7 @@ export const OWNER: Me = {
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
 };
 export const IRIS_ME: Me = {
   ...me,
@@ -58,6 +59,7 @@ export const IRIS_ME: Me = {
   team: { role: 'manager', status: 'active' },
   teamScope: 'agency',
   preferences: { sounds: true },
+  viewAs: null,
 };
 export const THEO_ME: Me = {
   ...me,
@@ -67,6 +69,7 @@ export const THEO_ME: Me = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 function member(

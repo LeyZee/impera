@@ -1121,7 +1121,9 @@ describe('a link from the sheet', () => {
     renderPage(`/equipe/membres?onglet=managers&membre=${colleague.id}`, false, INES.userId);
     const sheet = await screen.findByRole('region', { name: 'Rose' });
     expect(within(sheet).queryByText('Commission')).toBeNull();
-    expect(sheet.textContent).not.toContain('15');
+    // His rate as a rate (« 15 % »): the clock of his city may read « 20 h 15 » at a quarter past (CI, 04/12).
+    expect(sheet.textContent).not.toMatch(/15\s*%/u);
+    expect(sheet.textContent).not.toContain('%');
     expect(within(sheet).queryByText('Part de l’équipe')).toBeNull();
     expect(within(sheet).queryByRole('link', { name: 'Son relevé' })).toBeNull();
     expect(within(sheet).getByRole('link', { name: 'Ses shifts' })).toBeDefined();

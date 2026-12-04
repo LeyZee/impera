@@ -24,6 +24,7 @@ const ME = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 function refusal(code: string, details: Record<string, unknown> = {}) {

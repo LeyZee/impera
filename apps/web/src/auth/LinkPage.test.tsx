@@ -21,6 +21,7 @@ const ME = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 function preview(purpose: 'invitation' | 'reset') {
