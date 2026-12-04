@@ -357,9 +357,12 @@ export async function storedOf(tx: Transaction, rows: readonly ScriptRow[]): Pro
           description: content.description,
           moment: content.moment,
           steps: content.steps.map((step) => ({
+            rhythm: step.rhythm,
             branches: step.branches.map((branch) => ({
               priceMinor: branch.priceMinor,
               currency: branch.currency,
+              teaser: branch.teaser,
+              afterMedia: branch.afterMedia,
             })),
           })),
         },

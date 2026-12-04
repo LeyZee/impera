@@ -5,7 +5,7 @@ Date : 2026-10-17
 
 ## Contexte
 
-Le bot se mesure à deux endroits. Dans le playground, Charles et Messa notent des réponses à des fans fictifs (P3-05). Avec les vrais fans, chaque brouillon attend un chatteur, qui l'approuve tel quel, le modifie ou le rejette (P3-06). Un seul nom, « taux de validation », désignait les deux, alors qu'ils ne mesurent pas la même chose : au playground, c'est l'entraîneur qui choisit les situations, et il les connaît. Charles a fixé le juge final : le mode Automatique ne s'ouvre qu'à 80 % « en réel », et après un test à l'aveugle avec Messa (revue 08, 17/10 20h18). Le bouton est unique : Automatique, Copilote ou Arrêt.
+Le bot se mesure à deux endroits. Dans le playground, Charles et la créatrice notent des réponses à des fans fictifs (P3-05). Avec les vrais fans, chaque brouillon attend un chatteur, qui l'approuve tel quel, le modifie ou le rejette (P3-06). Un seul nom, « taux de validation », désignait les deux, alors qu'ils ne mesurent pas la même chose : au playground, c'est l'entraîneur qui choisit les situations, et il les connaît. Charles a fixé le juge final : le mode Automatique ne s'ouvre qu'à 80 % « en réel », et après un test à l'aveugle avec la créatrice (revue 08, 17/10 20h18). Le bouton est unique : Automatique, Copilote ou Arrêt.
 
 ## Décision
 

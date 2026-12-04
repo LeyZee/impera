@@ -23,6 +23,7 @@ import {
   UserIdSchema,
 } from './ids';
 import { PayPeriodSchema } from './pay-periods';
+import { ScriptAfterMediaTriggerSchema } from './script-texts';
 import { TELEGRAM_JOB_PAYLOADS } from './telegram';
 
 /**
@@ -45,6 +46,7 @@ export const JOB_NAMES = [
   'conversation.send',
   'conversation.follow_up',
   'conversation.after_sale',
+  'conversation.script_after_media',
   'conversation.record_facts',
   'conversation.reopen',
   'conversation.watch_keywords',
@@ -139,6 +141,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.send': 'Envoi des messages',
   'conversation.follow_up': 'Relances des fans',
   'conversation.after_sale': 'Mot d’après-achat',
+  'conversation.script_after_media': 'Messages après le média d’une étape de script',
   'conversation.record_facts': 'Mémoire des fans',
   'conversation.reopen': 'Reprise à l’ouverture de ses heures',
   'conversation.watch_keywords': 'Mots d’alerte lus quand l’IA ne répond pas',
@@ -257,6 +260,20 @@ export const JOB_PAYLOADS = {
     saleType: z.enum(AFTER_SALE_TYPES),
     occurredAt: z.iso.datetime(),
     correlationId: z.string().min(1),
+  }),
+  /**
+   * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid
+   * step. Queued by `conversation.send` once the step left, at the owner's delay, under the key
+   * `conversation.script_after_media:<conversationId>:<scriptRef>:<stepIndex>:<trigger>`. A message of his since, a run that moved
+   * or ended, or anything that stops her writing: it falls, never put off.
+   */
+  'conversation.script_after_media': conversationJob.extend({
+    scriptRef: z.string().min(1),
+    stepRef: z.string().min(1),
+    stepIndex: z.number().int().min(0),
+    /** When the step left: his messages are read against it. */
+    stepSentAt: z.iso.datetime(),
+    trigger: ScriptAfterMediaTriggerSchema,
   }),
   /**
    * What she learnt about the fan becomes facts (P3-02): the facts the brief proposed for a draft a human approved,
@@ -711,9 +728,12 @@ export type JobPayload<J extends JobName> = z.infer<(typeof JOB_PAYLOADS)[J]>;
  */
 export const JOB_MAX_ATTEMPTS = {
   'conversation.respond': 3,
-  'conversation.send': 3,
+  // The same as `MAX_SEND_ATTEMPTS` (conversations): its last attempt is the one that closes a send as failed.
+  'conversation.send': 5,
   'conversation.follow_up': 3,
   'conversation.after_sale': 3,
+  // Its key holds one per step and trigger; a draft of the same key is never written twice.
+  'conversation.script_after_media': 3,
   'conversation.record_facts': 3,
   'conversation.reopen': 3,
   'conversation.watch_keywords': 3,
@@ -760,7 +780,9 @@ export const JOB_MAX_ATTEMPTS = {
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.
-  'scheduling.check_agency_shares': 3,
+  // Nine attempts: Graphile waits e^n seconds between them, so they cover about 1 h 20 instead of 10 s (grande recette
+  // 04/12: three attempts let a one-minute outage drop the fortnight's check).
+  'scheduling.check_agency_shares': 9,
   // Every five minutes, looking back a quarter of an hour: the next run is the retry, the event is published once.
   'scheduling.check_uncovered': 1,
   'scheduling.check_not_taken': 1,
@@ -835,8 +857,8 @@ export const JOB_MAX_ATTEMPTS = {
   // Each minute: the next run is the retry, from the cursor the last committed read left.
   'connector.read_sales': 1,
   // Twice a month and its recheck: a refusal of the platform (429, outage) is worth a retry, and a mismatch is
-  // published once per platform and fortnight whatever the attempts.
-  'connector.check_sales': 3,
+  // published once per platform and fortnight whatever the attempts. Nine attempts cover about 1 h 20 (see above).
+  'connector.check_sales': 9,
   // A platform or a storage out for a while: a few tries over some minutes, then her initials stay.
   'connector.copy_avatar': 5,
   // Each hour: the next run is the retry, and a reading is replayable (each row written over).

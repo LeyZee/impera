@@ -274,7 +274,7 @@ export function noteText(
   }
 }
 
-/** « Messalina (@messa) », the platform's handle alone for a model it no longer lists. */
+/** « Lina (@lina) », the platform's handle alone for a model it no longer lists. */
 export function dayModelLabel(day: SalesFeedCheckDay, models: readonly SalesFeedModelLink[]): string {
   const model = models.find((one) => one.platformModelId === day.platformModelId);
   if (model !== undefined) return modelLabel(model);

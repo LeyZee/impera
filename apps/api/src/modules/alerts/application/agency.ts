@@ -2,7 +2,12 @@ import type { CreatorId, NotificationOutcome, NotificationRequest } from '@imper
 
 import { classify } from '../domain/agency/classify';
 import { toScannedEvent } from '../domain/agency/events';
-import { agencyMessage, safetyReminderDue, safetyReminderMessage } from '../domain/agency/message';
+import {
+  agencyMessage,
+  minorReminderMessage,
+  safetyReminderDue,
+  safetyReminderMessage,
+} from '../domain/agency/message';
 
 import type { RouterReads } from './route';
 
@@ -69,7 +74,7 @@ export async function routeAgencyAlerts(deps: AgencyAlertDeps, now: Date): Promi
 /**
  * `alerts.remind_safety` (every minute): a safety relay nobody took (no `takeover_started` nor `takeover_ended` after
  * it) rings again every 5 minutes for an hour, to whom it reached the first time: the owners, her managers, the
- * chatters on shift on her. Through the quiet hours, outside the cap (`safety_alert`). Returns the reminders asked.
+ * chatters on shift on her. A relay for his age, while nobody decided, to the owners and her managers only. Through the quiet hours, outside the cap (`safety_alert`). Returns the reminders asked.
  */
 export async function remindSafety(deps: AgencyAlertDeps, now: Date): Promise<number> {
   const waiting = await deps.reads.waitingSafety(new Date(now.getTime() - REMINDER_WINDOW_MS));
@@ -88,7 +93,8 @@ export async function remindSafety(deps: AgencyAlertDeps, now: Date): Promise<nu
   for (const relay of waiting) {
     const reminder = safetyReminderDue(relay.createdAt, now);
     if (reminder === null || !nameOf.has(relay.creatorId)) continue;
-    const onShift = await deps.onShift(relay.creatorId, now).catch(failed('on_shift'));
+    // His age waits on a decision a chatter cannot take: only who decides is reminded (ADR 0178 § 2).
+    const onShift = relay.minor ? [] : await deps.onShift(relay.creatorId, now).catch(failed('on_shift'));
     const chatters =
       onShift.length === 0
         ? []
@@ -98,11 +104,9 @@ export async function remindSafety(deps: AgencyAlertDeps, now: Date): Promise<nu
         (recipient) => [recipient.userId, recipient],
       ),
     );
-    const message = safetyReminderMessage(
-      nameOf.get(relay.creatorId) ?? null,
-      relay.conversationId,
-      reminder,
-    );
+    const message = relay.minor
+      ? minorReminderMessage(nameOf.get(relay.creatorId) ?? null, reminder)
+      : safetyReminderMessage(nameOf.get(relay.creatorId) ?? null, relay.conversationId, reminder);
     for (const recipient of recipients.values()) {
       try {
         await deps.notify(

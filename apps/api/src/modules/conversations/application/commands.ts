@@ -681,6 +681,8 @@ export function createConversationCommands({
       return uow.inTenant(input.creatorId, async (tx) => {
         const meta = humanMeta(input);
         let conversation = await lockConversation(tx, input.conversationId);
+        // His age in doubt: no one takes the hand to write to him, a chatter no more than the agent (ADR 0178 § 2).
+        if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         // Before the state changes: a draft is expired from the state it was written for.
         conversation = await expireOpenDrafts(tx, conversation, TAKEN_OVER, { ...meta, actor: 'system' });
         await appendEvent(
@@ -705,16 +707,12 @@ export function createConversationCommands({
       });
     },
 
-    async release(input) {
-      // His age in doubt: the agent may not answer him, so the hand stays with the team (Charles, 16/11).
-      const fanId = await uow.inTenant(
-        input.creatorId,
-        async (tx) => (await lockConversation(tx, input.conversationId)).fanId,
-      );
-      if ((await fans.flags(input.creatorId, fanId)).ageDisputed !== undefined)
-        throw new AgeInDoubtConflict();
+    release(input) {
       return uow.inTenant(input.creatorId, async (tx) => {
         const conversation = await lockConversation(tx, input.conversationId);
+        // His age in doubt, or reported: the agent may not answer him, so the hand stays where it is (Charles, 16/11;
+        // ADR 0178 § 2). Read under the conversation's lock; limits that cannot be read keep it too.
+        if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const meta = humanMeta(input);
         await appendEvent(
           tx,

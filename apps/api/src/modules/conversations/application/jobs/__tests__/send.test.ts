@@ -22,7 +22,7 @@ import type {
 } from '../../../domain/ports';
 import { INITIAL_PROJECTION } from '../../../domain/projection';
 import { MAX_SEND_ATTEMPTS } from '../../../domain/state-machine';
-import { createSendJob } from '../send';
+import { createSendJob, type SendDeps } from '../send';
 
 /**
  * The send job against a transaction kept in memory: only what a send of one bubble reads and writes. Everything
@@ -61,8 +61,15 @@ interface StatusChange {
   readonly decision: DraftDecision | undefined;
 }
 
-function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}) {
+interface WorldOptions {
+  readonly draft?: Draft;
+  readonly scriptTexts?: SendDeps['scriptTexts'];
+}
+
+function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, options: WorldOptions = {}) {
   const changes: StatusChange[] = [];
+  const enqueued: { readonly task: string; readonly payload: unknown; readonly spec: unknown }[] = [];
+  const sending = options.draft ?? draft;
   const failures: { readonly error: string; readonly isFinal: boolean | undefined }[] = [];
   let current: Conversation = conversation;
   const tx: Transaction = {
@@ -90,7 +97,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}) {
     },
     cardReads: { pace: unused, toRead: unused, markRead: unused },
     drafts: {
-      lock: () => Promise.resolve(draft),
+      lock: () => Promise.resolve(sending),
       openFor: unused,
       existsWithKey: unused,
       paceSince: unused,
@@ -117,7 +124,12 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}) {
       abandonTeases: unused,
       salesState: unused,
     },
-    jobs: { enqueue: () => Promise.resolve() },
+    jobs: {
+      enqueue: (task, payload, spec) => {
+        enqueued.push({ task, payload, spec });
+        return Promise.resolve();
+      },
+    },
     gate: { blockedReason: () => Promise.resolve(null), fanFlags: () => Promise.resolve(flags) },
     switches: { lockCreator: unused, archived: unused, isOn: unused, setCreator: unused },
     automatic: { personaActive: unused, decided: unused, latestBlindTest: unused, recordBlindTest: unused },
@@ -128,10 +140,16 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}) {
   const sender: OutboundSender = {
     sendText: send,
     sendMedia: unused,
-    sendStep: unused,
+    sendStep: () =>
+      Promise.resolve({ messageRef: { platform: 'reveal', id: 'msg_step' }, sentAt: now.toISOString() }),
     verifySent: () => Promise.resolve({ status: 'not_found' }),
   };
-  const job = createSendJob({ uow, clock: { now: () => now }, sender });
+  const job = createSendJob({
+    uow,
+    clock: { now: () => now },
+    sender,
+    ...(options.scriptTexts !== undefined && { scriptTexts: options.scriptTexts }),
+  });
   const logger = { info: () => undefined, warn: () => undefined };
   const payload = {
     creatorId: conversation.creatorId,
@@ -139,7 +157,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}) {
     draftId: draft.id,
     correlationId: 'corr-1',
   };
-  return { changes, failures, run: (attempt: number) => job(payload, logger, attempt) };
+  return { changes, failures, enqueued, run: (attempt: number) => job(payload, logger, attempt) };
 }
 
 describe('conversation.send', () => {
@@ -169,6 +187,79 @@ describe('conversation.send', () => {
     expect(changes).toEqual([{ status: 'failed', decision: undefined }]);
     expect(failures.at(-1)).toEqual({ error: 'connector_transient', isFinal: true });
     expect(failures.filter((failure) => failure.isFinal === true)).toHaveLength(1);
+  });
+
+  describe('the messages after a step of her script (ADR 0112 § 9 bis)', () => {
+    const withStep: Draft = {
+      ...draft,
+      scriptStep: {
+        scriptRef: 'seq-demo',
+        stepIndex: 2,
+        stepRef: 'step-demo-2',
+        priceMinor: 1_700,
+        hasMedia: true,
+        idempotencyKey: 'script-step:conv_01:seq-demo:1:2',
+      },
+    };
+    const sent = () =>
+      Promise.resolve({
+        messageRef: { platform: 'reveal' as const, id: 'msg_1' },
+        sentAt: now.toISOString(),
+      });
+    // Invented delays, chosen only to differ: the owner enters hers (rule 8 bis).
+    const on = { enabled: true, justAfterSeconds: 53, unreadSeconds: 709, readNotBoughtSeconds: 467 };
+
+    it('queues « juste après » and the one nudge once the paid step left, at her delays, one key each', async () => {
+      const { enqueued, run } = world(
+        sent,
+        {},
+        {
+          draft: withStep,
+          scriptTexts: { of: () => Promise.resolve(on) },
+        },
+      );
+      await run(1);
+      const after = enqueued.filter((job) => job.task === 'conversation.script_after_media');
+      expect(after).toEqual([
+        {
+          task: 'conversation.script_after_media',
+          payload: {
+            creatorId: conversation.creatorId,
+            conversationId: conversation.id,
+            correlationId: 'corr-1',
+            scriptRef: 'seq-demo',
+            stepRef: 'step-demo-2',
+            stepIndex: 2,
+            stepSentAt: now.toISOString(),
+            trigger: 'just_after',
+          },
+          spec: {
+            queueName: `conv:${conversation.id}`,
+            jobKey: `conversation.script_after_media:${conversation.id}:seq-demo:2:just_after`,
+            runAt: new Date(now.getTime() + 53_000),
+          },
+        },
+        after[1],
+      ]);
+      // The one nudge, at the shorter of his two delays (« lu, pas acheté » here).
+      expect(after[1]?.payload).toMatchObject({ trigger: 'nudge', stepIndex: 2 });
+      expect(after[1]?.spec).toMatchObject({ runAt: new Date(now.getTime() + 467_000) });
+    });
+
+    it('queues nothing when her switch is off, unreadable, or the draft carries no step', async () => {
+      const cases: WorldOptions[] = [
+        { draft: withStep, scriptTexts: { of: () => Promise.resolve({ ...on, enabled: false }) } },
+        { draft: withStep, scriptTexts: { of: () => Promise.reject(new Error('unreadable')) } },
+        { draft: withStep },
+        { scriptTexts: { of: () => Promise.resolve(on) } },
+      ];
+      for (const options of cases) {
+        const { enqueued, changes, run } = world(sent, {}, options);
+        await run(1);
+        expect(enqueued.filter((job) => job.task === 'conversation.script_after_media')).toEqual([]);
+        expect(changes).toEqual([{ status: 'sent', decision: undefined }]);
+      }
+    });
   });
 
   describe('his age in doubt (ADR 0178 § 2)', () => {

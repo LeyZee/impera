@@ -5,7 +5,7 @@ Date : 2026-10-16
 
 ## Contexte
 
-Les utilisateurs (Charles, Messa) et les fans sont francophones. Les sessions de code sont des agents qui lisent et écrivent le code plus naturellement en anglais, et l'écosystème (bibliothèques, erreurs, Stack Overflow) est anglophone.
+Les utilisateurs (Charles, la créatrice) et les fans sont francophones. Les sessions de code sont des agents qui lisent et écrivent le code plus naturellement en anglais, et l'écosystème (bibliothèques, erreurs, Stack Overflow) est anglophone.
 
 ## Décision
 
@@ -17,10 +17,10 @@ Les utilisateurs (Charles, Messa) et les fans sont francophones. Les sessions de
 
 ## Conséquences
 
-- Pas d'ambiguïté sur « quelle langue ici ». Les noms de code sont stables et recherchables ; les docs sont lisibles par Charles et Messa.
+- Pas d'ambiguïté sur « quelle langue ici ». Les noms de code sont stables et recherchables ; les docs sont lisibles par Charles et la créatrice.
 - Coût : tenir le glossaire.
 
 ## Alternatives rejetées
 
 - **Tout en français** : identifiants accentués, frottement avec l'écosystème.
-- **Tout en anglais** : docs moins accessibles à Messa ; persona en traduction.
+- **Tout en anglais** : docs moins accessibles à la créatrice ; persona en traduction.

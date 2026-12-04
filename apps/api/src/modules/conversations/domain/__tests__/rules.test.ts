@@ -2,6 +2,9 @@ import type { FanAvailabilityRecord } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  afterMediaIdempotencyKey,
+  afterMediaJobKey,
+  afterMediaRuns,
   answersHisLastMessage,
   boundFanText,
   bubbleIdempotencyKey,
@@ -163,5 +166,42 @@ describe('answersHisLastMessage (recette REV-04)', () => {
 
   it('never answers him with a message dated before his, whatever the order it reached us', () => {
     expect(answersHisLastMessage([his], new Date('2026-11-21T09:59:00Z'))).toBe(false);
+  });
+});
+
+describe('afterMediaRuns (ADR 0112 § 9 bis)', () => {
+  // Invented delays, chosen only to differ: the owner enters hers, never a value of the agency (rule 8 bis).
+  const SET = { enabled: true, justAfterSeconds: 47, unreadSeconds: 613, readNotBoughtSeconds: 401 };
+
+  it('queues « juste après » at its delay and one nudge of a paid step at the earlier of its two', () => {
+    expect(afterMediaRuns(SET, AT, true)).toEqual([
+      { trigger: 'just_after', runAt: later(47) },
+      { trigger: 'nudge', runAt: later(401) },
+    ]);
+    expect(afterMediaRuns({ ...SET, readNotBoughtSeconds: null }, AT, true)).toEqual([
+      { trigger: 'just_after', runAt: later(47) },
+      { trigger: 'nudge', runAt: later(613) },
+    ]);
+  });
+
+  it('queues no nudge after an offered step, nothing when off, nothing for a delay unset', () => {
+    expect(afterMediaRuns(SET, AT, false)).toEqual([{ trigger: 'just_after', runAt: later(47) }]);
+    expect(afterMediaRuns({ ...SET, enabled: false }, AT, true)).toEqual([]);
+    expect(
+      afterMediaRuns(
+        { enabled: true, justAfterSeconds: null, unreadSeconds: null, readNotBoughtSeconds: null },
+        AT,
+        true,
+      ),
+    ).toEqual([]);
+  });
+
+  it('keys a draft and a job by conversation, script, step and trigger: never twice', () => {
+    const target = { scriptRef: 'seq-1', stepIndex: 2, trigger: 'nudge' };
+    expect(afterMediaIdempotencyKey('conv-1', target)).toBe('script-after-media:conv-1:seq-1:2:nudge');
+    expect(afterMediaJobKey('conv-1', target)).toBe('conversation.script_after_media:conv-1:seq-1:2:nudge');
+    expect(afterMediaIdempotencyKey('conv-1', { ...target, trigger: 'just_after' })).not.toBe(
+      afterMediaIdempotencyKey('conv-1', target),
+    );
   });
 });

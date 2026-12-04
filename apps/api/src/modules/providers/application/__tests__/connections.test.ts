@@ -113,10 +113,10 @@ describe('after the connection', () => {
   });
 
   it('keeps a voice of the account, refuses any other, and forgets everything on disconnect', async () => {
-    const { deps, store } = setup({ current: { ...works, voices: [{ id: 'v1', name: 'Messa' }] } });
+    const { deps, store } = setup({ current: { ...works, voices: [{ id: 'v1', name: 'Lina' }] } });
     await connectProvider(deps, 'xai', OLD_KEY);
-    const updated = await updateProviderSettings(deps, 'xai', { voice: { id: 'v1', name: 'Messa' } });
-    expect(updated.settings.voice).toEqual({ id: 'v1', name: 'Messa' });
+    const updated = await updateProviderSettings(deps, 'xai', { voice: { id: 'v1', name: 'Lina' } });
+    expect(updated.settings.voice).toEqual({ id: 'v1', name: 'Lina' });
     await expect(updateProviderSettings(deps, 'xai', { voice: { id: 'v9', name: 'Autre' } })).rejects.toThrow(
       /n’existe pas/,
     );

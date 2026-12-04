@@ -4,6 +4,7 @@ import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import { sexualizes } from '../domain/availability';
+import { askedIfBotBefore } from '../domain/bot-doubt';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
@@ -12,7 +13,13 @@ import { salesHeld } from '../domain/frozen-sales';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
-import { openingLightOf, openingReplyOf, openingTurnOf, type OpeningTurn } from '../domain/opening';
+import {
+  openingLightOf,
+  openingReplyOf,
+  openingTurnOf,
+  warmAnswerOf,
+  type OpeningTurn,
+} from '../domain/opening';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
 import type { SaleTroubleOutcome } from '../domain/sale-trouble';
@@ -181,6 +188,8 @@ export function decideTurn(
     timeZone: situation.timeZone,
     light: light ?? 'green',
     heSexualizes: brief !== undefined && sexualizes(brief, input.fanText),
+    warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
+    pause: input.sexualization?.limits.switchPause,
   });
   const sexualization =
     brief === undefined
@@ -461,6 +470,7 @@ export function decideTurn(
         customOrder: customOrder !== undefined,
         standing,
         proofAsksBefore,
+        botAskedBefore: askedIfBotBefore(input.history),
         ageConfirmed,
         noExplicit,
         knowsHim,

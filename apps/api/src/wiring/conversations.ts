@@ -74,6 +74,8 @@ export function wireConversations(
         return { hours: view.hours, timeZone: view.timeZone, exceptions: dated?.exceptions ?? [] };
       },
     },
+    // Her switch of the agency's texts and the delays after a step's media (ADR 0112 § 9 bis), the owner's.
+    scriptTexts: { of: (creatorId) => persona.creators.scriptTexts(creatorId) },
     alertNames: { ofCreator: (creatorId) => alerts.store.names(creatorId) },
     mediaDescriptions: deps.media.descriptions,
     copilot: deps.copilot,
@@ -105,6 +107,12 @@ export function wireConversations(
         JOB_PAYLOADS['conversation.after_sale'],
         logger,
         (payload, context) => module.jobs.afterSale(payload, context.logger),
+      ),
+      'conversation.script_after_media': defineTask(
+        'conversation.script_after_media',
+        JOB_PAYLOADS['conversation.script_after_media'],
+        logger,
+        (payload, context) => module.jobs.scriptAfterMedia(payload, context.logger),
       ),
       'conversation.record_facts': defineTask(
         'conversation.record_facts',

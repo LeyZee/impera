@@ -34,7 +34,7 @@ describe('prompts', () => {
   });
 
   it('refuses a prompt without header', () => {
-    expect(() => parsePrompt('x', 'Tu es Messa.')).toThrow(/header/);
+    expect(() => parsePrompt('x', 'Tu es Lina.')).toThrow(/header/);
   });
 
   it('loads the shipped prompts', () => {

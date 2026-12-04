@@ -67,6 +67,9 @@ export const FLIRT_LEVERS = [
 export const FlirtLeverSchema = z.enum(FLIRT_LEVERS);
 export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
 
+/** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
+export const OPENING_DODGES_MAX = 1000;
+
 /**
  * What the conversation keeps (`conversations.fan_availability`, event `fan_availability_changed`): his availability,
  * plus what the session remembers for the script gate. `seen`: his positive signals in the session (he says « seul »,
@@ -115,6 +118,8 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
       dodgedAt: z.coerce.date().nullable(),
       followedAt: z.coerce.date().nullable(),
       levers: z.array(FlirtLeverSchema).max(FLIRT_LEVERS.length),
+      /** The days in a row he dodged her switch, this one included; back to 0 once he follows her. */
+      dodges: z.int().min(0).max(OPENING_DODGES_MAX).optional(),
     })
     .nullish(),
 });

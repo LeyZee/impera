@@ -160,7 +160,7 @@ function Overview({
           <h3 id="st-days-title" className="nv-h3">
             Jours d’avance par usage
           </h3>
-          <p className="st-muted">Le trait marque l’objectif : 7 jours sur Reveal, 3 sur Instagram.</p>
+          <p className="st-muted">Le trait marque l’objectif réglé pour elle, par réseau.</p>
           <ul className="st-bars">
             {paced.map((one) => (
               <li key={one.category}>
