@@ -68,15 +68,8 @@ export const FlirtLeverSchema = z.enum(FLIRT_LEVERS);
 export type FlirtLever = z.infer<typeof FlirtLeverSchema>;
 
 /**
- * What the conversation keeps (`conversations.fan_availability`, event `fan_availability_changed`): his availability,
- * plus what the session remembers for the script gate. `seen`: his positive signals in the session (he says « seul »,
- * then « j'ai le temps »). `sexualizedAt`: the last message of his that sexualized. `askedAt`: when she last asked
- * whether he is free (once per session). `hotAt`: when his desire first reached her script threshold in the session, so
- * that the session's end (his heat back under it) is known.
- */
-/**
- * Her doubts about herself (avenant du 04/12): what the media shows of her body, how daring it is, the
- * effort she made for him. Each said once to a fan at most.
+ * Her doubts about herself (avenant du 04/12): what the media shows of her body, how daring it is, the effort she made
+ * for him. Each said once to a fan at most.
  */
 export const HER_DOUBTS = ['body', 'daring', 'effort'] as const;
 export const HerDoubtSchema = z.enum(HER_DOUBTS);
@@ -85,6 +78,13 @@ export type HerDoubt = z.infer<typeof HerDoubtSchema>;
 /** The bound on his dodges in a row kept on her switch: the count stops there, so a record always reads back. */
 export const OPENING_DODGES_MAX = 1000;
 
+/**
+ * What the conversation keeps (`conversations.fan_availability`, event `fan_availability_changed`): his availability,
+ * plus what the session remembers for the script gate. `seen`: his positive signals in the session (he says « seul »,
+ * then « j'ai le temps »). `sexualizedAt`: the last message of his that sexualized. `askedAt`: when she last asked
+ * whether he is free (once per session). `hotAt`: when his desire first reached her script threshold in the session, so
+ * that the session's end (his heat back under it) is known.
+ */
 export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
   seen: z.array(z.enum(FAN_AVAILABILITY_POSITIVE_SIGNALS)).max(FAN_AVAILABILITY_POSITIVE_SIGNALS.length),
   sexualizedAt: z.coerce.date().nullable(),

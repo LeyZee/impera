@@ -4,6 +4,7 @@ import type { Brief, VoiceFantasy, VoiceScriptStep } from '@impera/llm';
 import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import { sexualizes } from '../domain/availability';
+import { askedIfBotBefore } from '../domain/bot-doubt';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
 import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
@@ -479,6 +480,7 @@ export function decideTurn(
         customOrder: customOrder !== undefined,
         standing,
         proofAsksBefore,
+        botAskedBefore: askedIfBotBefore(input.history),
         ageConfirmed,
         noExplicit,
         knowsHim,

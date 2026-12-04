@@ -6,12 +6,15 @@ import { run, type Runner, type WorkerEvents } from 'graphile-worker';
 
 import type { App } from './composition-root';
 import { parsedCronJobs, type CronJob } from './crontab';
-import { purgeDeadJobs } from './dead-jobs';
+import { purgeDeadJobs, purgeSupersededJobs } from './dead-jobs';
 import type { HeartbeatPing } from './heartbeat-ping';
 import { workerLoggerFrom, type Logger } from './logger';
 import { releaseIdleLocks, releaseOrphanedLocks } from './orphaned-locks';
 import { useFrenchValidationMessages } from './validation-messages';
 import { retryingPool } from './worker-pool';
+
+/** Unlock ticks a failed keyed run is looked for, a superseded row: its failure is written in a batch, soon after. */
+const SUPERSEDED_TICKS = 5;
 
 export interface WorkerOptions {
   readonly logger: Logger;
@@ -59,7 +62,13 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
   events.on('job:complete', ({ job }) => {
     running.delete(job.id);
   });
-  // Each failed attempt goes to Sentry (OPS-18) by its task and its attempt, never its payload: what a person wrote
+  // A keyed job that failed with attempts left: its row may be one Graphile superseded meanwhile (`purgeSupersededJobs`),
+  // looked for at the next unlock ticks, the failure being written after this event.
+  const superseded = new Map<string, number>();
+  events.on('job:error', ({ job }) => {
+    if (job.key !== null && job.attempts < job.max_attempts) superseded.set(job.id, SUPERSEDED_TICKS);
+  });
+  // The last failed attempt goes to Sentry (OPS-18) by its task and its attempt, never its payload: what a person wrote
   // can be in it (`placedJob`, logger.ts).
   events.on('job:failed', ({ job, error }) => {
     app.errorReporter.captureException(error, {
@@ -120,6 +129,14 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
       if (released.length > 0) logger.warn({ released }, 'locks of dead workers released');
       const idle = await releaseIdleLocks(app.adminDb.db, workerId, running);
       if (idle > 0) logger.warn({ idle }, 'own locks of jobs no longer running released');
+      const looked = [...superseded.keys()];
+      const settled = new Set(await purgeSupersededJobs(app.adminDb.db, looked));
+      for (const id of looked) {
+        const left = (superseded.get(id) ?? 1) - 1;
+        if (settled.has(id) || left <= 0) superseded.delete(id);
+        else superseded.set(id, left);
+      }
+      if (settled.size > 0) logger.info({ superseded: settled.size }, 'superseded runs given up on deleted');
     } catch (error) {
       logger.warn({ err: error }, 'releasing the locks of dead workers failed');
     }

@@ -283,7 +283,8 @@ function answeredTurn(
       : {
           ...moment,
           ...(openingWritten !== null && { opening: openingWritten }),
-          ...(doubtWritten !== null && { doubts: [...(moment.doubts ?? []), doubtWritten] }),
+          // Never twice in the list, even from two turns at once: the record's bound always holds (relecture Bilan).
+          ...(doubtWritten !== null && { doubts: [...new Set([...(moment.doubts ?? []), doubtWritten])] }),
         };
   const brainCost = brainCostOf(brainTurn);
   return {

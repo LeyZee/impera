@@ -19,6 +19,7 @@ import {
   ABANDON_HINTS,
   ANNOYED_HINT,
   ASK_AVAILABILITY_HINT,
+  ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
   CUSTOM_INSTEAD_HINT,
   CUSTOM_MID_SCRIPT_HINT,
@@ -258,6 +259,10 @@ describe('the hints of a turn', () => {
       inSexting: false,
     };
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, facts)).toEqual([ASKS_IF_BOT_HINT]);
+    // He comes back to it: it hurts a little, and what would it change (méthode, avenant du 04/12).
+    expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, botAskedBefore: true })).toEqual([
+      ASKS_IF_BOT_AGAIN_HINT,
+    ]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, facts)).toEqual([PROOF_HINTS.relay]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, { ...facts, customOrder: true })).toEqual([]);
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, care: true })).toEqual([]);

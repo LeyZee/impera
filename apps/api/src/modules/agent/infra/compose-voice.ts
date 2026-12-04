@@ -296,16 +296,26 @@ export async function writeAnswer(
           },
         })
       : undefined;
-  const { voice, written } = retried ?? first;
+  // A rewrite asked for a soft fault only (a long bubble, a worn formula, emojis) and the models failed to write it:
+  // the first answer goes, as it would have after a rewrite that kept the fault (grande recette 04/12). Before, a
+  // sound answer was thrown away and the fan waited for a person.
+  const firstStands =
+    retried !== undefined &&
+    !retried.voice.ok &&
+    first.written.length > 0 &&
+    !isBlocked(asLastWriting(first.violations));
+  const kept = firstStands ? first : (retried ?? first);
+  const { voice, written } = kept;
   // Written again and still holding a refund he did not ask for: blocked (ADR 0158 § 48, avenant du 27/11).
-  const violations = retried === undefined ? first.violations : asLastWriting(retried.violations);
+  const violations = retried === undefined ? first.violations : asLastWriting(kept.violations);
   return {
     voice,
     written,
     violations,
-    ...(retried !== undefined && { retried: blockingCodes(first.violations) }),
-    firstCostUsd: retried !== undefined && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
-    ...(retried !== undefined && guards.doubt !== undefined && { doubtDropped: true }),
+    ...(retried !== undefined && !firstStands && { retried: blockingCodes(first.violations) }),
+    firstCostUsd:
+      retried !== undefined && !firstStands && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
+    ...(retried !== undefined && !firstStands && guards.doubt !== undefined && { doubtDropped: true }),
   };
 }
 

@@ -654,9 +654,7 @@ describe('createDraftComposer', () => {
     const bot = await hintsFor({ ...BRIEF, intent: 'asks_if_bot' });
     expect(
       bot.some(
-        (hint) =>
-          hint.includes('retourne le doute contre lui') &&
-          hint.includes('jamais lui demander ce qui le fait douter'),
+        (hint) => hint.includes('avec humour') && hint.includes('lui demande ce qui le fait penser ça'),
       ),
     ).toBe(true);
     const love = await hintsFor({ ...BRIEF, occasion: 'says_love' });
