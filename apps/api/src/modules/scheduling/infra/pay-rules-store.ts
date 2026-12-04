@@ -15,6 +15,7 @@ import {
   enterCreator,
   eq,
   lockPayrollClose,
+  onCreatorList,
   schema,
   SNAPSHOT_READ,
   withMember,
@@ -98,7 +99,7 @@ export type PeriodClosedFrom = (tx: Transaction, period: PayPeriod) => Promise<b
 
 /**
  * The accounts' pay rules through `withTenantMember` in the account's creator (EQ-03): `team_read` lets the owner and
- * an active manager read them, `owner_insert` lets the owner alone add them, and the table refuses any change or
+ * an active manager read them (a manager, those of his own creators' accounts), `owner_insert` lets the owner alone add them, and the table refuses any change or
  * deletion. The period running now is read in the agency's zone, in the same transaction. Rules that start with a
  * period that has begun (an account's first, or the checked fortnight of ADR 0084) have pay compute each period they
  * touch again, up to the current one, once they are committed.
@@ -150,6 +151,9 @@ export function createDrizzlePayRulesStore(
             observedVatBps: number | null;
           }[] = [];
           for (const creatorId of creatorIds) {
+            // An active manager reads the accounts of the creators of his own list only (avenant du 04/12/2026 à
+            // l'ADR 0023): another creator's are left out, as if she had none.
+            if (scope === 'agency' && !(await onCreatorList(tx, actor, creatorId))) continue;
             await enterCreator(tx, creatorId, creatorIds);
             const rows = await tx
               .select({

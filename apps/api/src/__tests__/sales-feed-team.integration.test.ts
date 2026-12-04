@@ -10,7 +10,7 @@ import {
   type TeamImportOverview,
   type TeamMemberId,
 } from '@impera/contracts';
-import { and, eq, schema, withMember } from '@impera/db';
+import { and, eq, inArray, schema, withMember } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -180,6 +180,11 @@ describe('team imported from the platform after review (ADR 0076)', () => {
       platform: 'reveal',
       handle: 'creatrice_test',
     });
+    // The manager and the team follow the creator: a manager reviews her accounts (avenant du 04/12/2026).
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [creator] })
+      .where(inArray(schema.user.id, [managerUser, chatterUser, leaUser]));
     owner = await signIn(server, OWNER.email, OWNER.password);
     manager = await signIn(server, MANAGER.email, MANAGER.password);
     chatter = await signIn(server, CHATTER.email, CHATTER.password);
@@ -530,9 +535,17 @@ describe('team imported from the platform after review (ADR 0076)', () => {
       }),
     ];
     try {
-      const overview = await overviewAs(manager);
-      expect(rowOf(overview, 'chatter_hugo')).toMatchObject({
+      // A member who left follows no creator any more: the owner's, out of a manager's reach (avenant du 04/12/2026).
+      const byOwner = await overviewAs(owner);
+      expect(rowOf(byOwner, 'chatter_hugo')).toMatchObject({
         suggestion: { kind: 'member', memberId: hugo, match: 'email', departedOn: '2026-11-01' },
+        preselected: false,
+      });
+      expect(rowOf(byOwner, 'chatter_hugo')?.actions).not.toContain('invite');
+      const overview = await overviewAs(manager);
+      // The manager is not offered him, nor an invitation his e-mail would refuse.
+      expect(rowOf(overview, 'chatter_hugo')).toMatchObject({
+        suggestion: { kind: 'none' },
         preselected: false,
       });
       expect(rowOf(overview, 'chatter_hugo')?.actions).not.toContain('invite');
@@ -560,9 +573,14 @@ describe('team imported from the platform after review (ADR 0076)', () => {
       expect(out.statusCode, out.body).toBe(422);
       expect(out.json()).toMatchObject({ error: { code: 'sales_feed_chatter_unprocessable' } });
 
-      const linked = await api('POST', '/team/links', manager, {
-        items: [{ platformChatterId: 'chatter_hugo', link: { kind: 'member', memberId: hugo } }],
+      const items = [{ platformChatterId: 'chatter_hugo', link: { kind: 'member', memberId: hugo } }];
+      // Out of the manager's reach, Hugo is unknown to him; the owner links him.
+      const refused = await api('POST', '/team/links', manager, { items });
+      expect(TeamImportLinksResultSchema.parse(refused.json()).results[0]).toMatchObject({
+        ok: false,
+        error: { kind: 'member_unknown' },
       });
+      const linked = await api('POST', '/team/links', owner, { items });
       expect(linked.statusCode, linked.body).toBe(200);
       expect(TeamImportLinksResultSchema.parse(linked.json()).results).toEqual([
         { platformChatterId: 'chatter_hugo', ok: true },
@@ -575,5 +593,39 @@ describe('team imported from the platform after review (ADR 0076)', () => {
     } finally {
       listed = [...TEAM];
     }
+  });
+  it('shows a manager of another creator none of her accounts, and lets him act on none (avenant du 04/12/2026)', async () => {
+    const other = { email: 'oscar@recette.test', name: 'Oscar', password: 'horse staple battery' };
+    const otherUser = await operator(other);
+    const elsewhere = newId(CreatorIdSchema);
+    await test.admin.db.insert(schema.creators).values({
+      id: elsewhere,
+      nameKey: 'autre_creatrice_test',
+      displayName: 'Autre Test',
+      timezone: 'Europe/Paris',
+    });
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [elsewhere] })
+      .where(eq(schema.user.id, otherUser));
+    await member(otherUser, 'manager', 'Oscar');
+    const cookie = await signIn(server, other.email, other.password);
+    const overview = await overviewAs(cookie);
+    expect(rowOf(overview, 'chatter_lea')).toBeUndefined();
+    expect(JSON.stringify(overview)).not.toContain('Créatrice Test');
+    // An account of no creator stays his to review.
+    expect(rowOf(overview, 'chatter_key')).toBeDefined();
+    const dismissed = await api('PUT', '/team/chatter_lea/dismissal', cookie, { dismissed: true });
+    expect([dismissed.statusCode, dismissed.json()]).toMatchObject([
+      422,
+      { error: { code: 'sales_feed_chatter_unprocessable' } },
+    ]);
+    const links = await api('POST', '/team/links', cookie, {
+      items: [{ platformChatterId: 'chatter_lea', link: { kind: 'agent' } }],
+    });
+    expect(TeamImportLinksResultSchema.parse(links.json()).results[0]).toMatchObject({
+      ok: false,
+      error: { kind: 'not_listed' },
+    });
   });
 });
