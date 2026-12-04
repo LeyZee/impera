@@ -428,8 +428,9 @@
 }
 .mf-record__value {
   margin: 4px 0 2px;
-  font-size: var(--nv-text-title-2, 22px);
-  font-weight: 650;
+  /* Under the commission's figure, never over it: a record is net sold, not what he earns (recette L05-182). */
+  font-size: var(--nv-text-headline);
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .mf-record__when {
