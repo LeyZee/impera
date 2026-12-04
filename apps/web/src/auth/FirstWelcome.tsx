@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { railKindOf, type Me } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { JSX, ReactNode } from 'react';
 
@@ -22,14 +22,17 @@ import { fetchOwnPasskeys } from '@/security/api';
 export type WelcomeRole = 'creator' | 'chatter' | 'manager';
 
 /**
- * Who gets a welcome: the owner sets the agency up himself and has none; a member who is not at work (suspended, gone)
- * none either, his Aujourd'hui says why (recette 04/12, L03-29).
+ * Who gets a welcome, and which: the one of the menu the account has (recette 04/12, L07-09). A manager on leave has
+ * the chatter's menu, so the chatter's welcome; an agency account without a team record is no role of its own
+ * (Charles, 04/12/2026) and gets the chatter's too. The owner sets the agency up himself and has none; a member who is
+ * not at work (suspended, gone) none either, his Aujourd'hui says why (recette 04/12, L03-29).
  */
 export function welcomeRoleOf(user: Me): WelcomeRole | null {
-  if (user.role === 'creator') return 'creator';
-  if (user.role !== 'operator') return null;
+  const kind = railKindOf(user);
+  if (kind === 'owner') return null;
+  if (kind === 'creator') return 'creator';
   if (user.team?.status === 'suspended' || user.team?.status === 'left') return null;
-  return user.team?.role === 'manager' ? 'manager' : 'chatter';
+  return kind === 'manager' ? 'manager' : 'chatter';
 }
 
 const firstNameOf = (user: Me): string => user.name.trim().split(/\s+/u)[0] ?? '';
