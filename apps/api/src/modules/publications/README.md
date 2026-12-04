@@ -15,6 +15,8 @@
 - Le module ne connaît aucun réseau : une source traduit son réseau dans la forme commune `Publication`.
 - Le verdict d'« À faire » est décidé ici (`domain/view.ts`), jamais par l'écran.
 - Le geste « Valider » repart par la porte du réseau (geste `validate` de la semaine du canal), jamais par ce module.
+- La liste des créatrices (`infra/db/creators.ts`) les prend toutes : elle ne sert que le propriétaire. Un lot qui ouvre l'écran à un manager borne ce lecteur à ses créatrices, jamais ne le réutilise tel quel.
+- Chaque lecture fait créatrices × sources × semaines : à borner quand d'autres réseaux arrivent.
 - Un réseau sans source est dit « pas encore relié », jamais montré vide comme s'il publiait.
 
 ## Structure
