@@ -115,6 +115,8 @@ export const FanAvailabilityRecordSchema = FanAvailabilitySchema.extend({
       dodgedAt: z.coerce.date().nullable(),
       followedAt: z.coerce.date().nullable(),
       levers: z.array(FlirtLeverSchema).max(FLIRT_LEVERS.length),
+      /** The days in a row he dodged her switch, this one included; back to 0 once he follows her. */
+      dodges: z.int().min(0).max(1000).optional(),
     })
     .nullish(),
 });

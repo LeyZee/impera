@@ -238,6 +238,7 @@ export function personaForModels(
         agent.strategies.sexualization.min_desire_to_open ?? DEFAULT_MIN_DESIRE_TO_OPEN,
         scriptMinDesire,
       ),
+      ...switchPauseOf(agent.strategies.sexualization),
     },
     followUps: {
       delaysHours: agent.follow_ups.enabled ? agent.follow_ups.delays_hours : [],
@@ -349,4 +350,13 @@ function firstSaleLimits(launch: {
     }),
     ...(lines.length > 0 && { firstSaleKyc: lines }),
   };
+}
+
+/** Her switch spaced out (Charles 04/12): only with both of her settings, otherwise a try every day. */
+function switchPauseOf(sexualization: {
+  readonly dodges_before_pause?: number | undefined;
+  readonly pause_days_after_dodges?: number | undefined;
+}): Pick<SexualizationLimits, 'switchPause'> {
+  const { dodges_before_pause: afterDodges, pause_days_after_dodges: days } = sexualization;
+  return afterDodges === undefined || days === undefined ? {} : { switchPause: { afterDodges, days } };
 }

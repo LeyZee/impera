@@ -12,7 +12,13 @@ import { salesHeld } from '../domain/frozen-sales';
 import { hisDayAnswered } from '../domain/his-day';
 import { meetingAnswer, relationshipTier, type MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
-import { openingLightOf, openingReplyOf, openingTurnOf, type OpeningTurn } from '../domain/opening';
+import {
+  openingLightOf,
+  openingReplyOf,
+  openingTurnOf,
+  warmAnswerOf,
+  type OpeningTurn,
+} from '../domain/opening';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
 import type { SaleTroubleOutcome } from '../domain/sale-trouble';
@@ -181,6 +187,8 @@ export function decideTurn(
     timeZone: situation.timeZone,
     light: light ?? 'green',
     heSexualizes: brief !== undefined && sexualizes(brief, input.fanText),
+    warm: brief !== undefined && warmAnswerOf(brief, input.desire?.measured),
+    pause: input.sexualization?.limits.switchPause,
   });
   const sexualization =
     brief === undefined

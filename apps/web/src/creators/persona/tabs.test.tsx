@@ -31,6 +31,18 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(JSON.stringify(emptied)).not.toContain('min_desire_to_open');
   });
 
+  it('sets her pause after his dodges, empty by default (switch spaced out, 04/12)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    const dodges = screen.getByLabelText('Elle fait une pause après des esquives de suite');
+    expect(dodges).toHaveProperty('value', '');
+    fireEvent.change(dodges, { target: { value: '3' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { dodges_before_pause: 3 } });
+    fireEvent.change(screen.getByLabelText('Durée de la pause'), { target: { value: '4' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { pause_days_after_dodges: 4 } });
+  });
+
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const strategies = {
