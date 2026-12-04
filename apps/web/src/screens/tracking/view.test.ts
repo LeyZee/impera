@@ -131,6 +131,12 @@ describe('situationOf and groupByHand (CHAT-22, PRO-03)', () => {
   const answered = { lastInboundAt: '2026-10-17T20:00:00Z', lastOutboundAt: '2026-10-17T20:05:00Z' };
   const unanswered = { lastInboundAt: '2026-10-17T20:10:00Z', lastOutboundAt: '2026-10-17T20:05:00Z' };
 
+  it('says « Âge à vérifier » on the line of a fan nobody writes to, never « Tu as la main » (Design, 04/12)', () => {
+    const muted = conversation('1', { state: 'human', heldBy: 'you', ageMuted: true, ...unanswered });
+    expect(situationOf(muted)).toEqual({ hand: 'yours', label: 'Âge à vérifier', pill: 'nv-status--error' });
+    expect(situationOf(muted, true).hand).toBe('quiet');
+  });
+
   it('says « Mode soin » instead of « Rien à faire » under his care mode, never over a task (Design 21/11)', () => {
     const quiet = situationOf(conversation('1', { state: 'idle', ...answered }));
     expect(withCare(quiet, true)).toEqual({ hand: 'care', label: 'Mode soin', pill: 'tr-status--care' });

@@ -79,9 +79,15 @@ export function ageTone(flags: FanFlags): FlagTone | null {
 
 /** The tone of the summary of his limits: the most urgent of those on, or none. */
 export function attentionTone(flags: FanFlags): FlagTone | null {
-  if (flags.doNotContact !== undefined || ageTone(flags) === 'bad') return 'bad';
-  return isAgeDisputed(flags) || flags.salesFrozen !== undefined ? 'warn' : null;
+  if (flags.doNotContact !== undefined) return 'bad';
+  // Blocked and reported, his case is settled (Design, 04/12): nothing left to alarm about, the summary reads in ink.
+  const ageOpen = isAgeDisputed(flags) && !isReported(flags);
+  if (ageOpen && ageTone(flags) === 'bad') return 'bad';
+  return ageOpen || flags.salesFrozen !== undefined ? 'warn' : null;
 }
+
+/** « Bloquer et signaler » went to its end (ADR 0178): the age is settled, it no longer needs confirming. */
+export const isReported = (flags: FanFlags): boolean => flags.minorReport?.reportedAt !== undefined;
 
 /** The tone of one switch once it is on: red forbids writing, amber stops selling; none otherwise. */
 export function switchTone(flags: FanFlags, flag: SwitchFlag): FlagTone | null {
@@ -116,7 +122,7 @@ export const ageQuestion = (flags: FanFlags): string =>
 /** The folded line of the section: a disputed age first, then the limits on, or that there are none. */
 export function flagsSummary(flags: FanFlags): string {
   const on = [
-    ...(isAgeDisputed(flags) ? ['Âge contesté'] : []),
+    ...(isReported(flags) ? ['Bloqué et signalé'] : isAgeDisputed(flags) ? ['Âge contesté'] : []),
     ...SWITCHES.filter((s) => isOn(flags, s.flag)).map((s) => s.label),
   ];
   if (flags.spendingLimitMinor !== undefined) on.push(`plafond de ${euros(flags.spendingLimitMinor)}`);
@@ -235,7 +241,9 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
       label: 'Ne plus lui écrire',
       text: 'Personne ne lui écrit, ni Lyah ni toi dans Reveal.',
     });
-  if (isAgeDisputed(flags))
+  // Once « Bloquer et signaler » is decided, the card « Ne lui écris pas. » says it alone (Design, 04/12): a banner
+  // waiting for an age to be confirmed would say what no longer happens.
+  if (isAgeDisputed(flags) && flags.minorReport === undefined)
     alerts.push({
       level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
       label: 'Âge contesté',

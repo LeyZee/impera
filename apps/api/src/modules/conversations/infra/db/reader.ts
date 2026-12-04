@@ -139,6 +139,7 @@ async function summaries(
       desireScore: schema.conversations.desireScore,
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
+      ageMuted: sql<boolean>`(${schema.fans.flags} ? 'ageDisputed' or ${schema.fans.flags} ? 'minorReport')`,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -162,6 +163,7 @@ async function summaries(
       desire: desireAt(row.desireScore, row.desireAt, now),
       heldBy: ConversationHolderSchema.nullable().parse(row.heldBy),
       careSince: row.careSince?.toISOString() ?? null,
+      ageMuted: row.ageMuted,
     },
   }));
 }

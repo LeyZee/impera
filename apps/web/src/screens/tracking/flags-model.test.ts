@@ -1,3 +1,4 @@
+import { MinorReportSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -52,6 +53,17 @@ describe('the fan’s limits', () => {
     const strong = { ageDisputed: { ...disputed.ageDisputed, strong: true as const } };
     expect(attentionTone(strong)).toBe('bad');
     expect(alertsOf(strong).map((a) => a.level)).toEqual(['stop']);
+    // Blocked and reported, the case is settled: the summary in ink, the card « Ne lui écris pas. » alone (Design, 04/12).
+    const report = MinorReportSchema.parse({
+      decidedAt: '2026-10-29T10:00:00.000Z',
+      decidedBy: '0199f2a0-0000-7000-8000-000000000001',
+    });
+    const reported = { ...strong, minorReport: { ...report, reportedAt: '2026-10-29T11:00:00.000Z' } };
+    expect(attentionTone(reported)).toBeNull();
+    expect(alertsOf(reported)).toEqual([]);
+    expect(alertsOf({ ...strong, minorReport: report })).toEqual([]);
+    expect(attentionTone({ ...strong, minorReport: report })).toBe('bad');
+    expect(flagsSummary(reported)).toMatch(/^Bloqué et signalé/u);
     expect(switchTone({ doNotContact: true }, 'doNotContact')).toBe('bad');
     expect(switchTone(frozen, 'salesFrozen')).toBe('warn');
     expect(switchTone({}, 'doNotContact')).toBeNull();

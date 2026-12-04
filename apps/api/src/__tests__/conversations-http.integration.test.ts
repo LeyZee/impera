@@ -347,6 +347,12 @@ describe('/v1/conversations', () => {
     const flagsOf = (flags: object) =>
       test.admin.db.update(schema.fans).set({ flags }).where(eq(schema.fans.id, fanId));
     await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
+    // His line says it, never « Tu as la main » (Design, recette 04/12).
+    const listed = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((one) => one.id === id)?.ageMuted;
+    expect(await listed()).toBe(true);
     expect(
       (await call('POST', `/v1/conversations/${id}/takeover?creatorId=${creatorId}`, ownerCookie, {}))
         .statusCode,
@@ -360,6 +366,7 @@ describe('/v1/conversations', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toMatchObject({ error: { code: 'age_in_doubt_conflict' } });
     await flagsOf({});
+    expect(await listed()).toBe(false);
     expect(
       (await call('POST', `/v1/conversations/${id}/release?creatorId=${creatorId}`, ownerCookie, {}))
         .statusCode,

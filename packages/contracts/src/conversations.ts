@@ -77,6 +77,11 @@ export const ConversationSummarySchema = z.object({
    * human, nothing sold; `null`, none is open. Never read by a creator (ADR 0063): the inbox is the agency's.
    */
   careSince: z.iso.datetime().nullable(),
+  /**
+   * His age is in doubt or he was blocked as a minor (ADR 0178): nobody writes to him, so his line never says « Tu as
+   * la main » (Design, recette 04/12). False from an older server.
+   */
+  ageMuted: z.boolean().default(false),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 

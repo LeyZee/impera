@@ -76,11 +76,16 @@ export interface Situation {
  * (PRO-03, CHAT-25).
  */
 export function situationOf(
-  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'>,
+  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
+    Partial<Pick<ConversationSummary, 'ageMuted'>>,
   selfScope = false,
 ): Situation {
   const { state } = conversation;
   const pill = statusClass(state);
+  // Nobody writes to a fan whose age waits on a person (ADR 0178): never « Tu as la main » on his line (Design, 04/12).
+  // The owner and a manager have it to settle; a chatter has nothing to do but wait.
+  if (conversation.ageMuted === true)
+    return { hand: selfScope ? 'quiet' : 'yours', label: 'Âge à vérifier', pill: 'nv-status--error' };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };
