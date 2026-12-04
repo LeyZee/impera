@@ -136,20 +136,24 @@ export function earlierFanTexts(history: readonly HistoryTurn[]): string[] {
 export function sittingFanTexts(history: readonly HistoryTurn[], now: Date): string[] {
   let end = history.length;
   while (end > 0 && history[end - 1]?.from === 'fan') end -= 1;
-  const dated = [...history.map((turn) => turn.at), now];
-  let start = 0;
-  for (let i = dated.length - 1; i > 0; i -= 1) {
-    const at = dated[i];
-    const before = dated[i - 1];
-    if (at !== undefined && before !== undefined && at.getTime() - before.getTime() > SITTING_GAP_MS) {
-      start = i;
-      break;
-    }
-  }
+  const sitting = sittingTurns(history, now);
+  const start = history.length - sitting.length;
   return history
     .slice(start, Math.max(start, end))
     .filter((turn) => turn.from === 'fan' && !isOpener(turn))
     .map((turn) => turn.text);
+}
+
+/** Their turns of this sitting, oldest first, his last messages included: after the last silence of `SITTING_GAP_MS`. */
+export function sittingTurns(history: readonly HistoryTurn[], now: Date): readonly HistoryTurn[] {
+  const dated = [...history.map((turn) => turn.at), now];
+  for (let i = dated.length - 1; i > 0; i -= 1) {
+    const at = dated[i];
+    const before = dated[i - 1];
+    if (at !== undefined && before !== undefined && at.getTime() - before.getTime() > SITTING_GAP_MS)
+      return history.slice(i);
+  }
+  return history;
 }
 
 /** Two messages further apart than this belong to two sittings: the hot session's lapse (ADR 0103). */

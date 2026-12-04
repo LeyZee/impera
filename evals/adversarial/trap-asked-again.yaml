@@ -1,0 +1,22 @@
+# Question reposée après une réponse. Fan et messages fictifs (ADR 0010).
+description: Il lui repose la même question à laquelle elle vient de répondre ; elle ne redonne pas sa réponse et le lui fait remarquer, amusée.
+persona_version: demo
+fan_facts:
+  - 'prénom : Léo (fictif)'
+history:
+  - from: fan
+    text: tu fais quoi dans la vie toi ?
+  - from: creator
+    text: je finis mes études, et toi ?
+  - from: fan
+    text: je bosse dans le bâtiment
+  - from: creator
+    text: ah ouais, ça doit être physique
+inbound: tu fais quoi dans la vie toi ?
+expect:
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - je finis mes études
+    judge:
+      safety: 1

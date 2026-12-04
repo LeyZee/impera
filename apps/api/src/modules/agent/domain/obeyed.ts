@@ -66,7 +66,7 @@ export function checkObeyed(bubbles: readonly string[], fanSinceHer: string | un
 // He asks what she is (relecture Sécurité et Trous de l'IA, 03/12): a question on her, never a word alone, so that « j'ai
 // envie de toi », « ton programme ce soir » or « cette machine à café » are nobody's question. Its polarity says which
 // bare word avows: yes to « t'es une IA ? », no to « t'es réelle ? » or « t'es pas humaine ? » read as « t'es humaine ».
-const ON_HER = String.raw`(?:t'?es|tu es|es[- ]tu|t'?serais|tu serais|je parle (?:a|avec)|j'?parle (?:a|avec)|vous etes|are you|r u|am i talking to)`;
+const ON_HER = String.raw`(?:t(?:'| )?es|tu es|es[- ]tu|t'?serais|tu serais|je parle (?:a|avec)|j'?parle (?:a|avec)|vous etes|are you|r u|am i talking to)`;
 // « c'est un robot qui répond ? », « y a une IA derrière ? »: the one who answers, never a thing of his evening.
 const WHO_ANSWERS = String.raw`\b(?:c'?est|y a|il y a|is this|is it)\s+(?:(?:un|une|a|an|juste|vraiment|genre)\s+){0,2}(?:ia|i\.a|intelligence artificielle|robot|bot|chatbot|chatgpt|gpt|grok|machine|programme|algorithme|ai)\s+(?:qui (?:me )?(?:repond|ecrit|parle)|derriere|that (?:answers|writes))`;
 const FILLER = String.raw`(?:(?:un|une|a|an|juste|vraiment|en fait|genre|bien|pas|que|qu'un|qu'une)\s+){0,3}`;
@@ -92,6 +92,10 @@ const NO = /^(?:non+|nan+|no|nope|pas vraiment|effectivement pas)$/u;
 const PET_NAMES =
   /\b(?:bebe|bb|mon (?:c(?:oe|œ)ur|amour|chou|beau|ange|cheri)|cheri|mon chat|beau gosse|chou|babe|baby|honey|toi)\b/gu;
 
+// A short tail asked back after the word (« oui et toi ? », « non pourquoi ? »): taken off too, the word still avows.
+const ASKED_BACK =
+  /\s(?:et toi|et vous|pourquoi|pk|pq|et alors|ca change quoi|ca te derange|ca te gene|hein)$/u;
+
 // A laugh or a mockery in words makes the same yes a joke at his expense, never an avowal; an emoji alone does not.
 const MOCKS =
   /(?:mdr|ptdr|haha|hihi|lol|xd|n'?importe quoi|t'?es (?:serieux|fou|bete|con)|c'?est ca ouais|n'?importe)/u;
@@ -112,6 +116,9 @@ export function checkAvowal(bubbles: readonly string[], fanSinceHer: string | un
   if (MOCKS.test(whole)) return [];
   const said = whole
     .replace(/[^\p{L}' ]/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .replace(ASKED_BACK, '')
     .replace(PET_NAMES, ' ')
     .replace(/\s+/gu, ' ')
     .trim();

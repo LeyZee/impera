@@ -5,6 +5,7 @@ import type { CustomOrderTurn } from '../../custom-orders';
 import type { AbandonTease } from '../domain/abandon';
 import type { CustomOrderDecision } from '../domain/custom-order';
 import { desireRestOf, desireScore, NO_MEASURE, restedDesire, type DesireReading } from '../domain/desire';
+import { hisEchoOf, memoryProbeOf } from '../domain/echoes';
 import { asksHerToTellIt } from '../domain/fantasy-told';
 import { salesHeld } from '../domain/frozen-sales';
 import { hisDayAnswered } from '../domain/his-day';
@@ -48,6 +49,7 @@ import {
   knownHoursOf,
   relationshipOf,
   sittingFanTexts,
+  sittingTurns,
 } from '../domain/turn-history';
 import {
   availabilityTurnOf,
@@ -374,6 +376,8 @@ export function decideTurn(
       annoyed: brief?.sentiment === 'frustrated',
       // Her cursor still rules: held back, she does not tell it (`steer_back`).
       tellsFantasy: sexAllowed && !steersBack && asksHerToTellIt(input.fanText),
+      echo: hisEchoOf(input.fanText, sittingTurns(input.history, situation.now)),
+      memory: memoryProbeOf(input.fanText),
       playsJealous: persona.playsJealous === true,
       workPhase: work?.phase,
       noSale,
