@@ -68,7 +68,10 @@ function playable(script: HerScript): boolean {
  * one with another gap of P6-01, or with a step of several branches: the branch engine (ADR 0112, lot 2) reads those.
  * A step is paid when the platform prices it, offered when it sends a media for free, and a bridge when it is text.
  */
-export function agentScriptViewOf(script: HerScript): AgentScriptView | null {
+export function agentScriptViewOf(
+  script: HerScript,
+  options: { readonly texts: boolean } = { texts: false },
+): AgentScriptView | null {
   const { ours } = script;
   if (ours === null || !playable(script)) return null;
   if (script.steps.some((step) => step.branches > 1)) return null;
@@ -82,17 +85,34 @@ export function agentScriptViewOf(script: HerScript): AgentScriptView | null {
     // Day and night (ADR 0112 § 27): no moment imposed, offered at either.
     moment: ours.moment === 'both' ? null : ours.moment,
     description: ours.description,
-    steps: script.steps.map((step) => ({
+    steps: script.steps.map((step, index) => ({
       stepRef: step.ref,
       kind: step.priceMinor > 0 ? 'paid' : step.media.length > 0 ? 'free' : 'bridge',
       priceMinor: step.priceMinor > 0 ? step.priceMinor : null,
       mediaRefs: step.media.map((each) => each.ref),
+      // The agency's texts and rhythm (ADR 0112 § 4, § 9 bis), only when she plays them: off, the run is as before.
+      ...(options.texts && textsOf(ours.steps[index])),
     })),
     mediaValidated: media.every((each) => each.described),
     // Written by a human in the editor and checked against her active persona (ADR 0112 § 14).
     descriptionValidated: true,
     // Her persona's limits are checked on our script in the editor, and by the guards on each bubble.
     touchesLimits: false,
+  };
+}
+
+/** One step of ours, linear (`stillOurs` checked it), as the agent plays its texts: its only branch's, and its rhythm. */
+function textsOf(step: NonNullable<HerScript['ours']>['steps'][number] | undefined) {
+  const [branch] = step?.branches ?? [];
+  if (step === undefined || branch === undefined) return {};
+  return {
+    rhythm: step.rhythm,
+    texts: {
+      teaser: branch.teaser,
+      justAfter: branch.afterMedia.justAfter,
+      unread: branch.afterMedia.unread,
+      readNotBought: branch.afterMedia.readNotBought,
+    },
   };
 }
 
@@ -123,6 +143,21 @@ interface AgentScriptsDeps {
   readonly scripts: Pick<ScriptsModule['forJobs'], 'accountScripts'>;
   readonly reads: Pick<ConnectorsModule['platformReads'], 'scriptHistory' | 'lastOfferAt'>;
   readonly fans: Pick<FansModule, 'getFan'>;
+  /**
+   * Whether she plays the agency's texts around a step's media (`scriptTexts.enabled`, ADR 0112 § 9 bis). Absent, or
+   * unreadable: off, her scripts are played as before them.
+   */
+  readonly scriptTextsOn?: (creatorId: string) => Promise<boolean>;
+}
+
+/** Her switch of the agency's texts; unreadable, off: a failed read never changes how she sells. */
+async function textsOn(deps: Pick<AgentScriptsDeps, 'scriptTextsOn'>, creatorId: string): Promise<boolean> {
+  if (deps.scriptTextsOn === undefined) return false;
+  try {
+    return await deps.scriptTextsOn(creatorId);
+  } catch {
+    return false;
+  }
 }
 
 /** The fan on the platform: his account and his platform id. A fan of another account is refused (fail closed). */
@@ -143,11 +178,14 @@ async function platformFanOf(
 export function createAgentScriptSource(deps: AgentScriptsDeps): ScriptSource {
   return {
     async catalogue(creatorId, platformAccountId) {
-      const scripts = await deps.scripts.accountScripts(
-        CreatorIdSchema.parse(creatorId),
-        PlatformAccountIdSchema.parse(platformAccountId),
-      );
-      return scripts.flatMap((script) => agentScriptViewOf(script) ?? []);
+      const [scripts, texts] = await Promise.all([
+        deps.scripts.accountScripts(
+          CreatorIdSchema.parse(creatorId),
+          PlatformAccountIdSchema.parse(platformAccountId),
+        ),
+        textsOn(deps, creatorId),
+      ]);
+      return scripts.flatMap((script) => agentScriptViewOf(script, { texts }) ?? []);
     },
     async history(creatorId, platformAccountId, _platformConversationId, fanId) {
       const fan = await platformFanOf(deps, creatorId, fanId);

@@ -35,7 +35,17 @@ import {
   type StatementCountedSales,
   type TeamScope,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withAdmin, withMember, type Database } from '@impera/db';
+import {
+  and,
+  eq,
+  inArray,
+  membersInReach,
+  schema,
+  sql,
+  withAdmin,
+  withMember,
+  type Database,
+} from '@impera/db';
 import { z } from 'zod';
 
 import { PayrollForbidden } from '../../contractors/pure';
@@ -517,13 +527,20 @@ export function createDrizzlePayrollReadStore(
           .limit(read);
         if ([bonusRows, penaltyRows, adjustmentRows].some((rows) => rows.length > PAYROLL_ENTRIES_MAX))
           throw new PayrollEntriesTooMany(PAYROLL_ENTRIES_MAX);
+        // An active manager reads those of the members within his reach only (avenant du 04/12/2026 à l'ADR 0023).
+        const reach = scope === 'agency' ? await membersInReach(tx, userId) : null;
+        const reached = (entry: { readonly memberId: string }): boolean =>
+          reach === null || reach.has(entry.memberId);
 
         return PayrollEntriesSchema.parse({
           period,
           ...redactAuthors(scope, {
-            bonuses: bonusRows.map(bonusOfRow),
-            penalties: penaltyRows.map(penaltyOfRow).filter((penalty) => penaltyCovers(penalty, period)),
-            adjustments: adjustmentRows.map(adjustmentOfRow),
+            bonuses: bonusRows.map(bonusOfRow).filter(reached),
+            penalties: penaltyRows
+              .map(penaltyOfRow)
+              .filter((penalty) => penaltyCovers(penalty, period))
+              .filter(reached),
+            adjustments: adjustmentRows.map(adjustmentOfRow).filter(reached),
           }),
         });
       }),

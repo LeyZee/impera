@@ -2,11 +2,15 @@ import {
   ContractorDocumentIdSchema,
   DraftIdSchema,
   newId,
+  payPeriodOfDay,
   PayPeriodSchema,
+  PenaltyIdSchema,
+  PenaltySchema,
   PlatformAccountIdSchema,
   ShiftFeedbackIdSchema,
   ShiftIdSchema,
   ShiftTemplateIdSchema,
+  TeamMemberListSchema,
   TeamMemberSchema,
   type TeamMember,
 } from '@impera/contracts';
@@ -127,26 +131,12 @@ const REQUESTS: Readonly<
 };
 
 /**
- * What an active manager of A reaches of B, and only that: the whole team and its pay (ADR 0023, « le
- * manager voit en plus toute l'équipe, la validation des rapports et des paies »), never B's fans, conversations nor
- * persona, nor her planning, nor the reports of her shifts and what they would earn, which are those of the managers
- * who have her on their list (Charles, 06/11 and 27/11). Exact: a route
- * of B's content he would reach tomorrow fails the test.
+ * What an active manager of A reaches of B: nothing. What he sees in more than a member is bounded to the creators of
+ * his own list (avenant du 04/12/2026 à l'ADR 0023): the members who work for one of them, their pay and their notes,
+ * those creators' accounts and planning; never B's fans, conversations nor persona, nor a chatter who works for B
+ * alone. Exact: a route of B's content he would reach tomorrow fails the test.
  */
-const AGENCY_SCOPE: readonly string[] = [
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/feedback → 200',
-  'manager of A: GET /v1/team/members → 200 shows Bérénice',
-  'manager of A: GET /v1/team/members/:memberId → 200',
-  'manager of A: GET /v1/team/members/:memberId → 200 shows Bérénice',
-  'manager of A: GET /v1/team/members/:memberId/commission → 200',
-  'manager of A: GET /v1/team/members/:memberId/role → 200',
-  'manager of A: GET /v1/team/members/:memberId/notes → 200',
-  'manager of A: POST /v1/team/members/:memberId/notes → 201',
-  'manager of A: GET /v1/team/pay-rules → 200 shows Béa, bea-inventee',
-  // The game of a member on their file (ADR 0104 § 20): rank, streak and trophies of anyone of the team, read only,
-  // with no amount; the same reach as the member's record above.
-  'manager of A: GET /v1/rewards/members/:memberId/trophy-case → 200',
-];
+const AGENCY_SCOPE: readonly string[] = [];
 
 /** B's tables the manager changes through those routes: none, her planning included (Charles, 06/11). */
 const AGENCY_WRITES: readonly string[] = [];
@@ -215,6 +205,7 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'PUT /v1/script-structures/:structureId': 'the agency’s script library',
   'DELETE /v1/script-structures/:structureId': 'the agency’s script library',
   'GET /v1/script-structures/:structureId/cards/:segmentKey': 'the agency’s script library',
+  'PUT /v1/script-structures/:structureId/starter': 'the agency’s script library',
   'DELETE /v1/trends/extension-links/:id': 'the person’s own extension link',
   'DELETE /v1/settings/mcp-grants/:id': 'an agent access, agency-level and owner only: mcp-grants tests',
   'DELETE /v1/settings/ai-usage/credits/:id': 'the agency’s AI credits ledger, owner only: ai-usage tests',
@@ -358,6 +349,7 @@ describe('no route lets the people of one creator reach another one (audit des t
   let markers: string[];
   let people: { readonly role: string; readonly cookie: string }[];
   let onShift: { readonly member: TeamMember; readonly cookie: string };
+  let managerOfA: { readonly member: TeamMember; readonly cookie: string };
 
   /** B's rows as the owner reads them: every table with a `creator_id`, her chatter and her account. */
   async function fingerprintOfB(): Promise<Record<string, string>> {
@@ -536,6 +528,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       createdBy: team.ownerId,
       updatedBy: team.ownerId,
     });
+    managerOfA = await member('maeva@example.test', 'Maéva', [anna], 'manager');
     markers = ['Béa', 'FanDeBea', 'Bérénice', 'bea-inventee', 'Message inventé pour Béa'];
     people = [
       {
@@ -549,10 +542,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       { role: 'chatter of A', cookie: (await member('aurore@example.test', 'Aurore', [anna])).cookie },
       // On shift now (ADR 0025, EQ-13): her window opens A's whole list to her, never anything of B.
       { role: 'chatter of A on shift', cookie: onShift.cookie },
-      {
-        role: 'manager of A',
-        cookie: (await member('maeva@example.test', 'Maéva', [anna], 'manager')).cookie,
-      },
+      { role: 'manager of A', cookie: managerOfA.cookie },
     ];
   });
 
@@ -673,5 +663,107 @@ describe('no route lets the people of one creator reach another one (audit des t
       changed: before,
       changedByManager: AGENCY_WRITES,
     });
+  });
+  it('bounds an active manager to the members of his creators, in reading and writing (avenant du 04/12/2026)', async () => {
+    const { anna, bea } = team;
+    const chatterOfA = await member('alix@example.test', 'Alix', [anna]);
+    const shared = await member('sasha@example.test', 'Sasha', [anna, bea]);
+    const otherManagerOfA = await member('mila@example.test', 'Mila', [anna], 'manager');
+    // A manager of both creators: what his list holds, he reads, as the owner does.
+    const managerOfBoth = await member('maxime@example.test', 'Maxime', [anna, bea], 'manager');
+    const listOf = async (cookie: string) => {
+      const response = await team.call('GET', '/team/members', cookie);
+      expect(response.statusCode, response.body).toBe(200);
+      return new Map<string, readonly string[]>(
+        TeamMemberListSchema.parse(response.json()).members.map((one) => [one.id, one.creatorIds]),
+      );
+    };
+
+    const bounded = await listOf(managerOfA.cookie);
+    expect(bounded.has(ids.member)).toBe(false);
+    expect(bounded.get(chatterOfA.member.id)).toEqual([anna]);
+    // A shared chatter stays, with A alone: nothing says he also works for B.
+    expect(bounded.get(shared.member.id)).toEqual([anna]);
+    expect(bounded.get(managerOfA.member.id)).toEqual([anna]);
+    for (const cookie of [team.owner, managerOfBoth.cookie]) {
+      const whole = await listOf(cookie);
+      expect(whole.has(ids.member)).toBe(true);
+      expect([...(whole.get(shared.member.id) ?? [])].sort()).toEqual([anna, bea].sort());
+    }
+
+    // His record, rates, roles, notes and trophies: a chatter of B alone is unknown to him, not to the owner.
+    for (const path of ['', '/commission', '/role', '/notes']) {
+      expect(
+        (await team.call('GET', `/team/members/${ids.member}${path}`, managerOfA.cookie)).statusCode,
+      ).toBe(404);
+      expect((await team.call('GET', `/team/members/${ids.member}${path}`, team.owner)).statusCode).toBe(200);
+      expect(
+        (await team.call('GET', `/team/members/${shared.member.id}${path}`, managerOfA.cookie)).statusCode,
+      ).toBe(200);
+    }
+    expect(
+      (await team.call('GET', `/rewards/members/${ids.member}/trophy-case`, managerOfA.cookie)).statusCode,
+    ).toBe(404);
+
+    // The notes about a manager are the owner's alone, read or written, whoever the other manager follows.
+    for (const cookie of [managerOfA.cookie, managerOfBoth.cookie]) {
+      const url = `/team/members/${otherManagerOfA.member.id}/notes`;
+      expect((await team.call('GET', url, cookie)).statusCode).toBe(404);
+      expect((await team.call('POST', url, cookie, { body: 'Note inventée' })).statusCode).toBe(404);
+    }
+    expect(
+      (await team.call('GET', `/team/members/${otherManagerOfA.member.id}/notes`, team.owner)).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await team.call('POST', `/team/members/${chatterOfA.member.id}/notes`, managerOfA.cookie, {
+          body: 'Note inventée',
+        })
+      ).statusCode,
+    ).toBe(201);
+
+    // A penalty: on a chatter of his creators, yes; on one of B alone, as if he did not exist, and nothing written.
+    const today = new Date().toISOString().slice(0, 10);
+    const period = payPeriodOfDay(today);
+    const penalty = (memberId: string) => ({
+      id: newId(PenaltyIdSchema),
+      memberId,
+      fromPeriod: period,
+      toPeriod: period,
+      amount: { kind: 'fixed', amountMinor: 100 },
+      reason: 'Retard inventé',
+    });
+    const before = await team.test.admin.db.select({ id: schema.penalties.id }).from(schema.penalties);
+    const refused = await team.call('POST', '/payroll/penalties', managerOfA.cookie, penalty(ids.member));
+    expect([refused.statusCode, team.refusal(refused).code]).toEqual([404, 'team_member_not_found']);
+    expect(await team.test.admin.db.select({ id: schema.penalties.id }).from(schema.penalties)).toEqual(
+      before,
+    );
+    const given = await team.call(
+      'POST',
+      '/payroll/penalties',
+      managerOfA.cookie,
+      penalty(chatterOfA.member.id),
+    );
+    expect(given.statusCode, given.body).toBe(201);
+    const ofB = await team.call('POST', '/payroll/penalties', managerOfBoth.cookie, penalty(ids.member));
+    expect(ofB.statusCode, ofB.body).toBe(201);
+    const ofBId = PenaltySchema.parse(ofB.json()).id;
+    // Nor does he cancel it, nor read it in the period's entries.
+    expect(
+      (await team.call('POST', `/payroll/penalties/${ofBId}/cancel`, managerOfA.cookie)).statusCode,
+    ).toBe(404);
+    const entries = await team.call('GET', `/payroll/entries?period=${period}`, managerOfA.cookie);
+    expect(entries.statusCode, entries.body).toBe(200);
+    expect(entries.body).not.toContain(ofBId);
+    const ownerEntries = await team.call('GET', `/payroll/entries?period=${period}`, team.owner);
+    expect(ownerEntries.body).toContain(ofBId);
+
+    // The accounts' pay rules: those of his creators only.
+    const rules = await team.call('GET', '/team/pay-rules', managerOfA.cookie);
+    expect(rules.statusCode, rules.body).toBe(200);
+    expect(rules.body).toContain(team.annas);
+    expect(rules.body).not.toContain(team.beas);
+    expect((await team.call('GET', '/team/pay-rules', managerOfBoth.cookie)).body).toContain(team.beas);
   });
 });

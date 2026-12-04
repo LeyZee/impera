@@ -585,7 +585,7 @@
 }
 
 /* A list of entries: removable tints in a field. Two classes: the field control's own `display: block` would win over
-   one, and the tints would touch with no gap (recette persona Messa 06/11). */
+   one, and the tints would touch with no gap (recette persona 06/11). */
 .nv-field__control.ps-entries {
   display: flex;
   flex-wrap: wrap;

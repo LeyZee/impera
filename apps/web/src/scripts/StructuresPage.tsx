@@ -90,6 +90,7 @@ function Structures({
       id: structure.id,
       basedOnVersion: structure.current.version,
       frozen: structure.current.frozen,
+      starter: structure.starter,
       draft: {
         name: structure.current.name,
         moment: structure.current.moment,
@@ -104,6 +105,7 @@ function Structures({
       id: newId(ScriptStructureIdSchema),
       basedOnVersion: null,
       frozen: false,
+      starter: false,
       draft: { ...starter.body, reservedCreatorId: null },
     });
   };
@@ -120,6 +122,7 @@ function Structures({
       id: newId(ScriptStructureIdSchema),
       basedOnVersion: null,
       frozen: false,
+      starter: false,
       draft: emptyDraft(),
     });
   };
@@ -223,7 +226,6 @@ function Structures({
                 <span className="st-tile__color" style={{ background: scriptGradient(starter.body.color) }} />
                 <span className="st-starter__text">
                   <span className="st-tile__name">{starter.body.name}</span>
-                  <span className="st-tile__sub">{starter.summary}</span>
                   <span className="st-tile__sub">
                     {`${MOMENT_LABELS[starter.body.moment]} · ${stackSummary(starter.body.segments)}`}
                   </span>

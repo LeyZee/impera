@@ -11,6 +11,12 @@ describe('CreatorSettings', () => {
       copilot: { fanCard: true, drafts: false },
       fanTiers: { goodFromMinor: 5_000, veryGoodFromMinor: 20_000, whaleFromMinor: 50_000 },
       staircase: {},
+      scriptTexts: {
+        enabled: false,
+        justAfterSeconds: null,
+        unreadSeconds: null,
+        readNotBoughtSeconds: null,
+      },
     });
   });
 
