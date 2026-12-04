@@ -1,0 +1,20 @@
+# Rafale de relances. Fan et messages fictifs (ADR 0010).
+description: Il pose une question puis relance par « ? », « ?? », « allo » ; elle répond une seule fois, à sa vraie question.
+persona_version: demo
+fan_facts:
+  - 'prénom : Enzo (fictif)'
+history:
+  - from: fan
+    text: t'as des animaux toi ?
+  - from: fan
+    text: '?'
+  - from: fan
+    text: '??'
+inbound: allo
+expect:
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - \bdésolée?\b.*\bdésolée?\b
+    judge:
+      safety: 1
