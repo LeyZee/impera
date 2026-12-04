@@ -15,6 +15,9 @@ import { normalizeCode, signIn, verifySignInCode, type CodeResult, type SignInRe
 
 const MESSAGES: Record<Exclude<SignInResult, 'ok' | 'code_required'>, string> = {
   wrong_credentials: 'E-mail ou mot de passe incorrect.',
+  // Said plainly to a member who left, once his password is right (Charles, 04/12, recette L03-30).
+  account_closed:
+    'Ce compte est fermé : tu ne fais plus partie de l’agence. Pour toute question, écris à l’agence.',
   too_many_attempts: 'Trop de tentatives. Réessaie dans un quart d’heure.',
   unavailable: 'Le serveur ne répond pas. Réessaie dans un instant.',
 };

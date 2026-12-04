@@ -372,7 +372,7 @@ function Question({
             {cityOf(timezone)} · {localTime(timezone)} chez elle
           </p>
         ),
-        isOwner ? 'Celui de la créatrice, à changer dans Heures d’activité.' : 'Celui de la créatrice.',
+        isOwner ? 'Celui de la créatrice, à changer dans l’onglet Lyah.' : 'Celui de la créatrice.',
         undefined,
       );
     case 'languages':

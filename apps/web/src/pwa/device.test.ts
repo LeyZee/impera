@@ -110,4 +110,41 @@ describe('a session that ended without being asked to (grande recette 04/12)', (
     claimDevice('member-b');
     expect(localStorage.getItem(draft)).toBe('{"typed":true}');
   });
+
+  it('forgets the kept work after three days without the same account (relecture Sécurité)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00Z'));
+      claimDevice('member-a');
+      localStorage.setItem(draft, '{"typed":true}');
+      await endSessionOnDevice();
+      vi.setSystemTime(new Date('2026-12-07T09:00:00Z'));
+      await endSessionOnDevice();
+      expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+      vi.setSystemTime(new Date('2026-12-07T10:00:01Z'));
+      claimDevice('member-a');
+      expect(localStorage.getItem(draft)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gives the same account its work back within three days, and starts the wait again at the next end', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00Z'));
+      claimDevice('member-a');
+      localStorage.setItem(draft, '{"typed":true}');
+      await endSessionOnDevice();
+      vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
+      claimDevice('member-a');
+      expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+      await endSessionOnDevice();
+      vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+      claimDevice('member-a');
+      expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

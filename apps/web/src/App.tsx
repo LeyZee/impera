@@ -321,9 +321,11 @@ function SignedIn({
             void markFirstStep('welcomed');
             // Leaving for the home screen (« Plus tard », « Ouvrir le Dashboard », « Voir ma journée ») goes back to
             // the page asked on the way in instead: a link, a notification touched meanwhile (recette 04/12, L07-10).
-            // A step that opens its own page still opens it.
+            // A step that opens its own page is pushed, so that the guide it opens offers « ← Retour » (L03-03).
             const asked = router.history.location;
-            router.history.replace(leaveWelcomeFor(to, asked.pathname) ? asked.href : to);
+            if (leaveWelcomeFor(to, asked.pathname)) router.history.replace(asked.href);
+            else if (asked.pathname === to) router.history.replace(to);
+            else router.history.push(to);
             setWelcome(null);
           }}
         />

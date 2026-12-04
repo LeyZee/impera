@@ -16,9 +16,13 @@ const SHOWN_SCREENS = ['/moi/trophees'] as const;
  */
 const BUSY_SECTIONS = ['/commissions/'] as const;
 
+/** Where he works his shift: no game over the conversations, ever (recette 04/12, L03-16). */
+const WORK_SECTIONS = ['/suivi'] as const;
+
 const isQuietScreen = (pathname: string): boolean =>
   [...REVEAL_SCREENS, ...SHOWN_SCREENS].some((screen) => pathname === screen || pathname === `${screen}/`) ||
-  BUSY_SECTIONS.some((section) => pathname.startsWith(section));
+  BUSY_SECTIONS.some((section) => pathname.startsWith(section)) ||
+  WORK_SECTIONS.some((section) => pathname === section || pathname.startsWith(`${section}/`));
 
 /**
  * A gain noted while the chatter is elsewhere, on a conversation above all: a small notice says so and « Voir » takes

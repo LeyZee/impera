@@ -146,7 +146,7 @@ export function MyReportsCard({
                 )}
                 {sum.waiting === 0 ? null : (
                   <div className="rp-figures__one">
-                    <span className="rp-figures__label">En attente</span>
+                    <span className="rp-figures__label">Ventes déclarées, en attente</span>
                     <span className="rp-figures__value rp-figures__value--quiet nv-num">
                       {amountText(sum.waitingMinor, sum.currency)}
                     </span>

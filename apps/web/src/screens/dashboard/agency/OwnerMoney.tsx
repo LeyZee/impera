@@ -395,13 +395,20 @@ export function OwnerMoney({
                   className="nv-btn nv-btn--soft nv-btn--sm own-money__set"
                   onClick={onSetObjective}
                 >
-                  Fixer l’objectif du mois
+                  {/* The agency's objective is the sum of hers (L01-10, L01-51): the button says where it is set. */}
+                  {several ? 'Fixer les objectifs des créatrices' : 'Fixer l’objectif du mois'}
                 </button>
               ) : null}
             </>
           ) : (
             <>
               <span className="own-money__goal">
+                {/* A creator without an objective is out of the gauge (L01-51): the part it counts is said. */}
+                {pace.revenueMinor === current.revenueMinor ? null : (
+                  <>
+                    dont <b>{wholeEuros(pace.revenueMinor)}</b>{' '}
+                  </>
+                )}
                 sur <b>{objectiveEuros(pace.goalMinor)}</b> d’objectif du mois
               </span>
               <PaceBar pace={pace} />

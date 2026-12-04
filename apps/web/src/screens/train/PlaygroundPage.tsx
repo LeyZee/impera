@@ -26,6 +26,7 @@ import { revealTimes } from './playground/reveal';
 import { useTrainsAsOwner } from './playground/trainer';
 import { usePlayground } from './playground/usePlayground';
 
+import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
 
 /** The width under which the situation is a sheet over the conversation (playground.css). */
@@ -87,6 +88,8 @@ export function PlaygroundPage(): JSX.Element {
   const { state } = pg;
   // A manager trains too (ADR 0092 § 8): he notes and corrects, the owner alone files in her bank and holds the keys.
   const asOwner = useTrainsAsOwner();
+  // Her name beside the persona she speaks as (L01-34).
+  const creators = useCreators();
   const [mode, setMode] = useState<LocalMode>('idle');
   const [lesson, setLesson] = useState<{ verdict: Verdict; destination: Destination } | undefined>(undefined);
   const [comparison, setComparison] = useState<PlaygroundComparison | undefined>(undefined);
@@ -326,7 +329,16 @@ export function PlaygroundPage(): JSX.Element {
 
   return (
     <div className="pg">
-      <RateBar state={state} isDemo={pg.client.isDemo} />
+      <RateBar
+        state={state}
+        isDemo={pg.client.isDemo}
+        creatorName={
+          state.persona.played === null
+            ? null
+            : (creators.data?.find((creator) => creator.id === state.persona.played?.creatorId)
+                ?.displayName ?? null)
+        }
+      />
       <SetupPanel
         state={state}
         pg={pg}

@@ -63,8 +63,9 @@ const rulesLine = (rules: AccountPayRules, platform: Platform): string =>
 
 /**
  * The VAT the rules in force take off, when the platform reads another one on the account's sales of the last 30 days
- * (recette PARC-10): a point apart or more, on the chain that uses it (never on the platform's net). A signal only:
- * pay keeps the owner's rules, and whether to change them is his.
+ * (recette PARC-10): a point apart or more, on the chain that uses it (never on the platform's net). Pay follows the
+ * platform's VAT (Charles, 04/12, L01-16) and the rules only fill a fortnight it read nothing on: the gap says the
+ * rules are off, so the owner corrects them; it also goes to « À faire ».
  */
 export function vatGapOf(
   inForce: AccountPayRules | null,
@@ -235,9 +236,10 @@ function AccountRules({
         <div className="nv-note nv-note--warn rp-account__vat" role="status">
           <p className="nv-note__title">TVA différente de celle de {platformName(entry.account.platform)}</p>
           <span className="nv-num">
-            Les règles prennent {percentText(vatGap.rules)} de TVA ; {platformName(entry.account.platform)} en
-            lit {percentText(vatGap.read)} sur ses ventes des 30 derniers jours. La paie garde tes règles : à
-            vérifier.
+            {platformName(entry.account.platform)} lit {percentText(vatGap.read)} de TVA sur ses ventes des 30
+            derniers jours ; tes règles disent {percentText(vatGap.rules)}. La paie prend la TVA lue par{' '}
+            {platformName(entry.account.platform)} ; tes règles ne servent qu’aux quinzaines sans vente lue.
+            Corrige-les pour qu’elles disent la même chose.
           </span>
         </div>
       )}

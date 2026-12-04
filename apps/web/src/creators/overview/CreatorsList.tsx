@@ -68,6 +68,7 @@ export function CreatorsList({
             setup={isOwner ? steps.get(creator.id) : undefined}
             read={overview.dataUpdatedAt}
             switches={switches}
+            isOwner={isOwner}
           />
         ))}
       </ul>
@@ -84,6 +85,7 @@ function CreatorCard({
   setup,
   read,
   switches,
+  isOwner,
 }: {
   creator: CreatorSummary;
   card: CreatorOverview | undefined;
@@ -94,6 +96,7 @@ function CreatorCard({
   setup: CreatorSetup | undefined;
   read: number;
   switches: boolean;
+  isOwner: boolean;
 }): JSX.Element {
   // No model answers (recette 27/11, A9): her card says it as the pill and Suivi do.
   const aiOutage = useAiOutage();
@@ -126,6 +129,7 @@ function CreatorCard({
           read={read}
           variant="card"
           readOnly={!switches}
+          isOwner={isOwner}
         />
       )}
       <dl className="cl-card__facts">

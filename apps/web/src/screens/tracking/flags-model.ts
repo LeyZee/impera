@@ -4,9 +4,12 @@ import {
   ApiErrorSchema,
   MINOR_REPORTED,
   SPENDING_LIMIT_MAX_MINOR,
+  type AgeState,
   type FanFlags,
   type SalesFreezeReason,
 } from '@impera/contracts';
+
+import { AGE_BADGES } from './age-badge';
 
 import { withFirstOfMonth } from '@/scheduling/time';
 
@@ -65,15 +68,29 @@ export const isAgeDisputed = (flags: FanFlags): boolean => flags.ageDisputed !==
 
 /**
  * One rule for a fan's states wherever they show (sheet, card, « Limites du fan », Suivi › Fans, IA-06): red for « Ne
- * plus lui écrire » and « Âge contesté », amber for « Ventes gelées ».
+ * plus lui écrire » and a strong suspicion of a minor, amber for a doubt on his age and « Ventes gelées ». The age
+ * follows the scale of his conversation's banner (ADR 0178: red for the strong suspicion, amber for a doubt), one
+ * colour for one state on every screen (recette 04/12, L03-13).
  */
 export type FlagTone = 'bad' | 'warn';
 
+/** The tone of a disputed age: red for a strong suspicion, amber for a doubt; none when his age is not disputed. */
+export function ageTone(flags: FanFlags): FlagTone | null {
+  if (flags.ageDisputed === undefined) return null;
+  return flags.ageDisputed.strong === true ? 'bad' : 'warn';
+}
+
 /** The tone of the summary of his limits: the most urgent of those on, or none. */
 export function attentionTone(flags: FanFlags): FlagTone | null {
-  if (flags.doNotContact !== undefined || isAgeDisputed(flags)) return 'bad';
-  return flags.salesFrozen === undefined ? null : 'warn';
+  if (flags.doNotContact !== undefined) return 'bad';
+  // Blocked and reported, his case is settled (Design, 04/12): nothing left to alarm about, the summary reads in ink.
+  const ageOpen = isAgeDisputed(flags) && !isReported(flags);
+  if (ageOpen && ageTone(flags) === 'bad') return 'bad';
+  return ageOpen || flags.salesFrozen !== undefined ? 'warn' : null;
 }
+
+/** « Bloquer et signaler » went to its end (ADR 0178): the age is settled, it no longer needs confirming. */
+export const isReported = (flags: FanFlags): boolean => flags.minorReport?.reportedAt !== undefined;
 
 /** The tone of one switch once it is on: red forbids writing, amber stops selling; none otherwise. */
 export function switchTone(flags: FanFlags, flag: SwitchFlag): FlagTone | null {
@@ -113,8 +130,10 @@ export const ageQuestion = (flags: FanFlags): string =>
 
 /** The folded line of the section: a disputed age first, then the limits on, or that there are none. */
 export function flagsSummary(flags: FanFlags): string {
+  const age = ageStateOf(flags);
   const on = [
-    ...(isAgeDisputed(flags) ? ['Âge contesté'] : []),
+    // His age in the words of his line and badge (Design, 04/12): « Âge à vérifier », « Âge contesté », « Bloqué et signalé ».
+    ...(age === null ? [] : [AGE_BADGES[age].label]),
     ...SWITCHES.filter((s) => isOn(flags, s.flag)).map((s) => s.label),
   ];
   if (flags.spendingLimitMinor !== undefined) on.push(`plafond de ${euros(flags.spendingLimitMinor)}`);
@@ -214,9 +233,19 @@ const hasAnyLimit = (flags: FanFlags): boolean =>
 
 /** One limit said above the fan's sheet: `stop` forbids (red), `care` changes how one writes (amber). */
 export interface FanAlert {
-  readonly level: 'stop' | 'care';
+  /** `stop` in red, `doubt` (a doubt on his age, ADR 0178) and `care` in amber. */
+  readonly level: 'stop' | 'doubt' | 'care';
   readonly label: string;
   readonly text: string;
+  /** The band of his age, which the reader's « Ne lui écris pas. » already says on a phone (Design, 04/12). */
+  readonly age?: true;
+}
+
+/** Where his age stands (ADR 0178), read from his limits: `null` when it stops nobody (Design, 04/12). */
+export function ageStateOf(flags: FanFlags): AgeState | null {
+  if (isReported(flags)) return 'reported';
+  if (flags.minorReport !== undefined || ageTone(flags) === 'bad') return 'disputed';
+  return isAgeDisputed(flags) ? 'doubt' : null;
 }
 
 /**
@@ -232,10 +261,13 @@ export function alertsOf(flags: FanFlags): FanAlert[] {
       label: 'Ne plus lui écrire',
       text: 'Personne ne lui écrit, ni Lyah ni toi dans Reveal.',
     });
-  if (isAgeDisputed(flags))
+  // Once « Bloquer et signaler » is decided, the card « Ne lui écris pas. » says it alone (Design, 04/12): a banner
+  // waiting for an age to be confirmed would say what no longer happens.
+  if (isAgeDisputed(flags) && flags.minorReport === undefined)
     alerts.push({
-      level: 'stop',
-      label: 'Âge contesté',
+      level: ageTone(flags) === 'bad' ? 'stop' : 'doubt',
+      label: AGE_BADGES[ageTone(flags) === 'bad' ? 'disputed' : 'doubt'].label,
+      age: true,
       text: 'Lyah ne lui écrit plus tant que le propriétaire ou un manager n’a pas confirmé qu’il est majeur.',
     });
   if (flags.salesFrozen !== undefined)

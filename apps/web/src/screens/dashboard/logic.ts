@@ -229,7 +229,7 @@ const modeLead = (mode: AgentMode): string =>
   mode === 'auto' ? 'Lyah écrit seule' : 'Lyah propose, les chatteurs valident dans Reveal';
 
 const GLOBAL_STOP_LEAD =
-  'Un arrêt général est posé pour toutes les créatrices : seul un opérateur peut le lever.';
+  'Un arrêt général est posé pour toutes les créatrices : seul le propriétaire peut le lever.';
 
 /** A sentence, then the AI budget past its alert when there is one (DASH-06). */
 const withBudget = (lead: string, agent: AgentState): string =>
