@@ -45,6 +45,7 @@ import {
   AFTERGLOW_HIS_GOODNIGHT_HINT,
   HE_CAME_EARLY_HINT,
   HE_CAME_HINT,
+  HER_PROJECTION_HINT,
   HE_CAME_UNPAID_HINT,
   IN_TENSION_HINT,
   STAIRCASE_TOP_HINT,
@@ -253,7 +254,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
       ...(sexting.cameEarly ? [HE_CAME_EARLY_HINT] : sexting.heCameUnpaid ? [HE_CAME_UNPAID_HINT] : []),
       ...(farewell === null ? [] : [FAREWELL_HINTS[farewell]]),
     ];
-  // After an evening he took to its end, her goodbye keeps its order (méthode § 2.5).
+  // After an evening he took to its end, her goodbye keeps its order.
   const afterglow = facts.afterglow ?? null;
   if (afterglow !== null && !care)
     return farewell === 'says_goodnight' && afterglow !== 'asleep'
@@ -319,6 +320,7 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
           ONE_NOTCH_HINT,
         ]),
     ...(register === null ? [] : [REGISTER_HINTS[register]]),
+    ...(register === 'explicit' || register === 'very_explicit' ? [HER_PROJECTION_HINT] : []),
     ...(register !== null && running !== null ? [NOT_SHOWN_YET_HINT] : []),
     ...(care || facts.timeWaster === undefined ? [] : [TIME_WASTER_HINTS[facts.timeWaster]]),
     ...(care || facts.spenderRegister === undefined || facts.spenderRegister === 'warm'

@@ -396,7 +396,8 @@ export function decideTurn(
   const farewell = farewellNow(brief, hasScriptStep, waitingStep !== undefined, input.herDayEnds === true);
   const teases = teaseSaid(tease, farewell, asking, waitingStep !== undefined, complaint);
   const insulted = brief?.risks.includes('insult') === true;
-  // The end of an evening he took to its end (méthode § 2.5): debrief, rendezvous, goodnight, then asleep.
+  const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
+  // The end of an evening he took to its end: debrief, rendezvous, goodnight, then asleep.
   const latestRun = input.scripts?.latest ?? null;
   const afterglow = afterglowMove({
     now: situation.now,
@@ -406,12 +407,12 @@ export function decideTurn(
       care ||
       trapped ||
       complaint ||
+      moreTonight ||
       saleTrouble !== undefined ||
       hasScriptStep ||
       (brief?.risks.length ?? 0) > 0 ||
       brief?.intent === 'distress',
   });
-  const moreTonight = asksMoreTonight(brief, offer, hasScriptStep, input.scripts?.latest);
   const customAllowed =
     brief !== undefined &&
     offer !== undefined &&

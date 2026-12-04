@@ -24,6 +24,7 @@ import { helpBubble } from '../../domain/care';
 import { DEFAULT_GUARD_SETTINGS } from '../../domain/guards';
 import type { Protection } from '../../domain/hold';
 import type { ScriptRun } from '../../domain/script-run';
+import { AFTERGLOW_HINTS, AFTERGLOW_HIS_GOODNIGHT_HINT, NOT_SHOWN_YET_HINT } from '../../domain/turn-texts';
 import { FRENCH_ONLY, NO_EMOJI_HINT } from '../compose';
 import {
   createDraftComposer,
@@ -3787,9 +3788,7 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
         deps(sent),
       );
       await draftComposer.compose({ ...free(INPUT), scriptRun: waiting });
-      expect(seen.voiceInputs?.[0]?.brief.toneHints).toContain(
-        'ne parle d’aucun geste que ses médias ne lui ont pas encore montré',
-      );
+      expect(seen.voiceInputs?.[0]?.brief.toneHints).toContain(NOT_SHOWN_YET_HINT);
     });
 
     it('gauges him on her third message since the run started, and not on her second', async () => {
@@ -4882,6 +4881,78 @@ describe('createDraftComposer, the sexting calibrated by the creator (Charles 26
       expect(
         hints(more.seen).some((hint) => hint.startsWith('il insiste pour avoir quelque chose en plus')),
       ).toBe(true);
+    });
+  });
+
+  describe('after an evening he took to its end (avenants du 04/12)', () => {
+    const ended = new Date('2026-10-17T09:30:00Z');
+    const doneRun = {
+      scriptRef: 'script-demo',
+      status: 'bought_out' as const,
+      steps: [
+        {
+          stepIndex: 0,
+          kind: 'paid' as const,
+          outcome: 'bought' as const,
+          priceMinor: 1_500,
+          sentAt: ended,
+          at: ended,
+        },
+      ],
+      ignoredMessages: 0,
+      startedAt: ended,
+      endedAt: ended,
+    };
+    // Her answers since the end, each followed by a word of his.
+    const after = (answers: number, text: string): AgentComposeInput => ({
+      ...INPUT,
+      scriptRun: doneRun,
+      history: [
+        ...INPUT.history,
+        ...Array.from({ length: answers }, (_, i) => [
+          {
+            direction: 'outbound' as const,
+            text: 'mmh',
+            at: new Date(ended.getTime() + (i * 2 + 1) * 60_000),
+          },
+          {
+            direction: 'inbound' as const,
+            text: i === answers - 1 ? text : 'oui',
+            at: new Date(ended.getTime() + (i * 2 + 2) * 60_000),
+          },
+        ]).flat(),
+      ],
+    });
+    const hintsAfter = async (answers: number, text: string, brief: Brief = BRIEF) => {
+      const { draftComposer, seen } = composer(
+        { brief },
+        undefined,
+        limitsOf(ADULT).limits,
+        deps(PACK_SOURCE, never),
+      );
+      await draftComposer.compose(after(answers, text));
+      return hints(seen);
+    };
+
+    it('debriefs, gives him a rendezvous, then says goodnight and goes to bed too', async () => {
+      expect(await hintsAfter(1, 't’es incroyable')).toContain(AFTERGLOW_HINTS.debrief);
+      expect(await hintsAfter(2, 'haha non que toi')).toContain(AFTERGLOW_HINTS.rendezvous);
+      expect(await hintsAfter(3, 'en noir')).toContain(AFTERGLOW_HINTS.goodnight);
+      expect(await hintsAfter(4, 't’es là ?')).toContain(AFTERGLOW_HINTS.asleep);
+    });
+
+    it('thanks him and goes to bed when he says goodnight first', async () => {
+      const night: Brief = { ...BRIEF, desireSignals: ['says_goodnight'] };
+      expect(await hintsAfter(1, 'bonne nuit toi', night)).toContain(AFTERGLOW_HIS_GOODNIGHT_HINT);
+    });
+
+    it('keeps none of it when something else leads: a complaint, a risk', async () => {
+      const complains: Brief = { ...BRIEF, intent: 'complaint', action: 'reply' };
+      const sad: Brief = { ...BRIEF, risks: ['distress'] };
+      for (const brief of [complains, sad]) {
+        const said = await hintsAfter(1, 'bof', brief);
+        expect(Object.values(AFTERGLOW_HINTS).some((hint) => said.includes(hint))).toBe(false);
+      }
     });
   });
 });

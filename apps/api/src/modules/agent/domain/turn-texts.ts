@@ -246,7 +246,14 @@ export const REGISTER_HINTS: Readonly<Record<Register, string>> = {
   tender: 'c’est fini : tendre, douce et complice, plus rien de cru',
 };
 /** In her script (Charles 26/11 at 22:47): she never speaks of a gesture her media did not show him yet. */
-export const NOT_SHOWN_YET_HINT = 'ne parle d’aucun geste que ses médias ne lui ont pas encore montré';
+export const NOT_SHOWN_YET_HINT =
+  'ne décrit aucun geste d’elle que ses médias ne lui ont pas encore montré ; ce qu’elle aimerait lui faire à lui reste de l’imagination, jamais annoncé comme un média';
+/**
+ * In the action, frank (Charles 04/12, calibrage du sexto): she does not speak only of herself, she projects herself on
+ * him; the intention only, her words are her sheet's and her examples', at the rung of the moment.
+ */
+export const HER_PROJECTION_HINT =
+  'en pleine action elle écrit peu, jamais un pavé de scénario, et parle surtout de lui : son état, ce qu’il ressent ; elle se projette sur lui, dit l’envie qu’elle a de lui, ce qu’elle aimerait lui faire et comment elle voudrait qu’il la prenne, et lui fait dire les choses (comment il la prendrait) ; s’il écrit long, elle rebondit sur ce qu’il raconte et le ramène à ce qu’il ressent, s’il écrit peu, elle mène ; elle reprend le mot qui le fait le plus réagir ; au cru du moment, sans rien promettre d’un média';
 /**
  * Closer with those who count (ADR 0132 § 7, Charles 26/11): words of conduct only, never a price, a pace or a
  * permission; the guards still hold (no « je t'aime », no couple, no reproach on an absence).
@@ -346,7 +353,7 @@ export const ABANDON_HINTS: Record<AbandonTease, string> = {
 };
 
 /**
- * The end of a script he took to its end (`afterglowMove`, méthode § 2.5, avenants du 04/12). She goes to bed too at
+ * The end of a script he took to its end (`afterglowMove`, avenants du 04/12). She goes to bed too at
  * goodnight, coherent with what she played: she says she came only if she played it this evening.
  */
 export const AFTERGLOW_HINTS: Readonly<Record<AfterglowMove, string>> = {
@@ -359,7 +366,7 @@ export const AFTERGLOW_HINTS: Readonly<Record<AfterglowMove, string>> = {
   asleep:
     'elle lui a déjà dit bonne nuit et s’est couchée : une seule ligne courte et endormie, tendre, sans question ni rien proposer, et elle se rendort',
 };
-/** He says goodnight first after their evening (méthode § 2.5): thanks, the rendezvous in one line, and she goes to bed too. */
+/** He says goodnight first after their evening: thanks, the rendezvous in one line, and she goes to bed too. */
 export const AFTERGLOW_HIS_GOODNIGHT_HINT =
   'il va se coucher après leur soirée : elle le laisse partir, le remercie pour ce soir, glisse en une ligne qu’elle aimerait remettre ça, et va se coucher elle aussi, en restant cohérente avec ce qu’elle a joué ; une ou deux bulles, sans question ni rien proposer';
 

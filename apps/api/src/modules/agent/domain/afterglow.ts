@@ -2,7 +2,7 @@ import { REFUSAL_SESSION_MS } from './refusal';
 import type { ScriptRun } from './script-run';
 
 /**
- * The end of a script he took to its end (méthode § 2.5, avenants du 04/12): after the moment itself, she does not say
+ * The end of a script he took to its end (avenants du 04/12): after the moment itself, she does not say
  * goodnight at once. She debriefs a little (flatters him, teases him), then gives him a rendezvous (she would like to do
  * it again, and asks what he would like her to wear next time, nothing promised, no date), then says goodnight with a
  * thank you and goes to bed herself. Past that, if he writes the same night, one sleepy line. Code holds the order, one
