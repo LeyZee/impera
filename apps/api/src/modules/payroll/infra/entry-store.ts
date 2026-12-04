@@ -16,6 +16,7 @@ import {
   eq,
   lockMemberPeriod,
   lockPayrollClose,
+  memberInReach,
   schema,
   sql,
   withMember,
@@ -360,6 +361,11 @@ export function createDrizzlePayrollEntryStore(
       withMember(db, actor.userId, async (tx, scope) => {
         const reader = await readerOf(tx, actor.userId, scope);
         assertWritesPayOf(reader, body.memberId);
+        // An active manager penalises the chatters of his own creators only (Charles, 04/12/2026): another one is
+        // answered as a member that does not exist.
+        if (scope === 'agency' && !(await memberInReach(tx, actor.userId, body.memberId))) {
+          throw new TeamMemberNotFound();
+        }
         const fixed = body.amount.kind === 'fixed' ? body.amount.amountMinor : null;
         const bps = body.amount.kind === 'percent' ? body.amount.bps : null;
         const replay = async () => {
@@ -421,6 +427,10 @@ export function createDrizzlePayrollEntryStore(
         const penalty = penaltyOfRow(found);
         const reader = await readerOf(tx, actor.userId, scope);
         assertWritesPayOf(reader, penalty.memberId);
+        // Nor does he cancel one on a member out of his reach: as if it did not exist.
+        if (scope === 'agency' && !(await memberInReach(tx, actor.userId, penalty.memberId))) {
+          throw new PenaltyNotFound();
+        }
         const member = await memberOn(tx, reads, penalty.memberId, penalty.fromPeriod);
         // Nor does a manager cancel the penalty the owner gave another manager.
         assertPenalises(reader, member);
