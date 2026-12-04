@@ -11,7 +11,7 @@
   min-width: 0;
 }
 /* A received exchange breathes under the bar of choices, as the week's sum does (L03-05). */
-.sc-stack > .cal-bar + .sc-answers {
+.sc-stack > .sc-answers:not(:first-child) {
   margin-top: var(--nv-space-5);
 }
 /* What waits for him on a fold, in the amber of « À faire » (L03-06). */
