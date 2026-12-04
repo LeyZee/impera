@@ -331,6 +331,8 @@ function Line({ line, dated }: { line: CreatorEarningsLine; dated: boolean }): J
               <span className="vt-path__key" aria-hidden="true" />
               {step.label}
               <span className="nv-num">
+                {/* The same signs as the period's path: what goes elsewhere with « − », hers bare (L04-21). */}
+                {step.part === 'creator' ? '' : '−'}
                 {stepAmount(step.minor, line.currency)}
                 {step.part === 'creator' && line.shareOfNetBp !== null
                   ? ` · ${shareText(line.shareOfNetBp)} du net`
