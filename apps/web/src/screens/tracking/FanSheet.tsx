@@ -5,11 +5,12 @@ import { DesireSheet } from './Desire';
 import { FanLimits, useFanFlags } from './FanLimits';
 import { useFanKyc } from './FanToLearn';
 import { FragileProposal, useFragileTodo } from './FragileProposal';
+import { AGE_DISPUTED_LABEL } from './age-badge';
 import { FanFlagsRefused } from './api';
 import { FanCard } from './card/FanCard';
 import { useFanCard } from './card/api';
 import { toCheckCount } from './card/model';
-import { AGE_DISPUTED_LABEL, alertsOf, sheetSummary, type SheetFacts } from './flags-model';
+import { alertsOf, sheetSummary, type SheetFacts } from './flags-model';
 import { DESIRE_BAND_EMOJIS } from './view';
 
 import { DESIRE_BAND_LABELS } from '@/agent/desire';

@@ -775,9 +775,12 @@ function Row({
   const name = conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName;
   const line = subline(conversation, now);
   const situation = rowSituation(conversation, selfScope, stopped);
-  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest.
-  const says =
-    hand === 'yours'
+  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest. His age is
+  // said in the reader's badge, tint included, in every group (Design, 04/12).
+  const ageSaid = conversation.ageState !== null || conversation.ageMuted;
+  const says = ageSaid
+    ? 'pill'
+    : hand === 'yours'
       ? saidByGroup
         ? null
         : 'pill'

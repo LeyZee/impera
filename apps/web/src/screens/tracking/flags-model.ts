@@ -4,9 +4,12 @@ import {
   ApiErrorSchema,
   MINOR_REPORTED,
   SPENDING_LIMIT_MAX_MINOR,
+  type AgeState,
   type FanFlags,
   type SalesFreezeReason,
 } from '@impera/contracts';
+
+import { AGE_DISPUTED_LABEL } from './age-badge';
 
 import { withFirstOfMonth } from '@/scheduling/time';
 
@@ -234,22 +237,11 @@ export interface FanAlert {
   readonly text: string;
 }
 
-/** The word for his disputed age, the same on the reader's badge, the sheet's band and its summary (Design, 04/12). */
-export const AGE_DISPUTED_LABEL = 'Âge contesté';
-
-/**
- * The reader's badge while his age waits on a person (ADR 0178), in the sheet's words (Design, 04/12): « Âge contesté »
- * in red under a strong suspicion or once « Bloquer et signaler » is decided, « Âge à vérifier » in amber for a mere
- * doubt, « Bloqué et signalé » in plain ink once nothing waits. `null` when his age stops nobody.
- */
-export function ageBadgeOf(
-  flags: FanFlags,
-): { readonly label: string; readonly tone: 'bad' | 'warn' | 'done' } | null {
-  if (isReported(flags)) return { label: 'Bloqué et signalé', tone: 'done' };
-  if (flags.minorReport !== undefined || ageTone(flags) === 'bad')
-    return { label: AGE_DISPUTED_LABEL, tone: 'bad' };
-  if (isAgeDisputed(flags)) return { label: 'Âge à vérifier', tone: 'warn' };
-  return null;
+/** Where his age stands (ADR 0178), read from his limits: `null` when it stops nobody (Design, 04/12). */
+export function ageStateOf(flags: FanFlags): AgeState | null {
+  if (isReported(flags)) return 'reported';
+  if (flags.minorReport !== undefined || ageTone(flags) === 'bad') return 'disputed';
+  return isAgeDisputed(flags) ? 'doubt' : null;
 }
 
 /**

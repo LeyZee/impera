@@ -51,6 +51,11 @@ export const SendingStopSchema = z.object({
 });
 export type SendingStop = z.infer<typeof SendingStopSchema>;
 
+/** Where a fan's age stands, as his conversation's line and the reader's badge say it (ADR 0178, Design 04/12). */
+export const AGE_STATES = ['doubt', 'disputed', 'reported'] as const;
+export const AgeStateSchema = z.enum(AGE_STATES);
+export type AgeState = z.infer<typeof AgeStateSchema>;
+
 /** Who holds a conversation, said to the person reading it: him, or another person (EQ-13). */
 export const ConversationHolderSchema = z.enum(['you', 'other']);
 export type ConversationHolder = z.infer<typeof ConversationHolderSchema>;
@@ -82,6 +87,12 @@ export const ConversationSummarySchema = z.object({
    * la main » (Design, recette 04/12). False from an older server.
    */
   ageMuted: z.boolean().default(false),
+  /**
+   * Where his age stands, for the words of his line and of the reader's badge (Design, recette 04/12): `doubt` (a doubt,
+   * or his limits unreadable), `disputed` (a strong suspicion, or « Bloquer et signaler » decided), `reported` (blocked
+   * and reported); `null` when his age stops nobody. Null from an older server.
+   */
+  ageState: AgeStateSchema.nullable().default(null),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
 

@@ -1842,6 +1842,21 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     expect(quiet.querySelector('.nv-status')).toBeNull();
   });
 
+  it('says his age on his line in the reader’s word and tint: « Âge contesté » in red (Design, 04/12)', async () => {
+    serve({
+      ...ONE,
+      conversations: {
+        [LEA.id]: {
+          items: [conversation('1', { state: 'human', ageMuted: true, ageState: 'disputed' })],
+          nextCursor: null,
+        },
+      },
+    });
+    renderPage();
+    const pill = await screen.findByText('Âge contesté', { selector: '.nv-convo__side .nv-status' });
+    expect(pill.className).toContain('tr-status--danger');
+  });
+
   it('says in the reader that nobody will answer him, and offers to take the hand (CHAT-25, PRO-03)', async () => {
     serve({
       ...fanWaiting,

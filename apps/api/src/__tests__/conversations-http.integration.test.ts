@@ -353,6 +353,15 @@ describe('/v1/conversations', () => {
         .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
         .items.find((one) => one.id === id)?.ageMuted;
     expect(await listed()).toBe(true);
+    // And in the reader's word: a doubt, then a strong suspicion read as disputed (Design, 04/12).
+    const stateListed = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((one) => one.id === id)?.ageState;
+    expect(await stateListed()).toBe('doubt');
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy', strong: true } });
+    expect(await stateListed()).toBe('disputed');
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
     // Nobody takes the hand to write to him, the owner no more than a chatter.
     const taken = await call(
       'POST',
