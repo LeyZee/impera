@@ -26,7 +26,7 @@ export function Vitrine(): JSX.Element {
       <h1 className="dsv-h1">Vitrine du design system</h1>
 
       <section className="dsv-band" aria-labelledby="dsv-text">
-        <h2 id="dsv-text" className="dsv-h2">
+        <h2 id="dsv-text" className="nv-h2">
           Texte : 7 tailles
         </h2>
         {TEXT_SIZES.map((size) => (
@@ -37,7 +37,7 @@ export function Vitrine(): JSX.Element {
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-tones">
-        <h2 id="dsv-tones" className="dsv-h2">
+        <h2 id="dsv-tones" className="nv-h2">
           Couleur : un sens chacune
         </h2>
         <div className="dsv-row">
@@ -50,7 +50,7 @@ export function Vitrine(): JSX.Element {
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-buttons">
-        <h2 id="dsv-buttons" className="dsv-h2">
+        <h2 id="dsv-buttons" className="nv-h2">
           Boutons
         </h2>
         <div className="dsv-row">
@@ -70,7 +70,7 @@ export function Vitrine(): JSX.Element {
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-editor">
-        <h2 id="dsv-editor" className="dsv-h2">
+        <h2 id="dsv-editor" className="nv-h2">
           Barre d'éditeur
         </h2>
         {STATES.map((state) => (
@@ -96,7 +96,7 @@ export function Vitrine(): JSX.Element {
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-empty">
-        <h2 id="dsv-empty" className="dsv-h2">
+        <h2 id="dsv-empty" className="nv-h2">
           État vide
         </h2>
         <div className="dsv-frame">
@@ -114,7 +114,7 @@ export function Vitrine(): JSX.Element {
       </section>
 
       <section className="dsv-band" aria-labelledby="dsv-icons">
-        <h2 id="dsv-icons" className="dsv-h2">
+        <h2 id="dsv-icons" className="nv-h2">
           Dictionnaire d'icônes
         </h2>
         <ul className="dsv-icons">

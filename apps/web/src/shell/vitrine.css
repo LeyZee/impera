@@ -13,12 +13,6 @@
   line-height: var(--nv-text-title-1-leading);
   font-weight: 600;
 }
-.dsv-h2 {
-  margin: 0 0 var(--nv-space-4);
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 600;
-}
 .dsv-band {
   display: flex;
   flex-direction: column;
