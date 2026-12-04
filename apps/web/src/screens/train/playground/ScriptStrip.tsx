@@ -12,6 +12,7 @@ const STATUS_LABELS: Readonly<Record<PlaygroundScriptRun['status'], string>> = {
   refused: 'refusé',
   stalled: 'arrêté, sans réponse',
   closed_by_human: 'repris à la main',
+  no_branch: 'arrêté, aucune branche pour lui',
 };
 
 const KIND_LABELS = { free: 'Offerte', paid: 'Payante', bridge: 'Pont' } as const;
