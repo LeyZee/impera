@@ -199,11 +199,19 @@
   .st-wbar {
     flex-wrap: wrap;
   }
+  /* On a phone: back and state, then the name, then « Structure de départ » with « Enregistrer ». */
   .st-wbar__name {
-    order: 3;
+    order: 2;
     flex-basis: 100%;
   }
   .st-wbar__state {
+    margin-left: auto;
+  }
+  .st-wbar__starter,
+  .st-wbar__save {
+    order: 3;
+  }
+  .st-wbar__save {
     margin-left: auto;
   }
 }

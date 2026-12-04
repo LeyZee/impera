@@ -288,7 +288,7 @@ export function Workshop({
         )}
         <button
           type="button"
-          className="nv-btn nv-btn--neon nv-btn--sm"
+          className="nv-btn nv-btn--neon nv-btn--sm st-wbar__save"
           disabled={saving || (!dirty && basedOn !== null)}
           aria-busy={saving}
           onClick={() => void save()}
