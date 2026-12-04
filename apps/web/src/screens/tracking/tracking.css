@@ -954,7 +954,8 @@
   flex-grow: 1.6;
 }
 /* While retouching, the labels are longer (« Envoyer la retouche », « Annuler la retouche »): the send takes its own
- * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11). */
+ * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11).
+ * « Copier pour Reveal », when sending is cut, takes the same layout (recette 04/12, L03-23, phone). */
 .tr-draft .nv-draft-panel__actions.tr-draft__actions--editing {
   flex-wrap: wrap;
 }

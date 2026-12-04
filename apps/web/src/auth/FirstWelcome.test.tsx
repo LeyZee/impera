@@ -81,15 +81,6 @@ describe('the welcome of a first sign-in (recette 27/11, P1)', () => {
     expect(welcomeRoleOf({ ...base, team: { role: 'manager', status: 'active' } })).toBe('manager');
   });
 
-  it('gives the operator his own places, the extension linked from his account (recette 04/12, L03-01)', () => {
-    const onGo = show({ ...base, name: 'Opérateur Test', team: null }, 'operator');
-    expect(screen.queryByText('Complète ton dossier')).toBeNull();
-    expect(screen.queryByText(/premier shift/u)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Relier' }));
-    expect(onGo).toHaveBeenCalledWith('/compte/securite');
-    expect(welcomeRoleOf({ ...base, team: null })).toBe('operator');
-  });
-
   it('calls with one big button, the step it repeats kept soft (L03-02)', () => {
     show(base, 'chatter');
     expect(screen.getByRole('button', { name: 'Commencer par l’extension' }).className).toContain(

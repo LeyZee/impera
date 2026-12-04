@@ -873,7 +873,7 @@ function DraftPanel({
             </p>
           )}
           <div
-            className={`nv-draft-panel__actions${step === 'editing' ? ' tr-draft__actions--editing' : ''}`}
+            className={`nv-draft-panel__actions${step === 'editing' || !sendable ? ' tr-draft__actions--editing' : ''}`}
           >
             {sendable ? null : (
               <button
