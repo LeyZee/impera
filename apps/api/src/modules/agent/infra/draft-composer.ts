@@ -528,6 +528,7 @@ async function scriptsInput(deps: DraftComposerDeps, input: AgentComposeInput): 
     history: null,
     latest: input.scriptRun ?? null,
     countsHisMessage: (input.waited ?? 0) === 0,
+    spentMinor: input.fan.spentMinor,
     pricing: {
       biggestPurchaseMinor: input.fan.biggestPurchaseMinor ?? null,
       ...(input.fan.staircase !== undefined && { setting: input.fan.staircase }),
