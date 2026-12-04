@@ -60,6 +60,9 @@ export const HAND_TITLES: Readonly<Record<Hand, string>> = {
   quiet: 'Rien à faire',
 };
 
+/** The hand the code took from Lyah and no person took yet (recette L02-13). */
+export const NOBODY_ANSWERS = 'Personne ne répond';
+
 /** Where a conversation stands for the person reading, in a word, and the pill that says it. */
 export interface Situation {
   readonly hand: Hand;
@@ -84,7 +87,9 @@ export function situationOf(
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };
-    const theirs = selfScope && conversation.heldBy === 'other';
+    // A handoff nobody took: no human answers him yet, never « Un humain répond » (recette L02-13).
+    if (conversation.heldBy === null) return { hand: 'yours', label: NOBODY_ANSWERS, pill };
+    const theirs = selfScope;
     return { hand: theirs ? 'quiet' : 'yours', label: STATE_LABELS[state], pill };
   }
   if (state === 'error') return { hand: 'yours', label: 'Pas parti', pill };
