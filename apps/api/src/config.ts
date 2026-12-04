@@ -131,6 +131,8 @@ const configSchema = z
     INVOICES_COPY_S3_ENDPOINT: optionalValue,
     INVOICES_COPY_S3_REGION: optionalValue,
     INVOICES_COPY_S3_BUCKET: optionalValue,
+    /** Record upload sizes for the offline storage budget projection. */
+    STORAGE_BUDGET_OBSERVE: optionalValue,
     INVOICES_COPY_S3_ACCESS_KEY_ID: optionalValue,
     INVOICES_COPY_S3_SECRET_ACCESS_KEY: optionalValue,
     /**
