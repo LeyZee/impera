@@ -1183,6 +1183,14 @@ body {
   z-index: 1;
   color: var(--nv-ink-faint);
 }
+/* The open tab's key comes inside its pill, after the word, in the pill's own ink (avis Design du 04/12): on the light
+   (Nuit) or dark (Jour) pill a corner key was not read. */
+.cp-tab[aria-selected='true'] .cp-tab__key {
+  position: static;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .cp-tab {
     transition: none;

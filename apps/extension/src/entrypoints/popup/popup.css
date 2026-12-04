@@ -712,7 +712,11 @@ body {
 .pp-address--changed:hover {
   color: var(--nv-warning);
 }
-/* Another CRM: its whole address on its own line, the way back under it (recette du 04/12, L11-07). */
+/* Another CRM: its whole address on its own line, the way back under it (recette du 04/12, L11-07); the version keeps the
+   address's line, on its baseline (avis Design du 04/12). */
+.pp-foot:has(.pp-foot__where--changed) {
+  align-items: baseline;
+}
 .pp-foot__where--changed {
   flex-direction: column;
   align-items: flex-start;
