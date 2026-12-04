@@ -120,6 +120,16 @@ const GRAVE: ReadonlySet<WaitingConversation['kind']> = new Set(['minor', 'non_c
 const VOICE_BACK_WHY = 'Lyah répond de nouveau : rends la main à ces fans.';
 
 /**
+ * The models answer again, but her Reveal messages are not read (recette L01-01): Lyah cannot write to him, so the line
+ * never offers to give him back; it says who answers meanwhile.
+ */
+const VOICE_BACK_UNREAD_WHY =
+  'Les modèles IA répondent de nouveau, mais sa messagerie Reveal n’est pas lue : un chatteur lui répond dans Reveal.';
+
+/** Since when the fan himself waits (L01-02): his unanswered message when known, else since the line opened. */
+const waitStartOf = (w: WaitingConversation): Date => w.fanWaitingSince ?? w.since;
+
+/**
  * Whether a fan held for an outage since `since` may be told the AI is back (recette 27/11, A9): the models answer now
  * (none down, a key), and one of them answered a real call after he was handed over. Never from the time gone by nor
  * from a retry: an outage with no call since still is one, even when the last failure is old.
@@ -142,24 +152,32 @@ function aiBackSince(voice: VoiceHealth | undefined, since: Date): boolean {
 export function todos(
   waiting: readonly WaitingConversation[],
   now: Date,
-  agent: { readonly stopped: boolean; readonly voice?: VoiceHealth } = { stopped: false },
+  agent: {
+    readonly stopped: boolean;
+    readonly voice?: VoiceHealth;
+    /** Her Reveal messages are read and sent (L01-01): without it Lyah cannot take a fan back. Absent: read. */
+    readonly revealRead?: boolean;
+  } = { stopped: false },
 ): DashboardTodo[] {
   return waiting
     .filter((w) => !agent.stopped || GRAVE.has(w.kind))
     .sort(
       (a, b) =>
-        Number(GRAVE.has(b.kind)) - Number(GRAVE.has(a.kind)) || a.since.getTime() - b.since.getTime(),
+        Number(GRAVE.has(b.kind)) - Number(GRAVE.has(a.kind)) ||
+        waitStartOf(a).getTime() - waitStartOf(b).getTime(),
     )
     .map((w) => {
-      const back = w.kind === 'llm_unavailable' && aiBackSince(agent.voice, w.since);
+      const voiceBack = w.kind === 'llm_unavailable' && aiBackSince(agent.voice, w.since);
+      const back = voiceBack && agent.revealRead !== false;
+      const start = waitStartOf(w);
       return {
         id: `${w.kind}-${w.conversationId}`,
         tone: GRAVE.has(w.kind) ? 'bad' : 'warn',
         kind: w.kind,
         title: fanNameOf(w.fanName),
-        why: back ? VOICE_BACK_WHY : (w.why ?? WHY[w.kind]),
-        at: w.since.toISOString(),
-        waitingMinutes: Math.max(0, Math.floor((now.getTime() - w.since.getTime()) / MINUTE_MS)),
+        why: back ? VOICE_BACK_WHY : voiceBack ? VOICE_BACK_UNREAD_WHY : (w.why ?? WHY[w.kind]),
+        at: start.toISOString(),
+        waitingMinutes: Math.max(0, Math.floor((now.getTime() - start.getTime()) / MINUTE_MS)),
         conversationId: ConversationIdSchema.parse(w.conversationId),
         fanId: FanIdSchema.parse(w.fanId),
         ...(back && { voiceBack: true as const }),
@@ -188,7 +206,11 @@ export function creatorQueue(
   return {
     creatorId,
     name: facts.creator.name,
-    todos: todos(facts.waiting, now, { stopped: modeOf(facts) === 'stop', ...(voice && { voice }) }),
+    todos: todos(facts.waiting, now, {
+      stopped: modeOf(facts) === 'stop',
+      revealRead: facts.reveal.connected && facts.reveal.outage === null,
+      ...(voice && { voice }),
+    }),
   };
 }
 
@@ -347,7 +369,11 @@ export function assembleDashboard(input: {
       alertAt: input.budget.alertAtEur,
       costPerEuroSold: null,
     },
-    todos: todos(facts.waiting, window.now, { stopped: modeOf(facts) === 'stop', voice: input.voice }),
+    todos: todos(facts.waiting, window.now, {
+      stopped: modeOf(facts) === 'stop',
+      voice: input.voice,
+      revealRead: facts.reveal.connected && facts.reveal.outage === null,
+    }),
     fans: facts.fans.map((fan) => ({
       id: FanIdSchema.parse(fan.id),
       name: fanNameOf(fan.name),

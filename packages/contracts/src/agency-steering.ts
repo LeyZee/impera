@@ -40,6 +40,11 @@ export const SteeringDailySchema = z.strictObject({
   days: z.array(z.strictObject({ day: isoDay, revenueMinor: minor })),
   /** The average of the seven days before today. */
   averageMinor: minor,
+  /**
+   * Creators left out because they have no objective this month while others do (L01-51): their sales are not in
+   * these figures, the screen says so. 0 when every creator has one, or none does.
+   */
+  creatorsWithoutObjective: count,
 });
 export type SteeringDaily = z.infer<typeof SteeringDailySchema>;
 

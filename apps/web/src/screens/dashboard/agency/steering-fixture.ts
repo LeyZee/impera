@@ -27,6 +27,7 @@ export const STEERING: AgencySteering = AgencySteeringSchema.parse({
     projectedMinor: 27_300,
     days: REVENUES.map((revenueMinor, i) => ({ day: day(29 - i), revenueMinor })),
     averageMinor: 31_000,
+    creatorsWithoutObjective: 0,
   },
   traffic: {
     newSubscribers: 1_640,

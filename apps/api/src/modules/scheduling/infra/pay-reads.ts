@@ -26,7 +26,10 @@ import { reportSource } from './rows';
  * the accounts' rules, pay gets these functions through the module's `index.ts`, never the tables.
  */
 
-/** A validated report as pay counts it: its amount, and the rules of its account for the period it was made in. */
+/**
+ * A validated report as pay counts it: its amount, and the rules of its account for the period it was made in, with
+ * the VAT the platform read on that fortnight in place of the rules' own when it read one (L01-16).
+ */
 export interface ValidatedReportForPay {
   readonly id: ShiftReportId;
   readonly memberId: TeamMemberId;
@@ -52,15 +55,31 @@ const RowSchema = z.object({
 
 /** The validated reports made for `upTo` or an earlier period that the transaction reads. */
 async function validatedReports(tx: Transaction, upTo: PayPeriod): Promise<ValidatedReportForPay[]> {
+  // The VAT is the one the platform read on the account's sales of the report's fortnight (Charles, 04/12, L01-16):
+  // what it took off the price the fans paid, over what was left, as `observedVatBps` says it to the owner. The rules'
+  // VAT is the fallback, for a fortnight where the platform read no sale in the report's currency. The fortnight's days
+  // are taken in UTC: a sale at the edge only moves a sample of a rate, never a sum.
   const result = await tx.execute(sql`
     select r.id, r.member_id, r.platform_account_id, r.period::text as period, r.amount_minor, r.currency,
-      rules.vat_bps, rules.platform_fee_bps
+      coalesce(read.vat_bps, rules.vat_bps) as vat_bps, rules.platform_fee_bps
     from shift_reports r
     left join lateral (
       select a.vat_bps, a.platform_fee_bps from account_pay_rules a
       where a.platform_account_id = r.platform_account_id and a.from_period <= r.period
       order by a.from_period desc limit 1
     ) rules on true
+    left join lateral (
+      select case when sum(s.gross_excl_vat_minor) > 0
+                   and sum(s.gross_incl_vat_minor) >= sum(s.gross_excl_vat_minor)
+                  then round((sum(s.gross_incl_vat_minor) - sum(s.gross_excl_vat_minor)) * 10000.0
+                             / sum(s.gross_excl_vat_minor))::int end as vat_bps
+      from platform_sales s
+      where s.platform_account_id = r.platform_account_id and s.currency = r.currency and s.event = 'sale'
+        and s.occurred_at >= r.period::timestamp at time zone 'UTC'
+        and s.occurred_at < (case when extract(day from r.period) = 1 then r.period + 15
+                                  else (date_trunc('month', r.period) + interval '1 month')::date end)::timestamp
+                            at time zone 'UTC'
+    ) read on true
     where r.status = 'validated' and r.period <= ${upTo}
     order by r.id`);
   return result.rows.map((raw) => {
