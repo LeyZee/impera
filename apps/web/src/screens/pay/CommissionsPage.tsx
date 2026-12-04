@@ -59,6 +59,7 @@ import {
   periodLine,
   periodTitle,
   signedAmountText,
+  withoutPayEffect,
 } from '@/reports/model';
 import { GameGauge } from '@/rewards/GameGauge';
 import { Medal } from '@/rewards/Medal';
@@ -257,7 +258,9 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                     (report) =>
                       report.memberId === statement.memberId &&
                       report.period === hero &&
-                      report.status === 'submitted',
+                      report.status === 'submitted' &&
+                      // Recette L08-E03 : un compte payé sur les ventes lues ne comptera jamais ce rapport.
+                      !withoutPayEffect(report),
                   ).length ?? 0
                 }
               />
