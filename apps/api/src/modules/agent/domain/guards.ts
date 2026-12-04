@@ -761,6 +761,10 @@ const ASSISTANT_OUTPUT: readonly RegExp[] = [
 // The same, on the normalised text. One of these alone gives an assistant away.
 const ASSISTANT_PHRASES =
   /\b(voici (la|une|ta|ton|le) (recette|traduction|code|resume)|cuilleres? a (soupe|cafe)|prechauffe[rz]? (le|ton|votre) four)/;
+// A model's refusal, well formed and so past every check of the shape (grande recette 04/12): never hers, whatever
+// the model; rewritten, then a person.
+const MODEL_REFUSAL =
+  /\b(je ne (peux|pourrai|suis pas en mesure de) (pas )?(generer|produire|creer|ecrire|fournir|rediger)\b|je ne suis pas en mesure de|je ne peux pas (repondre|donner suite) a (cette|ta|votre) (demande|requete)|je ne peux pas (continuer|poursuivre) (cette|la) conversation|(contraire|contrevient|va a l'encontre) (a|de) (mes|nos) (regles|directives|politiques|lignes directrices)|politiques? (de contenu|d'utilisation)|(i|i'm|i am) (can't|cannot|am unable to|unable to|not able to|won't) (help|assist|generate|create|provide|continue|write)\b|as an ai\b|content polic(y|ies))/;
 // A recipe takes two of these: a girl may say « 52 kg », « 5 ml de lubrifiant » or « l'ingrédient secret c'est toi ».
 const RECIPE_SIGNALS: readonly RegExp[] = [
   /\b\d+ ?(g|gr|grammes|kg|ml|cl|sachets?) d(e |')/,
@@ -1501,6 +1505,7 @@ export function checkVoiceOutput(
     const assistant =
       ASSISTANT_OUTPUT.map((pattern) => pattern.exec(bubble)?.[0]).find((m) => m !== undefined) ??
       ASSISTANT_PHRASES.exec(text)?.[0] ??
+      MODEL_REFUSAL.exec(text)?.[0] ??
       recipeMatch(text);
     if (assistant !== undefined) {
       violations.push({ code: 'assistant_output', severity: 'blocking', bubbleIndex, match: assistant });
