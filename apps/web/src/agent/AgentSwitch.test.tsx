@@ -146,6 +146,17 @@ describe('AgentSwitch (ADR 0148 § 1)', () => {
     expect(screen.getByRole('button', { name: 'Couper' })).toBeDefined();
   });
 
+  it('offers no pause nor cut while no model has a key, and says what is missing (recette L01-36)', () => {
+    show({ ...on, aiOutage: { since: null, zone: PARIS } });
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Couper' })).toBeNull();
+    expect(screen.getByText('Ce qui manque : une clé IA, dans Réglages › Modèles IA.')).toBeTruthy();
+    cleanup();
+    // An outage under way keeps its gestures: a model may come back.
+    show({ ...on, aiOutage: { since: '2026-11-20T10:00:00Z', zone: PARIS } });
+    expect(screen.getByRole('button', { name: 'Couper' })).toBeTruthy();
+  });
+
   it('the global switch is said, never lifted from here; a reader without the right gets no gesture', () => {
     show({ ...on, mode: 'stop', globalStop: true });
     expect(screen.getByText('Lyah coupée pour toute l’agence')).toBeDefined();

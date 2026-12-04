@@ -47,6 +47,9 @@ export function AgentSwitch({
     state.kind === 'drafts_off' ||
     state.kind === 'outage';
   const stopped = state.kind === 'paused' || state.kind === 'off';
+  // No model reachable for want of a key (an outage with no start, L01-36): pausing or cutting an agent that cannot
+  // run means nothing; the switch says what is missing instead.
+  const keyMissing = state.kind === 'outage' && input.aiOutage?.since === null;
   const choices = pauseChoices(zone, now, state.kind === 'out' ? (input.hoursNow?.changesAt ?? null) : null);
 
   return (
@@ -64,7 +67,12 @@ export function AgentSwitch({
           )}
         </span>
       </p>
-      {state.kind === 'global' || readOnly ? null : (
+      {keyMissing && !readOnly ? (
+        <p className="ai-switch__detail ai-switch__missing">
+          Ce qui manque : une clé IA, dans Réglages › Modèles IA.
+        </p>
+      ) : null}
+      {state.kind === 'global' || readOnly || keyMissing ? null : (
         <div className="ai-switch__actions">
           {running ? (
             <>
