@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import {
   TeamMemberStatusSchema,
   TeamRoleSchema,
@@ -28,10 +30,46 @@ export const SNAPSHOT_READ: TransactionConfig = {
   accessMode: 'read only',
 };
 
+/**
+ * What the request being served may do to the database (EQ-19). While the owner or a manager reads a member's screen
+ * (« Voir comme »), `readOnly` is set for the rest of the request: every transaction opened through a client of
+ * `createDbClient` then starts `READ ONLY`, on the app connection and on the service one alike, so Postgres refuses
+ * any write whatever the code that asks for it. Outside a request (a job, a script) there is no store and nothing
+ * changes.
+ */
+export interface RequestMode {
+  readOnly: boolean;
+}
+export const requestMode = new AsyncLocalStorage<RequestMode>();
+
+/** SQLSTATE of a write refused in a read-only transaction (`read_only_sql_transaction`). */
+export const READ_ONLY_TRANSACTION = '25006';
+
 export interface DbClient {
   readonly db: Database;
   readonly pool: Pool;
   close(): Promise<void>;
+}
+
+/** One query of the pool, alone in a read-only transaction: its result, or the refusal of Postgres. */
+async function readOnlyQuery(pool: Pool, args: readonly unknown[]): Promise<unknown> {
+  // The callback form has no place in a request: refused rather than run outside the guard.
+  if (args.some((arg) => typeof arg === 'function')) {
+    throw new Error('a read-only request sends its queries as promises');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('begin read only');
+    const run = client.query.bind(client);
+    const result: unknown = await Reflect.apply(run, client, [...args]);
+    await client.query('commit');
+    return result;
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /**
@@ -41,6 +79,24 @@ export interface DbClient {
 export function createDbClient(connectionString: string, options: PoolConfig = {}): DbClient {
   const pool = new Pool({ connectionString, max: 10, ...options });
   const db = drizzle(pool, { schema, casing: 'snake_case' });
+  // Every transaction of this client, whoever opens it (`withTenant`, `withMember`, `withAdmin`, a module's own),
+  // reads the request's mode first: read only, it cannot go back to read-write once a query has run.
+  const open = db.transaction.bind(db);
+  const guarded: Database['transaction'] = (fn, config) =>
+    open(async (tx) => {
+      if (requestMode.getStore()?.readOnly === true) await tx.execute(sql`set transaction read only`);
+      return fn(tx);
+    }, config);
+  db.transaction = guarded;
+  // A query sent outside any transaction goes straight to the pool: in a read-only request it runs in a read-only
+  // transaction of its own, so a write that skips `withMember` is refused like the others.
+  const direct = pool.query.bind(pool);
+  Object.defineProperty(pool, 'query', {
+    value: (...args: unknown[]): unknown =>
+      requestMode.getStore()?.readOnly === true
+        ? readOnlyQuery(pool, args)
+        : Reflect.apply(direct, pool, args),
+  });
   return { db, pool, close: () => pool.end() };
 }
 

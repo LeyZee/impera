@@ -21,6 +21,7 @@ const base = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
 const chatter: Me = {

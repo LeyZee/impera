@@ -37,6 +37,7 @@ import {
   Plug,
   Plus,
   RotateCcw,
+  ScanEye,
   Search,
   Settings,
   Shield,
@@ -117,6 +118,7 @@ export const ICONS = {
   settings: Settings,
   shown: Eye,
   hidden: EyeOff,
+  viewAs: ScanEye, // « Voir comme »: a member's screen read as he reads it, never anything else
   care: Heart,
   day: Sun,
   night: Moon,
