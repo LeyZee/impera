@@ -32,7 +32,8 @@ export function SuiviNav({ agency = false }: { agency?: boolean }): JSX.Element 
       items={
         agency
           ? [
-              { to: '/suivi', label: 'Fans' },
+              // Named as its section: « Fans » is only the list of her sheet (Charles, 04/12, L07-05).
+              { to: '/suivi', label: AGENCY_SUIVI },
               { to: '/suivi/conversations', label: screenLabel('/suivi/conversations') },
               { to: '/suivi/alertes', label: screenLabel('/suivi/alertes') },
             ]

@@ -1,5 +1,5 @@
 import type { Me } from '@impera/contracts';
-import { playLiquid, playOnce } from '@impera/design-system';
+import { playOnce } from '@impera/design-system';
 import { Link, Outlet, useLinkProps, useRouter, useRouterState } from '@tanstack/react-router';
 import {
   Fragment,
@@ -18,14 +18,17 @@ import { AppearanceChoice } from './AppearanceChoice';
 import { CreatorScope, scopesCreators } from './CreatorScope';
 import { MediaBlurToggle } from './MediaBlurToggle';
 import { NavIcon } from './NavIcon';
+import { NotificationBell } from './NotificationBell';
 import { RailCount } from './RailCount';
 import { RevealCutMark } from './RevealCutMark';
 import { keepTabInside } from './focus';
+import { SectionTitleProvider } from './layout';
 import { seesHerMedia } from './media-blur';
 import {
   documentTitle,
   FAMILY_LABELS,
   offRailSectionOf,
+  railLabel,
   railOf,
   sectionOf,
   securityPathOf,
@@ -109,15 +112,23 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   });
   const current = notFound ? null : sectionOf(pathname);
   // Notifications and the guides light Moi, which leads to them, in the rail and the phone's bar (CHA-26, CRE-28).
-  const lit = notFound ? null : (current ?? offRailSectionOf(pathname, rail));
+  // On a computer the notifications have their bell in the menu, lit on their page (L07-15).
+  const lit = notFound
+    ? null
+    : (current ??
+      (trimSlash(pathname) === '/notifications' ? '/notifications' : offRailSectionOf(pathname, rail)));
   const main = useRef<HTMLElement>(null);
   const shown = useRef(current);
 
   // The tab's title names the screen and its section, so that several open tabs read apart (NAV-12). Laid before the
   // screen's own effects: a screen that knows more (a creator's sheet, NAV-06) says it after, and is not overwritten.
   useLayoutEffect(() => {
-    document.title = documentTitle(pathname, current);
-  }, [pathname, current, rail.kind]);
+    document.title = documentTitle(
+      pathname,
+      current,
+      current === null ? undefined : railLabel(rail, current),
+    );
+  }, [pathname, current, rail]);
 
   // Another section chosen: the keyboard starts on its title, not back at the top of the rail (NAV-20).
   useEffect(() => {
@@ -181,13 +192,15 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
             <UserMenu account={account} onSignOut={onSignOut} />
           </RailNav>
           <GuidesBesideProvider user={user} pathname={pathname}>
-            <Stage
-              key={current ?? 'none'}
-              pathname={pathname}
-              stage={main}
-              scoped={scopesCreators(user)}
-              home={rail.home}
-            />
+            <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
+              <Stage
+                key={current ?? 'none'}
+                pathname={pathname}
+                stage={main}
+                scoped={scopesCreators(user)}
+                home={rail.home}
+              />
+            </SectionTitleProvider>
           </GuidesBesideProvider>
           {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
               already knows. */}
@@ -322,7 +335,6 @@ export function RailNav({
       first.current = false;
       return;
     }
-    playLiquid(lens);
     // On the phone, a tab under « Plus » is hidden: « Plus » plays for it.
     for (const host of isInMore ? [item, moreRef.current] : [item]) {
       const icon = host?.querySelector('svg');
@@ -402,7 +414,7 @@ export function RailNav({
 
   return (
     <nav
-      className="nv-rail nv-glass"
+      className="nv-rail"
       ref={railRef}
       aria-label="Navigation"
       data-tabs={rail.items.length + (rail.settings === null ? 0 : 1)}
@@ -436,6 +448,7 @@ export function RailNav({
       {/* On the Dashboard the mode's own control is on screen: the pill would say it twice (NAV-07). */}
       {rail.items.some(({ to }) => to === '/') && current !== '/' ? <AgentPill /> : null}
       {account?.media === true ? <MediaBlurToggle variant="rail" /> : null}
+      {account === undefined ? null : <NotificationBell open={current === '/notifications'} />}
       {rail.settings === null ? null : link(rail.settings)}
       {/* No « Plus » when the tabs fit and Moi › Préférences holds the rest (D-03). */}
       {more.length === 0 && (onSignOut === undefined || !rail.phoneMenu) ? null : (
@@ -516,6 +529,11 @@ export function MoreSheet({
     };
   }, []);
 
+  // Moi among the tabs holds the account, its appearance, notifications, security and way out: the sheet does not say
+  // them a second time under it (L07-16).
+  const inMoi = items.some((item) => item.to === '/moi');
+  const own = inMoi ? undefined : account;
+  const out = inMoi ? undefined : onSignOut;
   // On the body: the rail's glass would capture `position: fixed`.
   return createPortal(
     <>
@@ -546,18 +564,18 @@ export function MoreSheet({
             <RailCount section={item.to} />
           </Link>
         ))}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <div className="nv-more__account nv-enter" style={{ '--nv-i': items.length + 1 }}>
             <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-              {initialOf(account.name)}
+              {initialOf(own.name)}
             </span>
             <span className="nv-user__id">
-              <span>{account.name}</span>
-              <small>{account.role}</small>
+              <span>{own.name}</span>
+              <small>{own.role}</small>
             </span>
           </div>
         )}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <div className="nv-enter" style={{ '--nv-i': items.length + 2 }}>
             <AppearanceChoice />
           </div>
@@ -567,7 +585,7 @@ export function MoreSheet({
             <MediaBlurToggle variant="sheet" />
           </div>
         ) : null}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <Link
             to="/notifications"
             className="nv-more__item nv-enter"
@@ -578,9 +596,9 @@ export function MoreSheet({
             Notifications
           </Link>
         )}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <Link
-            to={account.security}
+            to={own.security}
             className="nv-more__item nv-enter"
             style={{ '--nv-i': items.length + 5 }}
             onClick={onClose}
@@ -589,12 +607,12 @@ export function MoreSheet({
             Sécurité
           </Link>
         )}
-        {onSignOut === undefined ? null : (
+        {out === undefined ? null : (
           <button
             type="button"
             className="nv-more__item nv-more__out nv-enter"
             style={{ '--nv-i': items.length + 6 }}
-            onClick={onSignOut}
+            onClick={out}
           >
             <NavIcon name="sign-out" />
             Se déconnecter
@@ -663,16 +681,6 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
           {account.agent ? (
             <LyahMascotToggle variant="menu" className="nv-btn nv-btn--plain nv-btn--sm" />
           ) : null}
-          <Link
-            to="/notifications"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            <NavIcon name="bell" />
-            Notifications
-          </Link>
           <Link
             to={account.security}
             className="nv-btn nv-btn--plain nv-btn--sm"

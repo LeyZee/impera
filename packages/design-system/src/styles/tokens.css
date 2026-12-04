@@ -69,7 +69,7 @@
   --nv-aura-rose: rgba(255, 150, 170, 0.1);
 
   /* Semantic */
-  --nv-success: #5fd4ff;
+  --nv-success: #5fd08f;
   /* A state to know, not a task nor an alarm (a fan in care mode): a calm blue. */
   --nv-info: #3d8ce6;
   --nv-warning: #ffa340;
@@ -179,6 +179,8 @@
   --nv-shadow-switch-on: 0 4px 16px -6px rgba(47, 190, 115, 0.5);
   --nv-shadow-thumb: 0 3px 8px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.16);
   --nv-shadow-focus: 0 0 0 2px var(--nv-focus);
+  /* Nuit pro: the one-pixel edge of a flat surface or control, drawn inside it (ADR 0179). */
+  --nv-ring-hairline: inset 0 0 0 1px var(--nv-hairline);
   /* A badge on an icon's corner: a ring of the raised surface cuts it out of the drawing under it. */
   --nv-shadow-cutout: 0 0 0 2px var(--nv-surface-raised);
   /* A floating card raised under the pointer (.nv-lift). */
@@ -230,7 +232,7 @@
   --nv-aura-wine: rgba(255, 168, 190, 0.6);
   --nv-aura-rose: rgba(255, 206, 218, 0.7);
 
-  --nv-success: #006c99;
+  --nv-success: #1b7a49;
   /* A state to know, not a task nor an alarm (a fan in care mode): a calm blue. */
   --nv-info: #2a6fc9;
   --nv-warning: #9a4a00;
@@ -313,7 +315,7 @@
 
   /* Page widths: the two columns a screen may have, one per section (recette visuelle 16/11, COH-02). Wide holds
      tables, grids, Suivi and the Dashboard; narrow holds settings, forms and reading. */
-  --nv-page-wide: 1128px;
+  --nv-page-wide: 1280px;
   --nv-page-narrow: 820px;
 
   /* Cards (recette visuelle 16/11, COH-03, COH-11): one padding inside every plate, so the texts of stacked cards

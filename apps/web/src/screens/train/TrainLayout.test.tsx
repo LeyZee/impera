@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe('Entraîner header', () => {
-  it('shows Chatting, the post of her channel and the corrections as tabs, and no tab for screens to come (ADR 0024)', async () => {
+  it('shows the Playground, the post of her channel and the corrections as tabs, and no tab for screens to come (ADR 0024)', async () => {
     const router = createAppRouter(
       { user: owner, onSignOut: () => undefined },
       createMemoryHistory({ initialEntries: ['/entrainer/playground'] }),
@@ -57,13 +57,13 @@ describe('Entraîner header', () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    // The section above, the open tab as the title (recette visuelle 16/11, T2); the tabs on their own row.
-    const title = await screen.findByRole('heading', { level: 1, name: 'Chatting' });
-    expect(title.parentElement?.querySelector('.nv-eyebrow')?.textContent).toBe('Entraîner');
+    // The menu's label as the title, the open tab said by the tabs (Nuit pro, L07-06); the tabs on their own row.
+    const title = await screen.findByRole('heading', { level: 1, name: 'Entraîner' });
+    expect(title.parentElement?.querySelector('.nv-eyebrow')).toBeNull();
     const tabs = screen.getByRole('navigation', { name: 'Entraîner' });
     expect(tabs.closest('.nv-page__tabs')).not.toBeNull();
     expect(tabs.closest('.nv-page__actions')).toBeNull();
-    expect(within(tabs).getByRole('link', { name: 'Chatting' })).toBeTruthy();
+    expect(within(tabs).getByRole('link', { name: 'Playground' })).toBeTruthy();
     expect(within(tabs).getByRole('link', { name: 'Post du canal' })).toBeTruthy();
     expect(within(tabs).getByRole('link', { name: 'Corrections' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Tests' })).toBeNull();
@@ -86,7 +86,7 @@ describe('Entraîner header', () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chatting' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Entraîner' })).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'Entraîner' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Post du canal' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Corrections' })).toBeNull();
@@ -109,7 +109,7 @@ describe('Entraîner header', () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chatting' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Entraîner' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/entrainer/playground');
   });
 });

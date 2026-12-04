@@ -53,13 +53,17 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
   const navigate = useNavigate();
   const queue = useQuery({ ...todosAcrossQuery, enabled: creators.length >= 2 });
   if (creators.length === 0) return null;
-  // The page's own copy only heads the screens the choice changes.
-  if (place === 'page' && !isScoped(pathname)) return null;
+  // The selector shows only where the choice changes the screen, the same rule on a computer and a phone (L07-01,
+  // L07-02): never two filters of creator on one screen. The menu keeps its place, empty, so its tabs do not move.
+  const acts = isScoped(pathname);
+  if (place === 'page' && !acts) return null;
 
   // A link that names her opens her Dashboard without moving the choice kept on the device: the selector still says
   // whom the page shows, never « Toutes » over her figures (recette L05-019).
+  // On Créatrices the address is the choice (ADR 0134 § 3): her sheet opened by its address says her name (L07-03).
   const named =
-    (pathname === '/' || pathname === '/trafic') && typeof search['creatrice'] === 'string'
+    (pathname === '/' || pathname === '/trafic' || pathname === '/creatrices') &&
+    typeof search['creatrice'] === 'string'
       ? creators.find((creator) => creator.id === search['creatrice'])
       : undefined;
   // Trafic is always one creator's: on « Toutes » it shows the first, and the selector says so instead of a second
@@ -90,17 +94,24 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
         to: '/creatrices',
         search: creatorsSearch(sheetOf(parseCreatorsSearch(search)), next?.id ?? null),
       });
-    // Suivi's address names the conversation open: another creator's would stay on screen, so it is closed.
-    else if (pathname === '/suivi') void navigate({ to: '/suivi', search: {}, replace: true });
+    // Suivi's conversations name the one open in their address: another creator's would stay on screen, so it is closed.
+    else if (pathname === '/suivi/conversations')
+      void navigate({ to: '/suivi/conversations', search: {}, replace: true });
     // The Dashboard's address names her: it goes, or the choice (« Toutes » too) would not change the page.
-    else if (named !== undefined) {
+    else if (named !== undefined && pathname !== '/creatrices') {
       const rest = Object.fromEntries(Object.entries(search).filter(([key]) => key !== 'creatrice'));
       void navigate({ to: pathname === '/trafic' ? '/trafic' : '/', search: rest, replace: true });
     }
   };
 
   return (
-    <div className="nv-scope" data-place={place}>
+    <div
+      className="nv-scope"
+      data-place={place}
+      data-idle={acts ? undefined : ''}
+      aria-hidden={acts ? undefined : true}
+      inert={!acts}
+    >
       <label className="nv-scope__label" htmlFor={`${id}-scope`}>
         Créatrice
       </label>

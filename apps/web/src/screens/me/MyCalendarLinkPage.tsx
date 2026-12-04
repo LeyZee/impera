@@ -6,6 +6,7 @@ import { MeNav } from './MeNav';
 import { playsTheGame } from '@/rewards/api';
 import { CalendarLinkBody, SHIFT_LINK_WORDS } from '@/scheduling/CalendarLinkBody';
 import { Page, PageHeader, Panel, PanelSection } from '@/shell/layout';
+import { screenLabel } from '@/shell/nav';
 
 /**
  * Moi › Calendrier (CR-12, ADR 0045 § 5): the member's own shifts in the calendar of their phone, through a secret,
@@ -17,7 +18,7 @@ export function MyCalendarLinkPage({ user }: { user: Me }): JSX.Element {
     <Page width="narrow">
       <PageHeader
         eyebrow="Moi"
-        title="Calendrier"
+        title={screenLabel('/moi/calendrier')}
         lead="Tes shifts dans le calendrier de ton téléphone, mis à jour tout seuls."
         tabs={<MeNav manager={user.teamScope === 'agency'} trophies={playsTheGame(user)} />}
       />

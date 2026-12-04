@@ -209,7 +209,7 @@ describe('documentTitle', () => {
   });
 
   it('titles the screens of Entraîner by their sub-tab (recette NAV-01)', () => {
-    expect(documentTitle('/entrainer/playground', '/entrainer')).toBe('Chatting · Entraîner · Impera');
+    expect(documentTitle('/entrainer/playground', '/entrainer')).toBe('Playground · Entraîner · Impera');
     expect(documentTitle('/entrainer/canal', '/entrainer')).toBe('Post du canal · Entraîner · Impera');
   });
 

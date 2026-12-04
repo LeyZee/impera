@@ -79,6 +79,25 @@
   backdrop-filter: blur(var(--_blur)) saturate(190%) brightness(1.06);
   box-shadow: var(--nv-shadow-glass);
 }
+/*
+ * Nuit pro (ADR 0179): the glass leaves the page's content and its controls. Inside the page a glass block is a flat
+ * plate with a hairline (a control rayon 6, a card 10); what floats above the page (menus, sheets, the install card,
+ * a thick glass) keeps its glass.
+ */
+.nv-stage .nv-glass:not(.nv-glass--thick, .nv-float) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--nv-plate);
+  box-shadow: var(--nv-ring-hairline);
+  border-radius: var(--nv-radius-card);
+}
+.nv-stage .nv-glass--thin:not(.nv-float) {
+  border-radius: var(--nv-radius-control);
+}
+.nv-stage .nv-glass:not(.nv-glass--thick, .nv-float)::before,
+.nv-stage .nv-glass:not(.nv-glass--thick, .nv-float)::after {
+  display: none;
+}
 /* Specular rim: the light catches the top edge and, softer, the bottom one, as on a lens. */
 .nv-glass::before {
   content: '';
@@ -190,7 +209,7 @@
 /* Content is not glass. A plate groups content with a breath of light and a hairline, nothing more:
    no blur, no shadow. Hierarchy comes from type and space, not from boxes. */
 .nv-plate {
-  --_radius: var(--nv-radius-lg);
+  --_radius: var(--nv-radius-card);
   position: relative;
   border-radius: var(--_radius);
   background: var(--nv-plate);
@@ -208,7 +227,7 @@
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
   letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 /* A title inside a card: a block, a group of rows. */
@@ -217,7 +236,7 @@
   font-size: var(--nv-text-headline);
   line-height: var(--nv-text-headline-leading);
   letter-spacing: var(--nv-text-headline-tracking);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 /* A quiet label above a title or a block: sentence case, never shouted in capitals. */
@@ -242,11 +261,11 @@
   margin: 0;
   font: inherit;
   font-size: var(--nv-text-body);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  height: var(--nv-target-min);
-  padding: 0 var(--nv-space-5);
-  border-radius: var(--nv-radius-full);
+  font-weight: 500;
+  /* Nuit pro: a flat control, 36 px seen and 44 px to the finger (its ::after), rayon 6. */
+  height: 36px;
+  padding: 0 var(--nv-space-4);
+  border-radius: var(--nv-radius-control);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -265,7 +284,7 @@
     opacity var(--nv-dur-fast) var(--nv-ease-out);
 }
 .nv-btn.nv-glass {
-  --_radius: var(--nv-radius-full);
+  --_radius: var(--nv-radius-control);
   --_blur: var(--nv-blur-thin);
 }
 /* Every button answers the pointer; :where keeps this under the modifiers (neon, soft, plain) that follow. */
@@ -273,8 +292,8 @@
   background-color: var(--nv-glass-fill);
 }
 .nv-btn:active:not(:disabled) {
-  /* Gel press: the button gives a little, wider than tall, and springs back. */
-  transform: scale(1.03, 0.95);
+  /* A flat press: the button sinks a little. */
+  transform: scale(0.98);
   transition-duration: var(--nv-dur-instant);
 }
 .nv-btn:focus-visible {
@@ -286,28 +305,13 @@
   height: 18px;
   flex: none;
 }
+/* The screen's one main action: a flat neon, no glow (Nuit pro). */
 .nv-btn--neon {
-  /* A lit tube: brighter at the top, the neon glowing around it. */
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--nv-neon) 92%, white) 0%,
-    var(--nv-neon-solid) 60%
-  );
+  background: var(--nv-neon-solid);
   color: var(--nv-on-neon);
-  box-shadow: var(--nv-shadow-neon);
-  text-shadow: 0 1px 1px rgb(120 0 20 / 0.35);
-}
-.nv-btn--neon::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 1px 6px 55% 6px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.28), transparent);
 }
 .nv-btn--neon:hover:not(:disabled) {
-  box-shadow: var(--nv-shadow-neon-strong);
+  background: var(--nv-neon-solid);
   filter: brightness(1.08);
 }
 .nv-btn--plain {
@@ -324,6 +328,7 @@
 /* Secondary action placed ON glass: a tint, never a second glass (two specular rims read as a double button). */
 .nv-btn--soft {
   background: var(--nv-fill-soft);
+  box-shadow: var(--nv-ring-hairline);
 }
 .nv-btn--soft:hover {
   background: var(--nv-fill-track);
@@ -332,13 +337,13 @@
   background: color-mix(in srgb, var(--nv-danger) 12%, transparent);
 }
 .nv-btn--sm {
-  height: 34px;
+  height: 32px;
   font-size: var(--nv-text-footnote);
-  padding: 0 var(--nv-space-4);
+  padding: 0 var(--nv-space-3);
 }
 .nv-btn--lg {
-  height: 52px;
-  font-size: var(--nv-text-headline);
+  height: 44px;
+  font-size: var(--nv-text-body);
   padding: 0 var(--nv-space-6);
 }
 .nv-btn:disabled,
@@ -359,12 +364,11 @@
   position: relative;
   width: 34px;
   height: 34px;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   display: grid;
   place-items: center;
   background: var(--nv-neon-solid);
   color: var(--nv-on-neon);
-  box-shadow: var(--nv-shadow-neon-soft);
   transition:
     transform var(--nv-dur-slow) var(--nv-ease-spring-bouncy),
     background-color var(--nv-dur-fast) var(--nv-ease-out);
@@ -393,7 +397,7 @@
 }
 
 /* Compact controls keep a 44px hit area around a smaller visual. */
-.nv-btn--sm::after,
+.nv-btn::after,
 .nv-iconbtn::after {
   content: '';
   position: absolute;
@@ -494,31 +498,34 @@
 
 /* ───────────── Segmented control ───────────── */
 
+/* Nuit pro: a flat segment, rayon 6, the chosen option a raised flat cell with a hairline. */
 .nv-seg {
-  --_radius: var(--nv-radius-full);
+  --_radius: var(--nv-radius-control);
   --_blur: var(--nv-blur-thin);
+  position: relative;
   display: inline-grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  padding: 3px;
+  padding: 2px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-plate);
+  box-shadow: var(--nv-ring-hairline);
 }
 .nv-seg__thumb {
-  --_radius: var(--nv-radius-full);
+  --_radius: 4px;
   position: absolute;
   z-index: 0;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / var(--nv-seg-count, 2));
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--nv-seg-count, 2));
   transform: translateX(calc(var(--nv-seg-index, 0) * 100%));
+  border-radius: 4px;
   background: var(--nv-select-strong);
-  box-shadow:
-    inset 0 1px 0 var(--nv-glass-edge),
-    0 2px 8px rgb(0 0 0 / 0.3);
+  box-shadow: var(--nv-ring-hairline);
   transition:
-    transform var(--nv-dur-slow) var(--nv-ease-spring),
-    background var(--nv-dur-base) var(--nv-ease-out),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out);
+    transform var(--nv-dur-base) var(--nv-ease-out),
+    background var(--nv-dur-base) var(--nv-ease-out);
 }
 .nv-seg__opt {
   appearance: none;
@@ -529,11 +536,11 @@
   cursor: pointer;
   position: relative;
   z-index: 1;
-  height: 38px;
-  padding: 0 var(--nv-space-4);
-  border-radius: var(--nv-radius-full);
+  height: 30px;
+  padding: 0 var(--nv-space-3);
+  border-radius: 4px;
   font-size: var(--nv-text-footnote);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--nv-ink-muted);
   transition: color var(--nv-dur-base) var(--nv-ease-out);
@@ -564,19 +571,16 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: var(--nv-select-strong);
-  box-shadow:
-    inset 0 1px 0 var(--nv-glass-edge),
-    0 2px 10px rgb(0 0 0 / 0.35);
+  box-shadow: var(--nv-ring-hairline);
 }
-.nv-seg__thumb.nv-glass::before {
-  opacity: 0.5;
+.nv-seg__thumb.nv-glass::before,
+.nv-seg__thumb.nv-glass::after {
+  display: none;
 }
 /* A choice that stops something (Arrêt): the thumb turns to danger when it sits on it. */
 .nv-seg[data-tone='danger'] .nv-seg__thumb {
-  background: color-mix(in srgb, var(--nv-danger) 26%, transparent);
-  box-shadow:
-    inset 0 1px 0 var(--nv-glass-edge),
-    0 0 22px -6px var(--nv-danger);
+  background: color-mix(in srgb, var(--nv-danger) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-danger) 40%, transparent);
 }
 .nv-seg__opt:focus-visible {
   outline: 2px solid var(--nv-focus);
@@ -914,7 +918,7 @@
   display: grid;
   place-items: center;
   font-size: var(--nv-text-body);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
   background: var(--nv-fill-soft);
 }
@@ -1428,7 +1432,7 @@
 }
 .nv-note__title {
   margin: 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 /* The tone on a dot before the title, as the tinted tag does: red on its own tint does not hold 4.5:1 in Jour. */
 :is(.nv-note--warn, .nv-note--danger) > .nv-note__title::before {
@@ -1473,7 +1477,7 @@
   color: var(--nv-ink);
   font-size: var(--nv-text-caption);
   line-height: 1;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1515,7 +1519,7 @@
 }
 .nv-stat__value {
   font-size: var(--nv-text-title-1);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1695,7 +1699,7 @@
 .nv-island__title {
   font-size: var(--nv-text-body);
   line-height: 20px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 .nv-island__text {
@@ -2374,7 +2378,7 @@
 .nv-chart__tip-v {
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .nv-chart__tip-l {
@@ -2415,7 +2419,7 @@
 .nv-chart__tip-n {
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
-  font-weight: 650;
+  font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--nv-ink);
@@ -2531,7 +2535,7 @@
 .nv-donut__value {
   font-size: 22px;
   line-height: 1.1;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--nv-ink);
 }
@@ -3504,7 +3508,7 @@
   font-size: var(--nv-text-title-2);
   line-height: var(--nv-text-title-2-leading);
   letter-spacing: var(--nv-text-title-2-tracking);
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-warning);
   text-wrap: balance;
 }
@@ -3687,7 +3691,7 @@ button.nv-tile:focus-visible {
 .nv-tile__value {
   font-size: 18px;
   line-height: 22px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3778,7 +3782,7 @@ button.nv-tile:focus-visible {
   justify-content: center;
   font-size: 15px;
   line-height: 1;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3968,7 +3972,7 @@ button.nv-tile:focus-visible {
   margin: 0 0 4px;
   font-size: var(--nv-text-footnote);
   line-height: 17px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--nv-ink);
 }
 .nv-tip__row {
@@ -4086,14 +4090,14 @@ button.nv-tile:focus-visible {
   color: var(--nv-void);
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   animation: nv-swap var(--nv-dur-slow) 700ms var(--nv-ease-out) both;
 }
 .nv-funnel__count {
   font-size: 18px;
   line-height: 22px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   text-align: right;
