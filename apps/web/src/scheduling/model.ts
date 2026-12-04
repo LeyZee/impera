@@ -125,10 +125,18 @@ export const LEAVE_STATUS: Readonly<Record<LeaveRequestStatus, { label: string; 
   cancelled: { label: 'Annulé', tone: 'gone' },
 };
 
-/** « Le mar. 4 nov. », « Du lun. 3 au mer. 5 nov. ». */
-export function leaveDaysLine(leave: Pick<LeaveRequest, 'firstDay' | 'lastDay'>): string {
-  if (leave.firstDay === leave.lastDay) return `Le ${dayMonth(leave.firstDay)}`;
-  return `Du ${dayMonth(leave.firstDay)} au ${dayMonth(leave.lastDay)}`;
+/**
+ * « Le mar. 4 nov. », « Du lun. 3 au mer. 5 nov. ». Given the reader's year (`YYYY`), a day of another year says its
+ * year: « 1/12 » typed on 4 December reads 1 December of next year, never this week (recette 04/12, L03-04).
+ */
+export function leaveDaysLine(leave: Pick<LeaveRequest, 'firstDay' | 'lastDay'>, thisYear?: string): string {
+  const yearOf = (day: string): string => day.slice(0, 4);
+  const withYear = (day: string, said: boolean): string =>
+    said ? `${dayMonth(day)} ${yearOf(day)}` : dayMonth(day);
+  const lastSays = thisYear !== undefined && yearOf(leave.lastDay) !== thisYear;
+  if (leave.firstDay === leave.lastDay) return `Le ${withYear(leave.firstDay, lastSays)}`;
+  const firstSays = thisYear !== undefined && yearOf(leave.firstDay) !== yearOf(leave.lastDay);
+  return `Du ${withYear(leave.firstDay, firstSays)} au ${withYear(leave.lastDay, lastSays || firstSays)}`;
 }
 
 /** « 1 jour », « 3 jours ». */

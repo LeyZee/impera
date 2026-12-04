@@ -819,6 +819,7 @@ function Form({
             setComment(event.target.value);
           }}
         />
+        <p className="tm-hint">Jamais le message ni le nom d’un fan.</p>
       </div>
 
       {correcting ? null : (
@@ -842,7 +843,7 @@ function Form({
           {incidentOn ? (
             <div
               className="nv-field tm-field nv-enter"
-              data-invalid={touched && incidentProblem !== null ? 'true' : undefined}
+              data-invalid={tries > 0 && incidentProblem !== null ? 'true' : undefined}
             >
               <label className="nv-field__label" htmlFor={`${id}-incident`}>
                 Ce qui s’est passé
@@ -853,12 +854,12 @@ function Form({
                 rows={3}
                 maxLength={COMMENT_MAX}
                 value={incident}
-                aria-invalid={touched && incidentProblem !== null}
+                aria-invalid={tries > 0 && incidentProblem !== null}
                 onChange={(event) => {
                   setIncident(event.target.value);
                 }}
               />
-              {touched && incidentProblem !== null ? (
+              {tries > 0 && incidentProblem !== null ? (
                 <p className="tm-hint tm-hint--error">{incidentProblem}</p>
               ) : null}
             </div>

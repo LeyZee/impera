@@ -47,15 +47,15 @@ afterEach(() => {
 });
 
 describe('RewardOwedNotice', () => {
-  it('says a gain waits on a conversation, and « Voir » leads to Aujourd’hui where it plays', async () => {
-    renderAt('/suivi', owing(1));
+  it('says a gain waits elsewhere, and « Voir » leads to Aujourd’hui where it plays', async () => {
+    renderAt('/planning', owing(1));
     expect(await screen.findByText('Un trophée à découvrir.')).toBeTruthy();
     expect((await screen.findByRole('link', { name: 'Voir' })).getAttribute('href')).toBe('/aujourdhui');
     expect(document.querySelector('.rw-reveal')).toBeNull();
   });
 
   it('counts several gains', async () => {
-    renderAt('/suivi', owing(2));
+    renderAt('/planning', owing(2));
     expect(await screen.findByText('2 trophées à découvrir.')).toBeTruthy();
   });
 
@@ -66,8 +66,13 @@ describe('RewardOwedNotice', () => {
       // Its invoices are accepted from a button the pill would cover on a phone (recette MED-09).
       ['/commissions/factures', owing(1), THEO_ME],
       ['/moi/trophees', owing(1), THEO_ME],
-      ['/suivi', owing(0), THEO_ME],
-      ['/suivi', owing(1), OWNER],
+      // Never over his work: Suivi is where he chats (recette 04/12, L03-16).
+      ['/suivi', owing(1), THEO_ME],
+      ['/suivi/conversations', owing(1), THEO_ME],
+      ['/planning', owing(0), THEO_ME],
+      ['/planning', owing(1), OWNER],
+      // A suspended chatter is out of the game (L03-29).
+      ['/planning', owing(1), { ...THEO_ME, team: { role: 'chatter', status: 'suspended' } }],
     ] as const) {
       renderAt(pathname, trophyCase, user);
       const region = await screen.findByRole('status');

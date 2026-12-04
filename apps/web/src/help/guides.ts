@@ -65,7 +65,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       {
         id: 'choisir-le-mode-de-l-ia',
         icon: 'settings',
-        title: 'Choisir le mode de Lyah',
+        title: 'Changer le mode de Lyah',
         summary: 'Automatique, Copilote ou Arrêt',
         minutes: '1 min',
         essential: true,

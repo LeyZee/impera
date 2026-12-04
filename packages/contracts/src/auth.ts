@@ -143,10 +143,18 @@ export type ReauthenticationState = z.infer<typeof ReauthenticationStateSchema>;
 /** Error code of every route but the activation's for an account whose second factor is not active yet (ADR 0046 § 1). */
 export const SECOND_FACTOR_ERROR_CODE = 'second_factor_forbidden';
 
+/** A sign-in with the right password, of a member marked `left` (Charles, 04/12): his account is closed. */
+export const ACCOUNT_CLOSED_ERROR_CODE = 'account_closed_forbidden';
+
 /** The codes of the sign-in, the second factor and the confirmation, besides `rate_limited` and `request_invalid`. */
 export const AUTH_ERROR_CODES = [
   'session_unauthenticated',
   'sign_in_unauthenticated',
+  /**
+   * The right password of a member who left the agency: his account is closed, said plainly (Charles, 04/12, recette
+   * L03-30). Only once the password is checked: a wrong one still gets `sign_in_unauthenticated`.
+   */
+  ACCOUNT_CLOSED_ERROR_CODE,
   'sign_in_limited',
   SECOND_FACTOR_ERROR_CODE,
   /** A wrong code (authenticator or backup). */

@@ -613,6 +613,10 @@
 .db-notice--quiet {
   color: var(--nv-ink-muted);
 }
+/* A note on its own line under a section, not beside a bar's controls: it reads from the start. */
+.db-notice--note {
+  text-align: start;
+}
 .db-pending {
   margin: 0;
   padding: var(--nv-plate-pad);

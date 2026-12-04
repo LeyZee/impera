@@ -16,14 +16,19 @@ import { fetchOwnPasskeys } from '@/security/api';
  * The welcome of a first sign-in (recette 27/11, P1, maquette validée par Charles le 27/11): shown once, right after
  * the backup codes and the offer of Face ID, before the app. One page per role: the model's three settings of a minute,
  * the chatter's three steps before his first shift, the manager's places to look and what stays the owner's. Every
- * step opens its own page; « plus tard » opens the app, and what is not done waits in « À faire » or in Réglages.
+ * step opens its own page; « plus tard » opens the app, and what is not done waits in « À faire » or in Réglages. One
+ * big button calls, the steps' own stay soft (recette 04/12, L03-02).
  */
 export type WelcomeRole = 'creator' | 'chatter' | 'manager';
 
-/** Who gets a welcome: the owner sets the agency up himself and has none. */
+/**
+ * Who gets a welcome: the owner sets the agency up himself and has none; a member who is not at work (suspended, gone)
+ * none either, his Aujourd'hui says why (recette 04/12, L03-29).
+ */
 export function welcomeRoleOf(user: Me): WelcomeRole | null {
   if (user.role === 'creator') return 'creator';
   if (user.role !== 'operator') return null;
+  if (user.team?.status === 'suspended' || user.team?.status === 'left') return null;
   return user.team?.role === 'manager' ? 'manager' : 'chatter';
 }
 
@@ -81,11 +86,14 @@ function Step({
   text,
   action,
   done = null,
+  calls = true,
   onClick,
 }: {
   n: number;
   /** The first step still to do: the one the eye reads after the greeting. */
   next?: boolean;
+  /** Its button in neon when it is next; `false` where the foot's big button already calls to it (L03-02). */
+  calls?: boolean;
   title: string;
   text: string;
   action: string;
@@ -110,7 +118,7 @@ function Step({
       {done === null ? (
         <button
           type="button"
-          className={next ? 'nv-btn nv-btn--neon nv-btn--sm' : 'nv-btn nv-btn--soft nv-btn--sm'}
+          className={next && calls ? 'nv-btn nv-btn--neon nv-btn--sm' : 'nv-btn nv-btn--soft nv-btn--sm'}
           onClick={onClick}
         >
           {action}
@@ -202,6 +210,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={1}
           next
+          calls={false}
           title="Installe l’extension Impera"
           text="Ton outil pendant le shift : dans Chrome, à côté de Reveal."
           action="Installer"
@@ -221,7 +230,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={3}
           title="Complète ton dossier"
-          text="Tes coordonnées et ta facturation : sans elles, pas de paie."
+          text="Tes coordonnées et ta facturation : sans elles, pas de facture à ton nom."
           action="Remplir"
           onClick={() => {
             onGo('/moi/dossier');
@@ -237,7 +246,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
       <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
         <button
           type="button"
-          className="nv-btn nv-btn--soft"
+          className="nv-btn nv-btn--neon"
           onClick={() => {
             onGo('/aide/extension');
           }}
@@ -287,6 +296,7 @@ function ManagerWelcome({
         <Step
           n={1}
           next
+          calls={false}
           title="Dashboard, chaque matin"
           text="Ce qui attend : les fans sans réponse, les rapports à valider."
           action="Ouvrir"
@@ -334,7 +344,7 @@ function ManagerWelcome({
       <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
         <button
           type="button"
-          className="nv-btn nv-btn--soft"
+          className="nv-btn nv-btn--neon"
           onClick={() => {
             onGo('/');
           }}

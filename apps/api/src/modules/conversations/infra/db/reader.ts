@@ -1,4 +1,6 @@
 import {
+  ConnectorConfigSchema,
+  type AgeState,
   ConversationHolderSchema,
   ConversationIdSchema,
   ConversationModeSchema,
@@ -138,6 +140,7 @@ async function summaries(
       desireScore: schema.conversations.desireScore,
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
+      fanFlags: schema.fans.flags,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -161,8 +164,32 @@ async function summaries(
       desire: desireAt(row.desireScore, row.desireAt, now),
       heldBy: ConversationHolderSchema.nullable().parse(row.heldBy),
       careSince: row.careSince?.toISOString() ?? null,
+      ageMuted: ageMutedOf(row.fanFlags),
+      ageState: ageStateOf(row.fanFlags),
     },
   }));
+}
+
+/**
+ * Nobody writes to him (ADR 0178): his age in doubt or a « Bloquer et signaler » decided. Limits that no longer read
+ * hold him the same, as the server's gestures do (relecture Sécurité, 04/12): never listed as one to answer by mistake.
+ */
+/**
+ * Where his age stands for his line and the reader's badge (Design, 04/12): unreadable flags read as a doubt, as they
+ * mute him (fail closed); a strong suspicion or a decided report as disputed; a report made as reported.
+ */
+function ageStateOf(flags: unknown): AgeState | null {
+  const read = FanFlagsSchema.safeParse(flags);
+  if (!read.success) return 'doubt';
+  const { ageDisputed, minorReport } = read.data;
+  if (minorReport?.reportedAt !== undefined) return 'reported';
+  if (minorReport !== undefined || ageDisputed?.strong === true) return 'disputed';
+  return ageDisputed === undefined ? null : 'doubt';
+}
+
+function ageMutedOf(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || read.data.ageDisputed !== undefined || read.data.minorReport !== undefined;
 }
 
 /** What `guard_trace` keeps of a first answer set aside (IA-08): its codes still known, nothing else. */
@@ -549,10 +576,21 @@ export function createDrizzleConversationReader(
               (AGENT_ANSWERING.includes(summary.state) &&
                 (lastOut === null || failed.createdAt.getTime() > lastOut)));
           const names = await stepNamesOf(tx, id, stillUnsent ? [...drafts, failed] : drafts);
+          // Her account's write guard: off, nothing leaves from Impera, a person copies the draft (L03-23).
+          const [account] = await tx
+            .select({ config: schema.platformAccounts.connectorConfig })
+            .from(schema.platformAccounts)
+            .innerJoin(
+              schema.conversations,
+              eq(schema.conversations.platformAccountId, schema.platformAccounts.id),
+            )
+            .where(eq(schema.conversations.id, id));
+          const guard = ConnectorConfigSchema.safeParse(account?.config ?? {});
           return {
             ...summary,
             openDrafts: drafts.map((draft) => draftView(draft, names)),
             failedDraft: stillUnsent ? draftView(failed, names) : null,
+            sendable: guard.success && guard.data.writes,
           };
         },
         SNAPSHOT_READ,

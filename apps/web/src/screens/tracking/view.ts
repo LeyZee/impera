@@ -1,5 +1,7 @@
 import type { ConversationMode, ConversationState, ConversationSummary } from '@impera/contracts';
 
+import { AGE_BADGES } from './age-badge';
+
 import { DESIRE_BAND_LABELS } from '@/agent/desire';
 import { clockAt, readerZone } from '@/scheduling/time';
 
@@ -76,11 +78,17 @@ export interface Situation {
  * (PRO-03, CHAT-25).
  */
 export function situationOf(
-  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'>,
+  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState'>>,
   selfScope = false,
 ): Situation {
   const { state } = conversation;
   const pill = statusClass(state);
+  // Nobody writes to a fan whose age waits on a person (ADR 0178): never « Tu as la main » on his line (Design, 04/12).
+  // The owner and a manager have it to settle; a chatter has nothing to do but wait.
+  // In the reader's badge's words and tint (Design, 04/12); a doubt from an older server that only says it is muted.
+  const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
+  if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };

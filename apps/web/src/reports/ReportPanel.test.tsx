@@ -404,6 +404,8 @@ describe('Faire mon rapport', () => {
     await screen.findByRole('dialog');
     fireEvent.change(amountField(), { target: { value: 'douze' } });
     fireEvent.click(screen.getByRole('switch', { name: /Signaler un incident/u }));
+    // Nothing is said of an empty incident before a send (recette 04/12, L03-17).
+    expect(screen.queryByText('Dis en une phrase ce qui s’est passé.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer mon rapport' }));
 
     expect(screen.getByText(/Un montant comme 120 ou 85,50/u)).toBeTruthy();
@@ -566,7 +568,7 @@ describe('Mes rapports', () => {
     renderPage();
     const mine = await screen.findByText('Tous mes rapports');
     const text = (mine.closest('section')?.textContent ?? '').replaceAll(/\s/gu, ' ');
-    expect(text).toContain('En attente80,00 $US');
+    expect(text).toContain('Ventes déclarées, en attente80,00 $US');
     expect(text).not.toContain('Validé');
   });
 
@@ -583,7 +585,7 @@ describe('Mes rapports', () => {
     const mine = await screen.findByText('Tous mes rapports');
     const text = (mine.closest('section')?.textContent ?? '').replaceAll(/\s/gu, ' ');
     expect(text).toContain('Ventes validées0,00 €');
-    expect(text).toContain('En attente15,00 €');
+    expect(text).toContain('Ventes déclarées, en attente15,00 €');
     expect(text).toContain('1 validé · 1 en attente');
   });
 
@@ -604,7 +606,7 @@ describe('Mes rapports', () => {
     const card = mine.closest('section');
     const text = (card?.textContent ?? '').replaceAll(/\s/gu, ' ');
     expect(text).toContain('Ventes validées80,00 €');
-    expect(text).toContain('En attente15,00 €');
+    expect(text).toContain('Ventes déclarées, en attente15,00 €');
     expect(text).toContain('Renvoyé40,00 €');
     // Report by report: the correction waiting is said on its line, not counted as a report.
     expect(text).toContain('1 validé · 1 renvoyé');
