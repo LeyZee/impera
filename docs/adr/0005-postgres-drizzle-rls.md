@@ -13,7 +13,7 @@ Date : 2026-10-16
 
 ## Contexte
 
-Il faut une base relationnelle pour les conversations, le journal d'événements, la mémoire fan, les médias, les ventes, les jobs. Les données sont sensibles (intime, commercial). Le projet est mono-créatrice aujourd'hui, multi-créatrices possible demain. Imperium utilisait SQLite + Prisma ; OnlyScript n'avait pas de base.
+Il faut une base relationnelle pour les conversations, le journal d'événements, la mémoire fan, les médias, les ventes, les jobs. Les données sont sensibles (intime, commercial). Le projet est mono-créatrice aujourd'hui, multi-créatrices possible demain. Imperium utilisait SQLite + Prisma ; l'ancien outil n'avait pas de base.
 
 ## Décision
 

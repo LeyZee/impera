@@ -1,6 +1,6 @@
 -- ADR 0112 lot 2 (scripts à branches): a run stops `no_branch` when no branch of its next step applies to him and none
 -- is the default (§ 6), and each branch the code chooses is journaled `script_branch_taken` (§ 7). Checks only, no data
--- touched. Number 0304 asked of Bilan (04/12), to set again at the final sync.
+-- touched. Numbered 0306 after 0305 landed on main (04/12); Bilan sets it again at the final sync.
 ALTER TABLE "conversation_events" DROP CONSTRAINT "conversation_events_type_check";--> statement-breakpoint
 ALTER TABLE "domain_events" DROP CONSTRAINT "domain_events_type_check";--> statement-breakpoint
 ALTER TABLE "script_runs" DROP CONSTRAINT "script_runs_status_check";--> statement-breakpoint

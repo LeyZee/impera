@@ -50,7 +50,7 @@ Date : AAAA-MM-JJ
 | 0020 | Notifications Telegram : bots, groupes et routage gérés depuis le CRM | superseded par 0176 |
 | 0021 | Rester en personnage est fixé dans le code, sans réglage | accepted |
 | 0022 | La persona fait partie de la version qui ouvre l'Automatique | accepted |
-| 0023 | La gestion d'équipe entre dans Nirvana : planning, rapports, paie, routine des créatrices | accepted (§ Navigation remplacé par 0024, gardes du chatteur par 0025, congés par 0031, attestation de résidence par 0041, rôle de la créatrice par 0042) |
+| 0023 | La gestion d'équipe entre dans Nirvana : planning, rapports, paie, routine des créatrices | accepted (§ Navigation remplacé par 0024, gardes du chatteur par 0025, congés par 0031, attestation de résidence par 0041, rôle de la créatrice par 0042) ; avenants des 03/12 et 04/12 : le manager borné aux créatrices de sa liste |
 | 0024 | Rôles et navigation : chacun ne voit que ce qui le concerne | accepted (Suivi du chatteur remplacé par 0025, ligne Créatrice du rail par 0042) |
 | 0025 | Le chatteur chatte dans Reveal ; dans Nirvana, il traite sa créatrice pendant son shift, et rien hors shift | accepted |
 | 0026 | Serveur MCP de Nirvana : une seconde porte sur les mêmes commandes | accepted (§ 5 « freiner, jamais accélérer » amendé par 0058 pour la seule publication du contenu public ; amendé par 0105) |
@@ -90,7 +90,7 @@ Date : AAAA-MM-JJ
 | 0060 | Veille et idées de contenu : signaux de sources propres, capture passive par l'extension, idées filtrées par le code et validées par l'agence | accepted (§ 2, « la moyenne de son compte », remplacée par la médiane de 0082 ; § 4 et § 5 précisés par 0082 : écart, fiche reel ; § 2 amendé par 0120 : la lecture des statistiques n'attend plus la publication) |
 | 0062 | Le projet s'appelle Impera : un renommage mécanique, en une PR, dans une fenêtre de gel | accepted |
 | 0063 | La créatrice ne lit aucune note de ses fans, seulement des chiffres sur l'ensemble de sa base | accepted (remplace dans 0042 § 2 la phrase « Elle voit tout son compte » ; § 3 en partie remplacé et § 2 précisé par 0065) |
-| 0064 | Cartons de script : la couleur du script et le dessin d'OnlyScript | accepted (remplace dans 0056 § 3 la phrase sur la palette) |
+| 0064 | Cartons de script : la couleur du script et le dessin de l'ancien outil | accepted (remplace dans 0056 § 3 la phrase sur la palette) |
 | 0065 | La créatrice voit qui a écrit chaque message, et des chiffres sur ses fans | accepted (remplace dans 0042 § 2 la phrase sur l'auteur d'un message, dans 0063 § 3 « sans jamais voir qui a écrit un message » ; précise 0063 § 2) ; nombre au survol du § 2 remplacé par 0074 |
 | 0066 | Le popup de l'extension : la connexion est celle du CRM, l'extension ne garde aucun secret de connexion | accepted (précise 0008 et 0062 § 8) |
 | 0067 | L'équipe installe l'extension depuis le CRM, puis depuis le Chrome Web Store en « non répertoriée » | accepted (précise 0066 et 0027) |
@@ -187,4 +187,5 @@ Date : AAAA-MM-JJ
 | 0176 | Telegram ne sert plus qu'aux canaux des créatrices ; les alertes passent par les notifications d'Impera | accepted (remplace 0020 ; amende 0046 § 8, 0059, 0068, 0080, 0088 § 5, 0150 ; acceptée le 27/11, code fusionné par #1052) |
 | 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
+| 0180 | Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt | accepted (remplace 0064 § 4) |
 | 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177 ; numéro à confirmer par Bilan) |

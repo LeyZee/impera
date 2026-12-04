@@ -2,7 +2,7 @@ import { PERSONA_OPTIONS, PERSONA_SHEET, type PersonaV2 } from '@impera/contract
 import { describe, expect, it } from 'vitest';
 
 import demoYaml from '../../../../../personas/demo/v0.3.0.yaml?raw';
-import exampleYaml from '../../../../../personas/messalina/v0.1.0.yaml?raw';
+import exampleYaml from '../../../../../personas/placeholder/v0.1.0.yaml?raw';
 
 import {
   appendPick,

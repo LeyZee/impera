@@ -47,7 +47,7 @@ import type { VoiceBankView } from './bank';
 export interface PlaygroundRoutesOptions {
   /**
    * `requireRole('owner', 'operator')`: the owner, and an operator the routes then keep to an active manager
-   * (ADR 0092 § 8); Messa (`creator`) later.
+   * (ADR 0092 § 8); the creator (`creator`) later.
    */
   readonly guard: preValidationAsyncHookHandler;
 }

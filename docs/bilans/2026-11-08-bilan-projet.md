@@ -124,7 +124,7 @@ Légende : ✅ fait et fusionné · 🟡 en cours · 📄 décidé (ADR) mais pa
 | Enregistreur de l'extension (P1-01)              | ⏸    | Pas commencé ; la capture à la main le remplace pour la première fois                                                               | rien                        |
 | Moteur IA (brain/voice/sense, gardes, politique) | 🟡   | Codé et testé avec une passerelle simulée ; jamais branché sur un vrai modèle                                                       | clé xAI                     |
 | Évals                                            | 🟡   | 45 scénarios prêts, jamais joués                                                                                                    | clé xAI                     |
-| Persona Messa 2.0.0                              | 🟡   | Chargée en base locale, **inactive** ; fidélité à Desirali à confirmer                                                              | Charles : « charge et active » |
+| Persona de la créatrice 2.0.0                              | 🟡   | Chargée en base locale, **inactive** ; fidélité à Desirali à confirmer                                                              | Charles : « charge et active » |
 | Ventes par l'API CRM (ADR 0050)                  | 🟡   | Lecture en place ; vérification de fiabilité le 16/11 ; bascule « détecté » au 01/12 ; « ok novembre-reveal » en attente             | Charles                      |
 | Chatteurs Reveal reliés (EQ-20)                  | 🟡   | Codé ; liaison à faire dans Réglages › Ventes › Équipe Reveal                                                                       | Charles                      |
 | CRM-03 paie détectée                             | ⛔   | Interdit tant que la vérification n'est pas faite                                                                                   | 16/11                        |
@@ -133,7 +133,7 @@ Légende : ✅ fait et fusionné · 🟡 en cours · 📄 décidé (ADR) mais pa
 | Sauvegardes (OPS-02)                             | 🟡   | Code fini ; bucket, paire age, premier essai de restauration                                                                        | déploiement                  |
 | Déploiement                                      | ⏸    | Rien ; reco OVHcloud                                                                                                                | Charles : choisir et payer  |
 | Telegram alertes                                 | ✅   | —                                                                                                                                   | —                           |
-| Telegram canal Messa A1, A2                       | ✅   | —                                                                                                                                   | —                           |
+| Telegram canal de la créatrice A1, A2                       | ✅   | —                                                                                                                                   | —                           |
 | Telegram canal A3 (envoi auto, aperçu)           | 🟡   | Migration 0139, trois points à trancher ; Charles doit créer le bot et coller ses exemples                                          | Charles                      |
 | Dashboard agence (0078, 0081)                    | ✅   | —                                                                                                                                   | —                           |
 | Espace créatrice (PWA, agenda, dépôts, scripts)  | 🟡   | Socle fait ; brief hebdo (CR-07) attend xAI ; feed et Mass DM attendent la capture                                                 | xAI, capture                |
@@ -192,7 +192,7 @@ Je juge ici au regard de la méthode de chatting (`chatting/methode-chatting.md`
 
 - Pas grand-chose côté chatteur. Le risque est inverse : il a l'outil de gestion, pas l'outil de vente.
 
-### 4.3 La modèle (Messa)
+### 4.3 La modèle
 
 **Ce qui apporte vraiment de la valeur**
 
@@ -264,14 +264,14 @@ Je ne propose de supprimer aucun code fusionné : il est testé et ne gêne pas.
 
 **Solide ? Oui, techniquement.** Le code est typé, testé, sécurisé, et la CI est d'un niveau rare pour un projet de trois semaines. Les choix de fond (monolithe modulaire, cœur sans plateforme, règles dans le code, journal d'événements, idempotence) sont les bons, et ils tiendront quand vous ajouterez d'autres créatrices ou votre propre plateforme.
 
-**Utile ? Pas encore, pour ce qu'il promet.** Aujourd'hui Impera est un très bon outil de gestion d'équipe et de lecture des ventes, et un agent de chatting sur le papier. La valeur qui justifie le projet (un bot qui vend comme Messa, la nuit, sans se trahir) n'a jamais été vue fonctionner. Tant que ce n'est pas le cas, chaque nouvelle fonction autour augmente le coût de maintenance sans augmenter le revenu.
+**Utile ? Pas encore, pour ce qu'il promet.** Aujourd'hui Impera est un très bon outil de gestion d'équipe et de lecture des ventes, et un agent de chatting sur le papier. La valeur qui justifie le projet (un bot qui vend comme la créatrice, la nuit, sans se trahir) n'a jamais été vue fonctionner. Tant que ce n'est pas le cas, chaque nouvelle fonction autour augmente le coût de maintenance sans augmenter le revenu.
 
 La bonne nouvelle : **ce qui bloque n'est pas du code, ce sont deux actions de votre côté** (50 minutes de capture et une clé xAI), et tout ce qui vient après est déjà préparé (FakeReveal, ports, gardes, évals, runbooks). Le chemin vers le premier vrai message est court si on arrête d'ouvrir des chantiers.
 
 ### Les 5 prochaines actions, dans l'ordre
 
 1. **Vous : faire la capture Reveal** avec le runbook `docs/runbooks/reveal-capture-express.md` (50 min, profil « bot », fan « test »). Rien d'autre ne débloque autant.
-2. **Vous : brancher une clé xAI** dans Réglages, activer la persona Messa, et laisser jouer les évals `smoke`. On saura enfin si la voix tient.
+2. **Vous : brancher une clé xAI** dans Réglages, activer la persona de la créatrice, et laisser jouer les évals `smoke`. On saura enfin si la voix tient.
 3. **Code : corriger les 5 points du § 5.1** (CI de nuit, garde Drizzle, plantage, fusion des trois PR, docs) pendant que la capture s'analyse.
 4. **Code : connecteur Reveal en lecture, puis copilote sur le fan « test »**, puis envoi validé par un humain sur de vrais fans, en Copilote seulement.
 5. **Vous + code : déployer sur OVHcloud** avec sauvegardes et une restauration réussie, pour que l'équipe utilise le CRM sans votre PC et que la paie puisse partir.
