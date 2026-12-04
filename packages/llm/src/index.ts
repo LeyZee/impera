@@ -87,6 +87,8 @@ export {
   type JudgeInput,
   type JudgeSituation,
   type VoiceInput,
+  type VoicePhase,
+  type ReviewInput,
   type VoiceFantasy,
   type AgencyStyleText,
   type VoiceLanguage,
@@ -109,7 +111,15 @@ export {
   type RelationshipJudgment,
 } from './fan-simulation';
 export type { HealthReport, HealthState, ProviderHealth, RoleHealth } from './health';
-export { loadPrompt, parsePrompt } from './prompts';
+export { loadPrompt, parsePrompt, selectModules } from './prompts';
+export { brainModulesOf, voiceModulesOf } from './prompt-modules';
+export {
+  REVIEW_PROBLEMS,
+  REVIEWER_ROLE,
+  ReviewOutputSchema,
+  type ReviewOutput,
+  type ReviewProblem,
+} from './review';
 export {
   createModelResolver,
   createTranscriberResolver,

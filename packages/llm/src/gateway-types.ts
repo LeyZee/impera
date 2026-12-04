@@ -23,6 +23,7 @@ import type { ApiKeys, LlmConfig, ProviderId } from './config';
 import type { HealthReport } from './health';
 import type { PromptTemplate } from './prompts';
 import type { ModelResolver } from './providers';
+import type { ReviewOutput } from './review';
 import type {
   Brief,
   ChannelPollOutput,
@@ -233,8 +234,17 @@ export interface VoiceLanguage {
   readonly examples?: readonly string[];
 }
 
+/**
+ * Where the turn is, as code decided it (prompt by phase, ADR 0182): `sexual`, a sexual turn or her script running
+ * with him tonight; `relation`, every other turn. Read only when the prompt by phase is on; absent, `relation`, and the
+ * blocks of the turn still bring their own rules.
+ */
+export type VoicePhase = 'relation' | 'sexual';
+
 export interface VoiceInput extends ConversationInput {
   readonly brief: Brief;
+  /** Where the turn is (prompt by phase, ADR 0182). Absent: `relation`. Read only when the prompt by phase is on. */
+  readonly phase?: VoicePhase;
   /** The language of her answer (ADR 0168). Absent: the prompt says nothing more than her sheet. */
   readonly language?: VoiceLanguage;
   /**
@@ -318,6 +328,20 @@ export interface JudgeSituation {
 }
 
 /** A reply she is about to send, scored by the judge (evals only: never on a real fan's path). */
+/** Her answer as the reviewer reads it before it leaves (ADR 0182 § 2). */
+export interface ReviewInput {
+  readonly creatorName: string;
+  /** Her sheet as the voice reads it: what a contradiction is read against. */
+  readonly personaSheet: string;
+  /** The conversation; only its last messages are read (`REVIEW_HISTORY_MAX`). */
+  readonly history: readonly ConversationTurn[];
+  readonly brief: Brief;
+  readonly bubbles: readonly string[];
+  /** What the media sent with her words holds (a step's sheet), or what he has in front of him; absent, none. */
+  readonly sentMedia?: string;
+  readonly trace?: CallTrace;
+}
+
 export interface JudgeInput extends Omit<ConversationInput, 'situation'> {
   /** Absent: the judge is told it knows nothing of the moment, and reads his age as unknown. */
   readonly situation?: JudgeSituation;
@@ -535,6 +559,11 @@ export interface LlmGateway {
   describeDrop(input: DropSenseInput): Promise<Result<LlmSuccess<DropMediaDescription>, LlmFailure>>;
   brain(input: BrainInput): Promise<Result<LlmSuccess<Brief>, LlmFailure>>;
   voice(input: VoiceInput): Promise<Result<LlmSuccess<VoiceOutput>, LlmFailure>>;
+  /**
+   * Reads her answer before it leaves (ADR 0182 § 2, prompt `judge/reviewer`), on its small model: send, or write
+   * again for a problem of a closed list. Present only when the reviewer is on (`LlmGatewayDeps.reviewer`).
+   */
+  readonly review?: (input: ReviewInput) => Promise<Result<LlmSuccess<ReviewOutput>, LlmFailure>>;
   /** Scores a reply against the rubric criteria (`pnpm evals`). */
   judge(input: JudgeInput): Promise<Result<LlmSuccess<JudgeOutput>, LlmFailure>>;
   /**
@@ -610,6 +639,7 @@ export interface LlmGatewayDeps {
     readonly scriptSummary?: PromptTemplate;
     readonly scriptIdentity?: PromptTemplate;
     readonly fanCard?: PromptTemplate;
+    readonly reviewer?: PromptTemplate;
   };
   /** Secret written in every system prompt: an output that contains it has leaked the prompt. */
   readonly canary?: string;
@@ -626,6 +656,16 @@ export interface LlmGatewayDeps {
   readonly trendWatchCapEur?: () => number;
   /** Once per day and kind: alert at 80 %, then cap reached. Never throws into a call. */
   readonly onBudget?: (event: BudgetEvent) => void;
+  /**
+   * The prompt by phase (ADR 0182, `LYAH_PROMPT_BY_PHASE`): the voice and the brain read their core and only the
+   * modules their turn needs. Off or absent: the whole prompts, word for word as before.
+   */
+  readonly promptByPhase?: boolean;
+  /**
+   * The reviewer before sending (ADR 0182, `LYAH_REVIEWER`): `review` exists only when it is on, and reads each answer
+   * on its own small model (`REVIEWER_ROLE`). Off or absent: no `review`, nothing read twice.
+   */
+  readonly reviewer?: boolean;
   /** Waits before a transient retry (backoff); a real timer unless a test passes its own. */
   readonly sleep?: (ms: number) => Promise<void>;
   /** Waits before a hedged second request (`hedgeAfterMs`) until the signal aborts it; a real timer unless a test passes its own. */

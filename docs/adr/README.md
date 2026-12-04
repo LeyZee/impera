@@ -187,3 +187,4 @@ Date : AAAA-MM-JJ
 | 0176 | Telegram ne sert plus qu'aux canaux des créatrices ; les alertes passent par les notifications d'Impera | accepted (remplace 0020 ; amende 0046 § 8, 0059, 0068, 0080, 0088 § 5, 0150 ; acceptée le 27/11, code fusionné par #1052) |
 | 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
+| 0182 | Lyah lit son prompt par phase, et un relecteur peut relire chaque réponse avant l'envoi ; les deux livrés éteints | proposed (précise 0009, 0102) |

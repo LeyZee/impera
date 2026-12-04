@@ -31,6 +31,7 @@ import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../doma
 import { checkVolume } from '../domain/volume';
 import { checkWorn, hisWornPhrases } from '../domain/worn';
 
+import { reviewAnswer, reviewHint, type ReviewOutcome } from './compose-review';
 import type { ComposedTurn, ComposerPersona } from './compose-types';
 
 type VoiceResult = Awaited<ReturnType<LlmGateway['voice']>>;
@@ -200,8 +201,10 @@ export interface WrittenAnswer {
   readonly violations: readonly GuardViolation[];
   /** The blocking codes of a first answer written again (IA-08); absent when it went through. */
   readonly retried?: readonly GuardCode[];
-  /** What the first answer cost when it was written again: counted with the second. */
+  /** What the first answer cost when it was written again, and the reviewer's reading: counted with the second. */
   readonly firstCostUsd: number;
+  /** The reviewer's reading of her first answer (ADR 0182 § 2), when it is on and read it. */
+  readonly review?: ReviewOutcome;
 }
 
 /**
@@ -274,14 +277,21 @@ export async function writeAnswer(
   // du 16/11, M1). The second answer is read by the same guards; still blocked, a human answers. A formula she already
   // used with him is rewritten once the same way, and the second answer goes even if it still has one (passe 1).
   // Nothing left once her hollow bubbles dropped (« . »): written again the same way (passe 2, conversation 37).
+  const guardsRewrite = first.voice.ok && (wantsRewrite(first.violations) || first.written.length === 0);
+  // The reviewer, when it is on (ADR 0182 § 2), reads only an answer the guards let go: one rewrite at most per turn,
+  // and the second answer is not read again.
+  const review =
+    first.voice.ok && !guardsRewrite ? await reviewAnswer(gateway, voiceInput, first.written) : undefined;
+  const hint = guardsRewrite
+    ? rewriteHint(first.violations)
+    : review?.verdict === 'rewrite'
+      ? reviewHint(review.problems)
+      : undefined;
   const retried =
-    first.voice.ok && (wantsRewrite(first.violations) || first.written.length === 0)
+    hint !== undefined
       ? await attempt({
           ...voiceInput,
-          brief: {
-            ...voiceInput.brief,
-            toneHints: [...voiceInput.brief.toneHints, rewriteHint(first.violations)],
-          },
+          brief: { ...voiceInput.brief, toneHints: [...voiceInput.brief.toneHints, hint] },
         })
       : undefined;
   const { voice, written } = retried ?? first;
@@ -291,7 +301,10 @@ export async function writeAnswer(
     voice,
     written,
     violations,
-    ...(retried !== undefined && { retried: blockingCodes(first.violations) }),
-    firstCostUsd: retried !== undefined && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
+    ...(retried !== undefined && guardsRewrite && { retried: blockingCodes(first.violations) }),
+    firstCostUsd:
+      (retried !== undefined && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0) +
+      (review?.costUsd ?? 0),
+    ...(review !== undefined && { review }),
   };
 }

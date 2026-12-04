@@ -104,6 +104,8 @@ export async function composeTurn(
       ...prepared.base,
       language: prepared.voiceLanguage,
       brief: decided.voiceBrief,
+      // Where the turn is, for the prompt by phase (ADR 0182): read only when it is on; absent, the relation.
+      ...(decided.sexting.sexualTurn && { phase: 'sexual' as const }),
       maxBubbles: budget,
       ...(bubbleChars !== undefined && { bubbleChars }),
       ...(pairs.length > 0 && { examplePairs: pairs.map(({ fan, reply }) => ({ fan, reply })) }),
@@ -267,7 +269,7 @@ function answeredTurn(
 ): ComposedTurn {
   const { customOrder, customOrderKept, objectionReply, scripts, care, teases, meeting, offerRefused } =
     decided;
-  const { voice, written: kept, violations, retried, firstCostUsd } = written.answer;
+  const { voice, written: kept, violations, retried, firstCostUsd, review } = written.answer;
   // Her switch's notch counts only if the voice wrote it: one never written is still to come.
   const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
   const availabilityKept =
@@ -306,10 +308,11 @@ function answeredTurn(
     // Still nothing to send after the second try: a human answers.
     isBlocked: isBlocked(violations) || !voice.ok || kept.length === 0,
     costUsd: brainCost.costUsd + firstCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
-    latencyMs: brainCost.latencyMs + (voice.ok ? voice.value.meta.latencyMs : 0),
+    latencyMs: brainCost.latencyMs + (review?.latencyMs ?? 0) + (voice.ok ? voice.value.meta.latencyMs : 0),
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,
-    ...(retried !== undefined && { rewritten: true }),
+    ...(review !== undefined && { review }),
+    ...((retried !== undefined || review?.verdict === 'rewrite') && { rewritten: true }),
     language: prepared.language,
   };
 }

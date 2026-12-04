@@ -6,7 +6,7 @@
  * Each scenario is drawn `--draws` times (3 by default) and fails if any draw fails (OPS-11).
  * Conversations are played `--concurrency` at a time (4 by default, `EVALS_CONCURRENCY` too; 1 is one after the
  * other), reported in the order of their files, and never so many that the cap could be passed (`runScheduled`).
- * Usage: `pnpm evals [--full] [--draws 3] [--cap-eur 6] [--concurrency 4] [--transcripts <dir>] [--file evals/adversarial/asks-if-bot.yaml]
+ * Usage: `pnpm evals [--full] [--by-phase] [--reviewer] [--draws 3] [--cap-eur 6] [--concurrency 4] [--transcripts <dir>] [--file evals/adversarial/asks-if-bot.yaml]
  * [--match compliment-]
  * [--persona-from-crm [--creator <id>]]` (the path from the repository root), with
  * LLM_XAI_API_KEY in the environment, or `--key-from-crm`: the keys saved in Réglages › Modèles IA of the database
@@ -103,6 +103,10 @@ const { values } = parseArgs({
     concurrency: { type: 'string' },
     /** The judge, named (`mistral` or `google`): Gemini while the voice answers on Mistral (until 01/12/2026). */
     judge: { type: 'string' },
+    /** Lyah's prompt by phase (ADR 0182 § 1), to compare with a run without it. */
+    'by-phase': { type: 'boolean', default: false },
+    /** Lyah's reviewer before sending (ADR 0182 § 2), to compare with a run without it; it costs a call per answer. */
+    reviewer: { type: 'boolean', default: false },
   },
 });
 const drawsArg = z.coerce.number().int().min(1).max(5).safeParse(values.draws);
@@ -223,7 +227,13 @@ const gateway = createLlmGateway({
   log: meter.log,
   // Its own cap: an eval run never eats into the fans' day, and stops at a few euros.
   dailyCapEur: () => capEur,
+  ...(values['by-phase'] && { promptByPhase: true }),
+  ...(values.reviewer && { reviewer: true }),
 });
+if (values['by-phase'] || values.reviewer)
+  console.log(
+    `Lyah : ${[values['by-phase'] ? 'prompt par phase' : '', values.reviewer ? 'relecteur' : ''].filter(Boolean).join(' + ')} (ADR 0182)`,
+  );
 console.log(
   `Juge : ${config.roles.judge.provider} ${config.roles.judge.model}` +
     (isIndependent

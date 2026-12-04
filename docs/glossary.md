@@ -26,7 +26,9 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Sens | `sense` | Rôle LLM qui décrit les médias. |
 | Cerveau | `brain` | Rôle LLM qui analyse et décide. |
 | Voix | `voice` | Rôle LLM qui rédige dans la voix de la créatrice. |
-| Juge | `judge` | Rôle LLM d'évaluation, jamais sur le chemin d'un vrai fan : évals, et retour aux recrues dans S'entraîner. |
+| Juge | `judge` | Rôle LLM d'évaluation, jamais sur le chemin d'un vrai fan : évals, et retour aux recrues dans S'entraîner. Le relecteur avant envoi, quand il est allumé, est journalisé sous ce rôle (ADR 0182). |
+| Prompt par phase | `promptByPhase`, `LYAH_PROMPT_BY_PHASE`, modules `<!-- module: … -->` | La voix et le cerveau lisent leur noyau et seulement les modules de leur tour (les règles d'un bloc absent restent dehors) ; éteint par défaut, le prompt est lu entier, mot pour mot (ADR 0182). |
+| Relecteur avant envoi | `review`, `reviewer`, `LYAH_REVIEWER` | Un petit modèle qui relit la première réponse que les gardes laissent partir et la renvoie une fois à la voix pour un défaut d'une liste fermée (contradiction, répétition, promesse sur un média…) ; il n'écrit jamais pour elle ; éteint par défaut (ADR 0182). |
 | Politique | `policy` | Règles déterministes en code appliquées entre le cerveau et la voix. |
 | Gardes | `guards` | Vérifications en code après la voix (dégoûts, répétition, longueur, argent, identité). |
 | Garde des lieux | `place_named` | Garde publique bloquante (ADR 0080 § 5.9) : un texte public (post du canal, réponse à un commentaire, légende) ne nomme jamais sa ville ni son « lieu de vie », lus dans sa persona active. |
