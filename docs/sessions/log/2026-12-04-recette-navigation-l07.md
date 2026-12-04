@@ -1,0 +1,7 @@
+# 2026-12-04 — Recette de la navigation (L07) : correctifs hors coque
+Fait : bienvenue choisie par le menu du compte (`railKindOf`) : un compte d'agence sans fiche d'équipe et un manager en congé reçoivent celle du chatteur (aligné sur #1165, décision de Charles du 04/12). Quitter la bienvenue vers l'accueil (« Plus tard », « Ouvrir le Dashboard », « Voir ma journée ») ouvre la page demandée à l'arrivée (`auth/welcome-leave.ts`). À répondre garde le fan ouvert dans l'adresse (`?fan=&creatrice=`) : rechargement, « Précédent » et lien partagé le retrouvent. Post du canal et Corrections refusés au manager avec le bandeau « Cette page n'est pas dans ton espace ». Adresse inconnue sous Réglages : un seul titre « Page introuvable », la carte à la place de la section (visible au téléphone), retour « Réglages ».
+Pas fait : les constats de coque (sélecteur de créatrice, noms menu/titre, Playground, fiche créatrice, cloche, titres d'onglet de `shell/nav.ts`) sont au fil refonte « Nuit pro », avec les noms tranchés par Charles. L07-20 (page vide de l'opérateur avant la bienvenue) non reproduit sur une pile neuve.
+Décisions : aucune de métier.
+Découvertes : `stack.sh N reset` de l'outillage de recette garde `comptes.json` ; seed saute alors la 2FA des comptes d'équipe (noté dans le LISEZMOI de l'outillage).
+Candidats à suppression : aucun.
+Vérifié : pnpm check ✓ ; tests web ciblés ✓ (auth, fans, settings, tracking) ; à l'écran sur une pile locale (captures `recette/grande-recette/captures/L07-correctifs/`).

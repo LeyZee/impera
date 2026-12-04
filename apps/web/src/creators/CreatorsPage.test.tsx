@@ -483,6 +483,7 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'part',
       'paliers',
       'rencontre',
+      'envies',
       'textes-scripts',
       'profil',
       'telegram',
@@ -569,7 +570,7 @@ describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05
       within(await screen.findByRole('radiogroup', { name: 'Vue de ses scripts' }))
         .getAllByRole('radio')
         .map((radio) => radio.textContent),
-    ).toEqual(['Scripts', 'À copier', 'Sur mesure']);
+    ).toEqual(['Scripts', 'À copier', 'Sur mesure', 'Envies']);
     router.history.push(`/creatrices?onglet=scripts&vue=a-copier&creatrice=${ANNA.id}`);
     await screen.findByText('Scripts envoyés par Anna');
     // The addresses of before the seven tabs lead to their view (ADR 0149 § 5).
@@ -635,7 +636,7 @@ describe('her sheet in seven tabs, and Trafic (ADR 0149)', () => {
       within(selector)
         .getAllByRole('radio')
         .map((radio) => radio.textContent),
-    ).toEqual(['Scripts', 'À copier', 'Structures', 'Sur mesure']);
+    ).toEqual(['Scripts', 'À copier', 'Structures', 'Sur mesure', 'Envies']);
     fireEvent.click(within(selector).getByRole('radio', { name: 'Structures' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({

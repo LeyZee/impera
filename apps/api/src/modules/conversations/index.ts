@@ -53,6 +53,7 @@ import { createConversationRoutes, type RequireRole } from './infra/http/routes'
 export { SendRefused } from './domain/errors';
 export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
 export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
+export { wishFansForTeam } from './infra/db/wish-fans';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
 export { ppvSendsForPay } from './infra/db/pay-reads';
 export { unpaidPpvsForRelaunch } from './infra/db/relaunch-reads';
