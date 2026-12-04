@@ -1210,6 +1210,19 @@ describe('Paie › Quinzaine', () => {
       expect(writes).toHaveLength(1);
     });
     expect(within(row('Basile')).queryByRole('alert')).toBeNull();
+    // Recette L08-E08 : said as another validator's, and the period read once more a few seconds later, without a
+    // reload, for what he validated just after.
+    await waitFor(() => {
+      expect(text(screen.getByRole('status'))).toContain('1 relevé était déjà validé par un autre valideur.');
+    });
+    const periodReads = () => reads.filter((one) => one.includes(OCT2)).length;
+    const before = periodReads();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    await waitFor(() => {
+      expect(periodReads()).toBeGreaterThan(before);
+    });
   });
 
   it('asks for the password and the code when the confirmation is old, then validates the same statement (EQ-15)', async () => {

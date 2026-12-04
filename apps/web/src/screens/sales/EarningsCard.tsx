@@ -59,10 +59,13 @@ export function EarningsCard(): JSX.Element {
     setPeriod(next);
     setDay(null);
   };
-  // Without network the read waits paused: the card says so rather than loading for ever (recette L04-12).
-  if (earnings.data === undefined && (earnings.isError || earnings.fetchStatus === 'paused')) {
+  // The period she picked could not be read (recette L08-E22): never the last one's figures under its name. Offline,
+  // the read waits (`paused`) rather than fails: the card says so rather than loading for ever (recette L04-12), with
+  // the choice kept so she can go back.
+  const stale = earnings.data === undefined || earnings.isPlaceholderData;
+  if (stale && (earnings.isError || earnings.fetchStatus === 'paused')) {
     return (
-      <Panel className="vt-earn" title="Ta part">
+      <Panel className="vt-earn" title="Ta part" actions={<PeriodChoice period={period} onPick={choose} />}>
         <Failure
           inline
           onRetry={() => {

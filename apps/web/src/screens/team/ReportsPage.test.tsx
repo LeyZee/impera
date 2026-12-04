@@ -143,6 +143,8 @@ let open: FakeReport[];
 let period: FakeReport[];
 /** The mini feedbacks: the incidents still open, and the period's (ADR 0050 § 10, trous béants n° 1). */
 let openIncidents: Record<string, unknown>[];
+/** The end-of-shift reports' incidents still open (recette L08-A01). */
+let reportIncidents: Record<string, unknown>[];
 let periodFeedbacks: Record<string, unknown>[];
 let missingFeedbacks: Record<string, unknown>[];
 /** The pay rules of the period for the shift corrected. */
@@ -173,6 +175,7 @@ function serve(): void {
             accounts: [ACCOUNT],
             members: MEMBERS,
             missing: url.searchParams.has('period') ? missingFeedbacks : [],
+            reportIncidents: url.searchParams.has('period') ? [] : reportIncidents,
           });
         case '/v1/settings/sales-feeds/reveal/team/counts':
           return revealOpen ? json({ newCount: 0, removalCount: 0, abnormalRead: false }) : json(null, 403);
@@ -276,6 +279,7 @@ beforeEach(() => {
   ];
   period = [];
   openIncidents = [];
+  reportIncidents = [];
   periodFeedbacks = [];
   missingFeedbacks = [];
   rules = null;
@@ -877,6 +881,41 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
           path: `/v1/scheduling/shift-feedback/${id(501)}/incident`,
           body: { step: 'seen' },
         },
+      ]);
+    });
+  });
+
+  it('follows a report’s incident on the same card, « Vu » to the report (L08-A01)', async () => {
+    openIncidents = [feedback(1, { incident: 'Un fan menace de signaler le compte' })];
+    reportIncidents = [
+      {
+        id: id(601),
+        shiftId: id(101),
+        creatorId: id(1),
+        platformAccountId: id(11),
+        memberId: BASILE,
+        period: '2026-10-16',
+        incident: 'Coupure de connexion inventée',
+        createdAt: '2026-10-27T22:00:00.000Z',
+        incidentSeenAt: null,
+        incidentResolvedAt: null,
+        shiftStartsAt: '2026-10-27T16:00:00.000Z',
+        shiftEndsAt: '2026-10-27T22:00:00.000Z',
+      },
+    ];
+    answer = { status: 200, body: {} };
+    renderPage();
+    const card = (await screen.findByText('2 incidents à suivre')).closest('section');
+    if (card === null) throw new Error('no card');
+    expect(text(card)).toContain('Coupure de connexion inventée');
+    expect(text(card)).toContain('2 pas encore vus');
+    // The most recent first: the report's, said the day after.
+    const [first] = within(card).getAllByRole('button', { name: 'Vu' });
+    if (first === undefined) throw new Error('no « Vu »');
+    fireEvent.click(first);
+    await waitFor(() => {
+      expect(writes).toEqual([
+        { method: 'POST', path: `/v1/scheduling/shift-reports/${id(601)}/incident`, body: { step: 'seen' } },
       ]);
     });
   });

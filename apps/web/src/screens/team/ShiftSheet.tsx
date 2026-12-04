@@ -29,6 +29,7 @@ import '@/reports/reports.css';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import {
   cancelShift,
+  checkIn,
   endTemplate,
   updateShift,
   useRefreshPlanning,
@@ -249,6 +250,25 @@ export function ShiftSheet({
               : 'Choisis un autre membre, ou annule-le.'}
           </p>
         )}
+        {/* His own shift under way, not taken yet: a manager who chats takes his post here too (recette L08-A02). */}
+        {mine && late !== null ? (
+          <div className="sc-sheet__checkin">
+            <p className="tm-warn" role="status">
+              Tu n’as pas encore pris ton poste : l’agence te voit « pas là ».
+            </p>
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon nv-btn--sm"
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => {
+                void run(() => checkIn(shift.id));
+              }}
+            >
+              Je prends mon poste
+            </button>
+          </div>
+        ) : null}
         <ul className="sc-sheet__facts">
           {differs ? (
             <li>

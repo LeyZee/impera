@@ -275,9 +275,9 @@ export function MemberSheet({
           <h3 className="nv-h3">Accès</h3>
           <p className="tm-hint">
             {access.kind === 'signed-in'
-              ? `Son mot de passe est choisi. S’il l’oublie, ${canManage ? 'crée-lui' : 'le propriétaire peut lui créer'} un lien pour en choisir un nouveau.`
+              ? `Son mot de passe est choisi. S’il l’oublie, ${canManage ? 'crée-lui' : 'le propriétaire peut lui créer'} un lien pour en choisir un nouveau. Ce lien remet aussi à zéro son code à 6 chiffres, ses clés et son extension : il devra les remettre en place.`
               : access.kind === 'reset-sent'
-                ? `Son mot de passe est choisi. Un lien pour en choisir un nouveau a été créé : il marche jusqu’à ${deadline(access.until)}.`
+                ? `Son mot de passe est choisi. Un lien pour en choisir un nouveau a été créé : il marche jusqu’à ${deadline(access.until)}. Ce lien remet aussi à zéro son code à 6 chiffres, ses clés et son extension : il devra les remettre en place.`
                 : access.kind === 'valid'
                   ? `Lien d’invitation créé, pas encore ouvert. Il marche jusqu’à ${deadline(access.until)}.`
                   : access.kind === 'expired'

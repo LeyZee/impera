@@ -47,6 +47,19 @@ const NEVER_CHECKED: StoredCadence = {
   stock: null,
 };
 
+/**
+ * Her scripts' cadence in days, in a transaction of the caller (recette L08-B03, Charles 04/12): the one Agenda ›
+ * Demandes sets and the hourly job asks by, read by her week (`creator-week`, wired by the composition root) so that
+ * there is only one. Never set, the contract's default. Unscoped: the caller bounds the transaction to her.
+ */
+export async function scriptCadenceDaysUnscoped(tx: Transaction, creatorId: string): Promise<number> {
+  const [row] = await tx
+    .select({ days: cadences.days })
+    .from(cadences)
+    .where(eq(cadences.creatorId, creatorId));
+  return row?.days ?? SCRIPT_CADENCE_DEFAULT_DAYS;
+}
+
 /** A row as the contract has it, parsed: written by this module only, but a row is still a boundary. */
 const cadenceOf = (row: CadenceRow | undefined): StoredCadence =>
   row === undefined

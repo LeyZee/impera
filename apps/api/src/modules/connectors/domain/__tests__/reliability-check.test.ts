@@ -280,7 +280,7 @@ describe('the reliability check', () => {
     expect(report.days).toEqual([]);
     expect(report.notes).toEqual([
       { kind: 'refund_without_sale', count: 1 },
-      { kind: 'bot_not_linked_to_agent', platformChatterId: 'bot_test_01' },
+      { kind: 'bot_not_linked_to_agent', platformChatterId: 'bot_test_01', linkedTo: 'none' },
     ]);
     const bot = buildCheckReport(
       sources({
@@ -379,6 +379,19 @@ describe('the report a switch can rest on (CRM-03)', () => {
         notes: [{ kind: 'bot_not_linked_to_agent', platformChatterId: 'bot_test_01' }],
       }),
     ).toBe(false);
+    // Charles, 04/12 (L08-M03): only a bot linked to a member holds the switch; one linked to nobody is a notice.
+    expect(
+      isCleanMatch({
+        ...matching(),
+        notes: [{ kind: 'bot_not_linked_to_agent', platformChatterId: 'bot_test_01', linkedTo: 'member' }],
+      }),
+    ).toBe(false);
+    expect(
+      isCleanMatch({
+        ...matching(),
+        notes: [{ kind: 'bot_not_linked_to_agent', platformChatterId: 'bot_test_01', linkedTo: 'none' }],
+      }),
+    ).toBe(true);
     expect(
       isCleanMatch({ ...matching(), notes: [{ kind: 'export_unknown_model', model: 'inconnue_test' }] }),
     ).toBe(false);

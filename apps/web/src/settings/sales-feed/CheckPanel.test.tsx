@@ -315,7 +315,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
     expect(within(panel).getByText(/^Statistiques : net 101,20\s€ \(\+1,20\s€\)$/u)).toBeTruthy();
     expect(
       within(panel).getByText(
-        'Le compte « Bot Agence », celui de Lyah, n’est relié à personne : ses ventes ne compteraient pour personne. Relie-le à Lyah dans « Équipe Reveal ».',
+        'Le compte « Bot Agence », celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans « Équipe Reveal ».',
       ),
     ).toBeTruthy();
     const team = within(panel).getByRole('region', { name: 'Par membre de l’équipe Reveal' });

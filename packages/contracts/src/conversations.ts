@@ -221,6 +221,12 @@ export const ApproveDraftBodySchema = z.object({
 });
 export const RejectDraftBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
 export const TakeoverBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
+/**
+ * How long « Annuler » stays after a cut, in seconds (maquette du 27/11): long enough to see the mistake, short enough
+ * to forget.
+ */
+export const TAKEOVER_UNDO_SECONDS = 8;
+
 /** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02), one line. */
 export const ReleaseBodySchema = z.object({ note: z.string().trim().min(1).max(300).optional() });
 export const SetModeBodySchema = z.object({ mode: ConversationModeSchema });

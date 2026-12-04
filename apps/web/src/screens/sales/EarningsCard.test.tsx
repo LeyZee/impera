@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -182,5 +182,24 @@ describe('« Ta part », her Ventes (CR-04, ADR 0157)', () => {
     await waitFor(() => {
       expect(screen.getByText('novembre 2026')).toBeDefined();
     });
+  });
+
+  it('never keeps today’s figures under « Quinzaine » when the fortnight cannot be read (recette L08-E22)', async () => {
+    serve();
+    show();
+    await screen.findByText('Aujourd’hui');
+    // The network gone: the read of the fortnight waits, the card says so instead of today's figures.
+    onlineManager.setOnline(false);
+    try {
+      fireEvent.click(screen.getByRole('radio', { name: 'Quinzaine' }));
+      expect(await screen.findByRole('button', { name: 'Réessayer' })).toBeDefined();
+      expect(screen.queryByText('Aujourd’hui')).toBeNull();
+      expect(screen.getByRole('radio', { name: 'Quinzaine' }).getAttribute('aria-checked')).toBe('true');
+      // Back to the day she had: its figures again, from the cache.
+      fireEvent.click(screen.getByRole('radio', { name: 'Jour' }));
+      expect(await screen.findByText('Aujourd’hui')).toBeDefined();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

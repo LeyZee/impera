@@ -456,7 +456,11 @@ export const JOB_PAYLOADS = {
    */
   'scheduling.remind_reports': z.object({}),
   // The creator rides with the feedback so that the read of its facts is bounded to her (Sécurité, #992).
-  'scheduling.notify_incident': z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+  'scheduling.notify_incident': z.union([
+    z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+    // An incident of the end-of-shift report follows the same path (recette L08-A01).
+    z.object({ shiftReportId: z.uuid(), creatorId: z.uuid() }),
+  ]),
   /** Each member's record takes the role in force today (`member_roles`), a role dated for today taking effect. */
   'team.apply_roles': z.object({}),
   /**

@@ -442,6 +442,21 @@ describe('CommissionsPage', () => {
     await waitFor(() => {
       expect(text(again)).toContain('+ 2 rapports en attente de validation, pas encore comptés');
     });
+    cleanup();
+
+    // Recette L08-E03 : un compte passé aux ventes lues ne comptera jamais ses rapports, ils ne sont pas « en attente ».
+    reports = {
+      [OCT2]: [
+        { ...sent(5, 'submitted'), earningsSource: 'detected' },
+        { ...sent(6, 'submitted'), earningsSource: 'detected' },
+        sent(7, 'submitted'),
+      ],
+    };
+    renderPage();
+    const detected = await screen.findByRole('region', { name: 'Ce que tu vas toucher' });
+    await waitFor(() => {
+      expect(text(detected)).toContain('+ 1 rapport en attente de validation, pas encore compté');
+    });
   });
 
   it('says the payout delay the owner announced (PAIE-32)', async () => {

@@ -285,6 +285,16 @@
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
 }
+/* A shift he does not hold while away (L08-A06): said under it, the row quieter. */
+.sc-mine__unheld {
+  margin: var(--nv-space-1) 0 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.sc-mine__shift[data-unheld='true'] {
+  color: var(--nv-ink-muted);
+}
 .sc-mine__swap {
   display: inline-flex;
   align-items: center;

@@ -144,6 +144,17 @@ interface Stopped {
 /** Where « Voir les ventes de ce shift » scrolls to. */
 const GIVE_ANCHOR = 'py-give';
 
+/** After a batch, the period read once more so late: another validator's last validations land without a reload. */
+const SETTLE_READ_MS = 4_000;
+
+/** Statements another validator validated while this batch left (recette L08-E08): said once, never a refusal. */
+const alreadyText = (count: number): string =>
+  count === 0
+    ? ''
+    : count === 1
+      ? '1 relevé était déjà validé par un autre valideur.'
+      : `${String(count)} relevés étaient déjà validés par un autre valideur.`;
+
 const stateOf = (period: PayrollPeriod): string =>
   `${period.closing?.closedAt ?? ''}|${period.statements.map((one) => `${one.id}:${String(one.revision)}:${one.status}`).join(',')}`;
 
@@ -248,6 +259,8 @@ function PeriodView({
     const ids: ReadonlySet<string> = new Set(batch.map((one) => one.id));
     setRefusals((was) => new Map([...was].filter(([id]) => !ids.has(id))));
     let done = 0;
+    // Validated by another validator meanwhile (recette L08-E08): said, never counted as a refusal.
+    let already = 0;
     const refused: [CommissionStatement, PayRefusal][] = [];
     let halted: PayRefusal | null = null;
     // What the password and the code must be given again for (EQ-15): the rest of the batch, from the first refused.
@@ -267,7 +280,10 @@ function PeriodView({
         break;
       }
       // Already validated by someone else: validating twice does nothing more, the period reads again.
-      if (outcome.kind === 'refused' && outcome.code === 'commission_statement_status_conflict') continue;
+      if (outcome.kind === 'refused' && outcome.code === 'commission_statement_status_conflict') {
+        already += 1;
+        continue;
+      }
       if (stopsThePeriod(outcome)) {
         halted = outcome;
         break;
@@ -276,6 +292,11 @@ function PeriodView({
     }
     endValidations();
     await refresh();
+    // Another validator may still be at it (recette L08-E08): what he validates just after this read lands without a
+    // reload, a few seconds later, not at the next minute's read.
+    window.setTimeout(() => {
+      void refresh();
+    }, SETTLE_READ_MS);
     setRefusals(
       (was) => new Map([...was, ...refused.map(([one, refusal]): [string, PayRefusal] => [one.id, refusal])]),
     );
@@ -286,7 +307,7 @@ function PeriodView({
       setStopped({ refusal: halted, seen: stateOf(now ?? data) });
     }
     setSending(new Set());
-    return { done, refused, halted, unconfirmed };
+    return { done, already, refused, halted, unconfirmed };
   };
 
   const validate = (batch: readonly CommissionStatement[]): void => {
@@ -322,7 +343,7 @@ function PeriodView({
         },
       },
       async (leaving): Promise<HoldResult> => {
-        const { done, refused, halted, unconfirmed } = await run(batch, leaving);
+        const { done, already, refused, halted, unconfirmed } = await run(batch, leaving);
         if (unconfirmed.length > 0) {
           // The island says it, and its « Confirmer » opens the prompt: never both at once, the island would cover
           // the dialog's fields on a phone.
@@ -345,8 +366,13 @@ function PeriodView({
         if (first === undefined && halted === null)
           return {
             ok: true,
-            title: done === 1 ? 'Relevé validé' : `${String(done)} relevés validés`,
-            text: sum,
+            title:
+              done === 0 && already > 0
+                ? 'Déjà validé'
+                : done === 1
+                  ? 'Relevé validé'
+                  : `${String(done)} relevés validés`,
+            text: done === 0 ? alreadyText(already) : [sum, alreadyText(already)].filter(Boolean).join(' · '),
           };
         const left = count - done;
         return {

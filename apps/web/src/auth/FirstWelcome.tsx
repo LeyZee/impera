@@ -36,15 +36,27 @@ export function welcomeRoleOf(user: Me): WelcomeRole | null {
   return kind === 'manager' ? 'manager' : 'chatter';
 }
 
+/**
+ * The address she opened before the welcome came in its place (recette L08-B08: a notification's link), so that its
+ * last button resumes it; `null` for the app's root, where each role's own home is the place to go.
+ */
+export function askedAddress(location: Pick<Location, 'pathname' | 'search' | 'hash'>): string | null {
+  if (location.pathname === '' || location.pathname === '/') return null;
+  return `${location.pathname}${location.search}${location.hash}`;
+}
+
 const firstNameOf = (user: Me): string => user.name.trim().split(/\s+/u)[0] ?? '';
 
 export function FirstWelcome({
   user,
   role,
+  asked = null,
   onGo,
 }: {
   user: Me;
   role: WelcomeRole;
+  /** The address she opened, resumed by the last button (`askedAddress`); `null` goes to her home. */
+  asked?: string | null;
   /** Leaves the welcome for this page of the app. */
   onGo: (to: string) => void;
 }): JSX.Element {
@@ -54,11 +66,11 @@ export function FirstWelcome({
       <section className="nv-plate nv-plate--pad fw__card" aria-labelledby="fw-title">
         <PublicBrand page="Bienvenue" />
         {role === 'creator' ? (
-          <CreatorWelcome name={name} onGo={onGo} />
+          <CreatorWelcome name={name} asked={asked} onGo={onGo} />
         ) : role === 'chatter' ? (
-          <ChatterWelcome name={name} onGo={onGo} />
+          <ChatterWelcome name={name} asked={asked} onGo={onGo} />
         ) : (
-          <ManagerWelcome name={name} user={user} onGo={onGo} />
+          <ManagerWelcome name={name} user={user} asked={asked} onGo={onGo} />
         )}
       </section>
     </main>
@@ -134,7 +146,15 @@ function Step({
   );
 }
 
-function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => void }): JSX.Element {
+function CreatorWelcome({
+  name,
+  asked,
+  onGo,
+}: {
+  name: string;
+  asked: string | null;
+  onGo: (to: string) => void;
+}): JSX.Element {
   // A key added just before (the offer after the backup codes) shows as done; a read that fails offers it again.
   const keys = useQuery({ queryKey: ['passkeys', 'own'], queryFn: fetchOwnPasskeys, retry: false });
   const hasKey = (keys.data?.length ?? 0) > 0;
@@ -203,10 +223,10 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           type="button"
           className="nv-btn nv-btn--soft"
           onClick={() => {
-            onGo('/aujourdhui');
+            onGo(asked ?? '/aujourdhui');
           }}
         >
-          Voir ma journée
+          {asked === null ? 'Voir ma journée' : 'Continuer'}
         </button>
         {/* Face ID lives in Moi › Sécurité, the notifications in Moi › Préférences: « dans Moi » says both (L04-13). */}
         <p className="fw__note">Ce qui n’est pas fait t’attendra dans Moi.</p>
@@ -215,7 +235,15 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
   );
 }
 
-function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => void }): JSX.Element {
+function ChatterWelcome({
+  name,
+  asked,
+  onGo,
+}: {
+  name: string;
+  asked: string | null;
+  onGo: (to: string) => void;
+}): JSX.Element {
   const shifts = useMyShifts().data;
   const first = shifts?.current ?? shifts?.next ?? null;
   return (
@@ -275,7 +303,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm fw__later"
           onClick={() => {
-            onGo('/');
+            onGo(asked ?? '/');
           }}
         >
           Plus tard
@@ -289,10 +317,12 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
 function ManagerWelcome({
   name,
   user,
+  asked,
   onGo,
 }: {
   name: string;
   user: Me;
+  asked: string | null;
   onGo: (to: string) => void;
 }): JSX.Element {
   const mine = new Set<string>(user.creatorIds);
@@ -364,10 +394,10 @@ function ManagerWelcome({
           type="button"
           className="nv-btn nv-btn--neon"
           onClick={() => {
-            onGo('/');
+            onGo(asked ?? '/');
           }}
         >
-          Ouvrir le Dashboard
+          {asked === null ? 'Ouvrir le Dashboard' : 'Continuer'}
         </button>
         <p className="fw__note">
           L’extension t’attend dans « À faire » : elle sert aussi à reprendre une conversation.
