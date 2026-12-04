@@ -1,0 +1,88 @@
+/*
+ * « Voir comme » (EQ-19, maquette validée le 04/12): the amber band of a view, the confirmation before it opens, the
+ * owner's setting. Tokens only (Nuit pro, ADR 0179): amber says « attention », never red, never the neon.
+ */
+
+/* The band heads every screen of a view and stays in sight while the page scrolls. */
+.va-band {
+  position: sticky;
+  z-index: 26;
+  top: env(safe-area-inset-top, 0px);
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  margin: 0 0 var(--nv-space-4);
+  padding: var(--nv-space-2) var(--nv-space-2) var(--nv-space-2) var(--nv-space-4);
+  border-radius: var(--nv-radius-md);
+  border: 1px solid color-mix(in srgb, var(--nv-warning) 40%, transparent);
+  background: color-mix(in srgb, var(--nv-warning) 14%, var(--nv-surface-raised));
+  color: var(--nv-ink);
+}
+.va-band__icon {
+  flex: none;
+  color: var(--nv-warning);
+}
+.va-band__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.va-band__who {
+  font-weight: 600;
+}
+.va-band__mode,
+.va-band__until {
+  color: var(--nv-ink-muted);
+}
+.va-band__until {
+  font-variant-numeric: tabular-nums;
+}
+.va-band__short {
+  display: none;
+}
+.va-band__leave {
+  flex: none;
+}
+/* On the phone the band says the short of it, « Vu comme Julien · lecture seule », whole: on two lines if a long name
+   asks for it, « Revenir » kept on the right (recette Design 04/12). */
+@media (max-width: 699px) {
+  .va-band__long,
+  .va-band__until {
+    display: none;
+  }
+  .va-band__short {
+    display: inline;
+  }
+}
+
+.va-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.va-confirm p {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.va-hint {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.va-hint--warn {
+  color: var(--nv-warning);
+  font-weight: 600;
+}
+
+.va-duration {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--nv-space-3);
+}
+.va-duration__seg {
+  width: min(100%, 360px);
+}

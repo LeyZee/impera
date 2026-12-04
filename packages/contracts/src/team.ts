@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CurrentUserSchema, FirstStepsSchema, type UserRole } from './auth';
+import { ViewAsStateSchema } from './view-as';
 
 /** What a member does in the team (ADR 0023): distinct from the access role, which stays `operator` for both. */
 export const TEAM_ROLES = ['chatter', 'manager'] as const;
@@ -325,6 +326,11 @@ export const MeSchema = CurrentUserSchema.extend({
   teamScope: TeamScopeSchema,
   /** The account's own preferences (`user_preferences`); the defaults while it chose nothing. */
   preferences: MePreferencesSchema.default(DEFAULT_ME_PREFERENCES),
+  /**
+   * « Voir comme » (EQ-19): set when this `Me` is a member's, read by the owner or a manager through his own session.
+   * The screen is then the member's, read only, under its banner. `null` for anyone reading his own.
+   */
+  viewAs: ViewAsStateSchema.nullable().default(null),
 });
 export type Me = z.infer<typeof MeSchema>;
 

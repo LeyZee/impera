@@ -116,4 +116,5 @@ export * from './telegram-channel-week';
 export * from './trends';
 export * from './trophy-case';
 export * from './vault';
+export * from './view-as';
 export * from './voice-form';

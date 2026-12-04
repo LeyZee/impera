@@ -129,10 +129,10 @@ describe('her whole sheet, the agency’s (GET /v1/creators/:id/persona)', () =>
       // Her proposed corrections, words of her sheet, are refused alike.
       expect((await read(nora, cookie, '/corrections')).statusCode, JSON.stringify(team)).toBe(403);
     }
-    // The operator without a team row keeps his list: the short sheet stays his.
+    // The operator without a team row reads no creator (Charles, 04/12/2026): not even her short sheet.
     const plain = await operator(null);
-    expect(codeOf(await read(nora, plain))).toBe('persona_full_forbidden');
-    expect(codeOf(await read(nora, plain, '/corrections'))).toBe('persona_full_forbidden');
-    expect((await read(nora, plain, '/chatter')).statusCode).toBe(200);
+    expect(codeOf(await read(nora, plain))).toBe('creator_forbidden');
+    expect(codeOf(await read(nora, plain, '/corrections'))).toBe('creator_forbidden');
+    expect((await read(nora, plain, '/chatter')).statusCode).toBe(403);
   });
 });

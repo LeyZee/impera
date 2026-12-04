@@ -124,6 +124,7 @@ describe('App without a network (CREA-04)', () => {
     team: null,
     teamScope: 'self',
     preferences: { sounds: true },
+    viewAs: null,
   };
   const offline = (): void => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
@@ -184,6 +185,7 @@ describe('App on an invitation link', () => {
     team: { role: 'chatter', status: 'active' },
     teamScope: 'self',
     preferences: { sounds: true },
+    viewAs: null,
   };
   const preview = {
     purpose: 'invitation',
@@ -321,6 +323,7 @@ describe('App signing out', () => {
     team: null,
     teamScope: 'owner',
     preferences: { sounds: true },
+    viewAs: null,
   };
 
   it('says a sign-out the server did not make, instead of doing nothing (recette 28/10, G9)', async () => {
@@ -364,6 +367,7 @@ describe('App when the session ends while it is open (recette 05/11, SEC-01)', (
     team: null,
     teamScope: 'owner',
     preferences: { sounds: true },
+    viewAs: null,
   };
   const gone = () =>
     Response.json(
@@ -505,6 +509,7 @@ describe('App on the screens of a contractor’s file', () => {
     team: { role, status: 'active' },
     teamScope: role === 'chatter' ? 'self' : 'agency',
     preferences: { sounds: true },
+    viewAs: null,
   });
 
   function serveAs(me: Me): void {
@@ -605,6 +610,7 @@ describe('App on the screens of a contractor’s file', () => {
       team: null,
       teamScope: 'self',
       preferences: { sounds: true },
+      viewAs: null,
     });
     window.history.replaceState(null, '', '/aide/extension');
     render(<App />);

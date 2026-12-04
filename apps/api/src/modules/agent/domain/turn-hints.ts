@@ -18,6 +18,8 @@ import type { ShapedBrief, TurnReading } from './turn-briefs';
 import { paceTurnsOf, type HistoryTurn } from './turn-history';
 import type { SextingMoment } from './turn-sexting';
 import {
+  AGE_GAME_GUESSED_HINT,
+  AGE_GAME_HINT,
   ABANDON_HINTS,
   AFTER_INSULT_HINT,
   ANNOYED_HINT,
@@ -165,6 +167,11 @@ export function occasionHintsOf(
     readonly knowsHim: boolean;
     /** A sexting is already going between them. */
     readonly inSexting: boolean;
+    /**
+     * « Devine mon âge » (`strategies.kyc.age_game`, off by default): `open` while they get to know each other,
+     * outside a script or a sexting; `guessed` once she guessed his age. Absent, no game on her age.
+     */
+    readonly ageGame?: { readonly open: boolean; readonly guessed: boolean };
   },
 ): string[] {
   const proof = proofAnswer(facts.standing, facts.proofAsksBefore);
@@ -182,6 +189,9 @@ export function occasionHintsOf(
           : []),
         ...(brief.occasion === 'unsolicited_explicit'
           ? [EXPLICIT_PHOTO_HINTS[explicitPhotoAnswerOf(facts)]]
+          : []),
+        ...(facts.ageGame?.open === true
+          ? [facts.ageGame.guessed ? AGE_GAME_GUESSED_HINT : AGE_GAME_HINT]
           : []),
       ];
 }
