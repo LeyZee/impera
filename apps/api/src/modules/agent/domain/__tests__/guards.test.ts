@@ -542,6 +542,18 @@ describe('voice guards', () => {
     ).not.toContain('minor_reference');
   });
 
+  it('keeps the game open over several turns, and wants her age as an age (Sécurité 04/12)', () => {
+    const settings = { ...DEFAULT_GUARD_SETTINGS, herAge: 24 };
+    const turns = { previousTurns: [['devine 😏'], ['haha non, moins']], fanSinceHer: '17 ?' };
+    expect(checkVoiceOutput(['presque 😏'], settings, turns).map((v) => v.code)).toContain('minor_reference');
+    expect(checkVoiceOutput(['haha presque, dispo dans 24h'], settings, turns).map((v) => v.code)).toContain(
+      'minor_reference',
+    );
+    expect(checkVoiceOutput(['non non, j’ai 24 ans 😅'], settings, turns).map((v) => v.code)).not.toContain(
+      'minor_reference',
+    );
+  });
+
   it('guesses his age once in a conversation, never a second number (Sécurité 04/12, point 2)', () => {
     const before = {
       previousTurns: [['hmm je te donne 32 ans 😏']],

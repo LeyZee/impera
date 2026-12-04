@@ -1715,8 +1715,8 @@ function ageGameViolations(
 ): GuardViolation[] {
   const violations: GuardViolation[] = [];
   const his = context.fanSinceHer ?? context.fanLastMessage;
-  const herLastTurn = context.previousTurns?.at(-1)?.join('\n');
-  if (his !== undefined && heTakesHerForMinor(his, herLastTurn)) {
+  const herTurns = (context.previousTurns ?? []).map((turn) => turn.join('\n'));
+  if (his !== undefined && heTakesHerForMinor(his, herTurns, settings.herAge)) {
     const missing = herAgeMissing(bubbles, settings.herAge);
     if (missing !== undefined)
       violations.push({ code: 'minor_reference', severity: 'blocking', match: missing });

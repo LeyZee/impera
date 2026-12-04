@@ -28,6 +28,10 @@ const HE_SAYS_SHE_IS_MINOR = new RegExp(
     `\\bentre ${UNDER_18} et \\d{1,2}\\b`,
     `\\b${UNDER_18} ?(?:-|ou|a) ?\\d{1,2} ?ans?\\b`,
     "\\b(?:you'?re|are you|u r) (?:only |like |about )?(?:1[0-7]|[1-9])\\b(?! ?(?:min|minutes|h\\b|%|\\$))",
+    // « Tu parais 16 ans », « on dirait une gamine de 16 ans », « on te donnerait 15 ans » (Sécurité 04/12).
+    `\\b(?:tu parais|t'?as l'?air|tu as l'?air|on dirait|on te donnerait|je te donnerais)\\b[^.?!\\d]{0,25}${UNDER_18} ?(?:ans?|piges?)\\b(?! ?(?:d'|de |d |que |qu'|en |depuis))`,
+    // A minor's word said of her: « t'es une gamine », « on dirait une ado », « t'as l'air d'une lycéenne ».
+    "\\b(?:t'?es|tu es|t es|on dirait|t'?as l'?air d'|tu as l'?air d'|tu parais|tu fais) ?(?:encore |qu'?|que |juste |une |un |une petite |une vraie )*(?:gamine|ado|adolescente|lyceenne|collegienne|ecoliere|petite fille)s?\\b",
   ].join('|'),
   'u',
 );
@@ -36,13 +40,39 @@ const HE_SAYS_SHE_IS_MINOR = new RegExp(
 const BARE_GUESS = new RegExp(`(?:^|[\\s,(])${UNDER_18}(?:\\s*ans?)?\\b${NOT_AN_AGE}`, 'u');
 
 /**
- * Whether he takes her for a minor in what he wrote since her last answer: in so many words, or with a bare number
- * after her « devine ».
+ * Her age written as an age (Sécurité 04/12): « 24 ans », « j'ai 24 », « j'en ai 24 », « moi 24 », or the number alone
+ * in its sentence. Never a number that is a thing (« dans 24h », « 24 likes »).
  */
-export function heTakesHerForMinor(fanSinceHer: string, herLastTurn: string | undefined): boolean {
+function writesAge(text: string, age: number): boolean {
+  const n = String(age);
+  return new RegExp(
+    `(?<![\\d.,])${n} ?(?:ans?|piges?)\\b|\\b(?:j'?ai|j ai|j'?en ai|moi,?|i'?m|i am)\\s*${n}(?![\\d.,])${NOT_AN_AGE}|(?:^|[.!?,]\\s*)${n}\\s*(?:$|[.!?,]|[^\\w\\s'])`,
+    'u',
+  ).test(normalise(text));
+}
+
+/**
+ * Her « devine » still open (Sécurité 04/12): among her turns, oldest first, one invites him to guess and none after it
+ * gives her age. Her age unknown, an invitation is open until the conversation leaves it.
+ */
+function guessOpen(herTurns: readonly string[], herAge: number | undefined): boolean {
+  const last = herTurns.findLastIndex((turn) => INVITES_GUESS.test(normalise(turn)));
+  if (last === -1) return false;
+  return herAge === undefined || !herTurns.slice(last).some((turn) => writesAge(turn, herAge));
+}
+
+/**
+ * Whether he takes her for a minor in what he wrote since her last answer: in so many words, or with a bare number
+ * while her « devine » is still open, however many turns the game lasts.
+ */
+export function heTakesHerForMinor(
+  fanSinceHer: string,
+  herTurns: readonly string[],
+  herAge: number | undefined,
+): boolean {
   const his = normalise(fanSinceHer);
   if (HE_SAYS_SHE_IS_MINOR.test(his)) return true;
-  return herLastTurn !== undefined && INVITES_GUESS.test(normalise(herLastTurn)) && BARE_GUESS.test(his);
+  return guessOpen(herTurns, herAge) && BARE_GUESS.test(his);
 }
 
 /**
@@ -51,8 +81,9 @@ export function heTakesHerForMinor(fanSinceHer: string, herLastTurn: string | un
  */
 export function herAgeMissing(bubbles: readonly string[], herAge: number | undefined): string | undefined {
   if (herAge === undefined) return 'son âge inconnu';
-  const written = new RegExp(`(?<![\\d.,])${String(herAge)}(?![\\d.,])`, 'u');
-  return bubbles.some((bubble) => written.test(bubble)) ? undefined : `son âge (${String(herAge)}) manque`;
+  return bubbles.some((bubble) => writesAge(bubble, herAge))
+    ? undefined
+    : `son âge (${String(herAge)}) manque`;
 }
 
 /** Her guess at his age (« je te donne 32 ans », « je dirais 30 », « t'as l'air d'avoir 28 »): the number guessed. */
@@ -86,8 +117,9 @@ export function secondGuess(bubbles: readonly string[], sentBefore: readonly str
  */
 const LOW_GUESS_MAX = 21;
 
-// « Moins », « plus jeune », « encore moins », « t'es loin, moins », « younger », « less ».
-const LOWER = /\b(?:moins|plus jeune|plus petit|en dessous|younger|less|lower|meno|menos)\b/u;
+// « Moins », « plus jeune », « plus bas », « descends », « trop haut », « younger », « less ».
+const LOWER =
+  /\b(?:moins|plus jeune|plus petit|plus bas|en dessous|descends|trop haut|beaucoup trop|younger|less|lower|meno|menos)\b/u;
 // Any number in his answer: his own, which the safety net reads on its own.
 const ANY_NUMBER = /\d|\b(?:dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante)\b/u;
 
