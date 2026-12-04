@@ -663,6 +663,96 @@ export const laurelOf = (id: string, dim: boolean): JSX.Element =>
     </>
   );
 
+/** The laurel for the bar: fewer, larger leaves, no veins, readable at 28 px. */
+export const compactLaurelOf = (id: string, dim: boolean): JSX.Element =>
+  dim ? (
+    <>
+      <g className="lyah-mascot__laurel" fill={`url(#${id}l)`} opacity=".38">
+        <path d="M18 57Q14 30 41 27" fill="none" stroke="#b80a30" strokeWidth="1.6" strokeLinecap="round" />
+        <g transform="translate(17.6 53.8) rotate(-124.8) scale(1.08)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(18.1 44.0) rotate(-47.5) scale(1.01)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(21.5 36.3) rotate(-83.7) scale(0.95)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(27.8 30.9) rotate(0.6) scale(0.89)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(36.9 27.6) rotate(-41.3) scale(0.83)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(41.0 27.0) rotate(-14.3) scale(.8)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <path d="M82 57Q86 30 59 27" fill="none" stroke="#b80a30" strokeWidth="1.6" strokeLinecap="round" />
+        <g transform="translate(82.4 53.8) rotate(-55.2) scale(1.08)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(81.9 44.0) rotate(-132.5) scale(1.01)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(78.5 36.3) rotate(-96.3) scale(0.95)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(72.2 30.9) rotate(-180.6) scale(0.89)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(63.1 27.6) rotate(-138.7) scale(0.83)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(59.0 27.0) rotate(-165.7) scale(.8)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+      </g>
+    </>
+  ) : (
+    <>
+      <g className="lyah-mascot__laurel" fill={`url(#${id}l)`} filter={`url(#${id}g)`}>
+        <path d="M18 57Q14 30 41 27" fill="none" stroke="#b80a30" strokeWidth="1.6" strokeLinecap="round" />
+        <g transform="translate(17.6 53.8) rotate(-124.8) scale(1.08)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(18.1 44.0) rotate(-47.5) scale(1.01)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(21.5 36.3) rotate(-83.7) scale(0.95)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(27.8 30.9) rotate(0.6) scale(0.89)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(36.9 27.6) rotate(-41.3) scale(0.83)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(41.0 27.0) rotate(-14.3) scale(.8)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <path d="M82 57Q86 30 59 27" fill="none" stroke="#b80a30" strokeWidth="1.6" strokeLinecap="round" />
+        <g transform="translate(82.4 53.8) rotate(-55.2) scale(1.08)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(81.9 44.0) rotate(-132.5) scale(1.01)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(78.5 36.3) rotate(-96.3) scale(0.95)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(72.2 30.9) rotate(-180.6) scale(0.89)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(63.1 27.6) rotate(-138.7) scale(0.83)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+        <g transform="translate(59.0 27.0) rotate(-165.7) scale(.8)">
+          <path d="M0 0C2.5 -4.2 7.5 -4.4 11 0C7.5 4.4 2.5 4.2 0 0Z" />
+        </g>
+      </g>
+    </>
+  );
+
 export const FX: Readonly<Record<LyahMood, JSX.Element | null>> = {
   idle: <></>,
   writing: (

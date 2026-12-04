@@ -504,6 +504,26 @@
   }
 }
 
+/* Calm (the bar, Design 04/12): at rest she only breathes and blinks; a call hops twice then waits; asleep, her z stay
+   still. Thinking and happy come from an event and last seconds: they keep their moves. */
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__tilt,
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__look,
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__eyes-happy,
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__lips,
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__smile,
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__blush,
+.lyah-mascot--calm .lyah-mascot__z {
+  animation: none;
+}
+.lyah-mascot--calm[data-mood='idle'] .lyah-mascot__eyes {
+  animation: lyah-mascot-blink 5s linear infinite;
+}
+.lyah-mascot--calm[data-mood='needs_you'] .lyah-mascot__head,
+.lyah-mascot--calm[data-mood='needs_you'] .lyah-mascot__look,
+.lyah-mascot--calm[data-mood='needs_you'] .lyah-mascot__tilt {
+  animation-iteration-count: 2;
+}
+
 /* « Réduire les animations »: still, each mood read from the drawing alone. */
 @media (prefers-reduced-motion: reduce) {
   .lyah-mascot,
@@ -512,12 +532,24 @@
   }
 }
 
-/* Her place in the bar's pill, in the dot's stead: a little larger than the line, overflowing it a little. */
-.lyah-mascot--rail {
+/* Her place in the bar's pill, before the label: a little larger than the line, overflowing it a little, the pill's
+   tone dot pinned to her lower right so that green, amber and red still say the state. */
+.lyah-mascot-face {
+  position: relative;
   flex: none;
-  width: 26px;
-  height: 26px;
-  margin-block: -4px;
+  width: 28px;
+  height: 28px;
+  margin-block: -5px;
+}
+.lyah-mascot-face .lyah-mascot {
+  width: 100%;
+  height: 100%;
+}
+.lyah-mascot-face .nv-dot {
+  position: absolute;
+  right: -2px;
+  bottom: 0;
+  box-shadow: 0 0 0 2px var(--nv-surface-raised);
 }
 .lyah-mascot--preview {
   width: 72px;
@@ -541,4 +573,23 @@
 }
 [data-tone='bad'] .lyah-mascot__badge circle:first-of-type {
   fill: var(--nv-danger);
+}
+/* The switch's row in the account's menu, for the accounts without Moi: her face as the row's icon. */
+.lyah-mascot-item {
+  justify-content: flex-start;
+  text-align: start;
+}
+.lyah-mascot--item {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.lyah-mascot-item .nv-rail__blur-label {
+  flex: 1;
+}
+/* Day: her white marble on a white pill needs an edge at 26 px, as the night gets from its dark ground. */
+:root[data-theme='light'] .lyah-mascot-face .lyah-mascot,
+:root[data-theme='light'] .lyah-mascot--item {
+  filter: drop-shadow(0 0 0.5px color-mix(in srgb, var(--nv-ink) 50%, transparent))
+    drop-shadow(0 1px 1px color-mix(in srgb, var(--nv-ink) 16%, transparent));
 }

@@ -434,14 +434,15 @@ describe('AgentPill with Lyah’s face (Charles, 04/12/2026)', () => {
     expect(pill.querySelector('.nv-dot')).not.toBeNull();
   });
 
-  it('shows her face in the dot’s stead, at rest while she runs, asleep on an Arrêt', async () => {
+  it('shows her face with the tone dot pinned to it, at rest while she runs, asleep on an Arrêt', async () => {
     setLyahMascot(true);
     serveDashboard(live('copilot'));
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('idle');
     });
-    expect(pill.querySelector('.nv-dot')).toBeNull();
+    // The tone dot stays, pinned to her face: green, amber and red still say the state (Design, 04/12).
+    expect(pill.querySelector('.lyah-mascot-face .nv-dot')).not.toBeNull();
     // Decoration: the pill's label already says her state.
     expect(pill.querySelector('.lyah-mascot')?.getAttribute('aria-hidden')).toBe('true');
     cleanup();

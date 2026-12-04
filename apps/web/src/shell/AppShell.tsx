@@ -33,6 +33,8 @@ import {
   type Rail,
 } from './nav';
 
+import { LyahMascotToggle } from '@/agent/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/agent/mascot/where';
 import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
 import { GuidesBesideProvider } from '@/help/beside';
@@ -64,6 +66,11 @@ export interface Account {
   readonly extension: boolean;
   /** « Flou des médias » (SC-04 lot c4), for those who see her media: the owner and an active manager. */
   readonly media: boolean;
+  /**
+   * « Visage de Lyah » in the account's menu, for the rails that show the agent's pill and have no Moi to hold it (the
+   * owner, the operator). Not in « Plus »: the phone's bar has no pill.
+   */
+  readonly agent: boolean;
 }
 
 export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
@@ -79,8 +86,9 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
       security: securityPathOf(user),
       extension: user.role !== 'creator',
       media: seesHerMedia(user),
+      agent: showsTheMascotSwitch(rail, 'menu'),
     }),
-    [user],
+    [user, rail],
   );
   // The address on screen: while the next one loads, the screen, its tab and its title are still the last one's.
   const pathname = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
@@ -649,6 +657,9 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
       {open ? (
         <div className="nv-user__menu nv-glass nv-glass--thick" id="nv-user-menu">
           <AppearanceChoice />
+          {account.agent ? (
+            <LyahMascotToggle variant="menu" className="nv-btn nv-btn--plain nv-btn--sm" />
+          ) : null}
           <Link
             to="/notifications"
             className="nv-btn nv-btn--plain nv-btn--sm"

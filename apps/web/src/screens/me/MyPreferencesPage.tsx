@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { MeNav } from './MeNav';
 
 import { LyahMascotToggle } from '@/agent/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/agent/mascot/where';
 import { isStandalone } from '@/pwa/install';
 import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { playsTheGame } from '@/rewards/api';
@@ -13,6 +14,7 @@ import { MediaBlurToggle } from '@/shell/MediaBlurToggle';
 import { NavIcon } from '@/shell/NavIcon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { seesHerMedia } from '@/shell/media-blur';
+import { railOf } from '@/shell/nav';
 import './me.css';
 
 /**
@@ -41,15 +43,17 @@ export function MyPreferencesPage({ user, onSignOut }: { user: Me; onSignOut: ()
             <AppearanceChoice />
           </div>
         </Panel>
-        <Panel className="nv-enter" eyebrow="Ce navigateur" title="Visage de Lyah">
-          <div className="me-prefs__body">
-            <p className="me-prefs__text">
-              Dans la barre, à la place du point : Lyah se repose, réfléchit, dort, t’appelle ou sourit après
-              une vente.
-            </p>
-            <LyahMascotToggle />
-          </div>
-        </Panel>
+        {showsTheMascotSwitch(railOf(user), 'moi') ? (
+          <Panel className="nv-enter" eyebrow="Ce navigateur" title="Visage de Lyah">
+            <div className="me-prefs__body">
+              <p className="me-prefs__text">
+                Dans la barre, à côté du point : Lyah se repose, réfléchit, dort, t’appelle ou sourit après
+                une vente.
+              </p>
+              <LyahMascotToggle />
+            </div>
+          </Panel>
+        ) : null}
         {seesHerMedia(user) ? (
           <Panel className="nv-enter" eyebrow="Ce navigateur" title="Flou des médias">
             <div className="me-prefs__body">
