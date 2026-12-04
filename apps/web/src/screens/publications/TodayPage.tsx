@@ -81,7 +81,7 @@ export function TodayPage(): JSX.Element {
           <h2 id="pb-to-review" className="nv-h2">
             À valider
           </h2>
-          <p>le plus proche du départ en haut</p>
+          {view.toReview.length === 0 ? null : <p>le plus proche du départ en haut</p>}
         </header>
         {view.toReview.length === 0 ? (
           <Empty title="Rien à valider.">Une publication arrive ici dès qu’Impera la prépare.</Empty>
