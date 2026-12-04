@@ -215,7 +215,122 @@ describe('her native scripts as the agent decides on them (ADR 0098)', () => {
       ],
     );
     expect(history).toEqual({
-      scripts: [{ scriptRef: 'seq-1', sentStepIndexes: [0, 2], boughtStepIndexes: [2] }],
+      scripts: [
+        {
+          scriptRef: 'seq-1',
+          sentStepIndexes: [0, 2],
+          boughtStepIndexes: [2],
+          sentStepRefs: ['step-a', 'step-c'],
+        },
+      ],
+    });
+  });
+});
+
+describe('her scripts with branches (ADR 0112, lot 2)', () => {
+  // Two branches on rank 1, in the agency's order: a premium one on past spend, then the default one.
+  const premium = {
+    ...step(1, 'step-premium', 2_100, ['media-p']),
+    branches: 2,
+    condition: {
+      kind: 'structured' as const,
+      rule: { kind: 'spent_at_least' as const, amountMinor: 4_700, currency: 'EUR' as const },
+    },
+  };
+  const plain = {
+    ...step(1, 'step-plain', 1_300, ['media-q']),
+    position: 2,
+    branches: 2,
+    condition: { kind: 'none' as const },
+  };
+  const branchedSteps = [step(0, 'step-tease', 0, ['media-t']), premium, plain];
+  const ours = {
+    ...oursOf([branchedSteps[0] ?? premium]),
+    steps: [
+      {
+        rhythm: 3,
+        branches: [
+          {
+            priceMinor: 0,
+            currency: 'EUR' as const,
+            teaser: 'Teaser inventé',
+            afterMedia: { justAfter: '', unread: '', readNotBought: '' },
+          },
+        ],
+      },
+      {
+        rhythm: 4,
+        branches: [
+          {
+            priceMinor: 2_100,
+            currency: 'EUR' as const,
+            teaser: 'Teaser premium inventé',
+            afterMedia: { justAfter: 'Juste après premium', unread: '', readNotBought: '' },
+          },
+          {
+            priceMinor: 1_300,
+            currency: 'EUR' as const,
+            teaser: 'Teaser simple inventé',
+            afterMedia: { justAfter: 'Juste après simple', unread: '', readNotBought: '' },
+          },
+        ],
+      },
+    ],
+  };
+  const branched = script('seq-b', branchedSteps, { ours });
+
+  it('plays a step of several branches only when she plays the agency’s texts', () => {
+    expect(agentScriptViewOf(branched)).toBeNull();
+    const view = agentScriptViewOf(branched, { texts: true });
+    expect(view?.steps).toHaveLength(2);
+    // The step as its default branch, with the media of every branch, and its branches in the agency's order.
+    expect(view?.steps[1]).toMatchObject({
+      stepRef: 'step-plain',
+      priceMinor: 1_300,
+      mediaRefs: ['media-p', 'media-q'],
+      rhythm: 4,
+      texts: { teaser: 'Teaser simple inventé' },
+    });
+    expect(
+      view?.steps[1]?.branches?.map((each) => [each.stepRef, each.condition.kind, each.texts?.teaser]),
+    ).toEqual([
+      ['step-premium', 'structured', 'Teaser premium inventé'],
+      ['step-plain', 'none', 'Teaser simple inventé'],
+    ]);
+  });
+
+  it('keeps out a branch condition in text, a spend rule in another currency, and a step half read', () => {
+    const text = { ...premium, condition: { kind: 'text' as const, text: 'S’il aime le rouge inventé' } };
+    expect(
+      agentScriptViewOf(script('seq-t', [branchedSteps[0] ?? premium, text, plain], { ours }), {
+        texts: true,
+      }),
+    ).toBeNull();
+    const dollars = {
+      ...premium,
+      condition: {
+        kind: 'structured' as const,
+        rule: { kind: 'spent_at_least' as const, amountMinor: 4_700, currency: 'USD' as const },
+      },
+    };
+    expect(
+      agentScriptViewOf(script('seq-d', [branchedSteps[0] ?? premium, dollars, plain], { ours }), {
+        texts: true,
+      }),
+    ).toBeNull();
+    // Reveal counts two branches on the rank and only one is read: nothing half-known goes.
+    expect(
+      agentScriptViewOf(script('seq-h', [branchedSteps[0] ?? premium, premium], { ours }), { texts: true }),
+    ).toBeNull();
+  });
+
+  it('gives a branch sent at the rank of its step, with the ref of the branch that went', () => {
+    expect(
+      scriptHistoryOf([branched], [{ stepRef: { platform: 'reveal', id: 'step-premium' }, purchased: true }]),
+    ).toEqual({
+      scripts: [
+        { scriptRef: 'seq-b', sentStepIndexes: [1], boughtStepIndexes: [1], sentStepRefs: ['step-premium'] },
+      ],
     });
   });
 });
@@ -252,7 +367,9 @@ describe('the reads the composer makes for her scripts', () => {
     const source = createAgentScriptSource(deps);
     expect((await source.catalogue(creatorId, accountId)).map((each) => each.scriptRef)).toEqual(['seq-1']);
     expect(await source.history(creatorId, accountId, 'conv-1', fanId)).toEqual({
-      scripts: [{ scriptRef: 'seq-1', sentStepIndexes: [0], boughtStepIndexes: [] }],
+      scripts: [
+        { scriptRef: 'seq-1', sentStepIndexes: [0], boughtStepIndexes: [], sentStepRefs: ['step-a'] },
+      ],
     });
     expect(await createLastOfferAt(deps)(creatorId, fanId)).toEqual(AT);
     expect(asked).toEqual(['history:fan-platform-1', 'offer:fan-platform-1']);
