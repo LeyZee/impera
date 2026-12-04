@@ -524,7 +524,6 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       handle: account.handle,
       creatorDisplayName: account.creatorDisplayName,
       linkedTo: modelOf.get(account.platformAccountId) ?? null,
-      archived: account.archived,
     }));
     const feed = await liveFeed(platform);
     let listError: SalesFeedOverview['listError'] = feed === null ? status.lastErrorKind : null;
@@ -540,12 +539,10 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
           models: listedModels.value,
           linked: new Set(links.keys()),
           dismissed: new Set(dismissals.keys()),
-          accounts: platformAccounts
-            .filter((account) => !account.archived)
-            .map((account) => ({
-              creatorId: CreatorIdSchema.parse(account.creatorId),
-              handle: account.handle,
-            })),
+          accounts: platformAccounts.map((account) => ({
+            creatorId: CreatorIdSchema.parse(account.creatorId),
+            handle: account.handle,
+          })),
           creators,
         });
         for (const model of listedModels.value) {
@@ -589,10 +586,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
     return { status, models, accounts, chatters, listError, candidates, dismissed };
   }
 
-  /**
-   * Links each listed model to the one account of the platform with the same handle, when nothing links them yet. An
-   * archived creator's account is left to the owner: her sales would count as an active creator's (recette L08-M06).
-   */
+  /** Links each listed model to the one account of the platform with the same handle, when nothing links them yet. */
   async function linkByHandle(platform: Platform, feed: PlatformSalesFeed): Promise<void> {
     const listed = await feed.listModels();
     if (!listed.ok) return;
@@ -604,12 +598,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
         (account) => account.handle.toLowerCase() === model.handle.toLowerCase(),
       );
       const [account] = matches;
-      if (
-        matches.length !== 1 ||
-        account === undefined ||
-        account.archived ||
-        linkedAccounts.has(account.platformAccountId)
-      )
+      if (matches.length !== 1 || account === undefined || linkedAccounts.has(account.platformAccountId))
         continue;
       await ledger.linkModel(
         platform,

@@ -93,13 +93,11 @@ export function webhookViewOf(webhook: SalesFeedStatus['webhook'], now: Date): W
   };
 }
 
-/** « @lina · Lina », the creator's name when the account has one, « archivée » when she is (recette L08-M06). */
+/** « @lina · Lina », the creator's name when the account has one. */
 export function accountLabel(account: SalesFeedAccountChoice): string {
-  const label =
-    account.creatorDisplayName === ''
-      ? `@${account.handle}`
-      : `@${account.handle} · ${account.creatorDisplayName}`;
-  return account.archived ? `${label} (archivée)` : label;
+  return account.creatorDisplayName === ''
+    ? `@${account.handle}`
+    : `@${account.handle} · ${account.creatorDisplayName}`;
 }
 
 /** « Lina (@lina) », the handle alone when the platform gives no name. */

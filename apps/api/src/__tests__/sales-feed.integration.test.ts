@@ -507,7 +507,7 @@ describe('sales feed (CRM-01)', () => {
     await app.modules.connectors.jobs.readSales(NO_LOG, 'test');
   });
 
-  it('never links an archived creator’s account by its handle, and says she is archived (recette L08-M06)', async () => {
+  it('never links nor proposes an archived creator’s account by its handle (recette L08-M06)', async () => {
     const [archived, archivedAccount] = await creatorWithAccount('archivee_test');
     await test.admin.db
       .update(schema.creators)
@@ -533,11 +533,8 @@ describe('sales feed (CRM-01)', () => {
       platformAccountId: null,
       linkedBy: null,
     });
-    expect(overview.accounts.find((one) => one.platformAccountId === archivedAccount)).toMatchObject({
-      archived: true,
-      linkedTo: null,
-    });
-    expect(overview.accounts.find((one) => one.platformAccountId === accountId)?.archived).toBe(false);
+    // Her account is not offered at all (recette L01-24).
+    expect(overview.accounts.find((one) => one.platformAccountId === archivedAccount)).toBeUndefined();
     // Nor proposed to the import: the model is to create, never to link to her.
     expect(
       overview.candidates.find((one) => one.model.platformModelId === 'model_test_03')?.proposal,

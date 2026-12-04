@@ -237,8 +237,6 @@ interface ModelLink extends LinkedAccount {
 interface FeedAccount extends LinkedAccount {
   readonly handle: string;
   readonly creatorDisplayName: string;
-  /** Her creator archived (ADR 0071): never linked by the handle alone. */
-  readonly archived: boolean;
 }
 
 /** A check's report as kept (`sales_feed_checks`). */
