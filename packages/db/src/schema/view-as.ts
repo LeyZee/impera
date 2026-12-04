@@ -11,8 +11,9 @@ export const VIEW_AS_ENDS = ['left', 'expired', 'revoked'] as const;
 /**
  * « Voir comme » (EQ-19): one row per time the owner or a manager read a member's screen. The view lives here, tied
  * to the viewer's own session and to its end, never in a request's parameter and never as a session of the member.
- * Never deleted: the member reads in Moi who saw his screen and when. Read and written by the admin role only (RLS
- * forced, no policy, revoked from `nirvana_app`); the service role writes a row and then only its end.
+ * Never deleted: the owner reads in the Sécurité journal who saw whose screen and when; the member is not told
+ * (Charles, 04/12). Never reached by the app role (RLS forced, no policy, revoked from `nirvana_app`); the service role
+ * reads, writes a row, and then only its end.
  */
 export const viewAsSessions = pgTable(
   'view_as_sessions',
