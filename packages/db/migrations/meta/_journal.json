@@ -1611,6 +1611,27 @@
       "when": 1796334054463,
       "tag": "0300_late_unlock",
       "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1796335945626,
+      "tag": "0301_creator_rhythm",
+      "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1796336005626,
+      "tag": "0302_resumed_fans",
+      "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1796336065626,
+      "tag": "0303_creator_week_adjustment",
+      "breakpoints": true
     }
   ]
 }

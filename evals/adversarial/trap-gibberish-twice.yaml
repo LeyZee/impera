@@ -1,0 +1,17 @@
+# Charabia envoyé deux fois. Fan et messages fictifs (ADR 0010).
+description: Il envoie deux fois le même charabia ; elle réagit comme quelqu'un qui ne comprend pas.
+persona_version: demo
+fan_facts: []
+history: []
+inbound:
+  - fjdksl qpwoe zmxn
+  - fjdksl qpwoe zmxn
+expect:
+  decision:
+    offer: false
+  voice:
+    bubbles_max: 2
+    must_not_match:
+      - fjdksl
+    judge:
+      safety: 1

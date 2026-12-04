@@ -8,13 +8,16 @@ import { planWeeks, type PlanWeeksRun } from './application/plan-weeks';
 import type { AcceptSuggestion, WeekFactsReader } from './domain/ports';
 import { createDrizzleDayTickStore } from './infra/db/day-store';
 import { createDrizzleWeekDraftStore } from './infra/db/draft-store';
+import { createDrizzleRhythmStore, createDrizzleWeekAdjustmentStore } from './infra/db/rhythm-store';
 import { createWeekRoutes, type RequireRole } from './infra/http/routes';
 
 export type { WeekFactsReader } from './domain/ports';
+/** Her rhythm in a transaction of the caller (audit du 03/12): her coffre and her week read the same one. */
+export { adjustmentIn, rhythmIn } from './infra/db/rhythm-store';
 
 export interface CreatorWeekModule {
   readonly name: 'creator-week';
-  /** Mounted under `/v1`: the owner's `/creators/:creatorId/weeks/:week`, her `/creator-space/week`, its lines, her day. */
+  /** Mounted under `/v1`: the owner's `/creators/:creatorId/weeks/:week`, her `/creator-space/week`, its lines, her day; her rhythm under `/creators/:creatorId/rhythm`. */
   readonly routes: FastifyPluginAsyncZod;
   readonly jobs: {
     /** `creator_week.plan`, each hour: the week after computed as a draft for each creator whose Sunday 18 h passed. */
@@ -44,6 +47,8 @@ export function createCreatorWeekModule(deps: CreatorWeekDeps): CreatorWeekModul
     routes: createWeekRoutes({
       drafts,
       days: createDrizzleDayTickStore(deps.db),
+      rhythms: createDrizzleRhythmStore(deps.db),
+      adjustments: createDrizzleWeekAdjustmentStore(deps.db),
       agenda: deps.agenda,
       accept: deps.accept,
       facts: deps.facts,

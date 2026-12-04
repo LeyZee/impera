@@ -6,6 +6,7 @@ import type { DesireMap } from '../domain/fantasy-match';
 import { screenNotes } from '../domain/injection';
 import { askableOnly } from '../domain/kyc';
 import { maskOwnHandles } from '../domain/own-accounts';
+import { withResumedKyc } from '../domain/resumed';
 import { paidWaiting } from '../domain/script-run';
 import { withDiscountAsked } from '../domain/turn-briefs';
 import {
@@ -94,8 +95,11 @@ export async function askBrain(
       },
     }),
   });
-  // She asks only what the card lets her ask (ADR 0085 § 2): whatever the brain names, `desires` is never asked.
-  const asked = brain.ok ? askableOnly(brain.value.output) : undefined;
+  // She asks only what the card lets her ask (ADR 0085 § 2): whatever the brain names, `desires` is never asked. A fan
+  // resumed: one line at most, none once one was learned today (« fan repris », 03/12/2026).
+  const asked = brain.ok
+    ? withResumedKyc(askableOnly(brain.value.output), input.situation.resumed)
+    : undefined;
   const brief: Brief | undefined = asked === undefined ? undefined : withDiscountAsked(asked, input.fanText);
   return { brain, brief, droppedNotes, desireMap, scriptLanguage, choices, uncovered, kept };
 }

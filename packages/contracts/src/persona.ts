@@ -233,6 +233,13 @@ export const PersonaStrategiesSchema = z.strictObject({
       max_duration_minutes: intIn(PERSONA_BOUNDS.kycMaxDurationMinutes),
       /** Conversation time before the agent follows a fan who sexualizes; below it, she steers back. */
       min_hours_before_following: intIn(PERSONA_BOUNDS.kycMinHoursBeforeFollowing),
+      /**
+       * A fan resumed (« fan repris », 03/12/2026): how many lines of his card she may seek in a day, his age aside;
+       * absent, none (Sécurité: a count of the method is entered by Charles, never written in the code).
+       */
+      resumed_lines_per_day: z.int().min(0).max(KycSlotSchema.options.length).optional(),
+      /** A fan resumed: the form of her detour, in her agency's words (drafted by Bilan, activated by Charles). */
+      resumed_detour: optionalText(300).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   sexualization: z

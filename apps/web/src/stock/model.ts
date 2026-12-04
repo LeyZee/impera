@@ -56,7 +56,7 @@ export const STOCK_USES: Readonly<Record<DropCategory, string>> = {
  */
 export const HER_USES: Readonly<Record<DropCategory, string>> = {
   ...STOCK_USES,
-  feed_video: 'Une vidéo courte par jour sur le fil public de Reveal : Impera la publie pour toi.',
+  feed_video: 'Une vidéo courte par jour sur le fil public de Reveal : l’agence la publie pour toi.',
   feed_shoot: 'Trois par semaine. Chaque séance nourrit tes posts du feed, tes relances et tes cadeaux.',
   reveal_story: 'En bonus : ta story reprend ta vidéo du feed, avec sa propre légende.',
   mass_dm: 'Les médias offerts de tes relances : jamais payants, trois par semaine et par fan au plus.',
@@ -374,7 +374,7 @@ export function herFocusOf(stock: ContentStock, day: HerDay | null, scriptsAsked
     return {
       when: 'today',
       title: 'Ta vidéo du jour',
-      lead: 'Dépose-la : Impera la publie pour toi sur Reveal.',
+      lead: 'Dépose-la : l’agence la publie pour toi sur Reveal.',
       category: 'feed_video',
       bonus: lacking.filter((one) => one.category !== 'feed_video').slice(0, 2),
     };

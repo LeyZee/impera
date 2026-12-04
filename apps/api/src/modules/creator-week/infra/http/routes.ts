@@ -4,6 +4,7 @@ import {
   CreatorDayQuerySchema,
   CreatorProgressParamsSchema,
   CreatorProgressSchema,
+  CreatorRhythmViewSchema,
   CreatorWeekParamsSchema,
   CreatorWeekQuerySchema,
   CreatorWeekSchema,
@@ -11,9 +12,12 @@ import {
   DayItemParamsSchema,
   DomainError,
   HerDaySchema,
+  PutCreatorRhythmBodySchema,
+  PutWeekAdjustmentBodySchema,
   ShootItemDoneBodySchema,
   ShootItemParamsSchema,
   ValidateCreatorWeekBodySchema,
+  WeekAdjustmentViewSchema,
   type UserRole,
 } from '@impera/contracts';
 import { NotACreatorAccount } from '@impera/db';
@@ -27,6 +31,7 @@ import { acceptWeek, creatorProgress, herWeek } from '../../application/her-week
 import { validateWeek } from '../../application/validate';
 import { mondayOf } from '../../domain/plan';
 import type { AcceptSuggestion, DayTickStore, WeekDraftStore, WeekFactsReader } from '../../domain/ports';
+import type { RhythmStore, WeekAdjustmentStore } from '../db/rhythm-store';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -34,6 +39,8 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
 export interface WeekRoutesDeps {
   readonly drafts: WeekDraftStore;
   readonly days: DayTickStore;
+  readonly rhythms: RhythmStore;
+  readonly adjustments: WeekAdjustmentStore;
   readonly agenda: WeekAgendaStore;
   readonly accept: AcceptSuggestion;
   readonly facts: Pick<WeekFactsReader, 'arrivals' | 'teamArrivals' | 'videos' | 'teamVideos'>;
@@ -115,6 +122,73 @@ export function createWeekRoutes(deps: WeekRoutesDeps): FastifyPluginAsyncZod {
           mondayOf(request.query.week),
           clock(),
         ),
+    );
+
+    // Her rhythm (audit du 03/12): what her coffre, her week and her day ask; the owner enters it, a manager reads it.
+    app.get(
+      '/creators/:creatorId/rhythm',
+      {
+        preValidation: deps.requireRole('owner', 'operator'),
+        schema: { params: CreatorProgressParamsSchema, response: { 200: CreatorRhythmViewSchema } },
+      },
+      async (request) => ({
+        rhythm: await deps.rhythms.read(request.params.creatorId, signedIn(request.user)),
+      }),
+    );
+
+    app.put(
+      '/creators/:creatorId/rhythm',
+      {
+        preValidation: deps.requireRole('owner'),
+        schema: {
+          params: CreatorProgressParamsSchema,
+          body: PutCreatorRhythmBodySchema,
+          response: { 200: CreatorRhythmViewSchema },
+        },
+      },
+      async (request) => ({
+        rhythm: await deps.rhythms.write(
+          request.params.creatorId,
+          signedIn(request.user),
+          request.body.rhythm,
+        ),
+      }),
+    );
+
+    // One week of her to-do changed for that week only (onglet « Tournage », 03/12): the owner enters it, a manager reads it.
+    app.get(
+      '/creators/:creatorId/weeks/:week/adjustment',
+      {
+        preValidation: deps.requireRole('owner', 'operator'),
+        schema: { params: CreatorWeekParamsSchema, response: { 200: WeekAdjustmentViewSchema } },
+      },
+      async (request) => ({
+        adjustment: await deps.adjustments.read(
+          request.params.creatorId,
+          signedIn(request.user),
+          request.params.week,
+        ),
+      }),
+    );
+
+    app.put(
+      '/creators/:creatorId/weeks/:week/adjustment',
+      {
+        preValidation: deps.requireRole('owner'),
+        schema: {
+          params: CreatorWeekParamsSchema,
+          body: PutWeekAdjustmentBodySchema,
+          response: { 200: WeekAdjustmentViewSchema },
+        },
+      },
+      async (request) => ({
+        adjustment: await deps.adjustments.write(
+          request.params.creatorId,
+          signedIn(request.user),
+          request.params.week,
+          request.body.adjustment,
+        ),
+      }),
     );
 
     app.post(

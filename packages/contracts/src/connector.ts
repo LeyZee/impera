@@ -30,6 +30,11 @@ export const ConversationSnapshotSchema = z.object({
   unreadCount: z.number().int().min(0).nullable(),
   lastMessageAt: z.iso.datetime().nullable(),
   lastMessagePreview: z.string().optional(),
+  /**
+   * When the conversation started on the platform, when it says (« fan repris », 03/12/2026): one that started before
+   * Impera first read the account was followed by people first. Absent: the platform does not say.
+   */
+  startedAt: z.iso.datetime().optional(),
 });
 export type ConversationSnapshot = z.infer<typeof ConversationSnapshotSchema>;
 
@@ -123,6 +128,13 @@ export const FanProfileSchema = z.object({
   cardVerifiedAt: z.iso.datetime().nullable(),
 });
 export type FanProfile = z.infer<typeof FanProfileSchema>;
+
+/**
+ * His seniority with the creator as the platform gives it (`getConversationSeniority`, « fan repris », 03/12/2026): his
+ * first subscription, `null` when the platform does not know one. Read once per fan, then kept.
+ */
+export const ConversationSenioritySchema = z.object({ subscribedAt: z.iso.datetime().nullable() });
+export type ConversationSeniority = z.infer<typeof ConversationSenioritySchema>;
 
 /** « Note client » (`getFanNote`): read live, never stored nor logged by Impera (ADR 0018 § 1). Empty when none. */
 export const FanNoteSchema = z.object({ text: z.string() });

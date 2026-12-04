@@ -1,7 +1,7 @@
 import type { SecondFactorSetup } from '@impera/contracts';
 import { useEffect, useLayoutEffect, useRef, useState, type JSX, type SyntheticEvent } from 'react';
 
-import { BackupCodesList, CopyButton } from './BackupCodesList';
+import { BackupCodesList } from './BackupCodesList';
 import { PasskeyOffer } from './PasskeyOffer';
 import { PublicBrand } from './PublicBrand';
 import { QrCode } from './QrCode';
@@ -16,6 +16,8 @@ import {
   type ActivationStart,
   type CodeResult,
 } from './session';
+
+import { CopyButton } from '@/shell/CopyButton';
 
 type Step =
   | { readonly kind: 'password' }

@@ -2,14 +2,21 @@ import { ContentRequestIdSchema, JOB_PAYLOADS } from '@impera/contracts';
 import { withAdmin, withCreatorAccount, withTenantMember } from '@impera/db';
 
 import { defineTask } from '../jobs';
-import { feedVideoCover, weekArrivals, weekStockUnscoped } from '../modules/content-drops';
+import {
+  feedVideoCover,
+  giftsInStockUnscoped,
+  weekArrivals,
+  weekStockUnscoped,
+} from '../modules/content-drops';
 import {
   dispoMinutesByWeekdayUnscoped,
   shootDaysOfWeekUnscoped,
   type CreatorTasksModule,
 } from '../modules/creator-tasks';
 import {
+  adjustmentIn,
   createCreatorWeekModule,
+  rhythmIn,
   type CreatorWeekModule,
   type WeekFactsReader,
 } from '../modules/creator-week';
@@ -33,7 +40,7 @@ export function wireCreatorWeek(
 ): WiredCreatorWeek {
   const { adminDb } = shared;
   const facts: WeekFactsReader = {
-    facts: (creatorId, dueBy) =>
+    facts: (creatorId, dueBy, week) =>
       withAdmin(adminDb, async (tx) => {
         const read = await weekStockUnscoped(tx, creatorId, dueBy);
         return {
@@ -42,7 +49,15 @@ export function wireCreatorWeek(
             videos: read.stock.feed_video ?? 0,
             stories: read.stock.reveal_story ?? 0,
           },
+          instagram: {
+            posts: read.stock.instagram_post ?? 0,
+            reels: read.stock.instagram_reel ?? 0,
+            stories: read.stock.instagram_story ?? 0,
+          },
+          gifts: await giftsInStockUnscoped(tx, creatorId),
           lastScriptAt: read.lastScriptAt,
+          rhythm: await rhythmIn(tx, creatorId),
+          adjustment: await adjustmentIn(tx, creatorId, week),
           scripts: read.scripts.map((script) => ({
             requestId: ContentRequestIdSchema.parse(script.requestId),
             name: script.name,
@@ -87,6 +102,11 @@ export function wireCreatorWeek(
           const run = await module.jobs.plan(new Date());
           if (run.failed.length > 0)
             context.logger.warn({ failed: run.failed }, 'creator-week: weeks that could not be computed');
+          if (run.withoutRhythm.length > 0)
+            context.logger.warn(
+              { withoutRhythm: run.withoutRhythm },
+              'creator-week: creators without a rhythm, nothing asked of them',
+            );
           context.logger.info(run.outcomes, 'creator-week: weeks computed');
         },
       ),

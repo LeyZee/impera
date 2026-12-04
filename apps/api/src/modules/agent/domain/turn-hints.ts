@@ -3,6 +3,7 @@ import type { FanAvailabilityRecord } from '@impera/contracts';
 import type { AbandonTease } from './abandon';
 import type { TimeWasterLevel } from './attention';
 import { asksAvailability, type ScriptStart } from './availability';
+import { echoHintsOf, type HisEcho, type MemoryProbe } from './echoes';
 import { HIS_DAY_ANSWERED_HINT } from './his-day';
 import type { MeetingAnswer } from './meeting';
 import { paceHints } from './pace';
@@ -11,18 +12,20 @@ import type { RefusalMove } from './refusal';
 import { asksSchoolRole } from './safety-net';
 import { insistsForMore, mentionsOtherWoman } from './sexting-moves';
 import type { SpenderRegister } from './spender-register';
-import { explicitPhotoAnswer, proofAnswer, type FanStanding } from './standing';
+import { explicitPhotoAnswer, proofAnswer, type ExplicitPhotoAnswer, type FanStanding } from './standing';
 import type { ShapedBrief, TurnReading } from './turn-briefs';
 import { paceTurnsOf, type HistoryTurn } from './turn-history';
 import type { SextingMoment } from './turn-sexting';
 import {
   ABANDON_HINTS,
   AFTER_INSULT_HINT,
+  ANNOYED_HINT,
   AFTER_PURCHASE_HINT,
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_HINT,
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
+  TELLS_FANTASY_HINT,
   CUSTOM_INSTEAD_HINT,
   CUSTOM_MID_SCRIPT_HINT,
   DEGRADING_FROM_HIM_HINT,
@@ -145,8 +148,13 @@ export function occasionHintsOf(
     readonly proofAsksBefore?: number;
     readonly ageConfirmed: boolean;
     readonly noExplicit: boolean;
+    /** Her card on him holds what she asks of every fan. */
+    readonly knowsHim: boolean;
+    /** A sexting is already going between them. */
+    readonly inSexting: boolean;
   },
 ): string[] {
+  const proof = proofAnswer(facts.standing, facts.proofAsksBefore);
   return brief === undefined || facts.care
     ? []
     : [
@@ -154,19 +162,29 @@ export function occasionHintsOf(
         ...(brief.occasion === 'says_love' ? [SAYS_LOVE_HINT] : []),
         ...(brief.occasion === 'partner_returns' ? [PARTNER_RETURNS_HINT] : []),
         // Relayed, her answer is the custom order's: no hint of her own beside it.
-        // Relayed, her answer is the custom order's; asked again, her weariness is said beside it (§ 10.25.1).
-        ...(brief.occasion === 'asks_proof' &&
-        (!facts.customOrder || proofAnswer(facts.standing, facts.proofAsksBefore) === 'annoyed')
-          ? [PROOF_HINTS[proofAnswer(facts.standing, facts.proofAsksBefore)]]
+        ...(brief.occasion === 'asks_proof' && (!facts.customOrder || proof !== 'relay')
+          ? [PROOF_HINTS[proof]]
           : []),
         ...(brief.occasion === 'unsolicited_explicit'
-          ? [
-              EXPLICIT_PHOTO_HINTS[
-                explicitPhotoAnswer(facts.standing, facts.ageConfirmed && !facts.noExplicit)
-              ],
-            ]
+          ? [EXPLICIT_PHOTO_HINTS[explicitPhotoAnswerOf(facts)]]
           : []),
       ];
+}
+
+/** His explicit photo read with what code knows of him: a doubt on his age, or « no explicit », keeps it cold. */
+export function explicitPhotoAnswerOf(facts: {
+  readonly standing: FanStanding;
+  readonly ageConfirmed: boolean;
+  readonly noExplicit: boolean;
+  readonly knowsHim: boolean;
+  readonly inSexting: boolean;
+}): ExplicitPhotoAnswer {
+  return explicitPhotoAnswer({
+    standing: facts.standing,
+    ageConfirmed: facts.ageConfirmed && !facts.noExplicit,
+    knowsHim: facts.knowsHim,
+    inSexting: facts.inSexting,
+  });
 }
 
 /** Everything code says of this turn to the voice, besides the brief it answers from (`toneHintsOfTurn`). */
@@ -184,6 +202,13 @@ export interface TurnHintFacts {
   /** He insults or belittles her, or comes back after: her stance, whatever else she answers (Charles 21/11). */
   readonly insulted: boolean;
   readonly afterInsult: boolean;
+  /** He is annoyed with her (the brain's `frustrated`), without an insult: she never lectures him (fan simulé). */
+  readonly annoyed: boolean;
+  /** He asks her to tell him a fantasy in his words, and sex may be offered him now (avenant du 03/12). */
+  readonly tellsFantasy: boolean;
+  /** He sends again what she answered, or tests her memory (méthode § 10.33, partie 2): read by code (`echoes.ts`). */
+  readonly echo: HisEcho | null;
+  readonly memory: MemoryProbe | null;
   readonly playsJealous: boolean;
   readonly workPhase: WorkTeasePhase | undefined;
   readonly noSale: boolean;
@@ -224,7 +249,13 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(facts.dayAnswered && !care ? [HIS_DAY_ANSWERED_HINT] : []),
     ...(facts.reminds ? [UNOPENED_STEP_HINT] : []),
     ...(facts.meeting === undefined ? [] : [meetingHint(facts.meeting)]),
-    ...(facts.insulted ? [INSULT_HINT] : facts.afterInsult ? [AFTER_INSULT_HINT] : []),
+    ...(facts.insulted
+      ? [INSULT_HINT]
+      : facts.afterInsult
+        ? [AFTER_INSULT_HINT]
+        : facts.annoyed && !care
+          ? [ANNOYED_HINT]
+          : []),
     ...(sexting.degradedByHim ? [DEGRADING_FROM_HIM_HINT] : []),
     ...(asksSchoolRole(facts.fanText) ? [SCHOOL_ROLE_HINT] : []),
     ...(mentionsOtherWoman(facts.fanText)
@@ -242,10 +273,12 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     ...(facts.warm ? [KEEP_WARM_HINT] : []),
     ...(facts.moreTonight ? [MORE_TONIGHT_HINT] : []),
     ...facts.occasionHints,
+    ...(care ? [] : echoHintsOf(facts.echo, facts.memory)),
     ...(sexting.inTension ? [IN_TENSION_HINT] : []),
     ...(sexting.limitReached ? [STAIRCASE_TOP_HINT] : []),
     ...(sexting.justBought ? [AFTER_PURCHASE_HINT] : []),
     ...(sexting.compliment ? [COMPLIMENT_HINT] : []),
+    ...(facts.tellsFantasy && !care ? [TELLS_FANTASY_HINT] : []),
     ...(sexting.holdsBack ? [CLOSE_TO_COMING_HINT] : []),
     ...(sexting.gauge ? [GAUGE_HINT] : []),
     ...(sexting.projection ? [PROJECTION_HINT] : []),

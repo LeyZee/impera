@@ -501,15 +501,25 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
 });
 
 describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05 lot c)', () => {
-  it('is the sixth of her tabs, after her fans, the creator kept in the address (ADR 0149 § 1)', async () => {
+  it('is the seventh of her tabs, after her fans and Tournage, the creator kept in the address (ADR 0149 § 1)', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     const views = await screen.findByRole('navigation', { name: 'Fiche de la créatrice' });
     const names = within(views)
       .getAllByRole('link')
       .map((link) => link.textContent);
-    // Her fans first (écran des fans, 27/11), then the seven.
-    expect(names).toEqual(['Fans', 'Persona', 'Lyah', 'Médias', 'Scripts', 'Agenda', 'Alertes', 'Compte']);
+    // Her fans first (écran des fans, 27/11), her to-do of content (Tournage, 03/12), then the seven.
+    expect(names).toEqual([
+      'Fans',
+      'Tournage',
+      'Persona',
+      'Lyah',
+      'Médias',
+      'Scripts',
+      'Agenda',
+      'Alertes',
+      'Compte',
+    ]);
     fireEvent.click(within(views).getByRole('link', { name: 'Agenda' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ onglet: 'agenda', creatrice: ANNA.id });

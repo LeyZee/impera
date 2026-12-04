@@ -677,6 +677,18 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     none,
     (_d, c) => `a changé l’envoi d’une alerte de ${c.creator(c.entityId)}`,
   ),
+  // Audit du 03/12: her rhythm, one setting per creator, read by her coffre, her week and her day.
+  'creator_rhythm.update': action('agent', z.object({ set: z.boolean() }), (d, c) =>
+    d.set
+      ? `a réglé le rythme de ${c.creator(c.entityId)}`
+      : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
+  ),
+  // Onglet « Tournage » (03/12): one week of her to-do changed for that week only.
+  'creator_week.adjust': action('agent', z.object({ week: day, set: z.boolean() }), (d, c) =>
+    d.set
+      ? `a ajusté la semaine du ${d.week} de ${c.creator(c.entityId)}`
+      : `a remis la semaine du ${d.week} de ${c.creator(c.entityId)} sur son rythme`,
+  ),
   'telegram_channel.save': action(
     'agent',
     none,
@@ -868,11 +880,31 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   ),
   'payroll_settings.update': action(
     'money',
-    z.object({ payoutDelayBusinessDays: z.object({ from: count.nullable(), to: count }) }),
-    (d) =>
-      d.payoutDelayBusinessDays.from === null
-        ? `a mis le délai de versement à ${plural(d.payoutDelayBusinessDays.to, 'jour ouvré', 'jours ouvrés')}`
-        : `a changé le délai de versement de ${String(d.payoutDelayBusinessDays.from)} à ${plural(d.payoutDelayBusinessDays.to, 'jour ouvré', 'jours ouvrés')}`,
+    z.object({
+      payoutDelayBusinessDays: z.object({ from: count.nullable(), to: count.nullable() }).optional(),
+      // Audit du 03/12: the threshold over which a sale is the owner's to settle.
+      saleOwnerAboveMinor: z.object({ from: minor.nullable(), to: minor.nullable() }).optional(),
+    }),
+    (d) => {
+      const parts: string[] = [];
+      const delay = d.payoutDelayBusinessDays;
+      if (delay !== undefined)
+        parts.push(
+          delay.to === null
+            ? 'a retiré le délai de versement annoncé'
+            : delay.from === null
+              ? `a mis le délai de versement à ${plural(delay.to, 'jour ouvré', 'jours ouvrés')}`
+              : `a changé le délai de versement de ${String(delay.from)} à ${plural(delay.to, 'jour ouvré', 'jours ouvrés')}`,
+        );
+      const above = d.saleOwnerAboveMinor;
+      if (above !== undefined)
+        parts.push(
+          above.to === null
+            ? 'a retiré son seuil des ventes à trancher'
+            : `a mis son seuil des ventes à trancher à ${frenchMoney(above.to)}`,
+        );
+      return parts.length === 0 ? 'a enregistré les réglages de la paie' : parts.join(', ');
+    },
   ),
   'payroll_settings.late_unlock': action(
     'money',

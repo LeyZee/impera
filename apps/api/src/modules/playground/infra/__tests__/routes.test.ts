@@ -179,6 +179,7 @@ async function server(
       creatorName: 'Lina',
       personaSheet: 'fiche',
       forbiddenTerms: [],
+      resumedKyc: { linesPerDay: 0 },
       offerLimits: { cooldownHours: 10, minDesire: 70 },
       sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
       followUps: { delaysHours: [12, 24], spirit: null },

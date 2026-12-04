@@ -10,6 +10,7 @@ import {
   type ReadyVideoLines,
   type ScriptVersions,
 } from '../modules/content-drops';
+import { rhythmIn } from '../modules/creator-week';
 import { createDropDescriptions } from '../modules/media';
 
 import type { Routes, Shared, TasksNamed } from './shared';
@@ -57,6 +58,8 @@ export function wireContentDrops(
     scriptVersions: deps.scriptVersions,
     describer: createDropDescriptions({ adminDb: shared.adminDb, gateway: deps.vision }),
     brain: deps.brain,
+    // Her rhythm, the one her week and her day read too (audit du 03/12).
+    rhythmIn,
     ...(deps.storage !== undefined && { storage: deps.storage }),
     ...(deps.onDescribed !== undefined && { onDescribed: deps.onDescribed }),
     ...(deps.readyVideos !== undefined && { readyVideos: deps.readyVideos }),

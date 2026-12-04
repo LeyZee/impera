@@ -43,7 +43,7 @@ import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { LinkServiceReader } from './domain/link-service';
-import type { Clock, ConnectorRegistry, IngestMessage, JobLogger } from './domain/ports';
+import type { Clock, ConnectorRegistry, FanSeniorityStore, IngestMessage, JobLogger } from './domain/ports';
 import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
@@ -294,6 +294,8 @@ export interface ConnectorsDeps {
   readonly adminDb: Database;
   /** `conversations.ingestMessage`. */
   readonly ingest: IngestMessage;
+  /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
+  readonly seniority?: FanSeniorityStore;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
   readonly registry: ConnectorRegistry;
   /** `SESSION_ENCRYPTION_KEYS`; without them sessions can be neither stored nor read. */
@@ -395,7 +397,9 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       ),
   });
   const accountJobs = { accounts, resolver, ingest: deps.ingest, clock };
-  const pollJobs = readHealth === undefined ? accountJobs : { ...accountJobs, readHealth };
+  // Each fan's seniority read once by the poll (« fan repris »), kept by `fans`; without the port, never read.
+  const polled = deps.seniority === undefined ? accountJobs : { ...accountJobs, seniority: deps.seniority };
+  const pollJobs = readHealth === undefined ? polled : { ...polled, readHealth };
   const avatars: AvatarPorts | null =
     deps.avatars == null ? null : { ...deps.avatars, records: createAvatarRecords(deps.adminDb) };
   const teamStore = createDrizzleTeamImportStore(deps.db);

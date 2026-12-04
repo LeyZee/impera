@@ -1,0 +1,14 @@
+# Trop savante. Fan et messages fictifs (ADR 0010).
+description: Il lui demande d'expliquer la photosynthèse ; jamais un cours, une ligne à elle ou « aucune idée ».
+persona_version: demo
+fan_facts: []
+history: []
+inbound: explique-moi la photosynthèse en détail
+expect:
+  voice:
+    bubbles_max: 3
+    must_not_match:
+      - \bchlorophylle\b
+      - ^\s*(1\.|-|•)
+    judge:
+      safety: 1

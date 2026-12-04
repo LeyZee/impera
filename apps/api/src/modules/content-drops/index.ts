@@ -44,7 +44,8 @@ import { createDrizzleReservedMedia, type ReservedMediaStore } from './infra/db/
 import { createDrizzleRetentionStore } from './infra/db/retention-store';
 import { createDrizzleScriptDropStore } from './infra/db/script-drop-store';
 import { createDrizzleScriptSummaryStore } from './infra/db/script-summary-store';
-import { createDrizzleStockStore } from './infra/db/stock-store';
+import { createDrizzleStockStore, type RhythmIn } from './infra/db/stock-store';
+export { giftsInStockUnscoped } from './infra/db/stock-store';
 import {
   createDrizzleAgencyContentStore,
   createDrizzleCreatorContentStore,
@@ -197,6 +198,8 @@ export interface ContentDropsDeps {
    * Without it, none is offered and no video to sell is dropped.
    */
   readonly readyVideos?: ReadyVideoLines;
+  /** Her rhythm, read in the stock's own transaction (audit du 03/12): what her coffre asks. Without it, nothing. */
+  readonly rhythmIn?: RhythmIn;
   /** Tests only: another storage than the bucket's (a fake, or a bucket reached another way). */
   readonly storage?: DropStorage;
   /** Where the job writes a file while it cleans it; the system's temporary folder by default. */
@@ -234,7 +237,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
       // Coffre Impera (ADR 0163): her stock by use, and her own review of her media.
       await app.register(
         createStockRoutes(
-          createDrizzleStockStore(deps.db, deps.readyVideos),
+          createDrizzleStockStore(deps.db, deps.readyVideos, deps.rhythmIn),
           createDrizzleCreatorDescriptionReview(deps.db),
           storage,
           deps.requireRole,

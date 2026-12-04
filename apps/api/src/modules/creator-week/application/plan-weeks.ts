@@ -2,12 +2,12 @@ import { WeekPlanSchema, type WeekPlan } from '@impera/contracts';
 
 import { addDays, calendarDayIn } from '../../scheduling/pure';
 import {
-  WEEK_DEFAULTS,
   chooseShootDays,
   deliveryDue,
   packWeek,
   weekNeeds,
   weekToPlan,
+  weekSettingsOf,
   type WeekSettings,
 } from '../domain/plan';
 import type { DraftOutcome, WeekDraftStore, WeekFactsReader } from '../domain/ports';
@@ -15,6 +15,7 @@ import type { DraftOutcome, WeekDraftStore, WeekFactsReader } from '../domain/po
 export interface PlanWeeksDeps {
   readonly drafts: Pick<WeekDraftStore, 'creators' | 'saveDraft'>;
   readonly facts: Pick<WeekFactsReader, 'facts' | 'shootDaysOf' | 'dispoMinutes'>;
+  /** Tests only: settings in place of her rhythm. */
   readonly settings?: WeekSettings;
 }
 
@@ -23,31 +24,43 @@ export interface PlanWeeksRun {
   readonly outcomes: Readonly<Partial<Record<DraftOutcome, number>>>;
   /** Her week could not be computed (stock unreadable): nothing proposed, never a need made up (ADR 0140 § 19). */
   readonly failed: readonly string[];
+  /** No rhythm entered for her (audit du 03/12): the agency asks nothing, no week is proposed. */
+  readonly withoutRhythm: readonly string[];
 }
 
-/** Her week starting `week`, computed by the code on her real figures (ADR 0140 § 2 to § 5). */
+/**
+ * Her week starting `week`, computed by the code on her real figures and her rhythm (ADR 0140 § 2 to § 5); `null`
+ * when the owner entered no rhythm for her (audit du 03/12).
+ */
 async function computeWeek(
   deps: Pick<PlanWeeksDeps, 'facts' | 'settings'>,
   creatorId: string,
   timeZone: string,
   week: string,
-): Promise<WeekPlan> {
-  const settings = deps.settings ?? WEEK_DEFAULTS;
+): Promise<WeekPlan | null> {
   const [read, previous, dispo] = await Promise.all([
-    deps.facts.facts(creatorId, addDays(week, 6)),
+    deps.facts.facts(creatorId, addDays(week, 6), week),
     deps.facts.shootDaysOf(creatorId, addDays(week, -7)),
     deps.facts.dispoMinutes(creatorId),
   ]);
+  const settings =
+    deps.settings ?? (read.rhythm === null ? null : weekSettingsOf(read.rhythm, read.adjustment));
+  if (settings === null) return null;
   const facts = {
     ...read,
     lastScriptOn: read.lastScriptAt === null ? null : calendarDayIn(read.lastScriptAt, timeZone),
   };
   const days = chooseShootDays(week, previous, dispo, settings.shootDays);
-  const packed = packWeek(weekNeeds(facts, week, settings), days, settings.capacityMinutes);
+  const packed = packWeek(
+    weekNeeds(facts, week, settings),
+    days,
+    settings.capacityMinutes,
+    settings.reelsKept,
+  );
   return WeekPlanSchema.parse({
     shootDays: packed.shootDays,
     deferred: packed.deferred,
-    dueAt: deliveryDue(week, timeZone, settings).toISOString(),
+    dueAt: deliveryDue(week, timeZone).toISOString(),
     stock: read.stock,
     capacityMinutes: settings.capacityMinutes,
   });
@@ -62,12 +75,17 @@ async function computeWeek(
 export async function planWeeks(deps: PlanWeeksDeps, now: Date): Promise<PlanWeeksRun> {
   const outcomes: Partial<Record<DraftOutcome, number>> = {};
   const failed: string[] = [];
+  const withoutRhythm: string[] = [];
   let last: unknown = null;
   for (const creator of await deps.drafts.creators()) {
     const week = weekToPlan(now, creator.timeZone);
     if (week === null) continue;
     try {
       const plan = await computeWeek(deps, creator.creatorId, creator.timeZone, week);
+      if (plan === null) {
+        withoutRhythm.push(creator.creatorId);
+        continue;
+      }
       const outcome = await deps.drafts.saveDraft(creator.creatorId, week, plan, now);
       outcomes[outcome] = (outcomes[outcome] ?? 0) + 1;
     } catch (error) {
@@ -76,6 +94,6 @@ export async function planWeeks(deps: PlanWeeksDeps, now: Date): Promise<PlanWee
     }
   }
   // Every creator failed: a broken job, not one creator's data; thrown so that the worker logs it and retries.
-  if (failed.length > 0 && Object.keys(outcomes).length === 0) throw last;
-  return { outcomes, failed };
+  if (failed.length > 0 && Object.keys(outcomes).length === 0 && withoutRhythm.length === 0) throw last;
+  return { outcomes, failed, withoutRhythm };
 }

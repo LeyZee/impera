@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { DEMO_RHYTHM } from '../../../../__tests__/support/rhythm';
 import { creatorProgress, type ProgressDeps } from '../her-week';
 
 /* An invented creator (ADR 0010), Wednesday 4 November 2026 in Paris: her week starts Monday the 2nd. */
@@ -90,6 +91,7 @@ function deps(over: { frames?: boolean; arrived?: number; waiting?: number } = {
         Promise.resolve({
           today: '2026-11-04',
           timeZone: 'Europe/Paris',
+          rhythm: DEMO_RHYTHM,
           days: new Map([
             ['2026-11-02', { reveal_story: 1, reveal_video: 1, insta_cta_story: 1, insta_stories: 2 }],
             ['2026-11-04', { reveal_video: 1 }],

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+  ConversationSenioritySchema,
   CreatorNoteSchema,
   FetchedMediaSchema,
   FanNoteSchema,
@@ -228,6 +229,13 @@ describe.each(Object.entries(READERS))('PlatformConnector contract, reads: %s', 
     await connector.listConversations({});
     const readings = [
       [flags.fanProfile, 'getFanProfile', () => connector.getFanProfile?.(fanRef), FanProfileSchema],
+      // « Fan repris » (03/12/2026): his first subscription, from the conversation's stats alone.
+      [
+        flags.fanProfile,
+        'getConversationSeniority',
+        () => connector.getConversationSeniority?.(conversationRef),
+        ConversationSenioritySchema,
+      ],
       [flags.fanNoteRead, 'getFanNote', () => connector.getFanNote?.(fanRef), FanNoteSchema],
       [
         flags.creatorNotes,

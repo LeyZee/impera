@@ -89,6 +89,11 @@ export const platformAccounts = pgTable(
     sessionUpdatedAt: timestampTz('session_updated_at'),
     lastPollAt: timestampTz('last_poll_at'),
     /**
+     * Impera's first read of the account (« fan repris », 03/12/2026): a conversation that started before it was
+     * followed by people first. Set by the first poll that went through, never moved after.
+     */
+    firstPollAt: timestampTz('first_poll_at'),
+    /**
      * The last vault sync that went through for this account (fiche vault-sync), changes or not: what « synchronisé à »
      * shows. Written by `connector.vault_sync` only; the media themselves are in `media_platform_refs`.
      */

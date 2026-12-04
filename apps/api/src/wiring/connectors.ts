@@ -36,6 +36,8 @@ export function wireConnectors(
   deps: {
     /** Called by the jobs only, once `conversations` exists (the two modules need each other's port). */
     readonly ingest: ConnectorsDeps['ingest'];
+    /** `fans`' keeping of each fan's seniority, read once by the poll (« fan repris », 03/12/2026). */
+    readonly seniority?: ConnectorsDeps['seniority'];
     /** `team`'s invitation from a link proposal (ADR 0076 § 3), late bound: `team` is wired after this module. */
     readonly invite: InviteFromPlatform;
     /** The person an extension link names (ADR 0066 § 7), late bound: `trends` holds the links and is wired later. */
@@ -75,6 +77,7 @@ export function wireConnectors(
     db,
     adminDb,
     ingest: deps.ingest,
+    ...(deps.seniority !== undefined && { seniority: deps.seniority }),
     registry: deps.registry ?? {
       // Reads only: sends stay off until P2-03, and the write guard (`writes`) refuses them first anyway.
       reveal: revealApiConnectors({
