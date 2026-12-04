@@ -3,6 +3,25 @@ import { z } from 'zod';
 import { CreatorIdSchema } from './ids';
 import { TimezoneSchema } from './persona';
 
+/**
+ * Her tint (Charles, 04/12/2026): 1 to 8, the design system's `--nv-identity-*` in order (Rose, Pêche, Sable,
+ * Orchidée, Sauge, Turquoise, Bleuet, Prune), chosen on her sheet and carried by her avatar, her labels and her row in
+ * the planning. `null` until chosen: a neutral tint. Never a status colour nor Lyah's violet.
+ */
+export const CreatorTintSchema = z.number().int().min(1).max(8);
+export type CreatorTint = z.infer<typeof CreatorTintSchema>;
+/** The tints' names in their order, as the owner reads them on her sheet: `CREATOR_TINT_NAMES[tint - 1]`. */
+export const CREATOR_TINT_NAMES = [
+  'Rose',
+  'Pêche',
+  'Sable',
+  'Orchidée',
+  'Sauge',
+  'Turquoise',
+  'Bleuet',
+  'Prune',
+] as const;
+
 /** One creator as the dashboard lists her (`GET /v1/creators`). One creator, one persona. */
 export const CreatorSummarySchema = z.object({
   id: CreatorIdSchema,
@@ -13,6 +32,8 @@ export const CreatorSummarySchema = z.object({
    * absent, her initials.
    */
   hasAvatar: z.boolean().optional(),
+  /** Her tint once chosen; absent (or `null`) before, the neutral one. */
+  tint: CreatorTintSchema.nullable().optional(),
 });
 export type CreatorSummary = z.infer<typeof CreatorSummarySchema>;
 
@@ -53,15 +74,22 @@ export const NewCreatorSchema = z.object({
 export type NewCreator = z.input<typeof NewCreatorSchema>;
 
 /**
- * `PATCH /v1/creators/:creatorId` (owner only, a recent sign-in): her zone, her name, or both (ADR 0071 § 1). Neither a
- * wrong zone nor a typo in her name is final; her name stays unique (`creatorNameKey`). Her platform handles and her
- * persona are never changed from here.
+ * `PATCH /v1/creators/:creatorId` (owner only, a recent sign-in): her zone, her name, her tint, or several (ADR 0071
+ * § 1). Neither a wrong zone nor a typo in her name is final; her name stays unique (`creatorNameKey`). Her tint
+ * `null` gives her back the neutral one. Her platform handles and her persona are never changed from here.
  */
 export const UpdateCreatorBodySchema = z
-  .strictObject({ timezone: TimezoneSchema.optional(), displayName: CreatorDisplayNameSchema.optional() })
-  .refine((body) => body.timezone !== undefined || body.displayName !== undefined, {
-    message: 'Rien à changer',
-  });
+  .strictObject({
+    timezone: TimezoneSchema.optional(),
+    displayName: CreatorDisplayNameSchema.optional(),
+    tint: CreatorTintSchema.nullable().optional(),
+  })
+  .refine(
+    (body) => body.timezone !== undefined || body.displayName !== undefined || body.tint !== undefined,
+    {
+      message: 'Rien à changer',
+    },
+  );
 export type UpdateCreatorBody = z.infer<typeof UpdateCreatorBodySchema>;
 
 /**

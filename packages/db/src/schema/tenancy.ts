@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  smallint,
   text,
   unique,
   uniqueIndex,
@@ -49,6 +50,11 @@ export const creators = pgTable(
      */
     avatarKey: text('avatar_key'),
     /**
+     * Her tint, 1 to 8 (`CreatorTint`, packages/contracts: the design system's `--nv-identity-*`), chosen by the owner on
+     * her sheet (Charles, 04/12/2026); `null` until chosen, a neutral tint.
+     */
+    tint: smallint('tint'),
+    /**
      * When the owner archived her (ADR 0071 § 2): out of every list, the agent stopped for her by the code, her space
      * closed; nothing of hers is deleted. `null` while she is active; set back to `null` when she is reopened.
      */
@@ -61,6 +67,7 @@ export const creators = pgTable(
       'creators_avatar_key_check',
       sql`${t.avatarKey} is null or char_length(${t.avatarKey}) between 1 and 200`,
     ),
+    check('creators_tint_check', sql`${t.tint} is null or ${t.tint} between 1 and 8`),
     check(
       'creators_agent_hours_object_check',
       sql`${t.agentHours} is null or jsonb_typeof(${t.agentHours}) = 'object'`,

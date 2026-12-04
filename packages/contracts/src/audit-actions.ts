@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CREATOR_TINT_NAMES, CreatorTintSchema } from './creators';
 import { payPeriodLastDay, PayPeriodSchema } from './pay-periods';
 
 /**
@@ -567,6 +568,14 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   'creator.archive': action('team', none, (_d, c) => `a archivé la créatrice ${c.creator(c.entityId)}`),
   'creator.restore': action('team', none, (_d, c) => `a restauré la créatrice ${c.creator(c.entityId)}`),
   'creator.rename': action('team', none, (_d, c) => `a renommé la créatrice ${c.creator(c.entityId)}`),
+  'creator.tint': action(
+    'team',
+    z.object({ from: CreatorTintSchema.nullable(), to: CreatorTintSchema.nullable() }),
+    (d, c) =>
+      d.to === null
+        ? `a rendu à ${c.creator(c.entityId)} la teinte neutre`
+        : `a donné à ${c.creator(c.entityId)} la teinte ${CREATOR_TINT_NAMES[d.to - 1] ?? String(d.to)}`,
+  ),
   'creator.timezone': action(
     'team',
     z.object({ from: zone.nullable().optional(), to: zone }),
