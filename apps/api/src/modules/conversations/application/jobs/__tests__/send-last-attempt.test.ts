@@ -84,6 +84,7 @@ function world(
       idsInState: unused,
       idOfFan: unused,
       isHeldBy: unused,
+      isAgeHoldCleared: unused,
     },
     messages: {
       insertIfNew,

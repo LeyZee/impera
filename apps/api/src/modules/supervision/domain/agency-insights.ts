@@ -146,6 +146,12 @@ interface HourSum {
   readonly saleType: SaleType;
   readonly currency: Currency;
   readonly grossMinor: number;
+  /**
+   * What the refunds of these sales took back, whenever refunded: the totals take a refund off its sale's day (the
+   * register's rule), so the chart of one day takes it off its sale's hour (recette L02-01). The week's grid of hours
+   * keeps the sales alone: it says when fans buy.
+   */
+  readonly refundedMinor: number;
 }
 
 /**
@@ -411,10 +417,13 @@ export function agencyInsights(input: {
   readonly rate: UsdRate | null;
   /** The platform's zone, the days' and hours'. */
   readonly timeZone: string;
+  /** The instant read: today's chart stops at its hour, as the month's stops at today (recette L02-02). */
+  readonly now: Date;
 }): AgencyInsights {
-  const { period, span, range, creators, names, rate, timeZone } = input;
-  // One day read: its hours fill the chart (ADR 0078 § 4).
+  const { period, span, range, creators, names, rate, timeZone, now } = input;
+  // One day read: its hours fill the chart (ADR 0078 § 4), up to the hour under way when it is today.
   const oneDay = range.from === range.to;
+  const hoursDrawn = oneDay && range.to === span.today ? hourIn(now, timeZone) + 1 : 24;
   const previousByDay = new Map<string, Pot>();
   const total: Pair = { current: pot(), previous: pot() };
   const byDay = new Map<string, { all: Pot; creator: Map<CreatorId, Pot>; kind: Map<AgencySaleKind, Pot> }>();
@@ -477,13 +486,14 @@ export function agencyInsights(input: {
       if (sum.currency === 'USD' && sum.grossMinor !== 0) dollarsSeen = true;
       const hour = hourly[sum.hour];
       if (!oneDay || hour === undefined) continue;
-      hour.all[slot] += sum.grossMinor;
+      const kept = sum.grossMinor - sum.refundedMinor;
+      hour.all[slot] += kept;
       const ofCreator = hour.creator.get(creator.creatorId) ?? [0, 0];
-      ofCreator[slot] += sum.grossMinor;
+      ofCreator[slot] += kept;
       hour.creator.set(creator.creatorId, ofCreator);
       const kind = KIND_OF[sum.saleType];
       const ofKind = hour.kind.get(kind) ?? [0, 0];
-      ofKind[slot] += sum.grossMinor;
+      ofKind[slot] += kept;
       hour.kind.set(kind, ofKind);
     }
   }
@@ -610,7 +620,7 @@ export function agencyInsights(input: {
     byCreator: creatorFigures,
     hours: hours.map((row) => row.map(([eur, usd]) => eur + toEur(usd, rate))),
     hourly: oneDay
-      ? hourly.map((hour, i) => ({
+      ? hourly.slice(0, hoursDrawn).map((hour, i) => ({
           hour: i,
           revenueMinor: hour.all[0] + toEur(hour.all[1], rate),
           byCreator: [...hour.creator]
@@ -732,6 +742,14 @@ export function subscribersOf(
 }
 
 /** `day` moved by `days`, in calendar days. */
+/** The hour of the day, 0 to 23, at `at` in `timeZone`. */
+function hourIn(at: Date, timeZone: string): number {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(at),
+  );
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 23;
+}
+
 export function shiftDay(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }

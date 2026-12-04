@@ -227,6 +227,10 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
     expect(result.byCreator.map((one) => [one.creatorId, one.revenueMinor])).toEqual([[creatorId, 6000]]);
     // The hours hold the sales alone, refunds aside: 1200 + 600 + 3000 + 1200 + 600.
     expect(result.hours.flat().reduce((sum, cell) => sum + cell, 0)).toBe(6600);
+    // The day hour by hour takes the refund off its sale's hour, as the total does (recette L02-01), up to this hour.
+    expect(result.hourly.reduce((sum, hour) => sum + hour.revenueMinor, 0)).toBe(
+      result.totals.current.revenueMinor,
+    );
     // One fan, who bought ten days ago too: paying, not new; what he spent less the refund of his sale.
     expect(result.fans).toMatchObject({ paying: 1, newPaying: 0, averagePerPayingMinor: 6000 });
     expect(result.refundsWithoutSale).toBe(1);

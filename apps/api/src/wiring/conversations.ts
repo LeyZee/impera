@@ -162,6 +162,12 @@ export function wireConversations(
         logger,
         (_payload, context) => module.jobs.releaseUnavailable(context.logger),
       ),
+      'conversation.release_age_cleared': defineTask(
+        'conversation.release_age_cleared',
+        JOB_PAYLOADS['conversation.release_age_cleared'],
+        logger,
+        (_payload, context) => module.jobs.releaseAgeCleared(context.logger),
+      ),
     },
     routes: [module.routes],
   };

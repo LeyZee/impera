@@ -649,6 +649,12 @@ describe('TrackingPage', () => {
     });
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Rendre la main à Lyah (3)' }));
+    // Three fans at once wait for « Confirmer » (recette L02-16); « Annuler » gives nothing back.
+    expect(screen.getByText('Rendre la main à Lyah pour 3 fans ?')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(posted).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Rendre la main à Lyah (3)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }));
     expect(await screen.findByText('Main rendue à 3 fans.')).toBeDefined();
     expect(posted.map(({ action }) => action)).toEqual(['release', 'release', 'release']);
   });
