@@ -117,7 +117,7 @@ export function ModeControl({
           {...tip.bind({
             title: locked ? 'Automatique : verrouillé' : 'Automatique',
             text: locked
-              ? 'Lyah enverrait seule, sans validation. Il s’ouvre quand tout ceci est rempli :'
+              ? 'Lyah enverrait seule, sans validation. Ce mode s’ouvre quand tout ceci est rempli :'
               : 'Lyah envoie seule, sans validation, dans les limites réglées.',
             ...(locked ? { rows: missingRows(automatic) } : {}),
             ...noteFor('auto'),
