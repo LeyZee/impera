@@ -8,6 +8,7 @@ import type {
   StaircaseSetting,
   CreatorId,
   MeetingTiersBody,
+  ScriptTextsSetting,
   CreatorSummary,
   DayRange,
   LocalDate,
@@ -89,6 +90,17 @@ export interface CreatorDirectory {
    * does not exist.
    */
   setMeetingTiers(id: CreatorId, body: MeetingTiersBody, userId: string): Promise<MeetingTiersBody | null>;
+  /**
+   * Whether the agent plays the agency's texts around a step's media, and their delays (ADR 0112 § 9 bis): off and
+   * unset when never set; `null` when she does not exist.
+   */
+  scriptTexts(id: CreatorId): Promise<ScriptTextsSetting | null>;
+  /** Replaces them whole, audited with the owner who set them; `null` when she does not exist. */
+  setScriptTexts(
+    id: CreatorId,
+    setting: ScriptTextsSetting,
+    userId: string,
+  ): Promise<ScriptTextsSetting | null>;
 }
 
 /**

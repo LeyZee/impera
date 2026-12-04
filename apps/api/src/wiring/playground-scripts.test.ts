@@ -97,7 +97,17 @@ const oursOf = (steps: readonly HerStep[]) => ({
   preparedScriptId: PreparedScriptIdSchema.parse(newId(PreparedScriptIdSchema)),
   description: 'Une soirée complice inventée.',
   moment: 'night' as const,
-  steps: steps.map((each) => ({ branches: [{ priceMinor: each.priceMinor, currency: 'EUR' as const }] })),
+  steps: steps.map((each) => ({
+    rhythm: 3,
+    branches: [
+      {
+        priceMinor: each.priceMinor,
+        currency: 'EUR' as const,
+        teaser: '',
+        afterMedia: { justAfter: '', unread: '', readNotBought: '' },
+      },
+    ],
+  })),
 });
 
 const readySteps = [

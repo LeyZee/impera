@@ -2619,6 +2619,122 @@ describe('createDraftComposer, a follow-up on his silence (P3-10)', () => {
   });
 });
 
+describe('createDraftComposer, a message after the media of her step (ADR 0112 § 9 bis)', () => {
+  const sentAt = new Date('2026-10-17T11:31:00Z');
+  const run = (outcome: 'sent' | 'bought' | 'refused'): ScriptRun => ({
+    scriptRef: 'script-demo',
+    status: 'open',
+    steps: [{ stepIndex: 0, kind: 'paid', outcome, priceMinor: 1_500, sentAt, at: sentAt }],
+    ignoredMessages: 0,
+    startedAt: sentAt,
+    endedAt: null,
+  });
+  /** Her invented catalogue, its one paid step carrying the agency texts given. */
+  const sourceWith = (texts?: {
+    justAfter: string;
+    unread: string;
+    readNotBought: string;
+  }): ScriptSource => ({
+    ...PACK_SOURCE,
+    catalogue: async () =>
+      (await PACK_SOURCE.catalogue('creator-1', 'account-1')).map((script) => ({
+        ...script,
+        steps: script.steps.map((step) => ({
+          ...step,
+          ...(texts !== undefined && { texts: { teaser: '', ...texts } }),
+        })),
+      })),
+  });
+  const TEXTS = {
+    justAfter: 'Alors, verdict ?',
+    unread: 'Tu dors déjà ?',
+    readNotBought: 'Je l’ai encore sur moi',
+  };
+  const AFTER: AgentComposeInput = {
+    ...INPUT,
+    now: new Date('2026-10-17T11:33:00Z'),
+    history: [
+      { direction: 'inbound', text: 'Montre moi', at: new Date('2026-10-17T11:30:00Z') },
+      { direction: 'outbound', text: 'Rien que pour toi 😏', at: sentAt },
+    ],
+    scriptRun: run('sent'),
+    afterMedia: {
+      trigger: 'just_after',
+      scriptRef: 'script-demo',
+      stepRef: 'step-ref',
+      stepIndex: 0,
+      stepSentAt: sentAt,
+    },
+  };
+  const compose = async (input: AgentComposeInput, scripts: ScriptSource | 'none' = sourceWith(TEXTS)) => {
+    const made = composer({}, undefined, limitsOf({ ageConfirmedAt: '2026-10-01T09:00:00Z' }).limits, {
+      ...(scripts !== 'none' && { scripts }),
+    });
+    return { result: await made.draftComposer.compose(input), seen: made.seen };
+  };
+
+  it('writes « juste après » from the agency base text in its typed block, with no brain call and no price', async () => {
+    const { result, seen } = await compose(AFTER);
+    expect(result).toMatchObject({ kind: 'draft', bubbles: ['Coucou toi ✨'] });
+    expect(seen.brainInputs).toHaveLength(0);
+    expect(seen.voiceInputs?.[0]?.maxBubbles).toBe(1);
+    expect(seen.voiceInputs?.[0]?.scriptStep).toEqual({
+      kind: 'paid',
+      price: null,
+      instruction: null,
+      mediaSheet: null,
+      baseText: { moment: 'just_after', text: 'Alors, verdict ?' },
+    });
+    expect(seen.voiceInputs?.[0]?.brief.replyBrief).toContain('sans parler de prix');
+  });
+
+  it('nudges a paid step once with « lu, pas acheté » while Reveal does not tell whether he read it', async () => {
+    const nudge = { ...AFTER, afterMedia: { ...AFTER.afterMedia!, trigger: 'nudge' as const } };
+    const { seen } = await compose(nudge);
+    expect(seen.voiceInputs?.[0]?.scriptStep?.baseText).toEqual({
+      moment: 'nudge',
+      text: 'Je l’ai encore sur moi',
+    });
+    const onlyUnread = await compose(nudge, sourceWith({ ...TEXTS, readNotBought: ' ' }));
+    expect(onlyUnread.seen.voiceInputs?.[0]?.scriptStep?.baseText?.text).toBe('Tu dors déjà ?');
+  });
+
+  it('falls, never put off, when nothing is to be said or his run moved on', async () => {
+    const nudge = { ...AFTER, afterMedia: { ...AFTER.afterMedia!, trigger: 'nudge' as const } };
+    const cases: [AgentComposeInput, ScriptSource | 'none', string][] = [
+      // Her switch off: her catalogue carries no text.
+      [AFTER, sourceWith(), 'after_media_no_text'],
+      [AFTER, 'none', 'after_media_no_catalogue'],
+      [{ ...nudge, scriptRun: run('bought') }, sourceWith(TEXTS), 'after_media_bought'],
+      [{ ...nudge, scriptRun: run('refused') }, sourceWith(TEXTS), 'after_media_refused'],
+      [{ ...AFTER, scriptRun: null }, sourceWith(TEXTS), 'after_media_run_closed'],
+      [
+        { ...AFTER, afterMedia: { ...AFTER.afterMedia!, stepRef: 'another-branch' } },
+        sourceWith(TEXTS),
+        'after_media_run_moved',
+      ],
+      [{ ...AFTER, now: new Date('2026-10-17T23:30:00Z') }, sourceWith(TEXTS), 'follow_up_quiet_hours'],
+      [{ ...AFTER, care: { since: sentAt, helpGiven: false } }, sourceWith(TEXTS), 'after_media_held'],
+    ];
+    for (const [input, scripts, detail] of cases) {
+      const { result, seen } = await compose(input, scripts);
+      expect(result).toEqual({ kind: 'held', reason: 'no_reply', detail: [detail], costUsd: 0 });
+      expect(seen.voiceCalls).toBe(0);
+    }
+  });
+
+  it('guards it as a sexual turn: a word of youth is held (Sécurité, #1043)', async () => {
+    const made = composer(
+      { voice: { bubbles: ['Alors, ta petite fille sage ?'] } },
+      undefined,
+      limitsOf({ ageConfirmedAt: '2026-10-01T09:00:00Z' }).limits,
+      { scripts: sourceWith(TEXTS) },
+    );
+    const held = await made.draftComposer.compose(AFTER);
+    expect(held).toMatchObject({ kind: 'held', reason: 'guard_blocked' });
+  });
+});
+
 describe('createDraftComposer, her word after a sale of his (ADR 0156 § 2)', () => {
   // He opened her step at 11:40 UTC; nothing of his since: her thanks, at 13:40 her time.
   const AFTERCARE: AgentComposeInput = {
@@ -3471,6 +3587,31 @@ describe('createDraftComposer, her scripts (ADR 0098)', () => {
         offer: { amountMinor: 1_500, currency: 'EUR' },
         step: { scriptRef: 'script-demo', stepIndex: 0, priceMinor: 1_500 },
       },
+    });
+  });
+
+  it('gives the voice the agency teaser of the step as a base text when her catalogue carries it (ADR 0112 § 4)', async () => {
+    const withTexts: ScriptSource = {
+      ...PACK_SOURCE,
+      catalogue: async () =>
+        (await PACK_SOURCE.catalogue('creator-1', 'account-1')).map((script) => ({
+          ...script,
+          steps: script.steps.map((step) => ({
+            ...step,
+            texts: { teaser: '  Un indice inventé  ', justAfter: '', unread: '', readNotBought: '' },
+          })),
+        })),
+    };
+    const { draftComposer, seen } = composer(
+      { brief: HOT },
+      undefined,
+      limitsOf(ADULT).limits,
+      deps(withTexts),
+    );
+    await draftComposer.compose(free(INPUT));
+    expect(seen.voiceInputs?.[0]?.scriptStep?.baseText).toEqual({
+      moment: 'before',
+      text: 'Un indice inventé',
     });
   });
 
