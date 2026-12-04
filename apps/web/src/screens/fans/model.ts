@@ -227,7 +227,9 @@ export function verdictOf(page: Pick<FanListPage, 'counts' | 'items'>, now: Date
   const text =
     unanswered === 1 && first !== undefined && first.waitingSince !== null
       ? `${first.displayName} attend depuis ${since(first.waitingSince, now)}.`
-      : `${String(unanswered)} fans attendent une réponse.`;
+      : // « sans réponse », never « attendent »: the Dashboard's « N fans t'attendent » counts those a person must
+        // answer, a word for each count (recette L02-20).
+        `${String(unanswered)} fans sans réponse.`;
   const alone = forgotten[0];
   const sub =
     alone === undefined
