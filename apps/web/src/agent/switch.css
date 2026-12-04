@@ -162,4 +162,8 @@
     flex-wrap: nowrap;
     justify-content: space-between;
   }
+  /* What is missing goes under the state, never beside it in a narrow column (avis Design, #1156). */
+  .ai-switch--header:has(.ai-switch__missing) {
+    flex-wrap: wrap;
+  }
 }
