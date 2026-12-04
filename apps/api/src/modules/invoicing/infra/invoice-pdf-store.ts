@@ -21,7 +21,17 @@ import {
   TeamMemberIdSchema,
   type InvoiceId,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withAdmin, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  eq,
+  payInReach,
+  schema,
+  sql,
+  withAdmin,
+  withMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 
 import { contractorReadsForInvoicing as fileReads } from '../../contractors';
 import { treatyNeedsResidence } from '../../contractors/pure';
@@ -334,12 +344,14 @@ export function createDrizzlePayrollInvoicePdfStore(
       }),
 
     pdfFor: (userId, invoiceId: InvoiceId) =>
-      withMember(db, userId, async (tx) => {
+      withMember(db, userId, async (tx, scope) => {
         const [invoice] = await tx
           .select({ memberId: invoices.memberId, number: invoices.number })
           .from(invoices)
           .where(eq(invoices.id, invoiceId));
         if (invoice === undefined) return null;
+        // Another manager's document, or one of a member out of reach, is the owner's alone (Charles, 04/12/2026).
+        if (scope === 'agency' && !(await payInReach(tx, userId)).has(invoice.memberId)) return null;
         return {
           memberId: TeamMemberIdSchema.parse(invoice.memberId),
           number: invoice.number,

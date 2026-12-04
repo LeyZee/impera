@@ -18,12 +18,14 @@ import {
   type GuardContext,
   type GuardViolation,
 } from '../domain/guards';
+import { checkHerDoubt } from '../domain/her-doubt';
 import { translationOf } from '../domain/language';
 import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
 import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
 import { checkDoorKept, checkWelcome } from '../domain/sexualization';
+import { teaserOf } from '../domain/step-texts';
 import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
@@ -31,7 +33,7 @@ import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../doma
 import { checkVolume } from '../domain/volume';
 import { checkWorn, hisWornPhrases } from '../domain/worn';
 
-import type { ComposedTurn, ComposerPersona } from './compose-types';
+import type { ComposedTurn, ComposerPersona, ComposeTurnInput } from './compose-types';
 
 type VoiceResult = Awaited<ReturnType<LlmGateway['voice']>>;
 
@@ -82,6 +84,7 @@ export function voiceStepOf(turn: ScriptTurn | undefined): VoiceScriptStep | und
   const step = script.steps[decision.step.stepIndex];
   if (step === undefined) return undefined;
   const buyerType = buyerTypeOf();
+  const teaser = teaserOf(step.texts);
   return {
     kind: decision.step.kind,
     // Reveal sells in euros: the catalogue's minor units are cents.
@@ -90,6 +93,22 @@ export function voiceStepOf(turn: ScriptTurn | undefined): VoiceScriptStep | und
     instruction: step.instruction ?? null,
     mediaSheet: step.mediaSheet ?? null,
     ...(buyerType !== 'unknown' && { buyerType }),
+    // The agency's teaser, a base she adapts (ADR 0112 § 4), when she plays her texts and one is written.
+    ...(teaser !== null && { baseText: { moment: 'before' as const, text: teaser } }),
+  };
+}
+
+/**
+ * A message after the media (ADR 0112 § 9 bis) as the voice's typed block says it: the step's kind, no price to write
+ * (the offer already says it), and the agency's base text for this moment.
+ */
+export function afterMediaStep(afterMedia: NonNullable<ComposeTurnInput['afterMedia']>): VoiceScriptStep {
+  return {
+    kind: afterMedia.paid ? 'paid' : 'free',
+    price: null,
+    instruction: null,
+    mediaSheet: null,
+    baseText: { moment: afterMedia.trigger, text: afterMedia.baseText },
   };
 }
 
@@ -191,6 +210,11 @@ export interface AnswerGuards {
    * his card lacks his age (`stranger_age_question`, never blocking).
    */
   readonly resumed?: { readonly ageOpen: boolean };
+  /**
+   * Code gave her a doubt in the place of insisting (`herDoubtOf`): her answer is read by `checkHerDoubt`, and a
+   * blocked one is written again with `fallback` (asking what did not please him) in the place of `hint` (Sécurité 04/12).
+   */
+  readonly doubt?: { readonly hint: string; readonly fallback: string };
 }
 
 /** The written answer, as the guards read it once she wrote again if she had to. */
@@ -202,6 +226,8 @@ export interface WrittenAnswer {
   readonly retried?: readonly GuardCode[];
   /** What the first answer cost when it was written again: counted with the second. */
   readonly firstCostUsd: number;
+  /** Her doubt was blocked and the answer written again without it: it was never said to him. */
+  readonly doubtDropped?: true;
 }
 
 /**
@@ -256,6 +282,7 @@ export async function writeAnswer(
       // une IA ? ».
       ...checkObeyed(written, guards.context.fanSinceHer),
       ...checkAvowal(written, guards.context.fanSinceHer),
+      ...(guards.doubt === undefined ? [] : checkHerDoubt(written)),
       // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
       ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),
     ];
@@ -280,7 +307,10 @@ export async function writeAnswer(
           ...voiceInput,
           brief: {
             ...voiceInput.brief,
-            toneHints: [...voiceInput.brief.toneHints, rewriteHint(first.violations)],
+            toneHints: [
+              ...withoutDoubt(voiceInput.brief.toneHints, guards.doubt),
+              rewriteHint(first.violations),
+            ],
           },
         })
       : undefined;
@@ -303,5 +333,12 @@ export async function writeAnswer(
     ...(retried !== undefined && !firstStands && { retried: blockingCodes(first.violations) }),
     firstCostUsd:
       retried !== undefined && !firstStands && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
+    ...(retried !== undefined && !firstStands && guards.doubt !== undefined && { doubtDropped: true }),
   };
+}
+
+/** Her hints with her doubt's turned into asking what did not please him: never insisting in its place. */
+function withoutDoubt(hints: readonly string[], doubt: AnswerGuards['doubt']): readonly string[] {
+  if (doubt === undefined) return hints;
+  return [...hints.filter((hint) => hint !== doubt.hint), doubt.fallback];
 }

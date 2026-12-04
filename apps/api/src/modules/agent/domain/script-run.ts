@@ -11,10 +11,17 @@ import type {
   StepPriceTrace,
 } from '@impera/contracts';
 
+import {
+  chooseBranch,
+  type BranchChosenBy,
+  type BranchContext,
+  type ScriptBranchView,
+} from './branch-choice';
 import type { ScriptCarriesView } from './fantasy-match';
 import { offerDecision, sameEvening, type OfferBlock, type OfferContext } from './policy';
 import type { DayPart } from './situation';
 import { stepPriceChoice, type StepPriceChoice } from './step-price';
+import type { StepTexts } from './step-texts';
 
 /**
  * The run of a script with one fan (ADR 0098): the code keeps where he is, chooses the next step and its price, and
@@ -41,6 +48,34 @@ interface PlatformScriptStepView {
    * intensities set how frank she may be once he has seen it (`registerOf`). Absent today.
    */
   readonly carries?: ScriptCarriesView;
+  /**
+   * The agency's texts around its media (ADR 0112 § 4, § 9 bis), only when she plays them (`scriptTexts.enabled`).
+   * Absent: none, the voice writes around the step alone as before.
+   */
+  readonly texts?: StepTexts;
+  /**
+   * His messages asked before this step when it is paid and follows a purchase (ADR 0112 § 9), as the agency set it,
+   * only when she plays her texts; never below the code's own pace between two paid steps, which is also its default.
+   */
+  readonly rhythm?: number;
+  /**
+   * Its branches when it has several (ADR 0112 § A), in the agency's order, only when she plays the agency's texts:
+   * then the fields above are its default branch's (its first, without one), and `mediaRefs` those of every branch, so
+   * that a media he received through any of them rules the script out. Absent: a step of one branch.
+   */
+  readonly branches?: readonly ScriptBranchView[];
+}
+
+/**
+ * The branch of a step the platform sends by `stepRef` (ADR 0112 § 12), as one step: the step itself when it has one
+ * branch or the ref is none of its branches.
+ */
+export function branchViewOf(
+  step: PlatformScriptStepView,
+  stepRef: string | undefined,
+): Pick<PlatformScriptStepView, 'stepRef' | 'kind' | 'priceMinor' | 'mediaRefs' | 'texts'> {
+  const branch = stepRef === undefined ? undefined : step.branches?.find((each) => each.stepRef === stepRef);
+  return branch ?? step;
 }
 
 /**
@@ -160,7 +195,21 @@ export interface ScriptHistoryView {
     readonly scriptRef: string;
     readonly sentStepIndexes: readonly number[];
     readonly boughtStepIndexes: readonly number[];
+    /**
+     * The `stepRef` of each step Reveal says it sent of this script (ADR 0112 § 12): which branch of a step went. Absent:
+     * not read, a step's branch is then unknown.
+     */
+    readonly sentStepRefs?: readonly string[];
   }[];
+}
+
+/** The branch of a step Reveal says went, among the step's own branches; `undefined` when it does not say. */
+function sentBranchOf(
+  step: PlatformScriptStepView,
+  refs: readonly string[] | undefined,
+): ScriptBranchView | undefined {
+  if (step.branches === undefined || refs === undefined) return undefined;
+  return step.branches.find((branch) => refs.includes(branch.stepRef));
 }
 
 /**
@@ -178,7 +227,10 @@ function receivedMediaRefs(
     const script = byRef.get(entry.scriptRef);
     if (script === undefined) continue;
     for (const index of [...entry.sentStepIndexes, ...entry.boughtStepIndexes]) {
-      for (const ref of script.steps[index]?.mediaRefs ?? []) received.add(ref);
+      const step = script.steps[index];
+      if (step === undefined) continue;
+      // The branch that went when Reveal says which (ADR 0112 § 11), else every branch of the step.
+      for (const ref of (sentBranchOf(step, entry.sentStepRefs) ?? step).mediaRefs) received.add(ref);
     }
   }
   return received;
@@ -195,6 +247,8 @@ export function playedScriptRefs(history: ScriptHistoryView): ReadonlySet<string
 
 interface StepRecord {
   readonly stepIndex: number;
+  /** The branch taken (ADR 0112 § 12), when its step has several. */
+  readonly stepRef?: string;
   readonly kind: ScriptStepKind;
   readonly outcome: ScriptStepOutcome;
   /** The price the decision was taken at; checked against the platform's at sending (`stepPriceCheck`). */
@@ -216,7 +270,8 @@ export interface ScriptRun {
 }
 
 export type ScriptRunEvent =
-  | { readonly type: 'step_sent'; readonly stepIndex: number; readonly at: Date }
+  /** `stepRef`: the branch sent, when its step has several (ADR 0112 § 12). */
+  | { readonly type: 'step_sent'; readonly stepIndex: number; readonly stepRef?: string; readonly at: Date }
   | { readonly type: 'step_opened'; readonly stepIndex: number; readonly at: Date }
   | { readonly type: 'step_bought'; readonly stepIndex: number; readonly at: Date }
   /** The brain read a clear refusal of the step waiting. */
@@ -227,7 +282,9 @@ export type ScriptRunEvent =
   | { readonly type: 'session_cooled'; readonly at: Date }
   /** A paid step left unopened past its follow-up (P6-02): the run stops there (§ 10). */
   | { readonly type: 'no_answer'; readonly at: Date }
-  | { readonly type: 'human_took_over'; readonly at: Date };
+  | { readonly type: 'human_took_over'; readonly at: Date }
+  /** No branch of the next step applies to him and it has no default (ADR 0112 § 6): the run stops there. */
+  | { readonly type: 'no_branch'; readonly at: Date };
 
 type ScriptRunFault = 'run_closed' | 'not_next_step' | 'unknown_step' | 'nothing_waiting' | 'not_paid';
 
@@ -284,11 +341,13 @@ export function applyScriptRunEvent(
       const next = nextStepIndex(run, script);
       const step = typeof next === 'number' ? script.steps[next] : undefined;
       if (step === undefined || next !== event.stepIndex) return { ok: false, fault: 'not_next_step' };
+      const branch = branchViewOf(step, event.stepRef);
       const record: StepRecord = {
         stepIndex: event.stepIndex,
-        kind: step.kind,
+        ...(step.branches !== undefined && { stepRef: branch.stepRef }),
+        kind: branch.kind,
         outcome: 'sent',
-        priceMinor: step.priceMinor,
+        priceMinor: branch.priceMinor,
         sentAt: event.at,
         at: event.at,
       };
@@ -329,6 +388,8 @@ export function applyScriptRunEvent(
       return { ok: true, run: ended(run, 'stalled', event.at) };
     case 'human_took_over':
       return { ok: true, run: ended(run, 'closed_by_human', event.at) };
+    case 'no_branch':
+      return { ok: true, run: ended(run, 'no_branch', event.at) };
   }
 }
 
@@ -364,13 +425,18 @@ export function reconcileScriptRun(
     const step = script.steps[index];
     if (step === undefined) break;
     const known = byIndex.get(index);
+    // Reveal wins on the branch too (ADR 0112 § 12): the one it says went, else the one the run took.
+    const stepRef = sentBranchOf(step, seen?.sentStepRefs)?.stepRef ?? known?.stepRef;
+    const branch = branchViewOf(step, stepRef);
+    const sameBranch = known?.stepRef === stepRef;
     const outcome: ScriptStepOutcome =
-      bought.has(index) && step.kind === 'paid' ? 'bought' : (known?.outcome ?? 'sent');
+      bought.has(index) && branch.kind === 'paid' ? 'bought' : (known?.outcome ?? 'sent');
     steps.push({
       stepIndex: index,
-      kind: step.kind,
+      ...(step.branches !== undefined && stepRef !== undefined && { stepRef }),
+      kind: branch.kind,
       outcome,
-      priceMinor: known?.priceMinor ?? step.priceMinor,
+      priceMinor: (sameBranch ? known?.priceMinor : undefined) ?? branch.priceMinor,
       sentAt: known?.sentAt ?? at,
       at: known?.outcome === outcome ? known.at : at,
     });
@@ -407,6 +473,8 @@ export function permittedScripts(
      * agency's cap on his biggest purchase before does not open. Absent: no cap.
      */
     readonly pricing?: StaircasePricing;
+    /** What a structured branch condition reads of him (ADR 0112 § 5). Absent: no spend known, no branch taken. */
+    readonly branch?: Omit<BranchContext, 'takenRefs'>;
   },
 ): PlatformScriptView[] {
   if (options.language === null) return [];
@@ -423,8 +491,28 @@ export function permittedScripts(
       !playedFamilies.has(familyOf(script)) &&
       !script.steps.some((step) => step.mediaRefs.some((ref) => received.has(ref))) &&
       isPlayable(script) &&
-      firstPaidStepFits(script, options.pricing),
+      firstPaidStepFits(script, options.pricing) &&
+      // A first step with no branch for him never opens (ADR 0112 § 11).
+      stepChoiceOf(script.steps[0], { ...options.branch, takenRefs: new Set() }, received) !== 'no_branch',
   );
+}
+
+/** A step to send, as one branch, and how it was chosen when it has several. */
+interface ChosenStep {
+  readonly view: Pick<PlatformScriptStepView, 'stepRef' | 'kind' | 'priceMinor'>;
+  readonly chosenBy?: BranchChosenBy;
+}
+
+/** The branch of a step that goes to him (ADR 0112 § 6); a step of one branch is itself. */
+function stepChoiceOf(
+  step: PlatformScriptStepView | undefined,
+  context: BranchContext,
+  received: ReadonlySet<string>,
+): ChosenStep | 'no_branch' | undefined {
+  if (step === undefined) return undefined;
+  if (step.branches === undefined) return { view: step };
+  const choice = chooseBranch(step.branches, context, received);
+  return choice.kind === 'no_branch' ? 'no_branch' : { view: choice.branch, chosenBy: choice.chosenBy };
 }
 
 /** The index of a script's first paid step; `-1` when it has none. */
@@ -474,8 +562,10 @@ export interface ScriptStepToSend {
   readonly stepRef: string;
   readonly kind: ScriptStepKind;
   readonly priceMinor: number | null;
-  /** One key per conversation, script and step: a replay never sends twice (ADR 0018 § 5). */
+  /** One key per conversation, script and step, never per branch: a replay never sends twice (ADR 0018 § 5). */
   readonly idempotencyKey: string;
+  /** How its branch was chosen, when its step has several (ADR 0112 § 7). */
+  readonly chosenBy?: BranchChosenBy;
 }
 
 /**
@@ -538,6 +628,11 @@ export interface NextScriptStepInput {
    * (`null` never), and his tier in « Fans ». Absent: no cap, not a whale (the evals and tests that predate it).
    */
   readonly pricing?: StaircasePricing;
+  /**
+   * What he paid her in all, as Reveal says it (ADR 0112 § 5): read by a branch's condition on past spend. Absent:
+   * unknown, such a condition never holds.
+   */
+  readonly spentMinor?: number;
 }
 
 /**
@@ -595,17 +690,28 @@ function toSend(
   conversationRef: string,
   script: PlatformScriptView,
   stepIndex: number,
-): ScriptStepToSend | null {
-  const step = script.steps[stepIndex];
-  if (step === undefined) return null;
+  chosen: ChosenStep,
+): ScriptStepToSend {
+  const step = chosen.view;
   return {
     scriptRef: script.scriptRef,
     stepIndex,
     stepRef: step.stepRef,
     kind: step.kind,
     priceMinor: step.priceMinor,
-    // The script's first pass with him (ADR 0128 brings the replay): a pass and a rank name one send.
+    // The script's first pass with him (ADR 0128 brings the replay): a pass and a rank name one send, whatever branch.
     idempotencyKey: `script-step:${conversationRef}:${script.scriptRef}:${String(FIRST_PASS)}:${String(stepIndex)}`,
+    ...(chosen.chosenBy !== undefined && { chosenBy: chosen.chosenBy }),
+  };
+}
+
+/** What a structured branch condition reads of him in this run (ADR 0112 § 5). */
+function branchContextOf(input: NextScriptStepInput, run: ScriptRun | null): BranchContext {
+  return {
+    ...(input.spentMinor !== undefined && { spentMinor: input.spentMinor }),
+    takenRefs: new Set(
+      (run?.steps ?? []).flatMap((step) => (step.stepRef === undefined ? [] : [step.stepRef])),
+    ),
   };
 }
 
@@ -651,15 +757,27 @@ function nextInOpenRun(
   if (next === undefined) return { kind: 'none', reason: 'no_script' };
   // He said someone is there, or he must leave: the run pauses, nothing goes and nothing is held against him.
   if (input.availability === 'no') return { kind: 'wait', reason: 'availability_unconfirmed' };
-  const step = toSend(input.conversationRef, script, next);
-  if (step === null) return { kind: 'none', reason: 'no_script' };
+  const due = script.steps[next];
+  if (due === undefined) return { kind: 'none', reason: 'no_script' };
   if (!input.hotSession) return { kind: 'none', reason: 'cold_session' };
   if (scriptStepsHeld(input.offer.flags, input.careMode)) return { kind: 'none', reason: 'held' };
+  // The branch is chosen only at the turn its step is due (ADR 0112 § 5), on the media he received by now.
+  const received =
+    input.history === null
+      ? new Set<string>()
+      : receivedMediaRefs([script, ...input.catalogue], input.history);
+  const chosen = stepChoiceOf(due, branchContextOf(input, run), received);
+  if (chosen === undefined) return { kind: 'none', reason: 'no_script' };
+  // No branch for him and no default: the script stops there, never improvised (ADR 0112 § 6).
+  if (chosen === 'no_branch') return { kind: 'end', status: 'no_branch' };
+  const step = toSend(input.conversationRef, script, next, chosen);
+  // The agency's rhythm for this step when she plays her texts (ADR 0112 § 9), never below the code's own pace.
+  const pace = Math.max(due.rhythm ?? 0, MIN_MESSAGES_BETWEEN_PAID_STEPS);
   if (
     step.kind === 'paid' &&
     last?.outcome === 'bought' &&
     input.hisMessagesSinceBought !== undefined &&
-    input.hisMessagesSinceBought < MIN_MESSAGES_BETWEEN_PAID_STEPS
+    input.hisMessagesSinceBought < pace
   )
     return { kind: 'none', reason: 'in_tension' };
   if (step.kind === 'paid') {
@@ -715,9 +833,11 @@ function startDecision(input: NextScriptStepInput, history: ScriptHistoryView): 
     ...(input.language !== undefined && { language: input.language }),
   };
   const pricing = input.pricing;
+  const branch = branchContextOf(input, null);
   const permitted = permittedScripts(input.catalogue, {
     ...options,
     ...(pricing !== undefined && { pricing }),
+    ...(branch.spentMinor !== undefined && { branch: { spentMinor: branch.spentMinor } }),
   });
   if (permitted.length === 0) {
     // Her scripts are there but all start above his means (avenant du 27/11/2026): none opens, said as such.
@@ -729,8 +849,10 @@ function startDecision(input: NextScriptStepInput, history: ScriptHistoryView): 
   // The brain picks the one that fits him; the code checks it is one of them, or nothing opens (fail closed).
   const script = permitted.find((candidate) => candidate.scriptRef === input.brainPick);
   if (script === undefined) return { kind: 'none', reason: 'no_pick' };
-  const step = toSend(input.conversationRef, script, 0);
-  if (step === null) return { kind: 'none', reason: 'no_script' };
+  const chosen = stepChoiceOf(script.steps[0], branch, receivedMediaRefs(input.catalogue, history));
+  // `permittedScripts` already kept out a first step with no branch for him.
+  if (chosen === undefined || chosen === 'no_branch') return { kind: 'none', reason: 'no_script' };
+  const step = toSend(input.conversationRef, script, 0, chosen);
   if (step.kind !== 'paid' || step.priceMinor === null) return { kind: 'start', script, step };
   // A script that opens on a paid step: the start's cap is already checked (`permittedScripts`), said for the copilot.
   const choice = stepPriceChoice({

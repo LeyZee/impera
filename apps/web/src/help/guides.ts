@@ -7,7 +7,7 @@ import type { NavIconName } from '@/shell/NavIcon';
  * écrit ici ; un geste en file arrive avec sa PR. `<kbd>X</kbd>` marque une touche du clavier.
  */
 
-/** Who a book is for: the rail's kind (`railKindOf`), the operator without a team reading the chatter's. */
+/** Who a book is for: the rail's kind (`railKindOf`). */
 export type HelpAudience = 'owner' | 'manager' | 'chatter' | 'creator';
 
 /** What a chip's dot means: the colour of the state it names on screen. */
@@ -94,8 +94,8 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: '« Copilote » allumé ; les brouillons arrivent chez les chatteurs.',
           },
           {
-            do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le.',
-            see: 'ce qui manque : persona active, 80 % de brouillons gardés sans retouche sur 100 décidés de cette version, test à l’aveugle passé.',
+            do: 'Automatique reste verrouillé tant que ses conditions manquent : survole-le, ou touche-le au téléphone.',
+            see: 'sa bulle, sur le Dashboard, liste ce qui manque et donne chaque compte : persona active, taux en réel, brouillons validés ou refusés, test à l’aveugle.',
           },
         ],
         rule: [

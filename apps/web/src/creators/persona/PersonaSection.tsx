@@ -92,7 +92,7 @@ export function PersonaSection({
   creatorId: string | null;
   /** The owner and the creator herself save versions; chatters read. */
   canSave: boolean;
-  /** Only the owner reaches Heures d'activité and Réglages: the others read where a setting lives, without a link. */
+  /** Only the owner reaches her hours (onglet Lyah) and Réglages: the others read where a setting lives, without a link. */
   isOwner?: boolean;
   /** The owner and an active manager read the corrections she proposed (CREA-01 b); the owner marks them handled. */
   readsCorrections?: boolean;
@@ -647,7 +647,7 @@ const plural = (n: number, one: string, many: string): string => `${String(n)} $
 
 /**
  * « Activer la version N » opens this dialog, never a second click on the same button that a hurried hand misses
- * (recette persona Messa 06/11: an activation thought done had sent nothing). It says what changes for her fans, then
+ * (recette persona 06/11: an activation thought done had sent nothing). It says what changes for her fans, then
  * « Activer » sends it. On a sign-in over 10 minutes old (audit de sécurité du 02/11, M1) the same dialog asks the
  * password and the code, as « Passer en Automatique », and activates once they are confirmed.
  */

@@ -9,7 +9,7 @@ Mises à jour du 2026-10-17, la décision ne change pas :
 
 ## Contexte
 
-Claude et GPT refusent le contenu explicite ; les candidats étaient, au 16/10, xAI (Grok 4.3 ; on le croyait alors lecteur de vidéo), Mistral, Venice/open-weights, Gemini (analyse seulement). Les fournisseurs changent, les politiques aussi. OnlyScript a montré qu'un vocabulaire de description de médias structuré et des règles codées (dégoûts garantis par le code) valent mieux que de tout demander au prompt.
+Claude et GPT refusent le contenu explicite ; les candidats étaient, au 16/10, xAI (Grok 4.3 ; on le croyait alors lecteur de vidéo), Mistral, Venice/open-weights, Gemini (analyse seulement). Les fournisseurs changent, les politiques aussi. L'ancien outil a montré qu'un vocabulaire de description de médias structuré et des règles codées (dégoûts garantis par le code) valent mieux que de tout demander au prompt.
 
 ## Décision
 

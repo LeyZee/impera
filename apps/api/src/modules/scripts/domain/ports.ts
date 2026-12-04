@@ -25,6 +25,7 @@ import type {
   ScriptDisgustBlock,
   ScriptStructure,
   ScriptStructureId,
+  ScriptStarterList,
   ScriptStructureList,
   ScriptStructureVersion,
 } from '@impera/contracts';
@@ -54,6 +55,17 @@ export interface QueueRefusal {
 export interface ScriptStructureStore {
   /** The structures not archived, newest first, each with its latest version. */
   list(userId: string): Promise<ScriptStructureList>;
+  /** The structures de départ: those the owner marked, not archived, newest first (ADR 0180). */
+  starters(userId: string): Promise<ScriptStarterList>;
+  /**
+   * Marks it as a structure de départ or takes the mark off, audited; `null` for an unknown or archived structure,
+   * `reserved` for one kept for a creator (never offered to every member).
+   */
+  setStarter(
+    id: ScriptStructureId,
+    starter: boolean,
+    userId: string,
+  ): Promise<ScriptStructure | 'reserved' | null>;
   get(id: ScriptStructureId, userId: string): Promise<ScriptStructure | null>;
   /**
    * Writes a structure and its version 1 under the client's id, audited. The same body sent again gives what is stored
@@ -547,6 +559,23 @@ export interface OurCopy {
   readonly description: string;
   readonly moment: PreparedScriptMoment;
   readonly steps: readonly {
-    readonly branches: readonly { readonly priceMinor: number; readonly currency: Currency }[];
+    /** Fan messages asked before this step (ADR 0112 § 9), as the agency set it in the editor. */
+    readonly rhythm: number;
+    readonly branches: readonly OurBranch[];
   }[];
+}
+
+/**
+ * A branch of ours, as the agent plays it (ADR 0112 § 4, § 9 bis): its price and currency, and the texts the agency
+ * wrote around its media, each empty when not written. The offer text is Reveal's, never read from here.
+ */
+interface OurBranch {
+  readonly priceMinor: number;
+  readonly currency: Currency;
+  readonly teaser: string;
+  readonly afterMedia: {
+    readonly justAfter: string;
+    readonly unread: string;
+    readonly readNotBought: string;
+  };
 }

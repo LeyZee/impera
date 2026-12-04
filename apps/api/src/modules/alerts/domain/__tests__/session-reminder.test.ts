@@ -34,7 +34,7 @@ describe('the daily reminder to reconnect (décision du 27/11/2026)', () => {
     const [ring] = due('2026-11-27T17:00:00Z');
     expect(ring?.message.title).toBe('Créatrice Démo · Reconnexion Reveal');
     expect(ring?.message.body).toBe(
-      'La session Reveal de Lyah expire à 18 h 05. Dans le profil Chrome de Lyah, reconnecte le « bot » sur Reveal, puis « Synchroniser » dans l’extension.',
+      'La session Reveal de Lyah expire à 18 h 05. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.',
     );
     expect(ring?.message.url).toBe('/');
     expect(ring?.message.title.length).toBeLessThanOrEqual(PUSH_TITLE_MAX);

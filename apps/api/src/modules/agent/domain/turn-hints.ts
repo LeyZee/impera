@@ -1,4 +1,4 @@
-import type { FanAvailabilityRecord } from '@impera/contracts';
+import type { FanAvailabilityRecord, HerDoubt } from '@impera/contracts';
 
 import type { AbandonTease } from './abandon';
 import type { AfterglowMove } from './afterglow';
@@ -73,6 +73,7 @@ import {
   PURCHASE_COMPLAINT_HINT,
   REFUND_ASKED_HINT,
   REFUSAL_HINTS,
+  DOUBT_HINTS,
   REGISTER_HINTS,
   SAYS_LOVE_HINT,
   SCHOOL_ROLE_HINT,
@@ -238,6 +239,8 @@ export interface TurnHintFacts {
   readonly refusal: RefusalMove | null;
   /** The end of a script he took to its end (`afterglowMove`). */
   readonly afterglow?: AfterglowMove | null;
+  /** In the place of her insisting, a doubt of hers (`herDoubtOf`). */
+  readonly doubt?: HerDoubt | null;
   readonly teases: AbandonTease | null;
 }
 
@@ -331,7 +334,13 @@ export function toneHintsOfTurn(facts: TurnHintFacts): string[] {
     // Only when he asks, never on her own (ADR 0158 § 48, avenant du 27/11).
     ...(!care && asksForRefund(facts.fanText) ? [REFUND_ASKED_HINT] : []),
     ...(facts.complaint && insistsForMore(facts.fanText) ? [INSISTS_FOR_MORE_HINT] : []),
-    ...(facts.refusal === null ? [] : [REFUSAL_HINTS[facts.refusal]]),
+    ...(facts.refusal === null
+      ? []
+      : [
+          facts.refusal === 'insist' && facts.doubt !== undefined && facts.doubt !== null
+            ? DOUBT_HINTS[facts.doubt]
+            : REFUSAL_HINTS[facts.refusal],
+        ]),
     ...(facts.teases === null ? [] : [ABANDON_HINTS[facts.teases]]),
   ];
 }

@@ -15,12 +15,20 @@ import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { customUnaskedNow } from '../domain/turn-sale';
 import { stepSendsMedia } from '../domain/turn-scripts';
+import { DOUBT_HINTS, REFUSAL_HINTS } from '../domain/turn-texts';
 
 import { askBrain, type BrainTurn } from './compose-brain';
 import { decideTurn, type DecidedTurn } from './compose-decision';
 import { guardLanguages, prepareTurn, type PreparedTurn } from './compose-inputs';
 import type { ComposedTurn, ComposerPersona, ComposeTurnInput } from './compose-types';
-import { asSent, translationOfVoice, voiceTraced, writeAnswer, writeFollowUp } from './compose-voice';
+import {
+  afterMediaStep,
+  asSent,
+  translationOfVoice,
+  voiceTraced,
+  writeAnswer,
+  writeFollowUp,
+} from './compose-voice';
 
 export { NO_EMOJI_HINT } from '../domain/turn-texts';
 export { guardContextOf } from '../domain/turn-history';
@@ -44,19 +52,25 @@ export async function composeTurn(
   const screening = screenMedia(input.media);
   if (screening.mustHandoff) return mediaHandoff(screening.flags);
   const prepared = prepareTurn(persona, input);
-  // A follow-up or her word after a sale: nothing of his to read, so no brain call.
-  if (input.followUp !== undefined || input.aftercare !== undefined) {
+  // A follow-up, her word after a sale or a message after the media: nothing of his to read, so no brain call.
+  if (input.followUp !== undefined || input.aftercare !== undefined || input.afterMedia !== undefined) {
+    const { afterMedia } = input;
     const written = await writeFollowUp(
       gateway,
       persona,
-      { ...prepared.base, language: prepared.voiceLanguage },
-      quietBriefOf(input.followUp, input.aftercare),
+      {
+        ...prepared.base,
+        language: prepared.voiceLanguage,
+        // The agency's base text in its typed block, never in the prompt (ADR 0112 § 4); no price to write.
+        ...(afterMedia !== undefined && { scriptStep: afterMediaStep(afterMedia) }),
+      },
+      quietBriefOf(input.followUp, input.aftercare, afterMedia),
       prepared.notes.dropped,
       prepared.exampleIds,
       prepared.meetingTier,
       guardLanguages(persona),
-      // Her aftercare follows a sexual exchange (Sécurité, #1043); a follow-up does not.
-      input.followUp === undefined && input.aftercare !== undefined,
+      // Her aftercare and a message after the media follow a sexual exchange (Sécurité, #1043); a follow-up does not.
+      input.followUp === undefined && (input.aftercare !== undefined || afterMedia !== undefined),
     );
     return { ...written, language: prepared.language };
   }
@@ -171,6 +185,9 @@ export async function composeTurn(
     ...(input.situation.resumed !== undefined && {
       resumed: { ageOpen: input.situation.resumed.ageOpen },
     }),
+    ...(decided.doubt !== null && {
+      doubt: { hint: DOUBT_HINTS[decided.doubt], fallback: REFUSAL_HINTS.ask_why },
+    }),
   });
   return answeredTurn(persona, input, brainTurn, decided, prepared, { voiceInput, budget, answer });
 }
@@ -267,13 +284,21 @@ function answeredTurn(
 ): ComposedTurn {
   const { customOrder, customOrderKept, objectionReply, scripts, care, teases, meeting, offerRefused } =
     decided;
-  const { voice, written: kept, violations, retried, firstCostUsd } = written.answer;
+  const { voice, written: kept, violations, retried, firstCostUsd, doubtDropped } = written.answer;
   // Her switch's notch counts only if the voice wrote it: one never written is still to come.
   const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
+  // Her doubt counts as said only if the voice wrote it: never twice the same to him.
+  const doubtWritten = decided.doubt !== null && voice.ok && doubtDropped !== true ? decided.doubt : null;
+  const moment = decided.moment.availabilityKept;
   const availabilityKept =
-    decided.moment.availabilityKept !== undefined && openingWritten !== null
-      ? { ...decided.moment.availabilityKept, opening: openingWritten }
-      : decided.moment.availabilityKept;
+    moment === undefined
+      ? undefined
+      : {
+          ...moment,
+          ...(openingWritten !== null && { opening: openingWritten }),
+          // Never twice in the list, even from two turns at once: the record's bound always holds (relecture Bilan).
+          ...(doubtWritten !== null && { doubts: [...new Set([...(moment.doubts ?? []), doubtWritten])] }),
+        };
   const brainCost = brainCostOf(brainTurn);
   return {
     ...(customOrder !== undefined && { customOrder }),

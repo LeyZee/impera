@@ -14,6 +14,7 @@ import type {
   VoiceFantasy,
   VoiceLanguage,
   VoiceExamplePairText,
+  VoiceBaseTextMoment,
   VoiceScriptStep,
   VoiceWaitingStep,
 } from './gateway-types';
@@ -98,6 +99,16 @@ const BUYER_TYPE_LABELS: Readonly<Record<Exclude<BuyerType, 'unknown'>, string>>
   whale: 'il dépense beaucoup chez elle',
 };
 
+/** Where the agency's base text goes, and how she plays it (ADR 0112 § 4, § 9 bis): its sense kept, nothing promised. */
+const BASE_TEXT_LABELS: Readonly<Record<VoiceBaseTextMoment, string>> = {
+  before:
+    'Texte de base de l’agence pour amener l’envoi : adapte-le à ce qu’il vient de dire, avec tes mots, garde son sens, ne promets rien de plus que ce que contient l’envoi.',
+  just_after:
+    'Texte de base de l’agence, juste après l’envoi : adapte-le, garde son sens, ne promets rien de plus que ce que contient l’envoi.',
+  nudge:
+    'Texte de base de l’agence pour l’unique relance de cette étape : adapte-le, garde son sens, sans reproche, sans remise, sans rien promettre de plus que ce que contient l’envoi. Tu ne sais pas s’il l’a ouvert : ne lui dis jamais qu’il l’a vu ou ouvert.',
+};
+
 /** The script step code decided (ADR 0098 § 5), as the voice reads it: every value written by code or the agency. */
 function scriptStepBlock(step: VoiceScriptStep): string {
   const lines = [
@@ -108,6 +119,7 @@ function scriptStepBlock(step: VoiceScriptStep): string {
     step.buyerType === undefined || step.buyerType === 'unknown'
       ? ''
       : `Sa façon d’acheter : ${BUYER_TYPE_LABELS[step.buyerType]} (le prix reste celui du bloc).`,
+    step.baseText === undefined ? '' : `${BASE_TEXT_LABELS[step.baseText.moment]}\n« ${step.baseText.text} »`,
   ].filter((line) => line !== '');
   return wrapUntrusted('script_step', lines.join('\n'));
 }

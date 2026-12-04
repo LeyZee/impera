@@ -29,8 +29,6 @@ const base = {
   preferences: { sounds: true },
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
-/** An operator without a team row: the rail that still opens Créatrices, her switch in hand, her settings read-only. */
-const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
 /** Anna herself, in her own space (ADR 0042). */
 const anna: Me = { ...base, role: 'creator', creatorIds: [ANNA.id], team: null, teamScope: 'self' };
 /** An active manager: Créatrices opens on her agenda alone (Charles, 05/11 17h22). */
@@ -254,7 +252,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
       if (url === '/v1/dashboard/todos') return json({ items: [], creators: [] });
       return json({});
     });
-    renderAt(operator, '/creatrices');
+    renderAt(manager, '/creatrices');
     const anna = await cardOf('Anna');
     await waitFor(() => {
       expect(within(anna).getByText('Lyah en attente de scripts')).toBeDefined();
@@ -334,12 +332,12 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
       if (url === '/v1/dashboard/todos') return json({ items: [], creators: [] });
       return json({});
     });
-    const router = renderAt(operator, '/creatrices');
+    const router = renderAt(manager, '/creatrices');
     const anna = await cardOf('Anna');
     await waitFor(() => {
       expect(within(anna).getByText('Lyah active · Automatique')).toBeDefined();
     });
-    // The operator of the creator pauses and cuts her AI here as on the Dashboard (ADR 0148 § 1, Charles 04/12).
+    // An active manager pauses and cuts her AI here as on the Dashboard (ADR 0148 § 1).
     expect(within(anna).getByRole('button', { name: 'Pause' })).toBeDefined();
     expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
     expect(within(anna).queryByText('Chiffre d’affaires')).toBeNull();
@@ -375,9 +373,9 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
 
     cleanup();
     await serve([ANNA]);
-    const other = renderAt(operator, `/creatrices?onglet=acces&creatrice=${ANNA.id}`);
+    const other = renderAt(manager, `/creatrices?onglet=acces&creatrice=${ANNA.id}`);
     await waitFor(() => {
-      expect(other.state.location.search).toEqual({ creatrice: ANNA.id });
+      expect(other.state.location.search).toEqual({ onglet: 'medias', creatrice: ANNA.id });
     });
     // A sheet asked by name and refused says why, as any page that is not his (recette visuelle 16/11, PIL-26).
     expect(await screen.findByText('Cette page n’est pas dans ton espace.')).toBeDefined();
@@ -385,7 +383,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     // No sheet asked: his first one, without a word.
     cleanup();
     await serve([ANNA]);
-    const plain = renderAt(operator, `/creatrices?creatrice=${ANNA.id}`);
+    const plain = renderAt(manager, `/creatrices?creatrice=${ANNA.id}`);
     await waitFor(() => {
       expect(plain.state.location.search).toEqual({ creatrice: ANNA.id });
     });
@@ -406,9 +404,9 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
 
     cleanup();
     await serve([ANNA]);
-    const other = renderAt(operator, `/creatrices?onglet=profil&creatrice=${ANNA.id}`);
+    const other = renderAt(manager, `/creatrices?onglet=profil&creatrice=${ANNA.id}`);
     await waitFor(() => {
-      expect(other.state.location.search).toEqual({ creatrice: ANNA.id });
+      expect(other.state.location.search).toEqual({ onglet: 'medias', creatrice: ANNA.id });
     });
   });
 
@@ -438,7 +436,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     fireEvent.change(await screen.findByLabelText('Surnom'), { target: { value: 'Elenaa' } });
-    expect(screen.getByText(/à changer dans Heures d’activité/u)).toBeDefined();
+    expect(screen.getByText(/à changer dans l’onglet Lyah/u)).toBeDefined();
     fireEvent.click(screen.getByRole('tab', { name: /Réglages de Lyah/u }));
     fireEvent.click(await screen.findByRole('link', { name: 'Réglages › Alertes' }));
     await screen.findByText('Tes modifications ne sont pas enregistrées.');
@@ -485,16 +483,17 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'part',
       'paliers',
       'rencontre',
+      'textes-scripts',
       'profil',
       'telegram',
     ]);
   });
 
-  it('takes anyone else back to the persona, never to a page the server would refuse', async () => {
+  it('takes anyone else back to his first tab, never to a page the server would refuse', async () => {
     await serve([ANNA]);
-    const router = renderAt(operator, `/creatrices?onglet=pourcentage&creatrice=${ANNA.id}`);
+    const router = renderAt(manager, `/creatrices?onglet=pourcentage&creatrice=${ANNA.id}`);
     await waitFor(() => {
-      expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
+      expect(router.state.location.search).toEqual({ onglet: 'medias', creatrice: ANNA.id });
     });
     expect(screen.queryByText(/^À régler/u)).toBeNull();
   });
@@ -625,15 +624,6 @@ describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05
       await screen.findByText('Lecture seule : seuls le propriétaire et la créatrice modifient sa persona.'),
     ).toBeDefined();
   });
-
-  it('takes an operator who is not an active manager back to the persona', async () => {
-    await serve([ANNA]);
-    const router = renderAt(operator, `/creatrices?onglet=agenda&creatrice=${ANNA.id}`);
-    await waitFor(() => {
-      expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
-    });
-    expect(screen.queryByText('Son agenda')).toBeNull();
-  });
 });
 
 describe('her sheet in seven tabs, and Trafic (ADR 0149)', () => {
@@ -740,7 +730,7 @@ describe('her sheet in seven tabs, and Trafic (ADR 0149)', () => {
 describe('Créatrices, what a member without the list reads', () => {
   it('tells a member that no creator is entrusted to him, instead of the example', async () => {
     await serve([]);
-    renderAt(operator, '/creatrices');
+    renderAt(manager, '/creatrices');
     expect(await screen.findByText('Aucune créatrice ne t’est confiée')).toBeDefined();
     // The whole screen is empty: its drawing stands above the sentence.
     expect(document.querySelector('.nv-empty__art svg')).not.toBeNull();
@@ -909,7 +899,7 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     cleanup();
 
     await serveSetup(ALL_DONE.map((one) => ({ ...one, state: 'todo' })));
-    renderAt(operator, '/creatrices');
+    renderAt(manager, '/creatrices');
     await cardOf('Anna');
     expect(screen.queryByText('Mise en route')).toBeNull();
     expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/dashboard/setup/creators')).toBe(false);

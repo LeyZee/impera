@@ -33,13 +33,23 @@ export interface ImportableMember {
 }
 
 /** Who looks at the review: the owner, or an active manager with his own member record. */
+/**
+ * The owner, or an active manager with his member record and the creators of his own list: he reviews only the
+ * accounts of those creators (avenant du 04/12/2026 à l'ADR 0023).
+ */
 export type TeamImportViewer =
-  { readonly kind: 'owner' } | { readonly kind: 'manager'; readonly memberId: TeamMemberId };
+  | { readonly kind: 'owner' }
+  | { readonly kind: 'manager'; readonly memberId: TeamMemberId; readonly creatorIds: readonly CreatorId[] };
 
 export interface SuggestionInputs {
   /** The platform's account of the captured session's « bot » member, when known (ADR 0050 § 5). */
   readonly sessionChatterId: string | null;
   readonly members: readonly ImportableMember[];
+  /**
+   * Every member's e-mail, those out of an active manager's reach included (a member who left has no creator left):
+   * an account with one of them is never proposed to an invitation, which would be refused.
+   */
+  readonly takenEmails?: readonly string[];
 }
 
 export interface Proposal {
@@ -49,10 +59,13 @@ export interface Proposal {
 
 const emailKey = (email: string): string => email.trim().toLowerCase();
 const personKey = (first: string, last: string): string => creatorNameKey(`${first} ${last}`);
+const emailTaken = (email: string, taken: readonly string[] = []): boolean =>
+  taken.some((one) => emailKey(one) === emailKey(email));
 
-/** A name read as the agent's when the captured session's account is not known yet: « bot », any case or accent. */
+/** A name read as the agent's when the captured session's account is not known yet: « Lyah » or « bot », any case or accent. */
+const AGENT_NAMES: ReadonlySet<string> = new Set(['lyah', 'bot']);
 const isBotName = (chatter: PlatformChatter): boolean =>
-  creatorNameKey(`${chatter.firstName} ${chatter.lastName}`) === 'bot';
+  AGENT_NAMES.has(creatorNameKey(`${chatter.firstName} ${chatter.lastName}`));
 
 /** The e-mail of an agency account (not a provider's) is a member's, whether he is still in the team or left. */
 const memberOfEmail = (
@@ -119,7 +132,7 @@ export function proposeFor(chatter: PlatformChatter, inputs: SuggestionInputs): 
   if (!chatter.isExternal && inputs.sessionChatterId === null && isBotName(chatter)) {
     return { suggestion: { kind: 'agent', match: 'name' }, preselected: false };
   }
-  if (!chatter.isExternal && chatter.email !== null) {
+  if (!chatter.isExternal && chatter.email !== null && !emailTaken(chatter.email, inputs.takenEmails)) {
     return { suggestion: { kind: 'invite' }, preselected: false };
   }
   return { suggestion: { kind: 'none' }, preselected: false };
@@ -214,6 +227,8 @@ export interface TeamImportContext {
     string,
     { readonly creatorId: CreatorId; readonly displayName: string }
   >;
+  /** Every member's e-mail, for an active manager whose members are bounded (`SuggestionInputs.takenEmails`). */
+  readonly takenEmails?: readonly string[];
   /** Every creator's display name, for the gap of § 7. */
   readonly creatorNames: ReadonlyMap<CreatorId, string>;
   /** The last reading of the list was not believed (§ 5). */
@@ -255,7 +270,9 @@ export function teamImportOverview(context: TeamImportContext, live: LiveTeam): 
     live.chatters === null
       ? []
       : [...context.links.keys()].filter((id) => !seen.has(id)).map((id) => goneChatter(id));
-  const rows = [...listed, ...gone].map((chatter) => rowOf(chatter, context, live, members, seen));
+  const rows = [...listed, ...gone]
+    .filter((chatter) => inViewerReach(chatter, context))
+    .map((chatter) => rowOf(chatter, context, live, members, seen));
   return {
     rows,
     // An account the platform removed is no newcomer (§ 6): listed, to be linked or dismissed, never counted.
@@ -267,6 +284,44 @@ export function teamImportOverview(context: TeamImportContext, live: LiveTeam): 
     abnormalRead: context.abnormalRead,
     listError: live.listError,
   };
+}
+
+/**
+ * Whether the viewer reaches an account (avenant du 04/12/2026 à l'ADR 0023): the owner every one; an active manager
+ * one that works on a model of a creator of his list, and one that is no creator's (no model linked to a creator) unless
+ * it is linked to a member out of his reach (the context's members are those within it already). An account of other
+ * creators only is left out, as if the platform did not list it.
+ */
+export function inViewerReach(
+  chatter: Pick<PlatformChatter, 'platformChatterId' | 'platformModelIds'>,
+  context: Pick<TeamImportContext, 'viewer' | 'links' | 'members' | 'modelCreators'>,
+): boolean {
+  const { viewer } = context;
+  if (viewer.kind === 'owner') return true;
+  const mine = new Set(viewer.creatorIds);
+  const onModel = chatter.platformModelIds.some((platformModelId) => {
+    const creator = context.modelCreators.get(platformModelId);
+    return creator !== undefined && mine.has(creator.creatorId);
+  });
+  if (onModel) return true;
+  if (chatter.platformModelIds.some((platformModelId) => context.modelCreators.has(platformModelId)))
+    return false;
+  const link = context.links.get(chatter.platformChatterId);
+  return link?.kind !== 'member' || context.members.some((member) => member.memberId === link.memberId);
+}
+
+/** The models of an account the viewer sees: an active manager, only those of the creators of his list. */
+function modelsSeenBy(viewer: TeamImportViewer, models: readonly ImportRowModel[]): ImportRowModel[] {
+  if (viewer.kind === 'owner') return [...models];
+  const mine = new Set(viewer.creatorIds);
+  return models.filter((model) => model.creatorId !== null && mine.has(model.creatorId));
+}
+
+interface ImportRowModel {
+  readonly platformModelId: string;
+  readonly handle: string;
+  readonly creatorId: CreatorId | null;
+  readonly creatorDisplayName: string | null;
 }
 
 function rowOf(
@@ -284,18 +339,28 @@ function rowOf(
   const confirmedNone = link === undefined && review?.decision === 'none';
   const open = link === undefined && !dismissed && !confirmedNone;
   const proposal = open
-    ? proposeFor(chatter, { sessionChatterId: live.sessionChatterId, members: context.members })
+    ? proposeFor(chatter, {
+        sessionChatterId: live.sessionChatterId,
+        members: context.members,
+        ...(context.takenEmails === undefined ? {} : { takenEmails: context.takenEmails }),
+      })
     : null;
-  const invitable = chatter.removedAt === null && memberOfEmail(chatter, context.members) === undefined;
-  const models = chatter.platformModelIds.map((platformModelId) => {
-    const creator = context.modelCreators.get(platformModelId);
-    return {
-      platformModelId,
-      handle: live.handles.get(platformModelId) ?? platformModelId,
-      creatorId: creator?.creatorId ?? null,
-      creatorDisplayName: creator?.displayName ?? null,
-    };
-  });
+  const invitable =
+    chatter.removedAt === null &&
+    memberOfEmail(chatter, context.members) === undefined &&
+    (chatter.email === null || !emailTaken(chatter.email, context.takenEmails));
+  const models = modelsSeenBy(
+    context.viewer,
+    chatter.platformModelIds.map((platformModelId): ImportRowModel => {
+      const creator = context.modelCreators.get(platformModelId);
+      return {
+        platformModelId,
+        handle: live.handles.get(platformModelId) ?? platformModelId,
+        creatorId: creator?.creatorId ?? null,
+        creatorDisplayName: creator?.displayName ?? null,
+      };
+    }),
+  );
   const onPlatform = new Set(models.flatMap((model) => (model.creatorId === null ? [] : [model.creatorId])));
   const mine = new Set(linkedMember?.creatorIds ?? []);
   const absent = review?.absentSince != null && !live.chatters?.some((one) => one.platformChatterId === id);

@@ -131,4 +131,24 @@ describe('the sensitive gestures of billing and of a contractor’s file (EQ-15)
     });
     expect(saved.statusCode, saved.body).toBe(201);
   });
+  it('refuses a member for his role before asking him again, on what is the owner’s alone (recette du 04/12/2026)', async () => {
+    await staleConfirmations();
+    for (const url of [
+      '/payroll/bonuses',
+      '/payroll/adjustments',
+      '/payroll/bonus-tiers',
+      '/payroll/payout-minimums',
+    ]) {
+      expect([url, ...refusalOf(await team.call('POST', url, theoCookie, {}))]).toEqual([
+        url,
+        403,
+        'payroll_forbidden',
+      ]);
+    }
+    // The owner is still asked again.
+    expect(refusalOf(await team.call('POST', '/payroll/bonuses', team.owner, {}))).toEqual([
+      403,
+      'reauthentication_forbidden',
+    ]);
+  });
 });

@@ -1,0 +1,127 @@
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Ban,
+  Bell,
+  Calendar,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock,
+  Copy,
+  Crown,
+  Download,
+  Ellipsis,
+  Euro,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  Flame,
+  Heart,
+  CircleHelp,
+  Image,
+  Inbox,
+  Info,
+  Link,
+  Lock,
+  LogOut,
+  MessageCircle,
+  Mic,
+  Moon,
+  Pencil,
+  Phone,
+  Plug,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings,
+  Shield,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Sun,
+  Trash2,
+  TriangleAlert,
+  Trophy,
+  Undo2,
+  Upload,
+  Users,
+  Video,
+  X,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
+
+/**
+ * The one icon dictionary (Nuit pro, ADR 0179 ; docs/design/nuit-pro.md « Icônes »).
+ * A meaning maps to one icon, and an icon serves one meaning: a screen never draws its own,
+ * and never picks a Lucide glyph directly. A new meaning is added here, with its sentence.
+ * The animated navigation gestures stay in `NavIcon` (validated by Charles).
+ */
+export const ICONS = {
+  // Gestures
+  next: ChevronRight, // go further, open a row
+  back: ChevronLeft,
+  expand: ChevronDown, // a disclosure, a menu
+  add: Plus,
+  close: X,
+  edit: Pencil,
+  remove: Trash2,
+  copy: Copy,
+  search: Search,
+  filter: SlidersHorizontal,
+  more: Ellipsis,
+  retry: RotateCcw, // try again: never a refund
+  download: Download,
+  upload: Upload,
+  openOutside: ExternalLink,
+  link: Link, // a tracking link, a shared address
+  signOut: LogOut,
+  help: CircleHelp, // « Pas à pas »
+
+  // States
+  done: Check,
+  ok: CircleCheck,
+  urgent: CircleAlert,
+  warning: TriangleAlert,
+  info: Info,
+  locked: Lock, // set by the code, you cannot change it: never « automatique »
+  automatic: Zap, // runs by itself, can be switched off
+  blocked: Ban,
+  waiting: Clock, // a delay, a time of day
+
+  // Things
+  lyah: Sparkles, // Lyah and anything the AI did, violet, everywhere
+  reveal: Plug, // the Reveal connection, its reconnection
+  money: Euro,
+  refund: Undo2, // money given back: never « recommencer »
+  record: Trophy, // a record, a trophy: one success colour
+  favourite: Star, // a fan or a media kept aside, and nothing else
+  whale: Crown, // a big spender
+  hot: Flame, // a fan who is warm right now
+  fans: Users,
+  message: MessageCircle,
+  inbox: Inbox,
+  phone: Phone,
+  photo: Image,
+  video: Video,
+  voice: Mic,
+  document: FileText,
+  calendar: Calendar,
+  notifications: Bell,
+  security: Shield,
+  settings: Settings,
+  shown: Eye,
+  hidden: EyeOff,
+  care: Heart,
+  day: Sun,
+  night: Moon,
+  up: ArrowUpRight,
+  down: ArrowDownRight,
+} as const satisfies Readonly<Record<string, LucideIcon>>;
+
+export type IconName = keyof typeof ICONS;

@@ -204,7 +204,7 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
       classify({ kind: 'connection_down', service: 'reveal_read', reason: 'session_expired' }),
     ).toMatchObject({
       topic: 'urgent',
-      body: 'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte le « bot », puis « Synchroniser ».',
+      body: 'La session Reveal de Lyah a expiré : elle ne lit plus les fans. Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser ».',
     });
     expect(
       classify({ kind: 'connection_down', service: 'reveal_read', reason: 'unreachable' }),

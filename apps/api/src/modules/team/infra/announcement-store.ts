@@ -13,7 +13,16 @@ import {
   type CreatorId,
   type UserId,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  eq,
+  membersInReach,
+  schema,
+  sql,
+  withMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 import { z } from 'zod';
 
 import {
@@ -147,7 +156,17 @@ async function audit(
 export function createDrizzleAnnouncementStore(db: Database, now: () => Date): AnnouncementStore {
   return {
     list: (reader, limit) =>
-      withMember(db, reader, (tx, scope) => listOf(tx, reader, scope !== 'self', sql`true`, limit)),
+      withMember(db, reader, async (tx, scope) => {
+        // A suspended member reads nothing of the team, its announcements included (recette du 04/12/2026).
+        if (scope === 'self') {
+          const [own] = await tx
+            .select({ status: teamMembers.status })
+            .from(teamMembers)
+            .where(eq(teamMembers.userId, reader));
+          if (own?.status === 'suspended') return [];
+        }
+        return listOf(tx, reader, scope !== 'self', sql`true`, limit);
+      }),
 
     create: (actor, body) =>
       withMember(db, actor.userId, async (tx, scope) => {
@@ -218,13 +237,18 @@ export function createDrizzleAnnouncementStore(db: Database, now: () => Date): A
             .where(and(eq(announcements.id, id), sql`${announcements.withdrawnAt} is null`));
           if (known === undefined) throw new AnnouncementNotFound();
         }
-        return rows.map((row) => {
+        // An active manager reads the members within his reach only (avenant du 04/12/2026 à l'ADR 0023).
+        const reach = scope === 'agency' ? await membersInReach(tx, reader) : null;
+        return rows.flatMap((row) => {
           const parsed = ReaderRowSchema.parse(row);
-          return AnnouncementReaderSchema.parse({
-            memberId: parsed.member_id,
-            name: parsed.name,
-            readAt: parsed.read_at === null ? null : parsed.read_at.toISOString(),
-          });
+          if (reach !== null && !reach.has(parsed.member_id)) return [];
+          return [
+            AnnouncementReaderSchema.parse({
+              memberId: parsed.member_id,
+              name: parsed.name,
+              readAt: parsed.read_at === null ? null : parsed.read_at.toISOString(),
+            }),
+          ];
         });
       }),
 

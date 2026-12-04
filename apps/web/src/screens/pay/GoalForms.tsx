@@ -611,7 +611,7 @@ export function TiersDialog({
                     ? { error: true, text: 'Deux paliers au même net.' }
                     : {
                         error: false,
-                        text: 'Le seuil est compris : à 500,00 € de net pile, le palier est atteint. Sans palier, plus aucun.',
+                        text: 'Le seuil est compris : pile au seuil, le palier est atteint. Sans palier, plus aucun.',
                       }
               }
             />

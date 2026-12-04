@@ -19,7 +19,7 @@ import { firstDraft, schemaIssues, type Draft, type FieldIssue } from './model';
 
 /**
  * Where the persona screen reads from: her stored versions (`GET /v1/creators/:id/persona`), at format 2 (ADR 0079),
- * or, while she has none or no creator is known, the placeholder of the repository (`personas/messalina/v0.1.0.yaml`,
+ * or, while she has none or no creator is known, the placeholder of the repository (`personas/placeholder/v0.1.0.yaml`,
  * ADR 0010), shown « Jamais enregistrée ». A first save from the example becomes her first version.
  */
 type PersonaSource = 'example' | 'api';
@@ -103,7 +103,7 @@ function formatOf(value: object): 1 | 2 {
 
 /** Loaded on demand: the YAML parser and the file only reach the browser on this page. */
 async function loadExample(): Promise<PersonaV2> {
-  const file = await import('../../../../../personas/messalina/v0.1.0.yaml?raw');
+  const file = await import('../../../../../personas/placeholder/v0.1.0.yaml?raw');
   return parsePersonaYaml(file.default);
 }
 
