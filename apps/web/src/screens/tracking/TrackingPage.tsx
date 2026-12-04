@@ -688,7 +688,7 @@ function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element 
     <div className="tr-group__act">
       <p className="tr-group__note">
         {state === null
-          ? 'Lyah répond de nouveau ? Rends-lui la main d’un coup : elle répondra à chaque fan à son prochain message.'
+          ? 'Lyah répond de nouveau ? Rends-lui la main d’un coup : elle répond tout de suite à ceux qui attendent sa réponse.'
           : running
             ? `Main rendue à ${String(state.done)} sur ${String(todos.length)}…`
             : `Main rendue à ${String(state.done)} fan${state.done > 1 ? 's' : ''}${state.refused > 0 ? `, ${String(state.refused)} gardé${state.refused > 1 ? 's' : ''} par un chatteur` : ''}.`}

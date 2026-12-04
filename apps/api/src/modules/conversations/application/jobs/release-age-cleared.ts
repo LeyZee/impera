@@ -1,7 +1,7 @@
 import type { AgeClearedHolds, Clock, JobLogger, UnitOfWork } from '../../domain/ports';
 import { AGE_CLEARED_RELEASE_REASON, ageMuted } from '../../domain/rules';
 import { nextState } from '../../domain/state-machine';
-import { appendEvent } from '../journal';
+import { endTakeover } from '../release';
 
 /** Conversations handed back per run: a confirmed age is rare, the next minute takes any rest. */
 const RELEASE_BATCH = 100;
@@ -31,13 +31,10 @@ export function createReleaseAgeClearedJob({ uow, clock, holds }: ReleaseAgeClea
           const flags = await tx.gate.fanFlags(conversation);
           if (ageMuted(flags) || flags?.ageConfirmedAt === undefined) return false;
           if (nextState(conversation.state, 'release') === null) return false;
-          await appendEvent(
+          await endTakeover(
             tx,
             conversation,
-            {
-              type: 'takeover_ended',
-              payload: { conversationId: conversation.id, reason: AGE_CLEARED_RELEASE_REASON },
-            },
+            { conversationId: conversation.id, reason: AGE_CLEARED_RELEASE_REASON },
             { actor: 'system', correlationId: `release_age_cleared:${conversation.id}`, at: clock.now() },
           );
           return true;

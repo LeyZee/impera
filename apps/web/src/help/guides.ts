@@ -330,7 +330,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Fini : la capsule éteinte de sa ligne.',
-            see: 'elle repasse au vert ; Lyah reprend à son prochain message.',
+            see: 'elle repasse au vert ; Lyah reprend, et répond tout de suite s’il attend une réponse.',
           },
         ],
         rule: [
@@ -912,7 +912,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
           {
             do: 'Fini : la capsule éteinte de sa ligne.',
-            see: 'elle repasse au vert ; Lyah reprend à son prochain message.',
+            see: 'elle repasse au vert ; Lyah reprend, et répond tout de suite s’il attend une réponse.',
           },
         ],
         rule: [

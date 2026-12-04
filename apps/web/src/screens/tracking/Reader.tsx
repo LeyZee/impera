@@ -521,8 +521,8 @@ function Loaded({
               {confirming && grave !== null ? (
                 <div className="tr-hand__confirm" role="alert">
                   <p>
-                    Lyah a passé la main pour « {grave} ». Rends-la seulement si tu as vérifié : elle écrira à
-                    ce fan dès son prochain message.
+                    Lyah a passé la main pour « {grave} ». Rends-la seulement si tu as vérifié : elle répondra
+                    à ce fan tout de suite s’il attend une réponse.
                   </p>
                   <div className="tr-hand__confirm-actions">
                     <button

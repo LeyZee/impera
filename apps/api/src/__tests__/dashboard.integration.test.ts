@@ -894,12 +894,14 @@ describe('GET /v1/dashboard', () => {
     await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
     // Twice: a second run writes nothing.
     await app.modules.conversations.jobs.releaseAgeCleared(NO_LOG);
-    expect(await stateOf(ivan)).not.toBe('human');
+    // His message still waits for an answer: Lyah answers it at once (recette L02-15).
+    expect(await stateOf(ivan)).toBe('pending');
     expect(await releases(ivan)).toEqual([
       {
         payload: {
           conversationId: ivan,
           reason: 'Rendue automatiquement : son âge est confirmé, Lyah reprend.',
+          leavesFanWaiting: true,
         },
         actor: 'system',
       },
