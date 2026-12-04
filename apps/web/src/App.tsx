@@ -315,7 +315,9 @@ function SignedIn({
           role={welcome}
           onGo={(to) => {
             void markFirstStep('welcomed');
-            router.history.replace(to);
+            // Pushed, so that the guide it opens offers « ← Retour » to the app (recette 04/12, L03-03).
+            if (router.history.location.pathname === to) router.history.replace(to);
+            else router.history.push(to);
             setWelcome(null);
           }}
         />

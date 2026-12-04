@@ -11,20 +11,28 @@ import { useMyShifts } from '@/scheduling/api';
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
 import { fetchOwnPasskeys } from '@/security/api';
+import { ACCOUNT_SECURITY } from '@/shell/nav';
 
 /**
  * The welcome of a first sign-in (recette 27/11, P1, maquette validée par Charles le 27/11): shown once, right after
  * the backup codes and the offer of Face ID, before the app. One page per role: the model's three settings of a minute,
- * the chatter's three steps before his first shift, the manager's places to look and what stays the owner's. Every
- * step opens its own page; « plus tard » opens the app, and what is not done waits in « À faire » or in Réglages.
+ * the chatter's three steps before his first shift, the manager's places to look and what stays the owner's, the
+ * operator's three places (recette 04/12, L03-01). Every step opens its own page; « plus tard » opens the app, and what
+ * is not done waits in « À faire » or in Réglages. One big button calls, the steps' own stay soft (L03-02).
  */
-export type WelcomeRole = 'creator' | 'chatter' | 'manager';
+export type WelcomeRole = 'creator' | 'chatter' | 'manager' | 'operator';
 
-/** Who gets a welcome: the owner sets the agency up himself and has none. */
+/**
+ * Who gets a welcome: the owner sets the agency up himself and has none; an operator without a team card gets his own
+ * (Dashboard, Suivi, Créatrices), never the chatter's shift and file; a member who is not at work (suspended, gone)
+ * none, his Aujourd'hui says why (recette 04/12, L03-29).
+ */
 export function welcomeRoleOf(user: Me): WelcomeRole | null {
   if (user.role === 'creator') return 'creator';
   if (user.role !== 'operator') return null;
-  return user.team?.role === 'manager' ? 'manager' : 'chatter';
+  if (user.team === null) return 'operator';
+  if (user.team.status === 'suspended' || user.team.status === 'left') return null;
+  return user.team.role === 'manager' ? 'manager' : 'chatter';
 }
 
 const firstNameOf = (user: Me): string => user.name.trim().split(/\s+/u)[0] ?? '';
@@ -48,6 +56,8 @@ export function FirstWelcome({
           <CreatorWelcome name={name} onGo={onGo} />
         ) : role === 'chatter' ? (
           <ChatterWelcome name={name} onGo={onGo} />
+        ) : role === 'operator' ? (
+          <OperatorWelcome name={name} user={user} onGo={onGo} />
         ) : (
           <ManagerWelcome name={name} user={user} onGo={onGo} />
         )}
@@ -81,11 +91,14 @@ function Step({
   text,
   action,
   done = null,
+  calls = true,
   onClick,
 }: {
   n: number;
   /** The first step still to do: the one the eye reads after the greeting. */
   next?: boolean;
+  /** Its button in neon when it is next; `false` where the foot's big button already calls to it (L03-02). */
+  calls?: boolean;
   title: string;
   text: string;
   action: string;
@@ -110,7 +123,7 @@ function Step({
       {done === null ? (
         <button
           type="button"
-          className={next ? 'nv-btn nv-btn--neon nv-btn--sm' : 'nv-btn nv-btn--soft nv-btn--sm'}
+          className={next && calls ? 'nv-btn nv-btn--neon nv-btn--sm' : 'nv-btn nv-btn--soft nv-btn--sm'}
           onClick={onClick}
         >
           {action}
@@ -202,6 +215,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={1}
           next
+          calls={false}
           title="Installe l’extension Impera"
           text="Ton outil pendant le shift : dans Chrome, à côté de Reveal."
           action="Installer"
@@ -237,7 +251,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
       <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
         <button
           type="button"
-          className="nv-btn nv-btn--soft"
+          className="nv-btn nv-btn--neon"
           onClick={() => {
             onGo('/aide/extension');
           }}
@@ -287,6 +301,7 @@ function ManagerWelcome({
         <Step
           n={1}
           next
+          calls={false}
           title="Dashboard, chaque matin"
           text="Ce qui attend : les fans sans réponse, les rapports à valider."
           action="Ouvrir"
@@ -334,7 +349,7 @@ function ManagerWelcome({
       <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
         <button
           type="button"
-          className="nv-btn nv-btn--soft"
+          className="nv-btn nv-btn--neon"
           onClick={() => {
             onGo('/');
           }}
@@ -344,6 +359,77 @@ function ManagerWelcome({
         <p className="fw__note">
           L’extension t’attend dans « À faire » : elle sert aussi à reprendre une conversation.
         </p>
+      </div>
+    </>
+  );
+}
+
+/** The operator's (recette 04/12, L03-01): his three places, the extension linked from his account's own Sécurité. */
+function OperatorWelcome({
+  name,
+  user,
+  onGo,
+}: {
+  name: string;
+  user: Me;
+  onGo: (to: string) => void;
+}): JSX.Element {
+  const mine = new Set<string>(user.creatorIds);
+  const creators = (useCreators().data ?? []).filter((creator) => mine.has(creator.id));
+  return (
+    <>
+      <Hello name={name} lead="Tu suis les conversations des créatrices qui te sont confiées.">
+        {creators.length === 0 ? null : (
+          <ul className="fw__chips" aria-label="Tes créatrices">
+            {creators.map((creator) => (
+              <li key={creator.id} className="nv-chip">
+                {creator.displayName}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Hello>
+      <ol className="fw__steps">
+        <Step
+          n={1}
+          next
+          calls={false}
+          title="Dashboard"
+          text="Ce qui attend : les fans sans réponse, l’état de Lyah."
+          action="Ouvrir"
+          onClick={() => {
+            onGo('/');
+          }}
+        />
+        <Step
+          n={2}
+          title="Suivi"
+          text="Les conversations en direct, et la main à reprendre quand Lyah s’arrête."
+          action="Ouvrir"
+          onClick={() => {
+            onGo('/suivi');
+          }}
+        />
+        <Step
+          n={3}
+          title="Relie l’extension"
+          text="Dans Sécurité, « Relier l’extension » : un code à coller dans l’extension, une fois par navigateur."
+          action="Relier"
+          onClick={() => {
+            onGo(ACCOUNT_SECURITY);
+          }}
+        />
+      </ol>
+      <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
+        <button
+          type="button"
+          className="nv-btn nv-btn--neon"
+          onClick={() => {
+            onGo('/');
+          }}
+        >
+          Ouvrir le Dashboard
+        </button>
       </div>
     </>
   );
