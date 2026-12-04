@@ -73,6 +73,8 @@ const REFUSALS: Readonly<Record<EngineRefusal, RefusalReading>> = {
   cooldown: { lasts: 'tonight', block: 'cooldown', condition: 'cooldown' },
   // `inPauseAfterPurchase`: 24 to 72 hours after his last purchase, 48 by default (ADR 0128 § 1).
   after_purchase: { lasts: 'tonight', block: 'after_purchase' },
+  // `firstSaleHold`: a new fan, before his first script, until their relation and her card on him allow it (§ 10.35).
+  first_sale: { lasts: 'tonight' },
   // ADR 0156 § 6: he came, nothing is sold that evening.
   he_came: { lasts: 'tonight', block: 'he_came' },
   // His heat and the gate before a script (§ 4 bis): within the session.

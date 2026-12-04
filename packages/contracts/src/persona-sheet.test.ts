@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-import { PersonaSchema, type Persona } from './persona';
+import { CAPITALS_STYLES, PERSONA_OPTIONS, PersonaSchema, type Persona } from './persona';
 import { PERSONA_CORRECTION_SECTIONS, PersonaCorrectionSectionSchema } from './persona-api';
 import {
   asPersonaV2,
@@ -244,6 +244,23 @@ describe('personaSheetFromV1 (ADR 0079 § 5)', () => {
     const before = v1('messalina/v0.0.0.yaml');
     const { moved } = personaSheetFromV1({ ...before, additional_info: '' });
     expect(moved.map((m) => m.from)).not.toContain('Informations additionnelles');
+  });
+
+  it('converts each of her three ways with capitals into a line the model reads, never a rule', () => {
+    // « No shouting » (Charles 04/12) is the `shouting` guard's, whatever this line says: even `expressive` stays text.
+    for (const capitals of CAPITALS_STYLES) {
+      const before = v1();
+      if (before.writing_style === undefined) throw new Error('the demo has a writing style');
+      const { persona } = personaSheetFromV1({
+        ...before,
+        writing_style: { ...before.writing_style, capitals },
+      });
+      expect(PersonaV2Schema.safeParse(persona).success, capitals).toBe(true);
+      const label = PERSONA_OPTIONS.capitals.find((option) => option.value === capitals)?.label;
+      expect(persona.sheet.conversation.spelling_description, capitals).toContain(
+        `Majuscules : ${String(label)}`,
+      );
+    }
   });
 
   it('is what the agent reads of a stored format-1 version, and leaves a format-2 one as it is', () => {

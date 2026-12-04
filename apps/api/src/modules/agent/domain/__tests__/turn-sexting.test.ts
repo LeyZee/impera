@@ -5,7 +5,7 @@ import { maySuggestCustom } from '../policy';
 import type { PlatformScriptView, ScriptRun } from '../script-run';
 import type { TurnReading } from '../turn-briefs';
 import type { OfferInput, ScriptsInput } from '../turn-scripts';
-import { runFactsOf, sextingMomentOf, type RunFacts } from '../turn-sexting';
+import { runFactsOf, salesOpenOf, sextingMomentOf, type RunFacts } from '../turn-sexting';
 
 const NOW = new Date('2026-11-20T21:00:00Z');
 const minutesAgo = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
@@ -283,5 +283,98 @@ describe('the sexting at a turn', () => {
       ]);
       expect(meets.customMidScript).toBe(false);
     });
+  });
+});
+
+describe('a frank sexting with no script running (écarts vs vrais chatteurs, 03/12)', () => {
+  const CRUDE: TurnReading = { ...HOT, desireSignals: ['explicit_language'] };
+  const NO_RUN: ScriptsInput = { ...SCRIPTS, latest: null };
+  const OFF_HISTORY = [
+    { from: 'fan' as const, text: 'j’ai envie de toi', at: minutesAgo(30) },
+    { from: 'creator' as const, text: 'ah oui ?', at: minutesAgo(29) },
+    { from: 'creator' as const, text: 'dis-moi', at: minutesAgo(20) },
+    { from: 'creator' as const, text: 'et là ?', at: minutesAgo(10) },
+    { from: 'fan' as const, text: 'je suis dur', at: minutesAgo(1) },
+  ];
+  const momentOf = (
+    brief: TurnReading,
+    more: { payer?: boolean; noSale?: boolean; salesOpen?: boolean; history?: typeof OFF_HISTORY } = {},
+  ) =>
+    sextingMomentOf({
+      brief,
+      fanText: 'je suis dur',
+      history: more.history ?? OFF_HISTORY,
+      situation: { ...SITUATION, spentCents: 0 },
+      scriptsIn: NO_RUN,
+      scripts: undefined,
+      run: { ...runOf(brief), storedRun: null, hisMessagesSinceBought: undefined },
+      heat: 90,
+      care: false,
+      trapped: false,
+      ageConfirmed: true,
+      noExplicit: false,
+      sexualization: { kind: 'free' },
+      boughtOut: false,
+      hasScriptStep: false,
+      customOrder: false,
+      customAllowed: true,
+      desireMap: desireMapOf(''),
+      uncovered: [],
+      degradingWords: [],
+      sexualizedAt: minutesAgo(30),
+      payer: more.payer ?? false,
+      noSale: more.noSale ?? false,
+      salesOpen: more.salesOpen ?? true,
+    });
+
+  it('gauges him every few of her messages, counted from his first sexual message', () => {
+    const moment = momentOf(CRUDE);
+    expect(moment.offScript).toBe(true);
+    expect(moment.gauge).toBe(true);
+    expect(momentOf(CRUDE, { history: OFF_HISTORY.slice(0, 3).concat(OFF_HISTORY.slice(4)) }).gauge).toBe(
+      false,
+    );
+  });
+
+  it('holds back a fan who never bought, never a payer nor a session without a sale', () => {
+    const close: TurnReading = { ...CRUDE, desireSignals: ['explicit_language', 'close_to_coming'] };
+    expect(momentOf(close).holdsBack).toBe(true);
+    expect(momentOf(close, { payer: true }).holdsBack).toBe(false);
+    expect(momentOf(close, { noSale: true }).holdsBack).toBe(false);
+  });
+
+  it('never takes a non-payer to the end for free, and prepares the sale when she may sell', () => {
+    expect(momentOf(CRUDE)).toMatchObject({ noFreeFinish: true, preparesSale: true });
+    expect(momentOf(CRUDE, { payer: true })).toMatchObject({ noFreeFinish: false, preparesSale: true });
+    expect(momentOf(CRUDE, { salesOpen: false }).preparesSale).toBe(false);
+    expect(momentOf(CRUDE, { noSale: true })).toMatchObject({ noFreeFinish: false, preparesSale: false });
+    // Words that are not frank: no sexting open, nothing of it.
+    expect(momentOf({ ...HOT, intent: 'small_talk', desireSignals: [] })).toMatchObject({
+      offScript: false,
+      gauge: false,
+      preparesSale: false,
+    });
+  });
+
+  it('neither holds back, nor refuses a free finish, nor prepares a sale when nobody may sell to him', () => {
+    const close: TurnReading = { ...CRUDE, desireSignals: ['explicit_language', 'close_to_coming'] };
+    // A fan who never bought, his sales closed, a frank sexting off script: nothing of a sale to come.
+    expect(momentOf(close, { salesOpen: false })).toMatchObject({
+      offScript: true,
+      holdsBack: false,
+      noFreeFinish: false,
+      preparesSale: false,
+    });
+    expect(momentOf(CRUDE, { salesOpen: false })).toMatchObject({ noFreeFinish: false, preparesSale: false });
+  });
+
+  it('reads his sales closed when they are frozen, nothing may be suggested to him, or it is a warm-up evening', () => {
+    const frozen = { salesFrozen: { reason: 'operator' as const, since: '2026-11-01T00:00:00Z' } };
+    expect(salesOpenOf({ customAllowed: true, flags: {}, warm: false })).toBe(true);
+    expect(salesOpenOf({ customAllowed: true, flags: undefined, warm: false })).toBe(true);
+    expect(salesOpenOf({ customAllowed: true, flags: frozen, warm: false })).toBe(false);
+    expect(salesOpenOf({ customAllowed: false, flags: {}, warm: false })).toBe(false);
+    // Warm (broke until his pay, words only): sales closed, so none of holding back, no free finish, preparing a sale.
+    expect(salesOpenOf({ customAllowed: true, flags: {}, warm: true })).toBe(false);
   });
 });

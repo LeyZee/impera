@@ -232,6 +232,8 @@ const OFFERED: Readonly<Record<OfferRefusal, Said>> = {
   cooldown: { move: 'no_sale', block: 'cooldown', verdict: 'not_yet', condition: 'cooldown' },
   // The pause after a purchase: 24 to 72 hours from his last purchase (48 by default).
   after_purchase: { move: 'no_sale', block: 'after_purchase', verdict: 'not_yet' },
+  // A new fan before his first script (§ 10.35): days of relation and her card on him, not tonight on her side.
+  first_sale: { move: 'reply', block: null, verdict: 'not_yet' },
   // His heat, within the session.
   low_desire: { move: 'no_sale', block: 'low_desire', verdict: 'soon', condition: 'desire_below_threshold' },
   desire_below_threshold: {

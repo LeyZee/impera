@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   asksMoreSameEvening,
+  firstSaleHold,
   keepsWarm,
   maySuggestCustom,
   sameEvening,
@@ -390,5 +391,50 @@ describe('the pause after a purchase (ADR 0128 § 1-3)', () => {
     expect(offerDecision({ ...paused, lastPurchaseAt: null })).toEqual({ allowed: true });
     expect(offerDecision(paused)).toEqual({ allowed: true });
     expect(offerDecision({ ...base, lastPurchaseAt: hoursAgo(1) })).toEqual({ allowed: true });
+  });
+});
+
+describe('the first sale to a new fan (méthode § 10.35, invented settings)', () => {
+  const limits = { ...base.limits, firstSaleAfterHours: 30, firstSaleKyc: ['prénom', 'métier'] };
+  const newFan = { neverBought: true, relationshipHours: 40, kycMissing: [] };
+  const held = { ...base, limits, firstSale: newFan };
+
+  it('waits for their relation, then for the lines of her card she wants', () => {
+    expect(firstSaleHold({ limits, firstSale: { ...newFan, relationshipHours: 5 } })).toBe('too_early');
+    expect(firstSaleHold({ limits, firstSale: { ...newFan, kycMissing: ['Métier'] } })).toBe(
+      'card_incomplete',
+    );
+    expect(firstSaleHold({ limits, firstSale: { ...newFan, kycMissing: ['ville'] } })).toBeNull();
+    expect(firstSaleHold({ limits, firstSale: newFan })).toBeNull();
+    // Nothing read of his card this message: the wait holds.
+    expect(firstSaleHold({ limits, firstSale: { ...newFan, kycMissing: null } })).toBe('card_incomplete');
+    expect(offerDecision({ ...held, firstSale: { ...newFan, relationshipHours: 5 } })).toEqual({
+      allowed: false,
+      reason: 'first_sale',
+    });
+  });
+
+  it('never holds a fan who bought, nor without her settings', () => {
+    expect(
+      firstSaleHold({ limits, firstSale: { ...newFan, neverBought: false, relationshipHours: 1 } }),
+    ).toBeNull();
+    expect(
+      firstSaleHold({
+        limits: base.limits,
+        firstSale: { ...newFan, relationshipHours: 1, kycMissing: null },
+      }),
+    ).toBeNull();
+    expect(firstSaleHold({ limits })).toBeNull();
+  });
+
+  it('is lifted when he takes her to the sexting or asks for a media himself', () => {
+    const early = { ...held, firstSale: { ...newFan, relationshipHours: 1, kycMissing: ['prénom'] } };
+    expect(offerDecision({ ...early, fanSexualizes: true })).toEqual({ allowed: true });
+    expect(offerDecision({ ...early, fanAsksForPaid: true })).toEqual({ allowed: true });
+    // His age is never lifted.
+    expect(offerDecision({ ...early, fanSexualizes: true, flags: {} })).toEqual({
+      allowed: false,
+      reason: 'age_unconfirmed',
+    });
   });
 });

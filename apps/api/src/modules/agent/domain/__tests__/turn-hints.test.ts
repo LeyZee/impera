@@ -80,6 +80,9 @@ const CALM: SextingMoment = {
   otherManWanted: false,
   degradedByHim: false,
   boughtMediaSheet: undefined,
+  offScript: false,
+  noFreeFinish: false,
+  preparesSale: false,
 };
 
 const PLAIN: TurnHintFacts = {
