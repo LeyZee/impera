@@ -10,11 +10,13 @@ import {
   type UserId,
 } from '@impera/contracts';
 
-import { CopilotDraftConflict, DraftConflict, DraftNotFound } from '../domain/errors';
+import { AgeInDoubtConflict, CopilotDraftConflict, DraftConflict, DraftNotFound } from '../domain/errors';
 import { PLACED_SETTLE_DELAY_MS } from '../domain/placed-draft';
 import type { Clock, UnitOfWork } from '../domain/ports';
+import { ageMuted } from '../domain/rules';
 
 import type { ConversationCommands } from './commands';
+import { lockConversation } from './journal';
 
 export interface CopilotGestureDeps {
   readonly uow: UnitOfWork;
@@ -53,10 +55,15 @@ export async function recordCopilotGesture(
 ): Promise<CopilotVerdictResult> {
   const { creatorId, draftId, userId, body } = gesture;
   if (body.kind === 'placed') {
+    const { conversationId } = await draftOf(deps, creatorId, draftId);
     return deps.uow.inTenant(creatorId, async (tx) => {
+      // The conversation's lock first, as every command takes it, then the draft's.
+      const conversation = await lockConversation(tx, conversationId);
       const draft = await tx.drafts.lock(draftId);
-      if (draft === null) throw new DraftNotFound();
+      if (draft?.conversationId !== conversation.id) throw new DraftNotFound();
       if (draft.status !== 'pending') throw new CopilotDraftConflict();
+      // His age in doubt, or reported: nothing is put in the field for him (ADR 0178 § 2), whoever would send it.
+      if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
       const at = deps.clock.now();
       const placed = await tx.drafts.place(draftId, userId, at);
       if (placed) {

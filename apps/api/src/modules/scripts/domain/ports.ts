@@ -559,6 +559,23 @@ export interface OurCopy {
   readonly description: string;
   readonly moment: PreparedScriptMoment;
   readonly steps: readonly {
-    readonly branches: readonly { readonly priceMinor: number; readonly currency: Currency }[];
+    /** Fan messages asked before this step (ADR 0112 § 9), as the agency set it in the editor. */
+    readonly rhythm: number;
+    readonly branches: readonly OurBranch[];
   }[];
+}
+
+/**
+ * A branch of ours, as the agent plays it (ADR 0112 § 4, § 9 bis): its price and currency, and the texts the agency
+ * wrote around its media, each empty when not written. The offer text is Reveal's, never read from here.
+ */
+interface OurBranch {
+  readonly priceMinor: number;
+  readonly currency: Currency;
+  readonly teaser: string;
+  readonly afterMedia: {
+    readonly justAfter: string;
+    readonly unread: string;
+    readonly readNotBought: string;
+  };
 }

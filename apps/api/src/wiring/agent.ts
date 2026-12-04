@@ -87,6 +87,9 @@ export function wireAgent(
     scripts: deps.scripts.forJobs,
     reads: deps.connectors.platformReads,
     fans: deps.fans,
+    // Her switch of the agency's texts (ADR 0112 § 9 bis), the owner's: off, her scripts play as before them.
+    scriptTextsOn: async (creatorId: string) =>
+      (await persona.creators.scriptTexts(CreatorIdSchema.parse(creatorId)))?.enabled === true,
   };
   // Each draft is written with her active persona version, read at each message; without one, a human answers
   // (`persona_inactive`). No file is read on this path: the fictional demo never writes to real fans unless an owner

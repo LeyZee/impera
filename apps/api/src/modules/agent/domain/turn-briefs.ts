@@ -1,4 +1,10 @@
-import type { AfterSaleType, BriefIntent, CustomOrderReading, ObjectionKind } from '@impera/contracts';
+import type {
+  AfterSaleType,
+  BriefIntent,
+  CustomOrderReading,
+  ObjectionKind,
+  ScriptAfterMediaTrigger,
+} from '@impera/contracts';
 
 import { CARE_BRIEF, CARE_TONE_HINTS } from './care';
 import type { CustomOrderDecision } from './custom-order';
@@ -80,6 +86,11 @@ export interface AftercareTurn {
   readonly saleType: AfterSaleType;
   /** His run is still open: he bought a step in the middle of the script, the moment goes on. */
   readonly scriptGoesOn: boolean;
+}
+
+/** A message after the media of a step of her script (ADR 0112 § 9 bis): which one. */
+export interface AfterMediaTurn {
+  readonly trigger: ScriptAfterMediaTrigger;
 }
 
 export const NEUTRAL_BRIEF: CodeBrief = {
@@ -174,16 +185,41 @@ export function aftercareBrief(aftercare: AftercareTurn): CodeBrief {
   };
 }
 
-/** The brief of a turn with nothing of his to read: a follow-up, or her word after a sale. */
+/**
+ * A message after the media (ADR 0112 § 9 bis), decided by code, never by the brain (CLAUDE.md rule 3): the agency's
+ * base text, in the `<script_step>` block, said in her words. « Juste après » keeps him in the moment; the nudge is the
+ * only one of the step, light, never a reproach, a discount or a price.
+ */
+function afterMediaBrief(afterMedia: AfterMediaTurn): CodeBrief {
+  const what =
+    afterMedia.trigger === 'just_after'
+      ? 'Elle vient de lui envoyer l’étape de son script. Elle lui dit juste après le texte de base de l’agence, avec ses mots, pour lui donner envie et le garder dans le moment.'
+      : 'Il n’a pas encore ouvert ou pris l’étape qu’elle lui a envoyée. Elle le relance une seule fois avec le texte de base de l’agence, avec ses mots, légère et joueuse.';
+  return {
+    intent: 'other',
+    sentiment: 'aroused',
+    factsProposed: [],
+    kycMissing: [],
+    risks: [],
+    action: 'reply',
+    replyBrief: `${what} Sans reproche, sans remise, sans parler de prix ni d’argent, sans rien promettre de plus que ce que contient l’envoi.`,
+    toneHints: [NO_OPENING_HINT, 'court, une seule bulle', 'dans la séduction, jamais commerciale'],
+  };
+}
+
+/** The brief of a turn with nothing of his to read: a follow-up, her word after a sale, or a message after the media. */
 export function quietBriefOf(
   followUp: FollowUpTurn | undefined,
   aftercare: AftercareTurn | undefined,
+  afterMedia?: AfterMediaTurn,
 ): CodeBrief {
   return followUp !== undefined
     ? followUpBrief(followUp)
     : aftercare !== undefined
       ? aftercareBrief(aftercare)
-      : NEUTRAL_BRIEF;
+      : afterMedia !== undefined
+        ? afterMediaBrief(afterMedia)
+        : NEUTRAL_BRIEF;
 }
 
 /** « Fais-moi un prix »: a price objection, whatever else the brain read (passe 2 du 26/11, conversation 23). */

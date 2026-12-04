@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { LlmRoleSchema } from './enums';
 import { MeetingTierSettingsSchema } from './meeting-tiers';
+import { ScriptTextsSettingSchema } from './script-texts';
 import { StaircaseSettingSchema } from './step-price';
 import { FanTiersSettingSchema } from './to-talk';
 
@@ -71,5 +72,10 @@ export const CreatorSettingsSchema = z.object({
   staircase: StaircaseSettingSchema.prefault({}),
   /** When a fan asking to see her moves up a tier (guide 26/11), set by the owner; absent, nobody past the second. */
   meetingTiers: MeetingTierSettingsSchema.optional(),
+  /**
+   * The agency's texts around a step's media and each step's rhythm, played by the agent (ADR 0112 § 4, § 9 and § 9 bis),
+   * set by the owner; off by default, each delay unset.
+   */
+  scriptTexts: ScriptTextsSettingSchema.prefault({}),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;
