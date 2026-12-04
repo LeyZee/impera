@@ -210,7 +210,7 @@ describe('GET /v1/dashboard, the sales read in the register (CRM-04 lot c)', () 
     expect(month.revealSales?.totals.revenueMinor).toBe(6000 + 2400);
   });
 
-  it('gives an active manager who sold, and nothing to a reader whose scope is his own (ADR 0043 § 7)', async () => {
+  it('gives an active manager who sold, and nothing to an account with no team record (ADR 0043 § 7)', async () => {
     const manager = await dashboard('manager', creatorId);
     expect(manager.revealSales?.bySeller?.map((one) => one.seller.kind)).toEqual([
       'agent',
@@ -218,8 +218,8 @@ describe('GET /v1/dashboard, the sales read in the register (CRM-04 lot c)', () 
       'unlinked',
       'none',
     ]);
-    // Not even the totals: taking his own sales off them would give him the others'.
-    expect((await dashboard('operator', creatorId)).revealSales).toBeNull();
+    // No place in the team, no creator read (Charles, 04/12/2026): not even her Dashboard.
+    expect((await get('operator', creatorId)).statusCode).toBe(403);
     // A chatter of the team reads the conversations routed to him, never the Dashboard (ADR 0024).
     expect((await get('chatter', creatorId)).statusCode).toBe(403);
   });
@@ -259,7 +259,7 @@ describe('GET /v1/dashboard, the sales read in the register (CRM-04 lot c)', () 
         expect(stopped?.map((feed) => feed.platform)).toEqual(['reveal']);
         expect(stopped?.[0]?.message).toMatch(/arrêtée/u);
       }
-      expect((await dashboard('operator', creatorId)).revealSales).toBeNull();
+      expect((await get('operator', creatorId)).statusCode).toBe(403);
     } finally {
       await test.admin.db.delete(schema.salesFeedCredentials);
     }
