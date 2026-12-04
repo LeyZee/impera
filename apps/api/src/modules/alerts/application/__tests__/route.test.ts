@@ -97,7 +97,7 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
     for (const { message } of h.asked) {
       expect(message.title).toBe('Nora · Âge à vérifier');
       expect(message.body).toBe(
-        'Ne lui écris pas\u00a0: personne ne lui écrit, ni ici ni dans Reveal, tant qu’un propriétaire ou un manager n’a pas tranché.',
+        'Ne lui écris pas, ni ici ni dans Reveal. Un propriétaire ou un manager doit trancher.',
       );
       expect(message.body).not.toMatch(/reprendre|repris/u);
     }

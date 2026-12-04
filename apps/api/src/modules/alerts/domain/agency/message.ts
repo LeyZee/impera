@@ -98,7 +98,7 @@ export function minorReminderMessage(creatorName: string | null, reminder: numbe
       [creatorName, 'Âge à vérifier', 'personne n’a tranché'].filter((part) => part !== null).join(' · '),
       PUSH_TITLE_MAX,
     ),
-    body: `Depuis ${String(minutes)} min, personne ne lui écrit et personne n’a tranché\u00a0: « Bloquer et signaler » ou lever le doute.`,
+    body: `Depuis ${String(minutes)} min. À toi de trancher\u00a0: « Bloquer et signaler » ou lever le doute.`,
     url: '/',
   };
 }

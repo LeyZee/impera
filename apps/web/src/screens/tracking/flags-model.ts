@@ -91,7 +91,8 @@ export function ageLine(flags: FanFlags, mayConfirmDisputedAge = false): string 
   if (flags.minorReport !== undefined)
     return flags.minorReport.reportedAt === undefined
       ? `« Bloquer et signaler » décidé le ${dayOf(flags.minorReport.decidedAt)}\u00a0: personne ne lui écrit, son âge ne se confirme plus.`
-      : `Bloqué et signalé le ${dayOf(flags.minorReport.reportedAt)}\u00a0: personne ne lui écrit, son âge ne se confirme plus.`;
+      : // Under the title « Bloqué et signalé » (Design, recette L08).
+        `le ${dayOf(flags.minorReport.reportedAt)}\u00a0: personne ne lui écrit, son âge ne se confirme plus.`;
   if (flags.ageDisputed !== undefined) {
     const day = dayOf(flags.ageDisputed.since);
     const who = mayConfirmDisputedAge ? '' : ' Seuls le propriétaire et les managers peuvent le confirmer.';

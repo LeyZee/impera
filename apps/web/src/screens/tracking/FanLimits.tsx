@@ -182,6 +182,10 @@ function Age({
   const [reason, setReason] = useState('');
   const confirmed = flags.ageConfirmedAt !== undefined;
   const disputed = isAgeDisputed(flags);
+  // « Bloquer et signaler » (ADR 0178 § 3): amber while the report is under way, plain ink once nothing waits.
+  const reported = flags.minorReport?.reportedAt !== undefined;
+  const reporting = flags.minorReport !== undefined && !reported;
+  const tone = reported ? '' : reporting ? ' tr-warn' : disputed ? ' tr-bad' : '';
   const reasonMissing = disputed && reason.trim() === '';
   const stop = (): void => {
     setAsking(false);
@@ -190,10 +194,10 @@ function Age({
   return (
     <div className="tr-limit">
       <span className="tr-limit__text">
-        <span className={`tr-limit__label${disputed ? ' tr-bad' : ''}`}>
-          {disputed ? 'Âge contesté' : 'Âge confirmé'}
+        <span className={`tr-limit__label${tone}`}>
+          {reported ? 'Bloqué et signalé' : disputed ? 'Âge contesté' : 'Âge confirmé'}
         </span>
-        <span className={`tr-limit__hint${disputed && !asking ? ' tr-bad' : ''}`}>
+        <span className={`tr-limit__hint${asking ? '' : tone}`}>
           {asking ? ageQuestion(flags) : ageLine(flags, mayConfirmDisputed)}
         </span>
         {asking && disputed ? (

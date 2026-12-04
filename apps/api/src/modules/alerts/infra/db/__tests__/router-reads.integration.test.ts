@@ -201,6 +201,8 @@ describe('the reads of alerts.route (ADR 0150 § 18)', () => {
       minorReport: { decidedAt: since, decidedBy: 'u1' },
     });
     const lifted = await conversationWith('minor-lifted', { ageConfirmedAt: since });
+    // His doubt mark failed to be written: the relay still rings (relecture Sécurité).
+    const unmarked = await conversationWith('minor-unmarked', {});
     const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
     const relay = (conversationId: string) => ({
       id: newId(EventIdSchema),
@@ -211,7 +213,9 @@ describe('the reads of alerts.route (ADR 0150 § 18)', () => {
       correlationId: 'test',
       createdAt: minutesAgo(12),
     });
-    await test.admin.db.insert(schema.domainEvents).values([relay(inDoubt), relay(reported), relay(lifted)]);
+    await test.admin.db
+      .insert(schema.domainEvents)
+      .values([relay(inDoubt), relay(reported), relay(lifted), relay(unmarked)]);
     // A takeover does not answer it: only a decision does.
     await test.admin.db.insert(schema.domainEvents).values({
       id: newId(EventIdSchema),
@@ -225,6 +229,11 @@ describe('the reads of alerts.route (ADR 0150 § 18)', () => {
 
     const reads = createRouterReads(test.service.db, () => Promise.resolve('Europe/Paris'));
     const relays = (await reads.waitingSafety(minutesAgo(65))).filter((one) => one.creatorId === creatorId);
-    expect(relays.map((one) => [one.conversationId, one.minor])).toEqual([[inDoubt, true]]);
+    expect(relays.map((one) => [one.conversationId, one.minor]).toSorted()).toEqual(
+      [
+        [inDoubt, true],
+        [unmarked, true],
+      ].toSorted(),
+    );
   });
 });

@@ -91,7 +91,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
  */
 const MINOR_RELAY = {
   title: 'Âge à vérifier',
-  body: 'Ne lui écris pas\u00a0: personne ne lui écrit, ni ici ni dans Reveal, tant qu’un propriétaire ou un manager n’a pas tranché.',
+  body: 'Ne lui écris pas, ni ici ni dans Reveal. Un propriétaire ou un manager doit trancher.',
 } as const;
 
 const AMOUNT: Readonly<Record<SaleSaid['currency'], Intl.NumberFormat>> = {

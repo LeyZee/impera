@@ -95,7 +95,7 @@ describe('the fan’s limits', () => {
         ...reported,
         minorReport: { ...reported.minorReport, reportedAt: '2026-10-24T10:00:00.000Z' },
       }),
-    ).toBe('Bloqué et signalé le 24 octobre\u00a0: personne ne lui écrit, son âge ne se confirme plus.');
+    ).toBe('le 24 octobre\u00a0: personne ne lui écrit, son âge ne se confirme plus.');
   });
 
   it('reads a disputed age as a suspected minor, never as an age nobody checked', () => {

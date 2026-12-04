@@ -165,7 +165,7 @@ describe('alerts.remind_safety (27/11/2026)', () => {
     expect(h.asked.map((r) => r.userId)).toEqual(['owner-1', 'owner-2', 'manager']);
     expect(h.asked[0]?.message).toEqual({
       title: 'Nora · Âge à vérifier · personne n’a tranché',
-      body: 'Depuis 10 min, personne ne lui écrit et personne n’a tranché\u00a0: « Bloquer et signaler » ou lever le doute.',
+      body: 'Depuis 10 min. À toi de trancher\u00a0: « Bloquer et signaler » ou lever le doute.',
       url: '/',
     });
   });
