@@ -74,7 +74,7 @@ import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscope
 import { createPwnedPasswordsCheck, type PasswordBreachCheck } from './password-breaches';
 import { createPasswordResetRoutes } from './password-reset';
 import { postgresRateLimitStore, purgeRateLimitCounters, RATE_LIMIT_POOL_OPTIONS } from './rate-limit-store';
-import { checkReadiness, type Readiness } from './readiness';
+import { checkReadiness, sharedReadiness, type Readiness } from './readiness';
 import { installSandboxGuard, sandboxOf, sdkBaseUrlsOf } from './sandbox';
 import { createSecuritySettingsRoutes } from './security-settings';
 import { wireAccounting } from './wiring/accounting';
@@ -883,7 +883,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...mcp.routes,
     ],
     tasks,
-    readiness: () => checkReadiness(db.db, adminDb.db),
+    readiness: sharedReadiness(() => checkReadiness(db.db, adminDb.db)),
     rateLimitStore: postgresRateLimitStore({ db: rateLimitDb.db, logger }),
     errorReporter,
     async shutdown() {

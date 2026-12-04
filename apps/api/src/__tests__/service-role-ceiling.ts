@@ -66,7 +66,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // for every reader (recette 27/11). +2 for `pnpm ops:release-ai-account` (OPS-22): an operator command lists every
   // platform account and forgets one's session, across creators like the other ops commands of `ops.ts`.
   // -1 on 27/11/2026 (ADR 0176): no « mot de passe oublié » asked from the sign-in page.
-  root: 54,
+  // +1 on 04/12/2026 (grande recette): the worker deletes a keyed run Graphile superseded then saw fail, in Graphile's
+  // tables, closed to the app role, as the purge of the jobs given up on (`purgeSupersededJobs`).
+  root: 55,
   scripts: 1,
   // -2 on 27/11/2026 (ADR 0176): no sales nor alerts wired to Telegram.
   wiring: 5,
