@@ -307,6 +307,19 @@ describe('conversations module (P0-05)', () => {
     });
   });
 
+  it('writes one draft when the same answer job runs twice (the next key only after a closed draft, L08-C04)', async () => {
+    const { conversationId } = await ingest('c-replayed');
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await conversations.jobs.respond(job, NO_LOG);
+    await conversations.jobs.respond(job, NO_LOG);
+    const drafts = await test.admin.db
+      .select({ key: schema.drafts.idempotencyKey })
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    expect(drafts).toHaveLength(1);
+    expect((await events(conversationId)).filter((type) => type === 'draft_created')).toHaveLength(1);
+  });
+
   it('slows down to one answer every three minutes past 60 answers in the hour, and still answers', async () => {
     const { conversationId } = await ingest('c-pace');
     const [row] = await test.admin.db
