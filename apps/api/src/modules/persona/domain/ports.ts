@@ -4,6 +4,8 @@ import type {
   AgentHoursView,
   ArchivedCreator,
   CopilotSwitches,
+  BurnedFansSetting,
+  BurnedFansSettingView,
   FanTiersSetting,
   FanWishesSetting,
   StaircaseSetting,
@@ -80,6 +82,14 @@ export interface CreatorDirectory {
   fanTiers(id: CreatorId): Promise<FanTiersSetting | null>;
   /** Sets all three, audited with the owner who set them; `null` when she does not exist. */
   setFanTiers(id: CreatorId, tiers: FanTiersSetting, userId: string): Promise<FanTiersSetting | null>;
+  /** Her « fans brûlés » rule (ADR 0186), `{ setting: null }` while never set; `null` when she does not exist. */
+  burnedFansSetting(id: CreatorId): Promise<BurnedFansSettingView | null>;
+  /** Sets it whole, audited with the owner who set it; `null` when she does not exist. */
+  setBurnedFansSetting(
+    id: CreatorId,
+    setting: BurnedFansSetting,
+    userId: string,
+  ): Promise<BurnedFansSettingView | null>;
   /**
    * Her staircase settings (ADR 0098, avenant du 27/11/2026), empty when never set (all off); `null` when she does not
    * exist.

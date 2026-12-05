@@ -192,4 +192,5 @@ Date : AAAA-MM-JJ
 | 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177) |
 | 0183 | La paie prend la TVA lue par la plateforme, et un post du canal attend sa relecture par défaut | accepted (amende 0023, 0080 § 2.6) |
 | 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | proposed (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
+| 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | proposed (précise 0078, 0146, 0170 § 7) |
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | proposed (précise 0046) |

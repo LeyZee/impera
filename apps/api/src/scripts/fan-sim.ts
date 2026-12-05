@@ -190,7 +190,7 @@ const session =
 const spentUsd = (): number => log.since(new Date(0)).reduce((sum, record) => sum + (record.costUsd ?? 0), 0);
 if (human) {
   console.log(
-    `Séance d'entraînement. Tu écris à la place de ${persona.creatorName}, créatrice inventée (personas/demo/v0.8.0.yaml). Un fan t'écrit ; tu ne sais rien de lui, à toi de le découvrir. Plafond ${String(capEur.data)} €.\n`,
+    `Séance d'entraînement. Tu écris à la place de ${persona.creatorName}, créatrice inventée (personas/demo/v0.8.0.yaml). Un fan t'écrit ; tu ne sais rien de lui, à toi de le découvrir. Plafond ${String(capEur.data)} €.\nCe que tu tapes part chez le fournisseur d'IA qui joue le fan : n'écris jamais une vraie donnée (nom, pseudo d'un vrai fan, phrase réelle d'une créatrice). Tout est inventé.\n`,
   );
   HUMAN_HELP.forEach((help) => {
     console.log(help);
