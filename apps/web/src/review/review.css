@@ -187,3 +187,164 @@
     max-width: 92%;
   }
 }
+
+/* The week's sample (ADR 0170 § 33), from the maquette validated on 04/12 (« ok maquette échantillon »). */
+.rv-sample__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.rv-sample__answer {
+  margin: 0;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
+  letter-spacing: var(--nv-text-title-2-tracking);
+  color: var(--nv-ink);
+  text-wrap: balance;
+}
+.rv-sample__dots {
+  display: flex;
+  gap: var(--nv-space-2);
+}
+/* The synthesis's dots, one per conversation: the brick, one size up. */
+.rv-sample__dots .nv-dot {
+  width: var(--nv-space-3);
+  height: var(--nv-space-3);
+}
+/* Conversations are rows ruled by a hairline, never plates of their own. */
+.rv-sample__list {
+  display: flex;
+  flex-direction: column;
+}
+.rv-sample__list > details + details,
+.rv-sample__list > .rv-sample__list > details + details {
+  border-top: 1px solid var(--nv-hairline);
+}
+.rv-sample__list--inset {
+  margin-inline: calc(-1 * var(--nv-space-4));
+  border-block: 1px solid var(--nv-hairline);
+}
+.rv-sample__row.nv-disclosure > summary {
+  padding: var(--nv-space-4);
+  min-height: 64px;
+}
+.rv-sample__row .nv-disclosure__title {
+  white-space: normal;
+}
+.rv-sample__convo .nv-disclosure__title {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+/* The sub line sits under the title, past its dot. */
+.rv-sample__convo .rv-sample__sub {
+  padding-left: calc(var(--nv-space-2) + var(--nv-space-3));
+}
+.rv-sample__who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.rv-sample__sub {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+  font-weight: 400;
+}
+.rv-sample__tally {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nv-space-2);
+}
+.rv-sample__body,
+.rv-sample__queued {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  padding: 0 var(--nv-space-4) var(--nv-space-4);
+}
+.rv-sample__queued {
+  padding-top: var(--nv-space-2);
+}
+.rv-sample__point {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+  padding-top: var(--nv-space-4);
+  border-top: 1px solid var(--nv-hairline);
+}
+/* His bubble takes the colour of its tag: amber to revisit, green done well. */
+.rv-sample__point[data-kind='bad'] > .rv-thread .rv-said[data-from='chatter'] .nv-bubble {
+  background: color-mix(in srgb, var(--nv-warning) 24%, var(--nv-fill-soft));
+  color: var(--nv-ink);
+}
+.rv-sample__point[data-kind='good'] > .rv-thread .rv-said[data-from='chatter'] .nv-bubble {
+  background: color-mix(in srgb, var(--nv-trend-up) 22%, var(--nv-fill-soft));
+  color: var(--nv-ink);
+}
+.rv-sample__removed {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.rv-sample__removed > .rv-faint {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.rv-sample__removed > .nv-btn {
+  flex: none;
+}
+.rv-sample textarea {
+  resize: none;
+}
+.rv-sample__removed b {
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+}
+.rv-sample__note {
+  margin: 0;
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+}
+.rv-sample__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+}
+.rv-sample__foot .rv-faint {
+  flex: 1 1 280px;
+}
+@media (max-width: 520px) {
+  .rv-sample .rv-why {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nv-space-1);
+  }
+  .rv-sample__convo.nv-disclosure > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: var(--nv-space-2);
+  }
+  .rv-sample__convo.nv-disclosure > summary::after {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: var(--nv-space-1);
+  }
+  .rv-sample__tally {
+    grid-column: 1;
+    justify-content: flex-start;
+    padding-left: calc(var(--nv-space-2) + var(--nv-space-3));
+  }
+  .rv-sample__point .rv-top {
+    flex-wrap: nowrap;
+  }
+  .rv-sample__point .rv-head {
+    flex: 1 1 auto;
+  }
+}

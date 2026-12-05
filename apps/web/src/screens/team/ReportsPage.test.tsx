@@ -181,6 +181,8 @@ function serve(): void {
           return revealOpen ? json({ newCount: 0, removalCount: 0, abnormalRead: false }) : json(null, 403);
         case '/v1/team/members':
           return json(team.body, team.status);
+        case '/v1/team/samples/queue':
+          return json({ samples: [] });
         case '/v1/scheduling/shift-reports':
           if (downPeriod !== null && url.searchParams.get('period') === downPeriod) return json(null, 500);
           return json(

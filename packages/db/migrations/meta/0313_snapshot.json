@@ -1,6 +1,6 @@
 {
-  "id": "a9e98977-5238-4359-a7d5-077cb98a720a",
-  "prevId": "622e5fcb-b2de-4b4a-a349-d14b21cbf48d",
+  "id": "9c0abec7-f6b4-4551-9338-161fbf2da954",
+  "prevId": "f25eba73-3b79-40e5-8f84-ef9eef327d78",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -19464,6 +19464,619 @@
         "chatter_remark_rulings_ruling_check": {
           "name": "chatter_remark_rulings_ruling_check",
           "value": "\"chatter_remark_rulings\".\"ruling\" in ('upheld', 'dropped')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chatter_sample_conversations": {
+      "name": "chatter_sample_conversations",
+      "schema": "",
+      "columns": {
+        "sample_id": {
+          "name": "sample_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_messages": {
+          "name": "member_messages",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_at": {
+          "name": "first_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_sample_conversations_sample_id_chatter_weekly_samples_id_fk": {
+          "name": "chatter_sample_conversations_sample_id_chatter_weekly_samples_id_fk",
+          "tableFrom": "chatter_sample_conversations",
+          "tableTo": "chatter_weekly_samples",
+          "columnsFrom": ["sample_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_sample_conversations_conversation_id_conversations_id_fk": {
+          "name": "chatter_sample_conversations_conversation_id_conversations_id_fk",
+          "tableFrom": "chatter_sample_conversations",
+          "tableTo": "conversations",
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "chatter_sample_conversations_sample_id_conversation_id_pk": {
+          "name": "chatter_sample_conversations_sample_id_conversation_id_pk",
+          "columns": ["sample_id", "conversation_id"]
+        }
+      },
+      "uniqueConstraints": {
+        "chatter_sample_conversations_position_unique": {
+          "name": "chatter_sample_conversations_position_unique",
+          "nullsNotDistinct": false,
+          "columns": ["sample_id", "position"]
+        }
+      },
+      "policies": {
+        "owner_or_mine_read": {
+          "name": "owner_or_mine_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from chatter_weekly_samples s join team_members m on m.id = s.member_id where s.id = \"chatter_sample_conversations\".\"sample_id\" and s.status = 'approved' and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+        }
+      },
+      "checkConstraints": {
+        "chatter_sample_conversations_position_check": {
+          "name": "chatter_sample_conversations_position_check",
+          "value": "\"chatter_sample_conversations\".\"position\" >= 0 and \"chatter_sample_conversations\".\"position\" < 20"
+        },
+        "chatter_sample_conversations_messages_check": {
+          "name": "chatter_sample_conversations_messages_check",
+          "value": "\"chatter_sample_conversations\".\"member_messages\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chatter_sample_points": {
+      "name": "chatter_sample_points",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "sample_id": {
+          "name": "sample_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "felt": {
+          "name": "felt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "instead": {
+          "name": "instead",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "guilt": {
+          "name": "guilt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "message_ids": {
+          "name": "message_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "catalog_remark_id": {
+          "name": "catalog_remark_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_sample_points_conversation_fk": {
+          "name": "chatter_sample_points_conversation_fk",
+          "tableFrom": "chatter_sample_points",
+          "tableTo": "chatter_sample_conversations",
+          "columnsFrom": ["sample_id", "conversation_id"],
+          "columnsTo": ["sample_id", "conversation_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "chatter_sample_points_position_unique": {
+          "name": "chatter_sample_points_position_unique",
+          "nullsNotDistinct": false,
+          "columns": ["sample_id", "conversation_id", "position"]
+        },
+        "chatter_sample_points_sample_unique": {
+          "name": "chatter_sample_points_sample_unique",
+          "nullsNotDistinct": false,
+          "columns": ["id", "sample_id"]
+        }
+      },
+      "policies": {
+        "owner_read": {
+          "name": "owner_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "mine_read": {
+          "name": "mine_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "exists (select 1 from chatter_weekly_samples s join team_members m on m.id = s.member_id where s.id = \"chatter_sample_points\".\"sample_id\" and s.status = 'approved' and m.user_id = nullif(current_setting('app.user_id', true), '')) and not exists (select 1 from chatter_sample_removals r where r.point_id = \"chatter_sample_points\".\"id\")"
+        }
+      },
+      "checkConstraints": {
+        "chatter_sample_points_kind_check": {
+          "name": "chatter_sample_points_kind_check",
+          "value": "\"chatter_sample_points\".\"kind\" in ('good', 'bad')"
+        },
+        "chatter_sample_points_title_check": {
+          "name": "chatter_sample_points_title_check",
+          "value": "char_length(\"chatter_sample_points\".\"title\") between 1 and 160"
+        },
+        "chatter_sample_points_felt_check": {
+          "name": "chatter_sample_points_felt_check",
+          "value": "char_length(\"chatter_sample_points\".\"felt\") between 1 and 600"
+        },
+        "chatter_sample_points_instead_check": {
+          "name": "chatter_sample_points_instead_check",
+          "value": "coalesce(array_length(\"chatter_sample_points\".\"instead\", 1), 0) <= 3"
+        },
+        "chatter_sample_points_messages_check": {
+          "name": "chatter_sample_points_messages_check",
+          "value": "array_length(\"chatter_sample_points\".\"message_ids\", 1) between 1 and 12"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chatter_sample_removal_reasons": {
+      "name": "chatter_sample_removal_reasons",
+      "schema": "",
+      "columns": {
+        "point_id": {
+          "name": "point_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_sample_removal_reasons_point_id_chatter_sample_removals_point_id_fk": {
+          "name": "chatter_sample_removal_reasons_point_id_chatter_sample_removals_point_id_fk",
+          "tableFrom": "chatter_sample_removal_reasons",
+          "tableTo": "chatter_sample_removals",
+          "columnsFrom": ["point_id"],
+          "columnsTo": ["point_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_read": {
+          "name": "owner_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "owner_insert": {
+          "name": "owner_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and exists (select 1 from chatter_sample_removals r join chatter_weekly_samples s on s.id = r.sample_id where r.point_id = \"chatter_sample_removal_reasons\".\"point_id\" and s.status = 'pending')"
+        },
+        "owner_delete": {
+          "name": "owner_delete",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' and exists (select 1 from chatter_sample_removals r join chatter_weekly_samples s on s.id = r.sample_id where r.point_id = \"chatter_sample_removal_reasons\".\"point_id\" and s.status = 'pending')"
+        }
+      },
+      "checkConstraints": {
+        "chatter_sample_removal_reasons_reason_check": {
+          "name": "chatter_sample_removal_reasons_reason_check",
+          "value": "char_length(\"chatter_sample_removal_reasons\".\"reason\") between 1 and 300"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chatter_sample_removals": {
+      "name": "chatter_sample_removals",
+      "schema": "",
+      "columns": {
+        "point_id": {
+          "name": "point_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sample_id": {
+          "name": "sample_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "removed_by": {
+          "name": "removed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_sample_removals_sample_id_chatter_weekly_samples_id_fk": {
+          "name": "chatter_sample_removals_sample_id_chatter_weekly_samples_id_fk",
+          "tableFrom": "chatter_sample_removals",
+          "tableTo": "chatter_weekly_samples",
+          "columnsFrom": ["sample_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_sample_removals_removed_by_user_id_fk": {
+          "name": "chatter_sample_removals_removed_by_user_id_fk",
+          "tableFrom": "chatter_sample_removals",
+          "tableTo": "user",
+          "columnsFrom": ["removed_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_sample_removals_point_fk": {
+          "name": "chatter_sample_removals_point_fk",
+          "tableFrom": "chatter_sample_removals",
+          "tableTo": "chatter_sample_points",
+          "columnsFrom": ["point_id", "sample_id"],
+          "columnsTo": ["id", "sample_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_or_mine_read": {
+          "name": "owner_or_mine_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from chatter_weekly_samples s join team_members m on m.id = s.member_id where s.id = \"chatter_sample_removals\".\"sample_id\" and s.status = 'approved' and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+        },
+        "owner_insert": {
+          "name": "owner_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_sample_removals\".\"removed_by\" = nullif(current_setting('app.user_id', true), '') and \"chatter_sample_removals\".\"removed_at\" = now() and exists (select 1 from chatter_weekly_samples s where s.id = \"chatter_sample_removals\".\"sample_id\" and s.status = 'pending')"
+        },
+        "owner_delete": {
+          "name": "owner_delete",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' and exists (select 1 from chatter_weekly_samples s where s.id = \"chatter_sample_removals\".\"sample_id\" and s.status = 'pending')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.chatter_sample_settings": {
+      "name": "chatter_sample_settings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "smallint",
+          "primaryKey": true,
+          "notNull": true,
+          "default": 1
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_few": {
+          "name": "size_few",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "min_messages": {
+          "name": "min_messages",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_sample_settings_updated_by_user_id_fk": {
+          "name": "chatter_sample_settings_updated_by_user_id_fk",
+          "tableFrom": "chatter_sample_settings",
+          "tableTo": "user",
+          "columnsFrom": ["updated_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "owner_read": {
+          "name": "owner_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "owner_insert": {
+          "name": "owner_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_sample_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
+        },
+        "owner_update": {
+          "name": "owner_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_sample_settings\".\"updated_by\" = nullif(current_setting('app.user_id', true), '')"
+        }
+      },
+      "checkConstraints": {
+        "chatter_sample_settings_single_check": {
+          "name": "chatter_sample_settings_single_check",
+          "value": "\"chatter_sample_settings\".\"id\" = 1"
+        },
+        "chatter_sample_settings_size_check": {
+          "name": "chatter_sample_settings_size_check",
+          "value": "\"chatter_sample_settings\".\"size\" between 1 and 20 and \"chatter_sample_settings\".\"size_few\" between 1 and \"chatter_sample_settings\".\"size\""
+        },
+        "chatter_sample_settings_messages_check": {
+          "name": "chatter_sample_settings_messages_check",
+          "value": "\"chatter_sample_settings\".\"min_messages\" between 1 and 500"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.chatter_weekly_samples": {
+      "name": "chatter_weekly_samples",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "week_start": {
+          "name": "week_start",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seed": {
+          "name": "seed",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "drawn_at": {
+          "name": "drawn_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "approved_by": {
+          "name": "approved_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "approved_at": {
+          "name": "approved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "chatter_weekly_samples_creator_id_creators_id_fk": {
+          "name": "chatter_weekly_samples_creator_id_creators_id_fk",
+          "tableFrom": "chatter_weekly_samples",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_weekly_samples_member_id_team_members_id_fk": {
+          "name": "chatter_weekly_samples_member_id_team_members_id_fk",
+          "tableFrom": "chatter_weekly_samples",
+          "tableTo": "team_members",
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "chatter_weekly_samples_approved_by_user_id_fk": {
+          "name": "chatter_weekly_samples_approved_by_user_id_fk",
+          "tableFrom": "chatter_weekly_samples",
+          "tableTo": "user",
+          "columnsFrom": ["approved_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "chatter_weekly_samples_week_unique": {
+          "name": "chatter_weekly_samples_week_unique",
+          "nullsNotDistinct": false,
+          "columns": ["creator_id", "member_id", "week_start"]
+        }
+      },
+      "policies": {
+        "owner_or_mine_read": {
+          "name": "owner_or_mine_read",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (\"chatter_weekly_samples\".\"status\" = 'approved' and exists (select 1 from team_members m where m.id = \"chatter_weekly_samples\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')))"
+        },
+        "owner_approve": {
+          "name": "owner_approve",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_weekly_samples\".\"status\" = 'pending'",
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"chatter_weekly_samples\".\"status\" = 'approved' and \"chatter_weekly_samples\".\"approved_by\" = nullif(current_setting('app.user_id', true), '') and \"chatter_weekly_samples\".\"approved_at\" = now()"
+        }
+      },
+      "checkConstraints": {
+        "chatter_weekly_samples_status_check": {
+          "name": "chatter_weekly_samples_status_check",
+          "value": "\"chatter_weekly_samples\".\"status\" in ('pending', 'approved')"
+        },
+        "chatter_weekly_samples_approval_check": {
+          "name": "chatter_weekly_samples_approval_check",
+          "value": "(\"chatter_weekly_samples\".\"status\" = 'pending' and \"chatter_weekly_samples\".\"approved_by\" is null and \"chatter_weekly_samples\".\"approved_at\" is null) or (\"chatter_weekly_samples\".\"status\" = 'approved' and \"chatter_weekly_samples\".\"approved_by\" is not null and \"chatter_weekly_samples\".\"approved_at\" is not null)"
+        },
+        "chatter_weekly_samples_monday_check": {
+          "name": "chatter_weekly_samples_monday_check",
+          "value": "extract(isodow from \"chatter_weekly_samples\".\"week_start\") = 1"
+        },
+        "chatter_weekly_samples_seed_check": {
+          "name": "chatter_weekly_samples_seed_check",
+          "value": "char_length(\"chatter_weekly_samples\".\"seed\") between 1 and 100"
         }
       },
       "isRLSEnabled": false
