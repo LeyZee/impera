@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { AgencyStrip } from '../AgencyStrip';
@@ -21,6 +22,7 @@ import {
   Settled,
   Subscribers,
 } from './AgencyInsights';
+import { BurnedFansCard } from './BurnedFans';
 import { Dig, type DigItem } from './Dig';
 import { ObjectivesCard } from './Objectives';
 import { OwnerMoney } from './OwnerMoney';
@@ -28,7 +30,8 @@ import { PeriodBar } from './PeriodBar';
 import { RevealCutCard } from './RevealCut';
 import { DependencyCard, TrafficCard } from './Steering';
 import { UrgentCard } from './Urgent';
-import { NotYours, useAgencyInsights, useAgencySteering } from './api';
+import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from './api';
+import { burnedLine } from './burned';
 import {
   creatorsLine,
   dependencyLine,
@@ -81,6 +84,7 @@ const ICONS = {
   subscribers: 'M10 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM3 21c1.3-4 4-6 7-6M18 14v6M15 17h6',
   refunds: 'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',
   detail: 'M4 6h16M4 12h16M4 18h10',
+  burned: 'M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z',
 } as const;
 
 /**
@@ -111,12 +115,14 @@ export function AgencyPage({
   canAddCreator: boolean;
 }): JSX.Element {
   const tip = useFloatingTip();
+  const client = useQueryClient();
   // The followed creator's Dashboard also carries what is the agency's (the day's AI budget, the stuck jobs), and
   // says when there is no creator yet: then the screen leads to Créatrices, never to empty charts.
   const view = useDashboard('week', forOwner ? 'owner' : 'team');
   const creators = useCreators();
   const insights = useAgencyInsights(selection, null);
   const steering = useAgencySteering(null);
+  const burned = useBurnedFans(selection);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   if (view.status === 'empty') return <NoCreator canAddCreator={canAddCreator} />;
   const toggle = (key: string, open: boolean): void => {
@@ -134,6 +140,8 @@ export function AgencyPage({
     });
   };
   const data = insights.data;
+  // Nothing to show of the money: the server failed (a refusal, NotYours, is not a failure).
+  const down = data === undefined && insights.isError && !(insights.error instanceof NotYours);
   return (
     <div className="db own">
       {/* The period at the top (D3): the money and the folded cards follow it, « À toi » is now. */}
@@ -146,6 +154,16 @@ export function AgencyPage({
         }
       />
 
+      {/* The server does not answer: said once, at the top, before « À toi », never under « L’argent » as if only the
+          figures were missing, and never read as « nothing waits » (recette L05-241). */}
+      {down ? (
+        <Failure
+          onRetry={() => {
+            void client.refetchQueries({ queryKey: ['dashboard'] });
+          }}
+        />
+      ) : null}
+
       {/* What waits on the reader, before any figure; nothing when nothing waits (the heading goes with it). */}
       <section className="db-sect own-todo nv-enter" style={{ '--nv-i': 1 }} aria-labelledby="own-todo-title">
         <div className="db-sect__head">
@@ -157,29 +175,26 @@ export function AgencyPage({
           {/* A fan whose age waits on a person, before anything else (ADR 0178): a chatter is answered with nothing. */}
           <MinorCases creators={creators.data ?? []} enabled />
           <RevealCutCard view={view} opensSettings={forOwner} />
-          <UrgentCard opensTracking={opensTracking} />
+          <UrgentCard opensTracking={opensTracking} quiet={down} />
           <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
           {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
         </div>
       </section>
 
-      {insights.error instanceof NotYours ? null : data === undefined ? (
+      {insights.error instanceof NotYours || down ? null : data === undefined ? (
         <Section title="L’argent" sub="lu dans le registre des ventes" index={2}>
-          {insights.isError ? (
-            <Failure onRetry={() => void insights.refetch()} />
-          ) : (
-            <div
-              className="db-loading nv-plate own-loading"
-              role="status"
-              aria-busy="true"
-              aria-label="Chargement des chiffres"
-            />
-          )}
+          <div
+            className="db-loading nv-plate own-loading"
+            role="status"
+            aria-busy="true"
+            aria-label="Chargement des chiffres"
+          />
         </Section>
       ) : data.creators.length === 0 ? (
         // No creator linked to the register yet: the panel says so and leads to the setting, as before.
         <AgencyInsightsPanel
           index={2}
+          ownsPeriod={false}
           selection={selection}
           onSelection={onSelection}
           creatorId={null}
@@ -215,6 +230,7 @@ export function AgencyPage({
                   items={digItems({
                     insights: data,
                     steering: steering.data,
+                    burned: burned.data,
                     forOwner,
                     opensTracking,
                     onCreator,
@@ -238,6 +254,7 @@ export function AgencyPage({
 function digItems({
   insights,
   steering,
+  burned,
   forOwner,
   opensTracking,
   onCreator,
@@ -245,6 +262,7 @@ function digItems({
 }: {
   insights: NonNullable<ReturnType<typeof useAgencyInsights>['data']>;
   steering: ReturnType<typeof useAgencySteering>['data'];
+  burned: ReturnType<typeof useBurnedFans>['data'];
   forOwner: boolean;
   opensTracking: boolean;
   onCreator: (creatorId: string) => void;
@@ -356,13 +374,17 @@ function digItems({
       body: () => <Figures insights={insights} several={several} tip={tip} detailOnly />,
     },
     {
-      // Counted after the opening (fil « Compter les fans brûlés »): named here until its card exists.
+      // The AI and the team on the same rule (ADR 0186); quiet while no rule is set or no acquired fan was followed.
       key: 'burned',
       title: 'Fans brûlés',
-      icon: null,
-      answer: null,
-      silent: 'les fans brûlés (compteur en préparation)',
-      body: () => null,
+      icon: icon('burned'),
+      answer: burnedLine(burned),
+      // Only a read that answered may say « règle à saisir »: a failed or pending one names nothing (Design, #1176).
+      silent:
+        burned === undefined
+          ? ''
+          : 'les fans brûlés (règle à saisir, ou aucun fan acquis suivi sur la période)',
+      body: () => (burned === undefined ? null : <BurnedFansCard burned={burned} />),
     },
   );
   // A card with nothing to say and nothing worth naming (no refund, no sale) is left out of the quiet line too.

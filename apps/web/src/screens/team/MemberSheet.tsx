@@ -30,6 +30,7 @@ import { cityOf } from '@/scheduling/time';
 import { useAgencyToday } from '@/screens/pay/data';
 import { MemberSetupBlock } from '@/setup/SetupBlocks';
 import { memberAccessId } from '@/setup/model';
+import { ViewScreen } from '@/view-as/ViewScreen';
 import '@/shell/dialog.css';
 
 /** Arrived less than this many days ago: the « Nouveau » badge of Imperium. */
@@ -262,6 +263,10 @@ export function MemberSheet({
             Son dossier
           </Link>
         ) : null}
+        {/* His screen as he sees it, read only (EQ-19): the owner's for any member, an active manager's for a chatter. */}
+        {!gone && !isSelf && (canManage || (seesSetup && member.teamRole === 'chatter')) ? (
+          <ViewScreen key={member.id} memberId={member.id} name={member.displayName} />
+        ) : null}
       </nav>
 
       {gone ? null : (
@@ -275,9 +280,9 @@ export function MemberSheet({
           <h3 className="nv-h3">Accès</h3>
           <p className="tm-hint">
             {access.kind === 'signed-in'
-              ? `Son mot de passe est choisi. S’il l’oublie, ${canManage ? 'crée-lui' : 'le propriétaire peut lui créer'} un lien pour en choisir un nouveau.`
+              ? `Son mot de passe est choisi. S’il l’oublie, ${canManage ? 'crée-lui' : 'le propriétaire peut lui créer'} un lien pour en choisir un nouveau. Ce lien remet aussi à zéro son code à 6 chiffres, ses clés et son extension : il devra les remettre en place.`
               : access.kind === 'reset-sent'
-                ? `Son mot de passe est choisi. Un lien pour en choisir un nouveau a été créé : il marche jusqu’à ${deadline(access.until)}.`
+                ? `Son mot de passe est choisi. Un lien pour en choisir un nouveau a été créé : il marche jusqu’à ${deadline(access.until)}. Ce lien remet aussi à zéro son code à 6 chiffres, ses clés et son extension : il devra les remettre en place.`
                 : access.kind === 'valid'
                   ? `Lien d’invitation créé, pas encore ouvert. Il marche jusqu’à ${deadline(access.until)}.`
                   : access.kind === 'expired'

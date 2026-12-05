@@ -27,6 +27,7 @@ const base = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
 /** Anna herself, in her own space (ADR 0042). */
@@ -199,7 +200,7 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     expect(within(anna).getByRole('button', { name: 'Couper' })).toBeDefined();
     expect(within(anna).getByText('du 16 au 20 nov.')).toBeDefined();
     expect(within(anna).getByText(/^Théo jusqu’à/u)).toBeDefined();
-    expect(within(anna).getByText('🎬 Feed · Vidéo short')).toBeDefined();
+    expect(within(anna).getByText('🎥 Feed · Vidéo short')).toBeDefined();
     expect(within(anna).getByText(/^En retard depuis .* · 1 autre attendu$/u)).toBeDefined();
     expect(within(anna).getByText('3, dont 1 urgent')).toBeDefined();
 
@@ -482,7 +483,9 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'acces',
       'part',
       'paliers',
+      'fans-brules',
       'rencontre',
+      'envies',
       'textes-scripts',
       'profil',
       'telegram',
@@ -569,7 +572,7 @@ describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05
       within(await screen.findByRole('radiogroup', { name: 'Vue de ses scripts' }))
         .getAllByRole('radio')
         .map((radio) => radio.textContent),
-    ).toEqual(['Scripts', 'À copier', 'Sur mesure']);
+    ).toEqual(['Scripts', 'À copier', 'Sur mesure', 'Envies']);
     router.history.push(`/creatrices?onglet=scripts&vue=a-copier&creatrice=${ANNA.id}`);
     await screen.findByText('Scripts envoyés par Anna');
     // The addresses of before the seven tabs lead to their view (ADR 0149 § 5).
@@ -635,7 +638,7 @@ describe('her sheet in seven tabs, and Trafic (ADR 0149)', () => {
       within(selector)
         .getAllByRole('radio')
         .map((radio) => radio.textContent),
-    ).toEqual(['Scripts', 'À copier', 'Structures', 'Sur mesure']);
+    ).toEqual(['Scripts', 'À copier', 'Structures', 'Sur mesure', 'Envies']);
     fireEvent.click(within(selector).getByRole('radio', { name: 'Structures' }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({

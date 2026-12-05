@@ -21,6 +21,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const PASSWORD = 'correct horse battery';
 const DAY = 86_400_000;
@@ -154,6 +155,7 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [creatorId] })
       .where(eq(schema.user.id, userId));
+    await giveTeamPlace(test.admin.db, userId);
     cookies.set('manager', await signIn(server, 'manager@example.test', PASSWORD));
 
     // Arnaud: 600 € paid, waiting for an answer. Basile: 30 €, then 10 € refunded, waiting.

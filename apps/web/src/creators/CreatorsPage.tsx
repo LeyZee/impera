@@ -1,6 +1,6 @@
 import type { CreatorId, CreatorSummary, Me, PreparedScriptView } from '@impera/contracts';
 import { Link, useBlocker, useNavigate, useRouteContext, useSearch } from '@tanstack/react-router';
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 
 import { AccessSection } from './AccessSection';
 import { ArchivedCreators } from './ArchivedCreators';
@@ -9,6 +9,7 @@ import { NewCreatorForm } from './NewCreatorForm';
 import { AgendaSection } from './agenda/AgendaSection';
 import { AlertsTab } from './alerts/AlertsTab';
 import { useCreators } from './api';
+import { BurnedFansSection } from './burned-fans/BurnedFansSection';
 import { CopilotSection } from './copilot/CopilotSection';
 import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
 import { CustomPricesSection } from './custom-prices/CustomPricesSection';
@@ -47,6 +48,8 @@ import { ShootSection } from './shoot/ShootSection';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
 import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
+import { FanWishesSettingSection } from './wishes/FanWishesSettingSection';
+import { WishesView } from './wishes/WishesView';
 import './sheet.css';
 
 import { AgentSwitch } from '@/agent/AgentSwitch';
@@ -104,6 +107,7 @@ const TAB_VIEWS: Partial<
       ['copy', 'À copier'],
       ['structures', 'Structures'],
       ['custom', 'Sur mesure'],
+      ['wishes', 'Envies'],
     ],
   },
   agenda: {
@@ -403,6 +407,17 @@ export function CreatorsPage({
         />
       );
     }
+    if (shown === 'wishes' && current !== undefined) {
+      // Her paying fans' envies and what no script of hers can still offer them (ADR 0184).
+      return (
+        <WishesView
+          key={current.id}
+          creatorId={current.id}
+          creatorName={current.displayName}
+          isOwner={isOwner}
+        />
+      );
+    }
     if (shown === 'custom' && current !== undefined) {
       // Her orders first, read by an active manager too; her grid, the owner's alone, below (trous béants point 6).
       return (
@@ -459,8 +474,18 @@ export function CreatorsPage({
             </div>
           ) : null}
           {isOwner ? (
+            <div id="fans-brules" className="cr-account__card">
+              <BurnedFansSection creatorId={current.id} />
+            </div>
+          ) : null}
+          {isOwner ? (
             <div id="rencontre" className="cr-account__card">
               <MeetingTiersSection creatorId={current.id} />
+            </div>
+          ) : null}
+          {isOwner ? (
+            <div id="envies" className="cr-account__card">
+              <FanWishesSettingSection creatorId={current.id} />
             </div>
           ) : null}
           {isOwner ? (
@@ -469,7 +494,11 @@ export function CreatorsPage({
             </div>
           ) : null}
           <div id={accountCardId('profile')} className="cr-account__card">
-            <ProfileSection creatorId={current.id} creatorName={current.displayName} />
+            <ProfileSection
+              creatorId={current.id}
+              creatorName={current.displayName}
+              tint={current.tint ?? null}
+            />
           </div>
           <div id={accountCardId('telegram')} className="cr-account__card">
             <TelegramChannelSection creatorId={current.id} onDirty={setTelegramDirty} />
@@ -512,11 +541,24 @@ export function CreatorsPage({
   const views = (TAB_VIEWS[shownTab]?.views ?? []).filter(([sheet]) => sheets.includes(sheet));
   const viewsLabel = TAB_VIEWS[shownTab]?.label ?? '';
 
+  // On a phone the views scroll sideways: the one on screen is brought into sight (Design, 04/12).
+  const viewsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = viewsRef.current;
+    const on = bar?.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (bar === null || on === null || on === undefined) return;
+    const box = bar.getBoundingClientRect();
+    const one = on.getBoundingClientRect();
+    if (one.right > box.right || one.left < box.left)
+      bar.scrollLeft += one.left - box.left - (box.width - one.width) / 2;
+  }, [shown, switchShown, views.length]);
+
   const lead = isOwner
     ? 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'
     : sheets.includes('agenda')
       ? 'Les créatrices qui te sont confiées. Ouvre-en une pour sa fiche.'
-      : 'Les créatrices qui te sont confiées. Ouvre-en une pour sa persona.';
+      : // Her whole sheet is the owner's and an active manager's (persona_full_forbidden): no promise of it here (L08-M10).
+        'Les créatrices qui te sont confiées.';
 
   return (
     <Page>
@@ -589,7 +631,7 @@ export function CreatorsPage({
           <CreatorSetupBlock key={`${current.id}:${shown}`} creatorId={current.id} />
         ) : null}
         {switchShown && views.length > 1 ? (
-          <div className="cr-views">
+          <div className="cr-views" ref={viewsRef}>
             <ViewsSelector
               label={viewsLabel}
               value={shown}

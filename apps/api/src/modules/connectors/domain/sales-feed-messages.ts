@@ -6,11 +6,11 @@ import type { SalesFeedErrorKind, SalesFeedState } from '@impera/contracts';
  */
 export const SALES_FEED_ERROR_MESSAGES: Readonly<Record<SalesFeedErrorKind, string>> = {
   malformed:
-    'Ce n’est pas une clé de l’API CRM de Reveal : elle commence par « rvl_ ». Recopie-la depuis Paramètres › CRM / API.',
+    'Ce n’est pas une clé de l’API CRM de Reveal : elle commence par « rvl_ ». Recopie-la depuis Reveal, Paramètres › CRM / API.',
   unauthorized:
-    'Reveal refuse cette clé : elle est inconnue, révoquée ou expirée. Crée-en une nouvelle dans Paramètres › CRM / API.',
+    'Reveal refuse cette clé : elle est inconnue, révoquée ou expirée. Crée-en une nouvelle chez Reveal, dans Paramètres › CRM / API.',
   missing_access:
-    'Il manque un accès à cette clé : coche « Statistiques » et « Ventes une par une » dans Paramètres › CRM / API, ou demande au support Reveal de les ouvrir.',
+    'Il manque un accès à cette clé : coche « Statistiques » et « Ventes une par une » chez Reveal, dans Paramètres › CRM / API, ou demande au support Reveal de les ouvrir.',
   rate_limited: 'Reveal demande d’attendre un peu avant le prochain appel. La lecture reprend toute seule.',
   unreachable: 'Reveal ne répond pas pour le moment. La lecture reprend toute seule, sans rien perdre.',
   unexpected_answer:

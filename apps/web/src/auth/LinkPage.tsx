@@ -98,7 +98,9 @@ export function LinkPage({
             title="Ce lien ne marche plus"
             action={{ label: 'Aller à la connexion', onClick: onLeave }}
           >
-            Demande un nouveau lien à la personne qui te l’a envoyé.
+            {/* One answer for a link unknown, expired or used (Sécurité, recette L08-D05): the way in says it for all. */}
+            Tu as déjà choisi ton mot de passe ? Connecte-toi avec ton e-mail. Sinon, demande un nouveau lien
+            à la personne qui te l’a envoyé.
           </Refused>
         );
       case 'used_by_this_page':

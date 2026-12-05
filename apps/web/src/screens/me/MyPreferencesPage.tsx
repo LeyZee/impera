@@ -11,7 +11,10 @@ import { AppearanceChoice } from '@/shell/AppearanceChoice';
 import { MediaBlurToggle } from '@/shell/MediaBlurToggle';
 import { NavIcon } from '@/shell/NavIcon';
 import { Page, PageHeader, Panel } from '@/shell/layout';
+import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/shell/mascot/where';
 import { seesHerMedia } from '@/shell/media-blur';
+import { railOf } from '@/shell/nav';
 import './me.css';
 
 /**
@@ -40,6 +43,17 @@ export function MyPreferencesPage({ user, onSignOut }: { user: Me; onSignOut: ()
             <AppearanceChoice />
           </div>
         </Panel>
+        {showsTheMascotSwitch(railOf(user), 'moi') ? (
+          <Panel className="nv-enter" eyebrow="Ce navigateur" title="Visage de Lyah">
+            <div className="me-prefs__body">
+              <p className="me-prefs__text">
+                Dans la barre, à côté du point : Lyah se repose, réfléchit, dort, t’appelle ou sourit après
+                une vente.
+              </p>
+              <LyahMascotToggle />
+            </div>
+          </Panel>
+        ) : null}
         {seesHerMedia(user) ? (
           <Panel className="nv-enter" eyebrow="Ce navigateur" title="Flou des médias">
             <div className="me-prefs__body">

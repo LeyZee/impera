@@ -88,6 +88,7 @@ const BASE = {
   'GET /v1/alerts': ok({ custom: [ALERT], system: SYSTEM }),
   'GET /v1/scheduling/not-taken-delay': ok({ minutes: null }),
   'GET /v1/scheduling/session-reminder': ok({ minute: 1080 }),
+  'GET /v1/scheduling/vat-sample': ok({ minSales: null }),
 };
 
 function renderSection(): void {
@@ -591,6 +592,42 @@ describe('« Chatteur pas là » (ADR 0094, lot b)', () => {
     expect(await within(item).findByText('1 h 30 après le début du shift, pour toute l’agence')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 90 }]);
     expect(within(item).queryByText('À régler : tant qu’aucun délai n’est choisi, rien ne part.')).toBeNull();
+  });
+
+  it('says nothing of the read VAT until the owner sets a sample, then saves the one typed (L01-16)', async () => {
+    let stored: unknown = { minSales: null };
+    const calls = serve({
+      ...BASE,
+      'GET /v1/scheduling/vat-sample': () => ({ status: 200, body: stored }),
+      'PUT /v1/scheduling/vat-sample': (body) => {
+        stored = body;
+        return { status: 200, body };
+      },
+    });
+    renderSection();
+    const title = await screen.findByText('TVA sur peu de ventes', { selector: '.al-line__name' });
+    const item = title.closest('li');
+    if (item === null) throw new Error('no line for TVA sur peu de ventes');
+    expect(
+      await within(item).findByText('À régler : tant qu’aucun nombre n’est choisi, rien n’est dit.'),
+    ).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    // Refused here, never sent: 0 is no sample.
+    fireEvent.change(within(item).getByLabelText('Ventes lues sous lesquelles prévenir'), {
+      target: { value: '0' },
+    });
+    fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
+    expect(within(item).getByText(/^Un nombre de ventes entre 1 et 10\s000\.$/u)).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(0);
+    // An invented sample.
+    fireEvent.change(within(item).getByLabelText('Ventes lues sous lesquelles prévenir'), {
+      target: { value: '7' },
+    });
+    fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
+    expect(
+      await within(item).findByText('Moins de 7 ventes lues sur la quinzaine, pour toute l’agence'),
+    ).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minSales: 7 }]);
   });
 
   it('stops the signal on « Ne plus prévenir », and says when the server does not answer', async () => {

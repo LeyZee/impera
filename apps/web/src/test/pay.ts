@@ -49,15 +49,19 @@ export const OWNER: Me = {
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
 };
 export const IRIS_ME: Me = {
   ...me,
   id: payId(34),
   name: 'Iris',
   role: 'operator',
+  // Her creators, as her member row says (IRIS below): a manager reaches the chatters of these only.
+  creatorIds: [payId(2)],
   team: { role: 'manager', status: 'active' },
   teamScope: 'agency',
   preferences: { sounds: true },
+  viewAs: null,
 };
 export const THEO_ME: Me = {
   ...me,
@@ -67,6 +71,7 @@ export const THEO_ME: Me = {
   team: { role: 'chatter', status: 'active' },
   teamScope: 'self',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 function member(

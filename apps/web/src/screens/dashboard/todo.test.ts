@@ -8,7 +8,15 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { agencyShareItems, reportItems, todoItems, vatGapItems, type TodoItem } from './todo';
+import {
+  agencyShareItems,
+  reportItems,
+  salesFeedItems,
+  todoItems,
+  vatGapItems,
+  vatSampleItems,
+  type TodoItem,
+} from './todo';
 
 import { PAST, sent, WAITING, WITHIN } from '@/test/reports';
 
@@ -87,6 +95,33 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
   it('is empty while nothing waits: no line, no card', () => {
     expect(todoItems(null, [], [])).toEqual([]);
   });
+
+  it('puts a stopped sales read first, in red, leading to Réglages › Plateformes (recette L08-D02)', () => {
+    const stopped = salesFeedItems(
+      [
+        {
+          platform: 'reveal',
+          state: 'needs_reconnect',
+          capabilities: [],
+          verifiedAt: null,
+          lastReadAt: null,
+          lastErrorKind: null,
+          message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
+          quarantined: 0,
+          webhook: null,
+        },
+      ],
+      () => 'Reveal',
+    );
+    const items = todoItems(null, [], reportItems([sent(PAST)], NOW), null, [], [], stopped);
+    expect(items[0]).toMatchObject({
+      tone: 'danger',
+      title: 'Les ventes Reveal ne remontent plus',
+      detail: ['La lecture des ventes est arrêtée : reconnecte la clé.'],
+      to: '/reglages/ventes',
+      where: 'Plateformes',
+    });
+  });
 });
 
 describe('« À faire »: the money gaps (recette L01-16)', () => {
@@ -152,6 +187,39 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
     };
     expect(vatGapItems(two).map((item) => [item.title, item.to])).toEqual([
       ['TVA différente de Reveal sur 2 comptes', '/reglages/regles-de-paie'],
+    ]);
+  });
+
+  it('says a fortnight whose read VAT rests on fewer sales than the owner’s sample, never without one', () => {
+    const base = rulesList(2_000, 2_000);
+    const [first] = base.accounts;
+    if (first === undefined) throw new Error('fixture');
+    const withSales = (sales: number | null, min: number | null, count = 1): AccountPayRulesList => ({
+      ...base,
+      vatMinSales: min,
+      accounts: Array.from({ length: count }, (_, index) => ({
+        ...first,
+        account: {
+          ...first.account,
+          id: PlatformAccountIdSchema.parse(`01a24130-a961-70f6-b98a-6039f5218c9${String(index)}`),
+        },
+        fortnightSales: sales,
+      })),
+    });
+    // Invented sample: 5 sales.
+    const [line] = vatSampleItems(withSales(3, 5));
+    expect(line).toMatchObject({ tone: 'warn', to: '/reglages/regles-de-paie' });
+    expect(line?.title).toBe('TVA de Lina Test : 3 ventes lues sur la quinzaine');
+    expect(vatSampleItems(withSales(1, 5))[0]?.title).toBe('TVA de Lina Test : 1 vente lue sur la quinzaine');
+    // No sample set, enough sales, none read (the rules' VAT then), or nothing read yet: no line.
+    expect(vatSampleItems(withSales(3, null))).toEqual([]);
+    expect(vatSampleItems(withSales(5, 5))).toEqual([]);
+    expect(vatSampleItems(withSales(0, 5))).toEqual([]);
+    expect(vatSampleItems(withSales(null, 5))).toEqual([]);
+    expect(vatSampleItems(undefined)).toEqual([]);
+    // Several accounts: one line counting them.
+    expect(vatSampleItems(withSales(2, 5, 2)).map((item) => item.title)).toEqual([
+      'TVA lue sur peu de ventes sur 2 comptes',
     ]);
   });
 

@@ -40,9 +40,12 @@ export async function followDeviceZone(zone: string): Promise<string | null> {
   }
 }
 
-/** Whether this account's record follows the phone: a member of the team, not the owner nor a creator. */
+/**
+ * Whether this account's record follows the phone: a member of the team, not the owner nor a creator. Never in a view
+ * (EQ-19): the phone is the viewer's, not the member's.
+ */
 export const followsDevice = (user: Me): boolean =>
-  user.role === 'operator' && user.team !== null && user.team.status !== 'left';
+  user.viewAs === null && user.role === 'operator' && user.team !== null && user.team.status !== 'left';
 
 /**
  * Once per opening: the zone of the phone for the member's record, and the team read again when the record took it.

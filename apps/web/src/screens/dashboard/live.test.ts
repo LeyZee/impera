@@ -286,6 +286,46 @@ describe('fromApi', () => {
     expect(salesOnly.agent.lead).toMatch(/^Les ventes Reveal, elles, remontent déjà\. Lyah commencera/u);
   });
 
+  it('never says the sales come in when the platform refused the key (recette L08-D02)', () => {
+    const figures = {
+      sales: 1,
+      refunds: 0,
+      revenueMinor: 1000,
+      netMinor: 1000,
+      agencyMinor: 450,
+      creatorMinor: 550,
+    };
+    const refused = fromApi(
+      apiDashboard({
+        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        revealSales: {
+          platforms: ['reveal'],
+          from: '2026-11-03',
+          to: '2026-11-03',
+          totals: figures,
+          bySeller: null,
+          usd: { seen: false, rate: null },
+          refundsWithoutSale: 0,
+          stopped: [
+            {
+              platform: 'reveal',
+              message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
+              lastReadAt: '2026-11-03T13:48:00Z',
+            },
+          ],
+        },
+      }),
+    );
+    expect(refused.agent.lead).not.toContain('remontent déjà');
+    expect(refused.agent.lead).toMatch(
+      /^Les ventes Reveal ne remontent plus non plus : la plateforme a refusé la clé/u,
+    );
+    expect(refused.revealSales?.stopped).toHaveLength(1);
+    expect(refused.revealSales?.stopped[0]).toMatch(
+      /^Les ventes Reveal ne remontent plus : la plateforme a refusé la clé.* Dernière lecture à /u,
+    );
+  });
+
   it('says a missing key is a step to take, in amber, and where the key goes', () => {
     const noKey = fromApi(
       apiDashboard({ voice: { ok: false, keyMissing: true, medianWriteMs: null, outagesLast7d: 0 } }),

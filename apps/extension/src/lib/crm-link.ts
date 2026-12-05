@@ -58,7 +58,8 @@ export function linkCrm(next: string, deps: LinkDeps): Promise<Linked> {
     const session = await deps.readSession(next);
     if (session.kind !== 'signed_in') {
       const signedOut = session.kind === 'signed_out' || session.kind === 'second_factor_required';
-      const down = session.kind === 'server_down' || session.kind === 'unreachable';
+      const down =
+        session.kind === 'server_down' || session.kind === 'unreachable' || session.kind === 'slow';
       return fail(signedOut ? 'signed_out' : down ? 'down' : 'not_crm');
     }
     let saved: string | null;

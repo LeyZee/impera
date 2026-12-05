@@ -91,6 +91,11 @@ export const schedulingSettings = pgTable(
      */
     notTakenDelayMinutes: integer('not_taken_delay_minutes'),
     /**
+     * The sample under which the VAT a platform read on a fortnight is said to rest on too few sales (Charles, 04/12,
+     * L01-16): pay keeps it, « À faire » tells the owner. `null`: nothing said until the owner sets it.
+     */
+    vatMinSales: integer('vat_min_sales'),
+    /**
      * The minute of the agency's day when every owner is told to reconnect the AI's platform sessions (décision de
      * Charles du 27/11/2026): 18 h by default, never off, since Reveal's token dies 24 h after the login.
      */
@@ -110,6 +115,10 @@ export const schedulingSettings = pgTable(
     check(
       'scheduling_settings_not_taken_delay_check',
       sql`${t.notTakenDelayMinutes} is null or ${t.notTakenDelayMinutes} between 5 and 240`,
+    ),
+    check(
+      'scheduling_settings_vat_min_sales_check',
+      sql`${t.vatMinSales} is null or ${t.vatMinSales} between 1 and 10000`,
     ),
     check('scheduling_settings_session_reminder_check', sql`${t.sessionReminderMinute} between 0 and 1439`),
     check(
@@ -797,6 +806,41 @@ export const shiftIncidentSteps = pgTable(
     pgPolicy('agency_insert', {
       for: 'insert',
       withCheck: sql`${t.creatorId} = ${currentCreator} and (${isOwner} or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids)))) and ${t.saidBy} = ${currentUser} and ${t.saidAt} = now() and exists (select 1 from shift_feedbacks f where f.id = ${t.shiftFeedbackId} and f.creator_id = ${t.creatorId} and f.incident is not null and not ${isMine(sql`f.member_id`)})`,
+    }),
+  ],
+);
+
+/**
+ * The follow-up of an incident of the end-of-shift report (recette L08-A01), as `shift_incident_steps` for the mini
+ * feedback: « Vu », then « Réglé », each said once by the owner or an active manager on the creator's list, never on
+ * their own report's incident, never undone (trigger of the migration). Only a report, never a correction, carries an
+ * incident. Read by whoever reads its report (its policy decides), never by the creator.
+ */
+export const shiftReportIncidentSteps = pgTable(
+  'shift_report_incident_steps',
+  {
+    shiftReportId: uuid('shift_report_id')
+      .notNull()
+      .references(() => shiftReports.id),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    step: text('step').notNull(),
+    saidBy: text('said_by')
+      .notNull()
+      .references(() => user.id),
+    saidAt: timestampTz('said_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.shiftReportId, t.step] }),
+    enumCheck('shift_report_incident_steps', t.step, SHIFT_INCIDENT_STEPS),
+    pgPolicy('report_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and exists (select 1 from shift_reports r where r.id = ${t.shiftReportId})`,
+    }),
+    pgPolicy('agency_insert', {
+      for: 'insert',
+      withCheck: sql`${t.creatorId} = ${currentCreator} and (${isOwner} or (${currentScope} = 'agency' and exists (select 1 from "user" u where u.id = ${currentUser} and ${t.creatorId} = any(u.creator_ids)))) and ${t.saidBy} = ${currentUser} and ${t.saidAt} = now() and exists (select 1 from shift_reports r where r.id = ${t.shiftReportId} and r.creator_id = ${t.creatorId} and r.corrects_id is null and r.incident is not null and not ${isMine(sql`r.member_id`)})`,
     }),
   ],
 );

@@ -1,10 +1,13 @@
 import {
+  BurnedFansSettingSchema,
+  BurnedFansSettingViewSchema,
   AgentHoursViewSchema,
   ArchivedCreatorListSchema,
   ArchivedCreatorSchema,
   CopilotSwitchesSchema,
   FanTiersSettingSchema,
   StaircaseSettingSchema,
+  FanWishesSettingSchema,
   MeetingTiersBodySchema,
   ScriptTextsBodySchema,
   CreatorIdSchema,
@@ -90,8 +93,8 @@ export function createCreatorRoutes(
     app.patch(
       '/creators/:creatorId',
       {
-        // Her zone moves her day, her night and her hours, her name is what everyone reads: the owner's call, with a
-        // recent sign-in, like her hours.
+        // Her zone moves her day, her night and her hours, her name and her tint are what everyone reads: the owner's
+        // call, with a recent sign-in, like her hours.
         preValidation: [requireRole('owner'), recentLogin],
         schema: {
           params: CreatorIdParamsSchema,
@@ -103,11 +106,12 @@ export function createCreatorRoutes(
         const { user } = request;
         if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
         const { creatorId } = request.params;
-        const { displayName, timezone } = request.body;
-        // Her name first: a name already taken refuses the whole change, before her zone moves.
+        const { displayName, timezone, tint } = request.body;
+        // Her name first: a name already taken refuses the whole change, before her zone or her tint moves.
         let creator =
           displayName === undefined ? null : await directory.rename(creatorId, displayName, user.id);
         if (timezone !== undefined) creator = await directory.setTimezone(creatorId, timezone, user.id);
+        if (tint !== undefined) creator = await directory.setTint(creatorId, tint, user.id);
         if (creator === null) throw new CreatorNotFound();
         return creator;
       },
@@ -214,6 +218,73 @@ export function createCreatorRoutes(
         const tiers = await directory.setFanTiers(request.params.id, request.body, user.id);
         if (tiers === null) throw new CreatorNotFound();
         return tiers;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: her « fans brûlés » rule (ADR 0186), the owner's numbers, none in the repository.
+    app.get(
+      '/creators/:id/burned-fans-setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: BurnedFansSettingViewSchema } },
+      },
+      async (request) => {
+        const view = await directory.burnedFansSetting(request.params.id);
+        if (view === null) throw new CreatorNotFound();
+        return view;
+      },
+    );
+
+    app.put(
+      '/creators/:id/burned-fans-setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: BurnedFansSettingSchema,
+          response: { 200: BurnedFansSettingViewSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const view = await directory.setBurnedFansSetting(request.params.id, request.body, user.id);
+        if (view === null) throw new CreatorNotFound();
+        return view;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: « Envies des fans » (Charles, 04/12/2026), off by default; every number is the
+    // owner's to type (rule 8 bis), none in the repository.
+    app.get(
+      '/creators/:id/fan-wishes/setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: FanWishesSettingSchema } },
+      },
+      async (request) => {
+        const setting = await directory.fanWishes(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/fan-wishes/setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: FanWishesSettingSchema,
+          response: { 200: FanWishesSettingSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setFanWishes(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
       },
     );
 

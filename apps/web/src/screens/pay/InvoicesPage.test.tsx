@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { InvoiceListItem, Me, PayrollPeriod } from '@impera/contracts';
+import { PayPeriodSchema, type InvoiceListItem, type Me, type PayrollPeriod } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -126,7 +126,7 @@ function renderPage(user: Me, member: string | null = null): { filters: Invoices
     component: () => (
       <InvoicesPage
         user={user}
-        chosen={null}
+        chosen={member === null ? PayPeriodSchema.parse(OCT2) : null}
         member={member}
         onFilter={(filter) => {
           filters.push(filter);

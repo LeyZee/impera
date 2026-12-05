@@ -118,6 +118,14 @@ export function createShiftFeedbackService(
           startsAt: one.startsAt.toISOString(),
           endsAt: one.endsAt.toISOString(),
         })),
+        reportIncidents: read.reportIncidents.map((one) => ({
+          ...one,
+          createdAt: one.createdAt.toISOString(),
+          incidentSeenAt: one.incidentSeenAt?.toISOString() ?? null,
+          incidentResolvedAt: one.incidentResolvedAt?.toISOString() ?? null,
+          shiftStartsAt: one.shiftStartsAt.toISOString(),
+          shiftEndsAt: one.shiftEndsAt.toISOString(),
+        })),
       };
     },
     step: async (actor, feedbackId, step) => toDto(await store.step(actor, feedbackId, step)),

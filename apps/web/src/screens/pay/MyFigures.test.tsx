@@ -153,10 +153,11 @@ describe('Commissions › Mes chiffres (CHF-01, ADR 0104 § A)', () => {
     expect(bars).toHaveLength(15);
     expect(document.querySelectorAll('.mf-bar[data-ahead="true"]')).toHaveLength(10);
     expect(document.querySelectorAll('.mf-bar[data-today="true"]')).toHaveLength(1);
-    expect(text()).toContain('Meilleur jour');
+    // Net sold, said on each record: never read as what he earned (recette L05-182).
+    expect(text()).toContain('Meilleur jour, en net vendu');
     expect(text()).toContain('90,00 €');
     expect(text()).toContain('encore 70,00 € pour battre ton meilleur jour');
-    expect(text()).toContain('Meilleure quinzaine');
+    expect(text()).toContain('Meilleure quinzaine, en net vendu');
     expect(text()).toContain('Heures de ton fuseau (Porto-Novo)');
   });
 

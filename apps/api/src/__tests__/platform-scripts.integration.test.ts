@@ -1293,7 +1293,8 @@ describe('the native scripts imported from the platform', () => {
       fans: 2,
       revenueMinor: first.priceMinor,
       revenuePerFanMinor: null,
-      revealSince: dayOf(7),
+      // Reveal's days from the period's first, on the server's clock: midnight in Paris may pass after `now`.
+      revealSince: calendarDayAt(new Date(list.since), PARIS),
     });
     expect(list.scripts[0]?.steps[0]).toMatchObject({
       rank: 0,

@@ -28,3 +28,35 @@
   padding-left: 18px;
   list-style: disc;
 }
+
+/* Sa teinte (TintEditor): her avatar in the tint chosen, then the nine choices, each her initial in that tint. */
+.cr-tint__row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+
+.cr-tint__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+
+.cr-tint__choice {
+  display: grid;
+  place-items: center;
+  padding: var(--nv-space-1);
+  border: 2px solid transparent;
+  border-radius: var(--nv-radius-full);
+  background: none;
+  cursor: pointer;
+}
+
+.cr-tint__choice[aria-checked='true'] {
+  border-color: var(--nv-ink);
+}
+
+.cr-tint__choice:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}

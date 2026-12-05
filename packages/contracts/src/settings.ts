@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
+import { BurnedFansSettingSchema } from './burned-fans';
 import { LlmRoleSchema } from './enums';
+import { FanWishesSettingSchema } from './fan-wishes';
 import { MeetingTierSettingsSchema } from './meeting-tiers';
 import { ScriptTextsSettingSchema } from './script-texts';
 import { StaircaseSettingSchema } from './step-price';
@@ -68,10 +70,14 @@ export const CreatorSettingsSchema = z.object({
   fanTiers: FanTiersSettingSchema.prefault({}),
   /** Her time-waster rule (ADR 0135), set by the owner or a manager; absent, nobody is a time-waster. */
   timeWaster: TimeWasterSettingSchema.optional(),
+  /** Her « fans brûlés » rule (ADR 0186), set by the owner; absent, nothing is counted. */
+  burnedFans: BurnedFansSettingSchema.optional(),
   /** The staircase of her scripts' paid steps (ADR 0098, avenant du 27/11/2026), set by the owner; empty, all off. */
   staircase: StaircaseSettingSchema.prefault({}),
   /** When a fan asking to see her moves up a tier (guide 26/11), set by the owner; absent, nobody past the second. */
   meetingTiers: MeetingTierSettingsSchema.optional(),
+  /** « Envies des fans » (Charles, 04/12/2026), set by the owner; absent, off and nothing typed. */
+  fanWishes: FanWishesSettingSchema.optional(),
   /**
    * The agency's texts around a step's media and each step's rhythm, played by the agent (ADR 0112 § 4, § 9 and § 9 bis),
    * set by the owner; off by default, each delay unset.

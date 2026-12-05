@@ -60,6 +60,8 @@ const CLOSED_TABLES = [
   'telegram_channels',
   'telegram_link_codes',
   'telegram_private_links',
+  'view_as_sessions',
+  'view_as_settings',
 ];
 
 /**

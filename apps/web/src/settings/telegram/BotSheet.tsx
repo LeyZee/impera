@@ -119,10 +119,11 @@ export function BotSheet({
 }
 
 function CreateStep({ onNext }: { onNext: () => void }): JSX.Element {
-  const [name, setName] = useState('Impera Alertes');
-  // The identifier follows the name the chip offers, the default one when the field is emptied.
-  const shownName = name.trim() === '' ? 'Impera Alertes' : name.trim();
-  const username = suggestedUsername(shownName);
+  // No name offered (recette L08-B14): her channel's subscribers read it, so never the agency's nor « Alertes ». The
+  // field waits for one in her name; the identifier follows it.
+  const [name, setName] = useState('');
+  const shownName = name.trim();
+  const username = shownName === '' ? null : suggestedUsername(shownName);
   return (
     <>
       <h2 className="nv-h2" id="tg-sheet-title">
@@ -138,23 +139,30 @@ function CreateStep({ onNext }: { onNext: () => void }): JSX.Element {
         </li>
         <li>
           <div>
-            <span>Donne-lui un nom, celui que verront les abonnés du canal :</span>
+            <span>
+              Donne-lui un nom, celui que verront les abonnés du canal : le sien, jamais celui de l’agence.
+            </span>
             <input
               className="nv-field__control nv-glass tg-name"
               value={name}
               maxLength={64}
               aria-label="Nom du bot"
+              placeholder="Par exemple : Léa officiel"
               onChange={(event) => {
                 setName(event.target.value);
               }}
             />
-            <CopyChip value={shownName} />
+            {shownName === '' ? null : <CopyChip value={shownName} />}
           </div>
         </li>
         <li>
           <div>
             <span>Puis un identifiant, qui doit finir par « bot » :</span>
-            <CopyChip value={username} />
+            {username === null ? (
+              <span className="tg-hint">Il se propose ici une fois le nom écrit.</span>
+            ) : (
+              <CopyChip value={username} />
+            )}
             <span className="tg-hint">S’il est déjà pris, ajoute des chiffres avant « _bot ».</span>
           </div>
         </li>

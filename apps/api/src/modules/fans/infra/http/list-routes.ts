@@ -1,12 +1,16 @@
 import {
   CreatorIdSchema,
   DomainError,
+  FAN_GOTO_PER_CREATOR,
   FAN_WAITING_PER_CREATOR_MAX,
+  FanGotoPageSchema,
+  FanGotoQuerySchema,
   FanListPageSchema,
   FanListQuerySchema,
   FanWaitingPageSchema,
   UserIdSchema,
   type CreatorId,
+  type FanGotoItem,
   type FanListFilter,
   type FanWaitingItem,
   type FanWaitingPage,
@@ -16,6 +20,12 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { FanListReader } from '../fan-list-reader';
 
 import type { RequireRole } from './flag-routes';
+
+/**
+ * « Aller à… » reads at most this many times a minute for one account: each read walks every creator he follows. Far
+ * above what a hand types, far below what a script would ask to list the fans one letter pair at a time.
+ */
+const FAN_GOTO_PER_MINUTE = 60;
 
 class CreatorForbidden extends DomainError {
   constructor() {
@@ -98,6 +108,53 @@ export function createListRoutes(
             noAi: page.perCreator.reduce((sum, one) => sum + one.noAi, 0),
           },
         };
+      },
+    );
+    /**
+     * `GET /v1/fans/goto?q=…` (« Aller à… », L07-19): the fans whose pseudonym holds the text, across every creator the
+     * reader follows, read creator by creator with `GET /fans`'s rights (a scope of his own reads none). Read only.
+     */
+    app.get(
+      '/fans/goto',
+      {
+        preValidation: requireRole('owner', 'operator'),
+        config: { rateLimit: { max: FAN_GOTO_PER_MINUTE, timeWindow: '1 minute' } },
+        schema: { querystring: FanGotoQuerySchema, response: { 200: FanGotoPageSchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const userId = UserIdSchema.parse(user.id);
+        const followed =
+          user.role === 'owner'
+            ? await allCreatorIds()
+            : user.creatorIds.map((id) => CreatorIdSchema.parse(id));
+        const at = now();
+        const items: FanGotoItem[] = [];
+        let total = 0;
+        let readable = user.role === 'owner';
+        for (const creatorId of followed) {
+          const found = await reader.read(
+            creatorId,
+            userId,
+            FanListQuerySchema.parse({ creatorId, q: request.query.q, limit: FAN_GOTO_PER_CREATOR }),
+            at,
+          );
+          if (found === null) continue;
+          readable = true;
+          total += found.total;
+          for (const item of found.items)
+            items.push({
+              fanId: item.fanId,
+              displayName: item.displayName,
+              creatorId,
+              conversationId: item.conversationId,
+              waitingSince: item.waitingSince,
+              states: item.states,
+            });
+        }
+        if (!readable) throw new CreatorForbidden();
+        return { items, total };
       },
     );
     app.get(

@@ -77,14 +77,22 @@ const holdPosts = (): void => {
   });
 };
 
-function serve(): Call[] {
+/** The bodies of the POSTs, by URL, for the tests that read them. */
+let bodies: { readonly url: string; readonly body: unknown }[] = [];
+
+function serve(page: unknown = PAGE): Call[] {
   const calls: Call[] = [];
+  bodies = [];
   gate = Promise.resolve();
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
       calls.push({ url, method: init?.method ?? 'GET' });
-      if (url.startsWith('/v1/fans?')) return Promise.resolve(new Response(JSON.stringify(PAGE)));
+      if (typeof init?.body === 'string') {
+        const body: unknown = JSON.parse(init.body);
+        bodies.push({ url, body });
+      }
+      if (url.startsWith('/v1/fans?')) return Promise.resolve(new Response(JSON.stringify(page)));
       if (init?.method === 'POST') return gate.then(() => new Response(null, { status: 204 }));
       return Promise.resolve(new Response('{}', { status: 404 }));
     }),
@@ -165,6 +173,37 @@ describe('Créatrices › Fans (écran des fans, maquette du 27/11)', () => {
     await waitFor(() => {
       expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
     });
+  });
+
+  it('keeps each cut’s « Annuler »: a second cut never takes the first one’s away (L08-C04)', async () => {
+    const LUC_CONVERSATION = '0192f3a0-0000-7000-8000-0000000000d4';
+    serve({
+      ...PAGE,
+      items: [...PAGE.items, fan(4, 'luc', { conversationId: LUC_CONVERSATION })],
+      total: 4,
+    });
+    renderSheet();
+    fireEvent.click(
+      within(await lineOf('tom_bzh')).getByRole('switch', { name: 'Lyah répond à tom_bzh : la couper' }),
+    );
+    await screen.findByText('Lyah coupée sur tom_bzh.');
+    fireEvent.click(
+      within(await lineOf('luc')).getByRole('switch', { name: 'Lyah répond à luc : la couper' }),
+    );
+    await screen.findByText('Lyah coupée sur luc.');
+    // Both islands stay, each with its own « Annuler ».
+    expect(screen.getByText('Lyah coupée sur tom_bzh.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler la coupure sur tom_bzh' }));
+    await waitFor(() => {
+      expect(bodies).toContainEqual({
+        url: `/v1/conversations/${TOM_CONVERSATION}/release?creatorId=${LEA}`,
+        body: {},
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Lyah coupée sur tom_bzh.')).toBeNull();
+    });
+    expect(screen.getByRole('button', { name: 'Annuler la coupure sur luc' })).toBeDefined();
   });
 
   it('gives back with the capsule a fan a member holds, and locks the one the code cut', async () => {

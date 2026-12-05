@@ -71,6 +71,7 @@ import {
   ValidateShiftReportsResultSchema,
   type UserId,
   type UserRole,
+  VatSampleSchema,
 } from '@impera/contracts';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -622,6 +623,20 @@ export function createSchedulingRoutes(
       (request) => reports.reject(actorOf(request), request.params.shiftReportId, request.body),
     );
 
+    // « Vu », « Réglé » on a report's incident (recette L08-A01): as on a mini feedback's, said once.
+    app.post(
+      '/scheduling/shift-reports/:shiftReportId/incident',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          params: ReportParamsSchema,
+          body: ShiftIncidentStepBodySchema,
+          response: { 200: ShiftReportSchema },
+        },
+      },
+      (request) => reports.stepIncident(actorOf(request), request.params.shiftReportId, request.body.step),
+    );
+
     // The threshold of a report against the platform (ADR 0073 § 3): read by the agency, set by the owner. A report in
     // it validates itself into pay: set like the pay rules, with the password and the code (EQ-15).
     app.get(
@@ -675,6 +690,20 @@ export function createSchedulingRoutes(
       '/team/pay-rules',
       { preValidation: ownerOrMember, schema: { response: { 200: AccountPayRulesListSchema } } },
       (request) => payRules.list(userOf(request)),
+    );
+
+    // The sample of the read VAT (L01-16): read by the agency, set by the owner. A line of « À faire », not a rate pay
+    // reads: no password asked again.
+    app.get(
+      '/scheduling/vat-sample',
+      { preValidation: ownerOrMember, schema: { response: { 200: VatSampleSchema } } },
+      (request) => payRules.vatSample(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/vat-sample',
+      { preValidation: owner, schema: { body: VatSampleSchema, response: { 200: VatSampleSchema } } },
+      (request) => payRules.saveVatSample(actorOf(request), request.body),
     );
 
     // 200 when the same rules were already recorded: a retry of the panel records them once.

@@ -20,7 +20,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
   'modules/content-drops': 15,
   'modules/contractors': 6,
-  'modules/conversations': 1,
+  // +1 for `conversation.release_age_cleared` (recette L02-21): the job hands back, each minute and for no creator, a
+  // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
+  'modules/conversations': 2,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
   'modules/creator-messages': 1,
@@ -73,7 +75,11 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // -1 on 27/11/2026 (ADR 0176): no « mot de passe oublié » asked from the sign-in page.
   // +1 on 04/12/2026 (grande recette): the worker deletes a keyed run Graphile superseded then saw fail, in Graphile's
   // tables, closed to the app role, as the purge of the jobs given up on (`purgeSupersededJobs`).
-  root: 55,
+  // +8 on 04/12/2026 (ADR 0187, « Voir comme »): the views and their length live in tables closed to the app role
+  // (`view_as_sessions`, `view_as_settings`, SELECT/INSERT/column UPDATE only): opening, leaving, the reader that
+  // applies the rule at each request, the job that closes those past their time, the owner's setting, and the reads
+  // of the viewer's and the member's accounts that the rule compares, across the agency by nature.
+  root: 63,
   scripts: 1,
   // -2 on 27/11/2026 (ADR 0176): no sales nor alerts wired to Telegram.
   wiring: 5,

@@ -20,6 +20,8 @@ export type AgentModeView =
       readonly creatorName: string;
       /** Her id: the pill reads what runs for her on her card (recette 27/11, PRO-15). */
       readonly creatorId: string;
+      /** Her sales of today read in Reveal's register, or null when it is not linked: Lyah's face smiles at a new one. */
+      readonly salesToday: number | null;
     }
   | { readonly source: 'loading' | 'unavailable' | 'empty' };
 
@@ -53,6 +55,7 @@ export function useAgentMode(shown: string | null = null): AgentModeView {
       stalled,
       creatorName: live.data.creator.name,
       creatorId: live.data.creator.id,
+      salesToday: live.data.revealSales?.totals.sales ?? null,
     };
   }
   // The pill never asks for one creator and no other (`exact`): `missing` cannot come back here.

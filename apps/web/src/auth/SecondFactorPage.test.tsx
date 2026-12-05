@@ -89,8 +89,11 @@ describe('SecondFactorPage', () => {
     fireEvent.submit(code.closest('form') ?? document.body);
     const list = await screen.findByLabelText('Codes de secours');
     expect(list.querySelectorAll('li')).toHaveLength(10);
-    // Until they are said kept, leaving asks first and Sécurité will say so (recette COUV-08).
-    expect(codesUnconfirmed()).toBe(true);
+    // Until they are said kept, leaving asks first and Sécurité will say so (recette COUV-08). The mark is set by an
+    // effect, which a busy runner may run after the list is painted: wait for it rather than read it at once.
+    await waitFor(() => {
+      expect(codesUnconfirmed()).toBe(true);
+    });
     const leave = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(leave);
     expect(leave.defaultPrevented).toBe(true);

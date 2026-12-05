@@ -113,7 +113,8 @@ function serve(): void {
   );
 }
 
-function renderPage(user: Me, initial = '/paie/primes-malus'): void {
+/** The quinzaine these tests read, chosen as the tabs carry it: what opens without a choice is tested on its own. */
+function renderPage(user: Me, initial = `/paie/primes-malus?quinzaine=${NOV1}`): void {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -237,6 +238,26 @@ describe('Paie › Primes et malus', () => {
     expect(add.className).toContain('nv-btn--neon');
     expect(add.closest('.nv-panel')?.querySelector('h2')?.textContent).toBe('Saisies');
     expect(document.querySelector('.nv-page__actions')?.textContent).not.toContain('Ajouter');
+  });
+
+  it('opens, without a choice, on the quinzaine Quinzaine opens on: an ended one left to validate (recette L05-098)', async () => {
+    periods[OCT2] = periodOf(OCT2, [statementOf(THEO, OCT2)]);
+    renderPage(OWNER, '/paie/primes-malus');
+    await vi.waitFor(() => {
+      const asked = vi
+        .mocked(fetch)
+        .mock.calls.map(
+          ([input]) =>
+            new URL(
+              typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+              'http://localhost',
+            ),
+        )
+        .filter((url) => url.pathname === '/v1/payroll/entries')
+        .map((url) => url.searchParams.get('period'));
+      expect(asked).toContain(OCT2);
+      expect(asked).not.toContain(NOV1);
+    });
   });
 
   it('carries the quinzaine on screen to every tab of Paie (recette visuelle 16/11, GES-02)', async () => {

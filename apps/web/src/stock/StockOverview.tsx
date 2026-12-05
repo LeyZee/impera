@@ -16,6 +16,7 @@ import {
   headlineOf,
   mediaCountOf,
   paceOf,
+  paceSet,
   platformsOf,
   unitsOf,
 } from './model';
@@ -205,7 +206,9 @@ function Overview({
                 {!platform.open
                   ? `pas encore ouvert à ${creatorName} : ses tuiles arrivent avec le branchement`
                   : platform.days === null
-                    ? 'en bonus'
+                    ? paceSet(stock)
+                      ? 'en bonus'
+                      : 'rythme à régler'
                     : platform.days >= 14
                       ? 'tient plus de deux semaines'
                       : `tient ${daysLabel(platform.days)}`}
@@ -217,6 +220,7 @@ function Overview({
                   key={one.category}
                   category={one}
                   awaited={platform.open}
+                  paced={paceSet(stock)}
                   onOpen={() => {
                     onOpen({ kind: 'category', category: one.category });
                   }}
@@ -289,11 +293,14 @@ function Inside({ stock }: { stock: ContentStock }): JSX.Element {
 function CategoryCard({
   category,
   awaited,
+  paced,
   onOpen,
 }: {
   category: StockCategory;
   /** False while her platform is not open: nothing is expected, nothing is lacking. */
   awaited: boolean;
+  /** False while her rhythm asks nothing at all: nothing can be said lacking, nor « Rien » (recette L02-11). */
+  paced: boolean;
   onOpen: () => void;
 }): JSX.Element {
   const fill = fillOf(category);
@@ -324,7 +331,7 @@ function CategoryCard({
           <h4 id={`st-c-${category.category}`} className="st-card__name">
             {STOCK_NAMES[category.category]}
           </h4>
-          <span className="st-card__pace">{paceOf(category)}</span>
+          <span className="st-card__pace">{paceOf(category, paced)}</span>
         </div>
       </header>
       <p className="st-card__use">{STOCK_USES[category.category]}</p>
@@ -341,7 +348,7 @@ function CategoryCard({
         <div>
           <dt>Manque</dt>
           <dd className="nv-num" data-tone={awaited && category.lacking > 0 ? 'warn' : undefined}>
-            {!awaited || category.lacking === 0 ? 'Rien' : category.lacking}
+            {!paced ? '—' : !awaited || category.lacking === 0 ? 'Rien' : category.lacking}
           </dd>
         </div>
       </dl>

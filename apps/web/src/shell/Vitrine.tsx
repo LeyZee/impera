@@ -1,0 +1,174 @@
+import { useState, type JSX } from 'react';
+
+import { AppearanceChoice } from './AppearanceChoice';
+import { EditorBar, type EditorState } from './EditorBar';
+import { Empty } from './Empty';
+import { Icon } from './Icon';
+import { NotFoundPage } from './NotFoundPage';
+import { ICONS, type IconName } from './icons';
+
+import './vitrine.css';
+
+const isIconName = (name: string): name is IconName => name in ICONS;
+
+const STATES: readonly EditorState[] = ['saved', 'dirty', 'saving', 'error'];
+const TEXT_SIZES = ['metric', 'title-1', 'title-2', 'headline', 'body', 'footnote', 'caption'] as const;
+const STATUSES = ['sent', 'pending', 'human', 'error', 'sale'] as const;
+const TONES = ['danger', 'warning', 'success', 'info'] as const;
+
+/**
+ * The showcase of the design system's bricks (Nuit pro, ADR 0179): every brick in its states, Nuit and Jour, at every
+ * width. A page for whoever builds a screen, in development only; in production it is not there.
+ */
+export function Vitrine(): JSX.Element {
+  const [title, setTitle] = useState('Sexto du soir');
+  const [on, setOn] = useState(true);
+  if (!import.meta.env.DEV) return <NotFoundPage />;
+  return (
+    <div className="dsv-page">
+      <h1 className="dsv-h1">Vitrine du design system</h1>
+
+      <section className="dsv-band" aria-labelledby="dsv-text">
+        <h2 id="dsv-text" className="nv-h2">
+          Texte : 7 tailles
+        </h2>
+        {TEXT_SIZES.map((size) => (
+          <p key={size} className="dsv-sample" data-size={size}>
+            {size} · Ce soir, Lina a vendu 3 scripts
+          </p>
+        ))}
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-tones">
+        <h2 id="dsv-tones" className="nv-h2">
+          Couleur : un sens chacune
+        </h2>
+        <div className="dsv-row">
+          {TONES.map((tone) => (
+            <span key={tone} className="dsv-tone" data-tone={tone}>
+              {tone}
+            </span>
+          ))}
+        </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-buttons">
+        <h2 id="dsv-buttons" className="nv-h2">
+          Boutons
+        </h2>
+        <div className="dsv-row">
+          <button type="button" className="nv-btn nv-btn--neon">
+            Action principale
+          </button>
+          <button type="button" className="nv-btn">
+            Secondaire
+          </button>
+          <button type="button" className="nv-btn nv-btn--plain">
+            Discret
+          </button>
+          <button type="button" className="nv-btn" disabled>
+            Indisponible
+          </button>
+        </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-editor">
+        <h2 id="dsv-editor" className="nv-h2">
+          Barre d'éditeur
+        </h2>
+        {STATES.map((state) => (
+          <div key={state} className="dsv-frame">
+            <EditorBar
+              title={title}
+              titleLabel="Nom de la structure"
+              onRename={setTitle}
+              back={
+                <button type="button" className="nv-btn nv-btn--plain" aria-label="Retour">
+                  <Icon name="back" />
+                </button>
+              }
+              state={state}
+              actions={
+                <button type="button" className="nv-btn nv-btn--neon">
+                  Enregistrer
+                </button>
+              }
+            />
+          </div>
+        ))}
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-controls">
+        <h2 id="dsv-controls" className="nv-h2">
+          Contrôles
+        </h2>
+        <div className="dsv-frame dsv-frame--pad">
+          <AppearanceChoice />
+          <label className="dsv-row">
+            <input
+              type="checkbox"
+              role="switch"
+              className="nv-switch"
+              checked={on}
+              onChange={(event) => {
+                setOn(event.target.checked);
+              }}
+            />
+            Interrupteur {on ? 'allumé' : 'éteint'}
+          </label>
+          <label className="nv-field">
+            <span className="nv-field__label">Champ</span>
+            <input className="nv-field__control" defaultValue="Texte saisi" />
+          </label>
+          <div className="dsv-row">
+            {STATUSES.map((status) => (
+              <span key={status} className={`nv-status nv-status--${status}`}>
+                <span className="nv-status__dot" aria-hidden="true" />
+                {status}
+              </span>
+            ))}
+          </div>
+          <div className="nv-tags">
+            <span className="nv-tag">Étiquette</span>
+            <span className="nv-tag nv-tag--tint">Teintée</span>
+            <span className="nv-tag nv-tag--inferred">Déduite</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-empty">
+        <h2 id="dsv-empty" className="nv-h2">
+          État vide
+        </h2>
+        <div className="dsv-frame">
+          <Empty
+            icon="photo"
+            action={
+              <button type="button" className="nv-btn">
+                Déposer un média
+              </button>
+            }
+          >
+            Aucun média cette semaine. Dépose le premier pour remplir le coffre.
+          </Empty>
+        </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-icons">
+        <h2 id="dsv-icons" className="nv-h2">
+          Dictionnaire d'icônes
+        </h2>
+        <ul className="dsv-icons">
+          {Object.keys(ICONS)
+            .filter(isIconName)
+            .map((name) => (
+              <li key={name} className="dsv-icon">
+                <Icon name={name} size={20} />
+                <code>{name}</code>
+              </li>
+            ))}
+        </ul>
+      </section>
+    </div>
+  );
+}

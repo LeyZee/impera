@@ -177,6 +177,24 @@ export function fanNotesOf(
 const lastInboundKey = (conversation: Conversation): number => conversation.lastInboundAt?.getTime() ?? 0;
 
 /**
+ * The key of the draft answering his last message: one per message, so a replay writes none. Under the lock, in
+ * `pending`, a draft already under that key was closed without answering him (a cut undone, recette L08-C04; a switch
+ * that stopped it, MOT-03): the answer written again takes the next key, never the closed one's.
+ */
+async function respondKey(
+  tx: Transaction,
+  conversationId: ConversationId,
+  lastInbound: number,
+): Promise<string> {
+  const base = `respond:${conversationId}:${String(lastInbound)}`;
+  if (!(await tx.drafts.existsWithKey(base))) return base;
+  for (let attempt = 2; ; attempt += 1) {
+    const key = `${base}:${String(attempt)}`;
+    if (!(await tx.drafts.existsWithKey(key))) return key;
+  }
+}
+
+/**
  * Journals the engine's desire score with the result it came with (P3-12). The engine gives one only when the score
  * moved from the stored one cooled down to now: otherwise nothing is written, not even its time, so that it keeps
  * cooling from its last computation, the projection is the last `desire_scored`, and a rebuild finds it exactly.
@@ -708,7 +726,7 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
           id: draftId,
           conversationId: conversation.id,
           // One draft per fan message answered: a replay with the same last message cannot write a second one.
-          idempotencyKey: `respond:${conversation.id}:${String(read.lastInbound)}`,
+          idempotencyKey: await respondKey(tx, conversation.id, read.lastInbound),
           createdAt: meta.at,
           bubbles: result.bubbles,
           softViolations: result.softViolations,

@@ -109,6 +109,9 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   two_factor: ['delete'],
   user: ['insert', 'update'],
   verification: ['delete'],
+  // Plus the end of a view and the minutes of the setting: column rights, not the tables'.
+  view_as_sessions: ['insert'],
+  view_as_settings: ['insert'],
   worker_heartbeats: ['insert', 'update', 'delete'],
 };
 

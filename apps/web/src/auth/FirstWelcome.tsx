@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { railKindOf, type Me } from '@impera/contracts';
 import { useQuery } from '@tanstack/react-query';
 import type { JSX, ReactNode } from 'react';
 
@@ -6,7 +6,8 @@ import { PublicBrand } from './PublicBrand';
 import './first-welcome.css';
 
 import { useCreators } from '@/creators/api';
-import { isStandalone } from '@/pwa/install';
+import { isStandalone, platformOf } from '@/pwa/install';
+import { pushState } from '@/pwa/push';
 import { useMyShifts } from '@/scheduling/api';
 import { swapShiftLine } from '@/scheduling/model';
 import { readerZone } from '@/scheduling/time';
@@ -22,14 +23,26 @@ import { fetchOwnPasskeys } from '@/security/api';
 export type WelcomeRole = 'creator' | 'chatter' | 'manager';
 
 /**
- * Who gets a welcome: the owner sets the agency up himself and has none; a member who is not at work (suspended, gone)
- * none either, his Aujourd'hui says why (recette 04/12, L03-29).
+ * Who gets a welcome, and which: the one of the menu the account has (recette 04/12, L07-09). A manager on leave has
+ * the chatter's menu, so the chatter's welcome; an agency account without a team record is no role of its own
+ * (Charles, 04/12/2026) and gets the chatter's too. The owner sets the agency up himself and has none; a member who is
+ * not at work (suspended, gone) none either, his Aujourd'hui says why (recette 04/12, L03-29).
  */
 export function welcomeRoleOf(user: Me): WelcomeRole | null {
-  if (user.role === 'creator') return 'creator';
-  if (user.role !== 'operator') return null;
+  const kind = railKindOf(user);
+  if (kind === 'owner') return null;
+  if (kind === 'creator') return 'creator';
   if (user.team?.status === 'suspended' || user.team?.status === 'left') return null;
-  return user.team?.role === 'manager' ? 'manager' : 'chatter';
+  return kind === 'manager' ? 'manager' : 'chatter';
+}
+
+/**
+ * The address she opened before the welcome came in its place (recette L08-B08: a notification's link), so that its
+ * last button resumes it; `null` for the app's root, where each role's own home is the place to go.
+ */
+export function askedAddress(location: Pick<Location, 'pathname' | 'search' | 'hash'>): string | null {
+  if (location.pathname === '' || location.pathname === '/') return null;
+  return `${location.pathname}${location.search}${location.hash}`;
 }
 
 const firstNameOf = (user: Me): string => user.name.trim().split(/\s+/u)[0] ?? '';
@@ -37,10 +50,13 @@ const firstNameOf = (user: Me): string => user.name.trim().split(/\s+/u)[0] ?? '
 export function FirstWelcome({
   user,
   role,
+  asked = null,
   onGo,
 }: {
   user: Me;
   role: WelcomeRole;
+  /** The address she opened, resumed by the last button (`askedAddress`); `null` goes to her home. */
+  asked?: string | null;
   /** Leaves the welcome for this page of the app. */
   onGo: (to: string) => void;
 }): JSX.Element {
@@ -50,11 +66,11 @@ export function FirstWelcome({
       <section className="nv-plate nv-plate--pad fw__card" aria-labelledby="fw-title">
         <PublicBrand page="Bienvenue" />
         {role === 'creator' ? (
-          <CreatorWelcome name={name} onGo={onGo} />
+          <CreatorWelcome name={name} asked={asked} onGo={onGo} />
         ) : role === 'chatter' ? (
-          <ChatterWelcome name={name} onGo={onGo} />
+          <ChatterWelcome name={name} asked={asked} onGo={onGo} />
         ) : (
-          <ManagerWelcome name={name} user={user} onGo={onGo} />
+          <ManagerWelcome name={name} user={user} asked={asked} onGo={onGo} />
         )}
       </section>
     </main>
@@ -130,11 +146,23 @@ function Step({
   );
 }
 
-function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => void }): JSX.Element {
+function CreatorWelcome({
+  name,
+  asked,
+  onGo,
+}: {
+  name: string;
+  asked: string | null;
+  onGo: (to: string) => void;
+}): JSX.Element {
   // A key added just before (the offer after the backup codes) shows as done; a read that fails offers it again.
   const keys = useQuery({ queryKey: ['passkeys', 'own'], queryFn: fetchOwnPasskeys, retry: false });
   const hasKey = (keys.data?.length ?? 0) > 0;
   const installed = isStandalone();
+  // Her notifications, read from this browser: « Activées » once on, as the two steps above say theirs (L04-13).
+  const push = useQuery({ queryKey: ['push', 'state'], queryFn: pushState, retry: false });
+  // A computer has no Face ID nor home screen: its words say what it has (recette L04-13).
+  const phone = platformOf(navigator.userAgent, navigator.maxTouchPoints) !== 'other';
   return (
     <>
       <Hello
@@ -145,8 +173,12 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={1}
           next={!hasKey}
-          title="Connexion avec Face ID"
-          text="Un geste suffit pour entrer, sans mot de passe ni code."
+          title={phone ? 'Connexion avec Face ID' : 'Connexion avec une clé d’accès'}
+          text={
+            phone
+              ? 'Un geste suffit pour entrer, sans mot de passe ni code.'
+              : 'Touch ID, Windows Hello ou ton téléphone : un geste suffit, sans mot de passe ni code.'
+          }
           action="Activer"
           done={hasKey ? 'Activée' : null}
           onClick={() => {
@@ -158,8 +190,12 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
         <Step
           n={2}
           next={hasKey && !installed}
-          title="Mets Impera sur ton écran d’accueil"
-          text="Elle s’ouvre comme une app, en plein écran."
+          title={phone ? 'Mets Impera sur ton écran d’accueil' : 'Installe Impera sur ton ordinateur'}
+          text={
+            phone
+              ? 'Elle s’ouvre comme une app, en plein écran.'
+              : 'Elle s’ouvre comme une app, dans sa fenêtre.'
+          }
           action="Me montrer"
           done={installed ? 'Faite' : null}
           onClick={() => {
@@ -172,6 +208,7 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           title="Active les notifications"
           text="Tu sais tout de suite quand l’agence te demande un contenu, ou qu’un fan achète."
           action="Activer"
+          done={push.data === 'on' ? 'Activées' : null}
           onClick={() => {
             onGo('/notifications');
           }}
@@ -186,18 +223,27 @@ function CreatorWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           type="button"
           className="nv-btn nv-btn--soft"
           onClick={() => {
-            onGo('/aujourdhui');
+            onGo(asked ?? '/aujourdhui');
           }}
         >
-          Voir ma journée
+          {asked === null ? 'Voir ma journée' : 'Continuer'}
         </button>
-        <p className="fw__note">Ce qui n’est pas fait t’attendra dans Moi › Préférences.</p>
+        {/* Face ID lives in Moi › Sécurité, the notifications in Moi › Préférences: « dans Moi » says both (L04-13). */}
+        <p className="fw__note">Ce qui n’est pas fait t’attendra dans Moi.</p>
       </div>
     </>
   );
 }
 
-function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => void }): JSX.Element {
+function ChatterWelcome({
+  name,
+  asked,
+  onGo,
+}: {
+  name: string;
+  asked: string | null;
+  onGo: (to: string) => void;
+}): JSX.Element {
   const shifts = useMyShifts().data;
   const first = shifts?.current ?? shifts?.next ?? null;
   return (
@@ -239,8 +285,11 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
       </ol>
       {first === null ? null : (
         <p className="nv-note fw__info nv-enter" style={{ '--nv-i': 4 }}>
-          Ton premier shift :{' '}
-          <b>{swapShiftLine(first.startsAt, first.endsAt, first.creatorName, readerZone())}</b>
+          {/* Never « premier »: the account may already have shifts behind it (recette L05-171). */}
+          {shifts?.current === null || shifts?.current === undefined
+            ? 'Ton prochain shift'
+            : 'Ton shift en cours'}{' '}
+          : <b>{swapShiftLine(first.startsAt, first.endsAt, first.creatorName, readerZone())}</b>
         </p>
       )}
       <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
@@ -257,7 +306,7 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm fw__later"
           onClick={() => {
-            onGo('/');
+            onGo(asked ?? '/');
           }}
         >
           Plus tard
@@ -271,10 +320,12 @@ function ChatterWelcome({ name, onGo }: { name: string; onGo: (to: string) => vo
 function ManagerWelcome({
   name,
   user,
+  asked,
   onGo,
 }: {
   name: string;
   user: Me;
+  asked: string | null;
   onGo: (to: string) => void;
 }): JSX.Element {
   const mine = new Set<string>(user.creatorIds);
@@ -346,10 +397,10 @@ function ManagerWelcome({
           type="button"
           className="nv-btn nv-btn--neon"
           onClick={() => {
-            onGo('/');
+            onGo(asked ?? '/');
           }}
         >
-          Ouvrir le Dashboard
+          {asked === null ? 'Ouvrir le Dashboard' : 'Continuer'}
         </button>
         <p className="fw__note">
           L’extension t’attend dans « À faire » : elle sert aussi à reprendre une conversation.

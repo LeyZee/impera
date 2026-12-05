@@ -84,3 +84,7 @@ Négatives, à surveiller :
 - **Basculer le 1er décembre**, avec les règles d'aujourd'hui : novembre serait payé sur les rapports, ce que Charles n'a pas choisi.
 - **Basculer sans vérification** : contraire au § 8, Charles n'aurait pas vu le net concorder avant de payer.
 - **Vérifier seulement du 23 au 31 octobre** : une vérification sur une quinzaine incomplète n'est jamais propre, et l'accepter affaiblirait la garde pour tous les comptes.
+
+## Avenant du 04/12/2026 (recette L08-M03, choix de Charles)
+
+Un compte bot de Reveal relié à « Personne » (la proposition de l'import, ADR 0076 § 1) ne retient plus la bascule : la vérification le dit en simple avis. Seul un bot relié à un membre la retient, puisque ses ventes paieraient une commission à ce membre. Les rapports gardés d'avant, sans cette précision, comptent comme un bot relié à un membre.

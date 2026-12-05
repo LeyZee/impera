@@ -253,13 +253,14 @@ export function noteText(
       // A bot linked to a member is the worse case: the agent's sales would pay that member a commission. The link
       // is the one the report saw (a kept report is read again later), named after the member it points to now.
       const row = reported.find((one) => one.platformChatterId === note.platformChatterId);
-      const linkedTo = row === undefined ? (chatter?.link?.kind ?? null) : row.link;
+      const linkedTo = note.linkedTo ?? (row === undefined ? (chatter?.link?.kind ?? null) : row.link);
       if (linkedTo === 'member') {
         const member = chatter?.link?.kind === 'member' ? memberName(chatter.link.memberId) : null;
         const whom = member === null ? 'un membre' : `« ${member} »`;
-        return `Le compte « ${name} », celui de Lyah, est relié à ${whom} : ses ventes lui compteraient. Relie-le à Lyah dans « Équipe ${platform} ».`;
+        return `Le compte « ${name} », celui de Lyah, est relié à ${whom} : ses ventes lui compteraient, et la bascule est refusée tant qu’il l’est. Relie-le à Lyah ou à personne dans « Équipe ${platform} ».`;
       }
-      return `Le compte « ${name} », celui de Lyah, n’est relié à personne : ses ventes ne compteraient pour personne. Relie-le à Lyah dans « Équipe ${platform} ».`;
+      // Linked to nobody: a notice, the switch stays open (Charles, 04/12/2026, recette L08-M03).
+      return `Le compte « ${name} », celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans « Équipe ${platform} ».`;
     }
     case 'export_unknown_model':
       return `L’export nomme « ${note.model} », qui n’est ni un identifiant ni un pseudo de modèle de ${platform} : ses lignes sont laissées de côté.`;

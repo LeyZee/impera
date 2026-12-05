@@ -26,6 +26,7 @@ const me = (over: Partial<Me>): Me => ({
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
   ...over,
 });
 

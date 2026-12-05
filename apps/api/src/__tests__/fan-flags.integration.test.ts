@@ -23,6 +23,7 @@ import { buildServer, type Server } from '../server';
 import { testConfig } from './support/config';
 import { activateDemoPersona } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -91,6 +92,8 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [anna] })
       .where(eq(schema.user.id, operatorId));
+    // An active manager of Anna: an account with no team record reads no creator (Charles, 04/12/2026).
+    await giveTeamPlace(test.admin.db, operatorId);
     const { userId: creatorUserId } = await createOwner(app.auth, app.db.db, CREATOR);
     await test.admin.db
       .update(schema.user)
@@ -111,11 +114,11 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
     expect((await server.inject({ method: 'GET', url: url(fan, anna) })).statusCode).toBe(401);
     const read = await get(operator);
     expect(read.statusCode).toBe(200);
-    expect(read.json()).toEqual({ fanId: fan, flags: {}, mayConfirmDisputedAge: false });
+    expect(read.json()).toEqual({ fanId: fan, flags: {}, mayConfirmDisputedAge: true });
     expect((await get(owner)).json()).toMatchObject({ mayConfirmDisputedAge: true });
   });
 
-  it('lets a chatter set and lift a limit, authored by the session, once per change', async () => {
+  it('lets a member of hers set and lift a limit, authored by the session, once per change', async () => {
     const frozen = await put(operator, {
       flag: 'salesFrozen',
       set: true,
@@ -127,7 +130,7 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
     expect(frozen.json()).toEqual({
       fanId: fan,
       flags: { salesFrozen: { reason: 'distress', since } },
-      mayConfirmDisputedAge: false,
+      mayConfirmDisputedAge: true,
     });
     // The same freeze again keeps its start and writes nothing.
     expect(
@@ -135,7 +138,7 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
     ).toEqual({
       fanId: fan,
       flags: { salesFrozen: { reason: 'distress', since } },
-      mayConfirmDisputedAge: false,
+      mayConfirmDisputedAge: true,
     });
     expect((await put(owner, { flag: 'spendingLimitMinor', set: true, limitMinor: 5000 })).statusCode).toBe(
       200,
@@ -306,11 +309,7 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
     expect(disputed.json<{ flags: object }>().flags).toHaveProperty('ageDisputed');
     const reason = 'Pièce d’identité vue en appel vidéo';
 
-    // A chatter cannot lift it, even with a reason; nothing is written.
-    const refused = await put(operator, { flag: 'ageConfirmedAt', set: true, reason });
-    expect(refused.statusCode).toBe(403);
-    expect(refused.json()).toMatchObject({ error: { code: 'age_dispute_forbidden' } });
-    // Nor lift the dispute alone to confirm him after: the request is refused, nothing is written.
+    // Nobody lifts the dispute alone to confirm him after: the request is refused, nothing is written.
     const clearedBefore = (await eventsOf('fan_flag_cleared')).length;
     const lifted = await put(operator, { flag: 'ageDisputed', set: false, reason });
     expect(lifted.statusCode).toBe(400);
@@ -323,17 +322,6 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
     expect((await get(owner)).json<{ flags: object }>().flags).toHaveProperty('ageDisputed');
 
     // An active manager may, with a reason (the database says, never the caller).
-    await test.admin.db.insert(schema.teamMembers).values({
-      id: newId(TeamMemberIdSchema),
-      userId: operatorId,
-      teamRole: 'manager',
-      firstName: 'Prénom',
-      lastName: 'Inventé',
-      displayName: 'Manager',
-      country: 'MG',
-      timeZone: 'Indian/Antananarivo',
-      joinedOn: '2026-10-01',
-    });
     expect((await get(operator)).json()).toMatchObject({ mayConfirmDisputedAge: true });
     const confirmed = await put(operator, { flag: 'ageConfirmedAt', set: true, reason });
     expect(confirmed.statusCode).toBe(200);
@@ -344,7 +332,6 @@ describe('fan flags (GET and PUT /v1/fans/:id/flags) and lines to learn (GET /v1
     expect(byManager.map((e) => e.payload)).toContainEqual(
       expect.objectContaining({ flag: 'ageConfirmedAt', reason }),
     );
-    await test.admin.db.delete(schema.teamMembers).where(eq(schema.teamMembers.userId, operatorId));
   });
 
   it('lets a chatter read, never change, the limits of a fan routed to him, and no other fan (CHAT-03)', async () => {

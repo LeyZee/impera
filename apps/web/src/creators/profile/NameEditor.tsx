@@ -104,42 +104,47 @@ export function NameEditor({
   }
 
   const nameRefused = noLetter || problem === 'name_taken' || problem === 'invalid';
+  // The field is the form; the prompt and the buttons sit beside it: the prompt is a form of its own, and a form inside
+  // a form is dropped by the browser, its « Confirmer » then reloading the page (recette L08-D01).
   return (
-    <form
-      className="ps-stack"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <Field
-        label="Prénom ou pseudo"
-        id={`${id}-name`}
-        hint="Celui que lit toute l’équipe dans Impera. Son pseudo Reveal et sa persona ne changent pas."
+    <div className="ps-stack">
+      <form
+        id={`${id}-form`}
+        className="ps-stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
       >
-        <input
+        <Field
+          label="Prénom ou pseudo"
           id={`${id}-name`}
-          className="nv-glass nv-field__control ps-input"
-          value={name}
-          maxLength={80}
-          aria-invalid={nameRefused}
-          aria-describedby={noLetter ? `${id}-no-letter` : undefined}
-          onChange={(event) => {
-            setName(event.target.value);
-            setProblem(null);
-          }}
-        />
-      </Field>
-      {noLetter ? (
-        <p className="ps-error" id={`${id}-no-letter`}>
-          Le nom doit contenir au moins une lettre.
-        </p>
-      ) : null}
-      {problem === null ? null : (
-        <p className="ps-error" role="alert">
-          {PROBLEMS[problem]}
-        </p>
-      )}
+          hint="Celui que lit toute l’équipe dans Impera. Son pseudo Reveal et sa persona ne changent pas."
+        >
+          <input
+            id={`${id}-name`}
+            className="nv-glass nv-field__control ps-input"
+            value={name}
+            maxLength={80}
+            aria-invalid={nameRefused}
+            aria-describedby={noLetter ? `${id}-no-letter` : undefined}
+            onChange={(event) => {
+              setName(event.target.value);
+              setProblem(null);
+            }}
+          />
+        </Field>
+        {noLetter ? (
+          <p className="ps-error" id={`${id}-no-letter`}>
+            Le nom doit contenir au moins une lettre.
+          </p>
+        ) : null}
+        {problem === null ? null : (
+          <p className="ps-error" role="alert">
+            {PROBLEMS[problem]}
+          </p>
+        )}
+      </form>
       {problem === 'expired' ? <SignInAgain /> : null}
       {reauth ? (
         <PasswordPrompt
@@ -168,6 +173,7 @@ export function NameEditor({
         </button>
         <button
           type="submit"
+          form={`${id}-form`}
           className="nv-btn nv-btn--soft nv-btn--sm"
           disabled={unchanged || noLetter || busy || reauth}
           aria-busy={busy}
@@ -175,6 +181,6 @@ export function NameEditor({
           {busy ? 'Enregistrement…' : 'Enregistrer le nom'}
         </button>
       </div>
-    </form>
+    </div>
   );
 }
