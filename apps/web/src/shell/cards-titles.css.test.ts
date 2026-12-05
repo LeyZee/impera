@@ -360,9 +360,10 @@ describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', 
     expect(found).toEqual([]);
   });
 
-  it('keep Playfair for the name Impera alone, never on a creator’s initial (COH-09)', () => {
+  it('keep Playfair for the name Impera and the creator’s medallion alone, never on another initial (COH-09)', () => {
     const found: string[] = [];
-    const named = new Set(['.nv-wordmark', '.nv-popup__brand', '.nv-rail__name']);
+    // The medallion of the Avatar brick: her initial in Playfair italic, as Charles validated it (04/12/2026).
+    const named = new Set(['.nv-wordmark', '.nv-popup__brand', '.nv-rail__name', '.avatar__initial']);
     for (const [path, css] of sheets) {
       for (const { selector, body } of rulesOf(css)) {
         if (body.includes('--nv-font-wordmark') && !named.has(selector)) found.push(`${path}: ${selector}`);

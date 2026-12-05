@@ -18,6 +18,7 @@ import {
   type PersonaSheet,
   type CreatorPlanned,
   type CreatorSummary,
+  type CreatorTint,
   type InvitationLinkErrorCode,
 } from '@impera/contracts';
 import { queryOptions, useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -206,6 +207,47 @@ export async function renameCreator(creatorId: string, displayName: string): Pro
   }
   if (response.status === 403) {
     return code === REAUTHENTICATION_ERROR_CODE ? { kind: 'reauth' } : { kind: 'forbidden' };
+  }
+  return { kind: 'failed' };
+}
+
+export type TintResult =
+  | { readonly kind: 'tinted'; readonly creator: CreatorSummary }
+  /** 403 `reauthentication_forbidden`: the sign-in is over 10 minutes old, the password is asked again. */
+  | { readonly kind: 'reauth' }
+  /** Any other 403: only the owner gives a creator her tint. */
+  | { readonly kind: 'forbidden' }
+  | { readonly kind: 'not_found' }
+  | { readonly kind: 'expired' }
+  | { readonly kind: 'failed' };
+
+/**
+ * `PATCH /v1/creators/:creatorId` with her tint (owner only, a recent sign-in): 1 to 8, or `null` for the neutral one.
+ * Only her tint changes. Answers her as stored.
+ */
+export async function tintCreator(creatorId: string, tint: CreatorTint | null): Promise<TintResult> {
+  let response: Response;
+  try {
+    response = await fetch(`/v1/creators/${encodeURIComponent(creatorId)}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ tint }),
+    });
+  } catch {
+    return { kind: 'failed' };
+  }
+  if (response.ok) {
+    const creator = CreatorSummarySchema.safeParse(await response.json().catch(() => null));
+    return creator.success ? { kind: 'tinted', creator: creator.data } : { kind: 'failed' };
+  }
+  if (response.status === 401) return { kind: 'expired' };
+  if (response.status === 404) return { kind: 'not_found' };
+  if (response.status === 403) {
+    const error = ApiErrorSchema.safeParse(await response.json().catch(() => null));
+    return error.data?.error.code === REAUTHENTICATION_ERROR_CODE
+      ? { kind: 'reauth' }
+      : { kind: 'forbidden' };
   }
   return { kind: 'failed' };
 }

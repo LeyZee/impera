@@ -1667,6 +1667,13 @@
       "when": 1796422566675,
       "tag": "0309_vat_min_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1796424474903,
+      "tag": "0310_creator_tint",
+      "breakpoints": true
     }
   ]
 }

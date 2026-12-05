@@ -494,7 +494,11 @@ export function CreatorsPage({
             </div>
           ) : null}
           <div id={accountCardId('profile')} className="cr-account__card">
-            <ProfileSection creatorId={current.id} creatorName={current.displayName} />
+            <ProfileSection
+              creatorId={current.id}
+              creatorName={current.displayName}
+              tint={current.tint ?? null}
+            />
           </div>
           <div id={accountCardId('telegram')} className="cr-account__card">
             <TelegramChannelSection creatorId={current.id} onDirty={setTelegramDirty} />
