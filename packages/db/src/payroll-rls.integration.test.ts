@@ -18,7 +18,7 @@ import {
 import { desc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { withAdmin, withMember } from './client';
+import { enterPayClosing, withAdmin, withMember } from './client';
 import * as s from './schema';
 import { createTestDb, type TestDb } from './test/test-db';
 
@@ -243,9 +243,14 @@ describe('commission statements (EQ-04): who reads and writes, and a past that n
         [lou, 'operator', 'chatter'],
       ] as const;
       for (const [userId, role, teamRole] of people) {
-        await tx
-          .insert(s.user)
-          .values({ id: userId, name: `Compte ${role}`, email: `${userId}@example.test`, role });
+        await tx.insert(s.user).values({
+          id: userId,
+          name: `Compte ${role}`,
+          email: `${userId}@example.test`,
+          role,
+          // Nora's team: the manager reaches its chatters' pay (payInReach).
+          creatorIds: teamRole === null ? [] : [nora.creatorId],
+        });
         if (teamRole === null) continue;
         const memberId = newId(TeamMemberIdSchema);
         memberOf.set(userId, memberId);
@@ -791,5 +796,74 @@ describe('commission statements (EQ-04): who reads and writes, and a past that n
       await admin((tx) => tx.delete(s.payPeriodBlocks).where(eq(s.payPeriodBlocks.period, '2025-11-16')));
       expect(await as(lea, (tx) => tx.select().from(s.payPeriodBlocks))).toHaveLength(0);
     });
+  });
+  it('gives an active manager the pay of the members in his reach only, never a colleague manager’s (0313)', async () => {
+    // A colleague manager of Nora and a chatter of another creator: invented.
+    const colleague = newId(UserIdSchema);
+    const elsewhere = newId(UserIdSchema);
+    await admin(async (tx) => {
+      for (const [userId, teamRole, creatorIds] of [
+        [colleague, 'manager', [nora.creatorId]],
+        [elsewhere, 'chatter', [newId(CreatorIdSchema)]],
+      ] as const) {
+        await tx.insert(s.user).values({
+          id: userId,
+          name: 'Compte inventé',
+          email: `${userId}@example.test`,
+          role: 'operator',
+          creatorIds: [...creatorIds],
+        });
+        const memberId = newId(TeamMemberIdSchema);
+        memberOf.set(userId, memberId);
+        await tx.insert(s.teamMembers).values({
+          id: memberId,
+          userId,
+          teamRole,
+          firstName: 'Prénom',
+          lastName: 'Inventé',
+          displayName: `Membre ${teamRole}`,
+          country: 'BJ',
+          timeZone: 'Africa/Porto-Novo',
+          joinedOn: '2025-08-01',
+        });
+      }
+    });
+    for (const userId of [colleague, elsewhere, lea]) {
+      await as(owner, (tx) => tx.insert(s.bonuses).values(bonusRow(owner, userId, '2025-11-16')));
+    }
+    const colleagueStatement = await draft(colleague, '2025-11-16');
+
+    const read = (reader: string) =>
+      as(reader, async (tx) => ({
+        bonuses: new Set((await tx.select().from(s.bonuses)).map((row) => row.memberId)),
+        statements: new Set((await tx.select().from(s.commissionStatements)).map((row) => row.id)),
+      }));
+    const seen = await read(manager);
+    expect(seen.bonuses.has(member(lea))).toBe(true);
+    expect([seen.bonuses.has(member(colleague)), seen.bonuses.has(member(elsewhere))]).toEqual([
+      false,
+      false,
+    ]);
+    expect(seen.statements.has(colleagueStatement)).toBe(false);
+    const owners = await read(owner);
+    expect([owners.bonuses.has(member(colleague)), owners.statements.has(colleagueStatement)]).toEqual([
+      true,
+      true,
+    ]);
+    // The colleague reads his own.
+    expect((await read(colleague)).statements.has(colleagueStatement)).toBe(true);
+
+    // Inside a validation's closing, the whole team's pay: the closing counts it (enterPayClosing).
+    const closing = (reader: string) =>
+      as(reader, async (tx) => {
+        await enterPayClosing(tx);
+        return new Set((await tx.select().from(s.bonuses)).map((row) => row.memberId));
+      });
+    expect(
+      [...(await closing(manager))].filter((id) => [member(colleague), member(elsewhere)].includes(id)),
+    ).toHaveLength(2);
+    // A chatter's session never gets more from it: the closing widens the agency scope only.
+    expect([...(await closing(lea))]).toEqual([member(lea)]);
+    expect((await read(manager)).bonuses.has(member(colleague))).toBe(false);
   });
 });

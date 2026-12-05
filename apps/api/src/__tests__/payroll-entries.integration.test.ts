@@ -467,11 +467,11 @@ describe('Équipe › Paie : primes, malus, ajustements et paiement (EQ-04, ADR 
       'Réservé au propriétaire',
     ]);
     expect(await audited('penalty.create')).toBe(before);
-    // The owner's penalty on a manager goes, and no other manager cancels it.
+    // The owner's penalty on a manager goes, and no other manager cancels it: he does not even read it (0313).
     const byOwner = await post('/payroll/penalties', team.owner, penalty);
     expect(byOwner.statusCode, byOwner.body).toBe(201);
     expect(team.refusal(await post(`/payroll/penalties/${penalty.id}/cancel`, monaCookie)).code).toBe(
-      'payroll_forbidden',
+      'penalty_not_found',
     );
     expect((await post(`/payroll/penalties/${penalty.id}/cancel`, team.owner)).statusCode).toBe(200);
   });

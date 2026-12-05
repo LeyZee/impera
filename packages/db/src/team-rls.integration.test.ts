@@ -52,9 +52,14 @@ describe('team tables (EQ-01): one policy per account, through withMember', () =
         [chatterB, 'operator', 'chatter'],
       ] as const;
       for (const [userId, role, teamRole] of people) {
-        await tx
-          .insert(s.user)
-          .values({ id: userId, name: `Compte ${role}`, email: `${userId}@example.test`, role });
+        await tx.insert(s.user).values({
+          id: userId,
+          name: `Compte ${role}`,
+          email: `${userId}@example.test`,
+          role,
+          // One invented creator for the team: the manager reaches the chatters' rates (payInReach).
+          creatorIds: teamRole === null ? [] : ['0192f3a0-0000-7000-8000-0000000000c1'],
+        });
         if (teamRole === null) continue;
         const memberId = newId(TeamMemberIdSchema);
         memberOf.set(userId, memberId);

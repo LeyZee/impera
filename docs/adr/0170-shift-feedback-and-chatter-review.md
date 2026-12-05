@@ -111,3 +111,15 @@ Décision de Charles (04/12/2026, 17 h 13), après le débat sur la méthode du 
 36. **Le feu vert du propriétaire.** L'échantillon n'est visible du chatteur qu'après la validation du propriétaire, qui peut retirer un point. Le reste du bilan, cartes de faute comprises, suit le § 12 sans attendre (choix de Charles sur carte, 04/12/2026).
 37. **Le coût** est estimé à quelques centimes par conversation tirée. Il est mesuré sur une conversation inventée avant le premier passage réel.
 38. **Les écrans** (l'échantillon dans « Mon bilan », la file à valider du propriétaire) attendent le feu vert du propriétaire sur maquette.
+
+## Précisions du 04/12/2026 : l'échantillon tel que le code le tient
+
+Décision de Charles (04/12, méthode § 10.18), maquette validée par Design puis par lui (« ok maquette échantillon »). Ces précisions disent comment le code (EQ-29) tient les §§ 33 à 38, après « ok maquette échantillon » et les relectures de Design et de Sécurité.
+
+39. **Ce que le code tient.**
+    - **Tirage par le code.** Chaque semaine, pour chaque chatteur et chaque créatrice, le code tire au hasard des conversations où il a écrit. Combien, et combien de messages attribués font qu'une conversation compte, sont des nombres de la méthode : le propriétaire les saisit dans un réglage, jamais écrits dans le dépôt (règle 8 bis). Tant qu'ils ne sont pas saisis, rien n'est tiré. Le code ne garde qu'une borne technique large. Le tirage est gardé avec sa graine, une fois par semaine ; le rejouer ne crée rien.
+    - **Lecture par l'agent.** Le module `agent` lit chaque conversation tirée en entier et rend, par conversation, ce qui est bien fait et ce qui est à revoir : le titre, ce que le fan a ressenti, une autre façon de faire en au plus trois messages, la culpabilisation signalée à part. Sa sortie est vérifiée par le contrat à la frontière ; ses mots sont des données, jamais du texte du dépôt.
+    - **Aucune faute comptée.** Un point de l'échantillon ne compte jamais au § 29. Quand il recoupe une remarque du bilan complet, il est montré comme « déjà dans ton bilan », jamais compté deux fois.
+    - **Le feu vert du propriétaire.** Le chatteur ne voit rien avant l'OK du propriétaire, qui valide depuis sa file « à valider » ou retire un point, avec une raison facultative que le chatteur ne voit jamais. Un point retiré peut être remis tant que l'échantillon attend. Une fois validé, plus rien ne change.
+    - **Expiration.** Un échantillon non validé ne part jamais seul : il expire quand l'échantillon suivant du même chatteur et de la même créatrice arrive, et seul le plus récent se valide.
+    - **Droits.** L'application ne crée jamais un échantillon ni un point ; le worker les écrit et ne les change jamais. Le chatteur ne lit que les siens, validés, sans les points retirés ni les raisons ; un manager n'en lit aucun. Les règles sont dans les politiques de la base (migration 0312, numéro provisoire).
