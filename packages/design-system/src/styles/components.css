@@ -4482,9 +4482,19 @@ button.nv-tile:focus-visible {
     padding: var(--nv-space-2) var(--nv-space-4);
   }
   .nv-editorbar__state {
-    padding-inline: var(--nv-space-2);
+    padding-inline: var(--nv-space-2) 0;
     font-size: var(--nv-text-caption);
     line-height: var(--nv-text-caption-leading);
+  }
+  /* The way back answers the title's line, not the middle of the two. */
+  .nv-editorbar__back {
+    align-self: start;
+  }
+  /* The state's word is read whole (« Pas enregistré » above all): the actions shrink to a small button. */
+  .nv-editorbar__actions .nv-btn {
+    height: 32px;
+    padding: 0 var(--nv-space-3);
+    font-size: var(--nv-text-footnote);
   }
 }
 
