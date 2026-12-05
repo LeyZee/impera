@@ -75,6 +75,17 @@ export function creatorReadsOnly() {
   ];
 }
 
+/**
+ * Who reads a member's pay row (avenant du 04/12/2026 à l'ADR 0023): the owner every one; an active manager his own and
+ * those of a member who is not a manager and whose account follows a creator of his own list (`payInReach`); a member his
+ * own. Another manager's pay is the owner's alone.
+ */
+export function readsMemberPay(memberId: PgColumn | SQL): SQL {
+  const user = sql`nullif(current_setting('app.user_id', true), '')`;
+  const scope = sql`nullif(current_setting('app.team_scope', true), '')`;
+  return sql`(${scope} = 'owner' or exists (select 1 from team_members m where m.id = ${memberId} and m.user_id = ${user}) or (${scope} = 'agency' and exists (select 1 from team_members m join "user" u on u.id = m.user_id where m.id = ${memberId} and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from "user" v where v.id = ${user}))))`;
+}
+
 /** What only the agency reads, even of her own creator (ADR 0042 § 2): drafts, guard traces, model calls. */
 export function closedToCreator() {
   return pgPolicy('creator_closed', { as: 'restrictive', for: 'all', using: notCreatorAccount });

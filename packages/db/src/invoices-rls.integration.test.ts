@@ -1797,10 +1797,42 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
       expect(all.has(memberId)).toBe(true);
 
     // The invoices, in SQL direct under the policies: a manager of another creator reads none of Kofi's or Ama's.
+    // Whose invoices each reads, by member: never a member out of his reach, whatever the fixtures give whom.
     const invoicesOf = async (reader: string) =>
-      (await as(reader, (tx) => tx.select({ memberId: s.invoices.memberId }).from(s.invoices))).length;
-    expect(await invoicesOf(owner)).toBeGreaterThan(0);
-    expect(await invoicesOf(manager)).toBe(await invoicesOf(owner));
-    expect(await invoicesOf(otherManager)).toBe(0);
+      new Set(
+        (await as(reader, (tx) => tx.select({ memberId: s.invoices.memberId }).from(s.invoices))).map(
+          (row) => row.memberId,
+        ),
+      );
+    const reachable = new Set([member(kofi), member(ama), member(manager)]);
+    const managerReads = await invoicesOf(manager);
+    expect(managerReads.has(member(kofi))).toBe(true);
+    expect([...managerReads].filter((memberId) => !reachable.has(memberId))).toEqual([]);
+    expect((await invoicesOf(owner)).has(member(kofi))).toBe(true);
+    expect(await invoicesOf(otherManager)).toEqual(new Set());
+
+    // A document: the colleague's and that of a chatter of another creator stay out of his reach.
+    for (const memberId of [ids(colleague), ids(elsewhere)]) {
+      await as(owner, (tx) =>
+        tx.insert(s.contractorDocuments).values({
+          id: newId(ContractorDocumentIdSchema),
+          memberId,
+          kind: 'tax_residence',
+          issuedOn: '2026-09-15',
+          validUntil: null,
+          storageKey: `contractors/${memberId}/tax-residence-2026.pdf`,
+          sha256: HASH,
+          retainUntil: new Date('2037-01-01T00:00:00Z'),
+          createdBy: owner,
+        }),
+      );
+    }
+    const documentsOf = async (reader: string) =>
+      new Set((await as(reader, (tx) => tx.select().from(s.contractorDocuments))).map((row) => row.memberId));
+    const documents = await documentsOf(manager);
+    expect(documents.has(member(kofi))).toBe(true);
+    expect([documents.has(ids(colleague)), documents.has(ids(elsewhere))]).toEqual([false, false]);
+    const allDocuments = await documentsOf(owner);
+    expect([allDocuments.has(ids(colleague)), allDocuments.has(ids(elsewhere))]).toEqual([true, true]);
   });
 });
