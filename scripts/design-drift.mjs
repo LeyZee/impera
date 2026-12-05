@@ -53,6 +53,15 @@ export const RULES = [
     test: (prop, value) => prop === 'box-shadow' && value !== 'none' && !/^var\([^)]*\)$/.test(value.trim()),
   },
   {
+    id: 'left-bar',
+    label: 'barre colorée à gauche',
+    test: (prop, value) =>
+      /^border-(left|inline-start)(-color)?$/.test(prop) &&
+      /#[0-9a-f]{3,8}\b|rgba?\(|--nv-(neon|danger|warning|success|info|agent|series|content|identity)/i.test(
+        value,
+      ),
+  },
+  {
     id: 'blur',
     label: 'flou (verre) dans un écran',
     test: (prop) => prop === 'backdrop-filter' || prop === '-webkit-backdrop-filter',
@@ -78,6 +87,11 @@ export function scan(css) {
 export const MARKUP_RULES = [
   { id: 'svg', label: 'dessin SVG dans un écran (icône ou graphique hors briques)', pattern: /<svg\b/g },
   { id: 'native-select', label: 'sélecteur natif', pattern: /<select\b/g },
+  {
+    id: 'native-control',
+    label: 'contrôle natif (case, bouton radio, date, heure, curseur)',
+    pattern: /<input\b[^>]*\btype=["'](checkbox|radio|date|time|datetime-local|range)["']/g,
+  },
 ];
 
 export function scanMarkup(tsx) {
