@@ -2,7 +2,7 @@ import type { AgencyInsights } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { AGENCY_WEEK } from './fixture';
-import { figuresOf, sameShape, verdictOf } from './overview';
+import { figuresOf, verdictOf } from './overview';
 import type { Pace } from './owner';
 import { euros } from './view';
 
@@ -93,25 +93,24 @@ describe('the four figures at the top', () => {
     const aimed = figuresOf(AGENCY_WEEK, pace({ fill: 68 }));
     expect(aimed[0]?.sub).toBe('68 % de l’objectif');
     expect(aimed[0]?.spark).toBeNull();
-    expect(aimed[0]?.meter).toEqual({ percent: 68, mark: 50, label: '68 % de l’objectif atteint' });
+    expect(aimed[0]?.meter).toMatchObject({ percent: 68, mark: 50, caption: null });
   });
 
-  it('never draws a part’s curve when it is the revenue’s again, only when its share moves (Design 05/12)', () => {
-    // The fixture's parts are the same share of every day: their curves would repeat the revenue's.
-    const plain = figuresOf(AGENCY_WEEK, null);
-    expect(plain[1]?.spark).toBeNull();
-    expect(plain[2]?.spark).toBeNull();
-    const moving = {
-      ...AGENCY_WEEK,
-      days: AGENCY_WEEK.days.map((day, i) => ({ ...day, agencyMinor: i % 2 === 0 ? day.agencyMinor : 0 })),
-    };
-    expect(figuresOf(moving, null)[1]?.spark).toEqual(moving.days.map((day) => day.agencyMinor));
-    expect(sameShape([10, 20, 30], [100, 200, 300])).toBe(true);
-    expect(sameShape([10, 40, 30], [100, 200, 300])).toBe(false);
+  it('gives each part of the net its gauge in its colour, never a curve that repeats the revenue’s (Design 05/12)', () => {
+    const [, agency, creator] = figuresOf(AGENCY_WEEK, null);
+    expect(agency?.spark).toBeNull();
+    expect(agency?.meter).toMatchObject({ percent: 40, colour: 'var(--nv-series-2)', caption: null });
+    expect(creator?.meter).toMatchObject({ percent: 60, colour: 'var(--nv-series-3)' });
   });
 
   it('sets the sales against the days compared on a gauge, the longer filling it', () => {
     const sales = figuresOf(AGENCY_WEEK, null)[3]?.meter;
-    expect(sales).toEqual({ percent: 100, mark: 84, label: '96 ventes, 81 sur la période comparée' });
+    expect(sales).toEqual({
+      percent: 100,
+      mark: 84,
+      label: '96 contre 81 sur 24–30 oct.',
+      caption: '96 contre 81 sur 24–30 oct.',
+      colour: null,
+    });
   });
 });

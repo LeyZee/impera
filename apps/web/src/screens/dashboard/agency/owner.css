@@ -308,9 +308,9 @@
     'figs figs figs'
     'month month todo'
     'creators creators split'
-    'creators creators kinds'
+    'kinds kinds split'
     'agent agent agent';
-  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-rows: auto auto auto auto auto;
   gap: var(--nv-space-4);
   align-items: start;
 }
@@ -353,8 +353,19 @@
   color: var(--nv-ink-faint);
   font-variant-numeric: tabular-nums;
 }
-.ovw-fig .nv-meter {
+.ovw-fig__meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
   margin-top: auto;
+}
+.ovw-fig__caption {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.ovw-table__k {
+  display: none;
 }
 .ovw-fig__spark {
   display: block;
@@ -376,10 +387,17 @@
   min-width: 0;
   padding: var(--nv-plate-pad);
 }
-/* The month and the creators fill their row: the hole, if any, stays inside the card, never between two. */
+/* The month fills its row beside « À toi »: the curve grows, never a hole between two cards. */
 @media (min-width: 1025px) {
-  .ovw-card:is([data-area='month'], [data-area='creators']) {
+  .ovw-card[data-area='month'] {
     align-self: stretch;
+  }
+}
+/* Lyah's word on the title's line (maquette), under the eyebrow's line. */
+@media (min-width: 821px) {
+  .db.ovw > .nv-page__head > .nv-page__actions {
+    align-self: start;
+    margin-top: calc(var(--nv-text-footnote-leading) + var(--nv-space-1));
   }
 }
 .ovw-card__head {
@@ -605,6 +623,13 @@
   }
   .ovw-table td:nth-child(n + 3):not(:last-child) {
     grid-column: 1;
+  }
+  .ovw-table__k {
+    display: inline;
+    color: var(--nv-ink-faint);
+  }
+  .ovw-table__fix {
+    text-transform: lowercase;
   }
   .ovw-table td[data-label]::after {
     content: ' ' attr(data-label);

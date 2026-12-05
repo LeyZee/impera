@@ -63,11 +63,19 @@ function FigureTile({ figure }: { figure: Figure }): JSX.Element {
         <span>{figure.sub}</span>
       </span>
       {figure.meter === null ? null : (
-        <Meter
-          percent={figure.meter.percent}
-          {...(figure.meter.mark === null ? {} : { mark: figure.meter.mark })}
-          label={figure.meter.label}
-        />
+        <span className="ovw-fig__meter">
+          <Meter
+            percent={figure.meter.percent}
+            {...(figure.meter.mark === null ? {} : { mark: figure.meter.mark })}
+            {...(figure.meter.colour === null ? {} : { colour: figure.meter.colour })}
+            label={figure.meter.label}
+          />
+          {figure.meter.caption === null ? null : (
+            <span className="ovw-fig__caption" aria-hidden="true">
+              {figure.meter.caption}
+            </span>
+          )}
+        </span>
       )}
       {figure.spark === null ? null : (
         <span className="ovw-fig__spark">

@@ -99,6 +99,7 @@ export function CreatorsTable({
               <td className="ovw-table__goal">
                 {line.objective !== null ? (
                   <>
+                    <span className="ovw-table__k">Objectif </span>
                     <Meter percent={line.objective} label={`${String(line.objective)} % de son objectif`} />
                     <span className="nv-num">{line.objective}&nbsp;%</span>
                   </>
@@ -106,7 +107,9 @@ export function CreatorsTable({
                   <span className="ovw-table__none">aucun</span>
                 ) : (
                   <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onObjective}>
-                    Fixer
+                    {/* « Fixer » under its column's title; alone on a phone's line, it says what (Design 05/12). */}
+                    <span className="ovw-table__k">Objectif : </span>
+                    <span className="ovw-table__fix">Fixer</span>
                   </button>
                 )}
               </td>
