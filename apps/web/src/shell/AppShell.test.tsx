@@ -565,6 +565,7 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
           account={{
             name: 'Manager Un',
             role: 'Manager',
+            avatar: 'manager',
             security: '/moi/securite',
             extension: true,
             media: false,
@@ -588,6 +589,22 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
     expect(within(sheet).queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
     expect(within(sheet).queryByRole('link', { name: 'Sécurité' })).toBeNull();
     expect(within(sheet).queryByText('Manager Un')).toBeNull();
+  });
+
+  it('wears the one avatar of Impera in the account menu: the manager’s laurels for the owner, the quill for a chatter', async () => {
+    renderApp(owner, '/');
+    const ownerButton = await waitFor(() => {
+      const found = document.querySelector('.nv-user__btn');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(ownerButton?.querySelector('svg.avatar--team')).not.toBeNull();
+    expect(document.querySelector('.nv-avatar')).toBeNull();
+    cleanup();
+    renderApp(chatter, '/suivi');
+    await waitFor(() => {
+      expect(document.querySelector('.nv-user__btn svg.avatar--team')).not.toBeNull();
+    });
   });
 
   it('puts it under the tabs of the sheet in the app', async () => {

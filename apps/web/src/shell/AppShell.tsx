@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 
 import { AgentPill } from './AgentPill';
 import { AppearanceChoice } from './AppearanceChoice';
+import { Avatar, type AvatarKind } from './Avatar';
 import { CreatorScope, scopesCreators } from './CreatorScope';
 import { MediaBlurToggle } from './MediaBlurToggle';
 import { NavIcon } from './NavIcon';
@@ -40,7 +41,6 @@ import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
 import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
 import { GuidesBesideProvider } from '@/help/beside';
-import { initialOf } from '@/lib/utils';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
 import { useOnline } from '@/pwa/online';
@@ -63,12 +63,21 @@ function roleLabel(user: Me): string {
   return user.team.role === 'manager' ? 'Manager' : 'Chatteur';
 }
 
+/** The avatar of the signed-in account: the owner and a manager wear the manager's laurels, a chatter his quill. */
+function avatarKindOf(user: Me): AvatarKind {
+  if (user.role === 'creator') return 'creator';
+  if (user.role === 'owner') return 'manager';
+  return user.team?.role === 'manager' ? 'manager' : 'chatter';
+}
+
 const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/u, '') : path);
 
 /** Who is signed in, as the account's menu and the phone's sheet name them. */
 export interface Account {
   readonly name: string;
   readonly role: string;
+  /** The face of the account in its menu: a creator's medallion, or the team's square with its trade. */
+  readonly avatar: AvatarKind;
   /** Its sessions and backup codes (SEC-04): the same entry of the account's menu for every role. */
   readonly security: string;
   /** The extension's guide (ADR 0067), for the team: a creator has no use for it. */
@@ -92,6 +101,7 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     () => ({
       name: user.name,
       role: roleLabel(user),
+      avatar: avatarKindOf(user),
       security: securityPathOf(user),
       extension: user.role !== 'creator',
       media: seesHerMedia(user),
@@ -609,9 +619,7 @@ export function MoreSheet({
         ))}
         {own === undefined ? null : (
           <div className="nv-more__account nv-enter" style={{ '--nv-i': items.length + 1 }}>
-            <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-              {initialOf(own.name)}
-            </span>
+            <Avatar kind={own.avatar} name={own.name} size={32} />
             <span className="nv-user__id">
               <span>{own.name}</span>
               <small>{own.role}</small>
@@ -710,9 +718,7 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
           setOpen(!open);
         }}
       >
-        <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-          {initialOf(account.name)}
-        </span>
+        <Avatar kind={account.avatar} name={account.name} size={32} />
         <span className="nv-user__id">
           <span>{account.name}</span>
           <small>{account.role}</small>
