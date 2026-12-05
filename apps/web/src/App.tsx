@@ -17,6 +17,7 @@ import { markCodesUnconfirmed } from './auth/codes-pending';
 import { markFirstStep, readSession, SessionServerError, signOut, unkeptBackupCodes } from './auth/session';
 import { watchSessionEnd } from './auth/session-end';
 import { leaveWelcomeFor } from './auth/welcome-leave';
+import { forgetRecents } from './goto/recents';
 import { listenForErrors } from './lib/error-reports';
 import { createQueryClient } from './lib/query-client';
 import { claimDevice, endSessionOnDevice, forgetDevice } from './pwa/device';
@@ -26,6 +27,9 @@ import { isOnline } from './pwa/online';
 import { refreshPushSubscription, turnOffPush } from './pwa/push';
 import { createAppRouter, type RouterContext } from './router';
 import { railOf } from './shell/nav';
+import { reloadAt } from './view-as/ViewAsBanner';
+import { leaveView } from './view-as/api';
+import { installReadOnlyGuard } from './view-as/read-only';
 
 /** An account with no first step left, and the one whose session was kept offline. */
 const NOTHING_LEFT: FirstSteps = { codesKept: true, welcomed: true };
@@ -66,6 +70,8 @@ export function App(): JSX.Element {
   const isRechecking = useRef(false);
   // A sign-out she asked for: a screen's 401 in flight meanwhile is not a session that ended (relecture #538).
   const isLeaving = useRef(false);
+  // The session reads a member's screen (« Voir comme », EQ-19): entering and leaving a view reload the page.
+  const isViewing = useRef(false);
 
   const refresh = useCallback(() => {
     readSession().then(
@@ -75,9 +81,17 @@ export function App(): JSX.Element {
         if (current.kind === 'signed_out') void (isLeaving.current ? forgetDevice() : endSessionOnDevice());
         // Signed in: the device's subscription is told to the server again, renewed if the server's key changed.
         if (current.kind === 'signed_in') {
-          void refreshPushSubscription();
-          claimDevice(current.user.id);
-          keepSession(current.user);
+          const viewing = current.user.viewAs !== null;
+          // A view (EQ-19): from here the page sends no write, before any screen opens. This device stays the
+          // viewer's: nothing of the member is subscribed, claimed nor kept on it.
+          if (current.user.viewAs !== null && !isViewing.current)
+            installReadOnlyGuard(current.user.viewAs.viewId);
+          isViewing.current = viewing;
+          if (!viewing) {
+            void refreshPushSubscription();
+            claimDevice(current.user.id);
+            keepSession(current.user);
+          }
           setHasEnded(false);
           setPasswordChanged(null);
           isLeaving.current = false;
@@ -133,17 +147,32 @@ export function App(): JSX.Element {
   }, []);
 
   const leave = useCallback(() => {
+    // From inside a view, the way out is the view's: back to one's own account, which signs out as usual.
+    if (isViewing.current) {
+      void leaveView().then((left) => {
+        if (left) reloadAt('/');
+        else setSignOutFailed(true);
+      });
+      return;
+    }
     setSignOutFailed(false);
     setHasEnded(false);
     isLeaving.current = true;
     // While the session still opens the door: the server forgets this device before the account leaves it.
     turnOffPush()
       .then(signOut)
-      .then(refresh, () => {
-        // Still signed in: a 401 from now on is a session that ended again.
-        isLeaving.current = false;
-        setSignOutFailed(true);
-      });
+      .then(
+        () => {
+          // Nothing « Aller à… » kept on this device outlives the account that opened it.
+          forgetRecents();
+          refresh();
+        },
+        () => {
+          // Still signed in: a 401 from now on is a session that ended again.
+          isLeaving.current = false;
+          setSignOutFailed(true);
+        },
+      );
   }, [refresh]);
 
   useEffect(() => {
@@ -236,7 +265,10 @@ export function App(): JSX.Element {
         key={JSON.stringify(session.user)}
         user={session.user}
         onSignOut={leave}
-        firstSteps={session.status === 'signed_in' ? session.firstSteps : NOTHING_LEFT}
+        // In a view (EQ-19) the member's first steps are his: his welcome and his backup codes never show to the viewer.
+        firstSteps={
+          session.status === 'signed_in' && session.user.viewAs === null ? session.firstSteps : NOTHING_LEFT
+        }
       />
       {signOutFailed ? (
         <p className="nv-signout-failed nv-glass nv-glass--thick" role="alert">

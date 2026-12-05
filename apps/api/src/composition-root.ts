@@ -77,6 +77,7 @@ import { postgresRateLimitStore, purgeRateLimitCounters, RATE_LIMIT_POOL_OPTIONS
 import { checkReadiness, sharedReadiness, type Readiness } from './readiness';
 import { installSandboxGuard, sandboxOf, sdkBaseUrlsOf } from './sandbox';
 import { createSecuritySettingsRoutes } from './security-settings';
+import { closeExpiredViewsUnscoped, createViewAsRoutes, createViewReader } from './view-as';
 import { wireAccounting } from './wiring/accounting';
 import { wireAgent } from './wiring/agent';
 import { wireAiBudget } from './wiring/ai-budget';
@@ -350,7 +351,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     logger,
     ...(options.accessClock !== undefined && { now: options.accessClock }),
   });
-  const requireRole = createRequireRole(auth, db.db, shiftCreators);
+  // « Voir comme » (EQ-19): the view open on a session, read at each request by the guard.
+  const views = createViewReader(db.db, adminDb.db, shiftCreators);
+  const requireRole = createRequireRole(auth, db.db, shiftCreators, views);
   const passwordBreaches = options.passwordBreaches ?? breachCheckOf(config, logger);
   const errorReporter = options.errorReporter ?? INERT_ERROR_REPORTER;
   const shared: Shared = {
@@ -796,6 +799,17 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         );
       },
     ),
+    'view_as.close_expired': defineTask(
+      'view_as.close_expired',
+      JOB_PAYLOADS['view_as.close_expired'],
+      logger,
+      async (_payload, context) => {
+        context.logger.info(
+          { closed: await closeExpiredViewsUnscoped(adminDb.db) },
+          'view as: ended views closed',
+        );
+      },
+    ),
   };
 
   return {
@@ -808,7 +822,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     passwordBreaches,
     requireRole,
     routes: [
-      createAuthRoutes(auth, db.db, adminDb.db, config, requireRole, logger, shiftCreators),
+      createAuthRoutes(auth, db.db, adminDb.db, config, requireRole, logger, shiftCreators, views),
+      createViewAsRoutes({
+        auth,
+        db: db.db,
+        adminDb: adminDb.db,
+        requireRole,
+        recentLogin: shared.recentLogin,
+        shiftCreators,
+      }),
       createInvitationLinkRoutes({
         auth,
         db: db.db,

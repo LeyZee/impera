@@ -9,6 +9,7 @@ import { NewCreatorForm } from './NewCreatorForm';
 import { AgendaSection } from './agenda/AgendaSection';
 import { AlertsTab } from './alerts/AlertsTab';
 import { useCreators } from './api';
+import { BurnedFansSection } from './burned-fans/BurnedFansSection';
 import { CopilotSection } from './copilot/CopilotSection';
 import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
 import { CustomPricesSection } from './custom-prices/CustomPricesSection';
@@ -473,6 +474,11 @@ export function CreatorsPage({
             </div>
           ) : null}
           {isOwner ? (
+            <div id="fans-brules" className="cr-account__card">
+              <BurnedFansSection creatorId={current.id} />
+            </div>
+          ) : null}
+          {isOwner ? (
             <div id="rencontre" className="cr-account__card">
               <MeetingTiersSection creatorId={current.id} />
             </div>
@@ -488,7 +494,11 @@ export function CreatorsPage({
             </div>
           ) : null}
           <div id={accountCardId('profile')} className="cr-account__card">
-            <ProfileSection creatorId={current.id} creatorName={current.displayName} />
+            <ProfileSection
+              creatorId={current.id}
+              creatorName={current.displayName}
+              tint={current.tint ?? null}
+            />
           </div>
           <div id={accountCardId('telegram')} className="cr-account__card">
             <TelegramChannelSection creatorId={current.id} onDirty={setTelegramDirty} />

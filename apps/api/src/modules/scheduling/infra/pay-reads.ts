@@ -54,7 +54,8 @@ const platformVat = (account: SQL, currency: SQL, period: SQL): SQL => sql`
       select case when sum(s.gross_excl_vat_minor) > 0
                    and sum(s.gross_incl_vat_minor) >= sum(s.gross_excl_vat_minor)
                   then round((sum(s.gross_incl_vat_minor) - sum(s.gross_excl_vat_minor)) * 10000.0
-                             / sum(s.gross_excl_vat_minor))::int end as vat_bps
+                             / sum(s.gross_excl_vat_minor))::int end as vat_bps,
+             count(*)::int as sales
       from platform_sales s
       where s.platform_account_id = ${account} and s.currency = ${currency} and s.event = 'sale'
         and s.occurred_at >= (${period})::date::timestamp at time zone 'UTC'
@@ -62,21 +63,30 @@ const platformVat = (account: SQL, currency: SQL, period: SQL): SQL => sql`
                                   else (date_trunc('month', (${period})::date) + interval '1 month')::date end)::timestamp
                             at time zone 'UTC'`;
 
+/** What the platform read on an account's fortnight: its VAT (`null` when it read no sale) and how many sales. */
+export interface PlatformVatRead {
+  readonly vatBps: number | null;
+  readonly sales: number;
+}
+
+const PlatformVatRowSchema = z.object({ vat_bps: z.number().int().nullable(), sales: z.number().int() });
+
 /**
- * The VAT the platform read on `platformAccountId`'s sales of `period` in `currency`, `null` when it read none: the
- * estimate of a report takes it in place of the rules' own, as pay does (`validatedReports`).
+ * The VAT the platform read on `platformAccountId`'s sales of `period` in `currency`, with how many sales it rests on:
+ * the estimate of a report takes it in place of the rules' own, as pay does (`validatedReports`), and the list of pay
+ * rules says when it rests on fewer sales than the owner's sample (L01-16).
  */
-export async function platformVatBps(
+export async function platformVatRead(
   tx: Transaction,
   platformAccountId: string,
   currency: Currency,
   period: PayPeriod,
-): Promise<number | null> {
+): Promise<PlatformVatRead> {
   const result = await tx.execute(
     platformVat(sql`${platformAccountId}::uuid`, sql`${currency}`, sql`${period}`),
   );
-  return z.object({ vat_bps: z.number().int().nullable() }).parse(result.rows[0] ?? { vat_bps: null })
-    .vat_bps;
+  const row = PlatformVatRowSchema.parse(result.rows[0] ?? { vat_bps: null, sales: 0 });
+  return { vatBps: row.vat_bps, sales: row.sales };
 }
 
 const RowSchema = z.object({

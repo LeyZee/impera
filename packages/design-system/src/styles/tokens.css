@@ -123,6 +123,21 @@
   --nv-content-12: #d1a57a;
   --nv-content-13: #a3765a;
   /*
+   * A creator's own tint (her avatar, her labels, her row in the planning): eight soft hues she is given on her sheet,
+   * in this order: Rose, Pêche, Sable, Orchidée, Sauge, Turquoise, Bleuet, Prune. Never a status colour (red, amber,
+   * green), never the agent's violet nor the agency's blue: a creator's tint must not read as an alert or as Lyah.
+   * `--nv-identity-none` until one is chosen. A chatter or a manager has no tint.
+   */
+  --nv-identity-1: #e07aa8;
+  --nv-identity-2: #e8956b;
+  --nv-identity-3: #c9a66b;
+  --nv-identity-4: #d681c9;
+  --nv-identity-5: #7fb59a;
+  --nv-identity-6: #4fb8b0;
+  --nv-identity-7: #7b9be0;
+  --nv-identity-8: #a0505f;
+  --nv-identity-none: #8f858c;
+  /*
    * The intensity of one measure (Dashboard de l'agence, « Quand ça vend »: the hours map and the ten biggest fans'
    * bar, Charles 20/11): one violet-fuchsia, mixed toward --nv-fill-track from pale to vivid. Never a state nor a
    * category. Apart from the creators' rose, the agent's violet and the agency's blue for full colour vision, and at
@@ -270,6 +285,21 @@
   --nv-content-11: #4a8512;
   --nv-content-12: #8f5f2a;
   --nv-content-13: #6b4226;
+  /*
+   * A creator's own tint (her avatar, her labels, her row in the planning): eight soft hues she is given on her sheet,
+   * in this order: Rose, Pêche, Sable, Orchidée, Sauge, Turquoise, Bleuet, Prune. Never a status colour (red, amber,
+   * green), never the agent's violet nor the agency's blue: a creator's tint must not read as an alert or as Lyah.
+   * `--nv-identity-none` until one is chosen. A chatter or a manager has no tint.
+   */
+  --nv-identity-1: #b8457a;
+  --nv-identity-2: #a8522a;
+  --nv-identity-3: #80612a;
+  --nv-identity-4: #a14394;
+  --nv-identity-5: #3d7a5e;
+  --nv-identity-6: #167a73;
+  --nv-identity-7: #3d5cb0;
+  --nv-identity-8: #6b2633;
+  --nv-identity-none: #7a6e75;
   --nv-heat: #b040d8;
   --nv-money-creator: #b8406f;
   /* The Impera logo's navy itself, Charles's value (19/11), unretouched. */

@@ -1,4 +1,5 @@
 import {
+  AgencyBurnedFansSchema,
   AgencyInsightsQuerySchema,
   agencySpanQueryOf,
   AgencyInsightsSchema,
@@ -26,7 +27,9 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights } from '../../application/agency-reads';
 import { readAgencySteering } from '../../application/agency-steering';
+import { readBurnedFans } from '../../application/burned-fans';
 import type { AgencySteeringReader } from '../../domain/agency-steering';
+import type { BurnedFansReader } from '../../domain/burned-fans';
 import { creatorOverview, fortnightDays } from '../../domain/creators-overview';
 import {
   assembleDashboard,
@@ -86,6 +89,8 @@ export interface DashboardRouteDeps {
   readonly agencyTimeZone: string;
   /** The agency's steering, read creator by creator (ADR 0092, avenant du 21/11/2026). */
   readonly steering: AgencySteeringReader;
+  /** The fans brûlés, read creator by creator (ADR 0186). */
+  readonly burned: BurnedFansReader;
   /** The owner's monthly revenue objectives (ADR 0092 § 6). */
   readonly objectives: ObjectivesStore;
   /** « Mise en route » of the creators and the members (pilotage plan W1), the owner's alone. */
@@ -193,6 +198,42 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           );
         }
         return answer.insights;
+      },
+    );
+
+    app.get(
+      '/dashboard/agency/burned-fans',
+      {
+        // The same readers as the agency's figures (ADR 0078 § 1): the owner and an active manager, his list only.
+        preValidation: deps.requireRole('owner', 'operator'),
+        schema: { querystring: AgencyInsightsQuerySchema, response: { 200: AgencyBurnedFansSchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const answer = await readBurnedFans(
+          deps,
+          {
+            userId: UserIdSchema.parse(user.id),
+            role: user.role,
+            creatorIds: user.creatorIds.map((id) => CreatorIdSchema.parse(id)),
+          },
+          agencySpanQueryOf(request.query),
+          request.query.creatorId,
+        );
+        if (answer.kind === 'comparison_not_before') {
+          throw new DomainError('comparison_invalid', 'La comparaison doit finir avant la période lue');
+        }
+        if (answer.kind === 'creator_out_of_scope') {
+          throw new DomainError('creator_forbidden', 'Créatrice hors de ton périmètre');
+        }
+        if (answer.kind === 'team_out_of_scope') {
+          throw new DomainError(
+            'creator_forbidden',
+            'Les chiffres de l’agence ne sont pas dans ton périmètre',
+          );
+        }
+        return answer.burned;
       },
     );
 

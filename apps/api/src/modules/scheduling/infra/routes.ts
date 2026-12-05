@@ -71,6 +71,7 @@ import {
   ValidateShiftReportsResultSchema,
   type UserId,
   type UserRole,
+  VatSampleSchema,
 } from '@impera/contracts';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -689,6 +690,20 @@ export function createSchedulingRoutes(
       '/team/pay-rules',
       { preValidation: ownerOrMember, schema: { response: { 200: AccountPayRulesListSchema } } },
       (request) => payRules.list(userOf(request)),
+    );
+
+    // The sample of the read VAT (L01-16): read by the agency, set by the owner. A line of « À faire », not a rate pay
+    // reads: no password asked again.
+    app.get(
+      '/scheduling/vat-sample',
+      { preValidation: ownerOrMember, schema: { response: { 200: VatSampleSchema } } },
+      (request) => payRules.vatSample(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/vat-sample',
+      { preValidation: owner, schema: { body: VatSampleSchema, response: { 200: VatSampleSchema } } },
+      (request) => payRules.saveVatSample(actorOf(request), request.body),
     );
 
     // 200 when the same rules were already recorded: a retry of the panel records them once.

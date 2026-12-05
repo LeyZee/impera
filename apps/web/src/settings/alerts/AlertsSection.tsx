@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { NotTakenDelay } from './NotTakenDelay';
 import { SessionReminder } from './SessionReminder';
+import { VatSample } from './VatSample';
 import {
   ALERTS_ERRORS,
   ALERTS_QUERY_KEY,
@@ -224,6 +225,7 @@ export function AlertsSection(): JSX.Element {
         <ul className="al-list">
           <NotTakenDelay index={0} />
           <SessionReminder index={1} />
+          <VatSample index={2} />
         </ul>
       </section>
     </section>

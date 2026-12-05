@@ -6,6 +6,8 @@ import {
   CreatorIdSchema,
   creatorNameKey,
   CreatorSettingsSchema,
+  CreatorTintSchema,
+  type CreatorTint,
   FAN_WISHES_SETTING_OFF,
   type CreatorSettings,
   DayRangeSchema,
@@ -80,10 +82,23 @@ export async function moveReopen(
   );
 }
 
-const toSummary = (row: { id: string; displayName: string; timezone: string }): CreatorSummary => ({
+const tintOf = (tint: number | null | undefined): { tint?: CreatorTint } => {
+  const read = CreatorTintSchema.safeParse(tint);
+  return read.success ? { tint: read.data } : {};
+};
+
+const toSummary = (row: {
+  id: string;
+  displayName: string;
+  timezone: string;
+  tint?: number | null;
+}): CreatorSummary => ({
   id: CreatorIdSchema.parse(row.id),
   displayName: row.displayName,
   timezone: row.timezone,
+  // Given only once chosen: absent reads as the neutral tint, and the lists before her tint stay as they were. One
+  // unreadable (the check refuses it) reads as none, never as an error.
+  ...tintOf(row.tint),
 });
 
 const archivedOf = (
@@ -107,6 +122,7 @@ export function createDrizzleCreatorDirectory(
         displayName: schema.creators.displayName,
         timezone: schema.creators.timezone,
         avatarKey: schema.creators.avatarKey,
+        tint: schema.creators.tint,
       })
       .from(schema.creators)
       .where(and(among, only ?? undefined))
@@ -259,6 +275,7 @@ export function createDrizzleCreatorDirectory(
             displayName: schema.creators.displayName,
             timezone: schema.creators.timezone,
             agentHours: schema.creators.agentHours,
+            tint: schema.creators.tint,
           })
           .from(schema.creators)
           .where(eq(schema.creators.id, id))
@@ -293,6 +310,7 @@ export function createDrizzleCreatorDirectory(
               id: schema.creators.id,
               displayName: schema.creators.displayName,
               timezone: schema.creators.timezone,
+              tint: schema.creators.tint,
             })
             .from(schema.creators)
             .where(eq(schema.creators.id, id))
@@ -317,6 +335,35 @@ export function createDrizzleCreatorDirectory(
         if (isNameTaken(error)) throw new CreatorNameConflict();
         throw error;
       }
+    },
+
+    async setTint(id, tint, userId) {
+      const next = CreatorTintSchema.nullable().parse(tint);
+      return db.transaction(async (tx) => {
+        // Locked: two changes at once each read the tint the other left, and the audit says from which to which.
+        const [current] = await tx
+          .select({
+            id: schema.creators.id,
+            displayName: schema.creators.displayName,
+            timezone: schema.creators.timezone,
+            tint: schema.creators.tint,
+          })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (current === undefined) return null;
+        if (current.tint === next) return toSummary(current);
+        await tx.update(schema.creators).set({ tint: next }).where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.tint',
+          entity: 'creator',
+          entityId: id,
+          details: { from: CreatorTintSchema.nullable().catch(null).parse(current.tint), to: next },
+        });
+        return toSummary({ ...current, tint: next });
+      });
     },
 
     async agentHours(id) {
@@ -435,6 +482,42 @@ export function createDrizzleCreatorDirectory(
           details: { from: before, to: tiers },
         });
         return tiers;
+      });
+    },
+
+    async burnedFansSetting(id) {
+      const [row] = await db
+        .select({ settings: schema.creators.settings })
+        .from(schema.creators)
+        .where(eq(schema.creators.id, id));
+      return row === undefined ? null : { setting: settingsOf(row.settings).burnedFans ?? null };
+    },
+
+    setBurnedFansSetting(id, setting, userId) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ settings: schema.creators.settings })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (row === undefined) return null;
+        const before = settingsOf(row.settings).burnedFans ?? null;
+        // Only her `burnedFans` key is written: the rest of her settings stays as stored.
+        await tx
+          .update(schema.creators)
+          .set({
+            settings: sql`${schema.creators.settings} || jsonb_build_object('burnedFans', ${JSON.stringify(setting)}::jsonb)`,
+          })
+          .where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.burned_fans',
+          entity: 'creator',
+          entityId: id,
+          details: { from: before, to: setting },
+        });
+        return { setting };
       });
     },
 

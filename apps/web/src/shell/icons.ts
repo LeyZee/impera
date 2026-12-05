@@ -38,6 +38,7 @@ import {
   Plug,
   Plus,
   RotateCcw,
+  ScanEye,
   Search,
   Settings,
   Shield,
@@ -57,11 +58,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { FlamingQuill, Laurels } from './drawn-icons';
+
 /**
  * The one icon dictionary (Nuit pro, ADR 0179 ; docs/design/nuit-pro.md « Icônes »).
  * A meaning maps to one icon, and an icon serves one meaning: a screen never draws its own,
  * and never picks a Lucide glyph directly. A new meaning is added here, with its sentence.
- * The animated navigation gestures stay in `NavIcon` (validated by Charles).
+ * The animated navigation gestures stay in `NavIcon` (validated by Charles). Two are drawn by Impera on Lucide's
+ * grid (`drawn-icons.ts`), and are `LucideIcon`s like the rest.
  */
 export const ICONS = {
   // Gestures
@@ -119,9 +123,12 @@ export const ICONS = {
   settings: Settings,
   shown: Eye,
   hidden: EyeOff,
+  viewAs: ScanEye, // « Voir comme »: a member's screen read as he reads it, never anything else
   care: Heart,
   day: Sun,
   night: Moon,
+  chatter: FlamingQuill, // a chatter's trade, on his avatar: he writes, and it burns
+  manager: Laurels, // a manager's role, on his avatar: the laurels of the agency's logo
   up: ArrowUpRight,
   down: ArrowDownRight,
 } as const satisfies Readonly<Record<string, LucideIcon>>;
