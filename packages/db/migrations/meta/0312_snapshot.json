@@ -1,6 +1,6 @@
 {
-  "id": "41aaee49-c312-4e92-a74b-6d9512ddeca5",
-  "prevId": "2cca6752-1c58-4d05-b86f-0dc5c3d59e01",
+  "id": "f25eba73-3b79-40e5-8f84-ef9eef327d78",
+  "prevId": "622e5fcb-b2de-4b4a-a349-d14b21cbf48d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7934,7 +7934,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = \"contract_acceptances\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"contract_acceptances\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = \"contract_acceptances\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         },
         "member_accept": {
           "name": "member_accept",
@@ -8096,7 +8096,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = (select d.member_id from contractor_documents d where d.id = \"contractor_document_purges\".\"document_id\") and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = (select d.member_id from contractor_documents d where d.id = \"contractor_document_purges\".\"document_id\") and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = (select d.member_id from contractor_documents d where d.id = \"contractor_document_purges\".\"document_id\") and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         }
       },
       "checkConstraints": {},
@@ -8173,7 +8173,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = (select d.member_id from contractor_documents d where d.id = \"contractor_document_reviews\".\"document_id\") and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = (select d.member_id from contractor_documents d where d.id = \"contractor_document_reviews\".\"document_id\") and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = (select d.member_id from contractor_documents d where d.id = \"contractor_document_reviews\".\"document_id\") and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         },
         "owner_insert": {
           "name": "owner_insert",
@@ -8320,7 +8320,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = \"contractor_documents\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"contractor_documents\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = \"contractor_documents\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         },
         "member_insert": {
           "name": "member_insert",
@@ -8500,7 +8500,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = \"contractor_profiles\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"contractor_profiles\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = \"contractor_profiles\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         },
         "member_insert": {
           "name": "member_insert",
@@ -8628,7 +8628,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = \"contractor_regimes\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"contractor_regimes\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = \"contractor_regimes\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         },
         "owner_insert": {
           "name": "owner_insert",
@@ -9506,7 +9506,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') in ('owner', 'agency') or exists (select 1 from team_members m where m.id = \"invoices\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"invoices\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))) or exists (select 1 from team_members m where m.id = \"invoices\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), ''))"
         },
         "owner_issue": {
           "name": "owner_issue",
