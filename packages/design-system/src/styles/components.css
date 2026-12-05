@@ -396,12 +396,24 @@
   cursor: default;
 }
 
-/* Compact controls keep a 44px hit area around a smaller visual. */
-.nv-btn::after,
+/* Compact controls keep a 44px hit area around a smaller visual. A 36 px button reaches 44 only under a finger: with a
+   mouse, two buttons side by side (« Son dossier », a period's arrows) never cover each other (Design, lot 1). */
+.nv-btn--sm::after,
 .nv-iconbtn::after {
   content: '';
   position: absolute;
   inset: calc((var(--nv-target-min) - 34px) / -2);
+}
+/* A small button is 32 px: its reach is counted from there. */
+.nv-btn--sm::after {
+  inset: calc((var(--nv-target-min) - 32px) / -2);
+}
+@media (pointer: coarse) {
+  .nv-btn:not(.nv-btn--sm)::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--nv-target-min) - 36px) / -2);
+  }
 }
 
 /* A text link smaller than a thumb (a card's « more », a line that leads elsewhere): the words keep their size, the

@@ -702,7 +702,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     await waitFor(() => {
       expect(his.state.location.pathname).toBe('/moi/calendrier');
     });
-    expect(await screen.findByRole('link', { name: 'Mes shifts', current: 'page' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Calendrier', current: 'page' })).toBeTruthy();
   });
 
   it('keeps under « Plus » the counts of the tabs it holds, for its dot (ADR 0134 § 8)', async () => {
@@ -1239,8 +1239,8 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     ['/paie/exports', 'Paie', 'Exports', 'wide', owner],
     ['/moi/profil', 'Moi', 'Profil', 'narrow', manager],
     ['/moi/dossier', 'Moi', 'Dossier', 'narrow', manager],
-    ['/moi/factures', 'Moi', 'Mes factures', 'narrow', manager],
-    ['/moi/calendrier', 'Moi', 'Mes shifts', 'narrow', manager],
+    ['/moi/factures', 'Moi', 'Factures', 'narrow', manager],
+    ['/moi/calendrier', 'Moi', 'Calendrier', 'narrow', manager],
     ['/moi/securite', 'Moi', 'Sécurité', 'narrow', manager],
     ['/moi/preferences', 'Moi', 'Préférences', 'narrow', manager],
     ['/commissions', 'Commissions', 'Relevés', 'wide', chatter],

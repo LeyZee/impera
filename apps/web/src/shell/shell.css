@@ -157,7 +157,8 @@
 .nv-rail__sp {
   flex: 1;
 }
-/* The agent's mode, read-only: a word and a dot over the settings; a click opens the Dashboard's control. */
+/* The agent's mode, read-only: a word and a dot over the settings; a click opens the Dashboard's control. A row of
+   the menu like the others (Nuit pro): flat, the control's radius, lit only under the pointer. */
 .nv-rail__agent {
   display: flex;
   align-items: center;
@@ -165,11 +166,11 @@
   height: 32px;
   margin: 0 2px 6px;
   padding: 0 10px;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
+  background: transparent;
   text-decoration: none;
   white-space: nowrap;
   min-width: 0;
@@ -221,10 +222,10 @@
 }
 .nv-rail__agent:hover {
   color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
+  background: var(--nv-plate-hover);
 }
 .nv-rail__agent:active {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 .nv-rail__agent:focus-visible {
   outline: none;
@@ -250,11 +251,11 @@
   height: 32px;
   margin: 0 2px 6px;
   padding: 0 10px 0 8px;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
+  background: transparent;
   white-space: nowrap;
   min-width: 0;
   transition:
@@ -286,10 +287,10 @@
 }
 .nv-rail__blur:hover {
   color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
+  background: var(--nv-plate-hover);
 }
 .nv-rail__blur:active {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 .nv-rail__blur:focus-visible {
   outline: none;
@@ -1263,11 +1264,6 @@
 }
 .nv-page[data-width='narrow'] {
   --_page-width: var(--nv-page-narrow);
-}
-/* A narrow reading column is centred on the page, never stuck to the left with the right half empty (Nuit pro). */
-.nv-page[data-width='narrow'] > * {
-  width: 100%;
-  margin-inline: auto;
 }
 /* Every block keeps to the column, on the title's left edge; the header too, so its tabs never pass the column's
    right edge. A screen sets no width of its own on a page-level block (recette visuelle 16/11, COH-02). */

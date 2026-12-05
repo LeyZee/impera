@@ -239,10 +239,8 @@ const SCREENS = {
   '/moi/dossier': 'Dossier',
   '/moi/persona': 'Persona',
   '/moi/liens': 'Mes liens',
-  // His own, apart from Paie › Factures, the agency's (L07-14).
-  '/moi/factures': 'Mes factures',
-  // His shifts in his phone's calendar: the planning itself is in Équipe (L07-14).
-  '/moi/calendrier': 'Mes shifts',
+  '/moi/factures': 'Factures',
+  '/moi/calendrier': 'Calendrier',
   '/moi/securite': 'Sécurité',
   '/moi/aide': 'Aide',
   '/moi/preferences': 'Préférences',

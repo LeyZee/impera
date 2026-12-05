@@ -344,7 +344,7 @@ describe('Moi › Dossier', () => {
     server.regimes = [FRANCE_REGIME, BENIN_REGIME];
     renderPage(IRIS_ME);
     await screen.findByText('Ton dossier est vide.');
-    expect(screen.getByRole('link', { name: 'Mes factures' }).getAttribute('href')).toBe('/moi/factures');
+    expect(screen.getByRole('link', { name: 'Factures' }).getAttribute('href')).toBe('/moi/factures');
     const vigilance = await waitFor(() => itemOf(panelOf('Tes pièces'), 'Attestation de vigilance'));
     expect(within(vigilance).queryByText('Comment obtenir ton attestation')).toBeNull();
   });
