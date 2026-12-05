@@ -217,3 +217,17 @@ export class MemberDepartureNotFound extends DomainError {
     super('member_departure_not_found', 'Départ introuvable');
   }
 }
+
+/** A sample that does not exist, is not pending any more, or is not the owner's: the same answer (ADR 0170 § 33). */
+export class SampleNotFound extends DomainError {
+  constructor() {
+    super('sample_not_found', 'Échantillon introuvable ou déjà validé');
+  }
+}
+
+/** A point outside the sample asked (ADR 0170 § 33). */
+export class SamplePointNotFound extends DomainError {
+  constructor() {
+    super('sample_point_not_found', 'Point introuvable dans cet échantillon');
+  }
+}
