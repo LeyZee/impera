@@ -49,6 +49,7 @@ import {
   type ShiftLine,
 } from '@/reports/model';
 import { useReopening, type ReportDraft } from '@/reports/reopen';
+import { SampleQueuePanel } from '@/review/WeeklySample';
 import '@/reports/reports.css';
 import { accountLine, platformName, swapShiftLine } from '@/scheduling/model';
 import '@/scheduling/scheduling.css';
@@ -260,6 +261,8 @@ export function ReportsPage({
       <div className="rp-board">
         {/* The incidents of the mini feedback still open, before anything else (trous béants n° 1). */}
         <IncidentsCard zone={zone} />
+        {/* The week's samples waiting for the owner's go (ADR 0170 § 33): his alone, right after the urgency. */}
+        {owner ? <SampleQueuePanel zone={zone} neon={plain.length === 0} /> : null}
         <ToValidate
           list={open.data}
           isError={open.isError}
