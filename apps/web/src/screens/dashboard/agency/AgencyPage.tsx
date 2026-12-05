@@ -25,22 +25,28 @@ import {
 import { BurnedFansCard } from './BurnedFans';
 import { Dig, type DigItem } from './Dig';
 import { ObjectivesCard } from './Objectives';
-import { OwnerMoney } from './OwnerMoney';
+import { objectiveEuros } from './Objectives';
+import { Card, Figures as FigureTiles, PeriodControls, VerdictTitle } from './Overview';
+import { Split, TotalCurve } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
 import { RevealCutCard } from './RevealCut';
 import { DependencyCard, TrafficCard } from './Steering';
 import { UrgentCard } from './Urgent';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from './api';
 import { burnedLine } from './burned';
+import { verdictOf } from './overview';
 import {
   creatorsLine,
   dependencyLine,
   detailLine,
   hoursLine,
   kindsLine,
+  moneyThirds,
+  paceOf,
   refundsLine,
   sellersLine,
   subscribersLine,
+  todayAndYesterday,
   trafficLine,
 } from './owner';
 import {
@@ -51,7 +57,7 @@ import {
   TOO_YOUNG_TO_CONCLUDE,
   type AgencySelection,
 } from './period';
-import { kindSlices } from './view';
+import { euros, frNumber, kindSlices } from './view';
 import './owner.css';
 
 import { useCreators } from '@/creators/api';
@@ -76,8 +82,6 @@ function Icon({ d }: { d: string }): JSX.Element {
 
 const ICONS = {
   sellers: 'M8 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 20c1-3 3-5 6-5s5 2 6 5M15 8h6M15 12h6M15 16h4',
-  kinds: 'M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 4v8l6 4',
-  creators: 'M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6',
   traffic: 'M4 5h16l-6 7v6l-4 2v-8z',
   fans: 'M12 3l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 10l6-1z',
   hours: 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4',
@@ -133,8 +137,8 @@ export function AgencyPage({
       return next;
     });
   };
+  // « Fixer les objectifs » leads to the card where they are set, in the grid (no fold to open any more).
   const openObjectives = (): void => {
-    toggle('creators', true);
     requestAnimationFrame(() => {
       document.getElementById('creuser-creators')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -142,20 +146,28 @@ export function AgencyPage({
   const data = insights.data;
   // Nothing to show of the money: the server failed (a refusal, NotYours, is not a failure).
   const down = data === undefined && insights.isError && !(insights.error instanceof NotYours);
+  const pace = data === undefined ? null : paceOf(data.objectives);
+  const verdict = data === undefined ? null : verdictOf(data, pace);
+  const today = todayAndYesterday(steering.data);
+  const several = (data?.creators.length ?? 0) >= 2;
   return (
-    <div className="db own">
-      {/* The period at the top (D3): the money and the folded cards follow it, « À toi » is now. */}
+    <div className="db own ovw">
+      {/* The answer in the title (maquette du 04/12): where the period stands, then the period on its own row. */}
       <PageHeader
-        title="Dashboard"
-        actions={
+        eyebrow={data === undefined ? 'Dashboard' : `Dashboard · ${readName(data)}`}
+        title={verdict === null ? 'Dashboard' : <VerdictTitle verdict={verdict} />}
+        lead={data === undefined ? undefined : contextLine(data, today, pace)}
+        controls={
           insights.error instanceof NotYours ? undefined : (
-            <PeriodBar selection={selection} insights={data ?? null} onChange={onSelection} />
+            <PeriodControls summary={data === undefined ? null : capitalised(againstText(data))}>
+              <PeriodBar selection={selection} insights={data ?? null} onChange={onSelection} />
+            </PeriodControls>
           )
         }
       />
 
-      {/* The server does not answer: said once, at the top, before « À toi », never under « L’argent » as if only the
-          figures were missing, and never read as « nothing waits » (recette L05-241). */}
+      {/* The server does not answer: said once, at the top, before « À toi », never under the figures as if only they
+          were missing, and never read as « nothing waits » (recette L05-241). */}
       {down ? (
         <Failure
           onRetry={() => {
@@ -164,90 +176,177 @@ export function AgencyPage({
         />
       ) : null}
 
-      {/* What waits on the reader, before any figure; nothing when nothing waits (the heading goes with it). */}
-      <section className="db-sect own-todo nv-enter" style={{ '--nv-i': 1 }} aria-labelledby="own-todo-title">
-        <div className="db-sect__head">
-          <h2 className="nv-h2" id="own-todo-title">
-            À toi<span className="db-sect__sub">maintenant</span>
-          </h2>
-        </div>
-        <div className="own-todo__body">
-          {/* A fan whose age waits on a person, before anything else (ADR 0178): a chatter is answered with nothing. */}
-          <MinorCases creators={creators.data ?? []} enabled />
-          <RevealCutCard view={view} opensSettings={forOwner} />
-          <UrgentCard opensTracking={opensTracking} quiet={down} />
-          <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
-          {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
-        </div>
-      </section>
+      {/* An urgency passes before everything, the page's whole width (maquette, état urgent): a fan whose age waits on
+          a person (ADR 0178), the read of Reveal cut. Nothing when nothing is urgent. */}
+      <div className="ovw-urgent">
+        <MinorCases creators={creators.data ?? []} enabled />
+        <RevealCutCard view={view} opensSettings={forOwner} />
+      </div>
 
-      {insights.error instanceof NotYours || down ? null : data === undefined ? (
-        <Section title="L’argent" sub="lu dans le registre des ventes" index={2}>
+      <div className="ovw-grid ins-body" aria-busy={insights.isPlaceholderData}>
+        {/* What waits on the reader: beside the month on a computer, before the figures on a phone. */}
+        <section
+          className="nv-plate ovw-card ovw-todo"
+          style={{ gridArea: 'todo' }}
+          aria-labelledby="own-todo-title"
+        >
+          <header className="ovw-card__head">
+            <div className="ovw-card__title">
+              <h2 className="nv-h3 ovw-card__h" id="own-todo-title">
+                À toi
+              </h2>
+              <p className="ovw-card__sub">maintenant</p>
+            </div>
+          </header>
+          <div className="own-todo__body">
+            <UrgentCard opensTracking={opensTracking} quiet={down} />
+            <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
+            {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
+          </div>
+        </section>
+
+        {insights.error instanceof NotYours || down ? null : data === undefined ? (
           <div
             className="db-loading nv-plate own-loading"
+            style={{ gridArea: 'figs' }}
             role="status"
             aria-busy="true"
             aria-label="Chargement des chiffres"
           />
-        </Section>
-      ) : data.creators.length === 0 ? (
-        // No creator linked to the register yet: the panel says so and leads to the setting, as before.
-        <AgencyInsightsPanel
-          index={2}
-          ownsPeriod={false}
-          selection={selection}
-          onSelection={onSelection}
-          creatorId={null}
-          onCreator={onCreator}
-          canOpenSettings={forOwner}
-          tip={tip}
-        />
-      ) : (
-        <Comparable.Provider value={comparable(data)}>
-          <Settled.Provider value={conclusionWait(data) === null}>
-            <div className="ins-body own-body" aria-busy={insights.isPlaceholderData}>
-              <Section title="L’argent" sub={`${readName(data)}, ${againstText(data)}`} index={2}>
-                <OwnerMoney
+        ) : data.creators.length === 0 ? (
+          // No creator linked to the register yet: the panel says so and leads to the setting, as before.
+          <div style={{ gridArea: 'figs' }}>
+            <AgencyInsightsPanel
+              index={2}
+              ownsPeriod={false}
+              selection={selection}
+              onSelection={onSelection}
+              creatorId={null}
+              onCreator={onCreator}
+              canOpenSettings={forOwner}
+              tip={tip}
+            />
+          </div>
+        ) : (
+          <Comparable.Provider value={comparable(data)}>
+            <Settled.Provider value={conclusionWait(data) === null}>
+              <div style={{ gridArea: 'figs' }}>
+                <FigureTiles insights={data} pace={pace} />
+              </div>
+              <Card
+                area="month"
+                title={
+                  data.span.unit === 'month' ? 'Le mois, jour après jour' : 'La période, jour après jour'
+                }
+                sub="Cumul du chiffre d’affaires, TVA comprise"
+              >
+                <TotalCurve
                   insights={data}
-                  steering={steering.data}
-                  canSetObjective={forOwner}
-                  onSetObjective={openObjectives}
-                  tip={tip}
+                  pace={pace}
+                  monthDays={pace === null || data.objectives === null ? null : data.objectives.days}
                 />
+                {pace === null && data.span.unit === 'month' && forOwner ? (
+                  <button type="button" className="nv-btn nv-btn--sm ovw-card__more" onClick={openObjectives}>
+                    {several ? 'Fixer les objectifs des créatrices' : 'Fixer l’objectif du mois'}
+                  </button>
+                ) : null}
                 {data.dollarsLeftOut ? (
                   <p className="ins-note" role="note">
                     Des ventes en dollars sont laissées de côté : aucun taux de change n’est encore connu
                     (Équipe › Paie).
                   </p>
                 ) : null}
-              </Section>
-              <Section
-                title="Pour creuser"
-                sub="suivent la période choisie en haut ; le trafic et les gros fans, les 30 derniers jours"
-                index={3}
-              >
-                <Dig
-                  items={digItems({
-                    insights: data,
-                    steering: steering.data,
-                    burned: burned.data,
-                    forOwner,
-                    opensTracking,
-                    onCreator,
-                    tip,
-                  })}
-                  opened={opened}
-                  onToggle={toggle}
-                />
-              </Section>
-            </div>
+              </Card>
+              {several || data.objectives !== null ? (
+                <Card
+                  area="creators"
+                  title={several ? 'Créatrices' : 'L’objectif du mois'}
+                  sub={creatorsLine(data) ?? readName(data)}
+                >
+                  <div className="own-dig__stack" id="creuser-creators">
+                    {several ? <Creators insights={data} onCreator={onCreator} tip={tip} /> : null}
+                    {data.objectives === null ? null : (
+                      <ObjectivesCard insights={data} objectives={data.objectives} canEdit={forOwner} />
+                    )}
+                  </div>
+                </Card>
+              ) : null}
+              {data.totals.current.revenueMinor > 0 ? (
+                <Card area="split" title={`Où vont les ${euros(data.totals.current.revenueMinor)}`}>
+                  <Split insights={data} thirds={moneyThirds(data.totals.current, several)} tip={tip} />
+                </Card>
+              ) : null}
+              {data.kinds.length === 0 ? null : (
+                <Card area="kinds" title="D’où vient l’argent" sub={kindsLine(data.kinds) ?? undefined}>
+                  <Ring
+                    title="D’où vient l’argent"
+                    slices={kindSlices(data.kinds)}
+                    tipFor="other"
+                    tip={tip}
+                    bare
+                  />
+                </Card>
+              )}
+            </Settled.Provider>
+          </Comparable.Provider>
+        )}
+        {view.status === 'live' ? (
+          <div className="ovw-agent" style={{ gridArea: 'agent' }}>
+            <AgencyStrip agency={view.data.agency} opensSettings={forOwner} />
+          </div>
+        ) : null}
+      </div>
+
+      {data === undefined ||
+      down ||
+      insights.error instanceof NotYours ||
+      data.creators.length === 0 ? null : (
+        <Comparable.Provider value={comparable(data)}>
+          <Settled.Provider value={conclusionWait(data) === null}>
+            <Section
+              title="Pour creuser"
+              sub="suivent la période choisie en haut ; le trafic et les gros fans, les 30 derniers jours"
+              index={3}
+            >
+              <Dig
+                items={digItems({
+                  insights: data,
+                  steering: steering.data,
+                  burned: burned.data,
+                  opensTracking,
+                  tip,
+                })}
+                opened={opened}
+                onToggle={toggle}
+              />
+            </Section>
           </Settled.Provider>
         </Comparable.Provider>
       )}
-      {view.status === 'live' ? <AgencyStrip agency={view.data.agency} opensSettings={forOwner} /> : null}
       {tip.element}
     </div>
   );
+}
+
+/** « Comparé aux 1er–5 nov. »: the folded period's row on a phone (the eyebrow already names the days read). */
+const capitalised = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The quiet line under the verdict: today so far, and the month's objective when one is set. */
+function contextLine(
+  insights: NonNullable<ReturnType<typeof useAgencyInsights>['data']>,
+  today: ReturnType<typeof todayAndYesterday>,
+  pace: ReturnType<typeof paceOf>,
+): string {
+  const parts: string[] = [];
+  if (today !== null) {
+    parts.push(
+      `aujourd’hui ${euros(today.today)}${today.yesterday === null ? '' : `, hier ${euros(today.yesterday)}`}`,
+    );
+  }
+  parts.push(`${frNumber(insights.totals.current.sales)} ventes`);
+  if (pace !== null) parts.push(`objectif du mois ${objectiveEuros(pace.goalMinor)}`);
+  const line = parts.join(' · ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
 /** The folded cards, in the order of the maquette: who sold first, the detail of the money last. */
@@ -255,21 +354,15 @@ function digItems({
   insights,
   steering,
   burned,
-  forOwner,
   opensTracking,
-  onCreator,
   tip,
 }: {
   insights: NonNullable<ReturnType<typeof useAgencyInsights>['data']>;
   steering: ReturnType<typeof useAgencySteering>['data'];
   burned: ReturnType<typeof useBurnedFans>['data'];
-  forOwner: boolean;
   opensTracking: boolean;
-  onCreator: (creatorId: string) => void;
   tip: ReturnType<typeof useFloatingTip>;
 }): DigItem[] {
-  const several = insights.creators.length >= 2;
-  const objectives = insights.objectives;
   const icon = (key: keyof typeof ICONS): ReactNode => <Icon d={ICONS[key]} />;
   const items: DigItem[] = [
     {
@@ -279,34 +372,6 @@ function digItems({
       answer: sellersLine(insights),
       silent: 'qui a vendu',
       body: () => <Sellers insights={insights} tip={tip} />,
-    },
-    {
-      key: 'kinds',
-      title: 'D’où vient l’argent',
-      icon: icon('kinds'),
-      answer: kindsLine(insights.kinds),
-      silent: 'd’où vient l’argent',
-      body: () => (
-        <Ring title="D’où vient l’argent" slices={kindSlices(insights.kinds)} tipFor="other" tip={tip} bare />
-      ),
-    },
-    {
-      key: 'creators',
-      title: several ? 'Les créatrices et leurs objectifs' : 'L’objectif du mois',
-      icon: icon('creators'),
-      // The objectives are set here (owner): the card stays listed for the month even before a sale.
-      answer:
-        creatorsLine(insights) ??
-        (objectives === null ? null : several ? 'Leurs objectifs du mois' : 'Son objectif du mois'),
-      silent: 'les créatrices côte à côte',
-      body: () => (
-        <div className="own-dig__stack">
-          {several ? <Creators insights={insights} onCreator={onCreator} tip={tip} /> : null}
-          {objectives === null ? null : (
-            <ObjectivesCard insights={insights} objectives={objectives} canEdit={forOwner} />
-          )}
-        </div>
-      ),
     },
   ];
   if (steering !== undefined && steering.creators.length > 0) {
@@ -371,7 +436,9 @@ function digItems({
       icon: icon('detail'),
       answer: insights.totals.current.revenueMinor > 0 ? detailLine(insights.totals.current) : null,
       silent: '',
-      body: () => <Figures insights={insights} several={several} tip={tip} detailOnly />,
+      body: () => (
+        <Figures insights={insights} several={insights.creators.length >= 2} tip={tip} detailOnly />
+      ),
     },
     {
       // The AI and the team on the same rule (ADR 0186); quiet while no rule is set or no acquired fan was followed.
