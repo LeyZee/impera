@@ -118,6 +118,7 @@ import { AppShell } from './shell/AppShell';
 import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
+import { Vitrine } from './shell/Vitrine';
 import { ACCOUNT_SECURITY, canOpen, railOf, sectionOf, securityPathOf } from './shell/nav';
 import { MyStockPage } from './stock/MyStockPage';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
@@ -1489,7 +1490,15 @@ const notifications = createRoute({
   },
 });
 
+// The design system's showcase (Nuit pro, ADR 0179): in development only, the page says « introuvable » elsewhere.
+const vitrine = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/vitrine',
+  component: Vitrine,
+});
+
 const routeTree = rootRoute.addChildren([
+  vitrine,
   installHelp,
   extensionHelp,
   extensionLink,
