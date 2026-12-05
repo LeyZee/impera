@@ -45,7 +45,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { createdAt, enumCheck, id, timestampTz, updatedAt } from './columns';
+import { createdAt, enumCheck, id, readsMemberPay, timestampTz, updatedAt } from './columns';
 import { shiftReports, shifts } from './scheduling';
 import { teamMembers } from './team';
 import { creators, platformAccounts } from './tenancy';
@@ -340,6 +340,13 @@ export const collectiveGoals = pgTable(
 const memberRead = (memberId: PgColumn): ReturnType<typeof pgPolicy> =>
   pgPolicy('member_read', { for: 'select', using: sql`${readsTeam} or ${isMine(memberId)}` });
 
+/**
+ * Who reads a member's pay itself (bonuses, penalties, statements, adjustments, carry-overs): the owner, an active manager
+ * those of `readsMemberPay`, the member his own. Another manager's pay is the owner's alone (avenant du 04/12/2026).
+ */
+const payRead = (memberId: PgColumn): ReturnType<typeof pgPolicy> =>
+  pgPolicy('member_read', { for: 'select', using: readsMemberPay(memberId) });
+
 /** Written by the owner or an active manager, never for themselves. */
 const agencyWrites = (memberId: PgColumn, by: PgColumn): SQL =>
   sql`${readsTeam} and ${by} = ${currentUser} and not ${isMine(memberId)}`;
@@ -372,7 +379,7 @@ export const bonuses = pgTable(
     check('bonuses_reason_check', sql`char_length(${t.reason}) between 1 and 500`),
     check('bonuses_cancellation_check', sql`(${t.cancelledAt} is null) = (${t.cancelledBy} is null)`),
     index('bonuses_member_period_idx').on(t.memberId, t.period),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('owner_insert', {
       for: 'insert',
       withCheck: sql`${ownerWrites(t.memberId, t.createdBy)} and ${t.cancelledAt} is null`,
@@ -422,7 +429,7 @@ export const penalties = pgTable(
       sql`(${t.cancelledAt} is null) = (${t.cancelledBy} is null) and (${t.cancelledAt} is null) = (${t.cancelledFrom} is null) and (${t.cancelledFrom} is null or (extract(day from ${t.cancelledFrom}) in (1, 16) and ${t.cancelledFrom} between ${t.fromPeriod} and ${t.toPeriod}))`,
     ),
     index('penalties_member_period_idx').on(t.memberId, t.fromPeriod),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('agency_insert', {
       for: 'insert',
       withCheck: sql`${agencyWrites(t.memberId, t.createdBy)} and ${t.cancelledAt} is null`,
@@ -517,7 +524,7 @@ export const commissionStatements = pgTable(
       sql`(${t.status} = 'paid') = (${t.paidOn} is not null) and (${t.paidOn} is null) = (${t.paymentMethod} is null) and (${t.paidOn} is null) = (${t.sentMinor} is null) and (${t.paymentReference} is null or (${t.paidOn} is not null and char_length(${t.paymentReference}) between 1 and ${referenceMax})) and (${t.sentMinor} is null or ${t.sentMinor} between 1 and ${amountMax})`,
     ),
     index('commission_statements_period_idx').on(t.period),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('agency_validate', {
       for: 'update',
       using: sql`${readsTeam} and ${t.status} = 'draft' and not ${isMine(t.memberId)}`,
@@ -587,7 +594,7 @@ export const commissionStatementLines = pgTable(
     check('commission_statement_lines_late_check', sql`jsonb_typeof(${t.lateReports}) = 'array'`),
     pgPolicy('member_read', {
       for: 'select',
-      using: sql`exists (select 1 from commission_statements s where s.id = ${t.statementId} and (${readsTeam} or ${isMine(sql`s.member_id`)}))`,
+      using: sql`exists (select 1 from commission_statements s where s.id = ${t.statementId} and ${readsMemberPay(sql`s.member_id`)})`,
     }),
   ],
 );
@@ -629,7 +636,7 @@ export const payAdjustments = pgTable(
     ),
     check('pay_adjustments_reason_check', sql`char_length(${t.reason}) between 1 and 500`),
     index('pay_adjustments_member_period_idx').on(t.memberId, t.period),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('owner_insert', { for: 'insert', withCheck: ownerWrites(t.memberId, t.createdBy) }),
   ],
 );
@@ -667,7 +674,7 @@ export const carryOvers = pgTable(
     check('carry_overs_periods_check', sql`${t.toPeriod} > ${t.fromPeriod}`),
     check('carry_overs_amount_check', sql`${t.amountMinor} <> 0`),
     index('carry_overs_member_to_idx').on(t.memberId, t.toPeriod),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('agency_insert', {
       for: 'insert',
       withCheck: sql`${readsTeam} and not ${isMine(t.memberId)}`,

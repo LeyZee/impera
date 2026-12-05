@@ -20,7 +20,16 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { closedToCreator, createdAt, enumCheck, enumText, id, timestampTz, updatedAt } from './columns';
+import {
+  closedToCreator,
+  createdAt,
+  enumCheck,
+  enumText,
+  id,
+  readsMemberPay,
+  timestampTz,
+  updatedAt,
+} from './columns';
 import { creators } from './tenancy';
 
 /**
@@ -182,10 +191,8 @@ export const memberCommissionRates = pgTable(
       sql`${t.teamShareBps} is null or ${t.teamShareBps} between 0 and 10000`,
     ),
     unique('member_commission_rates_member_from_unique').on(t.memberId, t.effectiveFrom),
-    pgPolicy('member_read', {
-      for: 'select',
-      using: sql`${readsTeam} or exists (select 1 from team_members m where m.id = ${t.memberId} and m.user_id = ${currentUser})`,
-    }),
+    // A member's rate is pay: another manager's is the owner's alone (avenant du 04/12/2026).
+    pgPolicy('member_read', { for: 'select', using: readsMemberPay(t.memberId) }),
     pgPolicy('owner_insert', {
       for: 'insert',
       withCheck: sql`${isOwner} and ${t.createdBy} = ${currentUser}`,
