@@ -762,7 +762,9 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
     await serve([ANNA]);
     const router = renderAt(anna, '/moi');
     // A short profile first (recette visuelle 16/11, CRE-03): who she is in Impera, and where the rest is.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Profil' })).toBeDefined();
+    // The coque names the section, the sub-tab the screen (Nuit pro, lot 1).
+    expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Profil', current: 'page' })).toBeDefined();
     expect(router.state.location.pathname).toBe('/moi/profil');
     expect(await screen.findByText('Dans Impera')).toBeDefined();
     const moi = screen.getByRole('navigation', { name: 'Moi' });
@@ -775,7 +777,8 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
 
     await serve([ANNA]);
     renderAt(anna, '/moi/persona');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Persona' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Persona', current: 'page' })).toBeDefined();
     // She reads her sheet; the agency changes it (recette CREA-01).
     await screen.findByText(/^Ta fiche, panneau par panneau/);
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();

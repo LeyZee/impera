@@ -133,8 +133,8 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
     expect(tokens).toMatch(/--nv-group-gap: 28px;/u);
   });
 
-  it('have one radius, the plate’s 26: the panel sets none of its own', () => {
-    expect(rule(components, '.nv-plate')).toMatch(/--_radius: var\(--nv-radius-lg\);/u);
+  it('have one radius, the card’s 10 (Nuit pro): the panel sets none of its own', () => {
+    expect(rule(components, '.nv-plate')).toMatch(/--_radius: var\(--nv-radius-card\);/u);
     expect(rule(shell, '.nv-panel')).not.toMatch(/radius/u);
   });
 
@@ -217,15 +217,16 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
 describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', () => {
   const TITLE_CLASSES = ['nv-h2', 'nv-h3', 'nv-eyebrow'];
 
-  it('are three classes of the design system: 22/28 and 17/22 in 650, the eyebrow 13/18 600', () => {
+  // Nuit pro: three weights, 400, 500 and 600 (ADR 0179).
+  it('are three classes of the design system: 22/28 and 17/22 in 600, the eyebrow 13/18 600', () => {
     const h2 = rule(components, '.nv-h2');
     expect(h2).toMatch(/font-size: var\(--nv-text-title-2\);/u);
     expect(h2).toMatch(/line-height: var\(--nv-text-title-2-leading\);/u);
-    expect(h2).toMatch(/font-weight: 650;/u);
+    expect(h2).toMatch(/font-weight: 600;/u);
     const h3 = rule(components, '.nv-h3');
     expect(h3).toMatch(/font-size: var\(--nv-text-headline\);/u);
     expect(h3).toMatch(/line-height: var\(--nv-text-headline-leading\);/u);
-    expect(h3).toMatch(/font-weight: 650;/u);
+    expect(h3).toMatch(/font-weight: 600;/u);
     const eyebrow = rule(components, '.nv-eyebrow');
     expect(eyebrow).toMatch(/font-size: var\(--nv-text-footnote\);/u);
     expect(eyebrow).toMatch(/font-weight: 600;/u);
@@ -384,7 +385,7 @@ describe('three pills (T12: COH-08, COH-09)', () => {
     const count = rule(components, '.nv-count');
     expect(count).toMatch(/height: var\(--nv-pill-count\);/u);
     expect(count).toMatch(/font-size: var\(--nv-text-caption\);/u);
-    expect(count).toMatch(/font-weight: 650;/u);
+    expect(count).toMatch(/font-weight: 600;/u);
     expect(count).toMatch(/border-radius: var\(--nv-radius-full\);/u);
   });
 

@@ -104,16 +104,16 @@ export function slotLabel(slot: number): string {
 }
 
 /**
- * The colour of each case, in its order: violet, gold, cyan, pale ink and a blue between violet and cyan. Never the
- * neon nor amber: in Impera red says an emergency and amber a warning, and a share of her fans is neither. « Autres »
- * is always the faint ink, so it never looks like a case of its own.
+ * The colour of each case, in its order: violet, gold, blue, pale ink and a paler blue. Never the neon, amber nor the
+ * green of « ok » (Nuit pro, lot 1): in Impera red says an emergency, amber a warning and green that all is well, and a
+ * share of her fans is none of them. « Autres » is always the faint ink, so it never looks like a case of its own.
  */
 const PALETTE = [
   'var(--nv-agent)',
   'var(--nv-sale)',
-  'var(--nv-success)',
+  'var(--nv-series-2)',
   'var(--nv-data-1)',
-  'color-mix(in srgb, var(--nv-success) 45%, var(--nv-data-1))',
+  'color-mix(in srgb, var(--nv-series-2) 45%, var(--nv-data-1))',
 ] as const;
 
 export function caseColour(key: string, index: number): string {

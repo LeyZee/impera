@@ -66,6 +66,16 @@ La panne et le chargement appartiennent à la trame : l'en-tête (titre, statut,
 
 Un seul : surtitre facultatif (section ou date), titre = libellé du menu (ou la réponse de l'écran quand il en a une, comme le verdict du Dashboard), actions à droite (au plus une en néon), onglets soulignés dessous. « Pas à pas » devient un bouton « ? » dans les actions, et le bloc « Mise en route » une ligne repliable sous l'en-tête, à une place fixe : ni l'un ni l'autre ne décale le contenu. Les contrôles de période sont une seule rangée, repliée en un bouton sur téléphone, à la même place sur tous les onglets d'une section, et la période choisie reste la même quand on change d'onglet.
 
+Le titre est porté par la coque : `PageHeader` reçoit le libellé du menu de la section ouverte (`SectionTitleProvider`, posé par `AppShell`) et, sur un écran à onglets qui se titrait par son onglet (« Planning » sous « Équipe »), affiche ce libellé ; l'onglet ouvert se lit souligné. Un titre propre (son nom sur sa fiche) reste. Un écran sans onglets garde le sien jusqu'à son lot.
+
+### Sélecteur de créatrice
+
+Il n'apparaît que là où il filtre l'écran (Dashboard, Créatrices, Suivi › Conversations, Trafic, Entraîner › Corrections), au téléphone comme sur PC ; ailleurs le menu garde sa place, vide, pour que les onglets ne bougent pas. Jamais deux filtres de créatrice sur un écran. Sur Créatrices, l'adresse est le choix : la fiche ouverte par un lien le dit.
+
+### Coque
+
+Menu plat sur le fond de la nuit, un filet à droite ; l'onglet ouvert est une ligne relevée d'un filet, son icône en néon (la seule place du néon dans le menu). Au téléphone, une barre plate et opaque au pied de l'écran, un filet au-dessus. Les notifications ont leur cloche dans le menu sur PC, avec ce qui est arrivé depuis la dernière visite ; le menu du compte s'ouvre à côté du menu, jamais par-dessus ses onglets. Dans la feuille « Plus », Moi tient le compte : il n'est pas répété dessous.
+
 ### Barre d'éditeur
 
 Un écran qui modifie un objet (atelier des structures, fiche avec enregistrement, persona) a une seule barre collante en haut : retour, titre modifiable, état (« Enregistré », « Modifié », « Enregistrement… »), actions (au plus une en néon). La brique `<EditorBar>` (`apps/web/src/shell/EditorBar.tsx`) la porte ; les trois formes d'aujourd'hui la prennent au lot de leur écran (persona et fiches au lot 4, structures au lot 3).

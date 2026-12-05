@@ -62,6 +62,13 @@ test('a coloured bar on the left edge and a bare native control are counted', ()
     ).map((h) => h.rule),
     ['left-bar'],
   );
+  // A local variable, a thick border, an inset shadow on the left (relecture Design du lot 0b).
+  assert.deepEqual(
+    scan(
+      '.a::before { border-left: 3px solid var(--_c); } .b { border-inline-start: 2px solid var(--nv-hairline); } .c { box-shadow: inset 3px 0 0 var(--nv-danger); } .d { box-shadow: inset 0 0 0 1px var(--nv-hairline); } .e { border-left: 0; }',
+    ).map((h) => h.rule),
+    ['left-bar', 'left-bar', 'shadow', 'left-bar', 'shadow'],
+  );
   assert.deepEqual(
     scanMarkup('<input type="checkbox" /><input type="text" /><input className="x" type="range" />').map(
       (h) => h.rule,

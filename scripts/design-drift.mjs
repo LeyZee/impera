@@ -15,6 +15,10 @@ const BASELINE = join(ROOT, 'scripts/design-drift.baseline.json');
 const DRAWING_HOME = join(SCREENS, 'shell');
 
 const ALLOWED_WEIGHTS = new Set(['400', '500', '600', 'inherit', 'normal']);
+/** A left edge that only separates: the hairline, the plate's edge, nothing. */
+const NEUTRAL_EDGE = /^(0|none|transparent|var\(--nv-(hairline|plate-edge)\))$/;
+/** The design system's own stylesheet: read for the left bars only, its values being its tokens' home. */
+const COMPONENTS = join(ROOT, 'packages/design-system/src/styles/components.css');
 
 /** Each rule: a name and a function that returns the offending values of one declaration. */
 export const RULES = [
@@ -55,11 +59,14 @@ export const RULES = [
   {
     id: 'left-bar',
     label: 'barre colorée à gauche',
+    // A left edge that is not the hairline: a coloured border (a token, a raw colour or a local variable), a border
+    // of 2 px or more, or an inset shadow drawn on the left. Whatever the selector, a pseudo-element's too.
     test: (prop, value) =>
-      /^border-(left|inline-start)(-color)?$/.test(prop) &&
-      /#[0-9a-f]{3,8}\b|rgba?\(|--nv-(neon|danger|warning|success|info|agent|series|content|identity)/i.test(
-        value,
-      ),
+      (/^border-(left|inline-start)(-color)?$/.test(prop) &&
+        !NEUTRAL_EDGE.test(value.replace(/^1px solid /, '')) &&
+        // A tick drawn with two borders in the ground's colour is a drawing, not a bar.
+        !value.includes('var(--nv-void)')) ||
+      (prop === 'box-shadow' && /\binset\s+[2-9]\d*px\s+0(px)?\s/.test(value)),
   },
   {
     id: 'blur',
@@ -150,6 +157,8 @@ function main() {
     for (const h of hits) totals[h.rule] += 1;
     if (hits.length) perFile.push([relative(ROOT, file), hits.length]);
   }
+  for (const hit of scan(readFileSync(COMPONENTS, 'utf8')))
+    if (hit.rule === 'left-bar') totals['left-bar'] += 1;
   const sheets = files(SCREENS, (n) => n.endsWith('.css')).map((f) => [
     relative(ROOT, f),
     readFileSync(f, 'utf8'),

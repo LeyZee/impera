@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { pillOf } from '@/agent/mode';
+import { useCreatorScope } from '@/agent/scope';
 import { pillStatusLabel } from '@/agent/state';
 import { useAgentMode } from '@/agent/useAgentMode';
 import { useCreators } from '@/creators/api';
@@ -39,7 +40,10 @@ export function AgentPill(): JSX.Element {
       return location.pathname.startsWith('/creatrices') && typeof creatrice === 'string' ? creatrice : null;
     },
   });
-  const view = useAgentMode(shown);
+  // Else the creator the selector is set on: one creator of context in the menu, never « Toutes » above and another
+  // one below (L07-04). On « Toutes » it names the one it follows, as before.
+  const { chosen } = useCreatorScope();
+  const view = useAgentMode(shown ?? chosen);
   const live = view.source === 'live' ? view : null;
   const stalled = live?.stalled ?? null;
   // What runs for her, from her card (recette 27/11, PRO-15): never « Copilote » for an agent that writes nothing. A

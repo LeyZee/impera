@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
 
-import { RailNav } from './AppShell';
+import { MoreSheet, RailNav } from './AppShell';
 import type { NavItem, Rail } from './nav';
 
 const base = {
@@ -79,7 +79,7 @@ const tabs = (): string[] =>
   [
     ...screen
       .getByRole('navigation', { name: 'Navigation' })
-      .querySelectorAll('.nv-rail__item:not(.nv-rail__more)'),
+      .querySelectorAll('.nv-rail__item:not(.nv-rail__more, .nv-rail__bell)'),
   ].map((tab) => tab.getAttribute('title') ?? '');
 
 describe('the rail of each role', () => {
@@ -350,7 +350,8 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
   it('opens Comptes Reveal to the owner and an active manager; anyone else lands on his first tab, told why', async () => {
     for (const user of [owner, manager]) {
       await landing(user, '/equipe/reveal', '/equipe/reveal');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Comptes Reveal' })).toBeDefined();
+      // The page is titled by its section (Nuit pro); its tab comes with the server's counts, never answered here.
+      expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeDefined();
       cleanup();
     }
     // Équipe is not on their rail: the shell turns them away before the page's own guard is reached.
@@ -385,7 +386,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
   it('opens Trophées to a chatter and to her; a manager lands on his profile, told why', async () => {
     for (const user of [chatter, creator]) {
       await landing(user, '/moi/trophees', '/moi/trophees');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Trophées' })).toBeDefined();
+      expect(await screen.findByRole('link', { name: 'Trophées', current: 'page' })).toBeDefined();
       cleanup();
     }
     for (const [user, home] of [
@@ -553,6 +554,59 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
     expect(onSignOut).toHaveBeenCalledOnce();
   });
 
+  // L07-16: Moi under « Plus » holds the account; the sheet does not say it a second time under it.
+  it('leaves the account out of the sheet when Moi is in it', async () => {
+    const root = createRootRoute({
+      component: (): JSX.Element => (
+        <MoreSheet
+          items={[{ to: '/moi', label: 'Moi', icon: 'me', family: null }]}
+          current="/suivi"
+          onSignOut={vi.fn()}
+          account={{
+            name: 'Manager Un',
+            role: 'Manager',
+            avatar: 'manager',
+            security: '/moi/securite',
+            extension: true,
+            media: false,
+            agent: false,
+          }}
+          onClose={vi.fn()}
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/suivi' })]),
+      history: createMemoryHistory({ initialEntries: ['/suivi'] }),
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Plus' });
+    expect(within(sheet).getByRole('link', { name: 'Moi' })).toBeDefined();
+    expect(within(sheet).queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: 'Sécurité' })).toBeNull();
+    expect(within(sheet).queryByText('Manager Un')).toBeNull();
+  });
+
+  it('wears the one avatar of Impera in the account menu: the manager’s laurels for the owner, the quill for a chatter', async () => {
+    renderApp(owner, '/');
+    const ownerButton = await waitFor(() => {
+      const found = document.querySelector('.nv-user__btn');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(ownerButton?.querySelector('svg.avatar--team')).not.toBeNull();
+    expect(document.querySelector('.nv-avatar')).toBeNull();
+    cleanup();
+    renderApp(chatter, '/suivi');
+    await waitFor(() => {
+      expect(document.querySelector('.nv-user__btn svg.avatar--team')).not.toBeNull();
+    });
+  });
+
   it('puts it under the tabs of the sheet in the app', async () => {
     renderApp(owner, '/');
     fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
@@ -583,7 +637,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
   it('is a view of Suivi for the owner and a manager, lit alone on its own address', async () => {
     renderApp(owner, '/suivi/alertes');
     expect(await suiviTabs()).toEqual([
-      { label: 'Fans', current: false },
+      { label: 'À répondre', current: false },
       { label: 'Conversations', current: false },
       { label: 'Alertes', current: true },
     ]);
@@ -591,7 +645,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     // A link to a conversation keeps working: it opens under Conversations (écran des fans, 27/11).
     const router = renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
     expect(await suiviTabs()).toEqual([
-      { label: 'Fans', current: false },
+      { label: 'À répondre', current: false },
       { label: 'Conversations', current: true },
       { label: 'Alertes', current: false },
     ]);
@@ -599,7 +653,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     cleanup();
     renderApp(owner, '/suivi');
     expect(await suiviTabs()).toEqual([
-      { label: 'Fans', current: true },
+      { label: 'À répondre', current: true },
       { label: 'Conversations', current: false },
       { label: 'Alertes', current: false },
     ]);
@@ -648,7 +702,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     await waitFor(() => {
       expect(his.state.location.pathname).toBe('/moi/calendrier');
     });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Calendrier' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Calendrier', current: 'page' })).toBeTruthy();
   });
 
   it('keeps under « Plus » the counts of the tabs it holds, for its dot (ADR 0134 § 8)', async () => {
@@ -701,7 +755,8 @@ describe('the tab’s title (recette 28/10, M2)', () => {
   it('names the screen on show', async () => {
     const router = renderApp(owner, '/suivi');
     await waitFor(() => {
-      expect(document.title).toBe('Suivi · Impera');
+      // The section as its menu says it (L07-05).
+      expect(document.title).toBe('À répondre · Impera');
     });
     await router.navigate({ to: '/creatrices' });
     await waitFor(() => {
@@ -876,7 +931,9 @@ describe('the account’s security, from its menu (SEC-04)', () => {
       });
       expect(router.state.location.searchStr).toBe('?depuis=menu');
       expect(router.state.location.hash).toBe('codes');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Sécurité' })).toBeDefined();
+      expect(
+        (await screen.findAllByRole('link', { name: 'Sécurité', current: 'page' })).length,
+      ).toBeGreaterThan(0);
       // Not refused: it is his own page, nothing to explain.
       expect(screen.queryByText('Cette page n’est pas dans ton espace.')).toBeNull();
       cleanup();
@@ -1075,7 +1132,7 @@ describe('an address of Entraîner with no screen yet', () => {
       expect(router.state.location.pathname).toBe('/entrainer/playground');
     });
     expect(
-      await screen.findByText('Cet écran arrive bientôt : tu es sur Entraîner › Chatting.'),
+      await screen.findByText('Cet écran arrive bientôt : tu es sur Entraîner › Playground.'),
     ).toBeDefined();
   });
 
@@ -1084,8 +1141,8 @@ describe('an address of Entraîner with no screen yet', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/entrainer/playground');
     });
-    await screen.findByRole('heading', { level: 1, name: 'Chatting' });
-    expect(screen.queryByText('Cet écran arrive bientôt : tu es sur Entraîner › Chatting.')).toBeNull();
+    await screen.findByRole('heading', { level: 1, name: 'Entraîner' });
+    expect(screen.queryByText('Cet écran arrive bientôt : tu es sur Entraîner › Playground.')).toBeNull();
   });
 });
 
@@ -1168,7 +1225,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   it.each([
     ['/suivi/conversations', 'À répondre', 'Conversations', 'wide', owner],
     ['/suivi/alertes', 'À répondre', 'Alertes', 'wide', owner],
-    ['/entrainer/playground', 'Entraîner', 'Chatting', 'wide', owner],
+    ['/entrainer/playground', 'Entraîner', 'Playground', 'wide', owner],
     ['/entrainer/canal', 'Entraîner', 'Post du canal', 'wide', owner],
     ['/equipe/planning', 'Équipe', 'Planning', 'wide', owner],
     ['/equipe/rapports', 'Équipe', 'Rapports', 'wide', owner],
@@ -1197,7 +1254,8 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
       { ...base, role: 'creator', team: null, teamScope: 'self' } satisfies Me,
     ],
   ] satisfies [string, string, string, 'wide' | 'narrow', Me][])(
-    'titles %s by its tab under « %s » (« %s »), its tabs on their own row, %s',
+    // Nuit pro (L07-06): the title is the label clicked in the menu, the tab open is said by the tabs.
+    'titles %s by its section « %s », its tab « %s » lit on a row of its own, %s',
     async (path, section, tab, width, user) => {
       // The Playground listens to the phone's width.
       vi.stubGlobal(
@@ -1205,10 +1263,11 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
         vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
       );
       renderApp(user, path);
-      const title = await screen.findByRole('heading', { level: 1, name: tab });
-      const head = title.closest<HTMLElement>('.nv-page__head');
+      const tabs0 = await screen.findByRole('navigation', { name: section });
+      const head = tabs0.closest<HTMLElement>('.nv-page__head');
       if (head === null) throw new Error('no header');
-      expect(head.querySelector('.nv-page__title > .nv-eyebrow')?.textContent).toBe(section);
+      expect(within(head).getByRole('heading', { level: 1 }).textContent).toBe(section);
+      expect(head.querySelector('.nv-page__title > .nv-eyebrow')?.textContent).not.toBe(section);
       const tabs = await within(head).findByRole('navigation', { name: section });
       expect(tabs.closest('.nv-page__tabs')?.parentElement).toBe(head);
       expect(tabs.closest('.nv-page__actions')).toBeNull();
