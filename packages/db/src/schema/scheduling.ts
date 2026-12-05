@@ -91,6 +91,11 @@ export const schedulingSettings = pgTable(
      */
     notTakenDelayMinutes: integer('not_taken_delay_minutes'),
     /**
+     * The sample under which the VAT a platform read on a fortnight is said to rest on too few sales (Charles, 04/12,
+     * L01-16): pay keeps it, « À faire » tells the owner. `null`: nothing said until the owner sets it.
+     */
+    vatMinSales: integer('vat_min_sales'),
+    /**
      * The minute of the agency's day when every owner is told to reconnect the AI's platform sessions (décision de
      * Charles du 27/11/2026): 18 h by default, never off, since Reveal's token dies 24 h after the login.
      */
@@ -110,6 +115,10 @@ export const schedulingSettings = pgTable(
     check(
       'scheduling_settings_not_taken_delay_check',
       sql`${t.notTakenDelayMinutes} is null or ${t.notTakenDelayMinutes} between 5 and 240`,
+    ),
+    check(
+      'scheduling_settings_vat_min_sales_check',
+      sql`${t.vatMinSales} is null or ${t.vatMinSales} between 1 and 10000`,
     ),
     check('scheduling_settings_session_reminder_check', sql`${t.sessionReminderMinute} between 0 and 1439`),
     check(

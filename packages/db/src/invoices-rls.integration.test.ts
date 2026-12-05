@@ -314,7 +314,7 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
           name: `Compte ${role}`,
           email: `${userId}@example.test`,
           role,
-          // One invented creator for the whole team: the manager reaches the chatters (payInReach, 0308).
+          // One invented creator for the whole team: the manager reaches the chatters (payInReach, 0311).
           creatorIds: teamRole === null ? [] : [CREATOR],
         });
         if (teamRole === null) continue;
@@ -1730,7 +1730,7 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
       ]);
     });
   });
-  it('gives an active manager the pay rows of the members in his reach only, never another manager’s (0308)', async () => {
+  it('gives an active manager the pay rows of the members in his reach only, never another manager’s (0311)', async () => {
     // A colleague manager of the same creator, a chatter of another creator, a manager of another creator: invented.
     const colleague = newId(UserIdSchema);
     const elsewhere = newId(UserIdSchema);

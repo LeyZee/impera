@@ -1,5 +1,6 @@
 import {
   ageOn,
+  MIN_CREATOR_AGE,
   asPersonaV2,
   KYC_SLOT_LABELS,
   KycSlotSchema,
@@ -81,6 +82,10 @@ export interface PersonaForModels {
   readonly kycSlots: readonly KycSlot[];
   /** A fan resumed (`strategies.kyc.resumed_*`, « fan repris »): what she may seek a day, and her detour's form. */
   readonly resumedKyc: ResumedKycSettings;
+  /** Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): off unless her persona sets it. */
+  readonly ageGame?: boolean;
+  /** Her age on the day read, from her sheet's birth date: what she answers when he takes her for a minor. */
+  readonly herAge?: number;
   /**
    * Her replies to a price objection (`agent.objection_replies`, ADR 0090 § B): code picks one, never the whole bank
    * in a prompt.
@@ -267,11 +272,20 @@ export function personaForModels(
           detour: agent.strategies.kyc.resumed_detour.trim(),
         }),
     },
+    ...(agent.strategies.kyc.age_game === true && { ageGame: true }),
+    ...herAgeOf(sheet.identity.birth_date, today),
     objectionReplies: agent.objection_replies,
     spokenLanguages: spokenOf(sheet.identity.spoken_languages),
     languageExamples: agent.language_examples,
     examplePairs: agent.voice_examples,
   };
+}
+
+/** Her age on `today`, only from a birth date that reads as one: none otherwise, and the guard then fails closed. */
+function herAgeOf(birthDate: string, today: string): { herAge?: number } {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(birthDate) || !/^\d{4}-\d{2}-\d{2}/u.test(today)) return {};
+  const age = ageOn(birthDate, today.slice(0, 10));
+  return Number.isInteger(age) && age >= MIN_CREATOR_AGE ? { herAge: age } : {};
 }
 
 /** Her languages as code reads them: the sheet requires one, French when a list arrives empty all the same. */
@@ -333,6 +347,8 @@ export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormS
     ...(persona.stageDirections && { stageDirections: true }),
     ...(persona.ownAccounts !== undefined && { ownAccounts: persona.ownAccounts }),
     ...(persona.closeOnlyWords !== undefined && { closeOnlyWords: persona.closeOnlyWords }),
+    ...(persona.ageGame === true && { ageGame: true }),
+    ...(persona.herAge !== undefined && { herAge: persona.herAge }),
     form,
     ...(emojiStreakMax !== undefined && { emojiStreakMax }),
   };

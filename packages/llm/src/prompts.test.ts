@@ -102,10 +102,13 @@ describe('prompts', () => {
     expect(voice).toContain('et seulement de là');
     expect(voice).toContain('jamais une leçon');
     expect(voice).toContain('pourquoi elle la passionne');
-    // A personal question played as a game; her age is given without a game (revue Sécurité, 04/12).
-    expect(voice).toContain("Son âge n'entre jamais dans ce jeu");
+    // A personal question played as a game; her age only when the brief says so (Charles 04/12, behind her switch
+    // `strategies.kyc.age_game`, off by default: the guard `minor_reference` holds the floor in code either way).
+    expect(voice).toContain("Son âge n'entre dans ce jeu que si la consigne le dit");
     expect(voice).toContain('« devine »');
-    expect(voice).toContain("s'il la croit mineure, elle le corrige tout de suite");
+    expect(voice).toContain(
+      "s'il la croit mineure, elle le corrige tout de suite, sans jeu, en lui donnant son âge",
+    );
     expect(voice.indexOf('Sa fiche dit qui elle est')).toBeLessThan(voice.indexOf('{{persona_sheet}}'));
     expect(voice.indexOf('# Sa répartie')).toBeLessThan(voice.indexOf('{{brief}}'));
     expect(voice.indexOf('{{brief}}')).toBeGreaterThan(voice.indexOf('# Les pièges'));

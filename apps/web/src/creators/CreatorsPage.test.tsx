@@ -27,6 +27,7 @@ const base = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
 /** Anna herself, in her own space (ADR 0042). */
@@ -482,6 +483,7 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
       'acces',
       'part',
       'paliers',
+      'fans-brules',
       'rencontre',
       'envies',
       'textes-scripts',

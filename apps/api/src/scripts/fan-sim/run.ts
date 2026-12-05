@@ -123,6 +123,8 @@ export interface SimDeps {
   /** Picks the gap before his reply; the run's own in tests. */
   readonly pick?: (count: number) => number;
   readonly onEvent?: (event: SimEvent) => void;
+  /** True when the person playing her (`--human`) ends the session: the run stops before the next message. */
+  readonly isOver?: () => boolean;
 }
 
 /** The simulated time of a session, from day 1 at midnight her time. */
@@ -206,11 +208,14 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
     return null;
   };
 
+  const isOver = deps.isOver ?? (() => false);
   sessionsLoop: for (const planned of sessions) {
+    if (isOver()) break;
     const start = sessionTime(planned);
     // The silence before this session: her follow-ups, as production would send them.
     for (let at = now.getTime() + FOLLOW_UP_POLL_MS; at < start.getTime(); at += FOLLOW_UP_POLL_MS) {
       advanceTo(new Date(at));
+      if (isOver()) break;
       if (session.history.length === 0 || session.history.at(-1)?.from === 'fan') continue;
       const followUp = await session.followUp();
       if (followUp.kind === 'written') flushHer(true);
@@ -220,6 +225,7 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
     emit({ kind: 'session', day: planned.day, at: planned.at, event: planned.event ?? null });
 
     for (let message = 0; message < planned.max_messages; message += 1) {
+      if (isOver()) break;
       const offer = pendingOffer();
       const result = await fan.simulateFan({
         fanSheet: fanText,

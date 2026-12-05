@@ -285,8 +285,11 @@ function ChatterWelcome({
       </ol>
       {first === null ? null : (
         <p className="nv-note fw__info nv-enter" style={{ '--nv-i': 4 }}>
-          Ton premier shift :{' '}
-          <b>{swapShiftLine(first.startsAt, first.endsAt, first.creatorName, readerZone())}</b>
+          {/* Never « premier »: the account may already have shifts behind it (recette L05-171). */}
+          {shifts?.current === null || shifts?.current === undefined
+            ? 'Ton prochain shift'
+            : 'Ton shift en cours'}{' '}
+          : <b>{swapShiftLine(first.startsAt, first.endsAt, first.creatorName, readerZone())}</b>
         </p>
       )}
       <div className="fw__foot nv-enter" style={{ '--nv-i': 5 }}>
