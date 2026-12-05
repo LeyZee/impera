@@ -52,10 +52,16 @@ const NO_TODOS = { items: [], creators: [] };
 
 function serve(
   creators: readonly (typeof CREATOR)[] = [CREATOR],
-  answers: { steering?: { status: number; body: unknown }; todos?: unknown } = {},
+  answers: {
+    steering?: { status: number; body: unknown };
+    todos?: unknown;
+    burned?: { status: number; body: unknown };
+  } = {},
 ): void {
   serveDashboard((url) => {
     if (url.pathname === '/v1/dashboard/agency') return { status: 200, body: AGENCY_WEEK };
+    if (url.pathname === '/v1/dashboard/agency/burned-fans')
+      return answers.burned ?? { status: 200, body: { from: '2026-12-01', to: '2026-12-07', creators: [] } };
     if (url.pathname === '/v1/dashboard/agency/steering')
       return answers.steering ?? { status: 200, body: STEERING };
     if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: answers.todos ?? NO_TODOS };
@@ -266,6 +272,15 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     show(agencyPage);
     const quiet = await screen.findByText(/Se montreront quand ils auront de quoi dire/u);
     expect(quiet.closest('p')?.textContent).toMatch(/fans brûlés/u);
+  });
+
+  it('never says « règle à saisir » when the fans brûlés could not be read (Design, #1176)', async () => {
+    serve([CREATOR], { burned: { status: 500, body: { error: 'internal' } } });
+    show(agencyPage);
+    await screen.findByText('Pour creuser');
+    // Past its one retry: the read has failed for good.
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    expect(screen.queryByText(/règle à saisir/u)).toBeNull();
   });
 
   it('says no pace without an objective, and offers to set the month’s on the money itself (audit 27/11)', async () => {

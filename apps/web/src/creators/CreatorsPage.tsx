@@ -9,6 +9,7 @@ import { NewCreatorForm } from './NewCreatorForm';
 import { AgendaSection } from './agenda/AgendaSection';
 import { AlertsTab } from './alerts/AlertsTab';
 import { useCreators } from './api';
+import { BurnedFansSection } from './burned-fans/BurnedFansSection';
 import { CopilotSection } from './copilot/CopilotSection';
 import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
 import { CustomPricesSection } from './custom-prices/CustomPricesSection';
@@ -470,6 +471,11 @@ export function CreatorsPage({
           {isOwner ? (
             <div id="paliers" className="cr-account__card">
               <FanTiersSection creatorId={current.id} />
+            </div>
+          ) : null}
+          {isOwner ? (
+            <div id="fans-brules" className="cr-account__card">
+              <BurnedFansSection creatorId={current.id} />
             </div>
           ) : null}
           {isOwner ? (
