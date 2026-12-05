@@ -1,0 +1,125 @@
+/* The one avatar (Avatar.tsx): every colour from the tokens, the creator's from her tint (--nv-identity-*). */
+.avatar {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.avatar--creator {
+  --_tint: var(--nv-identity-none);
+  --_ground: 38%;
+  --_ground-deep: 18%;
+  --_light: var(--nv-on-neon);
+  --_ink-mix: 45%;
+}
+:root[data-theme='light'] .avatar--creator {
+  --_ground: 10%;
+  --_ground-deep: 26%;
+  --_light: var(--nv-surface-raised);
+  --_ink-mix: 75%;
+}
+.avatar--creator[data-tint='1'] {
+  --_tint: var(--nv-identity-1);
+}
+.avatar--creator[data-tint='2'] {
+  --_tint: var(--nv-identity-2);
+}
+.avatar--creator[data-tint='3'] {
+  --_tint: var(--nv-identity-3);
+}
+.avatar--creator[data-tint='4'] {
+  --_tint: var(--nv-identity-4);
+}
+.avatar--creator[data-tint='5'] {
+  --_tint: var(--nv-identity-5);
+}
+.avatar--creator[data-tint='6'] {
+  --_tint: var(--nv-identity-6);
+}
+.avatar--creator[data-tint='7'] {
+  --_tint: var(--nv-identity-7);
+}
+.avatar--creator[data-tint='8'] {
+  --_tint: var(--nv-identity-8);
+}
+.avatar--creator .avatar__ground-a {
+  stop-color: color-mix(in srgb, var(--_tint) var(--_ground), var(--nv-surface-raised));
+}
+.avatar--creator .avatar__ground-b {
+  stop-color: color-mix(in srgb, var(--_tint) var(--_ground-deep), var(--nv-surface-raised));
+}
+.avatar--creator .avatar__disc {
+  stroke: color-mix(in srgb, var(--_tint) 65%, var(--nv-surface-raised));
+  stroke-width: 1.6;
+}
+.avatar--creator[data-full='false'] .avatar__disc {
+  stroke-width: 2.4;
+}
+.avatar__inner-rim {
+  fill: none;
+  stroke: color-mix(in srgb, var(--_tint) 45%, var(--nv-surface-raised));
+  stroke-width: 0.7;
+}
+.avatar__stem {
+  fill: none;
+  stroke: color-mix(in srgb, var(--_tint) 85%, var(--nv-ink));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.avatar__leaf-a {
+  stop-color: var(--_tint);
+}
+.avatar__leaf-b {
+  stop-color: color-mix(in srgb, var(--_tint) 65%, var(--_light));
+}
+.avatar__bow,
+.avatar__knot {
+  fill: color-mix(in srgb, var(--_tint) 90%, var(--nv-ink));
+}
+.avatar__knot {
+  fill: color-mix(in srgb, var(--_tint) 50%, var(--_light));
+}
+.avatar__ribbon {
+  stroke: color-mix(in srgb, var(--_tint) 90%, var(--nv-ink));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.avatar__initial {
+  fill: color-mix(in srgb, var(--_tint) var(--_ink-mix), var(--nv-ink));
+  /* Her initial in Playfair italic, as validated by Charles (04/12/2026); the team's initials stay in Geist 600. */
+  font-family: var(--nv-font-wordmark);
+  font-style: italic;
+  font-weight: 600;
+  text-anchor: middle;
+}
+/* The team: neutral marble, no tint (a tint is a creator's). */
+.avatar--team .avatar__ground-a {
+  stop-color: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
+}
+.avatar--team .avatar__ground-b {
+  stop-color: color-mix(in srgb, var(--nv-ink) 6%, var(--nv-surface-raised));
+}
+:root[data-theme='light'] .avatar--team .avatar__ground-a {
+  stop-color: var(--nv-surface-raised);
+}
+:root[data-theme='light'] .avatar--team .avatar__ground-b {
+  stop-color: color-mix(in srgb, var(--nv-ink) 8%, var(--nv-surface-raised));
+}
+.avatar--team .avatar__disc {
+  stroke: color-mix(in srgb, var(--nv-ink) 20%, var(--nv-surface-raised));
+  stroke-width: 1.6;
+}
+.avatar__initials {
+  fill: var(--nv-ink);
+  font-family: var(--nv-font-sans);
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  text-anchor: middle;
+}
+.avatar__medal {
+  fill: var(--nv-surface-raised);
+  stroke: color-mix(in srgb, var(--nv-ink) 24%, var(--nv-surface-raised));
+  stroke-width: 2;
+}
+.avatar__trade {
+  color: var(--nv-ink);
+}

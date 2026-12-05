@@ -4,6 +4,8 @@ import type {
   AgentHoursView,
   ArchivedCreator,
   CopilotSwitches,
+  BurnedFansSetting,
+  BurnedFansSettingView,
   FanTiersSetting,
   FanWishesSetting,
   StaircaseSetting,
@@ -14,6 +16,7 @@ import type {
   DayRange,
   LocalDate,
   NewCreator,
+  CreatorTint,
 } from '@impera/contracts';
 
 /** The creators table, the tenant root: no RLS of its own, read and written by the application role. */
@@ -50,6 +53,11 @@ export interface CreatorDirectory {
    */
   rename(id: CreatorId, displayName: string, userId: string): Promise<CreatorSummary | null>;
   /**
+   * Gives her a tint (Charles, 04/12/2026), `null` for the neutral one, audited with the owner (`creator.tint`, the
+   * tint before and after). Unchanged, nothing is written. `null` when she does not exist.
+   */
+  setTint(id: CreatorId, tint: CreatorTint | null, userId: string): Promise<CreatorSummary | null>;
+  /**
    * Her hours (P3-14) on her clock; `null` when she does not exist. No setting, or one that no longer reads as
    * `AgentHours` (`invalidStored`), reads as the defaults: today's behaviour, never a silent stop.
    */
@@ -74,6 +82,14 @@ export interface CreatorDirectory {
   fanTiers(id: CreatorId): Promise<FanTiersSetting | null>;
   /** Sets all three, audited with the owner who set them; `null` when she does not exist. */
   setFanTiers(id: CreatorId, tiers: FanTiersSetting, userId: string): Promise<FanTiersSetting | null>;
+  /** Her « fans brûlés » rule (ADR 0186), `{ setting: null }` while never set; `null` when she does not exist. */
+  burnedFansSetting(id: CreatorId): Promise<BurnedFansSettingView | null>;
+  /** Sets it whole, audited with the owner who set it; `null` when she does not exist. */
+  setBurnedFansSetting(
+    id: CreatorId,
+    setting: BurnedFansSetting,
+    userId: string,
+  ): Promise<BurnedFansSettingView | null>;
   /**
    * Her staircase settings (ADR 0098, avenant du 27/11/2026), empty when never set (all off); `null` when she does not
    * exist.

@@ -1,6 +1,8 @@
 import {
+  AgencyBurnedFansSchema,
   AgencyInsightsSchema,
   AgencySteeringSchema,
+  type AgencyBurnedFans,
   type AgencyInsights,
   type AgencySteering,
 } from '@impera/contracts';
@@ -88,6 +90,27 @@ export function useAgencySteering(creatorId: string | null): UseQueryResult<Agen
       return AgencySteeringSchema.parse(await response.json());
     },
     refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+    retry: (count, error) => !(error instanceof NotYours) && count < 1,
+  });
+}
+
+/**
+ * `GET /v1/dashboard/agency/burned-fans` (ADR 0186): the fans brûlés over the period chosen at the top, every creator
+ * the account reads. Read in the base by the server, never a call to a platform.
+ */
+export function useBurnedFans(selection: AgencySelection): UseQueryResult<AgencyBurnedFans> {
+  return useQuery({
+    queryKey: ['dashboard', 'agency', 'burned', selection],
+    queryFn: async () => {
+      const query = new URLSearchParams(selectionQuery(selection));
+      const response = await fetch(`/v1/dashboard/agency/burned-fans?${query.toString()}`, {
+        credentials: 'include',
+      });
+      if (response.status === 403) throw new NotYours('GET /v1/dashboard/agency/burned-fans: 403');
+      if (!response.ok) throw new Error(`GET /v1/dashboard/agency/burned-fans: ${String(response.status)}`);
+      return AgencyBurnedFansSchema.parse(await response.json());
+    },
     placeholderData: keepPreviousData,
     retry: (count, error) => !(error instanceof NotYours) && count < 1,
   });
