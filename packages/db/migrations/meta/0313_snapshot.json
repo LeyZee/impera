@@ -1,5 +1,5 @@
 {
-  "id": "fdc9c276-dcb2-4055-b1d0-c3aec85c33dc",
+  "id": "a9e98977-5238-4359-a7d5-077cb98a720a",
   "prevId": "622e5fcb-b2de-4b4a-a349-d14b21cbf48d",
   "version": "7",
   "dialect": "postgresql",
@@ -12745,7 +12745,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = \"bonuses\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"bonuses\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
+          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = \"bonuses\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"bonuses\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
         },
         "owner_insert": {
           "name": "owner_insert",
@@ -12900,7 +12900,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = \"carry_overs\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"carry_overs\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
+          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = \"carry_overs\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"carry_overs\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
         },
         "agency_insert": {
           "name": "agency_insert",
@@ -13197,7 +13197,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "exists (select 1 from commission_statements s where s.id = \"commission_statement_lines\".\"statement_id\" and (nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = s.member_id and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = s.member_id and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), ''))))))"
+          "using": "exists (select 1 from commission_statements s where s.id = \"commission_statement_lines\".\"statement_id\" and (nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = s.member_id and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = s.member_id and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), ''))))))"
         }
       },
       "checkConstraints": {
@@ -13522,7 +13522,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = \"commission_statements\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"commission_statements\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
+          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = \"commission_statements\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"commission_statements\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
         },
         "agency_validate": {
           "name": "agency_validate",
@@ -13884,7 +13884,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = \"pay_adjustments\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"pay_adjustments\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
+          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = \"pay_adjustments\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"pay_adjustments\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
         },
         "owner_insert": {
           "name": "owner_insert",
@@ -15644,7 +15644,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = \"penalties\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"penalties\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
+          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = \"penalties\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"penalties\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
         },
         "agency_insert": {
           "name": "agency_insert",
@@ -25861,7 +25861,7 @@
           "as": "PERMISSIVE",
           "for": "SELECT",
           "to": ["public"],
-          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or exists (select 1 from team_members m where m.id = \"member_commission_rates\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"member_commission_rates\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
+          "using": "(nullif(current_setting('app.team_scope', true), '') = 'owner' or (nullif(current_setting('app.team_scope', true), '') = 'agency' and nullif(current_setting('app.job', true), '') = 'pay_closing') or exists (select 1 from team_members m where m.id = \"member_commission_rates\".\"member_id\" and m.user_id = nullif(current_setting('app.user_id', true), '')) or (nullif(current_setting('app.team_scope', true), '') = 'agency' and exists (select 1 from team_members m join \"user\" u on u.id = m.user_id where m.id = \"member_commission_rates\".\"member_id\" and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from \"user\" v where v.id = nullif(current_setting('app.user_id', true), '')))))"
         },
         "owner_insert": {
           "name": "owner_insert",

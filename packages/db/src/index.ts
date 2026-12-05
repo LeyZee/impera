@@ -3,6 +3,7 @@ export {
   createDbClient,
   creatorListOf,
   enterCreator,
+  enterPayClosing,
   lockMemberPeriod,
   lockPayrollClose,
   memberInReach,

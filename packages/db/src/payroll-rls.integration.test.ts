@@ -18,7 +18,7 @@ import {
 import { desc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { withAdmin, withMember } from './client';
+import { enterPayClosing, withAdmin, withMember } from './client';
 import * as s from './schema';
 import { createTestDb, type TestDb } from './test/test-db';
 
@@ -852,5 +852,18 @@ describe('commission statements (EQ-04): who reads and writes, and a past that n
     ]);
     // The colleague reads his own.
     expect((await read(colleague)).statements.has(colleagueStatement)).toBe(true);
+
+    // Inside a validation's closing, the whole team's pay: the closing counts it (enterPayClosing).
+    const closing = (reader: string) =>
+      as(reader, async (tx) => {
+        await enterPayClosing(tx);
+        return new Set((await tx.select().from(s.bonuses)).map((row) => row.memberId));
+      });
+    expect(
+      [...(await closing(manager))].filter((id) => [member(colleague), member(elsewhere)].includes(id)),
+    ).toHaveLength(2);
+    // A chatter's session never gets more from it: the closing widens the agency scope only.
+    expect([...(await closing(lea))]).toEqual([member(lea)]);
+    expect((await read(manager)).bonuses.has(member(colleague))).toBe(false);
   });
 });

@@ -16,6 +16,7 @@ import {
 import {
   and,
   enterCreator,
+  enterPayClosing,
   eq,
   lockMemberPeriod,
   lockPayrollClose,
@@ -393,7 +394,9 @@ export function createDrizzlePayrollValidationStore(
   return {
     validate: (actor, statementId, revision) =>
       withMember(db, actor.userId, async (tx, scope) => {
-        await lockPayrollClose(tx);
+        // The closing is the whole team's: a manager counts the pay of the managers he never reads elsewhere.
+        if (scope === 'agency') await enterPayClosing(tx);
+        else await lockPayrollClose(tx);
         const [own] = await tx
           .select({ id: teamMembers.id })
           .from(teamMembers)

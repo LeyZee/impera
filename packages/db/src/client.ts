@@ -342,6 +342,16 @@ export async function lockMemberPeriod(tx: Transaction, memberId: string, period
 }
 
 /**
+ * Inside a validation that holds `payroll.close`, an active manager reads every member's pay (`readsMemberPay`): the
+ * period's closing is the whole team's, and counts the pay of the managers he never reads elsewhere. Until the
+ * transaction ends (`SET LOCAL`); only the validation calls it, and returns only the statement it validates.
+ */
+export async function enterPayClosing(tx: Transaction): Promise<void> {
+  await lockPayrollClose(tx);
+  await tx.execute(sql`select set_config('app.job', 'pay_closing', true)`);
+}
+
+/**
  * The lock of a period's closing (ADR 0032), global: the validation of a statement, the recalculation of a period's
  * drafts, the writes of tiers, goals and the payout minimum, and pay rules from a checked fortnight that has begun
  * (ADR 0084 § 2) take it, always before `lockMemberPeriod`. A report never takes it: the registry of counted reports
