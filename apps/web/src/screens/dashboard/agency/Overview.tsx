@@ -32,11 +32,19 @@ export function VerdictTitle({ verdict }: { verdict: Verdict }): JSX.Element {
   );
 }
 
+/** A series is never green (Design 05/12): the revenue in ink, each part in its key's colour. */
+const SPARK: Readonly<Record<Figure['key'], string>> = {
+  revenue: 'var(--nv-data-1)',
+  agency: 'var(--nv-series-2)',
+  creator: 'var(--nv-series-3)',
+  sales: 'var(--nv-data-1)',
+};
+
 const formatEuros = (cents: number): string => euros(Math.round(cents));
 const formatCount = (count: number): string => frNumber(Math.round(count));
 
 /** One figure: its label (its key's colour when it is a part of the split), its value, its change, its curve. */
-function FigureTile({ figure, pace }: { figure: Figure; pace: Pace | null }): JSX.Element {
+function FigureTile({ figure }: { figure: Figure }): JSX.Element {
   const value = figure.cents ?? figure.count ?? 0;
   const tone = value >= figure.previous ? 'up' : 'down';
   return (
@@ -54,16 +62,16 @@ function FigureTile({ figure, pace }: { figure: Figure; pace: Pace | null }): JS
         <Delta current={value} previous={figure.previous} />
         <span>{figure.sub}</span>
       </span>
-      {figure.key === 'revenue' && pace !== null ? (
+      {figure.meter === null ? null : (
         <Meter
-          percent={pace.fill}
-          {...(pace.mark === null ? {} : { mark: pace.mark })}
-          label={`${String(pace.fill)} % de l’objectif atteint`}
+          percent={figure.meter.percent}
+          {...(figure.meter.mark === null ? {} : { mark: figure.meter.mark })}
+          label={figure.meter.label}
         />
-      ) : null}
+      )}
       {figure.spark === null ? null : (
         <span className="ovw-fig__spark">
-          <Spark values={figure.spark} tone={tone} />
+          <Spark values={figure.spark} tone={tone} colour={SPARK[figure.key]} />
         </span>
       )}
     </div>
@@ -75,7 +83,7 @@ export function Figures({ insights, pace }: { insights: AgencyInsights; pace: Pa
   return (
     <div className="ovw-figs" role="group" aria-label="Les chiffres de la période">
       {figuresOf(insights, pace).map((figure) => (
-        <FigureTile key={figure.key} figure={figure} pace={pace} />
+        <FigureTile key={figure.key} figure={figure} />
       ))}
     </div>
   );
@@ -87,6 +95,7 @@ export function Card({
   sub,
   link,
   area,
+  id,
   children,
 }: {
   title: ReactNode;
@@ -94,10 +103,11 @@ export function Card({
   link?: ReactNode;
   /** Its place in the page's grid (`grid-area`). */
   area: string;
+  id?: string;
   children: ReactNode;
 }): JSX.Element {
   return (
-    <section className="nv-plate ovw-card" style={{ gridArea: area }}>
+    <section className="nv-plate ovw-card" id={id} data-area={area} style={{ gridArea: area }}>
       <header className="ovw-card__head">
         <div className="ovw-card__title">
           <h2 className="nv-h3 ovw-card__h">{title}</h2>

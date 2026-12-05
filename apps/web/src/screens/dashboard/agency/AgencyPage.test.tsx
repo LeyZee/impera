@@ -288,7 +288,22 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     serveDashboard(
       (url) => {
         if (url.pathname === '/v1/dashboard/agency')
-          return { status: 200, body: { ...AGENCY_WEEK, span: { ...AGENCY_WEEK.span, unit: 'month' } } };
+          return {
+            status: 200,
+            body: {
+              ...AGENCY_WEEK,
+              span: { ...AGENCY_WEEK.span, unit: 'month' },
+              objectives: {
+                month: '2026-11-01',
+                daysGone: 6,
+                days: 30,
+                creators: [],
+                objectiveMinor: null,
+                revenueMinor: 184_600,
+                projectedMinor: null,
+              },
+            },
+          };
         if (url.pathname === '/v1/dashboard/agency/steering') return { status: 200, body: STEERING };
         if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: NO_TODOS };
         return { status: 200, body: apiDashboard() };
@@ -296,13 +311,16 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
       [CREATOR],
     );
     show(agencyPage);
-    const set = await screen.findByRole('button', { name: 'Fixer les objectifs des créatrices' });
+    const set = await screen.findByRole('button', { name: 'Fixer les objectifs' });
     // Never « Dans les clous » or « En retard » against nothing.
     expect(screen.queryByText(/Dans les clous|En retard/u)).toBeNull();
     expect(document.querySelector("[data-figure='revenue'] .nv-meter")).toBeNull();
     const scrolled = vi.fn();
     Element.prototype.scrollIntoView = scrolled;
+    expect(document.getElementById('creuser-creators')).toBeNull();
     fireEvent.click(set);
+    // The editor opens under the creators' table, and the page leads there.
+    expect(document.getElementById('creuser-creators')).not.toBeNull();
     await vi.waitFor(() => {
       expect(scrolled).toHaveBeenCalled();
     });
@@ -363,6 +381,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     );
     expect(document.querySelector("[data-figure='revenue'] .nv-meter .nv-meter__mark")).not.toBeNull();
     expect(screen.queryByRole('button', { name: /^Fixer l/u })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Modifier les objectifs' })).toBeTruthy();
   });
 
   it('says a cut read of Reveal in red above the money, with the gesture (Design 03/12)', async () => {

@@ -31,6 +31,8 @@ function againstShort(insights: Pick<AgencyInsights, 'span' | 'previousFrom' | '
 export function verdictOf(
   insights: Pick<AgencyInsights, 'span' | 'previousFrom' | 'previousTo' | 'registerSince' | 'totals'>,
   pace: Pace | null,
+  /** The period may conclude (ADR 0092 § 5): before, the change is said but its dot stays grey, as the deltas. */
+  settled = true,
 ): Verdict {
   const { current, previous } = insights.totals;
   const change = comparable(insights) ? changeOf(current.revenueMinor, previous.revenueMinor) : null;
@@ -48,7 +50,7 @@ export function verdictOf(
   const word = change > 0 ? 'En hausse' : 'En baisse';
   return {
     text: `${word} de ${String(Math.abs(change))}\u00a0% ${againstShort(insights)}`,
-    tone: change > 0 ? 'up' : 'down',
+    tone: !settled ? 'flat' : change > 0 ? 'up' : 'down',
   };
 }
 
@@ -62,8 +64,31 @@ export interface Figure {
   readonly sub: string;
   /** The days' values, for its small curve; null when it has none. */
   readonly spark: readonly number[] | null;
+  /** A gauge under the value instead of a curve: the month's objective, or the sales against the days compared. */
+  readonly meter: { readonly percent: number; readonly mark: number | null; readonly label: string } | null;
   /** The series' colour of the money split (`data-part`), for its key and its curve. */
   readonly part: 'agency' | 'creator' | null;
+}
+
+/**
+ * Whether a part's days draw the revenue's own curve (Design 05/12: three identical curves say nothing more than the
+ * first): the same share of each day's revenue, within a point.
+ */
+export function sameShape(part: readonly number[], whole: readonly number[]): boolean {
+  const shares = whole.flatMap((total, i) => (total > 0 ? [(part[i] ?? 0) / total] : []));
+  const first = shares[0];
+  return first === undefined || shares.every((share) => Math.abs(share - first) <= 0.01);
+}
+
+/** The sales against the days compared: the longer of the two fills the track, the other's place is marked. */
+function salesMeter(current: number, previous: number): Figure['meter'] {
+  const scale = Math.max(current, previous);
+  if (scale === 0 || previous === 0) return null;
+  return {
+    percent: Math.round((current / scale) * 100),
+    mark: Math.round((previous / scale) * 100),
+    label: `${String(current)} ventes, ${String(previous)} sur la période comparée`,
+  };
 }
 
 /** The four figures of the maquette: the revenue, the agency's part, the creators' part, the sales. */
@@ -75,6 +100,10 @@ export function figuresOf(
   const several = insights.creators.length >= 2;
   const days = insights.days;
   const curve = (values: readonly number[]): readonly number[] | null => (values.length >= 2 ? values : null);
+  const revenue = days.map((day) => day.revenueMinor);
+  // A part draws its own curve only when it is not the revenue's again (its share moving from day to day).
+  const partCurve = (values: readonly number[]): readonly number[] | null =>
+    sameShape(values, revenue) ? null : curve(values);
   const average = current.sales > 0 ? Math.round(current.revenueMinor / current.sales) : null;
   return [
     {
@@ -84,7 +113,15 @@ export function figuresOf(
       count: null,
       previous: previous.revenueMinor,
       sub: pace === null ? 'TVA comprise' : `${String(pace.fill)} % de l’objectif`,
-      spark: pace === null ? curve(days.map((day) => day.revenueMinor)) : null,
+      spark: pace === null ? curve(revenue) : null,
+      meter:
+        pace === null
+          ? null
+          : {
+              percent: pace.fill,
+              mark: pace.mark,
+              label: `${String(pace.fill)} % de l’objectif atteint`,
+            },
       part: null,
     },
     {
@@ -94,7 +131,8 @@ export function figuresOf(
       count: null,
       previous: previous.agencyMinor,
       sub: `${String(shareOf(current.agencyMinor, current.netMinor))} % du net`,
-      spark: curve(days.map((day) => day.agencyMinor)),
+      spark: partCurve(days.map((day) => day.agencyMinor)),
+      meter: null,
       part: 'agency',
     },
     {
@@ -104,7 +142,8 @@ export function figuresOf(
       count: null,
       previous: previous.creatorMinor,
       sub: `${String(shareOf(current.creatorMinor, current.netMinor))} % du net`,
-      spark: curve(days.map((day) => day.creatorMinor)),
+      spark: partCurve(days.map((day) => day.creatorMinor)),
+      meter: null,
       part: 'creator',
     },
     {
@@ -115,6 +154,7 @@ export function figuresOf(
       previous: previous.sales,
       sub: average === null ? 'aucune vente' : `${euros(average)} en moyenne`,
       spark: null,
+      meter: salesMeter(current.sales, previous.sales),
       part: null,
     },
   ];

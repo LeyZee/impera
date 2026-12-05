@@ -2,7 +2,7 @@ import type { AgencyInsights } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { AGENCY_WEEK } from './fixture';
-import { figuresOf, verdictOf } from './overview';
+import { figuresOf, sameShape, verdictOf } from './overview';
 import type { Pace } from './owner';
 import { euros } from './view';
 
@@ -54,6 +54,13 @@ describe('the verdict of the owner’s Dashboard', () => {
     });
   });
 
+  it('keeps the dot grey while the period may not conclude yet (ADR 0092 § 5)', () => {
+    expect(verdictOf(withTotals(120_000, 100_000), null, false)).toEqual({
+      text: 'En hausse de 20\u00a0% face aux 24–30 oct.',
+      tone: 'flat',
+    });
+  });
+
   it('says the revenue when nothing is compared, and the absence of sales plainly', () => {
     expect(verdictOf(withTotals(120_000, 0), null).text).toBe(`${euros(120_000)} de chiffre d’affaires`);
     expect(verdictOf(withTotals(0, 0, 0), null)).toEqual({
@@ -79,12 +86,32 @@ describe('the four figures at the top', () => {
     expect(figures[3]?.sub).toMatch(/en moyenne$/u);
   });
 
-  it('draws the days of each part, and gives the revenue its objective instead of a curve when one is set', () => {
+  it('draws the revenue’s days, and gives it its objective’s gauge instead when one is set', () => {
     const plain = figuresOf(AGENCY_WEEK, null);
     expect(plain[0]?.spark).toHaveLength(7);
-    expect(plain[1]?.spark).toEqual(AGENCY_WEEK.days.map((day) => day.agencyMinor));
+    expect(plain[0]?.meter).toBeNull();
     const aimed = figuresOf(AGENCY_WEEK, pace({ fill: 68 }));
     expect(aimed[0]?.sub).toBe('68 % de l’objectif');
     expect(aimed[0]?.spark).toBeNull();
+    expect(aimed[0]?.meter).toEqual({ percent: 68, mark: 50, label: '68 % de l’objectif atteint' });
+  });
+
+  it('never draws a part’s curve when it is the revenue’s again, only when its share moves (Design 05/12)', () => {
+    // The fixture's parts are the same share of every day: their curves would repeat the revenue's.
+    const plain = figuresOf(AGENCY_WEEK, null);
+    expect(plain[1]?.spark).toBeNull();
+    expect(plain[2]?.spark).toBeNull();
+    const moving = {
+      ...AGENCY_WEEK,
+      days: AGENCY_WEEK.days.map((day, i) => ({ ...day, agencyMinor: i % 2 === 0 ? day.agencyMinor : 0 })),
+    };
+    expect(figuresOf(moving, null)[1]?.spark).toEqual(moving.days.map((day) => day.agencyMinor));
+    expect(sameShape([10, 20, 30], [100, 200, 300])).toBe(true);
+    expect(sameShape([10, 40, 30], [100, 200, 300])).toBe(false);
+  });
+
+  it('sets the sales against the days compared on a gauge, the longer filling it', () => {
+    const sales = figuresOf(AGENCY_WEEK, null)[3]?.meter;
+    expect(sales).toEqual({ percent: 100, mark: 84, label: '96 ventes, 81 sur la période comparée' });
   });
 });

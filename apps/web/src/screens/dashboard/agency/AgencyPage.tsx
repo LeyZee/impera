@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type JSX, type ReactNode } from 'react';
 
 import { AgencyStrip } from '../AgencyStrip';
@@ -13,19 +13,18 @@ import '../dashboard.css';
 import {
   AgencyInsightsPanel,
   Comparable,
-  Creators,
   Figures,
   Hours,
   Refunds,
-  Ring,
   Sellers,
   Settled,
   Subscribers,
 } from './AgencyInsights';
 import { BurnedFansCard } from './BurnedFans';
+import { CreatorsTable, KindBars, LyahChip } from './CreatorsTable';
 import { Dig, type DigItem } from './Dig';
-import { ObjectivesCard } from './Objectives';
 import { objectiveEuros } from './Objectives';
+import { ObjectivesCard } from './Objectives';
 import { Card, Figures as FigureTiles, PeriodControls, VerdictTitle } from './Overview';
 import { Split, TotalCurve } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
@@ -34,13 +33,14 @@ import { DependencyCard, TrafficCard } from './Steering';
 import { UrgentCard } from './Urgent';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from './api';
 import { burnedLine } from './burned';
+import { creatorLinesOf, lyahSummaryOf } from './creators-table';
 import { verdictOf } from './overview';
 import {
   creatorsLine,
   dependencyLine,
   detailLine,
   hoursLine,
-  kindsLine,
+  kindBars,
   moneyThirds,
   paceOf,
   refundsLine,
@@ -57,10 +57,13 @@ import {
   TOO_YOUNG_TO_CONCLUDE,
   type AgencySelection,
 } from './period';
-import { euros, frNumber, kindSlices } from './view';
+import { euros, frNumber } from './view';
 import './owner.css';
 
 import { useCreators } from '@/creators/api';
+import { useCreatorsOverview } from '@/creators/overview/api';
+import { useNow } from '@/scheduling/useNow';
+import { todosAcrossQuery } from '@/screens/tracking/api';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -128,6 +131,11 @@ export function AgencyPage({
   const steering = useAgencySteering(null);
   const burned = useBurnedFans(selection);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  // The objectives' editor, under the creators' table: opened by « Fixer » (maquette du 04/12, Design 05/12).
+  const [editing, setEditing] = useState(false);
+  const overview = useCreatorsOverview();
+  const waiting = useQuery({ ...todosAcrossQuery, enabled: opensTracking });
+  const now = useNow();
   if (view.status === 'empty') return <NoCreator canAddCreator={canAddCreator} />;
   const toggle = (key: string, open: boolean): void => {
     setOpened((now) => {
@@ -137,8 +145,9 @@ export function AgencyPage({
       return next;
     });
   };
-  // « Fixer les objectifs » leads to the card where they are set, in the grid (no fold to open any more).
+  // « Fixer » opens the objectives' editor under the creators' table and leads there.
   const openObjectives = (): void => {
+    setEditing(true);
     requestAnimationFrame(() => {
       document.getElementById('creuser-creators')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -147,9 +156,20 @@ export function AgencyPage({
   // Nothing to show of the money: the server failed (a refusal, NotYours, is not a failure).
   const down = data === undefined && insights.isError && !(insights.error instanceof NotYours);
   const pace = data === undefined ? null : paceOf(data.objectives);
-  const verdict = data === undefined ? null : verdictOf(data, pace);
+  const verdict = data === undefined ? null : verdictOf(data, pace, conclusionWait(data) === null);
   const today = todayAndYesterday(steering.data);
   const several = (data?.creators.length ?? 0) >= 2;
+  const lines =
+    data === undefined
+      ? []
+      : creatorLinesOf({
+          insights: data,
+          overview: overview.data,
+          creators: creators.data,
+          todos: opensTracking ? waiting.data?.items : undefined,
+          now,
+        });
+  const lyah = lyahSummaryOf(lines);
   return (
     <div className="db own ovw">
       {/* The answer in the title (maquette du 04/12): where the period stands, then the period on its own row. */}
@@ -157,6 +177,7 @@ export function AgencyPage({
         eyebrow={data === undefined ? 'Dashboard' : `Dashboard · ${readName(data)}`}
         title={verdict === null ? 'Dashboard' : <VerdictTitle verdict={verdict} />}
         lead={data === undefined ? undefined : contextLine(data, today, pace)}
+        actions={lyah === null ? undefined : <LyahChip word={lyah} />}
         controls={
           insights.error instanceof NotYours ? undefined : (
             <PeriodControls summary={data === undefined ? null : capitalised(againstText(data))}>
@@ -245,11 +266,6 @@ export function AgencyPage({
                   pace={pace}
                   monthDays={pace === null || data.objectives === null ? null : data.objectives.days}
                 />
-                {pace === null && data.span.unit === 'month' && forOwner ? (
-                  <button type="button" className="nv-btn nv-btn--sm ovw-card__more" onClick={openObjectives}>
-                    {several ? 'Fixer les objectifs des créatrices' : 'Fixer l’objectif du mois'}
-                  </button>
-                ) : null}
                 {data.dollarsLeftOut ? (
                   <p className="ins-note" role="note">
                     Des ventes en dollars sont laissées de côté : aucun taux de change n’est encore connu
@@ -257,34 +273,53 @@ export function AgencyPage({
                   </p>
                 ) : null}
               </Card>
-              {several || data.objectives !== null ? (
-                <Card
-                  area="creators"
-                  title={several ? 'Créatrices' : 'L’objectif du mois'}
-                  sub={creatorsLine(data) ?? readName(data)}
-                >
+              <Card
+                area="creators"
+                id="ovw-creators"
+                title={several ? 'Créatrices' : 'La créatrice'}
+                sub={creatorsLine(data) ?? readName(data)}
+                link={
+                  data.objectives === null || !forOwner ? undefined : (
+                    <button
+                      type="button"
+                      className="nv-btn nv-btn--plain nv-btn--sm"
+                      aria-expanded={editing}
+                      onClick={() => {
+                        if (editing) setEditing(false);
+                        else openObjectives();
+                      }}
+                    >
+                      {editing
+                        ? 'Fermer les objectifs'
+                        : pace !== null
+                          ? 'Modifier les objectifs'
+                          : several
+                            ? 'Fixer les objectifs'
+                            : 'Fixer l’objectif'}
+                    </button>
+                  )
+                }
+              >
+                <CreatorsTable
+                  lines={lines}
+                  monthly={data.objectives !== null}
+                  onCreator={onCreator}
+                  onObjective={forOwner ? openObjectives : null}
+                />
+                {editing && data.objectives !== null ? (
                   <div className="own-dig__stack" id="creuser-creators">
-                    {several ? <Creators insights={data} onCreator={onCreator} tip={tip} /> : null}
-                    {data.objectives === null ? null : (
-                      <ObjectivesCard insights={data} objectives={data.objectives} canEdit={forOwner} />
-                    )}
+                    <ObjectivesCard insights={data} objectives={data.objectives} canEdit={forOwner} />
                   </div>
-                </Card>
-              ) : null}
+                ) : null}
+              </Card>
               {data.totals.current.revenueMinor > 0 ? (
                 <Card area="split" title={`Où vont les ${euros(data.totals.current.revenueMinor)}`}>
                   <Split insights={data} thirds={moneyThirds(data.totals.current, several)} tip={tip} />
                 </Card>
               ) : null}
               {data.kinds.length === 0 ? null : (
-                <Card area="kinds" title="D’où vient l’argent" sub={kindsLine(data.kinds) ?? undefined}>
-                  <Ring
-                    title="D’où vient l’argent"
-                    slices={kindSlices(data.kinds)}
-                    tipFor="other"
-                    tip={tip}
-                    bare
-                  />
+                <Card area="kinds" title="D’où vient l’argent">
+                  <KindBars bars={kindBars(data.kinds)} />
                 </Card>
               )}
             </Settled.Provider>

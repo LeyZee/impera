@@ -466,6 +466,20 @@
   font-size: var(--nv-text-caption);
   color: var(--nv-ink-faint);
 }
+.urg__row:not(:has(.urg__why)) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.urg__oldest {
+  display: none;
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.urg__cause {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
 .urg__why {
   overflow: hidden;
   font-size: var(--nv-text-footnote);
