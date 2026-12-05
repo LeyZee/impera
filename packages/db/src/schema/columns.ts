@@ -84,7 +84,7 @@ export function creatorReadsOnly() {
 export function readsMemberPay(memberId: PgColumn | SQL): SQL {
   const user = sql`nullif(current_setting('app.user_id', true), '')`;
   const scope = sql`nullif(current_setting('app.team_scope', true), '')`;
-  const closing = sql`nullif(current_setting('app.job', true), '') = 'pay_closing'`;
+  const closing = sql`nullif(current_setting('app.pay_closing', true), '') = 'on'`;
   return sql`(${scope} = 'owner' or (${scope} = 'agency' and ${closing}) or exists (select 1 from team_members m where m.id = ${memberId} and m.user_id = ${user}) or (${scope} = 'agency' and exists (select 1 from team_members m join "user" u on u.id = m.user_id where m.id = ${memberId} and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from "user" v where v.id = ${user}))))`;
 }
 
