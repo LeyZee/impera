@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agencyShareItems,
   reportItems,
+  quarantineItems,
   salesFeedItems,
   todoItems,
   vatGapItems,
@@ -122,6 +123,38 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
       to: '/reglages/ventes',
       where: 'Plateformes',
     });
+  });
+});
+
+describe('« À faire »: sales counted nowhere (audit UX P1)', () => {
+  const feed = (state: 'connected' | 'needs_reconnect', quarantined: number) => ({
+    platform: 'reveal' as const,
+    state,
+    capabilities: [],
+    verifiedAt: null,
+    lastReadAt: null,
+    lastErrorKind: null,
+    message: 'Lecture en cours.',
+    quarantined,
+    webhook: null,
+  });
+
+  it('says the sales of an unlinked model in amber, leading to Réglages › Plateformes', () => {
+    expect(quarantineItems([feed('connected', 12)], () => 'Reveal')).toEqual([
+      expect.objectContaining({
+        tone: 'warn',
+        title: '12 ventes Reveal ne comptent pas',
+        to: '/reglages/ventes',
+        where: 'Plateformes',
+      }),
+    ]);
+    expect(quarantineItems([feed('connected', 1)], () => 'Reveal')[0]?.title).toBe(
+      '1 vente Reveal ne compte pas',
+    );
+  });
+
+  it('says nothing when all is counted, nor for a stopped read whose own red line speaks', () => {
+    expect(quarantineItems([feed('connected', 0), feed('needs_reconnect', 4)], () => 'Reveal')).toEqual([]);
   });
 });
 
