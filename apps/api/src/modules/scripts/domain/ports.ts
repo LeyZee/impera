@@ -507,6 +507,10 @@ export interface StoredPreparedScript {
   readonly revision: number;
   readonly content: PreparedScriptContent;
   readonly matchedPlatformScriptId: PlatformScriptId | null;
+  /** When an import recognised it; `null` until then. */
+  readonly matchedAt: Date | null;
+  /** « Prêt à copier » only: the last import that listed a script of its account; `null` otherwise. */
+  readonly lastImportAt: Date | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
   /** Where each media it names stands in her vault, read in the same transaction; a ref absent is not in it. */

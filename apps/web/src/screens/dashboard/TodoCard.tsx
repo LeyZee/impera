@@ -7,6 +7,7 @@ import { backupBannerOf, useBackupStatus } from './backups';
 import { paperworkLines } from './paperwork';
 import {
   agencyShareItems,
+  copyWaitItems,
   firstPayoutItem,
   lateItems,
   reportItems,
@@ -21,6 +22,7 @@ import {
 import { usePendingDocuments } from '@/contractors/api';
 import { creatorsQuery } from '@/creators/api';
 import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
+import { fetchPreparedScripts, preparedKey } from '@/creators/scripts/prepared/api';
 import { creatorsSearch } from '@/creators/search';
 import { useInvoices } from '@/invoices/api';
 import { usePayRules, useReports } from '@/reports/api';
@@ -81,6 +83,23 @@ export function TodoCard({
         })),
       )
     : [];
+  // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
+  const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
+  const prepared = useQueries({
+    queries: (forOwner || reviewsReports ? (copiers.data ?? []) : []).map((creator) => ({
+      queryKey: preparedKey(creator.id),
+      queryFn: () => fetchPreparedScripts(creator.id),
+      retry: 1,
+    })),
+  });
+  const copies = copyWaitItems(
+    (copiers.data ?? []).map((creator, index) => ({
+      creatorId: creator.id,
+      name: creator.displayName,
+      scripts: prepared[index]?.data,
+    })),
+    now,
+  );
   // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
   const [isOpen, setIsOpen] = useState(false);
 
@@ -94,6 +113,7 @@ export function TodoCard({
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
     [...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []), ...shares],
     forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
+    copies,
   );
   if (items.length === 0 && written.length === 0) return null;
   const count = items.length + written.length;
@@ -169,7 +189,7 @@ function Row({ item }: { item: TodoItem }): JSX.Element {
     <Link
       to={item.to}
       {...(item.to === '/creatrices' && item.creatorId !== undefined
-        ? { search: creatorsSearch('rate', item.creatorId) }
+        ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
         : {})}
       className="db-todo__row db-todo__row--link"
     >

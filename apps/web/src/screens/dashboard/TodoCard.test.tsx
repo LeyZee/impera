@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TodoCard } from './TodoCard';
 
+import { CREATOR, viewOf } from '@/creators/scripts/prepared/fixtures';
 import { documentOf } from '@/test/contractors';
 import { invoiceOf, LOU, MEMBERS, OCT1, OCT2, THEO } from '@/test/pay';
 import { PAST, sent, WITHIN } from '@/test/reports';
@@ -259,7 +260,26 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
       '/v1/creator-messages/waiting',
       '/v1/scheduling/on-duty',
       '/v1/scheduling/not-taken-delay',
+      // Her scripts to copy, which an active manager copies too (audit métier 06/12): none here.
+      '/v1/creators',
     ]);
+  });
+
+  it('raises a script « prêt à copier » for more than a day, to her « À copier dans Reveal » (audit métier 06/12)', async () => {
+    serve({
+      ...NOTHING,
+      '/v1/creators': { creators: [{ id: CREATOR, displayName: 'Lina', timezone: 'Europe/Paris' }] },
+      [`/v1/creators/${CREATOR}/prepared-scripts`]: [
+        viewOf({ state: 'ready_to_copy', updatedAt: '2026-01-01T09:00:00.000Z' }),
+      ],
+    });
+    renderCard(true);
+    const line = await screen.findByRole('link', { name: /^1 script de Lina à copier dans Reveal/u });
+    expect(line.getAttribute('href')).toContain(`creatrice=${CREATOR}`);
+    expect(line.getAttribute('href')).toContain('vue=a-copier');
+    expect(line.textContent).toContain(
+      'Soirée inventée : Pas encore lu par un import depuis qu’il est prêt : le prochain dira s’il est reconnu.',
+    );
   });
 
   const started = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();

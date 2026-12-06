@@ -19,14 +19,17 @@ export const preparedKey = (creatorId: CreatorId) => ['creators', creatorId, 'pr
 
 const base = (creatorId: CreatorId): string => `/v1/creators/${creatorId}/prepared-scripts`;
 
+/** Her scripts in preparation, parsed with the contract; a refusal throws (« À toi » reads it for each creator). */
+export async function fetchPreparedScripts(creatorId: CreatorId): Promise<readonly PreparedScriptView[]> {
+  const response = await fetch(base(creatorId), { credentials: 'include' });
+  if (!response.ok) throw new Error(`GET prepared-scripts: ${String(response.status)}`);
+  return PreparedScriptListSchema.parse(await response.json());
+}
+
 export function usePreparedScripts(creatorId: CreatorId): UseQueryResult<readonly PreparedScriptView[]> {
   return useQuery({
     queryKey: preparedKey(creatorId),
-    queryFn: async () => {
-      const response = await fetch(base(creatorId), { credentials: 'include' });
-      if (!response.ok) throw new Error(`GET prepared-scripts: ${String(response.status)}`);
-      return PreparedScriptListSchema.parse(await response.json());
-    },
+    queryFn: () => fetchPreparedScripts(creatorId),
     retry: 1,
     retryDelay: 400,
   });

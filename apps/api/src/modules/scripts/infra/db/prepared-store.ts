@@ -30,7 +30,8 @@ import type { PreparedVaultMedia } from '../../domain/prepared-scripts';
 
 import { nativesOf } from './natives';
 
-const { auditLog, mediaDescriptions, mediaPlatformRefs, platformAccounts, preparedScripts } = schema;
+const { auditLog, mediaDescriptions, mediaPlatformRefs, platformAccounts, platformScripts, preparedScripts } =
+  schema;
 
 type Row = typeof preparedScripts.$inferSelect;
 
@@ -93,8 +94,20 @@ async function vaultOf(
   );
 }
 
+/** The last import that listed a script of this account (`platform_scripts.synced_at`); `null`, never imported. */
+async function lastImportOf(tx: Transaction, platformAccountId: string): Promise<Date | null> {
+  const [last] = await tx
+    .select({ at: platformScripts.syncedAt })
+    .from(platformScripts)
+    .where(eq(platformScripts.platformAccountId, platformAccountId))
+    .orderBy(sql`${platformScripts.syncedAt} desc`)
+    .limit(1);
+  return last?.at ?? null;
+}
+
 async function storedOf(tx: Transaction, row: Row): Promise<StoredPreparedScript> {
   const content = PreparedScriptContentSchema.parse(row.content);
+  const ready = row.state === 'ready_to_copy';
   return {
     id: PreparedScriptIdSchema.parse(row.id),
     creatorId: CreatorIdSchema.parse(row.creatorId),
@@ -104,14 +117,13 @@ async function storedOf(tx: Transaction, row: Row): Promise<StoredPreparedScript
     content,
     matchedPlatformScriptId:
       row.matchedPlatformScriptId === null ? null : PlatformScriptIdSchema.parse(row.matchedPlatformScriptId),
+    matchedAt: row.matchedAt,
+    lastImportAt: ready ? await lastImportOf(tx, row.platformAccountId) : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     vault: await vaultOf(tx, row.platformAccountId, refsOf(content)),
     // What it is compared with while it waits to be copied: the native scripts of its name (ADR 0112 § 23).
-    natives:
-      row.state === 'ready_to_copy'
-        ? await nativesOf(tx, row.platformAccountId, { name: content.name })
-        : null,
+    natives: ready ? await nativesOf(tx, row.platformAccountId, { name: content.name }) : null,
   };
 }
 

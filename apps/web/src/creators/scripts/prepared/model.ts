@@ -11,6 +11,8 @@ import type {
   PreparedStep,
 } from '@impera/contracts';
 
+import { dayTime } from '@/settings/sales-feed/view';
+
 /**
  * Créatrices › Scripts › Scripts (ADR 0112 §§ 20-24, SCB-04 lot 3): what the editor of a script in preparation shows,
  * pure. The gaps and the warnings are the server's, read back after each save: the screen never decides one itself.
@@ -354,6 +356,40 @@ export function stateLabel(view: PreparedScriptView): {
   if (view.gaps.length === 0) return { text: 'Rien ne manque', tone: 'plain' };
   return { text: view.gaps.length === 1 ? '1 manque' : `${String(view.gaps.length)} manques`, tone: 'warn' };
 }
+
+/**
+ * What the last import said of a script, in one sentence (audit métier 06/12: no recognition in silence): recognised,
+ * and when; « prêt à copier » not read by an import since it was ready; or not recognised, with what differs. `null`
+ * for a script still in preparation.
+ */
+export function copyVerdict(view: PreparedScriptView): string | null {
+  if (view.state === 'matched')
+    return view.matchedAt === null
+      ? 'Reconnu dans Reveal.'
+      : `Reconnu dans Reveal le ${dayTime(view.matchedAt)} : ses branches y sont réglées.`;
+  if (view.state !== 'ready_to_copy') return null;
+  // An import before it was ready said nothing of this version: the next one will.
+  if (view.lastImportAt === null || Date.parse(view.lastImportAt) < Date.parse(view.updatedAt))
+    return 'Pas encore lu par un import depuis qu’il est prêt : le prochain dira s’il est reconnu.';
+  const differences = view.copyDifferences ?? [];
+  const said = differences.map((difference) => differenceText(view.content, difference)).join(' ; ');
+  return said === ''
+    ? `Pas reconnu à l’import du ${dayTime(view.lastImportAt)}.`
+    : `Pas reconnu à l’import du ${dayTime(view.lastImportAt)} : ${said}.`;
+}
+
+/** How long a recognised script stays said under « À copier dans Reveal ». */
+export const RECOGNISED_SHOWN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How long a script may wait « prêt à copier » before it climbs into « À toi » (audit métier 06/12). */
+export const COPY_WAIT_MS = 24 * 60 * 60 * 1000;
+
+/** Her scripts « prêt à copier » for longer than `COPY_WAIT_MS`: no state change since is the moment it was ready. */
+export const waitingCopies = (views: readonly PreparedScriptView[], now: Date): PreparedScriptView[] =>
+  views.filter(
+    (view) =>
+      view.state === 'ready_to_copy' && now.getTime() - new Date(view.updatedAt).getTime() >= COPY_WAIT_MS,
+  );
 
 export const momentLabel = (moment: PreparedScriptMoment): string =>
   moment === 'day' ? 'Jour' : moment === 'night' ? 'Nuit' : 'Jour et nuit';
