@@ -15,7 +15,7 @@ import { usdToEurMinor, type UsdRate } from './fan-ranking';
  * midnight would split her work in two (maquette v3 du moniteur, 06/12/2026). A display convention of the card, not a
  * number of the method.
  */
-export const LYAH_NIGHT_STARTS_AT_HOUR = 18;
+const LYAH_NIGHT_STARTS_AT_HOUR = 18;
 
 const HOUR_MS = 3_600_000;
 
