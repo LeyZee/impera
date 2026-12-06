@@ -208,6 +208,7 @@ export function AgencyPage({
         {/* What waits on the reader: beside the month on a computer, before the figures on a phone. */}
         <section
           className="nv-plate ovw-card ovw-todo"
+          data-beside="month"
           style={{ gridArea: 'todo' }}
           aria-labelledby="own-todo-title"
         >

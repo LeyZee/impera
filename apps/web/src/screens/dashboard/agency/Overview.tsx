@@ -142,7 +142,7 @@ export function PeriodControls({
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
-    <div className="ovw-period" data-open={open || summary === null ? 'true' : 'false'}>
+    <div className="ovw-period" data-period-folds data-open={open || summary === null ? 'true' : 'false'}>
       {summary === null ? null : (
         <button
           type="button"

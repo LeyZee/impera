@@ -511,3 +511,21 @@
     animation: none;
   }
 }
+
+/* « Ils t'attendent » in « À toi » beside the month on the owner's Dashboard (maquette, Design 05/12): one line, the
+   oldest fan; no plate of its own, the column is the plate. The list stays for the page's width and the phone. */
+@media (min-width: 1025px) {
+  [data-beside='month'] .urg {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  [data-beside='month'] .urg__list,
+  [data-beside='month'] .urg__cause {
+    display: none;
+  }
+  [data-beside='month'] .urg__oldest {
+    display: block;
+  }
+}

@@ -296,7 +296,7 @@
   display: none;
 }
 /* The title block's last line (« Pas à pas ») has its own air: the grid follows closer than a group (Design 05/12). */
-.db.ovw > .nv-page__head {
+.ovw > .nv-page__head {
   margin-bottom: calc(-1 * var(--nv-space-3));
 }
 /* The page's grid: the figures across, the month beside what waits, the creators beside where the money goes and
@@ -395,7 +395,7 @@
 }
 /* Lyah's word on the title's line (maquette), under the eyebrow's line. */
 @media (min-width: 821px) {
-  .db.ovw > .nv-page__head > .nv-page__actions {
+  .ovw > .nv-page__head > .nv-page__actions {
     align-self: start;
     margin-top: calc(var(--nv-text-footnote-leading) + var(--nv-space-1));
   }
@@ -419,34 +419,6 @@
 }
 .ovw-card__more {
   align-self: flex-start;
-}
-/* « À toi » beside the month (maquette, Design 05/12): one line per subject, nothing that scrolls inside. Its cards lose
-   their own plate, the column is the plate; the fans' list and the details stay for the page's width and the phone. */
-@media (min-width: 1025px) {
-  .ovw-todo :is(.urg, .db-todo) {
-    padding: 0;
-    background: none;
-    border: 0;
-    box-shadow: none;
-  }
-  .ovw-todo .urg__list,
-  .ovw-todo .urg__cause,
-  .ovw-todo .db-todo__where,
-  .ovw-todo .db-todo__who,
-  .ovw-todo .db-todo__detail ~ .db-todo__detail {
-    display: none;
-  }
-  .ovw-todo .urg__oldest {
-    display: block;
-  }
-  .ovw-todo .db-todo__row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-  .ovw-todo .db-todo__detail {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 .ovw-todo .own-todo__body {
   gap: var(--nv-space-4);
@@ -565,10 +537,6 @@
 }
 .ovw-period .ovw-period__toggle {
   display: none;
-}
-/* The bar starts under the title, at every width (never pushed to the right when it wraps). */
-.ovw-period .ins-when {
-  justify-content: flex-start;
 }
 @media (max-width: 720px) {
   /* A phone folds the period into one row that says what is read (Design, maquette du 04/12). */
