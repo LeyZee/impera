@@ -11,6 +11,7 @@ import {
   firstPayoutItem,
   lateItems,
   reportItems,
+  quarantineItems,
   salesFeedItems,
   TODO_SHOWN,
   todoItems,
@@ -112,7 +113,9 @@ export function TodoCard({
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
     [...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []), ...shares],
-    forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
+    forOwner && feeds !== undefined
+      ? [...salesFeedItems(stoppedFeeds(feeds), platformName), ...quarantineItems(feeds, platformName)]
+      : [],
     copies,
   );
   if (items.length === 0 && written.length === 0) return null;
