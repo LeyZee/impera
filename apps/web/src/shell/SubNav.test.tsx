@@ -264,9 +264,10 @@ describe('SubNav', () => {
     await act(async () => {
       await router.navigate({ to: '/paie/releves' });
     });
-    // The new sub-nav puts its thumb still under the tab just left, then slides it, thumb passed, to the new one.
+    // The new sub-nav puts its underline still under the tab just left, then slides it to the new one (by its CSS
+    // transition: Nuit pro passes no thumb to squash).
     const relevés = screen.getByRole('link', { name: 'Relevés' });
-    const at = placeTabBarLens.mock.calls.findIndex((call) => call[1] === relevés && call.length === 3);
+    const at = placeTabBarLens.mock.calls.findIndex((call) => call[1] === relevés);
     expect(at).toBeGreaterThan(0);
     expect(placeTabBarLens.mock.calls[at - 1]?.[1]).toBe(screen.getByRole('link', { name: 'Quinzaine' }));
   });

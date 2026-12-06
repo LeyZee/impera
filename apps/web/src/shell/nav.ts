@@ -210,6 +210,7 @@ export function railLabel(rail: Rail, section: Section): string {
  * « Rapports · Équipe » so that Équipe › Rapports and Équipe › Planning read apart (NAV-12).
  */
 const SCREENS = {
+  '/contenu/coffre': 'Mon coffre',
   '/publications/a-faire': 'À faire',
   '/publications/semaine': 'Semaine',
   '/creatrices/structures': 'Structures',
@@ -228,7 +229,9 @@ const SCREENS = {
   '/paie/objectifs': 'Objectifs',
   '/paie/factures': 'Factures',
   '/paie/exports': 'Exports',
-  '/entrainer/playground': 'Chatting',
+  // « Playground », the team's word: « Chatting » names only the menu's family (Charles, 04/12, L07-07).
+  '/entrainer/playground': 'Playground',
+  '/entrainer/corrections': 'Corrections',
   '/entrainer/canal': 'Post du canal',
   '/commissions/factures': 'Factures',
   '/moi/profil': 'Profil',
@@ -268,6 +271,11 @@ export function securityPathOf(me: Me): '/reglages/securite' | '/moi/securite' |
 /** The name of a screen inside its section, for its sub-tab. */
 export const screenLabel = (to: ScreenPath): string => SCREENS[to];
 
+const SCREEN_NAMES: ReadonlySet<string> = new Set(Object.values(SCREENS));
+
+/** Whether a title is a sub-tab's name: a screen that titles itself by its tab (L07-06), not by its section. */
+export const isScreenName = (title: string): boolean => SCREEN_NAMES.has(title);
+
 const SCREEN_TITLES: ReadonlyMap<string, string> = new Map(Object.entries(SCREENS));
 
 /** Pages outside the rail: help and the account's notifications (CR-01), its security (SEC-04). */
@@ -282,8 +290,11 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
 
 const MEMBER_FILE = /^\/equipe\/membres\/[^/]+\/dossier$/u;
 
-/** The browser tab's title: the screen, its section, then the app; « Page introuvable » outside every screen. */
-export function documentTitle(pathname: string, section: Section | null): string {
+/**
+ * The browser tab's title: the screen, its section, then the app; « Page introuvable » outside every screen. The
+ * section is said as the menu says it (`label`, « À répondre » for the agency, L07-05).
+ */
+export function documentTitle(pathname: string, section: Section | null, label?: string): string {
   const offRail = OFF_RAIL_TITLES.get(pathname.replace(/\/+$/u, ''));
   if (offRail !== undefined) return `${offRail} · Impera`;
   if (section === null) return 'Page introuvable · Impera';
@@ -294,8 +305,7 @@ export function documentTitle(pathname: string, section: Section | null): string
     path === section
       ? undefined
       : (SCREEN_TITLES.get(path) ?? (MEMBER_FILE.test(path) ? 'Dossier' : undefined));
-  const label = sectionLabel(section);
-  return `${screen === undefined ? '' : `${screen} · `}${label} · Impera`;
+  return `${screen === undefined ? '' : `${screen} · `}${label ?? sectionLabel(section)} · Impera`;
 }
 
 /**

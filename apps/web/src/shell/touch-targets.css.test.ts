@@ -34,7 +34,6 @@ const TARGET = 44;
 
 const COMPACT = [
   { file: '../scheduling/scheduling.css', selector: '.sc-arrow', what: 'the week’s arrows of Planning' },
-  { file: './shell.css', selector: '.nv-subnav__item', what: 'the tabs of Commissions and Moi' },
   {
     file: './shell.css',
     selector: '.nv-appearance__seg .nv-seg__opt',
@@ -71,6 +70,12 @@ describe('touch targets on a phone (CR-01)', () => {
     expect((height ?? 0) + 2 * (added?.block ?? 0)).toBeGreaterThanOrEqual(TARGET);
     const width = px(seen, 'width');
     if (width !== null) expect(width + 2 * (added?.inline ?? 0)).toBeGreaterThanOrEqual(TARGET);
+  });
+
+  // Nuit pro: an underlined tab is 44 px tall itself, no hit area laid over it (the tabs of Commissions and Moi).
+  it('gives a section’s tabs 44 px of their own', () => {
+    expect(px(rule(sheet('./shell.css'), '.nv-subnav__item'), 'height')).toBeGreaterThanOrEqual(TARGET);
+    expect(rule(sheet('./shell.css'), '.nv-subnav__item::after')).toBe('');
   });
 
   it('opens a fold of the file 44 px tall', () => {
@@ -110,10 +115,10 @@ describe('touch targets on a phone (CR-01)', () => {
     const phone = css.slice(css.indexOf('@media (max-width: 820px) {'));
     const root = rule(phone, ':root:has(.nv-app)');
     expect(root).toContain('scroll-padding-top: calc(8px + env(safe-area-inset-top, 0px))');
-    expect(root).toContain('scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px))');
-    // The same room the stage keeps for the tab bar.
+    expect(root).toContain('scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px))');
+    // The same room the stage keeps for the tab bar (Nuit pro: a flat bar at the foot, no longer floating).
     expect(rule(phone, '.nv-app')).toContain(
-      '--nv-tabbar-room: calc(110px + env(safe-area-inset-bottom, 0px))',
+      '--nv-tabbar-room: calc(88px + env(safe-area-inset-bottom, 0px))',
     );
   });
 
@@ -124,18 +129,15 @@ describe('touch targets on a phone (CR-01)', () => {
     expect(rule(wide, '.nv-subnav')).toContain('max-width: 100%');
     const scrolling = rule(wide, ".nv-subnav[data-more]:not([data-more='none'])");
     expect(scrolling).toContain('overflow-x: auto');
-    const reachOfTab = reach(rule(css, '.nv-subnav__item::after'))?.block ?? Infinity;
-    expect(px(scrolling, 'padding-block')).toBeGreaterThanOrEqual(reachOfTab);
     expect(rule(wide, ".nv-subnav[data-more='end']")).toContain('mask-image');
   });
 
-  it('keeps the tabs’ hit area inside their scrolling pill on a phone', () => {
+  it('keeps the tabs’ hit area inside their scrolling bar on a phone', () => {
     const css = sheet('./shell.css');
     const phone = css.slice(css.indexOf('@media (max-width: 820px) {'));
     const pill = rule(phone, '.nv-subnav');
-    // The pill scrolls (overflow-x, hence overflow-y too) and would cut whatever passes its padding.
+    // The bar scrolls (overflow-x, hence overflow-y too): its tabs' 44 px are their own height, nothing passes it.
     expect(pill).toContain('overflow-x: auto');
-    const reachOfTab = reach(rule(css, '.nv-subnav__item::after'))?.block ?? Infinity;
-    expect(px(pill, 'padding-block')).toBeGreaterThanOrEqual(reachOfTab);
+    expect(rule(css, '.nv-subnav__item::after')).toBe('');
   });
 });

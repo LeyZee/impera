@@ -1,6 +1,8 @@
+import { CREATOR_TINT_NAMES, type CreatorTint } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
 import { AppearanceChoice } from './AppearanceChoice';
+import { Avatar } from './Avatar';
 import { EditorBar, type EditorState } from './EditorBar';
 import { Empty } from './Empty';
 import { Icon } from './Icon';
@@ -10,6 +12,12 @@ import { ICONS, type IconName } from './icons';
 import './vitrine.css';
 
 const isIconName = (name: string): name is IconName => name in ICONS;
+
+/** Her eight tints in order, then the neutral one before she has chosen. */
+const TINTS: readonly { readonly tint: CreatorTint | null; readonly name: string }[] = [
+  ...CREATOR_TINT_NAMES.map((name, index) => ({ tint: index + 1, name })),
+  { tint: null, name: 'Sans teinte' },
+];
 
 const STATES: readonly EditorState[] = ['saved', 'dirty', 'saving', 'error'];
 const TEXT_SIZES = ['metric', 'title-1', 'title-2', 'headline', 'body', 'footnote', 'caption'] as const;
@@ -151,6 +159,30 @@ export function Vitrine(): JSX.Element {
           >
             Aucun média cette semaine. Dépose le premier pour remplir le coffre.
           </Empty>
+        </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-avatars">
+        <h2 id="dsv-avatars" className="nv-h2">
+          Avatars
+        </h2>
+        <div className="dsv-row">
+          {TINTS.map(({ tint, name }) => (
+            <Avatar key={name} kind="creator" name="Lina Démo" size={56} tint={tint} label={name} />
+          ))}
+        </div>
+        <div className="dsv-row">
+          {TINTS.map(({ tint, name }) => (
+            <Avatar key={name} kind="creator" name="Lina Démo" size={32} tint={tint} />
+          ))}
+        </div>
+        <div className="dsv-row">
+          <Avatar kind="chatter" name="Chatteur Un" size={48} label="Chatteur" />
+          <Avatar kind="manager" name="Manager Un" size={48} label="Manager" />
+          <Avatar kind="chatter" name="Chatteur Un" size={32} />
+          <Avatar kind="manager" name="Manager Un" size={32} />
+          <Avatar kind="chatter" name="Chatteur Un" size={24} />
+          <Avatar kind="manager" name="Manager Un" size={24} />
         </div>
       </section>
 

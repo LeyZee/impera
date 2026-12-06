@@ -124,11 +124,36 @@ describe('the creator selector (ADR 0134 § 3)', () => {
 
   it('closes the conversation open on Suivi: another creator’s would stay on screen', () => {
     at.creators = [LEA, ANA];
-    at.pathname = '/suivi';
+    at.pathname = '/suivi/conversations';
     show(<CreatorScope place="rail" />);
     fireEvent.click(field());
     fireEvent.click(screen.getByRole('option', { name: 'Léa' }));
-    expect(at.navigate).toHaveBeenLastCalledWith({ to: '/suivi', search: {}, replace: true });
+    expect(at.navigate).toHaveBeenLastCalledWith({ to: '/suivi/conversations', search: {}, replace: true });
+  });
+
+  // L07-01, L07-02: only where the choice changes the screen, on a computer as on a phone; the menu keeps its room.
+  it('shows nowhere the choice does not act, and keeps the menu’s room', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/equipe/planning';
+    show(
+      <>
+        <CreatorScope place="rail" />
+        <CreatorScope place="page" />
+      </>,
+    );
+    const kept = document.querySelectorAll('.nv-scope');
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.hasAttribute('data-idle')).toBe(true);
+    expect(screen.queryByRole('combobox', { name: 'Créatrice' })).toBeNull();
+  });
+
+  // L07-03: on Créatrices the address is the choice, even opened by a link.
+  it('says the creator whose sheet the address opens', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/creatrices';
+    at.search = { creatrice: ANA.id };
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Ana');
   });
 
   it('names the creator the Dashboard’s address shows, and « Toutes » leads back to the agency (recette L05-019)', () => {

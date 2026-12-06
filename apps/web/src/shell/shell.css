@@ -1,7 +1,6 @@
 /*
- * Dashboard shell (refonte 19/10, docs/design/README.md « Coquille »): a floating glass sidebar over one neon
- * light, the page on the right with a large title. A capsule tab bar floats at the bottom on a phone.
- * Colors and motion come from the design system tokens.
+ * Dashboard shell, Nuit pro (ADR 0179, docs/design/nuit-pro.md): a flat sidebar on the night's ground, a hairline at
+ * its edge, the page on the right; a flat tab bar at the bottom on a phone. Colors and motion come from the tokens.
  */
 :root {
   --nv-side-w: 236px;
@@ -13,9 +12,7 @@
   box-sizing: border-box;
   display: grid;
   grid-template-columns: var(--nv-side-w) minmax(0, 1fr);
-  padding: var(--nv-gap);
-  padding-left: max(var(--nv-gap), env(safe-area-inset-left, 0px));
-  padding-right: 0;
+  padding-left: env(safe-area-inset-left, 0px);
 }
 
 /* One neon light above the page, a wine shadow far below, a fine grain: the glass has something to bend. */
@@ -27,9 +24,9 @@
   pointer-events: none;
   background: var(--nv-void);
 }
+/* Nuit pro: the night is flat, no aura behind the page (ADR 0179). The element stays for the sandbox's frame. */
 .nv-ambient i {
-  position: absolute;
-  border-radius: 50%;
+  display: none;
 }
 .nv-ambient i:nth-child(1) {
   width: 90vw;
@@ -62,25 +59,25 @@
   }
 }
 
-/* ── Sidebar: floating glass, rows of icon and label (macOS 26) ── */
+/* ── Sidebar: flat, a hairline at its edge, rows of icon and label ── */
 .nv-rail {
-  --_radius: 26px;
   position: relative;
   /* Above the page, so the account menu opens over it. */
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 18px 10px 10px;
-  box-shadow: var(--nv-shadow-float);
+  padding: var(--nv-space-4) var(--nv-space-3) var(--nv-space-3);
+  background: var(--nv-void);
+  border-right: 1px solid var(--nv-hairline);
 }
 .nv-rail__brand {
   display: flex;
   align-items: center;
   gap: 8px;
   height: 36px;
-  padding: 0 8px;
-  margin-bottom: 18px;
+  padding: 0 var(--nv-space-2);
+  margin-bottom: var(--nv-space-3);
   text-decoration: none;
   color: var(--nv-ink);
 }
@@ -98,33 +95,31 @@
   line-height: 1;
   letter-spacing: -0.01em;
 }
+/* The open tab: a flat raised row with a hairline, moved by the rail without a spring (Nuit pro). */
 .nv-rail__lens {
   position: absolute;
-  left: 10px;
-  right: 10px;
+  left: var(--nv-space-3);
+  right: var(--nv-space-3);
   top: 0;
-  height: 40px;
-  border-radius: 13px;
-  background: var(--nv-select-strong);
-  box-shadow:
-    inset 0 1px 0 var(--nv-glass-edge),
-    0 4px 14px rgb(0 0 0 / 0.3);
+  height: 36px;
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-select);
+  box-shadow: var(--nv-ring-hairline);
   pointer-events: none;
-  transition: transform var(--nv-dur-morph) var(--nv-ease-spring);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
 }
 .nv-rail__item {
   position: relative;
   z-index: 1;
-  height: 40px;
-  border-radius: 13px;
+  height: 36px;
+  border-radius: var(--nv-radius-control);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 12px;
+  gap: var(--nv-space-3);
+  padding: 0 var(--nv-space-3);
   color: var(--nv-ink-muted);
-  font-size: 14px;
-  font-weight: 550;
-  letter-spacing: -0.01em;
+  font-size: var(--nv-text-body);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -150,11 +145,7 @@
   color: var(--nv-ink);
 }
 .nv-rail__item:hover:not([aria-current='page']) {
-  background: var(--nv-glass-fill);
-}
-.nv-rail__item:active {
-  transform: scale(0.97);
-  transition-duration: var(--nv-dur-instant);
+  background: var(--nv-plate-hover);
 }
 .nv-rail__item:focus-visible {
   outline: none;
@@ -162,12 +153,12 @@
 }
 .nv-rail__item[aria-current='page'] {
   color: var(--nv-ink);
-  font-weight: 600;
 }
 .nv-rail__sp {
   flex: 1;
 }
-/* The agent's mode, read-only: a word and a dot over the settings; a click opens the Dashboard's control. */
+/* The agent's mode, read-only: a word and a dot over the settings; a click opens the Dashboard's control. A row of
+   the menu like the others (Nuit pro): flat, the control's radius, lit only under the pointer. */
 .nv-rail__agent {
   display: flex;
   align-items: center;
@@ -175,11 +166,11 @@
   height: 32px;
   margin: 0 2px 6px;
   padding: 0 10px;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
+  background: transparent;
   text-decoration: none;
   white-space: nowrap;
   min-width: 0;
@@ -231,10 +222,10 @@
 }
 .nv-rail__agent:hover {
   color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
+  background: var(--nv-plate-hover);
 }
 .nv-rail__agent:active {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 .nv-rail__agent:focus-visible {
   outline: none;
@@ -260,11 +251,11 @@
   height: 32px;
   margin: 0 2px 6px;
   padding: 0 10px 0 8px;
-  border-radius: var(--nv-radius-full);
+  border-radius: var(--nv-radius-control);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--nv-ink-muted);
-  background: var(--nv-glass-fill);
+  background: transparent;
   white-space: nowrap;
   min-width: 0;
   transition:
@@ -296,10 +287,10 @@
 }
 .nv-rail__blur:hover {
   color: var(--nv-ink);
-  background: var(--nv-glass-fill-strong);
+  background: var(--nv-plate-hover);
 }
 .nv-rail__blur:active {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 .nv-rail__blur:focus-visible {
   outline: none;
@@ -379,9 +370,9 @@
 .nv-rail__item:active .nav-icon {
   transform: scale(0.86);
 }
+/* The neon's one place in the rail: the open section's icon (ADR 0179). */
 .nv-rail__item[aria-current='page'] .nav-icon {
-  color: var(--nv-neon-ink);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nv-neon) 55%, transparent));
+  color: var(--nv-neon);
 }
 /*
  * The gestures (Charles, 21/11): each icon moves as the thing it draws would. What falls speeds up (--_fall), what
@@ -882,11 +873,11 @@
 .nv-rail__heading {
   display: flex;
   align-items: flex-end;
-  height: 34px;
-  padding: 0 12px 6px;
+  height: 32px;
+  padding: 0 var(--nv-space-3) var(--nv-space-1);
   color: var(--nv-ink-faint);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--nv-text-caption);
+  font-weight: 500;
   white-space: nowrap;
   user-select: none;
 }
@@ -1067,18 +1058,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The account's menu opens beside the rail, its foot on the account's row: it never covers the tabs (L07-17). */
 .nv-user__menu {
-  --_radius: 20px;
+  --_radius: var(--nv-radius-card);
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 8px);
+  left: calc(100% + var(--nv-space-4));
+  bottom: 0;
+  width: 248px;
   z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 6px;
-  transform-origin: 50% 100%;
+  transform-origin: 0 100%;
   animation: nv-shell-pop var(--nv-dur-slow) var(--nv-ease-spring) both;
   /* Over the rail's own glass a backdrop blurs nothing: an opaque ground, or the pill and Réglages read through. */
   background: linear-gradient(180deg, var(--nv-glass-fill) 0%, transparent 40%), var(--nv-surface-raised);
@@ -1250,12 +1242,14 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 10px max(28px, env(safe-area-inset-right, 0px)) 40px 36px;
+  /* Nuit pro's page margin: 32 on a computer (16 on a phone, below). */
+  padding: var(--nv-space-6) max(var(--nv-space-8), env(safe-area-inset-right, 0px)) var(--nv-space-12)
+    var(--nv-space-8);
   scrollbar-width: thin;
   scrollbar-color: var(--nv-hairline) transparent;
 }
 .nv-stage > * {
-  max-width: 1240px;
+  max-width: var(--nv-page-wide);
   margin-inline: auto;
 }
 .nv-page {
@@ -1310,8 +1304,7 @@
 .nv-page__head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 16px;
-  padding-top: 18px;
+  column-gap: var(--nv-space-4);
 }
 .nv-page__title {
   grid-column: 1;
@@ -1322,28 +1315,31 @@
 /* The eyebrow's line is kept on every page, written or not: the title stands at the same height on every screen,
    with or without a section above it (CHA-10, CRE-09). */
 .nv-page__title:not(:has(> .nv-eyebrow)) {
-  padding-top: 18px;
+  padding-top: var(--nv-text-footnote-leading);
 }
 /* A section with tabs keeps two lines for its lead, written in one or two: the tabs stand at the same height on every
    tab of it, and do not jump under the pointer that chose one (COH-01, PIL-13). A lead is one or two lines on a phone,
    never three. A header whose tabs all go without a lead (a creator's sheet, named by its title) keeps no empty lines. */
 .nv-page__head[data-tabs] > .nv-page__title:has(> .nv-page__lead) {
-  min-height: calc(18px + 2px + var(--nv-text-large-title-leading) + 6px + 2 * 21px);
+  min-height: calc(
+    var(--nv-text-footnote-leading) + var(--nv-text-title-1-leading) + var(--nv-space-1) + 2 *
+      var(--nv-text-body-leading)
+  );
 }
-/* Large title, bold and left-aligned: the one thing that says where you are. */
+/* The page's title (Nuit pro: 28 px, 600), left-aligned: the one thing that says where you are. */
 .nv-page__title h1 {
-  margin: 2px 0 0;
-  font-size: var(--nv-text-large-title);
-  line-height: var(--nv-text-large-title-leading);
-  letter-spacing: var(--nv-text-large-title-tracking);
-  font-weight: 700;
+  margin: 0;
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  letter-spacing: var(--nv-text-title-1-tracking);
+  font-weight: 600;
   text-wrap: balance;
 }
 .nv-page__lead {
-  margin: 6px 0 0;
+  margin: var(--nv-space-1) 0 0;
   max-width: 62ch;
-  font-size: 15px;
-  line-height: 21px;
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
   color: var(--nv-ink-muted);
 }
 .nv-page__actions {
@@ -1363,14 +1359,16 @@
   grid-row: 2;
   display: flex;
   min-width: 0;
-  margin-top: 16px;
+  margin-top: var(--nv-space-4);
+  /* The tabs sit on the header's hairline, the lit one underlined (Nuit pro). */
+  border-bottom: 1px solid var(--nv-hairline);
 }
 /* A way back in the eyebrow (« ← Créatrices », « ← Moi › Préférences ») is a plain button: its padding is pulled back so
    its text starts on the same line as the title below, the padding staying as the pressed and hovered surface. Its
    34 px are pulled back too, to the eyebrow's 18 px line: the title stands where every page has it (COH-01). */
 .nv-eyebrow > .nv-btn--plain {
   margin-inline-start: calc(-1 * var(--nv-space-4));
-  margin-block: calc((18px - 34px) / 2);
+  margin-block: calc((18px - 36px) / 2);
 }
 
 /* ── Panels: content plates, not glass ── */
@@ -1415,14 +1413,15 @@
   scrollbar-color: var(--nv-hairline) transparent;
 }
 
-/* ── Section tabs: one glass capsule, a lit thumb that slides ── */
-/* The glass pill around a section's tabs: it stays put while the tabs scroll inside it on a phone. */
+/* ── Section tabs: underlined, the lit one in ink (Nuit pro) ── */
+/* The frame around a section's tabs: it stays put while the tabs scroll inside it on a phone. */
 .nv-subnav-pill {
-  --_radius: var(--nv-radius-full);
   position: relative;
   display: inline-flex;
   min-width: 0;
   max-width: 100%;
+  /* The underline lies on the header's hairline. */
+  margin-bottom: -1px;
 }
 /* More tabs past an edge (a phone): a chevron sits over the faded edge and pages to them. The button is the 44 px
    touch target, clear; the glass inside it stays 34 px (touch targets). */
@@ -1457,18 +1456,16 @@
   outline-offset: 2px;
 }
 .nv-subnav__lens {
-  --_radius: var(--nv-radius-full);
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
-  transition: transform var(--nv-dur-fast) var(--nv-ease-spring);
+  border-radius: var(--nv-radius-control);
+  background: var(--nv-abyss);
+  box-shadow: var(--nv-ring-hairline);
 }
 .nv-subnav__more:hover > .nv-subnav__lens {
-  transform: scale(1.06);
-}
-.nv-subnav__more:active > .nv-subnav__lens {
-  transform: scale(0.94);
+  background: var(--nv-plate-hover);
 }
 .nv-subnav__chevron {
   width: 8px;
@@ -1481,11 +1478,10 @@
   transform: translateX(2px) rotate(135deg);
 }
 .nv-subnav {
-  --_radius: var(--nv-radius-full);
   position: relative;
   display: inline-flex;
-  gap: 2px;
-  padding: 4px;
+  gap: var(--nv-space-6);
+  padding: 0;
   /* Never wider than its place: what does not fit scrolls (below), on any screen. */
   min-width: 0;
   max-width: 100%;
@@ -1496,13 +1492,6 @@
 .nv-subnav[data-more]:not([data-more='none']) {
   overflow-x: auto;
   scrollbar-width: none;
-  padding-block: 5px;
-}
-/* A bar that scrolls clips what passes its edge: the thumb's shadow stays inside the bar's padding. */
-.nv-subnav[data-more]:not([data-more='none']) .nv-subnav__thumb {
-  box-shadow:
-    inset 0 1px 0 var(--nv-glass-edge),
-    0 1px 3px rgb(0 0 0 / 0.18);
 }
 /* More tabs past an edge: that edge fades out instead of cutting a tab in two, so a tab half out of view reads as
    « more », never as a word cut (« Expor… », capture de #573). The clear part is the chevron's glass, which sits over
@@ -1528,55 +1517,40 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 16px;
-  border-radius: var(--nv-radius-full);
-  font-size: 13px;
-  font-weight: 600;
+  gap: var(--nv-space-2);
+  height: 44px;
+  padding: 0;
+  font-size: var(--nv-text-body);
+  font-weight: 500;
   color: var(--nv-ink-muted);
   text-decoration: none;
   white-space: nowrap;
-  transition:
-    color var(--nv-dur-fast),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
-/* 34px seen, 44px to touch: the pill's padding and the gap between tabs take the rest (CR-01, passe téléphone). */
-.nv-subnav__item::after {
-  content: '';
-  position: absolute;
-  inset: -5px -1px;
+  transition: color var(--nv-dur-fast);
 }
 .nv-subnav__item:hover {
   color: var(--nv-ink);
 }
-.nv-subnav__item:active {
-  transform: scale(0.96);
-}
 .nv-subnav__item:focus-visible {
-  outline: none;
-  box-shadow: var(--nv-shadow-focus);
+  outline: 2px solid var(--nv-focus);
+  outline-offset: -2px;
+  border-radius: var(--nv-radius-control);
 }
 .nv-subnav__item[aria-current='page'] {
   color: var(--nv-ink);
 }
-/* The active tab's light, moved by placeTabBarLens; it stretches as it travels (playLiquid). */
+/* The open tab's underline, moved by placeTabBarLens: a line in ink, never the neon (a selection stays neutral). */
 .nv-subnav__thumb {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  bottom: 0;
   left: 0;
+  height: 2px;
   width: var(--nv-lens-width, 0px);
   transform: translateX(var(--nv-lens-x, 0px));
-  border-radius: var(--nv-radius-full);
-  background: var(--nv-select-strong);
-  box-shadow:
-    inset 0 1px 0 var(--nv-glass-edge),
-    0 2px 10px rgb(0 0 0 / 0.3);
+  background: var(--nv-ink);
   pointer-events: none;
   transition:
-    transform var(--nv-dur-morph) var(--nv-ease-spring),
-    width var(--nv-dur-morph) var(--nv-ease-spring);
+    transform var(--nv-dur-base) var(--nv-ease-out),
+    width var(--nv-dur-base) var(--nv-ease-out);
 }
 /* The counter of a tab is the design system's `nv-count` (18 px, 11 px figures, COH-08); nothing of its own. */
 .nv-subnav__count {
@@ -1663,9 +1637,7 @@
     display: none;
   }
   .nv-user__menu {
-    left: 0;
-    right: auto;
-    min-width: 200px;
+    left: calc(100% + var(--nv-space-3));
   }
   .nv-stage {
     padding-left: 24px;
@@ -1676,7 +1648,7 @@
 @media (max-width: 820px) {
   .nv-app {
     /* The room the stage keeps under the page for the tab bar, and above it. */
-    --nv-tabbar-room: calc(110px + env(safe-area-inset-bottom, 0px));
+    --nv-tabbar-room: calc(88px + env(safe-area-inset-bottom, 0px));
     /* Installed on an iPhone, the page runs under the clock and the notch (viewport-fit=cover): it starts below. */
     --nv-stage-top: calc(8px + env(safe-area-inset-top, 0px));
     height: auto;
@@ -1686,35 +1658,35 @@
   }
   .nv-stage {
     overflow: visible;
-    padding: var(--nv-stage-top) 16px var(--nv-tabbar-room);
+    padding: var(--nv-stage-top) var(--nv-space-4) var(--nv-tabbar-room);
   }
   /* The page scrolls under the clock and the tab bar: a field brought into view (focus, keyboard) stops clear of
      both, never behind them (CR-01, passe téléphone). The same room as --nv-stage-top and --nv-tabbar-room. */
   :root:has(.nv-app) {
     scroll-padding-top: calc(8px + env(safe-area-inset-top, 0px));
-    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
   /* A fill page takes exactly the screen above the tab bar: its own column scrolls, never the composer away. */
   .nv-page--fill {
     height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room));
     min-height: 0;
   }
+  /* A flat bar across the foot of the screen, a hairline above it (Nuit pro): opaque, so no line of the page
+     behind can be read through its labels (recette persona-fiche v1). */
   .nv-rail {
-    --_radius: var(--nv-radius-full);
     position: fixed;
     z-index: 30;
-    left: max(14px, env(safe-area-inset-left, 0px));
-    right: max(14px, env(safe-area-inset-right, 0px));
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    right: 0;
+    bottom: 0;
     flex-direction: row;
     justify-content: space-around;
-    padding: 5px;
-    /* The page scrolls under it: a near-opaque veil, so no line behind can be read through its labels, even where the
-       browser draws no blur (recette persona-fiche v1). */
-    --_blur: var(--nv-blur-thick);
-    background:
-      linear-gradient(180deg, var(--nv-glass-fill-strong) 0%, transparent 46%),
-      color-mix(in srgb, var(--nv-void) 96%, transparent);
+    padding: var(--nv-space-1) max(var(--nv-space-2), env(safe-area-inset-right, 0px))
+      calc(var(--nv-space-2) + env(safe-area-inset-bottom, 0px))
+      max(var(--nv-space-2), env(safe-area-inset-left, 0px));
+    border-right: 0;
+    border-top: 1px solid var(--nv-hairline);
+    background: var(--nv-void);
   }
   .nv-rail__brand,
   .nv-rail__head,
@@ -1725,6 +1697,7 @@
   .nv-rail__heading,
   .nv-rail__gap,
   .nv-rail__item[data-phone='more'],
+  .nv-rail__bell,
   .nv-user {
     display: none;
   }
@@ -1740,9 +1713,7 @@
   }
   /* A rail of one to three tabs (a chatter or a manager, before their screens): a capsule fitted to them, centred. */
   .nv-rail:is([data-tabs='1'], [data-tabs='2'], [data-tabs='3']) {
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
+    justify-content: center;
   }
   .nv-rail:is([data-tabs='1'], [data-tabs='2'], [data-tabs='3']) .nv-rail__item {
     flex: none;
@@ -1752,13 +1723,12 @@
     flex: 1;
     flex-direction: column;
     justify-content: center;
-    gap: 3px;
-    height: 54px;
+    gap: var(--nv-space-1);
+    height: 52px;
     padding: 0;
-    border-radius: var(--nv-radius-full);
     /* The guide's floor for a label (recette visuelle 16/11, CRE-23). */
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 500;
   }
   /* The read of Reveal cut (27/11/2026): a still red dot on the Dashboard's tab, the bar having no « Agent » pill. */
   .nv-rail__item .nv-rail__cut {
@@ -1785,21 +1755,23 @@
     background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
     box-shadow: var(--nv-shadow-cutout);
   }
-  .nv-rail__item[aria-current='page'],
+  /* The open tab: its label in ink and its icon in neon, no ground (Nuit pro). */
+  .nv-rail__item:hover:not([aria-current='page']) {
+    background: none;
+  }
   .nv-rail__more[data-current='true'],
   .nv-rail__more[aria-expanded='true'] {
-    background: var(--nv-select-strong);
-    box-shadow: inset 0 1px 0 var(--nv-glass-edge);
+    color: var(--nv-ink);
   }
   .nv-rail__more[data-current='true'] .nav-icon {
-    color: var(--nv-neon-ink);
+    color: var(--nv-neon);
   }
   .nv-page {
     gap: 20px;
   }
   .nv-page__title h1 {
-    font-size: 30px;
-    line-height: 36px;
+    font-size: var(--nv-text-title-2);
+    line-height: var(--nv-text-title-2-leading);
   }
   /* A phone: the title alone, the tabs right under it at a fixed place, the buttons after them. */
   .nv-page__head {
@@ -1812,25 +1784,16 @@
     margin-top: 16px;
   }
   .nv-page__head[data-tabs] > .nv-page__title:has(> .nv-page__lead) {
-    min-height: calc(18px + 2px + 36px + 6px + 2 * 21px);
+    min-height: calc(
+      var(--nv-text-footnote-leading) + var(--nv-text-title-2-leading) + var(--nv-space-1) + 2 *
+        var(--nv-text-body-leading)
+    );
   }
   .nv-subnav {
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
-    /* overflow-x makes overflow-y scroll too: 5 px above and below keep each tab's 44 px hit area inside the pill,
-       uncut and without a 1 px vertical scroll (relecture d'Extension, #417). */
-    padding-block: 5px;
-  }
-  .nv-subnav__item {
-    padding: 0 12px;
-  }
-  /* A bar that scrolls clips what passes its edge: the thumb's shadow stays inside the bar's padding, or it is cut
-     into a grey rectangle around the lit tab (relecture des captures, #575). */
-  .nv-subnav__thumb {
-    box-shadow:
-      inset 0 1px 0 var(--nv-glass-edge),
-      0 1px 3px rgb(0 0 0 / 0.18);
+    gap: var(--nv-space-4);
   }
 }
 
@@ -2017,7 +1980,7 @@
 }
 @media (max-width: 820px) {
   .nv-app:has(.nv-offline) {
-    --nv-tabbar-room: calc(110px + 56px + env(safe-area-inset-bottom, 0px));
+    --nv-tabbar-room: calc(88px + 56px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (min-width: 821px) {
@@ -2353,6 +2316,10 @@ label.nv-notif__row {
 }
 .nv-scope[data-place='page'] {
   display: none;
+}
+/* A screen the choice does not change: the menu's selector keeps its room, unseen, so the tabs below never move. */
+.nv-scope[data-idle] {
+  visibility: hidden;
 }
 .nv-scope__label {
   padding: 0 12px 6px;

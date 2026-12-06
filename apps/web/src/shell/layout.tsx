@@ -1,9 +1,19 @@
 import { placeTabBarLens } from '@impera/design-system';
 import { Link, useRouterState, type LinkProps } from '@tanstack/react-router';
-import { useEffect, useLayoutEffect, useRef, useState, type JSX, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+} from 'react';
 
 import { GuidesBeside } from '@/help/beside';
 import { cn } from '@/lib/utils';
+import { isScreenName } from '@/shell/nav';
 import { Empty } from '@/shell/states';
 
 /**
@@ -35,6 +45,21 @@ export function Page({
 }
 
 /**
+ * What the menu calls the section on screen, given by the shell. A screen with tabs is titled by it, the tab open
+ * being said by the tabs (Nuit pro, L07-06: « the title is the label clicked in the menu »).
+ */
+const SectionTitle = createContext<string | null>(null);
+export const SectionTitleProvider = SectionTitle.Provider;
+
+/** The eyebrow left once the section's name, now the title, is taken out of it (« À répondre · Lina » → « Lina »). */
+function eyebrowBeside(eyebrow: ReactNode, section: string): ReactNode {
+  if (typeof eyebrow !== 'string') return eyebrow;
+  if (eyebrow === section) return undefined;
+  const prefix = `${section} · `;
+  return eyebrow.startsWith(prefix) ? eyebrow.slice(prefix.length) : eyebrow;
+}
+
+/**
  * The header of a screen, one template everywhere (recette visuelle 16/11, COH-01): the eyebrow names the section (on
  * every screen of it or on none), the title the screen open, the lead what it is for. A section's tabs go in `tabs`, a
  * row of their own under the title block, on its left edge: never in `actions`, which hold buttons only. The title
@@ -56,11 +81,18 @@ export function PageHeader({
   /** The section's tabs: a `SubNav`. */
   tabs?: ReactNode;
 }): JSX.Element {
+  const section = useContext(SectionTitle);
+  // A screen of a section with tabs that titles itself by its tab (« Planning » under « Équipe ») takes the section's
+  // name instead; a title of its own (her name on her sheet) stays.
+  const bySection =
+    section !== null && tabs !== undefined && typeof title === 'string' && isScreenName(title);
+  const heading = bySection ? section : title;
+  const above = bySection ? eyebrowBeside(eyebrow, section) : eyebrow;
   return (
     <header className="nv-page__head" data-tabs={tabs === undefined ? undefined : ''}>
       <div className="nv-page__title">
-        {eyebrow === undefined ? null : <p className="nv-eyebrow">{eyebrow}</p>}
-        <h1>{title}</h1>
+        {above === undefined ? null : <p className="nv-eyebrow">{above}</p>}
+        <h1>{heading}</h1>
         {lead === undefined ? null : <p className="nv-page__lead">{lead}</p>}
       </div>
       {actions === undefined ? null : <div className="nv-page__actions">{actions}</div>}
@@ -229,7 +261,8 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
     if (nav === null || !(active instanceof HTMLElement)) return;
     const thumb = thumbRef.current ?? undefined;
     if (placed.current) {
-      placeTabBarLens(nav, active, thumb);
+      // The underline slides by its CSS transition, without the glass's squash (Nuit pro).
+      placeTabBarLens(nav, active);
       return;
     }
     // First paint: the thumb appears in place, without sliding in from the left or squashing; unless the same
@@ -245,7 +278,7 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
       return;
     }
     placeStill(nav, from, thumb);
-    placeTabBarLens(nav, active, thumb);
+    placeTabBarLens(nav, active);
     // `tabs` too: a tab that arrives after the server's answer (Équipe › Comptes Reveal) can be the lit one, and the glass is
     // placed once it is there (recette 11/11, GES-04).
   }, [pathname, lit, label, tabs]);
@@ -351,14 +384,14 @@ export function SubNav({ items, label }: { items: readonly SubNavItem[]; label: 
       }}
     >
       {/* The button is the 44 px target; the glass inside it stays 34 px. */}
-      <span className="nv-glass nv-glass--thin nv-subnav__lens" aria-hidden="true">
+      <span className="nv-subnav__lens" aria-hidden="true">
         <span className="nv-subnav__chevron" />
       </span>
     </button>
   );
 
   return (
-    <div className="nv-subnav-pill nv-glass nv-glass--thin">
+    <div className="nv-subnav-pill">
       {more === 'start' || more === 'both' ? chevron('start') : null}
       {more === 'end' || more === 'both' ? chevron('end') : null}
       <nav className="nv-subnav" aria-label={label} ref={navRef}>

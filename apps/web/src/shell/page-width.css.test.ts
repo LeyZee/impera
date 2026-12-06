@@ -80,7 +80,8 @@ function isPageLevel(selector: string): boolean {
 
 describe('the page’s two widths (COH-02)', () => {
   it('are two tokens of the design system', () => {
-    expect(tokens).toMatch(/--nv-page-wide: 1128px;/u);
+    // Nuit pro: content of 1 280 px at most (ADR 0179).
+    expect(tokens).toMatch(/--nv-page-wide: 1280px;/u);
     expect(tokens).toMatch(/--nv-page-narrow: 820px;/u);
   });
 
@@ -119,19 +120,23 @@ describe('the page’s header (COH-01)', () => {
     const tabs = rule(shell, '.nv-page__tabs');
     expect(tabs).toMatch(/grid-column: 1 \/ -1;/u);
     expect(tabs).toMatch(/grid-row: 2;/u);
-    expect(tabs).toMatch(/margin-top: 16px;/u);
+    expect(tabs).toMatch(/margin-top: var\(--nv-space-4\);/u);
+    // Nuit pro: the tabs sit on the header's hairline.
+    expect(tabs).toMatch(/border-bottom: 1px solid var\(--nv-hairline\);/u);
   });
 
   it('keeps the title at one height: the eyebrow’s line kept when empty, a way back held to that line', () => {
-    expect(rule(shell, '.nv-page__title:not(:has(> .nv-eyebrow))')).toMatch(/padding-top: 18px;/u);
+    expect(rule(shell, '.nv-page__title:not(:has(> .nv-eyebrow))')).toMatch(
+      /padding-top: var\(--nv-text-footnote-leading\);/u,
+    );
     expect(rule(shell, '.nv-eyebrow > .nv-btn--plain')).toMatch(
-      /margin-block: calc\(\(18px - 34px\) \/ 2\);/u,
+      /margin-block: calc\(\(18px - 36px\) \/ 2\);/u,
     );
   });
 
   it('keeps two lines for the lead of a section with tabs, so its tabs do not move from one to the next', () => {
     expect(rule(shell, '.nv-page__head[data-tabs] > .nv-page__title:has(> .nv-page__lead)')).toMatch(
-      /min-height: calc\(18px \+ 2px \+ var\(--nv-text-large-title-leading\) \+ 6px \+ 2 \* 21px\);/u,
+      /min-height: calc\(\s*var\(--nv-text-footnote-leading\) \+ var\(--nv-text-title-1-leading\) \+ var\(--nv-space-1\) \+ 2 \*\s*var\(--nv-text-body-leading\)\s*\);/u,
     );
   });
 
