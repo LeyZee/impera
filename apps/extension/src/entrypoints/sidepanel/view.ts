@@ -52,6 +52,7 @@ import { REJECT_WORDS, withheldOf, type Standing, type Withheld } from '../../li
 import type { VerdictSent } from '../../lib/copilot/verdict';
 import { h } from '../../lib/dom';
 import { flame, icon, type IconName } from '../../lib/icons';
+import type { ShiftEnd } from '../../lib/shift';
 
 /**
  * One screen of the copilot side panel (ADR 0086). Pure: the same state draws the same nodes; main.ts follows the tab
@@ -67,7 +68,7 @@ export type PanelScreen =
   | { readonly kind: 'loading' }
   | { readonly kind: 'signed_out' }
   /** The tab is not a Reveal conversation. */
-  | { readonly kind: 'no_conversation' }
+  | { readonly kind: 'no_conversation'; readonly shiftEnd?: ShiftEnd | null }
   /** § 2: a conversation Impera has not read yet. */
   | { readonly kind: 'unknown' }
   /** § 7: a chatter out of his shift on her. */
@@ -106,6 +107,8 @@ export type PanelScreen =
       readonly next?: NextFan | null;
       /** « Ensuite » unfolded on its queue (maquette du 06/12); folded on its first fan by default (Design). */
       readonly nextOpen?: boolean;
+      /** His shift ending, or ended with its report to do (maquette du 06/12); null otherwise or from an older caller. */
+      readonly shiftEnd?: ShiftEnd | null;
       /** His cams paid in full and still to give, soonest first (« ok maquette » du 03/12); none from an older caller. */
       readonly cams?: readonly CopilotCam[];
       /** « +N autre cam » unfolded. */
@@ -716,6 +719,42 @@ function nextFoot(next: NextFan, open: boolean): HTMLElement {
  * While Lyah writes (maquette du 06/12): who to see in the meantime, the same fan as « Ensuite » and the same key. The
  * line goes only where his conversation can be opened.
  */
+/** Where the shift report is done: Aujourd'hui (EQ-12). */
+export const REPORT_PATH = '/aujourdhui';
+
+/**
+ * The end of his shift (maquette du 06/12): in its last minutes, an amber band at the top with « Préparer mon rapport »
+ * in ink; once ended, a plate « Shift fini : fais ton rapport » that opens it in the CRM. Read only, nothing sent.
+ */
+function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
+  if (end?.kind !== 'ending') return null;
+  return h(
+    'div',
+    { class: 'cp-shift-end', role: 'status' },
+    h('span', { class: 'cp-shift-end__text' }, `Ton shift finit dans ${String(end.minutes)} min`),
+    h(
+      'button',
+      { type: 'button', class: 'cp-shift-end__link', 'data-action': 'crm', 'data-path': REPORT_PATH },
+      'Préparer mon rapport',
+    ),
+  );
+}
+
+function shiftEndPlate(end: ShiftEnd | null | undefined): HTMLElement | null {
+  if (end?.kind !== 'ended') return null;
+  return h(
+    'section',
+    { class: 'cp-shift-done', 'aria-label': 'Shift fini' },
+    h('p', { class: 'cp-shift-done__title' }, 'Shift fini : fais ton rapport'),
+    h('p', { class: 'cp-shift-done__text' }, 'Il se fait dans le CRM, pendant que ton shift est frais.'),
+    h(
+      'button',
+      { type: 'button', class: 'nv-btn', 'data-action': 'crm', 'data-path': REPORT_PATH },
+      'Ouvrir mon rapport',
+    ),
+  );
+}
+
 function whileLine(next: NextFan | null | undefined): HTMLElement | null {
   if (next?.platformConversationId == null) return null;
   return h(
@@ -1661,10 +1700,10 @@ function draftPart(
 }
 
 function wire(root: ParentNode, actions: PanelActions): void {
-  const crm = root.querySelector<HTMLElement>('[data-action="crm"]');
-  crm?.addEventListener('click', () => {
-    actions.openCrm(crm.dataset['path']);
-  });
+  for (const crm of root.querySelectorAll<HTMLElement>('[data-action="crm"]'))
+    crm.addEventListener('click', () => {
+      actions.openCrm(crm.dataset['path']);
+    });
   root.querySelector('[data-action="more-signals"]')?.addEventListener('click', actions.showSignals);
   const toggleNext = root.querySelector<HTMLElement>('[data-action="toggle-next"]');
   toggleNext?.addEventListener('click', () => {
@@ -1842,14 +1881,17 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       sold !== null && screen.now.getTime() - sold.seenAt < SPARKS_WITHIN_MS,
     );
     const cam = camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions);
+    const ending = shiftEndBand(screen.shiftEnd);
+    const done = shiftEndPlate(screen.shiftEnd);
     const pinned = [
+      ...(ending === null ? [] : [ending]),
       ...(sold === null ? [] : [soldLine(sold)]),
       ...(move === null ? [] : [move]),
       ...(cam === null ? [] : [cam]),
     ];
     const foot = screen.next == null ? [] : [nextFoot(screen.next, screen.nextOpen === true)];
     const meanwhile = screen.draft.kind === 'writing' ? whileLine(screen.next) : null;
-    const waits = meanwhile === null ? [] : [meanwhile];
+    const waits = [...(done === null ? [] : [done]), ...(meanwhile === null ? [] : [meanwhile])];
     const key = draftKey(screen.draft, stops);
     const shown = root.querySelector(':scope > .cp-draft');
     if (shown !== null && drawnDrafts.get(shown) === key) {
@@ -1899,6 +1941,10 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
           : notice(screen.kind),
       ),
     );
+    if (screen.kind === 'no_conversation') {
+      const end = shiftEndBand(screen.shiftEnd) ?? shiftEndPlate(screen.shiftEnd);
+      if (end !== null) root.prepend(end);
+    }
   }
   wire(root, actions);
   refocus(root, focused);

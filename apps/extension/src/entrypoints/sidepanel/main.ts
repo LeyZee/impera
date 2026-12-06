@@ -20,6 +20,7 @@ import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
 import { changedOrigin, DEFAULT_CRM_ADDRESS } from '../../lib/crm-address';
 import { ADDRESS_KEY, BUILT_IN_CRM, storedOrigin } from '../../lib/crm-origin-store';
 import { readCrmSession } from '../../lib/session';
+import { readMyShifts, shiftEndOf, type ShiftEnd } from '../../lib/shift';
 import { kindOf } from '../../lib/who';
 
 import { drawnKey, keepsDone } from './redraw';
@@ -38,6 +39,8 @@ const CARD_EVERY_MS = 30_000;
 const STANDING_EVERY_MS = 30_000;
 /** Who waits next (« Ensuite »): as often as where things stand with him. */
 const NEXT_EVERY_MS = 30_000;
+/** The end of his shift: once a minute is enough for « dans N min ». */
+const SHIFT_EVERY_MS = 60_000;
 const LIGHT = window.matchMedia('(prefers-color-scheme: light)');
 
 function applyTheme(): void {
@@ -95,6 +98,9 @@ let nextFan: NextFan | null = null;
 /** « Ensuite » unfolded (maquette du 06/12): folded by default, kept as he left it for the shift. */
 let nextOpen = false;
 let nextReadAt = 0;
+/** The end of his shift (maquette du 06/12), read once a minute: ending soon, or ended with its report to do. */
+let shiftEnd: ShiftEnd | null = null;
+let shiftReadAt = 0;
 let screen: PanelScreen = { kind: 'loading' };
 let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
@@ -408,6 +414,7 @@ function cardScreen(cardOn: boolean): PanelScreen {
     sold: sold !== null && Date.now() - sold.seenAt < SOLD_SHOWN_MS ? sold : null,
     next: nextFan,
     nextOpen,
+    shiftEnd,
     now: new Date(),
   };
 }
@@ -441,8 +448,14 @@ async function refresh(): Promise<void> {
     moneySeen = null;
     sold = null;
   }
+  if (Date.now() - shiftReadAt >= SHIFT_EVERY_MS) {
+    shiftReadAt = Date.now();
+    const shifts = await readMyShifts(origin);
+    if (mine !== turn) return;
+    shiftEnd = shiftEndOf(shifts, new Date());
+  }
   if (conversationId === null) {
-    show({ kind: 'no_conversation' });
+    show({ kind: 'no_conversation', shiftEnd });
     return;
   }
   const read = await readDraftView(origin, conversationId, null);
@@ -553,6 +566,7 @@ async function start(): Promise<void> {
     origin = next;
     conversationId = null;
     opensCreators = null;
+    shiftReadAt = 0;
     void refresh();
   });
   document.addEventListener('visibilitychange', schedule);

@@ -14,11 +14,13 @@ import { describe, expect, it, vi } from 'vitest';
 import type { NextFan } from '../../lib/copilot/next';
 import type { Sold } from '../../lib/copilot/sold';
 import { standingOf, type Standing } from '../../lib/copilot/standing';
+import type { ShiftEnd } from '../../lib/shift';
 
 import {
   moneyWords,
   panelTabs,
   render,
+  REPORT_PATH,
   type DraftPart,
   type PanelActions,
   type PanelScreen,
@@ -94,6 +96,7 @@ const onCard = (
     nextOpen?: boolean;
     cams?: readonly CopilotCam[];
     camsOpen?: boolean;
+    shiftEnd?: ShiftEnd | null;
   } = {},
 ): PanelScreen => ({
   kind: 'conversation',
@@ -115,6 +118,7 @@ const onCard = (
   cams: patch.cams ?? [],
   camsOpen: patch.camsOpen ?? false,
   now: patch.now ?? now,
+  shiftEnd: patch.shiftEnd ?? null,
 });
 type PanelScreenStanding = Extract<PanelScreen, { kind: 'conversation' }>['standing'];
 
@@ -1648,5 +1652,36 @@ describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', ()
     const opened = draw(onCard(card({}), [], { draft: ready(), cams: [cam(), cam()], camsOpen: true })).root;
     expect(opened.querySelector<HTMLDetailsElement>('.cp-cam__others')?.open).toBe(true);
     expect(opened.querySelector('.cp-cam__others summary')?.textContent).toBe('+1 autre cam');
+  });
+});
+
+describe('the end of his shift (maquette du 06/12)', () => {
+  it('in its last minutes, an amber band at the top whose link opens the report in the CRM', () => {
+    const { root, actions } = draw(
+      onCard(card({}), [], { draft: ready(), shiftEnd: { kind: 'ending', minutes: 8 } }),
+    );
+    const band = root.querySelector<HTMLElement>('.cp-shift-end');
+    expect(band?.textContent).toBe('Ton shift finit dans 8 minPréparer mon rapport');
+    band?.querySelector<HTMLElement>('[data-action="crm"]')?.click();
+    expect(actions.openCrm).toHaveBeenCalledWith(REPORT_PATH);
+    expect(root.querySelector('.cp-shift-done')).toBeNull();
+  });
+
+  it('once ended, a plate « Shift fini : fais ton rapport », also with no conversation open', () => {
+    const shiftEnd = { kind: 'ended', endsAt: '2026-12-06T20:00:00Z' } as const;
+    const onConversation = draw(onCard(card({}), [], { draft: ready(), shiftEnd }));
+    expect(onConversation.root.querySelector('.cp-shift-done__title')?.textContent).toBe(
+      'Shift fini : fais ton rapport',
+    );
+    expect(onConversation.root.querySelector('.cp-shift-end')).toBeNull();
+    const { root, actions } = draw({ kind: 'no_conversation', shiftEnd });
+    root.querySelector<HTMLElement>('.cp-shift-done [data-action="crm"]')?.click();
+    expect(actions.openCrm).toHaveBeenCalledWith(REPORT_PATH);
+    expect(root.textContent).toContain('Ouvre une conversation dans Reveal');
+  });
+
+  it('says nothing of a shift that is not ending', () => {
+    const { root } = draw(onCard(card({}), [], { draft: ready() }));
+    expect(root.querySelector('.cp-shift-end, .cp-shift-done')).toBeNull();
   });
 });
