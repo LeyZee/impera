@@ -363,7 +363,7 @@ describe('fans.read_card', () => {
     expect(reread).toEqual(texts);
   });
 
-  it('leaves out of the full reading and the Monday re-read a doubt on his age, a block, a handoff for his age', async () => {
+  it('leaves out of every reading of his card a doubt on his age, a block, a handoff for his age', async () => {
     async function flag(conversationId: ConversationId, flags: object) {
       await test.admin.db
         .update(schema.fans)
@@ -409,6 +409,8 @@ describe('fans.read_card', () => {
       await read(conversationId);
       expect(await readJob(conversationId)).toEqual([]);
     }
+    // The full reading off, his last messages are not read either.
+    await off.jobs.readCard({ creatorId, conversationId: doubt, correlationId: 'test' }, NO_LOG);
     expect(reader.inputs).toHaveLength(calls);
 
     // His doubt lifted, what he wrote is read then: nothing was marked read.

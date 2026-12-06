@@ -18,8 +18,8 @@ export interface ReadCardDeps {
  * him, every message of his is read. With the full reading on (`FAN_CARD_FULL_READ`): the oldest not read first, a batch of `FAN_CARD_READ_BATCH.window` at a time, and
  * while some are left the next read is chained at once under the same key (amendement du 21/11), so a long history,
  * caught up or not, is read to its end, once; off, the last messages only, as before. Not read (budget at its alert, no model), nothing is marked and nothing
- * is chained: the next message of his reads them with it. With the full reading on, a conversation `barred` (a doubt on
- * his age, a block, a handoff for his age; revue Sécurité du 06/12) is not read at all. Replayed after a write, the same values are found already
+ * is chained: the next message of his reads them with it. A conversation `barred` (a doubt on his age, a block, a
+ * handoff for his age; revue Sécurité du 06/12) is not read at all, the full reading on or off. Replayed after a write, the same values are found already
  * there and nothing is written twice. Only field codes are logged, never a value (§ 10).
  */
 export function createReadCardJob({ uow, clock, fans, reader, plan = cardReadPlan(false) }: ReadCardDeps) {
@@ -28,8 +28,8 @@ export function createReadCardJob({ uow, clock, fans, reader, plan = cardReadPla
     const toRead = await uow.inTenant(creatorId, async (tx) => {
       const conversation = await tx.conversations.lock(conversationId);
       if (conversation === null) return null;
-      // The full reading leaves a barred conversation out; off, the reading stays as it was before it.
-      if (plan.chain && (await tx.cardReads.barred(conversationId))) return 'barred';
+      // Full reading on or off, nothing of a fan who may be a minor enters a card (revue Sécurité du 06/12).
+      if (await tx.cardReads.barred(conversationId)) return 'barred';
       return {
         fanId: conversation.fanId,
         batch: await tx.cardReads.toRead(conversationId, FAN_CARD_READ_BATCH, plan.window),
@@ -41,7 +41,7 @@ export function createReadCardJob({ uow, clock, fans, reader, plan = cardReadPla
     }
     // Nothing marked read: once the doubt is lifted, his next message reads them with it.
     if (toRead === 'barred') {
-      logger.info({}, 'read_card: left out of the full reading of his card');
+      logger.info({}, 'read_card: left out of the reading of his card');
       return;
     }
     const { fanId, batch } = toRead;
