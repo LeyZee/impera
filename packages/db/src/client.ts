@@ -91,7 +91,11 @@ export function createDbClient(connectionString: string, options: PoolConfig = {
   // A query sent outside any transaction goes straight to the pool: in a read-only request it runs in a read-only
   // transaction of its own, so a write that skips `withMember` is refused like the others.
   const direct = pool.query.bind(pool);
+  // Writable and configurable like any own property: the worker's pool is a Proxy whose `get` returns a bound copy,
+  // and a frozen `query` breaks that Proxy's invariant, which stopped every cron (read_sales included).
   Object.defineProperty(pool, 'query', {
+    writable: true,
+    configurable: true,
     value: (...args: unknown[]): unknown =>
       requestMode.getStore()?.readOnly === true
         ? readOnlyQuery(pool, args)
