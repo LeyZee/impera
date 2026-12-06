@@ -2,8 +2,8 @@ import type { AgencyInsights } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { AGENCY_WEEK } from './fixture';
-import { figuresOf, verdictOf } from './overview';
 import type { Pace } from './owner';
+import { figuresOf, verdictOf } from './verdict';
 import { euros } from './view';
 
 const pace = (over: Partial<Pace>): Pace => ({

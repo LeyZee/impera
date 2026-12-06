@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 
 import { Delta } from './AgencyInsights';
-import type { CreatorLine, LyahWord } from './creators-table';
+import type { CreatorLine, LyahWord } from './creator-lines';
 import type { KindBar } from './owner';
 import { euros, frNumber } from './view';
 

@@ -4,8 +4,8 @@ import { useId, useState, type JSX, type ReactNode } from 'react';
 import { CountUp } from '../parts';
 
 import { Delta } from './AgencyInsights';
-import { figuresOf, type Figure, type Verdict } from './overview';
 import type { Pace } from './owner';
+import { figuresOf, type Figure, type Verdict } from './verdict';
 import { euros, frNumber } from './view';
 
 import { Meter, Spark } from '@/shell/figures/figures';

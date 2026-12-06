@@ -33,8 +33,7 @@ import { DependencyCard, TrafficCard } from './Steering';
 import { UrgentCard } from './Urgent';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from './api';
 import { burnedLine } from './burned';
-import { creatorLinesOf, lyahSummaryOf } from './creators-table';
-import { verdictOf } from './overview';
+import { creatorLinesOf, lyahSummaryOf } from './creator-lines';
 import {
   creatorsLine,
   dependencyLine,
@@ -57,6 +56,7 @@ import {
   TOO_YOUNG_TO_CONCLUDE,
   type AgencySelection,
 } from './period';
+import { verdictOf } from './verdict';
 import { euros, frNumber } from './view';
 import './owner.css';
 

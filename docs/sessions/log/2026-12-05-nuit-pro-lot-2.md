@@ -4,4 +4,4 @@ Pas fait : le titre du téléphone vient encore après « Aller à… » et le s
 Décisions : `kindsLine` remplacé par `kindBars` (mêmes parts réglées à 100 ensemble, recette L05-012) ; les cartes « D'où vient l'argent » et « Créatrices / objectifs » quittent « Pour creuser » pour la grille (maquette) ; « Fixer les objectifs » mène à la carte Créatrices au lieu d'ouvrir un pli.
 Découvertes : aucune.
 Candidats à suppression : aucun (le panneau `OwnerMoney` et ses règles CSS mortes sont retirés dans ce lot).
-Vérifié : tests du Dashboard et de la coque ✓ (670) ; tsc, eslint, knip, design:drift ✓ ; captures PC 1440/1000 et téléphone, Nuit et Jour.
+Vérifié : tests du Dashboard et de la coque ✓ (670, noms de modules vérifiés) ; tsc, eslint, knip, design:drift ✓ ; captures PC 1440/1000 et téléphone, Nuit et Jour.

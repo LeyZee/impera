@@ -1,7 +1,7 @@
 import { CreatorTodoSchema, type CreatorOverview, type CreatorSummary } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { creatorLinesOf, lyahSummaryOf, type CreatorLine } from './creators-table';
+import { creatorLinesOf, lyahSummaryOf, type CreatorLine } from './creator-lines';
 import { AGENCY_WEEK } from './fixture';
 
 const card = (
