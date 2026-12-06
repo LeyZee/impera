@@ -301,6 +301,12 @@ function signalOf(type: string, payload: unknown): Signal | null {
       if (!parsed.success) return null;
       return { kind: 'account_uncovered', ...parsed.data };
     }
+    case 'departure_reveal_open': {
+      // The member's id for the link and what Reveal's list showed: the departure's own id stays in Impera.
+      const parsed = EVENT_PAYLOADS.departure_reveal_open.safeParse(payload);
+      if (!parsed.success) return null;
+      return { kind: 'departure_reveal_open', memberId: parsed.data.memberId, reveal: parsed.data.reveal };
+    }
     case 'connection_state_changed': {
       const parsed = EVENT_PAYLOADS.connection_state_changed.safeParse(payload);
       if (!parsed.success) return null;

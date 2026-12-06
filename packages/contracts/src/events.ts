@@ -26,6 +26,7 @@ import {
   FanIdSchema,
   InvoiceIdSchema,
   MediaAssetIdSchema,
+  MemberDepartureIdSchema,
   MessageIdSchema,
   PlatformAccountIdSchema,
   SalesLineIdSchema,
@@ -325,6 +326,7 @@ export const EVENT_TYPES = [
   'agency_share_changed',
   'account_uncovered',
   'shift_not_taken',
+  'departure_reveal_open',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -813,6 +815,19 @@ export const EVENT_PAYLOADS = {
     timeZone: z.string().min(1),
   }),
   /**
+   * ADR 0166 § 8 (audit of 06/12, point 12): a departure applied `DEPARTURE_REVEAL_ALERT_HOURS` ago and more, still
+   * without the owner's « Accès Reveal retiré », whose member Reveal's team list does not show removed. `listed`: the
+   * last reading of that list still shows one of his linked accounts; `unknown`: none of his accounts is linked or
+   * read. Published once per departure (unique index); the member's id for the link to his file, never a name. For the
+   * owners only.
+   */
+  departure_reveal_open: z.strictObject({
+    departureId: MemberDepartureIdSchema,
+    memberId: TeamMemberIdSchema,
+    appliedAt: z.iso.datetime(),
+    reveal: z.enum(['listed', 'unknown']),
+  }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -950,6 +965,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('agency_share_changed'),
   typedEvent('account_uncovered'),
   typedEvent('shift_not_taken'),
+  typedEvent('departure_reveal_open'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),

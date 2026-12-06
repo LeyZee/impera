@@ -1,4 +1,5 @@
 import {
+  DEPARTURE_REVEAL_ALERT_HOURS,
   payPeriodLastDay,
   OWNER_REMOVAL_NOTICE_HOURS,
   type AutomaticMissing,
@@ -54,6 +55,7 @@ export const AGENCY_EVENT_TYPES = [
   'agency_share_changed',
   'sales_feed_signal',
   'account_uncovered',
+  'departure_reveal_open',
 ] as const;
 
 const CAUSE_TEXT: Readonly<Record<HandoffCause, string>> = {
@@ -687,6 +689,20 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
+      };
+    // Important to the owners (ADR 0166 § 8, audit of 06/12): only the owner removes a member's Reveal account and ticks
+    // it; once per departure. No name: the link opens his file.
+    case 'departure_reveal_open':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        threadKey: null,
+        title: 'Important',
+        body:
+          signal.reveal === 'listed'
+            ? `Un membre parti depuis plus de ${String(DEPARTURE_REVEAL_ALERT_HOURS)} h a encore son compte membre Reveal : la liste de l’équipe sur Reveal le montre toujours. Retire-le dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.`
+            : `Un membre parti depuis plus de ${String(DEPARTURE_REVEAL_ALERT_HOURS)} h n’a pas la coche « Accès Reveal retiré », et Impera ne voit pas son compte Reveal retiré. Vérifie dans Reveal qu’il n’a plus accès, puis coche-le sur sa fiche.`,
+        link: { label: 'Ouvrir sa fiche', path: `/equipe/membres?membre=${signal.memberId}` },
       };
     // The AI's read of Reveal stopped: it rings even at night, the agent answers all night (Charles, 27/11/2026).
     case 'connection_down':

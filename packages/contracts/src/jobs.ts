@@ -89,6 +89,7 @@ export const JOB_NAMES = [
   'scheduling.notify_incident',
   'team.apply_roles',
   'team.member_departure',
+  'team.check_departures',
   'owners.watch',
   'payroll.recalculate',
   'payroll.recalculate_open',
@@ -186,6 +187,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'scheduling.notify_incident': 'Incident de fin de shift signalé à l’agence',
   'team.apply_roles': 'Rôles de l’équipe',
   'team.member_departure': 'Départ d’un membre',
+  'team.check_departures': 'Départs sans accès Reveal retiré',
   'owners.watch': 'Propriétaires : préavis de retrait et alertes',
   'payroll.recalculate': 'Calcul de la paie',
   'payroll.recalculate_open': 'Calcul de la paie en cours',
@@ -471,6 +473,12 @@ export const JOB_PAYLOADS = {
    * or by an owner in office if he no longer is one; `scheduledBy` is checked against the departure before anything.
    */
   'team.member_departure': z.object({ departureId: MemberDepartureIdSchema, scheduledBy: UserIdSchema }),
+  /**
+   * Hourly (ADR 0166 § 8): each departure applied `DEPARTURE_REVEAL_ALERT_HOURS` ago and more, still without « Accès
+   * Reveal retiré » and whose member Reveal's team list does not show removed, is said once (`departure_reveal_open`).
+   * It writes nothing else.
+   */
+  'team.check_departures': z.object({}),
   /**
    * The owners (ADR 0096): a removal whose 72 hours of notice ended, uncancelled, is applied, and each change among the
    * owners or sign-in of one on a new device is told to the others in the app. Replayable: a removal is applied once, a
@@ -810,6 +818,8 @@ export const JOB_MAX_ATTEMPTS = {
   'scheduling.notify_incident': 3,
   'team.apply_roles': 1,
   'team.member_departure': 5,
+  // Hourly, once per departure: the next run is the retry.
+  'team.check_departures': 1,
   // Every minute: the next run is the retry.
   'owners.watch': 1,
   // A recalculation is replayable and writes nothing when nothing changed; the hourly one catches up anyway.

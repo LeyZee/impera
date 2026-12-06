@@ -68,6 +68,11 @@ export const domainEvents = pgTable(
     uniqueIndex('domain_events_shift_not_taken_unique')
       .on(sql`(${t.payload}->>'shiftId')`)
       .where(sql`${t.type} = 'shift_not_taken'`),
+    // A departure whose Reveal access was not seen removed (ADR 0166 § 8): one per departure, so that the hourly job seen
+    // again publishes nothing more.
+    uniqueIndex('domain_events_departure_reveal_open_unique')
+      .on(sql`(${t.payload}->>'departureId')`)
+      .where(sql`${t.type} = 'departure_reveal_open'`),
     // « Is this service down already? » of `publishConnectionState` (Telegram P3-12): the latest row of one service,
     // read through this index rather than across the whole outbox.
     index('domain_events_connection_state_idx')

@@ -271,6 +271,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '3 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['team.apply_roles'] },
   },
+  // A departure applied a day ago and more whose member's Reveal access was not seen removed is said to the owners
+  // (ADR 0166 § 8, audit of 06/12): once per departure, a run missed is caught by the next one.
+  {
+    task: 'team.check_departures',
+    match: '17 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['team.check_departures'] },
+  },
   // Pay's drafts of every open period, computed again each hour (EQ-04): what a report, a rate or a change of period
   // brought, should its own job have been missed. A run that finds nothing new writes nothing.
   {

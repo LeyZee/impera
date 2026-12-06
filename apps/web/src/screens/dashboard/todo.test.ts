@@ -108,6 +108,7 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
           lastErrorKind: null,
           message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
           quarantined: 0,
+          firstLineAt: null,
           webhook: null,
         },
       ],
