@@ -10,6 +10,7 @@ import {
 import { browser, type Browser } from 'wxt/browser';
 import { z } from 'zod';
 
+import { sendCheckIn, type CheckInSent } from '../lib/check-in';
 import { OPEN_COPILOT_COMMAND } from '../lib/commands';
 import { FromPanelSchema, sendVerdict, type VerdictSent } from '../lib/copilot/verdict';
 import { storedOrigin } from '../lib/crm-origin-store';
@@ -628,6 +629,12 @@ export default defineBackground(() => {
         return { ok: true };
       case 'popup/reveal-auto':
         return syncAtOpeningOf(message.tabId);
+      case 'popup/check-in': {
+        const token = await readLink();
+        const sent = await sendCheckIn(await crmOrigin(), token, message.shiftId);
+        if (sent === 'unlinked' && token !== null) await markRevoked();
+        return { sent } satisfies { sent: CheckInSent };
+      }
     }
   }
 

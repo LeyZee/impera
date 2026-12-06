@@ -14,13 +14,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { NextFan } from '../../lib/copilot/next';
 import type { Sold } from '../../lib/copilot/sold';
 import { standingOf, type Standing } from '../../lib/copilot/standing';
-import type { ShiftEnd } from '../../lib/shift';
+import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
 import {
   moneyWords,
   panelTabs,
   render,
-  REPORT_PATH,
   type DraftPart,
   type PanelActions,
   type PanelScreen,

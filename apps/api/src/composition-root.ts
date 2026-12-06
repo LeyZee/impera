@@ -455,6 +455,11 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     persona: persona.module,
     creatorTasks: creatorTasks.module,
     notifications: notifications.module,
+    // The popup's « Prendre mon poste » (Charles 06/12): the person the extension link names, as a session reads him.
+    linkUser: async (token) => {
+      const holder = await trends.module.linkHolder(token);
+      return holder === null ? null : currentUserById(db.db, shiftCreators, holder.userId);
+    },
   });
   // Late bound: her script drop reads the library's frozen versions, and the library asks her scripts through her content.
   const contentDrops = wireContentDrops(shared, {

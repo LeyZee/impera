@@ -17,6 +17,8 @@ import { MethodSchema, namesOf, routesOf } from './support/routes';
 const NO_ORIGIN_CHECK: Readonly<Record<string, string>> = {
   'POST /v1/connector/sessions': 'the extension’s « Sync », by the owner’s link token',
   'POST /v1/copilot/drafts/:draftId/verdict': 'the extension’s copilot panel, by its link token',
+  'POST /v1/scheduling/extension/shifts/:shiftId/check-in':
+    'the extension’s « Prendre mon poste » (Charles 06/12), by its link token',
   'POST /v1/trends/readings': 'the extension, by its link token',
   'POST /v1/trends/readings/captures': 'the extension, by its link token',
   'POST /v1/webhooks/sales-feeds/:platform': 'the platform’s webhook, checked by its signature',

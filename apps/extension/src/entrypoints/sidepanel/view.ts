@@ -52,7 +52,7 @@ import { REJECT_WORDS, withheldOf, type Standing, type Withheld } from '../../li
 import type { VerdictSent } from '../../lib/copilot/verdict';
 import { h } from '../../lib/dom';
 import { flame, icon, type IconName } from '../../lib/icons';
-import type { ShiftEnd } from '../../lib/shift';
+import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
 /**
  * One screen of the copilot side panel (ADR 0086). Pure: the same state draws the same nodes; main.ts follows the tab
@@ -719,9 +719,6 @@ function nextFoot(next: NextFan, open: boolean): HTMLElement {
  * While Lyah writes (maquette du 06/12): who to see in the meantime, the same fan as « Ensuite » and the same key. The
  * line goes only where his conversation can be opened.
  */
-/** Where the shift report is done: Aujourd'hui (EQ-12). */
-export const REPORT_PATH = '/aujourdhui';
-
 /**
  * The end of his shift (maquette du 06/12): in its last minutes, an amber band at the top with « Préparer mon rapport »
  * in ink; once ended, a plate « Shift fini : fais ton rapport » that opens it in the CRM. Read only, nothing sent.
