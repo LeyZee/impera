@@ -70,14 +70,20 @@ export function PageHeader({
   title,
   lead,
   actions,
+  controls,
   tabs,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   /** One sentence: what this screen is for, or the one thing to do here. */
   lead?: ReactNode;
-  /** Buttons for this screen (a period's arrows, the one neon action). */
+  /** Buttons for this screen (the one neon action). */
   actions?: ReactNode;
+  /**
+   * What the screen is read through, on its own row under the title (a period, its comparison): never beside a title
+   * that may be long, so neither ever covers the other (Nuit pro, lot 2).
+   */
+  controls?: ReactNode;
   /** The section's tabs: a `SubNav`. */
   tabs?: ReactNode;
 }): JSX.Element {
@@ -96,6 +102,7 @@ export function PageHeader({
         {lead === undefined ? null : <p className="nv-page__lead">{lead}</p>}
       </div>
       {actions === undefined ? null : <div className="nv-page__actions">{actions}</div>}
+      {controls === undefined ? null : <div className="nv-page__controls">{controls}</div>}
       {tabs === undefined ? null : <div className="nv-page__tabs">{tabs}</div>}
       <GuidesBeside />
     </header>
