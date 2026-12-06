@@ -699,7 +699,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     const hers = await herWeek('ines');
     expect(hers.kinds.feed_shoot).toEqual({
       minutesEach: DEMO_RHYTHM.minutesPerSession,
-      serves: ['reveal', 'telegram'],
+      serves: ['telegram'],
     });
   });
 });

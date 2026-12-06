@@ -48,7 +48,7 @@ const week = (toAccept: boolean) => ({
     delivered: false,
   },
   // Invented times and networks, as her rhythm would give them.
-  kinds: { feed_shoot: { minutesEach: 60, serves: ['reveal', 'telegram'] } },
+  kinds: { feed_shoot: { minutesEach: 60, serves: ['x', 'telegram'] } },
 });
 
 function serve(read: unknown): { method: string; url: string; body: unknown }[] {
@@ -91,7 +91,7 @@ describe('her week of shooting', () => {
       '/aujourdhui',
     );
     expect(screen.getAllByText('Tu choisis la tenue et l’ambiance · environ 1 h')).toHaveLength(2);
-    expect(screen.getAllByLabelText('Sert aussi à Reveal, Telegram')).toHaveLength(2);
+    expect(screen.getAllByLabelText('Sert aussi à X, Telegram')).toHaveLength(2);
     expect(screen.getByText('environ 2 h', { selector: '.wk-day__about' })).toBeTruthy();
   });
 

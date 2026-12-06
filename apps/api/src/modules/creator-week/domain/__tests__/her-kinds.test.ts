@@ -13,7 +13,7 @@ describe('each kind of line as she reads it (maquette « vue de Léa »)', () =>
     expect(kinds.script).toBeUndefined();
   });
 
-  it('lists the networks the owner chose for its medium, once each, in the screen’s order', () => {
+  it('lists the other networks the owner chose for its medium, once each, in the screen’s order', () => {
     const rhythm: CreatorRhythm = {
       ...DEMO_RHYTHM,
       outputs: {
@@ -26,7 +26,8 @@ describe('each kind of line as she reads it (maquette « vue de Léa »)', () =>
       },
     };
     expect(herKinds(rhythm, ['feed_shoot', 'mass_dm', 'instagram_reel'])).toMatchObject({
-      feed_shoot: { serves: ['reveal', 'x', 'telegram'] },
+      // Its own network, Reveal, is never named again.
+      feed_shoot: { serves: ['x', 'telegram'] },
       // No medium of its own, and none chosen: nothing guessed.
       mass_dm: { serves: [] },
       instagram_reel: { serves: [] },

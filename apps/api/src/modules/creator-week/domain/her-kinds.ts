@@ -27,12 +27,28 @@ const SOURCE_OF: Readonly<Record<WeekNeed, ShootSource | null>> = {
   instagram_story: 'daily_life',
 };
 
-/** The networks a medium goes out on, as the owner chose its outputs, in the screen's order; none chosen, none. */
+/** The network a line is shot for first: « Sert aussi à » never names it again (Design, 06/12). */
+const HOME_OF: Readonly<Record<WeekNeed, ContentPlatform>> = {
+  script: 'reveal',
+  feed_shoot: 'reveal',
+  feed_video: 'reveal',
+  mass_dm: 'reveal',
+  idea: 'reveal',
+  reveal_story: 'reveal',
+  instagram_post: 'instagram',
+  instagram_reel: 'instagram',
+  instagram_story: 'instagram',
+};
+
+/**
+ * The other networks a medium goes out on, as the owner chose its outputs, in the screen's order, its own network left
+ * out; none chosen, none.
+ */
 function servesOf(rhythm: CreatorRhythm, need: WeekNeed): ContentPlatform[] {
   const source = SOURCE_OF[need];
   if (source === null) return [];
   const platforms = new Set((rhythm.outputs?.[source] ?? []).map((output) => platformOf(output.format)));
-  return CONTENT_PLATFORMS.filter((platform) => platforms.has(platform));
+  return CONTENT_PLATFORMS.filter((platform) => platform !== HOME_OF[need] && platforms.has(platform));
 }
 
 /**
