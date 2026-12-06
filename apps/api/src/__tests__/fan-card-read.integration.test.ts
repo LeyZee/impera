@@ -1,5 +1,6 @@
 import {
   CreatorIdSchema,
+  EventIdSchema,
   FanIdSchema,
   MessageIdSchema,
   newId,
@@ -360,6 +361,60 @@ describe('fans.read_card', () => {
     }
     const reread = reader.inputs.slice(calls).flatMap(newTexts);
     expect(reread).toEqual(texts);
+  });
+
+  it('leaves out of the full reading and the Monday re-read a doubt on his age, a block, a handoff for his age', async () => {
+    async function flag(conversationId: ConversationId, flags: object) {
+      await test.admin.db
+        .update(schema.fans)
+        .set({ flags })
+        .where(eq(schema.fans.id, await fanOf(conversationId)));
+    }
+    const since = new Date().toISOString();
+    const doubt = await fanWrites('c-barred-doubt', 'Bonsoir', true);
+    await flag(doubt, { ageDisputed: { since, by: 'policy' } });
+    const block = await fanWrites('c-barred-block', 'Bonsoir', true);
+    await flag(block, { doNotContact: true });
+    const held = await fanWrites('c-barred-held', 'Bonsoir', true);
+    const [last] = await test.admin.db
+      .select({ seq: sql<number>`coalesce(max(${schema.conversationEvents.seq}), 0)::int` })
+      .from(schema.conversationEvents)
+      .where(eq(schema.conversationEvents.conversationId, held));
+    await test.admin.db.insert(schema.conversationEvents).values({
+      id: newId(EventIdSchema),
+      creatorId,
+      conversationId: held,
+      seq: (last?.seq ?? 0) + 1,
+      type: 'handoff_requested',
+      payload: { cause: 'minor' },
+      actor: 'system',
+      correlationId: 'test',
+    });
+    const barred = [doubt, block, held];
+    for (const conversationId of barred)
+      await test.admin.db.execute(
+        sql`delete from graphile_worker._private_jobs where payload->>'conversationId' = ${conversationId}`,
+      );
+    const calls = reader.inputs.length;
+
+    await conversations.jobs.rereadCards({}, NO_LOG);
+    for (const conversationId of barred) {
+      expect(await jobsOf('fans.reread_card', conversationId)).toEqual([]);
+      // A batch enqueued before the doubt reads nothing either, and nothing is put off.
+      await conversations.jobs.rereadCard(
+        { creatorId, conversationId, correlationId: 'test', after: null, startedAt: since },
+        NO_LOG,
+      );
+      expect(await jobsOf('fans.reread_card', conversationId)).toEqual([]);
+      await read(conversationId);
+      expect(await readJob(conversationId)).toEqual([]);
+    }
+    expect(reader.inputs).toHaveLength(calls);
+
+    // His doubt lifted, what he wrote is read then: nothing was marked read.
+    await flag(doubt, {});
+    await read(doubt);
+    expect(newTexts(reader.inputs.at(-1))).toEqual(['Bonsoir']);
   });
 
   it('with the full reading off: the last messages only, nothing chained, no caught-up read, no Monday re-read', async () => {
