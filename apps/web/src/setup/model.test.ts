@@ -1,4 +1,5 @@
 import {
+  AGENCY_SETUP_STEPS,
   CREATOR_SETUP_STEPS,
   CreatorIdSchema,
   MEMBER_SETUP_STEPS,
@@ -6,7 +7,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { creatorLines, memberLines, nextOf, progressOf } from './model';
+import { agencyLines, creatorLines, memberLines, nextOf, progressOf } from './model';
 
 const ANNA = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000c1');
 const THEO = TeamMemberIdSchema.parse('0192f3a0-0000-7000-8000-0000000000d1');
@@ -26,6 +27,31 @@ describe('« Mise en route » words', () => {
     expect(lines.find((line) => line.key === 'agent_mode')?.target).toEqual({
       kind: 'dashboard',
       creatorId: ANNA,
+    });
+  });
+
+  it('says an expired agent session as an avertissement, and how many media wait for a description', () => {
+    const [expired, soon] = creatorLines(ANNA, [
+      { key: 'agent_session', state: 'todo', note: { kind: 'agent_session', session: 'expired' } },
+      { key: 'agent_session', state: 'done', note: { kind: 'agent_session', session: 'warning' } },
+    ]);
+    expect(expired?.warning).toBe(true);
+    expect(expired?.verb).toBe('Le guide');
+    expect(soon?.warning).toBe(false);
+    expect(soon?.hint).toContain('expire bientôt');
+    const [media] = creatorLines(ANNA, [
+      { key: 'media_described', state: 'todo', note: { kind: 'media', total: 5, waiting: 2 } },
+    ]);
+    expect(media?.hint).toBe('2 sur 5 attendent une description validée : Lyah ne les envoie pas.');
+  });
+
+  it('names every agency step', () => {
+    const lines = agencyLines(AGENCY_SETUP_STEPS.map((key) => ({ key, state: 'todo' as const, note: null })));
+    expect(lines.map((line) => line.key)).toEqual([...AGENCY_SETUP_STEPS]);
+    expect(lines.every((line) => line.label.length > 0 && line.hint !== null)).toBe(true);
+    expect(lines.find((line) => line.key === 'ai_key')?.target).toEqual({
+      kind: 'page',
+      to: '/reglages/modeles-ia',
     });
   });
 

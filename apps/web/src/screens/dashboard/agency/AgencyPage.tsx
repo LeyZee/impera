@@ -55,6 +55,7 @@ import { kindSlices } from './view';
 import './owner.css';
 
 import { useCreators } from '@/creators/api';
+import { AgencySetupBlock } from '@/setup/SetupBlocks';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -163,6 +164,9 @@ export function AgencyPage({
           }}
         />
       ) : null}
+
+      {/* The agency's own setup, the owner's alone, until all is done (audit des workflows du 06/12, A1). */}
+      {forOwner ? <AgencySetupBlock /> : null}
 
       {/* What waits on the reader, before any figure; nothing when nothing waits (the heading goes with it). */}
       <section className="db-sect own-todo nv-enter" style={{ '--nv-i': 1 }} aria-labelledby="own-todo-title">

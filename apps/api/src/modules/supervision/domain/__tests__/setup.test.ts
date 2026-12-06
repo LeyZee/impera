@@ -2,9 +2,11 @@ import { isSetupComplete } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  agencySetup,
   creatorSetup,
   memberSetup,
   memberSetupSeenBy,
+  type AgencySetupFacts,
   type CreatorSetupFacts,
   type MemberSetupFacts,
 } from '../setup';
@@ -13,6 +15,12 @@ const ready: CreatorSetupFacts = {
   accounts: 1,
   accountsWithPayRules: 1,
   hasActivePersona: true,
+  agentSession: 'valid',
+  hasAlertKeywords: true,
+  hasVaultImported: true,
+  media: { total: 4, waiting: 0 },
+  hasRhythm: true,
+  hasBurnedFans: true,
   scripts: { day: 1, night: 2 },
   hasCustomPrices: true,
   hasAgencyRate: true,
@@ -29,16 +37,22 @@ const stateOf = (steps: readonly { key: string; state: string }[], key: string):
   steps.find((step) => step.key === key)?.state;
 
 describe('creatorSetup', () => {
-  it('lists the twelve steps in order, all done for a creator set up', () => {
+  it('lists the eighteen steps in order, all done for a creator set up', () => {
     const steps = creatorSetup(ready);
     expect(steps.map((step) => step.key)).toEqual([
       'platform_account',
+      'agent_session',
       'persona',
+      'alert_keywords',
+      'vault',
+      'media_described',
       'scripts',
       'custom_prices',
+      'rhythm',
       'agency_rate',
       'access',
       'pay_rules',
+      'burned_fans',
       'night_alerts',
       'agent_hours',
       'shifts',
@@ -61,11 +75,17 @@ describe('creatorSetup', () => {
     expect(stateOf(creatorSetup({ ...ready, hasCustomPrices: false }), 'custom_prices')).toBe('todo');
   });
 
-  it('leaves a creator made by hand, with nothing yet, with every step but her hours and her mode to do', () => {
+  it('leaves a creator made by hand, with nothing yet, with every step but her mode to do', () => {
     const steps = creatorSetup({
       accounts: 0,
       accountsWithPayRules: 0,
       hasActivePersona: false,
+      agentSession: 'none',
+      hasAlertKeywords: false,
+      hasVaultImported: false,
+      media: { total: 0, waiting: 0 },
+      hasRhythm: false,
+      hasBurnedFans: false,
       scripts: { day: 0, night: 0 },
       hasCustomPrices: false,
       hasAgencyRate: false,
@@ -77,12 +97,52 @@ describe('creatorSetup', () => {
       mode: 'copilot',
       check: 'none',
     });
-    expect(steps.filter((step) => step.state === 'done').map((step) => step.key)).toEqual([
-      'agent_hours',
-      'agent_mode',
-    ]);
+    expect(steps.filter((step) => step.state === 'done').map((step) => step.key)).toEqual(['agent_mode']);
     expect(steps.find((step) => step.key === 'agent_hours')?.note).toEqual({ kind: 'default_hours' });
     expect(isSetupComplete(steps)).toBe(false);
+  });
+
+  it('ticks the agent session while it lives, says when it ends soon, and asks it again once expired', () => {
+    const session = (agentSession: CreatorSetupFacts['agentSession']) =>
+      creatorSetup({ ...ready, agentSession }).find((step) => step.key === 'agent_session');
+    expect(session('valid')).toEqual({ key: 'agent_session', state: 'done', note: null });
+    expect(session('warning')).toEqual({
+      key: 'agent_session',
+      state: 'done',
+      note: { kind: 'agent_session', session: 'warning' },
+    });
+    expect(session('expired')).toEqual({
+      key: 'agent_session',
+      state: 'todo',
+      note: { kind: 'agent_session', session: 'expired' },
+    });
+    expect(session('none')).toEqual({ key: 'agent_session', state: 'todo', note: null });
+  });
+
+  it('wants every media of hers described, and says how many wait', () => {
+    const media = (total: number, waiting: number) =>
+      creatorSetup({ ...ready, media: { total, waiting } }).find((step) => step.key === 'media_described');
+    expect(media(0, 0)).toEqual({ key: 'media_described', state: 'todo', note: null });
+    expect(media(5, 2)).toEqual({
+      key: 'media_described',
+      state: 'todo',
+      note: { kind: 'media', total: 5, waiting: 2 },
+    });
+    expect(media(5, 0)?.state).toBe('done');
+  });
+
+  it('asks her rhythm, her alerts, her vault, her burned-fans numbers and hours chosen for her', () => {
+    expect(stateOf(creatorSetup({ ...ready, hasRhythm: false }), 'rhythm')).toBe('todo');
+    expect(stateOf(creatorSetup({ ...ready, hasAlertKeywords: false }), 'alert_keywords')).toBe('todo');
+    expect(stateOf(creatorSetup({ ...ready, hasVaultImported: false }), 'vault')).toBe('todo');
+    expect(stateOf(creatorSetup({ ...ready, hasBurnedFans: false }), 'burned_fans')).toBe('todo');
+    expect(creatorSetup({ ...ready, hasOwnHours: false }).find((step) => step.key === 'agent_hours')).toEqual(
+      {
+        key: 'agent_hours',
+        state: 'todo',
+        note: { kind: 'default_hours' },
+      },
+    );
   });
 
   it('takes her share read at Reveal for the percentage, which is then optional (ADR 0054 § 7)', () => {
@@ -252,5 +312,51 @@ describe('memberSetupSeenBy', () => {
     const seen = memberSetupSeenBy('manager', team);
     expect(seen.map((member) => member.memberId)).toEqual(['a']);
     expect(seen[0]?.steps.map((step) => step.key)).not.toContain('billing');
+  });
+});
+
+describe('agencySetup', () => {
+  const agency: AgencySetupFacts = {
+    aiKey: true,
+    platformKey: true,
+    salesWebhook: true,
+    creators: 1,
+    platformTeam: 2,
+    starterStructure: true,
+    ownersSecondFactor: true,
+    ownerDevice: true,
+    owners: 2,
+  };
+
+  it('lists the agency steps in order, all done for an agency set up', () => {
+    const steps = agencySetup(agency);
+    expect(steps.map((step) => step.key)).toEqual([
+      'ai_key',
+      'platform_key',
+      'sales_webhook',
+      'creators',
+      'platform_team',
+      'starter_structure',
+      'owner_second_factor',
+      'owner_device',
+      'second_owner',
+    ]);
+    expect(isSetupComplete(steps)).toBe(true);
+  });
+
+  it('leaves everything to do on a fresh install, and says the notifications are off', () => {
+    const steps = agencySetup({
+      aiKey: false,
+      platformKey: false,
+      salesWebhook: false,
+      creators: 0,
+      platformTeam: 0,
+      starterStructure: false,
+      ownersSecondFactor: false,
+      ownerDevice: null,
+      owners: 1,
+    });
+    expect(steps.every((step) => step.state === 'todo')).toBe(true);
+    expect(steps.find((step) => step.key === 'owner_device')?.note).toEqual({ kind: 'push_off' });
   });
 });

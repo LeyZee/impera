@@ -10,7 +10,7 @@ import { sql, withAdmin, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import { modeOf } from '../../domain/dashboard';
-import type { CreatorSetupFacts, Invitation, MemberSetupFacts } from '../../domain/setup';
+import type { AgencySetupFacts, CreatorSetupFacts, Invitation, MemberSetupFacts } from '../../domain/setup';
 
 /** Whether this server sends notifications (a push key is set): without it, nobody is woken at night. */
 export type PushOn = () => boolean;
@@ -27,6 +27,8 @@ export type BillingReadiness = (
 export interface SetupReader {
   /** Every creator not archived, the oldest first. */
   creators(): Promise<{ creatorId: CreatorId; facts: CreatorSetupFacts }[]>;
+  /** The agency's own steps (audit des workflows du 06/12, A1). */
+  agency(): Promise<AgencySetupFacts>;
   /** Every member who has not left, by display name. */
   members(): Promise<{ memberId: TeamMemberId; teamRole: TeamRole; facts: MemberSetupFacts }[]>;
 }
@@ -38,6 +40,7 @@ const CreatorRow = z.object({ id: CreatorIdSchema, own_hours: z.boolean() });
 const AccountRow = z.object({
   creator_id: CreatorIdSchema,
   platform: z.string(),
+  session_state: z.string(),
   with_rules: z.boolean(),
   linked: z.boolean(),
   made_on: day,
@@ -48,6 +51,18 @@ const AccessRow = z.object({ creator_id: CreatorIdSchema.nullable(), invitation:
 const SwitchRow = z.object({ scope: z.string(), scope_id: z.string().nullable(), active: z.boolean() });
 const AutoRow = z.object({ creator_id: CreatorIdSchema, auto: count });
 const ScriptsRow = z.object({ creator_id: CreatorIdSchema, day: count, night: count });
+const MediaRow = z.object({ creator_id: CreatorIdSchema, total: count, waiting: count });
+const AgencyRow = z.object({
+  ai_key: z.boolean(),
+  platform_key: z.boolean(),
+  sales_webhook: z.boolean(),
+  creators: count,
+  platform_team: count,
+  starter_structure: z.boolean(),
+  owners: count,
+  owners_second_factor: z.boolean(),
+  owner_device: z.boolean(),
+});
 const CheckRow = z.object({ platform: z.string(), clean: z.boolean(), to_day: day });
 const MemberRow = z.object({
   id: TeamMemberIdSchema,
@@ -105,7 +120,7 @@ export function createSetupReader(
         if (creators.length === 0) return [];
         const accounts = await read(
           AccountRow,
-          sql`select pa.creator_id, pa.platform, pa.created_at::date as made_on,
+          sql`select pa.creator_id, pa.platform, pa.session_state, pa.created_at::date as made_on,
                 exists (select 1 from account_pay_rules r where r.platform_account_id = pa.id) as with_rules,
                 exists (select 1 from sales_feed_models m where m.platform_account_id = pa.id) as linked
               from platform_accounts pa`,
@@ -152,6 +167,39 @@ export function createSetupReader(
               group by ps.creator_id`,
         );
         const grids = await read(IdRow, sql`select distinct creator_id from custom_price_grids`);
+        // What hands a fan to a human: an alert of hers in force, or keywords in her active persona.
+        const alerted = await read(
+          IdRow,
+          sql`select distinct creator_id from custom_alerts
+              where enabled and archived_at is null and (phrase is not null or cardinality(keywords) > 0)
+              union
+              select distinct creator_id from persona_versions
+              where is_active
+                and jsonb_array_length(coalesce(content -> 'notifications' -> 'alert_keywords', '[]'::jsonb)) > 0`,
+        );
+        const vaults = await read(
+          IdRow,
+          sql`select distinct creator_id from vault_import_choices where imported`,
+        );
+        // Her media in the CRM, never a fan's; waiting: no description of it validated yet.
+        const media = await read(
+          MediaRow,
+          sql`select a.creator_id, count(*) as total,
+                count(*) filter (where not exists (
+                  select 1 from media_descriptions d where d.media_asset_id = a.id and d.validated_at is not null))
+                  as waiting
+              from media_assets a where a.origin <> 'fan'
+              group by a.creator_id`,
+        );
+        const rhythms = await read(
+          IdRow,
+          sql`select creator_id from creator_rhythms where rhythm is not null`,
+        );
+        const burned = await read(
+          IdRow,
+          sql`select id as creator_id from creators where settings -> 'burnedFans' is not null
+                and jsonb_typeof(settings -> 'burnedFans') = 'object'`,
+        );
         // An owner's device that accepted the notifications: her urgent alerts ring someone at night (27/11/2026).
         const [device] = await read(
           z.object({ reached: z.boolean() }),
@@ -170,15 +218,26 @@ export function createSetupReader(
         const withRate = has(rates);
         const withShifts = has(shifts);
         const withGrid = has(grids);
+        const withAlerts = has(alerted);
+        const withVault = has(vaults);
+        const withRhythm = has(rhythms);
+        const withBurned = has(burned);
         const global = switches.some((s) => s.scope === 'global' && s.active);
         return creators.map(({ id, own_hours }) => {
           const hers = accounts.filter((account) => account.creator_id === id);
           const account = access.find((row) => row.creator_id === id);
           const offered = scripts.find((row) => row.creator_id === id);
+          const described = media.find((row) => row.creator_id === id);
           const facts: CreatorSetupFacts = {
             accounts: hers.length,
             accountsWithPayRules: hers.filter((a) => a.with_rules).length,
             hasActivePersona: withPersona.has(id),
+            agentSession: sessionOf(hers),
+            hasAlertKeywords: withAlerts.has(id),
+            hasVaultImported: withVault.has(id),
+            media: { total: described?.total ?? 0, waiting: described?.waiting ?? 0 },
+            hasRhythm: withRhythm.has(id),
+            hasBurnedFans: withBurned.has(id),
             scripts: {
               day: offered?.day ?? 0,
               night: offered?.night ?? 0,
@@ -202,6 +261,41 @@ export function createSetupReader(
           return { creatorId: id, facts };
         });
       });
+    },
+    agency: async () => {
+      const push = pushOn();
+      const row = await withAdmin(adminDb, async (tx) => {
+        const [found] = z.array(AgencyRow).parse(
+          (
+            await tx.execute(sql`select
+              exists (select 1 from provider_credentials
+                      where provider in ('xai', 'mistral') and state in ('connected', 'low_credit')) as ai_key,
+              exists (select 1 from sales_feed_credentials where platform = 'reveal') as platform_key,
+              exists (select 1 from sales_feed_webhooks where platform = 'reveal') as sales_webhook,
+              (select count(*) from creators where archived_at is null) as creators,
+              (select count(*) from sales_feed_chatters where platform = 'reveal') as platform_team,
+              exists (select 1 from script_structures where starter and archived_at is null) as starter_structure,
+              (select count(*) from "user" where role = 'owner') as owners,
+              not exists (select 1 from "user" u where u.role = 'owner' and not u.two_factor_enabled
+                          and not exists (select 1 from passkey p where p.user_id = u.id)) as owners_second_factor,
+              exists (select 1 from push_subscriptions s join "user" u on u.id = s.user_id
+                      where u.role = 'owner') as owner_device`)
+          ).rows,
+        );
+        return found;
+      });
+      if (row === undefined) throw new Error('setup: the agency read returned no row');
+      return {
+        aiKey: row.ai_key,
+        platformKey: row.platform_key,
+        salesWebhook: row.sales_webhook,
+        creators: row.creators,
+        platformTeam: row.platform_team,
+        starterStructure: row.starter_structure,
+        ownersSecondFactor: row.owners > 0 && row.owners_second_factor,
+        ownerDevice: push ? row.owner_device : null,
+        owners: row.owners,
+      };
     },
     members: async () => {
       const { today, rows } = await withAdmin(adminDb, async (tx) => {
@@ -259,6 +353,18 @@ export function createSetupReader(
       }));
     },
   };
+}
+
+/**
+ * The agent's session over her Reveal accounts, the best of them: a live one wins, then one that ends soon, then one
+ * that expired; `none` when none was ever synced.
+ */
+function sessionOf(accounts: readonly z.infer<typeof AccountRow>[]): CreatorSetupFacts['agentSession'] {
+  const states = new Set(accounts.filter((a) => a.platform === 'reveal').map((a) => a.session_state));
+  if (states.has('valid')) return 'valid';
+  if (states.has('warning')) return 'warning';
+  if (states.has('expired')) return 'expired';
+  return 'none';
 }
 
 /**

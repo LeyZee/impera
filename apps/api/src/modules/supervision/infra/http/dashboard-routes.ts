@@ -8,6 +8,7 @@ import {
   AgencyObjectiveSchema,
   AgencySteeringSchema,
   CreatorIdSchema,
+  AgencySetupSchema,
   CreatorSetupListSchema,
   CreatorsOverviewSchema,
   DashboardQuerySchema,
@@ -52,7 +53,7 @@ import type {
   VoiceVersion,
 } from '../../domain/dashboard-ports';
 import { revealSalesPanel, salesDays } from '../../domain/reveal-sales';
-import { creatorSetup, memberSetup, memberSetupSeenBy } from '../../domain/setup';
+import { agencySetup, creatorSetup, memberSetup, memberSetupSeenBy } from '../../domain/setup';
 import type { ObjectivesStore } from '../db/objectives-store';
 import type { AgencyInsightsReader } from '../views/agency-insights-reader';
 import type { SetupReader } from '../views/setup-reader';
@@ -392,6 +393,12 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           steps: creatorSetup(facts),
         })),
       }),
+    );
+    // The agency's own (audit des workflows du 06/12, A1): its keys and its owners are the owner's alone.
+    app.get(
+      '/dashboard/setup/agency',
+      { preValidation: deps.requireRole('owner'), schema: { response: { 200: AgencySetupSchema } } },
+      async () => ({ steps: agencySetup(await deps.setup.agency()) }),
     );
     // The team's: the owner's, and an active manager's for the chatters, without their invoicing.
     app.get(

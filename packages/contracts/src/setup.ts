@@ -18,12 +18,18 @@ export type SetupState = z.infer<typeof SetupStateSchema>;
 /** A creator's steps, in the order they are done. */
 export const CREATOR_SETUP_STEPS = [
   'platform_account',
+  'agent_session',
   'persona',
+  'alert_keywords',
+  'vault',
+  'media_described',
   'scripts',
   'custom_prices',
+  'rhythm',
   'agency_rate',
   'access',
   'pay_rules',
+  'burned_fans',
   'night_alerts',
   'agent_hours',
   'shifts',
@@ -32,6 +38,24 @@ export const CREATOR_SETUP_STEPS = [
 ] as const;
 export const CreatorSetupStepKeySchema = z.enum(CREATOR_SETUP_STEPS);
 export type CreatorSetupStepKey = z.infer<typeof CreatorSetupStepKeySchema>;
+
+/**
+ * The agency's own steps (audit des workflows du 06/12, A1): what is set once for the whole agency, in the order it is
+ * done, so that the second agency, or a reinstall, does not learn it by falling on the screen that blocks.
+ */
+export const AGENCY_SETUP_STEPS = [
+  'ai_key',
+  'platform_key',
+  'sales_webhook',
+  'creators',
+  'platform_team',
+  'starter_structure',
+  'owner_second_factor',
+  'owner_device',
+  'second_owner',
+] as const;
+export const AgencySetupStepKeySchema = z.enum(AGENCY_SETUP_STEPS);
+export type AgencySetupStepKey = z.infer<typeof AgencySetupStepKeySchema>;
 
 /**
  * A member's steps; a manager has no extension, platform account nor shift to set up, and « Facturation » is for a
@@ -79,6 +103,17 @@ export const SetupNoteSchema = z.discriminatedUnion('kind', [
   /** An invitation link was made, none is alive any more and no password was chosen: it has to be sent again. */
   z.object({ kind: z.literal('invitation_expired') }),
   /**
+   * The agent's platform session of her accounts (synced from the extension's popup): `warning`, it ends soon;
+   * `expired`, the agent reads and writes nothing for her until an owner syncs it again.
+   */
+  z.object({ kind: z.literal('agent_session'), session: z.enum(['warning', 'expired']) }),
+  /** Her media in the CRM whose description waits on a person, out of all of them. */
+  z.object({
+    kind: z.literal('media'),
+    waiting: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+  }),
+  /**
    * What stops his first invoice today, the reason the validation would give (`invoice_not_issued`); `reasons`, every
    * gap at once, that one first (recette PARC-01).
    */
@@ -96,6 +131,17 @@ export const CreatorSetupStepSchema = z.object({
   note: SetupNoteSchema.nullable(),
 });
 export type CreatorSetupStep = z.infer<typeof CreatorSetupStepSchema>;
+
+export const AgencySetupStepSchema = z.object({
+  key: AgencySetupStepKeySchema,
+  state: SetupStateSchema,
+  note: SetupNoteSchema.nullable(),
+});
+export type AgencySetupStep = z.infer<typeof AgencySetupStepSchema>;
+
+/** `GET /v1/dashboard/setup/agency`: the owner's alone. */
+export const AgencySetupSchema = z.object({ steps: z.array(AgencySetupStepSchema) });
+export type AgencySetup = z.infer<typeof AgencySetupSchema>;
 
 export const MemberSetupStepSchema = z.object({
   key: MemberSetupStepKeySchema,

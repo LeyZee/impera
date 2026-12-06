@@ -1,4 +1,5 @@
 import type {
+  AgencySetupStep,
   AgentMode,
   CreatorId,
   CreatorSetupStep,
@@ -29,6 +30,9 @@ export type SetupTarget =
         | '/reglages/facturation'
         | '/reglages/ventes'
         | '/reglages/regles-de-paie'
+        | '/reglages/modeles-ia'
+        | '/reglages/securite'
+        | '/moi/securite'
         | '/notifications'
         | '/equipe/planning'
         | '/equipe/reveal'
@@ -86,6 +90,64 @@ export function creatorLines(creatorId: CreatorId, steps: readonly CreatorSetupS
           'Son compte Reveal relié',
           done ? null : 'Importe-la depuis Réglages › Plateformes : ses ventes et ses shifts en dépendent.',
           { kind: 'page', to: '/reglages/ventes' },
+        );
+      case 'agent_session':
+        if (note?.kind === 'agent_session' && note.session === 'expired') {
+          return {
+            ...line(
+              'La session Reveal de Lyah',
+              'Expirée : Lyah ne lit ni n’écrit plus rien pour elle. Resynchronise depuis la popup de l’extension.',
+              { kind: 'page', to: '/aide/extension' },
+              'Le guide',
+            ),
+            warning: true,
+          };
+        }
+        return line(
+          'La session Reveal de Lyah',
+          note?.kind === 'agent_session'
+            ? 'Elle expire bientôt : resynchronise depuis la popup de l’extension.'
+            : done
+              ? null
+              : 'À synchroniser depuis la popup de l’extension, sur son compte Reveal : sans elle, Lyah ne lit ni n’écrit rien.',
+          { kind: 'page', to: '/aide/extension' },
+          'Le guide',
+        );
+      case 'alert_keywords':
+        return line(
+          'Ses alertes',
+          done ? null : 'Les mots qui font passer un fan à un humain : sans eux, personne n’est prévenu.',
+          sheet('alerts'),
+        );
+      case 'vault':
+        return line(
+          'Son coffre dans Impera',
+          done
+            ? null
+            : 'Choisis les dossiers de son coffre Reveal à importer : Lyah n’envoie que ce qu’elle connaît.',
+          sheet('vault'),
+        );
+      case 'media_described':
+        return line(
+          'Ses médias décrits',
+          note?.kind === 'media'
+            ? note.waiting === 0
+              ? `${String(note.total)} ${note.total > 1 ? 'médias décrits' : 'média décrit'}.`
+              : `${String(note.waiting)} sur ${String(note.total)} ${note.waiting > 1 ? 'attendent' : 'attend'} une description validée : Lyah ne les envoie pas.`
+            : 'Aucun média encore dans Impera.',
+          sheet('vault'),
+        );
+      case 'rhythm':
+        return line(
+          'Son rythme',
+          done ? null : 'Ce qu’on attend d’elle chaque semaine : sans lui, sa semaine ne lui demande rien.',
+          sheet('shoot'),
+        );
+      case 'burned_fans':
+        return line(
+          'Les nombres des fans brûlés',
+          done ? null : 'Dans Compte › Fans brûlés : rien n’est compté tant qu’ils ne sont pas saisis.',
+          sheet('profile'),
         );
       case 'persona':
         return line(
@@ -159,7 +221,9 @@ export function creatorLines(creatorId: CreatorId, steps: readonly CreatorSetupS
       case 'agent_hours':
         return line(
           'Les heures d’activité de Lyah',
-          note?.kind === 'default_hours' ? 'Heures par défaut de l’agence.' : null,
+          note?.kind === 'default_hours'
+            ? 'Heures par défaut de l’agence : enregistre ses heures, même identiques, pour les confirmer.'
+            : null,
           sheet('hours'),
         );
       case 'shifts':
@@ -188,6 +252,80 @@ export function creatorLines(creatorId: CreatorId, steps: readonly CreatorSetupS
               : 'À lancer sur une quinzaine finie où son compte était relié.',
           { kind: 'page', to: '/reglages/ventes' },
           'Lancer',
+        );
+    }
+  });
+}
+
+export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
+  return steps.map(({ key, state, note }): SetupLine => {
+    const done = state === 'done';
+    const line = (label: string, hint: string | null, target: SetupTarget | null): SetupLine => ({
+      key,
+      state,
+      label,
+      hint,
+      target,
+      verb: 'Régler',
+      warning: false,
+    });
+    switch (key) {
+      case 'ai_key':
+        return line(
+          'La clé du modèle de Lyah',
+          done ? null : 'Sans clé qui marche, Lyah ne peut rien écrire.',
+          { kind: 'page', to: '/reglages/modeles-ia' },
+        );
+      case 'platform_key':
+        return line(
+          'La clé de l’API CRM Reveal',
+          done ? null : 'Elle lit les ventes, les créatrices et l’équipe.',
+          { kind: 'page', to: '/reglages/ventes' },
+        );
+      case 'sales_webhook':
+        return line(
+          'Le webhook des ventes',
+          done ? null : 'Sans lui, une vente arrive à la lecture suivante, pas tout de suite.',
+          { kind: 'page', to: '/reglages/ventes' },
+        );
+      case 'creators':
+        return line('Tes créatrices importées', done ? null : 'Importe-les depuis Reveal, une par une.', {
+          kind: 'page',
+          to: '/reglages/ventes',
+        });
+      case 'platform_team':
+        return line(
+          'Ton équipe Reveal reliée',
+          done ? null : 'Chaque vente est attribuée au chatteur relié à son compte Reveal.',
+          { kind: 'page', to: '/equipe/reveal' },
+        );
+      case 'starter_structure':
+        return line(
+          'Ta structure de départ',
+          done ? null : 'Dans la fiche d’une créatrice › Scripts › Structures : les scripts partent d’elle.',
+          null,
+        );
+      case 'owner_second_factor':
+        return line(
+          'Ta double authentification',
+          done ? null : 'Chaque propriétaire en a une : ton compte ouvre tout.',
+          { kind: 'page', to: '/moi/securite' },
+        );
+      case 'owner_device':
+        return line(
+          'Un téléphone qui sonne pour les urgences',
+          note?.kind === 'push_off'
+            ? 'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu.'
+            : done
+              ? null
+              : 'Active les notifications sur ton téléphone.',
+          { kind: 'page', to: '/notifications' },
+        );
+      case 'second_owner':
+        return line(
+          'Un second propriétaire',
+          done ? null : 'Pour ne jamais perdre l’accès si un téléphone est perdu.',
+          { kind: 'page', to: '/reglages/securite' },
         );
     }
   });
