@@ -196,6 +196,20 @@ export interface AccountJobs {
 }
 
 /** `conversations.ingestMessage`, injected by the composition root (connectors README). */
+/**
+ * `conversations`' hand-off of a conversation the platform no longer lets read whole (grande recette 04/12, L09-07):
+ * held for a human, its open drafts dropped, never answered by the agent while it stays so. Idempotent: one already
+ * held stays as it is.
+ */
+export type HandOffUnreadable = (input: {
+  creatorId: CreatorId;
+  platformAccountId: PlatformAccountId;
+  platformConversationId: string;
+  platformFanId: string;
+  fanDisplayName: string;
+  correlationId: string;
+}) => Promise<void>;
+
 export type IngestMessage = (input: {
   creatorId: CreatorId;
   platformAccountId: PlatformAccountId;

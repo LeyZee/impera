@@ -926,6 +926,36 @@ describe('conversations module (P0-05)', () => {
     expect(published.map((event) => event.type)).toContain('takeover_ended');
   });
 
+  it('holds a conversation Reveal no longer lets read for a human, drafts dropped, once (L09-07)', async () => {
+    const { conversationId } = await ingest('c-unreadable');
+    await respond(conversationId);
+    const unreadable = {
+      creatorId,
+      platformAccountId,
+      platformConversationId: 'c-unreadable',
+      platformFanId: 'fan-c-unreadable',
+      fanDisplayName: 'Julien',
+      correlationId: 'test',
+    };
+    await conversations.handOffUnreadable(unreadable);
+    await conversations.handOffUnreadable(unreadable);
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
+    const kinds = await events(conversationId);
+    expect(kinds.filter((kind) => kind === 'handoff_requested')).toHaveLength(1);
+    expect(kinds).toContain('draft_expired');
+    // A fan never read before: his conversation is made, held all the same.
+    await conversations.handOffUnreadable({
+      ...unreadable,
+      platformConversationId: 'c-new',
+      platformFanId: 'fan-new',
+    });
+    const [made] = await test.admin.db
+      .select()
+      .from(schema.conversations)
+      .where(eq(schema.conversations.platformConversationId, 'c-new'));
+    expect(made).toMatchObject({ state: 'human' });
+  });
+
   it('lets a human take a conversation a human already holds, as after a handoff', async () => {
     const { conversationId } = await ingest('c-handed');
     await conversations.takeover({ ...command(conversationId), reason: 'Je prends' });

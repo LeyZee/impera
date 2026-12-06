@@ -1,6 +1,6 @@
 import type { ConnectionDownReason, ConnectionService, ConnectionSignal, Platform } from '@impera/contracts';
 
-import type { ConnectorError } from './platform-connector';
+import { isShapeChanged, type ConnectorError } from './platform-connector';
 import type { BreakerState } from './rhythm';
 
 /**
@@ -23,7 +23,7 @@ export function readServiceOf(platform: Platform): ConnectionService | null {
 export function readDownReason(error: ConnectorError): ConnectionDownReason {
   if (error.code === 'session_expired') return 'session_expired';
   // The connector names a shape it no longer knows `shape_changed` (`fatal`), never with a value of the answer.
-  if (error.code === 'fatal' && error.message.startsWith('shape_changed')) return 'format_changed';
+  if (isShapeChanged(error)) return 'format_changed';
   return 'unreachable';
 }
 

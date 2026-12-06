@@ -54,6 +54,7 @@ export const AGENCY_EVENT_TYPES = [
   'agency_share_changed',
   'sales_feed_signal',
   'account_uncovered',
+  'error',
 ] as const;
 
 const CAUSE_TEXT: Readonly<Record<HandoffCause, string>> = {
@@ -687,6 +688,17 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
+      };
+    // Important, once per account (L09-07): Reveal changed part of its answers, the read goes on.
+    case 'read_format_drift':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        oncePerThread: true,
+        threadKey: `read_format_drift:${signal.platformAccountId}`,
+        title: 'Important',
+        body: 'Reveal a changé une partie de ses réponses. Lyah lit toujours les fans ; une conversation qu’Impera ne peut plus lire passe à un humain dans « À répondre ». La lecture doit être adaptée côté Impera.',
+        link: { label: 'Ouvrir le Dashboard', path: '/' },
       };
     // The AI's read of Reveal stopped: it rings even at night, the agent answers all night (Charles, 27/11/2026).
     case 'connection_down':

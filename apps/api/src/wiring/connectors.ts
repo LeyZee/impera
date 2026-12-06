@@ -39,6 +39,8 @@ export function wireConnectors(
     readonly ingest: ConnectorsDeps['ingest'];
     /** `fans`' keeping of each fan's seniority, read once by the poll (« fan repris », 03/12/2026). */
     readonly seniority?: ConnectorsDeps['seniority'];
+    /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07), late bound. */
+    readonly handOffUnreadable?: ConnectorsDeps['handOffUnreadable'];
     /** `team`'s invitation from a link proposal (ADR 0076 § 3), late bound: `team` is wired after this module. */
     readonly invite: InviteFromPlatform;
     /** The person an extension link names (ADR 0066 § 7), late bound: `trends` holds the links and is wired later. */
@@ -79,6 +81,7 @@ export function wireConnectors(
     adminDb,
     ingest: deps.ingest,
     ...(deps.seniority !== undefined && { seniority: deps.seniority }),
+    ...(deps.handOffUnreadable !== undefined && { handOffUnreadable: deps.handOffUnreadable }),
     registry: deps.registry ?? {
       // Reads only: sends stay off until P2-03, and the write guard (`writes`) refuses them first anyway.
       reveal: revealApiConnectors({

@@ -43,7 +43,14 @@ import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { LinkServiceReader } from './domain/link-service';
-import type { Clock, ConnectorRegistry, FanSeniorityStore, IngestMessage, JobLogger } from './domain/ports';
+import type {
+  Clock,
+  ConnectorRegistry,
+  FanSeniorityStore,
+  HandOffUnreadable,
+  IngestMessage,
+  JobLogger,
+} from './domain/ports';
 import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
@@ -296,6 +303,8 @@ export interface ConnectorsDeps {
   readonly ingest: IngestMessage;
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
   readonly seniority?: FanSeniorityStore;
+  /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
+  readonly handOffUnreadable?: HandOffUnreadable;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
   readonly registry: ConnectorRegistry;
   /** `SESSION_ENCRYPTION_KEYS`; without them sessions can be neither stored nor read. */
@@ -403,7 +412,11 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   });
   const accountJobs = { accounts, resolver, ingest: deps.ingest, clock };
   // Each fan's seniority read once by the poll (« fan repris »), kept by `fans`; without the port, never read.
-  const polled = deps.seniority === undefined ? accountJobs : { ...accountJobs, seniority: deps.seniority };
+  const polled = {
+    ...accountJobs,
+    ...(deps.seniority === undefined ? {} : { seniority: deps.seniority }),
+    ...(deps.handOffUnreadable === undefined ? {} : { handOffUnreadable: deps.handOffUnreadable }),
+  };
   const pollJobs = readHealth === undefined ? polled : { ...polled, readHealth };
   const avatars: AvatarPorts | null =
     deps.avatars == null ? null : { ...deps.avatars, records: createAvatarRecords(deps.adminDb) };

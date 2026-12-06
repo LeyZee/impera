@@ -1,0 +1,7 @@
+# 2026-12-06 — Grande recette, volet fragilités : lecture Reveal tolérante (L09-07) — review
+Fait : un champ que Reveal ajoute à une réponse est laissé de côté (`readTolerant`, client Reveal) et dit une fois par compte aux propriétaires (« Lecture de Reveal », événement `error` au code `connector_format_drift`, notification importante une seule fois) ; la liste des conversations est lue élément par élément : un élément qui ne passe plus, ou une conversation dont les messages ne passent plus, est passé, rien n'en est lu, et la conversation est confiée à un humain (`handOffUnreadable`, cause `other`, détail `platform_unreadable`, brouillons ouverts expirés, Lyah n'y répond jamais tant qu'elle reste ainsi) ; les autres conversations sont lues et la relève compte comme réussie. Le coupe-circuit ne joue plus que si l'enveloppe de la liste est cassée, si la plupart des éléments d'une page ne passent plus, ou si la plupart des conversations relevées sont illisibles (chacune confiée à un humain avant).
+Pas fait : une conversation dont même l'identifiant ne se lit plus est seulement comptée (alerte), aucune conversation ne peut être confiée.
+Décisions : avis de Sécurité du 06/12 (champs utilisés stricts, inconnus tolérés, illisible jamais répondue en automatique et remontée à un humain).
+Découvertes : aucune.
+Candidats à suppression : aucun.
+Vérifié : unitaires connectors, alerts, contrats FakeReveal ; intégration (Postgres local) conversations, connecteurs, alertes, notifications ; tsc api.
