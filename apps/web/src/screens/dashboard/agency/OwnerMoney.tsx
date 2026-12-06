@@ -1,4 +1,4 @@
-import type { AgencyInsights, AgencySteering } from '@impera/contracts';
+import type { AgencyInsights } from '@impera/contracts';
 import { chartPoints, linePath } from '@impera/design-system';
 import {
   useId,
@@ -9,15 +9,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import { CountUp, type FloatingTip } from '../parts';
+import type { FloatingTip } from '../parts';
 
-import { Delta, firstDrawn } from './AgencyInsights';
-import { aboutEuros, objectiveEuros, wholeEuros } from './Objectives';
-import { cumulative, moneyThirds, paceOf, todayAndYesterday, type MoneyThird, type Pace } from './owner';
-import { againstText, comparable, readName, shortDate } from './period';
+import { firstDrawn } from './AgencyInsights';
+import { objectiveEuros, wholeEuros } from './Objectives';
+import { cumulative, type MoneyThird, type Pace } from './owner';
+import { comparable, shortDate } from './period';
 import { dayLabel, euros, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
-
-import { Meter } from '@/shell/figures/figures';
 
 /*
  * « L'argent » on the owner's Dashboard (maquette du 27/11, D1 and D2 of the audit): one figure, the period's revenue,
@@ -25,8 +23,6 @@ import { Meter } from '@/shell/figures/figures';
  * running total, against the objective's pace and the period compared; then today, where the money goes in one bar
  * that makes 100, and the change against the period compared. Every figure here is said once on the screen.
  */
-
-const formatEuros = (cents: number): string => euros(Math.round(cents));
 
 interface Point {
   readonly key: string;
@@ -70,7 +66,7 @@ function comparedTotals(insights: AgencyInsights, length: number): number[] | nu
  * The running total of the period, drawn in; the objective's pace dashed from zero to the objective at the month's
  * end; the period compared dotted behind. The pointer, the finger or the arrows read a day in the line above it.
  */
-function TotalCurve({
+export function TotalCurve({
   insights,
   pace,
   monthDays,
@@ -271,31 +267,8 @@ function lastDayOf(from: string, days: number): string {
   return day.toISOString().slice(0, 10);
 }
 
-/** The bar under the figure: the design system's meter, its mark where the month should be by now, and their words. */
-function PaceBar({ pace }: { pace: Pace }): JSX.Element {
-  return (
-    <div className="own-pace">
-      <Meter
-        percent={pace.fill}
-        {...(pace.mark === null ? {} : { mark: pace.mark })}
-        colour={TONE[pace.tone]}
-        label={`${String(pace.fill)} % de l’objectif atteint${pace.mark === null ? '' : `, ${String(pace.mark)} % attendus à ce jour`}`}
-      />
-      <div className="own-pace__legend">
-        <span>{String(pace.fill)}&nbsp;% atteint</span>
-        {pace.mark === null ? null : <span>le trait : où tu devrais être aujourd’hui</span>}
-      </div>
-    </div>
-  );
-}
-
-const TONE: Readonly<Record<Pace['tone'], string>> = {
-  up: 'var(--nv-trend-up)',
-  down: 'var(--nv-trend-down)',
-};
-
 /** Where the period's money goes, one bar that makes 100: the agency, the creators, the platform and the VAT. */
-function Split({
+export function Split({
   insights,
   thirds,
   tip,
@@ -327,7 +300,6 @@ function Split({
     });
   return (
     <div className="own-split">
-      <span className="own-fig__label">Où vont les {euros(current.revenueMinor)}</span>
       <div
         className="own-split__bar"
         role="img"
@@ -355,105 +327,6 @@ function Split({
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function OwnerMoney({
-  insights,
-  steering,
-  canSetObjective,
-  onSetObjective,
-  tip,
-}: {
-  insights: AgencyInsights;
-  steering: AgencySteering | undefined;
-  /** The owner sets the month's objectives: without one, the band leads there. */
-  canSetObjective: boolean;
-  onSetObjective: () => void;
-  tip: FloatingTip;
-}): JSX.Element {
-  const { current, previous } = insights.totals;
-  const pace = paceOf(insights.objectives);
-  const several = insights.creators.length >= 2;
-  const thirds = moneyThirds(current, several);
-  const today = todayAndYesterday(steering);
-  const month = insights.objectives;
-  const isMonth = insights.span.unit === 'month';
-  return (
-    <div className="nv-plate own-money nv-enter" style={{ '--nv-i': 2 }}>
-      <div className="own-money__top">
-        <div className="own-money__lead">
-          <span className="own-money__eyebrow">{readName(insights)}</span>
-          <CountUp className="own-money__big" value={current.revenueMinor} format={formatEuros} />
-          {pace === null ? (
-            <>
-              <span className="own-money__goal">ce que les fans ont payé, TVA comprise</span>
-              {isMonth && canSetObjective ? (
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--soft nv-btn--sm own-money__set"
-                  onClick={onSetObjective}
-                >
-                  {/* The agency's objective is the sum of hers (L01-10, L01-51): the button says where it is set. */}
-                  {several ? 'Fixer les objectifs des créatrices' : 'Fixer l’objectif du mois'}
-                </button>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <span className="own-money__goal">
-                {/* A creator without an objective is out of the gauge (L01-51): the part it counts is said. */}
-                {pace.revenueMinor === current.revenueMinor ? null : (
-                  <>
-                    dont <b>{wholeEuros(pace.revenueMinor)}</b>{' '}
-                  </>
-                )}
-                sur <b>{objectiveEuros(pace.goalMinor)}</b> d’objectif du mois
-              </span>
-              <PaceBar pace={pace} />
-              <span
-                className="nv-tag nv-tag--tint nv-tag--lg own-money__pill"
-                style={{ '--_c': TONE[pace.tone] }}
-              >
-                {pace.word}
-              </span>
-              {pace.projectedMinor === null ? null : (
-                <span className="own-money__then">
-                  À ce rythme, fin du mois vers{' '}
-                  <b>{aboutEuros(pace.projectedMinor).replace('environ ', '')}</b>.
-                </span>
-              )}
-            </>
-          )}
-        </div>
-        <TotalCurve
-          insights={insights}
-          pace={pace}
-          monthDays={pace === null || month === null ? null : month.days}
-        />
-      </div>
-      <div className="own-money__row">
-        {today === null ? null : (
-          <div className="own-fig">
-            <span className="own-fig__label">Aujourd’hui</span>
-            <span className="own-fig__value">{euros(today.today)}</span>
-            <span className="own-fig__sub">
-              depuis minuit{today.yesterday === null ? '' : ` · hier ${euros(today.yesterday)}`}
-            </span>
-          </div>
-        )}
-        {current.revenueMinor > 0 ? <Split insights={insights} thirds={thirds} tip={tip} /> : null}
-        <div className="own-fig">
-          <span className="own-fig__label">Face à la période comparée</span>
-          <span className="own-fig__value own-fig__value--delta">
-            <Delta current={current.revenueMinor} previous={previous.revenueMinor} />
-          </span>
-          <span className="own-fig__sub">
-            {againstText(insights)} : {euros(previous.revenueMinor)}
-          </span>
-        </div>
-      </div>
     </div>
   );
 }

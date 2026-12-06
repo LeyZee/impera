@@ -17,73 +17,10 @@
   min-height: 320px;
 }
 
-/* ── L'argent: one figure, its objective and its pace, one curve, then three small figures. */
-.own-money {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding: 24px var(--nv-plate-pad) 22px;
-}
-.own-money__top {
-  display: grid;
-  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
-  gap: 34px;
-  align-items: stretch;
-}
-.own-money__lead {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-.own-money__eyebrow {
-  font-size: var(--nv-text-footnote);
-  font-weight: 600;
-  color: var(--nv-ink-muted);
-}
-.own-money__big {
-  margin: 10px 0 6px;
-  font-size: var(--nv-text-hero);
-  line-height: var(--nv-text-hero-leading);
-  font-weight: 700;
-  letter-spacing: var(--nv-text-hero-tracking);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.own-money__goal {
-  font-size: var(--nv-text-callout);
-  color: var(--nv-ink-muted);
-}
-.own-money__goal b,
-.own-money__then b {
-  color: var(--nv-ink);
-  font-weight: 650;
-}
-.own-money__set {
-  margin-top: 16px;
-}
-.own-money__pill {
-  margin-top: 16px;
-}
-.own-money__then {
-  margin-top: 8px;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-
 /* The bar of the month: the design system's meter (`nv-meter` with its mark), its two words under it. */
 .own-pace {
   align-self: stretch;
   margin-top: 18px;
-}
-.own-pace__legend {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-  font-variant-numeric: tabular-nums;
 }
 @keyframes own-grow {
   from {
@@ -190,15 +127,6 @@
   font-size: var(--nv-text-caption);
   color: var(--nv-ink-faint);
 }
-
-/* The three small figures under the band: today, where the money goes, the change. */
-.own-money__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
-  padding-top: 18px;
-  border-top: 1px solid var(--nv-hairline);
-}
 .own-fig,
 .own-split {
   display: flex;
@@ -212,22 +140,6 @@
   font-size: var(--nv-text-caption);
   font-weight: 600;
   color: var(--nv-ink-faint);
-}
-.own-fig__value {
-  font-size: var(--nv-text-title-2);
-  line-height: var(--nv-text-title-2-leading);
-  font-weight: 650;
-  letter-spacing: var(--nv-text-title-2-tracking);
-  font-variant-numeric: tabular-nums;
-}
-.own-fig__value--delta .nv-delta {
-  height: 26px;
-  font-size: var(--nv-text-callout);
-}
-.own-fig__sub {
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-  font-variant-numeric: tabular-nums;
 }
 .own-split [data-part='rest'] {
   --_c: var(--nv-series-other);
@@ -329,27 +241,9 @@
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-faint);
 }
-
-@media (max-width: 1100px) {
-  .own-money__top {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-}
 @media (max-width: 720px) {
-  .own-money {
-    padding: 20px var(--nv-plate-pad) 18px;
-  }
-  .own-money__big {
-    font-size: min(var(--nv-text-hero), 13vw);
-    line-height: 1.05;
-  }
   .own-curve {
     min-height: 180px;
-  }
-  .own-money__row {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 16px;
   }
   .own-split {
     grid-column: 1 / -1;
@@ -375,5 +269,404 @@
 @media (prefers-reduced-motion: reduce) {
   .own-split__part {
     animation: none;
+  }
+}
+
+/* ── Nuit pro, lot 2 (maquette du 04/12): the verdict in the title, four figures, then a grid of cards. */
+.ovw-verdict {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--nv-space-3);
+}
+.ovw-verdict .nv-dot {
+  --_c: var(--nv-ink-faint);
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.5em;
+  width: 10px;
+  height: 10px;
+  box-shadow: none;
+}
+.ovw-urgent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.ovw-urgent:empty {
+  display: none;
+}
+/* The title block's last line (« Pas à pas ») has its own air: the grid follows closer than a group (Design 05/12). */
+.ovw > .nv-page__head {
+  margin-bottom: calc(-1 * var(--nv-space-3));
+}
+/* The page's grid: the figures across, the month beside what waits, the creators beside where the money goes and
+   where it comes from (stacked, so no hole opens under the shorter one), the agent across. */
+.ovw-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    'figs figs figs'
+    'month month todo'
+    'creators creators split'
+    'kinds kinds split'
+    'agent agent agent';
+  grid-template-rows: auto auto auto auto auto;
+  gap: var(--nv-space-4);
+  align-items: start;
+}
+/* A card that stays away leaves no hole (Design 06/12): with nothing waiting, the month takes the whole width; without
+   « Où vont les… », the creators and the kinds take it. */
+@media (min-width: 1025px) {
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty) {
+    grid-template-areas:
+      'figs figs figs'
+      'month month month'
+      'creators creators split'
+      'kinds kinds split'
+      'agent agent agent';
+  }
+  .ovw-grid:not(:has(> [data-area='split'])) {
+    grid-template-areas:
+      'figs figs figs'
+      'month month todo'
+      'creators creators creators'
+      'kinds kinds kinds'
+      'agent agent agent';
+  }
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty):not(:has(> [data-area='split'])) {
+    grid-template-areas:
+      'figs figs figs'
+      'month month month'
+      'creators creators creators'
+      'kinds kinds kinds'
+      'agent agent agent';
+  }
+}
+.ovw-figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-space-4);
+}
+.ovw-fig {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  min-width: 0;
+  min-height: 152px;
+  padding: var(--nv-plate-pad);
+}
+.ovw-fig__label {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.ovw-fig__value {
+  font-size: var(--nv-text-title-1);
+  line-height: var(--nv-text-title-1-leading);
+  font-weight: 600;
+  letter-spacing: var(--nv-text-title-1-tracking);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ovw-fig__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.ovw-fig__meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  margin-top: auto;
+}
+.ovw-fig__caption {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.ovw-table__k {
+  display: none;
+}
+/* Sales not counted, in the curve's place (audit UX P1): a quiet link with its dot, to where it is mended. */
+.ovw-fig__unread {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-2);
+  margin-top: auto;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+  white-space: normal;
+}
+.ovw-fig__unread .nv-dot {
+  flex: none;
+  margin-top: 0.4em;
+}
+.ovw-fig__unread:hover {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ovw-fig__spark {
+  display: block;
+  height: 32px;
+  margin-top: auto;
+}
+.ovw-fig__spark .nv-spark {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ovw-fig .nv-key {
+  background: var(--_c);
+}
+.ovw-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
+  padding: var(--nv-plate-pad);
+}
+/* The month fills its row beside « À toi »: the curve grows, never a hole between two cards. */
+@media (min-width: 1025px) {
+  .ovw-card[data-area='month'] {
+    align-self: stretch;
+  }
+}
+/* Lyah's word on the title's line (maquette), under the eyebrow's line. */
+@media (min-width: 821px) {
+  .ovw > .nv-page__head > .nv-page__actions {
+    align-self: start;
+    margin-top: calc(var(--nv-text-footnote-leading) + var(--nv-space-1));
+  }
+}
+.ovw-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nv-space-4);
+}
+.ovw-card__title {
+  min-width: 0;
+}
+.ovw-card__h {
+  margin: 0;
+}
+.ovw-card__sub {
+  margin: var(--nv-space-1) 0 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+.ovw-card__more {
+  align-self: flex-start;
+}
+.ovw-todo .own-todo__body {
+  gap: var(--nv-space-4);
+}
+/* The month's curve in ink, as a series (never green: green is for the trends). */
+.ovw-card .own-curve {
+  flex: 1 1 auto;
+  --_trend: var(--nv-data-1);
+}
+/* Lyah, top right of the page: her dot, then her word. */
+.ovw-lyah-chip,
+.ovw-lyah {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.ovw-lyah {
+  font-size: var(--nv-text-footnote);
+}
+/* The creators' table: one line per creator. */
+.ovw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--nv-text-callout);
+}
+.ovw-table th,
+.ovw-table td {
+  padding: var(--nv-space-3) var(--nv-space-2);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--nv-hairline);
+}
+.ovw-table thead th {
+  padding-top: 0;
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink-faint);
+}
+.ovw-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+.ovw-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.ovw-table :is(th, td):last-child {
+  padding-right: 0;
+}
+.ovw-table .ovw-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ovw-table__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ovw-table__who:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ovw-table__money {
+  white-space: nowrap;
+}
+.ovw-table__money .nv-delta {
+  margin-left: var(--nv-space-2);
+}
+.ovw-table__goal {
+  white-space: nowrap;
+}
+.ovw-table__goal .nv-meter {
+  display: inline-block;
+  width: 56px;
+  margin-right: var(--nv-space-2);
+  vertical-align: middle;
+}
+.ovw-table__none {
+  color: var(--nv-ink-faint);
+}
+/* « D'où vient l'argent » in sorted bars: the label, the bar, the share. */
+.ovw-bars {
+  display: grid;
+  gap: var(--nv-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ovw-bars__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--nv-space-3);
+  font-size: var(--nv-text-callout);
+}
+.ovw-bars__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ovw-bars__share {
+  text-align: right;
+  color: var(--nv-ink-muted);
+}
+.ovw-todo:has(.own-todo__body:empty) {
+  display: none;
+}
+.ovw-period {
+  display: contents;
+}
+.ovw-period .ovw-period__toggle {
+  display: none;
+}
+@media (max-width: 720px) {
+  /* A phone folds the period into one row that says what is read (Design, maquette du 04/12). */
+  .ovw-period {
+    display: flex;
+    flex-direction: column;
+    gap: var(--nv-space-2);
+    width: 100%;
+  }
+  .ovw-period .ovw-period__toggle {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+  }
+  .ovw-period__summary {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ovw-period__word {
+    flex: none;
+    color: var(--nv-ink-muted);
+  }
+  .ovw-period[data-open='false'] .ovw-period__bar {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  /* A phone reads each creator on two lines: her name and her revenue, then her objective, Lyah and what waits. */
+  .ovw-table thead {
+    display: none;
+  }
+  .ovw-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--nv-space-3);
+    padding: var(--nv-space-2) 0;
+    border-bottom: 1px solid var(--nv-hairline);
+  }
+  .ovw-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .ovw-table :is(th, td) {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .ovw-table td:nth-child(n + 3) {
+    font-size: var(--nv-text-footnote);
+  }
+  .ovw-table td:nth-child(n + 3):not(:last-child) {
+    grid-column: 1;
+  }
+  .ovw-table__k {
+    display: inline;
+    color: var(--nv-ink-faint);
+  }
+  .ovw-table__fix {
+    text-transform: lowercase;
+  }
+  .ovw-table td[data-label]::after {
+    content: ' ' attr(data-label);
+    color: var(--nv-ink-faint);
+  }
+}
+@media (max-width: 1024px) {
+  /* A phone reads what waits first, then the figures (Design, maquette du 04/12). */
+  .ovw-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'todo' 'figs' 'month' 'creators' 'split' 'kinds' 'agent';
+  }
+  .ovw-figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nv-space-3);
+  }
+  .ovw-fig {
+    min-height: 0;
+  }
+  .ovw-fig__value {
+    font-size: var(--nv-text-title-2);
+    line-height: var(--nv-text-title-2-leading);
   }
 }

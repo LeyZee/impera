@@ -121,23 +121,37 @@ export function sellersLine(insights: Pick<AgencyInsights, 'sellers' | 'totals'>
   return `${lead} · Lyah fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
 }
 
-/** « PPV en privé 71 % · Abonnements 18 % · Tips 8 % »: the three biggest kinds; null without a sale. */
-export function kindsLine(kinds: AgencyInsights['kinds']): string | null {
+/** One bar of « D'où vient l'argent »: its kind, its share of the money and its length against the largest. */
+export interface KindBar {
+  readonly key: string;
+  readonly label: string;
+  readonly cents: number;
+  readonly share: number;
+  readonly width: number;
+}
+
+/**
+ * « D'où vient l'argent » in sorted bars (maquette du 04/12, Design 05/12), the largest first; the shares settled to 100
+ * together, never each rounded alone (recette L05-012). Empty without a sale.
+ */
+export function kindBars(kinds: AgencyInsights['kinds']): KindBar[] {
   const slices = kindSlices(kinds).filter((slice) => slice.cents > 0);
   const total = slices.reduce((sum, slice) => sum + slice.cents, 0);
-  if (total <= 0) return null;
-  // Settled together as the ring's legend settles them, so the folded line and the open card say the same share
-  // (recette L05-012: 40 % here, 41 % there).
+  if (total <= 0) return [];
   const shares = sharesOf(
     slices.map((slice) => slice.cents),
     total,
   );
+  const top = Math.max(...slices.map((slice) => slice.cents));
   return slices
-    .map((slice, index) => ({ slice, share: shares[index] ?? 0 }))
-    .toSorted((a, b) => b.slice.cents - a.slice.cents)
-    .slice(0, 3)
-    .map(({ slice, share }) => `${slice.label} ${String(share)} %`)
-    .join(' · ');
+    .map((slice, index) => ({
+      key: slice.key,
+      label: slice.label,
+      cents: slice.cents,
+      share: shares[index] ?? 0,
+      width: Math.round((slice.cents / top) * 100),
+    }))
+    .toSorted((a, b) => b.cents - a.cents);
 }
 
 /** « Léa en tête, 70 % »: the creator who brought the most; null with one creator or no sale. */
