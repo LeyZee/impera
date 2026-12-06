@@ -1,3 +1,4 @@
+import { createDbClient } from '@impera/db';
 import pg from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -48,5 +49,14 @@ describe('retryingPool (CHAT-03)', () => {
     const connect = vi.spyOn(pool, 'connect').mockImplementation(() => undefined);
     retryingPool(pool, logger).connect(callback);
     expect(connect).toHaveBeenCalledWith(callback);
+  });
+
+  it('reads the query of the app pool, read-only guard included, without breaking the Proxy (crons, 06/12)', async () => {
+    // createDbClient replaces `query` for the read-only views (L07-19); a frozen property made every `get` on the
+    // worker's Proxy throw, and Graphile's cron restarted forever without reading a sale.
+    const client = createDbClient('postgres://nobody@127.0.0.1:1/none');
+    const wrapped = retryingPool(client.pool, logger);
+    expect(Reflect.get(wrapped, 'query')).toBeTypeOf('function');
+    await client.close();
   });
 });
