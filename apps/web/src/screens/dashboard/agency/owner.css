@@ -314,6 +314,34 @@
   gap: var(--nv-space-4);
   align-items: start;
 }
+/* A card that stays away leaves no hole (Design 06/12): with nothing waiting, the month takes the whole width; without
+   « Où vont les… », the creators and the kinds take it. */
+@media (min-width: 1025px) {
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty) {
+    grid-template-areas:
+      'figs figs figs'
+      'month month month'
+      'creators creators split'
+      'kinds kinds split'
+      'agent agent agent';
+  }
+  .ovw-grid:not(:has(> [data-area='split'])) {
+    grid-template-areas:
+      'figs figs figs'
+      'month month todo'
+      'creators creators creators'
+      'kinds kinds kinds'
+      'agent agent agent';
+  }
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty):not(:has(> [data-area='split'])) {
+    grid-template-areas:
+      'figs figs figs'
+      'month month month'
+      'creators creators creators'
+      'kinds kinds kinds'
+      'agent agent agent';
+  }
+}
 .ovw-figs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -529,7 +557,7 @@
   text-align: right;
   color: var(--nv-ink-muted);
 }
-.ovw-todo:not(:has(.own-todo__body > *)) {
+.ovw-todo:has(.own-todo__body:empty) {
   display: none;
 }
 .ovw-period {
