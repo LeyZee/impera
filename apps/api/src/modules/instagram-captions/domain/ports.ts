@@ -1,4 +1,4 @@
-import type { CreatorId, NewCreatorDecision } from '@impera/contracts';
+import type { CreatorId, EngagementMechanic, NewCreatorDecision } from '@impera/contracts';
 
 import type { WrittenCaption } from './proposals';
 
@@ -28,6 +28,8 @@ export interface CaptionRequest {
   readonly mediaDescription: string;
   readonly durationS: number | null;
   readonly sentence: string | null;
+  /** The engagement mechanic of each caption, chosen by the code (ADR 0188 § 2). */
+  readonly mechanics: readonly EngagementMechanic[];
   /** « D'autres idées »: the hints she touched, in her screen's words, her own line, and the captions she already read. */
   readonly otherIdeas?: {
     readonly hints: readonly string[];
@@ -49,6 +51,27 @@ export interface CaptionAsking {
   asked(creatorId: CreatorId, subject: string, now: Date): Promise<boolean>;
 }
 
+/**
+ * The mechanics proposed for her Reels (ADR 0188 § 2), the rotation's memory: what was proposed for a post, the most
+ * recent post first. Written once a card is asked, never a text.
+ */
+export interface MechanicsMemory {
+  recent(creatorId: CreatorId, limit: number): Promise<readonly (readonly EngagementMechanic[])[]>;
+  record(
+    creatorId: CreatorId,
+    subject: string,
+    mechanics: readonly EngagementMechanic[],
+    at: Date,
+  ): Promise<void>;
+}
+
+/** How the next mechanics are picked: the agency's charm setting and the server's randomness. */
+export interface MechanicsChoice {
+  readonly memory: MechanicsMemory;
+  readonly charmEvery: number;
+  readonly random: () => number;
+}
+
 export interface ProposeDeps {
   /** The live drops that hold this medium, described; empty while it is not. */
   readonly drops: (creatorId: string, mediaAssetId: string) => Promise<readonly DescribedReel[]>;
@@ -58,6 +81,7 @@ export interface ProposeDeps {
   readonly examples: (creatorId: string) => Promise<readonly string[]>;
   readonly writer: CaptionWriter;
   readonly asking: CaptionAsking;
+  readonly mechanics: MechanicsChoice;
 }
 
 export interface OtherCaptionsDeps {
@@ -66,4 +90,5 @@ export interface OtherCaptionsDeps {
   readonly persona: ProposeDeps['persona'];
   readonly examples: ProposeDeps['examples'];
   readonly writer: CaptionWriter;
+  readonly mechanics: MechanicsChoice;
 }

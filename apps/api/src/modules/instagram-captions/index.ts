@@ -1,11 +1,12 @@
 /** Public entry point of the `instagram-captions` module (INS-05 lot b, ADR 0164 § 9). Other modules import this file only. */
-import type { DecisionAnswer } from '@impera/contracts';
+import { CHARM_EVERY_BOUNDS, type DecisionAnswer } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { LlmGateway } from '@impera/llm';
 
 import { otherCaptions, type OtherCaptionsAsk } from './application/other-ideas';
 import { proposeCaptions, type ProposeOutcome } from './application/propose';
-import type { CaptionAsking, CaptionPersona, DescribedReel } from './domain/ports';
+import type { CaptionAsking, CaptionPersona, DescribedReel, MechanicsChoice } from './domain/ports';
+import { createMechanicsMemory } from './infra/db/mechanics';
 import { enqueueCaptions } from './infra/db/queue';
 import { createGatewayCaptionWriter } from './infra/gateway-writer';
 
@@ -28,6 +29,8 @@ export interface InstagramCaptionsDeps {
   readonly asking: CaptionAsking;
   /** Tests only: another clock than the server's. */
   readonly clock?: () => Date;
+  /** Tests only: a fixed randomness for the rotation of the mechanics (ADR 0188 § 2). */
+  readonly random?: () => number;
 }
 
 export interface InstagramCaptionsModule {
@@ -48,17 +51,32 @@ export interface InstagramCaptionsModule {
 export function createInstagramCaptionsModule(deps: InstagramCaptionsDeps): InstagramCaptionsModule {
   const clock = deps.clock ?? (() => new Date());
   const writer = createGatewayCaptionWriter(deps.gateway);
+  const mechanics: MechanicsChoice = {
+    memory: createMechanicsMemory(deps.db),
+    charmEvery: CHARM_EVERY_BOUNDS.default,
+    random: deps.random ?? Math.random,
+  };
   return {
     name: 'instagram-captions',
     described: (creatorId, mediaAssetId, correlationId) =>
       enqueueCaptions(deps.db, { creatorId, mediaAssetId, correlationId }, null),
     otherIdeas: (ask) =>
-      otherCaptions({ reel: deps.reel, persona: deps.persona, examples: deps.examples, writer }, ask),
+      otherCaptions(
+        { reel: deps.reel, persona: deps.persona, examples: deps.examples, writer, mechanics },
+        ask,
+      ),
     jobs: {
       propose: async (creatorId, mediaAssetId, correlationId) => {
         const now = clock();
         const outcome = await proposeCaptions(
-          { drops: deps.drops, persona: deps.persona, examples: deps.examples, writer, asking: deps.asking },
+          {
+            drops: deps.drops,
+            persona: deps.persona,
+            examples: deps.examples,
+            writer,
+            asking: deps.asking,
+            mechanics,
+          },
           creatorId,
           mediaAssetId,
           now,

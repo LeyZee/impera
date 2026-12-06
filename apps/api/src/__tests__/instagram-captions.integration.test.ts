@@ -6,12 +6,14 @@ import {
   err,
   JOB_PAYLOADS,
   MediaAssetIdSchema,
+  mechanicAsks,
   newId,
   ok,
   OtherIdeasSchema,
   type CaptionProposals,
   type CreatorId,
   type DropMediaDescription,
+  type EngagementMechanic,
 } from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
@@ -51,22 +53,35 @@ const DESCRIBED: DropMediaDescription = {
   flags: [],
 };
 
-const THREE: CaptionProposals = {
-  captions: [
-    { style: 'question', text: 'Team lever de soleil ou team grasse mat ?' },
-    { style: 'teasing', text: 'Devine où je me suis réveillée ce matin' },
-    { style: 'funny', text: 'Mon café a refroidi trois fois pendant ce Reel' },
-  ],
-};
+/** What the fake voice writes, before it fits each text to the mechanic the code gave (ADR 0188). */
+interface Draft {
+  readonly style: CaptionProposals['captions'][number]['style'];
+  readonly text: string;
+}
 
-const OTHER: CaptionProposals = {
-  captions: [
-    { style: 'short', text: 'Réveil salé' },
-    { style: 'story', text: 'J’ai mis trois réveils pour ce lever de soleil' },
-    // One she already reads: never offered again.
-    { style: 'funny', text: 'Mon café a refroidi trois fois pendant ce Reel' },
-  ],
-};
+const THREE: readonly Draft[] = [
+  { style: 'question', text: 'Team lever de soleil ou team grasse mat' },
+  { style: 'teasing', text: 'Un détail a changé depuis hier, qui l’a vu' },
+  { style: 'funny', text: 'Mon café a refroidi trois fois pendant ce Reel' },
+];
+
+const OTHER: readonly Draft[] = [
+  { style: 'short', text: 'Réveil salé ou sucré' },
+  { style: 'story', text: 'J’ai mis trois réveils pour ce lever de soleil' },
+  // One she already reads (punctuation aside): never offered again.
+  { style: 'funny', text: 'Mon café a refroidi trois fois pendant ce Reel' },
+];
+
+/** Each draft takes the mechanic the code gave, in order, with the question mark that mechanic wants or refuses. */
+function fitted(drafts: readonly Draft[], mechanics: readonly EngagementMechanic[]): CaptionProposals {
+  return {
+    captions: drafts.flatMap(({ style, text }, index) => {
+      const mechanic = mechanics[index];
+      if (mechanic === undefined) return [];
+      return [{ style, mechanic, text: mechanicAsks(mechanic) ? `${text} ?` : text }];
+    }),
+  };
+}
 
 /**
  * The captions proposed for a Reel she dropped (ADR 0164 § 9) through the real app: a medium described, the job, the
@@ -80,7 +95,8 @@ describe('the captions proposed for her Reels (ADR 0164 § 9)', () => {
   let noraUser = '';
   let cookie = '';
   const seen: CaptionProposalsInput[] = [];
-  const voice: { budget: boolean; other: CaptionProposals[]; gate: Promise<void> | null } = {
+  const written: CaptionProposals[] = [];
+  const voice: { budget: boolean; other: (readonly Draft[])[]; gate: Promise<void> | null } = {
     budget: false,
     other: [],
     gate: null,
@@ -90,9 +106,14 @@ describe('the captions proposed for her Reels (ADR 0164 § 9)', () => {
       seen.push(input);
       if (voice.gate !== null) await voice.gate;
       if (voice.budget) return Promise.resolve(err({ code: 'budget_reached', attempts: [] }));
+      const output = fitted(
+        input.otherIdeas === undefined ? THREE : (voice.other.shift() ?? OTHER),
+        input.mechanics,
+      );
+      written.push(output);
       return Promise.resolve(
         ok({
-          output: input.otherIdeas === undefined ? THREE : (voice.other.shift() ?? OTHER),
+          output,
           meta: { provider: 'xai', model: 'voice-test', isFallback: false, latencyMs: 1, promptHash: 'c-v1' },
         }),
       );
@@ -230,7 +251,9 @@ describe('the captions proposed for her Reels (ADR 0164 § 9)', () => {
       category: 'socials',
       otherIdeasLeft: 3,
     });
-    expect(decision?.answers.map((answer) => answer.text)).toEqual(THREE.captions.map((one) => one.text));
+    expect(decision?.answers.map((answer) => answer.text)).toEqual(
+      written[0]?.captions.map((one) => one.text),
+    );
     const answered = await server.inject({
       method: 'POST',
       url: `/v1/creator-space/decisions/${decision?.id ?? ''}/answer`,
@@ -272,25 +295,29 @@ describe('the captions proposed for her Reels (ADR 0164 § 9)', () => {
     expect(first.statusCode).toBe(200);
     const renewed = OtherIdeasSchema.parse(first.json()).decision;
     expect(renewed.otherIdeasLeft).toBe(2);
-    expect(renewed.answers.map((answer) => [answer.key, answer.text])).toEqual([
-      ['short', 'Réveil salé'],
-      ['story', 'J’ai mis trois réveils pour ce lever de soleil'],
-    ]);
+    // The third is one she already reads, punctuation aside: never offered again.
+    expect(renewed.answers.map((answer) => [answer.key, answer.text])).toEqual(
+      written
+        .at(-1)
+        ?.captions.slice(0, 2)
+        .map((one) => [one.style, one.text]),
+    );
+    expect(renewed.answers.map((answer) => answer.key)).toEqual(['short', 'story']);
     expect(seen.at(-1)).toMatchObject({
       mediaDescription: DESCRIBED.detailed,
       otherIdeas: {
         hints: ['Plus courte', 'Parle du décor'],
         note: 'Parle du café',
-        seen: THREE.captions.map((one) => one.text),
+        seen: decision?.answers.map((answer) => answer.text),
       },
     });
     expect((await hers()).find((one) => one.id === decision?.id)).toEqual(renewed);
 
     // Only what she already reads comes back: nothing to offer, her request stays.
     expect((await ask({ hints: ['funnier'], note: '' })).statusCode).toBe(503);
-    voice.other = [2, 3].map((round) => ({
-      captions: OTHER.captions.map(({ style, text }) => ({ style, text: `${text} (${String(round)})` })),
-    }));
+    voice.other = [2, 3].map((round) =>
+      OTHER.map(({ style, text }) => ({ style, text: `${text} (${String(round)})` })),
+    );
     expect((await ask({ hints: ['funnier'], note: '' })).statusCode).toBe(200);
     expect((await ask({ hints: ['funnier'], note: '' })).statusCode).toBe(200);
     const calls = seen.length;

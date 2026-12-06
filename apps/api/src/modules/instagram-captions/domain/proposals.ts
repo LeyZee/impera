@@ -4,8 +4,11 @@ import {
   CAPTION_STYLE_LABELS,
   CaptionHintSchema,
   DECISION_OTHER_IDEAS_MAX,
+  mechanicFaults,
   type CaptionStyle,
   type DecisionAnswer,
+  type EngagementMechanic,
+  type MechanicFault,
   type NewCreatorDecision,
 } from '@impera/contracts';
 import { z } from 'zod';
@@ -13,18 +16,22 @@ import { z } from 'zod';
 import { captionFaults, type CaptionFault } from './caption-guard';
 import { CaptionHintUnknown } from './errors';
 
-/** A caption as the model wrote it: its style and its text. */
+/** A caption as the model wrote it: its style, the engagement mechanic it carries (ADR 0188) and its text. */
 export interface WrittenCaption {
   readonly style: CaptionStyle;
+  readonly mechanic: EngagementMechanic;
   readonly text: string;
 }
 
 /** What the guard and the code keep of what the model wrote. */
 export interface KeptCaptions {
-  /** The captions that pass, each style and each text once, in the order written; `CAPTION_PROPOSALS` at most. */
+  /**
+   * The captions that pass, each style, each mechanic and each text once, in the order written; `CAPTION_PROPOSALS` at
+   * most.
+   */
   readonly kept: readonly WrittenCaption[];
   /** What refused the others: rule names only, for the one rewrite and the audit, never a text. */
-  readonly refusedBy: readonly CaptionFault[];
+  readonly refusedBy: readonly CaptionRefusal[];
 }
 
 const folded = (text: string): string =>
@@ -35,21 +42,34 @@ const folded = (text: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-/** Reads what the model wrote: a caption the guard refuses, a style or a text given twice, are left out. */
-export function keepCaptions(written: readonly WrittenCaption[]): KeptCaptions {
+/** A rule that refused a caption: the guard of the caption, its mechanic's, or a mechanic the code did not give. */
+type CaptionRefusal = CaptionFault | MechanicFault | 'mechanic_not_given';
+
+/**
+ * Reads what the model wrote against the mechanics the code gave (ADR 0188): a caption the guards refuse, a mechanic
+ * not given, a style, a mechanic or a text given twice, are left out.
+ */
+export function keepCaptions(
+  written: readonly WrittenCaption[],
+  given: readonly EngagementMechanic[],
+): KeptCaptions {
   const kept: WrittenCaption[] = [];
-  const refusedBy = new Set<CaptionFault>();
+  const refusedBy = new Set<CaptionRefusal>();
   const styles = new Set<CaptionStyle>();
+  const mechanics = new Set<EngagementMechanic>();
   const texts = new Set<string>();
   for (const caption of written) {
     const text = caption.text.trim();
-    const faults = captionFaults(text);
+    const faults: CaptionRefusal[] = [...captionFaults(text), ...mechanicFaults(text, caption.mechanic)];
+    if (!given.includes(caption.mechanic)) faults.push('mechanic_not_given');
     for (const fault of faults) refusedBy.add(fault);
-    if (faults.length > 0 || styles.has(caption.style) || texts.has(folded(text))) continue;
+    if (faults.length > 0) continue;
+    if (styles.has(caption.style) || mechanics.has(caption.mechanic) || texts.has(folded(text))) continue;
     if (kept.length === CAPTION_PROPOSALS) break;
     styles.add(caption.style);
+    mechanics.add(caption.mechanic);
     texts.add(folded(text));
-    kept.push({ style: caption.style, text });
+    kept.push({ style: caption.style, mechanic: caption.mechanic, text });
   }
   return { kept, refusedBy: [...refusedBy] };
 }
