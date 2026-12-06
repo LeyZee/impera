@@ -69,6 +69,7 @@ export * from './media';
 export * from './money';
 export * from './normalise';
 export * from './objections';
+export * from './inbox';
 export * from './notifications';
 export * from './pasted-secret';
 export * from './pay-periods';

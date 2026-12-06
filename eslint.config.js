@@ -77,6 +77,8 @@ const MODULE_DEPENDENCIES = {
   // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
   // plugs (`PublicationsSource`), so it imports no module.
   publications: [],
+  // ADR 0188: « À toi », the one inbox. Lot 1 keeps the lines each account put aside; a leaf.
+  inbox: [],
 };
 
 const moduleNames = Object.keys(MODULE_DEPENDENCIES);
