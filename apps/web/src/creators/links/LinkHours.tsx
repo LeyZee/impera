@@ -15,8 +15,9 @@ import {
 } from './hours';
 import { PLACEMENT_LABELS, sameWords } from './model';
 
-import { CountUp, useFloatingTip } from '@/screens/dashboard/parts';
+import { CountUp } from '@/screens/dashboard/parts';
 import { Columns, Spark } from '@/shell/figures/figures';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { Empty, Failure } from '@/shell/states';
 
 import './links.css';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aroundPlacement, besidePlacement, markerPlacement } from './parts';
+import { aroundPlacement, besidePlacement, markerPlacement } from './tip';
 
 const phone = { width: 390, height: 844 };
 const tip = { width: 180, height: 110 };

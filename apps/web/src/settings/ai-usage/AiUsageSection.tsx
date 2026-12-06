@@ -44,8 +44,9 @@ import '@/screens/dashboard/agency/agency.css';
 import './ai-usage.css';
 
 import { OTHER } from '@/screens/dashboard/agency/view';
-import { CountUp, Section, useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
+import { CountUp, Section } from '@/screens/dashboard/parts';
 import { Columns, Donut } from '@/shell/figures/figures';
+import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /*

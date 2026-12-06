@@ -39,8 +39,9 @@ import { Medal } from '@/rewards/Medal';
 import { tierMedals } from '@/rewards/metals';
 import { cityOf, dayNumber, longDay } from '@/scheduling/time';
 import { sharesOf } from '@/screens/dashboard/agency/view';
-import { Chevron, CountUp, useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
+import { Chevron, CountUp } from '@/screens/dashboard/parts';
 import { Donut, useLit } from '@/shell/figures/figures';
+import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { Panel } from '@/shell/layout';
 
 /*

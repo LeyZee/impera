@@ -11,7 +11,7 @@ import { useNavigate } from '@tanstack/react-router';
 import type { JSX, ReactNode } from 'react';
 
 import { FunnelPanel, type FunnelLabel } from '../Funnel';
-import { CountUp, Section, type FloatingTip } from '../parts';
+import { CountUp, Section } from '../parts';
 
 import { Comparable, Ring } from './AgencyInsights';
 import { NotYours, useAgencySteering } from './api';
@@ -20,6 +20,7 @@ import { euros, exactEuros, frNumber, shareOf, shortDay, shortEuros, type Slice 
 import './steering.css';
 
 import { Columns, Donut, Meter } from '@/shell/figures/figures';
+import { type FloatingTip } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /*

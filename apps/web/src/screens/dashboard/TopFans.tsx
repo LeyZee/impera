@@ -2,9 +2,10 @@ import type { JSX } from 'react';
 
 import { eur } from './logic';
 import type { Fan } from './model';
-import { Chevron, type FloatingTip } from './parts';
+import { Chevron } from './parts';
 
 import { initialOf } from '@/lib/utils';
+import { type FloatingTip } from '@/shell/figures/tip';
 
 /**
  * Level 3: the best fans by what they spent, split agent / chatters. Each one opens his conversation in Suivi when the

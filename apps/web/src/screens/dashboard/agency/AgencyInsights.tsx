@@ -13,7 +13,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import { CountUp, Section, type FloatingTip } from '../parts';
+import { CountUp, Section } from '../parts';
 
 import { ObjectivesCard, objectivesSub } from './Objectives';
 import { PeriodBar } from './PeriodBar';
@@ -76,6 +76,7 @@ import './agency.css';
 import { initialOf } from '@/lib/utils';
 import { Select, type SelectOption } from '@/shell/Select';
 import { Columns, Donut, Spark } from '@/shell/figures/figures';
+import { type FloatingTip } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /*

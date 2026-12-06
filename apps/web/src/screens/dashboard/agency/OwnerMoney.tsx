@@ -9,13 +9,13 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import type { FloatingTip } from '../parts';
-
 import { firstDrawn } from './AgencyInsights';
 import { objectiveEuros, wholeEuros } from './Objectives';
 import { cumulative, type MoneyThird, type Pace } from './owner';
 import { comparable, shortDate } from './period';
 import { dayLabel, euros, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
+
+import type { FloatingTip } from '@/shell/figures/tip';
 
 /*
  * « L'argent » on the owner's Dashboard (maquette du 27/11, D1 and D2 of the audit): one figure, the period's revenue,

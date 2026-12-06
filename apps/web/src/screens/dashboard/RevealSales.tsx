@@ -2,9 +2,10 @@ import type { JSX } from 'react';
 
 import { eur } from './logic';
 import type { RevealSales, RevealSeller } from './model';
-import { CountUp, type FloatingTip } from './parts';
+import { CountUp } from './parts';
 
 import { initialOf } from '@/lib/utils';
+import { type FloatingTip } from '@/shell/figures/tip';
 
 const formatEur = (value: number): string => eur(value);
 

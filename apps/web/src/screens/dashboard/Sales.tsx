@@ -8,11 +8,15 @@ import {
 } from '@impera/design-system';
 import { useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
-import { changePercent, chartTip, eur, leverView, sharePercent, signed, trendSeries } from './logic';
+import { changePercent, chartTip, eur, leverView, sharePercent, signed } from './logic';
 import { PERIODS, type Lever, type Period, type Sales, type SalesSeries } from './model';
-import { CountUp, type FloatingTip } from './parts';
+import { CountUp } from './parts';
 
 import { Ring } from '@/shell/figures/figures';
+import { type FloatingTip } from '@/shell/figures/tip';
+
+/** Lyah's colour on every chart (audit des graphiques, 06/12): her violet, never the neon of an action. */
+const LYAH = 'var(--nv-agent)';
 
 const SUB: Record<Period, string> = {
   day: 'cumulé depuis minuit, Lyah hier en pointillés',
@@ -136,14 +140,14 @@ export function SalesPanel({
               ],
             })}
           >
-            <Ring share={share / 100} label={`${String(share)} % vendu par Lyah`}>
+            <Ring share={share / 100} label={`${String(share)} % vendu par Lyah`} colour={LYAH}>
               <CountUp value={share} format={formatPercent} />
-              <span className="nv-ring__sub">agent</span>
+              <span className="nv-ring__sub">Lyah</span>
             </Ring>
             <div className="nv-legend">
               <span className="nv-legend__item">
-                <i className="nv-legend__key" />
-                Agent <b>{eur(sales.agent)}</b>
+                <i className="nv-legend__key" style={{ '--_c': LYAH }} />
+                Lyah <b>{eur(sales.agent)}</b>
               </span>
               <span className="nv-legend__item">
                 <i className="nv-legend__key" style={{ '--_c': 'var(--nv-sale)' }} />
@@ -159,8 +163,8 @@ export function SalesPanel({
         <SalesChart key={period} period={period} series={sales.series} />
       </div>
       <div className="db-levers">
-        {sales.levers.map((lever, k) => (
-          <LeverCard key={lever.id} lever={lever} seed={k} tip={tip} />
+        {sales.levers.map((lever) => (
+          <LeverCard key={lever.id} lever={lever} tip={tip} />
         ))}
       </div>
     </div>
@@ -217,13 +221,20 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
   return (
     <div
       className={`nv-chart db-chart${at === null ? '' : ' is-hovering'}`}
+      style={{ '--_c': LYAH }}
       ref={box}
+      // The mouse reads the day it passes over; a finger reads the one it touches or slides to, and the reading stays
+      // once it lifts (audit des graphiques, 06/12: a tap alone showed nothing).
       onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setHover(nearestIndex(event.clientX - rect.left - CHART.left, count, plotWidth));
       }}
-      onPointerLeave={() => {
-        setHover(null);
+      onPointerDown={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        setHover(nearestIndex(event.clientX - rect.left - CHART.left, count, plotWidth));
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setHover(null);
       }}
     >
       {width === 0 ? null : (
@@ -267,14 +278,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
             {end === undefined || period !== 'day' ? null : (
               <>
                 <circle className="nv-chart__end" cx={end.x} cy={end.y} r={5} />
-                <circle
-                  cx={end.x}
-                  cy={end.y}
-                  r={4}
-                  fill="var(--nv-neon)"
-                  stroke="var(--nv-void)"
-                  strokeWidth={2}
-                />
+                <circle cx={end.x} cy={end.y} r={4} fill={LYAH} stroke="var(--nv-void)" strokeWidth={2} />
               </>
             )}
             {at?.a === undefined || at.c === undefined ? null : (
@@ -302,7 +306,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
           }}
         >
           <span className="nv-chart__tip-l">{at.tip.title}</span>
-          <span className="nv-chart__tip-k">Agent</span>
+          <span className="nv-chart__tip-k">Lyah</span>
           <b className="nv-chart__tip-n">{at.tip.agent}</b>
           <span className="nv-chart__tip-k" style={{ '--_c': 'var(--nv-sale)' }}>
             Chatteurs
@@ -315,18 +319,12 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
   );
 }
 
-/** One corpus lever as a `nv-stat`: its value, its evolution, and the real trend of the period. */
-function LeverCard({ lever, seed, tip }: { lever: Lever; seed: number; tip: FloatingTip }): JSX.Element {
+/**
+ * One corpus lever as a `nv-stat`: its value, its change against the period before, and that period's figure. Two
+ * points only, so no curve: a line between them would be drawn, not read (audit des graphiques, 06/12).
+ */
+function LeverCard({ lever, tip }: { lever: Lever; tip: FloatingTip }): JSX.Element {
   const view = leverView(lever);
-  const color = view.better ? 'var(--nv-success)' : 'var(--nv-warning)';
-  const trend = trendSeries(lever.previous, lever.current, seed);
-  const low = Math.min(...trend);
-  const high = Math.max(...trend);
-  const points = chartPoints(
-    trend,
-    { width: 300, height: 56, padTop: 8 },
-    { min: low - (high - low) * 0.6, max: high },
-  );
   const [title, text] = lever.tip;
   return (
     <div className="nv-stat nv-plate db-lever" tabIndex={0} {...tip.bind({ title, text })}>
@@ -336,18 +334,7 @@ function LeverCard({ lever, seed, tip }: { lever: Lever; seed: number; tip: Floa
         {view.unit === '' ? null : <small>{view.unit}</small>}
         <span className={`nv-delta nv-delta--${view.better ? 'better' : 'worse'}`}>{view.delta}</span>
       </span>
-      <svg className="nv-stat__spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true">
-        <path d={areaPath(points, 56)} fill={color} fillOpacity={0.12} />
-        <path
-          className="nv-draw"
-          pathLength={1}
-          d={linePath(points)}
-          fill="none"
-          stroke={color}
-          strokeWidth={2}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+      <span className="db-lever__before nv-num">avant : {view.before}</span>
     </div>
   );
 }

@@ -172,15 +172,22 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
       ref={box}
       tabIndex={0}
       aria-label="Note de désir au fil de ses messages. Les flèches passent d’un point à l’autre."
+      // The mouse reads the day it passes over; a finger reads the one it touches or slides to, and the reading stays
+      // once it lifts (audit des graphiques, 06/12: a tap alone showed nothing).
       onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setHover(nearestIndex(event.clientX - rect.left - CHART.left, at.length, plotWidth));
       }}
-      onPointerLeave={() => {
-        setHover(null);
+      onPointerDown={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        setHover(nearestIndex(event.clientX - rect.left - CHART.left, at.length, plotWidth));
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setHover(null);
       }}
       onFocus={() => {
-        setHover(last);
+        // A tap focuses after its pointerdown: keep the point it touched.
+        setHover((current) => current ?? last);
       }}
       onBlur={() => {
         setHover(null);

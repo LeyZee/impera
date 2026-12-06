@@ -12,8 +12,9 @@ import { ForecastChart, daysBetween, type CurveDay } from './ForecastChart';
 import { countText, eurText } from './view';
 
 import { OTHER, SERIES } from '@/screens/dashboard/agency/view';
-import { CountUp, type FloatingTip } from '@/screens/dashboard/parts';
+import { CountUp } from '@/screens/dashboard/parts';
 import { Donut, useLit } from '@/shell/figures/figures';
+import type { FloatingTip } from '@/shell/figures/tip';
 
 /*
  * The forecast (ADR 0091 § 8): what the AI will cost this month and next, for the owner's cash flow. Every figure is
