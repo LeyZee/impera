@@ -1,12 +1,35 @@
-import { JOB_PAYLOADS, ScriptStructureIdSchema, asPersonaV2 } from '@impera/contracts';
+import {
+  JOB_PAYLOADS,
+  LanguageSchema,
+  PlatformAccountIdSchema,
+  ScriptStructureIdSchema,
+  asPersonaV2,
+  type CreatorId,
+} from '@impera/contracts';
 
 import { defineTask } from '../jobs';
+import {
+  fanScriptStock,
+  playableFamiliesIn,
+  playableScripts,
+  scriptMeetsWish,
+  touchesTerm,
+  wishItemsKept,
+  wishKeyOf,
+  type AgentScriptView,
+} from '../modules/agent';
 import { PlatformReadUnavailable, salesFeedTimeZone, type ConnectorsModule } from '../modules/connectors';
 import type { ContentDropsModule } from '../modules/content-drops';
-import { scriptRunsForTeam } from '../modules/conversations';
+import { scriptBuyersForJob, scriptRunsForTeam, wishFansForTeam } from '../modules/conversations';
 import type { PersonaModule } from '../modules/persona';
-import { createScriptsModule, type ScriptsModule } from '../modules/scripts';
+import {
+  createFanWishRoutes,
+  createScriptsModule,
+  fanWishesBoard,
+  type ScriptsModule,
+} from '../modules/scripts';
 
+import { agentScriptViewOf } from './agent-scripts';
 import type { Routes, Shared, TasksOf } from './shared';
 
 type AskedScriptRow = Awaited<ReturnType<ContentDropsModule['scriptRequests']['last']>>;
@@ -33,6 +56,50 @@ export function wireScripts(
     readonly now?: () => Date;
   },
 ): WiredScripts {
+  /**
+   * Her stock (ADR 0128 § 15): for each active buyer, the families of her playable scripts on his account in his
+   * language still new to him; her playable families in the languages she speaks on all her accounts. Counts only,
+   * never a fan. `null` (nothing counted, nothing asked) while no account of hers is linked or none of her scripts is
+   * synchronised yet: an empty catalogue there says nothing of her stock.
+   */
+  const stockOf = async (
+    creatorId: CreatorId,
+    { floor, activeDays }: { readonly floor: number; readonly activeDays: number | null },
+    now: Date,
+  ) => {
+    // No days typed by the owner: no buyer is active (rule 8 bis), only her playable scripts are counted.
+    const since = new Date(now.getTime() - (activeDays ?? 0) * 86_400_000);
+    const { accounts, buyers: found } = await scriptBuyersForJob(shared.db, creatorId, since);
+    const buyers = activeDays === null ? [] : found;
+    const catalogues = new Map<string, AgentScriptView[]>();
+    let synchronised = 0;
+    for (const account of accounts) {
+      const scripts = await module.forJobs.accountScripts(creatorId, PlatformAccountIdSchema.parse(account));
+      synchronised += scripts.length;
+      catalogues.set(
+        account,
+        scripts.flatMap((script) => agentScriptViewOf(script) ?? []),
+      );
+    }
+    if (synchronised === 0) return null;
+    // Her languages, in her order (ADR 0168); none known (no active persona): her scripts in any language count.
+    const active = await deps.persona.versions.active(creatorId);
+    const spoken = active === null ? [] : asPersonaV2(active.persona).sheet.identity.spoken_languages;
+    const short = buyers.filter((buyer) => {
+      const language = LanguageSchema.safeParse(buyer.language);
+      // A buyer of no known language is counted in her first language (French without one), as the agent answers him.
+      const stock = fanScriptStock(catalogues.get(buyer.platformAccountId) ?? [], {
+        played: new Set(buyer.played),
+        language: language.success ? language.data : (spoken[0] ?? 'french'),
+      });
+      return stock < floor;
+    }).length;
+    return {
+      active: buyers.length,
+      short,
+      playable: playableFamiliesIn([...catalogues.values()].flat(), spoken),
+    };
+  };
   const asked = (last: AskedScriptRow | null) =>
     last === null ? null : { ...last, structureId: ScriptStructureIdSchema.parse(last.structureId) };
   const module = createScriptsModule({
@@ -45,9 +112,11 @@ export function wireScripts(
       // Her strict rules, wherever the format keeps them (ADR 0079 § 4).
       return active === null ? null : asPersonaV2(active.persona).agent.rules;
     },
+    stockOf,
     requests: {
       ask: (request) => deps.contentDrops.scriptRequests.ask(request),
       last: async (creatorId) => asked(await deps.contentDrops.scriptRequests.last(creatorId)),
+      awaiting: (creatorId) => deps.contentDrops.scriptRequests.awaiting(creatorId),
       lastFor: async (creatorId, userId) =>
         asked(await deps.contentDrops.scriptRequests.lastFor(creatorId, userId)),
     },
@@ -68,6 +137,43 @@ export function wireScripts(
     },
   });
   const now = deps.now ?? (() => new Date());
+  /**
+   * « Envies des fans » (Charles, 04/12/2026): her paying fans' card envies, forbidden themes left out, against her
+   * playable scripts on all her accounts, read with the agent's words; her persona's limits refuse an envie as they
+   * refuse a stage. Read under her RLS by her owner or an active manager of her list; `null` for anyone else.
+   */
+  const fanWishRoutes = createFanWishRoutes(
+    (creatorId, userId, at) =>
+      fanWishesBoard(
+        async () => {
+          const setting = await deps.persona.creators.fanWishes(creatorId);
+          if (setting === null) return null;
+          const read = await wishFansForTeam(shared.db, creatorId, userId, at);
+          if (read === null) return null;
+          const catalogue: AgentScriptView[] = [];
+          for (const account of read.accounts) {
+            const scripts = await module.forJobs.accountScripts(
+              creatorId,
+              PlatformAccountIdSchema.parse(account),
+            );
+            catalogue.push(...scripts.flatMap((script) => agentScriptViewOf(script) ?? []));
+          }
+          const active = await deps.persona.versions.active(creatorId);
+          const rules = active === null ? null : asPersonaV2(active.persona).agent.rules;
+          const terms = rules === null ? [] : [...rules.never_do, ...rules.never_show, ...rules.disgusts];
+          return {
+            setting,
+            fans: read.fans.map((fan) => ({ ...fan, ...wishItemsKept(fan) })),
+            scripts: playableScripts(catalogue).map((script) => ({ ...script, ref: script.scriptRef })),
+            refuses: (item) => terms.some((term) => touchesTerm(item, term)),
+            reading: { keyOf: wishKeyOf, meets: scriptMeetsWish },
+          };
+        },
+        creatorId,
+        at,
+      ),
+    shared.requireRole,
+  );
   return {
     module,
     tasks: {
@@ -100,6 +206,6 @@ export function wireScripts(
         },
       ),
     },
-    routes: [module.routes, module.platformScriptRoutes, module.preparedScriptRoutes],
+    routes: [module.routes, module.platformScriptRoutes, module.preparedScriptRoutes, fanWishRoutes],
   };
 }

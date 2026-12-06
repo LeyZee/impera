@@ -58,6 +58,8 @@ const member = (patch: Record<string, unknown>): TeamMember =>
     ...patch,
   });
 
+/** He took his post two minutes early: « en poste » (EQ-12). */
+const NIGHT_CHECK_IN: string | null = '2026-10-27T21:58:00Z';
 const night = {
   id: NIGHT,
   creatorId: NORA,
@@ -67,8 +69,10 @@ const night = {
   endsAt: '2026-10-28T04:00:00Z',
   templateId: TEMPLATE,
   stoppedAt: null,
-  checkedInAt: null,
+  checkedInAt: NIGHT_CHECK_IN,
 };
+/** The check-in the on-duty read gives for the night shift; `null` for a member who has not taken his post. */
+let onDutyCheckedIn: string | null = night.checkedInAt;
 
 const ACCOUNTS = [
   {
@@ -188,6 +192,8 @@ function serve(
     reportShifts?: unknown[];
     /** The context of a shift's report panel, by shift (EQP-02). */
     reportContext?: (shiftId: string) => unknown;
+    /** The team's weeks of availability (ADR 0171); unanswered (404) when left out. */
+    availability?: unknown;
     /** The team's calendar (CR-12) for a window; unanswered (404) when left out. */
     calendar?: (from: string, to: string) => unknown;
     write?: (method: string, path: string, body: unknown) => Reply;
@@ -228,7 +234,9 @@ function serve(
                 platformAccountId: NORA_REVEAL,
                 member: { id: THEO, displayName: 'Théo', color: '#c2410c' },
                 shiftId: NIGHT,
+                startsAt: night.startsAt,
                 endsAt: night.endsAt,
+                checkedInAt: onDutyCheckedIn,
               },
             ],
           },
@@ -267,6 +275,8 @@ function serve(
           },
         };
       else if (path === '/v1/scheduling/settings') reply = { status: 200, body: settingsOf() };
+      else if (path === '/v1/scheduling/availability' && routes.availability !== undefined)
+        reply = { status: 200, body: routes.availability };
       else if (routes.reportContext !== undefined && /^\/v1\/scheduling\/shifts\/[^/]+\/report$/u.test(path))
         reply = { status: 200, body: routes.reportContext(path.split('/')[4] ?? '') };
       else reply = { status: 404 };
@@ -387,6 +397,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   reader.zone = 'Europe/Paris';
+  onDutyCheckedIn = night.checkedInAt;
 });
 
 afterEach(() => {
@@ -421,6 +432,42 @@ describe('Équipe › Planning', () => {
     expect(screen.getByText('1 shift · 6 h')).toBeTruthy();
   });
 
+  it('says a planned member who has not taken his post, and since when, never « en poste » (recette MAN-02)', async () => {
+    onDutyCheckedIn = null;
+    serve({ planning: planning([], [{ ...night, checkedInAt: null }]) });
+    renderPage();
+    const chip = await screen.findByRole(
+      'button',
+      { name: /^Théo, 23\sh – 5\sh, jusqu’au lendemain, prévu, pas encore en poste depuis 2\sh$/u },
+      { timeout: 4_000 },
+    );
+    expect(chip.textContent).toContain('Pas en poste');
+    const duty = screen.getByRole('region', { name: 'En poste maintenant' });
+    expect(duty.textContent).toMatch(/ThéoNora Vidalprévu, pas encore en poste depuis 2\sh/u);
+    expect(duty.textContent).not.toContain('jusqu’à');
+  });
+
+  it('lets a manager who holds the shift take his post from its sheet, never « pas là » for lack of a button (L08-A02)', async () => {
+    onDutyCheckedIn = null;
+    const written = serve({
+      planning: planning([], [{ ...night, checkedInAt: null }]),
+      // The reader is Théo, a manager who chats (ADR 0024).
+      members: [member({ userId: OWNER_USER, teamRole: 'manager' })],
+      write: () => ({ status: 200, body: { shiftId: NIGHT, checkedInAt: new Date().toISOString() } }),
+    });
+    renderPage();
+    const [chip] = await screen.findAllByRole('button', { name: /^Théo, 23\sh – 5\sh/u }, { timeout: 4_000 });
+    if (chip === undefined) throw new Error('his shift expected');
+    fireEvent.click(chip);
+    const sheet = await screen.findByRole('dialog');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Je prends mon poste' }));
+    await waitFor(() => {
+      expect(written).toContainEqual(
+        expect.objectContaining({ method: 'POST', path: `/v1/scheduling/shifts/${NIGHT}/check-in` }),
+      );
+    });
+  });
+
   it('lines the agency’s créneaux up and says an empty one ahead « À pourvoir » (EQ-01)', async () => {
     serve();
     renderPage();
@@ -441,7 +488,7 @@ describe('Équipe › Planning', () => {
     fireEvent.click(
       within(cells[3] ?? row).getByRole('button', { name: /^À pourvoir : 6\sh – 12\sh, le jeudi 29/u }),
     );
-    const panel = await screen.findByRole('dialog', { name: 'Nouveau shift' });
+    const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
     expect(
       within(panel)
         .getByRole('radio', { name: /^6\sh – 12\sh$/u })
@@ -451,6 +498,39 @@ describe('Équipe › Planning', () => {
     if (!(day instanceof HTMLInputElement)) throw new Error('no day field');
     // Written as French writes it, never by the system's date field (recette #561).
     expect(day.value).toBe('29/10/2026');
+  });
+
+  it('says who is dispo on a place to fill, the whole of it first, and their hours on a part (ADR 0171, trou 16)', async () => {
+    const week = (memberId: string, ranges: unknown[]): unknown => ({
+      memberId,
+      weekId: id(301),
+      timeZone: 'Africa/Porto-Novo',
+      ranges,
+      setAt: '2026-10-20T10:00:00.000Z',
+      setByMember: true,
+    });
+    serve({
+      members: [
+        member({}),
+        member({ id: BASILE, userId: id(72), displayName: 'Basile', firstName: 'Basile', color: null }),
+      ],
+      availability: {
+        members: [
+          week(THEO, [{ weekday: 4, startMinute: 5 * 60, endMinute: 13 * 60 }]),
+          week(BASILE, [{ weekday: 4, startMinute: 8 * 60, endMinute: 12 * 60 }]),
+        ],
+      },
+    });
+    renderPage();
+    const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
+    const morning = await within(row).findByRole('button', {
+      name: /^À pourvoir : 6\sh – 12\sh, le jeudi 29.*, 1\sdispo$/u,
+    });
+    expect(text(morning.querySelector('.sc-slot__dispos'))).toBe('1 dispo');
+    fireEvent.click(morning);
+    const panel = await screen.findByRole('dialog', { name: 'Pourvoir un shift' });
+    const chips = within(within(panel).getByRole('radiogroup', { name: 'Membre' })).getAllByRole('radio');
+    expect(chips.map((chip) => text(chip))).toEqual(['Théo dispo', 'Basile 8 h – 12 h']);
   });
 
   it('reads a créneau in the order of the day, draws a shift once and keeps the amber for the next day (GES-05)', async () => {
@@ -1441,10 +1521,13 @@ describe('Équipe › Planning', () => {
     // Léa's account first, by name: Basile alone works on her.
     expect(who().map((one) => one.textContent)).toEqual(['Basile']);
     fireEvent.click(within(accounts).getByRole('radio', { name: /^Nora Vidal/u }));
+    // Two can work on Nora: nobody chosen for the reader, never the first by the alphabet (recette 27/11, G15).
     expect(who().map((one) => [one.textContent, one.getAttribute('aria-checked')])).toEqual([
-      ['Basile', 'true'],
+      ['Basile', 'false'],
       ['Théo', 'false'],
     ]);
+    expect(text(panel)).toContain('Choisis qui travaille sur ce shift.');
+    expect(within(panel).getByRole('button', { name: 'Ajouter' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(within(panel).getByRole('radio', { name: 'Théo' }));
     // « 29/10 » is the first 29 October from today on; what is not a day keeps the panel from saving.
     const day = within(panel).getByLabelText('Jour');
@@ -1603,17 +1686,17 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     await waitFor(() => {
-      expect(text(row)).toContain('IA automatique · jour et nuit');
+      expect(text(row)).toContain('Lyah automatique · jour et nuit');
     });
     // Wednesday's night still has an hour with nobody after Théo (5 h – 6 h): the only one left to fill; the agent
     // holds the 19 others alone (ADR 0048 § 1), as the server's count does.
     expect(cornerLines()).toEqual(['1 shift · 6 h', '1 place à pourvoir']);
     expect(within(row).getAllByRole('button', { name: /^À pourvoir/u })).toHaveLength(1);
-    expect(within(row).getAllByRole('img', { name: /, l’IA seule$/u })).toHaveLength(19);
+    expect(within(row).getAllByRole('img', { name: /, Lyah seule$/u })).toHaveLength(19);
     expect(screen.getByRole('region', { name: 'Charge de la semaine' }).textContent).toContain('Théo');
     const cover = screen.getByRole('region', { name: 'Couverture des comptes de la semaine' });
     expect(text(cover)).toContain('Nora Vidal, @nora sur Reveal');
-    expect(text(cover)).toContain('IA seule 162 h');
+    expect(text(cover)).toContain('Lyah seule 162 h');
   });
 
   it('says « Aucun compte à couvrir. » when the agency has no account, never a bare title (recette EQP-12)', async () => {
@@ -1628,7 +1711,7 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     expect(cover.querySelector('ul')).toBeNull();
   });
 
-  it('never says « IA seule » on a créneau that wants two chatters: the agent stands for none (ADR 0049 § 2)', async () => {
+  it('never says « Lyah seule » on a créneau that wants two chatters: the agent stands for none (ADR 0049 § 2)', async () => {
     const base = settingsOf();
     const [version] = base.versions;
     if (version === undefined) throw new Error('no version');
@@ -1642,11 +1725,11 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     await waitFor(() => {
-      expect(text(row)).toContain('IA automatique · jour et nuit');
+      expect(text(row)).toContain('Lyah automatique · jour et nuit');
     });
     // Wednesday's hour after Théo, and two places on each noon from Wednesday to Sunday; the agent holds the rest.
     expect(cornerLines()).toEqual(['1 shift · 6 h', '11 places à pourvoir']);
-    expect(within(row).getAllByRole('img', { name: /, l’IA seule$/u })).toHaveLength(14);
+    expect(within(row).getAllByRole('img', { name: /, Lyah seule$/u })).toHaveLength(14);
   });
 
   it('leaves a créneau to fill in Copilote, the agent said in its name', async () => {
@@ -1654,12 +1737,12 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
     renderPage();
     const row = await screen.findByRole('row', { name: /Nora Vidal/u }, { timeout: 4_000 });
     await waitFor(() => {
-      expect(text(row)).toContain('IA copilote · jour et nuit');
+      expect(text(row)).toContain('Lyah copilote · jour et nuit');
     });
     expect(cornerLines()).toEqual(['1 shift · 6 h', '20 places à pourvoir']);
     const fill = within(row).getAllByRole('button', { name: /^À pourvoir/u })[0];
     expect(text(fill ?? null).length).toBeGreaterThan(0);
-    expect(fill?.getAttribute('aria-label')).toMatch(/ ; l’IA en copilote$/u);
+    expect(fill?.getAttribute('aria-label')).toMatch(/ ; Lyah en copilote$/u);
   });
 
   it('reads the week on the agency’s créneaux when they start after midnight, Sunday’s last one whole', async () => {
@@ -1675,7 +1758,7 @@ describe('Équipe › Planning, the team’s calendar (CR-12)', () => {
       ).toHaveLength(0);
     });
     expect(
-      within(row).getAllByRole('img', { name: /^20\s?h\s?–\s?2\s?h, l’IA seule$/u }).length,
+      within(row).getAllByRole('img', { name: /^20\s?h\s?–\s?2\s?h, Lyah seule$/u }).length,
     ).toBeGreaterThan(0);
   });
 

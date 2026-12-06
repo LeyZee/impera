@@ -28,6 +28,7 @@ import {
   eq,
   inArray,
   lockMemberPeriod,
+  onCreatorList,
   schema,
   sql,
   SNAPSHOT_READ,
@@ -48,6 +49,7 @@ import {
   ShiftReportExists,
   ShiftReportForbidden,
   ShiftReportInvalid,
+  ShiftIncidentForbidden,
   ShiftReportNotFound,
   ShiftReportValidated,
 } from '../domain/errors';
@@ -71,7 +73,8 @@ import {
 import { DEFAULT_SCHEDULING_SETTINGS } from '../domain/shifts';
 import { addMinutes, wallClockToInstant } from '../domain/time';
 
-import type { EnqueuePayRecalculation } from './pay-reads';
+import { enqueueIncidentNotice } from './feedback-store';
+import { platformVatRead, type EnqueuePayRecalculation } from './pay-reads';
 import { checkOf, checkSettingsIn, type ShiftSalesReader } from './report-check';
 import {
   agencyTimeZone,
@@ -82,6 +85,7 @@ import {
   pgErrorOf,
   RatedRulesRowSchema,
   reportSource,
+  sessionReminderClock,
   shiftColumns,
   StoredAccountSchema,
   toMember,
@@ -94,6 +98,7 @@ const {
   platformAccounts,
   salesFeedCursors,
   schedulingSettings,
+  shiftReportIncidentSteps,
   shiftReports,
   shifts,
   teamMembers,
@@ -104,6 +109,10 @@ const {
  * them all, so the reports a person still has to decide (a gap, a member not linked) never hide a newer one.
  */
 const CHECK_PAGE = 200;
+
+/** When its incident was first looked at: « Vu », or « Réglé » said straight away (recette L08-A01). */
+const incidentSeenAt = sql`(select min(s.said_at) from shift_report_incident_steps s where s.shift_report_id = ${shiftReports.id})`;
+const incidentResolvedAt = sql`(select s.said_at from shift_report_incident_steps s where s.shift_report_id = ${shiftReports.id} and s.step = 'resolved')`;
 
 const reportColumns = {
   id: shiftReports.id,
@@ -128,6 +137,8 @@ const reportColumns = {
   explanation: shiftReports.explanation,
   reviewCheck: shiftReports.reviewCheck,
   createdAt: shiftReports.createdAt,
+  incidentSeenAt,
+  incidentResolvedAt,
 };
 
 const ReportRowSchema = z.object({
@@ -154,6 +165,9 @@ const ReportRowSchema = z.object({
   /** Parsed by `checkOf` through `ReviewCheckSchema`, once validated. */
   reviewCheck: z.unknown(),
   createdAt: z.date(),
+  // Read through a subquery: Postgres gives the instant back as text there.
+  incidentSeenAt: z.coerce.date().nullable(),
+  incidentResolvedAt: z.coerce.date().nullable(),
 });
 
 /** A report as stored, before its check against the platform is attached (`withChecks`). */
@@ -252,6 +266,23 @@ const readerIn = async (tx: Transaction, userId: string, scope: TeamScope): Prom
   memberId: await ownMemberId(tx, userId),
 });
 
+/**
+ * The reader in one creator (Charles, 27/11/2026): an active manager is the agency for the creators of his list only
+ * (`onCreatorList`, as the feedbacks and her sales). Off her list he reads and writes as any member there: the reports
+ * of his own shifts, never a colleague's, and he reviews nothing.
+ */
+const readerInCreator = async (
+  tx: Transaction,
+  userId: string,
+  scope: TeamScope,
+  creatorId: string,
+): Promise<Reader> => {
+  const reader = await readerIn(tx, userId, scope);
+  return scope === 'agency' && !(await onCreatorList(tx, userId, creatorId))
+    ? { ...reader, scope: 'self' }
+    : reader;
+};
+
 /** The instants a period covers in the agency's zone: from its first midnight to the next period's. */
 function periodSpan(period: PayPeriod, timeZone: string): { from: Date; to: Date } {
   return {
@@ -280,7 +311,7 @@ export function createDrizzleShiftReportStore(
     const creatorId = await creatorOfUnscoped(adminDb, shiftReports, id);
     if (creatorId === null) throw new ShiftReportNotFound();
     return withTenantMember(db, creatorId, userId, async (tx, scope) =>
-      fn(tx, await readerIn(tx, userId, scope)),
+      fn(tx, await readerInCreator(tx, userId, scope, creatorId)),
     );
   }
 
@@ -331,11 +362,14 @@ export function createDrizzleShiftReportStore(
       const creatorId = await creatorOfUnscoped(adminDb, shifts, shiftId);
       if (creatorId === null) throw new ShiftNotFound();
       return withTenantMember(db, creatorId, actor, async (tx, scope) => {
-        const reader = await readerIn(tx, actor, scope);
+        const reader = await readerInCreator(tx, actor, scope, creatorId);
         const shift = await shiftOf(tx, shiftId);
         if (shift === null || shift.cancelled) throw new ShiftNotFound();
-        // A colleague asked in a swap reads the shift offered, never its report.
-        if (!isAgency(reader) && shift.memberId !== reader.memberId) throw new ShiftReportForbidden();
+        // A colleague asked in a swap reads the shift offered, never its report. A manager off her list is told
+        // nothing exists, as for a feedback there.
+        if (!isAgency(reader) && shift.memberId !== reader.memberId) {
+          throw scope === 'agency' ? new ShiftNotFound() : new ShiftReportForbidden();
+        }
         const [account] = await tx
           .select(accountColumns)
           .from(platformAccounts)
@@ -347,11 +381,17 @@ export function createDrizzleShiftReportStore(
           reports.find((one) => one.correctsId === null)?.period ??
           shiftPeriod(shift.startsAt, await agencyTimeZone(tx));
         const rules = await rulesOf(tx, shift.platformAccountId);
+        const inForce = payRulesFor(rules, period);
+        // The estimate takes the VAT pay will take (L01-16): the platform's read on the fortnight, else the rules'.
+        const read =
+          inForce === null
+            ? null
+            : (await platformVatRead(tx, shift.platformAccountId, inForce.currency, period)).vatBps;
         return {
           shift,
           account: StoredAccountSchema.parse(account),
           period,
-          rules: payRulesFor(rules, period),
+          rules: inForce === null || read === null ? inForce : { ...inForce, vatBps: read },
           reports: await withChecks(
             tx,
             reports,
@@ -368,7 +408,7 @@ export function createDrizzleShiftReportStore(
       const creatorId = await creatorOfUnscoped(adminDb, shifts, report.shiftId);
       if (creatorId === null) throw new ShiftNotFound();
       return withTenantMember(db, creatorId, actor.userId, async (tx, scope) => {
-        const reader = await readerIn(tx, actor.userId, scope);
+        const reader = await readerInCreator(tx, actor.userId, scope, creatorId);
         /** The same report sent again is given back; the same id with other values is refused. */
         const replay = async (): Promise<{
           report: StoredShiftReport;
@@ -477,6 +517,10 @@ export function createDrizzleShiftReportStore(
           { kind: 'shift_report', id: report.id },
           { period, byAgency },
         );
+        // An incident tells the owner and the managers at once, as the mini feedback's (recette L08-A01).
+        if (!correcting && report.incident !== null) {
+          await enqueueIncidentNotice(tx, { kind: 'report', id: report.id }, shift.creatorId);
+        }
         return { report: await reportAfterWrite(tx, report.id, now), created: true, reader };
       });
     },
@@ -539,6 +583,36 @@ export function createDrizzleShiftReportStore(
           { kind: 'shift_report', id },
           { version: report.version + 1 },
         );
+        // An incident said or changed on the report tells the agency, as at its making (recette L08-A01).
+        if (report.correctsId === null && next.incident !== null && next.incident !== report.incident) {
+          await enqueueIncidentNotice(tx, { kind: 'report', id }, report.creatorId);
+        }
+        return { report: await reportAfterWrite(tx, id, now), reader };
+      }),
+
+    stepIncident: (actor, id, step, now) =>
+      inReportCreator(id, actor.userId, async (tx, reader) => {
+        const report = await readReport(tx, id);
+        if (report?.correctsId !== null || report.incident === null) throw new ShiftReportNotFound();
+        // A manager off the creator's list is told nothing exists (Sécurité, #992), as for a feedback.
+        if (reader.scope === 'agency' && !(await onCreatorList(tx, actor.userId, report.creatorId))) {
+          throw new ShiftReportNotFound();
+        }
+        if (report.memberId === reader.memberId || !isAgency(reader)) throw new ShiftIncidentForbidden();
+        const already = step === 'resolved' ? report.incidentResolvedAt : report.incidentSeenAt;
+        if (already === null) {
+          await tx
+            .insert(shiftReportIncidentSteps)
+            .values({ shiftReportId: id, creatorId: report.creatorId, step, saidBy: actor.userId })
+            .onConflictDoNothing();
+          await audit(
+            tx,
+            actor,
+            step === 'resolved' ? 'shift_incident.resolved' : 'shift_incident.seen',
+            { kind: 'shift_report', id },
+            { period: report.period },
+          );
+        }
         return { report: await reportAfterWrite(tx, id, now), reader };
       }),
 
@@ -601,8 +675,7 @@ export function createDrizzleShiftReportStore(
         async (tx, scope) => {
           const reader = await readerIn(tx, actor, scope);
           // Anyone else than the agency reads their own: a colleague's shift a swap shows is never a line here.
-          const own = isAgency(reader) ? null : reader.memberId;
-          if (!isAgency(reader) && own === null) {
+          if (!isAgency(reader) && reader.memberId === null) {
             return { reports: [], shifts: [], accounts: [], members: [], reader };
           }
           const span = period === null ? null : periodSpan(period, await agencyTimeZone(tx));
@@ -610,6 +683,11 @@ export function createDrizzleShiftReportStore(
           const shiftRows: StoredShift[] = [];
           const accounts: StoredAccount[] = [];
           for (const creatorId of creatorIds) {
+            // A manager reads the whole of the creators of his list; elsewhere his own shifts, as any member.
+            const whole =
+              isAgency(reader) && (scope !== 'agency' || (await onCreatorList(tx, actor, creatorId)));
+            const own = whole ? null : reader.memberId;
+            if (!whole && own === null) continue;
             await enterCreator(tx, creatorId, creatorIds);
             const read = (
               await tx
@@ -841,6 +919,77 @@ export function createDrizzleShiftReportStore(
           { ...threshold },
         );
         return (await checkSettingsIn(tx)).threshold;
+      }),
+
+    notTakenDelay: (actor) =>
+      withMember(db, actor, async (tx) => {
+        const [row] = await tx
+          .select({ minutes: schedulingSettings.notTakenDelayMinutes })
+          .from(schedulingSettings);
+        return { minutes: row?.minutes ?? null };
+      }),
+
+    saveNotTakenDelay: (actor, delay) =>
+      withMember(db, actor.userId, async (tx, scope) => {
+        if (scope !== 'owner') throw new OwnerOnly();
+        const values = {
+          notTakenDelayMinutes: delay.minutes,
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
+        };
+        // A first save keeps the module's defaults for the rest of the settings, as `saveSettings` does.
+        await tx
+          .insert(schedulingSettings)
+          .values({
+            id: 1,
+            timeZone: DEFAULT_SCHEDULING_SETTINGS.timeZone,
+            accessMarginMinutes: DEFAULT_SCHEDULING_SETTINGS.accessMarginMinutes,
+            slotStartMinute: 0,
+            slotLengthMinutes: 360,
+            ...values,
+          })
+          .onConflictDoUpdate({ target: schedulingSettings.id, set: values });
+        await audit(
+          tx,
+          actor,
+          'scheduling_settings.not_taken_delay',
+          { kind: 'scheduling_settings', id: '1' },
+          { ...delay },
+        );
+        return delay;
+      }),
+
+    sessionReminder: (actor) =>
+      withMember(db, actor, async (tx) => ({ minute: (await sessionReminderClock(tx)).minute })),
+
+    saveSessionReminder: (actor, reminder) =>
+      withMember(db, actor.userId, async (tx, scope) => {
+        if (scope !== 'owner') throw new OwnerOnly();
+        const values = {
+          sessionReminderMinute: reminder.minute,
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
+        };
+        // A first save keeps the module's defaults for the rest of the settings, as `saveSettings` does.
+        await tx
+          .insert(schedulingSettings)
+          .values({
+            id: 1,
+            timeZone: DEFAULT_SCHEDULING_SETTINGS.timeZone,
+            accessMarginMinutes: DEFAULT_SCHEDULING_SETTINGS.accessMarginMinutes,
+            slotStartMinute: 0,
+            slotLengthMinutes: 360,
+            ...values,
+          })
+          .onConflictDoUpdate({ target: schedulingSettings.id, set: values });
+        await audit(
+          tx,
+          actor,
+          'scheduling_settings.session_reminder',
+          { kind: 'scheduling_settings', id: '1' },
+          { ...reminder },
+        );
+        return reminder;
       }),
   };
 }

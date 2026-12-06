@@ -1,12 +1,18 @@
 import {
+  BonusIdSchema,
+  BonusSchema,
   ContractorDocumentIdSchema,
   DraftIdSchema,
   newId,
+  payPeriodOfDay,
   PayPeriodSchema,
+  PenaltyIdSchema,
+  PenaltySchema,
   PlatformAccountIdSchema,
   ShiftFeedbackIdSchema,
   ShiftIdSchema,
   ShiftTemplateIdSchema,
+  TeamMemberListSchema,
   TeamMemberSchema,
   type TeamMember,
 } from '@impera/contracts';
@@ -39,6 +45,14 @@ const bodiesFor = (
   ids: Readonly<Record<Seeded, string>>,
 ): Readonly<Record<string, Record<string, unknown>>> => ({
   'POST /v1/conversations/:id/mode': { mode: 'auto' },
+  // Her rhythm (audit du 03/12): turning it off is the smallest valid body, refused before any write.
+  'PUT /v1/creators/:creatorId/rhythm': { rhythm: null },
+  'PUT /v1/creators/:creatorId/fan-wishes/setting': {
+    enabled: false,
+    windowDays: null,
+    fromTier: null,
+    minFans: null,
+  },
   // The vault by choice (ADR 0145 § 5): the owner's alone, so A's people stop at the guard, B's account or not.
   'PUT /v1/creators/:creatorId/vault/choices': {
     platformAccountId: newId(PlatformAccountIdSchema),
@@ -50,6 +64,11 @@ const bodiesFor = (
     platformMediaIds: ['vault_media_inventee'],
     confirm: null,
     idempotencyKey: newId(PlatformAccountIdSchema),
+  },
+  'POST /v1/creators/:creatorId/vault/media/:platformMediaId/description': {
+    kind: 'validate',
+    platformAccountId: newId(PlatformAccountIdSchema),
+    descriptionId: newId(PlatformAccountIdSchema),
   },
   'PUT /v1/fans/:id/flags': { flag: 'doNotContact', set: true, reason: 'Raison inventée pour le test' },
   'PUT /v1/fans/:id/card/:field': { items: ['Prénom inventé'] },
@@ -77,8 +96,11 @@ const bodiesFor = (
   'PUT /v1/dashboard/agency/objectives/:creatorId/:month': { amountMinor: 100_000 },
   'PATCH /v1/scheduling/shift-reports/:shiftReportId': { version: 1, amountMinor: 1 },
   'POST /v1/scheduling/shift-reports/:shiftReportId/reject': { version: 1, note: 'Note inventée' },
+  'POST /v1/scheduling/shift-reports/:shiftReportId/incident': { step: 'seen' },
   'PATCH /v1/scheduling/shifts/:shiftId': { memberId: ids.member },
   'POST /v1/team/members/:memberId/notes': { body: 'Note inventée' },
+  'POST /v1/scheduling/shift-feedback/:shiftFeedbackId/incident': { step: 'seen' },
+  'POST /v1/team/review/shifts/:shiftId/seen': { creatorId: ids.creator },
   'PUT /v1/scheduling/shifts/:shiftId/feedback': {
     id: newId(ShiftFeedbackIdSchema),
     nothingToReport: true,
@@ -118,29 +140,12 @@ const REQUESTS: Readonly<
 };
 
 /**
- * What an active manager of A reaches of B, and only that: the whole team, its reports and its pay (ADR 0023, « le
- * manager voit en plus toute l'équipe, la validation des rapports et des paies »), never B's fans, conversations nor
- * persona, nor her planning, which is that of the managers who have her on their list (Charles, 06/11). Exact: a route
- * of B's content he would reach tomorrow fails the test.
+ * What an active manager of A reaches of B: nothing. What he sees in more than a member is bounded to the creators of
+ * his own list (avenant du 04/12/2026 à l'ADR 0023): the members who work for one of them, their pay and their notes,
+ * those creators' accounts and planning; never B's fans, conversations nor persona, nor a chatter who works for B
+ * alone. Exact: a route of B's content he would reach tomorrow fails the test.
  */
-const AGENCY_SCOPE: readonly string[] = [
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/report → 200',
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/report → 200 shows Béa, bea-inventee',
-  'manager of A: GET /v1/scheduling/shifts/:shiftId/feedback → 200',
-  'manager of A: GET /v1/team/members → 200 shows Bérénice',
-  'manager of A: GET /v1/team/members/:memberId → 200',
-  'manager of A: GET /v1/team/members/:memberId → 200 shows Bérénice',
-  'manager of A: GET /v1/team/members/:memberId/commission → 200',
-  'manager of A: GET /v1/team/members/:memberId/role → 200',
-  'manager of A: GET /v1/team/members/:memberId/notes → 200',
-  'manager of A: POST /v1/team/members/:memberId/notes → 201',
-  'manager of A: GET /v1/team/pay-rules → 200 shows Béa, bea-inventee',
-  // The commission a report would earn (reco 19): the same reach as the report and the commission above.
-  'manager of A: GET /v1/payroll/shifts/:shiftId/estimate → 200',
-  // The game of a member on their file (ADR 0104 § 20): rank, streak and trophies of anyone of the team, read only,
-  // with no amount; the same reach as the member's record above.
-  'manager of A: GET /v1/rewards/members/:memberId/trophy-case → 200',
-];
+const AGENCY_SCOPE: readonly string[] = [];
 
 /** B's tables the manager changes through those routes: none, her planning included (Charles, 06/11). */
 const AGENCY_WRITES: readonly string[] = [];
@@ -155,6 +160,7 @@ type Seeded =
   | 'member'
   | 'shift'
   | 'report'
+  | 'feedback'
   | 'user'
   | 'template';
 
@@ -178,6 +184,7 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
   textId: 'a contract text, agency-wide',
   sha256: 'a logo of the agency',
   file: 'a calendar feed token, read without a session',
+  step: 'a first step of the person’s own account, a closed word (SEC-18)',
   field: 'a field of the fan’s card, a closed code (ADR 0085)',
   day: 'a calendar day; the route reads the session’s own creator (her day, ADR 0140)',
   item: 'a line of her own day, a closed code (ADR 0140)',
@@ -190,8 +197,20 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
 const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/alerts/triggers/:id/seen': 'a trigger of the person’s own alerts',
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
+  'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
   'GET /v1/team/announcements/:announcementId/readers': 'an announcement to the team: announcements tests',
   'POST /v1/team/announcements/:announcementId/withdraw': 'an announcement to the team: announcements tests',
+  'POST /v1/team/samples/:sampleId/points/:pointId/removal':
+    'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'DELETE /v1/team/samples/:sampleId/points/:pointId/removal':
+    'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'POST /v1/team/samples/:sampleId/approval':
+    'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'POST /v1/team/departures/:departureId/cancel':
+    'a member’s departure, the owner’s only: team-departures tests',
+  'POST /v1/team/departures/:departureId/reveal-removed':
+    'a member’s departure, the owner’s only: team-departures tests',
   'DELETE /v1/scheduling/settings/versions/:id': 'an agency planning version',
   'DELETE /v1/scheduling/swap-requests/:shiftSwapRequestId': 'swap requests: leaves-swaps tests',
   'POST /v1/scheduling/swap-requests/:shiftSwapRequestId/answer': 'swap requests: leaves-swaps tests',
@@ -201,6 +220,7 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'PUT /v1/script-structures/:structureId': 'the agency’s script library',
   'DELETE /v1/script-structures/:structureId': 'the agency’s script library',
   'GET /v1/script-structures/:structureId/cards/:segmentKey': 'the agency’s script library',
+  'PUT /v1/script-structures/:structureId/starter': 'the agency’s script library',
   'DELETE /v1/trends/extension-links/:id': 'the person’s own extension link',
   'DELETE /v1/settings/mcp-grants/:id': 'an agent access, agency-level and owner only: mcp-grants tests',
   'DELETE /v1/settings/ai-usage/credits/:id': 'the agency’s AI credits ledger, owner only: ai-usage tests',
@@ -222,13 +242,33 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     'creator space: creator-decisions tests (another creator gets 404)',
   'POST /v1/creator-space/decisions/:id/later':
     'creator space: creator-decisions tests (another creator gets 404)',
+  'POST /v1/creator-space/decisions/:id/other-ideas':
+    'creator space: creator-decisions tests (another creator gets 404)',
   'DELETE /v1/creator-space/drops/:id': 'creator space: content-drops tests',
+  'POST /v1/creator-space/stops/:id/withdraw':
+    'creator space: creator-limits tests (another creator’s line stays)',
+  'POST /v1/creator-space/absences/:id/cancel':
+    'creator space: creator-limits tests (another creator’s absence stays)',
   'POST /v1/creator-space/drops/:id/files/:fileId/upload': 'creator space: content-drop uploads tests',
   'POST /v1/creator-space/drops/:id/files/:fileId/complete': 'creator space: content-drop uploads tests',
+  'GET /v1/creator-space/drops/:id/descriptions':
+    'creator space: content-stock tests (another creator gets 404)',
+  'POST /v1/creator-space/drops/:id/descriptions/validate':
+    'creator space: content-stock tests (another creator gets 404)',
+  'POST /v1/creator-space/drops/:id/descriptions/correct':
+    'creator space: content-stock tests (another creator’s drop is never found)',
+  'GET /v1/creator-space/drops/:id/files/:fileId/thumbnail':
+    'creator space: content-stock tests (another creator gets 404)',
+  'GET /v1/creator-space/drops/:id/files/:fileId/media':
+    'creator space: content-stock tests (same file read)',
+  'POST /v1/creator-space/drops/:id/files/:fileId/replace':
+    'creator space: content-drops tests (another creator gets 404)',
   'GET /v1/payroll/contractors/:memberId/documents/:documentId/file':
     'contractor documents: contractor tests',
   'POST /v1/payroll/contractors/:memberId/documents/:documentId/review':
     'contractor documents: contractor tests',
+  'POST /v1/payroll/sale-claims/:saleClaimId/answer':
+    'a claim on a sale, kept to its creator: payroll-sale-claims tests (a manager of another creator neither reads nor answers it)',
   'POST /v1/payroll/statements/:statementId/validate': 'statements: payroll tests',
   'POST /v1/payroll/statements/:statementId/pay': 'statements: payroll tests',
   'GET /v1/payroll/invoices/:invoiceId/pdf': 'invoices: invoicing tests',
@@ -261,6 +301,7 @@ function seededFor(path: string, name: string): Seeded | undefined {
     memberId: 'member',
     shiftId: 'shift',
     shiftReportId: 'report',
+    shiftFeedbackId: 'feedback',
     userId: 'user',
     templateId: 'template',
   };
@@ -323,6 +364,7 @@ describe('no route lets the people of one creator reach another one (audit des t
   let markers: string[];
   let people: { readonly role: string; readonly cookie: string }[];
   let onShift: { readonly member: TeamMember; readonly cookie: string };
+  let managerOfA: { readonly member: TeamMember; readonly cookie: string };
 
   /** B's rows as the owner reads them: every table with a `creator_id`, her chatter and her account. */
   async function fingerprintOfB(): Promise<Record<string, string>> {
@@ -449,6 +491,19 @@ describe('no route lets the people of one creator reach another one (audit des t
       .from(schema.shiftReports)
       .where(eq(schema.shiftReports.id, report));
     if (shift === undefined) throw new Error('B’s shift was not seeded');
+    // A feedback of B's shift with its incident (trous béants n° 1): one of another creator answers as unknown.
+    const feedback = newId(ShiftFeedbackIdSchema);
+    await admin.insert(schema.shiftFeedbacks).values({
+      id: feedback,
+      creatorId: bea,
+      platformAccountId: beas,
+      shiftId: shift.id,
+      memberId: chatterOfB.id,
+      period: PERIOD,
+      nothingToReport: false,
+      incident: 'Incident inventé',
+      createdBy: chatterOfB.userId,
+    });
     const accountOfB = await account('bea-compte@example.test', 'creator', [bea]);
     const template = newId(ShiftTemplateIdSchema);
     await admin.insert(schema.shiftTemplates).values({
@@ -471,6 +526,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       member: chatterOfB.id,
       shift: shift.id,
       report,
+      feedback,
       user: accountOfB.userId,
       template,
     };
@@ -487,6 +543,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       createdBy: team.ownerId,
       updatedBy: team.ownerId,
     });
+    managerOfA = await member('maeva@example.test', 'Maéva', [anna], 'manager');
     markers = ['Béa', 'FanDeBea', 'Bérénice', 'bea-inventee', 'Message inventé pour Béa'];
     people = [
       {
@@ -500,10 +557,7 @@ describe('no route lets the people of one creator reach another one (audit des t
       { role: 'chatter of A', cookie: (await member('aurore@example.test', 'Aurore', [anna])).cookie },
       // On shift now (ADR 0025, EQ-13): her window opens A's whole list to her, never anything of B.
       { role: 'chatter of A on shift', cookie: onShift.cookie },
-      {
-        role: 'manager of A',
-        cookie: (await member('maeva@example.test', 'Maéva', [anna], 'manager')).cookie,
-      },
+      { role: 'manager of A', cookie: managerOfA.cookie },
     ];
   });
 
@@ -624,5 +678,194 @@ describe('no route lets the people of one creator reach another one (audit des t
       changed: before,
       changedByManager: AGENCY_WRITES,
     });
+  });
+  it('bounds an active manager to the members of his creators, in reading and writing (avenant du 04/12/2026)', async () => {
+    const { anna, bea } = team;
+    const chatterOfA = await member('alix@example.test', 'Alix', [anna]);
+    const shared = await member('sasha@example.test', 'Sasha', [anna, bea]);
+    const otherManagerOfA = await member('mila@example.test', 'Mila', [anna], 'manager');
+    // A manager of both creators: what his list holds, he reads, as the owner does.
+    const managerOfBoth = await member('maxime@example.test', 'Maxime', [anna, bea], 'manager');
+    const listOf = async (cookie: string) => {
+      const response = await team.call('GET', '/team/members', cookie);
+      expect(response.statusCode, response.body).toBe(200);
+      return new Map<string, readonly string[]>(
+        TeamMemberListSchema.parse(response.json()).members.map((one) => [one.id, one.creatorIds]),
+      );
+    };
+
+    const bounded = await listOf(managerOfA.cookie);
+    expect(bounded.has(ids.member)).toBe(false);
+    expect(bounded.get(chatterOfA.member.id)).toEqual([anna]);
+    // A shared chatter stays, with A alone: nothing says he also works for B.
+    expect(bounded.get(shared.member.id)).toEqual([anna]);
+    expect(bounded.get(managerOfA.member.id)).toEqual([anna]);
+    for (const cookie of [team.owner, managerOfBoth.cookie]) {
+      const whole = await listOf(cookie);
+      expect(whole.has(ids.member)).toBe(true);
+      expect([...(whole.get(shared.member.id) ?? [])].sort()).toEqual([anna, bea].sort());
+    }
+
+    // His record, rates, roles, notes and trophies: a chatter of B alone is unknown to him, not to the owner.
+    for (const path of ['', '/commission', '/role', '/notes']) {
+      expect(
+        (await team.call('GET', `/team/members/${ids.member}${path}`, managerOfA.cookie)).statusCode,
+      ).toBe(404);
+      expect((await team.call('GET', `/team/members/${ids.member}${path}`, team.owner)).statusCode).toBe(200);
+      expect(
+        (await team.call('GET', `/team/members/${shared.member.id}${path}`, managerOfA.cookie)).statusCode,
+      ).toBe(200);
+    }
+    expect(
+      (await team.call('GET', `/rewards/members/${ids.member}/trophy-case`, managerOfA.cookie)).statusCode,
+    ).toBe(404);
+
+    // The notes about a manager are the owner's alone, read or written, whoever the other manager follows.
+    for (const cookie of [managerOfA.cookie, managerOfBoth.cookie]) {
+      const url = `/team/members/${otherManagerOfA.member.id}/notes`;
+      expect((await team.call('GET', url, cookie)).statusCode).toBe(404);
+      expect((await team.call('POST', url, cookie, { body: 'Note inventée' })).statusCode).toBe(404);
+    }
+    expect(
+      (await team.call('GET', `/team/members/${otherManagerOfA.member.id}/notes`, team.owner)).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await team.call('POST', `/team/members/${chatterOfA.member.id}/notes`, managerOfA.cookie, {
+          body: 'Note inventée',
+        })
+      ).statusCode,
+    ).toBe(201);
+
+    // A penalty: on a chatter of his creators, yes; on one of B alone, as if he did not exist, and nothing written.
+    const today = new Date().toISOString().slice(0, 10);
+    const period = payPeriodOfDay(today);
+    const penalty = (memberId: string) => ({
+      id: newId(PenaltyIdSchema),
+      memberId,
+      fromPeriod: period,
+      toPeriod: period,
+      amount: { kind: 'fixed', amountMinor: 100 },
+      reason: 'Retard inventé',
+    });
+    const before = await team.test.admin.db.select({ id: schema.penalties.id }).from(schema.penalties);
+    const refused = await team.call('POST', '/payroll/penalties', managerOfA.cookie, penalty(ids.member));
+    expect([refused.statusCode, team.refusal(refused).code]).toEqual([404, 'team_member_not_found']);
+    expect(await team.test.admin.db.select({ id: schema.penalties.id }).from(schema.penalties)).toEqual(
+      before,
+    );
+    const given = await team.call(
+      'POST',
+      '/payroll/penalties',
+      managerOfA.cookie,
+      penalty(chatterOfA.member.id),
+    );
+    expect(given.statusCode, given.body).toBe(201);
+    const ofB = await team.call('POST', '/payroll/penalties', managerOfBoth.cookie, penalty(ids.member));
+    expect(ofB.statusCode, ofB.body).toBe(201);
+    const ofBId = PenaltySchema.parse(ofB.json()).id;
+    // Nor does he cancel it, nor read it in the period's entries.
+    expect(
+      (await team.call('POST', `/payroll/penalties/${ofBId}/cancel`, managerOfA.cookie)).statusCode,
+    ).toBe(404);
+    const entries = await team.call('GET', `/payroll/entries?period=${period}`, managerOfA.cookie);
+    expect(entries.statusCode, entries.body).toBe(200);
+    expect(entries.body).not.toContain(ofBId);
+    const ownerEntries = await team.call('GET', `/payroll/entries?period=${period}`, team.owner);
+    expect(ownerEntries.body).toContain(ofBId);
+
+    // The accounts' pay rules: those of his creators only.
+    const rules = await team.call('GET', '/team/pay-rules', managerOfA.cookie);
+    expect(rules.statusCode, rules.body).toBe(200);
+    expect(rules.body).toContain(team.annas);
+    expect(rules.body).not.toContain(team.beas);
+    expect((await team.call('GET', '/team/pay-rules', managerOfBoth.cookie)).body).toContain(team.beas);
+  });
+
+  it('keeps another manager’s rate and pay for the owner: a colleague reads his planning and his activity only (04/12/2026)', async () => {
+    const { anna } = team;
+    const colleague = await member('lison@example.test', 'Lison', [anna], 'manager');
+    const chatter = await member('noam@example.test', 'Noam', [anna]);
+    const period = payPeriodOfDay(new Date().toISOString().slice(0, 10));
+
+    // Garde-fou (Sécurité, 04/12): every GET of the server that names a member in its path, asked by a manager about
+    // a colleague manager of the same creator. His record and his role answer; any other route says nothing of him (the
+    // trophies are a chatter's game, the moves of his zone the owner's). A route added tomorrow is refused here unless
+    // it is added to this list, which says why.
+    const ACTIVITY: ReadonlySet<string> = new Set([
+      '/v1/team/members/:memberId',
+      '/v1/team/members/:memberId/role',
+    ]);
+    const ofMember = routesOf(team.server.printRoutes({ commonPrefix: false })).filter(
+      (route) =>
+        route.method === 'GET' &&
+        route.path.split('/').some((segment) => namesOf(segment).includes('memberId')),
+    );
+    expect(ofMember.length).toBeGreaterThan(ACTIVITY.size);
+    const answers = async (memberId: string) =>
+      Promise.all(
+        ofMember.map(async (route) => {
+          const url = route.path
+            .split('/')
+            .map((segment) => {
+              const names = namesOf(segment);
+              if (names.length === 0) return segment;
+              return names.includes('memberId') ? memberId : filler(names[0] ?? '');
+            })
+            .join('/')
+            .slice(3);
+          const { statusCode } = await team.call('GET', url, managerOfA.cookie);
+          return [route.path, statusCode >= 200 && statusCode < 300] as const;
+        }),
+      );
+    expect(Object.fromEntries(await answers(colleague.member.id))).toEqual(
+      Object.fromEntries(ofMember.map((route) => [route.path, ACTIVITY.has(route.path)])),
+    );
+    // A chatter of his creators: his rate is the manager's to read, as before.
+    expect(
+      (await team.call('GET', `/team/members/${chatter.member.id}/commission`, managerOfA.cookie)).statusCode,
+    ).toBe(200);
+
+    // In the team's list, the colleague is there without his rate; the owner reads it.
+    const commissionOf = async (cookie: string, id: string) => {
+      const response = await team.call('GET', '/team/members', cookie);
+      expect(response.statusCode, response.body).toBe(200);
+      return TeamMemberListSchema.parse(response.json()).members.find((one) => one.id === id)?.commission;
+    };
+    expect(await commissionOf(managerOfA.cookie, colleague.member.id)).toBeNull();
+    expect(await commissionOf(managerOfA.cookie, chatter.member.id)).not.toBeNull();
+    expect(await commissionOf(managerOfA.cookie, managerOfA.member.id)).not.toBeNull();
+    expect(await commissionOf(team.owner, colleague.member.id)).not.toBeNull();
+
+    // His bonus, given by the owner, is not in the colleague's entries of the period; a chatter's is.
+    const bonusTo = async (memberId: string) => {
+      const given = await team.call('POST', '/payroll/bonuses', team.owner, {
+        id: newId(BonusIdSchema),
+        memberId,
+        period,
+        amountMinor: 1_000,
+        reason: 'Prime inventée',
+      });
+      expect(given.statusCode, given.body).toBe(201);
+      return BonusSchema.parse(given.json()).id;
+    };
+    const ofColleague = await bonusTo(colleague.member.id);
+    const ofChatter = await bonusTo(chatter.member.id);
+    const entries = await team.call('GET', `/payroll/entries?period=${period}`, managerOfA.cookie);
+    expect(entries.statusCode, entries.body).toBe(200);
+    expect(entries.body).not.toContain(ofColleague);
+    expect(entries.body).toContain(ofChatter);
+    expect((await team.call('GET', `/payroll/entries?period=${period}`, team.owner)).body).toContain(
+      ofColleague,
+    );
+
+    // His documents: the list asked for him answers none.
+    const invoices = await team.call(
+      'GET',
+      `/payroll/invoices?memberId=${colleague.member.id}&period=${period}`,
+      managerOfA.cookie,
+    );
+    expect(invoices.statusCode, invoices.body).toBe(200);
+    expect(invoices.body).not.toContain(colleague.member.id);
   });
 });

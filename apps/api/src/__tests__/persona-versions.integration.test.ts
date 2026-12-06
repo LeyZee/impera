@@ -27,6 +27,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace, putOnShift } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -82,6 +83,12 @@ describe('persona versions (GET /v1/creators/:id/persona, POST …/persona/versi
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [anna] })
       .where(eq(schema.user.id, userId));
+    // A chatter on shift on Anna now: his shift is what opens her short sheet to him.
+    await putOnShift(test.admin.db, {
+      memberId: await giveTeamPlace(test.admin.db, userId, 'chatter'),
+      creatorId: anna,
+      by: userId,
+    });
     owner = await signIn(server, OWNER.email, OWNER.password);
     operator = await signIn(server, OPERATOR.email, OPERATOR.password);
   });
@@ -155,9 +162,8 @@ describe('persona versions (GET /v1/creators/:id/persona, POST …/persona/versi
     const { error } = ApiErrorSchema.parse(refused.json());
     expect(error.code).toBe('persona_sample_reply_unprocessable');
     const { faults } = PersonaSampleReplyUnprocessableDetailsSchema.parse(error.details);
-    expect(faults).toContainEqual({ index: 1, code: 'stage_direction' });
-    expect(faults).toContainEqual({ index: 1, code: 'meeting_promise' });
-    expect(faults.every((fault) => fault.index === 1)).toBe(true);
+    // stage_direction is soft since the context guards (a creator's style), so only the real meeting is refused.
+    expect(faults).toEqual([{ index: 1, code: 'meeting_promise' }]);
     await expect(
       app.modules.persona.versions.load(bea, withVersion(taught, '0.9.0'), {
         sourcePath: 'a.yaml',

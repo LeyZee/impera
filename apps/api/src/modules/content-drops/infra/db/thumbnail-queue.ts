@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import type { ThumbnailQueue } from '../../domain/ports';
 
+import { BACKLOG_QUEUES } from './description-backlog';
+
 const { mediaAssets } = schema;
 
 /** At most this many each hour: the rest comes the next hour. */
@@ -83,6 +85,7 @@ export function createDrizzleThumbnailQueue(db: Database, adminDb: Database): Th
           select count(public.enqueue_job(
             task => 'content_drops.make_thumbnail',
             payload => jsonb_build_object('creatorId', q.creator_id, 'mediaAssetId', q.id, 'correlationId', ${correlationId}::text),
+            queue_name => ${BACKLOG_QUEUES.thumbnail}::text,
             max_attempts => ${JOB_MAX_ATTEMPTS['content_drops.make_thumbnail']}::int,
             job_key => 'content_drops.make_thumbnail:' || q.id,
             job_key_mode => 'preserve_run_at'

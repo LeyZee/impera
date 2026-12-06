@@ -7,8 +7,10 @@ import {
   createContentDropsModule,
   type ContentDropsModule,
   type DropStorage,
+  type ReadyVideoLines,
   type ScriptVersions,
 } from '../modules/content-drops';
+import { rhythmIn } from '../modules/creator-week';
 import { createDropDescriptions } from '../modules/media';
 
 import type { Routes, Shared, TasksNamed } from './shared';
@@ -44,6 +46,8 @@ export function wireContentDrops(
     readonly storage?: DropStorage;
     /** Told each time a medium of hers is described (ADR 0164 § 9): whoever proposes something from it. */
     readonly onDescribed?: (creatorId: string, mediaAssetId: string, correlationId: string) => Promise<void>;
+    /** The owner's « Vidéos déjà tournées » (custom orders): the types a video to sell takes (ADR 0163 § 7). */
+    readonly readyVideos?: ReadyVideoLines;
   },
 ): WiredContentDrops {
   const module = createContentDropsModule({
@@ -54,8 +58,11 @@ export function wireContentDrops(
     scriptVersions: deps.scriptVersions,
     describer: createDropDescriptions({ adminDb: shared.adminDb, gateway: deps.vision }),
     brain: deps.brain,
+    // Her rhythm, the one her week and her day read too (audit du 03/12).
+    rhythmIn,
     ...(deps.storage !== undefined && { storage: deps.storage }),
     ...(deps.onDescribed !== undefined && { onDescribed: deps.onDescribed }),
+    ...(deps.readyVideos !== undefined && { readyVideos: deps.readyVideos }),
   });
   return {
     module,

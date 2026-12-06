@@ -7,6 +7,7 @@ import {
   type DropCategory,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX } from 'react';
 
 import { askContent, cadenceKey, cancelRequest, setCadence, useCadence } from './api';
@@ -27,6 +28,7 @@ import {
 import './requests.css';
 
 import { contentKey, useCreatorContent } from '@/creators/scripts/api';
+import { creatorsSearch } from '@/creators/search';
 import { DayField } from '@/scheduling/DayField';
 import { addDays, dayOf } from '@/scheduling/time';
 import { CATEGORY_EMOJIS, namedDay, shotMomentOf } from '@/screens/content/model';
@@ -67,7 +69,7 @@ export function RequestsSection({
       return <div className="nv-plate ps-panel ps-skeleton ps-skeleton--tall" aria-busy="true" />;
     }
     const groups = requestGroups(content.data, structures.data ?? [], today);
-    if (groups.current.length === 0 && groups.closed.length === 0)
+    if (groups.current.length === 0 && groups.done.length === 0 && groups.closed.length === 0)
       return (
         <div className="nv-plate aa-empty">
           <p className="aa-empty__title">Aucune demande pour l’instant</p>
@@ -103,6 +105,18 @@ export function RequestsSection({
             </ul>
           )}
         </section>
+        {groups.done.length === 0 ? null : (
+          <section className="rq-group" aria-label="Faites">
+            <h3 className="nv-h3 rq-group__title">
+              Faites <span className="rq-count nv-num">{groups.done.length}</span>
+            </h3>
+            <ul className="rq-list">
+              {groups.done.map((row, index) => (
+                <RequestCard key={row.request.id} row={row} index={index} onCancel={null} />
+              ))}
+            </ul>
+          </section>
+        )}
         {groups.closed.length === 0 ? null : (
           <section className="rq-group" aria-label="Refusées ou annulées">
             <h3 className="nv-h3 rq-group__title">
@@ -319,6 +333,11 @@ function RequestCard({
         <div className="rq-card__text">
           <p className="rq-reason">{request.reason}</p>
           {row.structureName === null ? null : <p className="rq-meta">Structure : {row.structureName}</p>}
+          {row.standing === 'redo' && request.redo !== null ? (
+            <p className="rq-note" data-tone="warn">
+              À refaire : {request.redo.sentence}
+            </p>
+          ) : null}
           {row.standing === 'refused' ? (
             <p className="rq-note">
               {request.refusalReason === null
@@ -440,6 +459,8 @@ function AskDialog({
     value: structure.id,
     label: structure.current.name,
   }));
+  // No structure to ask a script on: « Script » is greyed and the way to Structures said, never a dead end (PRO1-13).
+  const noStructure = structures.isSuccess && options.length === 0;
 
   const set = (patch: Partial<AskDraft>): void => {
     setRefused(null);
@@ -509,6 +530,7 @@ function AskDialog({
                 role="radio"
                 className="nv-chip"
                 aria-checked={draft.category === category}
+                disabled={category === 'script' && noStructure}
                 {...(index === 0 ? { 'data-autofocus': true } : {})}
                 onClick={() => {
                   set({ category });
@@ -524,8 +546,17 @@ function AskDialog({
               {problems.category}
             </p>
           )}
+          {noStructure ? (
+            <p className="rq-hint">
+              Aucune structure pour un script :{' '}
+              <Link to="/creatrices" search={creatorsSearch('structures', creatorId)}>
+                crée-la dans Scripts › Structures
+              </Link>
+              .
+            </p>
+          ) : null}
         </div>
-        {draft.category === 'script' ? (
+        {draft.category === 'script' && !noStructure ? (
           <div className="nv-field">
             <label className="nv-field__label" htmlFor={`${id}-structure`}>
               Structure

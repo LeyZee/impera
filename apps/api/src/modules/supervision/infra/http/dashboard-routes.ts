@@ -1,4 +1,5 @@
 import {
+  AgencyBurnedFansSchema,
   AgencyInsightsQuerySchema,
   agencySpanQueryOf,
   AgencyInsightsSchema,
@@ -26,7 +27,9 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights } from '../../application/agency-reads';
 import { readAgencySteering } from '../../application/agency-steering';
+import { readBurnedFans } from '../../application/burned-fans';
 import type { AgencySteeringReader } from '../../domain/agency-steering';
+import type { BurnedFansReader } from '../../domain/burned-fans';
 import { creatorOverview, fortnightDays } from '../../domain/creators-overview';
 import {
   assembleDashboard,
@@ -45,7 +48,6 @@ import type {
   OnShiftView,
   RevealSalesView,
   SalesFeedState,
-  TelegramView,
   UsdRateView,
   VoiceVersion,
 } from '../../domain/dashboard-ports';
@@ -79,8 +81,6 @@ export interface DashboardRouteDeps {
   readonly onShift: OnShiftView;
   /** Every platform's feed as Réglages › Ventes shows it: a stopped one is named on the panel (AGT-11). */
   readonly salesFeeds: () => Promise<readonly SalesFeedState[]>;
-  /** Absent when Telegram is off (no encryption key): both Telegram fields are null. */
-  readonly telegram?: TelegramView;
   /** Every creator, for the owner's « À traiter » across creators (`persona` module, by the composition root). */
   readonly allCreatorIds: () => Promise<readonly CreatorId[]>;
   /** The agency's insights, read creator by creator in the registers (ADR 0078). */
@@ -89,6 +89,8 @@ export interface DashboardRouteDeps {
   readonly agencyTimeZone: string;
   /** The agency's steering, read creator by creator (ADR 0092, avenant du 21/11/2026). */
   readonly steering: AgencySteeringReader;
+  /** The fans brûlés, read creator by creator (ADR 0186). */
+  readonly burned: BurnedFansReader;
   /** The owner's monthly revenue objectives (ADR 0092 § 6). */
   readonly objectives: ObjectivesStore;
   /** « Mise en route » of the creators and the members (pilotage plan W1), the owner's alone. */
@@ -134,8 +136,7 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           usdRate,
         );
         if (read === undefined) throw new DomainError('creator_not_found', 'Créatrice introuvable');
-        const [telegram, automatic, stuckJobs, sales] = await Promise.all([
-          deps.telegram?.read(creatorId),
+        const [automatic, stuckJobs, sales] = await Promise.all([
           deps.automatic.read(creatorId),
           deps.stuckJobs(creatorId),
           deps.revealSales.read(
@@ -151,9 +152,8 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           window: read.window,
           budget: deps.budget(),
           voice: deps.voiceHealth(),
-          // The agency's jobs (pay, Telegram) are the owner's to see, never counted in her agent's health (PRO-10).
+          // The agency's jobs (pay, backups) are the owner's to see, never counted in her agent's health (PRO-10).
           jobs: stuckJobsOf(stuckJobs, user.role === 'owner'),
-          telegram,
           automatic,
           revealSales:
             sales === undefined
@@ -198,6 +198,42 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           );
         }
         return answer.insights;
+      },
+    );
+
+    app.get(
+      '/dashboard/agency/burned-fans',
+      {
+        // The same readers as the agency's figures (ADR 0078 § 1): the owner and an active manager, his list only.
+        preValidation: deps.requireRole('owner', 'operator'),
+        schema: { querystring: AgencyInsightsQuerySchema, response: { 200: AgencyBurnedFansSchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const answer = await readBurnedFans(
+          deps,
+          {
+            userId: UserIdSchema.parse(user.id),
+            role: user.role,
+            creatorIds: user.creatorIds.map((id) => CreatorIdSchema.parse(id)),
+          },
+          agencySpanQueryOf(request.query),
+          request.query.creatorId,
+        );
+        if (answer.kind === 'comparison_not_before') {
+          throw new DomainError('comparison_invalid', 'La comparaison doit finir avant la période lue');
+        }
+        if (answer.kind === 'creator_out_of_scope') {
+          throw new DomainError('creator_forbidden', 'Créatrice hors de ton périmètre');
+        }
+        if (answer.kind === 'team_out_of_scope') {
+          throw new DomainError(
+            'creator_forbidden',
+            'Les chiffres de l’agence ne sont pas dans ton périmètre',
+          );
+        }
+        return answer.burned;
       },
     );
 
@@ -294,6 +330,9 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
         // One tenant transaction per creator (RLS): nothing of a creator outside the list is ever read. One after the
         // other, so a refresh holds one connection of the pool, not one per creator.
         const queues: CreatorQueue[] = [];
+        // Read once for all: an outage line says it is over once a model answered after it (IA-07, A9), and the outage
+        // itself is said above the queue while it lasts.
+        const voice = deps.voiceHealth();
         for (const creatorId of followed) {
           const found = await deps.reader.read(
             creatorId,
@@ -304,9 +343,9 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
             // The queue counts no sale: no rate to read.
             null,
           );
-          if (found !== undefined) queues.push(creatorQueue(creatorId, found.facts, now));
+          if (found !== undefined) queues.push(creatorQueue(creatorId, found.facts, now, voice));
         }
-        return queueAcross(queues);
+        return queueAcross(queues, voice);
       },
     );
     app.get(

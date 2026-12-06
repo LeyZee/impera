@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CUSTOM_FORMATS,
+  camKindOf,
   CUSTOM_PRICE_ERROR_CODES,
   CustomPriceGridSchema,
+  StoredCustomPriceGridSchema,
   emptyCustomPriceGrid,
   quoteCustomOrder,
+  readyVideoPriceMinor,
   type CustomPriceGrid,
 } from './custom-prices';
 
@@ -24,6 +28,10 @@ function grid(): CustomPriceGrid {
       { id: 'sup_0000000b', label: 'Test B', offered: false, percent: null },
       { id: 'sup_0000000c', label: 'Test C', offered: true, percent: 10 },
       { id: 'sup_0000000d', label: 'Test D', offered: true, percent: null },
+    ],
+    readyVideos: [
+      { id: 'rv_0000000a', label: 'Type A', offered: true, minMinor: 2_000, maxMinor: 4_000 },
+      { id: 'rv_0000000b', label: 'Type B', offered: false, minMinor: 1_000, maxMinor: 1_000 },
     ],
   };
 }
@@ -115,6 +123,68 @@ describe('quoteCustomOrder', () => {
     expect(quoteCustomOrder(emptyCustomPriceGrid(), { format: 'photo', supplements: [] })).toEqual({
       kind: 'off_grid',
       missing: ['photo'],
+    });
+  });
+});
+
+describe('the videos already shot (ADR 0159 § C)', () => {
+  it('reads a grid saved before the list existed as having none', () => {
+    const { formats, supplements } = grid();
+    const older = { formats, supplements };
+    expect(CustomPriceGridSchema.parse(older).readyVideos).toEqual([]);
+  });
+
+  it('refuses a range upside down, under 1 €, a malformed id, two lines with one name', () => {
+    const base = grid();
+    const line = { id: 'rv_0000000c', label: 'Type C', offered: true, minMinor: 2_000, maxMinor: 3_000 };
+    const refused = [
+      { ...line, maxMinor: 1_000 },
+      { ...line, minMinor: 50 },
+      { ...line, id: 'rv_C' },
+      { ...line, label: 'type a' },
+    ];
+    for (const bad of refused)
+      expect(
+        CustomPriceGridSchema.safeParse({ ...base, readyVideos: [...base.readyVideos, bad] }).success,
+      ).toBe(false);
+    expect(
+      CustomPriceGridSchema.safeParse({ ...base, readyVideos: [...base.readyVideos, line] }).success,
+    ).toBe(true);
+  });
+
+  it('draws a round price inside the range, the same for the same seed', () => {
+    const range = { minMinor: 2_050, maxMinor: 4_000 };
+    const drawn = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((seed) => readyVideoPriceMinor(range, seed));
+    for (const price of drawn) {
+      expect(price % 100).toBe(0);
+      expect(price).toBeGreaterThanOrEqual(2_100);
+      expect(price).toBeLessThanOrEqual(4_000);
+    }
+    expect(new Set(drawn).size).toBeGreaterThan(1);
+    expect(readyVideoPriceMinor(range, 'a')).toBe(drawn[0]);
+    expect(readyVideoPriceMinor({ minMinor: 1_000, maxMinor: 1_000 }, 'x')).toBe(1_000);
+    expect(readyVideoPriceMinor({ minMinor: 1_020, maxMinor: 1_080 }, 'x')).toBe(1_020);
+  });
+});
+
+describe('the dressed cam (Charles, 27/11)', () => {
+  it('reads each video call’s kind; anything else is no cam', () => {
+    expect(camKindOf('video_call_talk')).toBe('talk');
+    expect(camKindOf('video_call_dressed')).toBe('dressed');
+    expect(camKindOf('video_call_sexual')).toBe('sexual');
+    expect(camKindOf('call')).toBeNull();
+    expect(camKindOf(null)).toBeNull();
+  });
+
+  it('a grid saved before it reads with it, not offered and unpriced, in its place', () => {
+    const saved = emptyCustomPriceGrid();
+    const old = { ...saved, formats: saved.formats.filter((line) => line.format !== 'video_call_dressed') };
+    expect(CustomPriceGridSchema.safeParse(old).success).toBe(false);
+    const grid = StoredCustomPriceGridSchema.parse(old);
+    expect(grid.formats.map((line) => line.format)).toEqual([...CUSTOM_FORMATS]);
+    expect(grid.formats.find((line) => line.format === 'video_call_dressed')).toMatchObject({
+      offered: false,
+      priceMinor: null,
     });
   });
 });

@@ -78,7 +78,13 @@ export function nextSlot(slots: readonly ChannelSlot[]): ChannelSlot | null {
   const last = slots.at(-1);
   // Her first slot is the main post at 19 h (ADR 0080 § 1.5); the others are engagement.
   if (last === undefined)
-    return { minute: CHANNEL_MAIN_MINUTE, role: 'main', days: [1, 2, 3, 4, 5, 6, 7], enabled: true };
+    return {
+      minute: CHANNEL_MAIN_MINUTE,
+      role: 'main',
+      days: [1, 2, 3, 4, 5, 6, 7],
+      enabled: true,
+      untilMinute: null,
+    };
   const start = (last.minute + CHANNEL_SLOT_GAP_MINUTES) % DAY_MINUTES;
   for (let step = 0; step < DAY_MINUTES; step += 30) {
     const minute = (start + step) % DAY_MINUTES;
@@ -183,7 +189,6 @@ export const sameConfig = (a: TelegramChannelConfig, b: TelegramChannelConfig): 
 /** How a channel reads in the list: its title, and why it cannot be chosen when it cannot. */
 export function choiceHint(choice: ChannelChoice): string | undefined {
   if (choice.takenByOther) return 'Canal d’une autre créatrice';
-  if (choice.routedForAlerts) return 'Reçoit des alertes de l’agence';
   if (choice.membership !== 'member') return 'Le bot n’y est plus';
   if (!choice.canPost) return 'Le bot ne peut pas y publier';
   return undefined;

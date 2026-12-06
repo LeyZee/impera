@@ -91,6 +91,9 @@ function Days({
     setNotice(null);
     try {
       client.setQueryData(exceptionsQueryKey(creatorId), await write());
+      // Her switch in the header says whether she is in her hours: read again at once, not a minute later (CODE-03).
+      void client.invalidateQueries({ queryKey: ['dashboard', 'creators'] });
+      void client.invalidateQueries({ queryKey: ['dashboard', creatorId] });
       setEditing(null);
       setNotice(done);
     } catch (error) {
@@ -133,7 +136,7 @@ function Days({
           pause et l’arrêt l’emportent toujours.
         </p>
         {ahead.length === 0 ? (
-          <p className="ps-muted">Aucun jour modifié : l’IA suit sa semaine type.</p>
+          <p className="ps-muted">Aucun jour modifié : Lyah suit sa semaine type.</p>
         ) : (
           <ul className="hr-days__list">
             {ahead.map((exception) => {
@@ -278,7 +281,7 @@ function Days({
             {issue === null ? null : <p className="ps-error">{issue}</p>}
             {beyond.length === 0 ? null : (
               <p className="hr-days__beyond" role="note">
-                Ce jour-là, l’IA répondra aussi {fromToWords(beyond)}, hors de sa semaine type.
+                Ce jour-là, Lyah répondra aussi {fromToWords(beyond)}, hors de sa semaine type.
               </p>
             )}
             <div className="hr-days__foot">

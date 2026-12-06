@@ -29,6 +29,7 @@ describe('the copilot panel’s contract (ADR 0086)', () => {
       conversationId: DRAFT,
       fanId: DRAFT,
       switches: { fanCard: true, drafts: true },
+      standing: null,
     };
     expect(CopilotDraftViewSchema.safeParse({ state: 'none', conversation }).success).toBe(true);
     expect(
@@ -125,5 +126,29 @@ describe('the copilot panel’s contract (ADR 0086)', () => {
       },
     ])
       expect(CopilotAssistSchema.safeParse(broken).success).toBe(false);
+  });
+
+  it('gives his paid cams to the panel, none by default (ADR 0159 § 5)', () => {
+    const conversation = {
+      creatorId: CREATOR,
+      conversationId: DRAFT,
+      fanId: DRAFT,
+      switches: { fanCard: true, drafts: true },
+      standing: null,
+    };
+    const none = CopilotDraftViewSchema.parse({ state: 'none', conversation });
+    expect(none.state === 'none' && none.conversation.cams).toEqual([]);
+    const cam = { startsAt: null, endsAt: null, camKind: 'dressed', instagram: 'pseudo.invente' };
+    const withCam = CopilotDraftViewSchema.parse({
+      state: 'none',
+      conversation: { ...conversation, cams: [cam] },
+    });
+    expect(withCam.state === 'none' && withCam.conversation.cams).toEqual([cam]);
+    expect(
+      CopilotDraftViewSchema.safeParse({
+        state: 'none',
+        conversation: { ...conversation, cams: [{ ...cam, amountMinor: 1000 }] },
+      }).success,
+    ).toBe(false);
   });
 });

@@ -315,7 +315,7 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
     expect(within(panel).getByText(/^Statistiques : net 101,20\s€ \(\+1,20\s€\)$/u)).toBeTruthy();
     expect(
       within(panel).getByText(
-        'Le compte bot « Bot Agence » n’est pas relié à l’agent : ses ventes ne compteraient pour personne. Relie-le dans « Équipe Reveal ».',
+        'Le compte « Bot Agence », celui de Lyah, n’est relié à personne : ses ventes ne compteront pour personne. Simple avis, la bascule reste possible ; pour les compter à Lyah, relie-le dans « Équipe Reveal ».',
       ),
     ).toBeTruthy();
     const team = within(panel).getByRole('region', { name: 'Par membre de l’équipe Reveal' });
@@ -482,11 +482,11 @@ describe('Réglages › Plateformes, vérification de fiabilité (CRM-02)', () =
     page(ok(linked), toAna, ok({ last: { report: linked, clean: false, checkedBy: 'u-owner' } }));
     const panel = await screen.findByRole('region', { name: 'Vérification de fiabilité' });
     expect(
-      await within(panel).findByText(/^Le compte bot « Bot Agence » est relié à un membre :/u),
+      await within(panel).findByText(/^Le compte « Bot Agence », celui de Lyah, est relié à un membre :/u),
     ).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Vérifier ces jours' }));
     expect(
-      await within(panel).findByText(/^Le compte bot « Bot Agence » est relié à « Ana T\. » :/u),
+      await within(panel).findByText(/^Le compte « Bot Agence », celui de Lyah, est relié à « Ana T\. » :/u),
     ).toBeTruthy();
   });
 

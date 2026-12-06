@@ -225,6 +225,7 @@ describe('sales feed reliability check (CRM-02)', () => {
     expect(report.notes).toContainEqual({
       kind: 'bot_not_linked_to_agent',
       platformChatterId: 'bot_test_01',
+      linkedTo: 'none',
     });
     // The report is kept as the owner saw it, by whom; not clean, as a few days are not a whole fortnight.
     const kept = (await lastCheck()).body?.last;

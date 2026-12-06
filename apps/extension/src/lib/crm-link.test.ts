@@ -1,7 +1,7 @@
 import type { Me } from '@impera/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
-import { linkCrm, type LinkDeps } from './crm-link';
+import { linkCrm, type LinkDeps, type LinkFailure } from './crm-link';
 import type { CrmSession } from './session';
 
 const ME: Me = {
@@ -15,6 +15,7 @@ const ME: Me = {
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 const SIGNED_IN: CrmSession = { kind: 'signed_in', me: ME };
@@ -61,13 +62,15 @@ describe('linkCrm', () => {
     expect(d.remove).toHaveBeenCalledWith(SITE);
   });
 
-  it.each<[string, CrmSession]>([
-    ['a page that is not the CRM', { kind: 'not_crm' }],
-    ['a redirect, never followed', { kind: 'unreachable' }],
-    ['a CRM unwell', { kind: 'server_down' }],
-  ])('saves nothing and gives the site back for %s', async (_, session) => {
+  // EXT-04: a CRM stopped or unwell is not a wrong address.
+  it.each<[string, CrmSession, LinkFailure]>([
+    ['a page that is not the CRM', { kind: 'not_crm' }, 'not_crm'],
+    ['an address where nothing answers', { kind: 'unreachable' }, 'down'],
+    ['a CRM unwell', { kind: 'server_down' }, 'down'],
+    ['a CRM too slow', { kind: 'slow' }, 'down'],
+  ])('saves nothing and gives the site back for %s', async (_, session, failure) => {
     const d = deps({ readSession: vi.fn(() => Promise.resolve(session)) });
-    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'not_crm' });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure });
     expect(d.save).not.toHaveBeenCalled();
     expect(d.remove).toHaveBeenCalledWith(SITE);
   });
@@ -120,6 +123,57 @@ describe('linkCrm', () => {
     const fromLocal = deps({ saved: vi.fn(() => Promise.resolve('http://localhost:5173')) });
     await linkCrm('https://autre.exemple.fr', fromLocal);
     expect(fromLocal.remove).not.toHaveBeenCalled();
+  });
+
+  it('forgets the old link before it saves the new address', async () => {
+    const order: string[] = [];
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      forget: vi.fn(() => {
+        order.push('forget');
+        return Promise.resolve();
+      }),
+      save: vi.fn(() => {
+        order.push('save');
+        return Promise.resolve();
+      }),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'linked' });
+    expect(order).toEqual(['forget', 'save']);
+  });
+
+  it('keeps the old address when the old link cannot be forgotten, and gives back the site just asked', async () => {
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      forget: vi.fn(() => Promise.reject(new Error('quota'))),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+    expect(d.save).not.toHaveBeenCalled();
+    expect(d.remove).toHaveBeenCalledExactlyOnceWith(SITE);
+  });
+
+  it('says the old link is gone when the address cannot be saved after it, and keeps the old site', async () => {
+    const d = deps({
+      saved: vi.fn(() => Promise.resolve('https://ancien.exemple.fr')),
+      save: vi.fn(() => Promise.reject(new Error('quota'))),
+    });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({
+      state: 'failed',
+      failure: 'storage_unlinked',
+    });
+    expect(d.remove).toHaveBeenCalledExactlyOnceWith(SITE);
+  });
+
+  it('says so when the browser cannot save a first address, instead of leaving the popup waiting', async () => {
+    const d = deps({ save: vi.fn(() => Promise.reject(new Error('quota'))) });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+  });
+
+  it('changes nothing when the saved address cannot be read: no forgetting skipped on a misread', async () => {
+    const d = deps({ saved: vi.fn(() => Promise.reject(new Error('read'))) });
+    expect(await linkCrm('https://crm.exemple.fr', d)).toEqual({ state: 'failed', failure: 'storage' });
+    expect(d.forget).not.toHaveBeenCalled();
+    expect(d.save).not.toHaveBeenCalled();
   });
 
   it('keeps the old site when the new one fails', async () => {

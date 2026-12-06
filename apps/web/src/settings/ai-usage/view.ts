@@ -58,7 +58,7 @@ export const USES: Readonly<
     note: 'les légendes proposées pour ses Reels',
     colour: OTHER,
   },
-  judge: { label: 'Tests de qualité', note: 'les évaluations de l’agent', colour: OTHER },
+  judge: { label: 'Tests de qualité', note: 'les évaluations de Lyah', colour: OTHER },
   probe: { label: 'Essais réels', note: 'tes essais des services', colour: OTHER },
 };
 
@@ -103,7 +103,7 @@ export function capShare(usage: AiUsage): number {
 export function capNote(usage: AiUsage): string {
   const { today } = usage;
   if (today.state === 'reached')
-    return 'Plafond atteint : l’IA ne répond plus jusqu’à minuit, les chatteurs reprennent.';
+    return 'Plafond atteint : Lyah ne répond plus jusqu’à minuit, les chatteurs reprennent.';
   const left = today.capEur - today.eur;
   if (today.state === 'alert') return `Plus que ${eurText(left)} avant le plafond du jour.`;
   return `${eurText(left)} de marge avant le plafond du jour (${eurText(today.capEur)}).`;
@@ -240,7 +240,7 @@ export function useSlices(usage: AiUsage): Slice[] {
       key: onlyTests ? 'tests' : 'others',
       label: onlyTests ? 'Tests et essais' : 'Autres usages',
       note: onlyTests
-        ? `évaluations de l’agent et essais des services · ${callsText(calls)}`
+        ? `évaluations de Lyah et essais des services · ${callsText(calls)}`
         : `${folded.map((use) => USES[use.use].label).join(', ')} · ${callsText(calls)}`,
       colour: OTHER,
       eur: folded.reduce((total, use) => total + use.eur, 0),
@@ -326,9 +326,9 @@ export function refusedText(at: string): string {
 /** The card's headline about time: how long, and until when; on a subscription, whether the quota holds. */
 export function runwayText(card: AiCredits): string {
   if (card.state === 'quota_reached' && card.quotaRefusedAt !== null)
-    return `Depuis ${refusedText(card.quotaRefusedAt)}, l’agent répond avec son modèle de repli jusqu’à la remise à zéro.`;
+    return `Depuis ${refusedText(card.quotaRefusedAt)}, Lyah répond avec son modèle de repli jusqu’à la remise à zéro.`;
   if (card.mode === 'subscription')
-    return 'Les appels passent sur le quota de ton abonnement. S’il est épuisé, Telegram te prévient.';
+    return 'Les appels passent sur le quota de ton abonnement. S’il est épuisé, une notification te prévient.';
   if (card.state === 'empty') return 'Épuisés d’après le décompte : recharge, puis note-le ici.';
   if (card.perDayMinor === 0) return 'Rien dépensé ces derniers jours : le solde ne baisse pas.';
   if (card.daysLeft === null || card.runsOutOn === null)

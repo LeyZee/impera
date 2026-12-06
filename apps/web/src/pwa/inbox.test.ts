@@ -1,4 +1,4 @@
-import type { NotificationInboxItem } from '@impera/contracts';
+import { NOTIFICATION_REASONS, type NotificationInboxItem } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { byDay, FAMILY_OF, familyCounts, headline } from './inbox';
@@ -41,11 +41,11 @@ describe('« Tes notifications »', () => {
     expect(headline([])).toEqual({ big: 'Rien cette semaine', small: null });
     expect(headline([item(1, '2026-11-21T10:00:00Z')])).toEqual({
       big: '1 cette semaine',
-      small: 'elle a sonné',
+      small: 'envoyée à tes appareils',
     });
     expect(headline([item(1, '2026-11-21T10:00:00Z'), item(2, '2026-11-21T10:00:00Z')])).toEqual({
       big: '2 cette semaine',
-      small: 'toutes ont sonné',
+      small: 'toutes envoyées à tes appareils',
     });
     expect(headline([item(1, '2026-11-21T10:00:00Z', true), item(2, '2026-11-21T10:00:00Z')])).toEqual({
       big: '1 arrivée sans sonner',
@@ -67,6 +67,6 @@ describe('« Tes notifications »', () => {
   });
 
   it('gives every reason a family', () => {
-    expect(Object.keys(FAMILY_OF)).toHaveLength(11);
+    expect(Object.keys(FAMILY_OF).sort()).toEqual([...NOTIFICATION_REASONS].sort());
   });
 });

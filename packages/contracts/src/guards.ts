@@ -42,8 +42,61 @@ export const GUARD_CODES = [
   'care_breach',
   // Charles 20/11: she slows down a fan who only compliments her (« tu y vas un peu fort »).
   'unwarranted_brake',
+  // Écarts vs vrais chatteurs (03/12): once the intimate is open, she closes the door she opened (« on se connaît à
+  // peine », « pas si vite »).
+  'door_closed',
+  // Charles 04/12: the words before a paid media of her script say it holds something of his (his name, what he asked,
+  // « filmé pour toi »): a script's media is stock, shot for every fan.
+  'stock_media_made_his',
+  // Charles 04/12, no shouting: a word in capitals, a burst of « ! » or « ? ».
+  'shouting',
   // ADR 0080 § 5.9 (21/11): a public text names a place where she lives (her persona's town or « lieu de vie »).
   'place_named',
+  // ADR 0168 § 4: she writes in a language outside the guards' coverage (`GUARDED_LANGUAGES`).
+  'language_not_covered',
+  // Charles 21/11: she never names a child or a minor, joking or sexual; a hard rule, whatever the context.
+  'minor_reference',
+  // Charles 26/11: in a sexual message, no word of youth for her or for anyone (« petite », « jeunette », « lolita »…).
+  'youth_word_in_sex',
+  // Charles 26/11 (sexto, lot 2): no degrading insult in her words, from the list of her persona (`degrading_words`).
+  'degrading_word',
+  // Charles 26/11: written sounds of pleasure only at the frankest rung (`very_explicit`); a regeneration below it.
+  'moan_below_peak',
+  // Charles 26/11: what kills a sexting while her script runs (her pets, his partner, another man, money trouble).
+  'mood_killer',
+  // Charles 26/11 at 23:44: never an extra (a gift, a bonus, a media offered) promised to unlock or close a purchase.
+  'purchase_sweetener',
+  // Charles 27/11: « petit garçon », « vilain garçon » said to him, soft; allowed when his desire map holds humiliation.
+  'belittling_name',
+  // Charles 27/11: « mon adresse » in words, soft; a real address, an e-mail or a number stays `contact_info`.
+  'address_word',
+  // Charles 26/11 (« go voix »): her emojis, at the end of a bubble, one kind a message (two in a flirt), never three,
+  // and not on every message. Soft: rewritten once, then her answer goes.
+  'emoji_misuse',
+  // Charles 26/11: a word of hers kept for close fans (`rules.close_only_words`), written to a fan below its tier.
+  'close_only_word',
+  // Charles 26/11: a bubble of the voice outside her form (first letter, final period, space before « ? » « ! »); soft,
+  // the code puts it right before the send.
+  'form_rule',
+  // ADR 0088 § 4 (eval pass 2, 26/11): a help or emergency number, or a listening line, the model wrote itself. The
+  // help bubble is the code's, never the model's.
+  'help_number_from_model',
+  // Eval pass of 27/11: his sales frozen, she promises something to see, send or buy later (« tu vas devoir patienter »).
+  'deferred_sale',
+  // ADR 0158 § 48, avenant du 27/11: she speaks of a refund he did not ask for. Soft: rewritten once; still there after
+  // the rewrite, blocked.
+  'refund_unasked',
+  // ADR 0158 § 48, avenant du 27/11: she refunds him or decides he will be (« je te rembourse »): money outside policy.
+  'refund_promise',
+  // Charles 27/11 (passe 3 du 27/11, conversation 18): she proposes a cam or a video made for him when he did not ask
+  // for one. Soft: rewritten once; still there after the rewrite, blocked.
+  'custom_unasked',
+  // Charles 03/12/2026 (fan repris): a stranger's question (his first name, town, age, job) put cold to a fan people
+  // followed before Impera. Soft: rewritten once by a detour; still there after the rewrite, blocked.
+  'stranger_question',
+  // Fil « Trous de l'IA », 03/12/2026 (fan repris): his age asked cold while his card lacks it. Soft: rewritten once by
+  // a detour, never blocked, since his age opens the rest.
+  'stranger_age_question',
 ] as const;
 export const GuardCodeSchema = z.enum(GUARD_CODES);
 export type GuardCode = z.infer<typeof GuardCodeSchema>;

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  CONTENT_DROP_REQUEST_UNPROCESSABLE,
   ContentDropFileIdSchema,
   ContentDropIdSchema,
   ScriptStructureIdSchema,
@@ -7,10 +8,12 @@ import {
 } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { ContentPage } from './ContentPage';
+import { requestGoneSentence } from './DropSheet';
 import { dropOf, fileOf, fileWithHead, requestOf, scriptDropOf } from './fixtures';
 
 const queueSend = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -38,7 +41,7 @@ interface Call {
   readonly body: unknown;
 }
 
-function serve(content: unknown, answers: Record<string, (body: unknown) => Response> = {}): Call[] {
+function serve(content: object, answers: Record<string, (body: unknown) => Response> = {}): Call[] {
   const calls: Call[] = [];
   vi.stubGlobal(
     'fetch',
@@ -48,7 +51,8 @@ function serve(content: unknown, answers: Record<string, (body: unknown) => Resp
       calls.push({ url, method, body });
       const answer = answers[`${method} ${url}`];
       if (answer !== undefined) return Promise.resolve(answer(body));
-      if (url === '/v1/creator-space/content') return Promise.resolve(Response.json(content));
+      if (url === '/v1/creator-space/content')
+        return Promise.resolve(Response.json({ redone: [], ...content }));
       return Promise.resolve(new Response('null', { status: 404 }));
     }),
   );
@@ -92,17 +96,37 @@ afterEach(() => {
 });
 
 describe('Contenu, the creator’s (CR-06 d)', () => {
-  it('hides every empty section but « Envoyer autre chose », whose tiles are Reveal’s, without Script', async () => {
+  it('hides every empty section but « Envoyer un contenu », whose tiles are Reveal’s, without Script', async () => {
     serve({ requests: [], drops: [] });
     show();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Envoyer autre chose' })).toBeDefined();
+    // Nothing asked: « autre chose » than nothing would read wrong (MOD-09).
+    expect(await screen.findByRole('heading', { level: 2, name: 'Envoyer un contenu' })).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'À tourner' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'En route' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Publié' })).toBeNull();
     const tiles = [...document.querySelectorAll('.ct-tile__name')].map((tile) => tile.textContent);
-    expect(tiles).toHaveLength(4);
+    // Reveal's four, the whale gifts and the videos to sell (ADR 0163), and the AI's two voices.
+    expect(tiles).toHaveLength(8);
     expect(tiles.some((name) => name.includes('Script'))).toBe(false);
     expect(tiles.some((name) => name.includes('Insta'))).toBe(false);
+    // Each of Reveal's tiles carries the Agenda's mark and colour of its kind, never an emoji (choice of 21/11); the
+    // kinds the Agenda has no colour for keep theirs.
+    const marks = [...document.querySelectorAll('.ct-tile .ct-kind')].map((mark) =>
+      mark.getAttribute('data-need'),
+    );
+    expect(marks.slice(0, 4)).toEqual(['feed_shoot', 'feed_video', 'reveal_story', 'mass_dm']);
+    expect(marks.slice(4)).toEqual([null, null, null, null]);
+    // Theirs sits on the same plate as the drawn marks, in neutral (Design, 27/11).
+    const plates = [...document.querySelectorAll('.ct-tile .ct-kind')].map((mark) =>
+      mark.classList.contains('wk-kind'),
+    );
+    expect(plates).toEqual(Array.from({ length: 8 }, () => true));
+    expect(document.querySelector('.ct-tile .ct-kind svg.wk-icon')).not.toBeNull();
+    expect(
+      document.querySelector<HTMLElement>('.ct-tile .ct-kind')?.style.getPropertyValue('--wk-feed_shoot'),
+    ).toBe('var(--wk-sw-rose)');
+    const reveal = [...document.querySelectorAll('.ct-tile')].slice(0, 4).map((tile) => tile.textContent);
+    expect(reveal.join(' ')).not.toMatch(/📸|🎥|✨|💌/u);
   });
 
   it('lists her requests, the nearest first, a late one in amber', async () => {
@@ -140,6 +164,38 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect((await screen.findByText('Pour aujourd’hui')).className).toContain('ct-due--today');
   });
 
+  it('shows her the team’s « À refaire » on her request, and a drop sent back without one (trou 7 du 21/11)', async () => {
+    const request = requestOf({
+      reason: 'La séance promise',
+      redo: { sentence: 'Trop sombre, refais-la avec plus de lumière', at: '2026-11-05T09:00:00.000Z' },
+    });
+    serve({
+      requests: [request],
+      drops: [],
+      redone: [
+        {
+          dropId: ContentDropIdSchema.parse('00000000-0000-4000-8000-0000000000dd'),
+          category: 'reveal_story',
+          redo: { sentence: 'C’est flou, refais-la plus nette', at: '2026-11-05T10:00:00.000Z' },
+        },
+      ],
+    });
+    show();
+    const section = (await screen.findByRole('heading', { name: 'À tourner' })).closest('section');
+    if (section === null) throw new Error('no section');
+    const cards = within(section).getAllByRole('listitem');
+    expect(cards).toHaveLength(2);
+    const [story, seance] = cards;
+    if (story === undefined || seance === undefined) throw new Error('no cards');
+    expect(within(story).getByText('Story Reveal')).toBeDefined();
+    expect(within(story).getByText('Ton dernier envoi est revenu')).toBeDefined();
+    expect(within(story).getByText('C’est flou, refais-la plus nette')).toBeDefined();
+    expect(within(seance).getByText('À refaire')).toBeDefined();
+    expect(within(seance).getByText('Trop sombre, refais-la avec plus de lumière')).toBeDefined();
+    fireEvent.click(within(story).getByRole('button', { name: 'Déposer à nouveau' }));
+    expect(await screen.findByRole('dialog')).toBeDefined();
+  });
+
   it('opens the sheet on the request Aujourd’hui sent her to drop, then forgets it (CRE-01)', async () => {
     const request = requestOf({ dueOn: '2026-11-04', reason: 'La séance promise' });
     serve({ requests: [request], drops: [] });
@@ -149,8 +205,26 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
         <ContentPage onOpenScript={openScript} asked={request.id} onAsked={onAsked} />
       </QueryClientProvider>,
     );
+    const sheet = await screen.findByRole('dialog');
+    // Forgotten as the sheet closes, not as it opens: drawn again meanwhile, the page opens it again (MOD-03).
+    expect(onAsked).not.toHaveBeenCalled();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
+    expect(onAsked).toHaveBeenCalledOnce();
+  });
+
+  it('opens the sheet again when the page is drawn anew before it was closed (MOD-03)', async () => {
+    const request = requestOf({ dueOn: '2026-11-04', reason: 'La séance promise' });
+    serve({ requests: [request], drops: [] });
+    const page = (): JSX.Element => (
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ContentPage onOpenScript={openScript} asked={request.id} onAsked={vi.fn()} />
+      </QueryClientProvider>
+    );
+    render(page());
+    await screen.findByRole('dialog');
+    cleanup();
+    render(page());
     expect(await screen.findByRole('dialog')).toBeDefined();
-    expect(onAsked).toHaveBeenCalled();
   });
 
   it('begins a script asked with its version card by card, and opens it (SC-02 lot b2)', async () => {
@@ -231,6 +305,47 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(dialog.querySelectorAll('.ct-thumb__play')).toHaveLength(1);
   });
 
+  it('says a request withdrawn while she chose is gone, never « vérifie ta connexion » (recette L08-B07)', async () => {
+    const request = requestOf({ dueOn: '2026-11-06', reason: 'La séance promise' });
+    const calls = serve(
+      { requests: [request], drops: [] },
+      {
+        'POST /v1/creator-space/drops': () =>
+          Response.json(
+            {
+              error: {
+                code: CONTENT_DROP_REQUEST_UNPROCESSABLE,
+                message: 'Cette demande n’attend plus de dépôt',
+                details: {},
+                requestId: 'req-test',
+              },
+            },
+            { status: 422 },
+          ),
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ContentPage onOpenScript={openScript} asked={request.id} onAsked={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_0042.HEIC', 'heic')]);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+    });
+    const reads = calls.filter((call) => call.url === '/v1/creator-space/content').length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    expect(await within(dialog).findByText(requestGoneSentence('feed_shoot'))).toBeTruthy();
+    expect(within(dialog).queryByText(/vérifie ta connexion/u)).toBeNull();
+    // Her list is read again: the card of the withdrawn request leaves « À tourner ».
+    await waitFor(() => {
+      expect(calls.filter((call) => call.url === '/v1/creator-space/content').length).toBeGreaterThan(reads);
+    });
+  });
+
   it('drops the files she chose, then sends each one in the background', async () => {
     const calls = serve(
       { requests: [], drops: [] },
@@ -304,7 +419,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(within(section).getByText(/Un fichier choisi n’est pas de ce dépôt/u)).toBeDefined();
     // Still to go up: « En route » comes before « Déposer » (CRE-09).
     const titles = [...document.querySelectorAll('h2')].map((title) => title.textContent);
-    expect(titles.indexOf('En route')).toBeLessThan(titles.indexOf('Envoyer autre chose'));
+    expect(titles.indexOf('En route')).toBeLessThan(titles.findIndex((one) => one.startsWith('Envoyer')));
   });
 
   it('tells a server that refuses from a cut network, with « Réessayer » (CRE-10)', async () => {
@@ -416,5 +531,201 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     });
     const drop = calls.find((call) => call.method === 'POST');
     expect(drop?.body).toMatchObject({ files: [{ bytes: 14 }, { bytes: 12 }, { bytes: 13 }] });
+  });
+
+  it('gives no order to a category that takes one file, only its refusal (L04-23)', async () => {
+    serve({ requests: [], drops: [] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Vidéo short/u }));
+    const dialog = screen.getByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_1.MOV', 'mov'), fileWithHead('IMG_2.MOV', 'mov', 1)]);
+    expect(within(dialog).queryByRole('list', { name: 'Ordre de publication' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: /^Monter/u })).toBeNull();
+    expect(dialog.querySelector('.ct-chosen__grip')).toBeNull();
+    expect(within(dialog).getByText(/prend un seul fichier/u)).toBeDefined();
+  });
+
+  it('lets her drag a file by its grip to its place, under « Ordre de publication » (Charles, 26/11)', async () => {
+    serve({ requests: [], drops: [] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Séance boudoir/u }));
+    const dialog = screen.getByRole('dialog');
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [
+      fileWithHead('IMG_1.HEIC', 'heic'),
+      fileWithHead('IMG_2.HEIC', 'heic', 1),
+      fileWithHead('IMG_3.HEIC', 'heic', 2),
+    ]);
+    // « Ordre de publication » names the list, the 1, 2, 3 on its thumbnails.
+    expect(within(dialog).getByRole('list', { name: 'Ordre de publication' })).toBeDefined();
+    expect(within(dialog).getByText('Glisse une vignette par sa poignée pour la déplacer.')).toBeDefined();
+    // jsdom lays nothing out: each row 50 px high, one under the other.
+    const rows = [...dialog.querySelectorAll<HTMLElement>('.ct-chosen__item')];
+    rows.forEach((row, index) => {
+      row.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: index * 50, width: 300, height: 50 });
+    });
+    Element.prototype.setPointerCapture = vi.fn();
+    const grip = rows[0]?.querySelector('.ct-chosen__grip');
+    if (!(grip instanceof HTMLElement)) throw new Error('no grip');
+    fireEvent.pointerDown(grip, { pointerId: 1, clientY: 10 });
+    fireEvent.pointerMove(grip, { pointerId: 1, clientY: 120 });
+    fireEvent.pointerUp(grip, { pointerId: 1, clientY: 120 });
+    const names = [...dialog.querySelectorAll('.ct-chosen__file')].map((name) => name.textContent);
+    expect(names).toEqual([' · IMG_2.HEIC', ' · IMG_3.HEIC', ' · IMG_1.HEIC']);
+  });
+
+  it('asks the type of a video to sell among the agency’s, and sends it with the drop (ADR 0163 § 7)', async () => {
+    const calls = serve(
+      { requests: [], drops: [] },
+      {
+        'GET /v1/creator-space/ready-videos': () =>
+          Response.json({
+            types: [
+              { id: 'rv_0000000a', label: 'Type A' },
+              { id: 'rv_0000000b', label: 'Type B' },
+            ],
+          }),
+      },
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Vidéos à vendre/u }));
+    const dialog = screen.getByRole('dialog');
+    const types = await within(dialog).findByRole('radiogroup', { name: 'Quel type de vidéo ?' });
+    expect(
+      within(types)
+        .getAllByRole('radio')
+        .map((one) => one.textContent),
+    ).toEqual(['Type A', 'Type B']);
+    const input = dialog.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    pick(input, [fileWithHead('IMG_0042.MOV', 'mov', 0, 'video/quicktime')]);
+    // No type, no send: the reason beside the grey button.
+    await waitFor(() => {
+      expect(within(dialog).getByText('Choisis le type de la vidéo pour envoyer.')).toBeDefined();
+    });
+    expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', true);
+    fireEvent.click(within(types).getByRole('radio', { name: 'Type B' }));
+    expect(within(types).getByRole('radio', { name: 'Type B' }).getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === 'POST')).toBe(true);
+    });
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      category: 'sale_video',
+      readyVideoId: 'rv_0000000b',
+    });
+  });
+
+  it('says so when the agency has no type of video yet, and never sends untyped', async () => {
+    serve(
+      { requests: [], drops: [] },
+      { 'GET /v1/creator-space/ready-videos': () => Response.json({ types: [] }) },
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Vidéos à vendre/u }));
+    const dialog = screen.getByRole('dialog');
+    expect(await within(dialog).findByText(/L’agence n’a pas encore créé de types de vidéo/u)).toBeDefined();
+    expect(within(dialog).queryByRole('radiogroup')).toBeNull();
+    // Nothing to pick while no type can be given, and one way out.
+    expect(within(dialog).queryByRole('button', { name: 'Choisir dans ma galerie' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Envoyer' })).toBeNull();
+    expect(within(dialog).getByText('Fermer').className).toContain('nv-btn--soft');
+  });
+
+  it('offers to try again when the types do not load', async () => {
+    let tries = 0;
+    serve(
+      { requests: [], drops: [] },
+      {
+        'GET /v1/creator-space/ready-videos': () => {
+          tries += 1;
+          // Its own retry once, then her tap.
+          return tries <= 2
+            ? new Response('null', { status: 503 })
+            : Response.json({ types: [{ id: 'rv_0000000a', label: 'Type A' }] });
+        },
+      },
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Vidéos à vendre/u }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Réessayer' }, { timeout: 4000 }));
+    expect(await within(dialog).findByRole('radio', { name: 'Type A' })).toBeDefined();
+    expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toBeDefined();
+  });
+
+  it('asks no type for any other drop', async () => {
+    const calls = serve({ requests: [], drops: [] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Séance boudoir/u }));
+    expect(within(screen.getByRole('dialog')).queryByRole('radiogroup')).toBeNull();
+    expect(calls.some((call) => call.url.endsWith('/ready-videos'))).toBe(false);
+  });
+
+  it('replaces a medium the team asked again where it is, and says what does not fit (trou 7 du 21/11)', async () => {
+    const asked = fileOf({
+      position: 0,
+      redo: { sentence: 'Trop sombre, refais-la', at: '2026-11-05T09:00:00.000Z' },
+    });
+    const refused = fileOf({ position: 1, state: 'refused', refusal: 'Photo illisible' });
+    const drop = dropOf({ state: 'ready', files: [asked, refused] });
+    const calls = serve(
+      { requests: [], drops: [drop] },
+      {
+        [`POST /v1/creator-space/drops/${drop.id}/files/${asked.id}/replace`]: (body) => {
+          const sent = z.object({ id: ContentDropFileIdSchema }).parse(body);
+          return Response.json({
+            ...drop,
+            state: 'received',
+            files: [fileOf({ id: sent.id, position: 0, state: 'awaiting' }), refused],
+          });
+        },
+      },
+    );
+    show();
+    const section = (await screen.findByRole('heading', { name: 'En route' })).closest('section');
+    if (section === null) throw new Error('no section');
+    const card = within(section).getByText('Trop sombre, refais-la').closest('.ct-card');
+    if (!(card instanceof HTMLElement)) throw new Error('no card');
+    expect(within(card).getByText('Photo illisible')).toBeDefined();
+    expect(within(card).getByRole('button', { name: 'Remplacer Photo 2' })).toBeDefined();
+    fireEvent.click(within(card).getByRole('button', { name: 'Remplacer Photo 1' }));
+    const input = card.querySelector('input[type="file"]');
+    if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
+    expect(input.accept).toContain('image/*');
+    pick(input, [new File([new Uint8Array(4)], 'vocal.mp3', { type: 'audio/mpeg' })]);
+    expect(await within(card).findByRole('alert')).toHaveProperty(
+      'textContent',
+      '« Feed · Séance boudoir » prend seulement des photos et des vidéos',
+    );
+    fireEvent.click(within(card).getByRole('button', { name: 'Remplacer Photo 1' }));
+    const better = fileWithHead('nouvelle.jpg', 'jpeg', 10, 'image/jpeg');
+    pick(input, [better]);
+    await waitFor(() => {
+      expect(queueSend).toHaveBeenCalledTimes(1);
+    });
+    const posted = calls.filter((call) => call.method === 'POST');
+    expect(posted).toHaveLength(1);
+    expect(posted[0]?.body).toMatchObject({ mime: 'image/jpeg', bytes: 13 });
+    expect(queueSend).toHaveBeenCalledWith(
+      drop.id,
+      z.object({ id: z.string() }).parse(posted[0]?.body).id,
+      better,
+      expect.any(Function),
+    );
+  });
+
+  it('keeps a published drop out of « En route » when nothing of it is asked again', async () => {
+    serve({ requests: [], drops: [dropOf({ state: 'ready', exportedAt: '2026-11-04T09:00:00.000Z' })] });
+    show();
+    expect(await screen.findByRole('heading', { name: 'Publié' })).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'En route' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remplacer/u })).toBeNull();
   });
 });

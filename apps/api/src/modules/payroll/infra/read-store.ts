@@ -31,9 +31,11 @@ import {
   type InvoiceNotIssuedReason,
   type PayoutBlock,
   type PayPeriod,
+  type PayrollSettings,
   type StatementCountedSales,
+  type TeamScope,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withAdmin, withMember, type Database } from '@impera/db';
+import { and, eq, inArray, payInReach, schema, sql, withAdmin, withMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
 import { PayrollForbidden } from '../../contractors/pure';
@@ -56,6 +58,7 @@ import {
   settingsFor,
   type PayInputReads,
 } from './snapshot';
+import { managerReach } from './statement-reach';
 
 const {
   bonuses,
@@ -139,6 +142,13 @@ function countedSalesOf(base: EarningsBase, sales: unknown): StatementCountedSal
  * Pay as its reader may see it (EQ-04), through `withMember`: the policies decide which statements come back (one's
  * own for a member, all of them for the owner and an active manager), never the code.
  */
+/**
+ * The settings as the reader may see them (avis Sécurité, 03/12): the owner's threshold of the sales to decide is the
+ * agency's figure, read by the owner and an active manager only; a member reading for himself gets `null`.
+ */
+const settingsSeenBy = (scope: TeamScope, settings: PayrollSettings): PayrollSettings =>
+  scope === 'self' ? { ...settings, saleOwnerAboveMinor: null } : settings;
+
 export function createDrizzlePayrollReadStore(
   db: Database,
   adminDb: Database,
@@ -215,10 +225,12 @@ export function createDrizzlePayrollReadStore(
           .select({ period: sql`min(${payPeriodClosings.period})::text` })
           .from(payPeriodClosings);
         const [blockRow] = await tx.select().from(payPeriodBlocks).where(eq(payPeriodBlocks.period, period));
+        // An active manager reads the statements of the creators of his own list, and his own (`managerReach`).
+        const reach = scope === 'agency' ? await managerReach(tx, userId, own?.id ?? null) : undefined;
         const statementRows = await tx
           .select()
           .from(commissionStatements)
-          .where(eq(commissionStatements.period, period))
+          .where(and(eq(commissionStatements.period, period), reach))
           .orderBy(commissionStatements.memberId);
         const lineRows =
           statementRows.length === 0
@@ -252,7 +264,7 @@ export function createDrizzlePayrollReadStore(
           .from(bonusTierSets)
           .where(sql`${bonusTierSets.fromPeriod} <= ${period}`);
         const goalRows = await tx.select().from(collectiveGoals).where(eq(collectiveGoals.period, period));
-        const settings = await settingsFor(tx, period);
+        const settings = settingsSeenBy(scope, await settingsFor(tx, period));
         // What would stop a transfer recorded today (ADR 0041 § 4): shown before the owner makes it.
         const toPay = statementRows.filter((row) => row.status === 'validated' && row.payableMinor > 0);
         // Today in the agency's zone, read once: the transfer's day here, and the day a late payout counts to.
@@ -281,6 +293,7 @@ export function createDrizzlePayrollReadStore(
                 gate.notIssuedReasonsUnscoped(
                   admin,
                   unissued.map((row) => ({ memberId: row.memberId, statementId: row.id })),
+                  today,
                 ),
               );
 
@@ -402,6 +415,8 @@ export function createDrizzlePayrollReadStore(
           .from(teamMembers)
           .where(eq(teamMembers.userId, userId));
         const reader = { scope, memberId: own === undefined ? null : TeamMemberIdSchema.parse(own.id) };
+        // The counts and sums of an active manager are those of the statements he reaches (`managerReach`).
+        const reach = scope === 'agency' ? await managerReach(tx, userId, own?.id ?? null) : undefined;
         const rows = await tx
           .select({
             period: payPeriods.period,
@@ -426,7 +441,7 @@ export function createDrizzlePayrollReadStore(
             },
           })
           .from(payPeriods)
-          .leftJoin(commissionStatements, eq(commissionStatements.period, payPeriods.period))
+          .leftJoin(commissionStatements, and(eq(commissionStatements.period, payPeriods.period), reach))
           .leftJoin(payPeriodClosings, eq(payPeriodClosings.period, payPeriods.period))
           .leftJoin(payPeriodBlocks, eq(payPeriodBlocks.period, payPeriods.period))
           .where(before === null ? undefined : sql`${payPeriods.period} < ${before}`)
@@ -472,8 +487,8 @@ export function createDrizzlePayrollReadStore(
       }),
 
     settings: (userId) =>
-      withMember(db, userId, async (tx) =>
-        settingsFor(tx, payPeriodAt(now(), await reads.agencyTimeZone(tx))),
+      withMember(db, userId, async (tx, scope) =>
+        settingsSeenBy(scope, await settingsFor(tx, payPeriodAt(now(), await reads.agencyTimeZone(tx)))),
       ),
 
     // The period's entries as the policies give them back, cancelled ones included: the team's for the owner and an
@@ -502,13 +517,21 @@ export function createDrizzlePayrollReadStore(
           .limit(read);
         if ([bonusRows, penaltyRows, adjustmentRows].some((rows) => rows.length > PAYROLL_ENTRIES_MAX))
           throw new PayrollEntriesTooMany(PAYROLL_ENTRIES_MAX);
+        // An active manager reads those of the members within his reach only (avenant du 04/12/2026 à l'ADR 0023), and
+        // never another manager's: those are the owner's alone (`payInReach`).
+        const reach = scope === 'agency' ? await payInReach(tx, userId) : null;
+        const reached = (entry: { readonly memberId: string }): boolean =>
+          reach === null || reach.has(entry.memberId);
 
         return PayrollEntriesSchema.parse({
           period,
           ...redactAuthors(scope, {
-            bonuses: bonusRows.map(bonusOfRow),
-            penalties: penaltyRows.map(penaltyOfRow).filter((penalty) => penaltyCovers(penalty, period)),
-            adjustments: adjustmentRows.map(adjustmentOfRow),
+            bonuses: bonusRows.map(bonusOfRow).filter(reached),
+            penalties: penaltyRows
+              .map(penaltyOfRow)
+              .filter((penalty) => penaltyCovers(penalty, period))
+              .filter(reached),
+            adjustments: adjustmentRows.map(adjustmentOfRow).filter(reached),
           }),
         });
       }),

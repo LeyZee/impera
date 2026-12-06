@@ -2,6 +2,7 @@ import {
   CRM_RAILS,
   CRM_SECTION_LABELS,
   CRM_SECTIONS,
+  crmSectionLabel,
   railKindOf,
   type CrmSection,
   type Me,
@@ -36,6 +37,7 @@ export const READY_SECTIONS = [
   '/paie',
   '/trafic',
   '/creatrices',
+  '/publications',
   '/moi',
   '/reglages',
 ] as const;
@@ -66,6 +68,7 @@ const ICONS: Readonly<Record<Section, NavIconName>> = {
   '/paie': 'pay',
   '/trafic': 'traffic',
   '/creatrices': 'creators',
+  '/publications': 'publish',
   '/moi': 'me',
   '/reglages': 'settings',
 };
@@ -142,6 +145,7 @@ export function railOf(me: Me): Rail {
     to,
     family,
     ...itemOf(to),
+    label: crmSectionLabel(kind, to),
   });
   const items: NavItem[] = [];
   for (const [to, family] of layout.sections) if (isReady(to)) items.push(item(to, family));
@@ -196,13 +200,22 @@ export function sectionLabel(section: Section): string {
   return CRM_SECTION_LABELS[section];
 }
 
+/** What a section is called on this rail: its own label (Suivi is « À répondre » for the agency), else its name. */
+export function railLabel(rail: Rail, section: Section): string {
+  return rail.items.find((item) => item.to === section)?.label ?? sectionLabel(section);
+}
+
 /**
  * The screens inside a section, by address: the names of their sub-tabs, and of the browser tab's title, which says
  * « Rapports · Équipe » so that Équipe › Rapports and Équipe › Planning read apart (NAV-12).
  */
 const SCREENS = {
+  '/contenu/coffre': 'Mon coffre',
+  '/publications/a-faire': 'À faire',
+  '/publications/semaine': 'Semaine',
   '/creatrices/structures': 'Structures',
   '/suivi': 'Conversations',
+  '/suivi/conversations': 'Conversations',
   '/suivi/fans': 'Fans',
   '/suivi/alertes': 'Alertes',
   '/equipe/planning': 'Planning',
@@ -211,11 +224,15 @@ const SCREENS = {
   '/equipe/reveal': 'Comptes Reveal',
   '/equipe/annonces': 'Annonces',
   '/paie/quinzaine': 'Quinzaine',
-  '/paie/releves': 'Historique',
+  '/paie/releves': 'Relevés',
   '/paie/primes-malus': 'Primes et malus',
   '/paie/objectifs': 'Objectifs',
   '/paie/factures': 'Factures',
   '/paie/exports': 'Exports',
+  // « Playground », the team's word: « Chatting » names only the menu's family (Charles, 04/12, L07-07).
+  '/entrainer/playground': 'Playground',
+  '/entrainer/corrections': 'Corrections',
+  '/entrainer/canal': 'Post du canal',
   '/commissions/factures': 'Factures',
   '/moi/profil': 'Profil',
   '/moi/trophees': 'Trophées',
@@ -230,6 +247,7 @@ const SCREENS = {
   '/reglages/modeles-ia': 'Modèles IA',
   '/reglages/ventes': 'Plateformes',
   '/reglages/consommation-ia': 'Consommation IA',
+  '/reglages/agents-connectes': 'Agents connectés',
   '/reglages/alertes': 'Alertes',
   '/reglages/telegram': 'Bots Telegram',
   '/reglages/regles-de-paie': 'Règles de paie',
@@ -242,7 +260,7 @@ export type ScreenPath = keyof typeof SCREENS;
 
 /**
  * Where an account finds its own sessions and backup codes (SEC-04), from its menu: the owner in Réglages, a manager or
- * a chatter or a creator in Moi, an operator on a page outside the rail.
+ * a chatter or a creator in Moi; a page outside the rail for a menu without Moi.
  */
 export const ACCOUNT_SECURITY = '/compte/securite';
 export function securityPathOf(me: Me): '/reglages/securite' | '/moi/securite' | typeof ACCOUNT_SECURITY {
@@ -252,6 +270,11 @@ export function securityPathOf(me: Me): '/reglages/securite' | '/moi/securite' |
 
 /** The name of a screen inside its section, for its sub-tab. */
 export const screenLabel = (to: ScreenPath): string => SCREENS[to];
+
+const SCREEN_NAMES: ReadonlySet<string> = new Set(Object.values(SCREENS));
+
+/** Whether a title is a sub-tab's name: a screen that titles itself by its tab (L07-06), not by its section. */
+export const isScreenName = (title: string): boolean => SCREEN_NAMES.has(title);
 
 const SCREEN_TITLES: ReadonlyMap<string, string> = new Map(Object.entries(SCREENS));
 
@@ -267,8 +290,11 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
 
 const MEMBER_FILE = /^\/equipe\/membres\/[^/]+\/dossier$/u;
 
-/** The browser tab's title: the screen, its section, then the app; « Page introuvable » outside every screen. */
-export function documentTitle(pathname: string, section: Section | null): string {
+/**
+ * The browser tab's title: the screen, its section, then the app; « Page introuvable » outside every screen. The
+ * section is said as the menu says it (`label`, « À répondre » for the agency, L07-05).
+ */
+export function documentTitle(pathname: string, section: Section | null, label?: string): string {
   const offRail = OFF_RAIL_TITLES.get(pathname.replace(/\/+$/u, ''));
   if (offRail !== undefined) return `${offRail} · Impera`;
   if (section === null) return 'Page introuvable · Impera';
@@ -279,8 +305,16 @@ export function documentTitle(pathname: string, section: Section | null): string
     path === section
       ? undefined
       : (SCREEN_TITLES.get(path) ?? (MEMBER_FILE.test(path) ? 'Dossier' : undefined));
-  const label = sectionLabel(section);
-  return `${screen === undefined ? '' : `${screen} · `}${label} · Impera`;
+  return `${screen === undefined ? '' : `${screen} · `}${label ?? sectionLabel(section)} · Impera`;
+}
+
+/**
+ * The browser tab's title on a creator's sheet: its tab and her name before Créatrices, so that the history and two
+ * open sheets read apart (NAV-06). Set by the sheet itself, which alone knows her name.
+ */
+export function creatorSheetTitle(sheet: { readonly tab: string; readonly name: string } | null): string {
+  const list = documentTitle('/creatrices', '/creatrices');
+  return sheet === null ? list : `${sheet.tab} · ${sheet.name} · ${list}`;
 }
 
 /** Whether the rail holds the section: what the route guard asks before every screen. */

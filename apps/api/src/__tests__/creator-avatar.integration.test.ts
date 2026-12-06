@@ -25,6 +25,7 @@ import {
 import { testConfig } from './support/config';
 import { LogSink } from './support/log-sink';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -230,6 +231,7 @@ describe('creator photo (CRM-07 a2b)', () => {
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [other] })
       .where(eq(schema.user.id, operatorId));
+    await giveTeamPlace(test.admin.db, operatorId);
     const operator = await signIn(server, OPERATOR.email, OPERATOR.password);
     expect((await get(avatarUrl(creatorId), operator)).statusCode).toBe(403);
     await test.admin.db

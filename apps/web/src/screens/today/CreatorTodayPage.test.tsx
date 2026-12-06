@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { DROP_CATEGORY_LABELS } from '@impera/contracts';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -35,7 +35,7 @@ const shift = (displayName: string, startsAt: string, endsAt: string) => ({
 const nb = (text: string): string =>
   text.replace(/(\d) (h|min)/gu, '$1\u00a0$2').replace(/h (\d)/gu, 'h\u00a0$1');
 
-function serve(body: unknown, status = 200, agenda: unknown = null, content: unknown = null): void {
+function serve(body: unknown, status = 200, agenda: unknown = null, content: object | null = null): void {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) =>
@@ -45,7 +45,7 @@ function serve(body: unknown, status = 200, agenda: unknown = null, content: unk
           : url.startsWith('/v1/creator-space/agenda?') && agenda !== null
             ? new Response(JSON.stringify(agenda), { status: 200 })
             : url === '/v1/creator-space/content' && content !== null
-              ? Response.json(content)
+              ? Response.json({ redone: [], ...content })
               : new Response('null', { status: 404 }),
       ),
     ),
@@ -117,6 +117,7 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
         { key: 'change', label: 'Changer l’heure', text: null, noted: 'On change l’heure.' },
       ],
       otherIdeasLeft: 0,
+      expiresAt: '2026-11-21T17:30:00.000Z',
     };
     const sent: string[] = [];
     vi.stubGlobal(
@@ -159,6 +160,33 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/creator-space/content')).toBe(true);
     });
     expect(screen.queryByRole('heading', { name: 'À envoyer' })).toBeNull();
+  });
+
+  it('names tomorrow’s request the evening before, so she can shoot it in time (L04-03)', async () => {
+    serve({ current: [], next: [] }, 200, null, {
+      requests: [requestOf({ dueOn: '2026-10-29', category: 'reveal_story', reason: 'Pour demain' })],
+      drops: [],
+    });
+    show();
+    const card = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
+    if (card === null) throw new Error('no card');
+    expect([...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent)).toEqual([
+      `✨${DROP_CATEGORY_LABELS.reveal_story}Pour demain`,
+    ]);
+  });
+
+  it('says no network in « Qui répond », never an endless skeleton (L04-12)', async () => {
+    serve({ current: [], next: [] });
+    const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    try {
+      show();
+      expect(await screen.findByText('Pas de réseau : tu le verras dès qu’il revient.')).toBeDefined();
+      expect(screen.queryByLabelText('Chargement de qui répond à tes fans…')).toBeNull();
+    } finally {
+      offline.mockRestore();
+      onlineManager.setOnline(true);
+    }
   });
 
   it('says in one quiet card who answers her fans now, and who takes over', async () => {
@@ -263,16 +291,71 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     expect(screen.getByRole('link', { name: 'Déposer' })).toBeDefined();
   });
 
+  it('opens on « L’essentiel du jour », counting her tasks and what she owes, before anything else (Charles, 21/11)', async () => {
+    serve({ current: [], next: [] }, 200, agendaOf(), {
+      requests: [requestOf({ dueOn: '2026-11-01', reason: 'La séance promise' })],
+      drops: [],
+    });
+    show();
+    const hero = (await screen.findByRole('heading', { level: 2, name: 'À faire aujourd’hui' })).closest(
+      'section',
+    );
+    expect(await screen.findByText('1 envoi à faire')).toBeDefined();
+    expect(screen.getByRole('button', { name: /^Tâches\s*\d+\/\d+$/u })).toBeDefined();
+    const send = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
+    expect(send === null ? null : hero?.compareDocumentPosition(send)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('says her essentials once: no third card when nothing else is at the agenda (audit 27/11)', async () => {
+    const essential = (item: string, label: string) => ({
+      item,
+      platform: 'reveal',
+      label,
+      sheet: `${label} : une phrase.`,
+      target: 1,
+      done: 0,
+      essential: true,
+      // Her video of the day is done by her coffre (ADR 0140, avenant du 27/11).
+      source: item === 'reveal_video' ? 'drop' : 'tick',
+    });
+    const agenda = agendaOf({ tasks: [], suggestions: [] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          url === '/v1/creator-space/on-duty'
+            ? Response.json({ current: [], next: [] })
+            : url.startsWith('/v1/creator-space/agenda?')
+              ? Response.json(agenda)
+              : url === '/v1/creator-space/day'
+                ? Response.json({
+                    day: agenda.today,
+                    today: agenda.today,
+                    lines: [
+                      essential('reveal_video', 'Ta vidéo du jour sur Reveal'),
+                      essential('insta_cta_story', 'Ta story qui mène à Reveal'),
+                    ],
+                  })
+                : new Response('null', { status: 404 }),
+        ),
+      ),
+    );
+    show();
+    expect((await screen.findAllByText('Ta vidéo du jour sur Reveal')).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Ta journée' })).toBeNull();
+    });
+    expect(screen.queryByText(/juste au-dessus/u)).toBeNull();
+    expect(screen.queryByText(/puis tes chiffres/u)).toBeNull();
+  });
+
   it('counts what the agency waits on her for, and takes her to her week to answer', async () => {
     serve({ current: [], next: [] }, 200, agendaOf());
     show();
-    expect(await screen.findByRole('heading', { name: 'À décider' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Propositions de l’agence' })).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'À décider' })).toBeNull();
     // The week's number, saying how many are today's: the glance above counts today's (CRE-05).
-    expect(
-      screen.getByText(
-        '2 propositions de l’agence attendent ta réponse cette semaine, dont 1 pour aujourd’hui.',
-      ),
-    ).toBeDefined();
+    expect(screen.getByText('2 attendent ta réponse cette semaine, dont 1 pour aujourd’hui.')).toBeDefined();
     expect(screen.getByRole('link', { name: 'Voir' }).getAttribute('href')).toBe('/agenda?vue=semaine');
 
     cleanup();
@@ -280,7 +363,7 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     serve({ current: [], next: [] }, 200, agendaOf({ suggestions: [] }));
     show();
     await screen.findByText('4 choses à faire');
-    expect(screen.queryByRole('heading', { name: 'À décider' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Propositions de l’agence' })).toBeNull();
   });
 
   it('keeps who answers her fans when her agenda cannot be read', async () => {

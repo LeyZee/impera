@@ -15,7 +15,7 @@ import {
 } from '@impera/contracts';
 import { eq, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 
 import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
@@ -24,6 +24,7 @@ import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../modul
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { clearOfParisMidnight } from './support/paris';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -47,9 +48,15 @@ describe('/v1/creator-space/agenda and the agency’s suggestions', () => {
     manager: '',
     chatter: '',
   };
-  const today = calendarDayIn(new Date(), PARIS);
+  // Her today, read again before each test, clear of midnight: the server ticks and takes back on its own clock.
+  let today = '';
   // Next week's Wednesday: always ahead, whatever today is.
-  const nextWednesday = addDays(today, 7 - isoWeekday(today) + 3);
+  let nextWednesday = '';
+  beforeEach(async () => {
+    await clearOfParisMidnight();
+    today = calendarDayIn(new Date(), PARIS);
+    nextWednesday = addDays(today, 7 - isoWeekday(today) + 3);
+  });
   const at = (day: string, hour: number) => wallClockToInstant(day, hour * 60, PARIS).toISOString();
 
   const call = (
@@ -269,6 +276,30 @@ describe('/v1/creator-space/agenda and the agency’s suggestions', () => {
       'Live sur le tournage',
     ]);
     expect(JSON.stringify(seen)).not.toMatch(/origin|agency|manager/u);
+  });
+
+  it('keeps a dispo cam out of the agency’s suggestions, and reads it back as a cam’s (ADR 0159 § 5)', async () => {
+    const thursday = addDays(nextWednesday, 1);
+    const cam = {
+      id: newId(AvailabilityIdSchema),
+      when: { kind: 'weekly', weekday: 4, startMinute: 21 * 60, endMinute: 23 * 60 },
+      opensTo: 'cam',
+    };
+    expect((await call('POST', '/v1/creator-space/availabilities', 'nora', cam)).statusCode).toBe(200);
+    expect((await agenda()).availabilities.find((one) => one.id === cam.id)).toMatchObject({
+      opensTo: 'cam',
+    });
+    const suggested = AgencySuggestionSchema.parse(
+      (
+        await call('POST', `/v1/creators/${nora}/suggestions`, 'owner', {
+          id: newId(SuggestionIdSchema),
+          when: { kind: 'timed', startsAt: at(thursday, 21), endsAt: at(thursday, 22) },
+          category: 'live',
+          title: 'Live du jeudi soir',
+        })
+      ).json(),
+    );
+    expect(suggested).toMatchObject({ when: null, minutes: 60 });
   });
 
   it('lets her accept or decline once, and keeps a declined task away the week after', async () => {

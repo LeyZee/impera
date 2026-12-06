@@ -78,10 +78,10 @@ describe('the AI keys, pasted as on the day they arrive', () => {
     expect(JSON.stringify(result)).not.toContain(key);
   });
 
-  it('ElevenLabs: accepted with the voice named after Messa picked', async () => {
+  it('ElevenLabs: accepted with the voice cloned on the account picked', async () => {
     const result = await providers().connect('elevenlabs', 'sk_recette_ok_000000000001');
     expect(result.ok).toBe(true);
-    expect(JSON.stringify(result)).toContain('voice_recette_messa');
+    expect(JSON.stringify(result)).toContain('voice_recette_lina');
   });
 
   it.each([

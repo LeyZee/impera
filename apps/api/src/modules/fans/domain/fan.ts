@@ -1,5 +1,7 @@
 import type {
   CreatorId,
+  FanLanguageSource,
+  Language,
   FanFlagName,
   FanFlags,
   FanId,
@@ -32,11 +34,67 @@ export interface FanSighting {
   readonly seenAt: Date;
 }
 
+/** His kept language (ADR 0168 § 3): read by code, or set by a person whom code never overwrites. */
+export interface KeptLanguage {
+  readonly value: Language;
+  readonly source: FanLanguageSource;
+  /** The person who set it; `null` when code read it. */
+  readonly setBy: UserId | null;
+  readonly setAt: Date;
+}
+
+/** Who sets his language by hand, for the audit log. */
+export interface LanguageActor {
+  readonly userId: UserId;
+  readonly ip: string;
+}
+
+/** A fan as the platform names him on one of her accounts. */
+export interface PlatformFanKey {
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly platformFanId: string;
+}
+
+/**
+ * His seniority as read once on the platform (« fan repris », 03/12/2026): his first subscription, else when his
+ * conversation started there (`null`: the platform says neither), and whether his conversation started before Impera
+ * first read her account.
+ */
+export interface FanSeniority {
+  readonly platformSince: Date | null;
+  readonly resumed: boolean;
+}
+
 /** Storage port, implemented in `infra/` with `withTenant`. */
 export interface FanStore {
+  /** His seniority was never read and he is stored: the platform is asked once per fan, ever. */
+  seniorityUnread(key: PlatformFanKey): Promise<boolean>;
+  /** Keeps his seniority as just read, once: a fan already read keeps his first reading. */
+  recordSeniority(key: PlatformFanKey, seniority: FanSeniority, at: Date): Promise<void>;
   /** Creates the fan on first sight, otherwise refreshes its name and `last_seen_at`; idempotent. */
   upsert(sighting: FanSighting, newId: FanId): Promise<Fan>;
   get(creatorId: CreatorId, id: FanId): Promise<Fan | null>;
+  /** His kept language, `null` before any; `FanNotFound` for a fan unknown to this creator. */
+  language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
+  /**
+   * Code read his language (ADR 0168 § 3): written under the fan's lock unless a person set it or it is the same.
+   * Returns his kept language after it.
+   */
+  keepLanguage(
+    creatorId: CreatorId,
+    fanId: FanId,
+    language: Language,
+    at: Date,
+  ): Promise<KeptLanguage | null>;
+  /** A person sets his language, with its line in the audit log in the same transaction. */
+  setLanguage(
+    creatorId: CreatorId,
+    fanId: FanId,
+    language: Language,
+    actor: LanguageActor,
+    at: Date,
+  ): Promise<KeptLanguage>;
 }
 
 /** Storage of her facts about a fan, implemented in `infra/` with `withTenant`; append-only (data-model.md). */
@@ -74,6 +132,8 @@ interface FlagWrite {
   readonly flag: FanFlagName;
   readonly author: FlagAuthor;
   readonly reason?: string;
+  /** The reason read from his flags before the change, in the same locked transaction (a chatter's request). */
+  readonly reasonFrom?: (before: FanFlags) => string | undefined;
   readonly correlationId: string;
 }
 
@@ -97,6 +157,11 @@ export interface FlagStore {
     change: (flags: FanFlags, scope: TeamScope | null) => FanFlags | null,
     event: FlagWrite,
   ): Promise<{ flags: FanFlags; scope: TeamScope | null }>;
+  /**
+   * When a person last confirmed his age (`fan_flag_set` written by a human), `null` when none did: the policy's own
+   * confirmation (his adult statement) is not one.
+   */
+  ageConfirmedByHumanAt(creatorId: CreatorId, fanId: FanId): Promise<Date | null>;
   /**
    * A person sets aside the AI's proposal to mark him « fragile » (ADR 0085 § 9, lot b2): `fan_fragile_dismissed`,
    * written as that person, in a transaction that checks the fan is hers (`FanNotFound` otherwise). Returns when.

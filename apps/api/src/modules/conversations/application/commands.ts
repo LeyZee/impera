@@ -4,6 +4,7 @@ import {
   ConversationIdSchema,
   DomainError,
   cardReadRunAt,
+  checkAgeJobKey,
   jobKeyFor,
   MessageIdSchema,
   newId,
@@ -51,11 +52,20 @@ import type {
   UnitOfWork,
 } from '../domain/ports';
 import { rebuildProjection, type ConversationProjection } from '../domain/projection';
-import { FAN_MEDIA_MAX, boundFanText, fanAwaitsAnswer, respondAt, stepCutBy } from '../domain/rules';
+import {
+  FAN_MEDIA_MAX,
+  ageMuted,
+  answersHisLastMessage,
+  boundFanText,
+  fanAwaitsAnswer,
+  respondAt,
+  stepCutBy,
+} from '../domain/rules';
 import { MAX_SEND_ATTEMPTS } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
+import { endTakeover } from './release';
 
 /**
  * Automatique switched on by a person (ADR 0046 § 8): its line of `audit_log`, then the security alert the urgent
@@ -131,7 +141,10 @@ export interface ConversationCommands {
    */
   settlePlacedDraft(input: Omit<ConversationCommand, 'userId'> & { draftId: DraftId }): Promise<void>;
   takeover(input: ConversationCommand & { reason?: string }): Promise<void>;
-  /** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). */
+  /**
+   * `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02). « Annuler »
+   * of a cut is a release: a fan who still waits is answered by her at once (`endTakeover`, L02-15 and L08-C04).
+   */
   release(input: ConversationCommand & { note?: string }): Promise<void>;
   setMode(input: ConversationCommand & { mode: ConversationMode }): Promise<void>;
   /** « Il va mieux » (ADR 0088 § 7): the care mode closes; his frozen sales and « Rien d'explicite » stay set. */
@@ -176,6 +189,8 @@ export interface CommandDeps {
 }
 
 const NEW_FAN_MESSAGE = 'Nouveau message du fan';
+/** Messages read late come in a batch: the whole conversation is read once, this long after the last of them. */
+const LATE_READ_SETTLE_MS = 60_000;
 const TAKEN_OVER = 'Conversation reprise par un humain';
 const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
 const NOTHING_SENT = 'Placé dans Reveal, rien envoyé dans les 15 minutes';
@@ -240,7 +255,7 @@ async function settleSentByHand(
  * Closes every draft still open: they answer a conversation that has moved on. A placed draft of which something
  * already left is decided by it (ADR 0086 § 5); any other expires.
  */
-async function expireOpenDrafts(
+export async function expireOpenDrafts(
   tx: Transaction,
   conversation: Conversation,
   reason: string,
@@ -266,11 +281,53 @@ async function expireOpenDrafts(
   return current;
 }
 
-/** His messages since the last one of the creator's side carry a sign the safety net answers (a minor, self-harm). */
-async function waitingSafetySign(tx: Transaction, conversation: Conversation): Promise<boolean> {
+/**
+ * A message of the creator's side written on the platform at `sentAt` answers him: none of his is dated after it (a
+ * history read late never answers him, recette REV-04), and his messages since the last one of hers carry no sign the
+ * safety net answers (a minor, self-harm).
+ */
+async function answersOnPlatform(
+  tx: Transaction,
+  conversation: Conversation,
+  sentAt: Date,
+): Promise<boolean> {
   const history = await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES);
+  if (!answersHisLastMessage(history, sentAt)) return false;
   const lastReply = history.findLastIndex((message) => message.author !== 'fan');
-  return history.slice(lastReply + 1).some((message) => safetySigns(message.text).length > 0);
+  return !history.slice(lastReply + 1).some((message) => safetySigns(message.text).length > 0);
+}
+
+/**
+ * The watch waits this long when the agent is expected to answer him: its own turn reads her words first and pauses
+ * for them; the watch only catches what it did not reach (her hours closed, a time-waster's wait, a failure). Past the
+ * agent's own slowest pace (one answer every three minutes).
+ */
+const KEYWORD_WATCH_FALLBACK_MS = 5 * 60_000;
+
+/**
+ * Her alert words, read whoever answers him (`conversation.watch_keywords`): at once when the agent will not answer
+ * him (a human holds him, her agent is off, her session expired), else a while later in case it did not get to him.
+ * An archived creator's conversations are not watched (ADR 0071).
+ */
+async function watchKeywords(
+  tx: Transaction,
+  conversation: Conversation,
+  correlationId: string,
+  at: Date,
+): Promise<void> {
+  const blocked = await tx.gate.blockedReason(conversation);
+  if (blocked === 'creator_archived') return;
+  const agentAnswers = conversation.state === 'pending' && blocked === null;
+  await tx.jobs.enqueue(
+    'conversation.watch_keywords',
+    { creatorId: conversation.creatorId, conversationId: conversation.id, correlationId },
+    {
+      jobKey: jobKeyFor('conversation.watch_keywords', conversation.id),
+      runAt: agentAnswers ? new Date(at.getTime() + KEYWORD_WATCH_FALLBACK_MS) : at,
+      // A burst of his keeps the first fallback; a watch at once replaces a later one.
+      jobKeyMode: agentAnswers ? 'preserve_run_at' : 'replace',
+    },
+  );
 }
 
 /** Opens the lock and holds it for the transaction, or refuses Automatique with what is missing. */
@@ -309,7 +366,9 @@ export function createConversationCommands({
         displayName: input.fanDisplayName,
         seenAt: at,
       });
-      return uow.inTenant(input.creatorId, async (tx) => {
+      // A placed draft settled by what left moves the live rate, as an approval does (ADR 0019).
+      const decided = { settled: false };
+      const ingested = await uow.inTenant(input.creatorId, async (tx) => {
         let conversation = await tx.conversations.lockOrCreate({
           id: newId(ConversationIdSchema),
           creatorId: input.creatorId,
@@ -330,7 +389,7 @@ export function createConversationCommands({
           author === 'human' &&
           AWAITING_AGENT.includes(conversation.state) &&
           conversation.careSince === null &&
-          !(await waitingSafetySign(tx, conversation));
+          (await answersOnPlatform(tx, conversation, new Date(message.createdAt)));
         // Unless what he was answered with is the draft a chatter placed from the copilot panel (ADR 0086 § 5): the
         // message is that draft, sent by hand, and what left decides its verdict. Once he is answered, its next
         // bubbles are that draft too.
@@ -444,9 +503,29 @@ export function createConversationCommands({
               },
             );
           }
+          if (isFresh) await watchKeywords(tx, conversation, input.correlationId, at);
         }
+        // His age is read in what is stored, whoever answers him: his recent messages at once after a live one, the
+        // whole conversation once messages read late have settled (a turn of hers read late changes how his is read).
+        const late = input.catchUp === true;
+        if (isInbound || late)
+          await tx.jobs.enqueue(
+            'conversation.check_age',
+            {
+              creatorId: input.creatorId,
+              conversationId: conversation.id,
+              correlationId: input.correlationId,
+              whole: late,
+            },
+            {
+              jobKey: checkAgeJobKey(conversation.id, late),
+              runAt: late ? new Date(at.getTime() + LATE_READ_SETTLE_MS) : at,
+            },
+          );
         return { conversationId: conversation.id, isNew: true };
       });
+      if (decided.settled) await afterDecision(input.creatorId, input.correlationId);
+      return ingested;
     },
 
     async approveDraft(input) {
@@ -460,6 +539,8 @@ export function createConversationCommands({
         // Nothing is approved while nothing may leave: the draft stays pending (message-flow.md §6).
         const blocked = await tx.gate.blockedReason(conversation);
         if (blocked !== null) throw new SendBlocked(blocked);
+        // His age in doubt: no one writes to him, a chatter's words no more than the agent's (ADR 0178 § 2).
+        if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const bubbles = input.bubbles ?? draft.bubbles;
         if (bubbles.length === 0 || bubbles.some((bubble) => bubble.trim() === '')) {
           throw new DomainError('draft_invalid', 'Le brouillon est vide');
@@ -609,6 +690,8 @@ export function createConversationCommands({
       return uow.inTenant(input.creatorId, async (tx) => {
         const meta = humanMeta(input);
         let conversation = await lockConversation(tx, input.conversationId);
+        // His age in doubt: no one takes the hand to write to him, a chatter no more than the agent (ADR 0178 § 2).
+        if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         // Before the state changes: a draft is expired from the state it was written for.
         conversation = await expireOpenDrafts(tx, conversation, TAKEN_OVER, { ...meta, actor: 'system' });
         await appendEvent(
@@ -633,23 +716,14 @@ export function createConversationCommands({
       });
     },
 
-    async release(input) {
-      // His age in doubt: the agent may not answer him, so the hand stays with the team (Charles, 16/11).
-      const fanId = await uow.inTenant(
-        input.creatorId,
-        async (tx) => (await lockConversation(tx, input.conversationId)).fanId,
-      );
-      if ((await fans.flags(input.creatorId, fanId)).ageDisputed !== undefined)
-        throw new AgeInDoubtConflict();
+    release(input) {
       return uow.inTenant(input.creatorId, async (tx) => {
         const conversation = await lockConversation(tx, input.conversationId);
+        // His age in doubt, or reported: the agent may not answer him, so the hand stays where it is (Charles, 16/11;
+        // ADR 0178 § 2). Read under the conversation's lock; limits that cannot be read keep it too.
+        if (ageMuted(await tx.gate.fanFlags(conversation))) throw new AgeInDoubtConflict();
         const meta = humanMeta(input);
-        await appendEvent(
-          tx,
-          conversation,
-          { type: 'takeover_ended', payload: { conversationId: conversation.id, userId: input.userId } },
-          meta,
-        );
+        await endTakeover(tx, conversation, { conversationId: conversation.id, userId: input.userId }, meta);
         if (input.note !== undefined) {
           await tx.jobs.enqueue(
             'conversation.record_facts',

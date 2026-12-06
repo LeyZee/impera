@@ -66,7 +66,7 @@ afterEach(() => {
 describe('Créatrices › Scripts (SC-03 c2b)', () => {
   it('shows a sent script by its number and moment, with its archive to download', async () => {
     serve({
-      [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT] } }),
+      [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT], redone: [] } }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [NIGHT] } }),
     });
     show();
@@ -89,7 +89,10 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
       state: 'received',
     };
     serve({
-      [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT, next, checking] } }),
+      [CONTENT]: () => ({
+        status: 200,
+        body: { requests: [REQUEST], drops: [SENT, next, checking], redone: [] },
+      }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [NIGHT] } }),
     });
     show();
@@ -103,7 +106,7 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
     const calls = serve({
       [CONTENT]: () => ({
         status: 200,
-        body: { requests: [REQUEST], drops: [copied ? COPIED : SENT] },
+        body: { requests: [REQUEST], drops: [copied ? COPIED : SENT], redone: [] },
       }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [NIGHT] } }),
       [CONFIRM]: () => {
@@ -129,7 +132,7 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
 
   it('says the server’s refusal in the dialog, and keeps it open', async () => {
     serve({
-      [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT] } }),
+      [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT], redone: [] } }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [NIGHT] } }),
       [CONFIRM]: () => ({
         status: 422,
@@ -154,7 +157,7 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
     const both = structureOf('0192f3a0-0000-7000-8000-000000000a02', 'Week-end inventé', 'both');
     const request = { ...REQUEST, structureId: both.id, moment: null };
     serve({
-      [CONTENT]: () => ({ status: 200, body: { requests: [request], drops: [SENT] } }),
+      [CONTENT]: () => ({ status: 200, body: { requests: [request], drops: [SENT], redone: [] } }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [both] } }),
     });
     show();
@@ -165,7 +168,7 @@ describe('Créatrices › Scripts (SC-03 c2b)', () => {
 
   it('says when she has sent none yet, and when her content does not load', async () => {
     serve({
-      [CONTENT]: () => ({ status: 200, body: { requests: [], drops: [] } }),
+      [CONTENT]: () => ({ status: 200, body: { requests: [], drops: [], redone: [] } }),
       [STRUCTURES]: () => ({ status: 200, body: { structures: [] } }),
     });
     show();
@@ -185,7 +188,7 @@ describe('Créatrices › Scripts, les descriptions (SC-04 lot c3)', () => {
     '0192f3a0-0000-7000-8000-000000000b03',
   ] as const;
   const base = {
-    [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT] } }),
+    [CONTENT]: () => ({ status: 200, body: { requests: [REQUEST], drops: [SENT], redone: [] } }),
     [STRUCTURES]: () => ({ status: 200, body: { structures: [NIGHT] } }),
   };
 
@@ -226,7 +229,7 @@ describe('Créatrices › Scripts, les descriptions (SC-04 lot c3)', () => {
     expect(within(region).getByText('Offert')).toBeDefined();
     expect(within(region).getByText(/Elle cite un montant/u)).toBeDefined();
     expect(within(region).getByText('Son ressenti : Ma préférée')).toBeDefined();
-    expect(within(region).getByText('L’IA n’est pas sûre')).toBeDefined();
+    expect(within(region).getByText('Lyah n’est pas sûre')).toBeDefined();
     expect(within(region).getByText('Alerte de sécurité')).toBeDefined();
     // Held back by the code: never under « Tout valider », validated alone.
     expect(within(region).getAllByRole('button', { name: 'Tout valider' })).toHaveLength(1);
@@ -410,7 +413,7 @@ describe('Créatrices › Scripts, les descriptions (SC-04 lot c3)', () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Relire les descriptions' }));
     const region = await screen.findByRole('region', { name: 'Descriptions de S012' });
-    expect(within(region).getByText('L’IA n’a pas pu décrire 1 média : à toi de le relancer')).toBeDefined();
+    expect(within(region).getByText('Lyah n’a pas pu décrire 1 média : à toi de le relancer')).toBeDefined();
     expect(within(region).getByText(/Elle ne réessaie plus d’elle-même/u)).toBeDefined();
     fireEvent.click(within(region).getByRole('button', { name: 'Réessayer' }));
     await waitFor(() => {

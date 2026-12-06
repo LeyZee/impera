@@ -7,9 +7,6 @@ export interface CronJob extends CronItem {
   readonly task: JobName;
 }
 
-/** `telegram.scan` from the cron: a safety net retried by the next minute, never by its own attempts. */
-export const SCAN_SAFETY_NET_ATTEMPTS = 1;
-
 /**
  * Periodic jobs (ADR 0006). Each takes its attempts from the contract (`JOB_MAX_ATTEMPTS`), so a retry a job promises
  * happens (`crontab.test.ts`). In code rather than in a Graphile `crontab` file: the text format refuses dots in
@@ -74,6 +71,20 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '0 4 * * 1',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['fans.reread_cards'] },
   },
+  // A conversation handed over for his age, whose age a person confirmed since, goes back to the agent within the
+  // minute (ADR 0178 § 3): « La sourdine tombe, Lyah et les ventes reprennent ». No backfill: the next run finds them.
+  {
+    task: 'conversation.release_age_cleared',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_age_cleared'] },
+  },
+  // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
+  // next run reads everything anyway.
+  {
+    task: 'conversation.sweep_age',
+    match: '20 10 * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.sweep_age'] },
+  },
   // Re-checks the saved AI service keys (ADR 0016): credit, revoked keys, recovery after a refusal. No backfill:
   // the next run checks everything anyway.
   {
@@ -92,37 +103,40 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['alerts.route'] },
   },
+  // The agency's alerts to the owners (27/11/2026), and the safety relays nobody took, rung again every 5 minutes.
   {
-    task: 'telegram.scan',
+    task: 'alerts.agency',
     match: '* * * * *',
-    options: { backfillPeriod: 0, maxAttempts: SCAN_SAFETY_NET_ATTEMPTS },
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['alerts.agency'] },
+  },
+  {
+    task: 'alerts.remind_safety',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['alerts.remind_safety'] },
+  },
+  // The AI's platform sessions to reconnect (décision du 27/11/2026): at the agency's hour, an hour later if nothing
+  // changed, and 2 h before a token dies. Each ring once per account, day and token: a run again rings nothing new.
+  {
+    task: 'alerts.remind_sessions',
+    match: '*/5 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['alerts.remind_sessions'] },
+  },
+  // ADR 0162: her channel's week, planned from Saturday 18 h, refreshed the day before at 18 h, written ahead.
+  {
+    task: 'telegram.channel_week',
+    match: '5 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.channel_week'] },
+  },
+  // Its posts at their drawn minute.
+  {
+    task: 'telegram.channel_send',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.channel_send'] },
   },
   {
     task: 'telegram.dispatch_polls',
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.dispatch_polls'] },
-  },
-  {
-    task: 'telegram.morning_digest',
-    match: '0 * * * *',
-    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.morning_digest'] },
-  },
-  // Each hour, acting only in a creator's 23 o'clock hour (CRM-04 lot b); the key of her day makes it once.
-  {
-    task: 'telegram.evening_digest',
-    match: '0 * * * *',
-    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.evening_digest'] },
-  },
-  // An outage still open 2 hours after its alert gets its single reminder in red (P3-12).
-  {
-    task: 'telegram.connection_reminders',
-    match: '*/10 * * * *',
-    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.connection_reminders'] },
-  },
-  {
-    task: 'telegram.purge',
-    match: '30 3 * * *',
-    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['telegram.purge'] },
   },
   // Her drops' originals (CR-06 c, ADR 0044 § 2): unfinished sends refused after 24 h, the agency told 7 days before an
   // original goes, the originals due erased, a withdrawn drop's within the hour. No backfill: the next run finds them.
@@ -173,6 +187,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '*/10 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['rate_limit.purge'] },
   },
+  // A « Voir comme » past its time is closed and its end written in the journal (EQ-19): a viewer who shut his tab
+  // never asks again, and the journal must still say when the view ended.
+  {
+    task: 'view_as.close_expired',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['view_as.close_expired'] },
+  },
   // A daily export missing for 26 hours alerts the owner (ADR 0028 § 5); the next hour is the retry.
   {
     task: 'backups.check',
@@ -214,6 +235,27 @@ const CRON_JOBS: readonly CronJob[] = [
     task: 'scheduling.check_reports',
     match: '*/5 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.check_reports'] },
+  },
+  // « Compte sans personne » (ADR 0094 § 1): the créneaux begun in the last quarter of an hour with nobody answering,
+  // a fan having written in the 24 hours before; one event per account and créneau. No backfill: the next run looks back.
+  {
+    task: 'scheduling.check_uncovered',
+    match: '1,6,11,16,21,26,31,36,41,46,51,56 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.check_uncovered'] },
+  },
+  // What the agency asked of a creator (trou 9 du 21/11): a request, a script, a proposition, her week validated, told
+  // to her accounts once each. The run looks back half an hour; no backfill, the next run finds them all.
+  {
+    task: 'notifications.creator_notices',
+    match: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['notifications.creator_notices'] },
+  },
+  // « Chatteur pas là » (ADR 0094 § 1): the shifts whose member has not taken them the agency's delay after their start,
+  // one event per shift; nothing while no delay is set. No backfill: the next run looks back.
+  {
+    task: 'scheduling.check_not_taken',
+    match: '4,9,14,19,24,29,34,39,44,49,54,59 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.check_not_taken'] },
   },
   // The member of a shift ended without its report is reminded on his phone (ADR 0077): 15 minutes after its end, then
   // 12 hours after, each within its window. Each reminder rings once; no backfill, the next run finds them all.

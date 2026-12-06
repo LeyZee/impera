@@ -7,9 +7,12 @@ export const NEED_WORDS: Readonly<Record<WeekNeed, string>> = {
   script: 'Scripts',
   feed_shoot: 'Séances boudoir',
   feed_video: 'Vidéos du jour',
-  mass_dm: 'Pour les Mass DM',
+  mass_dm: 'Pour les relances',
   idea: 'Idées',
   reveal_story: 'Stories',
+  instagram_post: 'Posts Instagram',
+  instagram_reel: 'Reels Instagram',
+  instagram_story: 'Photos de ta journée',
 };
 
 /** The day her eyes go to first: today's or the next shooting day not done; else the last one. */
@@ -21,6 +24,18 @@ export function nextDay(days: readonly HerShootDay[], today: string): HerShootDa
 
 /** Whether her week has anything to show: the agency sent it. */
 export const hasWeek = (week: CreatorWeek): boolean => week.shootDays.length > 0 || week.delivery !== null;
+
+/**
+ * Whether a suggestion of her agenda is one of the days of a week still to accept: then « Accepter ma semaine » is
+ * the only way to say yes, and the suggestion shows no « Accepter / Non merci » of its own (choice of 21/11, MOD-05).
+ */
+export function heldByWeek(week: CreatorWeek | undefined, suggestionId: string): boolean {
+  if (week?.toAccept !== true) return false;
+  return (
+    week.shootDays.some((day) => day.suggestionId === suggestionId) ||
+    week.delivery?.suggestionId === suggestionId
+  );
+}
 
 /** « 2 / 3 » of a shooting day: the lines shot, of all. */
 export function progressOf(day: HerShootDay): { readonly done: number; readonly total: number } {

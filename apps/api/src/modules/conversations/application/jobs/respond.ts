@@ -3,19 +3,19 @@ import {
   DraftIdSchema,
   isBrainOnlyFact,
   jobKeyFor,
+  KycSlotSchema,
   newId,
   nextReplyOpening,
   queueNameFor,
   replyOpenAt,
   reopenJobKey,
-  type AlertTrigger,
   type ConversationId,
   type EventBody,
   type HandoffCause,
   type JobPayload,
 } from '@impera/contracts';
 
-import { declaredAdultAge, safetySigns } from '../../../agent';
+import { declaredAdultAge, HISTORY_WINDOW, safetySigns } from '../../../agent';
 import type {
   Clock,
   ComposeInput,
@@ -38,6 +38,8 @@ import { deferredRespondAt } from '../../domain/rules';
 import { closeAutomaticIfLocked } from '../automatic';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
+import { unsounded } from '../sounded';
+import { ALL_SIGNS_SINCE, DEFAULT_TIME_ZONE, proofAsksOf, standingOf, timeWasterWait } from '../time-waster';
 
 export interface RespondDeps {
   readonly uow: UnitOfWork;
@@ -52,8 +54,10 @@ export interface RespondDeps {
   readonly replyHours?: ReplyHours;
 }
 
-/** Messages the engine reads. */
-export const HISTORY_LIMIT = 40;
+/** Messages the engine reads: the agent's window, which the playground keeps too (audit du 27/11). */
+export const HISTORY_LIMIT = HISTORY_WINDOW;
+/** Her last texts to all her fans read for her worn phrases: the agent's window (`DEFAULT_WORN_LIMITS`) fits in it. */
+const HER_RECENT_LIMIT = 60;
 
 /** Holds that give the conversation to the chatters; the others put it back to `idle`. */
 const HANDOFF_REASONS: readonly HoldReason[] = [
@@ -84,7 +88,7 @@ export const handoffDetail = (codes: readonly string[]): readonly string[] =>
     .slice(0, 20);
 
 /** After a wait, a known situation, not a technical cause: the chatter reads why he takes over (P3-11). */
-const WAITED_NO_REPLY_REASON = 'après l’attente, l’agent n’avait plus rien à lui écrire';
+const WAITED_NO_REPLY_REASON = 'après l’attente, Lyah n’avait plus rien à lui écrire';
 
 const EMPTY_DRAFT: ComposeResult = { kind: 'draft', bubbles: [], softViolations: [], costUsd: 0 };
 
@@ -133,6 +137,7 @@ export function fanNotesOf(
     readonly kind?: string;
     readonly confidence?: number;
     readonly sourceMessageId?: string | null;
+    readonly observedAt?: Date;
   })[],
   /** The messages the engine reads: a declared age confirms only when the fan's own message that gave it is here. */
   history: readonly { readonly id: string; readonly author: string; readonly text: string }[] = [],
@@ -141,6 +146,8 @@ export function fanNotesOf(
   readonly brainNotes: string[];
   readonly cardAge?: number;
   readonly cardAgeStated?: boolean;
+  readonly kycKnown: string[];
+  readonly kycLearnedAt: Date[];
 } {
   // His age on the card, in digits (the card refuses anything else): the youngest when several are active. A guessed
   // age counts as much as a confirmed one: under 18, the doubt goes against him (relecture Bilan, #784).
@@ -150,7 +157,14 @@ export function fanNotesOf(
     const digits = fact.key === 'age' ? /^\s*(\d{1,2})\s*(?:ans?)?\s*$/u.exec(fact.value)?.[1] : undefined;
     return digits === undefined ? [] : [{ years: Number(digits), stated: statedAge(fact, history) }];
   });
+  // The lines of his card with a value, and when each was learned: a fan resumed learns what her persona allows a day.
+  const kyc = facts.filter(
+    (fact) => fact.value.trim() !== '' && KycSlotSchema.options.some((slot) => slot === fact.key),
+  );
+  const learned = kyc.flatMap((fact) => (fact.observedAt === undefined ? [] : [fact.observedAt.getTime()]));
   return {
+    kycKnown: [...new Set(kyc.map((fact) => fact.key))],
+    kycLearnedAt: learned.map((at) => new Date(at)),
     notes: facts.filter((fact) => !isBrainOnlyFact(fact)).map(noteLine),
     brainNotes: facts.filter(isBrainOnlyFact).map(noteLine),
     ...(ages.length > 0 && {
@@ -160,19 +174,25 @@ export function fanNotesOf(
   };
 }
 
-/** The same alert, however it matched: a custom one by its row, a system one by its code. */
-const alertKey = ({ alert }: AlertTrigger): string => (alert.kind === 'custom' ? alert.id : alert.code);
-
-/** Her alerts not yet sounded since her last answer: the team hears of each once until she answers. */
-function unsounded<T extends { readonly trigger: AlertTrigger }>(
-  alerts: readonly T[],
-  sounded: readonly AlertTrigger[],
-): T[] {
-  const done = new Set(sounded.map(alertKey));
-  return alerts.filter((alert) => !done.has(alertKey(alert.trigger)));
-}
-
 const lastInboundKey = (conversation: Conversation): number => conversation.lastInboundAt?.getTime() ?? 0;
+
+/**
+ * The key of the draft answering his last message: one per message, so a replay writes none. Under the lock, in
+ * `pending`, a draft already under that key was closed without answering him (a cut undone, recette L08-C04; a switch
+ * that stopped it, MOT-03): the answer written again takes the next key, never the closed one's.
+ */
+async function respondKey(
+  tx: Transaction,
+  conversationId: ConversationId,
+  lastInbound: number,
+): Promise<string> {
+  const base = `respond:${conversationId}:${String(lastInbound)}`;
+  if (!(await tx.drafts.existsWithKey(base))) return base;
+  for (let attempt = 2; ; attempt += 1) {
+    const key = `${base}:${String(attempt)}`;
+    if (!(await tx.drafts.existsWithKey(key))) return key;
+  }
+}
 
 /**
  * Journals the engine's desire score with the result it came with (P3-12). The engine gives one only when the score
@@ -306,6 +326,38 @@ async function deferReply(
 }
 
 /**
+ * A time-waster's answer waits (ADR 0135 § 6): the conversation stays pending and the same job runs at `until`, under
+ * its key, so that a message of his meanwhile only brings it back to this wait. Codes only, never a status in a log.
+ */
+async function deferForTimeWaster(
+  tx: Transaction,
+  conversation: Conversation,
+  until: Date,
+  payload: JobPayload<'conversation.respond'>,
+  at: Date,
+): Promise<void> {
+  await appendEvent(
+    tx,
+    conversation,
+    { type: 'reply_deferred', payload: { reason: 'time_waster', until: until.toISOString() } },
+    { actor: 'system', correlationId: payload.correlationId, at },
+  );
+  await tx.jobs.enqueue(
+    'conversation.respond',
+    {
+      creatorId: payload.creatorId,
+      conversationId: payload.conversationId,
+      correlationId: payload.correlationId,
+    },
+    {
+      queueName: queueNameFor(conversation.id),
+      jobKey: jobKeyFor('conversation.respond', conversation.id),
+      runAt: until,
+    },
+  );
+}
+
+/**
  * Out of her reply slots (P3-14), the opening of her next slot: no draft until then, whoever is on shift. A chatter on
  * shift is not bound by her hours, but answers in Reveal (ADR 0025): a draft of the agent at 4:00 would serve nobody,
  * and her hours exist so that she does not answer at 4:00. `null` when she may answer now.
@@ -333,6 +385,16 @@ function scriptEventOf(event: ScriptRunJournalEvent, scriptRunId: StoredScriptRu
       return { type: 'script_step_opened', payload: { scriptRunId, stepIndex: event.stepIndex } };
     case 'script_step_refused':
       return { type: 'script_step_refused', payload: { scriptRunId, stepIndex: event.stepIndex } };
+    case 'script_branch_taken':
+      return {
+        type: 'script_branch_taken',
+        payload: {
+          scriptRunId,
+          stepIndex: event.stepIndex,
+          stepRef: event.stepRef,
+          chosenBy: event.chosenBy,
+        },
+      };
   }
 }
 
@@ -430,16 +492,49 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
       return {
         conversation,
         history: await tx.messages.history(conversation.id, HISTORY_LIMIT),
-        stats: await tx.messages.fanStats(conversation.fanId),
+        herRecent: await tx.messages.herRecent(HER_RECENT_LIMIT),
+        stats: await tx.messages.fanStats(conversation.fanId, clock.now()),
         sales: await tx.events.salesState(conversation.id),
         scriptRun,
         scriptAbandon: await scriptAbandonOf(tx, conversation.id, scriptRun),
         // His custom order kept by its module (ADR 0159 § A.2); undefined when no store is wired.
         openCustomOrder: await tx.customOrders?.open(conversation.fanId),
         lastInbound: lastInboundKey(conversation),
+        flags: await tx.gate.fanFlags(conversation),
+        unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
+        stalledRuns: await tx.scriptRuns.stalled(conversation.id),
+        fanSigns: await tx.events.fanSignsSince(conversation.id, ALL_SIGNS_SINCE),
       };
     });
     if (read === null) return;
+    // A time-waster waits his turn (ADR 0135 § 6), before any call to the AI: his next messages join this wait.
+    const waitRead = {
+      now: clock.now(),
+      timeZone: hours?.timeZone ?? DEFAULT_TIME_ZONE,
+      conversationId: read.conversation.id,
+      setting: read.stats.timeWaster,
+      flags: read.flags,
+      careOpen: read.conversation.careSince !== null,
+      firstMessageAt: read.stats.firstMessageAt,
+      resumed: read.stats.resumed ?? null,
+      spentMinor: Math.max(read.stats.spentMinor, read.stats.registerSpentMinor ?? 0),
+      lastPurchaseAt: read.stats.lastPurchaseAt,
+      unboughtRuns: read.unboughtRuns,
+      stalledRuns: read.stalledRuns,
+      fanSigns: read.fanSigns,
+      history: read.history,
+    };
+    const wait = timeWasterWait(waitRead);
+    if (wait?.until != null) {
+      const until = wait.until;
+      await uow.inTenant(payload.creatorId, async (tx) => {
+        const conversation = await tx.conversations.lock(payload.conversationId);
+        if (conversation === null || !(await stillPending(tx, conversation, logger, waitedFor))) return;
+        await deferForTimeWaster(tx, conversation, until, payload, clock.now());
+      });
+      logger.info({ level: wait.level, until: until.toISOString() }, 'respond: time-waster, deferred');
+      return;
+    }
     // Her facts come from the `fans` module, which reads them in its own transaction: outside the lock above.
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
     const now = clock.now();
@@ -454,6 +549,10 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
       platformConversationId: read.conversation.platformConversationId,
       history: read.history,
       fan: { ...read.stats, ...fanNotesOf(notes, read.history) },
+      ...(wait !== null && { timeWaster: wait.level }),
+      // One reading of where he stands, for her rhythm above and the proof and his photo in the composer.
+      standing: standingOf(waitRead),
+      proofAsksBefore: proofAsksOf(waitRead),
       ...(waitedFor !== null && { waited: 1 }),
       ...(hours !== null && { hours: hours.hours, exceptions: hours.exceptions }),
       ...(read.conversation.desireScore !== null &&
@@ -468,6 +567,10 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
       ...(read.sales.usedObjectionReplies.length > 0 && {
         usedObjectionReplies: read.sales.usedObjectionReplies,
       }),
+      ...((read.sales.meeting.given.length > 0 || read.sales.meeting.teased) && {
+        meeting: read.sales.meeting,
+      }),
+      ...(read.herRecent.length > 0 && { herRecent: read.herRecent }),
       scriptRun: read.scriptRun?.run ?? null,
       ...(read.scriptAbandon !== null && { scriptAbandon: read.scriptAbandon }),
       fanAvailability: read.conversation.fanAvailability,
@@ -498,6 +601,15 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
         result,
         meta,
       );
+      // A time-waster's signs (ADR 0135), whatever the answer becomes: codes only, never his words.
+      if (result.fanSigns !== undefined && result.fanSigns.length > 0) {
+        conversation = await appendEvent(
+          tx,
+          conversation,
+          { type: 'fan_signs_seen', payload: { signs: [...result.fanSigns] } },
+          meta,
+        );
+      }
       // Her alerts that only let a human know (P4-01), whatever the answer becomes: named, never his words. One
       // already sounded since her last answer (a second pass after a wait, another message of his) is not again.
       const sounded =
@@ -578,6 +690,22 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
             meta,
           );
         }
+        // He asked to see her: the reason given, or her one tease, never again to him (Charles 21/11).
+        const meetingAnswer = result.meetingAnswer;
+        if (meetingAnswer?.kind === 'reason' || meetingAnswer?.kind === 'tease') {
+          conversation = await appendEvent(
+            tx,
+            conversation,
+            {
+              type: 'meeting_answered',
+              payload: {
+                conversationId: conversation.id,
+                reason: meetingAnswer.kind === 'reason' ? meetingAnswer.reason : null,
+              },
+            },
+            meta,
+          );
+        }
         // The reply of her bank this draft was written with: never given to him again (ADR 0090 § B).
         if (result.objectionReply !== undefined) {
           conversation = await appendEvent(
@@ -598,15 +726,18 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
           id: draftId,
           conversationId: conversation.id,
           // One draft per fan message answered: a replay with the same last message cannot write a second one.
-          idempotencyKey: `respond:${conversation.id}:${String(read.lastInbound)}`,
+          idempotencyKey: await respondKey(tx, conversation.id, read.lastInbound),
           createdAt: meta.at,
           bubbles: result.bubbles,
           softViolations: result.softViolations,
+          ...(result.retried !== undefined && { retried: result.retried }),
           ...(result.voice !== undefined && { voice: result.voice }),
           ...(result.personaVersionId !== undefined && { personaVersionId: result.personaVersionId }),
           facts: readProposedFacts(result.factsProposed ?? [], source, now),
           ...(scripted.step !== undefined && { scriptStep: scripted.step }),
           ...(result.copilot !== undefined && { copilot: result.copilot }),
+          // Her French for the team (ADR 0168 § 9): kept beside the draft, never in what is sent nor in its key.
+          ...(result.translation !== undefined && { translation: result.translation }),
         });
         await appendEvent(
           tx,

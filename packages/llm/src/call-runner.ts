@@ -160,6 +160,11 @@ export function classify(error: unknown): Classified {
         ...(wait !== undefined && { retryAfterMs: wait }),
       };
     }
+    // No connection made at all (DNS, refused, unreachable): the provider never got the request, so it bills nothing;
+    // counted as unavailable, never at the estimate of a call it may have billed (grande recette 04/12). A connection
+    // cut after the request left may have been billed: it keeps the estimate (relecture Sécurité).
+    if (status === undefined && neverConnected(error))
+      return { outcome: 'unavailable', isTransient: true, message: 'network' };
     return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status ?? '?')}` };
   }
   if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
@@ -276,11 +281,26 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     trace: CallTrace = {},
   ): Promise<Result<LlmSuccess<T>, LlmFailure>> {
     const roleConfig = deps.config.roles[role];
-    const targets: { ref: ModelRef; isFallback: boolean }[] = [{ ref: roleConfig, isFallback: false }];
-    if (roleConfig.fallback !== undefined) targets.push({ ref: roleConfig.fallback, isFallback: true });
+    const { fallback } = roleConfig;
+    const targets: { ref: ModelRef; isFallback: boolean; maxOutputTokens: number; timeoutMs: number }[] = [
+      {
+        ref: roleConfig,
+        isFallback: false,
+        maxOutputTokens: roleConfig.maxOutputTokens,
+        timeoutMs: roleConfig.timeoutMs,
+      },
+    ];
+    // The fallback's own room and patience when it has them (a thinking model needs more of both), else the role's.
+    if (fallback !== undefined)
+      targets.push({
+        ref: { provider: fallback.provider, model: fallback.model },
+        isFallback: true,
+        maxOutputTokens: fallback.maxOutputTokens ?? roleConfig.maxOutputTokens,
+        timeoutMs: fallback.timeoutMs ?? roleConfig.timeoutMs,
+      });
     const attempts: LlmFailure['attempts'][number][] = [];
 
-    for (const { ref, isFallback } of targets) {
+    for (const { ref, isFallback, maxOutputTokens, timeoutMs } of targets) {
       // Checked before each model: a costly failure can spend the last euros before the fallback.
       const refusedBy = deps.overBudget(trace.purpose);
       if (refusedBy !== undefined) return err({ code: refusedBy, attempts });
@@ -330,9 +350,9 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
             // Mistral refuses greedy sampling (temperature 0) unless top_p is 1, and its SDK never sends it (400 «
             // invalid_request_greedy_sampling », the evals' judge, 20/11): every call of that role would fail.
             ...(ref.provider === 'mistral' && roleConfig.temperature === 0 && { topP: 1 }),
-            maxOutputTokens: roleConfig.maxOutputTokens,
+            maxOutputTokens,
             maxRetries: 0,
-            abortSignal: AbortSignal.timeout(roleConfig.timeoutMs),
+            abortSignal: AbortSignal.timeout(timeoutMs),
             ...(ref.provider === 'google' && { providerOptions: GOOGLE_SAFETY }),
             ...(ref.provider === 'xai' &&
               roleConfig.reasoningEffort !== undefined && {
@@ -506,4 +526,25 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     }
     return err({ code: 'all_models_failed', attempts });
   };
+}
+
+/** The system codes of a connection never made: the request did not leave this machine. */
+const NOT_CONNECTED = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+/** Whether an error, or one of its causes, says the connection was never made. */
+function neverConnected(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    const code: unknown = Reflect.get(current, 'code');
+    if (typeof code === 'string' && NOT_CONNECTED.has(code)) return true;
+    current = current.cause;
+  }
+  return false;
 }

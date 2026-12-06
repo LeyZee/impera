@@ -25,7 +25,8 @@ const MODULE_DEPENDENCIES = {
   supervision: ['conversations', 'fans'],
   playground: ['agent'],
   providers: [],
-  telegram: [],
+  // ADR 0162: her channel's week is planned on her calendar and wall-clock time (`scheduling/pure.ts`).
+  telegram: ['scheduling'],
   team: [],
   backups: [],
   // EQ-18: the owner's journal reads `audit_log` and the names it shows; it imports no module.
@@ -58,6 +59,9 @@ const MODULE_DEPENDENCIES = {
   // ADR 0140: her week, computed out of her agenda and written in it through its own door (`week`, § 22); her stock
   // and drops are read through what the composition root plugs, never their tables.
   'creator-week': ['scheduling', 'creator-tasks'],
+  // Charles, 21/11: her absences and what she no longer does, told by her; reads her day with the scheduling helpers.
+  'creator-limits': ['scheduling'],
+  'creator-messages': [],
   // ADR 0164: « À décider », hers. It asks and keeps the answer; the code that asked reads it through its door.
   'creator-decisions': [],
   // INS-05 lot b: the captions proposed for a Reel she dropped ask her through a decision (ADR 0164 § 9).
@@ -70,6 +74,9 @@ const MODULE_DEPENDENCIES = {
   // ADR 0026, 0105: a second door on the modules' commands. Lot a so far: its pure rules and its own accesses
   // (`mcp_grants`); the modules it reads join this list with the tools' wiring.
   mcp: [],
+  // ADR 0181: one screen for what leaves in public on every network; each network is a source the composition root
+  // plugs (`PublicationsSource`), so it imports no module.
+  publications: [],
 };
 
 const moduleNames = Object.keys(MODULE_DEPENDENCIES);

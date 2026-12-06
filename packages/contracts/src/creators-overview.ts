@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 import { AgentHoursNowSchema } from './agent-hours';
 import { DropCategorySchema } from './content-drops';
-import { AgentModeSchema, ResumeModeSchema } from './dashboard';
+import { AgentModeSchema, AgentStatusSchema, ResumeModeSchema } from './dashboard';
+import { PlatformSchema } from './enums';
 import { CreatorIdSchema, TeamMemberIdSchema } from './ids';
 
 /**
@@ -67,6 +68,21 @@ export const CreatorOverviewSchema = z.object({
   hoursNow: AgentHoursNowSchema.nullable().default(null),
   /** The mode lifting her Arrêt gives back, the one she had (ADR 0148 § 1 « Rallumer »). */
   resumesAs: ResumeModeSchema.default('copilot'),
+  /**
+   * A persona is active for her: without one her agent writes nothing, whatever its mode (PRO1-03). Every reader gets
+   * it, his scope his own too; `true` from a server that does not say it yet, its mode alone said then.
+   */
+  hasActivePersona: z.boolean().default(true),
+  /**
+   * The platforms where one of her accounts' sessions expired (recette REV-05): her agent reads and sends nothing there
+   * until the session is captured again from the extension. Every reader gets it; empty from an older server.
+   */
+  expiredSessions: z.array(PlatformSchema).default([]),
+  /**
+   * What her agent actually does now, decided by the server (`agentStatusOf`, recette 27/11 G18): her header, her card
+   * and the menu's pill say it, never the mode alone. `null` from an older server: the mode is said then.
+   */
+  agentStatus: AgentStatusSchema.nullable().default(null),
   /** Null when no account is linked to the register, and for a reader whose scope is his own. */
   sales: CreatorOverviewSalesSchema.nullable(),
   /** Null for a reader whose scope is his own; empty when nobody is on shift. */

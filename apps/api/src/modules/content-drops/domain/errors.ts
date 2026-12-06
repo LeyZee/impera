@@ -9,6 +9,7 @@ import {
   CONTENT_DROP_NOT_FOUND,
   CONTENT_DROP_REQUEST_UNPROCESSABLE,
   CONTENT_DROP_SCRIPT_UNPROCESSABLE,
+  CONTENT_DROP_READY_VIDEO_UNPROCESSABLE,
   CONTENT_DROP_SETTLED_CONFLICT,
   CONTENT_DROP_SLOT_NOT_FOUND,
   CONTENT_DROP_SLOTS_UNPROCESSABLE,
@@ -58,6 +59,13 @@ export class ContentDropFormatUnprocessable extends DomainError {
 export class ContentDropScriptUnprocessable extends DomainError {
   constructor() {
     super(CONTENT_DROP_SCRIPT_UNPROCESSABLE, 'Un script se dépose depuis la demande de l’agence');
+  }
+}
+
+/** A video to sell without a type still offered, or a type given to another category (ADR 0163 § 7). */
+export class ContentDropReadyVideoUnprocessable extends DomainError {
+  constructor(message = 'Choisis le type de cette vidéo') {
+    super(CONTENT_DROP_READY_VIDEO_UNPROCESSABLE, message);
   }
 }
 
@@ -197,6 +205,11 @@ const EXPORT_SENTENCES: Readonly<Record<ScriptExportRefusal, string>> = {
   moment_unknown:
     'Cette structure se tourne de jour comme de nuit : le moment de ce script n’est pas encore fixé',
   too_large: 'Ce script pèse plus de 4 Go : il ne tient pas dans une seule archive',
+  redo_pending: 'Un média de ce dépôt est à refaire : l’archive attend son remplacement',
+  not_described_for_public:
+    'Ce dépôt part en public sur Reveal : valide d’abord la description de chacun de ses médias',
+  too_explicit_for_public:
+    'Ce dépôt part en public sur Reveal, et un de ses médias est plus que suggestif : il ne se publie pas en public, choisis-en un autre',
 };
 
 /** A script's archive refused (SC-03 c): `details.reason` says why, the sentence says it to the agency. */
@@ -231,14 +244,16 @@ export class ScriptSummaryCorrectionUnprocessable extends DomainError {
 
 /** A row named that is no longer the one shown (a newer came), or a row to see alone sent in a batch. */
 export class DropDescriptionReviewConflict extends DomainError {
-  constructor(reason: 'not_shown' | 'alone' | 'summary_stale') {
+  constructor(reason: 'not_shown' | 'alone' | 'summary_stale' | 'agency') {
     super(
       DROP_DESCRIPTION_REVIEW_CONFLICT,
-      reason === 'alone'
-        ? 'Une description à vérifier se valide seule, pas avec « Tout valider »'
-        : reason === 'summary_stale'
-          ? 'Cette synthèse n’est plus la dernière du script : recharge-le'
-          : 'Une description plus récente est arrivée entre-temps : recharge le script',
+      reason === 'agency'
+        ? 'L’agence doit d’abord relire cette description'
+        : reason === 'alone'
+          ? 'Une description à vérifier se valide seule, pas avec « Tout valider »'
+          : reason === 'summary_stale'
+            ? 'Cette synthèse n’est plus la dernière du script : recharge-le'
+            : 'Une description plus récente est arrivée entre-temps : recharge le script',
       { details: { reason } },
     );
   }

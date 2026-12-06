@@ -9,11 +9,14 @@ import {
   type CurrentUser,
   type DesireCurve,
   type MessageView,
+  type SendingStop,
+  type ToTalk,
   type UserId,
 } from '@impera/contracts';
 
 import { ConversationForbidden, ConversationNotFound, CreatorForbidden } from '../domain/errors';
 import type { ConversationReader, Page, PageRequest } from '../domain/ports';
+import { toTalkOf } from '../domain/to-talk';
 
 /**
  * Who reads the conversations, bounded by creator ids (ADR 0026 § 1): what a route reads of the signed-in user, and
@@ -70,14 +73,19 @@ export interface ConversationReads {
    * conversation he holds; otherwise 403 `creator_forbidden` or `conversation_forbidden`.
    */
   actorOn(viewer: ConversationViewer, creatorId: CreatorId, conversationId: ConversationId): Promise<UserId>;
-  /** Whether the emergency stop holds her messages: whoever lists her conversations reads it (recette CHAT-07). */
-  stopped(viewer: ConversationViewer, creatorId: CreatorId): Promise<boolean>;
+  /**
+   * Whether the emergency stop holds her messages (recette CHAT-07), and where her session expired (recette REV-05):
+   * whoever lists her conversations reads it.
+   */
+  stopped(viewer: ConversationViewer, creatorId: CreatorId): Promise<SendingStop>;
   /** Her conversations, only those he holds when he does not treat them all. */
   list(
     viewer: ConversationViewer,
     creatorId: CreatorId,
     page: PageRequest,
   ): Promise<Page<ConversationSummary>>;
+  /** « À qui parler maintenant », with the same rule as the list: only those he holds when he does not treat them all. */
+  toTalk(viewer: ConversationViewer, creatorId: CreatorId, now: Date): Promise<ToTalk>;
   get(
     viewer: ConversationViewer,
     creatorId: CreatorId,
@@ -91,6 +99,16 @@ export interface ConversationReads {
     page: PageRequest,
     origin: ReadOrigin,
   ): Promise<Page<MessageView>>;
+  /**
+   * The messages around the one that raised a doubt on his age (ADR 0178 § 2), newest first: the owner and the
+   * managers of her only (scene 6, « Propriétaire et managers seulement »); 403 `creator_forbidden` for anyone else.
+   */
+  messagesAround(
+    viewer: ConversationViewer,
+    creatorId: CreatorId,
+    conversationId: ConversationId,
+    at: Date,
+  ): Promise<MessageView[]>;
   events(
     viewer: ConversationViewer,
     creatorId: CreatorId,
@@ -105,6 +123,9 @@ export interface ConversationReads {
     origin: ReadOrigin,
   ): Promise<DesireCurve>;
 }
+
+/** Messages shown on each side of the one that raised a doubt on his age: enough to read it in its context. */
+const AROUND_SPAN = 12;
 
 export function createConversationReads(reader: ConversationReader): ConversationReads {
   const actorOn: ConversationReads['actorOn'] = async (viewer, creatorId, conversationId) => {
@@ -143,12 +164,25 @@ export function createConversationReads(reader: ConversationReader): Conversatio
       if (!treatsEveryConversation(viewer, creatorId) && !viewer.routedCreators.includes(creatorId)) {
         throw new CreatorForbidden();
       }
-      return reader.sendingStopped(creatorId);
+      const [stopped, expiredSessions] = await Promise.all([
+        reader.sendingStopped(creatorId),
+        reader.expiredSessions(creatorId),
+      ]);
+      return { stopped, expiredSessions: [...expiredSessions] };
     },
     async list(viewer, creatorId, page) {
       const heldOnly = !treatsEveryConversation(viewer, creatorId);
       if (heldOnly && !viewer.routedCreators.includes(creatorId)) throw new CreatorForbidden();
       return reader.list(creatorId, page, { userId: viewer.userId, heldOnly });
+    },
+    async toTalk(viewer, creatorId, now) {
+      const heldOnly = !treatsEveryConversation(viewer, creatorId);
+      if (heldOnly && !viewer.routedCreators.includes(creatorId)) throw new CreatorForbidden();
+      const { candidates, tiers } = await reader.toTalkCandidates(creatorId, {
+        userId: viewer.userId,
+        heldOnly,
+      });
+      return toTalkOf(creatorId, candidates, tiers, now);
     },
     async get(viewer, creatorId, conversationId, origin) {
       const userId = await readerOn(viewer, creatorId, conversationId, origin);
@@ -157,6 +191,10 @@ export function createConversationReads(reader: ConversationReader): Conversatio
     async messages(viewer, creatorId, conversationId, page, origin) {
       await readerOn(viewer, creatorId, conversationId, origin, 'messages');
       return found(await reader.messages(creatorId, conversationId, page));
+    },
+    async messagesAround(viewer, creatorId, conversationId, at) {
+      if (!readsWholeCreator(viewer, creatorId)) throw new CreatorForbidden();
+      return found(await reader.messagesAround(creatorId, conversationId, at, AROUND_SPAN));
     },
     async events(viewer, creatorId, conversationId, page, origin) {
       await readerOn(viewer, creatorId, conversationId, origin, 'events');

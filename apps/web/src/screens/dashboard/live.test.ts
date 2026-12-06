@@ -33,7 +33,7 @@ describe('fromApi', () => {
     const data = fromApi(apiDashboard({ todos: [draft, down(1), down(2), down(3)] }));
     const { todos } = data;
     expect(todos.map((t) => [t.kind, t.title, t.tone])).toEqual([
-      ['IA indisponible', '3 fans', 'bad'],
+      ['Lyah indisponible', '3 fans', 'bad'],
       ['À valider dans Suivi', first.title, 'warn'],
     ]);
     // The longest wait is the group's; it opens the latest conversation.
@@ -43,6 +43,22 @@ describe('fromApi', () => {
     const hero = heroState(data.agent, todos, 'copilot');
     expect(hero).toMatchObject({ tone: 'bad', headline: '**2 choses** t’attendent, dont une urgente' });
     expect(hero.lead).toBe('Aucun modèle IA n’a répondu : 3 fans attendent un chatteur.');
+  });
+
+  it('names an outage over « Lyah de retour », never « Lyah indisponible » above « Lyah répond de nouveau » (audit 27/11)', () => {
+    const [first] = apiDashboard().todos;
+    if (first === undefined) throw new Error('the fake dashboard has a todo');
+    const back = (n: number): DashboardTodo => ({
+      ...first,
+      tone: 'warn',
+      kind: 'llm_unavailable',
+      voiceBack: true,
+      id: `back-${String(n)}`,
+      waitingMinutes: 10 + n,
+      conversationId: ConversationIdSchema.parse(`0192f3a0-0000-7000-8000-00000000030${String(n)}`),
+    });
+    const { todos } = fromApi(apiDashboard({ todos: [back(1), back(2)] }));
+    expect(todos.map((t) => [t.kind, t.tone])).toEqual([['Lyah de retour', 'warn']]);
   });
 
   it('writes the todos in the trade’s words, how long they wait, the hour at her time (DASH-11, DASH-26)', () => {
@@ -91,13 +107,10 @@ describe('fromApi', () => {
     expect(card('reveal')?.rows[0]).toEqual(['Dernière lecture', 'il y a 14 s']);
   });
 
-  it('lists only the handoffs that happened, and says when Telegram is off (DASH-16)', () => {
+  it('lists only the handoffs that happened, and says the team is told by notification (DASH-16)', () => {
     expect(card('relays')?.title).toBe('Passages à l’humain');
-    expect(card('relays')?.sub).toBe('Telegram éteint');
-    expect(card('relays')?.rows).toEqual([
-      ['Mineur possible', '1'],
-      ['Alertes Telegram cette nuit', 'Telegram éteint'],
-    ]);
+    expect(card('relays')?.sub).toBe('l’équipe est prévenue par notification');
+    expect(card('relays')?.rows).toEqual([['Mineur possible', '1']]);
   });
 
   it('counts only the guards, never a relay for the AI budget, a voice down, no active persona or no named reason', () => {
@@ -122,7 +135,6 @@ describe('fromApi', () => {
     expect(card('relays', data)?.rows.map(([label]) => label)).toEqual([
       'Mineur possible',
       'Alerte personnalisée',
-      'Alertes Telegram cette nuit',
     ]);
     expect(data.agent.foldSummary).toContain('2 passages à l’humain');
     expect(flat(data.agent.foldSummary)).toContain('64,5 % validés sans retouche, objectif 80 %');
@@ -164,12 +176,6 @@ describe('fromApi', () => {
     expect(now).toBe('dimanche 1er novembre, 14 h');
   });
 
-  it('hands Telegram’s night coverage to the banner, off included', () => {
-    expect(fromApi(apiDashboard()).telegram).toEqual({ coverage: null });
-    const uncovered = apiDashboard({ telegramCoverage: { urgentReachable: false } });
-    expect(fromApi(uncovered).telegram).toEqual({ coverage: { urgentReachable: false } });
-  });
-
   it('makes no sale up', () => {
     expect(fromApi(apiDashboard()).sales).toBeNull();
   });
@@ -203,19 +209,28 @@ describe('fromApi', () => {
     const near = fromApi(
       apiDashboard({ budget: { spentToday: 18.62, cap: 20, alertAt: 16, costPerEuroSold: null } }),
     );
-    expect(flat(near.agent.budgetNote)).toBe('À 18,62 € sur 20 € de budget IA, l’agent s’arrêtera bientôt.');
+    expect(flat(near.agent.budgetNote)).toBe('À 18,62 € sur 20 € de budget IA, Lyah s’arrêtera bientôt.');
     expect(near.agency.budget?.tone).toBe('warn');
-    expect(flat(near.agency.budget?.sub)).toBe('alerte à 16 €, l’agent s’arrête à 20 €');
+    expect(flat(near.agency.budget?.sub)).toBe('alerte à 16 €, Lyah s’arrête à 20 €');
     expect(fromApi(apiDashboard()).agent.budgetNote).toBeUndefined();
   });
 
   it('says since when Reveal is disconnected, in the lead (DASH-18)', () => {
     const offline = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: '2026-10-19T11:13:00Z', late: false, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: '2026-10-19T11:13:00Z',
+          late: false,
+          outage: null,
+          conversations: 0,
+        },
       }),
     );
-    expect(offline.agent.lead).toMatch(/^Dernière lecture il y a \d+ (min|h|j)\. L’agent ne lit plus/u);
+    // The last read as a clock time, never a second duration beside the card's (Design, 27/11/2026).
+    expect(offline.agent.lead).toMatch(
+      /^La session Reveal de Lyah a expiré\. Dernière lecture à \d{1,2}\sh\s\d{2}\. /u,
+    );
   });
 
   it('writes a best fan’s line short enough for a phone (DASH-27)', () => {
@@ -225,7 +240,7 @@ describe('fromApi', () => {
   it('says a Reveal never linked is a step to come, in no colour, not an outage', () => {
     const unlinked = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, conversations: 0 },
+        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
         voice: { ok: false, keyMissing: false, medianWriteMs: null, outagesLast7d: 0 },
       }),
     );
@@ -254,7 +269,7 @@ describe('fromApi', () => {
     };
     const salesOnly = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, conversations: 0 },
+        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
         revealSales: {
           platforms: ['reveal'],
           from: '2026-11-03',
@@ -268,7 +283,47 @@ describe('fromApi', () => {
       }),
     );
     expect(salesOnly.agent.headline).toBe('La messagerie Reveal n’est **pas encore reliée**');
-    expect(salesOnly.agent.lead).toMatch(/^Les ventes Reveal, elles, remontent déjà\. L’agent commencera/u);
+    expect(salesOnly.agent.lead).toMatch(/^Les ventes Reveal, elles, remontent déjà\. Lyah commencera/u);
+  });
+
+  it('never says the sales come in when the platform refused the key (recette L08-D02)', () => {
+    const figures = {
+      sales: 1,
+      refunds: 0,
+      revenueMinor: 1000,
+      netMinor: 1000,
+      agencyMinor: 450,
+      creatorMinor: 550,
+    };
+    const refused = fromApi(
+      apiDashboard({
+        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
+        revealSales: {
+          platforms: ['reveal'],
+          from: '2026-11-03',
+          to: '2026-11-03',
+          totals: figures,
+          bySeller: null,
+          usd: { seen: false, rate: null },
+          refundsWithoutSale: 0,
+          stopped: [
+            {
+              platform: 'reveal',
+              message: 'La lecture des ventes est arrêtée : reconnecte la clé.',
+              lastReadAt: '2026-11-03T13:48:00Z',
+            },
+          ],
+        },
+      }),
+    );
+    expect(refused.agent.lead).not.toContain('remontent déjà');
+    expect(refused.agent.lead).toMatch(
+      /^Les ventes Reveal ne remontent plus non plus : la plateforme a refusé la clé/u,
+    );
+    expect(refused.revealSales?.stopped).toHaveLength(1);
+    expect(refused.revealSales?.stopped[0]).toMatch(
+      /^Les ventes Reveal ne remontent plus : la plateforme a refusé la clé.* Dernière lecture à /u,
+    );
   });
 
   it('says a missing key is a step to take, in amber, and where the key goes', () => {
@@ -299,7 +354,7 @@ describe('fromApi', () => {
     // Never linked and no key: Reveal leads, the key is said in the same lead.
     const both = fromApi(
       apiDashboard({
-        reveal: { connected: false, lastReadAt: null, late: false, conversations: 0 },
+        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
         voice: { ok: false, keyMissing: true, medianWriteMs: null, outagesLast7d: 0 },
       }),
     );
@@ -360,7 +415,13 @@ describe('fromApi', () => {
   it('says a Reveal no longer read in amber, never « Connectée » (recette 28/10, G8)', () => {
     const late = fromApi(
       apiDashboard({
-        reveal: { connected: true, lastReadAt: '2026-10-19T11:30:00Z', late: true, conversations: 12 },
+        reveal: {
+          connected: true,
+          lastReadAt: '2026-10-19T11:30:00Z',
+          late: true,
+          outage: null,
+          conversations: 12,
+        },
       }),
     );
     expect(card('reveal', late)).toMatchObject({ tone: 'warn', value: 'Lecture en retard' });
@@ -368,11 +429,44 @@ describe('fromApi', () => {
     expect(late.agent).toMatchObject({
       tone: 'warn',
       stalled: true,
-      headline: 'La messagerie Reveal n’est **plus lue**',
+      headline: 'Reveal est lu **avec du retard**',
+      beat: { tone: 'warn', lastReadAt: '2026-10-19T11:30:00Z' },
     });
-    expect(late.agent.lead).toContain('la messagerie a été lue pour la dernière fois il y a 30 min');
+    expect(late.agent.lead).toBe(
+      'Dernière lecture il y a 30 min. Impera réessaie seul ; si ça dure, tu es prévenu.',
+    );
     expect(late.agent.foldSummary).toContain('Messagerie Reveal lue en retard');
     expect(card('reveal')).toMatchObject({ tone: 'ok', value: 'Connectée' });
+  });
+
+  it('says a read cut by Reveal itself, with nothing to repair but a chatter to check (décision du 27/11/2026)', () => {
+    const cut = (reason: 'format_changed' | 'unreachable') =>
+      fromApi(
+        apiDashboard({
+          reveal: {
+            connected: true,
+            lastReadAt: '2026-10-19T11:50:00Z',
+            late: false,
+            outage: { reason, since: '2026-10-19T11:52:00Z' },
+            conversations: 12,
+          },
+        }),
+      );
+    expect(cut('format_changed').agent).toMatchObject({
+      tone: 'bad',
+      headline: 'La lecture de Reveal est **coupée**',
+      action: 'Voir qui est en poste',
+      actionTo: '/equipe/planning',
+      beat: { tone: 'bad', lastReadAt: '2026-10-19T11:50:00Z', cutSince: '2026-10-19T11:52:00Z' },
+    });
+    expect(cut('format_changed').agent.actionStrong).toBeUndefined();
+    expect(cut('format_changed').agent.lead).toMatch(
+      /^Reveal a changé sa façon de répondre : Lyah ne lit plus les fans et ne leur répond plus\. Dernière lecture à .+\. Rien à réparer de ton côté : Impera s’en occupe\. Vérifie qu’un chatteur est en poste\.$/u,
+    );
+    expect(cut('unreachable').agent.lead).toMatch(/^Reveal ne répond plus : /u);
+    expect(card('reveal', cut('unreachable'))).toMatchObject({ tone: 'bad', value: 'Lecture coupée' });
+    // A good read beats the orb, in green.
+    expect(fromApi(apiDashboard()).agent.beat).toMatchObject({ tone: 'ok', cutSince: null });
   });
 
   it('names what « pas encore mesuré » is about in the summary (recette 28/10, M9)', () => {
@@ -384,13 +478,21 @@ describe('fromApi', () => {
 
   it('says first that Reveal is disconnected, then that the voice is down', () => {
     const offline = apiDashboard({
-      reveal: { connected: false, lastReadAt: '2026-10-19T11:00:00Z', late: false, conversations: 0 },
+      reveal: {
+        connected: false,
+        lastReadAt: '2026-10-19T11:00:00Z',
+        late: false,
+        outage: null,
+        conversations: 0,
+      },
     });
     expect(fromApi(offline).agent).toMatchObject({
       tone: 'bad',
-      headline: 'La messagerie Reveal est **déconnectée**',
+      headline: 'La lecture de Reveal est **coupée**',
       action: 'Reconnecter Reveal',
       actionTo: '/aide/reveal',
+      actionStrong: true,
+      beat: { tone: 'bad' },
     });
     const mute = apiDashboard({
       voice: { ok: false, keyMissing: false, medianWriteMs: null, outagesLast7d: 3 },

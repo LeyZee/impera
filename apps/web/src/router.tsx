@@ -2,13 +2,14 @@ import {
   ContentDropIdSchema,
   CreatorIdSchema,
   type CreatorId,
-  type CreatorSummary,
+  type DropCategory,
   type Me,
 } from '@impera/contracts';
 import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  Outlet,
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
@@ -20,6 +21,7 @@ import { CreatorsPage } from './creators/CreatorsPage';
 import { MyPersonaPage } from './creators/MyPersonaPage';
 import { useCreators } from './creators/api';
 import {
+  CREATOR_GONE,
   creatorsSearch,
   legacyCreatorsSearch,
   parseCreatorsSearch,
@@ -41,6 +43,7 @@ import { AgendaPage } from './screens/agenda/AgendaPage';
 import { parseAgendaSearch, viewOf, vueOf } from './screens/agenda/search';
 import { ContentPage } from './screens/content/ContentPage';
 import { ScriptPage } from './screens/content/ScriptPage';
+import { DROP_TILES } from './screens/content/model';
 import { DashboardPage } from './screens/dashboard/DashboardPage';
 import { AgencyPage } from './screens/dashboard/agency/AgencyPage';
 import {
@@ -51,7 +54,7 @@ import {
   parseDashboardSearch,
   periodOf,
 } from './screens/dashboard/logic';
-import { FansPage } from './screens/fans/FansPage';
+import { AnswerPage, type Open as AnswerOpen } from './screens/fans/AnswerPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
 import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
 import { MyFilePage } from './screens/me/MyFilePage';
@@ -70,10 +73,14 @@ import { MyInvoicesPage } from './screens/pay/MyInvoicesPage';
 import { PeriodPage } from './screens/pay/PeriodPage';
 import { PeriodsPage } from './screens/pay/PeriodsPage';
 import { MyPlanningPage, type MyPlanningSearch } from './screens/planning/MyPlanningPage';
+import { PublicationsPage } from './screens/publications/PublicationsPage';
+import { TodayPage as PublicationsTodayPage } from './screens/publications/TodayPage';
+import { WeekPage as PublicationsWeekPage } from './screens/publications/WeekPage';
 import { CreatorSalesPage } from './screens/sales/CreatorSalesPage';
 import { parseSalesSearch } from './screens/sales/view';
 import {
   AiModelsPage,
+  AgentsPage,
   AiUsagePage,
   AlertsPage,
   BackupsPage,
@@ -83,6 +90,7 @@ import {
   SecurityPage,
   SettingsHome,
   SettingsLayout,
+  SettingsNotFound,
   TelegramPage,
 } from './screens/settings/SettingsLayout';
 import { AnnouncementsPage } from './screens/team/AnnouncementsPage';
@@ -95,7 +103,7 @@ import { parseReportsSearch, parseTeamSearch } from './screens/team/model';
 import { CreatorTodayPage } from './screens/today/CreatorTodayPage';
 import { TodayPage } from './screens/today/TodayPage';
 import { ChatterTrackingPage } from './screens/tracking/ChatterTrackingPage';
-import { readsFans, SuiviNav } from './screens/tracking/SuiviNav';
+import { AGENCY_SUIVI, readsFans, SuiviNav } from './screens/tracking/SuiviNav';
 import { TrackingPage } from './screens/tracking/TrackingPage';
 import { AlertHistoryPage } from './screens/tracking/history/AlertHistoryPage';
 import { parseTrackingSearch } from './screens/tracking/view';
@@ -106,12 +114,14 @@ import { PlaygroundPage } from './screens/train/PlaygroundPage';
 import { TrainLayout } from './screens/train/TrainLayout';
 import { StructuresPage } from './scripts/StructuresPage';
 import { AccountSecurityPage } from './security/AccountSecurityPage';
-import { parseTelegramSearch, searchOfTab, tabOfSearch } from './settings/telegram/search';
 import { AppShell } from './shell/AppShell';
 import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
+import { Vitrine } from './shell/Vitrine';
 import { ACCOUNT_SECURITY, canOpen, railOf, sectionOf, securityPathOf } from './shell/nav';
+import { MyStockPage } from './stock/MyStockPage';
+import { TO_VALIDATE, parseStockSearch } from './stock/search';
 
 /** What every screen can read: who is signed in, and how to sign out. Given by `App` once the session is known. */
 export interface RouterContext {
@@ -123,7 +133,7 @@ export interface RouterContext {
 export const NOT_YOURS = 'Cette page n’est pas dans ton espace.';
 
 /** What the shell says when an address of Entraîner has no screen yet and leads to the Playground (PIL-17). */
-export const NOT_BUILT_YET = 'Cet écran arrive bientôt : tu es sur le Playground.';
+export const NOT_BUILT_YET = 'Cet écran arrive bientôt : tu es sur Entraîner › Playground.';
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   // A section outside the account's rail sends it to its first tab (ADR 0024); the server's 403 stays the barrier.
@@ -154,8 +164,6 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
  * While the creators are read, the stored choice is trusted, so that her screen does not open on the agency's first;
  * once read, a creator no longer listed counts as « Toutes ».
  */
-/** The same empty list at every render, while the creators are read. */
-const NO_CREATORS: readonly CreatorSummary[] = [];
 
 function useScopedCreator(enabled: boolean): string | null {
   const { chosen } = useCreatorScope();
@@ -174,20 +182,13 @@ const dashboard = createRoute({
     const navigate = dashboard.useNavigate();
     // A link that names her opens her Dashboard, and she is followed from then on (recette 05/11, PRO-28).
     const agency = scopesCreators(user);
-    const listed = useCreators().data ?? NO_CREATORS;
+    // Recette navigation 27/11 (A1, choix de Charles : « le filtre ne bouge plus ») : for the accounts with the selector, a
+    // link or a line that names her opens her Dashboard by the address alone; the selector keeps what was chosen, and
+    // the way back returns to the agency's.
     useEffect(() => {
-      if (search.creatrice === undefined) return;
-      if (!agency) {
-        followCreator(search.creatrice);
-        return;
-      }
-      // For the accounts with the selector (ADR 0134 § 3), a link that names her sets it on her, and the address lets
-      // go of her name: from then on the selector alone says whose Dashboard this is. A creator who is not listed
-      // stays in the address: the page says she is not there, rather than open the agency's without a word.
-      if (!listed.some((creator) => creator.id === search.creatrice)) return;
-      scopeTo(search.creatrice);
-      void navigate({ search: agencySearch(agencySelectionOf(search)), replace: true });
-    }, [search, agency, navigate, listed]);
+      if (search.creatrice === undefined || agency) return;
+      followCreator(search.creatrice);
+    }, [search, agency]);
     const rail = railOf(user);
     const scoped = useScopedCreator(agency);
     // The agency's figures are the owner's and an active manager's (ADR 0078 § 1): the Dashboard opens on them, or on
@@ -195,7 +196,7 @@ const dashboard = createRoute({
     if (agency) {
       const selection = agencySelectionOf(search);
       const openCreator = (id: string): void => {
-        scopeTo(id);
+        void navigate({ search: { ...agencySearch(selection), creatrice: id } });
       };
       const shown = search.creatrice ?? scoped ?? undefined;
       if (shown === undefined) {
@@ -226,6 +227,7 @@ const dashboard = createRoute({
             onSelection: (next) => void navigate({ search: agencySearch(next), replace: true }),
             onAgency: () => {
               scopeTo(null);
+              if (search.creatrice !== undefined) void navigate({ search: agencySearch(selection) });
             },
             canOpenSettings: user.role === 'owner',
           }}
@@ -280,8 +282,13 @@ const creators = createRoute({
     const sheets = sheetsFor(context.user);
     const first = sheets[0];
     // No tab named opens the persona; a member whose sheet opens elsewhere (an active manager) lands there instead.
+    // Only on her sheet: the list has no tab, and an address of the list never carries one (NAV-10).
     const landsElsewhere = search.onglet === undefined && first !== 'persona';
-    if (first !== undefined && (landsElsewhere || !sheets.includes(sheetOf(search)))) {
+    if (
+      first !== undefined &&
+      search.creatrice !== undefined &&
+      (landsElsewhere || !sheets.includes(sheetOf(search)))
+    ) {
       // A word brought by an earlier guard (Structures sends here) goes on with this second step. A sheet asked by name
       // and refused says why, as any page that is not one's (PIL-26); no sheet asked lands on the first one, silently.
       const notice = location.state.notice ?? (search.onglet === undefined ? undefined : NOT_YOURS);
@@ -295,17 +302,12 @@ const creators = createRoute({
     }
   },
   component: function Creators() {
-    const { user } = rootRoute.useRouteContext();
     const search = creators.useSearch();
     const creatrice = search.creatrice;
     const navigate = creators.useNavigate();
     const tab = sheetOf(search);
     // Here the address is the choice (ADR 0134 § 3): her sheet sets the selector on her, the list on « Toutes ». The
     // menu's link carries the creator chosen, so that Créatrices opens on her.
-    const chooses = scopesCreators(user);
-    useEffect(() => {
-      if (chooses) scopeTo(creatrice ?? null);
-    }, [chooses, creatrice]);
     return (
       <CreatorsPage
         tab={tab}
@@ -341,7 +343,20 @@ const scriptStructures = createRoute({
       });
     }
   },
-  component: StructuresPage,
+  validateSearch: (search: Record<string, unknown>): { readonly vue?: 'files' } =>
+    search['vue'] === 'files' ? { vue: 'files' } : {},
+  component: function ScriptStructures() {
+    const { vue } = scriptStructures.useSearch();
+    const navigate = scriptStructures.useNavigate();
+    return (
+      <StructuresPage
+        queues={vue === 'files'}
+        onQueues={(queues) => {
+          void navigate({ search: queues ? { vue: 'files' } : {} });
+        }}
+      />
+    );
+  },
 });
 /**
  * Agence › Trafic (ADR 0134 § 5, ADR 0149 § 2): what brings fans to a creator, her redirect links first. The owner's
@@ -357,16 +372,27 @@ const traffic = createRoute({
   component: function Traffic() {
     const { user } = rootRoute.useRouteContext();
     const { creatrice } = traffic.useSearch();
-    // A link that names a creator sets the selector on her, as on Suivi.
-    const chooses = scopesCreators(user);
+    const navigate = traffic.useNavigate();
+    const listed = useCreators();
+    // A link that names a creator the list does not hold (archived, or not the reader's) is said, never another
+    // creator's links in silence (PRO1-16).
+    const gone =
+      creatrice !== undefined &&
+      listed.isSuccess &&
+      !listed.isFetching &&
+      !listed.data.some((creator) => creator.id === creatrice);
     useEffect(() => {
-      if (chooses && creatrice !== undefined) scopeTo(creatrice);
-    }, [chooses, creatrice]);
-    return <TrafficPage scoped={useScopedCreator(chooses)} canEdit={user.role === 'owner'} />;
+      if (gone) void navigate({ search: {}, replace: true, state: { notice: CREATOR_GONE } });
+    }, [gone, navigate]);
+    // A link that names a creator opens her links without moving the selector (A1, 27/11).
+    const scoped = useScopedCreator(scopesCreators(user));
+    const shown = creatrice !== undefined && !gone ? creatrice : scoped;
+    return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} picksInMenu={scopesCreators(user)} />;
   },
 });
-// Suivi › Fans: every fan of a creator (ADR 0124), the owner's and an active manager's, a sub-tab of Suivi (ADR 0134
-// § 5). Anyone else is sent back to his own Suivi.
+// Suivi › Fans became the first tab of each creator (écran des fans, maquette validée le 27/11): its address leads
+// there, the creator the selector is set on kept (ADR 0134 § 10: shared links keep working). Anyone who does not read
+// her fans is sent back to his own Suivi.
 const fansList = createRoute({
   getParentRoute: () => rootRoute,
   path: '/suivi/fans',
@@ -375,10 +401,13 @@ const fansList = createRoute({
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
       throw redirect({ to: '/suivi', replace: true, state: { notice: NOT_YOURS } });
     }
-  },
-  component: function Fans() {
-    const { user } = rootRoute.useRouteContext();
-    return <FansPage nav={<SuiviNav fans />} scoped={useScopedCreator(scopesCreators(user))} />;
+    const chosen = CreatorIdSchema.safeParse(scopedCreatorId());
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({
+      to: '/creatrices',
+      search: creatorsSearch('fans', chosen.success ? chosen.data : null),
+      replace: true,
+    });
   },
 });
 // The address Fans had as a section of its own: shared links and bookmarks keep working (ADR 0134 § 10).
@@ -391,35 +420,100 @@ const fansOld = createRoute({
   },
 });
 
+/** The line open beside « À répondre », read from its address (recette 04/12, L07-11). */
+function openedFan(fan: string | undefined, creatrice: string | undefined): AnswerOpen | null {
+  const creator = CreatorIdSchema.safeParse(creatrice);
+  return fan === undefined || !creator.success ? null : { creatorId: creator.data, conversationId: fan };
+}
+
+/** Whether Suivi is « À répondre » for this account: the owner's and an active manager's menus (écran des fans). */
+function agencyTracking(user: Me): boolean {
+  const kind = railOf(user).kind;
+  return kind === 'owner' || kind === 'manager';
+}
+
 const tracking = createRoute({
   getParentRoute: () => rootRoute,
   path: '/suivi',
   validateSearch: parseTrackingSearch,
+  // For the agency, Suivi opens on « À répondre » (écran des fans, 27/11) and the conversations have their own address:
+  // a link to one of them keeps working (ADR 0134 § 10).
+  beforeLoad: ({ context, search }) => {
+    if (agencyTracking(context.user) && search.conversation !== undefined) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/suivi/conversations', search, replace: true });
+    }
+  },
   component: function Tracking() {
-    const { conversation, creatrice } = tracking.useSearch();
+    const { conversation, creatrice, alerte, fan } = tracking.useSearch();
     const navigate = tracking.useNavigate();
     const { user } = rootRoute.useRouteContext();
     const rail = railOf(user);
-    // A link that names her conversation's creator sets the selector on her: her line is then on screen.
+    // A link that names her conversation's creator leaves the selector as it is (A1, 27/11): when the selector is on
+    // another creator, the list shows them all for this visit, so that her line is on screen.
     const chooses = scopesCreators(user);
-    useEffect(() => {
-      if (chooses && creatrice !== undefined) scopeTo(creatrice);
-    }, [chooses, creatrice]);
-    const scoped = useScopedCreator(chooses);
+    const chosen = useScopedCreator(chooses);
+    const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
     const props = {
       selected: conversation ?? null,
       selectedCreator: creatrice ?? null,
+      alertAt: alerte ?? null,
       onSelect: (id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } }),
       canDecide: user.role !== 'creator',
       // Only the owner adds a creator (Créatrices): no one else is asked to (DASH-13).
       canAddCreator: user.role === 'owner',
       liftsStop: user.role === 'owner',
     };
+    if (agencyTracking(user))
+      return (
+        <AnswerPage
+          nav={<SuiviNav agency />}
+          canAddCreator={user.role === 'owner'}
+          opened={openedFan(fan, creatrice)}
+          onOpen={(open) =>
+            void navigate({
+              search: open === null ? {} : { fan: open.conversationId, creatrice: open.creatorId },
+            })
+          }
+        />
+      );
     // A chatter reads Suivi within his shift (EQ-13): outside it, the page says so; away, it says that (CHAT-09).
     return rail.kind === 'chatter' ? (
-      <ChatterTrackingPage {...props} away={myAwayOf(user)} />
+      <ChatterTrackingPage {...props} userId={user.id} away={myAwayOf(user)} />
     ) : (
-      <TrackingPage {...props} only={scoped} nav={<SuiviNav fans={readsFans(user)} />} />
+      <TrackingPage {...props} only={scoped} nav={<SuiviNav />} />
+    );
+  },
+});
+/** The conversations of Suivi, for the agency, now that « À répondre » opens the section. */
+const trackingConversations = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/suivi/conversations',
+  validateSearch: parseTrackingSearch,
+  beforeLoad: ({ context, search }) => {
+    if (!agencyTracking(context.user)) {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/suivi', search, replace: true });
+    }
+  },
+  component: function TrackingConversations() {
+    const { conversation, creatrice } = trackingConversations.useSearch();
+    const navigate = trackingConversations.useNavigate();
+    const chosen = useScopedCreator(true);
+    const scoped = creatrice !== undefined && chosen !== null && chosen !== creatrice ? null : chosen;
+    const { user } = rootRoute.useRouteContext();
+    return (
+      <TrackingPage
+        selected={conversation ?? null}
+        selectedCreator={creatrice ?? null}
+        onSelect={(id: string | null) => void navigate({ search: id === null ? {} : { conversation: id } })}
+        canDecide
+        canAddCreator={user.role === 'owner'}
+        liftsStop={user.role === 'owner'}
+        only={scoped}
+        nav={<SuiviNav agency />}
+        section={AGENCY_SUIVI}
+      />
     );
   },
 });
@@ -447,7 +541,8 @@ const trackingAlerts = createRoute({
         onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
         canDecide={user.role !== 'creator'}
         isOwner={user.role === 'owner'}
-        nav={<SuiviNav fans={readsFans(user)} />}
+        nav={<SuiviNav agency={agencyTracking(user)} />}
+        section={agencyTracking(user) ? AGENCY_SUIVI : 'Suivi'}
       />
     );
   },
@@ -535,24 +630,61 @@ const sales = createRoute({
 const content = createRoute({
   getParentRoute: () => rootRoute,
   path: '/contenu',
-  // `?demande=`: Aujourd'hui's « Déposer » opens the sheet on that request (recette visuelle 16/11, CRE-01).
-  validateSearch: (search: Record<string, unknown>): { readonly demande?: string } => {
-    const { demande } = search;
-    return typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {};
+  // `?demande=`: Aujourd'hui's « Déposer » opens the sheet on that request (recette visuelle 16/11, CRE-01); `?depot=`,
+  // the coffre's and her day's, on a tile of hers (recette MOD-06).
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { readonly demande?: string; readonly depot?: DropCategory } => {
+    const { demande, depot } = search;
+    const tile = DROP_TILES.find((category) => category === depot);
+    return {
+      ...(typeof demande === 'string' && /^[0-9a-f-]{36}$/iu.test(demande) ? { demande } : {}),
+      ...(tile === undefined ? {} : { depot: tile }),
+    };
   },
   component: function Content() {
     const { user } = rootRoute.useRouteContext();
     const navigate = content.useNavigate();
-    const { demande } = content.useSearch();
+    const { demande, depot } = content.useSearch();
     return (
       <>
         <ContentPage
           onOpenScript={(dropId) => void navigate({ to: '/contenu/script/$dropId', params: { dropId } })}
+          onOpenStock={() => void navigate({ to: '/contenu/coffre' })}
           asked={demande ?? null}
+          tile={depot ?? null}
           onAsked={() => void navigate({ to: '/contenu', replace: true })}
         />
         <CreatorRewardRevealGate user={user} />
       </>
+    );
+  },
+});
+/** Mon coffre (ADR 0162 § 5): what she dropped, by use, with what the AI understood of each medium. */
+const contentStock = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contenu/coffre',
+  validateSearch: parseStockSearch,
+  component: function ContentStock() {
+    const { categorie } = contentStock.useSearch();
+    const navigate = contentStock.useNavigate();
+    return (
+      <MyStockPage
+        opened={
+          categorie === undefined
+            ? null
+            : categorie === TO_VALIDATE
+              ? { kind: 'to_validate' }
+              : { kind: 'category', category: categorie }
+        }
+        onOpen={(next) =>
+          void navigate({
+            search:
+              next === null ? {} : { categorie: next.kind === 'to_validate' ? TO_VALIDATE : next.category },
+          })
+        }
+        onDrop={(depot) => void navigate({ to: '/contenu', search: { depot } })}
+      />
     );
   },
 });
@@ -596,6 +728,52 @@ const myPlanning = createRoute({
   },
 });
 
+/**
+ * Agence › Publications (maquette validée le 03/12, ADR 0181): every network on one screen, the owner's; the root's guard
+ * sends anyone else to their first screen. Its address opens À faire.
+ */
+const publications = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/publications',
+  component: function Publications() {
+    return (
+      <PublicationsPage>
+        <Outlet />
+      </PublicationsPage>
+    );
+  },
+});
+const publicationsIndex = createRoute({
+  getParentRoute: () => publications,
+  path: '/',
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/publications/a-faire', replace: true });
+  },
+});
+const publicationsToday = createRoute({
+  getParentRoute: () => publications,
+  path: '/a-faire',
+  component: PublicationsTodayPage,
+});
+const publicationsWeek = createRoute({
+  getParentRoute: () => publications,
+  path: '/semaine',
+  validateSearch: (search: Record<string, unknown>): { readonly semaine?: string } => {
+    const raw = search['semaine'];
+    return typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(raw) ? { semaine: raw } : {};
+  },
+  component: function PublicationsWeek() {
+    const { semaine } = publicationsWeek.useSearch();
+    const navigate = publicationsWeek.useNavigate();
+    return (
+      <PublicationsWeekPage
+        week={semaine ?? null}
+        onWeek={(monday) => void navigate({ search: monday === null ? {} : { semaine: monday } })}
+      />
+    );
+  },
+});
 const team = createRoute({ getParentRoute: () => rootRoute, path: '/equipe' });
 const teamIndex = createRoute({
   getParentRoute: () => team,
@@ -948,8 +1126,9 @@ const meInvoices = createRoute({
   beforeLoad: ({ context }) => {
     creatorAway({ context });
     if (context.user.teamScope !== 'agency') {
+      // His own page at another address, not someone else's: no notice (recette MED-10).
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/commissions/factures', replace: true, state: { notice: NOT_YOURS } });
+      throw redirect({ to: '/commissions/factures', replace: true });
     }
   },
   component: function MyOwnInvoices() {
@@ -1039,11 +1218,12 @@ const playground = createRoute({
 const channelPost = createRoute({
   getParentRoute: () => train,
   path: '/canal',
-  // Her channel's posts are the owner's (ADR 0092 § 8): a manager who has the address finds the Playground.
+  // Her channel's posts are the owner's (ADR 0092 § 8): a manager who has the address finds the Playground,
+  // told it is not his (recette 04/12, L07-12).
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'owner') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/entrainer/playground', replace: true });
+      throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: ChannelPostPage,
@@ -1055,7 +1235,7 @@ const corrections = createRoute({
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'owner') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/entrainer/playground', replace: true });
+      throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: function Corrections() {
@@ -1081,6 +1261,8 @@ const settings = createRoute({
   getParentRoute: () => rootRoute,
   path: '/reglages',
   component: SettingsLayout,
+  // An unknown address under Réglages is said in its section's place, under one title (recette 04/12, L07-13).
+  notFoundComponent: SettingsNotFound,
 });
 const settingsIndex = createRoute({
   getParentRoute: () => settings,
@@ -1113,6 +1295,18 @@ const aiUsage = createRoute({
   },
   component: AiUsagePage,
 });
+/** Réglages › Agents connectés: the owner's alone, like the routes it calls (ADR 0026 § 3). */
+const agents = createRoute({
+  getParentRoute: () => settings,
+  path: '/agents-connectes',
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/reglages', replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: AgentsPage,
+});
 const salesFeeds = createRoute({
   getParentRoute: () => settings,
   path: '/ventes',
@@ -1135,17 +1329,7 @@ const telegram = createRoute({
       throw redirect({ to: '/reglages', replace: true, state: { notice: NOT_YOURS } });
     }
   },
-  validateSearch: parseTelegramSearch,
-  component: function Telegram() {
-    const search = telegram.useSearch();
-    const navigate = telegram.useNavigate();
-    return (
-      <TelegramPage
-        tab={tabOfSearch(search)}
-        onTab={(tab) => void navigate({ search: searchOfTab(tab), replace: true })}
-      />
-    );
-  },
+  component: TelegramPage,
 });
 const alerts = createRoute({
   getParentRoute: () => settings,
@@ -1265,7 +1449,7 @@ const extensionHelp = createRoute({
   component: function ExtensionHelp() {
     const { user } = rootRoute.useRouteContext();
     // The trend watch is the owner's alone (ADR 0024, amendement du 16/11): the team is shown the copilot instead.
-    return <ExtensionPage watches={user.role === 'owner'} />;
+    return <ExtensionPage watches={user.role === 'owner'} security={securityPathOf(user)} />;
   },
 });
 /**
@@ -1306,7 +1490,15 @@ const notifications = createRoute({
   },
 });
 
+// The design system's showcase (Nuit pro, ADR 0179): in development only, the page says « introuvable » elsewhere.
+const vitrine = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/vitrine',
+  component: Vitrine,
+});
+
 const routeTree = rootRoute.addChildren([
+  vitrine,
   installHelp,
   extensionHelp,
   extensionLink,
@@ -1317,6 +1509,7 @@ const routeTree = rootRoute.addChildren([
   scriptStructures,
   train.addChildren([trainIndex, playground, channelPost, corrections, tests]),
   tracking,
+  trackingConversations,
   trackingAlerts,
   traffic,
   fansList,
@@ -1325,8 +1518,10 @@ const routeTree = rootRoute.addChildren([
   agenda,
   sales,
   content,
+  contentStock,
   contentScript,
   myPlanning,
+  publications.addChildren([publicationsIndex, publicationsToday, publicationsWeek]),
   team.addChildren([
     teamIndex,
     teamPlanning,
@@ -1357,6 +1552,7 @@ const routeTree = rootRoute.addChildren([
     aiModels,
     salesFeeds,
     aiUsage,
+    agents,
     alerts,
     telegram,
     payRules,

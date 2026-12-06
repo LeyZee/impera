@@ -10,6 +10,9 @@ import { useState, type JSX } from 'react';
 
 import { AnnouncementsCard } from './AnnouncementsCard';
 import { TodoCard } from './TodoCard';
+import { HerLines } from './her/HerLines';
+import { ToTalkCard } from './to-talk/ToTalkCard';
+import { useToTalk } from './to-talk/api';
 import './today.css';
 
 import { urgencies } from '@/agent/queue';
@@ -18,6 +21,8 @@ import { ReportPanel } from '@/reports/ReportPanel';
 import { MEMBER_STATUS, reportOf, toneOf, WITHOUT_PAY_EFFECT, withoutPayEffect } from '@/reports/model';
 import { useReopening, type ReportDraft } from '@/reports/reopen';
 import '@/reports/reports.css';
+import { MyReviewCard } from '@/review/MyReviewCard';
+import { MySamplesCard } from '@/review/WeeklySample';
 import { MyProgressCard } from '@/rewards/MyProgressCard';
 import { RewardRevealGate } from '@/rewards/RewardRevealGate';
 import { ShiftChallengeCard } from '@/rewards/ShiftChallengeCard';
@@ -43,6 +48,7 @@ import {
   untilOf,
 } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { Chevron } from '@/screens/dashboard/parts';
 import { MyFortnightCard } from '@/screens/pay/MyFigures';
 import { useMembers } from '@/screens/team/api';
 import { todosAcrossQuery } from '@/screens/tracking/api';
@@ -75,7 +81,7 @@ export function TodayPage({ user }: { user: Me }): JSX.Element {
   });
 
   return (
-    <Page width="narrow">
+    <Page>
       {/* The title and the day say it all: no sentence under them (D-03). */}
       <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" />
       {mine.isError ? (
@@ -154,34 +160,59 @@ function Day({
           : { kind: 'later' };
   // Away from the team, that is the day's one state: no shift is his to hold (CHAT-09).
   const away = myAwayOf(user);
+  // His shift's creator while she is open to him: « À qui parler » reads her conversations (Charles, 21/11).
+  const open = state.kind === 'on' || state.kind === 'ended' || state.kind === 'soon' ? state.shift : null;
+  // One neon on the page (recette 04/12, L03-09): the report or the check-in when due, else the fan to write to now,
+  // else Suivi. The same read as « À qui parler », shared by its key.
+  const heroCalls =
+    report.kind === 'due' ||
+    ((state.kind === 'on' || state.kind === 'soon') && state.shift.checkedInAt === null);
+  const toTalk = useToTalk(open?.creatorId ?? '', away === null && open !== null).data;
+  const leads =
+    toTalk !== undefined && toTalk.waiting.length + toTalk.newcomers.length + toTalk.silent.length > 0;
   return (
-    <div className="sc-today">
-      {away === null ? (
-        <Hero
-          state={state}
-          now={now}
-          zone={zone}
-          today={today}
-          report={report}
-          onReport={() => {
-            if (heroShift !== null) onReport(heroShift.id);
-          }}
-        />
-      ) : (
-        <MyAwayCard status={away} />
-      )}
-      {/* The shift's challenge, right under the shift it is for (ADR 0104 § 14); nothing without one. */}
-      {user.team === null ? null : <AnnouncementsCard zone={zone} today={today} />}
-      {away === null ? <ShiftChallengeCard user={user} zone={zone} /> : null}
-      <TodoCard user={user} reports={reports} heroShiftId={heroShift?.id ?? null} onReport={onReport} />
-      {/* His own figures, one compact card under the shift (CHF-01, ADR 0104 § 2). */}
-      {away === null ? <MyFortnightCard manager={user.team?.role === 'manager'} /> : null}
-      {/* Where he stands in the game, and the way to Moi › Trophées (ADR 0134, lot 1). */}
-      <MyProgressCard user={user} />
-      {/* What he earned since his last visit greets him here, never over a conversation (ADR 0104 § 12). */}
-      <RewardRevealGate user={user} />
-      <MyReportsCard reports={reports} heroShiftId={heroShift?.id ?? null} zone={zone} onOpen={onReport} />
-      {next === null ? null : <NextCard shift={next} now={now} zone={zone} today={today} />}
+    <div className="sc-today sc-today--split">
+      <div className="sc-today__main">
+        {away === null ? (
+          <Hero
+            state={state}
+            now={now}
+            zone={zone}
+            today={today}
+            report={report}
+            onReport={() => {
+              if (heroShift !== null) onReport(heroShift.id);
+            }}
+            onFeedbackDue={onReport}
+            suiviCalls={!heroCalls && !leads}
+          />
+        ) : (
+          <MyAwayCard status={away} />
+        )}
+        {/* « Mon bilan » of the shift that just ended (ADR 0170 §§ 26 to 31): nothing while it has no remark. */}
+        {away === null && state.kind === 'ended' ? <MyReviewCard shift={state.shift} zone={zone} /> : null}
+        {/* The week's sample, once the owner gave his go (ADR 0170 § 33): nothing before, nor outside the team. */}
+        <MySamplesCard zone={zone} enabled={user.team !== null} />
+        {away === null && open !== null ? (
+          <ToTalkCard creatorId={open.creatorId} now={now} calls={!heroCalls} />
+        ) : null}
+        {user.team === null ? null : <AnnouncementsCard zone={zone} today={today} />}
+        <TodoCard user={user} reports={reports} heroShiftId={heroShift?.id ?? null} onReport={onReport} />
+      </div>
+      {/* Where he stands, beside the work on a computer, under it on a phone (Charles, 21/11). */}
+      <div className="sc-today__side">
+        {/* The shift's challenge first: the one figure of this shift (ADR 0104 § 14); nothing without one. */}
+        {away === null ? <ShiftChallengeCard user={user} zone={zone} /> : null}
+        {/* His own figures, one compact card (CHF-01, ADR 0104 § 2). */}
+        {away === null ? <MyFortnightCard manager={user.team?.role === 'manager'} /> : null}
+        {/* His money and his next shift before the game (recette 04/12, L03-32). */}
+        <MyReportsCard reports={reports} heroShiftId={heroShift?.id ?? null} zone={zone} onOpen={onReport} />
+        {next === null ? null : <NextCard shift={next} now={now} zone={zone} today={today} />}
+        {/* Where he stands in the game, and the way to Moi › Trophées (ADR 0134, lot 1). */}
+        <MyProgressCard user={user} />
+        {/* What he earned since his last visit greets him here, never over a conversation (ADR 0104 § 12). */}
+        <RewardRevealGate user={user} held={state.kind === 'soon' || state.kind === 'on'} />
+      </div>
     </div>
   );
 }
@@ -210,13 +241,19 @@ function Hero({
   today,
   report,
   onReport,
+  onFeedbackDue,
+  suiviCalls,
 }: {
   state: DayState;
   now: Date;
   zone: string;
   today: string;
   report: HeroReport;
+  /** « Ouvrir Suivi » in neon: nothing else calls on the page, no fan named to write to now (L03-09). */
+  suiviCalls: boolean;
   onReport: () => void;
+  /** The feedback of his last shift, owed before « Je prends mon poste » (retour léger, 26/11): it opens at once. */
+  onFeedbackDue: (shiftId: string) => void;
 }): JSX.Element {
   if (state.kind === 'none') {
     return (
@@ -294,6 +331,14 @@ function Hero({
         ) : null}
         {rangeAt(shift.startsAt, shift.endsAt, zone)}
       </p>
+      {/* Her limits and her voice before his first message (Charles, 21/11): the hours her creator is open to him. */}
+      {state.kind === 'later' ? null : <HerLines creatorId={shift.creatorId} />}
+      {state.kind === 'on' ? (
+        <span className="sc-hero__gauge-label">
+          Temps de poste écoulé{' '}
+          <b className="nv-num">{`${String(Math.round(progressOf(shift, now) * 100))} %`}</b>
+        </span>
+      ) : null}
       {state.kind === 'on' ? (
         <div
           className="nv-gauge sc-hero__gauge"
@@ -322,10 +367,12 @@ function Hero({
         <p className="sc-hero__note">{noteOf(state, zone)}</p>
       )}
       {urgent === 0 || state.kind === 'later' ? null : (
-        <p className="td-urgent">
+        // A line in red leads where the urgency is (recette 04/12, L03-10).
+        <Link to="/suivi" className="td-urgent nv-tap">
           <span className="nv-dot nv-tone--bad" aria-hidden="true" />
           {urgent === 1 ? '1 urgence à traiter d’abord' : `${String(urgent)} urgences à traiter d’abord`}
-        </p>
+          <Chevron className="td-urgent__go" />
+        </Link>
       )}
       {state.kind === 'later' ? null : (
         <div className="sc-hero__actions">
@@ -334,11 +381,11 @@ function Hero({
               Faire mon rapport
             </button>
           ) : null}
-          {toTake ? <CheckIn shiftId={shift.id} /> : null}
+          {toTake ? <CheckIn shiftId={shift.id} onFeedbackDue={onFeedbackDue} /> : null}
           {/* The report or the check-in, when due, takes the light; otherwise Suivi does, the shift's work being there. */}
           <Link
             to="/suivi"
-            className={`nv-btn ${report.kind === 'due' || toTake ? 'nv-btn--soft' : 'nv-btn--neon'}`}
+            className={`nv-btn ${report.kind === 'due' || toTake || !suiviCalls ? 'nv-btn--soft' : 'nv-btn--neon'}`}
             aria-label={waiting === 0 ? 'Ouvrir Suivi' : `Ouvrir Suivi, ${String(waiting)} à traiter`}
           >
             Ouvrir Suivi
@@ -375,7 +422,13 @@ function Hero({
  * « Je prends mon poste » (EQ-12): one tap dates the real start of the shift, the server holding the window and the
  * member's own shift. A second tap answers the first instant; a refusal is said under the button, never in silence.
  */
-function CheckIn({ shiftId }: { shiftId: string }): JSX.Element {
+function CheckIn({
+  shiftId,
+  onFeedbackDue,
+}: {
+  shiftId: string;
+  onFeedbackDue: (shiftId: string) => void;
+}): JSX.Element {
   const refresh = useRefreshPlanning();
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
@@ -388,6 +441,14 @@ function CheckIn({ shiftId }: { shiftId: string }): JSX.Element {
       await refresh();
       setBusy(false);
       return;
+    }
+    if (
+      outcome.kind === 'refused' &&
+      outcome.code === 'shift_check_in_feedback_due_conflict' &&
+      outcome.shiftId !== null
+    ) {
+      // The feedback of his last shift first: its panel opens, and the button waits for him to come back.
+      onFeedbackDue(outcome.shiftId);
     }
     setSaid(
       outcome.kind === 'refused'

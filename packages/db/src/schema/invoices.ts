@@ -25,6 +25,7 @@ import {
   INVOICE_REASON_MAX,
   LEGAL_NAME_MAX,
   PAY_AMOUNT_MAX_MINOR,
+  PAYOUT_RECEIVE_METHODS,
   PAYMENT_TERMS_MAX,
   POSTAL_ADDRESS_MAX,
   RCS_CITY_MAX,
@@ -66,7 +67,7 @@ import { teamMembers } from './team';
 
 /**
  * Contractors' invoices (EQ-06, ADR 0023 § Factures, ADR 0036). Agency tables, without `creator_id`: read inside
- * `withMember`, by the owner and an active manager (scope `owner` | `agency`, ADR 0023 § Données et RLS), and by the
+ * `withMember`, by the owner, an active manager within his reach (scope `agency`, avenant du 04/12/2026), and by the
  * member for his own file, documents, acceptances and invoices. Written by the owner or by the jobs (`nirvana_admin`);
  * the contractor writes only his file, his documents, his acceptances and his answer to an invoice. An issued invoice
  * never changes nor goes, nor its lines, its events or its PDF: its state is its events (the migration's triggers
@@ -84,9 +85,20 @@ const anyMember: SQL = sql`${currentScope} is not null`;
 const isMine = (memberId: PgColumn | SQL): SQL =>
   sql`exists (select 1 from team_members m where m.id = ${memberId} and m.user_id = ${currentUser})`;
 
-/** The owner and an active manager read every row; a member reads his own. */
+/**
+ * An active manager reaches the row of a member who is not a manager and whose account follows a creator of his own
+ * list (`payInReach`, avenant du 04/12/2026 à l'ADR 0023): another manager's pay is the owner's alone.
+ */
+const inManagerReach = (memberId: PgColumn | SQL): SQL =>
+  sql`(${currentScope} = 'agency' and exists (select 1 from team_members m join "user" u on u.id = m.user_id where m.id = ${memberId} and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from "user" v where v.id = ${currentUser})))`;
+
+/** Who reads a member's row: the owner every one, an active manager those in his reach, a member his own. */
+const readsMemberRow = (memberId: PgColumn | SQL): SQL =>
+  sql`${isOwner} or ${inManagerReach(memberId)} or ${isMine(memberId)}`;
+
+/** The owner reads every row; an active manager those of the members in his reach; a member his own. */
 const memberRead = (memberId: PgColumn): ReturnType<typeof pgPolicy> =>
-  pgPolicy('member_read', { for: 'select', using: sql`${readsTeam} or ${isMine(memberId)}` });
+  pgPolicy('member_read', { for: 'select', using: readsMemberRow(memberId) });
 
 /** The owner writes for a contractor, never on a row of his own if he is a member too. */
 const ownerFor = (memberId: PgColumn | SQL): SQL => sql`${isOwner} and not ${isMine(memberId)}`;
@@ -439,7 +451,7 @@ export const contractorDocumentReviews = pgTable(
         'contractor_document_reviews_ten_years_check',
         sql`${t.retainUntil} is null or ${t.retainUntil} >= (${t.reviewedAt} at time zone 'UTC' + interval '10 years') at time zone 'UTC'`,
       ),
-      pgPolicy('member_read', { for: 'select', using: sql`${readsTeam} or ${isMine(documentMember)}` }),
+      pgPolicy('member_read', { for: 'select', using: readsMemberRow(documentMember) }),
       pgPolicy('owner_insert', {
         for: 'insert',
         withCheck: sql`${ownerFor(documentMember)} and ${t.reviewedBy} = ${currentUser}`,
@@ -464,9 +476,7 @@ export const contractorDocumentPurges = pgTable(
   },
   (t) => {
     const documentMember = sql`(select d.member_id from contractor_documents d where d.id = ${t.documentId})`;
-    return [
-      pgPolicy('member_read', { for: 'select', using: sql`${readsTeam} or ${isMine(documentMember)}` }),
-    ];
+    return [pgPolicy('member_read', { for: 'select', using: readsMemberRow(documentMember) })];
   },
 );
 
@@ -817,5 +827,40 @@ export const invoicePdfCopies = pgTable(
       sql`${textBetween(t.storageKey, STORAGE_KEY_MAX)} and ${sha256Check(t.sha256)}`,
     ),
     pgPolicy('member_read', { for: 'select', using: ofInvoice(t.invoiceId, sql`true`) }),
+  ],
+);
+
+/**
+ * « Où te verser » (ADR 0165): where a member receives his transfers, one row per version, the newest in force. The way
+ * he receives is in clear; the beneficiary, the number and the note are one block sealed by the API with
+ * CREDENTIALS_ENCRYPTION_KEYS under `payout_destination:<member>:<id>`. The member alone adds a version for himself
+ * (never the owner nor a manager for him); he and the owner read; nobody changes nor deletes a row (trigger). A key
+ * rotation adds a version marked `resealed`, never an update. The service role has no grant (ADR 0165 § 4).
+ */
+export const payoutDestinations = pgTable(
+  'payout_destinations',
+  {
+    id: id(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => teamMembers.id),
+    method: text('method').notNull(),
+    detailsCiphertext: bytea('details_ciphertext').notNull(),
+    /** A key rotation's copy of the version before it: neither a change said to the owner nor one counted for the day. */
+    resealed: boolean('resealed').notNull().default(false),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('payout_destinations_member_idx').on(t.memberId, t.createdAt),
+    enumCheck('payout_destinations', t.method, PAYOUT_RECEIVE_METHODS),
+    check('payout_destinations_size_check', sql`octet_length(${t.detailsCiphertext}) between 1 and 4096`),
+    pgPolicy('owner_or_self_select', { for: 'select', using: sql`${isOwner} or ${isMine(t.memberId)}` }),
+    pgPolicy('self_insert', {
+      for: 'insert',
+      withCheck: sql`${isMine(t.memberId)} and ${t.createdBy} = ${currentUser} and not ${t.resealed} and ${t.createdAt} = now()`,
+    }),
   ],
 );

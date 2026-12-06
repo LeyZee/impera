@@ -113,7 +113,8 @@ function serve(): void {
   );
 }
 
-function renderPage(user: Me, initial = '/paie/primes-malus'): void {
+/** The quinzaine these tests read, chosen as the tabs carry it: what opens without a choice is tested on its own. */
+function renderPage(user: Me, initial = `/paie/primes-malus?quinzaine=${NOV1}`): void {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
@@ -239,6 +240,26 @@ describe('Paie › Primes et malus', () => {
     expect(document.querySelector('.nv-page__actions')?.textContent).not.toContain('Ajouter');
   });
 
+  it('opens, without a choice, on the quinzaine Quinzaine opens on: an ended one left to validate (recette L05-098)', async () => {
+    periods[OCT2] = periodOf(OCT2, [statementOf(THEO, OCT2)]);
+    renderPage(OWNER, '/paie/primes-malus');
+    await vi.waitFor(() => {
+      const asked = vi
+        .mocked(fetch)
+        .mock.calls.map(
+          ([input]) =>
+            new URL(
+              typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
+              'http://localhost',
+            ),
+        )
+        .filter((url) => url.pathname === '/v1/payroll/entries')
+        .map((url) => url.searchParams.get('period'));
+      expect(asked).toContain(OCT2);
+      expect(asked).not.toContain(NOV1);
+    });
+  });
+
   it('carries the quinzaine on screen to every tab of Paie (recette visuelle 16/11, GES-02)', async () => {
     renderPage(OWNER, `/paie/primes-malus?quinzaine=${OCT2}`);
     const nav = await screen.findByRole('navigation', { name: 'Paie' });
@@ -334,7 +355,9 @@ describe('Paie › Primes et malus', () => {
       expect(entry('Théo', 'Prime').dataset['cancelled']).toBe('true');
     });
     expect(writes).toEqual([{ path: `/v1/payroll/bonuses/${THEO_BONUS.id}/cancel`, body: {} }]);
-    expect(text(entry('Théo', 'Prime'))).toContain('annulé par Charles le jeu. 12 nov.');
+    expect(text(entry('Théo', 'Prime'))).toContain('annulée par Charles le jeu. 12 nov.');
+    // A prime is feminine (recette MAN-06): its chip agrees, a malus's stays « Annulé ».
+    expect(text(entry('Théo', 'Prime'))).toContain('PrimeAnnulée');
   });
 
   it('adds a penalty in two steps, never for oneself, the same entry sent again after a refusal', async () => {

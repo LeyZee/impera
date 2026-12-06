@@ -4,7 +4,7 @@ import {
   type PersonaVersionId,
   type PlaygroundState,
 } from '@impera/contracts';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useEffect,
   useId,
@@ -14,6 +14,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 
+import { noPersonaText } from './logic';
 import type { Playground } from './usePlayground';
 
 import { useCreators } from '@/creators/api';
@@ -138,7 +139,16 @@ const inForce = (overview: PersonaOverview): { id: PersonaVersionId; version: st
  * the evals and the sandbox, and for a scene opened before any creator has a version in force: the screen then says
  * so. Changing her starts the conversation over.
  */
-export function PersonaPicker({ state, pg }: { state: PlaygroundState; pg: Playground }): JSX.Element {
+export function PersonaPicker({
+  state,
+  pg,
+  asOwner = true,
+}: {
+  state: PlaygroundState;
+  pg: Playground;
+  /** A manager has no Persona tab: he is told who activates one (MAN-01). */
+  asOwner?: boolean;
+}): JSX.Element {
   const client = useQueryClient();
   const creators = useCreators();
   const { played } = state.persona;
@@ -149,6 +159,20 @@ export function PersonaPicker({ state, pg }: { state: PlaygroundState; pg: Playg
     enabled: played !== null,
   });
   const active = overview.data === undefined || overview.data === null ? null : inForce(overview.data);
+  // Each creator's versions, read once for the chips (cached for the click): one without a version in force says so
+  // on her chip before it is chosen (recette L02-32), never one whose versions are still loading or did not load.
+  const theirs = useQueries({
+    queries: (creators.data ?? []).map((creator) => ({
+      queryKey: overviewKey(creator.id),
+      queryFn: () => fetchPersonaOverview(creator.id),
+    })),
+  });
+  const without = new Set(
+    (creators.data ?? []).flatMap((creator, i) => {
+      const read = theirs[i]?.data;
+      return read !== undefined && inForce(read) === null ? [creator.id] : [];
+    }),
+  );
   // One choice at a time, her versions' read included: a second click or key waits for the first to land.
   const pending = useRef(false);
   const [choosing, setChoosing] = useState(false);
@@ -184,10 +208,7 @@ export function PersonaPicker({ state, pg }: { state: PlaygroundState; pg: Playg
     }
     const version = inForce(hers);
     if (version === null) {
-      if (!quiet)
-        setProblem(
-          `${creator.displayName} n’a pas de persona en vigueur : active-en une dans Créatrices › Persona.`,
-        );
+      if (!quiet) setProblem(noPersonaText(creator.displayName, asOwner));
       return 'none';
     }
     const ran = await pg.run((c) =>
@@ -235,11 +256,11 @@ export function PersonaPicker({ state, pg }: { state: PlaygroundState; pg: Playg
   });
 
   const hint = pg.client.isDemo
-    ? 'En démonstration, sans serveur, l’agent parle avec une persona inventée.'
+    ? 'En démonstration, sans serveur, Lyah parle avec une persona inventée.'
     : played !== null
       ? 'Sa version en vigueur, celle que lisent ses fans. Tes notes vont à cette créatrice ; changer recommence la conversation.'
       : opening === 'none'
-        ? 'Aucune créatrice n’a de persona en vigueur : active-en une dans Créatrices › Persona.'
+        ? noPersonaText(null, asOwner)
         : opening === 'failed'
           ? 'Les personas ne se chargent pas. Choisis une créatrice pour réessayer.'
           : null;
@@ -256,6 +277,7 @@ export function PersonaPicker({ state, pg }: { state: PlaygroundState; pg: Playg
           options={(creators.data ?? []).map((creator) => ({
             value: creator.id,
             label: creator.displayName,
+            ...(without.has(creator.id) ? { hint: 'sans persona active' } : {}),
           }))}
         />
       )}

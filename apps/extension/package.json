@@ -1,9 +1,9 @@
 {
   "name": "@impera/extension",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "license": "MIT",
   "private": true,
-  "description": "Extension Chrome Impera (WXT, Manifest V3) : enregistreur réseau, capture de session, relais d'actions.",
+  "description": "Extension Chrome Impera (WXT, Manifest V3) : popup du CRM, panneau copilote sur Reveal, synchro de la session Reveal et veille Instagram du propriétaire.",
   "type": "module",
   "scripts": {
     "dev": "wxt",

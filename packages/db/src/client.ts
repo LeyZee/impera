@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
+
 import {
   TeamMemberStatusSchema,
   TeamRoleSchema,
@@ -28,10 +30,46 @@ export const SNAPSHOT_READ: TransactionConfig = {
   accessMode: 'read only',
 };
 
+/**
+ * What the request being served may do to the database (EQ-19). While the owner or a manager reads a member's screen
+ * (« Voir comme »), `readOnly` is set for the rest of the request: every transaction opened through a client of
+ * `createDbClient` then starts `READ ONLY`, on the app connection and on the service one alike, so Postgres refuses
+ * any write whatever the code that asks for it. Outside a request (a job, a script) there is no store and nothing
+ * changes.
+ */
+export interface RequestMode {
+  readOnly: boolean;
+}
+export const requestMode = new AsyncLocalStorage<RequestMode>();
+
+/** SQLSTATE of a write refused in a read-only transaction (`read_only_sql_transaction`). */
+export const READ_ONLY_TRANSACTION = '25006';
+
 export interface DbClient {
   readonly db: Database;
   readonly pool: Pool;
   close(): Promise<void>;
+}
+
+/** One query of the pool, alone in a read-only transaction: its result, or the refusal of Postgres. */
+async function readOnlyQuery(pool: Pool, args: readonly unknown[]): Promise<unknown> {
+  // The callback form has no place in a request: refused rather than run outside the guard.
+  if (args.some((arg) => typeof arg === 'function')) {
+    throw new Error('a read-only request sends its queries as promises');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('begin read only');
+    const run = client.query.bind(client);
+    const result: unknown = await Reflect.apply(run, client, [...args]);
+    await client.query('commit');
+    return result;
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /**
@@ -41,6 +79,28 @@ export interface DbClient {
 export function createDbClient(connectionString: string, options: PoolConfig = {}): DbClient {
   const pool = new Pool({ connectionString, max: 10, ...options });
   const db = drizzle(pool, { schema, casing: 'snake_case' });
+  // Every transaction of this client, whoever opens it (`withTenant`, `withMember`, `withAdmin`, a module's own),
+  // reads the request's mode first: read only, it cannot go back to read-write once a query has run.
+  const open = db.transaction.bind(db);
+  const guarded: Database['transaction'] = (fn, config) =>
+    open(async (tx) => {
+      if (requestMode.getStore()?.readOnly === true) await tx.execute(sql`set transaction read only`);
+      return fn(tx);
+    }, config);
+  db.transaction = guarded;
+  // A query sent outside any transaction goes straight to the pool: in a read-only request it runs in a read-only
+  // transaction of its own, so a write that skips `withMember` is refused like the others.
+  const direct = pool.query.bind(pool);
+  // Writable and configurable like any own property: the worker's pool is a Proxy whose `get` returns a bound copy,
+  // and a frozen `query` breaks that Proxy's invariant, which stopped every cron (read_sales included).
+  Object.defineProperty(pool, 'query', {
+    writable: true,
+    configurable: true,
+    value: (...args: unknown[]): unknown =>
+      requestMode.getStore()?.readOnly === true
+        ? readOnlyQuery(pool, args)
+        : Reflect.apply(direct, pool, args),
+  });
   return { db, pool, close: () => pool.end() };
 }
 
@@ -99,8 +159,11 @@ export function withMember<T>(
   config?: TransactionConfig,
 ): Promise<T> {
   return db.transaction(async (tx) => {
-    // An account's session never carries a job's name (`withTenantJob`): emptied outright.
-    await tx.execute(sql`select set_config('app.user_id', ${userId}, true), set_config('app.job', '', true)`);
+    // An account's session never carries a job's name (`withTenantJob`), nor a closing it has not entered
+    // (`enterPayClosing`): emptied outright.
+    await tx.execute(
+      sql`select set_config('app.user_id', ${userId}, true), set_config('app.job', '', true), set_config('app.pay_closing', '', true)`,
+    );
     const [account] = await tx
       .select({ role: schema.user.role })
       .from(schema.user)
@@ -202,6 +265,53 @@ export async function onCreatorList(tx: Transaction, userId: string, creatorId: 
   return row !== undefined;
 }
 
+/** The creators of the person's own list (`user.creator_ids`), read in the caller's transaction. */
+export async function creatorListOf(tx: Transaction, userId: string): Promise<readonly string[]> {
+  const [row] = await tx
+    .select({ creatorIds: schema.user.creatorIds })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  return row?.creatorIds ?? [];
+}
+
+/**
+ * The team members an active manager reaches (avenant du 04/12/2026 à l'ADR 0023): his own record, and those whose
+ * account follows at least one creator of his own list. A member who works only for other creators is out of reach,
+ * as if he did not exist. Read in the caller's transaction, under its policies; the scope (`agency`) is the caller's to
+ * check: the owner is never bounded here.
+ */
+export async function membersInReach(tx: Transaction, userId: string): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ id: schema.teamMembers.id })
+    .from(schema.teamMembers)
+    .innerJoin(schema.user, eq(schema.user.id, schema.teamMembers.userId))
+    .where(
+      sql`(${schema.teamMembers.userId} = ${userId} or ${schema.user.creatorIds} && (select u.creator_ids from "user" u where u.id = ${userId}))`,
+    );
+  return new Set(rows.map((row) => row.id));
+}
+
+/**
+ * The members whose pay an active manager reads (Charles, 04/12/2026): his own, and those of `membersInReach` who are not
+ * managers. Another manager's rate, pay, bonuses, penalties, invoices and file are the owner's alone, whatever his
+ * creators; his planning and his activity stay in reach. Same transaction and same scope rule as `membersInReach`.
+ */
+export async function payInReach(tx: Transaction, userId: string): Promise<ReadonlySet<string>> {
+  const rows = await tx
+    .select({ id: schema.teamMembers.id })
+    .from(schema.teamMembers)
+    .innerJoin(schema.user, eq(schema.user.id, schema.teamMembers.userId))
+    .where(
+      sql`(${schema.teamMembers.userId} = ${userId} or (${schema.teamMembers.teamRole} <> 'manager' and ${schema.user.creatorIds} && (select u.creator_ids from "user" u where u.id = ${userId})))`,
+    );
+  return new Set(rows.map((row) => row.id));
+}
+
+/** Whether one member is within an active manager's reach (`membersInReach`). */
+export async function memberInReach(tx: Transaction, userId: string, memberId: string): Promise<boolean> {
+  return (await membersInReach(tx, userId)).has(memberId);
+}
+
 /**
  * Moves a `withMember` or `withTenantMember` transaction to another creator, for what touches several creators at
  * once: a reader of several creators, a swap of shifts on two creators, a leave whose approval reads every creator of
@@ -236,6 +346,16 @@ export async function lockMemberPeriod(tx: Transaction, memberId: string, period
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`payroll.member_period:${memberId}:${period}`}, 0))`,
   );
+}
+
+/**
+ * Inside a validation that holds `payroll.close`, an active manager reads every member's pay (`readsMemberPay`): the
+ * period's closing is the whole team's, and counts the pay of the managers he never reads elsewhere. Until the
+ * transaction ends (`SET LOCAL`); only the validation calls it, and returns only the statement it validates.
+ */
+export async function enterPayClosing(tx: Transaction): Promise<void> {
+  await lockPayrollClose(tx);
+  await tx.execute(sql`select set_config('app.pay_closing', 'on', true)`);
 }
 
 /**

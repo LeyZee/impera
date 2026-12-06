@@ -1,4 +1,12 @@
-import { AGENT_PAUSE_MAX_MS, type AgentHoursNow, type AgentMode, type ResumeMode } from '@impera/contracts';
+import {
+  AGENT_PAUSE_MAX_MS,
+  type AgentHoursNow,
+  type AgentMode,
+  railKindOf,
+  type AgentStatus,
+  type Me,
+  type ResumeMode,
+} from '@impera/contracts';
 
 import { MODE_LABEL } from './mode';
 
@@ -18,9 +26,30 @@ export interface AgentStateInput {
   readonly pausedUntil: string | null;
   readonly hoursNow: AgentHoursNow | null;
   readonly resumesAs: ResumeMode;
+  /**
+   * Whether a persona is active for her: without one the agent writes nothing, whatever its mode (PRO1-03). Absent
+   * when the reader cannot know it (her « Mise en route » is the owner's alone): the mode alone is said then.
+   */
+  readonly hasActivePersona?: boolean;
+  /**
+   * The platforms where her session expired (REV-05): nothing is read nor sent there until it is captured again from
+   * the extension, so « IA active » would be false. Empty from a server that does not say it yet.
+   */
+  readonly expiredSessions?: readonly string[] | undefined;
+  /**
+   * What runs, as the server decided it from her persona, her scripts, her drafts and her mode (recette 27/11, G18):
+   * it wins over the fields above. Absent or `null` (the Dashboard, an older server): the state is read from them.
+   */
+  readonly agentStatus?: AgentStatus | null | undefined;
+  /**
+   * No model answers the agent now (recette 27/11, A9): `GET /v1/dashboard/todos`'s `aiOutage`, with the clock its hour
+   * is said at (`outageZone`, as Suivi's banner and the menu's pill). Every state but an Arrêt says it then.
+   */
+  readonly aiOutage?: { readonly since: string | null; readonly zone: string } | null | undefined;
 }
 
-export type AgentStateKind = 'on' | 'out' | 'paused' | 'off' | 'global';
+export type AgentStateKind =
+  'on' | 'out' | 'idle' | 'expired' | 'paused' | 'off' | 'global' | 'no_scripts' | 'outage';
 
 export interface AgentState {
   readonly kind: AgentStateKind;
@@ -28,7 +57,8 @@ export interface AgentState {
   readonly label: string;
   /** When it changes, or what holds, in her clock; `null` when nothing more is to be said. */
   readonly detail: string | null;
-  readonly tone: 'ok' | 'calm' | 'warn';
+  /** `bad` for an outage alone: fans wait for a human now, the red of the urgencies. */
+  readonly tone: 'ok' | 'calm' | 'warn' | 'bad';
 }
 
 /** « demain », « jeudi », or nothing for her today: the day of an instant, in her clock. */
@@ -52,44 +82,129 @@ export function untilWords(instant: string, zone: string, now: Date): string {
   return `jusqu’à ${word === null ? '' : `${word} `}${clockAt(instant, zone)}`;
 }
 
+/** Her state with what is known of her persona; unknown, the state as the server gave it. */
+export function withPersona(input: AgentStateInput, hasActivePersona: boolean | undefined): AgentStateInput {
+  return hasActivePersona === undefined ? input : { ...input, hasActivePersona };
+}
+
+/** Her state from the fields alone, when the server did not decide it: the same order as `agentStatusOf` (api). */
+function statusOf(input: AgentStateInput): AgentStatus {
+  if (input.globalStop) return 'global_stop';
+  if (input.mode === 'stop') return input.pausedUntil === null ? 'stopped' : 'paused';
+  if ((input.expiredSessions?.length ?? 0) > 0) return 'session_expired';
+  if (input.hasActivePersona === false) return 'no_persona';
+  if (input.hoursNow !== null && !input.hoursNow.open) return 'off_hours';
+  return input.mode;
+}
+
 export function agentStateOf(input: AgentStateInput, zone: string, now: Date): AgentState {
-  if (input.globalStop) {
+  const status = input.agentStatus ?? statusOf(input);
+  // An outage says itself over what runs, as Suivi's banner and the menu's pill do (A9); an Arrêt someone chose stays.
+  const chosenStop = status === 'global_stop' || status === 'paused' || status === 'stopped';
+  if (input.aiOutage != null && !chosenStop) {
+    const { since, zone: outageZone } = input.aiOutage;
     return {
-      kind: 'global',
-      label: 'IA coupée pour toute l’agence',
-      detail: 'Un arrêt général est posé : il se lève dans Réglages, pas ici.',
-      tone: 'warn',
+      kind: 'outage',
+      label: 'Lyah indisponible',
+      detail: since === null ? 'un humain répond' : `depuis ${clockAt(since, outageZone)}, un humain répond`,
+      tone: 'bad',
     };
   }
-  if (input.mode === 'stop') {
-    if (input.pausedUntil !== null) {
+  switch (status) {
+    case 'global_stop':
       return {
-        kind: 'paused',
-        label: 'IA en pause',
-        detail: `reprend seule ${whenOf(input.pausedUntil, zone, now)}, en ${MODE_LABEL[input.resumesAs]}`,
+        kind: 'global',
+        label: 'Lyah coupée pour toute l’agence',
+        detail: 'Un arrêt général est posé : il se lève dans Réglages, pas ici.',
         tone: 'warn',
       };
-    }
-    return { kind: 'off', label: 'IA coupée', detail: 'jusqu’à ce qu’on la rallume', tone: 'warn' };
+    case 'paused':
+      return {
+        kind: 'paused',
+        label: 'Lyah en pause',
+        detail:
+          input.pausedUntil === null
+            ? `reprend seule, en ${MODE_LABEL[input.resumesAs]}`
+            : `reprend seule ${whenOf(input.pausedUntil, zone, now)}, en ${MODE_LABEL[input.resumesAs]}`,
+        tone: 'warn',
+      };
+    case 'stopped':
+      return { kind: 'off', label: 'Lyah coupée', detail: 'jusqu’à ce qu’on la rallume', tone: 'warn' };
+    case 'session_expired':
+      return {
+        kind: 'expired',
+        label: 'Session Reveal expirée',
+        detail: 'reconnecte-la depuis l’extension : rien n’est lu ni envoyé d’ici là',
+        tone: 'warn',
+      };
+    case 'no_persona':
+      return {
+        kind: 'idle',
+        label: 'Lyah en attente de sa persona',
+        detail: 'aucun brouillon tant qu’aucune persona n’est active',
+        tone: 'warn',
+      };
+    case 'no_scripts':
+      return {
+        kind: 'no_scripts',
+        label: 'Lyah en attente de scripts',
+        detail: 'aucun script prêt dans Reveal : Lyah n’a rien à proposer',
+        tone: 'warn',
+      };
+    case 'off_hours':
+      return {
+        kind: 'out',
+        label: 'Lyah hors de ses heures',
+        detail:
+          input.hoursNow?.changesAt == null
+            ? 'aucune heure ouverte cette semaine'
+            : `reprend ${whenOf(input.hoursNow.changesAt, zone, now)}, en ${MODE_LABEL[input.mode]}`,
+        tone: 'calm',
+      };
+    case 'drafts_off':
+      // The extension's drafts switch changes nothing of her mode (ADR 0086 § 6): in Copilote her drafts still wait in
+      // Suivi. One state, said in the same words as the Dashboard (recette 04/12, L03-28); only where they wait differs.
+      return {
+        kind: 'on',
+        label: `Lyah active · ${MODE_LABEL.copilot}`,
+        detail: 'ses brouillons attendent dans Suivi, pas dans l’extension',
+        tone: 'ok',
+      };
+    case 'copilot':
+    case 'auto':
+      return {
+        kind: 'on',
+        label: `Lyah active · ${MODE_LABEL[status]}`,
+        detail: input.hoursNow?.changesAt == null ? null : untilWords(input.hoursNow.changesAt, zone, now),
+        tone: 'ok',
+      };
   }
-  const mode = MODE_LABEL[input.mode];
-  if (input.hoursNow !== null && !input.hoursNow.open) {
-    return {
-      kind: 'out',
-      label: 'IA hors de ses heures',
-      detail:
-        input.hoursNow.changesAt === null
-          ? 'aucune heure ouverte cette semaine'
-          : `reprend ${whenOf(input.hoursNow.changesAt, zone, now)}, en ${mode}`,
-      tone: 'calm',
-    };
+}
+
+/**
+ * The menu's pill in a word or two (recette 27/11, PRO-15): what runs, never a mode the agent does not follow. `null`
+ * while it runs in its mode or for an Arrêt, which the pill says by its mode.
+ */
+export function pillStatusLabel(status: AgentStatus | null | undefined): string | null {
+  switch (status) {
+    case 'session_expired':
+      return 'Session expirée';
+    case 'no_persona':
+      return 'en attente de persona';
+    case 'no_scripts':
+      return 'en attente de scripts';
+    case 'off_hours':
+      return 'hors de ses heures';
+    case 'global_stop':
+    case 'paused':
+    case 'stopped':
+    case 'drafts_off':
+    case 'copilot':
+    case 'auto':
+    case null:
+    case undefined:
+      return null;
   }
-  return {
-    kind: 'on',
-    label: `IA active · ${mode}`,
-    detail: input.hoursNow?.changesAt == null ? null : untilWords(input.hoursNow.changesAt, zone, now),
-    tone: 'ok',
-  };
 }
 
 /** A pause the switch offers (ADR 0148 § 1): its words, and its end. An Arrêt without an end is « Couper ». */
@@ -117,12 +232,11 @@ export function pauseChoices(zone: string, now: Date, opensAt: string | null = n
 }
 
 /**
- * Who may turn her AI on, off or pause it (ADR 0148 § 1, ADR 0024): the owner, and an operator who reads her whole
- * (manager); a chatter never, the creator never sees it. The server checks it again.
+ * Who may turn her AI on, off or pause it (ADR 0148 § 1, ADR 0024): the owner and an active manager, no one else
+ * (Charles, 04/12/2026: an account without a team row is no role of its own). A chatter never, a manager on leave
+ * neither; the creator never sees it. The server checks it again, creator by creator.
  */
-export function canSwitch(user: { readonly role: string; readonly teamScope: string | null }): boolean {
-  return (
-    user.role === 'owner' ||
-    (user.role === 'operator' && user.teamScope !== 'self' && user.teamScope !== null)
-  );
+export function canSwitch(user: Pick<Me, 'role' | 'teamScope' | 'team'>): boolean {
+  const kind = railKindOf(user);
+  return kind === 'owner' || kind === 'manager';
 }

@@ -2,6 +2,7 @@ import {
   type HandoffCause,
   type Dashboard as ApiDashboard,
   type DashboardFan,
+  type CreatorId,
   type DashboardTodo,
 } from '@impera/contracts';
 
@@ -14,7 +15,6 @@ import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queu
 import { frenchSpaces } from '@/lib/utils';
 import { platformName } from '@/scheduling/model';
 import { cityOf, clockAt, lengthOf, readerZone, withFirstOfMonth } from '@/scheduling/time';
-import { telegramNightOf } from '@/settings/telegram/NightBanner';
 
 /*
  * `GET /v1/dashboard` in the screen's words. The server measured everything; this file only writes it in French,
@@ -30,6 +30,10 @@ const KIND_LABEL: Readonly<Record<DashboardTodo['kind'], string>> = {
   fragile_proposed: 'Le marquer fragile ?',
 };
 
+/** A line's name; an outage over says so (IA-07): never « IA indisponible » above « L’IA répond de nouveau ». */
+const kindLabelOf = (todo: DashboardTodo): string =>
+  todo.kind === 'llm_unavailable' && todo.voiceBack === true ? 'Lyah de retour' : KIND_LABEL[todo.kind];
+
 const plural = (n: number, one: string, many: string): string => `${String(n)} ${n > 1 ? many : one}`;
 
 /** « 7,40 € »: the AI spend is small, its cents matter. */
@@ -44,6 +48,12 @@ export function replyDelay(minutes: number): string {
   return rest === 0
     ? `${String(Math.floor(seconds / 60))} min`
     : `${String(Math.floor(seconds / 60))} min ${String(rest).padStart(2, '0')}`;
+}
+
+/** « 17 h 06 », the time of a read, on this device's clock. */
+export function clockOf(iso: string): string {
+  const at = new Date(iso);
+  return `${String(at.getHours())}\u00a0h\u00a0${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
 /** « il y a 14 s », « il y a 3 min », « il y a 2 h », « il y a 4 j ». */
@@ -112,6 +122,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   const unlinked = !reveal.connected && reveal.lastReadAt === null;
   // The session holds but nobody reads it any more: never green, the last read says since when.
   const late = reveal.connected && reveal.late;
+  // Told cut to the owners (27/11/2026), or its session dead after it was read.
+  const cut = reveal.outage !== null || (!reveal.connected && !unlinked);
   const relays = GUARD_CAUSES.reduce((sum, cause) => sum + guards.today[cause], 0);
   // « 64,5 % validés sans retouche, objectif 80 % »: the rate with what it aims at (DASH-16).
   const rateText =
@@ -144,23 +156,31 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   const cards: AgentState['cards'] = [
     {
       id: 'reveal',
-      tone: late ? 'warn' : reveal.connected ? 'ok' : unlinked ? 'idle' : 'bad',
+      tone: cut ? 'bad' : late ? 'warn' : reveal.connected ? 'ok' : unlinked ? 'idle' : 'bad',
       title: 'Connexion à Reveal',
-      value: late
-        ? 'Lecture en retard'
-        : reveal.connected
-          ? 'Connectée'
-          : unlinked
-            ? 'Pas encore reliée'
-            : 'Déconnectée',
+      value: cut
+        ? 'Lecture coupée'
+        : late
+          ? 'Lecture en retard'
+          : reveal.connected
+            ? 'Connectée'
+            : unlinked
+              ? 'Pas encore reliée'
+              : 'Déconnectée',
       sub: lastRead === null ? 'jamais lue' : `lue ${lastRead}`,
       rows: [
         ['Dernière lecture', lastRead ?? 'jamais'],
         ['Conversations suivies', String(reveal.conversations)],
       ],
-      alarm: late ? 'La messagerie Reveal n’est plus lue' : 'La messagerie Reveal est déconnectée',
+      alarm: cut
+        ? 'La lecture de Reveal est coupée'
+        : late
+          ? 'Reveal est lu avec du retard'
+          : 'La messagerie Reveal est déconnectée',
       // « Messagerie »: the sales key is another link, Réglages › Plateformes may show Reveal linked (choix de Charles 12/11).
-      brief: `Messagerie Reveal ${late ? 'lue en retard' : reveal.connected ? 'connectée' : unlinked ? 'pas encore reliée' : 'déconnectée'}`,
+      brief: cut
+        ? 'Lecture Reveal coupée'
+        : `Messagerie Reveal ${late ? 'lue en retard' : reveal.connected ? 'connectée' : unlinked ? 'pas encore reliée' : 'déconnectée'}`,
     },
     {
       id: 'voice',
@@ -242,20 +262,12 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       tone: relays > 0 ? 'warn' : 'ok',
       title: 'Passages à l’humain',
       value: relays === 0 ? 'aucun aujourd’hui' : `${String(relays)} aujourd’hui`,
-      sub:
-        guards.telegramAlertsTonight === null
-          ? 'Telegram éteint'
-          : `${plural(guards.telegramAlertsTonight, 'alerte', 'alertes')} Telegram cette nuit`,
-      rows: [
-        ...GUARD_CAUSES.filter((cause) => guards.today[cause] > 0).map((cause): [string, string] => [
-          KIND_LABEL[cause],
-          String(guards.today[cause]),
-        ]),
-        [
-          'Alertes Telegram cette nuit',
-          guards.telegramAlertsTonight === null ? 'Telegram éteint' : String(guards.telegramAlertsTonight),
-        ],
-      ],
+      // 27/11/2026: the team is told by an Impera notification, no longer by a Telegram group.
+      sub: relays === 0 ? 'rien à reprendre' : 'l’équipe est prévenue par notification',
+      rows: GUARD_CAUSES.filter((cause) => guards.today[cause] > 0).map((cause): [string, string] => [
+        KIND_LABEL[cause],
+        String(guards.today[cause]),
+      ]),
     },
     {
       id: 'live-rate',
@@ -294,6 +306,11 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
         ]),
   ].join(' · ');
   const base = {
+    beat: {
+      tone: cut ? 'bad' : late ? 'warn' : 'ok',
+      lastReadAt: reveal.lastReadAt,
+      cutSince: reveal.outage?.since ?? null,
+    } as const,
     eyebrow: plural(reveal.conversations, 'conversation', 'conversations'),
     foldSummary: summary,
     cards,
@@ -302,8 +319,8 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
       ? {
           budgetNote:
             budgetTone === 'bad'
-              ? `Le budget IA du jour est atteint (${euroCents(spent)} sur ${eur(budget.cap)}) : l’agent ne propose plus rien jusqu’à demain.`
-              : `À ${euroCents(spent)} sur ${eur(budget.cap)} de budget IA, l’agent s’arrêtera bientôt.`,
+              ? `Le budget IA du jour est atteint (${euroCents(spent)} sur ${eur(budget.cap)}) : Lyah ne propose plus rien jusqu’à demain.`
+              : `À ${euroCents(spent)} sur ${eur(budget.cap)} de budget IA, Lyah s’arrêtera bientôt.`,
         }
       : {}),
   };
@@ -316,12 +333,20 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
   if (unlinked) {
     // The sales key and the messaging session are two links: Réglages › Plateformes may show Reveal linked while the
     // agent reads nothing yet, so the page names the one missing (recette socle 11/11, point 4 ; choix de Charles 12/11).
-    const salesLinked = api.revealSales === null ? '' : 'Les ventes Reveal, elles, remontent déjà. ';
+    // A key linked is not a read that goes through: a key refused or revoked stops the sales too, and the sentence
+    // never says the opposite (recette L08-D02).
+    const stopped = api.revealSales?.stopped ?? [];
+    const salesLinked =
+      api.revealSales === null
+        ? ''
+        : stopped.length > 0
+          ? `Les ventes ${platformsText(stopped.map((one) => one.platform))} ne remontent plus non plus : la plateforme a refusé la clé, à reconnecter dans Réglages › Plateformes. `
+          : `Les ventes ${platformsText(api.revealSales.platforms)}, elles, remontent déjà. `;
     return {
       ...base,
       tone: 'idle',
       headline: 'La messagerie Reveal n’est **pas encore reliée**',
-      lead: `${salesLinked}L’agent commencera à lire les conversations dès que la session Reveal sera capturée depuis l’extension.${alsoVoice}`,
+      lead: `${salesLinked}Lyah commencera à lire les conversations dès que la session Reveal sera capturée depuis l’extension.${alsoVoice}`,
       // The way to do it exists: its guide, offered to the owner, who alone captures the session (ADM-18).
       action: 'Comment relier Reveal',
       actionTo: '/aide/reveal',
@@ -329,26 +354,43 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
     };
   }
   // An agent in trouble says so before anything that waits: Reveal first, it is what everything reads.
+  // The read of Reveal cut (27/11/2026): the cause in plain words, the last read, the gesture when there is one.
+  const lastClock = reveal.lastReadAt === null ? '' : ` Dernière lecture à ${clockOf(reveal.lastReadAt)}.`;
   if (!reveal.connected) {
     return {
       ...base,
       tone: 'bad',
-      headline: 'La messagerie Reveal est **déconnectée**',
-      // Since when, in the sentence itself, not only in the fold (DASH-18).
-      lead: `${lastRead === null ? '' : `Dernière lecture ${lastRead}. `}L’agent ne lit plus les conversations. Reconnecte la session Reveal depuis l’extension.${alsoVoice}`,
+      headline: 'La lecture de Reveal est **coupée**',
+      lead: `La session Reveal de Lyah a expiré.${lastClock} Dans le profil Chrome de Lyah, reconnecte son compte Reveal, puis « Synchroniser » dans l’extension.${alsoVoice}`,
       action: 'Reconnecter Reveal',
       actionTo: '/aide/reveal',
+      actionStrong: true,
       foldTitle: 'Quelque chose ne va pas',
     };
   }
-  // The session holds, nothing reads it: not an outage of Reveal, but the fans' messages no longer come in.
+  if (reveal.outage !== null) {
+    const cause =
+      reveal.outage.reason === 'format_changed'
+        ? 'Reveal a changé sa façon de répondre : Lyah ne lit plus les fans et ne leur répond plus.'
+        : 'Reveal ne répond plus : Lyah ne lit plus les fans et ne leur répond plus.';
+    return {
+      ...base,
+      tone: 'bad',
+      headline: 'La lecture de Reveal est **coupée**',
+      lead: `${cause}${lastClock} Rien à réparer de ton côté : Impera s’en occupe. Vérifie qu’un chatteur est en poste.${alsoVoice}`,
+      action: 'Voir qui est en poste',
+      actionTo: '/equipe/planning',
+      foldTitle: 'Quelque chose ne va pas',
+    };
+  }
+  // The session holds, the read lags: Impera tries again by itself, the owners are told past 5 minutes.
   if (late && reveal.lastReadAt !== null) {
     return {
       ...base,
       tone: 'warn',
       stalled: true,
-      headline: 'La messagerie Reveal n’est **plus lue**',
-      lead: `La session tient, mais la messagerie a été lue pour la dernière fois ${ago(reveal.lastReadAt, now)}. Les nouveaux messages des fans n’arrivent plus à l’agent.${alsoVoice}`,
+      headline: 'Reveal est lu **avec du retard**',
+      lead: `Dernière lecture ${ago(reveal.lastReadAt, now)}. Impera réessaie seul ; si ça dure, tu es prévenu.${alsoVoice}`,
       foldTitle: 'Quelque chose ne va pas',
     };
   }
@@ -390,18 +432,18 @@ function agentState(api: ApiDashboard, now: Date, reader: DashboardReader): Agen
           ? `Aucun modèle IA n’a répondu : ${down === 1 ? 'un fan attend' : `${fansWaiting(down)} attendent`} un chatteur.`
           : '',
     action: 'Voir l’urgence',
-    foldTitle: 'L’agent fonctionne normalement',
+    foldTitle: 'Lyah fonctionne normalement',
   };
 }
 
 /** Past 10 min a fan waits too long: his line says so in amber (DASH-11), as the fold counts him. */
 const LATE_MINUTES = 10;
 
-function todoOf(todo: DashboardTodo, timeZone: string): Todo {
+function todoOf(todo: DashboardTodo, timeZone: string, creatorId?: CreatorId): Todo {
   return {
     id: todo.id,
     tone: toneOf(todo),
-    kind: KIND_LABEL[todo.kind],
+    kind: kindLabelOf(todo),
     title: todo.title,
     why: frenchSpaces(todo.why),
     waiting: `depuis ${lengthOf(todo.waitingMinutes * 60_000)}`,
@@ -409,6 +451,9 @@ function todoOf(todo: DashboardTodo, timeZone: string): Todo {
     at: `Reçu à ${clockAt(todo.at, timeZone)}`,
     // Every line is handled in Suivi, on its conversation: a draft is decided there, a handoff given back there.
     conversationId: todo.conversationId,
+    ...(todo.kind === 'custom_order' && creatorId !== undefined
+      ? { customOrder: { creatorId, fanId: todo.fanId } }
+      : {}),
   };
 }
 
@@ -462,7 +507,7 @@ function countsOf(figures: { readonly sales: number; readonly refunds: number })
 }
 
 const SELLER_NAME: Readonly<Record<Exclude<RevealSeller['kind'], 'member'>, string>> = {
-  agent: 'L’agent',
+  agent: 'Lyah',
   unlinked: 'Chatteur non relié',
   none: 'Sans chatteur',
 };
@@ -490,7 +535,7 @@ function sellerOf(line: ApiSellerLine): RevealSeller {
 }
 
 /** « Reveal », « Reveal et OnlyFans », « Reveal, OnlyFans et Instagram »: never a platform written in the code. */
-function platformsText(platforms: ApiRevealSales['platforms']): string {
+function platformsText(platforms: readonly ApiRevealSales['platforms'][number][]): string {
   const names = platforms.map(platformName);
   const last = names.at(-1) ?? 'la plateforme';
   return names.length <= 1 ? last : `${names.slice(0, -1).join(', ')} et ${last}`;
@@ -508,6 +553,10 @@ export function revealSalesOf(sales: ApiRevealSales): RevealSales {
     creator: euros(sales.totals.creatorMinor),
     counts: countsOf(sales.totals),
     sellers: sales.bySeller?.map(sellerOf) ?? null,
+    stopped: sales.stopped.map(
+      ({ platform, lastReadAt }) =>
+        `Les ventes ${platformName(platform)} ne remontent plus : la plateforme a refusé la clé, à reconnecter dans Réglages › Plateformes.${lastReadAt === null ? '' : ` Dernière lecture à ${clockOf(lastReadAt)} : les chiffres s’arrêtent là.`}`,
+    ),
     notes: [
       `Lus chez ${where} : les montants au centime, chaque remboursement retiré du jour de sa vente.`,
       ...(dollars === undefined ? [] : [dollars]),
@@ -540,7 +589,7 @@ function agencyOf({ budget }: ApiDashboard): AgencyState {
         : {
             tone,
             value: `${euroCents(spent)} sur ${eur(budget.cap)}`,
-            sub: `alerte à ${eur(budget.alertAt)}, l’agent s’arrête à ${eur(budget.cap)}`,
+            sub: `alerte à ${eur(budget.alertAt)}, Lyah s’arrête à ${eur(budget.cap)}`,
             gauge: {
               value: budget.cap > 0 ? Math.min(100, Math.round((spent / budget.cap) * 100)) : 0,
               mark: budget.cap > 0 ? Math.round((budget.alertAt / budget.cap) * 100) : 0,
@@ -566,11 +615,10 @@ export function fromApi(
     },
     agent: agentState(api, now, reader),
     todos: queueEntries(api.todos).map((entry) =>
-      entry.kind === 'one' ? todoOf(entry.todo, timeZone) : groupTodoOf(entry, timeZone),
+      entry.kind === 'one' ? todoOf(entry.todo, timeZone, api.creator.id) : groupTodoOf(entry, timeZone),
     ),
     sales: null,
     revealSales: api.revealSales === null ? null : revealSalesOf(api.revealSales),
-    telegram: telegramNightOf(api),
     fans: api.fans.map((fan) => fanOf(fan, now)),
     agency: agencyOf(api),
     ...(dollars === undefined ? {} : { usdNote: dollars }),

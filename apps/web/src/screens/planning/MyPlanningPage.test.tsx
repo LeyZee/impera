@@ -141,6 +141,8 @@ interface Data {
   reportsDown: number;
   /** Tuesday's report waits for him instead: 120,00 € declared, 108,00 € read by Reveal (ADR 0073 § 5). */
   gap: boolean;
+  /** Tuesday's report sent and waiting for the agency, with no gap (recette CHAT-09). */
+  pending?: boolean;
   /** A shift on Monday 2 November, 16 h – 22 h at the reader's hour: the week after this one (CHA-04). */
   nextWeek?: boolean;
   /** Basile's Friday shift, offered to Théo: the server's planning carries it (recette 05/11, CHAT-05). */
@@ -192,6 +194,8 @@ const GAPPED = {
   },
 };
 
+const PENDING = { ...VALIDATED, status: 'submitted', reviewedAt: null };
+
 const weeks: string[] = [];
 const calendars: string[] = [];
 
@@ -232,6 +236,7 @@ function serve(
     lastWeek: data.lastWeek ?? false,
     reportsDown: data.reportsDown ?? 0,
     gap: data.gap ?? false,
+    pending: data.pending ?? false,
     offered: data.offered ?? false,
     meZone: data.meZone ?? null,
     nextWeek: data.nextWeek ?? false,
@@ -304,7 +309,9 @@ function serve(
             : {
                 status: 200,
                 body: {
-                  reports: state.earlier ? [state.gap ? GAPPED : VALIDATED] : [],
+                  reports: state.earlier
+                    ? [state.gap ? GAPPED : state.pending === true ? PENDING : VALIDATED]
+                    : [],
                   shifts: state.earlier ? EARLIER : [],
                   accounts: [account],
                   members: [people[0]],
@@ -438,10 +445,12 @@ describe('the chatter’s Planning', () => {
     await screen.findByRole('region', { name: 'Aujourd’hui' });
     const fold = await screen.findByText('Plus tôt cette semaine (2)');
     const details = fold.closest('details');
-    expect(details?.open).toBe(false);
     await waitFor(() => {
       expect(text(details?.querySelector('summary'))).toContain('1 rapport à faire');
     });
+    // A report due opens the fold on it, said in amber (recette 04/12, L03-06).
+    expect(details?.open).toBe(true);
+    expect(details?.querySelector('.nv-disclosure__sum')?.getAttribute('data-tone')).toBe('due');
     // Today comes before nothing: the folded days sit above it, out of the way.
     expect(details?.compareDocumentPosition(screen.getByRole('region', { name: 'Aujourd’hui' }))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -454,6 +463,17 @@ describe('the chatter’s Planning', () => {
     );
     fireEvent.click(within(monday).getByRole('button', { name: /^Faire mon rapport du lundi 26 octobre/u }));
     expect(await screen.findByRole('dialog')).toBeTruthy();
+  });
+
+  it('says a report sent and waiting as sent, never as one to make (CHAT-09)', async () => {
+    serve({ earlier: true, pending: true });
+    renderPage();
+    const fold = await screen.findByText('Plus tôt cette semaine (2)');
+    const tuesday = within(fold.closest('details') ?? document.body).getByRole('region', {
+      name: 'Mardi 27 octobre',
+    });
+    const chip = await within(tuesday).findByRole('button', { name: /Rapport du .* : En attente/u });
+    expect(chip.textContent).toBe('Rapport envoyé · en attente');
   });
 
   it('says in amber a report whose gap with Reveal waits for him (ADR 0073 § 5)', async () => {
@@ -496,6 +516,9 @@ describe('the chatter’s Planning', () => {
     // Away, he holds no shift: the one ahead, at 19 h, is not his to offer (recette 16/11, CHT-31).
     expect(screen.getByText('19 h – 1 h')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Échanger/u })).toBe(null);
+    // Each shift not over yet says he does not hold it, as the agency reads it (recette L08-A06).
+    const unheld = 'Tu ne le tiens pas : l’agence le confie à quelqu’un d’autre.';
+    expect(within(wednesday).getAllByText(unheld).length).toBeGreaterThan(0);
   });
 
   it('keeps a week gone by in its order, with no fold', async () => {
@@ -571,6 +594,8 @@ describe('the chatter’s Planning', () => {
     expect(text(asks)).toContain('Tu prendrais');
     expect(text(asks)).toContain('ven. 30 oct. · 19 h – 1 h · Nora Vidal');
     expect(text(asks)).toContain('Tu peux me remplacer ?');
+    // « Mes échanges » counts it too, never « Aucun » (recette 04/12, L03-07).
+    expect(text(screen.getByText('Mes échanges').closest('summary'))).toContain('1 reçu, à répondre en haut');
     fireEvent.click(within(asks).getByRole('button', { name: 'Accepter' }));
     expect(text(await screen.findByRole('status'))).toContain(
       'Cet échange ne tient plus : un des shifts a commencé, a été annulé ou a changé de mains.',
@@ -670,6 +695,30 @@ describe('the chatter’s Planning', () => {
     });
   });
 
+  it('marks « Déjà proposé » a colleague who already has this shift to answer (CHAT-06)', async () => {
+    serve({
+      swaps: [swap({ requesterId: THEO, targetMemberId: BASILE, shiftId: THURSDAY })],
+      candidates: {
+        candidates: [
+          { member: people[1], freeThen: true, shifts: [] },
+          { member: people[2], freeThen: true, shifts: [] },
+        ],
+        accounts: [account],
+      },
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /^Échanger ton shift du jeudi 29 octobre/u }));
+    const panel = await screen.findByRole('dialog', { name: 'Proposer un échange' });
+    const basile = await within(panel).findByRole('radio', { name: /^Basile/u });
+    await waitFor(() => {
+      expect(text(basile)).toContain('Déjà proposé');
+    });
+    expect(basile.hasAttribute('disabled')).toBe(true);
+    const lou = within(panel).getByRole('radio', { name: /^Lou/u });
+    expect(text(lou)).toContain('Libre à ces heures');
+    expect(lou.hasAttribute('disabled')).toBe(false);
+  });
+
   it('lets a busy colleague take a shift only against theirs, and words a refusal without their shift', async () => {
     const theirs = shift(301, '2026-10-29T17:00:00Z', '2026-10-29T23:00:00Z', LOU);
     const written = serve(
@@ -756,6 +805,9 @@ describe('the chatter’s Planning', () => {
     expect(text(panel)).toContain('Du mar. 3 nov. au jeu. 5 nov., 3 jours.');
     fireEvent.change(within(panel).getByLabelText('Dernier jour'), { target: { value: '2026-12-10' } });
     expect(text(panel)).toContain('Un congé dure 31 jours au plus');
+    // Typed a few days before the first, the last day read next year's: said as an end before the start (L03-04).
+    fireEvent.change(within(panel).getByLabelText('Dernier jour'), { target: { value: '2027-10-30' } });
+    expect(text(panel)).toContain('Le dernier jour vient après le premier.');
     expect(within(panel).getByRole('button', { name: 'Envoyer la demande' }).hasAttribute('disabled')).toBe(
       true,
     );
@@ -894,10 +946,10 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(calendars[0]).toBe('2026-10-25T23:00:00.000Z/2026-11-01T23:00:00.000Z');
     expect(text(screen.getByText(/^Qui chatte quand dans l’équipe/u))).toContain('Paris');
     const row = within(grid).getByRole('row', { name: /Nora Vidal/u });
-    expect(text(row)).toContain('IA automatique · jour et nuit');
+    expect(text(row)).toContain('Lyah automatique · jour et nuit');
     // His own shift reads « Toi », at the agency's hour, under way with what is left of it; a shift across two
     // créneaux is drawn on both, its hours kept, after « … » on the second (ADR 0049 § 1).
-    expect(text(row)).toContain('Toi, 23 h – 5 h, en poste, reste 4 h ; l’IA en automatique');
+    expect(text(row)).toContain('Toi, 23 h – 5 h, en poste, reste 4 h ; Lyah en automatique');
     expect(text(row)).toContain('Toi… 23 h – 5 hreste 4 h');
     // Wednesday's first créneau reads it again, not as a copy: a phone shows that day alone, and its edge breathes.
     const live = [...row.querySelectorAll('.cal-chip[data-phase="live"]')];
@@ -909,10 +961,19 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     expect(text(cont)).toBe('Basilesuite');
     expect(cont?.getAttribute('data-carried')).toBe('true');
     // Nobody but the agent, in Automatique: « IA seule », said in words too.
-    expect(text(row)).toContain('18 h – 0 h, l’IA seule');
-    expect(within(row).getAllByText('IA seule').length).toBeGreaterThan(0);
+    expect(text(row)).toContain('18 h – 0 h, Lyah seule');
+    expect(within(row).getAllByText('Lyah seule').length).toBeGreaterThan(0);
     // A chatter reads an empty créneau ahead « Libre », in the legend too.
     expect(document.querySelector('.cal-legend__keys')?.textContent).toContain('Libre');
+    // Each member in a colour of his own, never one grey for all; the « suite » mark said once (L03-31).
+    const swatches = [...document.querySelectorAll<HTMLElement>('.cal-legend__member')].map((one) =>
+      one.style.getPropertyValue('--sc-color'),
+    );
+    expect(swatches.every((color) => color !== '')).toBe(true);
+    expect(new Set(swatches).size).toBe(swatches.length);
+    expect(document.querySelector('.cal-legend__keys')?.textContent).toContain(
+      'Suite d’un shift commencé avant',
+    );
     // « Mes congés » and « Mes échanges » under it, as wide as the calendar.
     expect(document.querySelector('.sc-folds')?.getAttribute('data-wide')).toBe('true');
   });
@@ -930,7 +991,7 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     const wednesday = within(month).getByRole('button', { name: /^mercredi 28 octobre/u });
     // Théo's night runs on into Wednesday: two shifts that day, one his.
     expect(wednesday.getAttribute('aria-label')).toBe(
-      'mercredi 28 octobre : 2 shifts, dont le tien, l’IA seule sur 1 créneau',
+      'mercredi 28 octobre : 2 shifts, dont le tien, Lyah seule sur 1 créneau',
     );
     const tuesday = within(month).getByRole('button', { name: /^mardi 27 octobre/u });
     expect(tuesday.getAttribute('aria-label')).toContain('ton shift');
@@ -938,8 +999,8 @@ describe('the team’s calendar on the chatter’s Planning (CR-12)', () => {
     fireEvent.click(wednesday);
     expect(wednesday.getAttribute('aria-pressed')).toBe('true');
     const detail = screen.getByRole('region', { name: 'mercredi 28 octobre' });
-    expect(text(detail)).toContain('Basile, 8 h – 14 h ; l’IA en automatique');
-    expect(text(detail)).toContain('l’IA seule');
+    expect(text(detail)).toContain('Basile, 8 h – 14 h ; Lyah en automatique');
+    expect(text(detail)).toContain('Lyah seule');
   });
 
   it('brings a member’s shifts forward from the legend', async () => {

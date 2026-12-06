@@ -23,6 +23,7 @@ import { createDrizzlePayrollReadStore } from './infra/read-store';
 import { createReportEstimate, type ShiftFactsRead } from './infra/report-estimate';
 import { createPayrollRoutes, type RequireRole } from './infra/routes';
 import { createDrizzlePayrollRuleStore } from './infra/rule-store';
+import { createDrizzleSaleClaimStore, type EndedShiftsRead } from './infra/sale-claim-store';
 import { createDrizzleSaleDecisionStore } from './infra/sale-decision-store';
 import { createDrizzleSaleSignalStore } from './infra/sale-signal-store';
 import type { PayInputReads } from './infra/snapshot';
@@ -32,7 +33,7 @@ import { createDrizzlePayrollValidationStore } from './infra/validation-store';
  * Pay's `payroll.recalculate` for a period, in the caller's transaction: the planning enqueues it when it validates a
  * report, through the composition root (EQ-04). One key and one number of attempts for every writer.
  */
-export { enqueuePayRecalculation } from './infra/recalculation-queue';
+export { enqueuePayRecalculation, enqueuePayRecalculationOfSales } from './infra/recalculation-queue';
 /** What the game reads of a member's pay, plugged into it by the composition root (ADR 0104 § 12, § 15): read only. */
 export { payGameFactsUnscoped } from './infra/game-reads';
 /** What the contractors' file reads of pay, plugged into it by the composition root (ARC-07). */
@@ -63,8 +64,6 @@ export { payReadsForAccounting } from './infra/accounting-reads';
 export { payReadsForInvoicing } from './infra/invoicing-reads';
 /** Whether a period is closed at or after a given one, for the planning's pay rules (ADR 0084 § 2). */
 export { payReadsForPayRules } from './infra/pay-rules-reads';
-/** The newest rate of a currency, on or before a day, in the caller's transaction (Telegram's minimum, CRM-04). */
-export { latestRateOf } from './infra/latest-rate';
 export type { StatementForInvoicing } from './infra/invoicing-reads';
 /** @public What another door (the MCP, ADR 0026 § 1) reads of the statements. */
 export type { PayrollStatementReads } from './application/statement-reads';
@@ -124,6 +123,8 @@ export interface PayrollDeps {
   readonly reads: PayInputReads;
   /** The shift of a report as the estimate reads it (reco 19): the `scheduling` module's `pay.shiftFacts`. */
   readonly shiftFacts: ShiftFactsRead;
+  /** A member's ended shifts, for « J'ai été décisif sur une vente » (ADR 0101 § 18): `scheduling`'s `pay.endedShifts`. */
+  readonly endedShifts: EndedShiftsRead;
   readonly now?: () => Date;
   /** The ECB is reached through it (ADR 0033); the global `fetch` unless a test gives a fake one. */
   readonly fetch?: GetLike;
@@ -161,6 +162,7 @@ export function createPayrollModule(deps: PayrollDeps): PayrollModule {
   const rules = createDrizzlePayrollRuleStore(deps.db, deps.reads, now);
   const decisions = createDrizzleSaleDecisionStore(deps.db, deps.reads);
   const signals = createDrizzleSaleSignalStore(deps.db, deps.adminDb, deps.reads, now);
+  const claims = createDrizzleSaleClaimStore(deps.db, deps.reads, deps.endedShifts, now);
   const rateJob = {
     source: createEcbSource({ fetch: deps.fetch ?? ((url, init) => fetch(url, init)) }),
     store: createDrizzlePayrollRateStore(deps.adminDb),
@@ -178,6 +180,7 @@ export function createPayrollModule(deps: PayrollDeps): PayrollModule {
         rules,
         decisions,
         signals,
+        claims,
         createReportEstimate(deps.db, deps.reads.members, deps.shiftFacts),
         requireRole,
         recentLogin,

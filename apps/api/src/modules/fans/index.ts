@@ -1,14 +1,16 @@
-import { KycSlotSchema, type CreatorId, type KycSlot } from '@impera/contracts';
+import { KycSlotSchema, type CreatorId, type KycSlot, type Language } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createFansService, type FansService } from './application/fans';
 import { factRetentionCutoff } from './domain/facts';
+import { createAgeCasesReader } from './infra/age-cases-reader';
 import { createDrizzleFactPurge } from './infra/fact-purge';
 import { createDrizzleFactStore } from './infra/fact-store';
 import { createFanListReader, type UsdRateMicrosOf } from './infra/fan-list-reader';
 import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
+import { createAgeRoutes } from './infra/http/age-routes';
 import { createCardRoutes } from './infra/http/card-routes';
 import {
   createFlagRoutes,
@@ -17,6 +19,7 @@ import {
   type FanAccess,
   type RequireRole,
 } from './infra/http/flag-routes';
+import { createLanguageRoutes } from './infra/http/language-routes';
 import { createListRoutes } from './infra/http/list-routes';
 
 /** @public The evals read his card on the path a real read takes (`pnpm evals`, `evals/card`). */
@@ -33,19 +36,25 @@ export interface FansModule extends FansService {
   };
   /**
    * Mounted under `/v1` by the server: `/fans/:id/flags`, read by the dashboard and set by a chatter, and
-   * `/fans/:id/card`, his card read and corrected (ADR 0085), and `/fans/:id/kyc`, what is left to learn among `kycSlotsOf` (her active persona's canvas lines, read at each
+   * `/fans/:id/card`, his card read and corrected (ADR 0085), `/fans/:id/language`, his kept language with her active persona's languages (`personaLanguagesOf`, ADR 0168), and `/fans/:id/kyc`, what is left to learn among `kycSlotsOf` (her active persona's canvas lines, read at each
    * request; all of them when she has none, or without it). `fanAccess` (the `conversations` module) lets a member
    * whose scope is `self` read, never write, the sheet of a fan of a creator his window opens or of a conversation he
    * holds, each read in the audit log (ADR 0025). `/fans?creatorId=…`, every fan of a creator for the agency (ADR
-   * 0124), his dollars brought to euros for the order at pay's last rate (`usdRateMicrosOf`, none without it).
+   * 0124), his dollars brought to euros for the order at pay's last rate (`usdRateMicrosOf`, none without it), and
+   * `/fans/waiting`, « À répondre » across every creator the reader follows (the owner's: `allCreatorIds`).
    */
   routes(
     requireRole: RequireRole,
     kycSlotsOf?: KycSlotsOf,
     fanAccess?: FanAccess,
     usdRateMicrosOf?: UsdRateMicrosOf,
+    personaLanguagesOf?: PersonaLanguagesOf,
+    allCreatorIds?: () => Promise<readonly CreatorId[]>,
   ): FastifyPluginAsyncZod;
 }
+
+/** The languages her active persona speaks, in her order (ADR 0168); none without an active version. */
+type PersonaLanguagesOf = (creatorId: CreatorId) => Promise<readonly Language[]>;
 
 /** Her persona's canvas lines (P5-01), in her order; `null` when she has no active persona version. */
 type KycSlotsOf = (creatorId: CreatorId) => Promise<readonly KycSlot[] | null>;
@@ -63,6 +72,8 @@ export function createFansModule(deps: FansDeps): FansModule {
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
     createDrizzleFlagStore(deps.db),
+    undefined,
+    createAgeCasesReader(deps.db),
   );
   return {
     name: 'fans',
@@ -73,11 +84,17 @@ export function createFansModule(deps: FansDeps): FansModule {
         kycSlotsOf = () => Promise.resolve(null),
         fanAccess = noFanAccess,
         usdRateMicrosOf = () => Promise.resolve(null),
+        personaLanguagesOf = () => Promise.resolve([]),
+        allCreatorIds = () => Promise.resolve([]),
       ) =>
       async (app) => {
-        await app.register(createListRoutes(createFanListReader(deps.db, usdRateMicrosOf), requireRole));
+        await app.register(
+          createListRoutes(createFanListReader(deps.db, usdRateMicrosOf), requireRole, allCreatorIds),
+        );
         await app.register(createFlagRoutes(service, requireRole, undefined, fanAccess));
+        await app.register(createAgeRoutes(service, requireRole, fanAccess));
         await app.register(createCardRoutes(service, requireRole, fanAccess));
+        await app.register(createLanguageRoutes(service, requireRole, personaLanguagesOf, fanAccess));
         await app.register(
           createKycRoutes(
             service,

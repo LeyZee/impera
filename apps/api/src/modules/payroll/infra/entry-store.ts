@@ -16,6 +16,7 @@ import {
   eq,
   lockMemberPeriod,
   lockPayrollClose,
+  memberInReach,
   schema,
   sql,
   withMember,
@@ -32,6 +33,7 @@ import {
   assertOpenBeforeLocks,
   assertPayment,
   assertGivesPayOf,
+  assertPenalises,
   assertWritesPayOf,
   isOpenFor,
   penaltyCancelledFrom,
@@ -357,7 +359,13 @@ export function createDrizzlePayrollEntryStore(
 
     createPenalty: (actor, body) =>
       withMember(db, actor.userId, async (tx, scope) => {
-        assertWritesPayOf(await readerOf(tx, actor.userId, scope), body.memberId);
+        const reader = await readerOf(tx, actor.userId, scope);
+        assertWritesPayOf(reader, body.memberId);
+        // An active manager penalises the chatters of his own creators only (Charles, 04/12/2026): another one is
+        // answered as a member that does not exist.
+        if (scope === 'agency' && !(await memberInReach(tx, actor.userId, body.memberId))) {
+          throw new TeamMemberNotFound();
+        }
         const fixed = body.amount.kind === 'fixed' ? body.amount.amountMinor : null;
         const bps = body.amount.kind === 'percent' ? body.amount.bps : null;
         const replay = async () => {
@@ -377,6 +385,8 @@ export function createDrizzlePayrollEntryStore(
         const sent = await replay();
         if (sent !== null) return sent;
 
+        // Who may penalise them comes before their rate: a manager does not read another manager's.
+        assertPenalises(reader, await memberOn(tx, reads, body.memberId, body.fromPeriod));
         const member = await paidMemberOn(tx, reads, body.memberId, body.fromPeriod);
         const current = await currentIn(tx);
         assertOpenBeforeLocks(await factsOf(tx, member, current), body.fromPeriod);
@@ -416,10 +426,17 @@ export function createDrizzlePayrollEntryStore(
         const [found] = await tx.select().from(penalties).where(eq(penalties.id, id));
         if (found === undefined) throw new PenaltyNotFound();
         const penalty = penaltyOfRow(found);
-        assertWritesPayOf(await readerOf(tx, actor.userId, scope), penalty.memberId);
+        const reader = await readerOf(tx, actor.userId, scope);
+        assertWritesPayOf(reader, penalty.memberId);
+        // Nor does he cancel one on a member out of his reach: as if it did not exist.
+        if (scope === 'agency' && !(await memberInReach(tx, actor.userId, penalty.memberId))) {
+          throw new PenaltyNotFound();
+        }
+        const member = await memberOn(tx, reads, penalty.memberId, penalty.fromPeriod);
+        // Nor does a manager cancel the penalty the owner gave another manager.
+        assertPenalises(reader, member);
         if (penalty.cancellation !== null) return penalty;
 
-        const member = await memberOn(tx, reads, penalty.memberId, penalty.fromPeriod);
         const current = await currentIn(tx);
         // Read before the locks to know which to take, then again under them: a validation that came in between only
         // moves the start later, to periods the transaction holds already or after today's.

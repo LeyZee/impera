@@ -28,6 +28,10 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   ai_credit_entries: ['insert', 'delete'],
   audit_log: ['insert'],
   calendar_links: ['insert', 'update'],
+  // The week's sample (ADR 0170 § 33): the weekly job writes the draw and the agent's points, never changes them.
+  chatter_sample_conversations: ['insert'],
+  chatter_sample_points: ['insert'],
+  chatter_weekly_samples: ['insert'],
   commission_statement_lines: ['insert'],
   commission_statements: ['insert', 'update'],
   content_drop_files: ['update'],
@@ -84,9 +88,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   sales_feed_deliveries: ['insert', 'delete'],
   sales_feed_stats_calls: ['insert', 'update'],
   sales_feed_webhooks: ['insert', 'update', 'delete'],
-  script_cadences: ['insert', 'update'],
   script_drop_summaries: ['insert'],
-  script_structure_queue: ['delete'],
   script_structure_versions: ['update'],
   script_structures: ['update'],
   session: ['delete'],
@@ -107,14 +109,25 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
   two_factor: ['delete'],
   user: ['insert', 'update'],
   verification: ['delete'],
+  // Plus the end of a view and the minutes of the setting: column rights, not the tables'.
+  view_as_sessions: ['insert'],
+  view_as_settings: ['insert'],
   worker_heartbeats: ['insert', 'update', 'delete'],
 };
 
 /**
  * Tables the service role does not even read: a migration that closes one names it here. The revenue objectives
- * (ADR 0092 § 6) are read by no job and never reach the MCP.
+ * (ADR 0092 § 6) are read by no job and never reach the MCP; where a member is paid (ADR 0165 § 4, Sécurité's call of
+ * 21/11) is read by him and the owner alone. The removals of a week's sample and the owner's reasons (ADR 0170 § 33) are his
+ * gesture, read by no job.
  */
-const CLOSED: readonly string[] = ['creator_revenue_objectives'];
+const CLOSED: readonly string[] = [
+  'chatter_sample_removal_reasons',
+  'chatter_sample_removals',
+  'creator_revenue_objectives',
+  'payout_destinations',
+  'team_member_departures',
+];
 
 describe('the service role (ADR 0087): rows only, where a migration opened them', () => {
   let test: TestDb;

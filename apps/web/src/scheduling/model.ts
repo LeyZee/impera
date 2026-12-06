@@ -57,6 +57,8 @@ export const ERROR_MESSAGES: Readonly<Record<SchedulingRefusalCode, string>> = {
   shift_started_conflict: 'Ce shift a commencé : tu peux seulement le finir plus tôt ou l’arrêter.',
   shift_check_in_early_conflict:
     'Ton poste n’est pas encore ouvert : il s’ouvre un peu avant le début du shift.',
+  shift_check_in_feedback_due_conflict:
+    'Fais d’abord le retour de ton shift précédent : 30 secondes, puis ton poste s’ouvre.',
   shift_range_invalid: 'Ces heures ne vont pas : la fin vient après le début, et un shift dure 24 h au plus.',
   planning_range_invalid: 'Cette période ne se lit pas d’un coup.',
   shift_template_date_invalid: 'Un modèle de shift commence aujourd’hui au plus tôt.',
@@ -69,6 +71,7 @@ export const ERROR_MESSAGES: Readonly<Record<SchedulingRefusalCode, string>> = {
     'Des shifts tombent encore pendant ce congé : donne-les à quelqu’un d’autre ou annule-les d’abord.',
   leave_own_decision_forbidden: 'Ton propre congé est validé par quelqu’un d’autre.',
   leave_date_invalid: 'Un congé commence aujourd’hui au plus tôt.',
+  availability_conflict: 'Ces dispos ont déjà été enregistrées autrement : elles sont relues.',
   shift_swap_not_found: 'Cet échange n’existe plus : la liste est relue.',
   shift_swap_conflict: 'Cet échange a déjà été proposé autrement : la liste est relue.',
   shift_swap_open_conflict: 'Tu as déjà proposé cet échange : il attend sa réponse.',
@@ -103,6 +106,7 @@ export const READ_AGAIN: ReadonlySet<SchedulingRefusalCode> = new Set<Scheduling
   'leave_request_not_found',
   'leave_request_conflict',
   'leave_decided_conflict',
+  'availability_conflict',
   'shift_swap_not_found',
   'shift_swap_conflict',
   'shift_swap_answered_conflict',
@@ -121,10 +125,18 @@ export const LEAVE_STATUS: Readonly<Record<LeaveRequestStatus, { label: string; 
   cancelled: { label: 'Annulé', tone: 'gone' },
 };
 
-/** « Le mar. 4 nov. », « Du lun. 3 au mer. 5 nov. ». */
-export function leaveDaysLine(leave: Pick<LeaveRequest, 'firstDay' | 'lastDay'>): string {
-  if (leave.firstDay === leave.lastDay) return `Le ${dayMonth(leave.firstDay)}`;
-  return `Du ${dayMonth(leave.firstDay)} au ${dayMonth(leave.lastDay)}`;
+/**
+ * « Le mar. 4 nov. », « Du lun. 3 au mer. 5 nov. ». Given the reader's year (`YYYY`), a day of another year says its
+ * year: « 1/12 » typed on 4 December reads 1 December of next year, never this week (recette 04/12, L03-04).
+ */
+export function leaveDaysLine(leave: Pick<LeaveRequest, 'firstDay' | 'lastDay'>, thisYear?: string): string {
+  const yearOf = (day: string): string => day.slice(0, 4);
+  const withYear = (day: string, said: boolean): string =>
+    said ? `${dayMonth(day)} ${yearOf(day)}` : dayMonth(day);
+  const lastSays = thisYear !== undefined && yearOf(leave.lastDay) !== thisYear;
+  if (leave.firstDay === leave.lastDay) return `Le ${withYear(leave.firstDay, lastSays)}`;
+  const firstSays = thisYear !== undefined && yearOf(leave.firstDay) !== yearOf(leave.lastDay);
+  return `Du ${withYear(leave.firstDay, firstSays)} au ${withYear(leave.lastDay, lastSays || firstSays)}`;
 }
 
 /** « 1 jour », « 3 jours ». */
@@ -339,6 +351,21 @@ export function phaseOf(shift: Pick<Shift, 'startsAt' | 'endsAt'>, now: Date): P
 /** « reste 3 h 40 »: what is left of a shift under way, never less than a minute (CR-12, Charles 02/11 17h56). */
 export const leftOf = (shift: Pick<Shift, 'endsAt'>, now: Date): string =>
   `reste ${lengthOf(Math.max(60_000, new Date(shift.endsAt).getTime() - now.getTime()))}`;
+
+/**
+ * A shift under way that its member has not taken (recette MAN-02): planned is not on post. How long since it started,
+ * never less than a minute; `null` when it is not under way, or he took his post.
+ */
+export function lateCheckIn(
+  shift: Pick<Shift, 'startsAt' | 'endsAt' | 'checkedInAt'>,
+  now: Date,
+): number | null {
+  if (shift.checkedInAt !== null || phaseOf(shift, now) !== 'live') return null;
+  return Math.max(60_000, now.getTime() - new Date(shift.startsAt).getTime());
+}
+
+/** « prévu, pas encore en poste depuis 12 min », said where « en poste » would be. */
+export const lateWords = (lateMs: number): string => `prévu, pas encore en poste depuis ${lengthOf(lateMs)}`;
 
 /** A shift in one day of the grid. */
 export interface Chip {

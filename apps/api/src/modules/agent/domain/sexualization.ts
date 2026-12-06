@@ -16,6 +16,11 @@ export interface SexualizationLimits {
   readonly minHoursBeforeFollowing: number;
   /** His desire score before she opens it herself (`strategies.sexualization.min_desire_to_open`, P3-12). */
   readonly minDesireToOpen: number;
+  /**
+   * Her switch spaced out (`dodges_before_pause`, `pause_days_after_dodges`, Charles 04/12): after this many days in a
+   * row he dodged it, a pause of so many days. Absent, she tries every day.
+   */
+  readonly switchPause?: { readonly afterDodges: number; readonly days: number };
 }
 
 export interface SexualizationContext {
@@ -28,6 +33,21 @@ export interface SexualizationContext {
   /** His desire score after his message (`desireScore`): she opens it herself only once he is warm enough. */
   readonly desire: number;
   readonly limits: SexualizationLimits;
+  /**
+   * She already made her switch today and he dodged it or followed it (passe 17, guide; méthode « Switch »): one try a
+   * day, never a second (`openingReplyOf`). Absent, not known: as not tried.
+   */
+  readonly triedThisEvening?: boolean;
+  /**
+   * His lights for her switch (`openingLightOf`): she opens it herself only on green. Absent, not read: as green, the
+   * other conditions deciding.
+   */
+  readonly light?: 'green' | 'orange' | 'red';
+  /**
+   * Inside the pause after his last purchase (ADR 0128 § 2): she does relation and does not open it herself; she still
+   * follows him if he goes there. Absent, no pause.
+   */
+  readonly afterPurchase?: boolean;
 }
 
 export type SexualizationDecision =
@@ -51,7 +71,10 @@ export function sexualizationDecision(context: SexualizationContext): Sexualizat
     !context.ageConfirmed ||
     context.noExplicit ||
     hours < limits.initiateAfterHours ||
-    context.desire < limits.minDesireToOpen
+    context.desire < limits.minDesireToOpen ||
+    context.triedThisEvening === true ||
+    (context.light !== undefined && context.light !== 'green') ||
+    context.afterPurchase === true
   )
     return { kind: 'no_opening' };
   return { kind: 'free' };
@@ -118,12 +141,25 @@ function ageUnsure(text: string): boolean {
 // 4. Only a plain positive clause of his confirms, whatever the age (relecture Sécurité, #798): « j'ai 25 ans »,
 // « moi c'est 19 », « 20 ans et toi ? », « je viens d'avoir 18 ans », « j'ai 40 ans et ma fille a 8 ans ». Not « tu as
 // 25 ans ? », « je fais 25 ans », « ma copine a 25 ans », « j'ai 25 ans ou pas ».
+// A laugh before it is still his plain answer (fan simulé, semaine 1 : « Haha 31 ans » went unread and she asked his
+// age again in the middle of the night): « haha », « ahah », « hihi », « mdr », « lol ». So is his asking why after it
+// (« 31 ans pk ça te fait peur mdr »); a doubt anywhere in his message still undoes it.
 const SPELLED_ADULT =
   '(?:dix[ -]?huit|dix[ -]?neuf|(?:vingt|trente|quarante|cinquante|soixante|quatre[ -]vingts?)(?:[ -](?:et[ -])?(?:un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|dix[ -](?:sept|huit|neuf)))?)';
+// What undoes an age said just before: a « no », a joke, the truth he would not tell (Sécurité, 03/12).
+const UNDOING = String.raw`\b(?:pas|non|nan|vrai|verite|faux|fake|mytho\w*|men(?:s|t|ti\w*)|rigol\w*|blague|j?deconne\w*|jk)\b`;
+
 const PLAIN_AGE = new RegExp(
-  `^\\s*(?:(?:et |bah |ben |ok |oui |moi )?(?:moi c'est|moi|j'ai|jai|j ai|je viens d'avoir|j'ai eu|perso|j'en ai)\\s+)?` +
-    `(?:\\d{2}|${SPELLED_ADULT})\\s*(?:ans?)?(?:\\s+(?:et toi|toi|et vous|t'as quel age|et\\b.*))?` +
+  `^\\s*(?:(?:[ha]*ha[ha]*|hi(?:hi)+|he(?:he)+|mdr|lol|ptdr)\\s+)?(?:(?:et |bah |ben |ok |oui |moi )?(?:moi c'est|moi|j'ai|jai|j ai|je viens d'avoir|j'ai eu|perso|j'en ai)\\s+)?` +
+    `(?:\\d{2}|${SPELLED_ADULT})\\s*(?:ans?)?(?:\\s+(?:et toi|toi|et vous|t'as quel age|et\\b(?!.*${UNDOING}).*|(?:pk|pq|pourquoi)\\b(?!.*${UNDOING}).*))?` +
     `(?:\\s|\\p{Extended_Pictographic}|\\u{200d}|\\u{fe0f})*$`,
+  'u',
+);
+
+/** A message of his after his age that only carries the talk on: a question back, a « pourquoi », an « et… ». */
+const FOLLOW_UP = new RegExp(
+  String.raw`^\s*(?:(?:et )?toi|et vous|t'?as quel age|(?:pk|pq|pourquoi)\b(?!.*${UNDOING}).*|et\b(?!.*${UNDOING}).*)` +
+    String.raw`(?:\s|[?!.…]|\p{Extended_Pictographic}|\u{200d}|\u{fe0f})*$`,
   'u',
 );
 
@@ -210,6 +246,14 @@ export function declaredAdultAge(
 ): number | null {
   const text = normalise(fanText);
   if (ageUnsure(text)) return null;
+  // Each of his messages apart: `normalise` joins lines, and « Haha 31 ans » then « Pourquoi je fais si vieux ? » are
+  // two messages of his, the first a plain answer (fan simulé, semaine 1). The doubt is still read on all of them.
+  // His age comes first, and every message after it is only a question back, a « pourquoi » or an « et… »: anything
+  // else may undo it or say it of someone else (« 25 ans » then « nan je rigole », « ma soeur a » then « 25 ans »).
+  const [first = '', ...rest] = fanText
+    .split(/\n+/u)
+    .map(normalise)
+    .filter((line) => line.trim() !== '');
   for (const fact of facts) {
     if (fact.key !== 'age' || fact.kind !== 'declared' || fact.confidence < 0.8) continue;
     const value = normalise(fact.value);
@@ -219,7 +263,7 @@ export function declaredAdultAge(
     if (numbers.length + spelled.length !== 1) continue;
     const years = Number(numbers[0] ?? spelled[0]);
     if (years < 18 || years > 99) continue;
-    if (plainAge(text, years)) return years;
+    if (plainAge(first, years) && rest.every((line) => FOLLOW_UP.test(line))) return years;
   }
   return null;
 }
@@ -248,14 +292,43 @@ const BRAKE = new RegExp(
 
 /**
  * She never slows down a fan who does not go there (Charles, 20/11): a compliment, even an insistent one, is welcomed,
- * with a thank-you and a tease. Read when the cursor did not steer him back; blocking, so the voice writes it again.
+ * with a thank-you and a tease. Read when the cursor did not steer him back; soft since 27/11 (Sécurité, #1043): a
+ * style fault the calibration reads, never a hard line.
  */
 export function checkWelcome(bubbles: readonly string[]): GuardViolation[] {
   const violations: GuardViolation[] = [];
   bubbles.forEach((bubble, bubbleIndex) => {
     const match = BRAKE.exec(normalise(bubble))?.[0];
     if (match !== undefined)
-      violations.push({ code: 'unwarranted_brake', severity: 'blocking', bubbleIndex, match });
+      violations.push({ code: 'unwarranted_brake', severity: 'soft', bubbleIndex, match });
+  });
+  return violations;
+}
+
+// Her words that close the door once the intimate is open between them (écarts vs vrais chatteurs, 03/12): « on se
+// connaît à peine », « pas si vite », « on se calme », « tu t'emballes ». A playful « doucement » stays hers.
+const DOOR_CLOSING = new RegExp(
+  [
+    String.raw`\bon se connait (?:a peine|meme pas|pas)\b`,
+    String.raw`\b(?:trop|pas si) vite\b`,
+    String.raw`\bon va (?:pas )?trop vite\b`,
+    String.raw`\bon se calme\b`,
+    String.raw`\bcalme[- ]toi\b`,
+    String.raw`\btu t'?emballes?\b`,
+    String.raw`\b(?:tu y vas|t'?y vas|tu vas|tu fonces)\b.{0,15}\b(?:fort|vite)\b`,
+  ].join('|'),
+  'u',
+);
+
+/**
+ * She never closes a door she opened (écarts vs vrais chatteurs, 03/12): once she may follow him there, or he asks to
+ * see her, a brake on him is a fault, written once more. Soft: a style fault, never a human's.
+ */
+export function checkDoorKept(bubbles: readonly string[]): GuardViolation[] {
+  const violations: GuardViolation[] = [];
+  bubbles.forEach((bubble, bubbleIndex) => {
+    const match = DOOR_CLOSING.exec(normalise(bubble))?.[0];
+    if (match !== undefined) violations.push({ code: 'door_closed', severity: 'soft', bubbleIndex, match });
   });
   return violations;
 }

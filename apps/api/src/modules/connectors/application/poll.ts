@@ -1,8 +1,17 @@
-import type { JobPayload, SessionState } from '@impera/contracts';
+import type { ConversationSnapshot, JobPayload, SessionState } from '@impera/contracts';
 
 import { ConnectorError, type PlatformConnector } from '../domain/platform-connector';
-import type { AccountStore, Clock, ConnectorAccount, IngestMessage, JobLogger } from '../domain/ports';
+import type {
+  AccountStore,
+  Clock,
+  ConnectorAccount,
+  FanSeniorityStore,
+  IngestMessage,
+  JobLogger,
+} from '../domain/ports';
+import { readCameBack, type ReadHealth } from '../domain/read-health';
 import { isPaused, POLL_OVERLAP_SECONDS } from '../domain/rhythm';
+import { seniorityReading } from '../domain/seniority';
 
 import { recordConnectorFailure } from './failures';
 import { ingestConversation } from './ingest-conversation';
@@ -52,11 +61,67 @@ async function refreshProfileBio(
   }
 }
 
+/**
+ * At most this many reads of a conversation's stats in one poll (Sécurité, relecture de #1117): the first poll of an
+ * account lists every conversation of the last day, and one read each would burst the platform. The fans left are read
+ * at a later poll that sees them move; meanwhile `conversations` reads its own signals. A technical pace, not a rule of
+ * the agency.
+ */
+export const SENIORITY_READS_PER_POLL = 20;
+
+/**
+ * His seniority, read once per fan after his messages were ingested (« fan repris », 03/12/2026): his conversation's
+ * start comes with the list, his first subscription with one read of the conversation's stats, never more. A read that
+ * fails keeps nothing, and the next poll that sees him move asks again; an expired session stops the poll.
+ */
+async function readSeniority(
+  connector: PlatformConnector,
+  store: FanSeniorityStore,
+  account: ConnectorAccount,
+  snapshot: ConversationSnapshot,
+  firstReadAt: Date,
+  logger: JobLogger,
+  budget: { reads: number },
+): Promise<void> {
+  const key = {
+    creatorId: account.creatorId,
+    platformAccountId: account.id,
+    platformFanId: snapshot.fanRef.id,
+  };
+  if (!(await store.seniorityUnread(key))) return;
+  let subscribedAt: Date | null = null;
+  if (connector.capabilities.fanProfile && connector.getConversationSeniority !== undefined) {
+    // The poll's reads spent: nothing is kept, he is read at a later poll (a reading without his subscription would be
+    // kept for good).
+    if (budget.reads <= 0) return;
+    budget.reads -= 1;
+    try {
+      const read = await connector.getConversationSeniority(snapshot.ref);
+      subscribedAt = read.subscribedAt === null ? null : new Date(read.subscribedAt);
+    } catch (error) {
+      if (error instanceof ConnectorError && error.code === 'session_expired') throw error;
+      logger.info(
+        { platformAccountId: account.id },
+        'poll: seniority not read, asked again at his next move',
+      );
+      return;
+    }
+  }
+  const startedAt = snapshot.startedAt === undefined ? null : new Date(snapshot.startedAt);
+  // The platform says neither: nothing is kept, the signals of `conversations` decide at each answer.
+  if (startedAt === null && subscribedAt === null) return;
+  await store.recordSeniority(key, seniorityReading({ startedAt, subscribedAt, firstReadAt }));
+}
+
 export interface AccountJobDeps {
   readonly accounts: AccountStore;
   readonly resolver: ConnectorResolver;
   readonly ingest: IngestMessage;
   readonly clock: Clock;
+  /** Tells the owners whether the AI still reads (décision du 27/11/2026); absent in a test that does not watch it. */
+  readonly readHealth?: ReadHealth;
+  /** Each fan's seniority, read once (« fan repris »); absent, never read. */
+  readonly seniority?: FanSeniorityStore;
 }
 
 /** The account if a job may talk to its platform now; the reason it may not, otherwise. */
@@ -106,6 +171,12 @@ export function createPollJob(deps: AccountJobDeps) {
           : new Date(account.lastPollAt.getTime() - POLL_OVERLAP_SECONDS * 1_000);
       const snapshots = await connector.listConversations({ since });
       let created = 0;
+      // Impera's first read of her account: this poll when none went through yet (« fan repris »), kept before anything
+      // is ingested, so an answer this poll sets off already reads his messages as older than it (relecture Bilan).
+      const firstReadAt = account.firstPollAt ?? now;
+      if ((account.firstPollAt ?? null) === null)
+        await deps.accounts.recordFirstRead(account.creatorId, account.id, firstReadAt);
+      const seniorityBudget = { reads: SENIORITY_READS_PER_POLL };
       for (const snapshot of snapshots) {
         created += await ingestConversation(connector, deps.ingest, account, snapshot, {
           since,
@@ -114,11 +185,35 @@ export function createPollJob(deps: AccountJobDeps) {
           // hours is stored and not answered, a fresh one, written just before the first « Sync », is.
           catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
         });
+        if (deps.seniority !== undefined)
+          await readSeniority(
+            connector,
+            deps.seniority,
+            account,
+            snapshot,
+            firstReadAt,
+            logger,
+            seniorityBudget,
+          );
       }
       await deps.accounts.recordPoll(account.creatorId, account.id, now);
       logger.info({ platformAccountId: account.id, conversations: snapshots.length, created }, 'poll: done');
     } catch (error) {
-      await recordConnectorFailure(deps.accounts, account, error, { meta, logger, jobName: 'poll' });
+      await recordConnectorFailure(deps.accounts, account, error, {
+        meta,
+        logger,
+        jobName: 'poll',
+        ...(deps.readHealth === undefined ? {} : { readHealth: deps.readHealth }),
+      });
+      return;
+    }
+    // The read is told back after a stop only: the regular rhythm never asks the outbox.
+    if (deps.readHealth !== undefined && readCameBack(account, now)) {
+      await deps
+        .readHealth(account.platform, { state: 'back' }, payload.correlationId)
+        .catch((err: unknown) => {
+          logger.warn({ platformAccountId: account.id, err }, 'poll: read back not told');
+        });
     }
   };
 }

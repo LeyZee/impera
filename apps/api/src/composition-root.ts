@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
-import { cardRereadHasRoom, JOB_PAYLOADS } from '@impera/contracts';
+import { cardRereadHasRoom, CreatorIdSchema, JOB_PAYLOADS } from '@impera/contracts';
 import { createDbClient, withAdmin, type Database, type DbClient } from '@impera/db';
 import { createPersistentCallLog, DEFAULT_LLM_CONFIG, type LlmCallStore, type LlmGateway } from '@impera/llm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -30,7 +30,12 @@ import type { Logger } from './logger';
 import type { AccountingModule } from './modules/accounting';
 import type { AgentModule } from './modules/agent';
 import type { AlertsModule } from './modules/alerts';
-import { createAlertRouter } from './modules/alerts';
+import {
+  createAgencyAlerts,
+  createAlertRouter,
+  createOwnersNotify,
+  createSessionReminders,
+} from './modules/alerts';
 import type { BackupsModule } from './modules/backups';
 import type {
   AvatarPorts,
@@ -39,12 +44,14 @@ import type {
   LinkServiceReader,
   SalesFeedRegistry,
 } from './modules/connectors';
+import { confinePinnedGets } from './modules/connectors';
 import type { DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
 import type { CreatorTasksModule } from './modules/creator-tasks';
 import type { CreatorWeekModule } from './modules/creator-week';
+import type { CustomOrdersModule } from './modules/custom-orders';
 import type { FansModule } from './modules/fans';
 import type { InstagramCaptionsModule } from './modules/instagram-captions';
 import { invoiceReadsForContractors, invoiceRequeue, type InvoicingModule } from './modules/invoicing';
@@ -67,9 +74,10 @@ import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscope
 import { createPwnedPasswordsCheck, type PasswordBreachCheck } from './password-breaches';
 import { createPasswordResetRoutes } from './password-reset';
 import { postgresRateLimitStore, purgeRateLimitCounters, RATE_LIMIT_POOL_OPTIONS } from './rate-limit-store';
-import { checkReadiness, type Readiness } from './readiness';
+import { checkReadiness, sharedReadiness, type Readiness } from './readiness';
 import { installSandboxGuard, sandboxOf, sdkBaseUrlsOf } from './sandbox';
 import { createSecuritySettingsRoutes } from './security-settings';
+import { closeExpiredViewsUnscoped, createViewAsRoutes, createViewReader } from './view-as';
 import { wireAccounting } from './wiring/accounting';
 import { wireAgent } from './wiring/agent';
 import { wireAiBudget } from './wiring/ai-budget';
@@ -82,6 +90,8 @@ import { wireContentDrops } from './wiring/content-drops';
 import { wireContractors, type InvoiceBuckets } from './wiring/contractors';
 import { wireConversations } from './wiring/conversations';
 import { wireCreatorArchive } from './wiring/creator-archive';
+import { wireCreatorLimits } from './wiring/creator-limits';
+import { wireCreatorMessages } from './wiring/creator-messages';
 import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
@@ -95,6 +105,7 @@ import { wirePayroll } from './wiring/payroll';
 import { wirePersona } from './wiring/persona';
 import { wirePlayground } from './wiring/playground';
 import { wireProviders } from './wiring/providers';
+import { wirePublications } from './wiring/publications';
 import { wireRedirectLinks } from './wiring/redirect-links';
 import { wireRewards } from './wiring/rewards';
 import { wireScheduling } from './wiring/scheduling';
@@ -122,6 +133,8 @@ interface Modules {
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
   readonly creatorDecisions: CreatorDecisionsModule;
+  /** Custom orders (ADR 0159): its cam proposal, read by the agent, called by the tests. */
+  readonly customOrders: CustomOrdersModule;
   /** The captions proposed for her Reels (ADR 0164 § 9): its job, called by the tests. */
   readonly instagramCaptions: InstagramCaptionsModule;
   readonly supervision: SupervisionModule;
@@ -280,7 +293,11 @@ export function breachCheckOf(config: Config, logger: Logger): PasswordBreachChe
 export async function createApp(config: Config, logger: Logger, options: AppOptions = {}): Promise<App> {
   // ADR 0075: in the recette sandbox, the guard goes on `fetch` before any module captures it.
   const sandbox = sandboxOf(config);
-  if (sandbox !== null) installSandboxGuard(sandbox, logger);
+  if (sandbox !== null) {
+    installSandboxGuard(sandbox, logger);
+    // The GETs that go through `node:https` rather than `fetch`: the link service, the avatars, the vault's files.
+    confinePinnedGets(true);
+  }
   const db = createDbClient(config.DATABASE_URL, { ...POOL_OPTIONS, max: config.DATABASE_POOL_MAX });
   const adminDb = createDbClient(config.DATABASE_SERVICE_URL, {
     ...POOL_OPTIONS,
@@ -334,7 +351,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     logger,
     ...(options.accessClock !== undefined && { now: options.accessClock }),
   });
-  const requireRole = createRequireRole(auth, db.db, shiftCreators);
+  // « Voir comme » (EQ-19): the view open on a session, read at each request by the guard.
+  const views = createViewReader(db.db, adminDb.db, shiftCreators);
+  const requireRole = createRequireRole(auth, db.db, shiftCreators, views);
   const passwordBreaches = options.passwordBreaches ?? breachCheckOf(config, logger);
   const errorReporter = options.errorReporter ?? INERT_ERROR_REPORTER;
   const shared: Shared = {
@@ -350,6 +369,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const fans = wireFans(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
+    // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
+    seniority: fans.module,
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
     onVaultSyncAsked: (input) => scripts.module.askImport(input),
     // The description of the vault's media still without a file, queued behind each sync that went through (ADR 0113).
@@ -394,12 +415,6 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const persona = wirePersona(shared);
   const redirectLinks = wireRedirectLinks(shared, { detectLinks: connectors.module.detectedLinks });
-  const customOrders = wireCustomOrders(shared);
-  const telegram = await wireTelegram(shared, {
-    alerts: alerts.module,
-    channelLinks: (creatorId) => redirectLinks.module.channelLinks(creatorId),
-    channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
-  });
   const team = wireTeam(shared, {
     persona: persona.module,
     connectors: connectors.module,
@@ -410,11 +425,30 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const creatorTasks = wireCreatorTasks(shared, {
     notifications: notifications.module,
     persona: persona.module,
+    // Late bound: the orders look for a cam's room in her agenda, and her agenda shows the cams booked.
+    bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
+  const creatorLimits = wireCreatorLimits(shared);
+  const customOrders = wireCustomOrders(shared, {
+    creatorTasks: creatorTasks.module,
+    creatorLimits: creatorLimits.module,
+  });
+  // The agency's time zone, read by the service role when a job or a notice needs it, long after the planning is
+  // wired below: one door for every reader.
+  const agencyTimeZone = (): Promise<string> =>
+    withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx));
+  const creatorMessages = wireCreatorMessages(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    notify: notifications.module.notify,
+    agencyTimeZone,
+  });
   const creatorDecisions = createCreatorDecisionsModule({
     db: shared.db,
     requireRole: shared.requireRole,
+    // Late bound: the captions ask through this module's door, and this module asks them for other ideas.
+    otherIdeas: { caption: (ask) => instagramCaptions.module.otherIdeas(ask) },
+    notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
   });
   const scheduling = wireScheduling(shared, {
@@ -434,6 +468,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     },
     vision: options.dropVision ?? llm.gateway,
     brain: options.scriptBrain ?? llm.gateway,
+    // The types of the videos she sells are the owner's lines of her grid (ADR 0163 § 7), read by their module.
+    readyVideos: async (creatorId) =>
+      (await customOrders.module.gridOf(CreatorIdSchema.parse(creatorId)))?.readyVideos ?? [],
     ...(options.dropStorage !== undefined && { storage: options.dropStorage }),
     // Late bound: the captions read her described drops, and her drops tell them of each description.
     onDescribed: (creatorId, mediaAssetId, correlationId) =>
@@ -446,6 +483,26 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     asking: creatorDecisions.asking,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
   });
+  const telegram = await wireTelegram(shared, {
+    channelLinks: (creatorId) => redirectLinks.module.channelLinks(creatorId),
+    channelVisuals: contentDrops.module.channelVisuals,
+    // ADR 0162 § 3.2: the owners hear of a post before it leaves, by an Impera notification; nothing while push is off.
+    channelPreview: (notice, at) => {
+      const notify = notifications.module.notify;
+      if (notify === null) return Promise.resolve(0);
+      return createOwnersNotify({
+        adminDb: adminDb.db,
+        agencyTimeZone,
+        notify,
+        onFailure: (step, error) => {
+          logger.error({ err: error, step }, 'telegram: a channel preview was not told to an owner');
+        },
+      })(notice, at);
+    },
+    channelWriter: { gateway: options.channelVoice ?? llm.gateway, activePersona: persona.activePersona },
+  });
+  // Publications (ADR 0181): one screen for every network, fed by each one's publishing as it is wired.
+  const publications = wirePublications(shared, { telegram: telegram.module });
   // Her vault's files read by the connectors, described as her drops are, reduced by the drops' pictures (ADR 0113).
   const vaultDescriptions = wireVaultDescriptions(shared, {
     vision: options.dropVision ?? llm.gateway,
@@ -464,6 +521,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     requeue: invoiceRequeue,
     invoices: invoiceReadsForContractors,
     pay: payReadsForContractors,
+    notify: notifications.module.notify,
     ...(options.invoiceBuckets !== undefined && { invoiceBuckets: options.invoiceBuckets }),
     ...(options.payrollClock !== undefined && { now: options.payrollClock }),
   });
@@ -488,7 +546,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     activePersona: persona.activePersona,
     connectors: connectors.module,
     scripts: scripts.module,
-    personaPath: fromRepoRoot(config.PLAYGROUND_PERSONA_PATH ?? 'personas/demo/v0.4.0.yaml'),
+    personaPath: fromRepoRoot(config.PLAYGROUND_PERSONA_PATH ?? 'personas/demo/v0.8.0.yaml'),
     trainingDir: fromRepoRoot(config.IMPERA_TRAINING_DIR ?? '.scratch/training'),
     enabled: options.withPlayground !== false,
   });
@@ -542,7 +600,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     conversations: conversations.module,
     payroll: payroll.module,
     scheduling: scheduling.module,
-    telegram: telegram.module,
+    pushOn: () => notifications.module.notify !== null,
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
   });
@@ -584,11 +642,30 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorTasks: creatorTasks.module,
     creatorWeek: creatorWeek.module,
     creatorDecisions,
+    customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
+  };
+
+  /** The agency's alerts, or null (said once per run) while push is off: nothing else would ring. */
+  const agencyAlerts = (jobLogger: Logger): ReturnType<typeof createAgencyAlerts> | null => {
+    const notify = notifications.module.notify;
+    if (notify === null) {
+      jobLogger.warn('alerts: push is off, the agency’s alerts reach the Dashboard and the history only');
+      return null;
+    }
+    return createAgencyAlerts({
+      adminDb: adminDb.db,
+      agencyTimeZone: () => withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx)),
+      onShift: (creatorId, at) => scheduling.module.onShift(creatorId, at),
+      notify,
+      onFailure: (step, error) => {
+        jobLogger.error({ err: error, step }, 'alerts: a step failed, the others went on');
+      },
+    });
   };
 
   // Each job has exactly one task, registered by the wiring of the module named in it (ADR 0047 § 3).
@@ -615,7 +692,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...creatorWeek.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal
-    // never waits for push: with push off the alerts reach Telegram only.
+    // never waits for push: with push off the alerts reach the history only.
     'owners.watch': defineTask(
       'owners.watch',
       JOB_PAYLOADS['owners.watch'],
@@ -629,7 +706,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         if (notify === null) return;
         await relayOwnerAlertsUnscoped(adminDb.db, {
           notify,
-          agencyTimeZone: () => withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx)),
+          agencyTimeZone,
         });
       },
     ),
@@ -641,12 +718,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       async (_payload, context) => {
         const notify = notifications.module.notify;
         if (notify === null) {
-          context.logger.warn('alerts: push is off, the alerts reach Telegram and the history only');
+          context.logger.warn('alerts: push is off, the alerts reach the history only');
           return;
         }
         const route = createAlertRouter({
           adminDb: adminDb.db,
-          agencyTimeZone: () => withAdmin(adminDb.db, (tx) => scheduling.module.pay.agencyTimeZone(tx)),
+          agencyTimeZone,
           onShift: (creatorId, at) => scheduling.module.onShift(creatorId, at),
           notify,
           onLinesUnread: (creatorId, error) => {
@@ -659,6 +736,59 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         context.logger.info({ asked: await route(new Date()) }, 'alerts: routed');
       },
     ),
+    // 27/11/2026 (Telegram back to the channels only): the agency's alerts to the owners, and the safety relays nobody
+    // took, rung again every 5 minutes for an hour. Nothing while push is off.
+    'alerts.agency': defineTask(
+      'alerts.agency',
+      JOB_PAYLOADS['alerts.agency'],
+      logger,
+      async (_payload, context) => {
+        const agency = agencyAlerts(context.logger);
+        if (agency === null) return;
+        context.logger.info({ asked: await agency.route(new Date()) }, 'alerts: agency alerts routed');
+      },
+    ),
+    'alerts.remind_safety': defineTask(
+      'alerts.remind_safety',
+      JOB_PAYLOADS['alerts.remind_safety'],
+      logger,
+      async (_payload, context) => {
+        const agency = agencyAlerts(context.logger);
+        if (agency === null) return;
+        context.logger.info(
+          { asked: await agency.remindSafety(new Date()) },
+          'alerts: safety relays reminded',
+        );
+      },
+    ),
+    // 27/11/2026 (audit de robustesse R3): the owners told to reconnect the AI's platform sessions at the agency's hour,
+    // once more an hour later, and 2 h before a token dies. Nothing while push is off.
+    'alerts.remind_sessions': defineTask(
+      'alerts.remind_sessions',
+      JOB_PAYLOADS['alerts.remind_sessions'],
+      logger,
+      async (_payload, context) => {
+        const notify = notifications.module.notify;
+        if (notify === null) {
+          context.logger.warn('alerts: push is off, the reminder to reconnect the sessions rings nowhere');
+          return;
+        }
+        const remind = createSessionReminders({
+          adminDb: adminDb.db,
+          agencyTimeZone,
+          clocks: () => connectors.module.sessions.clocks(),
+          reminder: () => scheduling.module.sessionReminderClock(),
+          notify,
+          onFailure: (step, error) => {
+            context.logger.error(
+              { err: error, step },
+              'alerts: a session reminder failed, the others went on',
+            );
+          },
+        });
+        context.logger.info({ asked: await remind(new Date()) }, 'alerts: session reminders');
+      },
+    ),
     'rate_limit.purge': defineTask(
       'rate_limit.purge',
       JOB_PAYLOADS['rate_limit.purge'],
@@ -667,6 +797,17 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         context.logger.info(
           { removed: await purgeRateLimitCounters(db.db) },
           'rate limit: ended windows dropped',
+        );
+      },
+    ),
+    'view_as.close_expired': defineTask(
+      'view_as.close_expired',
+      JOB_PAYLOADS['view_as.close_expired'],
+      logger,
+      async (_payload, context) => {
+        context.logger.info(
+          { closed: await closeExpiredViewsUnscoped(adminDb.db) },
+          'view as: ended views closed',
         );
       },
     ),
@@ -682,7 +823,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     passwordBreaches,
     requireRole,
     routes: [
-      createAuthRoutes(auth, db.db, adminDb.db, config, requireRole, logger, shiftCreators),
+      createAuthRoutes(auth, db.db, adminDb.db, config, requireRole, logger, shiftCreators, views),
+      createViewAsRoutes({
+        auth,
+        db: db.db,
+        adminDb: adminDb.db,
+        requireRole,
+        recentLogin: shared.recentLogin,
+        shiftCreators,
+      }),
       createInvitationLinkRoutes({
         auth,
         db: db.db,
@@ -696,9 +845,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       createPasswordResetRoutes({
         auth,
         adminDb: adminDb.db,
-        config,
         passwordBreaches,
-        privateChat: telegram.module?.privateChat ?? null,
       }),
       createClientErrorRoutes({ requireRole, reporter: errorReporter }),
       createOwnersRoutes({ adminDb: adminDb.db, requireRole, requireRecentLogin: shared.recentLogin }),
@@ -728,12 +875,16 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
         },
         // The order of the list of fans in euros: dollars at pay's last ECB rate, as the Dashboard ranks them.
         async (userId) => (await payroll.module.latestRate(userId, 'USD'))?.rateMicros ?? null,
+        agent.personaLanguagesOf,
+        persona.allCreatorIds,
       ),
       ...team.routes,
       ...scheduling.routes,
       ...scripts.routes,
       ...trends.routes,
       ...redirectLinks.routes,
+      ...creatorLimits.routes,
+      ...creatorMessages.routes,
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
@@ -754,11 +905,12 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...supervision.routes,
       ...playground.routes,
       ...telegram.routes,
+      ...publications.routes,
       ...notifications.routes,
       ...mcp.routes,
     ],
     tasks,
-    readiness: () => checkReadiness(db.db, adminDb.db),
+    readiness: sharedReadiness(() => checkReadiness(db.db, adminDb.db)),
     rateLimitStore: postgresRateLimitStore({ db: rateLimitDb.db, logger }),
     errorReporter,
     async shutdown() {

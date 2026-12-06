@@ -1,12 +1,15 @@
 import type { ConversationMode, ConversationState, ConversationSummary } from '@impera/contracts';
 
+import { AGE_BADGES } from './age-badge';
+
 import { DESIRE_BAND_LABELS } from '@/agent/desire';
+import { clockAt, readerZone } from '@/scheduling/time';
 
 /** The labels of `nv-status--<state>` (docs/design/README.md, « Pastilles d'état »). */
 export const STATE_LABELS: Readonly<Record<ConversationState, string>> = {
   idle: 'Rien à faire',
   pending: 'Message reçu',
-  drafting: 'L’agent écrit',
+  drafting: 'Lyah écrit',
   awaiting_approval: 'À valider',
   sending: 'Envoi en cours',
   human: 'Un humain répond',
@@ -54,10 +57,13 @@ export const HANDS: readonly Hand[] = ['yours', 'agent', 'care', 'quiet'];
 
 export const HAND_TITLES: Readonly<Record<Hand, string>> = {
   yours: 'À toi',
-  agent: 'L’agent s’en occupe',
+  agent: 'Lyah s’en occupe',
   care: 'Mode soin',
   quiet: 'Rien à faire',
 };
+
+/** The hand the code took from Lyah and no person took yet (recette L02-13). */
+export const NOBODY_ANSWERS = 'Personne ne répond';
 
 /** Where a conversation stands for the person reading, in a word, and the pill that says it. */
 export interface Situation {
@@ -75,15 +81,23 @@ export interface Situation {
  * (PRO-03, CHAT-25).
  */
 export function situationOf(
-  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'>,
+  conversation: Pick<ConversationSummary, 'state' | 'lastInboundAt' | 'lastOutboundAt' | 'heldBy'> &
+    Partial<Pick<ConversationSummary, 'ageMuted' | 'ageState'>>,
   selfScope = false,
 ): Situation {
   const { state } = conversation;
   const pill = statusClass(state);
+  // Nobody writes to a fan whose age waits on a person (ADR 0178): never « Tu as la main » on his line (Design, 04/12).
+  // The owner and a manager have it to settle; a chatter has nothing to do but wait.
+  // In the reader's badge's words and tint (Design, 04/12); a doubt from an older server that only says it is muted.
+  const age = conversation.ageState ?? (conversation.ageMuted === true ? 'doubt' : null);
+  if (age !== null) return { hand: selfScope ? 'quiet' : 'yours', ...AGE_BADGES[age] };
   if (state === 'awaiting_approval') return { hand: 'yours', label: STATE_LABELS[state], pill };
   if (state === 'human') {
     if (conversation.heldBy === 'you') return { hand: 'yours', label: 'Tu as la main', pill };
-    const theirs = selfScope && conversation.heldBy === 'other';
+    // A handoff nobody took: no human answers him yet, never « Un humain répond » (recette L02-13).
+    if (conversation.heldBy === null) return { hand: 'yours', label: NOBODY_ANSWERS, pill };
+    const theirs = selfScope;
     return { hand: theirs ? 'quiet' : 'yours', label: STATE_LABELS[state], pill };
   }
   if (state === 'error') return { hand: 'yours', label: 'Pas parti', pill };
@@ -194,8 +208,8 @@ export function sharedMode(lines: readonly Line[]): ConversationMode | null {
 
 /** What the mode means for the person reading, in one sentence. */
 export const MODE_MEANINGS: Readonly<Record<ConversationMode, string>> = {
-  copilot: 'En copilote : chaque réponse de l’agent attend ton accord.',
-  auto: 'En automatique : l’agent répond seul.',
+  copilot: 'En copilote : chaque réponse de Lyah attend ton accord.',
+  auto: 'En automatique : Lyah répond seule.',
 };
 
 /** The emoji of a desire band that says something, before its word (D-03: a category is an emoji). */
@@ -236,6 +250,35 @@ export function searchLines<T extends { readonly conversation: ConversationSumma
   const wanted = folded(query);
   if (wanted === '') return lines;
   return lines.filter((l) => folded(l.conversation.fanDisplayName).includes(wanted));
+}
+
+/**
+ * The list narrowed to the fans behind a group of « À traiter » (recette 27/11, G14, PRO-10): a click on « IA de retour
+ * · 20 fans » shows these twenty, in the list's own order and search.
+ */
+export function onlyConversations<T extends { readonly conversation: ConversationSummary }>(
+  lines: readonly T[],
+  conversationIds: readonly string[],
+): readonly T[] {
+  const wanted = new Set(conversationIds);
+  return lines.filter((l) => wanted.has(l.conversation.id));
+}
+
+/**
+ * The outage said above « À traiter » (recette 27/11, A9, PARC-04): since when, in the zone given (hers, or the
+ * reader's when her creators do not share one), and who answers meanwhile.
+ */
+export function outageWords(outage: { readonly since: string | null }, timeZone: string): string {
+  return outage.since === null
+    ? 'Lyah indisponible, un humain répond.'
+    : `Lyah indisponible depuis ${clockAt(outage.since, timeZone)}, un humain répond.`;
+}
+
+/** The clock an outage is said at: her creators' zone when they share one, the reader's otherwise (A9). */
+export function outageZone(timezones: readonly string[]): string {
+  const zones = new Set(timezones);
+  const [only] = zones;
+  return zones.size === 1 && only !== undefined ? only : readerZone();
 }
 
 /** How « Toutes les conversations » is ordered: the most recent first unless the reader asks for the hottest. */
@@ -284,24 +327,39 @@ export function storeListOrder(order: ListOrder): void {
 /** `/suivi?conversation=<id>`: the conversation the reader opens (the link of a Telegram alert, a line of the list). */
 export interface TrackingSearch {
   readonly conversation?: string;
+  /** The conversation open beside « À répondre » (owner, active manager), with `creatrice` (L07-11). */
+  readonly fan?: string;
   /**
    * The creator the conversation belongs to, when the link knows it (the Dashboard's fan reader): Suivi opens it
    * even outside her 200 latest conversations and her « À traiter ».
    */
   readonly creatrice?: string;
+  /**
+   * The instant of the message that raised a doubt on his age (ADR 0178, scene 6): the reader opens on it, circled,
+   * with the messages around. Kept only with its creator, since the context is read under her.
+   */
+  readonly alerte?: string;
 }
 
 const isId = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f-]{36}$/iu.test(value);
+
+const isInstant = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/u.test(value) &&
+  !Number.isNaN(Date.parse(value));
 
 /**
  * Anything else in the address is ignored: a broken link opens the list, never an error.
  * A creator alone opens nothing.
  */
 export function parseTrackingSearch(search: Record<string, unknown>): TrackingSearch {
-  const { conversation, creatrice } = search;
-  if (!isId(conversation)) return {};
-  return isId(creatrice) ? { conversation, creatrice } : { conversation };
+  const { conversation, creatrice, alerte, fan } = search;
+  // « À répondre » keeps the line it opened in its address (recette 04/12, L07-11): the reload, « Précédent » and a link
+  // sent to someone find it again. Its conversation and her creator, both needed to read it.
+  if (!isId(conversation)) return isId(fan) && isId(creatrice) ? { fan, creatrice } : {};
+  if (!isId(creatrice)) return { conversation };
+  return isInstant(alerte) ? { conversation, creatrice, alerte } : { conversation, creatrice };
 }
 
 /** The most bubbles of a draft, and the longest bubble: what the server accepts (`ApproveDraftBodySchema`). */

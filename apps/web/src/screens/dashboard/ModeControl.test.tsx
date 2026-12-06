@@ -103,7 +103,7 @@ describe('ModeControl', () => {
     expect(onChange).not.toHaveBeenCalled();
 
     fireEvent.click(option('Arrêt'));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith('stop');
   });
 
@@ -112,7 +112,7 @@ describe('ModeControl', () => {
     try {
       const { onChange, option } = setup('copilot', CLOSED);
       fireEvent.click(option('Arrêt'));
-      const confirm = screen.getByRole('button', { name: 'Arrêter l’agent' });
+      const confirm = screen.getByRole('button', { name: 'Arrêter Lyah' });
       fireEvent.click(confirm);
       const scrim = document.querySelector('.db-scrim');
       // Closed, but the veil is still there to take the second click of a double click.
@@ -133,7 +133,7 @@ describe('ModeControl', () => {
     const { option } = setup('copilot', CLOSED);
     fireEvent.click(option('Arrêt'));
     const cancel = screen.getByRole('button', { name: 'Annuler' });
-    const confirm = screen.getByRole('button', { name: 'Arrêter l’agent' });
+    const confirm = screen.getByRole('button', { name: 'Arrêter Lyah' });
     confirm.focus();
     fireEvent.keyDown(confirm, { key: 'Tab' });
     expect(document.activeElement).toBe(cancel);
@@ -148,7 +148,7 @@ describe('ModeControl', () => {
     expect(document.activeElement).toBe(option('Copilote'));
 
     fireEvent.click(option('Arrêt'));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
     // The parent has not re-rendered with the new mode yet: the focus already aims at Arrêt.
     expect(document.activeElement).toBe(option('Arrêt'));
   });

@@ -1,5 +1,13 @@
 # 0079. La fiche persona reprend la fiche Desirali, onglet par onglet et question par question
 
+<!-- bandeau-rangement-2026-11-27 -->
+> **Changée en partie depuis.** Le texte ci-dessous est d’origine et reste valable, sauf pour les passages qu’une décision plus récente remplace. Ce qu’elle dit remplacer, avec ses propres mots :
+>
+> - [0090 · Une demande sur mesure passe à un chatteur qui prend la commande ; une objection de prix reçoit une réplique de la banque de l'agence](0090-custom-order-handoff-and-objection-replies.md) : Amende : l'ADR 0079 § 4 et § 6 (deux questions de plus dans la section « Conversation », une partie de plus dans « Réglages de l'agent »).
+>
+> Toutes les décisions du même sujet : [`docs/regles/agent.md`](../regles/agent.md).
+<!-- /bandeau-rangement-2026-11-27 -->
+
 Statut : accepted (Charles, 06/11/2026 20h13, « ok 0079 », fil Agent)
 Date : 2026-11-06
 Précise : l'ADR 0010 (la persona est une donnée versionnée, hors dépôt pour les vraies créatrices).
@@ -8,7 +16,7 @@ Remplace : les blocs P5-01 de la fiche (`lifestyle`, `tastes`, `intimate`, `writ
 
 ## Contexte
 
-La fiche persona d'Impera suit l'onglet créatrice d'OnlyChat, plus les blocs P5-01 ajoutés en octobre. Le 06/11, le fil persona a rempli la fiche de Messa au format de Desirali : 7 sections et 60 questions. Comparée à notre schéma, elle donne 15 champs qui entrent sans perte, 28 abîmés et 17 sans place. Les captures de Charles du 06/11 (21h11) lèvent les deux doutes : la question « Pratiques / Kinks » existe dans Intimité, et ce que Charles appelle « Sujets à éviter » est le champ « Zones interdites », seul dans son panneau en bas de la fiche. La fiche compte 59 questions.
+La fiche persona d'Impera suit l'onglet créatrice d'OnlyChat, plus les blocs P5-01 ajoutés en octobre. Le 06/11, le fil persona a rempli la fiche de la créatrice au format de Desirali : 7 sections et 60 questions. Comparée à notre schéma, elle donne 15 champs qui entrent sans perte, 28 abîmés et 17 sans place. Les captures de Charles du 06/11 (21h11) lèvent les deux doutes : la question « Pratiques / Kinks » existe dans Intimité, et ce que Charles appelle « Sujets à éviter » est le champ « Zones interdites », seul dans son panneau en bas de la fiche. La fiche compte 59 questions.
 
 Charles a d'abord répondu « ok persona v2 » à la proposition d'agrandir notre schéma. Puis il a précisé (06/11, 20h01, fil persona) : « faire exactement pareil […] d'enlever ce qu'on avait fait nous et […] de copier mot pour mot onglet par onglet leur fiche persona ».
 
@@ -61,7 +69,7 @@ La structure exacte, sans contenu, est relevée dans `/mnt/project-files/persona
 5. **Les versions existantes.** Une version enregistrée ne change jamais : son contenu et son empreinte restent tels quels. Le code lit les deux formats, `meta.schema` 1 et 2.
    - **Ouvrir une version au format 1.** L'écran la convertit en brouillon au format 2 selon la table de correspondance. Ce qui n'a pas de question tombe dans la plus proche, et rien ne se perd en silence : le brouillon dit ce qu'il a déplacé.
    - **Enregistrer.** Cela crée une version au format 2, qui s'active comme aujourd'hui : le propriétaire, avec son mot de passe et son code.
-   - **Exemples du dépôt.** Les fichiers d'exemple (`personas/demo`, `personas/messalina` avec ses `<à remplir>`) et les évals passent au format 2.
+   - **Exemples du dépôt.** Les fichiers d'exemple (`personas/demo`, `personas/placeholder` avec ses `<à remplir>`) et les évals passent au format 2.
    - **Aucune donnée** n'est réécrite en base.
 
 6. **Ce qui suit la fiche.**

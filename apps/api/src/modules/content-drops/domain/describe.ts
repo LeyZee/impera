@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import {
+  bridgeName,
   DROP_CATEGORY_LABELS,
   MEDIA_VOCABULARY_VERSION,
   scriptSegmentCodes,
@@ -55,7 +56,7 @@ function stepCardOf(
   if (segment.kind === 'bridge')
     return {
       number: stageNumbers.get(segment.from) ?? 0,
-      name: `Pont vers l’étape ${String(stageNumbers.get(segment.to) ?? '?')}`,
+      name: bridgeName(segments, segment.to),
       lines: [segment.teaser],
     };
   const series = segment.variants.find((one) => one.letter === variant);
@@ -228,6 +229,22 @@ function shownBefore(a: ReviewedRow, b: ReviewedRow): boolean {
 }
 
 export type ValidationRefusal = 'not_shown' | 'alone';
+
+/**
+ * Whether a description waits for the agency (Sécurité on #995): a reason the code held it for a human (ADR 0083 § 3
+ * to 5) or a flag of the vision. She reads it, she never lifts it; a content that cannot be read waits too.
+ */
+export function awaitsAgency(row: {
+  readonly reviewReasons: readonly string[];
+  readonly content: unknown;
+}): boolean {
+  if (row.reviewReasons.length > 0) return true;
+  const flags =
+    typeof row.content === 'object' && row.content !== null && 'flags' in row.content
+      ? row.content.flags
+      : null;
+  return !Array.isArray(flags) || flags.length > 0;
+}
 
 /**
  * Whether these rows can be validated together: each the one its media is shown with now (a newer row came, the

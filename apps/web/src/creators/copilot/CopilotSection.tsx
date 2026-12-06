@@ -60,8 +60,8 @@ const SWITCHES: readonly {
   {
     name: 'drafts',
     icon: 'tracking',
-    title: 'Brouillons de l’IA',
-    does: 'L’IA prépare chaque réponse\u00a0; le chatteur la relit, la retouche et l’envoie lui-même dans Reveal.',
+    title: 'Brouillons de Lyah',
+    does: 'Lyah prépare chaque réponse\u00a0; le chatteur la relit, la retouche et l’envoie lui-même dans Reveal.',
     on: 'Allumés',
     off: 'Éteints',
   },
@@ -73,13 +73,13 @@ function headline(
   name: string,
 ): { readonly text: string; readonly tone: 'on' | 'off' } {
   if (switches.drafts && switches.fanCard)
-    return { text: `Les chatteurs de ${name} ont la fiche du fan et les brouillons de l’IA.`, tone: 'on' };
+    return { text: `Les chatteurs de ${name} ont la fiche du fan et les brouillons de Lyah.`, tone: 'on' };
   if (switches.drafts)
     return { text: `Les chatteurs de ${name} ont les brouillons, sans la fiche du fan.`, tone: 'on' };
   return {
     text: switches.fanCard
-      ? `Brouillons éteints\u00a0: les chatteurs de ${name} écrivent seuls, avec la fiche du fan.`
-      : `Copilote éteint\u00a0: les chatteurs de ${name} n’ont ni fiche ni brouillon dans l’extension.`,
+      ? `Pas de brouillon dans l’extension\u00a0: les chatteurs de ${name} y ont la fiche du fan, les brouillons de Lyah restent dans Suivi.`
+      : `Rien dans l’extension\u00a0: les chatteurs de ${name} n’y ont ni fiche ni brouillon.`,
     tone: 'off',
   };
 }

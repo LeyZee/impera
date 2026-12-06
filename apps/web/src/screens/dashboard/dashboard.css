@@ -613,6 +613,10 @@
 .db-notice--quiet {
   color: var(--nv-ink-muted);
 }
+/* A note on its own line under a section, not beside a bar's controls: it reads from the start. */
+.db-notice--note {
+  text-align: start;
+}
 .db-pending {
   margin: 0;
   padding: var(--nv-plate-pad);
@@ -952,4 +956,49 @@ div.db-fan {
 .nv-tip.db-tip--compact {
   min-width: 0;
   padding: 8px 10px;
+}
+/* « Elle n'a pas encore répondu » (INS-05): the number first, then her card of « À décider ». */
+.db-decisions {
+  display: grid;
+  gap: var(--nv-space-3);
+  /* The measure of her own card (Design, 26/11): two answers never stretch across a wide screen. */
+  max-inline-size: 640px;
+}
+.db-decisions__head {
+  display: grid;
+  gap: 2px;
+}
+.db-decisions__head h2 {
+  margin: 0;
+}
+.db-decisions__sub {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+
+/* The read of Reveal (27/11/2026): calm, the orb's ring plays once at each read, nothing in between. */
+.db-orb-beat {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--_c);
+  opacity: 0;
+  pointer-events: none;
+  animation: db-orb-beat 1.4s var(--nv-ease-out) 1;
+}
+@keyframes db-orb-beat {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .db-orb-beat {
+    animation: none;
+  }
 }

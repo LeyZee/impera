@@ -276,6 +276,15 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     const firstTold = await told();
     expect(firstTold.map((one) => one.platform_sale_id)).toEqual(first.map((one) => one.platform_sale_id));
     for (const one of firstTold) expect(one.key).toBe(`notifications.creator_sale:${one.line_id}`);
+    // Pay's open periods are computed again soon after, one waiting run for the page (recette 04/12, L03-21). Each page
+    // replaces it and pushes it back: under a stream that never stops it may never run, and the hourly
+    // `payroll.recalculate_open` stays the net (relecture Sécurité, 04/12).
+    const recalculations = await test.admin.db.execute(sql`
+      select j.key
+        from graphile_worker._private_jobs j
+        join graphile_worker._private_tasks t on t.id = j.task_id
+       where t.identifier = 'payroll.recalculate_open'`);
+    expect(recalculations.rows).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
     // A step he bought or a tip wakes his conversation, by his member id, once per line (ADR 0156 § 2).
     const firstWoken = await woken();
     expect(firstWoken.map((one) => one.platform_sale_id)).toEqual(first.map((one) => one.platform_sale_id));
@@ -495,14 +504,20 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     // Hers alone: neither the chatter, nor the owner, nor the other creator; the late sale and the refund told nothing.
     expect(new Set(rows.map((row) => row.user_id))).toEqual(new Set([creatorUser]));
     expect(
-      rows.map(({ object_key, decision, title, url }) => ({ object_key, decision, title, url })),
+      rows.map(({ object_key, decision, title, url }) => ({
+        object_key,
+        decision,
+        // Her part in the title: what her list keeps (recette 27/11, G4).
+        title: /^Nouvelle vente · .+ pour toi$/u.test(title) ? 'Nouvelle vente · sa part' : title,
+        url,
+      })),
     ).toEqual(
       [...jobs]
         .sort((a, b) => (a.line_id < b.line_id ? -1 : 1))
         .map((job) => ({
           object_key: job.line_id,
           decision: job.platform_sale_id === 'sale_unlinked' ? 'grouped' : 'rang',
-          title: 'Nouvelle vente',
+          title: 'Nouvelle vente · sa part',
           url: '/ventes',
         })),
     );
@@ -574,5 +589,42 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     for (const refused of [owner, team.cookie]) {
       expect((await earnings('period=month', refused)).statusCode).toBe(403);
     }
+  });
+
+  it('asks pay to recompute its open periods when a sale or a refund is read, once a burst, never for a replay (L08-E02)', async () => {
+    /** The `payroll.recalculate_open` waiting for read sales: one at most, by its key. */
+    const asked = async () => {
+      const result = await test.admin.db.execute(sql`
+        select j.key
+          from graphile_worker._private_jobs j
+          join graphile_worker._private_tasks t on t.id = j.task_id
+         where t.identifier = 'payroll.recalculate_open'`);
+      return z.array(z.object({ key: z.string().nullable() })).parse(result.rows);
+    };
+    const forget = () =>
+      test.admin.db.execute(sql`
+        delete from graphile_worker._private_jobs
+         where key = 'payroll.recalculate_open:sales'`);
+    await forget();
+
+    const at = new Date(Date.now() - 30_000).toISOString();
+    crm.sell({ id: 'sale_pay_one', createdAt: at });
+    crm.sell({ id: 'sale_pay_two', createdAt: at, type: 'tip' });
+    await read();
+    expect(await asked()).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
+
+    // Nothing new read: nothing asked.
+    await forget();
+    await test.admin.db
+      .update(schema.salesFeedCursors)
+      .set({ position: null })
+      .where(eq(schema.salesFeedCursors.platform, 'reveal'));
+    await read();
+    expect(await asked()).toEqual([]);
+
+    // A refund read asks again, once.
+    crm.refund('sale_pay_one', new Date().toISOString());
+    await read();
+    expect(await asked()).toEqual([{ key: 'payroll.recalculate_open:sales' }]);
   });
 });

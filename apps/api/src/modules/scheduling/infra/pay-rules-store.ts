@@ -6,6 +6,7 @@ import {
   nextPayPeriod,
   PayPeriodSchema,
   payPeriodOfDay,
+  payRulesFor,
   PlatformAccountIdSchema,
   type PayPeriod,
   type PlatformAccountId,
@@ -15,6 +16,7 @@ import {
   enterCreator,
   eq,
   lockPayrollClose,
+  onCreatorList,
   schema,
   SNAPSHOT_READ,
   withMember,
@@ -30,6 +32,7 @@ import {
   PayRulesPeriodConflict,
   PlatformAccountNotFound,
 } from '../domain/errors';
+import { OBSERVED_VAT_DAYS, observedVatBps } from '../domain/observed-vat';
 import {
   assertRulesStart,
   assertSourceSwitchable,
@@ -38,9 +41,11 @@ import {
   type SwitchFacts,
 } from '../domain/pay-rules';
 import type { PayRulesStore, StoredAccount, StoredPayRules } from '../domain/ports';
-import { calendarDayIn } from '../domain/time';
+import { DEFAULT_SCHEDULING_SETTINGS } from '../domain/shifts';
+import { addDays, calendarDayIn } from '../domain/time';
 
-import type { EnqueuePayRecalculation } from './pay-reads';
+import type { SalesTotalsRead } from './agency-share-check';
+import { platformVatRead, type EnqueuePayRecalculation } from './pay-reads';
 import { agencyTimeZone, audit, creatorOfUnscoped, pgErrorOf, StoredAccountSchema } from './rows';
 
 const { accountPayRules, platformAccounts } = schema;
@@ -94,9 +99,17 @@ export type SwitchFactsRead = (
  */
 export type PeriodClosedFrom = (tx: Transaction, period: PayPeriod) => Promise<boolean>;
 
+/** The owner's sample of the read VAT (L01-16), `null` while not set: every team scope reads the settings. */
+async function vatMinSalesIn(tx: Transaction): Promise<number | null> {
+  const [row] = await tx
+    .select({ minSales: schema.schedulingSettings.vatMinSales })
+    .from(schema.schedulingSettings);
+  return row?.minSales ?? null;
+}
+
 /**
  * The accounts' pay rules through `withTenantMember` in the account's creator (EQ-03): `team_read` lets the owner and
- * an active manager read them, `owner_insert` lets the owner alone add them, and the table refuses any change or
+ * an active manager read them (a manager, those of his own creators' accounts), `owner_insert` lets the owner alone add them, and the table refuses any change or
  * deletion. The period running now is read in the agency's zone, in the same transaction. Rules that start with a
  * period that has begun (an account's first, or the checked fortnight of ADR 0084) have pay compute each period they
  * touch again, up to the current one, once they are committed.
@@ -108,9 +121,11 @@ export function createDrizzlePayRulesStore(
     readonly switchFactsOf: SwitchFactsRead;
     readonly periodClosedFrom: PeriodClosedFrom;
     readonly enqueuePayRecalculation: EnqueuePayRecalculation;
+    /** The register's totals (the `connectors` module's), for the VAT the platform reads (recette PARC-10). */
+    readonly salesTotalsOf: SalesTotalsRead;
   },
 ): PayRulesStore {
-  const { switchFactsOf, periodClosedFrom, enqueuePayRecalculation } = reads;
+  const { switchFactsOf, periodClosedFrom, enqueuePayRecalculation, salesTotalsOf } = reads;
 
   /** The fortnight the owner may switch an account from although it began (ADR 0084), as the list gives it. */
   const checkedPeriodFor = async (
@@ -124,7 +139,52 @@ export function createDrizzlePayRulesStore(
     return (await periodClosedFrom(tx, period)) ? null : period;
   };
 
+  /**
+   * How many sales the platform read on the account in `period`, in its rules' currency (L01-16): the sample of the VAT
+   * pay takes for it. The owner's alone, `null` without rules for the period.
+   */
+  const fortnightSalesOf = async (
+    tx: Transaction,
+    scope: string,
+    account: StoredAccount,
+    rules: readonly StoredPayRules[],
+    period: PayPeriod,
+  ): Promise<number | null> => {
+    const inForce = payRulesFor(rules, period);
+    if (scope !== 'owner' || inForce === null) return null;
+    return (await platformVatRead(tx, account.id, inForce.currency, period)).sales;
+  };
+
   return {
+    vatSample: (actor) => withMember(db, actor, async (tx) => ({ minSales: await vatMinSalesIn(tx) })),
+
+    saveVatSample: (actor, sample) =>
+      withMember(db, actor.userId, async (tx, scope) => {
+        if (scope !== 'owner')
+          throw new PayRulesForbidden('Seul le propriétaire règle le seuil de ventes de la TVA');
+        const values = { vatMinSales: sample.minSales, updatedBy: actor.userId, updatedAt: new Date() };
+        // A first save keeps the module's defaults for the rest of the settings, as `saveSettings` does.
+        await tx
+          .insert(schema.schedulingSettings)
+          .values({
+            id: 1,
+            timeZone: DEFAULT_SCHEDULING_SETTINGS.timeZone,
+            accessMarginMinutes: DEFAULT_SCHEDULING_SETTINGS.accessMarginMinutes,
+            slotStartMinute: 0,
+            slotLengthMinutes: 360,
+            ...values,
+          })
+          .onConflictDoUpdate({ target: schema.schedulingSettings.id, set: values });
+        await audit(
+          tx,
+          actor,
+          'scheduling_settings.vat_sample',
+          { kind: 'scheduling_settings', id: '1' },
+          { ...sample },
+        );
+        return sample;
+      }),
+
     list: (actor, creatorIds, now) =>
       withMember(
         db,
@@ -136,12 +196,20 @@ export function createDrizzlePayRulesStore(
             );
           }
           const currentPeriod = await currentPeriodIn(tx, now);
+          // The last 30 days in the agency's zone, for the VAT the platform reads (recette PARC-10): the owner's alone.
+          const today = calendarDayIn(now, await agencyTimeZone(tx));
+          const since = addDays(today, -(OBSERVED_VAT_DAYS - 1));
           const accounts: {
             account: StoredAccount;
             rules: StoredPayRules[];
             checkedPeriod: PayPeriod | null;
+            observedVatBps: number | null;
+            fortnightSales: number | null;
           }[] = [];
           for (const creatorId of creatorIds) {
+            // An active manager reads the accounts of the creators of his own list only (avenant du 04/12/2026 à
+            // l'ADR 0023): another creator's are left out, as if she had none.
+            if (scope === 'agency' && !(await onCreatorList(tx, actor, creatorId))) continue;
             await enterCreator(tx, creatorId, creatorIds);
             const rows = await tx
               .select({
@@ -152,6 +220,10 @@ export function createDrizzlePayRulesStore(
               })
               .from(platformAccounts);
             const rules = (await tx.select(payRulesColumns).from(accountPayRules)).map(toPayRules);
+            const totals =
+              scope === 'owner' && rows.length > 0
+                ? (await salesTotalsOf(tx, { creatorId, from: since, to: today })).rows
+                : [];
             for (const row of rows) {
               const account = StoredAccountSchema.parse(row);
               const own = rules.filter((one) => one.platformAccountId === account.id).toSorted(newestFirst);
@@ -160,10 +232,12 @@ export function createDrizzlePayRulesStore(
                 rules: own,
                 // The owner alone sets rules: a manager is never offered a fortnight to switch from.
                 checkedPeriod: scope === 'owner' ? await checkedPeriodFor(tx, account, own) : null,
+                observedVatBps: observedVatBps(totals, account.id),
+                fortnightSales: await fortnightSalesOf(tx, scope, account, own, currentPeriod),
               });
             }
           }
-          return { currentPeriod, accounts };
+          return { currentPeriod, accounts, vatMinSales: await vatMinSalesIn(tx) };
         },
         SNAPSHOT_READ,
       ),

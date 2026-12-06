@@ -28,7 +28,9 @@ export type NavIconName =
   | 'compass'
   | 'clapper'
   | 'traffic'
-  | 'heart';
+  | 'publish'
+  | 'heart'
+  | 'help';
 
 const PEOPLE = (
   <>
@@ -48,6 +50,15 @@ const PEOPLE = (
 );
 
 const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
+  // Publications: a megaphone, what is announced to the world (maquette du 03/12); its two waves go out.
+  publish: (
+    <>
+      <path d="M3.5 10v4a1.5 1.5 0 0 0 1.5 1.5h2L14 20V4L7 8.5H5A1.5 1.5 0 0 0 3.5 10z" />
+      <path d="M7.5 15.5 9 21" />
+      <path className="nav-wave-a" d="M17.5 9.2a4 4 0 0 1 0 5.6" />
+      <path className="nav-wave-b" d="M20 6.8a7.5 7.5 0 0 1 0 10.4" />
+    </>
+  ),
   // Trafic: a chain link, its two halves closing on each other (ADR 0134 § 9).
   traffic: (
     <>
@@ -188,6 +199,14 @@ const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
     <>
       <path d="M9.5 20.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5h3.5" />
       <path className="nav-out" d="M10 12h10.5M16.5 8l4 4-4 4" />
+    </>
+  ),
+  // The help (« Pas à pas » under a screen's title, Moi › Aide): a question in a ring, after Lucide's circle-help.
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.5-2.6 2.5" />
+      <path d="M12 16.6h.01" />
     </>
   ),
   // A page that leads nowhere (recette 11/11, CRE-35).

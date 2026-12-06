@@ -1,4 +1,5 @@
 import {
+  type AgentStatus,
   CALENDAR_MAX_DAYS,
   slotWindowsOf,
   type Calendar,
@@ -11,6 +12,7 @@ import {
 import { leftOf, phaseOf, unheldReader, type Unheld } from './model';
 import { addDays, clockAt, clockOf, mondayOf, zonedInstant } from './time';
 
+import { pillStatusLabel } from '@/agent/state';
 import { parsePlanningSearch, unheldLabel, type PlanningSearch } from '@/screens/team/model';
 
 /**
@@ -251,30 +253,34 @@ export function agentSlotLabel(
   cell: Pick<CalendarCell, 'from' | 'to'>,
   zone: string,
 ): string {
-  if (agent.full) return 'IA';
+  if (agent.full) return 'Lyah';
   return agent.from.getTime() > cell.from.getTime()
-    ? `IA dès ${clockAt(agent.from, zone)}`
-    : `IA jusqu’à ${clockAt(agent.to, zone)}`;
+    ? `Lyah dès ${clockAt(agent.from, zone)}`
+    : `Lyah jusqu’à ${clockAt(agent.to, zone)}`;
 }
 
 /**
  * The label on a creator's row (ADR 0048 § 2): « IA automatique · 9 h – 1 h », « IA copilote · jour et nuit »,
  * « IA automatique · selon les jours » when her slots differ from day to day, « IA à l’arrêt » under Arrêt.
  */
-export function agentRowLabel(agent: CalendarAgent): string {
-  if (agent.mode === 'stop') return 'IA à l’arrêt';
+export function agentRowLabel(agent: CalendarAgent, status?: AgentStatus | null): string {
+  if (agent.mode === 'stop') return 'Lyah à l’arrêt';
   const mode = MODE_WORD[agent.mode];
-  if (agent.reply.mode === 'always') return `IA ${mode} · jour et nuit`;
+  // What keeps her from writing comes before her hours (recette 04/12, L01-03): never « copilote · jour et nuit » for
+  // an agent waiting for her scripts, the bar's pill and this line say the same.
+  const held = pillStatusLabel(status);
+  if (held !== null) return `Lyah ${mode} · ${held}`;
+  if (agent.reply.mode === 'always') return `Lyah ${mode} · jour et nuit`;
   const on = agent.reply.slots.filter((slot) => slot.enabled);
   const ranges = new Set(on.map((slot) => `${String(slot.startMinute)}-${String(slot.endMinute)}`));
   const [only] = on;
-  if (ranges.size !== 1 || only === undefined) return `IA ${mode} · selon les jours`;
+  if (ranges.size !== 1 || only === undefined) return `Lyah ${mode} · selon les jours`;
   const days = on.length === 7 ? '' : ', certains jours';
   const hours =
     only.startMinute === only.endMinute
       ? 'toute la journée'
       : `${clockOf(only.startMinute)}\u00a0–\u00a0${clockOf(only.endMinute)}`;
-  return `IA ${mode} · ${hours}${days}`;
+  return `Lyah ${mode} · ${hours}${days}`;
 }
 
 /** The agent in a créneau, in words: « l’IA en automatique », « l’IA en copilote dès 9 h ». */
@@ -284,10 +290,10 @@ export function agentWords(
   zone: string,
 ): string {
   const mode = MODE_WORD[agent.mode];
-  if (agent.full) return `l’IA en ${mode}`;
+  if (agent.full) return `Lyah en ${mode}`;
   return agent.from.getTime() > cell.from.getTime()
-    ? `l’IA en ${mode} dès ${clockAt(agent.from, zone)}`
-    : `l’IA en ${mode} jusqu’à ${clockAt(agent.to, zone)}`;
+    ? `Lyah en ${mode} dès ${clockAt(agent.from, zone)}`
+    : `Lyah en ${mode} jusqu’à ${clockAt(agent.to, zone)}`;
 }
 
 /** The same, after what precedes it (« Kofi, 12 h – 18 h ; l’IA en automatique dès 14 h »), empty without him. */
@@ -426,7 +432,7 @@ export function cellWhoParts(
   now: Date,
   fill = false,
 ): WhoPart[] {
-  if (cell.aiAlone) return [{ text: 'l’IA seule', unheld: false }];
+  if (cell.aiAlone) return [{ text: 'Lyah seule', unheld: false }];
   const parts: WhoPart[] = [];
   const say = (text: string, unheld = false): void => {
     if (text !== '') parts.push({ text, unheld });
@@ -536,7 +542,7 @@ export function dayWords(
       : mine
         ? counted(shifts.size, 'ton shift', '# shifts, dont le tien')
         : counted(shifts.size, '1 shift', '# shifts'),
-    alone === 0 ? null : counted(alone, 'l’IA seule sur 1 créneau', 'l’IA seule sur # créneaux'),
+    alone === 0 ? null : counted(alone, 'Lyah seule sur 1 créneau', 'Lyah seule sur # créneaux'),
     free === 0
       ? null
       : fill

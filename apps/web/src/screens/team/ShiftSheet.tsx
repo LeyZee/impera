@@ -29,6 +29,7 @@ import '@/reports/reports.css';
 import { TimeField, useUnreadableTimes } from '@/scheduling/TimeField';
 import {
   cancelShift,
+  checkIn,
   endTemplate,
   updateShift,
   useRefreshPlanning,
@@ -38,6 +39,7 @@ import {
 import {
   accountLine,
   ERROR_MESSAGES,
+  lateCheckIn,
   phaseOf,
   templateLine,
   unheldReader,
@@ -109,6 +111,8 @@ export function ShiftSheet({
   const phase = phaseOf(shift, now);
   // His status when he is away, or her taken off his list: nobody holds the shift (recette EQP-03, EQU-01).
   const unheld = unheldReader(planning, now)(shift);
+  // Planned is not on post (recette MAN-02): under way without his « Je prends mon poste ».
+  const late = unheld === null ? lateCheckIn(shift, now) : null;
   // The reader's own shift: a manager who chats (EQP-02). The owner has no record, so never one.
   const mine = record !== null && record.userId === userId;
   const report = reports === null ? null : reportOf(reports, shift.id);
@@ -207,9 +211,11 @@ export function ShiftSheet({
       <div className="tm-dialog__body">
         <div className="sc-sheet__when">
           <span
-            className="sc-swatch"
+            className={late === null ? 'sc-swatch' : 'sc-swatch sc-swatch--late'}
             style={
-              shown?.color === undefined || shown.color === null ? undefined : { '--sc-color': shown.color }
+              late !== null || shown?.color === undefined || shown.color === null
+                ? undefined
+                : { '--sc-color': shown.color }
             }
             aria-hidden="true"
           />
@@ -222,10 +228,14 @@ export function ShiftSheet({
           </div>
           <span className={`nv-status sc-phase sc-phase--${phase}`}>
             <span
-              className={`nv-dot${phase === 'live' && unheld === null ? ' nv-tone--ok nv-dot--live' : ''}`}
+              className={`nv-dot${late !== null ? ' nv-tone--warn' : phase === 'live' && unheld === null ? ' nv-tone--ok nv-dot--live' : ''}`}
             />
-            {/* Under way with nobody holding it: nobody is « en poste » (EQP-03). */}
-            {phase === 'live' && unheld !== null ? 'En cours' : PHASE_LABELS[phase]}
+            {/* Under way with nobody holding it: nobody is « en poste » (EQP-03); nor a member who has not taken it. */}
+            {phase === 'live' && unheld !== null
+              ? 'En cours'
+              : late !== null
+                ? 'Pas encore en poste'
+                : PHASE_LABELS[phase]}
           </span>
         </div>
         {unheld === null || phase === 'past' ? null : (
@@ -240,6 +250,25 @@ export function ShiftSheet({
               : 'Choisis un autre membre, ou annule-le.'}
           </p>
         )}
+        {/* His own shift under way, not taken yet: a manager who chats takes his post here too (recette L08-A02). */}
+        {mine && late !== null ? (
+          <div className="sc-sheet__checkin">
+            <p className="tm-warn" role="status">
+              Tu n’as pas encore pris ton poste : l’agence te voit « pas là ».
+            </p>
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon nv-btn--sm"
+              disabled={busy}
+              aria-busy={busy}
+              onClick={() => {
+                void run(() => checkIn(shift.id));
+              }}
+            >
+              Je prends mon poste
+            </button>
+          </div>
+        ) : null}
         <ul className="sc-sheet__facts">
           {differs ? (
             <li>

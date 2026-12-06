@@ -2,6 +2,7 @@ import {
   CONNECTOR_LINK_FORBIDDEN,
   CreatorIdSchema,
   WatchSessionIdSchema,
+  type ConnectorAccounts,
   type CreatorId,
   type PlatformAccountId,
   type TrendReadingsBatch,
@@ -25,7 +26,13 @@ import {
   type SeenRequest,
 } from '../lib/reveal/sync';
 import { placeOf } from '../lib/tab';
-import { fetchMarkableCreators, sendCaptures, sendReadings } from '../lib/watch/api';
+import {
+  fetchLinkHolder,
+  fetchMarkableCreators,
+  linkCode,
+  sendCaptures,
+  sendReadings,
+} from '../lib/watch/api';
 import { captureMarked } from '../lib/watch/captures';
 import { forgetLink, linkState, markRevoked, readLink, saveLink } from '../lib/watch/link-store';
 import { postOfHref } from '../lib/watch/pages';
@@ -86,6 +93,16 @@ const POST_LINKS = [
 const BADGE = { watching: '#3b3048', amber: '#ffa340', amberInk: '#1d1612' } as const;
 
 export default defineBackground(() => {
+  // A second wall around the link code and the CRM address in `storage.local`, which Chrome opens to content scripts by
+  // default « but this behavior can be changed by calling storage.local.setAccessLevel() »:
+  // https://developer.chrome.com/docs/extensions/reference/api/storage#property-local
+  // Set at every start of the service worker (idempotent). The real wall stays the one tested: the extension's only
+  // content script never touches storage (`build.test.ts`). A browser that refuses the call keeps that one, and says so.
+  void browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch((err: unknown) => {
+    // eslint-disable-next-line no-console -- the service worker's own console, the only place this can be seen
+    console.warn('storage.local.setAccessLevel refused: content scripts keep their default access', err);
+  });
+
   /* ---- State, one change at a time ---- */
 
   let queue: Promise<unknown> = Promise.resolve();
@@ -250,8 +267,10 @@ export default defineBackground(() => {
     await withState((current) => [mark(current, tabId, marked, creatorId), null]);
     // The reading goes first, marked: the captures are taken only for a post the server holds as marked.
     const sent = await flush();
-    if (sent !== 'sent' || onScreen?.post.code !== marked.code)
-      return sent === 'revoked' ? 'failed' : 'marked';
+    // A CRM that did not answer keeps the reading for the next send, and no capture is taken: said as such (L11-05).
+    if (sent === 'revoked') return 'failed';
+    if (sent === 'kept') return 'queued';
+    if (onScreen?.post.code !== marked.code) return 'marked';
     void describe(tabId, watch.session, onScreen);
     return 'marked';
   }
@@ -345,11 +364,15 @@ export default defineBackground(() => {
    * read for that creator. Null before the first « Sync », or when the CRM does not answer.
    */
   async function crmModel(accountId: PlatformAccountId): Promise<string | null> {
+    return (await crmAccounts()).find((account) => account.id === accountId)?.modelId ?? null;
+  }
+
+  /** The CRM's Reveal accounts with their models; none when it does not answer. */
+  async function crmAccounts(): Promise<ConnectorAccounts['accounts']> {
     const token = await readLink();
-    if (token === null) return null;
+    if (token === null) return [];
     const answer = await fetchSyncableAccounts(await crmOrigin(), token).catch(() => null);
-    if (answer?.kind !== 'ok') return null;
-    return answer.value.accounts.find((account) => account.id === accountId)?.modelId ?? null;
+    return answer?.kind === 'ok' ? answer.value.accounts : [];
   }
 
   async function revealAccounts(): Promise<RevealAccounts> {
@@ -377,7 +400,8 @@ export default defineBackground(() => {
         return { state: 'revoked', accounts: [] };
       case 'refused':
         return {
-          state: answer.code === CONNECTOR_LINK_FORBIDDEN ? 'not-owner' : 'unreachable',
+          // The CRM answered: never said to be out of reach (recette du 04/12, L11-12).
+          state: answer.code === CONNECTOR_LINK_FORBIDDEN ? 'not-owner' : 'refused',
           accounts: [],
         };
       case 'busy':
@@ -533,14 +557,17 @@ export default defineBackground(() => {
       case 'popup/link': {
         const trimmed = message.token.trim();
         if (!/^[A-Za-z0-9_-]{43}$/u.test(trimmed)) return { state: 'malformed' } satisfies LinkSaved;
-        const answer = await fetchMarkableCreators(await crmOrigin(), trimmed);
-        if (answer.kind === 'revoked' || answer.kind === 'refused')
-          return { state: 'refused' } satisfies LinkSaved;
-        if (answer.kind === 'busy' || answer.kind === 'unreachable')
-          return { state: answer.kind } satisfies LinkSaved;
-        await saveLink(trimmed);
-        await rebuildMenu(answer.value.items);
-        return { state: 'linked' } satisfies LinkSaved;
+        const origin = await crmOrigin();
+        const state = await linkCode(trimmed, {
+          check: (token) => fetchLinkHolder(origin, token),
+          save: saveLink,
+          // The watch's menu, for a holder of the watch only; an answer missing now is asked again with the popup.
+          watch: async (token) => {
+            const creators = await fetchMarkableCreators(origin, token);
+            if (creators.kind === 'ok') await rebuildMenu(creators.value.items);
+          },
+        });
+        return { state } satisfies LinkSaved;
       }
       case 'popup/unlink':
         await forgetLink();
@@ -565,6 +592,15 @@ export default defineBackground(() => {
               }),
             expectedModel: async (accountId) =>
               (await crmModel(accountId)) ?? (await revealModels())[accountId] ?? null,
+            accountOfModel: async (modelId, except) => {
+              const remembered = await revealModels();
+              const accounts = await crmAccounts();
+              const other = accounts.find(
+                (account) =>
+                  account.id !== except && (account.modelId ?? remembered[account.id] ?? null) === modelId,
+              );
+              return other?.id ?? null;
+            },
           },
           held,
           message.accountId,

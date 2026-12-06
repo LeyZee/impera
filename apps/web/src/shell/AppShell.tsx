@@ -1,6 +1,6 @@
 import type { Me } from '@impera/contracts';
-import { playLiquid, playOnce } from '@impera/design-system';
-import { Link, Outlet, useRouter, useRouterState } from '@tanstack/react-router';
+import { playOnce } from '@impera/design-system';
+import { Link, Outlet, useLinkProps, useRouter, useRouterState } from '@tanstack/react-router';
 import {
   Fragment,
   useEffect,
@@ -15,16 +15,21 @@ import { createPortal } from 'react-dom';
 
 import { AgentPill } from './AgentPill';
 import { AppearanceChoice } from './AppearanceChoice';
+import { Avatar, type AvatarKind } from './Avatar';
 import { CreatorScope, scopesCreators } from './CreatorScope';
 import { MediaBlurToggle } from './MediaBlurToggle';
 import { NavIcon } from './NavIcon';
+import { NotificationBell } from './NotificationBell';
 import { RailCount } from './RailCount';
+import { RevealCutMark } from './RevealCutMark';
 import { keepTabInside } from './focus';
+import { SectionTitleProvider } from './layout';
 import { seesHerMedia } from './media-blur';
 import {
   documentTitle,
   FAMILY_LABELS,
   offRailSectionOf,
+  railLabel,
   railOf,
   sectionOf,
   securityPathOf,
@@ -34,20 +39,35 @@ import {
 
 import { useCreatorScope } from '@/agent/scope';
 import { creatorsSearch, sheetsFor, useRememberedSheet, type CreatorSheet } from '@/creators/search';
-import { initialOf } from '@/lib/utils';
+import { GotoLauncher, hasGoto } from '@/goto/GotoPalette';
+import { GuidesBesideProvider } from '@/help/beside';
 import { InstallNudge } from '@/pwa/InstallNudge';
 import { useFollowDeviceZone } from '@/pwa/device-zone';
 import { useOnline } from '@/pwa/online';
 import { HoldProvider } from '@/reports/Hold';
 import { ReopenProvider } from '@/reports/reopen';
 import { RewardOwedNotice } from '@/rewards/RewardOwedNotice';
+import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
+import { showsTheMascotSwitch } from '@/shell/mascot/where';
+import { ViewAsBanner } from '@/view-as/ViewAsBanner';
+import { READ_ONLY_EVENT } from '@/view-as/read-only';
 
-/** What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. */
+/**
+ * What the account is, under its name: a manager on leave has the chatter's rail, and stays a manager. An agency
+ * account without a team record is none of the four roles (Charles, 04/12/2026): it says what it lacks.
+ */
 function roleLabel(user: Me): string {
   if (user.role === 'owner') return 'Propriétaire';
   if (user.role === 'creator') return 'Créatrice';
-  if (user.team === null) return 'Opérateur';
+  if (user.team === null) return 'Sans fiche d’équipe';
   return user.team.role === 'manager' ? 'Manager' : 'Chatteur';
+}
+
+/** The avatar of the signed-in account: the owner and a manager wear the manager's laurels, a chatter his quill. */
+function avatarKindOf(user: Me): AvatarKind {
+  if (user.role === 'creator') return 'creator';
+  if (user.role === 'owner') return 'manager';
+  return user.team?.role === 'manager' ? 'manager' : 'chatter';
 }
 
 const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+$/u, '') : path);
@@ -56,12 +76,19 @@ const trimSlash = (path: string): string => (path.length > 1 ? path.replace(/\/+
 export interface Account {
   readonly name: string;
   readonly role: string;
+  /** The face of the account in its menu: a creator's medallion, or the team's square with its trade. */
+  readonly avatar: AvatarKind;
   /** Its sessions and backup codes (SEC-04): the same entry of the account's menu for every role. */
   readonly security: string;
   /** The extension's guide (ADR 0067), for the team: a creator has no use for it. */
   readonly extension: boolean;
   /** « Flou des médias » (SC-04 lot c4), for those who see her media: the owner and an active manager. */
   readonly media: boolean;
+  /**
+   * « Visage de Lyah » in the account's menu, for the rails that show the agent's pill and have no Moi to hold it (the
+   * owner, the operator). Not in « Plus »: the phone's bar has no pill.
+   */
+  readonly agent: boolean;
 }
 
 export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
@@ -74,11 +101,13 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     () => ({
       name: user.name,
       role: roleLabel(user),
+      avatar: avatarKindOf(user),
       security: securityPathOf(user),
       extension: user.role !== 'creator',
       media: seesHerMedia(user),
+      agent: showsTheMascotSwitch(rail, 'menu'),
     }),
-    [user],
+    [user, rail],
   );
   // The address on screen: while the next one loads, the screen, its tab and its title are still the last one's.
   const pathname = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname });
@@ -96,14 +125,23 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   });
   const current = notFound ? null : sectionOf(pathname);
   // Notifications and the guides light Moi, which leads to them, in the rail and the phone's bar (CHA-26, CRE-28).
-  const lit = notFound ? null : (current ?? offRailSectionOf(pathname, rail));
+  // On a computer the notifications have their bell in the menu, lit on their page (L07-15).
+  const lit = notFound
+    ? null
+    : (current ??
+      (trimSlash(pathname) === '/notifications' ? '/notifications' : offRailSectionOf(pathname, rail)));
   const main = useRef<HTMLElement>(null);
   const shown = useRef(current);
 
-  // The tab's title names the screen and its section, so that several open tabs read apart (NAV-12).
-  useEffect(() => {
-    document.title = documentTitle(pathname, current);
-  }, [pathname, current, rail.kind]);
+  // The tab's title names the screen and its section, so that several open tabs read apart (NAV-12). Laid before the
+  // screen's own effects: a screen that knows more (a creator's sheet, NAV-06) says it after, and is not overwritten.
+  useLayoutEffect(() => {
+    document.title = documentTitle(
+      pathname,
+      current,
+      current === null ? undefined : railLabel(rail, current),
+    );
+  }, [pathname, current, rail]);
 
   // Another section chosen: the keyboard starts on its title, not back at the top of the rail (NAV-20).
   useEffect(() => {
@@ -127,6 +165,23 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     setSaid({ text: notice, at: Date.now() });
     router.history.replace(arrived.href, { ...arrived.state, notice: undefined });
   }, [notice, router]);
+  // In a view (EQ-19), a gesture that would change something is not sent: said once here, whatever the screen.
+  const seenName = user.viewAs === null ? null : user.name;
+  useEffect(() => {
+    if (seenName === null) return undefined;
+    const say = (): void => {
+      // Only for a gesture of the reader: what a screen sends on its own while opening stays silent.
+      if (!navigator.userActivation.isActive) return;
+      setSaid({
+        text: `Lecture seule : rien ne change pendant que tu regardes l’écran de ${seenName}.`,
+        at: Date.now(),
+      });
+    };
+    window.addEventListener(READ_ONLY_EVENT, say);
+    return () => {
+      window.removeEventListener(READ_ONLY_EVENT, say);
+    };
+  }, [seenName]);
   useEffect(() => {
     if (said === null) return undefined;
     const timer = setTimeout(() => {
@@ -140,6 +195,12 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
   // No network (CREA-04): a pill above the tab bar, out of the page's way, on every screen but her agenda, which says
   // it in its own words with the ticks that wait (CREA-24). Hers takes her to it: it is what stays readable.
   const online = useOnline();
+  // « Aller à… » (L07-19): the owner's and an active manager's, never inside a view.
+  const goto = hasGoto(user, rail.kind);
+  const pages = useMemo(
+    () => [...rail.items, ...(rail.settings === null ? [] : [rail.settings])],
+    [rail.items, rail.settings],
+  );
   const offline = !online && !pathname.startsWith('/agenda');
 
   // The hold outlives the screens: a report sent on leaving Aujourd'hui says its refusal in Suivi, and « Rouvrir »
@@ -161,12 +222,31 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
             current={lit}
             onSignOut={onSignOut}
             account={account}
-            head={scopesCreators(user) ? <CreatorScope place="rail" /> : undefined}
+            head={
+              scopesCreators(user) || goto ? (
+                <>
+                  {scopesCreators(user) ? <CreatorScope place="rail" /> : null}
+                  {goto ? <GotoLauncher user={user} pages={pages} place="rail" /> : null}
+                </>
+              ) : undefined
+            }
             creatorSheet={creatorSheet}
           >
             <UserMenu account={account} onSignOut={onSignOut} />
           </RailNav>
-          <Stage key={current ?? 'none'} pathname={pathname} stage={main} scoped={scopesCreators(user)} />
+          <GuidesBesideProvider user={user} pathname={pathname}>
+            <SectionTitleProvider value={current === null ? null : railLabel(rail, current)}>
+              <Stage
+                key={current ?? 'none'}
+                pathname={pathname}
+                stage={main}
+                scoped={scopesCreators(user)}
+                home={rail.home}
+                user={user}
+                goto={goto ? pages : null}
+              />
+            </SectionTitleProvider>
+          </GuidesBesideProvider>
           {/* Both regions are always there, empty when silent: a screen reader announces what comes into a region it
               already knows. */}
           <div className="nv-offline-region" role="status">
@@ -208,23 +288,49 @@ function Stage({
   pathname,
   stage,
   scoped,
+  home,
+  user,
+  goto,
 }: {
   pathname: string;
+  /** The pages « Aller à… » offers, whose button heads the page on the phone; `null` without it. */
+  goto: readonly NavItem[] | null;
+  /** The role's home screen, the only one the install card heads (choice of 21/11). */
+  home: string;
   stage: RefObject<HTMLElement | null>;
   /** The account chooses a creator: on a phone the selector heads the page, the menu having no room for it. */
   scoped: boolean;
+  user: Me;
 }): JSX.Element {
   const [first] = useState(pathname);
   const [within, setWithin] = useState(false);
   if (!within && pathname !== first) setWithin(true);
   return (
     <main className="nv-stage" id="contenu" tabIndex={-1} ref={stage} data-within={within ? '' : undefined}>
-      {/* On a phone the install card heads the page, in its flow: it never covers what the page shows (recette 11/11,
-          SOC-14). A computer keeps it in its corner. */}
-      <InstallNudge />
+      {/* In a view (EQ-19) the banner heads every screen and stays in sight while the page scrolls. */}
+      <ViewAsBanner user={user} />
+      {/* On a phone the install card heads the role's home screen, in its flow: it never covers what the page shows
+          (recette 11/11, SOC-14). A computer keeps it in its corner. Never in a view: this device stays the viewer's. */}
+      {user.viewAs === null ? <InstallNudge home={home} /> : null}
+      {goto === null ? null : <GotoLauncher user={user} pages={goto} place="page" />}
       {scoped ? <CreatorScope place="page" /> : null}
       <Outlet />
     </main>
+  );
+}
+
+/**
+ * The brand, a way home. Never `aria-current`: the home tab of the rail already says where the account is, and two
+ * links marked « page » would mislead a screen reader (NAV-09). The router's `Link` sets it on every active link, so
+ * its props are spread first and the mark taken off after.
+ */
+function RailBrand({ to, label }: { to: Rail['home']; label: string }): JSX.Element {
+  const link = useLinkProps({ to });
+  return (
+    <a {...link} className="nv-rail__brand" aria-label={label} aria-current={undefined}>
+      <img className="nv-rail__mark" src="/impera-mark.svg" alt="" width={30} height={30} />
+      <span className="nv-rail__name">Impera</span>
+    </a>
   );
 }
 
@@ -282,7 +388,6 @@ export function RailNav({
       first.current = false;
       return;
     }
-    playLiquid(lens);
     // On the phone, a tab under « Plus » is hidden: « Plus » plays for it.
     for (const host of isInMore ? [item, moreRef.current] : [item]) {
       const icon = host?.querySelector('svg');
@@ -348,7 +453,8 @@ export function RailNav({
     >
       <NavIcon name={item.icon} />
       <span className="nv-rail__label">{item.label}</span>
-      <RailCount section={item.to} />
+      <RailCount section={item.to} kind={rail.kind} />
+      {item.to === '/' ? <RevealCutMark /> : null}
     </Link>
   );
 
@@ -361,15 +467,12 @@ export function RailNav({
 
   return (
     <nav
-      className="nv-rail nv-glass"
+      className="nv-rail"
       ref={railRef}
       aria-label="Navigation"
       data-tabs={rail.items.length + (rail.settings === null ? 0 : 1)}
     >
-      <Link to={rail.home} className="nv-rail__brand" aria-label={`Impera, ${home?.label ?? 'accueil'}`}>
-        <img className="nv-rail__mark" src="/impera-mark.svg" alt="" width={30} height={30} />
-        <span className="nv-rail__name">Impera</span>
-      </Link>
+      <RailBrand to={rail.home} label={`Impera, ${home?.label ?? 'accueil'}`} />
       {/* Always there, even empty: the lens is placed again when the selector comes in or goes (its creators read). */}
       <div className="nv-rail__head">{head}</div>
       <span className="nv-rail__lens" ref={lensRef} aria-hidden="true" />
@@ -398,6 +501,7 @@ export function RailNav({
       {/* On the Dashboard the mode's own control is on screen: the pill would say it twice (NAV-07). */}
       {rail.items.some(({ to }) => to === '/') && current !== '/' ? <AgentPill /> : null}
       {account?.media === true ? <MediaBlurToggle variant="rail" /> : null}
+      {account === undefined ? null : <NotificationBell open={current === '/notifications'} />}
       {rail.settings === null ? null : link(rail.settings)}
       {/* No « Plus » when the tabs fit and Moi › Préférences holds the rest (D-03). */}
       {more.length === 0 && (onSignOut === undefined || !rail.phoneMenu) ? null : (
@@ -419,7 +523,7 @@ export function RailNav({
               figures themselves are in the sheet (ADR 0134 § 8). */}
           <span className="nv-rail__under">
             {more.map((item) => (
-              <RailCount key={item.to} section={item.to} />
+              <RailCount key={item.to} section={item.to} kind={rail.kind} />
             ))}
           </span>
         </button>
@@ -478,6 +582,11 @@ export function MoreSheet({
     };
   }, []);
 
+  // Moi among the tabs holds the account, its appearance, notifications, security and way out: the sheet does not say
+  // them a second time under it (L07-16).
+  const inMoi = items.some((item) => item.to === '/moi');
+  const own = inMoi ? undefined : account;
+  const out = inMoi ? undefined : onSignOut;
   // On the body: the rail's glass would capture `position: fixed`.
   return createPortal(
     <>
@@ -508,18 +617,16 @@ export function MoreSheet({
             <RailCount section={item.to} />
           </Link>
         ))}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <div className="nv-more__account nv-enter" style={{ '--nv-i': items.length + 1 }}>
-            <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-              {initialOf(account.name)}
-            </span>
+            <Avatar kind={own.avatar} name={own.name} size={32} />
             <span className="nv-user__id">
-              <span>{account.name}</span>
-              <small>{account.role}</small>
+              <span>{own.name}</span>
+              <small>{own.role}</small>
             </span>
           </div>
         )}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <div className="nv-enter" style={{ '--nv-i': items.length + 2 }}>
             <AppearanceChoice />
           </div>
@@ -529,7 +636,7 @@ export function MoreSheet({
             <MediaBlurToggle variant="sheet" />
           </div>
         ) : null}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <Link
             to="/notifications"
             className="nv-more__item nv-enter"
@@ -540,9 +647,9 @@ export function MoreSheet({
             Notifications
           </Link>
         )}
-        {account === undefined ? null : (
+        {own === undefined ? null : (
           <Link
-            to={account.security}
+            to={own.security}
             className="nv-more__item nv-enter"
             style={{ '--nv-i': items.length + 5 }}
             onClick={onClose}
@@ -551,12 +658,12 @@ export function MoreSheet({
             Sécurité
           </Link>
         )}
-        {onSignOut === undefined ? null : (
+        {out === undefined ? null : (
           <button
             type="button"
             className="nv-more__item nv-more__out nv-enter"
             style={{ '--nv-i': items.length + 6 }}
-            onClick={onSignOut}
+            onClick={out}
           >
             <NavIcon name="sign-out" />
             Se déconnecter
@@ -611,9 +718,7 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
           setOpen(!open);
         }}
       >
-        <span className="nv-avatar nv-avatar--sm" aria-hidden="true">
-          {initialOf(account.name)}
-        </span>
+        <Avatar kind={account.avatar} name={account.name} size={32} />
         <span className="nv-user__id">
           <span>{account.name}</span>
           <small>{account.role}</small>
@@ -622,16 +727,9 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
       {open ? (
         <div className="nv-user__menu nv-glass nv-glass--thick" id="nv-user-menu">
           <AppearanceChoice />
-          <Link
-            to="/notifications"
-            className="nv-btn nv-btn--plain nv-btn--sm"
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            <NavIcon name="bell" />
-            Notifications
-          </Link>
+          {account.agent ? (
+            <LyahMascotToggle variant="menu" className="nv-btn nv-btn--plain nv-btn--sm" />
+          ) : null}
           <Link
             to={account.security}
             className="nv-btn nv-btn--plain nv-btn--sm"

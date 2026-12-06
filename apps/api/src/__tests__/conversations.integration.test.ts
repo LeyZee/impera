@@ -28,6 +28,7 @@ import {
   createConversationsModule,
   type Clock,
   type ConversationsModule,
+  MAX_SEND_ATTEMPTS,
   SendRefused,
   type GuardReadContext,
   type OutboundSender,
@@ -305,6 +306,19 @@ describe('conversations module (P0-05)', () => {
     });
   });
 
+  it('writes one draft when the same answer job runs twice (the next key only after a closed draft, L08-C04)', async () => {
+    const { conversationId } = await ingest('c-replayed');
+    const job = { creatorId, conversationId, correlationId: 'test' };
+    await conversations.jobs.respond(job, NO_LOG);
+    await conversations.jobs.respond(job, NO_LOG);
+    const drafts = await test.admin.db
+      .select({ key: schema.drafts.idempotencyKey })
+      .from(schema.drafts)
+      .where(eq(schema.drafts.conversationId, conversationId));
+    expect(drafts).toHaveLength(1);
+    expect((await events(conversationId)).filter((type) => type === 'draft_created')).toHaveLength(1);
+  });
+
   it('slows down to one answer every three minutes past 60 answers in the hour, and still answers', async () => {
     const { conversationId } = await ingest('c-pace');
     const [row] = await test.admin.db
@@ -374,8 +388,21 @@ describe('conversations module (P0-05)', () => {
     expect(await events(conversationId)).toEqual(before);
     // Refused while the fan waits: the conversation stays with the human who refused (recette CHAT-25).
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
+    // Given back while he still waits: Lyah answers him at once (recette L02-15, Charles 04/12).
     await conversations.release(command(conversationId));
-    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+    const queued = (await jobs('conversation.respond')).filter((job) => job.key?.endsWith(conversationId));
+    expect(queued).toHaveLength(1);
+    const [ended] = await test.admin.db
+      .select({ payload: schema.conversationEvents.payload })
+      .from(schema.conversationEvents)
+      .where(
+        and(
+          eq(schema.conversationEvents.conversationId, conversationId),
+          eq(schema.conversationEvents.type, 'takeover_ended'),
+        ),
+      );
+    expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
     await expect(conversations.release(command(conversationId))).rejects.toMatchObject({
       code: 'transition_conflict',
     });
@@ -702,10 +729,15 @@ describe('conversations module (P0-05)', () => {
       const draftId = await respond(conversationId);
       await withStep(draftId, 1_500, `step:${platformId}:0`);
       await limit(conversationId, cut);
+      // His age in doubt: nothing leaves at all, before any paid step is looked at (ADR 0178 § 2).
       await expect(
         conversations.approveDraft({ ...command(conversationId), draftId, bubbles: ['Regarde ça'] }),
         cut,
-      ).rejects.toMatchObject({ code: 'script_step_cut_unprocessable', details: { cut } });
+      ).rejects.toMatchObject(
+        cut === 'age_disputed'
+          ? { code: 'age_in_doubt_conflict' }
+          : { code: 'script_step_cut_unprocessable', details: { cut } },
+      );
       expect(await draftStatus(draftId), cut).toBe('pending');
     }
     expect(sender.steps).toEqual([]);
@@ -819,6 +851,14 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
   });
 
+  it('never takes an older message of hers, read after his, for an answer (recette REV-04)', async () => {
+    const before = new Date(clock.now().getTime() - 86_400_000).toISOString();
+    const { conversationId } = await ingest('c-late-history');
+    clock.advance(5);
+    await ingest('c-late-history', { ...teamMessage('c-late-history'), createdAt: before });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+  });
+
   it('drops the pending answer when the platform answered before the debounce ended (ADR 0110 § 2)', async () => {
     const { conversationId } = await ingest('c-auto-reply');
     clock.advance(5);
@@ -868,20 +908,21 @@ describe('conversations module (P0-05)', () => {
     const { conversationId } = await ingest('c-error');
     const draftId = await respond(conversationId);
     await conversations.approveDraft({ ...command(conversationId), draftId, bubbles: ['Coucou'] });
-    sender.failures = 3;
+    sender.failures = MAX_SEND_ATTEMPTS;
     const payload = { creatorId, conversationId, draftId, correlationId: 'test' };
-    for (const attempt of [1, 2]) {
+    for (let attempt = 1; attempt < MAX_SEND_ATTEMPTS; attempt += 1) {
       await expect(conversations.jobs.send(payload, NO_LOG, attempt)).rejects.toThrow();
     }
-    await conversations.jobs.send(payload, NO_LOG, 3);
+    await conversations.jobs.send(payload, NO_LOG, MAX_SEND_ATTEMPTS);
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'error' });
+    // His message never got its answer: given back, Lyah answers it again (recette L02-15).
     await conversations.release(command(conversationId));
-    expect(await conversationRow(conversationId)).toMatchObject({ state: 'idle' });
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
     // Only the last failure reaches the outbox, and both alerts' events name the conversation (ADR 0020).
     const published = await outboxOf(conversationId);
     const failures = published.filter((event) => event.type === 'send_failed');
     expect(failures).toHaveLength(1);
-    expect(failures[0]?.payload).toMatchObject({ attempt: 3, isFinal: true });
+    expect(failures[0]?.payload).toMatchObject({ attempt: MAX_SEND_ATTEMPTS, isFinal: true });
     expect(published.map((event) => event.type)).toContain('takeover_ended');
   });
 
@@ -892,6 +933,25 @@ describe('conversations module (P0-05)', () => {
     expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
     const published = await outboxOf(conversationId);
     expect(published.filter((event) => event.type === 'takeover_started')).toHaveLength(2);
+  });
+
+  it('« Annuler » right after a cut gives the waiting fan back to the agent, who answers him again (L08-C04)', async () => {
+    const { conversationId } = await ingest('c-undo');
+    const thrown = await respond(conversationId);
+    await conversations.takeover(command(conversationId));
+    clock.advance(5);
+    await conversations.release(command(conversationId));
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'pending' });
+    const [ended] = (await outboxOf(conversationId)).filter((event) => event.type === 'takeover_ended');
+    expect(ended?.payload).toMatchObject({ leavesFanWaiting: true });
+    expect((await jobs('conversation.respond')).some((job) => job.key?.endsWith(conversationId))).toBe(true);
+    // Her turn writes the answer the cut threw away, and the rebuild agrees with the row.
+    const again = await respond(conversationId);
+    expect(again).not.toBe(thrown);
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'awaiting_approval' });
+    expect(await conversations.rebuildProjection(creatorId, conversationId)).toMatchObject({
+      state: 'awaiting_approval',
+    });
   });
 
   it('rebuilds the projection from a journal of 20 varied events', async () => {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { AgencyPeriodSchema } from './agency-insights';
 import { ConversationIdSchema, CreatorIdSchema, FanIdSchema } from './ids';
+import { CurrencySchema } from './money';
 
 /**
  * `GET /v1/fans` (ADR 0124): every fan the CRM knows for one creator, for the owner and an active manager of her list.
@@ -16,11 +17,16 @@ export const FanListFilterSchema = z.enum([
   'payers',
   'never_paid',
   'unanswered',
+  // Écran des fans (27/11): the agent does not answer him, a human or the code holds his conversation.
+  'no_ai',
 ]);
 export type FanListFilter = z.infer<typeof FanListFilterSchema>;
 
-/** The order of the list, the greatest or the latest first. */
-export const FanListSortSchema = z.enum(['last_message', 'paid', 'last_payment']);
+/**
+ * The order of the list, the greatest or the latest first; `waiting`: those who wait for an answer first, the longest
+ * wait at the top, then the others by their last message.
+ */
+export const FanListSortSchema = z.enum(['last_message', 'paid', 'last_payment', 'waiting']);
 export type FanListSort = z.infer<typeof FanListSortSchema>;
 
 /** « Ont décroché » : paid before, nothing for this many days (0124 § 2, 21 by default). */
@@ -62,6 +68,26 @@ export type FanHolder = z.infer<typeof FanHolderSchema>;
 export const FanListStateSchema = z.enum(['age_disputed', 'do_not_contact', 'care', 'sales_frozen']);
 export type FanListState = z.infer<typeof FanListStateSchema>;
 
+/** One purchase in the platform's register. */
+export const FanPurchaseSchema = z.strictObject({
+  at: z.iso.datetime(),
+  amountMinor: z.number().int().positive(),
+  currency: CurrencySchema,
+});
+export type FanPurchase = z.infer<typeof FanPurchaseSchema>;
+
+/**
+ * Who cut the agent off on him (écran des fans, 27/11): a member (`member`, by « Reprendre la main » or the capsule) or
+ * the code (`code`: a guard, an alert, the engine's own call). `away`: the member who holds him is a chatter with no
+ * shift under way on this creator now, so that nobody answers him.
+ */
+export const FanHoldSchema = z.strictObject({
+  by: z.enum(['member', 'code']),
+  since: z.iso.datetime(),
+  away: z.boolean(),
+});
+export type FanHold = z.infer<typeof FanHoldSchema>;
+
 export const FanListItemSchema = z.strictObject({
   fanId: FanIdSchema,
   displayName: z.string(),
@@ -79,6 +105,17 @@ export const FanListItemSchema = z.strictObject({
   conversationId: ConversationIdSchema.nullable(),
   /** Whether his last message waits for an answer from us. */
   unanswered: z.boolean(),
+  /** Since when he waits: his last message's time while `unanswered`, `null` otherwise. */
+  waitingSince: z.iso.datetime().nullable(),
+  /** His last purchase, its amount and currency (refunds not taken off); `null` when he never paid. */
+  lastPurchase: FanPurchaseSchema.nullable(),
+  /** While a human or the code holds him (`holder` is `human`): who cut the agent off, and when. */
+  hold: FanHoldSchema.nullable(),
+  /** The scripts played with him, and how many of them he bought a step of. */
+  scripts: z.strictObject({
+    played: z.number().int().nonnegative(),
+    bought: z.number().int().nonnegative(),
+  }),
   states: z.array(FanListStateSchema),
 });
 export type FanListItem = z.infer<typeof FanListItemSchema>;
@@ -93,6 +130,14 @@ export const FanListPageSchema = z.strictObject({
    * account to another, not known yet (0124, À surveiller). `false` hides the filter and the screen says so.
    */
   sharedFansKnown: z.boolean(),
+  /**
+   * Her fans who wait for an answer and those the agent does not answer, without the filter or the search: the screen's
+   * verdict and badges, one count for all of them.
+   */
+  counts: z.strictObject({
+    unanswered: z.number().int().nonnegative(),
+    noAi: z.number().int().nonnegative(),
+  }),
 });
 export type FanListPage = z.infer<typeof FanListPageSchema>;
 
@@ -107,3 +152,58 @@ export function foldPseudonym(text: string): string {
 /** The accented lower-case letters and their plain letter, one for one, for the server's `translate`. */
 export const FAN_FOLD_FROM = 'àáâãäåāçćčèéêëēėęìíîïīįñńòóôõöøōùúûüūýÿžźżšśłđ';
 export const FAN_FOLD_TO = 'aaaaaaaccceeeeeeeiiiiiinnooooooouuuuuyyzzzssld';
+
+/** The most lines « À répondre » shows for one creator, each of its two lists: past it, her own tab holds the rest. */
+export const FAN_WAITING_PER_CREATOR_MAX = 50;
+
+/** A line of « À répondre »: a fan of hers, with her id so that the screen names her and opens her tab. */
+export const FanWaitingItemSchema = FanListItemSchema.extend({ creatorId: CreatorIdSchema });
+export type FanWaitingItem = z.infer<typeof FanWaitingItemSchema>;
+
+/**
+ * `GET /v1/fans/waiting` (écran des fans, « À répondre »): across every creator the reader follows, the fans who wait
+ * for an answer, then those the agent does not answer, who waits longest first. `perCreator` holds the counts of each
+ * creator's own chips (her tab's badge), `counts` their sum.
+ */
+export const FanWaitingPageSchema = z.strictObject({
+  items: z.array(FanWaitingItemSchema),
+  counts: z.strictObject({
+    unanswered: z.number().int().nonnegative(),
+    noAi: z.number().int().nonnegative(),
+  }),
+  perCreator: z.array(
+    z.strictObject({
+      creatorId: CreatorIdSchema,
+      unanswered: z.number().int().nonnegative(),
+      noAi: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type FanWaitingPage = z.infer<typeof FanWaitingPageSchema>;
+
+/**
+ * « Aller à… » (recette 04/12, L07-19): the fans whose pseudonym holds what was typed, across every creator the reader
+ * follows, read creator by creator with the rights `GET /fans` reads them with: the same fans, the same states, a fan
+ * whose age is in doubt included and marked. Two letters at least, so that one letter never lists a whole agency.
+ */
+export const FAN_GOTO_MIN = 2;
+/** The most fans « Aller à… » brings back for one creator; `total` says how many hold the text in all. */
+export const FAN_GOTO_PER_CREATOR = 5;
+export const FanGotoQuerySchema = z.object({ q: z.string().trim().min(FAN_GOTO_MIN).max(FAN_SEARCH_MAX) });
+export type FanGotoQuery = z.infer<typeof FanGotoQuerySchema>;
+
+export const FanGotoItemSchema = z.strictObject({
+  fanId: FanIdSchema,
+  displayName: z.string(),
+  creatorId: CreatorIdSchema,
+  conversationId: ConversationIdSchema.nullable(),
+  waitingSince: z.iso.datetime().nullable(),
+  states: z.array(FanListStateSchema),
+});
+export type FanGotoItem = z.infer<typeof FanGotoItemSchema>;
+
+export const FanGotoPageSchema = z.strictObject({
+  items: z.array(FanGotoItemSchema),
+  total: z.number().int().nonnegative(),
+});
+export type FanGotoPage = z.infer<typeof FanGotoPageSchema>;

@@ -12,14 +12,15 @@ import {
   type RefundListOf,
 } from './infra/views/agency-insights-reader';
 import { createAgencySteeringReader } from './infra/views/agency-steering-reader';
+import { createBurnedFansReader } from './infra/views/burned-fans-reader';
 import { createCreatorsOverviewReader } from './infra/views/creators-overview-reader';
 import { createDashboardReader } from './infra/views/dashboard-reader';
 import { createRevealSalesReader, type SalesTotalsOf } from './infra/views/reveal-sales-reader';
-import { createSetupReader, type BillingReadiness, type TelegramReach } from './infra/views/setup-reader';
+import { createSetupReader, type BillingReadiness, type PushOn } from './infra/views/setup-reader';
 
 export interface SupervisionModule {
   readonly name: 'supervision';
-  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering` and `/dashboard/setup/*`, mounted under `/v1` by the server. */
+  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans` and `/dashboard/setup/*`, mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** What another module reads, as the person reading (ADR 0026 § 1). */
   readonly reads: {
@@ -38,15 +39,23 @@ export interface SupervisionModule {
 
 export interface SupervisionDeps extends Omit<
   DashboardRouteDeps,
-  'reader' | 'revealSales' | 'overview' | 'agency' | 'agencyTimeZone' | 'setup' | 'objectives' | 'steering'
+  | 'reader'
+  | 'revealSales'
+  | 'overview'
+  | 'agency'
+  | 'agencyTimeZone'
+  | 'setup'
+  | 'objectives'
+  | 'steering'
+  | 'burned'
 > {
   /** Application role: the Dashboard reads in tenant transactions (RLS). */
   readonly db: Database;
   /** Admin role: « Mise en route » reads her account, passwords, passkeys and extension links (owner's routes only). */
   readonly adminDb: Database;
-  /** Whether an urgent alert reaches a group for each creator; `null` when Telegram is off. */
-  readonly telegramReach: TelegramReach;
-  /** What stops each member's first invoice (invoicing's `invoiceReadiness`), for his « Facturation » step. */
+  /** Whether this server sends notifications (a push key is set), for her « Alertes la nuit » step. */
+  readonly pushOn: PushOn;
+  /** What stops each member's first invoice (invoicing's `invoiceGaps`), for his « Facturation » step. */
   readonly billingReadiness: BillingReadiness;
   /** The connectors' `salesFeedTotals.totalsOf` (CRM-04), for the sales panel. */
   readonly salesTotalsOf: SalesTotalsOf;
@@ -76,8 +85,9 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
       agency,
       agencyTimeZone,
       steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
+      burned: createBurnedFansReader(deps.db),
       objectives: createObjectivesStore(deps.db),
-      setup: createSetupReader(deps.adminDb, deps.telegramReach, deps.billingReadiness, agencyTimeZone),
+      setup: createSetupReader(deps.adminDb, deps.pushOn, deps.billingReadiness, agencyTimeZone),
       overview: createCreatorsOverviewReader(deps.db),
     }),
     reads: {

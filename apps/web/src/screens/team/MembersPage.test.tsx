@@ -507,6 +507,17 @@ describe('adding a member', () => {
     expect(screen.getByLabelText('Prénom').getAttribute('aria-invalid')).toBe('true');
   });
 
+  it('comes with no country and asks for one (Charles, 27/11: a chatter may live anywhere)', async () => {
+    serve();
+    renderPage();
+    await open();
+    who();
+    const country = await screen.findByRole('combobox', { name: 'Pays' });
+    expect(country.textContent).toContain('Choisir son pays');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(await screen.findByText('Choisis son pays.')).toBeDefined();
+  });
+
   it('goes through the three steps, creates the member, then hands over his link', async () => {
     const posted = serve({
       post: (path) =>
@@ -582,7 +593,8 @@ describe('adding a member', () => {
     renderPage();
     await open();
     who();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
+    chooseValue(await screen.findByRole('combobox', { name: 'Pays' }), 'BJ');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     fireEvent.click(await screen.findByRole('radio', { name: /Confirmé/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter Kofi' }));
     expect(await screen.findByRole('heading', { name: 'Kofi est dans l’équipe' })).toBeDefined();
@@ -600,7 +612,8 @@ describe('adding a member', () => {
     renderPage();
     await open();
     who();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
+    chooseValue(await screen.findByRole('combobox', { name: 'Pays' }), 'BJ');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     fireEvent.click(await screen.findByRole('radio', { name: /Autre/u }));
     fill('Taux à la main, en %', '12,5');
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter Kofi' }));
@@ -613,7 +626,8 @@ describe('adding a member', () => {
     renderPage();
     await open();
     who();
-    fireEvent.click(await screen.findByRole('button', { name: 'Continuer' }));
+    chooseValue(await screen.findByRole('combobox', { name: 'Pays' }), 'BJ');
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
     fireEvent.click(await screen.findByRole('radio', { name: /Confirmé/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter Kofi' }));
     expect(await screen.findByText('Un compte utilise déjà cet e-mail.')).toBeDefined();
@@ -791,8 +805,11 @@ describe('changing a member once added (EQ-10)', () => {
     ]);
     expect(days.some((day) => day.getAttribute('aria-checked') === 'true')).toBe(false);
     expect(save.hasAttribute('disabled')).toBe(true);
+    // The greyed button has its reason in words (recette PRO2-04), gone once a day is chosen.
+    expect(within(panel).getByText('Choisis la date de départ.')).toBeDefined();
     fireEvent.click(days[0] ?? panel);
     expect(save.hasAttribute('disabled')).toBe(false);
+    expect(within(panel).queryByText('Choisis la date de départ.')).toBeNull();
     fireEvent.click(save);
     expect(await within(panel).findByText('Ce membre a déjà un taux à partir de ce jour.')).toBeDefined();
     expect(posted).toEqual([
@@ -1002,7 +1019,7 @@ describe('a link from the sheet', () => {
       within(list)
         .getAllByRole('button')
         .find((row) => row.textContent.includes(name))
-        ?.textContent.includes('Invité') ?? false;
+        ?.textContent.includes('Invitation envoyée') ?? false;
     expect(invitedOf('Théo')).toBe(false);
     expect(invitedOf('Mialy')).toBe(true);
     expect(screen.getByRole('button', { name: 'Remplacer le lien' })).toBeDefined();
@@ -1023,7 +1040,7 @@ describe('a link from the sheet', () => {
         ?.querySelector('.tm-row__pills')?.textContent ?? '';
     expect(side('Théo')).toBe('');
     expect(side('Basile')).toBe('En congé');
-    expect(side('Mialy')).toBe('Invité');
+    expect(side('Mialy')).toBe('Invitation envoyée');
     expect(side('Koffi')).toBe('Lien expiré');
   });
 
@@ -1090,6 +1107,29 @@ describe('a link from the sheet', () => {
     renderPage(`/equipe/membres?onglet=managers&membre=${INES.id}`, false, INES.userId);
     expect(await screen.findByRole('region', { name: 'Inès' })).toBeDefined();
     expect(screen.queryByRole('region', { name: 'Notes internes' })).toBeNull();
+  });
+
+  it('shows a manager a colleague’s record without his rate, his share nor the notes about him', async () => {
+    const share = { rateBps: 1500, teamShareBps: 300, presetId: null, effectiveFrom: '2026-09-01' };
+    const colleague = member(17, {
+      displayName: 'Rose',
+      firstName: 'Rose',
+      teamRole: 'manager',
+      commission: share,
+    });
+    serve({ members: { status: 200, body: { members: [INES, colleague] } } });
+    renderPage(`/equipe/membres?onglet=managers&membre=${colleague.id}`, false, INES.userId);
+    const sheet = await screen.findByRole('region', { name: 'Rose' });
+    expect(within(sheet).queryByText('Commission')).toBeNull();
+    // Her rate is never shown. Her local hour under the name may hold « 15 », so the rate is looked for as a rate.
+    expect(sheet.textContent).not.toMatch(/\b15(?:[.,]\d+)?\s?%/u);
+    expect(within(sheet).queryByText('Part de l’équipe')).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: 'Son relevé' })).toBeNull();
+    expect(within(sheet).getByRole('link', { name: 'Ses shifts' })).toBeDefined();
+    expect(screen.queryByRole('region', { name: 'Notes internes' })).toBeNull();
+    // Nor on his line of the list.
+    const row = screen.getByRole('button', { name: /Rose/u });
+    expect(row.textContent).not.toContain('%');
   });
 
   it('opens the fold of those who left when the search finds only them', async () => {

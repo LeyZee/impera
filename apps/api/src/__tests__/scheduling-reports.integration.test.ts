@@ -10,6 +10,7 @@ import {
   PlatformAccountIdSchema,
   SalesFeedCheckIdSchema,
   previousPayPeriod,
+  ShiftFeedbackListSchema,
   ShiftIdSchema,
   ShiftReportContextSchema,
   ShiftReportIdSchema,
@@ -407,6 +408,56 @@ describe('Équipe › Rapports de fin de shift (/v1/scheduling, EQ-03, ADR 0023)
     // The same id sent by someone else is never their retry.
     const stolen = await call('POST', '/scheduling/shift-reports', owner, body);
     expect([stolen.statusCode, codeOf(stolen)]).toEqual([409, 'shift_report_conflict']);
+  });
+
+  it('tells the agency of a report’s incident at once, and follows it « Vu » then « Réglé » (L08-A01)', async () => {
+    const shiftId = await shiftOn(theo, anna, annaMain, ...morningOf(-5));
+    const made = reportOf(
+      await make(theoCookie, shiftId, 100, { incident: 'Coupure de connexion inventée' }),
+    );
+    expect(made).toMatchObject({ incidentSeenAt: null, incidentResolvedAt: null });
+    // The phones of the agency are told by the same job as a mini feedback's incident, once per report.
+    const jobs = await test.admin.db.execute(
+      sql`select payload from graphile_worker._private_jobs where key = ${`scheduling.notify_incident:${made.id}`}`,
+    );
+    expect(jobs.rows).toEqual([{ payload: { shiftReportId: made.id, creatorId: anna } }]);
+
+    // The agency's incidents to follow carry it, beside the mini feedbacks'.
+    const open = async (cookie: string) =>
+      ShiftFeedbackListSchema.parse((await call('GET', '/scheduling/shift-feedback', cookie)).json());
+    expect((await open(owner)).reportIncidents.map((one) => one.id)).toContain(made.id);
+    expect((await open(irisCookie)).reportIncidents).toContainEqual(
+      expect.objectContaining({ id: made.id, incident: 'Coupure de connexion inventée', memberId: theo.id }),
+    );
+
+    const step = (cookie: string, said: 'seen' | 'resolved') =>
+      call('POST', `/scheduling/shift-reports/${made.id}/incident`, cookie, { step: said });
+    // Neither the chatter who wrote it nor the creator says « Vu ».
+    const own = await step(theoCookie, 'seen');
+    expect([own.statusCode, codeOf(own)]).toEqual([403, 'shift_incident_forbidden']);
+    expect((await step(creator, 'seen')).statusCode).toBe(403);
+    const seen = reportOf(await step(irisCookie, 'seen'), 200);
+    expect(seen.incidentSeenAt).not.toBeNull();
+    expect(reportOf(await step(owner, 'seen'), 200).incidentSeenAt).toBe(seen.incidentSeenAt);
+    const resolved = reportOf(await step(owner, 'resolved'), 200);
+    expect(resolved.incidentResolvedAt).not.toBeNull();
+    // The chatter reads where it stands; the agency's list no longer carries it.
+    const context = ShiftReportContextSchema.parse(
+      (await call('GET', `/scheduling/shifts/${shiftId}/report`, theoCookie)).json(),
+    );
+    expect(context.reports[0]).toMatchObject({
+      incidentSeenAt: seen.incidentSeenAt,
+      incidentResolvedAt: resolved.incidentResolvedAt,
+    });
+    expect((await open(owner)).reportIncidents.map((one) => one.id)).not.toContain(made.id);
+    // A report without an incident has none to follow.
+    const quiet = reportOf(
+      await make(theoCookie, await shiftOn(theo, anna, annaMain, ...morningOf(-6)), 100),
+    );
+    const none = await call('POST', `/scheduling/shift-reports/${quiet.id}/incident`, owner, {
+      step: 'seen',
+    });
+    expect([none.statusCode, codeOf(none)]).toEqual([404, 'shift_report_not_found']);
   });
 
   it('takes a report as the shift closes, never before, and never on a cancelled shift', async () => {
@@ -1055,5 +1106,40 @@ describe('Équipe › Rapports de fin de shift (/v1/scheduling, EQ-03, ADR 0023)
       ]);
       expect(await checkedOf(owner, annaMain)).toBeNull();
     });
+  });
+
+  it('bounds a manager to the creators of his list: elsewhere his own shifts, never a colleague’s', async () => {
+    const inesDeclared = newId(PlatformAccountIdSchema);
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: inesDeclared, creatorId: ines, platform: 'reveal', handle: 'ines-bis-inventee' });
+    await rulesFor(inesDeclared, ines, 'declared');
+    const basileThere = await shiftOn(basile, ines, inesDeclared, ...morningOf(-5));
+    const irisThere = await shiftOn(iris, ines, inesDeclared, ...morningOf(-6));
+    const basileReport = reportOf(await make(basileCookie, basileThere, 4_000));
+
+    // Iris follows Anna, not Inès: a colleague's shift there does not exist for her, and she reviews nothing in it.
+    const hidden = await call('GET', `/scheduling/shifts/${basileThere}/report`, irisCookie);
+    expect([hidden.statusCode, codeOf(hidden)]).toEqual([404, 'shift_not_found']);
+    const irisOpen = await list(irisCookie);
+    expect(irisOpen.reports.map((one) => one.id)).not.toContain(basileReport.id);
+    expect(irisOpen.shifts.map((one) => one.id)).not.toContain(basileThere);
+    expect(await validate(irisCookie, [basileReport])).toEqual([
+      { outcome: 'refused', id: basileReport.id, code: 'shift_report_forbidden' },
+    ]);
+    const sentBack = await call('POST', `/scheduling/shift-reports/${basileReport.id}/reject`, irisCookie, {
+      version: basileReport.version,
+      note: 'À revoir',
+    });
+    expect(sentBack.statusCode).toBe(403);
+
+    // Her own shift there is hers as any member's: she makes its report and reads it.
+    const own = reportOf(await make(irisCookie, irisThere, 1_000));
+    expect((await list(irisCookie)).reports.map((one) => one.id)).toContain(own.id);
+
+    // Nora follows both: the whole of Inès is hers to read and review.
+    expect((await list(noraCookie)).reports.map((one) => one.id)).toContain(basileReport.id);
+    const [validated] = await validate(noraCookie, [basileReport]);
+    expect(validated).toMatchObject({ outcome: 'validated', report: { status: 'validated' } });
   });
 });

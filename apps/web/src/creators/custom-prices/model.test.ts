@@ -6,10 +6,12 @@ import {
   draftOf,
   eurosOfMinor,
   minorOfEuros,
+  newReadyVideo,
   newSupplement,
   percentOf,
   quoteSentence,
   readDraft,
+  roundingLine,
   savedLine,
 } from './model';
 
@@ -34,6 +36,28 @@ describe('what the owner types', () => {
   });
 });
 
+describe('the videos already shot', () => {
+  it('needs a name and a whole range, low end first, at least 1 €', () => {
+    const draft = draftOf(emptyCustomPriceGrid());
+    const line = newReadyVideo();
+    expect(line.id).toMatch(/^rv_[0-9a-f]{8}$/u);
+    const typed = { ...draft, readyVideos: [{ ...line, min: '0,50', max: '' }] };
+    expect([...readDraft(typed).problems.keys()]).toEqual([
+      `${line.id}.label`,
+      `${line.id}.min`,
+      `${line.id}.max`,
+    ]);
+    const upside = { ...draft, readyVideos: [{ ...line, label: 'Type A', min: '40', max: '20' }] };
+    expect(readDraft(upside).problems.get(`${line.id}.max`)).toBe('Au moins le bas de la fourchette.');
+    const good = { ...draft, readyVideos: [{ ...line, label: 'Type A', min: '20', max: '40' }] };
+    expect(readDraft(good).grid?.readyVideos).toEqual([
+      { id: line.id, label: 'Type A', offered: true, minMinor: 2_000, maxMinor: 4_000 },
+    ]);
+    expect(changesBetween(draft, good)).toBe(1);
+    expect(draftOf(readDraft(good).grid ?? emptyCustomPriceGrid()).readyVideos).toEqual(good.readyVideos);
+  });
+});
+
 describe('the draft of the grid', () => {
   it('gives back the grid it was made from, and counts no change', () => {
     const grid = emptyCustomPriceGrid();
@@ -49,6 +73,7 @@ describe('the draft of the grid', () => {
         line.format === 'call' ? { ...line, price: '3,5', minMinutes: '0' } : line,
       ),
       supplements: [...draft.supplements, { ...newSupplement(), percent: '20' }],
+      readyVideos: draft.readyVideos,
     };
     const read = readDraft(typed);
     expect(read.grid).toBeNull();
@@ -72,6 +97,21 @@ describe('the draft of the grid', () => {
     expect([...readDraft(twice).problems.values()]).toEqual(['Un autre supplément porte déjà ce nom.']);
   });
 
+  it('asks the minutes included when a video charges a percent per minute beyond them (CODE-06)', () => {
+    const draft = draftOf(emptyCustomPriceGrid());
+    const video = (patch: { includedMinutes: string; extraMinutePercent: string }) => ({
+      ...draft,
+      formats: draft.formats.map((line) =>
+        line.format === 'video' ? { ...line, price: '40', ...patch } : line,
+      ),
+    });
+    const without = readDraft(video({ includedMinutes: '', extraMinutePercent: '20' }));
+    expect(without.grid).toBeNull();
+    expect(without.problems.get('video.includedMinutes')).toBe('Dis combien de minutes sont comprises.');
+    expect(readDraft(video({ includedMinutes: '10', extraMinutePercent: '20' })).problems.size).toBe(0);
+    expect(readDraft(video({ includedMinutes: '', extraMinutePercent: '0' })).problems.size).toBe(0);
+  });
+
   it('draws a fresh id each time', () => {
     expect(newSupplement().id).toMatch(/^sup_[0-9a-f]{8}$/u);
     expect(newSupplement().id).not.toBe(newSupplement().id);
@@ -92,8 +132,15 @@ describe('the calculator sentence', () => {
       formats: grid.formats.map((line) => (line.format === 'call' ? { ...line, offered: false } : line)),
     };
     expect(quoteSentence(never, quoteCustomOrder(never, { format: 'call', supplements: [] }))).toBe(
-      'Elle ne le fait pas (Appel) : l’IA déclinera sans lui demander.',
+      'Elle ne le fait pas (Appel) : Lyah déclinera sans lui demander.',
     );
+  });
+
+  it('says what the rounding to the euro changed, so the detail adds up (CODE-05)', () => {
+    // A video at 40 € with 31 %: 40 € + 12,40 €, a total of 52 €.
+    expect(roundingLine(5_200, [{ amountMinor: 4_000 }, { amountMinor: 1_240 }])).toBe('−0,40 €');
+    expect(roundingLine(5_300, [{ amountMinor: 4_000 }, { amountMinor: 1_270 }])).toBe('+0,30 €');
+    expect(roundingLine(5_000, [{ amountMinor: 4_000 }, { amountMinor: 1_000 }])).toBeNull();
   });
 
   it('says a grid never saved', () => {

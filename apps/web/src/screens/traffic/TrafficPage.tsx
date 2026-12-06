@@ -1,6 +1,7 @@
 import { useId, useState, type JSX } from 'react';
 
 import { useCreators } from '@/creators/api';
+import { LinkHours } from '@/creators/links/LinkHours';
 import { LinksSection } from '@/creators/links/LinksSection';
 import '@/creators/persona/persona.css';
 import { Select } from '@/shell/Select';
@@ -15,11 +16,14 @@ import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 export function TrafficPage({
   scoped = null,
   canEdit,
+  picksInMenu = false,
 }: {
   /** The creator the menu's selector is set on (ADR 0134 § 3), or null on « Toutes »: the page then asks which one. */
   scoped?: string | null;
   /** The owner alone sets a link (ADR 0080 § 6); a manager reads. */
   canEdit: boolean;
+  /** The menu's selector names the creator shown, « Toutes » reading as the first: no second selector here (L05-030). */
+  picksInMenu?: boolean;
 }): JSX.Element {
   const creatorsQuery = useCreators();
   const creators = creatorsQuery.data ?? [];
@@ -34,7 +38,7 @@ export function TrafficPage({
         title="Trafic"
         lead={`Ce qui amène des fans à ${creator?.displayName ?? 'une créatrice'}, à commencer par ses liens.`}
         actions={
-          creators.length > 1 && creatorId !== null && scoped === null ? (
+          creators.length > 1 && creatorId !== null && scoped === null && !picksInMenu ? (
             <>
               <label className="sr-only" htmlFor={`${id}-creator`}>
                 Créatrice
@@ -68,12 +72,15 @@ export function TrafficPage({
               Ses liens arrivent ici dès qu’une créatrice t’est confiée.
             </Empty>
           ) : (
-            <LinksSection
-              key={creator.id}
-              creatorId={creator.id}
-              creatorName={creator.displayName}
-              canEdit={canEdit}
-            />
+            <>
+              <LinkHours key={`hours-${creator.id}`} creatorId={creator.id} />
+              <LinksSection
+                key={creator.id}
+                creatorId={creator.id}
+                creatorName={creator.displayName}
+                canEdit={canEdit}
+              />
+            </>
           )}
         </section>
       </div>

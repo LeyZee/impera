@@ -87,6 +87,28 @@ function copilot(
 }
 
 describe('the copilot card on a Reveal tab', () => {
+  // Recette du 04/12, L11-06: the owner did not know the same link opens the session's « Synchroniser ».
+  it('tells the owner that the link also opens the sync of the Reveal session', () => {
+    const actions: CopilotActions = { link: vi.fn(), openSecurity: vi.fn() };
+    const view: CopilotView = { link: 'none', draft: '', notice: null, busy: false };
+    const owner = copilotCard(view, { compact: false, neon: true, index: 3, owner: true }, vi.fn(), actions);
+    expect(owner.textContent).toContain('tu peux synchroniser la session Reveal ici');
+    expect(copilot({ link: 'none' }).card.textContent).not.toContain('session Reveal');
+  });
+
+  // Recette du 04/12, L11-19: the failure of a try takes the hint's place, one line under the field.
+  it('says the failure of a code once, in the hint’s place', () => {
+    const { card } = copilot({
+      link: 'revoked',
+      draft: 'abc',
+      notice: { tone: 'amber', text: 'Le CRM ne reconnaît pas ce code.' },
+    });
+    expect(card.querySelector('#extension-link-hint')?.textContent).toBe('Le CRM ne reconnaît pas ce code.');
+    expect(card.textContent).not.toContain('Le code est dans le CRM');
+    expect(card.textContent).not.toContain('Cette liaison a été retirée');
+    expect(card.querySelectorAll('.pp-hint--amber')).toHaveLength(1);
+  });
+
   // Recette du 16/11, EXT-02: a chatter had no « Relier », and his gestures never counted.
   it('offers the link with the code on one line, and the way to Sécurité as a link', () => {
     const { card, actions } = copilot({ link: 'none' });
@@ -321,8 +343,10 @@ describe('the Reveal session card', () => {
 
   it('writes the day and the hour', () => {
     expect(whenOf(new Date(2026, 10, 9, 8, 30))).toBe('le 09/11/2026 à 8 h 30');
-    expect(untilOf(new Date(2026, 10, 15, 23, 0), NOW)).toBe('23 h 00');
-    expect(untilOf(new Date(2026, 10, 17, 8, 0), NOW)).toBe('le 17/11/2026 à 8 h 00');
+    expect(untilOf(new Date(2026, 10, 15, 23, 0), NOW)).toBe('jusqu’à 23 h 00');
+    expect(untilOf(new Date(2026, 10, 16, 8, 0), NOW)).toBe('jusqu’à demain 8 h 00');
+    // Never « jusqu’à le … » (EXT-03).
+    expect(untilOf(new Date(2026, 10, 17, 8, 0), NOW)).toBe('jusqu’au 17/11/2026 à 8 h 00');
   });
 });
 
@@ -348,6 +372,10 @@ describe('failureOf', () => {
       expect(gesture.endsWith('.')).toBe(true);
     }
     expect(failureOf('refused', 'crm.test').gesture).not.toContain('bien connecté');
+    // The gesture a member makes alone, and apart the way out only an owner opens (avis Design du 27/11).
+    const member = failureOf('other-member', 'crm.test');
+    expect(member.gesture).toContain('puis resynchronise');
+    expect(member.otherwise).toContain('demande à un propriétaire de libérer le compte de Lyah');
   });
 
   // Retour PC du 19/11: a silent worker after a reload read « Le CRM ne répond pas » while the CRM answered.
@@ -362,14 +390,19 @@ describe('before a session leaves (demande de Sécurité)', () => {
   const confirm = (seen: 'same' | 'other' | 'unknown') =>
     sync(THREE, { confirm: { accountId: ACCOUNT_B, modelId: 'model-essai-7', seen } });
 
-  it('shows the account alone and the model read in the tab, « Annuler » first on a first sync', () => {
+  it('shows the account alone, never the raw model id (EXT-05), « Annuler » first on a first sync', () => {
     const { card, actions } = confirm('unknown');
     const text = card?.textContent ?? '';
     expect(text).toContain('Première synchro de ce compte');
+    // The first « Sync » pins the platform member the AI speaks and sells as (audit de robustesse, 27/11).
+    const warning = card?.querySelector('.nv-note--warn');
+    expect(warning?.textContent).toContain('jamais le tien ni celui d’un chatteur');
+    expect(warning?.textContent).toContain('Ce compte deviendra celui de Lyah');
     expect(text).toContain('Soleil (@soleil.noir)');
     expect(text).not.toContain('Lune');
     expect(text).not.toContain('Garde la messagerie Reveal ouverte');
-    expect(card?.querySelector('.pp-code')?.textContent).toBe('model-essai-7');
+    expect(card?.querySelector('.pp-code')).toBeNull();
+    expect(text).not.toContain('model-essai-7');
     expect(names(card)).toEqual(['Annuler', 'Envoyer la session']);
     // The safe choice holds the focus; « Envoyer » is soft, never the neon.
     expect(card?.querySelector('[data-autofocus]')?.textContent).toBe('Annuler');
@@ -388,6 +421,17 @@ describe('before a session leaves (demande de Sécurité)', () => {
 
   it('puts the focus on « Envoyer » when the model is the one of last time', () => {
     expect(confirm('same').card?.querySelector('[data-autofocus]')?.textContent).toBe('Envoyer la session');
+  });
+});
+
+// EXT-05: a tab showing another account's creator is refused before anything leaves, by her name.
+describe('a tab that shows another account’s creator', () => {
+  it('names her under the account synchronised', () => {
+    const { card } = sync(THREE, {
+      outcome: { kind: 'failed', accountId: ACCOUNT_B, failure: 'other-account', other: ACCOUNT_A },
+    });
+    expect(card?.querySelector('.pp-sync__cause')?.textContent).toBe('Cet onglet montre Lune.');
+    expect(card?.textContent).not.toContain(ACCOUNT_A);
   });
 });
 

@@ -11,6 +11,7 @@ import {
   onCreatorList,
   schema,
   sql,
+  withTenant,
   withTenantMember,
   type Database,
   type Transaction as DbTransaction,
@@ -72,6 +73,19 @@ export function bindScriptRuns(tx: DbTransaction, creatorId: string): Transactio
         // Whether he left one before is all that is read: the latest few say it.
         .limit(20);
       return rows.map(toStored);
+    },
+    async unbought(conversationId) {
+      const [row] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(scriptRuns)
+        .where(
+          and(
+            eq(scriptRuns.conversationId, conversationId),
+            sql`${scriptRuns.status} <> 'open'`,
+            sql`not exists (select 1 from jsonb_array_elements(${scriptRuns.steps}) as step where step ->> 'outcome' = 'bought')`,
+          ),
+        );
+      return row?.count ?? 0;
     },
     async open(conversationId, run) {
       // One open run per conversation: a second answers « no » by opening nothing.
@@ -141,5 +155,68 @@ export function scriptRunsForTeam(
       startedAt: row.startedAt,
       steps: ScriptRunStepsSchema.parse(row.steps),
     }));
+  });
+}
+
+/** One of her active buyers (ADR 0128 § 15), for the cadence's hourly job: his account, his language, what ran with him. */
+export interface ScriptBuyer {
+  readonly platformAccountId: string;
+  /** His kept language as stored (ADR 0168 § 3); `null` until one is known. */
+  readonly language: string | null;
+  /** Every script that ever ran with him, bought or not. */
+  readonly played: readonly string[];
+}
+
+/**
+ * Her buyers with a step bought since `since`, under her RLS, and her accounts: what her stock is counted on. Read from
+ * the runs the agent journals, not from Reveal: no platform is asked each hour for each fan.
+ */
+export function scriptBuyersForJob(
+  db: Database,
+  creatorId: string,
+  since: Date,
+): Promise<{ readonly accounts: readonly string[]; readonly buyers: readonly ScriptBuyer[] }> {
+  return withTenant(db, creatorId, async (tx) => {
+    const accounts = await tx
+      .select({ id: schema.platformAccounts.id })
+      .from(schema.platformAccounts)
+      .where(eq(schema.platformAccounts.creatorId, creatorId));
+    const rows = await tx
+      .select({
+        fanId: schema.conversations.fanId,
+        platformAccountId: schema.conversations.platformAccountId,
+        language: schema.fans.language,
+        scriptRef: scriptRuns.scriptRef,
+      })
+      .from(scriptRuns)
+      .innerJoin(schema.conversations, eq(schema.conversations.id, scriptRuns.conversationId))
+      .innerJoin(schema.fans, eq(schema.fans.id, schema.conversations.fanId))
+      .where(
+        and(
+          eq(scriptRuns.creatorId, creatorId),
+          sql`${schema.conversations.fanId} in (
+            select c.fan_id from ${scriptRuns} r join ${schema.conversations} c on c.id = r.conversation_id
+            where r.creator_id = ${creatorId} and exists (
+              select 1 from jsonb_array_elements(r.steps) as step
+              where step ->> 'outcome' = 'bought' and (step ->> 'at')::timestamptz >= ${since}))`,
+        ),
+      );
+    const byFan = new Map<
+      string,
+      { platformAccountId: string; language: string | null; played: Set<string> }
+    >();
+    for (const row of rows) {
+      const buyer = byFan.get(row.fanId) ?? {
+        platformAccountId: row.platformAccountId,
+        language: row.language,
+        played: new Set<string>(),
+      };
+      buyer.played.add(row.scriptRef);
+      byFan.set(row.fanId, buyer);
+    }
+    return {
+      accounts: accounts.map((account) => account.id),
+      buyers: [...byFan.values()].map((buyer) => ({ ...buyer, played: [...buyer.played] })),
+    };
   });
 }

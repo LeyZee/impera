@@ -26,6 +26,7 @@ describe('dashboard session', () => {
       team: null,
       teamScope: 'owner',
       preferences: { sounds: true },
+      viewAs: null,
     };
     answer(200, { state: 'signed_in', me: user });
     expect(await fetchCurrentUser()).toEqual(user);
@@ -46,6 +47,22 @@ describe('dashboard session', () => {
     answer(429);
     expect(await signIn('a@example.test', 'x')).toBe('too_many_attempts');
     answer(502);
+    expect(await signIn('a@example.test', 'x')).toBe('unavailable');
+  });
+
+  it('says a member who left that his account is closed, and only on its own code (Charles, 04/12, L03-30)', async () => {
+    answer(403, {
+      error: {
+        code: 'account_closed_forbidden',
+        message: 'Ce compte est fermé',
+        details: {},
+        requestId: 'r1',
+      },
+    });
+    expect(await signIn('a@example.test', 'x')).toBe('account_closed');
+    answer(403, {
+      error: { code: 'origin_forbidden', message: 'Origine non autorisée', details: {}, requestId: 'r2' },
+    });
     expect(await signIn('a@example.test', 'x')).toBe('unavailable');
   });
 

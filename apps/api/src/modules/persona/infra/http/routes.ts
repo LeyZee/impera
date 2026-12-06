@@ -1,8 +1,15 @@
 import {
+  BurnedFansSettingSchema,
+  BurnedFansSettingViewSchema,
   AgentHoursViewSchema,
   ArchivedCreatorListSchema,
   ArchivedCreatorSchema,
   CopilotSwitchesSchema,
+  FanTiersSettingSchema,
+  StaircaseSettingSchema,
+  FanWishesSettingSchema,
+  MeetingTiersBodySchema,
+  ScriptTextsBodySchema,
   CreatorIdSchema,
   CreatorListSchema,
   CreatorSummarySchema,
@@ -86,8 +93,8 @@ export function createCreatorRoutes(
     app.patch(
       '/creators/:creatorId',
       {
-        // Her zone moves her day, her night and her hours, her name is what everyone reads: the owner's call, with a
-        // recent sign-in, like her hours.
+        // Her zone moves her day, her night and her hours, her name and her tint are what everyone reads: the owner's
+        // call, with a recent sign-in, like her hours.
         preValidation: [requireRole('owner'), recentLogin],
         schema: {
           params: CreatorIdParamsSchema,
@@ -99,11 +106,12 @@ export function createCreatorRoutes(
         const { user } = request;
         if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
         const { creatorId } = request.params;
-        const { displayName, timezone } = request.body;
-        // Her name first: a name already taken refuses the whole change, before her zone moves.
+        const { displayName, timezone, tint } = request.body;
+        // Her name first: a name already taken refuses the whole change, before her zone or her tint moves.
         let creator =
           displayName === undefined ? null : await directory.rename(creatorId, displayName, user.id);
         if (timezone !== undefined) creator = await directory.setTimezone(creatorId, timezone, user.id);
+        if (tint !== undefined) creator = await directory.setTint(creatorId, tint, user.id);
         if (creator === null) throw new CreatorNotFound();
         return creator;
       },
@@ -178,6 +186,211 @@ export function createCreatorRoutes(
         return switches;
       },
     );
+
+    // Créatrices › (elle) › Compte: from how much her fans are good, very good payers and whales (Charles, 21/11). Money:
+    // the owner's alone.
+    app.get(
+      '/creators/:id/fan-tiers',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: FanTiersSettingSchema } },
+      },
+      async (request) => {
+        const tiers = await directory.fanTiers(request.params.id);
+        if (tiers === null) throw new CreatorNotFound();
+        return tiers;
+      },
+    );
+
+    app.put(
+      '/creators/:id/fan-tiers',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: FanTiersSettingSchema,
+          response: { 200: FanTiersSettingSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const tiers = await directory.setFanTiers(request.params.id, request.body, user.id);
+        if (tiers === null) throw new CreatorNotFound();
+        return tiers;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: her « fans brûlés » rule (ADR 0186), the owner's numbers, none in the repository.
+    app.get(
+      '/creators/:id/burned-fans-setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: BurnedFansSettingViewSchema } },
+      },
+      async (request) => {
+        const view = await directory.burnedFansSetting(request.params.id);
+        if (view === null) throw new CreatorNotFound();
+        return view;
+      },
+    );
+
+    app.put(
+      '/creators/:id/burned-fans-setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: BurnedFansSettingSchema,
+          response: { 200: BurnedFansSettingViewSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const view = await directory.setBurnedFansSetting(request.params.id, request.body, user.id);
+        if (view === null) throw new CreatorNotFound();
+        return view;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: « Envies des fans » (Charles, 04/12/2026), off by default; every number is the
+    // owner's to type (rule 8 bis), none in the repository.
+    app.get(
+      '/creators/:id/fan-wishes/setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: FanWishesSettingSchema } },
+      },
+      async (request) => {
+        const setting = await directory.fanWishes(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/fan-wishes/setting',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: FanWishesSettingSchema,
+          response: { 200: FanWishesSettingSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setFanWishes(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    // Créatrices › (elle) › Compte › Paliers de ses fans: the cap at a script's start (ADR 0098, avenant du 27/11/2026),
+    // the agency's number, entered by the owner alone; none in the repository.
+    app.get(
+      '/creators/:id/staircase',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: StaircaseSettingSchema } },
+      },
+      async (request) => {
+        const setting = await directory.staircase(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/staircase',
+      {
+        // Money: the owner's call, with a recent sign-in, like her other money settings.
+        preValidation: [requireRole('owner'), recentLogin],
+        schema: {
+          params: CreatorParamsSchema,
+          body: StaircaseSettingSchema,
+          response: { 200: StaircaseSettingSchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setStaircase(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: after how many hours a fan who asks to see her is no longer new, close, very close
+    // (guide 26/11). The owner's alone, like the tiers of her fans; `null` removes them.
+    app.get(
+      '/creators/:id/meeting-tiers',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: MeetingTiersBodySchema } },
+      },
+      async (request) => {
+        const tiers = await directory.meetingTiers(request.params.id);
+        if (tiers === null) throw new CreatorNotFound();
+        return tiers;
+      },
+    );
+
+    app.put(
+      '/creators/:id/meeting-tiers',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: MeetingTiersBodySchema,
+          response: { 200: MeetingTiersBodySchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const tiers = await directory.setMeetingTiers(request.params.id, request.body, user.id);
+        if (tiers === null) throw new CreatorNotFound();
+        return tiers;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: whether Lyah plays the agency's texts around a step's media, and after how many
+    // seconds each message after it leaves (ADR 0112 § 9 bis). The owner's alone; off and unset by default.
+    app.get(
+      '/creators/:id/script-texts',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: ScriptTextsBodySchema } },
+      },
+      async (request) => {
+        const setting = await directory.scriptTexts(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/script-texts',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: ScriptTextsBodySchema,
+          response: { 200: ScriptTextsBodySchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setScriptTexts(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
     return Promise.resolve();
   };
 }

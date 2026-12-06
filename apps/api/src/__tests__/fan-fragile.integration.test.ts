@@ -21,6 +21,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -125,6 +126,7 @@ describe('« Le marquer fragile ? » in « À traiter »', () => {
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [anna] })
       .where(eq(schema.user.id, operatorId));
+    await giveTeamPlace(test.admin.db, operatorId);
     const { userId: creatorUserId } = await createOwner(app.auth, app.db.db, CREATOR);
     await test.admin.db
       .update(schema.user)
@@ -154,7 +156,7 @@ describe('« Le marquer fragile ? » in « À traiter »', () => {
       title: 'Basile',
       fanId: basile,
       creatorId: anna,
-      why: 'Il est très attaché et semble en détresse. L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.',
+      why: 'Il est très attaché et semble en détresse. Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.',
     });
     expect(line?.why).not.toContain('jaloux');
   });

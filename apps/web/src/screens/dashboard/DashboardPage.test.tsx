@@ -130,9 +130,11 @@ describe('DashboardPage on the server’s data', () => {
     // No sales block until they are observed, and no « bientôt » line either (recette 05/11, PRO-24).
     expect(screen.queryByText(/bientôt/u)).toBeNull();
     expect(screen.queryByRole('heading', { name: /^Ventes/u })).toBeNull();
+    // A reader without the sales is told why they are not here (recette 04/12, L03-27).
+    expect(screen.getByText(/se lisent au propriétaire et aux managers/u)).toBeDefined();
     expect(screen.getByText('Théo')).toBeDefined();
     // The best fans' bar names no colour: the agent's part is the data colour, not the urgencies' red.
-    expect(screen.getByText(/d’abord la part de l’agent, puis celle des chatteurs/u)).toBeDefined();
+    expect(screen.getByText(/d’abord la part de Lyah, puis celle des chatteurs/u)).toBeDefined();
     // A todo of the server leaves the list when its conversation is handled, not on a tick here.
     expect(screen.queryByRole('button', { name: 'Marquer comme traité' })).toBeNull();
     // A code comment never reaches the screen as text (relecture d'Extension, CR-02 c2b).
@@ -202,7 +204,7 @@ describe('DashboardPage on the server’s data', () => {
     expect(screen.getByText('3 ventes · 1 remboursement')).toBeDefined();
     expect(screen.getByText('28 €')).toBeDefined();
     const sellers = screen.getByRole('list', { name: 'Qui a vendu' });
-    expect(sellers.textContent).toMatch(/L’agent.*Maya.*Chatteur non relié/u);
+    expect(sellers.textContent).toMatch(/Lyah.*Maya.*Chatteur non relié/u);
     expect(screen.getByText('1 vente · à relier dans Équipe › Comptes Reveal')).toBeDefined();
     expect(
       screen.getByText(/1 remboursement porte sur une vente plus ancienne que le registre/u),
@@ -291,26 +293,6 @@ describe('DashboardPage on the server’s data', () => {
     await waitFor(() => {
       expect(location()).toBe('/reglages/modeles-ia');
     });
-  });
-
-  it('says under the hero when nobody is warned at night', async () => {
-    serveDashboard({ status: 200, body: apiDashboard({ telegramCoverage: { urgentReachable: false } }) });
-    renderDashboard();
-    expect(await screen.findByText('Personne n’est prévenu la nuit')).toBeDefined();
-  });
-
-  it('offers the group to choose to the owner only, and tells anyone else who does (recette 05/11, PRO-08)', async () => {
-    serveDashboard({ status: 200, body: apiDashboard({ telegramCoverage: { urgentReachable: false } }) });
-    renderDashboard(false);
-    expect(await screen.findByText('Personne n’est prévenu la nuit')).toBeDefined();
-    expect(screen.queryByRole('link', { name: 'Choisir un groupe' })).toBeNull();
-    expect(
-      screen.getByText('Le propriétaire choisit ce groupe dans Réglages › Bots Telegram.'),
-    ).toBeDefined();
-    cleanup();
-    serveDashboard({ status: 200, body: apiDashboard({ telegramCoverage: { urgentReachable: false } }) });
-    renderDashboard(true);
-    expect(await screen.findByRole('link', { name: 'Choisir un groupe' })).toBeDefined();
   });
 });
 
@@ -421,7 +403,7 @@ describe('DashboardPage changing the mode', () => {
     renderDashboard();
     fireEvent.click(await screen.findByRole('radio', { name: 'Arrêt' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
       await tick();
     });
     await waitFor(() => {
@@ -472,7 +454,7 @@ describe('DashboardPage changing the mode', () => {
     });
     fireEvent.click(screen.getByRole('radio', { name: 'Arrêt' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
       await tick();
     });
     await act(async () => {
@@ -559,7 +541,7 @@ describe('DashboardPage changing the mode', () => {
     serveModes('copilot', () => ({ status: 500 }));
     const client = renderDashboard();
     fireEvent.click(await screen.findByRole('radio', { name: 'Arrêt' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
     expect(await screen.findByRole('alert')).toBeDefined();
     await act(async () => {
       await client.refetchQueries({ queryKey: ['dashboard'] });
@@ -674,7 +656,7 @@ describe('DashboardPage changing the mode', () => {
     serveModes('copilot', () => ({ status: 500 }));
     renderDashboard();
     fireEvent.click(await screen.findByRole('radio', { name: 'Arrêt' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Le mode n’a pas changé');
     expect(checked('Copilote')).toBe('true');
     expect(headline()).not.toContain('arrêté');
@@ -861,7 +843,7 @@ describe('DashboardPage with several creators (recette 28/10, G1)', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Arrêt' }));
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Arrêter l’agent' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Arrêter Lyah' }));
       await tick();
     });
     expect(writes).toEqual([{ creatorId: CREATOR.id, mode: 'stop' }]);
@@ -955,6 +937,39 @@ describe('DashboardPage, the fold of the agent', () => {
     expect((await screen.findByRole('link', { name: 'Comment relier Reveal' })).getAttribute('href')).toBe(
       '/aide/reveal',
     );
+  });
+
+  it('beats the orb once at each read of Reveal, never when the read is cut (27/11/2026)', async () => {
+    const body = apiDashboard({ todos: [] });
+    serveDashboard({ status: 200, body });
+    renderDashboard(true);
+    await waitFor(() => {
+      expect(document.querySelector('.db-orb-beat')).not.toBeNull();
+    });
+
+    cleanup();
+    serveDashboard({
+      status: 200,
+      body: {
+        ...body,
+        reveal: { ...body.reveal, outage: { reason: 'format_changed', since: '2026-10-19T11:59:50Z' } },
+      },
+    });
+    renderDashboard(true);
+    const gesture = await screen.findByRole('link', { name: 'Voir qui est en poste' });
+    expect(gesture.getAttribute('href')).toBe('/equipe/planning');
+    expect(gesture.className).not.toContain('nv-btn--neon');
+    expect(document.querySelector('.db-orb-beat')).toBeNull();
+    // Nobody knows what waits while Reveal is unread: no calm line.
+    expect(screen.queryByText('Rien à traiter pour l’instant.')).toBeNull();
+  });
+
+  it('makes « Reconnecter Reveal » the strong gesture when the AI’s session died (27/11/2026)', async () => {
+    const body = apiDashboard();
+    serveDashboard({ status: 200, body: { ...body, reveal: { ...body.reveal, connected: false } } });
+    renderDashboard(true);
+    const gesture = await screen.findByRole('link', { name: 'Reconnecter Reveal' });
+    expect(gesture.className).toContain('nv-btn--neon');
   });
 
   it('shows an operator no AI budget of the agency, which he can set nothing of (recette visuelle 16/11, PIL-27)', async () => {

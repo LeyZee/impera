@@ -1,0 +1,74 @@
+# Placeholder de persona : structure complète, aucune donnée réelle.
+# La vraie persona est hors dépôt (ADR 0010). Ce fichier doit toujours valider PersonaSchema (packages/contracts).
+# Structure calquée sur la fiche créatrice d'OnlyChat : docs/reference/persona-schema.md.
+meta:
+  schema: 1
+  version: 0.0.0
+  creator: placeholder
+  language: fr
+  created_at: 2026-10-17
+  notes: 'Placeholder. Remplacer chaque <à remplir> dans une copie privée v1.0.0.'
+
+details:
+  first_name: '<à remplir>'
+  date_of_birth: 2000-01-01
+  gender: female
+  ethnicity: other
+  timezone: Europe/Paris
+  languages: [french]
+  height_cm: null
+  weight_kg: null
+  shoe_size_eu: null
+  hair: null
+  eyes: null
+  bra: null
+  hobbies: ['<à remplir>']
+  personality: ['<à remplir>']
+
+additional_info: "<à remplir : identité, ce qui l'a construite, personnalité, voix et style, séduction, passions, objectifs>"
+
+behavior:
+  language_style: casual
+  language_instructions: null
+  split_messages: true
+  pet_names: ['<à remplir>'] # liste fermée des surnoms qu'elle donne
+  response_delay_minutes: 1
+
+strategies:
+  kyc:
+    {
+      style: default,
+      instructions: null,
+      targets: null,
+      max_messages: 100,
+      max_duration_minutes: 360,
+      min_hours_before_following: 1,
+    }
+  sexualization: { style: default, instructions: null, initiate_after_hours: 24 }
+  script_launch: { style: normal, instructions: null, cooldown_hours: 10 }
+  post_offer: { style: default, instructions: null, delay_days: 7 }
+
+follow_ups:
+  enabled: true
+  delays_hours: [12, 23]
+  type: soft
+  text: null
+  nudges:
+    enabled: false
+    delay_minutes: 5
+    max_per_day: 3
+    min_hours_after_conversation: 3
+    delete_previous: true
+
+notifications:
+  sales: true
+  agent_disabled: true
+  no_script_left: true
+  rate_limited: true
+  alert_keywords: ['<à remplir>']
+
+limits:
+  never_do: ["<à remplir : ce qu'elle refuse de faire>"]
+  never_show: ["<à remplir : ce qu'elle ne montre jamais>"]
+  never_say: ['<à remplir : mots et sujets interdits>']
+  disgusts: ['<à remplir : liste normalisée, variantes incluses>']

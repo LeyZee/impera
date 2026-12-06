@@ -8,8 +8,11 @@ import {
   type FanFlags,
   type FanId,
   type KycSlot,
+  type Language,
+  type AgeCase,
   type TeamScope,
   type UserId,
+  UserIdSchema,
 } from '@impera/contracts';
 
 import { cardOf, planCardEdit, planOtherRetraction, type Card, type CardEdit } from '../domain/card';
@@ -22,18 +25,41 @@ import {
   type FactProposal,
   type StoredFact,
 } from '../domain/facts';
-import type { Fan, FanSighting, FanStore, FactStore, FlagStore } from '../domain/fan';
+import type {
+  Fan,
+  FanSeniority,
+  FanSighting,
+  FanStore,
+  FactStore,
+  FlagStore,
+  KeptLanguage,
+  LanguageActor,
+  PlatformFanKey,
+} from '../domain/fan';
 import {
   withAgeDisputed,
+  withLiftDecision,
+  withLiftRequest,
+  withMinorReportStep,
+  withMinorSuspicion,
+  type MinorSuspicion,
   withDeclaredAge,
   withFlag,
   withFlagIfUnset,
-  mayConfirmDisputedAge,
+  mayConfirmAgeOf,
   withHumanConfirmation,
   withoutFlag,
   type FlagAuthor,
   type FlagChange,
 } from '../domain/flags';
+
+/** A person's command about a fan whose age is in doubt (ADR 0178): always a person, never the policy. */
+interface PersonCommand {
+  readonly author: `human:${string}`;
+  readonly correlationId: string;
+}
+
+const personOf = (author: `human:${string}`): UserId => UserIdSchema.parse(author.slice('human:'.length));
 
 /** Who changes a limit and why; the author is the event's actor (P3-02). */
 interface FlagCommand {
@@ -51,11 +77,26 @@ interface FlagsAfter {
 /** What a written change returns, from the store's one transaction. */
 const after = ({ flags, scope }: { flags: FanFlags; scope: TeamScope | null }): FlagsAfter => ({
   flags,
-  mayConfirmDisputedAge: mayConfirmDisputedAge(scope),
+  mayConfirmDisputedAge: mayConfirmAgeOf(flags, scope),
 });
 
 export interface FansService {
   upsertFanByPlatformId(sighting: FanSighting): Promise<Fan>;
+  /** His seniority was never read on the platform and he is stored (« fan repris », 03/12/2026). */
+  seniorityUnread(key: PlatformFanKey): Promise<boolean>;
+  /** His seniority as read once on the platform: kept the first time only. */
+  recordSeniority(key: PlatformFanKey, seniority: FanSeniority): Promise<void>;
+  /** His kept language (ADR 0168 § 3), `null` before any; 404 unknown. */
+  language(creatorId: CreatorId, fanId: FanId): Promise<KeptLanguage | null>;
+  /** Code read his language on his message: kept unless a person set it. */
+  keepDetectedLanguage(creatorId: CreatorId, fanId: FanId, language: Language): Promise<KeptLanguage | null>;
+  /** A person sets his language (`PUT /v1/fans/:id/language`), audited. */
+  setLanguage(
+    creatorId: CreatorId,
+    fanId: FanId,
+    language: Language,
+    actor: LanguageActor,
+  ): Promise<KeptLanguage>;
   getFan(creatorId: CreatorId, id: FanId): Promise<Fan | null>;
   /** Writes what is new in these proposals (append-only, `planFacts`) and returns the facts written. */
   proposeFacts(creatorId: CreatorId, fanId: FanId, proposals: readonly FactProposal[]): Promise<StoredFact[]>;
@@ -104,6 +145,8 @@ export interface FansService {
     fanId: FanId,
     userId: UserId,
   ): Promise<{ flags: FanFlags; mayConfirmDisputedAge: boolean }>;
+  /** When a person last confirmed his age, `null` when none did (his own adult statement is not one). */
+  ageConfirmedByHumanAt(creatorId: CreatorId, fanId: FanId): Promise<Date | null>;
   /**
    * Sets one limit; writes `fan_flag_set` only when it changed. Returns his limits after, and whether the author may
    * confirm a disputed age, read in the same transaction.
@@ -146,6 +189,42 @@ export interface FansService {
     fanId: FanId,
     command: { readonly author: `human:${string}`; readonly correlationId: string },
   ): Promise<Date>;
+  /**
+   * A sign of a minor, or a person, puts his age in doubt or raises the doubt to a strong suspicion (ADR 0178 § 1),
+   * with the message that raised it. Nothing once « Bloquer et signaler » was decided.
+   */
+  suspectMinor(
+    creatorId: CreatorId,
+    fanId: FanId,
+    suspicion: MinorSuspicion,
+    command: FlagCommand,
+  ): Promise<FanFlags>;
+  /** « Bloquer et signaler » decided, then each step ticked (ADR 0178 § 3): the owner or a manager of hers. */
+  reportMinor(
+    creatorId: CreatorId,
+    fanId: FanId,
+    step: 'decide' | 'blocked' | 'reported',
+    command: PersonCommand,
+  ): Promise<FlagsAfter>;
+  /** A chatter asks for the doubt to be lifted, with a reason (ADR 0178 § 5). */
+  requestAgeLift(
+    creatorId: CreatorId,
+    fanId: FanId,
+    reason: string,
+    command: PersonCommand,
+  ): Promise<FlagsAfter>;
+  /** The owner or a manager accepts or refuses a chatter's request (ADR 0178 § 5). */
+  decideAgeLift(
+    creatorId: CreatorId,
+    fanId: FanId,
+    accept: boolean,
+    command: PersonCommand,
+  ): Promise<FlagsAfter>;
+  /**
+   * The fans of hers whose age waits on a person, for « À toi » (ADR 0178 § 2); `null` when the reader is neither the
+   * owner nor an active manager.
+   */
+  ageCases(creatorId: CreatorId, userId: UserId): Promise<AgeCase[] | null>;
 }
 
 export function createFansService(
@@ -153,10 +232,19 @@ export function createFansService(
   facts: FactStore,
   flagStore: FlagStore,
   now: () => Date = () => new Date(),
+  ageCases: (creatorId: CreatorId, userId: UserId) => Promise<AgeCase[] | null> = () => Promise.resolve(null),
 ): FansService {
   return {
+    ageCases,
     upsertFanByPlatformId: (sighting) => store.upsert(sighting, newId(FanIdSchema)),
+    seniorityUnread: (key) => store.seniorityUnread(key),
+    recordSeniority: (key, seniority) => store.recordSeniority(key, seniority, now()),
     getFan: (creatorId, id) => store.get(creatorId, id),
+    language: (creatorId, fanId) => store.language(creatorId, fanId),
+    keepDetectedLanguage: (creatorId, fanId, language) =>
+      store.keepLanguage(creatorId, fanId, language, now()),
+    setLanguage: (creatorId, fanId, language, actor) =>
+      store.setLanguage(creatorId, fanId, language, actor, now()),
     proposeFacts: (creatorId, fanId, proposals) =>
       facts.write(creatorId, fanId, (current, pending) => planFacts(current, proposals, now(), pending)),
     cardLines: async (creatorId, fanId) => {
@@ -194,7 +282,7 @@ export function createFansService(
     flags: (creatorId, fanId) => flagStore.read(creatorId, fanId),
     flagsFor: async (creatorId, fanId, userId) => {
       const { flags, scope } = await flagStore.readAs(creatorId, fanId, userId);
-      return { flags, mayConfirmDisputedAge: mayConfirmDisputedAge(scope) };
+      return { flags, mayConfirmDisputedAge: mayConfirmAgeOf(flags, scope) };
     },
     setFlag: (creatorId, fanId, change, command) => {
       // A human confirming his age settles a dispute (the owner or a manager, with a reason); the policy never does.
@@ -219,6 +307,7 @@ export function createFansService(
         })
         .then(({ flags }) => flags);
     },
+    ageConfirmedByHumanAt: (creatorId, fanId) => flagStore.ageConfirmedByHumanAt(creatorId, fanId),
     confirmDeclaredAge: (creatorId, fanId, at, command) => {
       return flagStore
         .change(creatorId, fanId, (flags) => withDeclaredAge(flags, at), {
@@ -238,5 +327,51 @@ export function createFansService(
         .then(after);
     },
     dismissFragile: (creatorId, fanId, command) => flagStore.dismissFragile(creatorId, fanId, command),
+    suspectMinor: (creatorId, fanId, suspicion, command) =>
+      flagStore
+        .change(creatorId, fanId, (flags) => withMinorSuspicion(flags, suspicion, now()), {
+          type: 'fan_flag_set',
+          flag: 'ageDisputed',
+          ...command,
+        })
+        .then(({ flags }) => flags),
+    reportMinor: (creatorId, fanId, step, command) => {
+      const userId = personOf(command.author);
+      return flagStore
+        .change(
+          creatorId,
+          fanId,
+          (flags, scope) => withMinorReportStep(flags, step, { scope, userId }, now()),
+          { type: 'fan_flag_set', flag: 'minorReport', ...command },
+        )
+        .then(after);
+    },
+    requestAgeLift: (creatorId, fanId, reason, command) => {
+      const by = personOf(command.author);
+      return flagStore
+        .change(creatorId, fanId, (flags) => withLiftRequest(flags, { by, reason }, now()), {
+          type: 'fan_flag_set',
+          flag: 'ageLiftRequest',
+          reason: reason.trim().slice(0, 500),
+          ...command,
+        })
+        .then(after);
+    },
+    decideAgeLift: async (creatorId, fanId, accept, command) => {
+      const userId = personOf(command.author);
+      // The chatter's reason goes with the event, read under the same lock as the decision: who confirmed is the
+      // decider, why is what the chatter wrote.
+      const reason = { reasonFrom: (before: FanFlags) => before.ageLiftRequest?.reason };
+      return flagStore
+        .change(
+          creatorId,
+          fanId,
+          (flags, scope) => withLiftDecision(flags, accept, { scope, userId }, now()),
+          accept
+            ? { type: 'fan_flag_set', flag: 'ageConfirmedAt', ...reason, ...command }
+            : { type: 'fan_flag_cleared', flag: 'ageLiftRequest', ...reason, ...command },
+        )
+        .then(after);
+    },
   };
 }

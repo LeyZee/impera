@@ -23,12 +23,15 @@ export const PERIOD_LABELS: Readonly<Record<EarningsPeriod, string>> = {
   month: 'Mois',
 };
 
-/** What was sold, in her words. */
+/**
+ * What was sold, in her words. A message sent to all and unlocked is a message unlocked first, how it went out after:
+ * the two read as one family (recette L04-15).
+ */
 export const SALE_TYPE_WORDS: Readonly<Record<SaleType, string>> = {
   subscription: 'Abonnement',
   renewal: 'Réabonnement',
   ppv: 'Message débloqué',
-  mass_dm: 'Message à tous',
+  mass_dm: 'Message débloqué · envoi à tous',
   tip: 'Pourboire',
   payment_link: 'Lien de paiement',
   boudoir: 'Boudoir',

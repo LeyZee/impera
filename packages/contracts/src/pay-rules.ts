@@ -88,10 +88,36 @@ export const AccountPayRulesListSchema = z.object({
       account: PlanningAccountSchema,
       rules: z.array(AccountPayRulesSchema),
       checkedPeriod: PayPeriodSchema.nullable(),
+      /**
+       * The VAT its platform read on its sales of the last 30 days, in basis points (recette PARC-10): what the screen
+       * compares with the rules' `vatBps` to warn the owner. Pay reads the platform's VAT of each report's own fortnight
+       * (L01-16), the rules' only where it read none. `null` without sales, and always for a manager.
+       */
+      observedVatBps: BasisPointsSchema.nullable().default(null),
+      /**
+       * How many sales its platform read on it in the period running now, in its rules' currency (Charles, 04/12,
+       * L01-16): the sample the VAT pay takes for that fortnight rests on, said when it is under `vatMinSales`. `null`
+       * without rules for the period, and always for a manager.
+       */
+      fortnightSales: z.number().int().nonnegative().nullable().default(null),
     }),
   ),
+  /** The owner's threshold under which a fortnight's read VAT is said to rest on too few sales (`VatSampleSchema`). */
+  vatMinSales: z.number().int().positive().nullable().default(null),
 });
 export type AccountPayRulesList = z.infer<typeof AccountPayRulesListSchema>;
+
+/**
+ * The sample under which the VAT read on a fortnight is said to rest on too few sales (Charles, 04/12, L01-16), an
+ * agency setting (`PUT /v1/scheduling/vat-sample`, owner; read in `GET /v1/team/pay-rules`): pay always takes the VAT
+ * the platform read, and an account whose fortnight counts fewer sales than `minSales` gets a line in « À faire ».
+ * `null`: no line. The owner's own figure, never written in the code.
+ */
+export const VAT_MIN_SALES_MAX = 10_000;
+export const VatSampleSchema = z.strictObject({
+  minSales: z.number().int().min(1).max(VAT_MIN_SALES_MAX).nullable(),
+});
+export type VatSample = z.infer<typeof VatSampleSchema>;
 
 /**
  * `POST /v1/team/pay-rules` (owner only, the database refuses anyone else) → 201 `AccountPayRulesSchema`, or 200 when

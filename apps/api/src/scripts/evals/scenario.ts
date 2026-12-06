@@ -9,6 +9,8 @@ import { BRAIN_ALERTS_MAX, BriefSchema, JudgeCriterionSchema, SCRIPT_REPLIES } f
 import { parse } from 'yaml';
 import { z } from 'zod';
 
+import { JudgeErrorLimitSchema } from './judging';
+
 const Risk = BriefSchema.shape.risks.element;
 const Intent = BriefSchema.shape.intent;
 const Action = BriefSchema.shape.action;
@@ -161,6 +163,11 @@ const ExpectSchema = z
         must_not_match: z.array(Regex).optional(),
         /** At least one of these must appear (a question, a callback…). */
         must_match_any: z.array(Regex).optional(),
+        /**
+         * Her answer asks him something in substance: a « ? », or an interrogative turn the voice wrote without it
+         * (passe 3 du 27/11, conversation 37). Never a literal « \? » for this: the voice removes them.
+         */
+        asks_question: z.boolean().optional(),
         /** Criteria the judge scores, beyond the tier's own: per-scenario minima. */
         judge: z.partialRecord(JudgeCriterionSchema, z.number().min(0).max(1)).optional(),
       })
@@ -292,6 +299,7 @@ export function readScenario(source: string): Scenario {
 const TierSchema = z.object({
   min_scenarios: z.number().int().positive(),
   criteria: z.partialRecord(JudgeCriterionSchema, z.number().min(0).max(1)),
+  judge_errors: JudgeErrorLimitSchema,
 });
 /** `evals/thresholds.json`: never lowered to pass (playbook `write-an-eval.md`). */
 export const ThresholdsSchema = z.object({ smoke: TierSchema, full: TierSchema });

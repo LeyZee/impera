@@ -44,6 +44,8 @@ const Q12 = PayPeriodSchema.parse('2025-10-16');
 const Q13 = PayPeriodSchema.parse('2025-11-01');
 const Q14 = PayPeriodSchema.parse('2025-11-16');
 const Q15 = PayPeriodSchema.parse('2025-12-01');
+const Q16 = PayPeriodSchema.parse('2025-12-16');
+const Q17 = PayPeriodSchema.parse('2026-01-01');
 
 describe('Équipe › Paie : la validation qui clôture la quinzaine (EQ-04, ADR 0032)', () => {
   let team: PayrollTeam;
@@ -86,6 +88,7 @@ describe('Équipe › Paie : la validation qui clôture la quinzaine (EQ-04, ADR
       adminDb: app.adminDb.db,
       reads: deps.reads ?? payInputReadsOf(app.modules),
       shiftFacts: app.modules.scheduling.pay.shiftFacts,
+      endedShifts: app.modules.scheduling.pay.endedShifts,
       rateJobSince: null,
       payouts: payoutGate,
       afterValidation: { ...invoicesAfterValidation, lockPayoutCertificate: enqueuePayoutCertificateLock },
@@ -106,6 +109,11 @@ describe('Équipe › Paie : la validation qui clôture la quinzaine (EQ-04, ADR
     ({ member: theo, cookie: theoCookie } = await addMember('theo@example.test', 'Théo'));
     ({ member: lea } = await addMember('lea@example.test', 'Léa'));
     ({ member: mona, cookie: monaCookie } = await addMember('mona@example.test', 'Mona', 'manager'));
+    // Mona follows both creators: a manager validates the statements of the creators of her list (03/12/2026).
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [team.anna, team.bea] })
+      .where(eq(schema.user.id, mona.userId));
   });
 
   afterAll(() => team.close());
@@ -445,6 +453,40 @@ describe('Équipe › Paie : la validation qui clôture la quinzaine (EQ-04, ADR
     expect(await recalculate(Q15)).toMatchObject([{ period: Q15, outcome: 'written' }]);
     const passed = await validate(owner, wren, Q15);
     expect(passed.statusCode, passed.body).toBe(200);
+  });
+
+  it('closes for the whole team when a manager validates, a colleague manager’s pay counted though he never reads it', async () => {
+    // Rémi manages the same creators as Mona: she never reads his pay (0313), but her closing counts it as the
+    // owner's would. A bonus makes Q16 pay him only: Q17 waits for it, whoever validates.
+    const { member: ines } = await addMember('ines@example.test', 'Inès', 'chatter', '2025-12-16');
+    const { member: remi } = await addMember('remi@example.test', 'Rémi', 'manager');
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [team.anna, team.bea] })
+      .where(eq(schema.user.id, remi.userId));
+    await test.admin.db.insert(schema.bonuses).values({
+      id: newId(BonusIdSchema),
+      memberId: remi.id,
+      period: Q16,
+      amountMinor: 2_000,
+      reason: 'Planning bouclé',
+      createdBy: ownerId,
+    });
+    await recalculate(Q16);
+    await report(ines, Q17, 10_000);
+    await report(remi, Q17, 5_000, { account: team.beas });
+    await recalculate(Q17);
+    expect(refusal(await validate(monaCookie, ines, Q17))).toEqual(
+      expect.objectContaining({ code: 'pay_period_order_conflict', details: { period: Q16 } }),
+    );
+    expect(await closingOf(Q16)).toBeUndefined();
+
+    expect((await validate(owner, remi, Q16)).statusCode).toBe(200);
+    const validated = await validate(monaCookie, ines, Q17);
+    expect(validated.statusCode, validated.body).toBe(200);
+    // Both reports, Rémi's with his own rate: 150 € gross, 20 % fee, the same closing as the owner's.
+    expect(await closingOf(Q17)).toMatchObject({ closedBy: mona.userId, teamNetMinor: 12_000 });
+    expect((await validate(owner, remi, Q17)).statusCode).toBe(200);
   });
 
   it('refuses a period that has not ended in the agency’s zone', async () => {

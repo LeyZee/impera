@@ -38,6 +38,10 @@ export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   creator_alert: 'alert',
   safety_alert: 'safety',
   owner_change: 'safety',
+  decision: 'day',
+  agency_alert: 'alert',
+  agency_urgent: 'alert',
+  payout_change: 'safety',
 };
 
 export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {
@@ -122,7 +126,12 @@ export function headline(items: readonly NotificationInboxItem[]): {
       small: `sur ${total}`,
     };
   }
-  return { big: total, small: items.length === 1 ? 'elle a sonné' : 'toutes ont sonné' };
+  // Sent, not heard: the server knows it pushed them, not that a device rang. One refused here, or none subscribed,
+  // and « ont sonné » would be false beside the card that says so (recette L05-236).
+  return {
+    big: total,
+    small: items.length === 1 ? 'envoyée à tes appareils' : 'toutes envoyées à tes appareils',
+  };
 }
 
 /** The icon that says each family without its word (règle de Charles du 21/11). */

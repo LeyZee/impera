@@ -174,6 +174,34 @@ export const SlotVersionSchema = z
 export type SlotVersion = z.infer<typeof SlotVersionSchema>;
 
 /**
+ * « Chatteur pas là » (ADR 0094 § 1, lot b), an agency setting (`GET` for the owner and an active manager, `PUT
+ * /v1/scheduling/not-taken-delay` for the owner, Réglages › Alertes): how many minutes after a shift's start its member,
+ * not having taken it, is told to the owner and the managers. `null`: the signal is off. Never written in the code.
+ */
+export const NOT_TAKEN_DELAY_MINUTES_MIN = 5;
+export const NOT_TAKEN_DELAY_MINUTES_MAX = 240;
+export const NotTakenDelaySchema = z.strictObject({
+  minutes: z.number().int().min(NOT_TAKEN_DELAY_MINUTES_MIN).max(NOT_TAKEN_DELAY_MINUTES_MAX).nullable(),
+});
+export type NotTakenDelay = z.infer<typeof NotTakenDelaySchema>;
+
+/**
+ * The daily reminder to reconnect the AI's platform session (décision de Charles du 27/11/2026, audit de robustesse
+ * R3), an agency setting (`GET` for the owner and an active manager, `PUT /v1/scheduling/session-reminder` for the
+ * owner, Réglages › Alertes): the minute of the agency's day when every owner is told to reconnect the accounts whose
+ * token will not last another day. 18 h by default, never off: Reveal's token dies 24 h after the login.
+ */
+export const SESSION_REMINDER_MINUTE_DEFAULT = 18 * 60;
+export const SessionReminderSchema = z.strictObject({
+  minute: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 60 - 1),
+});
+export type SessionReminder = z.infer<typeof SessionReminderSchema>;
+
+/**
  * The owner's planning settings (`GET`, `PUT /v1/scheduling/settings`). `versions` are the créneaux' versions, oldest
  * first: the one in force at the start of what is read (`at` for `GET`, the window of a planning or calendar read),
  * then those that take effect after it, within that window (every one ahead for `GET`). A week can so hold two
@@ -346,7 +374,9 @@ export type Shift = z.infer<typeof ShiftSchema>;
  * shift without moving its hours: pay, the access window and the routing of a sale keep reading the planning. A second
  * check-in answers 200 with the first instant. 404 `shift_not_found` for a shift that is not the reader's, cancelled,
  * or a reader who is not `active`; 409 `shift_check_in_early_conflict` before the window opens; 409
- * `shift_ended_conflict` once it has ended or was stopped.
+ * `shift_ended_conflict` once it has ended or was stopped; 409 `shift_check_in_feedback_due_conflict` while the
+ * feedback of his last shift is due (retour léger, 26/11), `details.shiftId` naming that shift: he sends it first
+ * (`GET /v1/scheduling/shift-feedback/pending`).
  */
 export const ShiftCheckInSchema = z.object({
   shiftId: ShiftIdSchema,
@@ -570,7 +600,11 @@ export const OnDutySchema = z.object({
   platformAccountId: PlatformAccountIdSchema,
   member: PlanningMemberSchema,
   shiftId: ShiftIdSchema,
+  /** Its planned start: from it, a member who has not taken his post is late (recette MAN-02). */
+  startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
+  /** When he said « Je prends mon poste » (EQ-12), or `null`: planned is not on post. */
+  checkedInAt: z.iso.datetime().nullable(),
 });
 export type OnDuty = z.infer<typeof OnDutySchema>;
 
@@ -931,7 +965,8 @@ export type AnswerShiftSwapRequestBody = z.infer<typeof AnswerShiftSwapRequestBo
  * has a member then (both with `details.shiftId`, the shift in the way) ; `shift_ended_conflict` 409, a shift that
  * has ended, or a new one that would end at or before now ; `shift_started_conflict` 409, a change other than an
  * earlier end on a shift under way ; `shift_check_in_early_conflict` 409, « Je prends mon poste » before the shift's
- * access window opens ; `shift_range_invalid` 400, an end at or before the start, a shift longer than
+ * access window opens ; `shift_check_in_feedback_due_conflict` 409, « Je prends mon poste » while the feedback of his
+ * last shift is due (`details.shiftId`) ; `shift_range_invalid` 400, an end at or before the start, a shift longer than
  * `SHIFT_MAX_MINUTES`, or an instant that does not fall on a minute ; `planning_range_invalid` 400,
  * `to` at or before `from`, or more than `PLANNING_MAX_DAYS` (`LEAVE_QUERY_MAX_DAYS` for the leaves) ;
  * `shift_template_date_invalid` 400, a template that starts before today ; `creator_archived_conflict` 409, a shift or
@@ -964,6 +999,7 @@ export const SCHEDULING_ERROR_CODES = [
   'shift_ended_conflict',
   'shift_started_conflict',
   'shift_check_in_early_conflict',
+  'shift_check_in_feedback_due_conflict',
   'shift_range_invalid',
   'planning_range_invalid',
   'shift_template_date_invalid',
@@ -976,6 +1012,7 @@ export const SCHEDULING_ERROR_CODES = [
   'leave_shifts_conflict',
   'leave_own_decision_forbidden',
   'leave_date_invalid',
+  'availability_conflict',
   'shift_swap_not_found',
   'shift_swap_conflict',
   'shift_swap_open_conflict',

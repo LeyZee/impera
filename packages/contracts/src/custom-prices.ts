@@ -17,14 +17,33 @@ export const CUSTOM_FORMATS = [
   'rating',
   'call',
   'video_call_talk',
+  'video_call_dressed',
   'video_call_sexual',
 ] as const;
 export const CustomFormatSchema = z.enum(CUSTOM_FORMATS);
 export type CustomFormat = z.infer<typeof CustomFormatSchema>;
 
 /** The formats priced by the minute, with a minimum (a call, a video call): paid in full first (ADR 0159 § D). */
-export const PER_MINUTE_FORMATS: readonly CustomFormat[] = ['call', 'video_call_talk', 'video_call_sexual'];
+export const PER_MINUTE_FORMATS: readonly CustomFormat[] = [
+  'call',
+  'video_call_talk',
+  'video_call_dressed',
+  'video_call_sexual',
+];
 export const isPerMinute = (format: CustomFormat): boolean => PER_MINUTE_FORMATS.includes(format);
+
+/**
+ * The kind of cam a video call is (Charles, 27/11): just talk, dressed, or sexual. She always reads it before her yes;
+ * null, not a cam.
+ */
+export type CamKind = 'talk' | 'dressed' | 'sexual';
+const CAM_KINDS: Readonly<Partial<Record<CustomFormat, CamKind>>> = {
+  video_call_talk: 'talk',
+  video_call_dressed: 'dressed',
+  video_call_sexual: 'sexual',
+};
+export const camKindOf = (format: CustomFormat | null): CamKind | null =>
+  format === null ? null : (CAM_KINDS[format] ?? null);
 
 /** Highest price of a line, in minor units (10 000 €): above it, a typing slip rather than a price. */
 export const CUSTOM_PRICE_MAX_MINOR = 1_000_000;
@@ -35,6 +54,11 @@ export const CUSTOM_MINUTES_MAX = 240;
 /** At most this many supplements. */
 export const CUSTOM_SUPPLEMENTS_MAX = 40;
 export const CUSTOM_SUPPLEMENT_LABEL_MAX = 40;
+/** At most this many lines of videos already shot. */
+export const READY_VIDEOS_MAX = 40;
+export const READY_VIDEO_LABEL_MAX = 40;
+/** Lowest bound of a ready video's range, in minor units (1 €). */
+export const READY_VIDEO_MIN_MINOR = 100;
 
 const PriceMinorSchema = z.number().int().min(0).max(CUSTOM_PRICE_MAX_MINOR);
 const PercentSchema = z.number().int().min(0).max(CUSTOM_PERCENT_MAX);
@@ -86,11 +110,59 @@ export const CustomSupplementLineSchema = z
   .strict();
 export type CustomSupplementLine = z.infer<typeof CustomSupplementLineSchema>;
 
-/** Her whole grid: every format once, in `CUSTOM_FORMATS` order; then the supplements the owner added, in his order. */
+/** A ready video line's id: `rv_` and eight lowercase hex digits, drawn once by the screen and never reused. */
+export const ReadyVideoIdSchema = z.string().regex(/^rv_[0-9a-f]{8}$/u);
+export type ReadyVideoId = z.infer<typeof ReadyVideoIdSchema>;
+
+/**
+ * One kind of video she has already shot and sells outside scripts: a name the owner typed (the repository never
+ * names one), and the range its price is drawn in. `offered` false: none of this kind is sold, whatever is in stock.
+ */
+export const ReadyVideoLineSchema = z
+  .object({
+    id: ReadyVideoIdSchema,
+    label: z.string().trim().min(1).max(READY_VIDEO_LABEL_MAX),
+    offered: z.boolean(),
+    minMinor: z.number().int().min(READY_VIDEO_MIN_MINOR).max(CUSTOM_PRICE_MAX_MINOR),
+    maxMinor: z.number().int().min(READY_VIDEO_MIN_MINOR).max(CUSTOM_PRICE_MAX_MINOR),
+  })
+  .strict()
+  .refine((line) => line.maxMinor >= line.minMinor, {
+    message: 'Le haut de la fourchette passe sous le bas',
+    path: ['maxMinor'],
+  });
+export type ReadyVideoLine = z.infer<typeof ReadyVideoLineSchema>;
+
+/** Each format of `CUSTOM_FORMATS` missing from a saved list, inserted in its place, not offered and unpriced. */
+function withEveryFormat(raw: unknown): unknown {
+  if (!Array.isArray(raw)) return raw;
+  const lines: readonly unknown[] = raw;
+  const formatOf = (line: unknown): unknown =>
+    typeof line === 'object' && line !== null && 'format' in line ? line.format : undefined;
+  const present = new Set(lines.map(formatOf));
+  if (CUSTOM_FORMATS.every((format) => present.has(format))) return raw;
+  return CUSTOM_FORMATS.map(
+    (format) =>
+      lines.find((line) => formatOf(line) === format) ?? {
+        format,
+        offered: false,
+        priceMinor: null,
+        minMinutes: null,
+        includedMinutes: null,
+        extraMinutePercent: null,
+      },
+  );
+}
+
+/**
+ * Her whole grid: every format once, in `CUSTOM_FORMATS` order; then the supplements the owner added, in his order;
+ * then the videos already shot, in his order. A grid saved before that list existed reads with none.
+ */
 export const CustomPriceGridSchema = z
   .object({
     formats: z.array(CustomFormatLineSchema).length(CUSTOM_FORMATS.length),
     supplements: z.array(CustomSupplementLineSchema).max(CUSTOM_SUPPLEMENTS_MAX),
+    readyVideos: z.array(ReadyVideoLineSchema).max(READY_VIDEOS_MAX).default([]),
   })
   .strict()
   .refine((grid) => grid.formats.every((line, index) => line.format === CUSTOM_FORMATS[index]), {
@@ -105,8 +177,30 @@ export const CustomPriceGridSchema = z
     (grid) =>
       new Set(grid.supplements.map((line) => line.label.toLowerCase())).size === grid.supplements.length,
     { message: 'Deux suppléments portent le même nom', path: ['supplements'] },
+  )
+  .refine((grid) => new Set(grid.readyVideos.map((line) => line.id)).size === grid.readyVideos.length, {
+    message: 'Deux vidéos portent le même identifiant',
+    path: ['readyVideos'],
+  })
+  .refine(
+    (grid) =>
+      new Set(grid.readyVideos.map((line) => line.label.toLowerCase())).size === grid.readyVideos.length,
+    { message: 'Deux vidéos portent le même nom', path: ['readyVideos'] },
   );
 export type CustomPriceGrid = z.infer<typeof CustomPriceGridSchema>;
+
+/**
+ * Her grid as stored: one saved before a format existed reads with it, not offered and with no price, in its place
+ * (the dressed cam, 27/11), and the owner turns it on and types its price himself. For reading rows only, never on
+ * the wire.
+ */
+export const StoredCustomPriceGridSchema = z.preprocess(
+  (raw) =>
+    typeof raw === 'object' && raw !== null && 'formats' in raw
+      ? { ...raw, formats: withEveryFormat(raw.formats) }
+      : raw,
+  CustomPriceGridSchema,
+);
 
 /** A grid never filled in: every format there, offered, with no price; no supplement yet. */
 export function emptyCustomPriceGrid(): CustomPriceGrid {
@@ -120,6 +214,7 @@ export function emptyCustomPriceGrid(): CustomPriceGrid {
       extraMinutePercent: null,
     })),
     supplements: [],
+    readyVideos: [],
   };
 }
 
@@ -235,4 +330,29 @@ export function quoteCustomOrder(grid: CustomPriceGrid, ask: CustomOrderAsk): Cu
     lines.push({ kind: 'supplement', id, percent, amountMinor });
   }
   return { kind: 'price', totalMinor: toEuro(total), lines };
+}
+
+/** FNV-1a over the seed's UTF-16 units: the same seed, the same number, on the server and on the screen. */
+function hashSeed(seed: string): number {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash;
+}
+
+/**
+ * The price of one video already shot, drawn in its line's range and rounded to the euro inside it: the same seed (a
+ * video's id), the same price. Pure: when it is drawn and where it is frozen belong to the sale, not to the grid. A
+ * range too narrow to hold a round euro gives its low end.
+ */
+export function readyVideoPriceMinor(
+  line: Pick<ReadyVideoLine, 'minMinor' | 'maxMinor'>,
+  seed: string,
+): number {
+  const lowEuro = Math.ceil(line.minMinor / 100);
+  const highEuro = Math.floor(line.maxMinor / 100);
+  if (highEuro < lowEuro) return line.minMinor;
+  return (lowEuro + (hashSeed(seed) % (highEuro - lowEuro + 1))) * 100;
 }

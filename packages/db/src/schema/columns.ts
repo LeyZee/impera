@@ -37,6 +37,17 @@ export function tenantPolicy(creatorId: PgColumn) {
  * Same, plus reading the rows that belong to nobody (global kill switch). A tenant reads them but never writes,
  * changes or removes one: a global row is written only with `withAdmin` (`pnpm ops:kill-switch`), revue 09.
  */
+/**
+ * A read for one background job in its creator (ADR 0087 lot c, `withTenantJob`): the creator of the transaction and
+ * the job's name, which no account's session sets. The name is one of `TenantJobSchema` (contracts).
+ */
+export function tenantJobRead(name: string, creatorId: PgColumn, job: string) {
+  return pgPolicy(name, {
+    for: 'select',
+    using: sql`${creatorId} = ${currentCreator} and nullif(current_setting('app.job', true), '') = ${sql.raw(`'${job}'`)}`,
+  });
+}
+
 export function tenantOrGlobalPolicy(creatorId: PgColumn) {
   return [
     tenantPolicy(creatorId),
@@ -48,7 +59,7 @@ export function tenantOrGlobalPolicy(creatorId: PgColumn) {
  * True unless the transaction runs as a creator's own account (`withCreatorAccount`, CR-02): another role for the
  * agency (`withMember`), unset for the jobs and the tests, so the restrictive policies below change nothing for them.
  */
-const notCreatorAccount: SQL = sql`current_setting('app.account_role', true) is distinct from 'creator'`;
+export const notCreatorAccount: SQL = sql`current_setting('app.account_role', true) is distinct from 'creator'`;
 
 /**
  * A creator reads these rows of her own creator, never writes them (ADR 0042 § 2). Restrictive policies are ANDed
@@ -62,6 +73,19 @@ export function creatorReadsOnly() {
     pgPolicy('creator_no_update', { as: 'restrictive', for: 'update', using: notCreatorAccount }),
     pgPolicy('creator_no_delete', { as: 'restrictive', for: 'delete', using: notCreatorAccount }),
   ];
+}
+
+/**
+ * Who reads a member's pay row (avenant du 04/12/2026 à l'ADR 0023): the owner every one; an active manager his own and
+ * those of a member who is not a manager and whose account follows a creator of his own list (`payInReach`); a member his
+ * own. Another manager's pay is the owner's alone. A manager's validation closes the period for the whole team, and
+ * the closing counts everyone's pay: inside that transaction alone (`enterPayClosing`), he reads it all, never shown.
+ */
+export function readsMemberPay(memberId: PgColumn | SQL): SQL {
+  const user = sql`nullif(current_setting('app.user_id', true), '')`;
+  const scope = sql`nullif(current_setting('app.team_scope', true), '')`;
+  const closing = sql`nullif(current_setting('app.pay_closing', true), '') = 'on'`;
+  return sql`(${scope} = 'owner' or (${scope} = 'agency' and ${closing}) or exists (select 1 from team_members m where m.id = ${memberId} and m.user_id = ${user}) or (${scope} = 'agency' and exists (select 1 from team_members m join "user" u on u.id = m.user_id where m.id = ${memberId} and m.team_role <> 'manager' and u.creator_ids && (select v.creator_ids from "user" v where v.id = ${user}))))`;
 }
 
 /** What only the agency reads, even of her own creator (ADR 0042 § 2): drafts, guard traces, model calls. */

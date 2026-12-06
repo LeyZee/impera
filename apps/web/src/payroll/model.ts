@@ -44,7 +44,7 @@ import {
   signedAmountText,
 } from '@/reports/model';
 import { platformName } from '@/scheduling/model';
-import { clockAt, dayOf, daysFrom, longDay, withFirstOfMonth } from '@/scheduling/time';
+import { addDays, clockAt, dayOf, daysFrom, longDay, weekdayOf, withFirstOfMonth } from '@/scheduling/time';
 
 /**
  * Pay without React (EQ-05): what a statement and a period say, how the money runs from the sales to what is paid,
@@ -71,6 +71,27 @@ const CURRENCY_UNITS: Readonly<Record<Currency, string>> = { EUR: '€', USD: '$
 /** The euros one unit of `currency` was worth: « 1 $ = 0,9217 € ». */
 export const rateText = (rateMicros: number, currency: Currency): string =>
   `1${NBSP}${CURRENCY_UNITS[currency]} = ${RATE.format(rateMicros / 1_000_000)}${NBSP}€`;
+
+/**
+ * Whom « Ajouter une prime ou un malus » offers (recette L02-28): never oneself nor a member gone; the owner, anyone;
+ * a manager, who adds penalties only, the chatters of his own creators (Charles, 27/11 and 04/12/2026), as the server
+ * holds. Sorted by name.
+ */
+export function entryTargets(
+  members: readonly TeamMember[],
+  reader: { readonly id: string; readonly creatorIds: readonly string[] },
+  owner: boolean,
+): TeamMember[] {
+  const mine = new Set(reader.creatorIds);
+  return members
+    .filter(
+      (member) =>
+        member.status !== 'left' &&
+        member.userId !== reader.id &&
+        (owner || (member.teamRole === 'chatter' && member.creatorIds.some((id) => mine.has(id)))),
+    )
+    .toSorted((a, b) => a.displayName.localeCompare(b.displayName, 'fr'));
+}
 
 /** The change from `before` to `now`, in basis points; `null` when there is nothing to compare with. */
 export function changeBps(now: number, before: number | null): number | null {
@@ -523,11 +544,13 @@ export function flowOf(
       amount: amountText(line.grossEurMinor, 'EUR'),
     });
   if (counted === null) {
-    steps.push({
-      label: 'Hors TVA',
-      op: line.vatBps === 0 ? 'sans TVA' : `TVA ${percentText(line.vatBps)}`,
-      amount: amountText(line.exclVatMinor, 'EUR'),
-    });
+    // Without VAT the step changes nothing: it would only say the sales again (recette CHAT-10).
+    if (line.vatBps !== 0)
+      steps.push({
+        label: 'Hors TVA',
+        op: `TVA ${percentText(line.vatBps)}`,
+        amount: amountText(line.exclVatMinor, 'EUR'),
+      });
     steps.push({
       label: platformNetName(platform),
       op: `${platform === null ? 'la plateforme' : platformName(platform)} ${percentText(line.platformFeeBps)}`,
@@ -745,9 +768,11 @@ export function payRefusalText(refusal: PayRefusal, names: RefusalNames): string
       return 'Cette décision n’est plus possible pour cette vente : la liste est relue.';
     case 'pay_sale_recipient_conflict':
       // ADR 0101: only a member on shift at the sale's instant receives it, and a sale of the agent is given whole.
-      return 'Cette vente ne peut pas aller à ce membre : seul un membre en poste au moment de la vente la reçoit, et une vente de l’IA se donne entière. La liste est relue.';
+      return 'Cette vente ne peut pas aller à ce membre : seul un membre en poste au moment de la vente la reçoit, et une vente de Lyah se donne entière. La liste est relue.';
     case 'payroll_own_forbidden':
       return 'Personne ne décide de sa propre paie : un autre s’en charge.';
+    case 'pay_sale_owner_forbidden':
+      return 'Cette vente dépasse le seuil du propriétaire : c’est à lui de trancher.';
     case 'payroll_forbidden':
       return 'Seul le propriétaire peut le faire.';
     case 'bonus_conflict':
@@ -761,6 +786,16 @@ export function payRefusalText(refusal: PayRefusal, names: RefusalNames): string
       return 'Cette saisie existe déjà avec d’autres valeurs : recharge la page.';
     case 'pay_sale_signal_state_conflict':
       return 'Ce signalement a déjà changé : la liste est relue.';
+    case 'sale_claim_not_found':
+      return 'Ce signalement n’existe plus : la liste est relue.';
+    case 'sale_claim_conflict':
+      return 'Ce signalement est déjà parti avec un autre texte : recharge la page.';
+    case 'sale_claim_shift_conflict':
+      return 'Ce shift n’est plus signalable : il n’est pas à toi, pas fini, trop ancien ou déjà signalé.';
+    case 'sale_claims_too_many_conflict':
+      return 'Tu as déjà 3 signalements en attente : attends qu’un manager y réponde.';
+    case 'sale_claim_answered_conflict':
+      return 'Ce signalement a déjà sa réponse : la liste est relue.';
     case 'pay_rule_started_invalid':
       return period === null
         ? 'Cette quinzaine a commencé : une règle de paie part d’une quinzaine qui n’a pas commencé.'
@@ -907,6 +942,8 @@ export function statementsCsv(
       'Hors TVA',
       'Net',
       'Commission',
+      // A manager's share of the others' net (recette PRO2-02): without it his total is not the sum of its row.
+      'Part d’équipe',
       'Primes',
       'Malus',
       'Reports reçus',
@@ -941,6 +978,7 @@ export function statementsCsv(
         '',
         '',
         '',
+        '',
         // Where the line's figures come from (CRM-03): on the platform's net, « Ventes » is that net already.
         line.base === 'platform_net' ? 'Net de la plateforme' : 'Rapports',
       ]);
@@ -953,6 +991,7 @@ export function statementsCsv(
       '',
       euros(statement.netMinor),
       euros(statement.commissionMinor),
+      euros(statement.teamShare?.amountMinor ?? 0),
       euros(statement.bonusesMinor),
       euros(-statement.penaltiesMinor),
       euros(statement.carryOversInMinor),
@@ -970,7 +1009,7 @@ export function statementsCsv(
 }
 
 /**
- * Paie's address: the period Quinzaine shows when one was chosen, from Historique or its arrows, and the member whose
+ * Paie's address: the period Quinzaine shows when one was chosen, from Relevés or its arrows, and the member whose
  * statement opens on it, from his record in Équipe (EQ-11).
  */
 export interface PaySearch {
@@ -1386,9 +1425,12 @@ export function periodsBetween(from: PayPeriod, to: PayPeriod): PayPeriod[] {
 export const spanText = (span: { readonly from: PayPeriod; readonly to: PayPeriod }): string =>
   `sur ${String(periodsBetween(span.from, span.to).length)} quinzaines, du ${dayShortMonth(span.from)} au ${dayShortMonth(payPeriodLastDay(span.to))}`;
 
-/** Who made an entry and when, or who cancelled it: « par Charles le lun. 9 nov. », « annulé par Charles le … ». */
+/**
+ * Who made an entry and when, or who cancelled it: « par Charles le lun. 9 nov. », « annulé par Charles le … ». A prime
+ * is feminine (« annulée par », « elle compte encore ici »), a malus or an adjustment masculine (recette MAN-06).
+ */
 export function entryByText(
-  row: Pick<EntryRow, 'createdBy' | 'createdAt' | 'cancellation'>,
+  row: Pick<EntryRow, 'kind' | 'createdBy' | 'createdAt' | 'cancellation'>,
   period: PayPeriod,
   who: (userId: string) => string,
   timeZone: string,
@@ -1397,9 +1439,10 @@ export function entryByText(
   const made = `${by(row.createdBy).trim()} le ${dayAt(row.createdAt, timeZone)}`;
   const { cancellation } = row;
   if (cancellation === null) return made;
-  const cancelled = `annulé${by(cancellation.by)} le ${dayAt(cancellation.at, timeZone)}`;
+  const feminine = row.kind === 'bonus';
+  const cancelled = `${feminine ? 'annulée' : 'annulé'}${by(cancellation.by)} le ${dayAt(cancellation.at, timeZone)}`;
   if (cancellation.from !== null && cancellation.from > period)
-    return `${made} · ${cancelled}, à partir de la quinzaine ${periodLine(cancellation.from)} : il compte encore ici`;
+    return `${made} · ${cancelled}, à partir de la quinzaine ${periodLine(cancellation.from)} : ${feminine ? 'elle' : 'il'} compte encore ici`;
   return cancelled;
 }
 
@@ -1538,6 +1581,13 @@ export function heroPeriodOf(
 export interface MyStatementWords {
   readonly since: string;
   readonly label: string;
+  /**
+   * The amount under the label: what is paid, or, in a period under way that the minimum or a loss would carry over,
+   * what was earned so far, as the row of « Mes relevés » says it (recette 04/12, L03-20).
+   */
+  readonly amountMinor: number;
+  /** What the money path calls the amount paid at its end: the label, but for a period under way carried over. */
+  readonly payLabel?: string;
   readonly notes: readonly string[];
   /** A validated transfer that waits, and why (recette EQP-04); `null` when nothing stops it. */
   readonly hold: MyPayoutHold | null;
@@ -1553,7 +1603,8 @@ export const PAID_BY: Readonly<Record<PaymentMethod, string>> = {
 
 /**
  * The words around a member's own statement: computed, being validated, validated or paid, in the second person and
- * in the past once paid. Never a date of payment to come: the agency pays after it validates.
+ * in the past once paid. A date of payment to come only once validated, from the delay the owner announced, and on a
+ * condition (recette CH-03): « Versé vers le … si ton dossier est complet ».
  */
 export function myStatementWords(
   statement: CommissionStatement,
@@ -1574,6 +1625,7 @@ export function myStatementWords(
     return {
       since: `le ${dayMonthText(payment.paidOn)}`,
       label: 'Ce que tu as touché',
+      amountMinor: statement.payableMinor,
       notes: withCarry([
         `Payé le ${longDay(payment.paidOn)}${PAID_BY[payment.method]}${payment.reference === null ? '' : `, référence ${payment.reference}`}.`,
       ]),
@@ -1588,10 +1640,17 @@ export function myStatementWords(
     return {
       since: `le ${dayAt(statement.validatedAt, zone)}`,
       label: statement.payableMinor === 0 ? 'Ce que tu touches' : 'Ce que tu vas toucher',
+      amountMinor: statement.payableMinor,
       notes: withCarry([
         statement.payableMinor === 0 || hold !== null
           ? `Validé le ${momentAt(statement.validatedAt, zone)}.`
-          : `Validé le ${momentAt(statement.validatedAt, zone)}. ${delay ?? 'Le versement suit.'}`,
+          : `Validé le ${momentAt(statement.validatedAt, zone)}. ${
+              payoutDelayBusinessDays === null
+                ? 'Le versement suit.'
+                : `Versé vers le ${longDay(
+                    afterBusinessDays(dayOf(statement.validatedAt, zone), payoutDelayBusinessDays),
+                  )} si ton dossier est complet.`
+            }`,
       ]),
       hold,
     };
@@ -1601,7 +1660,13 @@ export function myStatementWords(
   if (!ended)
     return {
       since: `validation par l’agence à partir du ${dayMonthText(opensOn(statement.window))}`,
-      label: 'Ce que tu touches à ce jour',
+      ...(statement.carryOverOutMinor === 0
+        ? { label: 'Ce que tu touches à ce jour', amountMinor: statement.payableMinor }
+        : {
+            label: 'Gagné à ce jour',
+            amountMinor: statement.totalMinor,
+            payLabel: 'Ce que tu touches à ce jour',
+          }),
       notes: withCarry([
         `Calculé ${computed} sur ${basis}. ${delay ?? 'Le versement suit la validation de la quinzaine.'}`,
       ]),
@@ -1610,6 +1675,7 @@ export function myStatementWords(
   return {
     since: `depuis le ${dayMonthText(opensOn(statement.window))}`,
     label: 'Ce que tu vas toucher',
+    amountMinor: statement.payableMinor,
     notes: withCarry([
       `Calculé ${computed} sur ${basis}. L’agence valide, puis le versement suit${
         payoutDelayBusinessDays === null ? '' : `, en général ${payoutDelayText(payoutDelayBusinessDays)}`
@@ -1703,6 +1769,17 @@ export function rulePeriods(today: string, count: number): PayPeriod[] {
   )
     periods.push(one);
   return periods;
+}
+
+/** The day `count` business days after `day` (Monday to Friday; public holidays are not known here). */
+export function afterBusinessDays(day: string, count: number): string {
+  let at = day;
+  let left = count;
+  while (left > 0) {
+    at = addDays(at, 1);
+    if (weekdayOf(at) <= 5) left -= 1;
+  }
+  return at;
 }
 
 /** « 3 jours ouvrés après la validation » (PAIE-32): the delay the owner announced, in words. */

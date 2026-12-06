@@ -96,7 +96,7 @@ describe('L’agence en chiffres (ADR 0078)', () => {
     expect(within(ranking).getByText('Théo')).toBeTruthy();
     // 40 sales, one refunded: the average divides the money by the 39 kept (PRO1-02).
     expect(ranking.textContent).toContain('panier moyen 25,13');
-    expect(within(ranking).getByText('Agent IA')).toBeTruthy();
+    expect(within(ranking).getByText('Lyah')).toBeTruthy();
     // The hours as the rest of the CRM writes them (ADM-08).
     const slot = screen.getByText(/^21\sh\s–\s0\sh$/u, { selector: 'b' });
     expect(slot.textContent).toBe('21\u00a0h\u00a0–\u00a00\u00a0h');
@@ -150,7 +150,7 @@ describe('L’agence en chiffres (ADR 0078)', () => {
     const rows = within(ranking).getAllByRole('listitem');
     expect(rows.map((row) => row.querySelector('.ins-rank__name')?.textContent)).toEqual([
       'Théo',
-      'Agent IA',
+      'Lyah',
       'Sans chatteur',
     ]);
     expect(rows.map((row) => row.querySelector('.ins-rank__pos')?.textContent)).toEqual(['1', '2', '']);
@@ -462,7 +462,7 @@ describe('L’agence en chiffres (ADR 0078)', () => {
     expect(second).toContain('le jour même');
     expect(second).toContain('Sans chatteur');
     expect(third).toContain('vente hors registre');
-    expect(third).toContain('Agent IA');
+    expect(third).toContain('Lyah');
     expect(third).toContain('—');
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Créatrice' }));
@@ -576,7 +576,7 @@ describe('Les abonnés (ADR 0081)', () => {
     const day = subscribers.days[last - 1];
     if (day === undefined || day.active === null) throw new Error('fixture');
     expect(block.querySelector('.ins-subs .ins-lead__value')?.textContent).toBe(
-      day.active.toLocaleString('fr-FR'),
+      day.active.toLocaleString('fr-FR').replace(/\u202f/gu, '\u00a0'),
     );
     expect(block.textContent).toContain('le dernier jour lu');
     expect(within(block).queryByRole('img', { name: /Abonnés actifs jour par jour/u })).toBeNull();

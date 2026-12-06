@@ -22,7 +22,7 @@ Rien n'envoie à un fan tant que `connector_config.writes` n'est pas ouvert pour
 
 Le tout est décrit par `docker-compose.prod.yml`. L'API n'a pas de domaine : le navigateur l'atteint par `https://<domaine>/v1/`, à travers le nginx de `web`.
 
-**Réseau sortant de l'API et du worker : les buckets des factures.** Le worker envoie chaque PDF chez Hetzner puis chez OVHcloud, et l'API les relit pour un téléchargement (ADR 0037 ; § 4.3 ci-dessous). Si un hôte est coupé, le job réessaie environ une heure puis alerte le propriétaire ; le téléchargement lit l'autre copie.
+**Réseau sortant de l'API et du worker : les buckets des factures.** Le worker envoie chaque PDF au coffre principal puis à sa copie (chez Scaleway, à Paris puis à Amsterdam, ADR 0152 § 10), et l'API les relit pour un téléchargement (ADR 0037 ; § 4.3 ci-dessous). Si un hôte est coupé, le job réessaie environ une heure puis alerte le propriétaire ; le téléchargement lit l'autre copie.
 
 **Réseau sortant du worker : la BCE.** Le job `payroll.fetch_exchange_rates` lit chaque heure, à la 7ᵉ minute, les taux de référence de la BCE sur `https://www.ecb.europa.eu` (ADR 0033). La requête part en HTTPS, sans clé, et n'envoie aucune donnée de l'agence. Si un pare-feu coupe cet hôte, le job échoue à chaque passage et n'écrit rien. Les brouillons gardent le dernier taux connu. Une clôture est refusée (`exchange_rate_missing_conflict`) dès que le dernier taux date de plus de quatre jours avant la fin de la quinzaine. Rien n'est payé sur un taux deviné. Quand l'hôte revient, le passage suivant rattrape les jours manqués, sur 90 jours au plus.
 
@@ -132,7 +132,7 @@ Ordre : le serveur (§ 1.0), la base (§ 1.1), Coolify (§ 1.2), les variables (
 9. **Le budget de connexions.** En mode session, chaque connexion d'un de nos processus garde une connexion de Supavisor, le pooler de Supabase. Sa « Pool Size » (Database → Settings → Connection pooling) vaut **pour chaque couple rôle et base** : chacun de nos trois rôles a donc ce plafond à lui. S'y ajoute le plafond global de la taille de calcul (`max_connections`, affiché au même endroit), que partagent nos trois rôles et les services de Supabase. Chaque processus écrit son budget au démarrage (« database connection budget of this process » : `app` et `rateLimit` en `nirvana_app`, `service` en `impera_service`). Les trois règles :
    - **`nirvana_app`** : (`DATABASE_POOL_MAX` + `RATE_LIMIT_POOL_MAX`) × 2 (`api` et `worker`) ≤ Pool Size. Défauts : (10 + 3) × 2 = 26.
    - **`impera_service`** : `DATABASE_SERVICE_POOL_MAX` de `api` + celui de `worker` ≤ Pool Size. Graphile Worker tourne sur le pool de service du worker : il lui faut `WORKER_CONCURRENCY` + 3 (une connexion par job en cours, une pour `LISTEN`, de la marge), d'où `WORKER_DATABASE_SERVICE_POOL_MAX`, 8 par défaut pour une concurrence de 5 (`docker-compose.prod.yml`). Défauts : 5 + 8 = 13.
-   - **`nirvana_admin`** : `migrate` et `backup`, 2 chacun au plus, et le SQL Editor quand on s'en sert.
+   - **`nirvana_admin`** : `migrate` et `backup`, 2 chacun au plus, un script `ops` le temps qu'il tourne (§ 5), et le SQL Editor quand on s'en sert.
    - **Au total** : 26 + 13 + 4 avec les défauts, soit 43, sous `max_connections` moins ce que Supabase garde pour lui (la page des réglages le dit).
 
    Si un plafond ne tient pas, baisser d'abord `DATABASE_POOL_MAX` et `RATE_LIMIT_POOL_MAX` (§ 1.3), jamais le pool de service du worker sous `WORKER_CONCURRENCY` + 3 (baisser alors `WORKER_CONCURRENCY` avec lui). Monter la taille de calcul est une décision d'argent qui revient à Charles.
@@ -144,7 +144,7 @@ Ordre : le serveur (§ 1.0), la base (§ 1.1), Coolify (§ 1.2), les variables (
 1. Coolify → Projet « Impera » → Ressource → **Docker Compose**, depuis le dépôt GitHub `LeyZee/impera`, branche `main`, fichier `docker-compose.prod.yml`, avec une clé de déploiement en **lecture seule** limitée à ce dépôt (le dépôt est public : la clé ne sert qu'à ne pas dépendre d'un compte).
 2. Domaine : sur le service **`web` seulement**, port 8080 (`https://app.<domaine>`). Aucun domaine sur `api`, `worker`, `migrate`, `backup`. Le domaine définitif est choisi **avant** : il fixe les clés d'accès et l'adresse intégrée à l'extension.
 3. Cocher « Include Source Commit in Build » : `SOURCE_COMMIT` devient le tag de l'image et `RELEASE` (Sentry, battement du worker).
-4. **Le certificat de Supabase** : Storages → montage de fichier sur `api`, `worker`, `migrate` et `backup`, chemin `/data/supabase-ca.crt`, contenu = le fichier de § 1.1 étape 4 (public, ce n'est pas un secret).
+4. **Le certificat de Supabase** : le fichier de § 1.1 étape 4 (public, ce n'est pas un secret) se pose sur le serveur, `/data/impera/supabase-ca.crt`, lisible par tous (`sudo install -D -m 0644 <fichier> /data/impera/supabase-ca.crt`). `docker-compose.prod.yml` le monte en lecture seule sur `api`, `worker`, `migrate`, `ops` et `backup`, à `/data/supabase-ca.crt` : Coolify ne permet pas d'ajouter un montage à une ressource Docker Compose depuis son interface. Un autre chemin sur le serveur se donne par `SUPABASE_CA_FILE`.
 5. **Pas de déploiement automatique sur webhook** : le tableau de bord de Coolify est fermé, aucun webhook public ne l'atteint. Charles déclenche chaque déploiement (Deploy), ou laisse Coolify interroger le dépôt s'il le propose. **Aucun déploiement d'aperçu pour les PR** (Preview Deployments désactivés) : le dépôt est public, et une PR d'un inconnu construite sur le serveur verrait les secrets du build.
 6. **Journal d'accès du proxy.** Le jeton d'un lien de calendrier est dans le chemin (`/v1/calendar-feed/<jeton>.ics`), et quiconque lit ce chemin lit les shifts de son titulaire. L'API ne le journalise pas, et le `nginx` de `web` non plus ; le Traefik de Coolify ne doit pas le garder non plus.
    - Coolify → Servers → le serveur : **laisser « Traffic analytics » désactivé**. Activé, Coolify écrit un journal d'accès JSON (`/traefik/access.log`, chemin, User-Agent et Referer gardés). Tant qu'il est actif, Coolify retire aussi toute option `--accesslog…` ajoutée à la main : on ne peut alors pas en ôter le chemin.
@@ -166,7 +166,7 @@ Toutes dans Coolify → Environment Variables, marquées « secret » quand c'es
 
 | Variable | Valeur |
 |---|---|
-| `DATABASE_URL`, `DATABASE_SERVICE_URL`, `DATABASE_ADMIN_URL` | § 1.1 |
+| `DATABASE_URL`, `DATABASE_SERVICE_URL`, `DATABASE_ADMIN_URL` | § 1.1. Le compose ne donne `DATABASE_ADMIN_URL` qu'à `migrate`, `ops` (§ 5) et `backup` : l'API et le worker ne se connectent jamais en propriétaire, et ne la reçoivent pas |
 | `SESSION_ENCRYPTION_KEYS` | `v1:` + `openssl rand -base64 32` |
 | `CREDENTIALS_ENCRYPTION_KEYS` | `v1:` + une **autre** sortie de `openssl rand -base64 32` |
 | `AUTH_SECRET` | `openssl rand -base64 32` |
@@ -178,6 +178,7 @@ Toutes dans Coolify → Environment Variables, marquées « secret » quand c'es
 | `BACKUP_*` | § 4.1 ; sans elles, l'export de la nuit échoue et l'alerte le signale |
 | `S3_*` | § 4.4 ; sans elles, la créatrice ne peut pas envoyer de fichier (l'envoi répond « réessaie dans un moment ») |
 | `SENTRY_DSN` | **obligatoire** : le DSN du projet Sentry de la région UE (`https://<clé>@<hôte>.de.sentry.io/<projet>`), créé par Charles ; sans lui l'API et le worker refusent de démarrer. Ce qui part et ce qui ne part jamais : `operations.md` § Observabilité |
+| `WORKER_HEARTBEAT_URL` | sur `worker` seulement, l'adresse de ping du contrôle créé au § 1.6, étape 2, saisie par Charles dans Coolify et jamais écrite dans le dépôt. Vide : rien ne sort, mais un worker arrêté ne prévient personne. En `https` en production, sans identifiants dans l'adresse, sinon le worker refuse de démarrer |
 | `LINK_SERVICE_ORIGIN` | facultatif : l'origine du service de redirection lu par le connecteur de liens, `https://<domaine>` et rien après, saisie par Charles dans Coolify et jamais écrite dans le dépôt. Vide : le connecteur de liens est éteint, rien d'autre ne casse. Présente mais invalide (port, chemin, adresse IP, `localhost`, identifiants) : l'API et le worker refusent de démarrer (ADR 0120 § 3) |
 | `LANGFUSE_*`, `VAPID_*` | facultatifs, vides tant que le service n'existe pas |
 
@@ -217,9 +218,10 @@ node dist/scripts/persona-load.js /data/persona/persona.yaml --activate
 Hors du serveur, pour qu'une panne du VPS se voie (ADR 0152 § 7) :
 
 1. **Disponibilité** : un service de surveillance extérieur, gratuit au départ (UptimeRobot, ou un équivalent que Charles préfère), interroge toutes les 5 minutes `https://app.<domaine>/healthz` (le nginx de `web`, mot-clé `ok`) et prévient Charles par e-mail ou Telegram. Le compte du service a la double authentification ; il ne connaît que l'adresse publique. `/health` et `/ready` de l'API ne sont pas exposés par nginx : tant qu'ils ne le sont pas, une API arrêtée derrière un `web` vivant se voit dans Coolify (statut du service, redémarrages) et par les alertes de l'application, pas par ce service.
-2. **Disque** : Coolify → Notifications (e-mail ou Telegram), puis Servers → le serveur → seuil d'alerte du disque à 80 %. Les vidéos du worker demandent 30 Go libres (§ 4.4).
-3. **Connexions SSH refusées** : `sudo fail2ban-client status sshd` à chaque revue hebdomadaire ; un nombre d'adresses bloquées qui s'envole, ou une connexion réussie inconnue dans `last -a`, se traite comme un incident (`incident.md`).
-4. Charles met Coolify à jour lui-même (rappel mensuel), après avoir lu ses notes de version.
+2. **Battement du worker** (OPS-22) : le seul signal qui voit un worker arrêté, figé ou coupé de la base, les trois cas où plus aucune alerte de l'application ne peut sonner. Chez un service de type « dead man's switch » (Healthchecks.io, gratuit, ou un équivalent que Charles préfère ; double authentification sur le compte), Charles crée un contrôle : période 5 minutes, délai de grâce 5 minutes, alerte par e-mail à lui et à Luca. Le service donne une adresse de ping, que Charles colle dans Coolify sur `worker` seulement, en `WORKER_HEARTBEAT_URL`, jamais ailleurs (qui la connaît peut battre à la place du worker). Le worker y envoie un `GET` au plus une fois par minute, juste après avoir écrit son battement en base. Vérifier après le déploiement : le contrôle passe au vert dans les deux minutes ; arrêter `worker` dans Coolify fait partir l'e-mail une dizaine de minutes plus tard (le redémarrer ensuite). Réseau sortant : l'hôte du service doit être joignable depuis le conteneur `worker`.
+3. **Disque** : Coolify → Notifications (e-mail ou Telegram), puis Servers → le serveur → seuil d'alerte du disque à 80 %. Les vidéos du worker demandent 30 Go libres (§ 4.4).
+4. **Connexions SSH refusées** : `sudo fail2ban-client status sshd` à chaque revue hebdomadaire ; un nombre d'adresses bloquées qui s'envole, ou une connexion réussie inconnue dans `last -a`, se traite comme un incident (`incident.md`).
+5. Charles met Coolify à jour lui-même (rappel mensuel), après avoir lu ses notes de version.
 
 ## 2. Mettre à jour
 
@@ -238,6 +240,8 @@ Charles déclenche le déploiement après la fusion d'une PR dans `main` (Coolif
 
 ## 4. Sauvegardes
 
+> Avenant du 27/11/2026 (ADR 0152 § 10) : tout le stockage objet de ce chapitre est chez **Scaleway** Object Storage. Là où il dit Hetzner, lire Scaleway (un projet et une clé par usage, comme écrit) ; la seconde copie des factures est chez Scaleway en région Amsterdam, au lieu d'OVHcloud, le coffre principal en région Paris. Le reste ne change pas.
+
 - **Sauvegarde du jour de Supabase** : une par jour, gardée chez Supabase selon son plan ; `restore.md` § A. Le retour à n'importe quel instant (PITR) est une option payante, une décision d'argent de Charles (ADR 0152 § 2).
 - **Export quotidien chiffré hors Supabase**, la sauvegarde de référence (ADR 0028, service `backup`) : chaque nuit à 3 h, heure de Paris, un dump complet, relu avant envoi, chiffré pour une clé publique, envoyé chez Hetzner. Chaque export laisse une ligne dans `backup_runs`. Le propriétaire peut aussi demander un export tout de suite (Réglages › Sauvegardes, « Relancer la sauvegarde maintenant ») : l'API inscrit seulement la demande dans `backup_requests`, et le service `backup` la prend dans les 30 secondes pour lancer le même `export.sh` ; rien ne tourne dans l'API ni dans le worker. Restauration et essai trimestriel : `restore.md` § B et § C.
 - Les volumes du serveur ne contiennent rien d'irremplaçable : `training` (notes du playground) et la persona montée (dont l'original est hors serveur).
@@ -254,10 +258,10 @@ Une fois, avant toute donnée réelle qu'on ne pourrait pas recréer, et dans to
 
 ### 4.2 Vérifier la copie des clés de l'application
 
-La copie de `SESSION_ENCRYPTION_KEYS` et `CREDENTIALS_ENCRYPTION_KEYS` gardée avec la clé privée doit ouvrir les données (ADR 0028 § 7). À faire après le § 4.1, après chaque rotation (`rotate-secrets.md`) et avec chaque essai trimestriel. Coolify → `api` → Terminal :
+La copie de `SESSION_ENCRYPTION_KEYS` et `CREDENTIALS_ENCRYPTION_KEYS` gardée avec la clé privée doit ouvrir les données (ADR 0028 § 7). À faire après le § 4.1, après chaque rotation (`rotate-secrets.md`) et avec chaque essai trimestriel. Le script lit en propriétaire : il se lance dans le service `ops` (§ 5), jamais dans le terminal de `api`.
 
 ```sh
-node dist/scripts/ops-check-keys.js
+docker compose --profile ops run --rm ops node dist/scripts/ops-check-keys.js
 ```
 
 Coller les deux valeurs **de la copie gardée** quand la commande les demande (rien ne s'affiche à la frappe ; elle ne lit pas celles du serveur). Elle ouvre en mémoire chaque session de plateforme, chaque clé de service IA et chaque jeton de bot Telegram, sur une connexion que la base garde en lecture seule, sans rien appeler ni rien afficher de déchiffré. Attendu : « La copie des clés ouvre toutes les données chiffrées. » Sinon, elle nomme ce qui ne s'ouvre pas (compte, service, bot) : remettre la copie à jour depuis Coolify, puis relancer.
@@ -320,16 +324,72 @@ Avant le premier dépôt réel d'une créatrice (CR-06 b, ADR 0055 § 3). Son t�
 6. **La place disque du worker** (ADR 0070 § 4) : le worker écrit chaque fichier reçu dans son dossier temporaire (`/tmp` du conteneur, sur le disque du VPS), brut et nettoyé, et prend 2,5 fois son poids avant de commencer. Garder au moins **30 Go libres** sur le VPS pour qu'une vidéo de 10 Gio passe ; sinon le job revient toutes les 15 minutes, et le fichier est refusé (« n'est pas arrivé à temps ») quand le brut disparaît du bucket, au bout de 24 h. Une conversion (ProRes, MKV en VP9…) occupe tous les cœurs moins un, une à la fois ; un redéploiement pendant une conversion la fait reprendre au début.
 7. **L'essai** : la créatrice de recette dépose une photo depuis son téléphone ; le dépôt passe à « Reçu », et un objet existe sous `incoming/<créatrice>/<fichier>` jusqu'au nettoyage. Un dépôt retiré pendant l'envoi n'y laisse rien.
 
-## 5. Coupe-circuit
+### 4.5 Observer le budget du stockage
 
-Couper d'abord, comprendre ensuite (`incident.md`). Depuis le dashboard : Supervision → « Tout arrêter ». Sans dashboard, Coolify → `api` → Terminal :
+Le seuil commun de 1,50 € TTC couvre l'export chiffré et le bucket de copie, utilisé pour les factures et certains
+justificatifs. On peut le simuler sur le PC avec un relevé de consommation, puis utiliser les tailles constatées après
+un déploiement autorisé. Le calcul est indépendant des envois.
 
-```sh
-node dist/scripts/ops-kill-switch.js --on --scope global --reason "<raison>"
-node dist/scripts/ops-kill-switch.js --off --scope global --reason "<raison>"
+1. Relever dans Scaleway le total TTC du mois pour ces deux projets de stockage, et la date UTC jusqu'à laquelle
+   la consommation est connue. Relever le volume stocké par bucket, anciennes versions et parties d'envois multipart
+   comprises, à une date cohérente avec celle de la facturation. Si un chiffre manque, reporter la mesure plutôt
+   que supposer qu'il vaut zéro.
+2. Préparer un fichier JSON local encodé en UTF-8 à partir de l'exemple ci-dessous. Renseigner les tarifs TTC de chaque bucket, avant
+   remises, et les octets de trafic sortant restant à facturer. En cas de doute sur la franchise restante, compter
+   tout le trafic sortant anticipé. Les valeurs d'exemple sont fictives.
+3. Pour observer des tailles réelles après un déploiement autorisé, activer `STORAGE_BUDGET_OBSERVE=1`. Relever les
+   lignes `storage_budget_upload` de `backup`, `api` et `worker`. Reporter leur `bucketRole` et leur nombre
+   d'octets dans `uploads`, dans l'ordre des tentatives. Choisir les envois que le relevé ne compte pas encore.
+   Les lignes représentent des **tentatives**, y compris les refus et les reprises. Le journal de l'application
+   doit laisser passer les messages de niveau `info`.
+4. Exécuter `node scripts/observe-storage-budget.mjs <releve.json>` sur le PC. Le rapport donne l'estimation
+   sans envoi et après chaque ajout, avec `atOrAboveThreshold` au seuil compris. Les scénarios cumulent les octets
+   à partir de la date du relevé et supposent qu'ils restent jusqu'à la fin du mois. Ils arrondissent les Go, les
+   heures entamées et le total TTC vers le haut et ignorent les futures expirations.
+
+```json
+{
+  "asOf": "2028-04-15T12:00:00.000Z",
+  "accruedCentsTtc": 146,
+  "buckets": {
+    "backups": {
+      "storedBytes": 50000000,
+      "storageRateNanoEurosPerGbHourTtc": 30000,
+      "forecastBillableEgressBytes": 0,
+      "egressRateNanoEurosPerGbTtc": 15000000
+    },
+    "invoiceCopy": {
+      "storedBytes": 50000000,
+      "storageRateNanoEurosPerGbHourTtc": 30000,
+      "forecastBillableEgressBytes": 0,
+      "egressRateNanoEurosPerGbTtc": 15000000
+    }
+  },
+  "uploads": [
+    { "bucketRole": "backups", "bytes": 1000000000 },
+    { "bucketRole": "invoiceCopy", "bytes": 250000 }
+  ]
+}
 ```
 
-Les autres commandes d'exploitation des runbooks (`pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`, `pnpm db:rebuild-projections`) ont leur équivalent dans l'image : `node dist/scripts/<nom>.js` (`ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`, `rebuild-projections`), mêmes arguments.
+Un nano-euro vaut un milliardième d'euro. Le rapport compare une projection au seuil et ne change ni les écritures,
+ni les droits, ni les alertes Scaleway. Le bucket des médias et le coffre principal sont hors calcul. La facture peut
+aussi comprendre d'autres usages et des coûts qui n'apparaissent pas encore dans la consommation.
+
+## 5. Coupe-circuit
+
+Couper d'abord, comprendre ensuite (`incident.md`). Depuis le dashboard : Supervision → « Tout arrêter ». Sans dashboard, par le service `ops` (ci-dessous) :
+
+```sh
+docker compose --profile ops run --rm ops node dist/scripts/ops-kill-switch.js --on --scope global --reason "<raison>"
+docker compose --profile ops run --rm ops node dist/scripts/ops-kill-switch.js --off --scope global --reason "<raison>"
+```
+
+**Les scripts du propriétaire passent par le service `ops`.** Moindre privilège : seuls `migrate`, `ops` et `backup` reçoivent `DATABASE_ADMIN_URL` ; l'API et le worker ne l'ont pas, si bien qu'un script `ops-*` lancé dans le terminal de `api` s'arrête sur « DATABASE_ADMIN_URL is missing ». `ops` est la même image que `api`, rangée sous le profil `ops` : il ne démarre pas avec le déploiement (et s'il démarrait, il afficherait son mode d'emploi et s'arrêterait), chaque commande a son conteneur, supprimé à la fin (`--rm`). Coolify → Servers → le serveur → Terminal, dans le dossier de l'application (`cd /data/coolify/applications/<uuid>`, l'uuid est celui de l'adresse de la ressource dans Coolify, où se trouvent le compose et le `.env` qu'il a écrits), puis `docker compose --profile ops run --rm ops node dist/scripts/<nom>.js <arguments>`. Le chemin et le profil se vérifient au premier déploiement, avec `docker compose --profile ops run --rm ops` seul, qui doit afficher le mode d'emploi.
+
+La CI vérifie le compose, pas la façon dont Coolify injecte les variables : selon ses réglages, il peut donner toutes les variables saisies à tous les services. Au premier déploiement, et après chaque changement des variables dans Coolify, vérifier dans le terminal de `api` puis dans celui de `worker` que `printenv DATABASE_ADMIN_URL` n'affiche rien. S'il affiche une valeur, retirer la variable des services concernés dans Coolify avant d'ouvrir le service.
+
+Les commandes d'exploitation des runbooks qui demandent le propriétaire (`pnpm ops:kill-switch`, `pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`) ont ainsi leur équivalent en production : `node dist/scripts/<nom>.js` dans `ops` (`ops-kill-switch`, `ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`), mêmes arguments. Les autres (`create-owner`, `create-creator`, `persona-validate`, `persona-load`, `rebuild-projections`, pour `pnpm db:rebuild-projections`) n'en ont pas besoin et restent dans Coolify → `api` → Terminal.
 
 Si Supabase ne répond plus, le limiteur de débit laisse passer les requêtes ordinaires (un `warn` « rate limit store unavailable » par requête dans les journaux de `api`), mais la connexion au dashboard répond 503 `service_unavailable` jusqu'au retour de la base (`security.md`). Ce n'est pas une panne de l'API : regarder `/ready` et la page d'état de Supabase.
 

@@ -3,6 +3,7 @@ import {
   BlindTestIdSchema,
   CalibrationRatingIdSchema,
   ConversationIdSchema,
+  CreatorIdSchema,
   EventIdSchema,
   ExternalMediaSchema,
   FanFlagsSchema,
@@ -17,6 +18,7 @@ import {
   newId,
   type CreatorId,
   type FanId,
+  type MeetingReason,
   type MessageId,
   type OpenCustomOrder,
 } from '@impera/contracts';
@@ -40,7 +42,8 @@ import {
 } from '../../domain/card-read-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
-import { heldBy } from './holds';
+import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
+import { heldBy, ageHoldCleared } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -51,6 +54,9 @@ const PlatformMediaSchema = z.array(ExternalMediaSchema);
 const SwitchStateRowsSchema = z.array(
   z.object({ scope: z.string(), active: z.boolean(), until: z.coerce.date().nullable() }),
 );
+
+/** His biggest single paid message (ADR 0098, avenant du 27/11/2026); none, or nothing paid: `null`. */
+const biggestOf = (minor: number | null): number | null => (minor === null || minor <= 0 ? null : minor);
 
 /** The repositories of one tenant transaction (`withTenant`: RLS scopes every statement to the creator). */
 function bind(tx: DbTransaction, creatorId: string): Transaction {
@@ -144,6 +150,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .orderBy(schema.conversations.id);
         return rows.map((row) => ConversationIdSchema.parse(row.id));
       },
+      async idsAfter(after, limit) {
+        const rows = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(after === null ? undefined : sql`${schema.conversations.id} > ${after}`)
+          .orderBy(schema.conversations.id)
+          .limit(limit);
+        return rows.map((row) => ConversationIdSchema.parse(row.id));
+      },
       async idsInState(state) {
         const rows = await tx
           .select({ id: schema.conversations.id })
@@ -173,6 +188,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), heldBy(sql`${userId}`)));
+        return row !== undefined;
+      },
+      async isAgeHoldCleared(id) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), ageHoldCleared()));
         return row !== undefined;
       },
     },
@@ -257,19 +279,77 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           origin: row.origin === null ? null : MessageOriginSchema.parse(row.origin),
         }));
       },
-      async fanStats(fanId) {
+      async forAgeWatch(conversationId, limit) {
+        const rows = await tx
+          .select({
+            direction: schema.messages.direction,
+            text: schema.messages.text,
+            at: schema.messages.platformCreatedAt,
+            storedAt: schema.messages.createdAt,
+          })
+          .from(schema.messages)
+          .where(eq(schema.messages.conversationId, conversationId))
+          .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+          .limit(limit);
+        return rows.reverse().map((row) => ({
+          direction: MessageDirectionSchema.parse(row.direction),
+          text: row.text,
+          at: row.at,
+          storedAt: row.storedAt,
+        }));
+      },
+      async herRecent(limit) {
+        const rows = await tx
+          .select({ conversationId: schema.messages.conversationId, text: schema.messages.text })
+          .from(schema.messages)
+          .where(
+            and(
+              eq(schema.messages.creatorId, creatorId),
+              eq(schema.messages.direction, 'outbound'),
+              sql`${schema.messages.text} <> ''`,
+              // Her words, not the platform's automations (ADR 0110 § 6): a welcome repeats by design.
+              sql`(${schema.messages.origin} is null or ${schema.messages.origin} not in ('welcome', 'expiration_reminder'))`,
+            ),
+          )
+          .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+          .limit(limit);
+        return rows.map((row) => ({
+          conversationId: ConversationIdSchema.parse(row.conversationId),
+          text: row.text,
+        }));
+      },
+      async fanStats(fanId, now) {
         const [totals] = await tx
           .select({
             spentMinor: sql<number>`coalesce(sum(${schema.messages.priceMinor}) filter (where ${schema.messages.isPaid}), 0)::int`,
             firstMessageAt: sql<string | null>`min(${schema.messages.platformCreatedAt})`,
+            biggestMinor: sql<
+              number | null
+            >`(max(${schema.messages.priceMinor}) filter (where ${schema.messages.isPaid}))::int`,
           })
           .from(schema.messages)
           .innerJoin(schema.conversations, eq(schema.conversations.id, schema.messages.conversationId))
           .where(eq(schema.conversations.fanId, fanId));
         const firstMessageAt = totals?.firstMessageAt ?? null;
+        // His tier and last purchase from her sales register (ADR 0132 § 1), the figures « Fans » shows.
+        const standing = await fanStanding(tx, CreatorIdSchema.parse(creatorId), fanId, now);
+        const rules = await agentRulesFor(tx, CreatorIdSchema.parse(creatorId));
+        const staircase = await staircaseSettingOf(tx, CreatorIdSchema.parse(creatorId));
+        const first = firstMessageAt === null ? null : new Date(firstMessageAt);
+        // His conversation existed before Impera (« fan repris »): his seniority is never his first message here.
+        const resumed = await fanResumed(tx, CreatorIdSchema.parse(creatorId), fanId, first);
         return {
           spentMinor: totals?.spentMinor ?? 0,
-          firstMessageAt: firstMessageAt === null ? null : new Date(firstMessageAt),
+          firstMessageAt: first,
+          ...(resumed !== undefined && { resumed }),
+          biggestPurchaseMinor: biggestOf(totals?.biggestMinor ?? null),
+          ...(standing !== null && {
+            tier: standing.tier,
+            lastPurchaseAt: standing.lastPurchaseAt === null ? null : new Date(standing.lastPurchaseAt),
+            registerSpentMinor: standing.spentMinor,
+          }),
+          ...rules,
+          ...(staircase !== undefined && { staircase }),
         };
       },
     },
@@ -385,22 +465,27 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
       async insert({
         bubbles,
         softViolations,
+        retried,
         voice,
         personaVersionId,
         facts,
         scriptStep,
         copilot,
+        translation,
         ...draft
       }) {
         await tx.insert(schema.drafts).values({
           ...draft,
           creatorId,
-          ...((scriptStep !== undefined || copilot !== undefined) && {
-            policyTrace: toStoredPolicyTrace({ scriptStep, copilot }),
+          ...((scriptStep !== undefined || copilot !== undefined || translation !== undefined) && {
+            policyTrace: toStoredPolicyTrace({ scriptStep, copilot, translation }),
           }),
           ...(facts !== undefined && facts.length > 0 && { brief: toStoredBrief(facts) }),
           bubbles: [...(bubbles ?? [])],
-          guardTrace: { softViolations: [...(softViolations ?? [])] },
+          guardTrace: {
+            softViolations: [...(softViolations ?? [])],
+            ...(retried !== undefined && retried.length > 0 && { retried: [...retried] }),
+          },
           ...(voice !== undefined && {
             promptHashes: { ...voice },
             personaVersionId: personaVersionId ?? activePersona,
@@ -487,7 +572,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(
             and(
               eq(schema.conversationEvents.conversationId, conversationId),
-              eq(schema.conversationEvents.type, 'alert_triggered'),
+              inArray(schema.conversationEvents.type, ['alert_triggered', 'handoff_requested']),
               since === null
                 ? undefined
                 : sql`${schema.conversationEvents.createdAt} > ${since.toISOString()}`,
@@ -496,7 +581,31 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .orderBy(schema.conversationEvents.seq);
         return rows
           .map(toStoredEvent)
-          .flatMap(({ body }) => (body.type === 'alert_triggered' ? [body.payload.trigger] : []));
+          .flatMap(({ body }) =>
+            body.type === 'alert_triggered'
+              ? [body.payload.trigger]
+              : body.type === 'handoff_requested' && body.payload.trigger !== undefined
+                ? [body.payload.trigger]
+                : [],
+          );
+      },
+      async fanSignsSince(conversationId, since) {
+        const rows = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'fan_signs_seen'),
+              sql`${schema.conversationEvents.createdAt} > ${since.toISOString()}`,
+            ),
+          )
+          .orderBy(schema.conversationEvents.seq);
+        return rows
+          .map(toStoredEvent)
+          .flatMap(({ body, at }) =>
+            body.type === 'fan_signs_seen' ? body.payload.signs.map((sign) => ({ sign, at })) : [],
+          );
       },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx
@@ -537,17 +646,25 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
                 'objection_reply_used',
                 'takeover_started',
                 'sale_trouble',
+                'meeting_answered',
               ]),
             ),
           )
           .orderBy(schema.conversationEvents.seq);
         let customOrderOpen = false;
+        const given: MeetingReason[] = [];
+        let teased = false;
         const usedObjectionReplies: string[] = [];
         let paymentHelpAt: Date | null = null;
         let complaintAt: Date | null = null;
         for (const { body, at } of rows.map(toStoredEvent)) {
           if (body.type === 'custom_order_opened') customOrderOpen = true;
           if (body.type === 'objection_reply_used') usedObjectionReplies.push(body.payload.replyId);
+          // Never reset: a reason given before a takeover was still given to him (Charles 21/11).
+          if (body.type === 'meeting_answered') {
+            if (body.payload.reason === null) teased = true;
+            else if (!given.includes(body.payload.reason)) given.push(body.payload.reason);
+          }
           // A human took the conversation: what was open is theirs, and a trouble after them is a new one.
           if (body.type === 'takeover_started') {
             customOrderOpen = false;
@@ -557,7 +674,12 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           if (body.type === 'sale_trouble' && body.payload.kind === 'payment_help') paymentHelpAt = at;
           if (body.type === 'sale_trouble' && body.payload.kind === 'purchase_complaint') complaintAt = at;
         }
-        return { customOrderOpen, usedObjectionReplies, saleTrouble: { paymentHelpAt, complaintAt } };
+        return {
+          customOrderOpen,
+          usedObjectionReplies,
+          saleTrouble: { paymentHelpAt, complaintAt },
+          meeting: { given, teased },
+        };
       },
       async list(conversationId) {
         const rows = await tx
@@ -566,6 +688,15 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(eq(schema.conversationEvents.conversationId, conversationId))
           .orderBy(schema.conversationEvents.seq);
         return rows.map(toStoredEvent);
+      },
+      async last(conversationId) {
+        const [row] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(eq(schema.conversationEvents.conversationId, conversationId))
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        return row === undefined ? null : toStoredEvent(row);
       },
     },
 
@@ -758,6 +889,18 @@ export interface CustomOrderStorePort {
       readonly at: Date;
     },
   ): Promise<void>;
+  /** His cams paid and still to give, for the copilot panel only (people, never the AI); without it, none. */
+  readonly paidCamsFor?: (
+    tx: DbTransaction,
+    who: { readonly creatorId: CreatorId; readonly fanId: FanId },
+  ) => Promise<
+    readonly {
+      readonly startsAt: Date | null;
+      readonly endsAt: Date | null;
+      readonly camKind: 'talk' | 'dressed' | 'sexual' | null;
+      readonly instagram: string | null;
+    }[]
+  >;
 }
 
 /** His custom order in this transaction, bound to her tenant. */

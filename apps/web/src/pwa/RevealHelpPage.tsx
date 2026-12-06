@@ -6,10 +6,10 @@ import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
 /** The steps of docs/runbooks/session-expired.md, in the owner's words (P2-01). */
 const STEPS: readonly string[] = [
   'Sur ton PC, ouvre Reveal dans Chrome ou Edge, là où l’extension Impera est installée.',
-  'Connecte-toi avec le compte du membre d’équipe « bot », jamais avec le tien ni celui d’un chatteur : les messages de l’agent partent sous ce membre.',
+  'Connecte-toi avec le compte Reveal de Lyah (le membre d’équipe qui porte son nom), jamais avec le tien ni celui d’un chatteur : ses messages partent sous ce membre.',
   'Ouvre la messagerie de Reveal et choisis la créatrice du compte à reconnecter.',
-  'Clique l’icône Impera : sous « Session du connecteur », clique « Synchroniser » sur la ligne de son compte.',
-  'La ligne passe à « Session valide » : le connecteur reprend seul et rattrape les messages manqués.',
+  'Clique l’icône Impera : sous « Session Reveal », clique « Synchroniser » sur la ligne de son compte.',
+  'La ligne passe à « Connectée » : le connecteur reprend seul et rattrape les messages manqués.',
 ];
 
 const TROUBLES: readonly { readonly title: string; readonly text: string }[] = [
@@ -23,7 +23,7 @@ const TROUBLES: readonly { readonly title: string; readonly text: string }[] = [
   },
   {
     title: 'La session expire sans arrêt',
-    text: 'Reveal coupe peut-être la session quand le membre « bot » se connecte ailleurs : n’ouvre ce compte que sur ce PC.',
+    text: 'Reveal coupe peut-être la session quand le compte de Lyah se connecte ailleurs : n’ouvre ce compte que sur ce PC.',
   },
 ];
 
@@ -37,7 +37,7 @@ export function RevealHelpPage(): JSX.Element {
       <PageHeader
         eyebrow={<OffRailBack />}
         title="Reconnecter Reveal"
-        lead="Quand la session Reveal expire, l’agent s’arrête. Une minute depuis ton PC suffit à le relancer."
+        lead="Quand la session Reveal expire, Lyah s’arrête. Une minute depuis ton PC suffit à la relancer."
       />
       <div className="nv-help-install">
         <Panel title="Synchroniser la session">

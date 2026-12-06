@@ -8,8 +8,10 @@ import {
   DraftStatusSchema,
   MessageAuthorSchema,
   MessageDirectionSchema,
+  PlatformSchema,
 } from './enums';
 import { EventBodySchema } from './events';
+import { GuardCodeSchema } from './guards';
 import { ConversationIdSchema, DraftIdSchema, FanIdSchema, MessageIdSchema } from './ids';
 import { CurrencySchema } from './money';
 
@@ -39,8 +41,20 @@ export type ConversationDesire = z.infer<typeof ConversationDesireSchema>;
  * `GET /v1/conversations/stop`: whether the emergency stop holds every message of this creator (global, or hers), so
  * that Suivi says it before a decision rather than after (recette CHAT-07). A stop on one conversation is not here.
  */
-export const SendingStopSchema = z.object({ stopped: z.boolean() });
+export const SendingStopSchema = z.object({
+  stopped: z.boolean(),
+  /**
+   * The platforms where one of her accounts' sessions expired (recette REV-05): nothing is read there and nothing
+   * leaves until it is captured again from the extension. Empty from a server that does not say it yet.
+   */
+  expiredSessions: z.array(PlatformSchema).default([]),
+});
 export type SendingStop = z.infer<typeof SendingStopSchema>;
+
+/** Where a fan's age stands, as his conversation's line and the reader's badge say it (ADR 0178, Design 04/12). */
+export const AGE_STATES = ['doubt', 'disputed', 'reported'] as const;
+export const AgeStateSchema = z.enum(AGE_STATES);
+export type AgeState = z.infer<typeof AgeStateSchema>;
 
 /** Who holds a conversation, said to the person reading it: him, or another person (EQ-13). */
 export const ConversationHolderSchema = z.enum(['you', 'other']);
@@ -68,8 +82,36 @@ export const ConversationSummarySchema = z.object({
    * human, nothing sold; `null`, none is open. Never read by a creator (ADR 0063): the inbox is the agency's.
    */
   careSince: z.iso.datetime().nullable(),
+  /**
+   * His age is in doubt or he was blocked as a minor (ADR 0178): nobody writes to him, so his line never says « Tu as
+   * la main » (Design, recette 04/12). False from an older server.
+   */
+  ageMuted: z.boolean().default(false),
+  /**
+   * Where his age stands, for the words of his line and of the reader's badge (Design, recette 04/12): `doubt` (a doubt,
+   * or his limits unreadable), `disputed` (a strong suspicion, or « Bloquer et signaler » decided), `reported` (blocked
+   * and reported); `null` when his age stops nobody. Null from an older server.
+   */
+  ageState: AgeStateSchema.nullable().default(null),
 });
 export type ConversationSummary = z.infer<typeof ConversationSummarySchema>;
+
+/**
+ * The step of her script that leaves with a draft once approved (ADR 0098 § 5), as the platform names it: what the
+ * person approving reads before « Valider » (recette REV-03). Names are `null` when the script is no longer in the
+ * catalogue read from the platform; `priceMinor` 0 is an offered step.
+ */
+export const DraftScriptStepViewSchema = z.object({
+  scriptName: z.string().nullable(),
+  /** Its place in the script, from 0. */
+  stepIndex: z.number().int().nonnegative(),
+  stepName: z.string().nullable(),
+  priceMinor: z.number().int().nonnegative(),
+  currency: CurrencySchema,
+  /** It sends a media of her vault. */
+  hasMedia: z.boolean(),
+});
+export type DraftScriptStepView = z.infer<typeof DraftScriptStepViewSchema>;
 
 export const DraftViewSchema = z.object({
   id: DraftIdSchema,
@@ -77,6 +119,16 @@ export const DraftViewSchema = z.object({
   bubbles: z.array(z.string()),
   finalBubbles: z.array(z.string()).nullable(),
   createdAt: z.iso.datetime(),
+  /**
+   * A first answer the agent wrote was set aside by a blocking guard and written again (IA-08): the guards it broke,
+   * said discreetly under the draft (« 1 réponse écartée : un aveu d’IA »). Empty when the first answer went through.
+   */
+  retried: z.array(GuardCodeSchema).default([]),
+  /**
+   * The step of her script that leaves with it, after the bubbles; `null` when none does. Always said by the API;
+   * optional so that a view written before it still reads.
+   */
+  scriptStep: DraftScriptStepViewSchema.nullable().exactOptional(),
 });
 export type DraftView = z.infer<typeof DraftViewSchema>;
 
@@ -88,8 +140,20 @@ export const ConversationDetailSchema = ConversationSummarySchema.extend({
    * again, recette CHAT-12), so that a person reads what did not leave and sends it in Reveal. `null` otherwise.
    */
   failedDraft: DraftViewSchema.nullable(),
+  /**
+   * Whether Impera may send through her account (its write guard, `ConnectorConfig.writes`): off, « Valider » would
+   * only fail, so Suivi offers to copy the draft for Reveal instead (recette 04/12, L03-23). True from an older server.
+   */
+  sendable: z.boolean().default(true),
 });
 export type ConversationDetail = z.infer<typeof ConversationDetailSchema>;
+
+/**
+ * `POST /v1/conversations/:id/drafts/:draftId/placed?creatorId=`: the draft copied from Suivi into Reveal by the person
+ * reading, the gesture the copilot panel calls `placed` (ADR 0086 § 4): it stays pending, what leaves decides it.
+ */
+export const PlaceDraftBodySchema = z.strictObject({ edited: z.boolean() });
+export type PlaceDraftBody = z.infer<typeof PlaceDraftBodySchema>;
 
 /**
  * One media of a message, as Suivi shows it (SUIVI-26): its kind and lock as the platform listed it, and what it shows
@@ -115,6 +179,14 @@ export const MessageViewSchema = z.object({
   platformCreatedAt: z.iso.datetime(),
 });
 export type MessageView = z.infer<typeof MessageViewSchema>;
+
+/**
+ * `GET /v1/conversations/:id/messages/around?at=`: the messages around the one that raised a doubt on his age (ADR
+ * 0178 § 2), newest first, for the owner and the managers of her.
+ */
+export const MessagesAroundQuerySchema = z.object({ at: z.iso.datetime() });
+export const MessagesAroundSchema = z.object({ items: z.array(MessageViewSchema) });
+export type MessagesAround = z.infer<typeof MessagesAroundSchema>;
 
 export const ConversationEventViewSchema = z.intersection(
   z.object({ seq: z.number().int().min(1), actor: z.string(), createdAt: z.iso.datetime() }),
@@ -149,6 +221,12 @@ export const ApproveDraftBodySchema = z.object({
 });
 export const RejectDraftBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
 export const TakeoverBodySchema = z.object({ reason: z.string().trim().min(1).max(500).optional() });
+/**
+ * How long « Annuler » stays after a cut, in seconds (maquette du 27/11): long enough to see the mistake, short enough
+ * to forget.
+ */
+export const TAKEOVER_UNDO_SECONDS = 8;
+
 /** `note`: what the chatter wants her to remember about the fan, kept as an `operator_note` fact (P3-02), one line. */
 export const ReleaseBodySchema = z.object({ note: z.string().trim().min(1).max(300).optional() });
 export const SetModeBodySchema = z.object({ mode: ConversationModeSchema });

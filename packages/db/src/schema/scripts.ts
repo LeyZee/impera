@@ -35,10 +35,20 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  type PgColumn,
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { closedToCreator, createdAt, enumCheck, enumText, id, timestampTz, updatedAt } from './columns';
+import {
+  closedToCreator,
+  createdAt,
+  enumCheck,
+  enumText,
+  id,
+  tenantJobRead,
+  timestampTz,
+  updatedAt,
+} from './columns';
 import { creators, platformAccounts } from './tenancy';
 
 /**
@@ -53,6 +63,14 @@ const currentUser: SQL = sql`nullif(current_setting('app.user_id', true), '')`;
 const currentScope: SQL = sql`nullif(current_setting('app.team_scope', true), '')`;
 const readsTeam: SQL = sql`${currentScope} in ('owner', 'agency')`;
 const isOwner: SQL = sql`${currentScope} = 'owner'`;
+/**
+ * The hourly job that asks her next script (`scripts.ask_scripts`, SC-02), under the app role and one creator at a time
+ * (`withTenantJob(…, 'ask_scripts', …)`, ADR 0087 lot c): it reads the library, reads and moves her queue, and writes
+ * what it found on her cadence. No account's session sets `app.job`.
+ */
+const isAskScriptsJob: SQL = sql`nullif(current_setting('app.job', true), '') = 'ask_scripts'`;
+const askScriptsJob = (creatorId: PgColumn): SQL =>
+  sql`${creatorId} = ${currentCreator} and ${isAskScriptsJob}`;
 
 /** A structure: what does not change from one version to the next. Archived, never deleted: a request keeps naming it. */
 export const scriptStructures = pgTable(
@@ -61,6 +79,11 @@ export const scriptStructures = pgTable(
     id: id(),
     /** Kept for one creator, asked of her alone; `null`: any creator. */
     reservedCreatorId: uuid('reserved_creator_id').references(() => creators.id),
+    /**
+     * Offered to start a new structure from (« Structure de départ », ADR 0064 § 4 as amended): the agency's own data,
+     * marked by the owner on the screen, never shipped by the repository.
+     */
+    starter: boolean('starter').notNull().default(false),
     createdBy: text('created_by')
       .notNull()
       .references(() => user.id),
@@ -73,6 +96,11 @@ export const scriptStructures = pgTable(
       sql`${t.archivedAt} is null or ${t.archivedAt} >= ${t.createdAt}`,
     ),
     pgPolicy('team_read', { for: 'select', using: readsTeam }),
+    // The job reads the library from her creator: never a structure kept for another.
+    pgPolicy('job_read', {
+      for: 'select',
+      using: sql`${isAskScriptsJob} and (${t.reservedCreatorId} is null or ${t.reservedCreatorId} = ${currentCreator})`,
+    }),
     pgPolicy('owner_insert', {
       for: 'insert',
       withCheck: sql`${isOwner} and ${t.createdBy} = ${currentUser}`,
@@ -123,6 +151,12 @@ export const scriptStructureVersions = pgTable(
     check('script_structure_versions_color_check', sql`jsonb_typeof(${t.color}) = 'object'`),
     enumCheck('script_structure_versions', t.moment, SCRIPT_MOMENTS),
     pgPolicy('team_read', { for: 'select', using: readsTeam }),
+    // As its structure: the job reads the versions of what it may read from her creator.
+    pgPolicy('job_read', {
+      for: 'select',
+      using: sql`${isAskScriptsJob} and exists (select 1 from script_structures s where s.id = ${t.structureId}
+        and (s.reserved_creator_id is null or s.reserved_creator_id = ${currentCreator}))`,
+    }),
     pgPolicy('owner_insert', {
       for: 'insert',
       withCheck: sql`${isOwner} and ${t.updatedBy} = ${currentUser}`,
@@ -172,6 +206,14 @@ export const scriptStructureQueue = pgTable(
       for: 'delete',
       using: sql`${t.creatorId} = ${currentCreator} and ${isOwner}`,
     }),
+    // The job takes out the structure it asked and moves the ones after it up: never a new one, never another's.
+    pgPolicy('job_read', { for: 'select', using: askScriptsJob(t.creatorId) }),
+    pgPolicy('job_delete', { for: 'delete', using: askScriptsJob(t.creatorId) }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: askScriptsJob(t.creatorId),
+      withCheck: askScriptsJob(t.creatorId),
+    }),
     closedToCreator(),
   ],
 );
@@ -194,6 +236,17 @@ export const scriptCadences = pgTable(
       .notNull()
       .default(sql`'[]'::jsonb`),
     checkedAt: timestampTz('checked_at'),
+    /** ADR 0128 § C: under this many families new to him, an active buyer is short. The owner's, typed by him; null: off. */
+    stockFloor: smallint('stock_floor'),
+    /** In %: past this share of her active buyers short, her next script is asked now. The owner's, typed by him; null: off. */
+    stockShare: smallint('stock_share'),
+    /** A step bought in these last days makes an active buyer. The owner's, typed by him; null: no buyer is active. */
+    stockActiveDays: smallint('stock_active_days'),
+    /** What the hourly job counted (§ 17): all four null until it first counted her stock. */
+    stockActive: integer('stock_active'),
+    stockShort: integer('stock_short'),
+    stockPlayable: integer('stock_playable'),
+    stockCheckedAt: timestampTz('stock_checked_at'),
     updatedBy: text('updated_by').references(() => user.id),
     updatedAt: updatedAt(),
   },
@@ -205,6 +258,17 @@ export const scriptCadences = pgTable(
     check('script_cadences_skipped_check', sql`jsonb_typeof(${t.skipped}) = 'array'`),
     check('script_cadences_checked_check', sql`(${t.outcome} is null) = (${t.checkedAt} is null)`),
     enumCheck('script_cadences', t.outcome, SCRIPT_CADENCE_OUTCOMES),
+    check('script_cadences_stock_floor_check', sql`${t.stockFloor} between 1 and 10`),
+    check('script_cadences_stock_share_check', sql`${t.stockShare} between 1 and 100`),
+    check('script_cadences_stock_active_days_check', sql`${t.stockActiveDays} between 1 and 365`),
+    check(
+      'script_cadences_stock_check',
+      sql`(${t.stockCheckedAt} is null) = (${t.stockActive} is null)
+        and (${t.stockCheckedAt} is null) = (${t.stockShort} is null)
+        and (${t.stockCheckedAt} is null) = (${t.stockPlayable} is null)
+        and (${t.stockShort} is null or ${t.stockShort} between 0 and ${t.stockActive})
+        and (${t.stockPlayable} is null or ${t.stockPlayable} >= 0)`,
+    ),
     pgPolicy('team_read', {
       for: 'select',
       using: sql`${t.creatorId} = ${currentCreator} and ${readsTeam}`,
@@ -217,6 +281,17 @@ export const scriptCadences = pgTable(
       for: 'update',
       using: sql`${t.creatorId} = ${currentCreator} and ${isOwner}`,
       withCheck: sql`${t.creatorId} = ${currentCreator} and ${isOwner} and ${t.updatedBy} = ${currentUser}`,
+    }),
+    // What the job last found, on her row or a new one that no account signed.
+    pgPolicy('job_read', { for: 'select', using: askScriptsJob(t.creatorId) }),
+    pgPolicy('job_insert', {
+      for: 'insert',
+      withCheck: sql`${askScriptsJob(t.creatorId)} and ${t.updatedBy} is null`,
+    }),
+    pgPolicy('job_update', {
+      for: 'update',
+      using: askScriptsJob(t.creatorId),
+      withCheck: askScriptsJob(t.creatorId),
     }),
     closedToCreator(),
   ],
@@ -392,6 +467,8 @@ export const platformScriptStepMedia = pgTable(
       for: 'select',
       using: sql`${t.creatorId} = ${currentCreator} and ${readsTeam}`,
     }),
+    // Her channel's week leaves out a medium of a script (ADR 0162 § 5.2, ADR 0145).
+    tenantJobRead('telegram_channel_read', t.creatorId, 'telegram_channel'),
     closedToCreator(),
   ],
 );

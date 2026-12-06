@@ -11,7 +11,18 @@ import {
   type TeamMemberId,
   type TeamPlatformRemoval,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  creatorListOf,
+  eq,
+  inArray,
+  membersInReach,
+  schema,
+  sql,
+  withMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 
 import { SalesFeedMemberUnprocessable, SalesFeedTeamForbidden } from '../../domain/errors';
 import {
@@ -30,7 +41,10 @@ const chatters = schema.salesFeedChatters;
 const reviews = schema.salesFeedChatterReviews;
 const readings = schema.salesFeedTeamReadings;
 
-/** The owner, or an active manager with his member record; `null` for anyone else (ADR 0076 § 8). */
+/**
+ * The owner, or an active manager with his member record and his own list (avenant du 04/12/2026 à l'ADR 0023);
+ * `null` for anyone else (ADR 0076 § 8).
+ */
 async function viewerIn(tx: Transaction, userId: string, scope: string): Promise<TeamImportViewer | null> {
   if (scope === 'owner') return { kind: 'owner' };
   if (scope !== 'agency') return null;
@@ -38,7 +52,21 @@ async function viewerIn(tx: Transaction, userId: string, scope: string): Promise
     .select({ id: schema.teamMembers.id })
     .from(schema.teamMembers)
     .where(eq(schema.teamMembers.userId, userId));
-  return own === undefined ? null : { kind: 'manager', memberId: TeamMemberIdSchema.parse(own.id) };
+  if (own === undefined) return null;
+  return {
+    kind: 'manager',
+    memberId: TeamMemberIdSchema.parse(own.id),
+    creatorIds: (await creatorListOf(tx, userId)).map((id) => CreatorIdSchema.parse(id)),
+  };
+}
+
+/** The members a viewer reaches: `null` for the owner (everyone), those within an active manager's reach otherwise. */
+async function reachOf(
+  tx: Transaction,
+  viewer: TeamImportViewer,
+  userId: string,
+): Promise<ReadonlySet<string> | null> {
+  return viewer.kind === 'owner' ? null : membersInReach(tx, userId);
 }
 
 /** One write at a time per account, whoever writes it: the review's links, its invitations. */
@@ -122,6 +150,9 @@ async function linkIn(
       .from(schema.teamMembers)
       .where(eq(schema.teamMembers.id, link.memberId));
     if (member === undefined) return { ok: false, kind: 'member_unknown' };
+    // An active manager links to the members within his reach only: another one is unknown to him.
+    const reach = await reachOf(tx, viewer, by);
+    if (reach !== null && !reach.has(link.memberId)) return { ok: false, kind: 'member_unknown' };
   }
   if (link === null) await tx.delete(chatters).where(key);
   else {
@@ -168,7 +199,9 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
 
     removals: (userId) =>
       withMember(db, userId, async (tx, scope): Promise<TeamPlatformRemoval[]> => {
-        if ((await viewerIn(tx, userId, scope)) === null) return [];
+        const viewer = await viewerIn(tx, userId, scope);
+        if (viewer === null) return [];
+        const reach = await reachOf(tx, viewer, userId);
         const rows = await tx
           .select({
             platform: reviews.platform,
@@ -193,13 +226,15 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
             ),
           )
           .orderBy(reviews.platform, reviews.platformChatterId);
-        return rows.map((row) => ({
-          platform: PlatformSchema.parse(row.platform),
-          platformChatterId: row.platformChatterId,
-          memberId: TeamMemberIdSchema.parse(row.memberId),
-          removedAt: row.removedAt?.toISOString() ?? null,
-          absent: row.absentSince !== null,
-        }));
+        return rows
+          .filter((row) => reach === null || (row.memberId !== null && reach.has(row.memberId)))
+          .map((row) => ({
+            platform: PlatformSchema.parse(row.platform),
+            platformChatterId: row.platformChatterId,
+            memberId: TeamMemberIdSchema.parse(row.memberId),
+            removedAt: row.removedAt?.toISOString() ?? null,
+            absent: row.absentSince !== null,
+          }));
       }),
 
     context: (userId, platform) =>
@@ -207,7 +242,9 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
         const viewer = await viewerIn(tx, userId, scope);
         if (viewer === null) return null;
         // One after the other: a transaction's client runs one query at a time.
-        const memberRows = await tx
+        const reach = await reachOf(tx, viewer, userId);
+        const mine = viewer.kind === 'owner' ? null : new Set<string>(viewer.creatorIds);
+        const allMemberRows = await tx
           .select({
             id: schema.teamMembers.id,
             firstName: schema.teamMembers.firstName,
@@ -219,6 +256,13 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
           })
           .from(schema.teamMembers)
           .innerJoin(schema.user, eq(schema.user.id, schema.teamMembers.userId));
+        // An active manager reads the members within his reach, each with the creators of his own list only.
+        const memberRows =
+          reach === null || mine === null
+            ? allMemberRows
+            : allMemberRows
+                .filter((row) => reach.has(row.id))
+                .map((row) => ({ ...row, creatorIds: row.creatorIds.filter((id) => mine.has(id)) }));
         const linkRows = await tx.select().from(chatters).where(eq(chatters.platform, platform));
         const reviewRows = await tx.select().from(reviews).where(eq(reviews.platform, platform));
         const modelRows = await tx
@@ -236,10 +280,14 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
           .from(readings)
           .where(eq(readings.platform, platform));
         const creatorNames = new Map(
-          creatorRows.map((row) => [CreatorIdSchema.parse(row.id), row.displayName] as const),
+          creatorRows
+            .filter((row) => mine === null || mine.has(row.id))
+            .map((row) => [CreatorIdSchema.parse(row.id), row.displayName] as const),
         );
         return {
           viewer,
+          // A manager's members are bounded: the e-mails of the others only keep their accounts from an invitation.
+          ...(mine === null ? {} : { takenEmails: allMemberRows.map((row) => row.email) }),
           members: memberRows.map((row) => ({
             memberId: TeamMemberIdSchema.parse(row.id),
             displayName: row.displayName,
@@ -391,7 +439,19 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
 
     counts: (userId, platform) =>
       withMember(db, userId, async (tx, scope): Promise<TeamImportCounts | null> => {
-        if ((await viewerIn(tx, userId, scope)) === null) return null;
+        const viewer = await viewerIn(tx, userId, scope);
+        if (viewer === null) return null;
+        // An active manager counts the removals of the members within his reach only.
+        const reach = await reachOf(tx, viewer, userId);
+        const reached =
+          reach === null
+            ? sql`true`
+            : reach.size === 0
+              ? sql`false`
+              : sql`m.id in (${sql.join(
+                  [...reach].map((id) => sql`${id}::uuid`),
+                  sql`, `,
+                )})`;
         const [row] = await tx
           .execute<{ new_count: number; removal_count: number; abnormal: boolean | null }>(
             sql`
@@ -404,7 +464,7 @@ export function createDrizzleTeamImportStore(db: Database): TeamImportStore {
             (select count(*)::int from sales_feed_chatter_reviews r
               join sales_feed_chatters c on c.platform = r.platform and c.platform_chatter_id = r.platform_chatter_id
               join team_members m on m.id = c.member_id
-              where r.platform = ${platform} and m.status <> 'left'
+              where r.platform = ${platform} and m.status <> 'left' and ${reached}
                 and (r.platform_removed_at is not null or r.absent_since is not null)) as removal_count,
             (select abnormal from sales_feed_team_readings where platform = ${platform}) as abnormal
         `,

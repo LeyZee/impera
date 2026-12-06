@@ -259,6 +259,20 @@ export function scriptSegmentCodes(segments: readonly ScriptSegment[]): ScriptSe
 }
 
 /**
+ * The one name of a bridge, on every screen and in every export (« Pont vers l’étape 3 », recette MED-07, choix de
+ * Charles du 21/11): the number of the stage it leads to, `?` when that stage is absent.
+ */
+export function bridgeName(segments: readonly ScriptSegment[], to: string): string {
+  let number = 0;
+  for (const segment of segments) {
+    if (segment.kind !== 'stage') continue;
+    number += 1;
+    if (segment.key === to) return `Pont vers l’étape ${String(number)}`;
+  }
+  return 'Pont vers l’étape ?';
+}
+
+/**
  * One slot of a script drop (SC-02 lot b, ADR 0056 § 4): a media slot of a segment, for one series of a stage with
  * variants (each series is shot whole: `E1A`, `E1B`, ADR 0056 § 5). Its key, `<segment>:<series>:<rank>`, names it in
  * the drop; its position is its place in the script, which a file keeps when it is replaced.
@@ -393,7 +407,7 @@ export const ReadableScriptColorSchema = ScriptColorSchema.refine((color) => scr
 });
 
 /**
- * Named colours for the workshop, after OnlyScript's (ADR 0064 § 1): flat ones and gradients, each readable (a test
+ * Named colours for the workshop, after the former tool's (ADR 0064 § 1): flat ones and gradients, each readable (a test
  * holds it). The owner may also pick his own.
  */
 export const SCRIPT_COLOR_PRESETS = [
@@ -491,6 +505,8 @@ export type ScriptStructureVersion = z.infer<typeof ScriptStructureVersionSchema
 export const ScriptStructureSchema = z.object({
   id: ScriptStructureIdSchema,
   reservedCreatorId: CreatorIdSchema.nullable(),
+  /** Offered to start a new structure from (« Structure de départ », ADR 0180). */
+  starter: z.boolean(),
   current: ScriptStructureVersionSchema,
   createdAt: z.iso.datetime(),
 });
@@ -579,10 +595,40 @@ export const ScriptCadenceSkipSchema = z.strictObject({
 });
 export type ScriptCadenceSkip = z.infer<typeof ScriptCadenceSkipSchema>;
 
+/**
+ * Her stock of scripts (ADR 0128 § C): an active buyer (a step bought in the last days the owner typed) is
+ * short when fewer families than the floor are still new to him; past the share of active buyers short, or with no
+ * playable script at all, the cadence asks her next script now, origin `stock`. Floor and share are the owner's, typed
+ * by him in the CRM: either left empty, nobody is ever counted short and only « no playable script » asks (rule 8 bis).
+ */
+/** How many days back a step bought makes an active buyer: the owner's; empty, no buyer is active (rule 8 bis). */
+export const ScriptStockActiveDaysSchema = z.number().int().min(1).max(365);
+export const ScriptStockFloorSchema = z.number().int().min(1).max(10);
+/** In % of her active buyers. */
+export const ScriptStockShareSchema = z.number().int().min(1).max(100);
+
+/** What the hourly job counted the last time (ADR 0128 § 17). */
+export const ScriptStockSchema = z.strictObject({
+  /** Her buyers with a step bought in the days the owner typed (0 while none is typed). */
+  active: z.number().int().nonnegative(),
+  /** Those of them under the floor. */
+  short: z.number().int().nonnegative(),
+  /** Her playable families in French, whoever they were played with: 0 is « aucun script à proposer ». */
+  playable: z.number().int().nonnegative(),
+  checkedAt: z.iso.datetime({ offset: true }),
+});
+export type ScriptStock = z.infer<typeof ScriptStockSchema>;
+
 /** `GET` and `PUT /v1/creators/:creatorId/script-cadence`: her cadence, and what it last did. */
 export const ScriptCadenceSchema = z.strictObject({
   creatorId: CreatorIdSchema,
   days: ScriptCadenceDaysSchema,
+  /** `null`: not typed, the share rule is off. */
+  stockFloor: ScriptStockFloorSchema.nullable().default(null),
+  stockShare: ScriptStockShareSchema.nullable().default(null),
+  stockActiveDays: ScriptStockActiveDaysSchema.nullable().default(null),
+  /** `null` until the job first counted her stock. */
+  stock: ScriptStockSchema.nullable().default(null),
   /** The due day of her last script asked by the cadence; `null` before the first. */
   lastDueOn: z.iso.date().nullable(),
   /** `null` until the cadence first looked at her. */
@@ -592,7 +638,13 @@ export const ScriptCadenceSchema = z.strictObject({
 });
 export type ScriptCadence = z.infer<typeof ScriptCadenceSchema>;
 
-export const SetScriptCadenceBodySchema = z.strictObject({ days: ScriptCadenceDaysSchema });
+export const SetScriptCadenceBodySchema = z.strictObject({
+  days: ScriptCadenceDaysSchema,
+  /** Left out: as it is; `null`: emptied, the share rule off. */
+  stockFloor: ScriptStockFloorSchema.nullable().optional(),
+  stockShare: ScriptStockShareSchema.nullable().optional(),
+  stockActiveDays: ScriptStockActiveDaysSchema.nullable().optional(),
+});
 export type SetScriptCadenceBody = z.infer<typeof SetScriptCadenceBodySchema>;
 
 /** `day` (`YYYY-MM-DD`) moved by `by` days. */
@@ -622,6 +674,8 @@ export const SCRIPT_ERROR_CODES = [
   'script_structure_stale_conflict',
   /** Reserved for another creator, or unknown: never written. */
   'script_structure_creator_invalid',
+  /** Kept for one creator: never offered to every member as a structure de départ (ADR 0180). */
+  'script_structure_starter_reserved_invalid',
   'script_queue_creator_not_found',
   /** Unknown, archived or reserved for another creator: `details.structureIds`. */
   'script_queue_structure_unprocessable',
@@ -641,6 +695,8 @@ export const SCRIPT_ERROR_CODES = [
   'platform_script_description_stale_conflict',
   /** A description that waits for a human (ADR 0083 § 3 to 5) is validated alone, never with others. */
   'platform_script_description_alone_conflict',
+  /** « Envies des fans »: no such creator, or a reader who may not read her fans. */
+  'fan_wishes_not_found',
 ] as const;
 export type ScriptErrorCode = (typeof SCRIPT_ERROR_CODES)[number];
 
@@ -760,7 +816,6 @@ export type ScriptIdentityView = z.infer<typeof ScriptIdentityViewSchema>;
 export const PLATFORM_SCRIPT_WARNING_CODES = [
   /** Path by path (ADR 0112 § 14): more than twice the paid step before it on some path. */
   'price_more_than_double',
-  'price_above_ceiling',
   /** A step with branches and none by default (ADR 0112 § 14): on a fan no condition fits, the run ends `no_branch`. */
   'step_without_default',
 ] as const;

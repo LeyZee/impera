@@ -8,7 +8,7 @@ import type {
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type JSX, type MouseEvent } from 'react';
 
-import { VaultPicker } from './VaultPicker';
+import { MomentTag, VaultPicker } from './VaultPicker';
 import {
   askVaultDescribe,
   askVaultSync,
@@ -200,6 +200,8 @@ export function VaultPage({
     setPending(false);
     if (last === null) {
       setFailed(true);
+      // A turn may have gone through before one failed: the screen reads what the server holds (CODE-01).
+      void queryClient.invalidateQueries({ queryKey: vaultChoicesKey(creatorId) });
       return false;
     }
     queryClient.setQueryData(vaultChoicesKey(creatorId), last);
@@ -236,6 +238,8 @@ export function VaultPage({
     setPending(false);
     if (last === null) {
       setFailed(true);
+      // A turn may have gone through before one failed: the screen reads what the server holds (CODE-01).
+      void queryClient.invalidateQueries({ queryKey: vaultChoicesKey(creatorId) });
       return;
     }
     queryClient.setQueryData(vaultChoicesKey(creatorId), last);
@@ -259,7 +263,7 @@ export function VaultPage({
         <Empty
           className="vp-empty-start"
           icon={<VaultArt />}
-          title="Rien dans Impera pour l’instant"
+          title="Aucun dossier de son coffre Reveal choisi"
           action={
             isOwner ? (
               // The screen's only action while it is empty: neon here, soft in the head once the vault holds something.
@@ -449,6 +453,7 @@ function FolderRow({
         <span className="vp-folder__text">
           <span className="vp-folder__name">
             <span className="vp-folder__label">{name}</span>
+            <MomentTag folder={folder} />
           </span>
           <span className="vp-folder__line nv-num">{folderInLine(count)}</span>
         </span>
@@ -822,6 +827,7 @@ function FolderPane({
       {media === undefined ? null : (
         <MediaSheet
           creatorId={creatorId}
+          platformAccountId={folder.platformAccountId}
           media={media}
           rank={at + 1}
           count={shown.length}
@@ -992,7 +998,7 @@ function RemoveDialog({
     >
       <div className="tm-dialog__body">
         <ul className="vp-dialog__left vp-dialog__left--plain">
-          <li>L’IA, les scripts et les chatteurs ne verront plus {media}.</li>
+          <li>Lyah, les scripts et les chatteurs ne verront plus {media}.</li>
           <li>Rien ne bouge dans Reveal.</li>
           <li>Leurs descriptions sont gardées : elles reviennent si tu les réimportes.</li>
         </ul>
@@ -1134,7 +1140,7 @@ function DescribeDialog({
   return (
     <Dialog
       title="Décrire par IA"
-      lead="L’IA regarde chaque média et écrit ce qu’il montre : l’agent de chatting le sait ensuite sans le voir."
+      lead="Lyah regarde chaque média et écrit ce qu’il montre : elle le sait ensuite sans le voir."
       busy={busy}
       className="vp-dialog"
       onClose={onClose}

@@ -97,11 +97,16 @@ export function ModelLinks({
         const id = model.platformModelId;
         const label = modelLabel(model);
         const options = accountOptionsOf(model, accounts, models);
+        // Linked to an account no longer offered: its creator is archived (L01-24). Said, never to confirm.
+        const archived =
+          model.platformAccountId !== null &&
+          !accounts.some((account) => account.platformAccountId === model.platformAccountId);
         return (
           <div className="sf-row" key={id}>
             <div className="sf-row__name">
               <span>{label}</span>
-              {model.linkedBy?.kind === 'auto' ? (
+              {archived ? <span className="nv-tag">Créatrice archivée</span> : null}
+              {model.linkedBy?.kind === 'auto' && !archived ? (
                 <>
                   <span className="nv-tag nv-tag--inferred">Relié par pseudo identique</span>
                   {/* The same link posed again by the owner confirms it (#413): nothing moves. */}
@@ -126,7 +131,19 @@ export function ModelLinks({
               ariaLabel={`Compte de ${label}`}
               value={model.platformAccountId ?? NO_ACCOUNT}
               disabled={rows.busy !== null}
-              options={[{ value: NO_ACCOUNT, label: 'Aucun compte' }, ...options]}
+              options={[
+                { value: NO_ACCOUNT, label: 'Aucun compte' },
+                ...options,
+                ...(archived && model.platformAccountId !== null
+                  ? [
+                      {
+                        value: model.platformAccountId,
+                        label: 'Compte d’une créatrice archivée',
+                        disabled: true,
+                      },
+                    ]
+                  : []),
+              ]}
               onChange={(value) => {
                 const account = value === NO_ACCOUNT ? null : value;
                 save(id, `${label} n’a pas été relié.`, () => linkModel(platform, id, account));
@@ -158,7 +175,7 @@ export function TeamLink({ platform }: { platform: Platform }): JSX.Element | nu
           Équipe {name}
         </h3>
         <p className="sv-muted">
-          Chaque compte de l’équipe {name} se relie à un membre, à l’agent ou à personne dans Équipe › Comptes{' '}
+          Chaque compte de l’équipe {name} se relie à un membre, à Lyah ou à personne dans Équipe › Comptes{' '}
           {name}, où tes managers actifs relient et invitent aussi. La paie lit ces liens.
         </p>
         {counts === undefined || counts.newCount === 0 ? null : (

@@ -111,8 +111,8 @@ export function AgendaPage({
     else if (refused > 0)
       setNotice(
         refused === 1
-          ? 'Une coche faite hors ligne n’a pas pu compter : la tâche a changé, ou elle date de plus de 48 heures.'
-          : `${String(refused)} coches faites hors ligne n’ont pas pu compter : les tâches ont changé, ou elles datent de plus de 48 heures.`,
+          ? 'Une coche faite hors ligne n’a pas pu compter : la tâche a changé, ou elle date de trop longtemps.'
+          : `${String(refused)} coches faites hors ligne n’ont pas pu compter : les tâches ont changé, ou elles datent de trop longtemps.`,
       );
   }, []);
   useFlushOnReconnect(onSent);
@@ -319,6 +319,9 @@ export function AgendaPage({
           }}
           onNotice={setNotice}
           onTick={tick}
+          onShowDay={(one) => {
+            if (one !== shown) onDay(one === today ? null : one);
+          }}
         />
       )}
     </Page>
@@ -414,6 +417,7 @@ function Dialogs({
   onClose,
   onNotice,
   onTick,
+  onShowDay,
 }: {
   agenda: CreatorAgenda;
   open: NonNullable<Open>;
@@ -421,10 +425,12 @@ function Dialogs({
   onClose: () => void;
   onNotice: (notice: string) => void;
   onTick: (task: CreatorTask, on: boolean, day: string) => void;
+  /** Goes to a day, the one of a task just added (recette MOD-13). */
+  onShowDay: (day: string) => void;
 }): JSX.Element {
   switch (open.kind) {
     case 'add':
-      return <AddDialog zone={agenda.timeZone} preset={open.preset} onClose={onClose} />;
+      return <AddDialog zone={agenda.timeZone} preset={open.preset} onClose={onClose} onAdded={onShowDay} />;
     case 'task':
       return (
         <TaskDialog

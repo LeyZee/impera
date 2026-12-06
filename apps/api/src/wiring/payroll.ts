@@ -3,6 +3,7 @@ import { JOB_PAYLOADS } from '@impera/contracts';
 import { defineTask } from '../jobs';
 import { salesFeedReadsForPay } from '../modules/connectors';
 import { enqueuePayoutCertificateLock } from '../modules/contractors';
+import { ppvSendsForPay } from '../modules/conversations';
 import { invoicesAfterValidation, payoutGate } from '../modules/invoicing';
 import { createPayrollModule, type PayInputReads, type PayrollModule } from '../modules/payroll';
 import type { PersonaModule } from '../modules/persona';
@@ -23,8 +24,8 @@ export interface WiredPayroll {
 
 /**
  * What pay reads of the other modules, in its own transaction, through their `index.ts` (EQ-04, CRM-03): the
- * planning's reports, shifts and accounts' rules, the team's members and rates, the creators, and the sales feed's
- * lines. Tests take it to build a pay module that reads less, as a validator who may not read everything would.
+ * planning's reports, shifts and accounts' rules, the team's members and rates, the creators, the sales feed's
+ * lines, and what the conversations say of a PPV bought after its sender's shift (ADR 0101 § 23). Tests take it to build a pay module that reads less, as a validator who may not read everything would.
  */
 export function payInputReadsOf(modules: {
   readonly persona: PersonaModule;
@@ -45,6 +46,7 @@ export function payInputReadsOf(modules: {
       shifts: scheduling.pay.shifts,
       accessMarginMinutes: scheduling.pay.accessMarginMinutes,
       ...salesFeedReadsForPay,
+      ppvSends: ppvSendsForPay,
     },
   };
 }
@@ -74,6 +76,7 @@ export function wirePayroll(
     adminDb,
     reads: payInputReadsOf({ scheduling, team, persona }),
     shiftFacts: scheduling.pay.shiftFacts,
+    endedShifts: scheduling.pay.endedShifts,
     rateJobSince: deps.rateJobSince,
     payouts: payoutGate,
     afterValidation: { ...invoicesAfterValidation, lockPayoutCertificate: enqueuePayoutCertificateLock },

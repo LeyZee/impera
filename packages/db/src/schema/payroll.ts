@@ -11,10 +11,14 @@ import {
   PAYMENT_METHODS,
   PAYMENT_REFERENCE_MAX,
   PAYOUT_MINIMUM_MAX_MINOR,
+  LATE_UNLOCK_AFTER_SEND_MAX_HOURS,
+  LATE_UNLOCK_DECISIVE_MAX_HOURS,
   PAYOUT_DELAY_MAX_BUSINESS_DAYS,
   PENALTY_KINDS,
   PlatformSchema,
+  SALE_CLAIM_NOTE_MAX,
   SALE_HELD_REASONS,
+  SaleClaimOutcomeSchema,
   SALE_WHOLE_BP,
   SaleDecisionOutcomeSchema,
   SaleExcludeReasonSchema,
@@ -41,8 +45,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { createdAt, enumCheck, id, timestampTz, updatedAt } from './columns';
-import { shiftReports } from './scheduling';
+import { createdAt, enumCheck, id, readsMemberPay, timestampTz, updatedAt } from './columns';
+import { shiftReports, shifts } from './scheduling';
 import { teamMembers } from './team';
 import { creators, platformAccounts } from './tenancy';
 
@@ -72,6 +76,8 @@ const payoutMinimumMax = sql.raw(String(PAYOUT_MINIMUM_MAX_MINOR));
 const referenceMax = sql.raw(String(PAYMENT_REFERENCE_MAX));
 const targetMax = sql.raw(String(PAY_TARGET_MAX_MINOR));
 const payoutDelayMax = sql.raw(String(PAYOUT_DELAY_MAX_BUSINESS_DAYS));
+const lateUnlockAfterSendMax = sql.raw(String(LATE_UNLOCK_AFTER_SEND_MAX_HOURS));
+const lateUnlockDecisiveMax = sql.raw(String(LATE_UNLOCK_DECISIVE_MAX_HOURS));
 const carryOverRankMax = sql.raw(String(CARRY_OVER_RANK_MAX));
 
 /**
@@ -208,6 +214,18 @@ export const payrollSettings = pgTable(
     minimumPayoutMinor: integer('minimum_payout_minor').notNull(),
     /** PAIE-32: business days between validation and payout, as announced to the team; null announces none. */
     payoutDelayBusinessDays: smallint('payout_delay_business_days'),
+    /** Audit du 03/12: a sale's net, in euro cents, over which only the owner settles it; null turns the rule off. */
+    saleOwnerAboveMinor: integer('sale_owner_above_minor'),
+    /**
+     * ADR 0101 § 26: how long after its sending a PPV bought off its sender's shift still counts for them, in hours;
+     * the owner's, never written in the code: null, the rule is off and the sale stays to decide.
+     */
+    lateUnlockAfterSendHours: smallint('late_unlock_after_send_hours'),
+    /**
+     * ADR 0101 §§ 24–25: how long before the purchase a relaunch is decisive, in hours; null, any message after the
+     * shift leaves the sale to decide.
+     */
+    lateUnlockDecisiveHours: smallint('late_unlock_decisive_hours'),
     updatedBy: text('updated_by')
       .notNull()
       .references(() => user.id),
@@ -219,6 +237,14 @@ export const payrollSettings = pgTable(
     check(
       'payroll_settings_payout_delay_check',
       sql`${t.payoutDelayBusinessDays} is null or ${t.payoutDelayBusinessDays} between 1 and ${payoutDelayMax}`,
+    ),
+    check(
+      'payroll_settings_sale_owner_above_check',
+      sql`${t.saleOwnerAboveMinor} is null or ${t.saleOwnerAboveMinor} between 0 and ${amountMax}`,
+    ),
+    check(
+      'payroll_settings_late_unlock_check',
+      sql`(${t.lateUnlockAfterSendHours} is null or ${t.lateUnlockAfterSendHours} between 1 and ${lateUnlockAfterSendMax}) and (${t.lateUnlockDecisiveHours} is null or ${t.lateUnlockDecisiveHours} between 1 and ${lateUnlockDecisiveMax})`,
     ),
     pgPolicy('team_read', { for: 'select', using: anyMember }),
     pgPolicy('owner_insert', {
@@ -314,6 +340,13 @@ export const collectiveGoals = pgTable(
 const memberRead = (memberId: PgColumn): ReturnType<typeof pgPolicy> =>
   pgPolicy('member_read', { for: 'select', using: sql`${readsTeam} or ${isMine(memberId)}` });
 
+/**
+ * Who reads a member's pay itself (bonuses, penalties, statements, adjustments, carry-overs): the owner, an active manager
+ * those of `readsMemberPay`, the member his own. Another manager's pay is the owner's alone (avenant du 04/12/2026).
+ */
+const payRead = (memberId: PgColumn): ReturnType<typeof pgPolicy> =>
+  pgPolicy('member_read', { for: 'select', using: readsMemberPay(memberId) });
+
 /** Written by the owner or an active manager, never for themselves. */
 const agencyWrites = (memberId: PgColumn, by: PgColumn): SQL =>
   sql`${readsTeam} and ${by} = ${currentUser} and not ${isMine(memberId)}`;
@@ -346,7 +379,7 @@ export const bonuses = pgTable(
     check('bonuses_reason_check', sql`char_length(${t.reason}) between 1 and 500`),
     check('bonuses_cancellation_check', sql`(${t.cancelledAt} is null) = (${t.cancelledBy} is null)`),
     index('bonuses_member_period_idx').on(t.memberId, t.period),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('owner_insert', {
       for: 'insert',
       withCheck: sql`${ownerWrites(t.memberId, t.createdBy)} and ${t.cancelledAt} is null`,
@@ -396,7 +429,7 @@ export const penalties = pgTable(
       sql`(${t.cancelledAt} is null) = (${t.cancelledBy} is null) and (${t.cancelledAt} is null) = (${t.cancelledFrom} is null) and (${t.cancelledFrom} is null or (extract(day from ${t.cancelledFrom}) in (1, 16) and ${t.cancelledFrom} between ${t.fromPeriod} and ${t.toPeriod}))`,
     ),
     index('penalties_member_period_idx').on(t.memberId, t.fromPeriod),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('agency_insert', {
       for: 'insert',
       withCheck: sql`${agencyWrites(t.memberId, t.createdBy)} and ${t.cancelledAt} is null`,
@@ -491,7 +524,7 @@ export const commissionStatements = pgTable(
       sql`(${t.status} = 'paid') = (${t.paidOn} is not null) and (${t.paidOn} is null) = (${t.paymentMethod} is null) and (${t.paidOn} is null) = (${t.sentMinor} is null) and (${t.paymentReference} is null or (${t.paidOn} is not null and char_length(${t.paymentReference}) between 1 and ${referenceMax})) and (${t.sentMinor} is null or ${t.sentMinor} between 1 and ${amountMax})`,
     ),
     index('commission_statements_period_idx').on(t.period),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('agency_validate', {
       for: 'update',
       using: sql`${readsTeam} and ${t.status} = 'draft' and not ${isMine(t.memberId)}`,
@@ -561,7 +594,7 @@ export const commissionStatementLines = pgTable(
     check('commission_statement_lines_late_check', sql`jsonb_typeof(${t.lateReports}) = 'array'`),
     pgPolicy('member_read', {
       for: 'select',
-      using: sql`exists (select 1 from commission_statements s where s.id = ${t.statementId} and (${readsTeam} or ${isMine(sql`s.member_id`)}))`,
+      using: sql`exists (select 1 from commission_statements s where s.id = ${t.statementId} and ${readsMemberPay(sql`s.member_id`)})`,
     }),
   ],
 );
@@ -603,7 +636,7 @@ export const payAdjustments = pgTable(
     ),
     check('pay_adjustments_reason_check', sql`char_length(${t.reason}) between 1 and 500`),
     index('pay_adjustments_member_period_idx').on(t.memberId, t.period),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('owner_insert', { for: 'insert', withCheck: ownerWrites(t.memberId, t.createdBy) }),
   ],
 );
@@ -641,7 +674,7 @@ export const carryOvers = pgTable(
     check('carry_overs_periods_check', sql`${t.toPeriod} > ${t.fromPeriod}`),
     check('carry_overs_amount_check', sql`${t.amountMinor} <> 0`),
     index('carry_overs_member_to_idx').on(t.memberId, t.toPeriod),
-    memberRead(t.memberId),
+    payRead(t.memberId),
     pgPolicy('agency_insert', {
       for: 'insert',
       withCheck: sql`${readsTeam} and not ${isMine(t.memberId)}`,
@@ -934,6 +967,109 @@ export const paySaleSignals = pgTable(
     pgPolicy('member_insert', {
       for: 'insert',
       withCheck: sql`${isMine(t.memberId)} and ${t.createdBy} = ${currentUser}`,
+    }),
+  ],
+);
+
+const claimNoteMax = sql.raw(String(SALE_CLAIM_NOTE_MAX));
+
+/**
+ * A chatter's « J'ai été décisif sur une vente » (ADR 0101 § 18, trou 15): one of his ended shifts and his note,
+ * never a sale. One per shift. Added only: its answer lives in `pay_sale_claim_answers`. The member writes his own;
+ * he and the owner and an active manager read it. A claim gives no sale by itself: « Donner à … » does.
+ */
+export const paySaleClaims = pgTable(
+  'pay_sale_claims',
+  {
+    id: id(),
+    memberId: uuid('member_id')
+      .notNull()
+      .references(() => teamMembers.id),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    shiftId: uuid('shift_id').notNull(),
+    platformAccountId: uuid('platform_account_id')
+      .notNull()
+      .references(() => platformAccounts.id),
+    /** The pay period its shift starts in, in the agency's zone, as read when it was made. */
+    period: date('period').notNull(),
+    /**
+     * Its shift as the member read it when he made it: hours (its stop when stopped), account and creator, for both
+     * sides to read without crossing creators. Never a sale.
+     */
+    shiftStartsAt: timestampTz('shift_starts_at').notNull(),
+    shiftEndsAt: timestampTz('shift_ends_at').notNull(),
+    platform: text('platform').notNull(),
+    handle: text('handle').notNull(),
+    creatorName: text('creator_name').notNull(),
+    note: text('note').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // His own shift, on its account: the base holds it, whatever the store read.
+    foreignKey({
+      name: 'pay_sale_claims_shift_fk',
+      columns: [t.shiftId, t.creatorId, t.platformAccountId, t.memberId],
+      foreignColumns: [shifts.id, shifts.creatorId, shifts.platformAccountId, shifts.memberId],
+    }),
+    unique('pay_sale_claims_shift_unique').on(t.shiftId),
+    index('pay_sale_claims_member_idx').on(t.memberId, t.createdAt),
+    periodCheck('pay_sale_claims_period_check', t.period),
+    enumCheck('pay_sale_claims', t.platform, PlatformSchema.options),
+    check('pay_sale_claims_hours_check', sql`${t.shiftStartsAt} < ${t.shiftEndsAt}`),
+    check(
+      'pay_sale_claims_names_check',
+      sql`char_length(${t.handle}) between 1 and 200 and char_length(${t.creatorName}) between 1 and 200`,
+    ),
+    check('pay_sale_claims_note_check', sql`char_length(${t.note}) between 1 and ${claimNoteMax}`),
+    // Inside the claim's creator (Sécurité, #1026): the team reads it there, a manager only within his creators, which
+    // the store checks against his list as for the shift feedbacks; a member reads his own and writes it while active.
+    pgPolicy('member_read', {
+      for: 'select',
+      using: sql`${t.creatorId} = ${currentCreator} and (${readsTeam} or ${isMine(t.memberId)})`,
+    }),
+    pgPolicy('member_insert', {
+      for: 'insert',
+      withCheck: sql`${t.creatorId} = ${currentCreator} and ${t.createdBy} = ${currentUser} and exists (select 1 from team_members m where m.id = ${t.memberId} and m.user_id = ${currentUser} and m.status = 'active')`,
+    }),
+  ],
+);
+
+/**
+ * The one answer of a claim (ADR 0101 §§ 19, 20): its member withdraws it while it waits, or the owner or an active
+ * manager who is not its member settles it or does not retain it, with a word. Added only, once per claim.
+ */
+export const paySaleClaimAnswers = pgTable(
+  'pay_sale_claim_answers',
+  {
+    claimId: uuid('claim_id')
+      .primaryKey()
+      .references(() => paySaleClaims.id),
+    outcome: text('outcome').notNull(),
+    note: text('note'),
+    answeredBy: text('answered_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    enumCheck('pay_sale_claim_answers', t.outcome, SaleClaimOutcomeSchema.options),
+    check(
+      'pay_sale_claim_answers_note_check',
+      sql`(${t.note} is null or char_length(${t.note}) between 1 and ${claimNoteMax}) and (${t.outcome} <> 'not_retained' or ${t.note} is not null)`,
+    ),
+    pgPolicy('member_read', {
+      for: 'select',
+      // The claim as its own policy shows it, so inside its creator: an answer is read where its claim is.
+      using: sql`exists (select 1 from pay_sale_claims c where c.id = ${t.claimId})`,
+    }),
+    pgPolicy('member_insert', {
+      for: 'insert',
+      withCheck: sql`${t.answeredBy} = ${currentUser} and exists (select 1 from pay_sale_claims c where c.id = ${t.claimId} and case when ${t.outcome} = 'withdrawn' then ${isMine(sql`c.member_id`)} else ${readsTeam} and not ${isMine(sql`c.member_id`)} end)`,
     }),
   ],
 );

@@ -58,6 +58,9 @@
   /* A quiet fill that holds on any surface: a soft button, an avatar, a gauge's rail. On white glass it is a tint of
      ink, never more white (D-03: in Jour they vanished). */
   --nv-fill-soft: rgba(255, 255, 255, 0.09);
+  /* The ground of a tile set on a plate: the glass fill at Night, a faint shade in Jour where white on white vanishes. */
+  --nv-tile-fill: rgba(255, 255, 255, 0.05);
+  --nv-tile-fill-strong: rgba(255, 255, 255, 0.09);
   --nv-thumb: #ffffff;
 
   /* Aura: one neon light source above the page, and its wine shadow. */
@@ -66,12 +69,20 @@
   --nv-aura-rose: rgba(255, 150, 170, 0.1);
 
   /* Semantic */
-  --nv-success: #5fd4ff;
+  --nv-success: #5fd08f;
   /* A state to know, not a task nor an alarm (a fan in care mode): a calm blue. */
   --nv-info: #3d8ce6;
   --nv-warning: #ffa340;
   --nv-danger: #ff5a45;
   --nv-sale: #e8c37a;
+  /* A fan's desire as fire (copilot, Charles 27/11): cold to burning. A clear orange at the hot end, never red, so
+     « il est brûlant » never reads as a stop. `fire-word` is the burning word on the ground. */
+  --nv-fire-cold: #6e7e96;
+  --nv-fire-warm: #f5c542;
+  --nv-fire-hot: #ffaa28;
+  --nv-fire-burn: #ff8a00;
+  --nv-fire-word: #ff9214;
+  --nv-fire-spark: #ffd36b;
   /* The agent (ADR 0048, CR-12): one violet, never the brand's red, for everything that says the AI. */
   --nv-agent: #b9a2ff;
   --nv-agent-soft: rgba(185, 162, 255, 0.14);
@@ -107,6 +118,25 @@
   --nv-content-8: #25b6d2;
   --nv-content-9: #c558d6;
   --nv-content-10: #7f93b2;
+  /* 11 what is sold as a video; 12 and 13 the two voice notes, one family of sand, light then deep. */
+  --nv-content-11: #7cbf3a;
+  --nv-content-12: #d1a57a;
+  --nv-content-13: #a3765a;
+  /*
+   * A creator's own tint (her avatar, her labels, her row in the planning): eight soft hues she is given on her sheet,
+   * in this order: Rose, Pêche, Sable, Orchidée, Sauge, Turquoise, Bleuet, Prune. Never a status colour (red, amber,
+   * green), never the agent's violet nor the agency's blue: a creator's tint must not read as an alert or as Lyah.
+   * `--nv-identity-none` until one is chosen. A chatter or a manager has no tint.
+   */
+  --nv-identity-1: #e07aa8;
+  --nv-identity-2: #e8956b;
+  --nv-identity-3: #c9a66b;
+  --nv-identity-4: #d681c9;
+  --nv-identity-5: #7fb59a;
+  --nv-identity-6: #4fb8b0;
+  --nv-identity-7: #7b9be0;
+  --nv-identity-8: #a0505f;
+  --nv-identity-none: #8f858c;
   /*
    * The intensity of one measure (Dashboard de l'agence, « Quand ça vend »: the hours map and the ten biggest fans'
    * bar, Charles 20/11): one violet-fuchsia, mixed toward --nv-fill-track from pale to vivid. Never a state nor a
@@ -164,6 +194,10 @@
   --nv-shadow-switch-on: 0 4px 16px -6px rgba(47, 190, 115, 0.5);
   --nv-shadow-thumb: 0 3px 8px rgba(0, 0, 0, 0.3), 0 1px 1px rgba(0, 0, 0, 0.16);
   --nv-shadow-focus: 0 0 0 2px var(--nv-focus);
+  /* Nuit pro: the one-pixel edge of a flat surface or control, drawn inside it (ADR 0179). */
+  --nv-ring-hairline: inset 0 0 0 1px var(--nv-hairline);
+  /* A badge on an icon's corner: a ring of the raised surface cuts it out of the drawing under it. */
+  --nv-shadow-cutout: 0 0 0 2px var(--nv-surface-raised);
   /* A floating card raised under the pointer (.nv-lift). */
   --nv-shadow-lift:
     0 0 0 0.5px var(--nv-glass-rim), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 10px rgba(0, 0, 0, 0.35),
@@ -206,17 +240,25 @@
   --nv-hairline: rgba(60, 10, 30, 0.09);
   --nv-fill-track: rgba(60, 10, 30, 0.14);
   --nv-fill-soft: rgba(60, 10, 30, 0.07);
+  --nv-tile-fill: rgba(60, 10, 30, 0.045);
+  --nv-tile-fill-strong: rgba(60, 10, 30, 0.08);
 
   --nv-aura-neon: rgba(255, 92, 122, 0.34);
   --nv-aura-wine: rgba(255, 168, 190, 0.6);
   --nv-aura-rose: rgba(255, 206, 218, 0.7);
 
-  --nv-success: #006c99;
+  --nv-success: #1b7a49;
   /* A state to know, not a task nor an alarm (a fan in care mode): a calm blue. */
   --nv-info: #2a6fc9;
   --nv-warning: #9a4a00;
   --nv-danger: #c42a12;
   --nv-sale: #7a5a12;
+  --nv-fire-cold: #6e7e96;
+  --nv-fire-warm: #f5c542;
+  --nv-fire-hot: #ffaa28;
+  --nv-fire-burn: #ff8a00;
+  --nv-fire-word: #a85400;
+  --nv-fire-spark: #ffb02e;
   --nv-agent: #5b34c9;
   --nv-agent-soft: rgba(91, 52, 201, 0.1);
 
@@ -240,6 +282,24 @@
   --nv-content-8: #0b7f97;
   --nv-content-9: #9b2fb0;
   --nv-content-10: #55688a;
+  --nv-content-11: #4a8512;
+  --nv-content-12: #8f5f2a;
+  --nv-content-13: #6b4226;
+  /*
+   * A creator's own tint (her avatar, her labels, her row in the planning): eight soft hues she is given on her sheet,
+   * in this order: Rose, Pêche, Sable, Orchidée, Sauge, Turquoise, Bleuet, Prune. Never a status colour (red, amber,
+   * green), never the agent's violet nor the agency's blue: a creator's tint must not read as an alert or as Lyah.
+   * `--nv-identity-none` until one is chosen. A chatter or a manager has no tint.
+   */
+  --nv-identity-1: #b8457a;
+  --nv-identity-2: #a8522a;
+  --nv-identity-3: #80612a;
+  --nv-identity-4: #a14394;
+  --nv-identity-5: #3d7a5e;
+  --nv-identity-6: #167a73;
+  --nv-identity-7: #3d5cb0;
+  --nv-identity-8: #6b2633;
+  --nv-identity-none: #7a6e75;
   --nv-heat: #b040d8;
   --nv-money-creator: #b8406f;
   /* The Impera logo's navy itself, Charles's value (19/11), unretouched. */
@@ -285,7 +345,7 @@
 
   /* Page widths: the two columns a screen may have, one per section (recette visuelle 16/11, COH-02). Wide holds
      tables, grids, Suivi and the Dashboard; narrow holds settings, forms and reading. */
-  --nv-page-wide: 1128px;
+  --nv-page-wide: 1280px;
   --nv-page-narrow: 820px;
 
   /* Cards (recette visuelle 16/11, COH-03, COH-11): one padding inside every plate, so the texts of stacked cards
@@ -300,12 +360,20 @@
   --nv-pill-choice: 32px;
   --nv-pill-count: 18px;
 
+  /* On a photo or a video (a play mark, a length): a video does not change with the theme, so neither does its
+     veil. A dark veil and white ink in Nuit as in Jour, as in her phone's gallery (Design, 27/11). */
+  --nv-media-scrim: rgba(0, 0, 0, 0.62);
+  --nv-media-ink: #ffffff;
+
   /* Radii: everything you touch is a capsule */
   --nv-radius-xs: 8px;
   --nv-radius-sm: 12px;
   --nv-radius-md: 18px;
   --nv-radius-lg: 26px;
   --nv-radius-xl: 34px;
+  /* Nuit pro (ADR 0179) : un contrôle de page, une carte. */
+  --nv-radius-control: 6px;
+  --nv-radius-card: 10px;
   --nv-radius-full: 999px;
 
   /* Glass blur radii, always combined with saturate(180%) */

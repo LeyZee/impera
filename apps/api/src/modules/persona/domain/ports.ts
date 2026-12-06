@@ -4,11 +4,19 @@ import type {
   AgentHoursView,
   ArchivedCreator,
   CopilotSwitches,
+  BurnedFansSetting,
+  BurnedFansSettingView,
+  FanTiersSetting,
+  FanWishesSetting,
+  StaircaseSetting,
   CreatorId,
+  MeetingTiersBody,
+  ScriptTextsSetting,
   CreatorSummary,
   DayRange,
   LocalDate,
   NewCreator,
+  CreatorTint,
 } from '@impera/contracts';
 
 /** The creators table, the tenant root: no RLS of its own, read and written by the application role. */
@@ -45,6 +53,11 @@ export interface CreatorDirectory {
    */
   rename(id: CreatorId, displayName: string, userId: string): Promise<CreatorSummary | null>;
   /**
+   * Gives her a tint (Charles, 04/12/2026), `null` for the neutral one, audited with the owner (`creator.tint`, the
+   * tint before and after). Unchanged, nothing is written. `null` when she does not exist.
+   */
+  setTint(id: CreatorId, tint: CreatorTint | null, userId: string): Promise<CreatorSummary | null>;
+  /**
    * Her hours (P3-14) on her clock; `null` when she does not exist. No setting, or one that no longer reads as
    * `AgentHours` (`invalidStored`), reads as the defaults: today's behaviour, never a silent stop.
    */
@@ -65,6 +78,50 @@ export interface CreatorDirectory {
     change: Partial<CopilotSwitches>,
     userId: string,
   ): Promise<CopilotSwitches | null>;
+  /** Her fans' tier thresholds (Charles, 21/11), the defaults when never set; `null` when she does not exist. */
+  fanTiers(id: CreatorId): Promise<FanTiersSetting | null>;
+  /** Sets all three, audited with the owner who set them; `null` when she does not exist. */
+  setFanTiers(id: CreatorId, tiers: FanTiersSetting, userId: string): Promise<FanTiersSetting | null>;
+  /** Her « fans brûlés » rule (ADR 0186), `{ setting: null }` while never set; `null` when she does not exist. */
+  burnedFansSetting(id: CreatorId): Promise<BurnedFansSettingView | null>;
+  /** Sets it whole, audited with the owner who set it; `null` when she does not exist. */
+  setBurnedFansSetting(
+    id: CreatorId,
+    setting: BurnedFansSetting,
+    userId: string,
+  ): Promise<BurnedFansSettingView | null>;
+  /**
+   * Her staircase settings (ADR 0098, avenant du 27/11/2026), empty when never set (all off); `null` when she does not
+   * exist.
+   */
+  staircase(id: CreatorId): Promise<StaircaseSetting | null>;
+  /** Her « Envies des fans » setting (Charles, 04/12/2026), off when never set; `null` when she does not exist. */
+  fanWishes(id: CreatorId): Promise<FanWishesSetting | null>;
+  /** Replaces it whole, audited with the owner who set it; `null` when she does not exist. */
+  setFanWishes(id: CreatorId, setting: FanWishesSetting, userId: string): Promise<FanWishesSetting | null>;
+  /** Replaces them whole, audited with the owner who set them; `null` when she does not exist. */
+  setStaircase(id: CreatorId, setting: StaircaseSetting, userId: string): Promise<StaircaseSetting | null>;
+  /**
+   * Her meeting tiers (guide 26/11), `{ settings: null }` when never set or no longer read; `null` when she does not
+   * exist.
+   */
+  meetingTiers(id: CreatorId): Promise<MeetingTiersBody | null>;
+  /**
+   * Sets the three durations, or removes them with `settings: null`, audited with the owner who did; `null` when she
+   * does not exist.
+   */
+  setMeetingTiers(id: CreatorId, body: MeetingTiersBody, userId: string): Promise<MeetingTiersBody | null>;
+  /**
+   * Whether the agent plays the agency's texts around a step's media, and their delays (ADR 0112 § 9 bis): off and
+   * unset when never set; `null` when she does not exist.
+   */
+  scriptTexts(id: CreatorId): Promise<ScriptTextsSetting | null>;
+  /** Replaces them whole, audited with the owner who set them; `null` when she does not exist. */
+  setScriptTexts(
+    id: CreatorId,
+    setting: ScriptTextsSetting,
+    userId: string,
+  ): Promise<ScriptTextsSetting | null>;
 }
 
 /**

@@ -26,7 +26,12 @@ import { parse } from 'yaml';
 import { testConfig } from '../../../../__tests__/support/config';
 import { createLogger } from '../../../../logger';
 import { buildServer } from '../../../../server';
-import type { CalibrationRecord, CalibrationStore, VoiceExample } from '../../../agent/index';
+import {
+  FRENCH_ONLY,
+  type CalibrationRecord,
+  type CalibrationStore,
+  type VoiceExample,
+} from '../../../agent/index';
 import { createPlaygroundModule, type HerScriptsSource } from '../../index';
 import type { VoiceBankStore } from '../db/rating-store';
 
@@ -174,15 +179,21 @@ async function server(
       creatorName: 'Lina',
       personaSheet: 'fiche',
       forbiddenTerms: [],
+      resumedKyc: { linesPerDay: 0 },
       offerLimits: { cooldownHours: 10, minDesire: 70 },
       sexualizationLimits: { initiateAfterHours: 36, minHoursBeforeFollowing: 2, minDesireToOpen: 40 },
       followUps: { delaysHours: [12, 24], spirit: null },
       splitMessages: true,
+      playsJealous: false,
+      stageDirections: false,
       petNames: [],
       alertKeywords: [],
       forbiddenEmojis: [],
       kycSlots: [],
       objectionReplies: {},
+      spokenLanguages: FRENCH_ONLY,
+      languageExamples: {},
+      examplePairs: [],
     },
     // « Tester » reads her active persona; none here: the words are read, the phrase needs no persona to be refused.
     activePersona: () => Promise.resolve(null),
@@ -488,7 +499,7 @@ describe('/v1/playground', () => {
   it('keeps each user’s conversation apart', async () => {
     const { app, post, headers } = await server();
     await post('/messages', { text: 'Salut' });
-    const other = { ...headers, 'x-test-user': 'messa' };
+    const other = { ...headers, 'x-test-user': 'lina' };
     const mine = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers }));
     const hers = stateOf(await app.inject({ method: 'GET', url: '/v1/playground', headers: other }));
     expect(mine.history).toHaveLength(2);

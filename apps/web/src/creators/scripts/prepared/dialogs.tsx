@@ -11,7 +11,7 @@ import {
 import { useId, useState, type JSX } from 'react';
 
 import { createPrepared } from './api';
-import { sellable, type EditorMedia } from './media';
+import { sellable, startFolder, type EditorMedia, type PickerFolder } from './media';
 import { newContent, parsePrice, previousBranches, priceText } from './model';
 import { MediaTile, MomentChoice } from './parts';
 
@@ -123,6 +123,7 @@ export function MediaPicker({
   place,
   folders,
   media,
+  moment,
   taken,
   onAdd,
   onClose,
@@ -130,14 +131,16 @@ export function MediaPicker({
   creatorId: CreatorId;
   /** Where the media go, said above the title: « Étape 2, branche 1 ». */
   place: string;
-  folders: readonly { readonly key: string; readonly name: string }[];
+  folders: readonly PickerFolder[];
   media: ReadonlyMap<string, EditorMedia>;
+  /** The script's moment: the picker opens on a folder of it. */
+  moment: PreparedScriptMoment;
   /** Already in the branch: shown ticked, never added twice. */
   taken: readonly string[];
   onAdd: (refs: readonly string[]) => void;
   onClose: () => void;
 }): JSX.Element {
-  const [folder, setFolder] = useState(folders[0]?.key ?? '');
+  const [folder, setFolder] = useState(() => startFolder(folders, media, moment));
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const shown = [...media.entries()].filter(([, item]) => item.folderKey === folder && !item.media.removed);
 
@@ -154,7 +157,7 @@ export function MediaPicker({
     <Dialog title="Choisir des médias" lead={place} className="se-dialog se-dialog--wide" onClose={onClose}>
       <div className="se-dialog__body">
         <p className="se-note">
-          Seuls les médias importés et décrits entrent dans un script : l’IA sait ce qu’elle vend sans voir
+          Seuls les médias importés et décrits entrent dans un script : Lyah sait ce qu’elle vend sans voir
           l’image.
         </p>
         <div className="se-folders" role="radiogroup" aria-label="Ses dossiers">
@@ -250,8 +253,8 @@ const CHOICES: readonly (readonly [ConditionKind, string, string])[] = [
   ['previous', 'Branche prise avant', 'Suit la branche choisie à une étape d’avant.'],
   [
     'text',
-    'Lu par l’IA',
-    'Une phrase que l’IA vérifie dans la conversation, par exemple « s’il a dit aimer le rouge ».',
+    'Lu par Lyah',
+    'Une phrase que Lyah vérifie dans la conversation, par exemple « s’il a dit aimer le rouge ».',
   ],
 ];
 
@@ -339,7 +342,7 @@ export function ConditionDialog({
         {kind === 'text' ? (
           <label className="se-field" htmlFor={`${id}-text`}>
             <span className="se-field__label">
-              La phrase que l’IA vérifie<em>{BRANCH_CONDITION_TEXT_MAX} caractères au plus</em>
+              La phrase que Lyah vérifie<em>{BRANCH_CONDITION_TEXT_MAX} caractères au plus</em>
             </span>
             <textarea
               id={`${id}-text`}
@@ -390,7 +393,7 @@ export function ConditionDialog({
         ) : null}
       </div>
       <div className="se-dialog__foot">
-        <span className="se-note">Une règle vraie passe avant la lecture de l’IA.</span>
+        <span className="se-note">Une règle vraie passe avant la lecture de Lyah.</span>
         <button
           type="button"
           className="nv-btn nv-btn--neon"

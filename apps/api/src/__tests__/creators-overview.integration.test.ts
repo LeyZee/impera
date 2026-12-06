@@ -241,20 +241,9 @@ describe('GET /v1/dashboard/creators, the cards of the list of Créatrices', () 
     expect(list[0]?.requests?.open).toBe(2);
   });
 
-  it('gives a reader whose scope is his own her mode alone, and a chatter no creator (ADR 0043 § 7)', async () => {
-    expect(await cards('operator')).toEqual([
-      {
-        creatorId: nora,
-        mode: 'copilot',
-        pausedUntil: null,
-        globalStop: false,
-        hoursNow: { open: true, changesAt: null },
-        resumesAs: 'copilot',
-        sales: null,
-        onShift: null,
-        requests: null,
-      },
-    ]);
+  it('gives an account with no team record no creator, and a chatter none either (ADR 0043 § 7)', async () => {
+    // No place in the team, no creator read (Charles, 04/12/2026), whatever list his account still holds.
+    expect(await cards('operator')).toEqual([]);
     expect(await cards('chatter')).toEqual([]);
   });
 

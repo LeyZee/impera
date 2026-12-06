@@ -20,6 +20,7 @@ import {
 import {
   createJsonlCalibrationStore,
   guardSettingsOf,
+  languagesOf,
   describeSituation,
   isTimeZone,
   nextLocalTime,
@@ -64,12 +65,12 @@ const bold = (s: string): string => `\x1b[1m${s}\x1b[0m`;
 const { values } = parseArgs({
   options: {
     persona: { type: 'string' },
-    name: { type: 'string', default: 'Messa' },
+    name: { type: 'string', default: 'Lina' },
     fuseau: { type: 'string', default: 'Europe/Paris' },
   },
 });
 if (values.persona === undefined) {
-  console.error('Usage: pnpm playground --persona <persona.yaml> [--name Messa]');
+  console.error('Usage: pnpm playground --persona <persona.yaml> [--name Lina]');
   process.exit(2);
 }
 if (!isTimeZone(values.fuseau)) {
@@ -109,7 +110,9 @@ const session = createPlaygroundSession({
   personaSheet: persona.personaSheet,
   guardSettings: guardSettingsOf(persona),
   splitMessages: persona.splitMessages,
+  playsJealous: persona.playsJealous,
   voiceExamples: examples,
+  languages: languagesOf(persona),
   timeZone: values.fuseau,
   offerLimits: persona.offerLimits,
   sexualizationLimits: persona.sexualizationLimits,

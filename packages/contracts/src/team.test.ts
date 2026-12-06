@@ -56,7 +56,11 @@ describe('MeSchema', () => {
 
   it('carries the team role and the scope, never the session token', () => {
     const me = { ...user, team: { role: 'chatter', status: 'active' }, teamScope: 'self' };
-    expect(MeSchema.parse({ ...me, token: 'secret' })).toEqual({ ...me, preferences: { sounds: true } });
+    expect(MeSchema.parse({ ...me, token: 'secret' })).toEqual({
+      ...me,
+      preferences: { sounds: true },
+      viewAs: null,
+    });
     expect(MeSchema.parse({ ...me, preferences: { sounds: false } }).preferences).toEqual({ sounds: false });
     expect(MeSchema.parse({ ...user, role: 'owner', team: null, teamScope: 'owner' }).team).toBeNull();
   });

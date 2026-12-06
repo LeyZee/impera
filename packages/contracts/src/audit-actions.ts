@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CREATOR_TINT_NAMES, CreatorTintSchema } from './creators';
 import { payPeriodLastDay, PayPeriodSchema } from './pay-periods';
 
 /**
@@ -182,6 +183,12 @@ function action<S extends z.ZodObject>(
 }
 
 const none = z.object({});
+/** How a « Voir comme » ended, as its journal says it. */
+const VIEW_END_NAMES: Readonly<Record<string, string>> = {
+  left: 'quitté',
+  expired: 'temps écoulé',
+  revoked: 'droits changés',
+};
 const memberLink = (memberId: string | null | undefined): AuditLink | null =>
   memberId === null || memberId === undefined ? null : { kind: 'member', id: memberId };
 const creatorLink = (creatorId: string | null | undefined): AuditLink | null =>
@@ -253,6 +260,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   }),
   'auth.session_closed': access('a fermé une de ses sessions'),
   'auth.backup_codes_regenerated': access('a régénéré ses codes de secours'),
+  'auth.backup_codes_shown_again': access('a revu ses codes de secours avant de les dire notés'),
   'auth.passkey_added': access('a ajouté une clé d’accès'),
   'auth.passkey_removed': access('a retiré une clé d’accès'),
   'auth.passkeys_removed': action(
@@ -413,10 +421,51 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     (d, c) =>
       `a passé ${c.member(c.entityId)} de « ${STATUS_NAMES[d.from] ?? d.from} » à « ${STATUS_NAMES[d.to] ?? d.to} »`,
   ),
+  'team_member.departure_schedule': action(
+    'team',
+    z.object({ endsAt: instant }),
+    (d, c) => `a prévu le départ de ${c.member(c.entityId)}`,
+  ),
+  'team_member.departure_cancel': action(
+    'team',
+    none,
+    (_d, c) => `a annulé le départ de ${c.member(c.entityId)}`,
+  ),
+  'team_member.departure_apply': action(
+    'team',
+    z.object({ sessionsEnded: count, passkeysRemoved: count, leftOn: day, scheduledBy: id.optional() }),
+    (d, c) =>
+      `a fait partir ${c.member(c.entityId)} (${plural(d.sessionsEnded, 'session fermée', 'sessions fermées')})`,
+  ),
+  'team_member.reveal_removed': action(
+    'team',
+    none,
+    (_d, c) => `a noté l’accès Reveal de ${c.member(c.entityId)} retiré`,
+  ),
   'team_member.time_zone_follow': action(
     'team',
     z.object({ from: zone.nullable().optional(), to: zone }),
     (d) => `a suivi le fuseau de son téléphone : ${d.to}`,
+  ),
+  // « Voir comme » (EQ-19): who looked at whose screen and how long; the member is not told (Charles, 04/12/2026).
+  'view_as.opened': action(
+    'access',
+    z.object({ memberId: id, minutes: count }),
+    (d, c) =>
+      `a ouvert « Voir comme » ${c.member(d.memberId)} (${plural(d.minutes, 'minute au plus', 'minutes au plus')})`,
+    (d) => memberLink(d.memberId),
+  ),
+  'view_as.closed': action(
+    'access',
+    z.object({ memberId: id, endedBy: code, seconds: count }),
+    (d, c) =>
+      `a fermé « Voir comme » ${c.member(d.memberId)} (${VIEW_END_NAMES[d.endedBy] ?? d.endedBy}, ${plural(Math.max(1, Math.round(d.seconds / 60)), 'minute', 'minutes')})`,
+    (d) => memberLink(d.memberId),
+  ),
+  'view_as.settings': action(
+    'access',
+    z.object({ minutes: count }),
+    (d) => `a réglé la durée de « Voir comme » à ${plural(d.minutes, 'minute', 'minutes')}`,
   ),
   'team_member_note.create': action('team', none, (_d, c) => `a ajouté une note sur ${c.member(c.entityId)}`),
   'team_role.create': action(
@@ -453,6 +502,9 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   'leave_request.refuse': team('a refusé une demande de congé'),
   'leave_request.withdraw': team('a retiré sa demande de congé'),
   'leave_request.cancel': team('a annulé un congé'),
+  'member_availability.set': action('team', z.object({ forMember: z.boolean() }), (d) =>
+    d.forMember ? 'a posé les dispos d’un membre' : 'a posé ses dispos de la semaine',
+  ),
   'shift_swap.propose': team('a proposé un échange de shift'),
   'shift_swap.decline': team('a décliné un échange de shift'),
   'shift_swap.accept': team('a accepté un échange de shift'),
@@ -481,6 +533,12 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'team',
     z.object({ period }),
     (d) => `a donné un retour sur un shift (quinzaine ${frenchPeriod(d.period)})`,
+  ),
+  'shift_incident.seen': action('team', z.object({ period }), () => 'a vu un incident de fin de shift'),
+  'shift_incident.resolved': action(
+    'team',
+    z.object({ period }),
+    () => 'a réglé un incident de fin de shift',
   ),
   'sales_feed.chatter_linked': action(
     'team',
@@ -536,6 +594,14 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   'creator.archive': action('team', none, (_d, c) => `a archivé la créatrice ${c.creator(c.entityId)}`),
   'creator.restore': action('team', none, (_d, c) => `a restauré la créatrice ${c.creator(c.entityId)}`),
   'creator.rename': action('team', none, (_d, c) => `a renommé la créatrice ${c.creator(c.entityId)}`),
+  'creator.tint': action(
+    'team',
+    z.object({ from: CreatorTintSchema.nullable(), to: CreatorTintSchema.nullable() }),
+    (d, c) =>
+      d.to === null
+        ? `a rendu à ${c.creator(c.entityId)} la teinte neutre`
+        : `a donné à ${c.creator(c.entityId)} la teinte ${CREATOR_TINT_NAMES[d.to - 1] ?? String(d.to)}`,
+  ),
   'creator.timezone': action(
     'team',
     z.object({ from: zone.nullable().optional(), to: zone }),
@@ -561,9 +627,45 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     none,
     (_d, c) => `a changé les réglages du copilote de ${c.creator(c.entityId)}`,
   ),
+  'creator.fan_tiers': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les paliers de dépense des fans de ${c.creator(c.entityId)}`,
+  ),
+  'creator.burned_fans': action(
+    'agent',
+    none,
+    (_d, c) => `a changé la règle des fans brûlés de ${c.creator(c.entityId)}`,
+  ),
+  'creator.staircase': action(
+    'agent',
+    none,
+    (_d, c) => `a changé le plafond au lancement des scripts de ${c.creator(c.entityId)}`,
+  ),
+  'creator.fan_wishes': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les réglages des envies des fans de ${c.creator(c.entityId)}`,
+  ),
+  'creator.meeting_tiers': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les paliers de rencontre de ${c.creator(c.entityId)}`,
+  ),
+  'creator.script_texts': action(
+    'agent',
+    none,
+    (_d, c) => `a changé les textes de scripts joués par Lyah pour ${c.creator(c.entityId)}`,
+  ),
   'automatic.on': agent('a allumé l’Automatique'),
   'conversation.takeover': agent('a pris la main sur une conversation'),
   'conversation.release': agent('a rendu une conversation à l’agent'),
+  // ADR 0168 § 3: the language she writes to him in, set by a person (the language only, never a word of his).
+  'fan.language_set': action(
+    'agent',
+    z.object({ language: code }),
+    (d) => `a fixé la langue d’un fan (${d.language})`,
+  ),
   'draft.placed': action(
     'agent',
     z.object({ edited: z.boolean().optional() }),
@@ -606,6 +708,16 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     (d, c) => `a corrigé la persona de ${c.creator(d.creatorId)}`,
     (d) => creatorLink(d.creatorId),
   ),
+  'agency_style.create': action(
+    'agent',
+    z.object({ version: z.int().positive() }),
+    (d) => `a enregistré la version ${String(d.version)} du style de base de l’agence`,
+  ),
+  'agency_style.activate': action(
+    'agent',
+    z.object({ version: z.int().positive() }),
+    (d) => `a activé la version ${String(d.version)} du style de base de l’agence`,
+  ),
   'custom_alert.create': agent('a créé une alerte personnalisée'),
   'custom_alert.update': agent('a modifié une alerte personnalisée'),
   'custom_alert.archive': agent('a archivé une alerte personnalisée'),
@@ -614,6 +726,18 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'agent',
     none,
     (_d, c) => `a changé l’envoi d’une alerte de ${c.creator(c.entityId)}`,
+  ),
+  // Audit du 03/12: her rhythm, one setting per creator, read by her coffre, her week and her day.
+  'creator_rhythm.update': action('agent', z.object({ set: z.boolean() }), (d, c) =>
+    d.set
+      ? `a réglé le rythme de ${c.creator(c.entityId)}`
+      : `a retiré le rythme de ${c.creator(c.entityId)} : rien ne lui est demandé`,
+  ),
+  // Onglet « Tournage » (03/12): one week of her to-do changed for that week only.
+  'creator_week.adjust': action('agent', z.object({ week: day, set: z.boolean() }), (d, c) =>
+    d.set
+      ? `a ajusté la semaine du ${d.week} de ${c.creator(c.entityId)}`
+      : `a remis la semaine du ${d.week} de ${c.creator(c.entityId)} sur son rythme`,
   ),
   'telegram_channel.save': action(
     'agent',
@@ -806,11 +930,42 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
   ),
   'payroll_settings.update': action(
     'money',
-    z.object({ payoutDelayBusinessDays: z.object({ from: count.nullable(), to: count }) }),
-    (d) =>
-      d.payoutDelayBusinessDays.from === null
-        ? `a mis le délai de versement à ${plural(d.payoutDelayBusinessDays.to, 'jour ouvré', 'jours ouvrés')}`
-        : `a changé le délai de versement de ${String(d.payoutDelayBusinessDays.from)} à ${plural(d.payoutDelayBusinessDays.to, 'jour ouvré', 'jours ouvrés')}`,
+    z.object({
+      payoutDelayBusinessDays: z.object({ from: count.nullable(), to: count.nullable() }).optional(),
+      // Audit du 03/12: the threshold over which a sale is the owner's to settle.
+      saleOwnerAboveMinor: z.object({ from: minor.nullable(), to: minor.nullable() }).optional(),
+    }),
+    (d) => {
+      const parts: string[] = [];
+      const delay = d.payoutDelayBusinessDays;
+      if (delay !== undefined)
+        parts.push(
+          delay.to === null
+            ? 'a retiré le délai de versement annoncé'
+            : delay.from === null
+              ? `a mis le délai de versement à ${plural(delay.to, 'jour ouvré', 'jours ouvrés')}`
+              : `a changé le délai de versement de ${String(delay.from)} à ${plural(delay.to, 'jour ouvré', 'jours ouvrés')}`,
+        );
+      const above = d.saleOwnerAboveMinor;
+      if (above !== undefined)
+        parts.push(
+          above.to === null
+            ? 'a retiré son seuil des ventes à trancher'
+            : `a mis son seuil des ventes à trancher à ${frenchMoney(above.to)}`,
+        );
+      return parts.length === 0 ? 'a enregistré les réglages de la paie' : parts.join(', ');
+    },
+  ),
+  'payroll_settings.late_unlock': action(
+    'money',
+    z.object({
+      from: z.object({ afterSendHours: count.nullable(), decisiveHours: count.nullable() }),
+      to: z.object({ afterSendHours: count.nullable(), decisiveHours: count.nullable() }),
+    }),
+    (d) => {
+      const hours = (value: number | null) => (value === null ? 'aucune' : plural(value, 'heure', 'heures'));
+      return `a réglé les ventes après le shift : fenêtre après l’envoi ${hours(d.to.afterSendHours)}, relance décisive ${hours(d.to.decisiveHours)}`;
+    },
   ),
   'pay_sale_decision.create': action(
     'money',
@@ -829,6 +984,24 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'money',
     z.object({ period }),
     (d) => `a signalé une vente (quinzaine ${frenchPeriod(d.period)})`,
+  ),
+  'sale_claim.create': action(
+    'money',
+    z.object({ period }),
+    (d) => `a dit avoir été décisif sur une vente (quinzaine ${frenchPeriod(d.period)})`,
+  ),
+  'sale_claim.answer': action(
+    'money',
+    z.object({ period, outcome: code, memberId: id }),
+    (d, c) => {
+      const who = c.member(d.memberId);
+      if (d.outcome === 'withdrawn')
+        return `a retiré son signalement d’une vente décisive (quinzaine ${frenchPeriod(d.period)})`;
+      if (d.outcome === 'settled')
+        return `a réglé le signalement de vente de ${who} (quinzaine ${frenchPeriod(d.period)})`;
+      return `n’a pas retenu le signalement de vente de ${who} (quinzaine ${frenchPeriod(d.period)})`;
+    },
+    (d) => memberLink(d.memberId),
   ),
   'invoice.issue': action('money', issued, (d) =>
     d.reissuedInvoiceId === undefined
@@ -919,6 +1092,17 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     changedFields.extend({ checkCleared: z.boolean().optional() }),
     (d, c) =>
       `a modifié le dossier de prestataire de ${c.member(c.entityId)}${fieldsCount(d.changed)}${d.checkCleared === true ? ', vérification à refaire' : ''}`,
+  ),
+  // « Où te verser » (ADR 0165 § 5): the way he receives and the version written, never the beneficiary nor a number.
+  'payout_destination.update': action(
+    'money',
+    z.object({ method: code, version: id }),
+    (_d, c) => `a changé les coordonnées de versement de ${c.member(c.entityId)}`,
+  ),
+  'payout_destination.reveal': action(
+    'money',
+    none,
+    (_d, c) => `a affiché les coordonnées de versement de ${c.member(c.entityId)}`,
   ),
   'contractor_profile.verify': action(
     'money',

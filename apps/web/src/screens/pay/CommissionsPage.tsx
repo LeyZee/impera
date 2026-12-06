@@ -16,6 +16,7 @@ import { useEffect, useState, type JSX } from 'react';
 
 import { CommissionsNav } from './CommissionsNav';
 import { MyDaysCard, MyFiguresAside } from './MyFigures';
+import { MySaleClaimsPanel } from './MySaleClaimsPanel';
 import { MySalesPanel } from './MySalesPanel';
 import { useAgencySettingsDown, useCfaFrancs, useCurrentPeriod, usePayNames } from './data';
 import { Chip, Empty, Gauge, GoalTicks, Loading, MoneyPath, Unreachable } from './parts';
@@ -47,6 +48,7 @@ import {
   salesFor,
   tierProgress,
 } from '@/payroll/model';
+import { useOwnPayout } from '@/payroll/payout';
 import '@/payroll/pay.css';
 import { useReports } from '@/reports/api';
 import '@/reports/reports.css';
@@ -57,6 +59,7 @@ import {
   periodLine,
   periodTitle,
   signedAmountText,
+  withoutPayEffect,
 } from '@/reports/model';
 import { GameGauge } from '@/rewards/GameGauge';
 import { Medal } from '@/rewards/Medal';
@@ -255,7 +258,9 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                     (report) =>
                       report.memberId === statement.memberId &&
                       report.period === hero &&
-                      report.status === 'submitted',
+                      report.status === 'submitted' &&
+                      // Recette L08-E03 : un compte payé sur les ventes lues ne comptera jamais ce rapport.
+                      !withoutPayEffect(report),
                   ).length ?? 0
                 }
               />
@@ -265,7 +270,7 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                     statement={statement}
                     names={heroNames}
                     you
-                    payLabel={myStatementWords(statement, heroData.ended, now, delay).label}
+                    payLabel={payLabelOf(myStatementWords(statement, heroData.ended, now, delay))}
                   />
                 </div>
               </Panel>
@@ -274,7 +279,9 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
                 names={heroNames}
                 expected={statement.lines.some((line) => line.base === 'platform_net')}
                 now={now}
+                eyebrow={hero === current ? 'Mes ventes lues' : `Mes ventes lues · ${periodLine(hero)}`}
               />
+              <MySaleClaimsPanel />
               {plain ? (
                 <p className="py-quiet py-me__none">
                   {chatter ? 'Pas de palier ni d’objectif d’équipe sur cette quinzaine. ' : ''}Tes relevés
@@ -284,6 +291,16 @@ export function CommissionsPage({ user }: { user: Me }): JSX.Element {
             </>
           )}
           <MyDaysCard />
+          {/* The period under way has its sales too, each with « Ce n'est pas ma vente » while it is open (L03-19). */}
+          {hero === current ? null : (
+            <MySalesPanel
+              period={current}
+              names={nowNames}
+              expected={false}
+              now={now}
+              eyebrow={`Mes ventes lues · ${periodLine(current)}, en cours`}
+            />
+          )}
           {plain ? <MyFiguresAside /> : null}
           {plain ? <MyRankCard user={user} /> : null}
         </div>
@@ -407,7 +424,7 @@ function Hero({
   const cfa = useCfaFrancs(statement.memberId);
   return (
     <section
-      className="nv-plate nv-panel nv-stat--hero py-mehero nv-enter"
+      className="nv-plate nv-panel py-mehero nv-enter"
       aria-label={words.label}
       data-stale={period.blocked === null ? undefined : 'true'}
     >
@@ -418,10 +435,10 @@ function Hero({
       </div>
       <p className="py-hero__label">{words.label}</p>
       <p className="py-hero__value nv-num nv-swap" key={statement.revision}>
-        {amountText(statement.payableMinor, 'EUR')}
+        {amountText(words.amountMinor, 'EUR')}
       </p>
-      {statement.payableMinor === 0 || !cfa ? null : (
-        <p className="py-hero__note nv-num">{fcfaText(statement.payableMinor)}</p>
+      {words.amountMinor === 0 || !cfa ? null : (
+        <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
       )}
       {words.notes.map((note) => (
         <p key={note} className="py-hero__note nv-num">
@@ -435,6 +452,7 @@ function Hero({
         </p>
       )}
       {words.hold === null ? null : <MyHoldNotice hold={words.hold} />}
+      <EmptyPayoutNotice statement={statement} />
     </section>
   );
 }
@@ -462,6 +480,25 @@ function MyHoldNotice({ hold }: { hold: MyPayoutHold }): JSX.Element {
           Ouvrir mon dossier
         </Link>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * « Où te verser » empty under an amount still to pay (recette CH-03), in amber, with the way to his file: without it
+ * nothing leaves, whatever the agency validates. Nothing while it is unread, once paid, or with nothing to pay.
+ */
+function EmptyPayoutNotice({ statement }: { statement: CommissionStatement }): JSX.Element | null {
+  const due = statement.payment === null && statement.payableMinor > 0;
+  const payout = useOwnPayout(statement.memberId, due);
+  if (!due || payout.data?.method !== null) return null;
+  return (
+    <div className="nv-note nv-note--warn py-payout-note nv-enter" role="status">
+      <p className="nv-note__title">Tu n’as pas encore dit où te verser</p>
+      <p className="py-payout-note__text">Ton versement ne partira pas tant que tu ne l’as pas rempli.</p>
+      <Link to="/moi/dossier" className="nv-btn nv-btn--soft nv-btn--sm py-payout-note__go">
+        Ouvrir mon dossier
+      </Link>
     </div>
   );
 }
@@ -795,9 +832,9 @@ function MyStatementDialog({
             <div className="py-dialog__hero" data-stale={data.blocked ? 'true' : undefined}>
               <div className="py-hero">
                 <p className="py-hero__label">{words.label}</p>
-                <p className="py-hero__value nv-num">{amountText(statement.payableMinor, 'EUR')}</p>
-                {statement.payableMinor === 0 || !cfa ? null : (
-                  <p className="py-hero__note nv-num">{fcfaText(statement.payableMinor)}</p>
+                <p className="py-hero__value nv-num">{amountText(words.amountMinor, 'EUR')}</p>
+                {words.amountMinor === 0 || !cfa ? null : (
+                  <p className="py-hero__note nv-num">{fcfaText(words.amountMinor)}</p>
                 )}
               </div>
               {words.notes.map((note) => (
@@ -807,7 +844,8 @@ function MyStatementDialog({
               ))}
             </div>
             {words.hold === null ? null : <MyHoldNotice hold={words.hold} />}
-            <MoneyPath statement={statement} names={names} you payLabel={words.label} />
+            <EmptyPayoutNotice statement={statement} />
+            <MoneyPath statement={statement} names={names} you payLabel={payLabelOf(words)} />
           </>
         )}
         <div className="py-dialog__foot">
@@ -824,3 +862,7 @@ function MyStatementDialog({
     </Dialog>
   );
 }
+
+/** The money path's last row: what is paid, never « Gagné à ce jour » (L03-20). */
+const payLabelOf = (words: { readonly label: string; readonly payLabel?: string }): string =>
+  words.payLabel ?? words.label;

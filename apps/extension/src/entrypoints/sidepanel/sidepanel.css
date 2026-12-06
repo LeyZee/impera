@@ -4,7 +4,7 @@
  * text (the core), then the tabs of his card and the sale, one at a time (Charles 21/11, piste C). Colour says something or is not there (Design
  * 16/11, lot 0141-5): red for a limit that forbids the sale, amber for what holds it back, the green of success for a
  * good moment and what is acquired (Design 21/11: red is an emergency to Charles), the neon for the step in progress and
- * the button, a tint of it for his desire. Nothing blinks.
+ * the button, fire for his desire (cold to burning, never red). Nothing blinks: only the lit flame breathes.
  */
 
 html,
@@ -68,6 +68,10 @@ body {
   background: radial-gradient(70% 120% at 50% -30%, var(--nv-aura-neon), transparent 72%);
   opacity: 0.7;
 }
+/* His desire as fire, the whole width under his name (maquette v4, 27/11; `nv-heat` of the design system). */
+.cp-band__heat {
+  flex: 1 0 100%;
+}
 .cp-band__fan {
   flex: 0 1 auto;
   min-width: 0;
@@ -78,6 +82,52 @@ body {
   font-size: var(--nv-text-callout);
   line-height: var(--nv-text-callout-leading);
   font-weight: 500;
+}
+/* Who he is (avis Design, 26/11): his name and his tier on one line, the name cut first, never the tier; what he
+   spent right under. The badges keep the right of the first line and go under the block when the panel is narrow. */
+.cp-band__id {
+  flex: 1 1 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cp-band__who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cp-band__who .cp-band__fan {
+  margin-right: 0;
+}
+/* His tier, the same pills as in the CRM (Charles, 21/11). */
+.cp-band__tier {
+  --_tier: var(--nv-ink-muted);
+  flex: none;
+  padding: 1px 8px;
+  border-radius: var(--nv-radius-full);
+  background: color-mix(in srgb, var(--_tier) 16%, transparent);
+  color: color-mix(in srgb, var(--_tier) 80%, var(--nv-ink));
+  font-size: var(--nv-text-caption);
+  font-weight: 650;
+}
+.cp-band__tier[data-tier='new'] {
+  --_tier: var(--nv-series-2);
+}
+.cp-band__tier[data-tier='good'] {
+  --_tier: var(--nv-series-1);
+}
+.cp-band__tier[data-tier='very_good'] {
+  --_tier: var(--nv-series-3);
+}
+.cp-band__tier[data-tier='whale'] {
+  --_tier: var(--nv-data-2);
+}
+.cp-band__money {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-variant-numeric: tabular-nums;
 }
 .cp-badges {
   display: flex;
@@ -263,6 +313,157 @@ body {
 .cp-moment[data-verdict='good'] .cp-notch[data-met='true'],
 .cp-condition[data-met='true'] .cp-notch {
   background: var(--nv-trend-up);
+}
+/* « Ensuite » (maquette v4): who waits next, at the foot, on the plate; the wait in amber. */
+.cp-next {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-2) var(--cp-gutter);
+  border-top: 1px solid var(--nv-hairline);
+  background: var(--nv-plate);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.cp-next__label {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-caption);
+}
+.cp-next__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.cp-next__wait {
+  flex: 1;
+  white-space: nowrap;
+  color: var(--nv-warning);
+}
+.cp-next__more {
+  color: var(--nv-ink-muted);
+}
+/* A sale paid (maquette v4, cadre 9): a few seconds under the band, in the colour of sale (Design 27/11), rising in. */
+.cp-sold {
+  flex: none;
+  margin: var(--nv-space-1) var(--cp-gutter) 0;
+  padding: var(--nv-space-2) 10px;
+  border-radius: var(--nv-radius-sm);
+  background: color-mix(in srgb, var(--nv-sale) 16%, transparent);
+  animation: cp-rise var(--nv-dur-base) var(--nv-ease-out) both;
+}
+.cp-sold__title {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-sale);
+}
+/* « 📹 Cam payée » (« ok maquette » de Charles le 03/12): a calm plate, no colour of sale nor of warning; today in strong
+   ink, his Instagram pseudo in mono, selectable at once, never a link; « à lui demander » pale, never amber. */
+.cp-cam {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--nv-space-1) var(--cp-gutter) 0;
+  padding: var(--nv-space-2) 10px;
+  border-radius: var(--nv-radius-sm);
+  background: color-mix(in srgb, var(--nv-ink) 6%, transparent);
+}
+.cp-cam p {
+  margin: 0;
+}
+.cp-cam__over {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.cp-cam__kind {
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cp-cam__when,
+.cp-cam__insta {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+.cp-cam__today {
+  font-weight: 600;
+  color: var(--nv-ink);
+}
+.cp-cam__insta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+}
+.cp-cam__handle {
+  font-family: var(--nv-font-mono);
+  color: var(--nv-ink);
+  user-select: all;
+}
+.cp-cam__missing {
+  color: var(--nv-ink-faint);
+}
+/* The fold weighs less than the cam it follows and keeps the plate's left edge (Design 03/12). */
+.cp-cam__others {
+  margin-top: var(--nv-space-1);
+}
+.cp-cam__others > summary {
+  min-height: 28px;
+  padding: 0;
+}
+.cp-cam__others .nv-disclosure__title {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 500;
+  color: var(--nv-ink-muted);
+}
+.cp-cam__others .nv-disclosure__body {
+  padding: 0;
+}
+.cp-cam__other {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: var(--nv-space-2);
+  padding-top: var(--nv-space-2);
+  border-top: 1px solid var(--nv-hairline);
+}
+/* The moment to sell (maquette v4, 27/11): the step and its price as the title, on a soft plate of success, rising in. */
+.cp-move[data-tone='good'] {
+  margin: var(--nv-space-1) var(--cp-gutter) 0;
+  padding: var(--nv-space-2) 10px;
+  border-radius: var(--nv-radius-sm);
+  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
+  animation: cp-rise var(--nv-dur-base) var(--nv-ease-out) both;
+}
+.cp-move[data-tone='good'] .cp-move__what {
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  color: var(--nv-success);
+}
+.cp-move[data-tone='good'] .cp-move__why {
+  color: var(--nv-ink);
+}
+@keyframes cp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-sold,
+  .cp-move[data-tone='good'] {
+    animation: none;
+  }
 }
 .cp-move[data-tone='amber'] .cp-move__what,
 .cp-move[data-tone='amber'] .cp-move__cut {
@@ -515,9 +716,9 @@ body {
 }
 
 .cp-loading {
-  margin: 0;
-  color: var(--nv-ink-faint);
-  font-size: var(--nv-text-footnote);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
 }
 
 /* ───────────── Notices ───────────── */
@@ -866,6 +1067,30 @@ body {
   }
 }
 
+/* ───────────── The draft's French (ADR 0168 § 9) ───────────── */
+
+/* The same muted line as « à découvrir », under the bubbles: plain lines, never bubbles, nothing there is to place. */
+.cp-translation__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  margin: 0;
+  padding: 0 var(--nv-space-1);
+  list-style: none;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.cp-translation__note {
+  margin: var(--nv-space-1) 0 0;
+  padding: 0 var(--nv-space-1) var(--nv-space-2);
+  color: var(--nv-ink-faint);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+}
+
 /* ───────────── The tabs (Charles 21/11, piste C; Design's corrections) ───────────── */
 
 /* Under the draft, they do not scroll: an icon and a count each, the word only on the open one, which takes more room. */
@@ -949,36 +1174,25 @@ body {
   border-radius: 50%;
   background: var(--nv-warning);
 }
-/* Its key in a corner, 1 to 5, only while the bar is hovered or holds the keyboard (Design 21/11): shown always, it
-   made two figures per tab next to the count. */
+/* Its key in a corner, 1 to 5, on every tab (Design, recette du 04/12, L11-14): an icon alone must be readable, so the
+   key no longer waits for a hover. The look is the system's `nv-kbd`; only its place is the tab's. */
 .cp-tab__key {
-  opacity: 0;
-  transition: opacity var(--nv-dur-fast) var(--nv-ease-out);
   position: absolute;
-  top: -5px;
-  right: -3px;
-  display: inline-grid;
-  place-items: center;
-  min-width: 15px;
-  height: 15px;
-  padding: 0 3px;
-  box-sizing: border-box;
-  border-radius: 5px;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  font-weight: 600;
+  top: calc(-1 * var(--nv-space-1));
+  right: calc(-1 * var(--nv-space-1));
+  z-index: 1;
   color: var(--nv-ink-faint);
-  background: var(--nv-void);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
-.cp-tabs:hover .cp-tab__key,
-.cp-tabs:focus-within .cp-tab__key {
-  opacity: 1;
+/* The open tab's key comes inside its pill, after the word, in the pill's own ink (avis Design du 04/12): on the light
+   (Nuit) or dark (Jour) pill a corner key was not read. */
+.cp-tab[aria-selected='true'] .cp-tab__key {
+  position: static;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cp-tab,
-  .cp-tab__key {
+  .cp-tab {
     transition: none;
   }
 }

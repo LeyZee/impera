@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { BriefIntentSchema } from './brief';
 import { ObjectionRepliesSchema } from './objections';
 import {
   ageOn,
@@ -15,6 +16,7 @@ import {
   PersonaStrategiesSchema,
   type Persona,
 } from './persona';
+import { VoiceFormSettingsSchema } from './voice-form';
 
 /**
  * The persona sheet at format 2 (ADR 0079): Desirali's sheet, section by section and question by question, with its
@@ -89,7 +91,7 @@ export const PERSONA_SHEET: readonly SheetSection[] = [
       q('place_of_life', 'Lieu de vie', 'short', 'half'),
       q('timezone', 'Fuseau horaire', 'timezone', 'half'),
       q('spoken_languages', 'Langues parlées', 'languages', 'half', {
-        help: 'Sélectionnez les langues que le modèle parle couramment',
+        help: 'Les langues qu’elle parle couramment.',
         required: true,
       }),
     ],
@@ -133,7 +135,7 @@ export const PERSONA_SHEET: readonly SheetSection[] = [
       q('roleplaying_description', 'Description du jeu de rôle', 'long', 'full'),
       q('favourite_emojis', 'Émojis favoris', 'short', 'full'),
       q('conversation_description', 'Description de la conversation', 'long', 'full', {
-        help: 'Décrivez le ton, le style ou les sujets de conversation typiques.',
+        help: 'Le ton, le style ou les sujets de ses conversations.',
       }),
       q('spelling_description', "Style d'orthographe", 'long', 'full'),
       q('compliment_description', 'Style de compliments', 'long', 'full'),
@@ -331,7 +333,53 @@ export const PersonaAgentBehaviorSchema = z.strictObject({
   /** The only pet names she gives fans: guards refuse any other. */
   pet_names: PersonaSchema.shape.behavior.shape.pet_names,
   response_delay_minutes: PersonaSchema.shape.behavior.shape.response_delay_minutes,
+  /**
+   * She may play the jealous one when he speaks of another woman (Charles 27/11). Absent or false: she is not jealous,
+   * and the voice is told so; never a prompt's choice.
+   */
+  plays_jealous: z.boolean().optional(),
+  /**
+   * She may write stage directions (« *rougit* », « (rires) »), a style of hers (Charles 27/11). Absent or false: the
+   * guards read one as a soft `stage_direction`.
+   */
+  stage_directions: z.boolean().optional(),
+  /**
+   * The form of her bubbles (Charles 26/11): first letter, final period, space before « ? » and « ! », and her emoji
+   * streak (`emoji_misuse`). Each absent: her agency's base style decides, then the code's default.
+   */
+  ...VoiceFormSettingsSchema.shape,
 });
+
+/** The most examples of her messages per language, and the longest one. */
+export const LANGUAGE_EXAMPLES_MAX = 12;
+export const LANGUAGE_EXAMPLE_MAX_CHARS = 300;
+
+/**
+ * « Exemples de messages dans cette langue » (ADR 0168 § 3): her messages written in a language of hers, per language,
+ * given to the voice only when it writes in that language. Optional, empty by default; typed by the owner.
+ */
+export const LanguageExamplesSchema = z.partialRecord(
+  z.enum(LANGUAGES),
+  z.array(z.string().trim().min(1).max(LANGUAGE_EXAMPLE_MAX_CHARS)).max(LANGUAGE_EXAMPLES_MAX),
+);
+export type LanguageExamples = z.infer<typeof LanguageExamplesSchema>;
+
+/** The most exchanges of her bank, and the longest side of one (audit de personnalité du 03/12). */
+export const VOICE_EXAMPLE_PAIRS_MAX = 150;
+export const VOICE_EXAMPLE_PAIR_MAX_CHARS = 400;
+
+/**
+ * One real exchange of hers (audit de personnalité du 03/12): what a fan wrote and what she answered, filed under the
+ * moment it shows, by the same intents the brain reads (`BRIEF_INTENTS`). Typed by the owner, never in the repository.
+ */
+export const VoiceExamplePairSchema = z.strictObject({
+  situation: BriefIntentSchema,
+  /** The language of the exchange; absent, her first spoken language. Shown only when she writes in it (ADR 0168 § 3). */
+  language: z.enum(LANGUAGES).optional(),
+  fan: z.string().trim().min(1).max(VOICE_EXAMPLE_PAIR_MAX_CHARS),
+  reply: z.string().trim().min(1).max(VOICE_EXAMPLE_PAIR_MAX_CHARS),
+});
+export type VoiceExamplePair = z.infer<typeof VoiceExamplePairSchema>;
 
 /** « Réglages de l'agent » (ADR 0079 § 4): versioned with the sheet, applied by the code, never a question of hers. */
 export const PersonaAgentSettingsSchema = z.strictObject({
@@ -342,6 +390,10 @@ export const PersonaAgentSettingsSchema = z.strictObject({
   rules: PersonaAgentRulesSchema,
   /** Her replies to price objections (ADR 0090 § 10): the owner's and the agent's, never hers nor a chatter's. */
   objection_replies: ObjectionRepliesSchema.default({}),
+  /** Her messages per language (ADR 0168 § 3): the voice reads those of the language it writes in, only. */
+  language_examples: LanguageExamplesSchema.default({}),
+  /** Her real exchanges by moment (audit du 03/12): code shows the voice a few of the moment, as « he writes / she answers ». */
+  voice_examples: z.array(VoiceExamplePairSchema).max(VOICE_EXAMPLE_PAIRS_MAX).default([]),
 });
 export type PersonaAgentSettings = z.infer<typeof PersonaAgentSettingsSchema>;
 
@@ -650,6 +702,8 @@ export function personaSheetFromV1(v1: Persona): ConvertedPersona {
       },
       rules: { ...v1.limits, emojis_forbidden: w?.emojis_forbidden ?? [] },
       objection_replies: {},
+      language_examples: {},
+      voice_examples: [],
     },
   };
   return { persona, moved };

@@ -7,6 +7,7 @@ import { AutomaticConfirm } from './AutomaticConfirm';
 import { CreatorPicker } from './CreatorPicker';
 import { AGENT_PATH, FunnelPanel } from './Funnel';
 import { ModeControl } from './ModeControl';
+import { OwnerDecisions } from './OwnerDecisions';
 import { RevealSalesPanel } from './RevealSales';
 import { PeriodControl, SalesPanel, salesSub } from './Sales';
 import { TodoCard } from './TodoCard';
@@ -15,6 +16,7 @@ import { AgencyInsightsPanel } from './agency/AgencyInsights';
 import { SteeringPanel } from './agency/Steering';
 import type { AgencySelection } from './agency/period';
 import { agentRuns, litParts } from './logic';
+import { MinorCases } from './minor/MinorCases';
 import type { Fan, Period, Todo, Tone } from './model';
 import { Section, TONE_COLOR, useFloatingTip } from './parts';
 import { useDashboard, type DashboardView } from './useDashboard';
@@ -24,13 +26,12 @@ import { useAgentModeWriter } from '@/agent/write';
 import { CreatorFace } from '@/creators/CreatorFace';
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
-import { NightBanner } from '@/settings/telegram/NightBanner';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
 /** Why the control cannot change the mode under an operator's global switch: the hero says it too (DASH-08). */
 const GLOBAL_NOTE =
-  'Un arrêt général retient l’agent pour toutes les créatrices : seul un opérateur peut le lever.';
+  'Un arrêt général retient Lyah pour toutes les créatrices : seul le propriétaire peut le lever.';
 
 /** The days of Reveal's register the panel sums, each sale on its own day (CRM-04 lot c). */
 const REVEAL_SUB: Record<Period, string> = {
@@ -279,6 +280,14 @@ function Loaded({
   const several = agency === undefined && (creators?.length ?? 0) >= 2;
   // Her photo copied at her import (CRM-07 b2), read in the list: the Dashboard's answer does not carry it.
   const hasPhoto = creators?.find((one) => one.id === creatorId)?.hasAvatar === true;
+  const ownerDecisions = (at: 'top' | 'under-day'): JSX.Element | null =>
+    forOwner ? (
+      <OwnerDecisions
+        creators={creators?.filter((one) => one.id === creatorId) ?? []}
+        showWho={false}
+        at={at}
+      />
+    ) : null;
 
   const navigate = useNavigate();
   // Every line opens in Suivi, where a draft is decided and a handoff given back; a best fan too, on his conversation.
@@ -368,16 +377,26 @@ function Loaded({
       </header>
 
       {/* Read top to bottom (recette visuelle 16/11, PIL-01 and PIL-04): her agent's state and what waits for a human,
-          then the figures, then what the agency runs. */}
+          then the figures, then what the agency runs. A fan whose age waits on a person comes before all (ADR 0178). */}
+      <MinorCases
+        creators={[{ id: creatorId, displayName: data.creator.name }]}
+        enabled={agency !== undefined || forOwner}
+      />
       {agentHero}
 
-      {/* Who is warned of an urgency at night: part of her agent's state, said right under it. The night's alerts and
-          where they go are the owner's to set (Réglages › Bots Telegram): anyone else reads it. */}
-      <NightBanner night={data.telegram} creatorName={data.creator.name} opensSettings={forOwner} />
+      {/* What she has not answered yet, the owner answering in her place (INS-05): here while one ends soon, else under
+          the day's goal; nothing if nothing waits. */}
+      {ownerDecisions('top')}
 
       {/* A creator chosen from the agency: her figures from the register, under her agent (recette 06/11). */}
       {agency === undefined ? null : (
-        <SteeringPanel creatorId={creatorId} opensTracking={opensTracking} tip={tip} index={2} />
+        <SteeringPanel
+          creatorId={creatorId}
+          opensTracking={opensTracking}
+          tip={tip}
+          index={2}
+          afterDay={ownerDecisions('under-day')}
+        />
       )}
       {agency === undefined ? null : (
         <AgencyInsightsPanel
@@ -423,12 +442,20 @@ function Loaded({
         </Section>
       )}
 
+      {/* A reader without the agency's figures (an operator, a scope of his own: ADR 0043 § 7) is told why no sale is
+          here, never left to think none was read (recette 04/12, L03-27). */}
+      {agency === undefined && !forOwner && sales === null && data.revealSales === null ? (
+        <p className="db-notice db-notice--quiet db-notice--note">
+          Les ventes de la créatrice se lisent au propriétaire et aux managers : elles ne s’affichent pas ici.
+        </p>
+      ) : null}
+
       <Section
         title="Meilleurs fans"
         sub={
           agency === undefined
-            ? 'ce qu’ils ont dépensé : d’abord la part de l’agent, puis celle des chatteurs'
-            : `les achats vus dans ses conversations ${AGENT_SPAN[period]} : d’abord la part de l’agent, puis celle des chatteurs`
+            ? 'ce qu’ils ont dépensé : d’abord la part de Lyah, puis celle des chatteurs'
+            : `les achats vus dans ses conversations ${AGENT_SPAN[period]} : d’abord la part de Lyah, puis celle des chatteurs`
         }
         index={(sales === null ? 2 : 4) + (data.revealSales === null || agency !== undefined ? 0 : 1)}
         control={sales === null && data.revealSales === null ? periodControl : undefined}
@@ -456,6 +483,8 @@ function Loaded({
       {/* The export, the invoices and the documents are the owner's to settle (OPS-02, EQ-06 lot 8d), the reports that
           wait are their reviewer's (ADR 0073): one card, « À faire » (W3). */}
       {agency === undefined ? <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} /> : null}
+      {/* Without the steering's cards, what she has not answered stands here when nothing ends soon. */}
+      {agency === undefined ? ownerDecisions('under-day') : null}
 
       {tip.element}
     </div>

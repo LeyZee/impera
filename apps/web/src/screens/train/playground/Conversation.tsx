@@ -197,8 +197,8 @@ function NoKey(): JSX.Element {
   const asOwner = useTrainsAsOwner();
   return (
     <div className="pg-empty">
-      <p className="pg-empty__t">Ajoute une clé pour que l’agent réponde</p>
-      <p className="pg-empty__s">Aucune clé n’atteint le modèle de la voix : l’agent ne peut rien écrire.</p>
+      <p className="pg-empty__t">Ajoute une clé pour que Lyah réponde</p>
+      <p className="pg-empty__s">Aucune clé n’atteint le modèle de la voix : Lyah ne peut rien écrire.</p>
       {/* The keys are the owner's settings: a manager is told who adds one. */}
       {asOwner ? (
         <Link to="/reglages/modeles-ia" className="nv-btn nv-btn--soft nv-btn--sm pg-empty__key">
@@ -326,7 +326,7 @@ function Draft({
       <div className="pg-relay" role="group" aria-label="Relais humain">
         <p className="pg-relay__t">
           <b>Relais à un humain : {handoffReasons(answer).join(', ') || 'décision du cerveau'}</b>
-          L’agent ne répond plus à ce fan et toute vente est bloquée.
+          Lyah ne répond plus à ce fan et toute vente est bloquée.
         </p>
         <div className="pg-gest">
           <button

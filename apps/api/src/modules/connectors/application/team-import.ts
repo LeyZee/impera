@@ -1,6 +1,7 @@
 import type {
   LinkSalesFeedChatterBody,
   Platform,
+  PlatformChatter,
   SalesFeedErrorKind,
   TeamImportCounts,
   TeamImportLinksBody,
@@ -20,8 +21,10 @@ import {
 import type { Clock } from '../domain/ports';
 import { errorKindOf, type PlatformSalesFeed } from '../domain/sales-feed';
 import {
+  inViewerReach,
   teamImportOverview,
   type LiveTeam,
+  type TeamImportViewer,
   type TeamImportStore,
   type TeamLinkRequest,
 } from '../domain/team-import';
@@ -62,7 +65,7 @@ export interface TeamImport {
 const ROW_ERRORS: Readonly<Record<TeamImportRowErrorKind, string>> = {
   own_link: 'Le lien vers ta propre fiche est au propriétaire',
   external_owner_only: 'Relier le compte d’un prestataire à un membre est réservé au propriétaire',
-  external_no_agent: 'Le compte d’un prestataire se relie à un membre ou à personne, jamais à l’agent',
+  external_no_agent: 'Le compte d’un prestataire se relie à un membre ou à personne, jamais à Lyah',
   not_listed: 'Ce compte n’est plus dans la liste de la plateforme',
   member_unknown: 'Ce membre n’existe pas ou est parti',
 };
@@ -74,8 +77,29 @@ export function createTeamImport(deps: TeamImportDeps): TeamImport {
   const { store, clock } = deps;
 
   /** The owner or an active manager, checked before the platform is asked or anything is written (§ 8). */
-  async function allowed(userId: string): Promise<void> {
-    if ((await store.viewer(userId)) === null) throw new SalesFeedTeamForbidden();
+  async function allowed(userId: string): Promise<TeamImportViewer> {
+    const viewer = await store.viewer(userId);
+    if (viewer === null) throw new SalesFeedTeamForbidden();
+    return viewer;
+  }
+
+  /**
+   * Which accounts the viewer reaches (avenant du 04/12/2026 à l'ADR 0023): the owner every one; an active manager
+   * those of the creators of his list, or linked to a member within his reach. Any other is answered as an account
+   * the platform does not list.
+   */
+  async function reachOf(
+    platform: Platform,
+    userId: string,
+    viewer: TeamImportViewer,
+    listed: readonly PlatformChatter[],
+  ): Promise<(platformChatterId: string) => boolean> {
+    if (viewer.kind === 'owner') return () => true;
+    const context = await store.context(userId, platform);
+    if (context === null) throw new SalesFeedTeamForbidden();
+    const byId = new Map(listed.map((chatter) => [chatter.platformChatterId, chatter]));
+    return (platformChatterId) =>
+      inViewerReach(byId.get(platformChatterId) ?? { platformChatterId, platformModelIds: [] }, context);
   }
 
   async function read(platform: Platform, userId: string): Promise<TeamImportOverview> {
@@ -109,15 +133,17 @@ export function createTeamImport(deps: TeamImportDeps): TeamImport {
     },
 
     async link(platform, userId, body) {
-      await allowed(userId);
+      const viewer = await allowed(userId);
       const { feed } = await deps.live(platform);
       const listed = feed === null ? null : await feed.listChatters();
       // Without the live list, nothing says whether an account is a provider's: the batch waits for it (503).
       if (listed?.ok !== true) throw new SalesFeedTeamListUnavailable();
       const live = new Map(listed.value.map((chatter) => [chatter.platformChatterId, chatter]));
+      const reaches = await reachOf(platform, userId, viewer, listed.value);
       // An account the platform no longer lists can still lose its link (« Personne »), never get one.
       const known = body.items.filter(
-        (item) => live.has(item.platformChatterId) || item.link.kind === 'none',
+        (item) =>
+          (live.has(item.platformChatterId) || item.link.kind === 'none') && reaches(item.platformChatterId),
       );
       const outcomes = await store.link(
         userId,
@@ -146,7 +172,15 @@ export function createTeamImport(deps: TeamImportDeps): TeamImport {
     },
 
     async dismiss(platform, userId, platformChatterId, dismissed) {
-      await allowed(userId);
+      const viewer = await allowed(userId);
+      if (viewer.kind === 'manager') {
+        // An active manager sets aside only an account he reaches, which only the live list tells.
+        const { feed } = await deps.live(platform);
+        const listed = feed === null ? null : await feed.listChatters();
+        if (listed?.ok !== true) throw new SalesFeedTeamListUnavailable();
+        const reaches = await reachOf(platform, userId, viewer, listed.value);
+        if (!reaches(platformChatterId)) throw new SalesFeedChatterUnprocessable();
+      }
       const done = await store.dismiss(userId, platform, platformChatterId, dismissed);
       if (done === 'forbidden') throw new SalesFeedTeamForbidden();
       if (done === 'linked') throw new SalesFeedTeamLinked();
@@ -154,12 +188,15 @@ export function createTeamImport(deps: TeamImportDeps): TeamImport {
     },
 
     async invitable(platform, userId, platformChatterId) {
-      await allowed(userId);
+      const viewer = await allowed(userId);
       const { feed } = await deps.live(platform);
       const listed = feed === null ? null : await feed.listChatters();
       if (listed?.ok !== true) throw new SalesFeedTeamListUnavailable();
       const chatter = listed.value.find((row) => row.platformChatterId === platformChatterId);
       if (chatter === undefined) throw new SalesFeedChatterUnprocessable();
+      if (!(await reachOf(platform, userId, viewer, listed.value))(platformChatterId)) {
+        throw new SalesFeedChatterUnprocessable();
+      }
       // An account the platform removed is no newcomer: it is linked or dismissed, never invited.
       if (chatter.removedAt !== null) throw new SalesFeedChatterUnprocessable();
       if (chatter.isExternal) throw new SalesFeedExternalInviteForbidden();

@@ -1,4 +1,4 @@
-# Projets antérieurs : Imperium et OnlyScript
+# Projets antérieurs : Imperium et l'ancien outil
 
 Décision de Charles : on emprunte des **concepts**, pas de code (« pas de reprise de code »). Les deux dépôts sont des références en lecture seule.
 
@@ -17,7 +17,7 @@ Laissé :
 
 **Alerte sécurité** (constatée le 2026-10-16) : le dépôt contient des secrets commités (`server/.env` avec `DATABASE_URL` et `CLERK_WEBHOOK_SECRET`, fichiers de cookies `cookies.txt`, `UsersUSERcookie.txt`). À faire par Charles : **révoquer et régénérer** ces secrets, puis purger l'historique (ou considérer le dépôt comme compromis et le recréer). Impera impose `gitleaks` en pre-commit et en CI pour ne pas reproduire cela.
 
-## OnlyScript (`LeyZee/onlyscript`, FastAPI + Vertex Gemini)
+## L'ancien outil de scripts (FastAPI + Vertex Gemini)
 
 Générateur de scripts de vente à partir d'analyse de médias.
 
@@ -30,4 +30,4 @@ Emprunté :
 Laissé :
 - Python, l'absence de base de données, les scripts à usage unique.
 
-**27/10/2026** : Charles veut l'atelier de scripts d'OnlyScript refait de zéro dans Impera, « avec le système des cartons en mieux travaillé », plus robuste et dans le même design. C'est le second temps, après la capture Reveal et le catalogue (P6-01) ; la fiche proposée `PROPOSED-script-studio.md` pose d'abord la question de la source des scripts (Reveal ou Impera), à trancher par une ADR.
+**27/10/2026** : Charles veut l'atelier de scripts de l'ancien outil refait de zéro dans Impera, « avec le système des cartons en mieux travaillé », plus robuste et dans le même design. C'est le second temps, après la capture Reveal et le catalogue (P6-01) ; la fiche proposée `PROPOSED-script-studio.md` pose d'abord la question de la source des scripts (Reveal ou Impera), à trancher par une ADR.

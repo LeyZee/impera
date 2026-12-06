@@ -11,7 +11,7 @@ import {
   taxResidenceOf,
   type BillingRegime,
 } from '../../../contractors/domain/billing';
-import { issueDecision, type IssueFacts } from '../billing';
+import { issueDecision, issueGaps, type IssueFacts } from '../billing';
 
 /** Regimes as the owner would set them; their mentions are data, here short invented ones. */
 const ABROAD: BillingRegime = {
@@ -213,7 +213,7 @@ describe('whether a validated statement issues its invoice (EQ-06)', () => {
     ).toMatchObject({ kind: 'none', reason: 'no_mandate' });
   });
 
-  it('issues nothing without a mandate, a regime validated and of his country, or the identity the mentions need', () => {
+  it('issues nothing without a mandate, a regime of his country, or the identity the mentions need', () => {
     expect(issueDecision(facts({ mandate: { acceptedVersion: null, currentVersion: 2 } }))).toMatchObject({
       kind: 'none',
       reason: 'no_mandate',
@@ -222,14 +222,13 @@ describe('whether a validated statement issues its invoice (EQ-06)', () => {
     expect(issueDecision(facts({ assignments: [{ regimeId: 'gone', from: '2026-10-01' }] }))).toMatchObject({
       reason: 'no_regime',
     });
+    // The accountant's validation no longer holds an invoice back (Charles, 21/11/2026): not noted, or noted later.
     expect(issueDecision(facts({ regimes: [{ ...ABROAD, validatedOn: null }, FRANCHISE] }))).toMatchObject({
-      kind: 'none',
-      reason: 'regime_not_validated',
+      kind: 'issue',
     });
-    // Validated after the day of the validation: not yet.
     expect(
       issueDecision(facts({ regimes: [{ ...ABROAD, validatedOn: '2026-11-03' }, FRANCHISE] })),
-    ).toMatchObject({ reason: 'regime_not_validated' });
+    ).toMatchObject({ kind: 'issue' });
     // His record now gives a country the regime was not written for (« ok pays »): its mentions would be another
     // country's. Said before his file, which a regime of his country may ask otherwise.
     expect(issueDecision(facts({ regimesOfCountry: new Set(['franchise']) }))).toMatchObject({
@@ -243,7 +242,7 @@ describe('whether a validated statement issues its invoice (EQ-06)', () => {
       issueDecision(
         facts({ regimesOfCountry: new Set(['franchise']), regimes: [{ ...ABROAD, validatedOn: null }] }),
       ),
-    ).toMatchObject({ reason: 'regime_not_validated' });
+    ).toMatchObject({ reason: 'regime_country_mismatch' });
     expect(issueDecision(facts({ identity: null }))).toMatchObject({ reason: 'identity_incomplete' });
     // Complete but not checked by the owner as it stands (never checked, or a change of identity cleared it).
     expect(issueDecision(facts({ identityVerified: false }))).toMatchObject({
@@ -496,5 +495,56 @@ describe('whether a validated statement issues its invoice (EQ-06)', () => {
     expect(taxResidenceOf([next], '2026')).toEqual({ state: 'missing' });
     expect(taxResidenceOf([next], '2027')).toEqual({ state: 'covered', document: next });
     expect(taxResidenceOf([], '2026')).toEqual({ state: 'missing' });
+  });
+});
+
+describe('every gap before the first transfer, at once (recette PARC-01)', () => {
+  it('lists none when the invoice goes out', () => {
+    expect(issueGaps(facts())).toEqual([]);
+  });
+
+  it('lists every gap of a fresh agency and member, in the order the validation would give them', () => {
+    const fresh = facts({
+      agency: null,
+      mandate: { acceptedVersion: null, currentVersion: 0 },
+      assignments: [],
+      identity: null,
+      identityVerified: false,
+      prefix: null,
+    });
+    expect(issueGaps(fresh)).toEqual([
+      'agency_missing',
+      'mandate_unpublished',
+      'no_regime',
+      'identity_unverified',
+      'prefix_missing',
+    ]);
+    // Published, not accepted: his acceptance is then what lacks, never « not published » again (recette PARC-05).
+    const published = facts({ mandate: { acceptedVersion: null, currentVersion: 1 }, prefix: null });
+    expect(issueGaps(published)).toEqual(['no_mandate', 'prefix_missing']);
+  });
+
+  it('judges the regime’s country and the identity it prints only once he has a regime', () => {
+    expect(issueGaps(facts({ regimesOfCountry: new Set(), identity: null }))).toEqual([
+      'regime_country_mismatch',
+      'identity_incomplete',
+    ]);
+  });
+
+  it('always starts with the reason the validation gives', () => {
+    const cases: Partial<IssueFacts>[] = [
+      { agency: null, prefix: null },
+      { mandate: { acceptedVersion: null, currentVersion: 0 }, identityVerified: false },
+      { mandate: { acceptedVersion: null, currentVersion: 2 }, assignments: [] },
+      { assignments: [], prefix: null },
+      { regimesOfCountry: new Set(), identityVerified: false },
+      { identity: null, prefix: null },
+      { identityVerified: false, prefix: null },
+      { prefix: null },
+    ];
+    for (const patch of cases) {
+      const decision = issueDecision(facts(patch));
+      expect(decision.kind === 'none' ? decision.reason : null).toBe(issueGaps(facts(patch))[0]);
+    }
   });
 });

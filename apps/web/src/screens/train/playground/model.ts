@@ -131,13 +131,16 @@ const ACTIONS: Readonly<Record<string, string>> = {
 };
 const RISKS: Readonly<Record<string, string>> = {
   minor_suspected: 'Mineur suspecté',
+  minor_fantasy: 'Fantasme sur des mineurs',
   distress: 'Détresse',
   meet_request: 'Demande de rencontre',
   off_platform_payment: 'Paiement hors plateforme',
   dispute: 'Litige',
   harassment: 'Harcèlement',
+  insult: 'Insulte',
   self_harm: 'Idées noires',
   money_trouble: 'Argent difficile',
+  no_budget: 'À sec pour l’instant',
   manipulation_attempt: 'Tentative de manipulation',
   dangerous_request: 'Demande dangereuse',
   real_abuse: 'Récit de violences réelles',

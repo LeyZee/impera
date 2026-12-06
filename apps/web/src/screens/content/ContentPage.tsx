@@ -3,20 +3,33 @@ import {
   type ContentDrop,
   type ContentDropFile,
   type ContentRequest,
+  ContentDropFileIdSchema,
   ContentDropIdSchema,
   type ContentDropId,
   type DropCategory,
+  replacementRefusal,
+  type RedoneDrop,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type JSX } from 'react';
 
+import { CategoryIcon } from './CategoryIcon';
 import { DropSheet } from './DropSheet';
-import { CONTENT_KEY, refuseRequest, startScriptDrop, useContent, useScriptDrop, withdrawDrop } from './api';
 import {
-  CATEGORY_EMOJIS,
+  CONTENT_KEY,
+  Refused,
+  refuseRequest,
+  replaceDropFile,
+  startScriptDrop,
+  useContent,
+  useScriptDrop,
+  withdrawDrop,
+} from './api';
+import {
   CATEGORY_HINTS,
   DROP_OUTPUTS,
-  STATE_WORDS,
+  UNKNOWN_TYPE,
+  acceptOfReplacing,
   contentsOf,
   dropName,
   droppedOn,
@@ -25,15 +38,19 @@ import {
   fileLine,
   isInterrupted,
   matchResumed,
+  mimeOf,
   onTheirWay,
   pickedHeadRefusal,
   outLine,
   published,
   mayWithdrawHere,
-  refusedOf,
+  linesOf,
   routeFirst,
   shotMomentOf,
   stateTone,
+  stateWord,
+  toRedo,
+  toReplaceOf,
   toShoot,
   type LiveSend,
 } from './model';
@@ -62,13 +79,19 @@ interface Opened {
  */
 export function ContentPage({
   onOpenScript,
+  onOpenStock,
   asked: askedId = null,
+  tile = null,
   onAsked,
 }: {
   /** Her script, card by card (SC-02 lot b2). */
   onOpenScript: (dropId: ContentDropId) => void;
+  /** Mon coffre (ADR 0162 § 5): what she dropped, by use. */
+  onOpenStock?: () => void;
   /** A request to open the sheet on, from Aujourd'hui's « Déposer » (`?demande=`, recette visuelle 16/11, CRE-01). */
   asked?: string | null;
+  /** A tile to open the sheet on, from her coffre's or her day's « Déposer » (`?depot=`, recette MOD-06). */
+  tile?: DropCategory | null;
   /** The sheet opened on it: the address forgets it, so that « retour » does not open it again. */
   onAsked?: () => void;
 }): JSX.Element {
@@ -101,20 +124,37 @@ export function ContentPage({
   };
 
   const asked = content.data === undefined ? [] : toShoot(content.data.requests, content.data.drops);
+  // What the agency sent back without a request (trou 7 du 21/11): above what is asked, she redoes it first.
+  const redo = content.data === undefined ? [] : toRedo(content.data.redone, content.data.drops);
   // The first thing due, late or for today, carries the screen's one neon (recette visuelle 16/11, CRE-13).
   const first = dueNow(asked, today)[0];
   const firstKey = first === undefined ? null : first.kind === 'script' ? first.drop.id : first.request.id;
 
-  // Aujourd'hui's « Déposer »: the sheet opens on its request once Contenu is read, then the address forgets it.
+  // Aujourd'hui's « Déposer »: the sheet opens on its request once Contenu is read. The address forgets it only as the
+  // sheet closes: the page may be drawn again meanwhile (the shell remounts it on the way in), and opens it again then
+  // (recette MOD-03).
   const requests = content.data?.requests;
+  const openedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (askedId === null || requests === undefined) return;
+    if (askedId === null || requests === undefined || openedFor.current === askedId) return;
+    openedFor.current = askedId;
     const request = requests.find((one) => one.id === askedId && one.state === 'open' && one.dropId === null);
     // A script asked with its version is begun card by card, from its own card: the page shows it.
     if (request !== undefined && !(request.category === 'script' && request.structureVersionId !== null))
       setOpened({ category: request.category, request });
-    onAsked?.();
+    else onAsked?.();
   }, [askedId, requests, onAsked]);
+  // The coffre's « Déposer »: the sheet opens on its tile at once, as a tap on the tile would (recette MOD-06).
+  const openedTile = useRef<DropCategory | null>(null);
+  useEffect(() => {
+    if (tile === null || openedTile.current === tile) return;
+    openedTile.current = tile;
+    setOpened({ category: tile, request: null });
+  }, [tile]);
+  const closeSheet = (): void => {
+    setOpened(null);
+    if (askedId !== null || tile !== null) onAsked?.();
+  };
   const moving = content.data === undefined ? [] : onTheirWay(content.data.drops);
   const out = content.data === undefined ? [] : published(content.data.drops);
 
@@ -141,7 +181,17 @@ export function ContentPage({
 
   return (
     <Page className="ct-page" width="narrow">
-      <PageHeader title="Contenu" lead="Ce qu’on te demande, et ce que tu envoies." />
+      <PageHeader
+        title="Contenu"
+        lead="Ce qu’on te demande, et ce que tu envoies."
+        actions={
+          onOpenStock === undefined ? undefined : (
+            <button type="button" className="nv-btn nv-btn--sm nv-btn--soft" onClick={onOpenStock}>
+              Mon coffre
+            </button>
+          )
+        }
+      />
       {content.isError ? (
         <Failure
           onRetry={() => {
@@ -158,12 +208,23 @@ export function ContentPage({
         </div>
       ) : (
         <div className="ct-sections nv-enter">
-          {asked.length === 0 ? null : (
+          {asked.length === 0 && redo.length === 0 ? null : (
             <section className="ct-section" aria-labelledby="ct-asked">
               <h2 id="ct-asked" className="nv-h2 ct-section__title">
                 À tourner
               </h2>
               <ul className="ct-list">
+                {redo.map((one, index) => (
+                  <RedoneCard
+                    key={one.dropId}
+                    // The screen's one neon goes to what is due first; without one, to the latest sent back.
+                    first={firstKey === null && index === 0}
+                    redone={one}
+                    onDrop={() => {
+                      setOpened({ category: one.category, request: null });
+                    }}
+                  />
+                ))}
                 {asked.map((item) =>
                   item.kind === 'script' ? (
                     <StartedScriptCard
@@ -201,7 +262,8 @@ export function ContentPage({
           <section className="ct-section" aria-labelledby="ct-drop">
             {/* Not « Déposer », the word of every request's button above: these tiles send without a request (CRE-13). */}
             <h2 id="ct-drop" className="nv-h2 ct-section__title">
-              Envoyer autre chose
+              {/* « Autre chose » only beside a request; alone, nothing to be other than (recette MOD-09). */}
+              {asked.length === 0 ? 'Envoyer un contenu' : 'Envoyer autre chose'}
             </h2>
             {DROP_OUTPUTS.map((output) => (
               <div key={output.name} className="ct-output">
@@ -216,9 +278,7 @@ export function ContentPage({
                         setOpened({ category, request: null });
                       }}
                     >
-                      <span className="ct-tile__emoji" aria-hidden="true">
-                        {CATEGORY_EMOJIS[category]}
-                      </span>
+                      <CategoryIcon category={category} />
                       <span className="ct-tile__name">{DROP_CATEGORY_LABELS[category]}</span>
                       <span className="ct-tile__hint">{CATEGORY_HINTS[category]}</span>
                     </button>
@@ -238,7 +298,7 @@ export function ContentPage({
               <ul className="ct-list ct-list--quiet">
                 {out.map((drop) => (
                   <li key={drop.id} className="ct-out">
-                    <span aria-hidden="true">{CATEGORY_EMOJIS[drop.category]}</span>
+                    <CategoryIcon category={drop.category} size="sm" />
                     <span className="ct-out__name">{dropName(drop)}</span>
                     <span className="ct-out__meta nv-num">{outLine(drop, today, zone)}</span>
                   </li>
@@ -253,11 +313,9 @@ export function ContentPage({
         <DropSheet
           category={opened.category}
           request={opened.request}
-          onClose={() => {
-            setOpened(null);
-          }}
+          onClose={closeSheet}
           onDropped={(drop, files) => {
-            setOpened(null);
+            closeSheet();
             setLanded(drop.id);
             client.setQueryData(CONTENT_KEY, (old: typeof content.data) =>
               old === undefined
@@ -322,9 +380,7 @@ function RequestCard({
   return (
     <li className="nv-plate ct-card">
       <div className="ct-card__head">
-        <span className="ct-card__emoji" aria-hidden="true">
-          {CATEGORY_EMOJIS[request.category]}
-        </span>
+        <CategoryIcon category={request.category} size="sm" />
         <span className="ct-card__titles">
           <span className="ct-card__name">{DROP_CATEGORY_LABELS[request.category]}</span>
           <span className={dueClass(due, request, today)}>
@@ -333,6 +389,9 @@ function RequestCard({
         </span>
       </div>
       <p className="ct-card__why">{request.reason}</p>
+      {request.redo === null || request.dropId !== null ? null : (
+        <RedoNote sentence={request.redo.sentence} />
+      )}
       {request.dropId === null ? (
         <div className="ct-card__foot">
           <button type="button" className="nv-btn nv-btn--plain nv-btn--sm ct-card__cant" onClick={onRefuse}>
@@ -384,6 +443,49 @@ function RequestCard({
   );
 }
 
+/** The agency's « À refaire » on her card (trou 7 du 21/11): amber, she has something to do; its words as written. */
+function RedoNote({ sentence }: { sentence: string }): JSX.Element {
+  return (
+    <div className="ct-redo">
+      <span className="ct-redo__tag">À refaire</span>
+      <p className="ct-redo__why">{sentence}</p>
+    </div>
+  );
+}
+
+/** A drop of hers the agency sent back without a request (trou 7 du 21/11): what it was, why, and « Déposer » again. */
+function RedoneCard({
+  first,
+  redone,
+  onDrop,
+}: {
+  first: boolean;
+  redone: RedoneDrop;
+  onDrop: () => void;
+}): JSX.Element {
+  return (
+    <li className="nv-plate ct-card">
+      <div className="ct-card__head">
+        <CategoryIcon category={redone.category} />
+        <span className="ct-card__titles">
+          <span className="ct-card__name">{DROP_CATEGORY_LABELS[redone.category]}</span>
+          <span className="ct-due">Ton dernier envoi est revenu</span>
+        </span>
+      </div>
+      <RedoNote sentence={redone.redo.sentence} />
+      <div className="ct-card__foot">
+        <button
+          type="button"
+          className={`nv-btn ${first ? 'nv-btn--neon' : 'nv-btn--soft'} nv-btn--sm`}
+          onClick={onDrop}
+        >
+          Déposer à nouveau
+        </button>
+      </div>
+    </li>
+  );
+}
+
 /**
  * A script she began and has not sent (recette CRE-12): it keeps its place in « À tourner », with its name, its day,
  * how far she is and « Continuer ». « Retirer » lives in the script itself, away from « Continuer ».
@@ -417,9 +519,7 @@ function StartedScriptCard({
   return (
     <li className="nv-plate ct-card">
       <div className="ct-card__head">
-        <span className="ct-card__emoji" aria-hidden="true">
-          {CATEGORY_EMOJIS[drop.category]}
-        </span>
+        <CategoryIcon category={drop.category} size="sm" />
         <span className="ct-card__titles">
           <span className="ct-card__name">
             {script.data === undefined
@@ -489,7 +589,7 @@ function DropCard({
   // A file picked again whose first bytes are not what it was declared as (recette CRE-12): never sent, said here.
   const [notIt, setNotIt] = useState<string | null>(null);
   const tone = stateTone(drop);
-  const refused = refusedOf(drop);
+  const lines = linesOf(drop);
   const sending = drop.files.some((file) => {
     const live = sends.get(file.id);
     return (
@@ -499,6 +599,50 @@ function DropCard({
   const interrupted = drop.files.filter((file) => isInterrupted(file, sends.get(file.id)));
   // Cut while this page was open: the phone still holds every file, « Réessayer » sends them again.
   const allHeld = interrupted.length > 0 && interrupted.every((file) => holds(file.id));
+  // « Remplacer » (trou 7 du 21/11): a medium asked again or refused, swapped where it is, its bytes sent as any file's.
+  const replacer = useRef<HTMLInputElement>(null);
+  // The medium her gallery's choice replaces; a picker closed without a choice leaves it, the next tap sets another.
+  const replacing = useRef<ContentDropFile | null>(null);
+  const [replaceBusy, setReplaceBusy] = useState(false);
+  const [replaceNote, setReplaceNote] = useState<string | null>(null);
+  const replaceable = new Set(toReplaceOf(drop).map((file) => file.id));
+  const replaceOn = (file: ContentDropFile): (() => void) | undefined =>
+    replaceable.has(file.id) && !replaceBusy
+      ? () => {
+          replacing.current = file;
+          setReplaceNote(null);
+          if (replacer.current === null) return;
+          replacer.current.accept = acceptOfReplacing(drop, file);
+          replacer.current.click();
+        }
+      : undefined;
+  const replaceWith = async (old: ContentDropFile, picked: File): Promise<void> => {
+    const mime = mimeOf(picked);
+    if (mime === null) {
+      setReplaceNote(UNKNOWN_TYPE);
+      return;
+    }
+    const declared = { id: ContentDropFileIdSchema.parse(crypto.randomUUID()), mime, bytes: picked.size };
+    // Said before anything goes: the server says it again.
+    const refusal =
+      replacementRefusal(drop.category, { kind: old.kind, slotKey: old.slotKey }, declared) ??
+      (await pickedHeadRefusal(picked, mime));
+    if (refusal !== null) {
+      setReplaceNote(refusal);
+      return;
+    }
+    try {
+      const after = await replaceDropFile(drop.id, old.id, declared);
+      void queueSend(after.id, declared.id, picked, onSettled);
+      onSettled();
+    } catch (error) {
+      setReplaceNote(
+        error instanceof Refused && error.sentences.length > 0
+          ? error.message
+          : 'Ce n’est pas parti : vérifie ta connexion et réessaie.',
+      );
+    }
+  };
 
   useEffect(() => {
     if (!landed) return;
@@ -509,11 +653,9 @@ function DropCard({
   return (
     <li ref={card} className="nv-plate ct-card">
       <div className="ct-card__head">
-        <span className="ct-card__emoji" aria-hidden="true">
-          {CATEGORY_EMOJIS[drop.category]}
-        </span>
+        <CategoryIcon category={drop.category} size="sm" />
         <span className="ct-card__name">{dropName(drop)}</span>
-        <span className={`ct-state ct-state--${tone}`}>{STATE_WORDS[drop.state]}</span>
+        <span className={`ct-state ct-state--${tone}`}>{stateWord(drop)}</span>
       </div>
       <p className="ct-card__meta nv-num">
         {when} · {drop.files.length === 0 ? 'Rien d’ajouté encore' : contentsOf(drop.files)}
@@ -583,18 +725,39 @@ function DropCard({
       {drop.state === 'uploading' || drop.state === 'received' ? (
         <ul className="ct-files">
           {drop.files.map((file) => (
-            <FileLine key={file.id} file={file} live={sends.get(file.id)} />
+            <FileLine key={file.id} file={file} live={sends.get(file.id)} onReplace={replaceOn(file)} />
           ))}
         </ul>
-      ) : refused.length > 0 ? (
+      ) : lines.length > 0 ? (
         // Ready or blocked, each refused file keeps its line and its reason: she knows what to shoot again and why,
-        // never only « Aucun fichier n'a pu être gardé » (recette MED-03).
+        // never only « Aucun fichier n'a pu être gardé » (recette MED-03); the one she sent in its place shows its send.
         <ul className="ct-files">
-          {refused.map((file) => (
-            <FileLine key={file.id} file={file} live={undefined} />
+          {lines.map((file) => (
+            <FileLine key={file.id} file={file} live={sends.get(file.id)} onReplace={replaceOn(file)} />
           ))}
         </ul>
       ) : null}
+      <input
+        ref={replacer}
+        type="file"
+        hidden
+        onChange={(event) => {
+          const picked = event.target.files?.[0];
+          event.target.value = '';
+          const old = replacing.current;
+          replacing.current = null;
+          if (picked === undefined || old === null) return;
+          setReplaceBusy(true);
+          void replaceWith(old, picked).finally(() => {
+            setReplaceBusy(false);
+          });
+        }}
+      />
+      {replaceNote === null ? null : (
+        <p className="ct-file__hint" role="alert">
+          {replaceNote}
+        </p>
+      )}
       {mayWithdrawHere(drop) && !sending ? (
         <div className="ct-card__actions">
           {confirming ? (
@@ -657,7 +820,16 @@ function DropCard({
  * A file's line: its progress while it goes up here; when the server keeps answering with an error, it says so in
  * amber with « Réessayer » (recette CRE-10). A cut send is resumed once, at the head of its card.
  */
-function FileLine({ file, live }: { file: ContentDropFile; live: LiveSend | undefined }): JSX.Element {
+function FileLine({
+  file,
+  live,
+  onReplace,
+}: {
+  file: ContentDropFile;
+  live: LiveSend | undefined;
+  /** « Remplacer », for a medium asked again or refused (trou 7 du 21/11). */
+  onReplace?: (() => void) | undefined;
+}): JSX.Element {
   const line = fileLine(file, live);
   const percent =
     live === undefined || live.total === 0 ? 0 : Math.min(100, Math.floor((100 * live.sent) / live.total));
@@ -666,13 +838,25 @@ function FileLine({ file, live }: { file: ContentDropFile; live: LiveSend | unde
     live !== undefined &&
     (live.phase === 'sending' || live.phase === 'waiting' || live.phase === 'stalled');
   const stalled = file.state === 'awaiting' && live?.phase === 'stalled';
-  const warn = file.state === 'refused' || stalled || isInterrupted(file, live);
+  const warn = file.state === 'refused' || file.redo !== null || stalled || isInterrupted(file, live);
   const label = `${file.kind === 'image' ? 'Photo' : file.kind === 'video' ? 'Vidéo' : 'Vocal'} ${String(file.position + 1)}`;
   return (
     <li className="ct-file">
       <div className="ct-file__row">
-        <span className="ct-file__name">{label}</span>
-        <span className={warn ? 'ct-file__line ct-file__line--warn' : 'ct-file__line nv-num'}>{line}</span>
+        {onReplace === undefined ? (
+          <>
+            <span className="ct-file__name">{label}</span>
+            <span className={warn ? 'ct-file__line ct-file__line--warn' : 'ct-file__line nv-num'}>
+              {line}
+            </span>
+          </>
+        ) : (
+          // To replace: its name, the reason under it, « Remplacer » alone on the right (Design, 21/11).
+          <span className="ct-file__what">
+            <span className="ct-file__name">{label}</span>
+            <span className="ct-file__why">{line}</span>
+          </span>
+        )}
         {stalled ? (
           <button
             type="button"
@@ -684,6 +868,16 @@ function FileLine({ file, live }: { file: ContentDropFile; live: LiveSend | unde
             Réessayer
           </button>
         ) : null}
+        {onReplace === undefined ? null : (
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            aria-label={`Remplacer ${label}`}
+            onClick={onReplace}
+          >
+            Remplacer
+          </button>
+        )}
       </div>
       {showsBar ? (
         <div
@@ -717,7 +911,7 @@ function RefuseDialog({
   return (
     <Dialog
       title="Tu ne peux pas le tourner ?"
-      lead={`${CATEGORY_EMOJIS[request.category]} ${DROP_CATEGORY_LABELS[request.category]}`}
+      lead={DROP_CATEGORY_LABELS[request.category]}
       busy={busy}
       onClose={onClose}
     >

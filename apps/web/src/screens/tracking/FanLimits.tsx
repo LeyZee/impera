@@ -2,6 +2,7 @@ import type { FanFlags, FanFlagsView, SetFanFlagBody } from '@impera/contracts';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useState, type JSX } from 'react';
 
+import { AGE_BADGES } from './age-badge';
 import { FanFlagsRefused, fetchFanFlags, setFanFlag } from './api';
 import {
   ageLine,
@@ -11,11 +12,15 @@ import {
   euros,
   flagsSummary,
   isAgeDisputed,
+  ageTone,
+  attentionTone,
   isOn,
-  needsAttention,
   SWITCHES,
   switchDetail,
+  switchTone,
+  type FlagTone,
   type SwitchFlag,
+  ageStateOf,
 } from './flags-model';
 
 const flagsKey = (creatorId: string, fanId: string): string[] => ['fan-flags', creatorId, fanId];
@@ -63,12 +68,12 @@ export function FanLimits({
 
   const view: FanFlagsView | undefined = query.data;
   const flags = view?.flags;
-  const warn = flags !== undefined && needsAttention(flags);
+  const tone = flags === undefined ? null : attentionTone(flags);
   return (
     <details className="tr-limits">
       <summary>
         <span className="tr-limits__title">Limites du fan</span>
-        <span className={`tr-limits__sum${warn ? ' tr-warn' : ''}`}>
+        <span className={`tr-limits__sum${tone === null ? '' : ` tr-${tone}`}`}>
           {flags !== undefined
             ? flagsSummary(flags)
             : query.error instanceof FanFlagsRefused
@@ -87,7 +92,7 @@ export function FanLimits({
               label={s.label}
               meaning={switchDetail(flags, s.flag) ?? s.meaning}
               on={isOn(flags, s.flag)}
-              warn={(s.flag === 'doNotContact' || s.flag === 'salesFrozen') && isOn(flags, s.flag)}
+              tone={switchTone(flags, s.flag)}
               disabled={!canDecide || pending}
               onChange={(set) => void change(switchBody(s.flag, set))}
             />
@@ -124,7 +129,7 @@ function Switch({
   label,
   meaning,
   on,
-  warn,
+  tone,
   disabled,
   onChange,
 }: {
@@ -132,7 +137,7 @@ function Switch({
   label: string;
   meaning: string;
   on: boolean;
-  warn: boolean;
+  tone: FlagTone | null;
   disabled: boolean;
   onChange: (set: boolean) => void;
 }): JSX.Element {
@@ -140,7 +145,7 @@ function Switch({
   return (
     <div className="tr-limit">
       <label htmlFor={id} className="tr-limit__text">
-        <span className={`tr-limit__label${warn ? ' tr-warn' : ''}`}>{label}</span>
+        <span className={`tr-limit__label${tone === null ? '' : ` tr-${tone}`}`}>{label}</span>
         <span className="tr-limit__hint">{meaning}</span>
       </label>
       <input
@@ -180,6 +185,12 @@ function Age({
   const [reason, setReason] = useState('');
   const confirmed = flags.ageConfirmedAt !== undefined;
   const disputed = isAgeDisputed(flags);
+  // « Bloquer et signaler » (ADR 0178 § 3): amber while the report is under way, plain ink once nothing waits.
+  const reported = flags.minorReport?.reportedAt !== undefined;
+  const reporting = flags.minorReport !== undefined && !reported;
+  // Before a report, amber for a doubt and red for a strong suspicion, as his conversation's banner says it (L03-13).
+  const doubt = ageTone(flags);
+  const tone = reported ? '' : reporting ? ' tr-warn' : doubt === null ? '' : ` tr-${doubt}`;
   const reasonMissing = disputed && reason.trim() === '';
   const stop = (): void => {
     setAsking(false);
@@ -188,10 +199,11 @@ function Age({
   return (
     <div className="tr-limit">
       <span className="tr-limit__text">
-        <span className={`tr-limit__label${disputed ? ' tr-warn' : ''}`}>
-          {disputed ? 'Âge contesté' : 'Âge confirmé'}
+        <span className={`tr-limit__label${tone}`}>
+          {/* His line's and badge's word (Design, 04/12). */}
+          {disputed || reported ? AGE_BADGES[ageStateOf(flags) ?? 'doubt'].label : 'Âge confirmé'}
         </span>
-        <span className={`tr-limit__hint${disputed && !asking ? ' tr-warn' : ''}`}>
+        <span className={`tr-limit__hint${asking ? '' : tone}`}>
           {asking ? ageQuestion(flags) : ageLine(flags, mayConfirmDisputed)}
         </span>
         {asking && disputed ? (
@@ -211,7 +223,9 @@ function Age({
           />
         ) : null}
       </span>
-      {!canDecide || (disputed && !mayConfirmDisputed) ? null : confirmed ? (
+      {!canDecide ||
+      flags.minorReport !== undefined ||
+      (disputed && !mayConfirmDisputed) ? null : confirmed ? (
         <button
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm"
@@ -274,7 +288,7 @@ function Ceiling({ flags, canDecide, pending, change }: RowProps): JSX.Element {
         <span className="tr-limit__hint">
           {limit === undefined
             ? 'Aucun plafond.'
-            : `Il a fixé ${euros(limit)} : l’agent ne propose rien au-delà.`}
+            : `Il a fixé ${euros(limit)} : Lyah ne propose rien au-delà.`}
         </span>
         {editing && problem !== null ? (
           <span className="tr-limit__hint tr-warn" role="status">

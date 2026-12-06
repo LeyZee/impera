@@ -217,7 +217,7 @@ describe('my sales read (CRM-03 lot b4c)', () => {
     expect(mySaleGivenText(mineOf())).toBeNull();
     expect(mySaleGivenText(of('author', 0, 'Léa'))).toBe('Donnée à Léa');
     expect(mySaleGivenText(of('recipient', 10_000, 'Théo'))).toBe('Reçue de Théo');
-    expect(mySaleGivenText(of('recipient', 10_000, null))).toBe('Reçue de l’IA');
+    expect(mySaleGivenText(of('recipient', 10_000, null))).toBe('Reçue de Lyah');
     expect(plain(mySaleGivenText(of('author', 4_000, 'Léa')))).toBe('Partagée avec Léa : 40 % pour toi');
     expect(plain(mySaleGivenText(of('recipient', 6_000, 'Théo')))).toBe('Partagée avec Théo : 60 % pour toi');
     expect(plain(mySaleGivenWhy(of('author', 0, 'Léa')))).toBe(`Pourquoi : « ${note} »`);

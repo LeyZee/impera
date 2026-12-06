@@ -8,11 +8,20 @@ import {
   type FanId,
   type TeamScope,
 } from '@impera/contracts';
-import { and, eq, schema, withTenant, withTenantMember, type Database, type Transaction } from '@impera/db';
+import {
+  and,
+  eq,
+  schema,
+  sql,
+  withTenant,
+  withTenantMember,
+  type Database,
+  type Transaction,
+} from '@impera/db';
 
 import { FanNotFound } from '../domain/errors';
 import type { FlagStore } from '../domain/fan';
-import type { FlagAuthor } from '../domain/flags';
+import { decisionOf, type FlagAuthor } from '../domain/flags';
 
 async function readFlags(
   tx: Transaction,
@@ -58,11 +67,13 @@ export function createDrizzleFlagStore(db: Database): FlagStore {
         const after = change(before, scope);
         if (after === null) return { flags: before, scope };
         await tx.update(schema.fans).set({ flags: after }).where(eq(schema.fans.id, fanId));
+        const reason = event.reason ?? event.reasonFrom?.(before);
         const payload: EventPayload<'fan_flag_set'> = {
           fanId,
           flag: event.flag,
           flags: after,
-          ...(event.reason !== undefined && { reason: event.reason }),
+          ...(reason !== undefined && { reason }),
+          ...decisionOf(before, after, scope),
         };
         await tx.insert(schema.domainEvents).values({
           id: newId(EventIdSchema),
@@ -73,6 +84,24 @@ export function createDrizzleFlagStore(db: Database): FlagStore {
           correlationId: event.correlationId,
         });
         return { flags: after, scope };
+      }),
+    ageConfirmedByHumanAt: (creatorId, fanId) =>
+      withTenant(db, creatorId, async (tx) => {
+        const [row] = await tx
+          .select({ at: schema.domainEvents.createdAt })
+          .from(schema.domainEvents)
+          .where(
+            and(
+              eq(schema.domainEvents.creatorId, creatorId),
+              eq(schema.domainEvents.type, 'fan_flag_set'),
+              sql`${schema.domainEvents.payload}->>'fanId' = ${fanId}`,
+              sql`${schema.domainEvents.payload}->>'flag' = 'ageConfirmedAt'`,
+              sql`${schema.domainEvents.actor} like 'human:%'`,
+            ),
+          )
+          .orderBy(sql`${schema.domainEvents.createdAt} desc`)
+          .limit(1);
+        return row?.at ?? null;
       }),
     dismissFragile: (creatorId, fanId, event) =>
       inScope(creatorId, personOf(event.author), async (tx) => {

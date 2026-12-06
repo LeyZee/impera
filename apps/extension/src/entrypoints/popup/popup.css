@@ -15,6 +15,8 @@ body {
 .pp {
   width: 348px;
   min-height: 200px;
+  /* The browser cuts a popup at 600 px: the head and the foot stay, the body scrolls (recette du 04/12, L11-03). */
+  max-height: 600px;
   gap: var(--nv-space-4);
   padding: var(--nv-space-4) var(--nv-space-4) var(--nv-space-3);
 }
@@ -49,6 +51,18 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-3);
+  /* Under the 600 px of the browser, the body scrolls between the head and the foot (L11-03). */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The focus rings and the glass shadows are not cut by the scroll. */
+  margin: calc(-1 * var(--nv-space-1));
+  padding: var(--nv-space-1);
+}
+/* What scrolls keeps its size: a column that overflows never squeezes its cards. */
+.pp-body > * {
+  flex-shrink: 0;
 }
 
 /* The greeting: the serif voice, the first name lit by the neon. */
@@ -321,11 +335,6 @@ body {
   white-space: nowrap;
   border: 0;
 }
-.pp-code {
-  font-family: var(--nv-font-mono);
-  color: var(--nv-ink-muted);
-  overflow-wrap: anywhere;
-}
 
 /* ───────────── Shortcuts ───────────── */
 
@@ -522,6 +531,12 @@ body {
   line-height: var(--nv-text-caption-leading);
   color: var(--nv-ink-faint);
 }
+/* The way out a member cannot take alone, under the gesture he can (avis Design du 27/11). */
+.pp-sync__otherwise {
+  display: block;
+  margin-top: var(--nv-space-1);
+}
+
 .pp-hint--amber {
   color: var(--nv-warning);
 }
@@ -610,6 +625,20 @@ body {
   }
 }
 
+/* ───────────── A newer version (recette du 04/12, L11-02) ───────────── */
+
+.pp-update {
+  justify-content: flex-start;
+}
+.pp-update .popup-icon:first-child {
+  color: var(--nv-warning);
+}
+.pp-update__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
 /* ───────────── Foot ───────────── */
 
 .pp-foot {
@@ -682,6 +711,20 @@ body {
 .pp-address--changed,
 .pp-address--changed:hover {
   color: var(--nv-warning);
+}
+/* Another CRM: its whole address on its own line, the way back under it (recette du 04/12, L11-07); the version keeps the
+   address's line, on its baseline (avis Design du 04/12). */
+.pp-foot:has(.pp-foot__where--changed) {
+  align-items: baseline;
+}
+.pp-foot__where--changed {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.pp-foot__where--changed .pp-address > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .pp-revert {
   flex: none;
@@ -847,8 +890,15 @@ body {
 }
 .pp-watch__key-text {
   margin-left: var(--nv-space-1);
+  /* One line, cut at the end of the name rather than under « Arrêter » (recette du 04/12, L11-20). */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pp-watch__key {
+  min-width: 0;
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -856,6 +906,7 @@ body {
   color: var(--nv-ink-faint);
 }
 .pp-watch__key kbd {
+  flex: none;
   font-family: var(--nv-font-sans);
   font-size: 11px;
   line-height: 16px;

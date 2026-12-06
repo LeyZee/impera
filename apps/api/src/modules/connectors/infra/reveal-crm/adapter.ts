@@ -28,6 +28,8 @@ import {
   RevealDailyStatsSchema,
   RevealModelsSchema,
   RevealSalesPageSchema,
+  RevealTrackingLinkDailySchema,
+  RevealTrackingLinksSchema,
 } from './wire';
 
 /** Reveal's CRM API (ADR 0050): `x-api-key`, an agency key, used on the server only. */
@@ -359,6 +361,51 @@ export function createRevealSalesFeed(options: RevealSalesFeedOptions): Platform
           ppvPurchased: row.ppvPurchased,
           ppvSent: row.ppvSent,
           messagesSent: row.messagesSent,
+        })),
+      };
+    },
+
+    async trackingLinks() {
+      const links = await get('/v1/tracking-links', {}, RevealTrackingLinksSchema);
+      if (!links.ok) return links;
+      // Amounts are read in euros only: another currency would be added to euros without a word (ADR 0011).
+      if (links.value.currency !== 'EUR') {
+        return { ok: false, failure: { kind: 'unexpected_answer', detail: '/v1/tracking-links: currency' } };
+      }
+      return {
+        ok: true,
+        value: links.value.data.map((link) => ({
+          platformLinkId: link.trackingLinkId,
+          platformModelId: link.modelId,
+          name: link.name,
+          createdAt: new Date(link.createdAt).toISOString(),
+          clicks: link.clicks,
+          newSubscribers: link.newSubscribers,
+          paidSubscribers: link.paidSubscribers,
+          revenueInclVat: link.revenueTtc,
+        })),
+      };
+    },
+
+    async trackingLinkDays(range: DateRange) {
+      const path = '/v1/stats/tracking-links/daily';
+      const days = await get(path, { from: range.from, to: range.to }, RevealTrackingLinkDailySchema);
+      if (!days.ok) return days;
+      if (days.value.timezone !== undefined && days.value.timezone !== REVEAL_TIME_ZONE) {
+        return { ok: false, failure: { kind: 'unexpected_answer', detail: `${path}: timezone` } };
+      }
+      if (days.value.currency !== 'EUR') {
+        return { ok: false, failure: { kind: 'unexpected_answer', detail: `${path}: currency` } };
+      }
+      return {
+        ok: true,
+        value: days.value.data.map((row) => ({
+          date: row.date,
+          platformLinkId: row.trackingLinkId,
+          platformModelId: row.modelId,
+          clicks: row.clicks,
+          newSubscribers: row.newSubscribers,
+          revenueInclVat: row.revenueTtc,
         })),
       };
     },

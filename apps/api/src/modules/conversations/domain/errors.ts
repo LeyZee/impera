@@ -44,7 +44,7 @@ export class AgeInDoubtConflict extends DomainError {
   constructor() {
     super(
       'age_in_doubt_conflict',
-      'Son âge est en doute : l’IA ne lui écrit plus tant que le propriétaire ou un manager ne l’a pas confirmé',
+      'Son âge est en doute : personne ne lui écrit, ni Lyah ni les chatteurs, tant que le propriétaire ou un manager n’a pas tranché',
     );
   }
 }
@@ -67,8 +67,8 @@ export class AgentPauseConflict extends DomainError {
       reason === 'archived'
         ? 'Une créatrice archivée reste arrêtée : pas de pause'
         : reason === 'stopped'
-          ? 'L’IA est déjà arrêtée sans fin : reprends-la d’abord, puis mets-la en pause'
-          : 'Une pause ne finit pas plus tôt que celle en cours : reprends l’IA d’abord',
+          ? 'Lyah est déjà arrêtée sans fin : reprends-la d’abord, puis mets-la en pause'
+          : 'Une pause ne finit pas plus tôt que celle en cours : reprends Lyah d’abord',
       { details: { reason } },
     );
   }

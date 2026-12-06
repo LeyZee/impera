@@ -22,8 +22,10 @@ import {
 import type { CopilotLive } from '../../domain/copilot-assist';
 import type { CopilotReader } from '../../domain/ports';
 
+import { fanStanding } from './fan-standing';
 import { openedLately, writeOpening } from './openings';
-import { readCopilotTrace, toStoredEvent } from './rows';
+import { readCopilotTrace, readDraftTranslation, toStoredEvent } from './rows';
+import type { CustomOrderStorePort } from './unit-of-work';
 
 /** A fan's message waits for the agent: queued, or being written. */
 const WRITING_STATES = new Set(['pending', 'drafting']);
@@ -89,7 +91,11 @@ async function journalOf(
 }
 
 /** The copilot panel's read (ADR 0086), in one tenant transaction: RLS scopes every statement to the creator. */
-export function createDrizzleCopilotReader(db: Database): CopilotReader {
+export function createDrizzleCopilotReader(
+  db: Database,
+  now: () => Date = () => new Date(),
+  paidCams?: NonNullable<CustomOrderStorePort['paidCamsFor']>,
+): CopilotReader {
   return {
     read: (creatorId, { platform, platformConversationId }, trace) =>
       withTenant(db, creatorId, async (tx) => {
@@ -154,18 +160,27 @@ export function createDrizzleCopilotReader(db: Database): CopilotReader {
                 .limit(1)
             : [draft];
         const state = ConversationStateSchema.parse(conversation.state);
-        const now = new Date();
+        const at = now();
         const live: CopilotLive = {
           trace: readCopilotTrace(traced?.policyTrace),
           flags: await flagsOf(tx, conversation.fanId),
           careSince: conversation.careSince,
           careClosedAt: conversation.careClosedAt,
           held: state === 'human',
-          ...(await journalOf(tx, id, { ...conversation, now })),
+          ...(await journalOf(tx, id, { ...conversation, now: at })),
         };
+        const fanId = FanIdSchema.parse(conversation.fanId);
         return {
           conversationId: id,
-          fanId: FanIdSchema.parse(conversation.fanId),
+          fanId,
+          standing: await fanStanding(tx, creatorId, fanId, at),
+          // His paid cams, read in her tenant by the orders' module: for the chatter, never for the AI (ADR 0159 § 5).
+          cams: (paidCams === undefined ? [] : await paidCams(tx, { creatorId, fanId })).map((cam) => ({
+            startsAt: cam.startsAt?.toISOString() ?? null,
+            endsAt: cam.endsAt?.toISOString() ?? null,
+            camKind: cam.camKind,
+            instagram: cam.instagram,
+          })),
           writing: WRITING_STATES.has(state),
           switches: switchesOf(creator?.settings),
           draft:
@@ -176,6 +191,7 @@ export function createDrizzleCopilotReader(db: Database): CopilotReader {
                   bubbles: draft.bubbles,
                   createdAt: draft.createdAt,
                   placedAt: draft.placedAt,
+                  translation: readDraftTranslation(draft.policyTrace),
                 },
           live,
         };

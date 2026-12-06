@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkDoorKept,
   checkWelcome,
   declaredAdultAge,
-  sexualizationDecision,
   type SexualizationContext,
+  sexualizationDecision,
 } from '../sexualization';
 
 const base: SexualizationContext = {
@@ -33,6 +34,28 @@ describe('sexualizationDecision', () => {
       kind: 'steer_back',
       reason: 'too_early',
     });
+  });
+
+  it('opens it herself once an evening at most with a fan who does not go there (passe 17, guide 26/11)', () => {
+    const calm = { ...base, fanSexualizes: false };
+    expect(sexualizationDecision({ ...calm, triedThisEvening: true })).toEqual({ kind: 'no_opening' });
+    // He goes there himself: she follows, whatever she tried.
+    expect(sexualizationDecision({ ...base, triedThisEvening: true })).toEqual({ kind: 'free' });
+  });
+
+  it('opens it herself only on his green light, and still follows him there (méthode « Switch »)', () => {
+    const calm = { ...base, fanSexualizes: false };
+    expect(sexualizationDecision({ ...calm, light: 'green' })).toEqual({ kind: 'free' });
+    expect(sexualizationDecision({ ...calm, light: 'orange' })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...calm, light: 'red' })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...base, light: 'orange' })).toEqual({ kind: 'free' });
+  });
+
+  it('does not open it herself in the pause after a purchase, and still follows him there (ADR 0128 § 2-3)', () => {
+    const calm = { ...base, fanSexualizes: false };
+    expect(sexualizationDecision(calm)).toEqual({ kind: 'free' });
+    expect(sexualizationDecision({ ...calm, afterPurchase: true })).toEqual({ kind: 'no_opening' });
+    expect(sexualizationDecision({ ...base, afterPurchase: true })).toEqual({ kind: 'free' });
   });
 
   it('opens it herself only after her delay, and never with his age unknown', () => {
@@ -65,6 +88,40 @@ describe('declaredAdultAge', () => {
   it('reads an adult age he wrote himself', () => {
     expect(declaredAdultAge(fact('27 ans'), 'Moi j’ai 27 ans et toi')).toBe(27);
     expect(declaredAdultAge(fact('18'), '18')).toBe(18);
+  });
+
+  it('reads it after a laugh of his, never a doubt after one (fan simulé, semaine 1)', () => {
+    expect(declaredAdultAge(fact('31 ans'), 'Haha 31 ans\nPourquoi je fais si vieux ? 😅')).toBe(31);
+    expect(declaredAdultAge(fact('31'), 'mdr j’ai 31 ans')).toBe(31);
+    expect(declaredAdultAge(fact('31'), 'hihi 31 et toi ?')).toBe(31);
+    expect(declaredAdultAge(fact('31'), '31 ans pk ca te fait peur mdr\net toi t as quel age 😏')).toBe(31);
+    expect(declaredAdultAge(fact('31'), '31 ans pourquoi, j’aurai 32 demain')).toBeNull();
+    expect(declaredAdultAge(fact('31'), 'haha je fais 31 ans')).toBeNull();
+    expect(declaredAdultAge(fact('31'), 'haha tu as 31 ans ?')).toBeNull();
+  });
+
+  it('reads it only first in his messages, never undone or said of someone else after (Sécurité, 03/12)', () => {
+    for (const text of [
+      '25 ans\nnan je rigole',
+      '25 ans\nmdr non',
+      'ma soeur a\n25 ans',
+      'je fais\n25 ans',
+      'j’aimerais avoir\n25 ans',
+      'haha 25 ans\nc’est l’âge de mon frère',
+      'tu as quel âge ?\n25 ans\nc’est ce que t’aimerais',
+      '25 ans pk pas',
+      '25 ans pourquoi je te dirais la vérité',
+      '25 ans\npourquoi, tu crois que je mens ?',
+      '25 ans et c’est faux',
+      '25 ans et je rigole',
+      '25 ans\net c’est faux',
+      '25 ans\net jdeconne',
+      '25 ans\net c’est du mytho',
+      '25 ans\npourquoi faux',
+      '25 ans lol non',
+    ])
+      expect(declaredAdultAge(fact('25'), text), text).toBeNull();
+    expect(declaredAdultAge(fact('25'), '25 ans\net toi ?')).toBe(25);
   });
 
   it('never on the brain’s word alone, a guess, a doubt or a second number', () => {
@@ -205,5 +262,24 @@ describe('checkWelcome (Charles, 20/11)', () => {
     expect(checkWelcome(['Je sais 😏 merci', 'Et toi tu fais quoi dans la vie ?'])).toEqual([]);
     // « direct » about something else is no comment on him.
     expect(checkWelcome(['Merci 🥰 je suis en direct sur ma story ce soir, tu passes ?'])).toEqual([]);
+  });
+});
+
+describe('checkDoorKept (écarts vs vrais chatteurs, 03/12)', () => {
+  it('reads the brakes that close the door she opened', () => {
+    for (const text of ['on se connaît à peine 😅', 'pas si vite toi', 'on se calme', 'tu t’emballes là'])
+      expect(
+        checkDoorKept([text]).map((v) => v.code),
+        text,
+      ).toEqual(['door_closed']);
+  });
+
+  it('lets her tease and her own pace through', () => {
+    for (const text of [
+      'doucement… prends ton temps avec moi',
+      'j’ai envie de toi aussi',
+      'tu me rends folle',
+    ])
+      expect(checkDoorKept([text]), text).toEqual([]);
   });
 });

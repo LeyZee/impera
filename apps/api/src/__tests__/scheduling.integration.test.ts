@@ -497,6 +497,11 @@ describe('Équipe › Planning (/v1/scheduling, EQ-02)', () => {
     const handedTo = async () =>
       (await app.modules.scheduling.onShift(anna, new Date())).map((row) => row.memberId);
     expect(await onDuty()).toContain(underWay.id);
+    // Planned is not on post (recette MAN-02): its start, and no check-in yet.
+    const row = OnDutyListSchema.parse((await call('GET', '/scheduling/on-duty', owner)).json()).onDuty.find(
+      (one) => one.shiftId === underWay.id,
+    );
+    expect(row).toMatchObject({ startsAt: underWay.startsAt, checkedInAt: null });
     expect(await handedTo()).toContain(iris.id);
     // Anna taken off her list, as Membres › Modifier does it: Inès stays.
     await test.admin.db
@@ -874,19 +879,22 @@ describe('Équipe › Planning (/v1/scheduling, EQ-02)', () => {
   });
 
   it('places no shift before a member joins, nor a template that would start before', async () => {
+    // Her days are read from one instant: midnight passing in Paris during the test moves none of them.
+    const now = new Date();
+    const joinedOn = parisDay(10, now);
     const { member: zoe } = await addMember({
       email: 'zoe@example.test',
       displayName: 'Zoé',
       teamRole: 'chatter',
       creatorIds: [ines],
-      joinedOn: parisDay(10),
+      joinedOn,
     });
     // An account of her own: the other tests' shifts stay out of the way.
     const zoeAccount = newId(PlatformAccountIdSchema);
     await test.admin.db
       .insert(schema.platformAccounts)
       .values({ id: zoeAccount, creatorId: ines, platform: 'reveal', handle: 'ines-seconde' });
-    const at = (days: number) => parisInstant(parisDay(days), 10 * 60);
+    const at = (days: number) => parisInstant(parisDay(days, now), 10 * 60);
     const early = await call(
       'POST',
       '/scheduling/shifts',
@@ -896,7 +904,7 @@ describe('Équipe › Planning (/v1/scheduling, EQ-02)', () => {
     expect([early.statusCode, codeOf(early), detailsOf(early)]).toEqual([
       409,
       'member_not_joined_conflict',
-      { joinedOn: parisDay(10) },
+      { joinedOn },
     ]);
 
     const onTime = await call(

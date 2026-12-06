@@ -28,7 +28,13 @@ export function apiDashboard(patch: Partial<ApiDashboard> = {}): ApiDashboard {
       ],
     },
     liveRate: { rate: 64.5, target: 80, decided: 37, threeWeeksAgo: null },
-    reveal: { connected: true, lastReadAt: '2026-10-19T11:59:46Z', late: false, conversations: 12 },
+    reveal: {
+      connected: true,
+      lastReadAt: '2026-10-19T11:59:46Z',
+      late: false,
+      outage: null,
+      conversations: 12,
+    },
     voice: { ok: true, keyMissing: false, medianWriteMs: 3100, outagesLast7d: 0 },
     jobs: { dead: 0, stuck: [] },
     replies: { medianReplyMinutes: 1.7, fansWaitingOver10Min: 0, conversationsOpen: 9 },
@@ -50,9 +56,7 @@ export function apiDashboard(patch: Partial<ApiDashboard> = {}): ApiDashboard {
         custom_order: 0,
         sale_trouble: 0,
       },
-      telegramAlertsTonight: null,
     },
-    telegramCoverage: null,
     budget: { spentToday: 7.4, cap: 20, alertAt: 16, costPerEuroSold: null },
     todos: [
       {
@@ -60,7 +64,7 @@ export function apiDashboard(patch: Partial<ApiDashboard> = {}): ApiDashboard {
         tone: 'bad',
         kind: 'minor',
         title: 'Kévin',
-        why: 'L’agent ne lui écrit plus tant que tu n’as pas regardé la conversation.',
+        why: 'Lyah ne lui écrit plus tant que tu n’as pas regardé la conversation.',
         at: '2026-10-19T11:41:00Z',
         waitingMinutes: 19,
         conversationId: CONVERSATION,

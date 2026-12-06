@@ -127,12 +127,27 @@ export async function createPersistentCallLog(
   options: PersistentCallLogOptions,
 ): Promise<PersistentCallLog> {
   const now = options.now ?? (() => new Date());
+  // Appended, not written yet; or never written (the store refused it): still counted until the day ends.
   const pending = new Set<LlmCallRecord>();
+  // Written by this process, with the number of reloads started when the write ended: a reload started after that
+  // write sees it in the store, one started before may not, and keeps counting it here (grande recette 04/12: a reload
+  // in flight used to forget a call written meanwhile). Counted twice at worst, never missing.
+  let written: { readonly record: LlmCallRecord; readonly after: number }[] = [];
   let stored: readonly LlmCallRecord[] = [];
+  let started = 0;
+  let applied = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const refresh = async (): Promise<void> => {
-    stored = await store.listSince(startOfLocalDay(now(), options.timeZone));
+    const reload = ++started;
+    const dayStart = startOfLocalDay(now(), options.timeZone);
+    const rows = await store.listSince(dayStart);
+    // A reload that ends after a later one keeps the later one's read.
+    if (reload < applied) return;
+    applied = reload;
+    stored = rows;
+    written = written.filter((entry) => entry.after >= reload);
+    for (const record of pending) if (record.at < dayStart) pending.delete(record);
   };
   await refresh();
   if (options.refreshEveryMs !== undefined) {
@@ -148,14 +163,15 @@ export async function createPersistentCallLog(
       store
         .insert(record)
         .then(() => {
-          // Counted by the store from its next reload; kept until then so it is never missing in between.
-          stored = [...stored, record];
+          // Counted by the store from the next reload that starts now; kept here until then.
+          written.push({ record, after: started });
           pending.delete(record);
         })
-        // A lost row costs a line of history, never the call: the cap still counts it here.
+        // A lost row costs a line of history, never the call: the cap still counts it here, until the day ends.
         .catch(options.onError);
     },
-    since: (from) => [...stored, ...pending].filter((r) => r.at >= from),
+    since: (from) =>
+      [...stored, ...written.map((entry) => entry.record), ...pending].filter((r) => r.at >= from),
     refresh,
     stop() {
       clearInterval(timer);

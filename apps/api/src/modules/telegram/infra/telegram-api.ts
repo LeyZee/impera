@@ -1,7 +1,8 @@
 import type { TelegramMembership } from '@impera/contracts';
 import { z } from 'zod';
 
-import type { ChannelFailure, ChannelResult, ChannelUpdate, NotificationChannel } from '../domain/ports';
+import type { ChannelFailure, ChannelResult, ChannelUpdate, BotChannel } from '../domain/ports';
+import type { ChannelFile } from '../domain/week-ports';
 
 /**
  * The Telegram Bot API adapter (ADR 0020 §1, §5). The token sits in the URL (`/bot<token>/…`): nothing here logs
@@ -10,7 +11,7 @@ import type { ChannelFailure, ChannelResult, ChannelUpdate, NotificationChannel 
 
 export type PostLike = (
   url: string,
-  init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal },
+  init: { method: 'POST'; headers?: Record<string, string>; body: string | FormData; signal: AbortSignal },
 ) => Promise<{ readonly status: number; text(): Promise<string> }>;
 
 export interface TelegramApiOptions {
@@ -20,6 +21,21 @@ export interface TelegramApiOptions {
 }
 
 const CALL_TIMEOUT_MS = 10_000;
+/** A photo or a video of her channel, up to 50 MB, uploaded: more time than a text. */
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+/** A post with its visual, as a multipart upload: the file's bytes, never an address of our storage (ADR 0162 § 5). */
+function uploadOf(
+  telegramChatId: string,
+  message: { readonly kind: 'photo' | 'video'; readonly file: ChannelFile; readonly html: string },
+): FormData {
+  const form = new FormData();
+  form.set('chat_id', telegramChatId);
+  form.set(message.kind, new Blob([message.file.bytes], { type: message.file.mime }), message.file.filename);
+  form.set('caption', message.html);
+  form.set('parse_mode', 'HTML');
+  return form;
+}
 
 const ErrorSchema = z.object({
   ok: z.literal(false),
@@ -63,13 +79,9 @@ const UpdateSchema = z.object({
       chat: ChatSchema,
       migrate_to_chat_id: z.number().int().optional(),
       new_chat_title: z.string().optional(),
-      text: z.string().max(4096).optional(),
     })
     .optional(),
 });
-
-/** `/start <code>` (or `/start@bot <code>`), the deep link's form: the code alone is kept, never the rest of a text. */
-const START = /^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{1,64})\s*$/u;
 
 type Call = { ok: true; result: unknown } | { ok: false; failure: ChannelFailure; description: string };
 
@@ -165,15 +177,6 @@ function toUpdate(raw: unknown): ChannelUpdate | null {
       title: message.new_chat_title,
     };
   }
-  const start = message?.chat.type === 'private' ? START.exec(message.text ?? '') : null;
-  if (message !== undefined && start?.[1] !== undefined) {
-    return {
-      kind: 'start',
-      updateId: update.update_id,
-      telegramChatId: String(message.chat.id),
-      code: start[1],
-    };
-  }
   return { kind: 'other', updateId: update.update_id };
 }
 
@@ -183,22 +186,24 @@ function updateIdOf(raw: unknown): number | null {
   return parsed.success ? parsed.data.update_id : null;
 }
 
-export function createTelegramApi(options: TelegramApiOptions): NotificationChannel {
+export function createTelegramApi(options: TelegramApiOptions): BotChannel {
   const baseUrl = options.baseUrl ?? 'https://api.telegram.org';
 
   async function call(
     token: string,
     method: string,
-    body: object,
+    body: object | FormData,
     timeoutMs = CALL_TIMEOUT_MS,
   ): Promise<Call> {
     let status: number;
     let text: string;
     try {
+      // A file goes as an upload (multipart, its boundary set by fetch); everything else as JSON.
       const response = await options.fetch(`${baseUrl}/bot${token}/${method}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
+        ...(body instanceof FormData
+          ? { body }
+          : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(timeoutMs),
       });
       status = response.status;
@@ -280,20 +285,34 @@ export function createTelegramApi(options: TelegramApiOptions): NotificationChan
         ? { ok: true, value: { messageId: sent.data.message_id } }
         : fail({ kind: 'unreachable' });
     },
-    async edit(token, telegramChatId, messageId, text) {
-      const result = await call(token, 'editMessageText', {
-        chat_id: telegramChatId,
-        message_id: messageId,
-        text,
-        parse_mode: 'HTML',
-        link_preview_options: linkPreview,
-      });
-      if (result.ok) return { ok: true, value: null };
-      // A replayed edit: the message already reads the same.
-      if (result.failure.kind === 'bad_request' && result.description.includes('message is not modified')) {
-        return { ok: true, value: null };
-      }
-      return fail(result.failure);
+    async publish(token, telegramChatId, message) {
+      // A post of her channel (ADR 0162): no link preview under a text, the caption in Telegram's HTML.
+      const result =
+        message.kind === 'text'
+          ? await call(token, 'sendMessage', {
+              chat_id: telegramChatId,
+              text: message.html,
+              parse_mode: 'HTML',
+              link_preview_options: linkPreview,
+            })
+          : message.kind === 'poll'
+            ? await call(token, 'sendPoll', {
+                chat_id: telegramChatId,
+                question: message.question,
+                options: message.options.map((text) => ({ text })),
+                is_anonymous: true,
+              })
+            : await call(
+                token,
+                message.kind === 'photo' ? 'sendPhoto' : 'sendVideo',
+                uploadOf(telegramChatId, message),
+                UPLOAD_TIMEOUT_MS,
+              );
+      if (!result.ok) return fail(result.failure);
+      const sent = SentSchema.safeParse(result.result);
+      return sent.success
+        ? { ok: true, value: { messageId: sent.data.message_id } }
+        : fail({ kind: 'unreachable' });
     },
   };
 }

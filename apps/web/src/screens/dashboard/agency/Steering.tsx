@@ -8,7 +8,7 @@ import {
 } from '@impera/contracts';
 import { niceTicks } from '@impera/design-system';
 import { useNavigate } from '@tanstack/react-router';
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import { FunnelPanel, type FunnelLabel } from '../Funnel';
 import { CountUp, Section, type FloatingTip } from '../parts';
@@ -16,7 +16,7 @@ import { CountUp, Section, type FloatingTip } from '../parts';
 import { Comparable, Ring } from './AgencyInsights';
 import { NotYours, useAgencySteering } from './api';
 import { TOO_FEW_TO_CONCLUDE } from './period';
-import { euros, exactEuros, shareOf, shortDay, shortEuros, type Slice } from './view';
+import { euros, exactEuros, frNumber, shareOf, shortDay, shortEuros, type Slice } from './view';
 import './steering.css';
 
 import { Columns, Donut, Meter } from '@/shell/figures/figures';
@@ -31,7 +31,7 @@ import { Failure } from '@/shell/states';
 /** Whole euros on the cards: the cents are in the bars' tips. */
 const wholeEuros = (cents: number): string => euros(Math.round(cents / 100) * 100);
 const formatEuros = wholeEuros;
-const formatCount = (value: number): string => Math.round(value).toLocaleString('fr-FR');
+const formatCount = (value: number): string => frNumber(Math.round(value));
 
 /** « Ça casse ici » needs enough fans in both windows to mean something (ADR 0092 § 5). */
 const FUNNEL_MIN_FIRST = 30;
@@ -42,8 +42,10 @@ const FUNNEL_MIN_FIRST = 30;
  */
 function DayGauge({ daily }: { daily: SteeringDaily }): JSX.Element {
   const target = daily.targetMinor ?? Math.max(daily.averageMinor, daily.todayMinor, 1);
-  const done = Math.min(target, Math.max(0, daily.todayMinor));
-  const projected = Math.min(target, Math.max(done, daily.projectedMinor ?? done));
+  // Without an objective the ring stays an empty track: a full ring reads « objectif atteint » (audit 27/11).
+  const done = daily.targetMinor === null ? 0 : Math.min(target, Math.max(0, daily.todayMinor));
+  const projected =
+    daily.targetMinor === null ? 0 : Math.min(target, Math.max(done, daily.projectedMinor ?? done));
   const onTrack =
     daily.targetMinor !== null && (daily.projectedMinor ?? daily.todayMinor) >= daily.targetMinor;
   const colour =
@@ -87,7 +89,7 @@ function dayVerdict(daily: SteeringDaily): {
   if (daily.targetMinor === null)
     return {
       tag: null,
-      text: 'Pose l’objectif du mois (période « Mois ») : celui du jour en découle.',
+      text: 'Pas encore d’objectif ce mois-ci. Fixe-le dans « Objectifs du mois », plus bas sur cette page : celui du jour en découle.',
       tone: 'neutral',
     };
   if (daily.todayMinor >= daily.targetMinor)
@@ -279,7 +281,7 @@ function trafficSteps(traffic: SteeringTraffic): {
   };
 }
 
-function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: FloatingTip }): JSX.Element {
+export function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: FloatingTip }): JSX.Element {
   const { labels, counts, before, colours } = trafficSteps(traffic);
   if (counts.every((count) => count === 0))
     return <p className="nv-plate ins-empty">Aucun abonné ni acheteur lu sur les 30 derniers jours.</p>;
@@ -290,20 +292,23 @@ function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: Floating
     before.every((n) => n >= 0);
   const top = counts[0] ?? 0;
   const bought = traffic.firstPurchase;
-  // The answer first (Charles, 21/11: read at a glance): how many of the traffic end up paying.
-  const rate = top > 0 ? (bought / top) * 100 : null;
+  // The answer first (Charles, 21/11: read at a glance): how many of the traffic end up paying. Only when the
+  // buyers fit inside the traffic: more first buyers than new subscribers read means older subscribers bought too
+  // (or Reveal is read since a few days), and a share above 100 % would be a lie.
+  const nested = counts.every((count, i) => i === 0 || count <= (counts[i - 1] ?? 0));
+  const rate = top > 0 && bought <= top ? (bought / top) * 100 : null;
   return (
     <div className="nv-plate stg-traffic">
       <p className="stg-hero">
         <b className="stg-hero__figure">
           {rate === null
             ? String(bought)
-            : `${rate.toLocaleString('fr-FR', { maximumFractionDigits: rate < 10 ? 1 : 0 })} %`}
+            : `${frNumber(rate, { maximumFractionDigits: rate < 10 ? 1 : 0 })} %`}
         </b>
         <span className="stg-hero__words">
           {rate === null
             ? `fan${bought > 1 ? 's' : ''} ${bought > 1 ? 'ont' : 'a'} acheté pour la première fois`
-            : `des nouveaux abonnés achètent : ${String(bought)} sur ${top.toLocaleString('fr-FR')}`}
+            : `des nouveaux abonnés achètent : ${String(bought)} sur ${frNumber(top)}`}
         </span>
       </p>
       <FunnelPanel
@@ -315,7 +320,12 @@ function TrafficCard({ traffic, tip }: { traffic: SteeringTraffic; tip: Floating
         breakNote="La plus forte baisse face aux 30 jours d’avant : c’est ici qu’il faut agir."
         tip={tip}
       />
-      <p className="stg-traffic__scale">Largeurs resserrées pour garder les petites étapes lisibles.</p>
+      {nested ? null : (
+        <p className="ins-note" role="note">
+          Une étape compte plus de fans que celle d’avant : ce ne sont pas les mêmes fans (des abonnés plus
+          anciens achètent aussi, ou Reveal n’est lu que depuis peu). Pas de taux entre ces deux étapes.
+        </p>
+      )}
       {traffic.wrote === null ? (
         <p className="ins-note" role="note">
           L’étape « Ont écrit » apparaîtra quand Impera lira les conversations (session Reveal capturée).
@@ -350,7 +360,7 @@ function spreadHero(dependency: SteeringDependency): { readonly figure: string; 
   return { figure: `${String(five)} %`, words: 'du chiffre vient de cinq fans : bien réparti.' };
 }
 
-function DependencyCard({
+export function DependencyCard({
   steering,
   opensTracking,
   tip,
@@ -475,29 +485,35 @@ export function SteeringPanel({
   opensTracking,
   tip,
   index = 1,
+  afterDay,
 }: {
   creatorId: string | null;
   /** The account opens Suivi: a lapsed payer's line leads to his conversation. */
   opensTracking: boolean;
   tip: FloatingTip;
   index?: number;
+  /** What stands right under « Objectif du jour », before the other cards: the owner's unanswered questions (INS-05). */
+  afterDay?: ReactNode;
 }): JSX.Element | null {
   const query = useAgencySteering(creatorId);
   if (query.error instanceof NotYours) return null;
   if (query.data === undefined) {
     return (
-      <Section title="Objectif du jour" sub="le chiffre d’affaires d’aujourd’hui" index={index}>
-        {query.isError ? (
-          <Failure onRetry={() => void query.refetch()} />
-        ) : (
-          <div
-            className="db-loading nv-plate stg-loading"
-            role="status"
-            aria-busy="true"
-            aria-label="Chargement"
-          />
-        )}
-      </Section>
+      <>
+        <Section title="Objectif du jour" sub="le chiffre d’affaires d’aujourd’hui" index={index}>
+          {query.isError ? (
+            <Failure onRetry={() => void query.refetch()} />
+          ) : (
+            <div
+              className="db-loading nv-plate stg-loading"
+              role="status"
+              aria-busy="true"
+              aria-label="Chargement"
+            />
+          )}
+        </Section>
+        {afterDay}
+      </>
     );
   }
   const steering = query.data;
@@ -511,6 +527,7 @@ export function SteeringPanel({
       >
         <DayCard daily={steering.daily} tip={tip} />
       </Section>
+      {afterDay}
       <Section
         title="Du trafic à l’argent"
         sub="les 30 derniers jours, comparés aux 30 d’avant"

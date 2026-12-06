@@ -10,7 +10,10 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import {
+  AGE_IN_DOUBT_TEXT,
   decisionError,
+  retriedLine,
+  scriptStepLine,
   draftsOf,
   endsRun,
   isOutdated,
@@ -69,7 +72,7 @@ describe('threadOf', () => {
       ],
     });
     expect(items.flatMap((i) => (i.kind === 'note' ? [i.text] : []))).toEqual([
-      'L’agent passe la main (Pas de persona active pour cette créatrice)',
+      'Lyah passe la main (Pas de persona active pour cette créatrice)',
     ]);
   });
 
@@ -125,7 +128,7 @@ describe('threadOf', () => {
     expect(items.map((i) => (i.kind === 'note' ? `note: ${i.text}` : `${i.from}: ${i.text}`))).toEqual([
       'fan: Message 1',
       'note: Brouillon refusé : Trop froid',
-      'note: L’agent passe la main (Détresse) : Il parle de tout arrêter',
+      'note: Lyah passe la main (Détresse) : Il parle de tout arrêter',
       'creator: Je suis là',
     ]);
     expect(items[0]).toMatchObject({ ppv: { price: '15 €', isPaid: true } });
@@ -157,8 +160,8 @@ describe('threadOf', () => {
     });
     expect(items.map((i) => (i.kind === 'note' ? `note: ${i.text}` : `${i.from}: ${i.text}`))).toEqual([
       'fan: Message 1',
-      'note: Alerte personnalisée (mot « anniversaire ») : l’agent continue',
-      'note: Alerte « Demande de service » : l’agent continue',
+      'note: Alerte personnalisée (mot « anniversaire ») : Lyah continue',
+      'note: Alerte « Demande de service » : Lyah continue',
     ]);
   });
 
@@ -167,8 +170,22 @@ describe('threadOf', () => {
       event(5, 9, { type: 'handoff_requested', payload: { conversationId: CONVERSATION, cause: 'meeting' } }),
       event(1, 1, { type: 'handoff_requested', payload: { conversationId: CONVERSATION, cause: 'minor' } }),
     ];
-    expect(whyHuman({ events })).toBe('L’agent passe la main (Demande de rencontre)');
+    expect(whyHuman({ events })).toBe('Lyah passe la main (Demande de rencontre)');
     expect(whyHuman({ events: [] })).toBeNull();
+  });
+
+  it('names the watched word that made the agent step back (IA-05)', () => {
+    const events = [
+      event(1, 1, {
+        type: 'handoff_requested',
+        payload: {
+          conversationId: CONVERSATION,
+          cause: 'keyword',
+          trigger: { alert: { kind: 'system', code: 'keyword' }, matchedBy: 'keyword', keyword: 'bot' },
+        },
+      }),
+    ];
+    expect(whyHuman({ events })).toBe('Lyah passe la main (Mot surveillé : « bot »)');
   });
 
   // Recette 05/11, PRO-26: giving back a grave handoff asks for a confirmation.
@@ -300,7 +317,29 @@ describe('draftsOf', () => {
   });
 });
 
+describe('retriedLine (IA-08)', () => {
+  it('names the guards of the answer set aside, each once, and says nothing without one', () => {
+    expect(retriedLine([])).toBeNull();
+    expect(retriedLine(['ai_disclosure'])).toBe('1 réponse écartée : un aveu d’IA');
+    expect(retriedLine(['ai_disclosure', 'contact_info', 'ai_disclosure'])).toBe(
+      '1 réponse écartée : un aveu d’IA, des coordonnées',
+    );
+  });
+});
+
 describe('decisionError', () => {
+  it('says nobody writes to a fan whose age is in doubt, never to answer him in Reveal (ADR 0178 § 2)', () => {
+    const said = decisionError(409, apiError('age_in_doubt_conflict', {}));
+    expect(said).toContain('personne ne lui écrit');
+    expect(said).toContain('propriétaire ou un manager');
+    expect(said).not.toMatch(/réponds|rends la main/u);
+  });
+
+  it('tells a chatter to ask for the lift, a gesture he has, never to confirm an age (recette 04/12, L03-13)', () => {
+    expect(AGE_IN_DOUBT_TEXT).toContain('un chatteur peut demander la levée');
+    expect(AGE_IN_DOUBT_TEXT).not.toContain('Confirmer son âge');
+  });
+
   it('says a creator without an active persona sends nothing, and where to activate one (recette G4)', () => {
     expect(decisionError(422, apiError('script_step_cut_unprocessable', { cut: 'sales_frozen' }))).toContain(
       'étape payante',
@@ -392,6 +431,9 @@ describe('todoLabel', () => {
     expect(todoLabel(todo('send_failed'))).toBe('Envoi échoué');
     expect(todoLabel(todo('awaiting_approval'))).toBe('Brouillon à valider');
     expect(todoLabel(todo('unanswered'))).toBe('Sans réponse');
+    // An AI outage, then over (IA-07).
+    expect(todoLabel(todo('llm_unavailable'))).toBe('Lyah indisponible');
+    expect(todoLabel({ ...todo('llm_unavailable'), voiceBack: true })).toBe('Lyah de retour');
   });
 });
 
@@ -431,8 +473,8 @@ describe('the times and notes of the thread (CHAT-24)', () => {
       ],
     });
     expect(items.flatMap((i) => (i.kind === 'note' ? [[i.text, i.strong]] : []))).toEqual([
-      ['L’agent passe la main (Mot surveillé)', true],
-      ['La main revient à l’agent', false],
+      ['Lyah passe la main (Mot surveillé)', true],
+      ['La main revient à Lyah', false],
     ]);
   });
 
@@ -444,6 +486,38 @@ describe('the times and notes of the thread (CHAT-24)', () => {
       'L’arrêt d’urgence est actif\u00a0: rien ne part pour l’instant. Préviens ton responsable si ça dure.',
     );
     expect(stoppedText(false)).toContain('Dashboard');
+  });
+});
+
+describe('what leaves with a draft of her script (REV-03)', () => {
+  it('says the script, the step, its media and its price under the bubbles', () => {
+    expect(
+      scriptStepLine({
+        scriptName: 'Café inventé',
+        stepIndex: 1,
+        stepName: null,
+        priceMinor: 900,
+        currency: 'EUR',
+        hasMedia: true,
+      }),
+    ).toBe('Part avec : étape 2 de « Café inventé » · un média · 9\u00a0€');
+    expect(
+      scriptStepLine({
+        scriptName: null,
+        stepIndex: 0,
+        stepName: 'Teaser',
+        priceMinor: 0,
+        currency: 'EUR',
+        hasMedia: false,
+      }),
+    ).toBe('Part avec : étape 1 de son script (Teaser) · offerte');
+  });
+
+  it('says nothing for words only, nor while the server does not say it', () => {
+    expect(scriptStepLine(null)).toBeNull();
+    expect(scriptStepLine(undefined)).toBeNull();
+    const words = { id: DRAFT, status: 'pending', bubbles: ['Coucou'], finalBubbles: null };
+    expect(DraftViewSchema.parse({ ...words, createdAt: '2026-10-19T12:01:00Z' }).scriptStep).toBeUndefined();
   });
 });
 

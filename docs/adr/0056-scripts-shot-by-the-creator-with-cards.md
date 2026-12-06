@@ -1,5 +1,13 @@
 # 0056. Scripts : l'agence écrit ses structures, la créatrice tourne carton par carton, Nirvana range dans l'ordre et téléverse
 
+<!-- bandeau-rangement-2026-11-27 -->
+> **Changée en partie depuis.** Le texte ci-dessous est d’origine et reste valable, sauf pour les passages qu’une décision plus récente remplace. Ce qu’elle dit remplacer, avec ses propres mots :
+>
+> - [0064 · Cartons de script : la couleur du script et le dessin de l'ancien outil](0064-script-cards-in-the-script-colour.md) : Remplace : dans l'ADR 0056 § 3, la phrase « La palette vient des jetons du design system, pas d'une couleur libre ; la typographie est celle de Nirvana. »
+>
+> Toutes les décisions du même sujet : [`docs/regles/vente-et-scripts.md`](../regles/vente-et-scripts.md).
+<!-- /bandeau-rangement-2026-11-27 -->
+
 Statut : accepted (Charles, 03/11/2026, 10 h 14, « ok 0055 », « ok 0056 », « ok 0057 » et « ok 0058 » ; phrases des relectures Bilan, Extension et Agent acceptées à 10 h 25 (« fais ce que tu me recommanderais ») ; demande et décisions de Charles du 03/11/2026, 9 h 42, 9 h 47, 9 h 53 et 9 h 58, fil « Repenser le workflow médias et scripts de la modèle » ; « go » le 03/11 à 9 h 58)
 Date : 2026-11-03
 Remplace : dans l'ADR 0030 § 2, les mots « Nirvana ne téléverse rien vers une plateforme et n'a pas de dossier à lui », et dans l'ADR 0030 § 4, la règle « Fichiers : on garde le minimum », **pour les seuls scripts déposés par la créatrice** ; dans la fiche P6-01, la phrase qui fait de Reveal le seul lieu où l'on crée un script. L'ADR 0030 reste vraie pour tout le reste, et Reveal fait toujours foi pour ce qui a été envoyé à un fan (ADR 0018 § 5, ADR 0030 § 5).
@@ -10,13 +18,13 @@ Précise : l'ADR 0055 (catégorie `script`), l'ADR 0030 § 3 (descriptions), la 
 Les scripts natifs de Reveal sont le moteur de la vente : l'agent pioche un script jamais envoyé à ce fan et le déroule en mettant de la vie entre les étapes (méthode de chatting § 2.3). Ils ne sont pas encore écrits. Charles veut (03/11) :
 
 - que la créatrice dépose un script **environ toutes les deux semaines** ;
-- reprendre le système de **cartons** d'OnlyScript, son ancien outil, « de façon améliorée, moderne, plus jolie, plus intuitive » : des cartons qui disent à chaque étape quel média tourner ; un système qui lui demande le carton puis chaque média de l'étape ; des fichiers renommés « pour que tout soit dans le bon ordre » dans les dossiers, pour l'IA, les chatteurs et le téléversement dans Reveal ;
+- reprendre le système de **cartons** de son ancien outil, « de façon améliorée, moderne, plus jolie, plus intuitive » : des cartons qui disent à chaque étape quel média tourner ; un système qui lui demande le carton puis chaque média de l'étape ; des fichiers renommés « pour que tout soit dans le bon ordre » dans les dossiers, pour l'IA, les chatteurs et le téléversement dans Reveal ;
 - reprendre **la création et l'organisation des cartons**, modifiables selon les besoins de l'agence et des scripts : le rendu lui plaisait, le parcours était trop compliqué ;
 - des **structures types** qu'il crée, modifie, et qu'il demande à la créatrice dans sa to-do ;
 - la cadence réglée **par l'agence**, pas par la créatrice : « c'est vraiment le moteur principal de la vente » ; un script tous les 14 jours par défaut ;
-- reprendre d'OnlyScript la description des médias et la génération des textes de vente, repensées avec la méthode.
+- reprendre de l'ancien outil la description des médias et la génération des textes de vente, repensées avec la méthode.
 
-Lu dans le dépôt `LeyZee/onlyscript` (concepts seulement, jamais le code, `docs/reference/legacy-projects.md`) : une structure y est une liste d'étapes, de ponts et de messages ; chaque étape déclare des emplacements typés (photo, vidéo avec une durée par emplacement, vocal) et jusqu'à trois variantes ; les cartons sont des images 1080 × 1080 rendues par le serveur et insérées devant les médias de leur étape ; un bot Telegram demandait les médias étape par étape ; des règles testées (`STRUCTURE_INVARIANTS.md`) garantissaient l'identité des étapes et figeaient la structure au début d'un dépôt.
+Lu dans le dépôt de l'ancien outil (concepts seulement, jamais le code, `docs/reference/legacy-projects.md`) : une structure y est une liste d'étapes, de ponts et de messages ; chaque étape déclare des emplacements typés (photo, vidéo avec une durée par emplacement, vocal) et jusqu'à trois variantes ; les cartons sont des images 1080 × 1080 rendues par le serveur et insérées devant les médias de leur étape ; un bot Telegram demandait les médias étape par étape ; des règles testées (`STRUCTURE_INVARIANTS.md`) garantissaient l'identité des étapes et figeaient la structure au début d'un dépôt.
 
 ## Décision
 
@@ -25,8 +33,8 @@ Lu dans le dépôt `LeyZee/onlyscript` (concepts seulement, jamais le code, `doc
 - Une **structure** (`script_structure`) appartient à l'agence ; elle peut être réservée à une créatrice. Elle a un nom, un moment (Jour, Nuit, ou les deux) et une liste ordonnée de **segments** de deux sortes seulement :
   - **étape** (`stage`) : un nom court, ce qu'elle vend en une phrase (l'intention), ses **emplacements** (`media_slot` : photo, vidéo avec durée minimale et maximale, vocal), et jusqu'à trois **variantes** (A, B, C) qui partagent la même étape ;
   - **pont** (`bridge`) : un teaser entre deux étapes, qui pointe vers elles.
-  Les textes qu'OnlyScript portait par des segments « message » sont rattachés à leur étape (§ 6).
-- Les règles d'OnlyScript sont reprises et testées dans le domaine :
+  Les textes que l'ancien outil portait par des segments « message » sont rattachés à leur étape (§ 6).
+- Les règles de l'ancien outil sont reprises et testées dans le domaine :
   1. la clé d'une étape ne change jamais ; renommer change son nom, pas sa clé ;
   2. le numéro affiché se recalcule à chaque enregistrement d'après la position ; les variantes d'une étape partagent son numéro ;
   3. un pont désigne ses deux étapes par leur clé, et une référence à une étape absente est refusée ;
@@ -103,8 +111,8 @@ Négatives, à surveiller :
 
 ## Alternatives rejetées
 
-- **Le bot Telegram d'OnlyScript pour le dépôt** : la PWA fait la même chose avec des cadres visibles et la reprise automatique, sans commandes à taper.
+- **Le bot Telegram de l'ancien outil pour le dépôt** : la PWA fait la même chose avec des cadres visibles et la reprise automatique, sans commandes à taper.
 - **Garder les segments « message »** : une notion de plus pour un texte qui appartient à une étape.
-- **Trois textes figés par étape, à coller** (OnlyScript) : l'agent déroule et met de la vie entre les étapes ; il lui faut l'offre et des idées, pas un texte figé.
-- **Une couleur de carton libre** : c'était l'un des défauts relevés par les audits d'OnlyScript ; la palette du design system suffit.
+- **Trois textes figés par étape, à coller** (l'ancien outil) : l'agent déroule et met de la vie entre les étapes ; il lui faut l'offre et des idées, pas un texte figé.
+- **Une couleur de carton libre** : c'était l'un des défauts relevés par les audits de l'ancien outil ; la palette du design system suffit.
 - **Une cadence réglée par la créatrice** : rejetée par Charles, c'est l'agence qui en a besoin pour vendre.

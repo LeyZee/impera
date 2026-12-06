@@ -1,5 +1,6 @@
 import type {
   ConnectorCapabilities,
+  ConversationSeniority,
   ConversationSnapshot,
   CreatorNote,
   CreatorProfile,
@@ -54,6 +55,7 @@ import {
   profileOf,
   scriptsOf,
   sentStepsOf,
+  seniorityOf,
   snapshotOf,
   transactionOf,
   vaultMediaOf,
@@ -277,6 +279,10 @@ export class RevealApiConnector implements PlatformConnector {
     const snapshots: ConversationSnapshot[] = [];
     await this.conversationPages((item) => {
       const snapshot = snapshotOf(item);
+      // A conversation with no message yet (a new subscriber, `lastMessageAt: null`) has nothing to read, wherever
+      // Reveal sorts it: passed over, never taken for the end of what moved (grande recette 04/12, where one at the top
+      // ended the read and the poll still moved on).
+      if (snapshot.lastMessageAt === null && opts.since !== undefined) return true;
       if (!isAfter(snapshot.lastMessageAt, opts.since)) return false;
       snapshots.push(snapshot);
       return opts.limit === undefined || snapshots.length < opts.limit;
@@ -515,6 +521,20 @@ export class RevealApiConnector implements PlatformConnector {
     return profileOf(
       item,
       await client.get('conversations.stats', REVEAL_ENDPOINTS['conversations.stats'].shape, conversationId),
+    );
+  }
+
+  /**
+   * `GET /conversations/:id/stats` alone (« fan repris », 03/12/2026): one call per fan, at his first read, then kept by
+   * the caller; never `conversations.get` as well.
+   */
+  async getConversationSeniority(conversationRef: ExternalRef): Promise<ConversationSeniority> {
+    return seniorityOf(
+      await this.session().get(
+        'conversations.stats',
+        REVEAL_ENDPOINTS['conversations.stats'].shape,
+        conversationRef.id,
+      ),
     );
   }
 

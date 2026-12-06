@@ -160,7 +160,7 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
     expect(first?.textContent).toContain('Théo · Nora Vidal');
     expect(first?.textContent).toContain('il y a 5 min');
     expect(second?.textContent).toContain('Vidéo perso');
-    expect(second?.textContent).toContain('Agent en pause');
+    expect(second?.textContent).toContain('Lyah en pause');
     expect(second?.textContent).toContain('Le fan a écrit « vidéo perso »');
     expect(second?.textContent).toContain('Basile · Léa');
     // Seen: said so, without a button.
@@ -320,7 +320,8 @@ describe('Suivi › Historique des alertes (P4-01)', () => {
   it('says when nothing rang yet, and when the server does not answer', async () => {
     serve((call) => (call.path === '/v1/alerts/triggers' ? page([]) : undefined));
     renderPage();
-    expect(await screen.findByText(/Aucune alerte n’a encore sonné/)).toBeTruthy();
+    // Réglages is the owner's: a manager or an operator is not sent there (MAN-02).
+    expect(await screen.findByText('Aucune alerte n’a encore sonné.')).toBeTruthy();
     cleanup();
 
     serve(() => ({ status: 500 }));

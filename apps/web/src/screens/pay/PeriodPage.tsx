@@ -8,11 +8,12 @@ import {
   type PayrollPeriod,
 } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
 
 import { CloseDialog } from './CloseDialog';
 import { HeldSalesPanel } from './HeldSalesPanel';
 import { PayNav } from './PayNav';
+import { SaleClaimsPanel } from './SaleClaimsPanel';
 import { SalesToGivePanel } from './SalesToGivePanel';
 import { StatementDialog } from './StatementDialog';
 import {
@@ -38,6 +39,13 @@ import {
   Swatch,
   Unreachable,
 } from './parts';
+import {
+  answeredValidation,
+  cutText,
+  cutValidations,
+  endValidations,
+  queueValidations,
+} from './validation-queue';
 
 import {
   useLatestPayPeriod,
@@ -98,6 +106,7 @@ import { addDays, dayOf, longDay } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
 import '@/screens/team/team.css';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
+import { FirstPayoutCard, useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 import { Dialog } from '@/shell/Dialog';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 
@@ -132,6 +141,20 @@ interface Stopped {
 }
 
 /** What a period's statements are: a refusal said about them holds until one of them changes. */
+/** Where « Voir les ventes de ce shift » scrolls to. */
+const GIVE_ANCHOR = 'py-give';
+
+/** After a batch, the period read once more so late: another validator's last validations land without a reload. */
+const SETTLE_READ_MS = 4_000;
+
+/** Statements another validator validated while this batch left (recette L08-E08): said once, never a refusal. */
+const alreadyText = (count: number): string =>
+  count === 0
+    ? ''
+    : count === 1
+      ? '1 relevé était déjà validé par un autre valideur.'
+      : `${String(count)} relevés étaient déjà validés par un autre valideur.`;
+
 const stateOf = (period: PayrollPeriod): string =>
   `${period.closing?.closedAt ?? ''}|${period.statements.map((one) => `${one.id}:${String(one.revision)}:${one.status}`).join(',')}`;
 
@@ -155,6 +178,8 @@ function PeriodView({
   const read = usePayPeriod(period);
   const before = usePayPeriod(period === null ? null : previousPeriod(period));
   const names = usePayNames(period, true);
+  // Every gap before the first transfer, on top of Paie (recette PARC-01): the owner's alone.
+  const firstPayout = useFirstPayoutGaps(owner);
   const data = read.data?.period === period ? read.data : undefined;
   const previous =
     before.data?.period === (period === null ? null : previousPeriod(period)) ? before.data : undefined;
@@ -163,15 +188,42 @@ function PeriodView({
   const confirm = useConfirmAgain();
   const refresh = useRefreshPayroll();
   const latest = useLatestPayPeriod();
-  const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
+  // What is ticked: everything for the owner, nothing for a manager (recette MAN-11: the first statement validated
+  // closes the fortnight for the whole team, a gesture never prepared for him); `flipped` are the ones changed since.
+  const [choice, setChoice] = useState<{
+    readonly byDefault: boolean;
+    readonly flipped: ReadonlySet<string>;
+  }>(() => ({ byDefault: owner, flipped: new Set() }));
+  const isChecked = (id: string): boolean => choice.byDefault !== choice.flipped.has(id);
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const [refusals, setRefusals] = useState<ReadonlyMap<string, PayRefusal>>(new Map());
   const [stopped, setStopped] = useState<Stopped | null>(null);
   const [closing, setClosing] = useState<readonly CommissionStatement[] | null>(null);
   const [opened, setOpened] = useState<{ readonly id: string; readonly paying: boolean } | null>(null);
+  // « Voir les ventes de ce shift » opens « Donner une vente » again on that day (ADR 0101 § 19).
+  const [giveFrom, setGiveFrom] = useState<{ readonly day: string; readonly opened: number } | null>(null);
   // The statement asked from a member's record: opened once the period is read, or said missing (EQ-11).
   const [asked, setAsked] = useState(member);
   const [absent, setAbsent] = useState<string | null>(null);
+  // A batch of validations the page was left during, said once the period is read again (recette COUV-13).
+  const [cut, setCut] = useState<number | null>(null);
+  const [cutRead, setCutRead] = useState(false);
+  if (!cutRead && data !== undefined) {
+    setCutRead(true);
+    setCut(cutValidations(data.period, data.statements));
+  }
+  // The validations leave one by one: leaving the page while they do asks first.
+  const underWay = sending.size > 0;
+  useEffect(() => {
+    if (!underWay) return;
+    const warn = (event: BeforeUnloadEvent): void => {
+      event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+    };
+  }, [underWay]);
   if (asked !== null && data !== undefined) {
     const theirs = data.statements.find((one) => one.memberId === asked);
     setAsked(null);
@@ -189,7 +241,7 @@ function PeriodView({
   const computing = data?.blocked ?? null;
   const blocked = computing !== null || block !== null || stop !== null;
   const pickable = data === undefined || blocked ? [] : validatable({ ended: data.ended, statements: rows });
-  const chosen = pickable.filter((one) => !unchecked.has(one.id) && !sending.has(one.id));
+  const chosen = pickable.filter((one) => isChecked(one.id) && !sending.has(one.id));
   const reread = rows.find((one) => {
     const refusal = refusals.get(one.id);
     return refusal?.kind === 'refused' && refusal.code === 'commission_statement_changed_conflict';
@@ -199,17 +251,26 @@ function PeriodView({
     ...(statement === undefined ? {} : { statement }),
   });
 
-  /** Validates `batch` one by one, in order: each refusal stays on its row, one of the period's stops the rest. */
-  const run = async (batch: readonly CommissionStatement[]) => {
+  /**
+   * Validates `batch` one by one, in order: each refusal stays on its row, one of the period's stops the rest. When
+   * the page goes away, all at once instead: a closed tab sends only what left before it closed (recette 27/11, C4).
+   */
+  const run = async (batch: readonly CommissionStatement[], leaving = false) => {
     const ids: ReadonlySet<string> = new Set(batch.map((one) => one.id));
     setRefusals((was) => new Map([...was].filter(([id]) => !ids.has(id))));
     let done = 0;
+    // Validated by another validator meanwhile (recette L08-E08): said, never counted as a refusal.
+    let already = 0;
     const refused: [CommissionStatement, PayRefusal][] = [];
     let halted: PayRefusal | null = null;
     // What the password and the code must be given again for (EQ-15): the rest of the batch, from the first refused.
     let unconfirmed: readonly CommissionStatement[] = [];
+    if (data !== undefined) queueValidations(data.period, [...ids]);
+    setCut(null);
+    const sentNow = leaving ? batch.map((one) => validateStatement(one.id, one.revision)) : null;
     for (const [index, one] of batch.entries()) {
-      const outcome = await validateStatement(one.id, one.revision);
+      const outcome = await (sentNow?.[index] ?? validateStatement(one.id, one.revision));
+      if (outcome.kind === 'ok' || outcome.kind === 'refused') answeredValidation(one.id);
       if (outcome.kind === 'ok') {
         done += 1;
         continue;
@@ -219,14 +280,23 @@ function PeriodView({
         break;
       }
       // Already validated by someone else: validating twice does nothing more, the period reads again.
-      if (outcome.kind === 'refused' && outcome.code === 'commission_statement_status_conflict') continue;
+      if (outcome.kind === 'refused' && outcome.code === 'commission_statement_status_conflict') {
+        already += 1;
+        continue;
+      }
       if (stopsThePeriod(outcome)) {
         halted = outcome;
         break;
       }
       refused.push([one, outcome]);
     }
+    endValidations();
     await refresh();
+    // Another validator may still be at it (recette L08-E08): what he validates just after this read lands without a
+    // reload, a few seconds later, not at the next minute's read.
+    window.setTimeout(() => {
+      void refresh();
+    }, SETTLE_READ_MS);
     setRefusals(
       (was) => new Map([...was, ...refused.map(([one, refusal]): [string, PayRefusal] => [one.id, refusal])]),
     );
@@ -237,7 +307,7 @@ function PeriodView({
       setStopped({ refusal: halted, seen: stateOf(now ?? data) });
     }
     setSending(new Set());
-    return { done, refused, halted, unconfirmed };
+    return { done, already, refused, halted, unconfirmed };
   };
 
   const validate = (batch: readonly CommissionStatement[]): void => {
@@ -246,7 +316,10 @@ function PeriodView({
       setClosing(batch);
       return;
     }
-    hold(batch);
+    // The password and the code at the click, before the countdown, never after it (recette navigation PARC-02).
+    confirm.askFirst(() => {
+      hold(batch);
+    });
   };
 
   /** Validates `batch` after the app's hold, then says what passed and what did not, the first closing included. */
@@ -269,8 +342,8 @@ function PeriodView({
           setSending(new Set());
         },
       },
-      async (): Promise<HoldResult> => {
-        const { done, refused, halted, unconfirmed } = await run(batch);
+      async (leaving): Promise<HoldResult> => {
+        const { done, already, refused, halted, unconfirmed } = await run(batch, leaving);
         if (unconfirmed.length > 0) {
           // The island says it, and its « Confirmer » opens the prompt: never both at once, the island would cover
           // the dialog's fields on a phone.
@@ -293,8 +366,13 @@ function PeriodView({
         if (first === undefined && halted === null)
           return {
             ok: true,
-            title: done === 1 ? 'Relevé validé' : `${String(done)} relevés validés`,
-            text: sum,
+            title:
+              done === 0 && already > 0
+                ? 'Déjà validé'
+                : done === 1
+                  ? 'Relevé validé'
+                  : `${String(done)} relevés validés`,
+            text: done === 0 ? alreadyText(already) : [sum, alreadyText(already)].filter(Boolean).join(' · '),
           };
         const left = count - done;
         return {
@@ -409,6 +487,7 @@ function PeriodView({
     <Page>
       {head}
       <div className="py-board">
+        {firstPayout === null ? null : <FirstPayoutCard gaps={firstPayout} />}
         <Summary
           data={data}
           stale={computing !== null}
@@ -467,13 +546,19 @@ function PeriodView({
             {absent === null ? null : (
               <p className="py-quiet">Pas de relevé de {names.member(absent).name} sur cette quinzaine.</p>
             )}
+            {cut === null || cut === 0 ? null : (
+              <p className="py-quiet" role="status">
+                {cutText(cut)}
+              </p>
+            )}
             {pickable.length === 0 ? null : (
               <SelectAll
                 all={allChecked}
                 chosen={chosen.length}
+                held={pickable.filter((one) => sending.has(one.id)).length}
                 of={pickable.length}
                 onAll={() => {
-                  setUnchecked(allChecked ? new Set(pickable.map((one) => one.id)) : new Set());
+                  setChoice({ byDefault: !allChecked, flipped: new Set() });
                 }}
                 onValidate={() => {
                   validate(chosen);
@@ -509,7 +594,7 @@ function PeriodView({
                       own={member.userId === me.id}
                       column={pickable.length > 0}
                       pick={pick}
-                      checked={pick && !unchecked.has(statement.id)}
+                      checked={pick && isChecked(statement.id)}
                       sending={sending.has(statement.id)}
                       who={(userId) => whoName(userId, me, names.members)}
                       refusal={
@@ -525,11 +610,11 @@ function PeriodView({
                       }
                       canSettle={owner}
                       onCheck={(on) => {
-                        setUnchecked((was) => {
-                          const next = new Set(was);
-                          if (on) next.delete(statement.id);
-                          else next.add(statement.id);
-                          return next;
+                        setChoice((was) => {
+                          const flipped = new Set(was.flipped);
+                          if (on === was.byDefault) flipped.delete(statement.id);
+                          else flipped.add(statement.id);
+                          return { ...was, flipped };
                         });
                       }}
                       onOpen={(paying) => {
@@ -543,6 +628,24 @@ function PeriodView({
             {rows.length === 0 ? null : <p className="py-quiet">{quietOf(data, now)}</p>}
           </div>
         </Panel>
+        <SaleClaimsPanel
+          period={data.period}
+          names={names}
+          me={me}
+          reads={user.teamScope === 'owner' || user.teamScope === 'agency'}
+          onShowDay={
+            today === null || data.closing !== null
+              ? null
+              : (day) => {
+                  setGiveFrom((was) => ({ day, opened: (was?.opened ?? 0) + 1 }));
+                  requestAnimationFrame(() => {
+                    document
+                      .getElementById(GIVE_ANCHOR)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  });
+                }
+          }
+        />
         <HeldSalesPanel
           period={data.period}
           names={names}
@@ -550,15 +653,19 @@ function PeriodView({
           reads={user.teamScope === 'owner' || user.teamScope === 'agency'}
         />
         {today === null ? null : (
-          <SalesToGivePanel
-            period={data.period}
-            open={data.closing === null}
-            today={today}
-            names={names}
-            me={me}
-            reads={user.teamScope === 'owner' || user.teamScope === 'agency'}
-            owner={user.teamScope === 'owner'}
-          />
+          <div id={GIVE_ANCHOR} className="py-give__anchor">
+            <SalesToGivePanel
+              key={`${data.period}:${String(giveFrom?.opened ?? 0)}`}
+              startDay={giveFrom?.day}
+              period={data.period}
+              open={data.closing === null}
+              today={today}
+              names={names}
+              me={me}
+              reads={user.teamScope === 'owner' || user.teamScope === 'agency'}
+              owner={user.teamScope === 'owner'}
+            />
+          </div>
         )}
       </div>
       {openedStatement === undefined || opened === null ? null : (
@@ -592,7 +699,9 @@ function PeriodView({
           batch={closing}
           onConfirm={() => {
             setClosing(null);
-            hold(closing);
+            confirm.askFirst(() => {
+              hold(closing);
+            });
           }}
           onClose={() => {
             setClosing(null);
@@ -780,7 +889,18 @@ function Summary({
       {data.beforeFirstClosing ? null : (
         <div className="py-sum__body">
           {data.ended ? (
-            <EndedHero statements={statements} paid={phase === 'paid'} rate={rate} stale={stale} />
+            <EndedHero
+              statements={statements}
+              paid={phase === 'paid'}
+              rate={rate}
+              stale={stale}
+              // The reader's own, which another member validates (recette MAN-09): said beside the count.
+              mine={
+                statements.filter(
+                  (one) => one.status === 'draft' && names.member(one.memberId).userId === me.id,
+                ).length
+              }
+            />
           ) : (
             <div className="py-hero">
               <p className="py-hero__label">
@@ -833,6 +953,10 @@ const sumOf = (statements: readonly CommissionStatement[]): number =>
 
 const statementsWord = (count: number): string => `${String(count)} relevé${count > 1 ? 's' : ''}`;
 
+/** « , dont le tien : un autre membre le valide »: why « Valider (N) » counts fewer (recette MAN-09). */
+const ownWords = (mine: number): string =>
+  mine === 0 ? '' : `, dont le tien : un autre membre de l’agence le valide`;
+
 /**
  * An ended period's one amount, never what is not validated counted as owed: what is paid once all is paid; what is
  * left to send of the validated statements once one is; before, what the drafts would pay once validated.
@@ -842,12 +966,15 @@ function EndedHero({
   paid,
   rate,
   stale,
+  mine = 0,
 }: {
   statements: readonly CommissionStatement[];
   paid: boolean;
   rate: boolean;
   /** The figures are those of the last computation that passed: said so, never shown as the truth. */
   stale: boolean;
+  /** Drafts of the reader's own: counted, never his to validate (recette MAN-09). */
+  mine?: number;
 }): JSX.Element {
   const drafts = statements.filter((one) => one.status === 'draft');
   const validated = statements.filter((one) => one.status === 'validated');
@@ -868,15 +995,16 @@ function EndedHero({
   const notes = stale
     ? ['Plus à jour : le calcul est bloqué.']
     : [
-        !paid && sent > 0 ? `déjà versé ${amountText(sent, 'EUR')}` : null,
+        // « dont » right after the amount it is part of; what is not part of it said as such (COUV-01).
         blocked.length === 0
           ? null
           : `dont ${amountText(sumOf(blocked), 'EUR')} au versement bloqué (${statementsWord(blocked.length)})`,
+        !paid && sent > 0 ? `déjà versé ${amountText(sent, 'EUR')}` : null,
         drafts.length === 0
           ? null
           : validated.length + payments.length === 0
-            ? `${statementsWord(drafts.length)} à valider`
-            : `${amountText(sumOf(drafts), 'EUR')} pas encore validé${drafts.length > 1 ? 's' : ''} (${statementsWord(drafts.length)})`,
+            ? `${statementsWord(drafts.length)} à valider${ownWords(mine)}`
+            : `hors ce montant : ${amountText(sumOf(drafts), 'EUR')} encore à valider (${statementsWord(drafts.length)}${ownWords(mine)})`,
         paid && statements.length > 0
           ? `${statementsWord(payments.length)} payé${payments.length > 1 ? 's' : ''}`
           : null,
@@ -972,12 +1100,15 @@ function Split({ label, shares }: { label: string; shares: readonly Share[] }): 
 function SelectAll({
   all,
   chosen,
+  held,
   of,
   onAll,
   onValidate,
 }: {
   all: boolean;
   chosen: number;
+  /** Being validated (the app's hold, then the requests): neither chosen nor to choose (recette 27/11, C4). */
+  held: number;
   of: number;
   onAll: () => void;
   onValidate: () => void;
@@ -986,17 +1117,26 @@ function SelectAll({
   return (
     <div className="py-allrow">
       <label className="rp-all" htmlFor={`${id}-all`}>
-        <input id={`${id}-all`} type="checkbox" className="nv-check" checked={all} onChange={onAll} />
+        <input
+          id={`${id}-all`}
+          type="checkbox"
+          className="nv-check"
+          checked={held > 0 ? false : all}
+          disabled={held > 0 && held === of}
+          onChange={onAll}
+        />
         Tout sélectionner
         <span className="rp-all__count nv-num">
-          {String(chosen)} sur {String(of)}
+          {held > 0
+            ? `${String(held)} en validation${chosen > 0 ? `, ${String(chosen)} sur ${String(of - held)}` : ''}`
+            : `${String(chosen)} sur ${String(of)}`}
         </span>
       </label>
       <button
         type="button"
         className="nv-btn nv-btn--neon nv-btn--sm py-validate--row"
         disabled={chosen === 0}
-        aria-label={`Valider les ${String(chosen)} relevés`}
+        aria-label={`Valider ${statementsWord(chosen)}`}
         onClick={onValidate}
       >
         Valider
@@ -1232,6 +1372,8 @@ function BlockNotice({
   }
   const count = block.reports.length;
   const toDecide = block.reports.filter((report) => awaitsDecision(report, now)).length;
+  // The reader's own (his shift, or a correction he made): waiting too, but for someone else (MAN-05, H-13).
+  const mine = block.reports.filter((report) => report.status === 'submitted' && !report.canReview).length;
   // A gap still waiting for its member cannot be validated yet, and holds the period too (ADR 0073 § 5): sending it
   // back frees the period, the report then counts on a later one once validated.
   const explaining = block.reports.filter((report) => gapWaits(report, now)).length;
@@ -1252,6 +1394,9 @@ function BlockNotice({
             {count === 1
               ? 'Un rapport de la quinzaine attend sa relecture'
               : `${String(count)} rapports de la quinzaine attendent leur relecture`}
+            {toDecide < count && mine > 0
+              ? `${count === 1 ? ', le tien' : `, dont ${String(mine)} à toi`} : un autre membre de l’agence ${mine === 1 ? 'le' : 'les'} relit`
+              : null}
           </p>
           <p className="rp-notice__text">
             {list} Tant {count === 1 ? 'qu’il attend' : 'qu’ils attendent'}, la quinzaine ne se clôt pas :{' '}

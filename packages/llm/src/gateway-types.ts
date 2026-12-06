@@ -5,6 +5,7 @@ import type {
   DropMediaDescription,
   FanCardRead,
   FanFlags,
+  Language,
   LlmPurpose,
   MediaDescription,
   Money,
@@ -167,6 +168,11 @@ export interface BrainCustomOrder {
 export interface BrainScript {
   readonly id: string;
   readonly description: string;
+  /**
+   * What of his desire map the script meets (Charles 26/11, `rankByFantasy`), in his own words; absent or empty, none.
+   * The scripts come closest to his fantasy first: the order is code's.
+   */
+  readonly matches?: readonly string[];
 }
 
 export interface BrainInput extends ConversationInput {
@@ -190,6 +196,31 @@ export interface VoiceScriptStep {
   readonly price: Money | null;
   readonly instruction: string | null;
   readonly mediaSheet: string | null;
+  /**
+   * How he buys, read by code (Charles 26/11): how she presents the step, never its price. Absent or `unknown`, nothing
+   * is said.
+   */
+  readonly buyerType?: BuyerType;
+  /**
+   * A text the agency wrote for this moment of the step (ADR 0112 § 4, § 9 bis): a base she adapts to what he just
+   * said, keeping its sense, never promising more than what the step sends. Absent: none written, or not played.
+   */
+  readonly baseText?: { readonly moment: VoiceBaseTextMoment; readonly text: string };
+}
+
+/** Where a base text of the agency goes: before the media, just after it, or the one nudge of a paid step. */
+export type VoiceBaseTextMoment = 'before' | 'just_after' | 'nudge';
+
+/** How a fan buys (Charles 26/11): a hint for how she presents an offer; the price never moves with it. */
+export type BuyerType = 'impulsive' | 'hesitant' | 'collector' | 'whale' | 'unknown';
+
+/**
+ * His fantasy, for the voice (Charles 26/11): the one the script running with him meets, to play on in the sexting,
+ * and those no script of hers meets, never to promise. Each in his own words, read as data.
+ */
+export interface VoiceFantasy {
+  readonly playOn: readonly string[];
+  readonly noScript: readonly string[];
 }
 
 /** A paid step sent to him and still locked, as the voice reads it to help him open it (ADR 0156 § 4). */
@@ -198,8 +229,22 @@ export interface VoiceWaitingStep {
   readonly mediaSheet: string | null;
 }
 
+/**
+ * The language she writes in, decided by code (ADR 0168 § 2), never guessed by the model: a fixed instruction of the
+ * voice, with his language she does not speak (said once, her way) and her examples in that language, when she has some.
+ */
+export interface VoiceLanguage {
+  readonly reply: Language;
+  /** His language she does not speak, to tell him once; `'unknown'` when code cannot name it; `null`: nothing to say. */
+  readonly notSpoken: Language | 'unknown' | null;
+  /** Her messages written in `reply` (persona, `language_examples`): read only when she writes in that language. */
+  readonly examples?: readonly string[];
+}
+
 export interface VoiceInput extends ConversationInput {
   readonly brief: Brief;
+  /** The language of her answer (ADR 0168). Absent: the prompt says nothing more than her sheet. */
+  readonly language?: VoiceLanguage;
   /**
    * A reply of her bank to his price objection (ADR 0090 § 8), chosen by code: the voice says it in her words, in a
    * typed block after the brief. Absent, none.
@@ -214,6 +259,52 @@ export interface VoiceInput extends ConversationInput {
   readonly waitingStep?: VoiceWaitingStep;
   /** The most bubbles she may write this turn, decided by code (1 to 3). Absent, the prompt's own rule. */
   readonly maxBubbles?: number;
+  /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
+  readonly bubbleChars?: number;
+  /**
+   * A few of her real exchanges chosen by code for this moment (audit du 03/12), each pair in typed blocks before the
+   * brief. Absent or empty: no section.
+   */
+  readonly examplePairs?: readonly VoiceExamplePairText[];
+  /** His fantasy to play on, or not to promise (Charles 26/11), each in a typed block after the brief. Absent, none. */
+  readonly fantasy?: VoiceFantasy;
+  /**
+   * What the step of her script he has in front of him shows (Charles 26/11 at 22:47): the media sheet of the last
+   * step he can see (offered, or paid and opened), for the sexting between two steps, said in the present. Never a
+   * paid step he has not bought. Absent, none.
+   */
+  readonly currentStepSheet?: string;
+  /**
+   * What the media he bought and finds disappointing shows, by its description (Charles 26/11): she compares it with
+   * what he says. Absent, none.
+   */
+  readonly boughtMediaSheet?: string;
+  /**
+   * Her own accounts code opens this turn (Charles 27/11): her Instagram when he asked for it (her wishlist, a cam), her
+   * TikTok when he spoke of her lives, in a typed block after the brief. Never the handle (Sécurité, 27/11): the voice
+   * writes the account's fixed token, code puts the handle in its place. Absent or empty, none.
+   */
+  readonly openAccounts?: readonly HerAccountPlatform[];
+  /**
+   * The agency's base style (ADR 0173), its public then its private part, in typed blocks before her sheet, which
+   * wins where they differ. Absent or both empty: no section.
+   */
+  readonly agencyStyle?: AgencyStyleText;
+}
+
+/** One real exchange of hers as the voice reads it: what a fan wrote, what she answered. */
+export interface VoiceExamplePairText {
+  readonly fan: string;
+  readonly reply: string;
+}
+
+/** One of her own accounts, by its platform only: its handle never enters a prompt. */
+export type HerAccountPlatform = 'instagram' | 'tiktok';
+
+/** The two texts of the agency's base style (ADR 0173), as the owner wrote them. */
+export interface AgencyStyleText {
+  readonly publicStyle: string;
+  readonly privateStyle: string;
 }
 
 /**
@@ -281,10 +372,26 @@ export interface ChannelPostInput {
 export interface InstagramCommentInput {
   readonly creatorName: string;
   readonly personaSheet: string;
+  /**
+   * The public part of the agency's base style (ADR 0173, `publicBaseStyleOf`), in the system before her sheet, as
+   * data; absent or empty: none. The private part never reaches a public reply.
+   */
+  readonly publicStyle?: string;
   /** Her validated replies of the bank « commentaire »; empty: none. */
   readonly examples: readonly string[];
   /** Her most recent replies, so that she does not write the same one twice; empty: none. */
   readonly recentReplies: readonly string[];
+  /**
+   * Her real replies to the comments that read closest to this one, picked by the code (Charles, 26/11): in the
+   * message, not the system, so the cached system stays the same from one comment to the next; empty: none.
+   */
+  readonly nearExamples?: readonly { readonly comment: string; readonly reply: string }[];
+  /** The shape of her reply to the closest comment, decided by the code (`replyShapeOf`); absent: the prompt alone. */
+  readonly replyShape?: {
+    readonly emojis: 0 | 1 | 2;
+    readonly exclaims: boolean;
+    readonly words: number;
+  };
   readonly comment: CommentPromptInput;
   /** What the guards refused in a first reply: this call is the one rewrite (§ 3). Rule names only, never a text. */
   readonly refusedBy?: readonly string[];

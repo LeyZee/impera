@@ -10,6 +10,7 @@ import {
   ConversationIdSchema,
   CreatorIdSchema,
   CreatorTaskIdSchema,
+  MemberDepartureIdSchema,
   DraftIdSchema,
   EventIdSchema,
   FanIdSchema,
@@ -23,6 +24,7 @@ import {
   UserIdSchema,
 } from './ids';
 import { PayPeriodSchema } from './pay-periods';
+import { ScriptAfterMediaTriggerSchema } from './script-texts';
 import { TELEGRAM_JOB_PAYLOADS } from './telegram';
 
 /**
@@ -45,9 +47,14 @@ export const JOB_NAMES = [
   'conversation.send',
   'conversation.follow_up',
   'conversation.after_sale',
+  'conversation.script_after_media',
   'conversation.record_facts',
   'conversation.reopen',
+  'conversation.watch_keywords',
+  'conversation.check_age',
+  'conversation.sweep_age',
   'conversation.release_unavailable',
+  'conversation.release_age_cleared',
   'conversation.settle_placed',
   'connector.dispatch',
   'connector.poll',
@@ -60,22 +67,31 @@ export const JOB_NAMES = [
   'fans.reread_card',
   'fans.purge_facts',
   'rate_limit.purge',
+  'view_as.close_expired',
   'backups.check',
   'rewards.evaluate',
   'rewards.evaluate_creator',
   'ai_usage.check_credits',
   'notifications.recap',
   'alerts.route',
+  'alerts.agency',
+  'alerts.remind_safety',
+  'alerts.remind_sessions',
   'notifications.creator_sale',
+  'notifications.creator_notices',
   'creator_tasks.remind',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'scheduling.make_shifts',
   'scheduling.lapse_swaps',
   'scheduling.check_agency_shares',
+  'scheduling.check_uncovered',
+  'scheduling.check_not_taken',
   'scheduling.check_reports',
   'scheduling.remind_reports',
+  'scheduling.notify_incident',
   'team.apply_roles',
+  'team.member_departure',
   'owners.watch',
   'payroll.recalculate',
   'payroll.recalculate_open',
@@ -92,6 +108,7 @@ export const JOB_NAMES = [
   'payroll.purge_refused_documents',
   'payroll.settle_documents',
   'payroll.lock_payout_certificate',
+  'payroll.notify_payout_change',
   'media.describe',
   'media.describe_vault',
   'content_drops.receive_file',
@@ -112,14 +129,10 @@ export const JOB_NAMES = [
   'connector.copy_avatar',
   'connector.read_daily_stats',
   'connector.read_link_hours',
-  'telegram.scan',
-  'telegram.flush_chat',
   'telegram.dispatch_polls',
   'telegram.poll_updates',
-  'telegram.morning_digest',
-  'telegram.evening_digest',
-  'telegram.connection_reminders',
-  'telegram.purge',
+  'telegram.channel_week',
+  'telegram.channel_send',
 ] as const;
 export const JobNameSchema = z.enum(JOB_NAMES);
 export type JobName = z.infer<typeof JobNameSchema>;
@@ -133,9 +146,14 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.send': 'Envoi des messages',
   'conversation.follow_up': 'Relances des fans',
   'conversation.after_sale': 'Mot d’après-achat',
+  'conversation.script_after_media': 'Messages après le média d’une étape de script',
   'conversation.record_facts': 'Mémoire des fans',
   'conversation.reopen': 'Reprise à l’ouverture de ses heures',
+  'conversation.watch_keywords': 'Mots d’alerte lus quand l’IA ne répond pas',
+  'conversation.check_age': 'Âge du fan relu dans ses messages enregistrés',
+  'conversation.sweep_age': 'Âge des fans relu dans les conversations enregistrées',
   'conversation.release_unavailable': 'Conversations rendues par un membre absent',
+  'conversation.release_age_cleared': 'Conversations rendues à Lyah après une fausse alerte d’âge',
   'conversation.settle_placed': 'Brouillons placés dans Reveal',
   'connector.dispatch': 'Lecture des comptes Reveal',
   'connector.poll': 'Lecture d’un compte Reveal',
@@ -148,22 +166,31 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'fans.reread_card': 'Relecture d’une conversation pour la fiche du fan',
   'fans.purge_facts': 'Nettoyage de la mémoire des fans',
   'rate_limit.purge': 'Nettoyage des limites de connexion',
+  'view_as.close_expired': 'Fin des « Voir comme » arrivés à leur terme',
   'backups.check': 'Vérification des sauvegardes',
   'rewards.evaluate': 'Gains du jeu des chatteurs',
   'rewards.evaluate_creator': 'Gains de la créatrice après son geste',
   'ai_usage.check_credits': 'Vérification des crédits IA',
   'notifications.recap': 'Récapitulatif des notifications',
   'alerts.route': 'Alertes de l’équipe',
+  'alerts.agency': 'Alertes de l’agence',
+  'alerts.remind_safety': 'Relance des relais de sécurité',
+  'alerts.remind_sessions': 'Rappel de reconnexion des sessions',
   'notifications.creator_sale': 'Notification de vente à la créatrice',
+  'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
   'creator_tasks.remind': 'Rappels de l’agenda',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'scheduling.make_shifts': 'Création des shifts réguliers',
   'scheduling.lapse_swaps': 'Échanges de shift expirés',
   'scheduling.check_agency_shares': 'Contrôle des pourcentages de l’agence',
+  'scheduling.check_uncovered': 'Comptes sans personne',
+  'scheduling.check_not_taken': 'Shifts non pris',
   'scheduling.check_reports': 'Rapports de fin de shift comparés à Reveal',
   'scheduling.remind_reports': 'Rappels du rapport de fin de shift',
+  'scheduling.notify_incident': 'Incident de fin de shift signalé à l’agence',
   'team.apply_roles': 'Rôles de l’équipe',
+  'team.member_departure': 'Départ d’un membre',
   'owners.watch': 'Propriétaires : préavis de retrait et alertes',
   'payroll.recalculate': 'Calcul de la paie',
   'payroll.recalculate_open': 'Calcul de la paie en cours',
@@ -180,6 +207,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'payroll.purge_refused_documents': 'Nettoyage des documents refusés',
   'payroll.settle_documents': 'Règlement des documents',
   'payroll.lock_payout_certificate': 'Attestation de paiement',
+  'payroll.notify_payout_change': 'Où te verser changé',
   'media.describe': 'Description des médias',
   'media.describe_vault': 'Description des médias du coffre',
   'content_drops.receive_file': 'Réception des fichiers de contenu',
@@ -200,14 +228,10 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
-  'telegram.scan': 'Alertes Telegram',
-  'telegram.flush_chat': 'Envoi des messages Telegram',
   'telegram.dispatch_polls': 'Lecture de Telegram',
   'telegram.poll_updates': 'Réponses reçues sur Telegram',
-  'telegram.morning_digest': 'Résumé Telegram du matin',
-  'telegram.evening_digest': 'Résumé Telegram du soir',
-  'telegram.connection_reminders': 'Rappels de connexion Telegram',
-  'telegram.purge': 'Nettoyage de Telegram',
+  'telegram.channel_week': 'Semaine du canal Telegram',
+  'telegram.channel_send': 'Posts du canal Telegram',
 };
 
 /**
@@ -247,6 +271,20 @@ export const JOB_PAYLOADS = {
     correlationId: z.string().min(1),
   }),
   /**
+   * A message after the media of a step of her script (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid
+   * step. Queued by `conversation.send` once the step left, at the owner's delay, under the key
+   * `conversation.script_after_media:<conversationId>:<scriptRef>:<stepIndex>:<trigger>`. A message of his since, a run that moved
+   * or ended, or anything that stops her writing: it falls, never put off.
+   */
+  'conversation.script_after_media': conversationJob.extend({
+    scriptRef: z.string().min(1),
+    stepRef: z.string().min(1),
+    stepIndex: z.number().int().min(0),
+    /** When the step left: his messages are read against it. */
+    stepSentAt: z.iso.datetime(),
+    trigger: ScriptAfterMediaTriggerSchema,
+  }),
+  /**
    * What she learnt about the fan becomes facts (P3-02): the facts the brief proposed for a draft a human approved,
    * or the note a chatter left on giving the conversation back. `at` fixes the note's slot, so a replay rewrites
    * nothing.
@@ -268,8 +306,26 @@ export const JOB_PAYLOADS = {
    * wait first. One per creator (`reopenJobKey`): every deferral out of her hours points at it.
    */
   'conversation.reopen': z.object({ creatorId: CreatorIdSchema, correlationId: z.string().min(1) }),
+  /**
+   * Her alert words read in what he wrote while the agent does not answer him: at once when a human holds him, her
+   * agent is off or her session expired, five minutes later otherwise (what the agent's turn did not reach). The team
+   * and she are told; nothing is paused or sent.
+   */
+  'conversation.watch_keywords': conversationJob,
+  /**
+   * The safety net read over his stored messages, whoever answers him: after a live message of his (the recent ones),
+   * or after messages read late (`whole`: all of them, once they have settled). One per conversation and per reach.
+   */
+  'conversation.check_age': conversationJob.extend({ whole: z.boolean() }),
+  /** Once a day: every stored conversation is read again by the age watch. */
+  'conversation.sweep_age': z.object({}),
   /** Each minute: the conversations still held by a member who is no longer `active` are handed back (EQ-13). */
   'conversation.release_unavailable': z.object({}),
+  /**
+   * Each minute: a conversation the agent handed over for his age, whose age a person then confirmed with no doubt left,
+   * goes back to the agent (ADR 0178 § 3, recette L02-21). Never one where « Bloquer et signaler » was decided.
+   */
+  'conversation.release_age_cleared': z.object({}),
   /**
    * The window of a draft placed from the copilot panel closed (ADR 0086 § 5): what left of it decides its verdict,
    * nothing left and it expires. One per draft (`settlePlacedJobKey`); a draft decided before is left as it is.
@@ -330,6 +386,7 @@ export const JOB_PAYLOADS = {
   }),
   'fans.purge_facts': z.object({}),
   'rate_limit.purge': z.object({}),
+  'view_as.close_expired': z.object({}),
   'backups.check': z.object({}),
   /** What each chatter earned since the last run (ADR 0104 § 12 to § 15): replayable, a gain is written once. */
   'rewards.evaluate': z.object({}),
@@ -344,11 +401,29 @@ export const JOB_PAYLOADS = {
    */
   'alerts.route': z.object({}),
   /**
+   * The agency's alerts to its owners (27/11/2026, Telegram back to the channels only): each minute re-reads the last
+   * half hour of the outbox; a notification is once per account, reason and event.
+   */
+  'alerts.agency': z.object({}),
+  /** A safety relay nobody took rings again every 5 minutes for an hour; once per account and reminder. */
+  'alerts.remind_safety': z.object({}),
+  /**
+   * Every five minutes (crontab): the daily reminder to reconnect the AI's platform sessions at the agency's hour, once
+   * more an hour later, and 2 h before a token's expiry; once per account, day and token.
+   */
+  'alerts.remind_sessions': z.object({}),
+  /**
    * A fresh sale told to her own accounts (CRM-04 lot d2, ADR 0042 § 7): the `sale_detected` that the sales ledger
    * published, enqueued in the same transaction under the key `notifications.creator_sale:<saleId>`. The job reads her
    * part and its currency from the event, never its seller.
    */
   'notifications.creator_sale': z.object({ eventId: EventIdSchema }),
+  /**
+   * Every five minutes (trou 9 du 21/11): what the agency asked of a creator in the last half hour (a request for
+   * content, a script, a proposition for her agenda, her week validated) told to her accounts, once each, on the sort
+   * she may turn off. A run missed is caught by the next one within the half hour.
+   */
+  'notifications.creator_notices': z.object({}),
   /**
    * The reminder she chose for a task at an hour (CR-05 lot b3): enqueued with the task's write under the key
    * `creator_tasks.remind:<taskId>`, at its start less her minutes. `startsAt` is the start it was scheduled for: a
@@ -384,6 +459,17 @@ export const JOB_PAYLOADS = {
    * It writes nothing else.
    */
   'scheduling.check_agency_shares': z.object({}),
+  /**
+   * Every five minutes (ADR 0094 § 1, lot a): the créneaux that began with no chatter in post and the agent not in
+   * Automatique, on an account a fan wrote to in the 24 hours before; `account_uncovered` once per account and créneau.
+   * It writes nothing else.
+   */
+  'scheduling.check_uncovered': z.object({}),
+  /**
+   * Every five minutes (ADR 0094 § 1, lot b): the shifts begun the agency's delay ago whose member has not taken them,
+   * one `shift_not_taken` each. Off while the agency has set no delay.
+   */
+  'scheduling.check_not_taken': z.object({}),
   'scheduling.check_reports': z.object({}),
   /**
    * Every five minutes (ADR 0077): the member of a shift ended without its report is reminded on his phone, 15 minutes
@@ -391,8 +477,19 @@ export const JOB_PAYLOADS = {
    * the next one within its window, never later.
    */
   'scheduling.remind_reports': z.object({}),
+  // The creator rides with the feedback so that the read of its facts is bounded to her (Sécurité, #992).
+  'scheduling.notify_incident': z.union([
+    z.object({ shiftFeedbackId: z.uuid(), creatorId: z.uuid() }),
+    // An incident of the end-of-shift report follows the same path (recette L08-A01).
+    z.object({ shiftReportId: z.uuid(), creatorId: z.uuid() }),
+  ]),
   /** Each member's record takes the role in force today (`member_roles`), a role dated for today taking effect. */
   'team.apply_roles': z.object({}),
+  /**
+   * At the hour a departure ends (ADR 0166 § 2): applied once, replayed it does nothing more. By the owner who set it,
+   * or by an owner in office if he no longer is one; `scheduledBy` is checked against the departure before anything.
+   */
+  'team.member_departure': z.object({ departureId: MemberDepartureIdSchema, scheduledBy: UserIdSchema }),
   /**
    * The owners (ADR 0096): a removal whose 72 hours of notice ended, uncancelled, is applied, and each change among the
    * owners or sign-in of one on a new device is told to the others in the app. Replayable: a removal is applied once, a
@@ -486,6 +583,16 @@ export const JOB_PAYLOADS = {
    * not locked yet (`null`). A bucket that does not answer fails the run, never the transfer.
    */
   'payroll.lock_payout_certificate': z.object({ statementId: CommissionStatementIdSchema.nullable() }),
+  /**
+   * A member's « Où te verser » changed (ADR 0165 § 5): told to his own devices (his account, read with the write, so
+   * that the job needs no service-role read), the version's id as its object.
+   */
+  'payroll.notify_payout_change': z.object({
+    memberId: TeamMemberIdSchema,
+    versionId: z.uuid(),
+    userId: z.string().min(1),
+    timeZone: z.string().min(1),
+  }),
   'media.describe': z.object({
     creatorId: CreatorIdSchema,
     mediaAssetId: MediaAssetIdSchema,
@@ -654,13 +761,22 @@ export type JobPayload<J extends JobName> = z.infer<(typeof JOB_PAYLOADS)[J]>;
  */
 export const JOB_MAX_ATTEMPTS = {
   'conversation.respond': 3,
-  'conversation.send': 3,
+  // The same as `MAX_SEND_ATTEMPTS` (conversations): its last attempt is the one that closes a send as failed.
+  'conversation.send': 5,
   'conversation.follow_up': 3,
   'conversation.after_sale': 3,
+  // Its key holds one per step and trigger; a draft of the same key is never written twice.
+  'conversation.script_after_media': 3,
   'conversation.record_facts': 3,
   'conversation.reopen': 3,
+  'conversation.watch_keywords': 3,
+  'conversation.check_age': 3,
+  // Each day: the next run is the retry.
+  'conversation.sweep_age': 1,
   // Each minute: the next run is the retry.
   'conversation.release_unavailable': 1,
+  // Each minute: the next run is the retry.
+  'conversation.release_age_cleared': 1,
   'conversation.settle_placed': 3,
   'connector.dispatch': 1,
   'connector.poll': 3,
@@ -677,6 +793,8 @@ export const JOB_MAX_ATTEMPTS = {
   'fans.reread_card': 3,
   'fans.purge_facts': 1,
   'rate_limit.purge': 1,
+  // Every minute: the next run is the retry.
+  'view_as.close_expired': 1,
   'backups.check': 1,
   // Every ten minutes: the next run is the retry.
   'rewards.evaluate': 1,
@@ -687,8 +805,13 @@ export const JOB_MAX_ATTEMPTS = {
   'notifications.recap': 3,
   // The next minute re-reads the window: one try is enough.
   'alerts.route': 1,
+  'alerts.agency': 1,
+  'alerts.remind_safety': 1,
+  'alerts.remind_sessions': 1,
   // Replayable: each account is told once per sale (`notification_deliveries`), so a retry tells only the ones missed.
   'notifications.creator_sale': 5,
+  // Every five minutes, and each notification rings once: the next run is the retry.
+  'notifications.creator_notices': 1,
   // Replayable: told once per task and start (`notification_deliveries`).
   'creator_tasks.remind': 3,
   // Replayable: the request is written under the idea's id, the idea moves only from `suggested`.
@@ -698,11 +821,18 @@ export const JOB_MAX_ATTEMPTS = {
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.
-  'scheduling.check_agency_shares': 3,
+  // Nine attempts: Graphile waits e^n seconds between them, so they cover about 1 h 20 instead of 10 s (grande recette
+  // 04/12: three attempts let a one-minute outage drop the fortnight's check).
+  'scheduling.check_agency_shares': 9,
+  // Every five minutes, looking back a quarter of an hour: the next run is the retry, the event is published once.
+  'scheduling.check_uncovered': 1,
+  'scheduling.check_not_taken': 1,
   'scheduling.check_reports': 1,
   // Every five minutes, and each reminder rings once: the next run is the retry.
   'scheduling.remind_reports': 1,
+  'scheduling.notify_incident': 3,
   'team.apply_roles': 1,
+  'team.member_departure': 5,
   // Every minute: the next run is the retry.
   'owners.watch': 1,
   // A recalculation is replayable and writes nothing when nothing changed; the hourly one catches up anyway.
@@ -735,6 +865,7 @@ export const JOB_MAX_ATTEMPTS = {
   'payroll.settle_documents': 5,
   // Replayable: a lock only lengthens, and the run records it once; the night's run takes again what failed.
   'payroll.lock_payout_certificate': 5,
+  'payroll.notify_payout_change': 5,
   'media.describe': 3,
   // A storage or an ffmpeg that does not answer: a few tries; a spent budget is not a failure, the run puts itself off.
   'media.describe_vault': 3,
@@ -767,27 +898,20 @@ export const JOB_MAX_ATTEMPTS = {
   // Each minute: the next run is the retry, from the cursor the last committed read left.
   'connector.read_sales': 1,
   // Twice a month and its recheck: a refusal of the platform (429, outage) is worth a retry, and a mismatch is
-  // published once per platform and fortnight whatever the attempts.
-  'connector.check_sales': 3,
+  // published once per platform and fortnight whatever the attempts. Nine attempts cover about 1 h 20 (see above).
+  'connector.check_sales': 9,
   // A platform or a storage out for a while: a few tries over some minutes, then her initials stay.
   'connector.copy_avatar': 5,
   // Each hour: the next run is the retry, and a reading is replayable (each row written over).
   'connector.read_daily_stats': 1,
   // Each hour as well: the next run is the retry, and an open hour is written over.
   'connector.read_link_hours': 1,
-  // The scan is also enqueued by the `domain_events` trigger (0006) with 25, and a flush by the module with 10:
-  // a scan is idempotent (cursor) and a flush is Telegram's own pace, both cheap to retry.
-  'telegram.scan': 25,
-  'telegram.flush_chat': 10,
   'telegram.dispatch_polls': 1,
   'telegram.poll_updates': 1,
-  // Its hour is 8 o'clock only: a failed run is retried within it, the key of her day keeps it once.
-  'telegram.morning_digest': 3,
-  // Its hour is 23 o'clock only: a failed run is retried within it, the key of her day keeps it once.
-  'telegram.evening_digest': 3,
-  // Every 10 minutes: the next run is the retry, the reminder's key keeps it once (P3-12).
-  'telegram.connection_reminders': 1,
-  'telegram.purge': 1,
+  // Each hour (ADR 0162): plans, refreshes and writes; replayable by its keys, the next run is the retry.
+  'telegram.channel_week': 1,
+  // Each minute: a post leaves `planned` before Telegram is called, so a retry never sends it twice.
+  'telegram.channel_send': 1,
 } as const satisfies Record<JobName, number>;
 
 /**
@@ -835,6 +959,11 @@ export function vaultDescribeJobKey(platformAccountId: string): string {
   return `media.describe_vault:${platformAccountId}`;
 }
 
+/** The one age check of a conversation per reach: a whole read never replaces, nor is replaced by, a recent one. */
+export function checkAgeJobKey(conversationId: string, whole: boolean): string {
+  return `conversation.check_age:${whole ? 'whole' : 'recent'}:${conversationId}`;
+}
+
 export function jobKeyFor(job: JobName, conversationId: string): string {
   return `${job}:${conversationId}`;
 }
@@ -861,6 +990,8 @@ export const TenantJobSchema = z.enum([
   'media_insights',
   'link_hours',
   'drop_media',
+  'telegram_channel',
   'creator_decisions',
+  'ask_scripts',
 ]);
 export type TenantJob = z.infer<typeof TenantJobSchema>;

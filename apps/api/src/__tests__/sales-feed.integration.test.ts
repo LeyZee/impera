@@ -507,6 +507,42 @@ describe('sales feed (CRM-01)', () => {
     await app.modules.connectors.jobs.readSales(NO_LOG, 'test');
   });
 
+  it('never links nor proposes an archived creator’s account by its handle (recette L08-M06)', async () => {
+    const [archived, archivedAccount] = await creatorWithAccount('archivee_test');
+    await test.admin.db
+      .update(schema.creators)
+      .set({ archivedAt: new Date() })
+      .where(eq(schema.creators.id, archived));
+    crm.restore();
+    crm.setModels([
+      {
+        modelId: 'model_test_03',
+        userName: 'archivee_test',
+        displayName: 'Archivée',
+        isActive: true,
+        status: 'validated',
+      },
+    ]);
+    expect((await api('PUT', '/v1/settings/sales-feeds/reveal/key', { key: FAKE_CRM_KEY })).statusCode).toBe(
+      200,
+    );
+    const overview = SalesFeedOverviewSchema.parse(
+      (await api('GET', '/v1/settings/sales-feeds/reveal')).json(),
+    );
+    expect(overview.models.find((one) => one.platformModelId === 'model_test_03')).toMatchObject({
+      platformAccountId: null,
+      linkedBy: null,
+    });
+    // Her account is not offered at all (recette L01-24).
+    expect(overview.accounts.find((one) => one.platformAccountId === archivedAccount)).toBeUndefined();
+    // Nor proposed to the import: the model is to create, never to link to her.
+    expect(
+      overview.candidates.find((one) => one.model.platformModelId === 'model_test_03')?.proposal,
+    ).toEqual({
+      kind: 'create',
+    });
+  });
+
   /** FakeReveal's cursor of the line after a sale (its cursors count up from 1001). */
   function crmPositionAfter(saleId: string): string {
     const position = crm.positionOf(saleId);

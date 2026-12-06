@@ -31,6 +31,7 @@ function filled(): CustomPriceGrid {
       { id: 'sup_00000001', label: 'Test A', offered: true, percent: 10 },
       { id: 'sup_00000002', label: 'Test B', offered: false, percent: null },
     ],
+    readyVideos: [{ id: 'rv_00000001', label: 'Type A', offered: true, minMinor: 1_000, maxMinor: 2_000 }],
   };
 }
 
@@ -147,7 +148,7 @@ describe('/v1/creators/:creatorId/custom-prices', () => {
       .select({ details: schema.auditLog.details })
       .from(schema.auditLog)
       .where(eq(schema.auditLog.action, 'custom_price_grid.save'));
-    expect(audit).toEqual([{ details: { version: 1, formatsOffered: 7, supplements: 2 } }]);
+    expect(audit).toEqual([{ details: { version: 1, formatsOffered: 8, supplements: 2 } }]);
 
     // The agent's turn reads her grid in force as the service role, one creator at a time.
     const gridOf = createCustomPriceGridReader(test.service.db);

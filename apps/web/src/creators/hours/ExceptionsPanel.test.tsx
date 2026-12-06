@@ -47,13 +47,14 @@ function serve(
   return calls;
 }
 
-function show(): void {
+function show(): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <ExceptionsPanel creatorId={CREATOR} hours={DAYS} />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const flat = (text: string | null): string => (text ?? '').replace(/\s/gu, ' ');
@@ -93,6 +94,18 @@ describe('Jours modifiés (ADR 0148 § 3)', () => {
     expect(await screen.findByText('Demain suit de nouveau sa semaine type.')).toBeDefined();
   });
 
+  it('reads her card again once a day is set back, so her switch says it at once (CODE-03)', async () => {
+    serve(view([{ date: '2026-11-21', ranges: [] }]), view([]));
+    const client = show();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const tomorrow = (await screen.findByText('Demain')).closest('li');
+    if (tomorrow === null) throw new Error('no line');
+    fireEvent.click(within(tomorrow).getByRole('button', { name: 'Rétablir Demain' }));
+    expect(await screen.findByText('Demain suit de nouveau sa semaine type.')).toBeDefined();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard', 'creators'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard', CREATOR] });
+  });
+
   it('turns a day off: no AI that day', async () => {
     const calls = serve(view([]), view([{ date: '2026-11-20', ranges: [] }]));
     show();
@@ -119,7 +132,7 @@ describe('Jours modifiés (ADR 0148 § 3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ajouter une plage' }));
     // 0 h to 4 h: 0 h to 1 h is the night before's slot, 1 h to 4 h is beyond her week.
     expect(flat((await screen.findByRole('note')).textContent)).toBe(
-      'Ce jour-là, l’IA répondra aussi de 1 h à 4 h, hors de sa semaine type.',
+      'Ce jour-là, Lyah répondra aussi de 1 h à 4 h, hors de sa semaine type.',
     );
   });
 });

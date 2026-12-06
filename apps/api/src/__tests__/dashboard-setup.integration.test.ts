@@ -325,7 +325,45 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
       billing: 'todo',
     });
     const billing = members.find((m) => m.memberId === theo)?.steps.find((s) => s.key === 'billing');
-    expect(billing?.note?.kind).toBe('billing');
+    // Every gap at once, the agency's first (recette PARC-01): nothing filled, nothing published, nothing given.
+    expect(billing?.note).toEqual({
+      kind: 'billing',
+      reason: 'agency_missing',
+      reasons: [
+        'agency_missing',
+        'mandate_unpublished',
+        'no_regime',
+        'identity_unverified',
+        'prefix_missing',
+      ],
+    });
+  });
+
+  it('ticks the extension once it presented its code, not when the code is only made (recette L08-D06)', async () => {
+    const extensionOf = async (): Promise<string | undefined> =>
+      MemberSetupListSchema.parse((await get('owner', 'members')).json())
+        .members.find((m) => m.memberId === theo)
+        ?.steps.find((s) => s.key === 'extension')?.state;
+    const [row] = await test.admin.db
+      .select({ userId: schema.teamMembers.userId })
+      .from(schema.teamMembers)
+      .where(eq(schema.teamMembers.id, theo));
+    if (row === undefined) throw new Error('no chatter');
+    const linkId = randomUUID();
+    // A code made in Moi › Sécurité, never pasted in the extension.
+    await test.admin.db.insert(schema.extensionLinks).values({
+      id: linkId,
+      userId: row.userId,
+      tokenHash: createHash('sha256').update('code-de-test-jamais-colle').digest('base64url'),
+    });
+    expect(await extensionOf()).toBe('todo');
+    // The extension presented it once: the server knows it.
+    await test.admin.db
+      .update(schema.extensionLinks)
+      .set({ lastUsedAt: new Date() })
+      .where(eq(schema.extensionLinks.id, linkId));
+    expect(await extensionOf()).toBe('done');
+    await test.admin.db.delete(schema.extensionLinks).where(eq(schema.extensionLinks.id, linkId));
   });
 
   it('says a transfer under a tax treaty would wait for the residence certificate', async () => {
@@ -417,7 +455,7 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
     expect(billing).toEqual({
       key: 'billing',
       state: 'todo',
-      note: { kind: 'billing', reason: 'tax_residence_missing' },
+      note: { kind: 'billing', reason: 'tax_residence_missing', reasons: ['tax_residence_missing'] },
     });
   });
 

@@ -43,8 +43,8 @@ export function BudgetSection({
         <div className="aib-card__text">
           <p className="sv-lead">Budget IA</p>
           <p className="sv-muted">
-            Pour toutes les créatrices. Au plafond, l’agent s’arrête et les chatteurs prennent le relais
-            jusqu’à minuit.
+            Pour toutes les créatrices. Au plafond, Lyah s’arrête et les chatteurs prennent le relais jusqu’à
+            minuit.
           </p>
         </div>
         <button
@@ -184,7 +184,7 @@ function BudgetDialog({ budget, onClose }: { budget: AiBudget; onClose: () => vo
   return (
     <Dialog
       title="Budget IA"
-      lead="Ce que l’IA peut dépenser par jour, de minuit à minuit, pour toutes les créatrices. Au plafond, l’agent s’arrête et les chatteurs prennent le relais jusqu’à minuit."
+      lead="Ce que Lyah peut dépenser par jour, de minuit à minuit, pour toutes les créatrices. Au plafond, Lyah s’arrête et les chatteurs prennent le relais jusqu’à minuit."
       busy={busy}
       onClose={onClose}
     >

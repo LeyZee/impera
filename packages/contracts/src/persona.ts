@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { KYC_SLOT_LABELS, KycSlotSchema, type KycSlot } from './fans';
+import { MEETING_TIER_MAX } from './meeting-tiers';
 import { normaliseWords } from './normalise';
 
 /**
@@ -54,8 +55,12 @@ export const PERSONA_BOUNDS = {
   kycMinHoursBeforeFollowing: [0, 24],
   sexualizationInitiateAfterHours: [0, 168],
   sexualizationMinDesireToOpen: [20, 70],
+  sexualizationDodgesBeforePause: [1, 10],
+  sexualizationPauseDaysAfterDodges: [1, 30],
   scriptMinDesire: [50, 90],
   scriptCooldownHours: [0, 24],
+  scriptAfterPurchaseHours: [24, 72],
+  scriptFirstSaleAfterHours: [0, 336],
   postOfferDelayDays: [1, 60],
   followUpDelayHours: [1, 168],
   nudgeDelayMinutes: [1, 120],
@@ -67,6 +72,21 @@ export const ADDITIONAL_INFO_MAX = 6000;
 export const MIN_CREATOR_AGE = 18;
 /** Past this age on the date of the version, a date of birth is a typo (1890), never a creator (recette, reco 22). */
 export const MAX_CREATOR_AGE = 100;
+
+/**
+ * The French name of each language (ADR 0168): the persona's choice list, his language on his card and the copilot say
+ * these, never their own copy. Typed by `LANGUAGES`: a language added there needs its name here.
+ */
+export const LANGUAGE_LABELS_FR: Readonly<Record<(typeof LANGUAGES)[number], string>> = {
+  french: 'Français',
+  english: 'Anglais',
+  italian: 'Italien',
+  spanish: 'Espagnol',
+  german: 'Allemand',
+  portuguese: 'Portugais',
+  dutch: 'Néerlandais',
+  arabic: 'Arabe',
+};
 
 /** French labels of every choice list: the dashboard renders these, never its own copy. */
 export const PERSONA_OPTIONS = {
@@ -80,16 +100,7 @@ export const PERSONA_OPTIONS = {
     arab: 'Moyen-orientale',
     other: 'Autre',
   }),
-  languages: labelled(LANGUAGES, {
-    french: 'Français',
-    english: 'Anglais',
-    italian: 'Italien',
-    spanish: 'Espagnol',
-    german: 'Allemand',
-    portuguese: 'Portugais',
-    dutch: 'Néerlandais',
-    arabic: 'Arabe',
-  }),
+  languages: labelled(LANGUAGES, LANGUAGE_LABELS_FR),
   hair: labelled(HAIR_COLORS, {
     brown: 'Bruns',
     black: 'Noirs',
@@ -225,6 +236,18 @@ export const PersonaStrategiesSchema = z.strictObject({
       max_duration_minutes: intIn(PERSONA_BOUNDS.kycMaxDurationMinutes),
       /** Conversation time before the agent follows a fan who sexualizes; below it, she steers back. */
       min_hours_before_following: intIn(PERSONA_BOUNDS.kycMinHoursBeforeFollowing),
+      /**
+       * A fan resumed (« fan repris », 03/12/2026): how many lines of his card she may seek in a day, his age aside;
+       * absent, none (Sécurité: a count of the method is entered by Charles, never written in the code).
+       */
+      resumed_lines_per_day: z.int().min(0).max(KycSlotSchema.options.length).optional(),
+      /** A fan resumed: the form of her detour, in her agency's words (drafted by Bilan, activated by Charles). */
+      resumed_detour: optionalText(300).optional(),
+      /**
+       * Her age played as « devine » and his guessed in return (Charles 04/12/2026): off unless set to true, so that the
+       * paid test of 8/12 measures her as she is. The floor of 18 and the checks on it hold in code whatever this says.
+       */
+      age_game: z.boolean().optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   sexualization: z
@@ -234,6 +257,12 @@ export const PersonaStrategiesSchema = z.strictObject({
       initiate_after_hours: intIn(PERSONA_BOUNDS.sexualizationInitiateAfterHours),
       /** His desire score (P3-12) before she opens it herself; absent, 40 (`DEFAULT_MIN_DESIRE_TO_OPEN`). */
       min_desire_to_open: intIn(PERSONA_BOUNDS.sexualizationMinDesireToOpen).optional(),
+      /**
+       * Her switch spaced out (Charles, 04/12/2026): once he dodged it this many days in a row, she waits
+       * `pause_days_after_dodges` days before trying again. Both entered by Charles; either absent, a try every day.
+       */
+      dodges_before_pause: intIn(PERSONA_BOUNDS.sexualizationDodgesBeforePause).optional(),
+      pause_days_after_dodges: intIn(PERSONA_BOUNDS.sexualizationPauseDaysAfterDodges).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   script_launch: z
@@ -242,6 +271,21 @@ export const PersonaStrategiesSchema = z.strictObject({
       cooldown_hours: intIn(PERSONA_BOUNDS.scriptCooldownHours),
       /** His desire score (P3-12) before a script may go out; absent, 70 (`DEFAULT_SCRIPT_MIN_DESIRE`). */
       min_desire: intIn(PERSONA_BOUNDS.scriptMinDesire).optional(),
+      /**
+       * The pause after a purchase (ADR 0128 § 1): hours after his last purchase before she opens a script herself;
+       * absent, 48 (`DEFAULT_AFTER_PURCHASE_HOURS`).
+       */
+      after_purchase_hours: intIn(PERSONA_BOUNDS.scriptAfterPurchaseHours).optional(),
+      /**
+       * The first sale to a new fan (méthode § 10.35, avenant du 03/12): hours of relationship before she opens his first
+       * script herself; absent, no wait. Lifted when he takes her to the sexting himself, his age confirmed.
+       */
+      first_sale_after_hours: intIn(PERSONA_BOUNDS.scriptFirstSaleAfterHours).optional(),
+      /**
+       * The lines of her card on him she knows before his first script (méthode § 10.35); absent or empty, none. Read on
+       * what the brain names missing, so only lines of `kyc.collect` hold anything.
+       */
+      first_sale_kyc: z.array(KycSlotSchema).max(KycSlotSchema.options.length).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   post_offer: z
@@ -298,6 +342,11 @@ export const PersonaLimitsSchema = z.strictObject({
   never_show: entries(120, 100),
   never_say: entries(120, 200, guardWord),
   disgusts: entries(120, 200, guardWord),
+  /**
+   * The degrading insults she never writes to him, even in the heat (Charles 26/11, guard `degrading_word`): the list is
+   * hers or the agency's, kept in her file, never in the repository. Absent: none checked.
+   */
+  degrading_words: entries(120, 200, guardWord).optional(),
 });
 
 export const PERSONA_EMOJIS_MAX = 20;
@@ -528,7 +577,57 @@ export type SampleReply = z.infer<typeof SampleReplySchema>;
  * The strict rules of « Réglages de l'agent » (ADR 0079 § 4): her limits as lists of words, and the emojis she never
  * uses. Guards load them; the sheet's free answers (« Zones interdites ») are only read by the model.
  */
-export const PersonaAgentRulesSchema = PersonaLimitsSchema.extend({ emojis_forbidden: emojiList });
+export const CLOSE_ONLY_WORD_GROUPS_MAX = 20;
+
+/**
+ * Words she keeps for fans close to her (Charles 26/11, ADR 0158 § O): written to a fan whose meeting tier is below
+ * `min_tier`, her answer is refused (guard `close_only_word`). Read as the other guard words: normalised, whole word.
+ */
+export const CloseOnlyWordsSchema = z.strictObject({
+  words: entries(120, 50, guardWord).min(1),
+  min_tier: z.int().min(1).max(MEETING_TIER_MAX),
+});
+export type CloseOnlyWords = z.infer<typeof CloseOnlyWordsSchema>;
+
+/**
+ * An Instagram user name: letters, digits, dots and underscores, 3 to 30, no « @ ». The platform allows shorter; a handle
+ * of one or two characters is a word of every message, so the guard would let it through anywhere (Sécurité, 27/11).
+ */
+export const OWN_INSTAGRAM_HANDLE = /^[a-z0-9._]{3,30}$/u;
+/** A TikTok user name: letters, digits, dots and underscores, 3 to 24 (the platform allows 2), no « @ ». */
+export const OWN_TIKTOK_HANDLE = /^[a-z0-9._]{3,24}$/u;
+
+/** A handle typed by the owner: trimmed, its leading « @ » dropped, in lower case, as the guard compares it. */
+const ownHandle = (pattern: RegExp) =>
+  z
+    .string()
+    .trim()
+    .transform((typed) => typed.replace(/^@/u, '').toLowerCase())
+    .pipe(
+      z
+        .string()
+        .min(3, { message: 'Trois caractères au moins' })
+        .regex(pattern, { message: 'Un pseudo seul : lettres, chiffres, points, tirets bas' }),
+    );
+
+/**
+ * Her own accounts the agent may give (Charles 27/11, ADR 0143 avenant du 27/11): her Instagram, only when the fan asks
+ * for it (her wishlist in a story highlight, a cam), and her TikTok, for her lives. Real data typed by the owner in the
+ * CRM: never in the repository, a test or a versioned prompt. Each absent or null: none is ever given.
+ */
+export const OwnAccountsSchema = z.strictObject({
+  instagram: ownHandle(OWN_INSTAGRAM_HANDLE).nullable().optional(),
+  tiktok: ownHandle(OWN_TIKTOK_HANDLE).nullable().optional(),
+});
+export type OwnAccounts = z.infer<typeof OwnAccountsSchema>;
+
+export const PersonaAgentRulesSchema = PersonaLimitsSchema.extend({
+  emojis_forbidden: emojiList,
+  /** Absent or empty: no word of hers is kept for close fans. */
+  close_only_words: z.array(CloseOnlyWordsSchema).max(CLOSE_ONLY_WORD_GROUPS_MAX).optional(),
+  /** Absent: she gives no account of hers. */
+  own_accounts: OwnAccountsSchema.optional(),
+});
 export type PersonaAgentRules = z.infer<typeof PersonaAgentRulesSchema>;
 
 /** How much of each block she filled, from 0 to 1: a block counts by the share of its fields that hold something. */

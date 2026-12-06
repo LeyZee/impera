@@ -4,7 +4,17 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { DecisionStack } from './DecisionStack';
-import { answerDecision, DECISIONS_KEY, putDecisionAside, useDecisions } from './decisions-api';
+import { DayHero } from './day-hero/DayHero';
+import {
+  answerDecision,
+  askOtherIdeas,
+  DECISIONS_KEY,
+  putDecisionAside,
+  useDecisions,
+} from './decisions-api';
+import { HerFigures } from './her-figures/HerFigures';
+import { HerLimits } from './her-limits/HerLimits';
+import { ToAgencyCard } from './to-agency/ToAgencyCard';
 
 import { useCreatorOnDuty } from '@/scheduling/api';
 import '@/scheduling/scheduling.css';
@@ -21,6 +31,7 @@ import {
   untilOf,
 } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
+import { DayCard } from '@/screens/agenda/DayCard';
 import { Glance } from '@/screens/agenda/DayView';
 import { FreshnessNote } from '@/screens/agenda/FreshnessNote';
 import { useAgenda, useWithPending } from '@/screens/agenda/api';
@@ -51,8 +62,8 @@ export function CreatorTodayPage(): JSX.Element {
   const down = (day.isError && day.data === undefined) || onDuty.isError;
   return (
     <Page width="narrow">
-      <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" lead="Ta journée, et qui répond à tes fans." />
-      <div className="sc-today">
+      <PageHeader eyebrow={longDay(today)} title="Aujourd’hui" lead="Ta journée d’abord." />
+      <div className="sc-today ag-scope">
         {down ? (
           <Failure
             onRetry={() => {
@@ -61,11 +72,17 @@ export function CreatorTodayPage(): JSX.Element {
             }}
           />
         ) : null}
-        {/* What she owes first: an empty agenda under it is not a day off (recette visuelle 16/11, CRE-01). */}
-        {/* What waits on her answer comes before anything else, one question at a time (ADR 0164). */}
+        {/* The one big thing: all that is asked of her today, wherever it lives (Charles, 21/11). */}
+        <DayHero today={today} />
+        {/* What waits on her answer comes before the rest, one question at a time (ADR 0164). */}
         <Decisions />
+        <DayCard />
+        {/* What she owes next: an empty agenda under it is not a day off (recette visuelle 16/11, CRE-01). */}
         <ToSend today={today} />
         <HerDay now={now} today={today} quiet={down} />
+        <HerFigures />
+        <HerLimits today={today} />
+        <ToAgencyCard />
         <Fans now={now} today={today} />
       </div>
     </Page>
@@ -96,6 +113,13 @@ function Decisions(): JSX.Element | null {
           await putDecisionAside(decision.id);
         } finally {
           await again();
+        }
+      }}
+      onOtherIdeas={async (decision, hints, wish) => {
+        try {
+          return (await askOtherIdeas(decision.id, hints, wish)).answers;
+        } finally {
+          void again();
         }
       }}
     />
@@ -131,13 +155,21 @@ function HerDay({
     );
   const plan = planOf(agenda, agenda.today);
   const waiting = agenda.suggestions.length;
-  // The glance counts today's; « À décider » the week's, saying how many of them are today's (CRE-05).
+  // The glance counts today's; « Propositions de l'agence » the week's, saying how many of them are today's (CRE-05).
+  // Never titled « À décider », the questions' card on top (recette L04-04): one name per gesture.
   const ofToday = plan.suggestions.length;
   return (
     <>
       {/* A copy kept on her phone says so: being updated, or old, and why (CRE-02). */}
       <FreshnessNote read={read} from={monday} to={sunday} quiet={quiet} />
-      <Glance plan={plan} agenda={agenda} now={now} nowMinute={minuteOf(now, agenda.timeZone)} owes={owes}>
+      <Glance
+        plan={plan}
+        agenda={agenda}
+        now={now}
+        nowMinute={minuteOf(now, agenda.timeZone)}
+        owes={owes}
+        quietWhenEssentialOnly
+      >
         <Link to="/agenda" className="nv-btn nv-btn--soft nv-btn--sm sc-day__open">
           Ouvrir l’agenda
         </Link>
@@ -145,11 +177,11 @@ function HerDay({
       {waiting === 0 ? null : (
         <section className="nv-plate sc-decide nv-enter">
           <div className="sc-decide__text">
-            <h2 className="nv-h2 sc-fans__title">À décider</h2>
+            <h2 className="nv-h2 sc-fans__title">Propositions de l’agence</h2>
             <p className="sc-fans__line">
               {waiting > 1
-                ? `${String(waiting)} propositions de l’agence attendent ta réponse cette semaine`
-                : 'Une proposition de l’agence attend ta réponse cette semaine'}
+                ? `${String(waiting)} attendent ta réponse cette semaine`
+                : 'Une attend ta réponse cette semaine'}
               {ofToday === 0 || waiting === 1
                 ? '.'
                 : ofToday === waiting
@@ -170,14 +202,15 @@ function HerDay({
 const TO_SEND_SHOWN = 2;
 
 /**
- * « À envoyer » (recette visuelle 16/11, CRE-01): the requests of the agency due today or late, the late first, two
- * lines at most, and « Déposer », the page's one neon, which opens Contenu's sheet on the first. Nothing at all while
- * nothing is due, or while Contenu is not read: Contenu says when its server is silent, this page does not twice.
+ * « À envoyer » (recette visuelle 16/11, CRE-01): the requests of the agency due today or late, and tomorrow's so she
+ * sees the evening before what to shoot (recette L04-03), the late first, two lines at most, and « Déposer », the
+ * page's one neon, which opens Contenu's sheet on the first. Nothing at all while nothing is due, or while Contenu is
+ * not read: Contenu says when its server is silent, this page does not twice.
  */
 function ToSend({ today }: { today: string }): JSX.Element | null {
   const content = useContent();
   if (content.data === undefined) return null;
-  const due = dueNow(toShoot(content.data.requests, content.data.drops), today);
+  const due = dueNow(toShoot(content.data.requests, content.data.drops), addDays(today, 1));
   const [first] = due;
   if (first === undefined) return null;
   const rest = due.length - TO_SEND_SHOWN;
@@ -247,6 +280,15 @@ function Fans({ now, today }: { now: Date; today: string }): JSX.Element | null 
   const zone = readerZone();
   // The page says the server is silent, once (ETA-05).
   if (onDuty.isError) return null;
+  // No network and nothing read yet: said in the card, never an endless skeleton (recette L04-12). The agenda above
+  // shows its last copy with its own note; this read keeps none.
+  if (onDuty.data === undefined && onDuty.fetchStatus === 'paused')
+    return (
+      <Panel className="sc-fans nv-enter">
+        <h2 className="nv-h2 sc-fans__title">Qui répond à tes fans</h2>
+        <p className="sc-fans__line">Pas de réseau : tu le verras dès qu’il revient.</p>
+      </Panel>
+    );
   if (onDuty.data === undefined)
     return (
       <Skeleton label="Chargement de qui répond à tes fans…">

@@ -1,7 +1,9 @@
 import {
   EVENT_PAYLOADS,
+  type AlertTrigger,
   type ConversationId,
   type CreatorAlertCode,
+  type Currency,
   type HandoffCause,
 } from '@impera/contracts';
 
@@ -13,6 +15,31 @@ export interface ClassifiedAlert {
   readonly code: CreatorAlertCode;
   /** The conversation the notification opens, when the event names one. */
   readonly conversationId: ConversationId | null;
+  /** A sale's amount and who made it, said in its notification: never the fan (recette 27/11, G19). */
+  readonly sale?: SaleSaid;
+  /**
+   * A word of her persona's « Mots-clés d’alerte » (her name, her family, her places): it rings at once, even at night,
+   * and she is told too, without the fan nor the word (decision of 27/11/2026).
+   */
+  readonly herWords?: true;
+  /**
+   * A relay for his age (cause `minor`, ADR 0178 § 2): nobody writes to him and nobody takes the hand, so its
+   * notification says so instead of asking for someone to take the conversation (recette L08).
+   */
+  readonly minor?: true;
+}
+
+/** Whether what set an alert off is one of her persona's words (the system's `keyword`), not one of her own alerts. */
+const isHerWord = (trigger: AlertTrigger | undefined): boolean =>
+  trigger?.alert.kind === 'system' && trigger.alert.code === 'keyword';
+
+/** What a sale's notification says of it: what the fan paid, and whether the agent, a member or nobody known sold. */
+export interface SaleSaid {
+  readonly grossMinor: number;
+  readonly currency: Currency;
+  readonly by: 'agent' | 'member' | 'unknown';
+  /** The member who sold, when one did: his name is read when the notification goes (recette 27/11, G19). */
+  readonly memberId: string | null;
 }
 
 /** The human relays for safety (ADR 0150 § 6): locked on « reçoit » for every role. */
@@ -44,6 +71,8 @@ export const ROUTED_EVENT_TYPES = [
   'session_state_changed',
   'scripts_exhausted',
   'offer_proposed',
+  'account_uncovered',
+  'shift_not_taken',
 ] as const;
 
 /** The alert an event is, or null when it is none of the tab's (or its payload does not read). */
@@ -53,21 +82,39 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
       const parsed = EVENT_PAYLOADS.handoff_requested.safeParse(payload);
       if (!parsed.success) return null;
       const code = handoffAlert(parsed.data.cause);
-      return code === null ? null : { code, conversationId: parsed.data.conversationId };
+      if (code === null) return null;
+      const { conversationId, trigger, cause } = parsed.data;
+      return {
+        code,
+        conversationId,
+        ...(isHerWord(trigger) && { herWords: true as const }),
+        ...(cause === 'minor' && { minor: true as const }),
+      };
     }
     case 'alert_triggered': {
       const parsed = EVENT_PAYLOADS.alert_triggered.safeParse(payload);
       if (!parsed.success) return null;
       const { alert } = parsed.data.trigger;
       const conversationId = parsed.data.conversationId;
-      if (alert.kind === 'custom' || alert.code === 'keyword') return { code: 'her_alerts', conversationId };
+      if (isHerWord(parsed.data.trigger)) return { code: 'her_alerts', conversationId, herWords: true };
+      if (alert.kind === 'custom') return { code: 'her_alerts', conversationId };
       if (alert.code === 'identity_doubt') return { code: 'identity_doubt', conversationId };
       if (alert.code === 'script_price') return { code: 'script_price', conversationId };
       // A service the fan asks for (call, cam, voice, custom content): an offer outside the scripts (§ 12).
       return { code: 'offer_proposed', conversationId };
     }
-    case 'sale_detected':
-      return { code: 'sale', conversationId: null };
+    case 'sale_detected': {
+      const parsed = EVENT_PAYLOADS.sale_detected.safeParse(payload);
+      if (!parsed.success) return { code: 'sale', conversationId: null };
+      const { grossInclVatMinor, currency, seller } = parsed.data;
+      const by = seller.kind === 'agent' ? 'agent' : seller.kind === 'member' ? 'member' : 'unknown';
+      const memberId = seller.kind === 'member' ? seller.memberId : null;
+      return {
+        code: 'sale',
+        conversationId: null,
+        sale: { grossMinor: grossInclVatMinor, currency, by, memberId },
+      };
+    }
     case 'budget_threshold_crossed':
     case 'ai_credits_low':
       return { code: 'ai_budget', conversationId: null };
@@ -87,6 +134,14 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
       const parsed = EVENT_PAYLOADS.offer_proposed.safeParse(payload);
       return parsed.success ? { code: 'offer_proposed', conversationId: parsed.data.conversationId } : null;
     }
+    case 'account_uncovered':
+      return EVENT_PAYLOADS.account_uncovered.safeParse(payload).success
+        ? { code: 'uncovered_account', conversationId: null }
+        : null;
+    case 'shift_not_taken':
+      return EVENT_PAYLOADS.shift_not_taken.safeParse(payload).success
+        ? { code: 'shift_not_taken', conversationId: null }
+        : null;
     default:
       return null;
   }

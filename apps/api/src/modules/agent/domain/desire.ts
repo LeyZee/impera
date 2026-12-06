@@ -59,6 +59,8 @@ const WEIGHTS: Readonly<Record<CountedSignal, number>> = {
   discomfort: -30,
   // He just came (ADR 0156 § 6): the hot moment falls at once, nothing more to sell tonight on this heat.
   just_came: -50,
+  // He is about to come (Charles 26/11): already at his peak, his score does not move; she slows him down.
+  close_to_coming: 0,
   // His availability (ADR 0103, amendement du 13/11): a fan alone and free warms a little; someone beside him or an
   // appointment cools him as much as being busy. The gate before a script reads the state code holds, not these.
   alone: 6,
@@ -68,6 +70,8 @@ const WEIGHTS: Readonly<Record<CountedSignal, number>> = {
   leaving_soon: -25,
   // He goes to sleep (ADR 0158 § A): the evening is over.
   says_goodnight: -30,
+  // He is exhausted (passe 2 du 26/11): as tired as he is busy.
+  tired: -30,
   // From the brief.
   'intent:flirt': 6,
   'intent:sexting': 12,

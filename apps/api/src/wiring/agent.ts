@@ -8,14 +8,23 @@ import {
   startBubbleGuard,
   startCardReader,
   startDraftComposer,
+  startAgeWatch,
   startFollowUpPlan,
+  startKeywordWatch,
   startKycSlots,
+  startPersonaLanguages,
   type ActivePersonaSource,
   type AgentModule,
 } from '../modules/agent';
 import type { AlertsModule } from '../modules/alerts';
 import type { ConnectorsModule } from '../modules/connectors';
-import type { BubbleGuard, CardReader, DraftComposer } from '../modules/conversations';
+import type {
+  AgeWatch,
+  BubbleGuard,
+  CardReader,
+  DraftComposer,
+  KeywordWatch,
+} from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { FansModule } from '../modules/fans';
 import type { PersonaModule } from '../modules/persona';
@@ -23,7 +32,7 @@ import { createDbVoiceExampleBank } from '../modules/playground';
 import type { SchedulingModule } from '../modules/scheduling';
 import type { ScriptsModule } from '../modules/scripts';
 
-import { createAgentScriptSource, createLastOfferAt } from './agent-scripts';
+import { createAgentScriptSource, createLastOfferAt, createLastPurchaseAt } from './agent-scripts';
 import type { Shared } from './shared';
 
 export interface WiredAgent {
@@ -32,10 +41,16 @@ export interface WiredAgent {
   /** Undefined beside a composer plugged by a test: it would answer his last message again. */
   readonly followUps: ReturnType<typeof startFollowUpPlan> | undefined;
   readonly guard: BubbleGuard;
+  /** Her alert words read in what he wrote while the agent does not answer him, in code: no gateway. */
+  readonly keywordWatch: KeywordWatch;
+  /** The safety net read over his stored messages, whoever answers him, in code: no gateway. */
+  readonly ageWatch: AgeWatch;
   /** His card read in his messages (ADR 0085 § 7), on the app's gateway, whoever answers him. */
   readonly cardReader: CardReader;
   /** The canvas lines her active persona collects, for « À apprendre » in the Suivi (P5-01); every line without one. */
   readonly kycSlotsOf: ReturnType<typeof startKycSlots>;
+  /** The languages her active persona speaks, for his language on his card (ADR 0168); none without one. */
+  readonly personaLanguagesOf: ReturnType<typeof startPersonaLanguages>;
   /** The voice version the server writes with now, the one Automatique is proved on (ADR 0019): defined here only. */
   readonly activeVoice: { readonly voicePrompt: string; readonly voiceModel: string };
 }
@@ -61,11 +76,20 @@ export function wireAgent(
 ): WiredAgent {
   const { logger } = shared;
   const { activePersona, persona, alerts, scheduling } = deps;
+  // Her alerts that are on, and the system's on for her (P4-01).
+  const alertsOf = async (creatorId: string) => {
+    const id = CreatorIdSchema.parse(creatorId);
+    const [custom, systemOn] = await Promise.all([alerts.store.activeFor(id), alerts.store.systemOn(id)]);
+    return { custom, systemOn };
+  };
   // Her scripts on the platform and his history there (ADR 0098): without them she sells nothing.
   const scriptReads = {
     scripts: deps.scripts.forJobs,
     reads: deps.connectors.platformReads,
     fans: deps.fans,
+    // Her switch of the agency's texts (ADR 0112 § 9 bis), the owner's: off, her scripts play as before them.
+    scriptTextsOn: async (creatorId: string) =>
+      (await persona.creators.scriptTexts(CreatorIdSchema.parse(creatorId)))?.enabled === true,
   };
   // Each draft is written with her active persona version, read at each message; without one, a human answers
   // (`persona_inactive`). No file is read on this path: the fictional demo never writes to real fans unless an owner
@@ -75,6 +99,8 @@ export function wireAgent(
     startDraftComposer({
       gateway: deps.llm.gateway,
       activePersona,
+      // The agency's base style, read at each draft beside her persona (ADR 0173).
+      baseStyleOf: () => persona.agencyStyle.activeUnscoped(),
       fans: deps.fans,
       onDroppedNotes: (event) => {
         logger.warn(event, 'fan notes shaped like an order kept out of the prompt');
@@ -83,18 +109,14 @@ export function wireAgent(
       onLimitsNotSaved: (event) => {
         logger.warn(event, 'fan limit not saved');
       },
-      // Her alerts that are on, and the system's on for her (P4-01).
-      alertsOf: async (creatorId) => {
-        const id = CreatorIdSchema.parse(creatorId);
-        const [custom, systemOn] = await Promise.all([alerts.store.activeFor(id), alerts.store.systemOn(id)]);
-        return { custom, systemOn };
-      },
+      alertsOf,
       // A doubt on who she is goes to a chatter on shift now, without the margin (P4-01).
       chatterOnShift: async (creatorId, at) =>
         (await scheduling.onShift(CreatorIdSchema.parse(creatorId), at)).length > 0,
       // Her clock is the creator's (`creators.timezone`); Paris when the row cannot be read.
       scripts: createAgentScriptSource(scriptReads),
       lastOfferAt: createLastOfferAt(scriptReads),
+      lastPurchaseAt: createLastPurchaseAt(scriptReads),
       gridOf: (creatorId) => deps.customOrders.gridOf(CreatorIdSchema.parse(creatorId)),
       // Her bio on her platform profile, as the poll last read it (ADR 0154): beside her persona, it wins where they differ.
       profileBioOf: (creatorId) => deps.connectors.profileBioOf(CreatorIdSchema.parse(creatorId)),
@@ -122,7 +144,15 @@ export function wireAgent(
         ? null
         : {
             check: (bubbles, { history, care, hasMedia }) =>
-              hers.check(bubbles, guardContextOf(history, hasMedia === true), care === true),
+              hers.check(
+                bubbles,
+                // Under care, none of her accounts leaves (ADR 0143 § 16).
+                {
+                  ...guardContextOf(history, hasMedia === true),
+                  ...(care === true && { ownAccountsOpen: { closed: true } }),
+                },
+                care === true,
+              ),
           };
     },
   };
@@ -131,6 +161,8 @@ export function wireAgent(
     composer,
     followUps,
     guard,
+    keywordWatch: startKeywordWatch({ activePersona, alertsOf }),
+    ageWatch: startAgeWatch({ fans: deps.fans }),
     cardReader: startCardReader({
       gateway: deps.llm.gateway,
       onDroppedNotes: (event) => {
@@ -138,6 +170,7 @@ export function wireAgent(
       },
     }),
     kycSlotsOf: startKycSlots({ activePersona }),
+    personaLanguagesOf: startPersonaLanguages({ activePersona }),
     activeVoice: {
       voicePrompt: loadPrompt('voice').header.version,
       voiceModel: DEFAULT_LLM_CONFIG.roles.voice.model,

@@ -31,7 +31,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { user } from './auth';
-import { createdAt, enumCheck, enumText, id, timestampTz, updatedAt } from './columns';
+import { createdAt, enumCheck, enumText, id, tenantJobRead, timestampTz, updatedAt } from './columns';
 import { mediaAssets } from './media';
 import { scriptStructureVersions, scriptStructures } from './scripts';
 import { creators } from './tenancy';
@@ -196,12 +196,27 @@ export const contentDrops = pgTable(
       .references(() => user.id),
     withdrawnBy: text('withdrawn_by').references(() => user.id),
     withdrawnAt: timestampTz('withdrawn_at'),
+    /**
+     * « À refaire » (trou 7 du 21/11): the agency's sentence when it withdrew the drop for her to do again. Her request
+     * opens again and her screen shows the sentence. Written by the team with the withdrawal, never by her
+     * (`guard_content_drop_redo`). Null for any other drop, withdrawn by her or not.
+     */
+    redoSentence: text('redo_sentence'),
+    /**
+     * The type of a video to sell (ADR 0163 § 7): the id of a line of the owner's « Vidéos déjà tournées », never its
+     * name. Given at the drop, and only there: no category is corrected to or from a typed video.
+     */
+    readyVideoId: text('ready_video_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     enumCheck('content_drops', t.category, DROP_CATEGORIES),
     enumCheck('content_drops', t.correctedFrom, DROP_CATEGORIES),
+    check(
+      'content_drops_ready_video_check',
+      sql`${t.readyVideoId} is null or (${t.category} = 'sale_video' and ${t.readyVideoId} ~ '^rv_[0-9a-f]{8}$')`,
+    ),
     enumCheck('content_drops', t.state, DROP_STATES),
     check(
       'content_drops_sentence_check',
@@ -224,6 +239,10 @@ export const contentDrops = pgTable(
       'content_drops_withdrawn_check',
       sql`(${t.state} = 'withdrawn') = (${t.withdrawnAt} is not null)
         and (${t.withdrawnAt} is null) = (${t.withdrawnBy} is null)`,
+    ),
+    check(
+      'content_drops_redo_check',
+      sql`${t.redoSentence} is null or (${t.state} = 'withdrawn' and char_length(${t.redoSentence}) between 1 and 200)`,
     ),
     check('content_drops_script_check', sql`${t.category} <> 'script' or ${t.requestId} is not null`),
     check(
@@ -269,6 +288,7 @@ export const contentDrops = pgTable(
     }),
     pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dropMediaJob(t.creatorId) }),
+    tenantJobRead('telegram_channel_read', t.creatorId, 'telegram_channel'),
     pgPolicy('team_insert', {
       for: 'insert',
       withCheck: sql`${ofHerTeam(t.creatorId)} and ${t.createdBy} = ${currentUser} and ${t.state} = 'uploading'
@@ -315,6 +335,13 @@ export const contentDropFiles = pgTable(
      * medium goes as a withdrawn drop's does (CR-06 c).
      */
     replacedAt: timestampTz('replaced_at'),
+    /**
+     * The agency's « À refaire » on this medium alone (trou 7 du 21/11, coffre): she replaces it where it is, the drop
+     * stays. Written by her team only (`guard_content_drop_file_redo`).
+     */
+    redoSentence: text('redo_sentence'),
+    redoAt: timestampTz('redo_at'),
+    redoBy: text('redo_by').references(() => user.id),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -328,8 +355,12 @@ export const contentDropFiles = pgTable(
       'content_drop_files_slot_check',
       sql`(${t.slotKey} is null or char_length(${t.slotKey}) between 4 and 40)
         and (${t.minSeconds} is null) = (${t.maxSeconds} is null)
-        and (${t.minSeconds} is null or (${t.slotKey} is not null and ${t.minSeconds} between 1 and ${t.maxSeconds}))
-        and (${t.replacedAt} is null or ${t.slotKey} is not null)`,
+        and (${t.minSeconds} is null or (${t.slotKey} is not null and ${t.minSeconds} between 1 and ${t.maxSeconds}))`,
+    ),
+    check(
+      'content_drop_files_redo_check',
+      sql`(${t.redoSentence} is null) = (${t.redoAt} is null) and (${t.redoAt} is null) = (${t.redoBy} is null)
+        and coalesce(char_length(${t.redoSentence}), 1) between 1 and 200`,
     ),
     // The heaviest file of each kind (`DROP_MAX_BYTES`, ADR 0070 § 1): 10 Gio for a video, 30 Mo for a photo or a vocal.
     check(
@@ -379,13 +410,49 @@ export const contentDropFiles = pgTable(
       )`,
       withCheck: sql`${hers(t.creatorId)} and ${t.replacedAt} is not null`,
     }),
+    // She replaces in place a medium her team asked again, or one the cleaning refused (trou 7 du 21/11), in a drop
+    // received and not out (a script copied into Reveal still is): the old file set aside, once...
+    pgPolicy('creator_redo_replace', {
+      for: 'update',
+      using: sql`${hers(t.creatorId)} and ${t.replacedAt} is null
+        and (${t.redoSentence} is not null or ${t.state} = 'refused') and exists (
+        select 1 from content_drops d where d.id = ${t.dropId} and d.creator_id = ${t.creatorId}
+          and d.state in ('received', 'ready', 'blocked') and (d.exported_at is null or d.category = 'script')
+      )`,
+      withCheck: sql`${hers(t.creatorId)} and ${t.replacedAt} is not null`,
+    }),
+    // ...and the new one at its place and step, awaiting its bytes. The receipt job settles the drop once it is in.
+    pgPolicy('creator_redo_insert', {
+      for: 'insert',
+      withCheck: sql`${hers(t.creatorId)} and ${t.state} = 'awaiting' and ${t.replacedAt} is null
+        and ${t.redoSentence} is null and ${t.mediaAssetId} is null and exists (
+        select 1 from content_drops d where d.id = ${t.dropId} and d.creator_id = ${t.creatorId}
+          and d.state in ('received', 'ready', 'blocked') and (d.exported_at is null or d.category = 'script')
+      ) and exists (
+        select 1 from content_drop_files old where old.drop_id = ${t.dropId} and old.creator_id = ${t.creatorId}
+          and old.position = ${t.position} and old.slot_key is not distinct from ${t.slotKey}
+          and old.replaced_at is not null and (old.redo_sentence is not null or old.state = 'refused')
+      )`,
+    }),
     pgPolicy('team_read', { for: 'select', using: ofHerTeam(t.creatorId) }),
     pgPolicy('job_read', { for: 'select', using: dropMediaJob(t.creatorId) }),
+    tenantJobRead('telegram_channel_read', t.creatorId, 'telegram_channel'),
     pgPolicy('team_insert', {
       for: 'insert',
       withCheck: sql`${ofHerTeam(t.creatorId)} and ${t.state} = 'awaiting' and exists (
         select 1 from content_drops d where d.id = ${t.dropId} and d.creator_id = ${t.creatorId} and d.state = 'uploading'
       )`,
+    }),
+    // « À refaire » on one live medium of a drop received and not out, or of a script already copied into Reveal (trou 7
+    // du 21/11, Charles: it is copied again): its redo columns only (the column grant), never its place.
+    pgPolicy('team_redo', {
+      for: 'update',
+      using: sql`${ofHerTeam(t.creatorId)} and ${t.replacedAt} is null and exists (
+        select 1 from content_drops d where d.id = ${t.dropId} and d.creator_id = ${t.creatorId}
+          and d.state in ('received', 'ready', 'blocked') and (d.exported_at is null or d.category = 'script')
+      )`,
+      withCheck: sql`${ofHerTeam(t.creatorId)} and ${t.replacedAt} is null
+        and (${t.redoBy} is null or ${t.redoBy} = nullif(current_setting('app.user_id', true), ''))`,
     }),
   ],
 );

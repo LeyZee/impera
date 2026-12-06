@@ -43,11 +43,15 @@ describe('readCrmSession', () => {
     });
   });
 
-  it.each([
-    ['no answer', () => Promise.reject(new TypeError('Failed to fetch'))],
-    ['no answer in time', () => Promise.reject(new DOMException('timed out', 'TimeoutError'))],
-  ])('is unreachable on %s', async (_, fetchFn: Fetch) => {
+  it('is unreachable on no answer', async () => {
+    const fetchFn: Fetch = () => Promise.reject(new TypeError('Failed to fetch'));
     expect(await readCrmSession('http://localhost:5173', fetchFn)).toEqual({ kind: 'unreachable' });
+  });
+
+  // Recette du 04/12, L11-11: a loaded CRM is no wrong address.
+  it('is slow, not unreachable, on no answer in time', async () => {
+    const fetchFn: Fetch = () => Promise.reject(new DOMException('timed out', 'TimeoutError'));
+    expect(await readCrmSession('http://localhost:5173', fetchFn)).toEqual({ kind: 'slow' });
   });
 
   // Recette du 16/11, EXT-08: something answers there, so « Rien à l’adresse » would be wrong.

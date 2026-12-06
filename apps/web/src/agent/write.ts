@@ -26,7 +26,7 @@ const FORBIDDEN = 'Le mode n’a pas changé : tu n’as pas la main sur cette c
 function pauseRefusal(reason: unknown): string {
   switch (reason) {
     case 'stopped':
-      return 'La pause n’a pas été posée : l’IA est déjà coupée sans fin. Rallume-la d’abord.';
+      return 'La pause n’a pas été posée : Lyah est déjà coupée sans fin. Rallume-la d’abord.';
     case 'archived':
       return 'La pause n’a pas été posée : cette créatrice est archivée.';
     case 'sooner':
@@ -37,7 +37,7 @@ function pauseRefusal(reason: unknown): string {
 }
 
 /** Copilote asked, Arrêt kept: an operator's global switch holds every creator. */
-const GLOBAL_STOP = 'L’agent reste arrêté : un arrêt général est posé pour toutes les créatrices.';
+const GLOBAL_STOP = 'Lyah reste arrêtée : un arrêt général est posé pour toutes les créatrices.';
 
 /**
  * `PUT /v1/agent/mode`. Throws `ReauthRequired` when Automatique asks the password and the code again (reco 9: not

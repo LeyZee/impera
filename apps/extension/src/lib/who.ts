@@ -1,6 +1,6 @@
 import {
   CRM_RAILS,
-  CRM_SECTION_LABELS,
+  crmSectionLabel,
   railKindOf,
   type CrmSection,
   type Me,
@@ -22,7 +22,6 @@ const LABELS: Readonly<Record<Kind, string>> = {
   owner: 'Propriétaire',
   manager: 'Manager',
   chatter: 'Chatteur',
-  operator: 'Opérateur',
   creator: 'Créatrice',
 };
 
@@ -36,6 +35,15 @@ export function kindLabel(kind: Kind): string {
   return LABELS[kind];
 }
 
+/**
+ * What the person is in the agency, as the account card says it: a manager on leave keeps the chatter's menu but stays a
+ * manager (recette du 04/12, L11-04).
+ */
+export function roleLabelOf(me: Pick<Me, 'role' | 'teamScope' | 'team'>): string {
+  if (me.team?.role === 'manager') return LABELS.manager;
+  return LABELS[railKindOf(me)];
+}
+
 /** The words of a name that hold a letter or a digit: an emoji alone is no name (recette du 16/11, EXT-22). */
 function wordsOf(name: string): readonly string[] {
   return name
@@ -44,19 +52,18 @@ function wordsOf(name: string): readonly string[] {
     .filter((word) => /[\p{L}\p{N}]/u.test(word));
 }
 
-/** The first letter or digit of a word (« 🌸Lou » → « L »). */
-function letterOf(word: string): string {
-  return /[\p{L}\p{N}]/u.exec(word)?.[0] ?? '';
-}
+const graphemes = new Intl.Segmenter('fr', { granularity: 'grapheme' });
 
-/** Two letters from the name (« Charles Altman » → « CA »), or the e-mail's first letter when there is no name. */
-export function initialsOf(me: Pick<Me, 'name' | 'email'>): string {
-  const words = wordsOf(me.name);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : [words[0] ?? me.email];
-  return letters
-    .map((word) => letterOf(word ?? ''))
-    .join('')
-    .toLocaleUpperCase('fr-FR');
+/**
+ * The avatar's sign, the CRM rail's own (apps/web/src/lib/utils.ts, `initialOf`, EXT-08): the first letter, digit or
+ * emoji of the name, whole and in capitals, past the signs before it (« Charles Altman » → « C »); the e-mail's first
+ * letter when the name holds none.
+ */
+export function initialOf(me: Pick<Me, 'name' | 'email'>): string {
+  const sign = /^[\p{L}\p{N}\p{Extended_Pictographic}]/u;
+  const first = (text: string) =>
+    [...graphemes.segment(text.trim())].find(({ segment }) => sign.test(segment))?.segment;
+  return (first(me.name) ?? first(me.email) ?? '?').toLocaleUpperCase('fr-FR');
 }
 
 /** The first name the greeting uses: the first word of the name that holds a letter, or nothing. */
@@ -101,7 +108,18 @@ export function awayTitle(away: Away): string {
 }
 
 type ShortcutIcon =
-  'dashboard' | 'today' | 'tracking' | 'train' | 'team' | 'creators' | 'planning' | 'pay' | 'me' | 'settings';
+  | 'dashboard'
+  | 'today'
+  | 'tracking'
+  | 'train'
+  | 'team'
+  | 'creators'
+  | 'planning'
+  | 'pay'
+  | 'me'
+  | 'settings'
+  | 'content'
+  | 'traffic';
 
 export interface Shortcut {
   readonly path: string;
@@ -119,13 +137,14 @@ const ICONS: Readonly<Record<CrmSection, ShortcutIcon>> = {
   '/planning': 'planning',
   '/commissions': 'pay',
   '/ventes': 'pay',
-  // Contenu is no role's shortcut today (her four stay Aujourd'hui, Agenda, Ventes, Moi).
-  '/contenu': 'today',
+  // The CRM menu's own icons (apps/web/src/shell/nav.ts), even for a section no role has as a shortcut (L11-21).
+  '/contenu': 'content',
   '/equipe': 'team',
   '/paie': 'pay',
-  // Trafic is no role's shortcut today.
-  '/trafic': 'creators',
+  '/trafic': 'traffic',
   '/creatrices': 'creators',
+  // Publications is no role's shortcut today.
+  '/publications': 'creators',
   '/moi': 'me',
   '/reglages': 'settings',
 };
@@ -138,7 +157,7 @@ export function shortcutIconOf(section: CrmSection): ShortcutIcon {
 export function shortcutsFor(kind: Kind): readonly Shortcut[] {
   return CRM_RAILS[kind].shortcuts.map((section) => ({
     path: section,
-    label: CRM_SECTION_LABELS[section],
+    label: crmSectionLabel(kind, section),
     icon: shortcutIconOf(section),
   }));
 }

@@ -1,5 +1,6 @@
 import {
   CREATOR_ALERT_ROLES,
+  isClosedToChatters,
   isCreatorAlertLocked,
   PUSH_TITLE_MAX,
   type CreatorAlertCode,
@@ -9,6 +10,7 @@ import {
   type PushMessage,
 } from '@impera/contracts';
 
+import type { SaleSaid } from './classify';
 import { creatorAlertLines } from './creator-alerts';
 
 /** The weight of each mode: an agency alert takes, for each role, the loudest of her creators' choices. */
@@ -24,7 +26,8 @@ export function modesFor(
     return { owner: 'deliver', manager: 'deliver', chatter_on_shift: 'deliver' };
   const line = lines.find((l) => l.code === code) ?? creatorAlertLines([]).find((l) => l.code === code);
   if (line === undefined) throw new Error(`creator alert without a line: ${code}`);
-  return line.routes;
+  // Never to a chatter (ADR 0094 § 3), whatever line was handed over: the steering alerts are the agency's.
+  return isClosedToChatters(code) ? { ...line.routes, chatter_on_shift: 'off' } : line.routes;
 }
 
 /**
@@ -63,10 +66,12 @@ const TITLES: Readonly<Record<CreatorAlertCode, string>> = {
   her_alerts: 'Alerte',
   ai_budget: 'Budget IA',
   session_expired: 'Session Reveal expirée',
+  uncovered_account: 'Compte sans personne',
+  shift_not_taken: 'Chatteur pas là',
 };
 
 const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
-  safety_handoff: 'L’IA a passé la main : un humain doit reprendre la conversation.',
+  safety_handoff: 'Lyah a passé la main : un humain doit reprendre la conversation.',
   identity_doubt: 'Le fan doute que ce soit elle : à reprendre par le chatteur en shift.',
   sale: 'Une vente vient d’être lue sur la plateforme.',
   offer_proposed: 'Une offre hors des scripts est en cours : à suivre.',
@@ -74,22 +79,94 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
   ai_budget: 'La dépense IA du jour franchit un seuil.',
-  session_expired: 'Reconnecte la session pour que l’IA reprenne.',
+  session_expired: 'Reconnecte la session pour que Lyah reprenne.',
+  uncovered_account:
+    'Un créneau commence sans chatteur et Lyah n’est pas en Automatique : des fans attendent.',
+  shift_not_taken: 'Un shift a commencé et son chatteur n’a pas pris son poste : à joindre ou à remplacer.',
 };
+
+/**
+ * A relay for his age (ADR 0178 § 2): the opposite of « take the conversation ». Nobody writes to him, here or in
+ * Reveal, and the owner or a manager decides. Never his words nor his name (ADR 0020).
+ */
+const MINOR_RELAY = {
+  title: 'Âge à vérifier',
+  body: 'Ne lui écris pas, ni ici ni dans Reveal. Un propriétaire ou un manager doit trancher.',
+} as const;
+
+const AMOUNT: Readonly<Record<SaleSaid['currency'], Intl.NumberFormat>> = {
+  EUR: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }),
+  USD: new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' }),
+};
+
+/** Who sold, in a word after the amount: « (Lyah) », « (Théo) », « (sans vendeur) ». */
+const SELLER_SHORT: Readonly<Record<SaleSaid['by'], (name: string | null) => string>> = {
+  agent: () => ' (Lyah)',
+  member: (name) => (name === null ? '' : ` (${name})`),
+  unknown: () => ' (sans vendeur)',
+};
+
+const SOLD_BY: Readonly<Record<SaleSaid['by'], string>> = {
+  agent: 'Vendue par Lyah.',
+  member: 'Vendue par le chatteur en poste.',
+  unknown: 'Lue sur la plateforme, sans vendeur relié.',
+};
+
+/**
+ * What her phone says when a fan wrote one of her persona’s words: that the team knows and takes care of it,
+ * never who nor which word (they stay in the team's Suivi). Opens Aujourd'hui, her space.
+ */
+export function herWordsNotice(): PushMessage {
+  return {
+    title: 'Un de tes mots d’alerte',
+    body: 'Un fan a écrit un de tes mots d’alerte. L’équipe est prévenue et s’en occupe.',
+    url: '/aujourdhui',
+  };
+}
+
+/** Where the notification opens: the planning for a créneau or a shift nobody holds, the conversation otherwise. */
+function urlOf(code: CreatorAlertCode, conversationId: string | null): string {
+  if (code === 'uncovered_account' || code === 'shift_not_taken') return '/equipe/planning';
+  return conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`;
+}
 
 export function alertMessage(
   code: CreatorAlertCode,
   creatorName: string | null,
   conversationId: string | null,
   silent: boolean,
+  sale?: SaleSaid,
+  /** The name of the member who sold, `null` when none is known: then « le chatteur en poste » (recette G19). */
+  sellerName: string | null = null,
+  /** A safety relay for his age: its own words, never « reprendre » (recette L08). */
+  minor = false,
 ): PushMessage {
+  if (code === 'safety_handoff' && minor)
+    return {
+      title: (creatorName === null ? MINOR_RELAY.title : `${creatorName} · ${MINOR_RELAY.title}`).slice(
+        0,
+        PUSH_TITLE_MAX,
+      ),
+      body: MINOR_RELAY.body,
+      url: urlOf(code, conversationId),
+      ...(silent && { silent: true }),
+    };
+  // A sale says its amount in its title: fifteen « Vente détectée » alike said nothing (recette 27/11, G19).
+  // Who sold goes in the title too (recette 04/12, L03-25): the inbox keeps only the title, and a chatter told of a
+  // sale must read at once whether it is his.
+  const what =
+    code === 'sale' && sale !== undefined
+      ? `Vente de ${AMOUNT[sale.currency].format(sale.grossMinor / 100)}${SELLER_SHORT[sale.by](sellerName)}`
+      : TITLES[code];
   return {
-    title: (creatorName === null ? TITLES[code] : `${creatorName} · ${TITLES[code]}`).slice(
-      0,
-      PUSH_TITLE_MAX,
-    ),
-    body: BODIES[code],
-    url: conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`,
+    title: (creatorName === null ? what : `${creatorName} · ${what}`).slice(0, PUSH_TITLE_MAX),
+    body:
+      code === 'sale' && sale !== undefined
+        ? sale.by === 'member' && sellerName !== null
+          ? `Vendue par ${sellerName}.`
+          : SOLD_BY[sale.by]
+        : BODIES[code],
+    url: urlOf(code, conversationId),
     ...(silent && { silent: true }),
   };
 }

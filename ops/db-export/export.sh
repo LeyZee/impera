@@ -2,7 +2,9 @@
 # Daily export of the production database (ADR 0028, OPS-02). One run:
 #   1. a `running` row in backup_runs;
 #   2. a snapshot held open by a psql session, so that the dump and the row counts see the same instant;
-#   3. pg_dump --format=custom on that snapshot, without the data of session, verification and rate_limit_counters;
+#   3. pg_dump --format=custom on that snapshot, of our schemas only (public, graphile_worker, drizzle), without the data
+#      of session, verification and rate_limit_counters. A hosted base (Supabase, ADR 0152) holds schemas of the host
+#      (auth, storage, vault…) that the backup role may not read: a dump of the whole base stops at the first one;
 #   4. pg_restore --list: an unreadable dump never leaves as a success;
 #   5. dump + manifest (row counts, pg_dump version) in one tar, encrypted with age to a public key only;
 #   6. upload (s3 in production, a local folder in CI), then the row turns `succeeded` with size and SHA-256.
@@ -80,7 +82,10 @@ snapshot=$(head -n 1 "$work/out")
 step="dump"
 mkdir "$work/export"
 # shellcheck disable=SC2086 # exclude_args is a list of flags.
-pg_dump "$BACKUP_DATABASE_URL" --format=custom --no-owner --snapshot="$snapshot" $exclude_args \
+# Our schemas only, by name: no schema, extension, publication nor event trigger of the host. btree_gist is made by the
+# restore (restore-check.sh, restore.md § B), as on a new base (deploy.md § 1.1, step 6).
+pg_dump "$BACKUP_DATABASE_URL" --format=custom --no-owner --snapshot="$snapshot" \
+  --schema=public --schema=graphile_worker --schema=drizzle $exclude_args \
   --file="$work/export/impera.dump"
 
 step="count"
@@ -113,6 +118,9 @@ case "$BACKUP_TARGET" in
     # A bucket with Object Lock refuses a PUT without an integrity checksum. Both forms are sent: the SHA-256 the
     # bucket checks and keeps, and Content-MD5 for a provider that still asks for it. Both are signed (SigV4).
     md5=$(md5sum "$work/$name" | cut -d ' ' -f 1)
+    if [ "${STORAGE_BUDGET_OBSERVE:-0}" = '1' ]; then
+      printf '{"event":"storage_budget_upload","bucketRole":"backups","bytes":%s}\n' "$size" >&2 || true
+    fi
     # The credentials go through stdin, never the command line (ps would show them).
     printf 'user = "%s:%s"\n' "$BACKUP_S3_ACCESS_KEY_ID" "$BACKUP_S3_SECRET_ACCESS_KEY" |
       curl --config - --fail-with-body --silent --show-error --max-time 900 \

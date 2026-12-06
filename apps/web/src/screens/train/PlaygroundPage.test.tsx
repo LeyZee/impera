@@ -24,6 +24,7 @@ const owner: Me = {
   team: null,
   teamScope: 'owner',
   preferences: { sounds: true },
+  viewAs: null,
 };
 
 const BASE: PlaygroundState = {
@@ -136,7 +137,7 @@ describe('Playground', () => {
     expect(await screen.findByText('Le serveur ne répond pas')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Essayer avec des réponses écrites à l’avance' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chatting' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Entraîner' })).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByText('Fan fictif')).toBeTruthy();
     });
@@ -271,7 +272,7 @@ describe('Playground', () => {
   it('asks for a key before anything, with no start offered and nothing to send', async () => {
     answer = serve({ ...BASE, voice: { reachable: false } });
     open();
-    expect(await screen.findByText('Ajoute une clé pour que l’agent réponde')).toBeTruthy();
+    expect(await screen.findByText('Ajoute une clé pour que Lyah réponde')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Ouvrir Modèles IA' }).getAttribute('href')).toBe(
       '/reglages/modeles-ia',
     );

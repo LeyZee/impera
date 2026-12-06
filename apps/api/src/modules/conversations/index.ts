@@ -4,18 +4,24 @@ import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createConversationCommands, type ConversationCommands } from './application/commands';
+import { recordCopilotGesture } from './application/copilot';
 import { createAfterSaleJob } from './application/jobs/after-sale';
+import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
+import { createReleaseAgeClearedJob } from './application/jobs/release-age-cleared';
 import { createReleaseUnavailableJob } from './application/jobs/release-unavailable';
 import { createReopenJob } from './application/jobs/reopen';
 import { createRereadCardJob, createRereadCardsJob } from './application/jobs/reread-card';
 import { createRespondJob } from './application/jobs/respond';
+import { createScriptAfterMediaJob } from './application/jobs/script-after-media';
 import { createSendJob } from './application/jobs/send';
+import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
 import { createConversationReads, type ConversationReads } from './application/reads';
 import { cardReadPlan } from './domain/card-read-window';
 import type {
+  AgeWatch,
   AlertNames,
   BubbleGuard,
   CardReader,
@@ -26,11 +32,14 @@ import type {
   FanDirectory,
   FollowUpPlan,
   JobLogger,
+  KeywordWatch,
   MediaDescriptions,
   OutboundSender,
   ReplyHours,
+  ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
+import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCardRereadScan } from './infra/db/card-reread-scan';
@@ -47,8 +56,14 @@ import { createConversationRoutes, type RequireRole } from './infra/http/routes'
 
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
-export { scriptRunsForTeam } from './infra/db/script-runs';
+export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
+export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
+export { wishFansForTeam } from './infra/db/wish-fans';
+export { conversationReadsForShifts } from './infra/db/shift-activity-reads';
+export { ppvSendsForPay } from './infra/db/pay-reads';
+export { unpaidPpvsForRelaunch } from './infra/db/relaunch-reads';
 export type {
+  AgeWatch,
   BubbleGuard,
   CardReader,
   Clock,
@@ -56,6 +71,7 @@ export type {
   FollowUpContext,
   FollowUpPlan,
   GuardReadContext,
+  KeywordWatch,
   OutboundSender,
 } from './domain/ports';
 
@@ -104,14 +120,27 @@ export interface ConversationsModule extends ConversationCommands {
     rereadCards(payload: JobPayload<'fans.reread_cards'>, logger: JobLogger): Promise<void>;
     /** `fans.reread_card`: a batch of one conversation's weekly re-read, within the day's room. */
     rereadCard(payload: JobPayload<'fans.reread_card'>, logger: JobLogger): Promise<void>;
+    /** `conversation.watch_keywords`: her alert words read in what he wrote while the agent does not answer him. */
+    watchKeywords(payload: JobPayload<'conversation.watch_keywords'>, logger: JobLogger): Promise<void>;
+    /** `conversation.check_age`: the safety net read over his stored messages, whoever answers him. */
+    checkAge(payload: JobPayload<'conversation.check_age'>, logger: JobLogger): Promise<void>;
+    /** Once a day: every stored conversation read again by the age watch. */
+    sweepAge(logger: JobLogger): Promise<void>;
     followUp(payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void>;
     /** `conversation.after_sale` (ADR 0156 § 2): a step he bought or a tip wakes his conversation for her word after it. */
     afterSale(payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void>;
+    /** `conversation.script_after_media` (ADR 0112 § 9 bis): « juste après », or the one nudge of a paid step. */
+    scriptAfterMedia(
+      payload: JobPayload<'conversation.script_after_media'>,
+      logger: JobLogger,
+    ): Promise<void>;
     reopen(payload: JobPayload<'conversation.reopen'>, logger: JobLogger): Promise<void>;
     /** `conversation.settle_placed` (ADR 0086 § 5): a draft placed from the copilot panel, decided by what left. */
     settlePlaced(payload: JobPayload<'conversation.settle_placed'>): Promise<void>;
     /** Each minute: what members who are no longer `active` still held is handed back (EQ-13). */
     releaseUnavailable(logger: JobLogger): Promise<void>;
+    /** Each minute: a conversation held for his age, his age confirmed since, goes back to the agent (ADR 0178 § 3). */
+    releaseAgeCleared(logger: JobLogger): Promise<void>;
   };
 }
 
@@ -144,12 +173,26 @@ export interface ConversationsDeps {
    * reads, caught-up history, Monday re-read. Absent or false, the reading runs as before and spends nothing more.
    */
   readonly fanCardFullRead?: boolean;
+  /**
+   * Her alert words read while the agent does not answer him (agent module's adapter); without it, they are read only
+   * in the agent's own turn.
+   */
+  readonly keywordWatch?: KeywordWatch;
+  /** The safety net read over his stored messages; without it, his age is read in the agent's turn only. */
+  readonly ageWatch?: AgeWatch;
+  /** Every creator that is not archived: what the daily age sweep goes through, each in her own transactions. */
+  readonly everyCreator?: () => Promise<readonly CreatorId[]>;
   /** Her follow-up delays (P3-10, agent module's adapter); without it, no follow-up is scheduled. */
   readonly followUps?: FollowUpPlan;
   /** Her typing rhythm between bubbles (agent module's adapter); without it, her bubbles leave one after the other. */
   readonly typing?: TypingRhythm;
   /** Her hours (P3-14, `persona`); without them she is always open and quiet from 23:00 to 9:00, as before. */
   readonly replyHours?: ReplyHours;
+  /**
+   * Her switch of the agency's texts and the delays of the messages after a step's media (ADR 0112 § 9 bis,
+   * `persona`); without it, none is queued.
+   */
+  readonly scriptTexts?: ScriptTextsPlan;
   /** Her own alerts' names (P4-01, `alerts` module's adapter); without them the history says « Alerte personnalisée ». */
   readonly alertNames?: AlertNames;
   /** What her media show (SUIVI-26, `media` module's adapter); without it, Suivi shows a media's kind only. */
@@ -203,6 +246,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       await createConversationRoutes(reader, commands, {
         requireRole: deps.requireRole,
         recentLogin: deps.recentLogin,
+        place: (gesture) => recordCopilotGesture({ uow, clock, commands }, gesture),
       })(app, options);
       await createAlertHistoryRoutes(
         createDrizzleAlertHistory(deps.db),
@@ -217,7 +261,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
       if (deps.copilot !== undefined)
         await createCopilotRoutes({
           ...deps.copilot,
-          reader: createDrizzleCopilotReader(deps.db),
+          reader: createDrizzleCopilotReader(deps.db, undefined, deps.customOrders?.paidCamsFor),
           gestures: { uow, clock, commands },
           requireRole: deps.requireRole,
         })(app, options);
@@ -242,6 +286,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         sender: deps.sender,
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.typing === undefined ? {} : { typing: deps.typing }),
+        ...(deps.scriptTexts === undefined ? {} : { scriptTexts: deps.scriptTexts }),
       }),
       recordFacts: createRecordFactsJob({ uow, clock, fans: deps.fans }),
       readCard:
@@ -271,6 +316,21 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
               room: deps.cardRereadRoom ?? (() => false),
               weekly: cardRead.weekly,
             }),
+      watchKeywords:
+        deps.keywordWatch === undefined
+          ? (_payload, logger) => {
+              logger.info({}, 'watch_keywords: no watch, her words are read in the agent turn only');
+              return Promise.resolve();
+            }
+          : createWatchKeywordsJob({ uow, clock, watch: deps.keywordWatch }),
+      checkAge:
+        deps.ageWatch === undefined
+          ? () => Promise.resolve()
+          : createCheckAgeJob({ uow, clock, watch: deps.ageWatch }),
+      sweepAge:
+        deps.ageWatch === undefined || deps.everyCreator === undefined
+          ? () => Promise.resolve()
+          : createSweepAgeJob({ uow, clock, watch: deps.ageWatch, everyCreator: deps.everyCreator }),
       followUp: createFollowUpJob({
         uow,
         clock,
@@ -286,12 +346,24 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),
+      scriptAfterMedia: createScriptAfterMediaJob({
+        uow,
+        clock,
+        fans: deps.fans,
+        ...(deps.composer === undefined ? {} : { composer: deps.composer }),
+        ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
+      }),
       reopen: createReopenJob({ uow, clock }),
       settlePlaced: (payload) => commands.settlePlacedDraft(payload),
       releaseUnavailable: createReleaseUnavailableJob({
         uow,
         clock,
         holds: createDrizzleAwayHolds(deps.adminDb),
+      }),
+      releaseAgeCleared: createReleaseAgeClearedJob({
+        uow,
+        clock,
+        holds: createDrizzleAgeClearedHolds(deps.adminDb),
       }),
     },
   };

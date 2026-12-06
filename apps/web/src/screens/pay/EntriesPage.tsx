@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 
 import { EntryForm, PENALTY_KINDS, type EntryAdded } from './EntryForm';
 import { PayNav } from './PayNav';
-import { useAgencySettingsDown, useCurrentPeriod, usePayNames, type PayMember } from './data';
+import { useAgencySettingsDown, useCurrentPeriod, usePayNames, useShownPeriod, type PayMember } from './data';
 import { Chip, Empty, Loading, PeriodArrows, Swatch, Unreachable } from './parts';
 
 import {
@@ -18,6 +18,7 @@ import {
   ENTRY_KIND_LABELS,
   entryByText,
   entryRows,
+  entryTargets,
   payRefusalText,
   penaltyTaken,
   spanText,
@@ -52,8 +53,8 @@ export function EntriesPage({
 }): JSX.Element {
   const current = useCurrentPeriod();
   const down = useAgencySettingsDown();
-  // The quinzaine the tabs carry (GES-02); without one, the one under way.
-  const period = chosen ?? current;
+  // The quinzaine the tabs carry (GES-02); without one, the one Quinzaine opens on, the same on every tab (L05-098).
+  const period = useShownPeriod(chosen, user.role === 'owner');
   const me = { id: user.id, name: user.name };
   // A bonus and an adjustment are the owner's alone; a manager adds and cancels a penalty.
   const owner = user.role === 'owner';
@@ -73,9 +74,7 @@ export function EntriesPage({
   const data = entries.data?.period === period ? entries.data : undefined;
   const statements = read.data?.period === period ? read.data : undefined;
   const zone = settings.data?.timeZone ?? readerZone();
-  const eligible = names.members
-    .filter((member) => member.status !== 'left' && member.userId !== user.id)
-    .toSorted((a, b) => a.displayName.localeCompare(b.displayName, 'fr'));
+  const eligible = entryTargets(names.members, user, owner);
   const rows =
     data === undefined
       ? []
@@ -369,7 +368,9 @@ function EntryItem({
           <Swatch color={member.color} />
           {member.name}
           <span className="py-member__role">{ENTRY_KIND_LABELS[row.kind]}</span>
-          {row.struck ? <Chip chip={{ label: 'Annulé', tone: 'neutral' }} /> : null}
+          {row.struck ? (
+            <Chip chip={{ label: row.kind === 'bonus' ? 'Annulée' : 'Annulé', tone: 'neutral' }} />
+          ) : null}
         </p>
         <p className="py-entry__why">
           « {row.reason} »{notes.length === 0 ? '' : ` · ${notes.join(' · ')}`}

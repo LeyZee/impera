@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { OfferContext } from '../policy';
 import {
   applyScriptRunEvent,
+  mayOpenScript,
   nextScriptStep,
   openScriptRun,
   permittedScripts,
   platformScriptFaults,
+  fanScriptStock,
+  playableFamiliesIn,
   playedScriptRefs,
   reconcileScriptRun,
   scriptStepsHeld,
@@ -179,6 +182,86 @@ describe('permittedScripts', () => {
       permittedScripts(catalogue, { moment: 'night', history }).map((script) => script.scriptRef);
     expect(ids(sentTo(['gone', [0]]))).toEqual(['script-both']);
     expect(ids(sentTo(['script-night', [9]]))).toEqual(['script-both']);
+  });
+});
+
+describe('his language (ADR 0168 § 8)', () => {
+  const FR: PlatformScriptView = { ...BOTH, scriptRef: 'lingerie-fr', family: 'lingerie' };
+  const EN: PlatformScriptView = {
+    ...BOTH,
+    scriptRef: 'lingerie-en',
+    family: 'lingerie',
+    language: 'english',
+  };
+  const SHOWER_EN: PlatformScriptView = { ...BOTH, scriptRef: 'shower-en', language: 'english' };
+  const catalogue = [FR, EN, SHOWER_EN, NIGHT];
+  const ids = (
+    language: 'french' | 'english' | 'italian' | undefined,
+    played: ScriptHistoryView = NO_HISTORY,
+  ) =>
+    permittedScripts(catalogue, {
+      moment: 'night',
+      history: played,
+      ...(language !== undefined && { language }),
+    }).map((script) => script.scriptRef);
+
+  it('opens only a script written in his language; a script that says none is French, and so is a fan without one', () => {
+    expect(ids('english')).toEqual(['lingerie-en', 'shower-en']);
+    expect(ids('french')).toEqual(['lingerie-fr', 'script-night']);
+    expect(ids(undefined)).toEqual(['lingerie-fr', 'script-night']);
+    expect(ids('italian')).toEqual([]);
+  });
+
+  it('plays a family once: the French version received, the English one is not a new script for him', () => {
+    expect(ids('english', history(['lingerie-fr', [0]]))).toEqual(['shower-en']);
+    expect(ids('french', history(['lingerie-en', [0]]))).toEqual(['script-night']);
+  });
+
+  it('opens no script at all when code reads his language as one it does not know', () => {
+    expect(permittedScripts(catalogue, { moment: 'night', history: NO_HISTORY, language: null })).toEqual([]);
+    expect(nextScriptStep({ ...base, catalogue, brainPick: 'lingerie-fr', language: null })).toMatchObject({
+      kind: 'none',
+    });
+  });
+
+  it('decides no start without a version in his language', () => {
+    expect(nextScriptStep({ ...base, catalogue, brainPick: 'lingerie-fr', language: 'italian' })).toEqual({
+      kind: 'none',
+      reason: 'scripts_exhausted',
+    });
+    expect(nextScriptStep({ ...base, catalogue, brainPick: 'lingerie-en', language: 'english' }).kind).toBe(
+      'start',
+    );
+  });
+
+  it('counts her playable stock in his language by family, a version in another language never counting twice', () => {
+    const versions = [
+      FR,
+      { ...FR, scriptRef: 'lingerie-fr-bis' },
+      EN,
+      SHOWER_EN,
+      { ...SHOWER_EN, scriptRef: 'broken-en', family: 'broken', steps: [] },
+    ];
+    expect(playableFamiliesIn(versions, ['french'])).toBe(1);
+    expect(playableFamiliesIn(versions, ['english'])).toBe(2);
+    expect(playableFamiliesIn(versions, ['italian'])).toBe(0);
+    // Each of her languages, a family counted once; none known: any language.
+    expect(playableFamiliesIn(versions, ['french', 'english'])).toBe(2);
+    expect(playableFamiliesIn(versions, ['italian', 'french'])).toBe(1);
+    expect(playableFamiliesIn(versions, [])).toBe(2);
+  });
+
+  it('counts his stock: her families new to him, a family spent in every language once one version ran', () => {
+    const versions = [
+      FR,
+      EN,
+      SHOWER_EN,
+      { ...SHOWER_EN, scriptRef: 'broken-en', family: 'broken', steps: [] },
+    ];
+    expect(fanScriptStock(versions, { played: new Set(), language: 'english' })).toBe(2);
+    expect(fanScriptStock(versions, { played: new Set(['lingerie-fr']), language: 'english' })).toBe(1);
+    expect(fanScriptStock(versions, { played: new Set(['gone']), language: 'french' })).toBe(1);
+    expect(fanScriptStock(versions, { played: new Set(), language: 'italian' })).toBe(0);
   });
 });
 
@@ -363,7 +446,7 @@ describe('nextScriptStep', () => {
         latest: { run: bridged, script: NIGHT },
         offer: { ...offer, lastOfferAt: at(-30) },
       }),
-    ).toEqual({ kind: 'send_step', step: toSend(NIGHT, 2) });
+    ).toMatchObject({ kind: 'send_step', step: toSend(NIGHT, 2) });
   });
 
   it('waits on a paid step not bought, and goes on once it is', () => {
@@ -378,10 +461,58 @@ describe('nextScriptStep', () => {
       sent(2, -2),
       { type: 'step_bought', stepIndex: 2, at: at(-1) },
     ]);
-    expect(nextScriptStep({ ...base, latest: { run: bought, script: NIGHT } })).toEqual({
+    expect(nextScriptStep({ ...base, latest: { run: bought, script: NIGHT } })).toMatchObject({
       kind: 'send_step',
       step: toSend(NIGHT, 3),
     });
+  });
+
+  it('keeps him a few messages in the tension after he bought, before the next paid step (passe 04, guide 26/11)', () => {
+    const bought = play([
+      sent(0, -4),
+      sent(1, -3),
+      sent(2, -2),
+      { type: 'step_bought', stepIndex: 2, at: at(-1) },
+    ]);
+    const latest = { run: bought, script: NIGHT };
+    expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 1 })).toEqual({
+      kind: 'none',
+      reason: 'in_tension',
+    });
+    expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 2 })).toMatchObject({
+      kind: 'send_step',
+      step: toSend(NIGHT, 3),
+    });
+  });
+
+  it('waits for the agency rhythm of the next paid step when she plays her texts (ADR 0112 § 9)', () => {
+    const bought = play([
+      sent(0, -4),
+      sent(1, -3),
+      sent(2, -2),
+      { type: 'step_bought', stepIndex: 2, at: at(-1) },
+    ]);
+    // An invented rhythm, never a value of the agency: the next paid step asks 4 of his messages.
+    const paced = {
+      ...NIGHT,
+      steps: NIGHT.steps.map((step, index) => (index === 3 ? { ...step, rhythm: 4 } : step)),
+    };
+    const latest = { run: bought, script: paced };
+    expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 3 })).toEqual({
+      kind: 'none',
+      reason: 'in_tension',
+    });
+    expect(nextScriptStep({ ...base, latest, hisMessagesSinceBought: 4 })).toMatchObject({
+      kind: 'send_step',
+    });
+    // A rhythm of 0 never goes below the code's own pace: one message of his is not enough.
+    const none = {
+      ...NIGHT,
+      steps: NIGHT.steps.map((step, index) => (index === 3 ? { ...step, rhythm: 0 } : step)),
+    };
+    expect(
+      nextScriptStep({ ...base, latest: { run: bought, script: none }, hisMessagesSinceBought: 1 }),
+    ).toEqual({ kind: 'none', reason: 'in_tension' });
   });
 
   it('holds the next step of a cold session, a held fan, or a paid step the policy refuses', () => {
@@ -450,6 +581,62 @@ describe('nextScriptStep', () => {
   });
 });
 
+describe('nextScriptStep after a script he bought out (eval passe-1, 21/11)', () => {
+  /** He bought the whole night script, `minutesAgo` before now: its run, as Reveal and our journal hold it. */
+  const boughtOut = (minutesAgo: number): ScriptRun => {
+    const run = play([
+      sent(0, -minutesAgo),
+      sent(1, -minutesAgo + 1),
+      sent(2, -minutesAgo + 2),
+      { type: 'step_bought', stepIndex: 2, at: at(-minutesAgo + 3) },
+      sent(3, -minutesAgo + 4),
+      { type: 'step_bought', stepIndex: 3, at: at(-minutesAgo + 5) },
+    ]);
+    return { ...run, startedAt: at(-minutesAgo) };
+  };
+  const bought = history(['script-night', [0, 1, 2, 3], [2, 3]]);
+  const after = (minutesAgo: number): NextScriptStepInput => ({
+    ...base,
+    latest: { run: boughtOut(minutesAgo), script: NIGHT },
+    catalogue: [NIGHT, BOTH],
+    history: bought,
+    brainPick: 'script-both',
+    offer: {
+      ...offer,
+      lastOfferAt: at(-minutesAgo),
+      desire: 85,
+      limits: { cooldownHours: 12, minDesire: 75 },
+    },
+  });
+
+  it('opens the next script on its first step a week later, at night, a script for any hour (passe-13)', () => {
+    expect(boughtOut(7 * 24 * 60).status).toBe('bought_out');
+    expect(nextScriptStep(after(7 * 24 * 60))).toEqual({
+      kind: 'start',
+      script: BOTH,
+      step: toSend(BOTH, 0),
+    });
+    // What the eval saw: the brain picked nothing, or his heat fell under her score on this message.
+    expect(nextScriptStep({ ...after(7 * 24 * 60), brainPick: null })).toEqual({
+      kind: 'none',
+      reason: 'no_pick',
+    });
+    const cooled = after(7 * 24 * 60);
+    expect(nextScriptStep({ ...cooled, offer: { ...cooled.offer, desire: 74 } })).toEqual({
+      kind: 'none',
+      reason: 'low_desire',
+    });
+  });
+
+  it('never opens a second script the same evening, even when he asks for more (ADR 0158 § 42, passe-18)', () => {
+    const asks = after(90);
+    expect(nextScriptStep({ ...asks, offer: { ...asks.offer, fanAsksForPaid: true } })).toEqual({
+      kind: 'none',
+      reason: 'cooldown',
+    });
+  });
+});
+
 describe("Reveal's script history (ADR 0018 § 5)", () => {
   it('sells nothing when the history could not be read', () => {
     expect(nextScriptStep({ ...base, history: null })).toEqual({ kind: 'none', reason: 'no_history' });
@@ -481,7 +668,7 @@ describe("Reveal's script history (ADR 0018 § 5)", () => {
     ]);
     expect(caught.steps[0]?.sentAt).toEqual(at(-3));
     expect(caught.steps[1]?.sentAt).toEqual(NOW);
-    expect(nextScriptStep({ ...base, latest: { run: caught, script: NIGHT } })).toEqual({
+    expect(nextScriptStep({ ...base, latest: { run: caught, script: NIGHT } })).toMatchObject({
       kind: 'send_step',
       step: toSend(NIGHT, 3),
     });
@@ -560,5 +747,118 @@ describe('nextScriptStep: the gate before the first teaser (ADR 0103 § 11-12)',
         startGate: { open: false, missing: ['availability_unconfirmed'] },
       }),
     ).toEqual({ kind: 'send_step', step: toSend(NIGHT, 1) });
+  });
+});
+
+describe('mayOpenScript (recette REV-13)', () => {
+  it('lets a script open with an adult fan, never twice the same evening, his asking or not', () => {
+    expect(mayOpenScript({ offer: offer, latest: null, careMode: false })).toBe(true);
+    expect(mayOpenScript({ offer: { ...offer, lastOfferAt: at(-30) }, latest: null, careMode: false })).toBe(
+      false,
+    );
+  });
+
+  it('shows no script while a run is open, in the care mode, or when the policy refuses even his asking', () => {
+    const open = play([sent(0, 1)]);
+    expect(mayOpenScript({ offer: offer, latest: open, careMode: false })).toBe(false);
+    expect(mayOpenScript({ offer: offer, latest: null, careMode: true })).toBe(false);
+    expect(mayOpenScript({ offer: { ...offer, flags: {} }, latest: null, careMode: false })).toBe(false);
+    const frozen = {
+      ...offer.flags,
+      salesFrozen: { reason: 'operator' as const, since: '2026-11-01T10:00:00Z' },
+    };
+    expect(mayOpenScript({ offer: { ...offer, flags: frozen }, latest: null, careMode: false })).toBe(false);
+  });
+});
+
+describe('the staircase of paid steps (ADR 0098, avenant du 27/11/2026)', () => {
+  const bought = (script: PlatformScriptView): ScriptRun =>
+    play([sent(0, -4), sent(1, -3), sent(2, -2), { type: 'step_bought', stepIndex: 2, at: at(-1) }], script);
+
+  it('sends the next paid step strictly above the last one he bought, with its reason for the copilot', () => {
+    expect(nextScriptStep({ ...base, latest: { run: bought(NIGHT), script: NIGHT } })).toEqual({
+      kind: 'send_step',
+      step: toSend(NIGHT, 3),
+      stepPrice: {
+        stepIndex: 3,
+        priceMinor: 2_500,
+        reason: 'next_step',
+        previousPaidMinor: 1_500,
+        capMinor: null,
+      },
+    });
+  });
+
+  it('stops the paid steps for tonight when the next one is not strictly above: limit reached', () => {
+    const flat: PlatformScriptView = {
+      ...NIGHT,
+      steps: NIGHT.steps.map((step, index) => (index === 3 ? { ...step, priceMinor: 1_500 } : step)),
+    };
+    expect(nextScriptStep({ ...base, latest: { run: bought(flat), script: flat } })).toEqual({
+      kind: 'none',
+      reason: 'limit_reached',
+      stepPrice: {
+        stepIndex: 3,
+        priceMinor: null,
+        reason: 'limit_reached',
+        previousPaidMinor: 1_500,
+        capMinor: null,
+      },
+    });
+  });
+
+  it('never caps inside the run: past his biggest purchase, the staircase still climbs', () => {
+    expect(
+      nextScriptStep({
+        ...base,
+        latest: { run: bought(NIGHT), script: NIGHT },
+        pricing: { biggestPurchaseMinor: 500, setting: { startCapMultiple: 1.25 } },
+      }),
+    ).toMatchObject({ kind: 'send_step', stepPrice: { reason: 'next_step', capMinor: null } });
+  });
+
+  it('caps the first paid step of the run at the agency’s multiple of his biggest purchase before', () => {
+    const bridged = play([sent(0, -3), sent(1, -2)]);
+    expect(
+      nextScriptStep({
+        ...base,
+        latest: { run: bridged, script: NIGHT },
+        pricing: { biggestPurchaseMinor: 1_100, setting: { startCapMultiple: 1.25 } },
+      }),
+    ).toMatchObject({ kind: 'none', reason: 'capped_at_start', stepPrice: { capMinor: 1_375 } });
+    expect(
+      nextScriptStep({
+        ...base,
+        latest: { run: bridged, script: NIGHT },
+        pricing: { biggestPurchaseMinor: 1_200, setting: { startCapMultiple: 1.25 } },
+      }),
+    ).toMatchObject({ kind: 'send_step', stepPrice: { priceMinor: 1_500, capMinor: 1_500 } });
+    expect(
+      nextScriptStep({
+        ...base,
+        latest: { run: bridged, script: NIGHT },
+        pricing: { biggestPurchaseMinor: 1_100 },
+      }),
+    ).toMatchObject({ kind: 'send_step', stepPrice: { capMinor: null } });
+  });
+
+  it('opens no script whose first paid step is over the cap, and says why when none is left', () => {
+    const cheap: PlatformScriptView = {
+      ...NIGHT,
+      scriptRef: 'script-cheap',
+      steps: NIGHT.steps.map((step, index) => (index === 2 ? { ...step, priceMinor: 1_000 } : step)),
+    };
+    const pricing = { biggestPurchaseMinor: 900, setting: { startCapMultiple: 1.25 } };
+    const options = { moment: 'night' as const, history: NO_HISTORY };
+    expect(permittedScripts([NIGHT, cheap], { ...options, pricing }).map((s) => s.scriptRef)).toEqual([
+      'script-cheap',
+    ]);
+    expect(
+      permittedScripts([NIGHT, cheap], { ...options, pricing: { ...pricing, setting: {} } }),
+    ).toHaveLength(2);
+    expect(
+      permittedScripts([NIGHT, cheap], { ...options, pricing: { ...pricing, biggestPurchaseMinor: null } }),
+    ).toHaveLength(2);
+    expect(nextScriptStep({ ...base, pricing })).toEqual({ kind: 'none', reason: 'capped_at_start' });
   });
 });

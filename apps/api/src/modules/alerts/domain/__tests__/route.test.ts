@@ -18,6 +18,43 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
     ]);
   });
 
+  it('never reaches a chatter with a steering alert, whatever line is handed over (ADR 0094 § 3)', () => {
+    expect(modesFor('uncovered_account', [])).toEqual({
+      owner: 'deliver',
+      manager: 'deliver',
+      chatter_on_shift: 'off',
+    });
+    const forced = creatorAlertLines([]).map((line) =>
+      line.code === 'uncovered_account'
+        ? { ...line, routes: { owner: 'muted', manager: 'off', chatter_on_shift: 'deliver' } as const }
+        : line,
+    );
+    expect(modesFor('uncovered_account', forced)).toEqual({
+      owner: 'muted',
+      manager: 'off',
+      chatter_on_shift: 'off',
+    });
+    // A row the base would refuse is read « rien » for the chatters all the same.
+    const stored = creatorAlertLines([
+      { alertCode: 'uncovered_account', role: 'chatter_on_shift', mode: 'deliver' },
+    ]).find((line) => line.code === 'uncovered_account');
+    expect(stored?.routes.chatter_on_shift).toBe('off');
+    expect(stored?.chattersClosed).toBe(true);
+    expect(alertMessage('uncovered_account', 'Nora', null, false)).toMatchObject({
+      title: 'Nora · Compte sans personne',
+      url: '/equipe/planning',
+    });
+    expect(modesFor('shift_not_taken', [])).toEqual({
+      owner: 'deliver',
+      manager: 'deliver',
+      chatter_on_shift: 'off',
+    });
+    expect(alertMessage('shift_not_taken', 'Nora', null, false)).toMatchObject({
+      title: 'Nora · Chatteur pas là',
+      url: '/equipe/planning',
+    });
+  });
+
   it('takes, for an alert of the agency, the loudest choice of her creators', () => {
     const quiet = creatorAlertLines([
       { alertCode: 'ai_budget', role: 'owner', mode: 'off' },
@@ -42,5 +79,30 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
     });
     expect(alertMessage('ai_budget', null, null, false)).toMatchObject({ title: 'Budget IA', url: '/suivi' });
     expect(alertMessage('sale', 'N'.repeat(200), null, false).title.length).toBeLessThanOrEqual(80);
+  });
+
+  it('says a sale’s amount and who sold it, never the fan (recette 27/11, G19)', () => {
+    const said = (by: 'agent' | 'member' | 'unknown', seller: string | null = null) =>
+      alertMessage(
+        'sale',
+        'Nora',
+        null,
+        true,
+        { grossMinor: 2_500, currency: 'EUR', by, memberId: null },
+        seller,
+      );
+    expect(said('agent')).toMatchObject({
+      title: 'Nora · Vente de 25,00\u00a0€ (Lyah)',
+      body: 'Vendue par Lyah.',
+    });
+    // Who sold in the title too, the inbox keeping only it (recette 04/12, L03-25).
+    expect(said('member', 'Basile').title).toBe('Nora · Vente de 25,00\u00a0€ (Basile)');
+    expect(said('member').title).toBe('Nora · Vente de 25,00\u00a0€');
+    expect(said('unknown').title).toBe('Nora · Vente de 25,00\u00a0€ (sans vendeur)');
+    // The member by his name; his name unknown, the one on shift (recette 27/11, G19).
+    expect(said('member', 'Basile').body).toBe('Vendue par Basile.');
+    expect(said('member').body).toBe('Vendue par le chatteur en poste.');
+    expect(said('unknown').body).toBe('Lue sur la plateforme, sans vendeur relié.');
+    expect(alertMessage('sale', 'Nora', null, false).title).toBe('Nora · Vente détectée');
   });
 });

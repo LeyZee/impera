@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useRouterState } from '@tanstack/react-router';
 import { Fragment, useState, useSyncExternalStore, type JSX } from 'react';
 
 import { SecuritySection } from '@/security/SecuritySection';
+import { AgentsSection } from '@/settings/agents/AgentsSection';
 import { BudgetSection } from '@/settings/ai-budget/BudgetSection';
 import { aiBudgetQueryKey } from '@/settings/ai-budget/api';
 import { AiUsageSection } from '@/settings/ai-usage/AiUsageSection';
@@ -12,13 +13,15 @@ import { BillingSection } from '@/settings/billing/BillingSection';
 import { LinkServiceCard } from '@/settings/link-service/LinkServiceCard';
 import { PayRulesSection } from '@/settings/pay/PayRulesSection';
 import { SalesFeedSection } from '@/settings/sales-feed/SalesFeedSection';
-import { newModelsQuery } from '@/settings/sales-feed/api';
+import { newModelsQuery, salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
 import { newModelsLabel } from '@/settings/sales-feed/importing';
 import { ServicesSection } from '@/settings/services/ServicesSection';
 import { TelegramSection } from '@/settings/telegram/TelegramSection';
-import type { TelegramTab } from '@/settings/telegram/search';
+import { CompassArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
+import { Empty } from '@/shell/states';
+import { ViewDurationPanel } from '@/view-as/ViewDurationPanel';
 
 import './settings.css';
 
@@ -29,6 +32,8 @@ interface SettingsItem {
   readonly count?: number;
   /** What the count is, for a screen reader and on hover (« 3 nouvelles créatrices sur Reveal »). */
   readonly countLabel?: string;
+  /** Something stopped behind the line, said by a still red dot (a sales read stopped, recette L08-D02). */
+  readonly alarm?: string;
 }
 
 /** A group of Réglages' list: a short title in sentence case, then its sections. */
@@ -45,16 +50,23 @@ const item = (to: ScreenPath): SettingsItem => ({ to, label: screenLabel(to) });
  * credits (ADR 0091), the bots and groups (P3-03, P3-07), the alerts (P4-01), the accounts' pay rules (EQ-03), what
  * each invoice prints (EQ-06), the backups (ADR 0028) and the security of every account (SEC-04).
  * A list, not nine tabs (recette visuelle 16/11, GES-04, decided on 16/11), in the four groups of ADR 0134 § 6:
- * Connexions (Plateformes, Bots Telegram), IA, Argent, Sécurité. The addresses keep their words (`/reglages/ventes`,
+ * Connexions (Plateformes, Bots Telegram), IA, Argent, Protection (« Sécurité » until 21/11, the name of its last screen). The addresses keep their words (`/reglages/ventes`,
  * `/reglages/telegram`): only what the screens are called changed.
  * Every section is the owner's, as the routes guard them: a section a role could not open would not be listed.
  */
 const GROUPS: readonly SettingsGroup[] = [
   { title: 'Connexions', items: [item('/reglages/ventes'), item('/reglages/telegram')] },
-  { title: 'IA', items: [item('/reglages/modeles-ia'), item('/reglages/consommation-ia')] },
+  {
+    title: 'IA',
+    items: [
+      item('/reglages/modeles-ia'),
+      item('/reglages/consommation-ia'),
+      item('/reglages/agents-connectes'),
+    ],
+  },
   { title: 'Argent', items: [item('/reglages/regles-de-paie'), item('/reglages/facturation')] },
   {
-    title: 'Sécurité',
+    title: 'Protection',
     items: [item('/reglages/alertes'), item('/reglages/sauvegardes'), item('/reglages/securite')],
   },
   { title: 'Aide', items: [item('/reglages/aide')] },
@@ -103,6 +115,12 @@ function SettingsList({ groups }: { groups: readonly SettingsGroup[] }): JSX.Ele
                   activeProps={{ 'aria-current': 'page' }}
                 >
                   <span className="rgl-list__label">{one.label}</span>
+                  {one.alarm === undefined ? null : (
+                    <>
+                      <span className="nv-dot nv-tone--bad" aria-hidden="true" title={one.alarm} />
+                      <span className="sr-only">{`, ${one.alarm}`}</span>
+                    </>
+                  )}
                   {one.count === undefined || one.count === 0 ? null : one.countLabel === undefined ? (
                     <span className="nv-count">{one.count}</span>
                   ) : (
@@ -134,15 +152,29 @@ export function SettingsLayout(): JSX.Element {
   // A count read in the base: a failure or a wait shows the line bare, never a wrong number.
   const newModels = useQuery(newModelsQuery).data;
   const countLabel = newModels === undefined ? null : newModelsLabel(newModels);
+  const feeds = useQuery(salesFeedsQuery).data;
+  const isStopped = feeds !== undefined && stoppedFeeds(feeds).length > 0;
   const groups = GROUPS.map((group) => ({
     ...group,
-    items: group.items.map((one) =>
-      one.to === '/reglages/ventes' && newModels !== undefined && countLabel !== null
-        ? { ...one, count: newModels.total, countLabel }
-        : one,
-    ),
+    items: group.items.map((one) => {
+      if (one.to !== '/reglages/ventes') return one;
+      return {
+        ...one,
+        ...(newModels !== undefined && countLabel !== null ? { count: newModels.total, countLabel } : {}),
+        ...(isStopped ? { alarm: 'lecture des ventes arrêtée' } : {}),
+      };
+    }),
   }));
-  const open = openItem(pathname);
+  // An address under Réglages that leads nowhere (recette 04/12, L07-13): said in the section's place, under one title,
+  // and on a phone too, where the list alone would read as if the link had opened Réglages.
+  // The router then matches Réglages alone, its deepest route short of the address (as the shell reads it, NAV-01).
+  const lost = useRouterState({
+    select: (state) => {
+      const deepest = (state.matches.at(-1)?.pathname ?? '').replace(/\/+$/u, '');
+      return deepest === '/reglages' && state.location.pathname.replace(/\/+$/u, '') !== '/reglages';
+    },
+  });
+  const open = lost ? LOST : openItem(pathname);
   // « Se déconnecter » lives in the account's menu, on the phone too (NAV-02, NAV-04).
   return (
     <Page className="rgl-page">
@@ -154,14 +186,20 @@ export function SettingsLayout(): JSX.Element {
                 <>
                   <span className="rgl-eyebrow">Réglages</span>
                   {/* A phone: the section is a screen of its own, the way back to the list in the eyebrow. */}
-                  <Link to="/reglages" className="nv-btn nv-btn--plain nv-btn--sm rgl-back">
+                  {/* Exact: a way back to the list, never « page actuelle » on a section under it (NAV-09). */}
+                  <Link
+                    to="/reglages"
+                    activeOptions={{ exact: true }}
+                    className="nv-btn nv-btn--plain nv-btn--sm rgl-back"
+                  >
                     ← Réglages
                   </Link>
                 </>
               ),
             })}
         title={open?.label ?? 'Réglages'}
-        lead="Ce qui règle le CRM pour toute l’agence."
+        // An unknown address has no lead: « les réglages de toute l'agence » would contradict its title.
+        {...(lost ? {} : { lead: 'Les réglages de toute l’agence.' })}
       />
       <div className="rgl-body" data-open={open === null ? undefined : ''}>
         <SettingsList groups={groups} />
@@ -170,6 +208,28 @@ export function SettingsLayout(): JSX.Element {
         </div>
       </div>
     </Page>
+  );
+}
+
+/** What the header says over an address under Réglages that leads nowhere. */
+const LOST = { label: 'Page introuvable' } as const;
+
+/** The page of an address under Réglages that leads nowhere: the header already says it, the way back is Réglages. */
+export function SettingsNotFound(): JSX.Element {
+  return (
+    <Empty
+      plate
+      className="nv-notfound"
+      art={<CompassArt />}
+      title="Cette page n’existe pas"
+      action={
+        <Link to="/reglages" className="nv-btn nv-btn--soft">
+          Retour : Réglages
+        </Link>
+      }
+    >
+      L’adresse est peut-être mal écrite, ou la page a changé de place.
+    </Empty>
   );
 }
 
@@ -200,6 +260,11 @@ export function AiUsagePage(): JSX.Element {
   return <AiUsageSection />;
 }
 
+/** Réglages › Agents connectés (ADR 0026 § 3, ADR 0105 § 1): the owner's agents, their tokens and what they read. */
+export function AgentsPage(): JSX.Element {
+  return <AgentsSection />;
+}
+
 /**
  * Réglages › Plateformes: the key of each platform's sales feed, its webhook and the owner's links (CRM-01), then the
  * key of the redirect service (INS-02).
@@ -218,15 +283,9 @@ export function AlertsPage(): JSX.Element {
   return <AlertsSection />;
 }
 
-/** Réglages › Bots Telegram: bots, groups and who gets which alert (fiche P3-07), the tab in the address. */
-export function TelegramPage({
-  tab,
-  onTab,
-}: {
-  tab: TelegramTab;
-  onTab: (tab: TelegramTab) => void;
-}): JSX.Element {
-  return <TelegramSection tab={tab} onTab={onTab} />;
+/** Réglages › Bots Telegram: the bots of the creators' channels (ADR 0080, 27/11/2026). */
+export function TelegramPage(): JSX.Element {
+  return <TelegramSection />;
 }
 
 /** Réglages › Règles de paie: each account's currency, VAT, platform commission and source of sales (EQ-03). */
@@ -246,5 +305,11 @@ export function BackupsPage(): JSX.Element {
 
 /** Réglages › Sécurité (SEC-04): the owner's sessions and backup codes, and every account's second factor. */
 export function SecurityPage({ userId }: { userId: string }): JSX.Element {
-  return <SecuritySection ownerId={userId} extensionLinks="watch" />;
+  return (
+    <div className="flex flex-col gap-4">
+      <SecuritySection ownerId={userId} extensionLinks="watch" />
+      {/* How long a view of a member's screen lasts (EQ-19): the owner's choice. */}
+      <ViewDurationPanel />
+    </div>
+  );
 }

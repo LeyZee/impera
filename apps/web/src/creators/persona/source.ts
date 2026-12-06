@@ -19,7 +19,7 @@ import { firstDraft, schemaIssues, type Draft, type FieldIssue } from './model';
 
 /**
  * Where the persona screen reads from: her stored versions (`GET /v1/creators/:id/persona`), at format 2 (ADR 0079),
- * or, while she has none or no creator is known, the placeholder of the repository (`personas/messalina/v0.1.0.yaml`,
+ * or, while she has none or no creator is known, the placeholder of the repository (`personas/placeholder/v0.1.0.yaml`,
  * ADR 0010), shown « Jamais enregistrée ». A first save from the example becomes her first version.
  */
 type PersonaSource = 'example' | 'api';
@@ -39,13 +39,27 @@ export interface PersonaReady {
   readonly versions: readonly PersonaVersionSummary[];
 }
 
-export type PersonaLoad = { readonly kind: 'loading' } | { readonly kind: 'failed' } | PersonaReady;
+export type PersonaLoad =
+  | { readonly kind: 'loading' }
+  | { readonly kind: 'failed' }
+  /** The server answered 403: her whole sheet is not this member's to read (only the owner and an active manager). */
+  | { readonly kind: 'forbidden' }
+  | PersonaReady;
+
+/** `GET …/persona` answered 403: a refusal, never a silent server (recette L05-084). */
+export class PersonaForbiddenError extends Error {
+  constructor() {
+    super('GET persona: 403');
+    this.name = 'PersonaForbiddenError';
+  }
+}
 
 /** `GET /v1/creators/:id/persona`: her latest version and every stored one, newest first, the active one marked. */
 export async function fetchPersonaOverview(creatorId: string): Promise<PersonaOverview> {
   const response = await fetch(`/v1/creators/${encodeURIComponent(creatorId)}/persona`, {
     credentials: 'include',
   });
+  if (response.status === 403) throw new PersonaForbiddenError();
   if (!response.ok) throw new Error(`GET persona: ${String(response.status)}`);
   return PersonaOverviewSchema.parse(await response.json());
 }
@@ -103,7 +117,7 @@ function formatOf(value: object): 1 | 2 {
 
 /** Loaded on demand: the YAML parser and the file only reach the browser on this page. */
 async function loadExample(): Promise<PersonaV2> {
-  const file = await import('../../../../../personas/messalina/v0.1.0.yaml?raw');
+  const file = await import('../../../../../personas/placeholder/v0.1.0.yaml?raw');
   return parsePersonaYaml(file.default);
 }
 
@@ -151,8 +165,8 @@ export function usePersona(
       (ready) => {
         if (live) setLoad(ready);
       },
-      () => {
-        if (live) setLoad({ kind: 'failed' });
+      (error: unknown) => {
+        if (live) setLoad({ kind: error instanceof PersonaForbiddenError ? 'forbidden' : 'failed' });
       },
     );
     return () => {

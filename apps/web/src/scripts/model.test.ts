@@ -1,7 +1,7 @@
 import {
+  EXAMPLE_SCRIPT_STRUCTURE,
   SCRIPT_COLOR_PRESETS,
   SCRIPT_SEGMENTS_MAX,
-  SCRIPT_STARTERS,
   type ScriptSegment,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
@@ -24,11 +24,7 @@ import {
   type Draft,
 } from './model';
 
-const starter = (): Draft => {
-  const first = SCRIPT_STARTERS[0];
-  if (first === undefined) throw new Error('no starter');
-  return structuredClone(first.body);
-};
+const starter = (): Draft => structuredClone(EXAMPLE_SCRIPT_STRUCTURE);
 const keys = (segments: readonly ScriptSegment[]): string[] => segments.map((segment) => segment.key);
 
 describe('the workshop draft', () => {
@@ -90,7 +86,7 @@ describe('the workshop draft', () => {
     const titles = segmentTitles(draft.segments);
     const bridge = draft.segments.find((segment) => segment.kind === 'bridge');
     expect(titles.get(draft.segments[0]?.key ?? '')).toBe('Étape 1');
-    expect(titles.get(bridge?.key ?? '')).toBe('Pont 2 & 3');
+    expect(titles.get(bridge?.key ?? '')).toBe('Pont vers l’étape 3');
   });
 
   it('says where the server would refuse, in French', () => {
@@ -102,7 +98,7 @@ describe('the workshop draft', () => {
       name: ' ',
       segments: [{ ...first, name: '' }, ...draft.segments.slice(1)],
     });
-    expect(issues.get('name')).toEqual(['Un champ est vide']);
+    expect(issues.get('name')).toEqual(['Donne un nom à la structure.']);
     expect(issues.get(first.key)).toEqual(['Un champ est vide']);
   });
 

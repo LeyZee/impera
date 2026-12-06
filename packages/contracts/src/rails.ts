@@ -22,6 +22,7 @@ export const CRM_SECTIONS = [
   '/paie',
   '/trafic',
   '/creatrices',
+  '/publications',
   '/moi',
   '/reglages',
 ] as const;
@@ -42,6 +43,7 @@ export const CRM_SECTION_LABELS: Readonly<Record<CrmSection, string>> = {
   '/paie': 'Paie',
   '/trafic': 'Trafic',
   '/creatrices': 'Créatrices',
+  '/publications': 'Publications',
   '/moi': 'Moi',
   '/reglages': 'Réglages',
 };
@@ -49,10 +51,10 @@ export const CRM_SECTION_LABELS: Readonly<Record<CrmSection, string>> = {
 export type RailFamily = 'chatting' | 'agency';
 
 /**
- * Which menu an account gets. `operator` is today's operator: no team row, so no team tab. `creator` is a creator in
+ * Which menu an account gets: the four roles of the agency (Charles, 04/12/2026), no other. `creator` is a creator in
  * her own space (ADR 0042 § 8).
  */
-export type RailKind = 'owner' | 'manager' | 'chatter' | 'operator' | 'creator';
+export type RailKind = 'owner' | 'manager' | 'chatter' | 'creator';
 
 export interface RailPlan {
   /** In the order of ADR 0024, each with its family when the menu has families. */
@@ -63,7 +65,15 @@ export interface RailPlan {
   readonly phone: readonly CrmSection[];
   /** What the extension's popup offers, four at most, each in this menu (ADR 0066 § 6). */
   readonly shortcuts: readonly CrmSection[];
+  /** A section this menu calls by another name than `CRM_SECTION_LABELS` (Suivi is « À répondre » for the agency). */
+  readonly labels?: Readonly<Partial<Record<CrmSection, string>>>;
 }
+
+/**
+ * Suivi for the owner and an active manager (écran des fans, maquette validée le 27/11): its first screen is « À
+ * répondre », the fans who wait or have no agent across every creator they follow. A chatter keeps « Suivi ».
+ */
+const AGENCY_LABELS = { '/suivi': 'À répondre' } as const;
 
 export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
   owner: {
@@ -74,14 +84,18 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
       ['/entrainer', 'chatting'],
       // Créatrices first: her sheet holds her scripts and her vault, two clicks away (ADR 0149 § 2).
       ['/creatrices', 'agency'],
+      // Everything that goes out in public, every network on one screen (ADR 0181): beside her sheet, before the team.
+      ['/publications', 'agency'],
       ['/equipe', 'agency'],
       ['/paie', 'agency'],
       // What brings fans: her redirect links first (ADR 0134 § 5, ADR 0149 § 2), out of her sheet's seven tabs.
       ['/trafic', 'agency'],
     ],
     settings: true,
+    // Publications stays under « Plus » on the phone; whether it takes a place on the bar is Charles's choice.
     phone: ['/', '/suivi', '/creatrices', '/equipe'],
     shortcuts: ['/', '/suivi', '/equipe', '/creatrices'],
+    labels: AGENCY_LABELS,
   },
   manager: {
     sections: [
@@ -100,6 +114,7 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     settings: false,
     phone: ['/', '/suivi', '/creatrices', '/equipe'],
     shortcuts: ['/', '/suivi', '/equipe', '/paie'],
+    labels: AGENCY_LABELS,
   },
   chatter: {
     sections: [
@@ -112,19 +127,6 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     settings: false,
     phone: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
     shortcuts: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
-  },
-  // No Entraîner for an operator nor a creator: the playground is the owner's alone on the server
-  // (`requireRole('owner')`), and a tab never leads to a screen that can only refuse. Nor Réglages: every page of it
-  // is the owner's, and the appearance lives in the account's menu (NAV-03, NAV-18).
-  operator: {
-    sections: [
-      ['/', null],
-      ['/suivi', 'chatting'],
-      ['/creatrices', 'agency'],
-    ],
-    settings: false,
-    phone: ['/', '/suivi', '/creatrices'],
-    shortcuts: ['/', '/suivi', '/creatrices'],
   },
   // Agenda holds her tasks and dispos (CR-05); Ventes her fans first, then her earnings and her sales (CR-04); Contenu
   // what she is asked for and what she drops (CR-06 d, ADR 0055 § 8); her persona lives in Moi. Five: all on the bar.
@@ -142,18 +144,23 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
   },
 };
 
+/** What a menu calls a section: its own word when it has one, the shared one otherwise. */
+export function crmSectionLabel(kind: RailKind, section: CrmSection): string {
+  return CRM_RAILS[kind].labels?.[section] ?? CRM_SECTION_LABELS[section];
+}
+
 /** The popup shows four shortcuts at most (ADR 0066 § 6). */
 export const POPUP_SHORTCUTS_MAX = 4;
 
 /**
  * The owner gets his menu; a manager gets his while his scope is `agency`; any other team member, a manager on leave
- * included, gets the chatter's, as his scope does. An operator without a team row keeps today's menu; a creator gets
- * her own space's.
+ * included, gets the chatter's, as his scope does; a creator gets her own space's. An agency account without a team
+ * row is no role of its own (Charles, 04/12/2026): it gets the chatter's menu, never a supervisor's gesture, until the
+ * owner gives it a team record.
  */
 export function railKindOf(me: Pick<Me, 'role' | 'teamScope' | 'team'>): RailKind {
   if (me.role === 'owner') return 'owner';
   if (me.role === 'creator') return 'creator';
   if (me.teamScope === 'agency') return 'manager';
-  if (me.team !== null) return 'chatter';
-  return 'operator';
+  return 'chatter';
 }

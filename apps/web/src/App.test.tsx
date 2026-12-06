@@ -124,6 +124,7 @@ describe('App without a network (CREA-04)', () => {
     team: null,
     teamScope: 'self',
     preferences: { sounds: true },
+    viewAs: null,
   };
   const offline = (): void => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
@@ -184,6 +185,7 @@ describe('App on an invitation link', () => {
     team: { role: 'chatter', status: 'active' },
     teamScope: 'self',
     preferences: { sounds: true },
+    viewAs: null,
   };
   const preview = {
     purpose: 'invitation',
@@ -299,7 +301,7 @@ describe('App and a forgotten password (SEC-05 lot 3)', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('opens the request form without a link, and goes back to the sign-in page without a word', async () => {
+  it('says where a link comes from without one, and goes back to the sign-in page without a word', async () => {
     serveMe(SIGNED_OUT);
     window.history.replaceState(null, '', '/mot-de-passe-oublie');
     render(<App />);
@@ -321,6 +323,7 @@ describe('App signing out', () => {
     team: null,
     teamScope: 'owner',
     preferences: { sounds: true },
+    viewAs: null,
   };
 
   it('says a sign-out the server did not make, instead of doing nothing (recette 28/10, G9)', async () => {
@@ -364,6 +367,7 @@ describe('App when the session ends while it is open (recette 05/11, SEC-01)', (
     team: null,
     teamScope: 'owner',
     preferences: { sounds: true },
+    viewAs: null,
   };
   const gone = () =>
     Response.json(
@@ -505,6 +509,7 @@ describe('App on the screens of a contractor’s file', () => {
     team: { role, status: 'active' },
     teamScope: role === 'chatter' ? 'self' : 'agency',
     preferences: { sounds: true },
+    viewAs: null,
   });
 
   function serveAs(me: Me): void {
@@ -536,7 +541,9 @@ describe('App on the screens of a contractor’s file', () => {
     serveAs(member('chatter'));
     window.history.replaceState(null, '', '/moi');
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Profil' })).toBeDefined();
+    // The coque names the section; the sub-tab says which screen (Nuit pro, lot 1).
+    expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Profil', current: 'page' })).toBeDefined();
     expect(window.location.pathname).toBe('/moi/profil');
     cleanup();
     window.history.replaceState(null, '', '/moi/factures');
@@ -544,13 +551,16 @@ describe('App on the screens of a contractor’s file', () => {
     await vi.waitFor(() => {
       expect(window.location.pathname).toBe('/commissions/factures');
     });
+    // His own page at another address: nothing says it is not his (recette MED-10).
+    expect(screen.queryByText('Cette page n’est pas dans ton espace.')).toBeNull();
   });
 
   it('gives a manager his own invoices in Moi, and keeps a member’s file to the owner', async () => {
     serveAs(member('manager'));
     window.history.replaceState(null, '', '/moi/factures');
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Factures' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Factures', current: 'page' })).toBeDefined();
     expect(window.location.pathname).toBe('/moi/factures');
     cleanup();
     window.history.replaceState(null, '', '/equipe/membres/0199f2a0-0000-7000-8000-000000000021/dossier');
@@ -573,7 +583,8 @@ describe('App on the screens of a contractor’s file', () => {
     serveAs(OWNER);
     window.history.replaceState(null, '', '/paie/exports');
     render(<App />);
-    expect(await screen.findByRole('heading', { name: 'Exports' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Paie' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Exports', current: 'page' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Exports' }).getAttribute('href')).toBe('/paie/exports');
     expect(window.location.pathname).toBe('/paie/exports');
   });
@@ -591,7 +602,7 @@ describe('App on the screens of a contractor’s file', () => {
     window.history.replaceState(null, '', '/aide/reveal');
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Reconnecter Reveal' })).toBeDefined();
-    expect(screen.getByText(/membre d’équipe « bot »/u)).toBeDefined();
+    expect(screen.getByText(/compte Reveal de Lyah/u)).toBeDefined();
   });
 
   it('keeps the extension’s guide to the team: a creator who opens its address is sent home (CREA-13)', async () => {
@@ -603,6 +614,7 @@ describe('App on the screens of a contractor’s file', () => {
       team: null,
       teamScope: 'self',
       preferences: { sounds: true },
+      viewAs: null,
     });
     window.history.replaceState(null, '', '/aide/extension');
     render(<App />);

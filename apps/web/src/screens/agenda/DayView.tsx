@@ -16,8 +16,11 @@ import { DayReplies } from './ReplyLines';
 import { SuggestionCard, UndatedSuggestions } from './SuggestionCard';
 import { useWaiting } from './api';
 import { CATEGORY_EMOJI, CategoryMark } from './category';
+import { useCreatorDay } from './day-api';
+import { tallyOf } from './day-model';
 import { timedSuggestionsOf } from './grid';
 import {
+  camTitleOf,
   closedTickWords,
   firstOf,
   momentOf,
@@ -101,11 +104,8 @@ export function DayView({
       <DayStrip agenda={agenda} monday={monday} day={day} onDay={onDay} />
       <Glance plan={plan} agenda={agenda} now={now} nowMinute={nowMinute} />
       {wide ? <Frieze plan={plan} nowMinute={nowMinute} onTask={actions.onTask} /> : null}
-      {isToday ? (
-        <UndatedSuggestions agenda={agenda} onDecline={actions.onDecline} onPlace={actions.onPlace} />
-      ) : null}
       {cards.length === 0 ? null : (
-        // Titled like « Sans date » above it, so that a dated card is never read as one of those (CRE-07).
+        // Titled like « Sans date » below it, so that a dated card is never read as one of those (CRE-07).
         <section className="ag-sec" aria-labelledby={decideId}>
           <div className="ag-sec__head">
             <h2 className="nv-h2" id={decideId}>
@@ -124,6 +124,10 @@ export function DayView({
           ))}
         </section>
       )}
+      {/* What is proposed for this day first, then what has no date yet (recette L04-08). */}
+      {isToday ? (
+        <UndatedSuggestions agenda={agenda} onDecline={actions.onDecline} onPlace={actions.onPlace} />
+      ) : null}
       <div className="ag-cols">
         {plan.todo.length === 0 ? null : (
           <section className="ag-sec">
@@ -252,6 +256,9 @@ function DayStrip({
 const streakWords = (days: number, medal: CreatorMedalKind | null): string =>
   `${String(days)} ${days > 1 ? 'jours' : 'jour'} de suite${medal === null ? '' : `, médaille ${medalName(medal)}`} : voir mes trophées`;
 
+/** The end of a free time, « minuit » rather than « 0 h » (recette H-06). */
+const endClockOf = (minute: number): string => (minute % 1440 === 0 ? 'minuit' : clockOf(minute));
+
 export function Glance({
   plan,
   agenda,
@@ -259,6 +266,7 @@ export function Glance({
   nowMinute,
   owes = false,
   children,
+  quietWhenEssentialOnly = false,
 }: {
   plan: DayPlan;
   agenda: CreatorAgenda;
@@ -268,11 +276,33 @@ export function Glance({
   nowMinute: number | null;
   /** What closes the glance, at its foot. */
   children?: ReactNode;
-}): JSX.Element {
+  /**
+   * Aujourd'hui says her essentials twice above it already (the day's hero, Ma journée): with nothing else at the
+   * agenda, the glance would only say them a third time, so it keeps quiet there (audit 27/11).
+   */
+  quietWhenEssentialOnly?: boolean;
+}): JSX.Element | null {
   const { done, total } = progressOf(plan);
   const left = total - done;
   // A day to come: nothing yet to do but what is dated, a routine waits for its day (Design, recette 16/11).
   const ahead = plan.day > agenda.today;
+  // A day gone by: what is left was not done, never « à faire » (recette MOD-13).
+  const past = plan.day < agenda.today;
+  // Her day's essentials (Ma journée) left to post today: the agenda's count is not all she has to do, so the glance
+  // never says « Rien à faire » nor « bravo » over them (recette MOD-01, MOD-02).
+  const her = useCreatorDay().data;
+  const essentials = her?.day !== plan.day ? null : tallyOf(her.lines.filter((line) => line.essential));
+  const essentialLeft = essentials !== null && essentials.done < essentials.total;
+  const pending = owes || essentialLeft;
+  const essentialWords =
+    essentials === null
+      ? ''
+      : `L’essentiel du jour : ${String(essentials.done)} sur ${String(essentials.total)} fait.`;
+  // Nothing at the agenda but her essentials left: the ring and the title speak of them, the empty agenda goes below
+  // (Design, 27/11).
+  const essentialOnly =
+    total === 0 && plan.suggestions.length === 0 && !owes && essentialLeft ? essentials : null;
+  const essentialsLeft = essentialOnly === null ? 0 : essentialOnly.total - essentialOnly.done;
   const firstAny = firstOf(plan, nowMinute);
   const first = ahead && firstAny?.task.when.kind === 'routine' ? null : firstAny;
   const proposed = plan.suggestions.length;
@@ -281,15 +311,22 @@ export function Glance({
     total === 0
       ? proposed > 0
         ? `${String(proposed)} ${proposed > 1 ? 'propositions' : 'proposition'} à regarder`
-        : owes
-          ? 'Rien à l’agenda'
-          : 'Rien à faire'
+        : essentialOnly !== null
+          ? `${String(essentialsLeft)} ${essentialsLeft > 1 ? 'choses' : 'chose'} à faire aujourd’hui`
+          : pending
+            ? 'Rien à l’agenda'
+            : 'Rien à faire'
       : left === 0
-        ? 'Tout est fait'
+        ? pending
+          ? 'L’agenda est fait'
+          : 'Tout est fait'
         : ahead
           ? `${String(left)} ${left > 1 ? 'choses prévues' : 'chose prévue'}`
-          : `${String(left)} ${left > 1 ? 'choses' : 'chose'} à faire`;
-  const share = total === 0 ? 0 : done / total;
+          : past
+            ? `${String(left)} ${left > 1 ? 'choses pas faites' : 'chose pas faite'}`
+            : `${String(left)} ${left > 1 ? 'choses' : 'chose'} à faire`;
+  const share =
+    essentialOnly !== null ? essentialOnly.done / essentialOnly.total : total === 0 ? 0 : done / total;
   // Her timed tasks whose time is over and that she has not ticked: said in amber, never left out of the glance
   // (recette visuelle 16/11, CRE-05).
   const missed =
@@ -302,6 +339,7 @@ export function Glance({
   // Her highest streak medal beside the count (ADR 0107 § 9); none before her first, or while her case is not read.
   const medal = highestMedal(useHerTrophyCase(true).data?.items ?? []);
   const tip = useFloatingTip();
+  if (quietWhenEssentialOnly && essentialOnly !== null) return null;
   return (
     <section className="nv-plate ag-glance nv-enter" aria-label="Ta journée">
       <div className="ag-glance__top">
@@ -309,9 +347,21 @@ export function Glance({
           className="ag-ring"
           share={share}
           full={total > 0 && left === 0}
-          label={total === 0 ? 'Rien à faire' : `${String(done)} sur ${String(total)} fait`}
+          label={
+            essentialOnly !== null
+              ? `L’essentiel du jour : ${String(essentialOnly.done)} sur ${String(essentialOnly.total)} fait`
+              : total === 0
+                ? pending
+                  ? 'Rien à l’agenda'
+                  : 'Rien à faire'
+                : `${String(done)} sur ${String(total)} fait`
+          }
         >
-          {total === 0 ? '–' : `${String(done)}/${String(total)}`}
+          {essentialOnly !== null
+            ? `${String(essentialOnly.done)}/${String(essentialOnly.total)}`
+            : total === 0
+              ? '–'
+              : `${String(done)}/${String(total)}`}
         </Ring>
         <div className="ag-glance__text">
           <b>{title}</b>
@@ -323,11 +373,21 @@ export function Glance({
                 'Aucune tâche ce jour-là.'
               ) : owes ? (
                 'Tes envois sont juste au-dessus.'
+              ) : essentialOnly !== null ? (
+                'Ton essentiel du jour, juste au-dessus. Rien d’autre à l’agenda.'
+              ) : essentialLeft ? (
+                essentialWords
               ) : (
                 'Profite de ta journée.'
               )
             ) : left === 0 ? (
-              `${String(done)} sur ${String(total)}, bravo.`
+              owes ? (
+                'Il reste tes envois, juste au-dessus.'
+              ) : essentialLeft ? (
+                essentialWords
+              ) : (
+                `${String(done)} sur ${String(total)}, bravo.`
+              )
             ) : first === null ? (
               ahead ? (
                 'Ta routine se coche le jour même.'
@@ -558,8 +618,8 @@ function Program({
               <button
                 type="button"
                 className="ag-free"
-                data-open={row.open ? 'true' : undefined}
-                aria-label={`Libre de ${clockOf(row.start)} à ${clockOf(row.end)} : ajouter une tâche`}
+                data-open={row.open ?? undefined}
+                aria-label={`Libre de ${clockOf(row.start)} à ${endClockOf(row.end)} : ajouter une tâche`}
                 onClick={() => {
                   actions.onAdd({
                     day: plan.day,
@@ -571,9 +631,11 @@ function Program({
                 <span>
                   <b>Libre</b>{' '}
                   <span className="nv-num">
-                    {clockOf(row.start)} – {clockOf(row.end)}
+                    {clockOf(row.start)} – {endClockOf(row.end)}
                   </span>
-                  {row.open ? <em>dispo pour l’agence</em> : null}
+                  {row.open === null ? null : (
+                    <em>{row.open === 'cam' ? 'dispo cam' : 'dispo pour l’agence'}</em>
+                  )}
                 </span>
                 <svg viewBox="0 0 16 16" aria-hidden="true" className="ag-icon">
                   <path d="M8 3v10M3 8h10" />
@@ -583,6 +645,31 @@ function Program({
           );
         if (row.kind === 'proposed')
           return <ProposedRow key={row.at.suggestion.id} at={row.at} onOpen={onSuggestion} />;
+        if (row.kind === 'cam') {
+          const { cam } = row;
+          const past = nowMinute !== null && cam.end <= nowMinute;
+          // A fan's cam booked in her dispo cam (ADR 0159 § 5): when, on Instagram, never who nor a price.
+          return (
+            <li key={`cam-${String(cam.start)}`} className="ag-row" data-past={past ? 'true' : undefined}>
+              <span className="ag-time nv-num">
+                <b>{clockOf(cam.start)}</b>
+                <span>{clockOf(cam.end)}</span>
+              </span>
+              <div className="ag-slot ag-cam" data-opens-to="cam">
+                <span className="ag-mark" aria-hidden="true">
+                  📹
+                </span>
+                <div className="ag-task__body">
+                  <b>{camTitleOf(cam)}</b>
+                  <span className="ag-meta">
+                    <span>Sur Instagram, c’est toi qui l’appelles</span>
+                    <span className="nv-num">{lengthOf((cam.end - cam.start) * MINUTE_MS)}</span>
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        }
         const { item } = row;
         const liveAt =
           nowMinute !== null && item.start <= nowMinute && nowMinute < item.end ? nowMinute : null;

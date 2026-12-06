@@ -11,9 +11,9 @@ import {
   SetScriptCadenceBodySchema,
   ScriptStructureIdSchema,
   ScriptStructureListSchema,
-  SCRIPT_STARTERS,
   ScriptCardPreviewBodySchema,
   ScriptStarterListSchema,
+  SetScriptStarterBodySchema,
   ScriptStructureSchema,
   type CreatorId,
   type ScriptErrorCode,
@@ -68,6 +68,15 @@ class ScriptStructureCreatorInvalid extends DomainError {
     super(
       'script_structure_creator_invalid' satisfies ScriptErrorCode,
       'La créatrice n’existe pas, ou la structure est dans la file d’une autre créatrice',
+    );
+  }
+}
+
+class ScriptStructureStarterReserved extends DomainError {
+  constructor() {
+    super(
+      'script_structure_starter_reserved_invalid' satisfies ScriptErrorCode,
+      'Une structure gardée pour une créatrice ne peut pas être une structure de départ',
     );
   }
 }
@@ -148,15 +157,37 @@ export function createScriptRoutes(
       (request) => store.list(signedIn(request.user)),
     );
 
-    // The starter structures the workshop offers to duplicate (ADR 0064 § 4): data of the contracts, the same for every
-    // agency. Duplicating one is an ordinary POST of its body under a new id.
+    // The structures de départ the workshop offers to duplicate (ADR 0180): the agency's own, marked by the owner and
+    // read under her session; none until one is marked. Duplicating one is an ordinary POST of its body under a new id.
     app.get(
       '/script-structures/starters',
       {
         preValidation: requireRole('owner', 'operator'),
         schema: { response: { 200: ScriptStarterListSchema } },
       },
-      () => ({ starters: [...SCRIPT_STARTERS] }),
+      (request) => store.starters(signedIn(request.user)),
+    );
+
+    app.put(
+      '/script-structures/:structureId/starter',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: StructureParamsSchema,
+          body: SetScriptStarterBodySchema,
+          response: { 200: ScriptStructureSchema },
+        },
+      },
+      async (request) => {
+        const marked = await store.setStarter(
+          request.params.structureId,
+          request.body.starter,
+          signedIn(request.user),
+        );
+        if (marked === null) throw new ScriptStructureNotFound();
+        if (marked === 'reserved') throw new ScriptStructureStarterReserved();
+        return marked;
+      },
     );
 
     app.get(
@@ -319,6 +350,11 @@ export function createScriptRoutes(
       outcome: stored.outcome,
       skipped: [...stored.skipped],
       checkedAt: stored.checkedAt?.toISOString() ?? null,
+      stockFloor: stored.stockFloor,
+      stockShare: stored.stockShare,
+      stockActiveDays: stored.stockActiveDays,
+      stock:
+        stored.stock === null ? null : { ...stored.stock, checkedAt: stored.stock.checkedAt.toISOString() },
     });
 
     app.get(
@@ -349,7 +385,7 @@ export function createScriptRoutes(
       async (request) => {
         const { creatorId } = request.params;
         const userId = signedIn(request.user);
-        const stored = await cadence.store.setDays(creatorId, request.body.days, userId);
+        const stored = await cadence.store.set(creatorId, request.body, userId);
         if (stored === null) throw new ScriptCadenceCreatorNotFound();
         return cadenceView(creatorId, userId, stored);
       },

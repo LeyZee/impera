@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { passkey } from '@better-auth/passkey';
 import {
+  ACCOUNT_CLOSED_ERROR_CODE,
   AuditEntryIdSchema,
   CurrentUserSchema,
   DomainError,
@@ -19,21 +20,26 @@ import {
   PasskeySchema,
   REAUTHENTICATION_ERROR_CODE,
   ReauthenticateBodySchema,
+  ReauthenticationStateSchema,
   SECOND_FACTOR_ERROR_CODE,
+  UnkeptBackupCodesSchema,
   SecondFactorEnableBodySchema,
+  SecondFactorSetupSchema,
   SecondFactorVerifyBodySchema,
   SignInAnswerSchema,
   TeamMembershipSchema,
   UserIdSchema,
   UserRoleSchema,
+  VIEW_AS_HEADER,
   type CurrentUser,
   type Me,
   type PasskeyErrorCode,
   type SecondFactorCode,
   type UserRole,
+  type ViewAsState,
   limitKeyOf,
 } from '@impera/contracts';
-import { and, eq, schema, sql, withMember, type Database } from '@impera/db';
+import { and, eq, requestMode, schema, sql, withMember, type Database } from '@impera/db';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, isAPIError } from 'better-auth/api';
@@ -62,8 +68,9 @@ import {
 } from './passkeys';
 import type { PasswordBreachCheck } from './password-breaches';
 import { forgetCount } from './rate-limit-store';
+import { backupCodesOf, firstStepsOf, markFirstStep, pendingSetup } from './second-factor-setup';
 import { alertOwnerSignIn, recordRefusal, type RefusalAction } from './security-alerts';
-import { LONGEST_IDLE_MS, sessionEnd } from './session-lifetime';
+import { ACTIVITY_REFRESH_MS, LONGEST_IDLE_MS, sessionEnd } from './session-lifetime';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -71,16 +78,21 @@ declare module 'fastify' {
     user: CurrentUser | null;
     /** The team membership `requireRole` already read for an operator, so `/v1/me` does not read it twice. */
     membership: Membership | null;
+    /**
+     * The view this request is served in (« Voir comme », EQ-19): `user` and `membership` are then the member's whose
+     * screen is read, and the request writes nothing. `null` outside a view.
+     */
+    viewAs: ViewAsState | null;
   }
 }
 
 /**
  * Better Auth's own lifetime of a session without activity is the longest a role gets (the creator's 7 days,
  * `session-lifetime.ts`); the shorter ones of the other roles are ours to apply (`refuseEndedRefresh`, `sessionOf`).
- * Refreshed at most once an hour while in use.
+ * Refreshed at most once a minute while in use, its last activity read within the minute (PRO2-10).
  */
 const SESSION_SECONDS = LONGEST_IDLE_MS / 1000;
-const SESSION_REFRESH_SECONDS = 60 * 60;
+const SESSION_REFRESH_SECONDS = ACTIVITY_REFRESH_MS / 1000;
 /**
  * Attempts per minute and per IP on `/v1/auth/*`, tighter than the API-wide limit, wide enough for a team behind one
  * address at a change of shift: ten sign-ins, password and code, and their pages (recette SEC-11).
@@ -160,6 +172,25 @@ class SignInRefused extends DomainError {
   }
 }
 
+/** Better Auth's code for the session a member who left may not open, thrown by the session hook. */
+const ACCOUNT_CLOSED = 'ACCOUNT_CLOSED';
+
+/**
+ * The right password of a member who left (Charles, 04/12, recette L03-30): his account is closed, said plainly rather
+ * than a wrong password he would retry. Said only once the password or the key was checked.
+ */
+class AccountClosed extends DomainError {
+  constructor() {
+    super(ACCOUNT_CLOSED_ERROR_CODE, 'Ce compte est fermé : tu ne fais plus partie de l’agence');
+  }
+}
+
+/** A refusal of any sign-in route that names the closed account first, then the route's own. */
+const closedFirst =
+  (refusal: (code: string | undefined) => DomainError | undefined) =>
+  (code: string | undefined): DomainError | undefined =>
+    code === ACCOUNT_CLOSED ? new AccountClosed() : refusal(code);
+
 /**
  * Better Auth's own refusals on the two routes it still serves, in the common error format and in French (api.md
  * § Erreurs): its body is English and of another shape. A 401 is the caller's to name (sign-in has its own); a status
@@ -207,6 +238,20 @@ class CodeStepExpired extends DomainError {
 class CodeLocked extends DomainError {
   constructor() {
     super('second_factor_limited', 'Trop de codes faux : réessaie dans un quart d’heure');
+  }
+}
+
+/** The backup codes are shown at the activation, and once more only until they are said kept. */
+class BackupCodesNoLongerShown extends DomainError {
+  constructor() {
+    super('backup_codes_gone', 'Ces codes ne sont plus affichés : refais-en dans Sécurité');
+  }
+}
+
+/** The activation asked without the password on a session that proved it too long ago: the page asks for it. */
+class PasswordMissing extends DomainError {
+  constructor() {
+    super('password_missing_forbidden', 'Confirme ton mot de passe pour continuer');
   }
 }
 
@@ -405,13 +450,15 @@ export function createAuth(config: Config, db: Database, logger: Logger) {
     databaseHooks: {
       session: {
         create: {
-          // A member who left opens no session (ADR 0023): Better Auth then answers 401, which the sign-in route turns
-          // into the same refusal as a wrong password.
-          // Nor does the account of an archived creator (ADR 0071 § 2).
-          before: async (session) =>
-            (await hasLeftTeam(db, session.userId)) || (await isArchivedCreatorAccount(db, session.userId))
-              ? false
-              : undefined,
+          // A member who left opens no session (ADR 0023). His password was checked before this hook: he is told his
+          // account is closed rather than a wrong password (Charles, 04/12, recette L03-30).
+          // Nor does the account of an archived creator (ADR 0071 § 2), refused as a wrong password.
+          before: async (session) => {
+            if (await hasLeftTeam(db, session.userId)) {
+              throw new APIError('FORBIDDEN', { code: ACCOUNT_CLOSED, message: 'account closed' });
+            }
+            return (await isArchivedCreatorAccount(db, session.userId)) ? false : undefined;
+          },
           after: async (session, context) => {
             // The password step of an account with an active second factor: this session is dropped at once unless
             // the device is trusted, which the sign-in route alone knows; it writes that login itself.
@@ -419,7 +466,7 @@ export function createAuth(config: Config, db: Database, logger: Logger) {
             await recordLogin(db, logger, session, context?.path);
           },
         },
-        // A refresh is the only write that carries `expiresAt` (Better Auth's `getSession`, once an hour of use).
+        // A refresh is the only write that carries `expiresAt` (Better Auth's `getSession`, once a minute of use).
         update: {
           before: (data, context) =>
             data.expiresAt === undefined ? Promise.resolve(undefined) : refuseEndedRefresh(db, context),
@@ -557,11 +604,22 @@ async function readSession(auth: Auth, db: Database, request: FastifyRequest, re
       void reply.header('set-cookie', cookies);
     return response;
   } catch (error) {
-    // The refresh of a session already over, refused and closed by `refuseEndedRefresh`.
-    if (isAPIError(error) && error.statusCode === 401) return null;
-    if (isAPIError(error) && error.statusCode >= 500) await db.execute(sql`select 1`);
-    throw error;
+    return sessionReadFailed(error, () => db.execute(sql`select 1`));
   }
+}
+
+/**
+ * Why Better Auth could not read a session. The refresh of a session already over (refused and closed by
+ * `refuseEndedRefresh`): no session. Its bare 500: `probe` (a `select 1`) throws the database's own error when it is
+ * down; when it passes, the database was only short of connections a moment (IA-09): 503 and retry, never 500.
+ */
+export async function sessionReadFailed(error: unknown, probe: () => Promise<unknown>): Promise<null> {
+  if (isAPIError(error) && error.statusCode === 401) return null;
+  if (isAPIError(error) && error.statusCode >= 500) {
+    await probe();
+    throw Object.assign(new Error('session read failed', { cause: error }), { statusCode: 503 });
+  }
+  throw error;
 }
 
 /**
@@ -602,12 +660,128 @@ async function currentUser(
   shiftCreators: ShiftCreators,
   request: FastifyRequest,
   reply?: FastifyReply,
-): Promise<{ user: CurrentUser; membership: Membership | null; secondFactorEnabled: boolean } | null> {
+): Promise<SignedIn | null> {
   const result = await sessionOf(auth, db, request, new Date(), reply);
   if (result === null) return null;
   const signedIn = await userOf(db, shiftCreators, result.user);
   if (signedIn === null) return null;
-  return { ...signedIn, secondFactorEnabled: result.user.twoFactorEnabled === true };
+  return {
+    ...signedIn,
+    sessionId: result.session.id,
+    secondFactorEnabled: result.user.twoFactorEnabled === true,
+  };
+}
+
+/** The account a session belongs to, as itself: never the member whose screen it may be reading. */
+interface SignedIn {
+  readonly sessionId: string;
+  readonly user: CurrentUser;
+  readonly membership: Membership | null;
+  readonly secondFactorEnabled: boolean;
+}
+
+/**
+ * The account signed in on this request, whatever view its session is in (EQ-19): what opening and leaving a view
+ * read, since `request.user` is the member's while the view lasts. 401 without a session, 403 before the second factor.
+ */
+export async function viewerSessionOf(
+  auth: Auth,
+  db: Database,
+  shiftCreators: ShiftCreators,
+  request: FastifyRequest,
+): Promise<SignedIn> {
+  const session = await currentUser(auth, db, shiftCreators, request);
+  if (session === null) throw new SessionUnauthenticated();
+  if (!session.secondFactorEnabled) throw new SecondFactorRequired();
+  return session;
+}
+
+/** A view open on a session: the member as his own session would read him now, and what `/v1/me` says of the view. */
+interface SeenScreen {
+  readonly actor: ResolvedActor;
+  readonly state: ViewAsState;
+}
+
+/**
+ * The view open on a session, if any (`createViewReader`, EQ-19). It applies the rule again at each call and ends a
+ * view that no longer holds, so `null` is the answer for « no view » and for « no longer ».
+ */
+export type ViewReader = (
+  sessionId: string,
+  viewer: { readonly user: CurrentUser; readonly membership: Membership | null },
+) => Promise<SeenScreen | null>;
+
+/** Anything but a read asked from inside a view, or a read of what a view never shows. */
+class ViewAsReadOnly extends DomainError {
+  constructor() {
+    super('view_as_read_only_forbidden', 'Lecture seule : tu regardes l’écran d’un membre');
+  }
+}
+
+/**
+ * The page names a view that is no longer open on its session (over, revoked, closed by the job, or another one): it is
+ * served nothing, neither as the member nor as the viewer, and goes back to the viewer's account on its own.
+ */
+class ViewAsGone extends DomainError {
+  constructor() {
+    super('view_as_gone', 'La vue est terminée : retour à ton compte');
+  }
+}
+
+/** The view the page believes it is in, from `VIEW_AS_HEADER`, or `null` when it names none. */
+function namedViewOf(request: FastifyRequest): string | null {
+  const named = request.headers[VIEW_AS_HEADER];
+  if (named === undefined) return null;
+  // Sent twice, or empty: no view it can be, refused like a view that ended.
+  return typeof named === 'string' ? named : '';
+}
+
+const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * The sections a view shows (EQ-19), by the first segment of the route: what a chatter's or a manager's screens read,
+ * and nothing else. A list of what is allowed, not of what is refused: a section added tomorrow stays closed to a view
+ * until it is named here. His sign-in, his notifications and every setting are never in it.
+ */
+const SHOWN_IN_A_VIEW: ReadonlySet<string> = new Set([
+  'me',
+  'conversations',
+  'fans',
+  'creators',
+  'dashboard',
+  'scheduling',
+  'payroll',
+  'rewards',
+  'team',
+  'alerts',
+  'trends',
+  'script-structures',
+  'publications',
+  'creator-messages',
+  'search',
+]);
+
+/**
+ * What a view never shows even inside those sections: a file that leaves the screen (a PDF, an export, a CSV, an
+ * archive, a media, a preview), and the member's own papers (his contractor file and its documents). A view reads the
+ * screen, never what could be taken away from it.
+ */
+const NEVER_IN_A_VIEW: readonly RegExp[] = [
+  /\/(pdf|file|export|script-export|archive|media|preview|thumbnail)$/u,
+  /\.csv$/u,
+  /^\/v1\/payroll\/(contractors|accounting)(\/|$)/u,
+  // The image of a script structure's card: a file that leaves the screen like a preview (Bilan, 04/12).
+  /^\/v1\/script-structures\/[^/]+\/cards(\/|$)/u,
+  // « Aller à… » is the viewer's own tool, never the member's screen (ADR 0187 § 3).
+  /^\/v1\/fans\/goto$/u,
+];
+
+/** Whether a request may be served inside a view: a read of a section the list names, never a file that leaves. */
+export function isShownInAView(method: string, route: string): boolean {
+  if (!READS.has(method)) return false;
+  const [, version, section] = route.split('/');
+  if (version !== 'v1' || section === undefined || !SHOWN_IN_A_VIEW.has(section)) return false;
+  return !NEVER_IN_A_VIEW.some((never) => never.test(route));
 }
 
 /** The columns of `user` that `/v1/me` starts from. */
@@ -640,7 +814,15 @@ async function userOf(
   const member = await membership(db, user.id);
   // A session still open when the member left is refused at its next request (ADR 0023), even before it is revoked.
   if (member.team?.status === 'left') return null;
-  if (member.team === null || member.teamScope !== 'self') return { user, membership: member };
+  // An agency account with no team record is no role of its own (Charles, 04/12/2026): it reads no creator until the
+  // owner gives it its place in the team, as a manager or a chatter.
+  if (member.team === null) {
+    return {
+      user: { ...user, creatorIds: [], routedCreatorIds: [], shiftCreatorIds: [] },
+      membership: member,
+    };
+  }
+  if (member.teamScope !== 'self') return { user, membership: member };
   // Away (on leave, sick, travelling, suspended), he reads no conversation at all, not even one still routed to him:
   // the job `conversation.release_unavailable` hands those back within the minute (EQ-13, Charles's « oui » of 01/11).
   if (member.team.status !== 'active') {
@@ -675,12 +857,33 @@ export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandle
  * whatever its role (ADR 0046 § 1: the activation is the only way in); a session with another role → 403
  * (security.md §6).
  */
-export function createRequireRole(auth: Auth, db: Database, shiftCreators: ShiftCreators): RequireRole {
+export function createRequireRole(
+  auth: Auth,
+  db: Database,
+  shiftCreators: ShiftCreators,
+  views: ViewReader,
+): RequireRole {
   return (...roles) =>
     async (request, reply) => {
-      const session = await currentUser(auth, db, shiftCreators, request, reply);
-      if (session === null) throw new SessionUnauthenticated();
-      if (!session.secondFactorEnabled) throw new SecondFactorRequired();
+      const own = await currentUser(auth, db, shiftCreators, request, reply);
+      if (own === null) throw new SessionUnauthenticated();
+      if (!own.secondFactorEnabled) throw new SecondFactorRequired();
+      // « Voir comme » (EQ-19): while a view is open on this session, the request is the member's, read only. Decided
+      // here, from the server's row, for every guarded route at once: no route chooses, no parameter asks.
+      const seen = await views(own.sessionId, own);
+      // The page still shows a view that ended in between: never its own rights under a band that says otherwise.
+      const believed = namedViewOf(request);
+      if (believed !== null && believed !== seen?.state.viewId) throw new ViewAsGone();
+      if (seen !== null) {
+        if (!isShownInAView(request.method, request.routeOptions.url ?? request.url))
+          throw new ViewAsReadOnly();
+        // From here every query of the request runs read only (`requestMode`): Postgres refuses a write whatever the
+        // code. Without the request's mode nothing could hold that promise, so the view answers nothing.
+        const mode = requestMode.getStore();
+        if (mode === undefined) throw new Error('a view is served only inside the request mode');
+        mode.readOnly = true;
+      }
+      const session = seen === null ? own : { user: seen.actor.user, membership: seen.actor.membership };
       if (!roles.includes(session.user.role)) throw new RoleForbidden();
       // An operator, chatter or manager alike, reaches only the creators of his list, on every route that names one in
       // its path: her content, her ideas, her suggestions, her scripts (Charles, recette 05/11, reco 8). His team role
@@ -694,6 +897,7 @@ export function createRequireRole(auth: Auth, db: Database, shiftCreators: Shift
       }
       request.user = session.user;
       request.membership = session.membership;
+      request.viewAs = seen?.state ?? null;
     };
 }
 
@@ -911,6 +1115,7 @@ export async function meOf(db: Database, shiftCreators: ShiftCreators, row: Acco
     ...signedIn.user,
     ...(signedIn.membership ?? (await membership(db, signedIn.user.id))),
     preferences: await preferencesOf(db, signedIn.user.id),
+    viewAs: null,
   };
 }
 
@@ -977,10 +1182,12 @@ export function createAuthRoutes(
   requireRole: RequireRole,
   logger: Logger,
   shiftCreators: ShiftCreators,
+  views: ViewReader,
 ): FastifyPluginAsyncZod {
   return (app) => {
     app.decorateRequest('user', null);
     app.decorateRequest('membership', null);
+    app.decorateRequest('viewAs', null);
 
     // Both fail closed (security.md): if the counters cannot be read, a refusal (503) beats a burst of passwords.
     const perIp = {
@@ -1211,6 +1418,7 @@ export function createAuthRoutes(
         const closeReplaced = await closeReplacedSession(request);
         return forward(request, reply, {
           onUnauthorized: () => new SignInRefused(),
+          refusal: closedFirst(() => undefined),
           onSuccess: async (json) => {
             await forgive(request);
             await closeReplaced(json);
@@ -1256,7 +1464,7 @@ export function createAuthRoutes(
         const closeReplaced = await closeReplacedSession(request);
         return forward(request, reply, {
           onUnauthorized: () => new PasskeyRefused(),
-          refusal: passkeyRefusal,
+          refusal: closedFirst(passkeyRefusal),
           onRefused: async (_status, code) => {
             if (code === 'AUTHENTICATION_FAILED' || code === USER_NOT_VERIFIED) {
               await refused(request, await passkeyOwnerOf(db, credentialId), 'auth.passkey_refused');
@@ -1342,7 +1550,10 @@ export function createAuthRoutes(
       });
 
     // The activation (ADR 0046 § 1), for a signed-in account whose second factor is not active yet: the password once
-    // more, then a secret and ten backup codes, shown once. Asking again before the first code restarts it.
+    // more, then a secret and ten backup codes. Asking again before the first code gives the same ones back, so the
+    // key already added to the authenticator app keeps working after a reload. The password may be left out while the
+    // session has just proven it: such a session was opened by the password itself (a sign-in or a link), no key can
+    // open one before the code is active.
     app.post(
       '/auth/two-factor/enable',
       {
@@ -1352,16 +1563,23 @@ export function createAuthRoutes(
           if ((await currentUser(auth, db, shiftCreators, request)) === null)
             throw new SessionUnauthenticated();
         },
-        schema: { body: SecondFactorEnableBodySchema },
+        schema: { body: SecondFactorEnableBodySchema, response: { 200: SecondFactorSetupSchema } },
       },
-      async (request, reply) => {
-        const session = await currentUser(auth, db, shiftCreators, request);
-        if (session === null) throw new SessionUnauthenticated();
-        if (session.secondFactorEnabled) throw new SecondFactorAlreadyActive();
-        return forward(request, reply, {
-          onUnauthorized: () => new SessionUnauthenticated(),
-          refusal: secondFactorRefusal,
-        });
+      async (request) => {
+        const current = await sessionOf(auth, db, request);
+        if (current === null) throw new SessionUnauthenticated();
+        if (current.user.twoFactorEnabled === true) throw new SecondFactorAlreadyActive();
+        const { password } = request.body;
+        if (password === undefined) {
+          const openedAt = current.session.createdAt.getTime();
+          if (Date.now() - openedAt > RECENT_LOGIN_MS) throw new PasswordMissing();
+        } else if (!(await passwordMatches(auth, current.user.id, password))) {
+          await refused(request, current.user.id, 'auth.reauthentication_refused');
+          throw new WrongPassword();
+        }
+        const setup = await pendingSetup(db, config.AUTH_SECRET, current.user);
+        if (setup === null) throw new SecondFactorAlreadyActive();
+        return setup;
       },
     );
 
@@ -1387,7 +1605,7 @@ export function createAuthRoutes(
         const startedAt = new Date();
         return forward(request, reply, {
           onUnauthorized: () => new CodeStepExpired(),
-          refusal: secondFactorRefusal,
+          refusal: closedFirst(secondFactorRefusal),
           onRefused: async (_status, refusal) => {
             if (account !== null) await releaseCode(db, account, code);
             if (refusal === 'INVALID_CODE') await refused(request, account, 'auth.code_refused');
@@ -1429,7 +1647,7 @@ export function createAuthRoutes(
         if (await exceeded(request, reply, codeAccountKey(request, account), false)) throw new CodeLocked();
         return forward(request, reply, {
           onUnauthorized: () => new CodeStepExpired(),
-          refusal: secondFactorRefusal,
+          refusal: closedFirst(secondFactorRefusal),
           onRefused: async (_status, code) => {
             if (code === 'INVALID_BACKUP_CODE') await refused(request, account, 'auth.code_refused');
           },
@@ -1476,6 +1694,23 @@ export function createAuthRoutes(
           .where(eq(schema.session.id, result.session.id));
         await audit(request, request.user.id, 'auth.reauthenticated');
         return reply.code(204).send();
+      },
+    );
+
+    // Until when this session's confirmation holds (recette navigation PARC-02): read only, so the page asks at the click
+    // rather than after a countdown. Nothing secret: the instant the session was confirmed, on this session only.
+    app.get(
+      '/auth/reauthenticate',
+      { preValidation: [requireRole(...UserRoleSchema.options)] },
+      async (request) => {
+        const result = await sessionOf(auth, db, request);
+        if (result === null) throw new SessionUnauthenticated();
+        const confirmedAt = result.session.reauthenticatedAt;
+        const until =
+          confirmedAt === null || confirmedAt === undefined ? null : confirmedAt.getTime() + RECENT_LOGIN_MS;
+        return ReauthenticationStateSchema.parse({
+          confirmedUntil: until === null || until <= Date.now() ? null : new Date(until).toISOString(),
+        });
       },
     );
 
@@ -1565,7 +1800,7 @@ export function createAuthRoutes(
         return forward(request, reply, {
           body: { response: request.body.response, name: deviceName(request.headers['user-agent']) },
           onUnauthorized: () => new SessionUnauthenticated(),
-          refusal: passkeyRefusal,
+          refusal: closedFirst(passkeyRefusal),
           onSuccess: async (json) => {
             const passkeyId = AddedPasskeySchema.parse(json).id;
             try {
@@ -1597,6 +1832,7 @@ export function createAuthRoutes(
           ...request.user,
           ...(request.membership ?? (await membership(db, request.user.id))),
           preferences: await preferencesOf(db, request.user.id),
+          viewAs: request.viewAs,
         };
       },
     );
@@ -1612,18 +1848,66 @@ export function createAuthRoutes(
         return savePreferences(db, request.user.id, request.body);
       },
     );
+    // The first steps of an account (its backup codes said kept, its welcome seen), said done by the account itself:
+    // kept on the account, so a reload or another device does not skip them, nor ask twice.
+    app.post(
+      '/me/first-steps/:step',
+      {
+        config: perIp,
+        preValidation: requireRole(...UserRoleSchema.options),
+        schema: { params: z.object({ step: z.enum(['codes-kept', 'welcomed']) }) },
+      },
+      async (request, reply) => {
+        if (request.user === null) throw new SessionUnauthenticated();
+        await markFirstStep(
+          db,
+          request.user.id,
+          request.params.step === 'welcomed' ? 'welcomed' : 'codesKept',
+        );
+        return reply.code(204).send();
+      },
+    );
+    // The backup codes once more, for the screen a reload closed before they were said kept: only until they are, and
+    // only on the session that has just given the password and the code (the activation's own, for 10 minutes).
+    // Afterwards they are never read again: new ones are made in Sécurité.
+    app.post(
+      '/me/first-steps/backup-codes',
+      {
+        config: perIp,
+        preValidation: requireRole(...UserRoleSchema.options),
+        schema: { response: { 200: UnkeptBackupCodesSchema } },
+      },
+      async (request) => {
+        if (request.user === null) throw new SessionUnauthenticated();
+        const current = await sessionOf(auth, db, request);
+        if (current === null) throw new SessionUnauthenticated();
+        const confirmedAt = current.session.codeConfirmedAt;
+        if (confirmedAt === null || confirmedAt === undefined) throw new BackupCodesNoLongerShown();
+        const shownUntil = confirmedAt.getTime() + RECENT_LOGIN_MS;
+        if (Date.now() > shownUntil || (await firstStepsOf(db, request.user.id)).codesKept)
+          throw new BackupCodesNoLongerShown();
+        const backupCodes = await backupCodesOf(db, config.AUTH_SECRET, request.user.id);
+        if (backupCodes === null) throw new BackupCodesNoLongerShown();
+        await audit(request, request.user.id, 'auth.backup_codes_shown_again');
+        return { backupCodes, shownUntil: new Date(shownUntil).toISOString() };
+      },
+    );
     // The dashboard's first read (recette 05/11, SEC-13): 200 with or without a session, so that every public page
     // does not log « 401 » in the console. It opens nothing: the guarded routes still refuse on their own.
     app.get('/session', { schema: { response: { 200: DashboardSessionSchema } } }, async (request, reply) => {
-      const session = await currentUser(auth, db, shiftCreators, request, reply);
-      if (session === null) return { state: 'signed_out' as const };
-      if (!session.secondFactorEnabled) return { state: 'second_factor_required' as const };
+      const own = await currentUser(auth, db, shiftCreators, request, reply);
+      if (own === null) return { state: 'signed_out' as const };
+      if (!own.secondFactorEnabled) return { state: 'second_factor_required' as const };
+      // In a view (EQ-19) the dashboard starts as the member's: the same `Me` his own session would read.
+      const seen = await views(own.sessionId, own);
+      const session = seen === null ? own : { user: seen.actor.user, membership: seen.actor.membership };
       const me = {
         ...session.user,
         ...(session.membership ?? (await membership(db, session.user.id))),
         preferences: await preferencesOf(db, session.user.id),
+        viewAs: seen?.state ?? null,
       };
-      return { state: 'signed_in' as const, me };
+      return { state: 'signed_in' as const, me, firstSteps: await firstStepsOf(db, session.user.id) };
     });
     return Promise.resolve();
   };

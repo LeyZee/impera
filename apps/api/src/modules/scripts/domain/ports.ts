@@ -25,6 +25,7 @@ import type {
   ScriptDisgustBlock,
   ScriptStructure,
   ScriptStructureId,
+  ScriptStarterList,
   ScriptStructureList,
   ScriptStructureVersion,
 } from '@impera/contracts';
@@ -54,6 +55,17 @@ export interface QueueRefusal {
 export interface ScriptStructureStore {
   /** The structures not archived, newest first, each with its latest version. */
   list(userId: string): Promise<ScriptStructureList>;
+  /** The structures de départ: those the owner marked, not archived, newest first (ADR 0180). */
+  starters(userId: string): Promise<ScriptStarterList>;
+  /**
+   * Marks it as a structure de départ or takes the mark off, audited; `null` for an unknown or archived structure,
+   * `reserved` for one kept for a creator (never offered to every member).
+   */
+  setStarter(
+    id: ScriptStructureId,
+    starter: boolean,
+    userId: string,
+  ): Promise<ScriptStructure | 'reserved' | null>;
   get(id: ScriptStructureId, userId: string): Promise<ScriptStructure | null>;
   /**
    * Writes a structure and its version 1 under the client's id, audited. The same body sent again gives what is stored
@@ -113,22 +125,65 @@ export interface StoredCadence {
   readonly outcome: ScriptCadenceOutcome | null;
   readonly skipped: readonly ScriptCadenceSkip[];
   readonly checkedAt: Date | null;
+  readonly stockFloor: number | null;
+  readonly stockShare: number | null;
+  readonly stockActiveDays: number | null;
+  readonly stock: CountedStock | null;
+}
+
+/** Her stock as the hourly job counted it (ADR 0128 § 17): counts only, never a fan. */
+export interface StockCount {
+  /** Her buyers with a step bought in the days the owner typed (0 while none is typed). */
+  readonly active: number;
+  /** Those of them with fewer families new to them than her floor. */
+  readonly short: number;
+  /** Her playable families in French. */
+  readonly playable: number;
+}
+
+interface CountedStock extends StockCount {
+  readonly checkedAt: Date;
+}
+
+/** What the owner sets of her cadence; a setting left out stays as it is. */
+interface CadenceSettings {
+  readonly days: number;
+  readonly stockFloor?: number | null | undefined;
+  readonly stockShare?: number | null | undefined;
+  readonly stockActiveDays?: number | null | undefined;
 }
 
 /**
- * Each creator's script cadence (SC-02, ADR 0056 § 2). `read` and `setDays` run as the signed-in account
+ * Her stock with her floor and the days that make a buyer active (ADR 0128 § 15), `null` days: no buyer is active, read by the composition root from the agent (the families new to each
+ * active buyer) and the conversations (her runs): `null` when it could not be read, and the job asks nothing for it.
+ */
+export type StockOf = (
+  creatorId: CreatorId,
+  settings: { readonly floor: number; readonly activeDays: number | null },
+  now: Date,
+) => Promise<StockCount | null>;
+
+/**
+ * Each creator's script cadence (SC-02, ADR 0056 § 2). `read` and `set` run as the signed-in account
  * (`withTenantMember`: the owner writes, the owner and the active managers read); the rest is the hourly job's, as the
  * admin role.
  */
 export interface CadenceStore {
   /** Her cadence; `null` for a creator who does not exist, or a reader other than the owner and an active manager. */
   read(creatorId: CreatorId, userId: string): Promise<StoredCadence | null>;
-  /** Writes `days`, audited; `null` for a creator who does not exist. */
-  setDays(creatorId: CreatorId, days: number, userId: string): Promise<StoredCadence | null>;
+  /** Writes her settings, audited; `null` for a creator who does not exist. */
+  set(creatorId: CreatorId, settings: CadenceSettings, userId: string): Promise<StoredCadence | null>;
   /** Every creator not archived, with her zone. */
   creators(): Promise<readonly { readonly id: CreatorId; readonly timeZone: string }[]>;
-  /** Her `days` (the default without a row). */
-  days(creatorId: CreatorId): Promise<number>;
+  /** Her `days` and stock settings (default days and no stock setting without a row). */
+  settings(creatorId: CreatorId): Promise<{
+    readonly days: number;
+    readonly stockFloor: number | null;
+    readonly stockShare: number | null;
+    readonly stockActiveDays: number | null;
+  }>;
+  /** What the job counted of her stock this time. */
+  recordStock(creatorId: CreatorId, stock: StockCount, now: Date): Promise<void>;
   /** Her queue in order, with each structure's latest version. */
   queue(creatorId: CreatorId): Promise<readonly QueuedStructure[]>;
   /** A structure not archived and kept for no other creator, with its latest version; `null` otherwise. */
@@ -157,9 +212,13 @@ export interface ScriptRequests {
     readonly reason: string;
     readonly structureId: ScriptStructureId;
     readonly structureVersionId: string;
+    /** `stock`: asked ahead of the calendar because her stock ran low (ADR 0128 § 16). Absent: `cadence`. */
+    readonly origin?: 'cadence' | 'stock';
   }): Promise<void>;
-  /** For the hourly job, as the admin role. */
+  /** For the hourly job, as the admin role: her last script asked by the cadence or for her stock. */
   last(creatorId: CreatorId): Promise<AskedScript | null>;
+  /** Whether a script asked of her is still open and not dropped (§ 16): she never gets two at once. */
+  awaiting(creatorId: CreatorId): Promise<boolean>;
   /** For a member of her team, under row-level security: `null` for anyone outside it. */
   lastFor(creatorId: CreatorId, userId: string): Promise<AskedScript | null>;
 }
@@ -500,6 +559,23 @@ export interface OurCopy {
   readonly description: string;
   readonly moment: PreparedScriptMoment;
   readonly steps: readonly {
-    readonly branches: readonly { readonly priceMinor: number; readonly currency: Currency }[];
+    /** Fan messages asked before this step (ADR 0112 § 9), as the agency set it in the editor. */
+    readonly rhythm: number;
+    readonly branches: readonly OurBranch[];
   }[];
+}
+
+/**
+ * A branch of ours, as the agent plays it (ADR 0112 § 4, § 9 bis): its price and currency, and the texts the agency
+ * wrote around its media, each empty when not written. The offer text is Reveal's, never read from here.
+ */
+interface OurBranch {
+  readonly priceMinor: number;
+  readonly currency: Currency;
+  readonly teaser: string;
+  readonly afterMedia: {
+    readonly justAfter: string;
+    readonly unread: string;
+    readonly readNotBought: string;
+  };
 }

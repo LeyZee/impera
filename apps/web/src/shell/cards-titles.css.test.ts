@@ -104,13 +104,23 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
   ]);
 
   /** The rules that style a card class itself (states and modifiers included), in every sheet. */
-  const cardRules = (name: string): { path: string; rule: Rule }[] =>
-    sheets.flatMap(([path, css]) =>
-      rulesOf(css)
-        .filter((one) => !one.selector.startsWith('@'))
+  const sheetRules = sheets.map(
+    ([path, css]) => [path, rulesOf(css).filter((one) => !one.selector.startsWith('@'))] as const,
+  );
+  const kept = new Map<string, { path: string; rule: Rule }[]>();
+  /** Each sheet is parsed once and each card's rules are kept: a scan per card and per test outgrew the time limit. */
+  const cardRules = (name: string): { path: string; rule: Rule }[] => {
+    const known = kept.get(name);
+    if (known !== undefined) return known;
+    const rules = sheetRules.flatMap(([path, all]) =>
+      all
+        .filter((one) => one.selector.includes(name))
         .filter((one) => one.selector.split(',').some((part) => targets(lastCompound(part), name)))
         .map((one) => ({ path, rule: one })),
     );
+    kept.set(name, rules);
+    return rules;
+  };
 
   /** A card set in a card: an item of a list in it, rounded at 18 (`radius-md`), never at the card's 26. */
   const isItem = (name: string): boolean =>
@@ -123,8 +133,8 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
     expect(tokens).toMatch(/--nv-group-gap: 28px;/u);
   });
 
-  it('have one radius, the plate’s 26: the panel sets none of its own', () => {
-    expect(rule(components, '.nv-plate')).toMatch(/--_radius: var\(--nv-radius-lg\);/u);
+  it('have one radius, the card’s 10 (Nuit pro): the panel sets none of its own', () => {
+    expect(rule(components, '.nv-plate')).toMatch(/--_radius: var\(--nv-radius-card\);/u);
     expect(rule(shell, '.nv-panel')).not.toMatch(/radius/u);
   });
 
@@ -207,15 +217,16 @@ describe('one card (T4: COH-03, COH-11, PIL-12, PIL-30, ETA-20, CHA-13)', () => 
 describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', () => {
   const TITLE_CLASSES = ['nv-h2', 'nv-h3', 'nv-eyebrow'];
 
-  it('are three classes of the design system: 22/28 and 17/22 in 650, the eyebrow 13/18 600', () => {
+  // Nuit pro: three weights, 400, 500 and 600 (ADR 0179).
+  it('are three classes of the design system: 22/28 and 17/22 in 600, the eyebrow 13/18 600', () => {
     const h2 = rule(components, '.nv-h2');
     expect(h2).toMatch(/font-size: var\(--nv-text-title-2\);/u);
     expect(h2).toMatch(/line-height: var\(--nv-text-title-2-leading\);/u);
-    expect(h2).toMatch(/font-weight: 650;/u);
+    expect(h2).toMatch(/font-weight: 600;/u);
     const h3 = rule(components, '.nv-h3');
     expect(h3).toMatch(/font-size: var\(--nv-text-headline\);/u);
     expect(h3).toMatch(/line-height: var\(--nv-text-headline-leading\);/u);
-    expect(h3).toMatch(/font-weight: 650;/u);
+    expect(h3).toMatch(/font-weight: 600;/u);
     const eyebrow = rule(components, '.nv-eyebrow');
     expect(eyebrow).toMatch(/font-size: var\(--nv-text-footnote\);/u);
     expect(eyebrow).toMatch(/font-weight: 600;/u);
@@ -329,10 +340,13 @@ describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', 
     ".ps-title[data-placeholder='true']",
     '.fi-none',
     '.pg-empty__t',
+    '.own-quiet em',
     '.ag-reel__quote',
     '.rw-reveal__title',
     '.tc-hero__name',
     '.rw-member__name',
+    // The welcome of a first sign-in, a line said to her (maquette validée par Charles le 27/11).
+    '.fw__title',
   ]);
 
   it('keep Instrument Serif for the empty states, never for a title', () => {
@@ -347,9 +361,10 @@ describe('section titles (T5: COH-05, GES-07, CRE-10, CRE-14, CHA-07, ETA-22)', 
     expect(found).toEqual([]);
   });
 
-  it('keep Playfair for the name Impera alone, never on a creator’s initial (COH-09)', () => {
+  it('keep Playfair for the name Impera and the creator’s medallion alone, never on another initial (COH-09)', () => {
     const found: string[] = [];
-    const named = new Set(['.nv-wordmark', '.nv-popup__brand', '.nv-rail__name']);
+    // The medallion of the Avatar brick: her initial in Playfair italic, as Charles validated it (04/12/2026).
+    const named = new Set(['.nv-wordmark', '.nv-popup__brand', '.nv-rail__name', '.avatar__initial']);
     for (const [path, css] of sheets) {
       for (const { selector, body } of rulesOf(css)) {
         if (body.includes('--nv-font-wordmark') && !named.has(selector)) found.push(`${path}: ${selector}`);
@@ -370,7 +385,7 @@ describe('three pills (T12: COH-08, COH-09)', () => {
     const count = rule(components, '.nv-count');
     expect(count).toMatch(/height: var\(--nv-pill-count\);/u);
     expect(count).toMatch(/font-size: var\(--nv-text-caption\);/u);
-    expect(count).toMatch(/font-weight: 650;/u);
+    expect(count).toMatch(/font-weight: 600;/u);
     expect(count).toMatch(/border-radius: var\(--nv-radius-full\);/u);
   });
 

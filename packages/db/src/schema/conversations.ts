@@ -158,6 +158,11 @@ export const drafts = pgTable(
      */
     placedBy: text('placed_by').references(() => user.id),
     placedAt: timestampTz('placed_at'),
+    /**
+     * The paid message, outside any script, this draft relaunches (ADR 0101 § 27): what pay reads to know the AI was
+     * decisive on a PPV bought after its sender's shift (§ 24). Null for any other draft.
+     */
+    relaunchesMessageId: uuid('relaunches_message_id').references((): AnyPgColumn => messages.id),
     idempotencyKey: text('idempotency_key').notNull(),
     createdAt: createdAt(),
   },
@@ -166,6 +171,9 @@ export const drafts = pgTable(
     check('drafts_placed_check', sql`(${t.placedBy} is null) = (${t.placedAt} is null)`),
     unique('drafts_idempotency_key_unique').on(t.idempotencyKey),
     index('drafts_conversation_idx').on(t.conversationId, t.createdAt.desc()),
+    index('drafts_relaunches_message_id_idx')
+      .on(t.relaunchesMessageId)
+      .where(sql`${t.relaunchesMessageId} is not null`),
     tenantPolicy(t.creatorId),
     closedToCreator(),
   ],
@@ -258,6 +266,14 @@ export const messages = pgTable(
     check('messages_price_minor_check', sql`${t.priceMinor} is null or ${t.priceMinor} >= 0`),
     unique('messages_platform_message_unique').on(t.platformAccountId, t.platformMessageId),
     index('messages_conversation_created_idx').on(t.conversationId, t.platformCreatedAt.desc()),
+    // Whether a fan wrote to an account lately (ADR 0094 § 1, « compte sans personne »): his messages only.
+    index('messages_account_fan_recent_idx')
+      .on(t.platformAccountId, t.platformCreatedAt.desc())
+      .where(sql`${t.direction} = 'inbound'`),
+    // Her last messages to all her fans, newest first: her worn phrases (passe 2 du 26/11, `herRecent`).
+    index('messages_creator_outbound_recent_idx')
+      .on(t.creatorId, t.platformCreatedAt.desc())
+      .where(sql`${t.direction} = 'outbound'`),
     tenantPolicy(t.creatorId),
     ...creatorReadsOnly(),
   ],

@@ -1,4 +1,6 @@
 import type {
+  ReadyVideoLine,
+  ReplaceDropFileBody,
   ContentDrop,
   DropDescriptionsReview,
   ContentDropFileId,
@@ -46,6 +48,17 @@ export interface CreatorContentStore {
    * once), and the drop answered as it is. A file already past `awaiting` answers the same.
    */
   markSent(userId: string, dropId: string, fileId: string, correlationId: string): Promise<ContentDrop>;
+  /**
+   * The file she sends in place of a medium the team asked again, or one refused (trou 7 du 21/11): it takes its
+   * place, waits for its bytes, and the drop is received again. The same file replayed answers the drop as it is.
+   */
+  replaceFile(
+    userId: string,
+    dropId: string,
+    fileId: string,
+    body: ReplaceDropFileBody,
+    now: Date,
+  ): Promise<ContentDrop>;
 }
 
 /** Her script drop, the frozen version it shoots and the moment its request fixed (`null` before SC-03 c2). */
@@ -173,6 +186,8 @@ export interface ScriptContentRequest {
   readonly reason: string;
   readonly structureId: string;
   readonly structureVersionId: string;
+  /** `stock`: asked ahead of the calendar for her stock (ADR 0128 § 16). Absent: `cadence`. */
+  readonly origin?: 'cadence' | 'stock';
 }
 
 /** Her last script asked by the cadence: its due day, its structure, when it was asked. */
@@ -329,6 +344,20 @@ export interface AgencyContentStore {
     now: Date,
   ): Promise<ContentDrop>;
   withdraw(creatorId: string, userId: string, dropId: string, now: Date): Promise<void>;
+  /**
+   * « À refaire » (trou 7 du 21/11): withdrawn as `withdraw` does, with the agency's sentence for her; its request opens
+   * again. A drop already withdrawn answers, whatever its sentence.
+   */
+  redo(creatorId: string, userId: string, dropId: string, sentence: string, now: Date): Promise<void>;
+  /** « À refaire » on one medium of a drop received and not out: the drop stays, she replaces it. Replayed, it answers. */
+  redoFile(
+    creatorId: string,
+    userId: string,
+    dropId: string,
+    fileId: string,
+    sentence: string,
+    now: Date,
+  ): Promise<void>;
   /**
    * A script names a frozen version of its structure (SC-02 lot b): `freeze` gives it, once the structure is checked
    * usable for her and before the request is written; `null` refuses it like a structure out of reach.
@@ -572,6 +601,31 @@ export interface DescriptionBacklog {
  * or an active manager (`withTenantMember`; a chatter is refused). Every write is stamped with the account that makes
  * it and audited; each answers the drop's review as it now stands.
  */
+/**
+ * Her own review of her media's descriptions (ADR 0163 § 4): read, validate as they are, correct the words. In her
+ * account; the other gestures of the review stay the agency's.
+ */
+export interface CreatorDescriptionReview {
+  read(userId: string, dropId: string): Promise<DropDescriptionsReview>;
+  validate(
+    userId: string,
+    dropId: string,
+    descriptionIds: readonly string[],
+    now: Date,
+    correlationId: string,
+  ): Promise<DropDescriptionsReview>;
+  correct(
+    userId: string,
+    dropId: string,
+    descriptionId: string,
+    detailed: string,
+    now: Date,
+    correlationId: string,
+  ): Promise<DropDescriptionsReview>;
+  file(userId: string, dropId: string, fileId: string): Promise<ReviewedFile | null>;
+  opened(userId: string, file: ReviewedFile, correlationId: string): Promise<void>;
+}
+
 export interface DescriptionReview {
   read(creatorId: string, userId: string, dropId: string): Promise<DropDescriptionsReview>;
   /** These rows validated as they are; a row already validated stays as it was. */
@@ -686,3 +740,9 @@ export interface ThumbnailQueue {
 export interface Thumbnailer {
   make(path: string, kind: 'image' | 'video', out: string): Promise<boolean>;
 }
+
+/**
+ * The owner's « Vidéos déjà tournées » for her (ADR 0163 § 7), read from his grid by the module that owns it: every
+ * line, offered or not, in his order; none when no grid is saved. Never shown to her with a price.
+ */
+export type ReadyVideoLines = (creatorId: string) => Promise<readonly ReadyVideoLine[]>;

@@ -2,6 +2,7 @@ import {
   DomainError,
   MessageIdSchema,
   newId,
+  queueNameFor,
   type DraftStatus,
   type JobPayload,
   type MessageAuthor,
@@ -17,11 +18,21 @@ import type {
   FollowUpPlan,
   JobLogger,
   OutboundSender,
+  ScriptTextsPlan,
   Transaction,
   TypingRhythm,
   UnitOfWork,
 } from '../../domain/ports';
-import { bubbleIdempotencyKey, canSend, fanAwaitsAnswer, stepCutBy } from '../../domain/rules';
+import {
+  afterMediaJobKey,
+  afterMediaRuns,
+  AGE_MUTED_REASON,
+  ageMuted,
+  bubbleIdempotencyKey,
+  canSend,
+  fanAwaitsAnswer,
+  stepCutBy,
+} from '../../domain/rules';
 import { MAX_SEND_ATTEMPTS } from '../../domain/state-machine';
 import { scheduleFollowUp } from '../follow-ups';
 import { appendEvent, lockConversation, setDraftStatus } from '../journal';
@@ -34,6 +45,11 @@ export interface SendDeps {
   readonly followUps?: FollowUpPlan;
   /** Her typing rhythm: before each bubble after the first, the time to type it. Without it, none. */
   readonly typing?: TypingRhythm;
+  /**
+   * Her switch of the agency's texts and the delays of the messages after a step's media (ADR 0112 § 9 bis); without
+   * it, none is queued.
+   */
+  readonly scriptTexts?: ScriptTextsPlan;
 }
 
 interface Sendable {
@@ -51,7 +67,7 @@ const STEP_CURRENCY = 'EUR';
  * fan message or a takeover since the approval expires the draft and stops the send. A retry resumes after the
  * bubbles already recorded; an unknown outcome is checked with `verifySent` before trying again.
  */
-export function createSendJob({ uow, clock, sender, followUps, typing }: SendDeps) {
+export function createSendJob({ uow, clock, sender, followUps, typing, scriptTexts }: SendDeps) {
   const meta = (payload: JobPayload<'conversation.send'>): EventMeta => ({
     actor: 'system',
     correlationId: payload.correlationId,
@@ -79,9 +95,15 @@ export function createSendJob({ uow, clock, sender, followUps, typing }: SendDep
       lastInboundAt: conversation.lastInboundAt,
     };
     const blocked = beforeSending ? await tx.gate.blockedReason(conversation) : null;
-    if (blocked === null && canSend(check)) return { conversation, draft };
+    // His age in doubt: nothing leaves, whoever approved it (ADR 0178 § 2); a person decides, the agent does not resume.
+    const muted = beforeSending && blocked === null && ageMuted(await tx.gate.fanFlags(conversation));
+    if (blocked === null && !muted && canSend(check)) return { conversation, draft };
     const at = meta(payload);
-    const reason = blocked === null ? 'Plus valable à l’envoi' : BLOCKED_EXPIRY_REASONS[blocked];
+    const reason = muted
+      ? AGE_MUTED_REASON
+      : blocked === null
+        ? 'Plus valable à l’envoi'
+        : BLOCKED_EXPIRY_REASONS[blocked];
     // Stopped before anything answered the fan: the conversation waits again, so the resume answers him (MOT-03).
     const leavesFanWaiting = blocked !== null && fanAwaitsAnswer(conversation);
     await appendEvent(
@@ -141,11 +163,76 @@ export function createSendJob({ uow, clock, sender, followUps, typing }: SendDep
     }
   }
 
+  /** Her switch and delays of the agency's texts; unreadable, none is queued: the step itself already left. */
+  async function scriptTextsOf(payload: JobPayload<'conversation.send'>, logger: JobLogger) {
+    if (scriptTexts === undefined) return null;
+    try {
+      return await scriptTexts.of(payload.creatorId);
+    } catch (error) {
+      logger.warn({ err: error instanceof Error ? error.name : 'unknown' }, 'send: script texts unreadable');
+      return null;
+    }
+  }
+
+  /**
+   * The last attempt died outside the platform's answer (the database, a bug): no retry follows, so the send is closed
+   * as failed, the way a refused last send is, and the conversation leaves `sending` for `error`, where people see it
+   * (grande recette 04/12). Before, it stayed `sending` with its draft approved, and nobody was told.
+   */
+  async function closeAfterLastAttempt(
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+    attempt: number,
+    error: unknown,
+  ): Promise<void> {
+    try {
+      await uow.inTenant(payload.creatorId, async (tx) => {
+        const sendable = await lockSendable(tx, payload);
+        if (sendable === null) return;
+        await appendEvent(
+          tx,
+          sendable.conversation,
+          {
+            type: 'send_failed',
+            payload: {
+              conversationId: payload.conversationId,
+              draftId: payload.draftId,
+              idempotencyKey: payload.draftId,
+              attempt,
+              error: error instanceof DomainError ? error.code : 'send_error',
+              isFinal: true,
+            },
+          },
+          meta(payload),
+        );
+        await setDraftStatus(tx, sendable.draft, 'failed');
+      });
+    } catch (closing) {
+      logger.warn(
+        { draftId: payload.draftId, err: closing instanceof Error ? closing.name : 'unknown' },
+        'send: last attempt not closed',
+      );
+    }
+  }
+
   return async (
     payload: JobPayload<'conversation.send'>,
     logger: JobLogger,
     attempt: number,
   ): Promise<void> => {
+    try {
+      await sendDraft(payload, logger, attempt);
+    } catch (error) {
+      if (attempt >= MAX_SEND_ATTEMPTS) await closeAfterLastAttempt(payload, logger, attempt, error);
+      throw error;
+    }
+  };
+
+  async function sendDraft(
+    payload: JobPayload<'conversation.send'>,
+    logger: JobLogger,
+    attempt: number,
+  ): Promise<void> {
     const start = await uow.inTenant(payload.creatorId, async (tx) => {
       const sendable = await lockSendable(tx, payload, true);
       if (sendable === null) return null;
@@ -244,8 +331,8 @@ export function createSendJob({ uow, clock, sender, followUps, typing }: SendDep
             },
             meta(payload),
           );
-          if (isFinal)
-            await setDraftStatus(tx, sendable.draft, 'failed', { decidedBy: null, at: clock.now() });
+          // The person who approved it, and when, stay on the draft (recette REV-06).
+          if (isFinal) await setDraftStatus(tx, sendable.draft, 'failed');
         });
         logger.warn({ draftId: payload.draftId, index, attempt, code, isFinal }, 'send: failed');
         // Graphile retries with backoff until `maxAttempts`; the last failure leaves the conversation in `error`.
@@ -294,6 +381,7 @@ export function createSendJob({ uow, clock, sender, followUps, typing }: SendDep
 
     // Read before the lock, like the engine: the persona lives in another module.
     const delaysHours = await followUpDelays(payload, logger);
+    const texts = step === null ? null : await scriptTextsOf(payload, logger);
     await uow.inTenant(payload.creatorId, async (tx) => {
       const sendable = await lockSendable(tx, payload);
       if (sendable === null) return;
@@ -312,13 +400,37 @@ export function createSendJob({ uow, clock, sender, followUps, typing }: SendDep
         },
         at,
       );
-      await setDraftStatus(tx, sendable.draft, 'sent', { decidedBy: null, at: clock.now() });
+      await setDraftStatus(tx, sendable.draft, 'sent');
       // He has her answer: if he goes silent, she follows up (P3-10).
       await scheduleFollowUp(tx, sent, delaysHours, at);
+      // The step left: the agency's messages after its media, at her delays (ADR 0112 § 9 bis).
+      if (step !== null && texts !== null) {
+        for (const run of afterMediaRuns(texts, at.at, step.priceMinor > 0)) {
+          const target = { scriptRef: step.scriptRef, stepIndex: step.stepIndex, trigger: run.trigger };
+          await tx.jobs.enqueue(
+            'conversation.script_after_media',
+            {
+              creatorId: payload.creatorId,
+              conversationId: payload.conversationId,
+              correlationId: payload.correlationId,
+              scriptRef: step.scriptRef,
+              stepRef: step.stepRef,
+              stepIndex: step.stepIndex,
+              stepSentAt: at.at.toISOString(),
+              trigger: run.trigger,
+            },
+            {
+              queueName: queueNameFor(payload.conversationId),
+              jobKey: afterMediaJobKey(payload.conversationId, target),
+              runAt: run.runAt,
+            },
+          );
+        }
+      }
     });
     logger.info(
       { draftId: payload.draftId, bubbles: bubbles.length, scriptStep: step !== null },
       'send: verified',
     );
-  };
+  }
 }

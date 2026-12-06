@@ -24,10 +24,16 @@ const POLICY_EXCEPTIONS: Readonly<Record<string, string>> = {
     'agency-level (app.team_scope), a member those addressed to him through his own list (app.user_id): creator_id is an addressee, not a tenant (EQ-12)',
   'announcements.team_withdraw':
     'agency-level, the owner or its author in his own name (app.team_scope, app.user_id): creator_id is an addressee, not a tenant (EQ-12)',
+  'chatter_weekly_samples.owner_or_mine_read':
+    "agency-level, the owner (app.team_scope) or the member it names once approved (app.user_id): creator_id is whose conversations were drawn, not a tenant; the owner's queue spans every creator (ADR 0170 § 33)",
+  'chatter_weekly_samples.owner_approve':
+    'agency-level, the owner alone in his own name (app.team_scope, app.user_id), once, while pending: creator_id is whose conversations were drawn, not a tenant (ADR 0170 § 33)',
   'invoice_events.member_read': 'EXISTS on invoices, itself under RLS by member and team scope',
   'invoice_lines.member_read': 'EXISTS on invoices, itself under RLS by member and team scope',
   'invoice_pdf_copies.member_read': 'EXISTS on invoices, itself under RLS by member and team scope',
   'invoice_pdfs.member_read': 'EXISTS on invoices, itself under RLS by member and team scope',
+  'pay_sale_claim_answers.member_read':
+    'EXISTS on pay_sale_claims, itself under RLS by creator, member and team scope (trou 15, Sécurité #1026)',
   'mcp_grants.owner_insert':
     'agency-level, the owner alone in his own name (app.team_scope, app.user_id): creator_id is the creator an agent access is bound to, not a tenant (migration 0193)',
   'mcp_grants.owner_read':
@@ -54,6 +60,8 @@ const CLOSED_TABLES = [
   'telegram_channels',
   'telegram_link_codes',
   'telegram_private_links',
+  'view_as_sessions',
+  'view_as_settings',
 ];
 
 /**

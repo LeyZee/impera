@@ -283,7 +283,7 @@ function ChannelForm({
                       value: choice.chatId,
                       label: choice.title,
                       ...(hint === undefined ? {} : { hint }),
-                      disabled: choice.takenByOther || choice.routedForAlerts,
+                      disabled: choice.takenByOther,
                     };
                   })}
                   onChange={(chatId) => {
@@ -365,15 +365,29 @@ function ChannelForm({
           <h3 className="nv-h3 ps-block__title" id="tc-check">
             Validation
           </h3>
+          <SwitchRow
+            label="Publier sur son canal"
+            detail={
+              draft.publishing
+                ? 'Allumé : les posts partent sur son canal public, à leur heure, vus par tous ses abonnés.'
+                : 'Éteint : rien ne part sur son canal public. Allume-le quand sa semaine te va.'
+            }
+            checked={draft.publishing}
+            onChange={(publishing) => {
+              edit({ ...draft, publishing });
+            }}
+          />
           <div className="tc-setting tc-setting--select">
             <span className="tc-setting__text">
               <span className="tc-setting__label" aria-hidden="true">
-                Aperçu dans le groupe Info
+                Aperçu dans tes notifications
               </span>
-              <span className="ps-hint">Pour valider, réécrire ou changer le média.</span>
+              <span className="ps-hint">
+                Avant chaque post que personne n’a relu, pour le valider, le réécrire ou changer son visuel.
+              </span>
             </span>
             <Select<PreviewValue>
-              ariaLabel="Aperçu dans le groupe Info"
+              ariaLabel="Aperçu dans tes notifications"
               value={previewValueOf(draft.previewMinutes)}
               options={PREVIEW_OPTIONS}
               onChange={(value) => {
@@ -457,7 +471,7 @@ function ChannelForm({
             Exemples
           </h3>
           <p className="ps-lead">
-            Des posts de son canal qui ont marché : l’IA prend leur ton, jamais leurs phrases.
+            Des posts de son canal qui ont marché : Lyah prend leur ton, jamais leurs phrases.
           </p>
           {draft.examples.length === 0 ? null : (
             <ol className="tc-examples" aria-label="Exemples">

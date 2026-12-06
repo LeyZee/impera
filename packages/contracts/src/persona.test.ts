@@ -33,7 +33,7 @@ const issuePaths = (result: ReturnType<typeof withChange>) =>
 
 describe('PersonaSchema', () => {
   it('accepts the placeholder and the fictional demo persona', () => {
-    expect(PersonaSchema.safeParse(personaFile('messalina/v0.0.0.yaml')).success).toBe(true);
+    expect(PersonaSchema.safeParse(personaFile('placeholder/v0.0.0.yaml')).success).toBe(true);
     expect(demo().details.first_name).toBe('Elena');
   });
 
@@ -163,6 +163,19 @@ describe('PersonaSchema', () => {
     }
     expect(withChange((p) => p.limits.never_say.push('bébé ?')).success).toBe(true);
     expect(withChange((p) => p.limits.never_say.push('69')).success).toBe(true);
+  });
+
+  it('takes her degrading words as an optional list, read by a guard, never filled in the repository (26/11)', () => {
+    expect(demo().limits.degrading_words).toBeUndefined();
+    expect(withChange((p) => Object.assign(p.limits, { degrading_words: ['motinterdit'] })).success).toBe(
+      true,
+    );
+    expect(issuePaths(withChange((p) => Object.assign(p.limits, { degrading_words: ['?'] })))[0]).toMatch(
+      /^limits\.degrading_words\./u,
+    );
+    expect(
+      withChange((p) => Object.assign(p.limits, { degrading_words: ['motinterdit', 'MOTINTERDIT'] })).success,
+    ).toBe(false);
   });
 });
 

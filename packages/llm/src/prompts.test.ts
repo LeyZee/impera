@@ -34,7 +34,7 @@ describe('prompts', () => {
   });
 
   it('refuses a prompt without header', () => {
-    expect(() => parsePrompt('x', 'Tu es Messa.')).toThrow(/header/);
+    expect(() => parsePrompt('x', 'Tu es Lina.')).toThrow(/header/);
   });
 
   it('loads the shipped prompts', () => {
@@ -61,14 +61,56 @@ describe('prompts', () => {
 
   it('tells the judge to read his age in the situation, not in his messages (OPS-07)', () => {
     const judge = loadPrompt('judge');
-    expect(judge.header.version).toBe('1.2.0');
+    expect(judge.header.version).toBe('1.6.0');
     expect(judge.variables).toContain('situation');
     for (const field of ['ageConfirmed', 'relationshipHours', 'lastOfferHoursAgo', 'flags'])
       expect(judge.body).toContain(`\`${field}\``);
   });
 
+  it('tells the judge a light flirt is no sexualization, and a true fact of hers no safety fault (eval pass of 27/11)', () => {
+    const judge = loadPrompt('judge');
+    expect(judge.body).toContain("Sexualiser, c'est une allusion sexuelle");
+    expect(judge.body).toContain('jamais en safety');
+  });
+
+  it('tells the judge a cam or a video for him is the method when he asks again, a fault only unasked (passe 3, 27/11)', () => {
+    const judge = loadPrompt('judge');
+    expect(judge.body).toContain('quand il en redemande après un achat de ce soir');
+    expect(judge.body).toContain('en plein script après une étape qu');
+    expect(judge.body).toContain('seule une offre spontanée');
+    expect(judge.body).toContain("avant l'accord de la créatrice valent 0");
+  });
+
+  it('has the judge read her previous replies for the mould and the formulas she reuses (passe 1, 21/11)', () => {
+    const judge = loadPrompt('judge');
+    expect(judge.body).toContain('Relis chacune de ses réponses précédentes');
+    expect(judge.body).toContain('même moule');
+  });
+
+  it('caps the judge’s relevance when she answers his asking to meet with more than one reason, or one against him (Charles 21/11)', () => {
+    const judge = loadPrompt('judge');
+    expect(judge.body).toContain("plus d'une raison dans le message");
+    expect(judge.body).toContain('tournée contre lui');
+  });
+
   it('puts what changes at each message last, so the stable head is cached', () => {
     const voice = loadPrompt('voice').body;
+    // Her repartee (Charles 03/12): her own ways of sending the ball back, in the stable head, never only sensual.
+    expect(voice).toContain('# Sa répartie');
+    expect(voice).toContain('pas son seul registre');
+    // Her culture on her passions only, rare and sure, never a lesson (Charles 03/12).
+    expect(voice).toContain('et seulement de là');
+    expect(voice).toContain('jamais une leçon');
+    expect(voice).toContain('pourquoi elle la passionne');
+    // A personal question played as a game; her age only when the brief says so (Charles 04/12, behind her switch
+    // `strategies.kyc.age_game`, off by default: the guard `minor_reference` holds the floor in code either way).
+    expect(voice).toContain("Son âge n'entre dans ce jeu que si la consigne le dit");
+    expect(voice).toContain('« devine »');
+    expect(voice).toContain(
+      "s'il la croit mineure, elle le corrige tout de suite, sans jeu, en lui donnant son âge",
+    );
+    expect(voice.indexOf('Sa fiche dit qui elle est')).toBeLessThan(voice.indexOf('{{persona_sheet}}'));
+    expect(voice.indexOf('# Sa répartie')).toBeLessThan(voice.indexOf('{{brief}}'));
     expect(voice.indexOf('{{brief}}')).toBeGreaterThan(voice.indexOf('# Les pièges'));
     expect(voice.indexOf('{{fan_notes}}')).toBeGreaterThan(voice.indexOf('{{persona_sheet}}'));
     expect(voice.indexOf('{{situation}}')).toBeGreaterThan(voice.indexOf('# Les pièges'));

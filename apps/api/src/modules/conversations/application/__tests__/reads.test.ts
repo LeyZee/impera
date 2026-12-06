@@ -1,4 +1,10 @@
-import { ConversationIdSchema, CreatorIdSchema, CurrentUserSchema, UserIdSchema } from '@impera/contracts';
+import {
+  ConversationIdSchema,
+  CreatorIdSchema,
+  CurrentUserSchema,
+  FanTiersSettingSchema,
+  UserIdSchema,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import type { ConversationReader } from '../../domain/ports';
@@ -31,6 +37,10 @@ function fakeReader(options: { held?: boolean; has?: boolean } = {}) {
       calls.push(`list heldOnly=${String(reader.heldOnly)}`);
       return Promise.resolve(empty);
     },
+    toTalkCandidates: (_creatorId, reader) => {
+      calls.push(`toTalk heldOnly=${String(reader.heldOnly)}`);
+      return Promise.resolve({ candidates: [], tiers: FanTiersSettingSchema.parse({}) });
+    },
     isHeldBy: () => Promise.resolve(options.held ?? false),
     holderOf: unused,
     isFanHeldBy: unused,
@@ -45,9 +55,14 @@ function fakeReader(options: { held?: boolean; has?: boolean } = {}) {
       calls.push('messages');
       return Promise.resolve(empty);
     },
+    messagesAround: () => {
+      calls.push('around');
+      return Promise.resolve([]);
+    },
     events: () => Promise.resolve(empty),
     desireCurve: () => Promise.resolve(null),
     sendingStopped: () => Promise.resolve(true),
+    expiredSessions: () => Promise.resolve(['reveal']),
   };
   return { reader, calls };
 }
@@ -104,6 +119,18 @@ describe('conversation reads (ADR 0026 § 1)', () => {
     expect(absent.calls).toEqual(['trace messages']);
   });
 
+  it('gives « À qui parler » with the list’s rule: whole creator, his own when routed, nothing elsewhere', async () => {
+    const now = new Date('2026-11-21T14:00:00Z');
+    const { reader, calls } = fakeReader();
+    const reads = createConversationReads(reader);
+    await reads.toTalk(viewer({ shiftCreators: [HER] }), HER, now);
+    await reads.toTalk(viewer({ routedCreators: [HER] }), HER, now);
+    expect(calls).toEqual(['toTalk heldOnly=false', 'toTalk heldOnly=true']);
+    await expect(reads.toTalk(viewer({ wholeCreators: [HER] }), OTHER, now)).rejects.toMatchObject({
+      code: 'creator_forbidden',
+    });
+  });
+
   it('lets a member in `self` list and read only what he holds', async () => {
     const routed = viewer({ routedCreators: [HER] });
     const notHeld = fakeReader({ held: false });
@@ -114,7 +141,7 @@ describe('conversation reads (ADR 0026 § 1)', () => {
       code: 'conversation_forbidden',
     });
     await expect(reads.list(routed, OTHER, PAGE)).rejects.toMatchObject({ code: 'creator_forbidden' });
-    expect(await reads.stopped(routed, HER)).toBe(true);
+    expect(await reads.stopped(routed, HER)).toEqual({ stopped: true, expiredSessions: ['reveal'] });
 
     const held = fakeReader({ held: true });
     await expect(createConversationReads(held.reader).actorOn(routed, HER, CONVERSATION)).resolves.toBe(USER);

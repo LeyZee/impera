@@ -6,10 +6,15 @@ import { run, type Runner, type WorkerEvents } from 'graphile-worker';
 
 import type { App } from './composition-root';
 import { parsedCronJobs, type CronJob } from './crontab';
-import { purgeDeadJobs } from './dead-jobs';
+import { purgeDeadJobs, purgeSupersededJobs } from './dead-jobs';
+import type { HeartbeatPing } from './heartbeat-ping';
 import { workerLoggerFrom, type Logger } from './logger';
-import { releaseOrphanedLocks } from './orphaned-locks';
+import { releaseIdleLocks, releaseOrphanedLocks } from './orphaned-locks';
 import { useFrenchValidationMessages } from './validation-messages';
+import { retryingPool } from './worker-pool';
+
+/** Unlock ticks a failed keyed run is looked for, a superseded row: its failure is written in a batch, soon after. */
+const SUPERSEDED_TICKS = 5;
 
 export interface WorkerOptions {
   readonly logger: Logger;
@@ -17,6 +22,8 @@ export interface WorkerOptions {
   readonly release: string;
   /** Tests pass a shorter interval; production writes every 30 s and `/ready` tolerates 90 s. */
   readonly heartbeatIntervalMs?: number;
+  /** Tells a watcher outside the machine, after each heartbeat written, that this worker lives (OPS-22). */
+  readonly heartbeatPing?: HeartbeatPing;
   /** How often this worker frees the locks of dead workers (`releaseOrphanedLocks`); 60 s in production. */
   readonly unlockIntervalMs?: number;
   /** How often this worker deletes the jobs given up on long ago (`purgeDeadJobs`); hourly in production. */
@@ -47,7 +54,21 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
   events.on('pool:create', ({ workerPool }) => {
     poolId ??= workerPool.id;
   });
-  // Each failed attempt goes to Sentry (OPS-18) by its task and its attempt, never its payload: what a person wrote
+  // The jobs this worker runs now: a lock of its own on any other is one a lost completion left (`releaseIdleLocks`).
+  const running = new Set<string>();
+  events.on('job:start', ({ job }) => {
+    running.add(job.id);
+  });
+  events.on('job:complete', ({ job }) => {
+    running.delete(job.id);
+  });
+  // A keyed job that failed with attempts left: its row may be one Graphile superseded meanwhile (`purgeSupersededJobs`),
+  // looked for at the next unlock ticks, the failure being written after this event.
+  const superseded = new Map<string, number>();
+  events.on('job:error', ({ job }) => {
+    if (job.key !== null && job.attempts < job.max_attempts) superseded.set(job.id, SUPERSEDED_TICKS);
+  });
+  // The last failed attempt goes to Sentry (OPS-18) by its task and its attempt, never its payload: what a person wrote
   // can be in it (`placedJob`, logger.ts).
   events.on('job:failed', ({ job, error }) => {
     app.errorReporter.captureException(error, {
@@ -57,7 +78,8 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
     });
   });
   const runner: Runner = await run({
-    pgPool: app.adminDb.pool,
+    // A connection refused for a moment is asked again, never left to stop the process (recette CHAT-03).
+    pgPool: retryingPool(app.adminDb.pool, options.logger),
     taskList: app.tasks,
     parsedCronItems: parsedCronJobs(options.cronJobs),
     concurrency: options.concurrency,
@@ -72,6 +94,14 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
   }
   const workerId = poolId;
   const logger = options.logger.child({ workerId });
+  // A runner that stops on its own (a fatal error of Graphile) says so here, never as a rejection nobody handles: that
+  // would stop the API with its inline worker (recette COUV-14). Its heartbeat stops with it, so `/ready` tells.
+  const timers: { heartbeat?: NodeJS.Timeout } = {};
+  runner.promise.catch((error: unknown) => {
+    clearInterval(timers.heartbeat);
+    logger.error({ err: error }, 'worker stopped on an error');
+    app.errorReporter.captureException(error, { service: 'worker' });
+  });
 
   const beat = async (): Promise<void> => {
     try {
@@ -84,15 +114,29 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
         });
     } catch (error) {
       logger.warn({ err: error }, 'heartbeat failed');
+      return;
     }
+    // Only after a heartbeat the database took: a worker cut from its base stays silent outside too (OPS-22).
+    await options.heartbeatPing?.();
   };
   await beat();
   const heartbeat = setInterval(() => void beat(), options.heartbeatIntervalMs ?? 30_000);
+  timers.heartbeat = heartbeat;
 
   const unlock = async (): Promise<void> => {
     try {
       const released = await releaseOrphanedLocks(app.adminDb.db);
       if (released.length > 0) logger.warn({ released }, 'locks of dead workers released');
+      const idle = await releaseIdleLocks(app.adminDb.db, workerId, running);
+      if (idle > 0) logger.warn({ idle }, 'own locks of jobs no longer running released');
+      const looked = [...superseded.keys()];
+      const settled = new Set(await purgeSupersededJobs(app.adminDb.db, looked));
+      for (const id of looked) {
+        const left = (superseded.get(id) ?? 1) - 1;
+        if (settled.has(id) || left <= 0) superseded.delete(id);
+        else superseded.set(id, left);
+      }
+      if (settled.size > 0) logger.info({ superseded: settled.size }, 'superseded runs given up on deleted');
     } catch (error) {
       logger.warn({ err: error }, 'releasing the locks of dead workers failed');
     }

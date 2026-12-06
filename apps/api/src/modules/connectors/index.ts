@@ -24,6 +24,7 @@ import {
   createReadConversationJob,
   type ConversationReadAsk,
 } from './application/read-conversation';
+import { tellingSessionDeaths } from './application/read-health';
 import { createReconcileJob } from './application/reconcile';
 import { createConnectorResolver } from './application/resolver';
 import { createSalesFeeds, type SalesFeedDeps } from './application/sales-feed';
@@ -42,7 +43,8 @@ import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { LinkServiceReader } from './domain/link-service';
-import type { Clock, ConnectorRegistry, IngestMessage, JobLogger } from './domain/ports';
+import type { Clock, ConnectorRegistry, FanSeniorityStore, IngestMessage, JobLogger } from './domain/ports';
+import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
 import { createDrizzleAccountJobs, createDrizzleAccountStore } from './infra/db/account-store';
@@ -56,7 +58,7 @@ import {
   createSalesFeedWebhookStore,
   resealSalesFeedWebhookSecrets,
 } from './infra/db/sales-feed-webhooks';
-import { createDrizzleSalesLedger } from './infra/db/sales-ledger';
+import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales-ledger';
 import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
@@ -80,7 +82,7 @@ import { readRevealDelivery } from './infra/reveal-crm/delivery';
 import { createSessionVault } from './infra/session-vault';
 
 export type { AvatarPorts } from './domain/avatar';
-export { createAvatarFetch } from './infra/avatar/fetch-avatar';
+export { confinePinnedGets, createAvatarFetch } from './infra/avatar/fetch-avatar';
 export { LinkServiceError, type LinkServiceReader } from './domain/link-service';
 export { createLinkServiceReader } from './infra/link-service/rest-link-service';
 export { createS3AvatarStore } from './infra/avatar/s3-avatar-store';
@@ -292,6 +294,8 @@ export interface ConnectorsDeps {
   readonly adminDb: Database;
   /** `conversations.ingestMessage`. */
   readonly ingest: IngestMessage;
+  /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
+  readonly seniority?: FanSeniorityStore;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
   readonly registry: ConnectorRegistry;
   /** `SESSION_ENCRYPTION_KEYS`; without them sessions can be neither stored nor read. */
@@ -330,7 +334,7 @@ export interface ConnectorsDeps {
   readonly detectedAccounts: SalesFeedDeps['detectedAccounts'];
   /**
    * `connection_state_changed` (Telegram P3-12), wired by the composition root: Reveal's register is the service
-   * `reveal_crm`; the outbox keeps the transitions only.
+   * `reveal_crm`, the AI's read of its messages `reveal_read` (27/11/2026); the outbox keeps the transitions only.
    */
   readonly publishConnectionState?: (
     service: ConnectionService,
@@ -355,13 +359,27 @@ export interface ConnectorsDeps {
    * description of the vault behind it, wired by the composition root). Never a write of this module's tables.
    */
   readonly onVaultSynced?: (input: VaultSyncAsked) => Promise<void>;
+  /**
+   * Told in the transaction that writes sale or refund lines to the register (recette L08-E02): pay computes its open
+   * periods again (`payroll.recalculate_open`), wired by the composition root. Absent, only the hour's run does.
+   */
+  readonly onSalesRecorded?: OnSalesRecorded;
 }
 
 const systemClock: Clock = { now: () => new Date() };
 
 export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   const clock = deps.clock ?? systemClock;
-  const accounts = createDrizzleAccountStore(deps.db, deps.adminDb);
+  const publish = deps.publishConnectionState;
+  // The AI's read of the fans' messages, told to the owners when it stops and when it comes back (décision du 27/11).
+  const readHealth: ReadHealth | undefined =
+    publish === undefined
+      ? undefined
+      : async (platform, signal, correlationId) => {
+          const service = readServiceOf(platform);
+          if (service !== null) await publish(service, signal, correlationId);
+        };
+  const accounts = tellingSessionDeaths(createDrizzleAccountStore(deps.db, deps.adminDb), readHealth);
   const vault = deps.sessionKeys === null ? null : createSessionVault(deps.sessionKeys);
   const resolver = createConnectorResolver({
     accounts,
@@ -369,7 +387,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     registry: deps.registry,
     sends: (account) => createSendJournal(deps.db, account),
   });
-  const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb);
+  const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb, deps.onSalesRecorded);
   const sessions = createConnectorSessions({
     accounts,
     vault,
@@ -384,6 +402,9 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
       ),
   });
   const accountJobs = { accounts, resolver, ingest: deps.ingest, clock };
+  // Each fan's seniority read once by the poll (« fan repris »), kept by `fans`; without the port, never read.
+  const polled = deps.seniority === undefined ? accountJobs : { ...accountJobs, seniority: deps.seniority };
+  const pollJobs = readHealth === undefined ? polled : { ...polled, readHealth };
   const avatars: AvatarPorts | null =
     deps.avatars == null ? null : { ...deps.avatars, records: createAvatarRecords(deps.adminDb) };
   const teamStore = createDrizzleTeamImportStore(deps.db);
@@ -447,7 +468,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         clock,
         ...(deps.random === undefined ? {} : { random: deps.random }),
       }),
-      poll: createPollJob(accountJobs),
+      poll: createPollJob(pollJobs),
       reconcile: createReconcileJob(accountJobs),
       readConversation: createReadConversationJob(accountJobs),
       readSales: (logger, correlationId, woken = false) => salesFeeds.read(logger, correlationId, woken),

@@ -1,7 +1,9 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useCanGoBack, useRouter } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { Page, PageHeader, Panel, PanelSection } from '../shell/layout';
+
+import { ExtensionAddressRecovery } from './ExtensionAddressRecovery';
 
 /**
  * /extension/lier (ADR 0067, amendement du 19/11): the page the extension recognises by the tab's own address. It only
@@ -53,17 +55,35 @@ function BarSketch({ hidden }: { readonly hidden: boolean }): JSX.Element {
 }
 
 export function ExtensionLinkPage(): JSX.Element {
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   // The popup's own words: a host in full, or this computer (ADR 0067, amendement du 19/11 § 3).
   const host = window.location.hostname;
-  const crm = host === 'localhost' || host === '127.0.0.1' ? 'au CRM de cet ordinateur' : `à ${host}`;
+  const local = host === 'localhost' || host === '127.0.0.1';
+  const crm = local ? 'au CRM de cet ordinateur' : `à ${host}`;
+  // This computer's CRM in http is allowed at the install: the browser asks nothing (EXT-09).
+  const asks = !(local && window.location.protocol === 'http:');
   return (
     <Page width="narrow">
       <PageHeader
         eyebrow={
-          // Reached from the guide: the way back is the guide (avis Design du 19/11), not the rail's.
-          <Link to="/aide/extension" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-            ← Extension
-          </Link>
+          // Reached from the guide: the way back is the guide (avis Design du 19/11), not the rail's. Going back in
+          // the history, so the guide's own « Retour » still leads where he came from (recette du 27/11, CH-05).
+          canGoBack ? (
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back"
+              onClick={() => {
+                router.history.back();
+              }}
+            >
+              ← Extension
+            </button>
+          ) : (
+            <Link to="/aide/extension" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
+              ← Extension
+            </Link>
+          )
         }
         title="Relier l’extension à ce CRM"
         lead="Clique sur l’icône Impera en haut à droite de ton navigateur."
@@ -83,14 +103,25 @@ export function ExtensionLinkPage(): JSX.Element {
           </PanelSection>
           <PanelSection>
             <p className="nv-ext-link__then">
-              L’extension te demande « Relier l’extension {crm} ? ». Clique « Relier », puis accepte la
-              question du navigateur.
+              L’extension te demande « Relier l’extension {crm} ? ». Clique « Relier »
+              {asks ? ', puis accepte la question du navigateur.' : '.'}
             </p>
           </PanelSection>
         </Panel>
         <p className="nv-help-install__note">
           Rien ne se passe ? Ton extension est peut-être déjà reliée : regarde la pastille en haut du popup.
+          Pas d’icône Impera du tout ? Installe-la d’abord :{' '}
+          <Link to="/aide/extension" hash="telecharger-extension">
+            le guide de l’extension
+          </Link>
+          .
         </p>
+        {/* An extension already set on an old address does not offer « Relier » here: this address, to carry over. */}
+        <Panel title="Elle dit «&nbsp;Le CRM ne répond pas&nbsp;» ?">
+          <PanelSection>
+            <ExtensionAddressRecovery />
+          </PanelSection>
+        </Panel>
       </div>
     </Page>
   );

@@ -31,6 +31,18 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(JSON.stringify(emptied)).not.toContain('min_desire_to_open');
   });
 
+  it('sets her pause after his dodges, empty by default (switch spaced out, 04/12)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    const dodges = screen.getByLabelText('Elle fait une pause après');
+    expect(dodges).toHaveProperty('value', '');
+    fireEvent.change(dodges, { target: { value: '3' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { dodges_before_pause: 3 } });
+    fireEvent.change(screen.getByLabelText('Elle retente après'), { target: { value: '4' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { pause_days_after_dodges: 4 } });
+  });
+
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const strategies = {
@@ -153,6 +165,17 @@ describe('Règles strictes (ADR 0079 § 4)', () => {
       '« Zones interdites » de sa fiche est lu par le modèle, sans garde',
     );
     expect(screen.getByLabelText('Émojis qu’elle n’utilise jamais')).toBeDefined();
+  });
+
+  it('types her own Instagram and TikTok, and empties one back to none (Charles 27/11)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['rules']) => void>();
+    render(<RulesTab value={agent.rules} onChange={onChange} issues={[]} />);
+    fireEvent.change(screen.getByLabelText('Son Instagram'), { target: { value: '@exemple.fictif' } });
+    expect(onChange.mock.lastCall?.[0].own_accounts).toEqual({ instagram: '@exemple.fictif' });
+    fireEvent.change(screen.getByLabelText('Son TikTok'), { target: { value: '  ' } });
+    expect(onChange.mock.lastCall?.[0].own_accounts).toEqual({ tiktok: null });
+    expect(screen.getByText(/pour voir sa wishlist en story à la une, ou pour une cam/u)).toBeDefined();
   });
 });
 

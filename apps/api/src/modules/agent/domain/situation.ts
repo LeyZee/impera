@@ -1,5 +1,7 @@
 import { DEFAULT_AGENT_HOURS, inMinuteRange, type MinuteRange } from '@impera/contracts';
 
+import type { ResumedMode } from './resumed';
+
 /**
  * The moment of the conversation, written by code for the brain and the voice: her local time, day or
  * night, how long they have known each other, what he has spent. Facts only; what they allow (a night
@@ -10,7 +12,16 @@ export interface Situation {
   /** Her time zone, IANA name: the day and night scripts follow her clock, not the fan's. */
   readonly timeZone: string;
   readonly relationshipStartedAt: Date;
+  /**
+   * A fan resumed whose start the platform did not give (« fan repris », 03/12/2026): their seniority is unknown and
+   * long, past every delay she has, never `relationshipStartedAt` (his first message Impera holds). Absent: as dated.
+   */
+  readonly longKnown?: true;
+  /** He is resumed: what his card lacks and whether a line of it was learned today (`resumedModeOf`); absent, not. */
+  readonly resumed?: ResumedMode;
   readonly spentCents: number;
+  /** When he last paid her (a step, a media, a tip); `null` never; absent, not known (guide 26/11, `paysNow`). */
+  readonly lastSpentAt?: Date | null;
   /** Her night, on her clock (P3-14 `AgentHours.night`); absent, from 22:00 to 7:00. */
   readonly night?: MinuteRange;
 }
@@ -85,12 +96,44 @@ export function isNight(situation: Situation): boolean {
   return partOf(situation) === 'night';
 }
 
+/**
+ * A fan resumed (« fan repris », Charles 03/12/2026), as the brain and the voice read it: she has known him long, never
+ * asks what a stranger asks, keeps the tone of their last exchanges, and learns what his card lacks by a detour, as much
+ * as her persona allows today. Code holds the rules (`withResumedKyc`, guard `stranger_question`) and her persona the
+ * count and the form (Sécurité, 03/12/2026); these lines say them.
+ */
+function resumedLines(mode: ResumedMode): string[] {
+  const detour = mode.detour === undefined ? 'par détour' : `par détour (${mode.detour})`;
+  return [
+    'Elle le connaît déjà : ils se parlaient bien avant les messages que tu as sous les yeux. Elle garde le ton de leurs derniers échanges et ne lui pose jamais une question d’inconnue (son prénom, sa ville, son âge, son métier, ce qu’il fait dans la vie).',
+    ...(mode.ageOpen
+      ? [
+          `Son âge, elle ne le connaît pas encore : elle peut le chercher n’importe quel jour, toujours ${detour}, jamais comme une inconnue.`,
+        ]
+      : []),
+    ...(!mode.cardIncomplete
+      ? []
+      : mode.linesLeftToday > 0
+        ? [
+            `Ce qui manque à ce qu’elle sait de lui, elle l’apprend ${detour}, en rebondissant sur ce qu’il dit : aujourd’hui, ${String(mode.linesLeftToday)} chose${mode.linesLeftToday > 1 ? 's' : ''} au plus${mode.ageOpen ? ', son âge mis à part' : ''}.`,
+          ]
+        : [
+            mode.ageOpen
+              ? 'Aujourd’hui, elle ne cherche rien de nouveau sur lui, son âge mis à part.'
+              : 'Aujourd’hui, elle ne cherche rien de nouveau sur lui.',
+          ]),
+  ];
+}
+
 export function describeSituation(situation: Situation): string {
   const time = localTime(situation.now, situation.timeZone);
   const spent = situation.spentCents / 100;
   return [
     `Chez elle, on est ${time.label} (${partOf(situation) === 'night' ? 'nuit' : 'jour'}).`,
-    `Ils se parlent depuis ${duration(situation.now.getTime() - situation.relationshipStartedAt.getTime())}.`,
+    situation.longKnown === true
+      ? 'Ils se parlent depuis longtemps.'
+      : `Ils se parlent depuis ${duration(situation.now.getTime() - situation.relationshipStartedAt.getTime())}.`,
+    ...(situation.resumed === undefined ? [] : resumedLines(situation.resumed)),
     spent > 0
       ? `Il a déjà dépensé ${spent.toFixed(2).replace('.', ',')} € chez elle.`
       : 'Il n’a encore rien acheté.',

@@ -1,4 +1,8 @@
 import {
+  AvailabilityMemberParamsSchema,
+  MemberAvailabilitySchema,
+  SetAvailabilityBodySchema,
+  TeamAvailabilitySchema,
   AccountPayRulesListSchema,
   AccountPayRulesSchema,
   CreateCreatorAgencyRateBodySchema,
@@ -30,14 +34,21 @@ import {
   PlanningSchema,
   PutShiftFeedbackBodySchema,
   RejectShiftReportBodySchema,
+  NotTakenDelaySchema,
+  SessionReminderSchema,
   ReportGapThresholdSchema,
   SchedulingSettingsInputSchema,
   SchedulingSettingsQuerySchema,
   SchedulingSettingsSchema,
   SlotVersionInputSchema,
   SlotVersionParamsSchema,
+  ShiftFeedbackIdSchema,
+  ShiftFeedbackListSchema,
+  ShiftFeedbackPendingSchema,
+  ShiftFeedbackQuerySchema,
   ShiftFeedbackReadSchema,
   ShiftFeedbackSchema,
+  ShiftIncidentStepBodySchema,
   ShiftIdSchema,
   ShiftReportContextSchema,
   ShiftReportIdSchema,
@@ -60,6 +71,7 @@ import {
   ValidateShiftReportsResultSchema,
   type UserId,
   type UserRole,
+  VatSampleSchema,
 } from '@impera/contracts';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -74,7 +86,7 @@ import type { PayRulesService } from '../application/pay-rules';
 import type { ShiftReportService } from '../application/reports';
 import type { SchedulingService } from '../application/scheduling';
 import type { SwapService } from '../application/swaps';
-import type { Actor } from '../domain/ports';
+import type { Actor, AvailabilityStore } from '../domain/ports';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -112,6 +124,7 @@ export function createSchedulingRoutes(
     calendar,
     calendarLinks,
     leaves,
+    availability,
     swaps,
     reports,
     feedback,
@@ -122,6 +135,7 @@ export function createSchedulingRoutes(
     calendar: CalendarService;
     calendarLinks: CalendarLinkService;
     leaves: LeaveService;
+    availability: AvailabilityStore;
     swaps: SwapService;
     reports: ShiftReportService;
     feedback: ShiftFeedbackService;
@@ -331,6 +345,55 @@ export function createSchedulingRoutes(
       },
     );
 
+    // ADR 0171 (trou 16): his own week for any member; every active member's for the owner and an active manager.
+    app.get(
+      '/scheduling/availability/mine',
+      { preValidation: ownerOrMember, schema: { response: { 200: MemberAvailabilitySchema } } },
+      (request) => availability.mine(userOf(request)),
+    );
+
+    app.get(
+      '/scheduling/availability',
+      { preValidation: ownerOrMember, schema: { response: { 200: TeamAvailabilitySchema } } },
+      (request) => availability.team(userOf(request)),
+    );
+
+    // 200 when the same week was already recorded: a retry of the form records one.
+    app.put(
+      '/scheduling/availability/mine',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          body: SetAvailabilityBodySchema,
+          response: { 200: MemberAvailabilitySchema, 201: MemberAvailabilitySchema },
+        },
+      },
+      async (request, reply) => {
+        const { value, created } = await availability.set(actorOf(request), 'self', request.body);
+        return reply.code(created ? 201 : 200).send(value);
+      },
+    );
+
+    app.put(
+      '/scheduling/availability/:memberId',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          params: AvailabilityMemberParamsSchema,
+          body: SetAvailabilityBodySchema,
+          response: { 200: MemberAvailabilitySchema, 201: MemberAvailabilitySchema },
+        },
+      },
+      async (request, reply) => {
+        const { value, created } = await availability.set(
+          actorOf(request),
+          request.params.memberId,
+          request.body,
+        );
+        return reply.code(created ? 201 : 200).send(value);
+      },
+    );
+
     app.get(
       '/scheduling/leave-requests',
       {
@@ -466,6 +529,40 @@ export function createSchedulingRoutes(
       },
     );
 
+    // The one feedback a member still owes (retour léger, 26/11): « Je prends mon poste » asks for it first.
+    app.get(
+      '/scheduling/shift-feedback/pending',
+      {
+        preValidation: ownerOrMember,
+        schema: { response: { 200: ShiftFeedbackPendingSchema } },
+      },
+      (request) => feedback.pending(userOf(request)),
+    );
+
+    // Équipe › Rapports (trous béants n° 1): a period's feedbacks, or the incidents still open, theirs first.
+    app.get(
+      '/scheduling/shift-feedback',
+      {
+        preValidation: ownerOrMember,
+        schema: { querystring: ShiftFeedbackQuerySchema, response: { 200: ShiftFeedbackListSchema } },
+      },
+      (request) => feedback.list(userOf(request), request.query),
+    );
+
+    // « Vu », « Réglé » on an incident: said once, the same step again gives back what is recorded.
+    app.post(
+      '/scheduling/shift-feedback/:shiftFeedbackId/incident',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          params: z.object({ shiftFeedbackId: ShiftFeedbackIdSchema }),
+          body: ShiftIncidentStepBodySchema,
+          response: { 200: ShiftFeedbackSchema },
+        },
+      },
+      (request) => feedback.step(actorOf(request), request.params.shiftFeedbackId, request.body.step),
+    );
+
     app.get(
       '/scheduling/shift-reports',
       {
@@ -526,6 +623,20 @@ export function createSchedulingRoutes(
       (request) => reports.reject(actorOf(request), request.params.shiftReportId, request.body),
     );
 
+    // « Vu », « Réglé » on a report's incident (recette L08-A01): as on a mini feedback's, said once.
+    app.post(
+      '/scheduling/shift-reports/:shiftReportId/incident',
+      {
+        preValidation: ownerOrMember,
+        schema: {
+          params: ReportParamsSchema,
+          body: ShiftIncidentStepBodySchema,
+          response: { 200: ShiftReportSchema },
+        },
+      },
+      (request) => reports.stepIncident(actorOf(request), request.params.shiftReportId, request.body.step),
+    );
+
     // The threshold of a report against the platform (ADR 0073 § 3): read by the agency, set by the owner. A report in
     // it validates itself into pay: set like the pay rules, with the password and the code (EQ-15).
     app.get(
@@ -543,11 +654,56 @@ export function createSchedulingRoutes(
       (request) => reports.saveReportGap(actorOf(request), request.body),
     );
 
+    // « Chatteur pas là » (ADR 0094 § 1, lot b): the agency's delay, read by the agency, set by the owner. An alert's
+    // delay, not a rate: no password asked again.
+    app.get(
+      '/scheduling/not-taken-delay',
+      { preValidation: ownerOrMember, schema: { response: { 200: NotTakenDelaySchema } } },
+      (request) => reports.notTakenDelay(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/not-taken-delay',
+      { preValidation: owner, schema: { body: NotTakenDelaySchema, response: { 200: NotTakenDelaySchema } } },
+      (request) => reports.saveNotTakenDelay(actorOf(request), request.body),
+    );
+
+    // The daily reminder to reconnect the AI's sessions (décision du 27/11/2026): read by the agency, set by the owner.
+    // A reminder's hour, not a rate: no password asked again.
+    app.get(
+      '/scheduling/session-reminder',
+      { preValidation: ownerOrMember, schema: { response: { 200: SessionReminderSchema } } },
+      (request) => reports.sessionReminder(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/session-reminder',
+      {
+        preValidation: owner,
+        schema: { body: SessionReminderSchema, response: { 200: SessionReminderSchema } },
+      },
+      (request) => reports.saveSessionReminder(actorOf(request), request.body),
+    );
+
     // The accounts' pay rules, which the reports read in their own transaction, at the address the contract gives.
     app.get(
       '/team/pay-rules',
       { preValidation: ownerOrMember, schema: { response: { 200: AccountPayRulesListSchema } } },
       (request) => payRules.list(userOf(request)),
+    );
+
+    // The sample of the read VAT (L01-16): read by the agency, set by the owner. A line of « À faire », not a rate pay
+    // reads: no password asked again.
+    app.get(
+      '/scheduling/vat-sample',
+      { preValidation: ownerOrMember, schema: { response: { 200: VatSampleSchema } } },
+      (request) => payRules.vatSample(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/vat-sample',
+      { preValidation: owner, schema: { body: VatSampleSchema, response: { 200: VatSampleSchema } } },
+      (request) => payRules.saveVatSample(actorOf(request), request.body),
     );
 
     // 200 when the same rules were already recorded: a retry of the panel records them once.

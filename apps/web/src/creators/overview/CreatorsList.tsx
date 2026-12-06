@@ -13,12 +13,14 @@ import { CreatorFace } from '../CreatorFace';
 import { creatorsSearch, type CreatorSheet } from '../search';
 
 import { useCreatorsOverview } from './api';
-import { onShiftOf, requestOf, salesOf, todosOf, type Tone } from './model';
+import { hasActivePersonaOf, onShiftOf, requestOf, salesOf, todosOf, type Tone } from './model';
 import './list.css';
 
 import { AgentSwitch } from '@/agent/AgentSwitch';
+import { withPersona } from '@/agent/state';
 import { readerZone, dayOf } from '@/scheduling/time';
 import { todosAcrossQuery } from '@/screens/tracking/api';
+import { useAiOutage } from '@/screens/tracking/outage';
 import { SetupLink } from '@/setup/SetupCard';
 import { useCreatorSetups } from '@/setup/api';
 import { creatorLines, nextOf, progressOf } from '@/setup/model';
@@ -66,6 +68,7 @@ export function CreatorsList({
             setup={isOwner ? steps.get(creator.id) : undefined}
             read={overview.dataUpdatedAt}
             switches={switches}
+            isOwner={isOwner}
           />
         ))}
       </ul>
@@ -82,6 +85,7 @@ function CreatorCard({
   setup,
   read,
   switches,
+  isOwner,
 }: {
   creator: CreatorSummary;
   card: CreatorOverview | undefined;
@@ -92,7 +96,10 @@ function CreatorCard({
   setup: CreatorSetup | undefined;
   read: number;
   switches: boolean;
+  isOwner: boolean;
 }): JSX.Element {
+  // No model answers (recette 27/11, A9): her card says it as the pill and Suivi do.
+  const aiOutage = useAiOutage();
   const todos = todosOf(count);
   const today = dayOf(new Date(), creator.timezone);
   const request = card?.requests == null ? null : requestOf(card.requests, today);
@@ -118,10 +125,11 @@ function CreatorCard({
           creatorId={creator.id}
           creatorName={creator.displayName}
           zone={creator.timezone}
-          state={card}
+          state={{ ...withPersona(card, hasActivePersonaOf(setup)), aiOutage }}
           read={read}
           variant="card"
           readOnly={!switches}
+          isOwner={isOwner}
         />
       )}
       <dl className="cl-card__facts">

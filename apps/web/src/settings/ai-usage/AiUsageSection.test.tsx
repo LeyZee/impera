@@ -204,7 +204,7 @@ describe('Réglages › Consommation IA (ADR 0091)', () => {
   it('forecasts next month with its verdict, its curve, by line of spend and by creator (ADR 0091 § 8)', async () => {
     serve();
     renderPage();
-    expect(await screen.findByText('L’IA en novembre')).toBeTruthy();
+    expect(await screen.findByText('Lyah en novembre')).toBeTruthy();
     expect(screen.getByText('Part de vos ventes')).toBeTruthy();
     expect(screen.getByText('Prévu en décembre')).toBeTruthy();
     expect(screen.getByText(/de 258.€ à 393.€ selon les semaines, 3,6.% des ventes/u)).toBeTruthy();

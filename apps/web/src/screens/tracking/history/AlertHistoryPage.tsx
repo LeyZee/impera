@@ -58,6 +58,7 @@ export function AlertHistoryPage({
   canDecide,
   isOwner,
   nav,
+  section = 'Suivi',
 }: {
   /** The conversation open in the reader (`/suivi/alertes?conversation=<id>`). */
   selected: string | null;
@@ -67,6 +68,8 @@ export function AlertHistoryPage({
   isOwner: boolean;
   /** Suivi's sub-views. */
   nav: ReactNode;
+  /** The section's name: « À répondre » for the agency. */
+  section?: string;
 }): JSX.Element {
   const creatorsQuery = useCreators();
   const creators = creatorsQuery.data ?? [];
@@ -96,7 +99,7 @@ export function AlertHistoryPage({
     <Page className={selected === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader
         // The section above, the open tab as the title (recette visuelle 16/11, T2).
-        eyebrow={suiviEyebrow(creators.length === 1 ? creators[0]?.displayName : undefined)}
+        eyebrow={suiviEyebrow(creators.length === 1 ? creators[0]?.displayName : undefined, section)}
         title={screenLabel('/suivi/alertes')}
         lead={
           <>
@@ -165,7 +168,14 @@ export function AlertHistoryPage({
           </div>
           {selected === null ? (
             <section className="nv-plate tr-reader tr-reader--idle" aria-label="Conversation">
-              <Empty title="Choisis une alerte à gauche.">Sa conversation s’ouvre ici.</Empty>
+              {/* Nothing to choose from (L01-45): the pane says nothing rang, never « choose on the left ». */}
+              {merged.items.length === 0 ? (
+                <Empty title="Aucune alerte pour l’instant.">
+                  Quand une alerte sonnera, sa conversation s’ouvrira ici.
+                </Empty>
+              ) : (
+                <Empty title="Choisis une alerte à gauche.">Sa conversation s’ouvre ici.</Empty>
+              )}
             </section>
           ) : open === null ? (
             <section className="nv-plate tr-reader" aria-label="Conversation">
@@ -375,7 +385,9 @@ function History({
               : 'Cette alerte n’a pas encore sonné.'
             : unseen
               ? 'Tout est vu.'
-              : 'Aucune alerte n’a encore sonné. Elles se règlent dans Réglages › Alertes.'}
+              : isOwner
+                ? 'Aucune alerte n’a encore sonné. Elles se règlent dans Réglages › Alertes.'
+                : 'Aucune alerte n’a encore sonné.'}
         </p>
       ) : (
         <div className="nv-scroll">
@@ -457,7 +469,7 @@ function Line({
           </span>
           {item.pausedAgent ? (
             <span className="hi-line__tags">
-              <span className="nv-tag nv-tag--declared">Agent en pause</span>
+              <span className="nv-tag nv-tag--declared">Lyah en pause</span>
             </span>
           ) : null}
           {reasonAddsSomething(item) ? <span className="hi-line__reason">{item.reason}</span> : null}

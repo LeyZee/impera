@@ -70,10 +70,12 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(scopesCreators({ role: 'creator', teamScope: 'self' })).toBe(false);
   });
 
-  it('applies to the Dashboard, Suivi, Fans and Créatrices', () => {
-    expect(['/', '/suivi', '/suivi/fans', '/creatrices', '/entrainer/corrections'].every(isScoped)).toBe(
-      true,
-    );
+  it('applies to the Dashboard, Suivi’s conversations, Fans and Créatrices, never to « À répondre »', () => {
+    expect(
+      ['/', '/suivi/conversations', '/suivi/fans', '/creatrices', '/entrainer/corrections'].every(isScoped),
+    ).toBe(true);
+    // « À répondre » gathers every creator (écran des fans, 27/11).
+    expect(isScoped('/suivi')).toBe(false);
     expect(isScoped('/paie')).toBe(false);
   });
 
@@ -122,11 +124,53 @@ describe('the creator selector (ADR 0134 § 3)', () => {
 
   it('closes the conversation open on Suivi: another creator’s would stay on screen', () => {
     at.creators = [LEA, ANA];
-    at.pathname = '/suivi';
+    at.pathname = '/suivi/conversations';
     show(<CreatorScope place="rail" />);
     fireEvent.click(field());
     fireEvent.click(screen.getByRole('option', { name: 'Léa' }));
-    expect(at.navigate).toHaveBeenLastCalledWith({ to: '/suivi', search: {}, replace: true });
+    expect(at.navigate).toHaveBeenLastCalledWith({ to: '/suivi/conversations', search: {}, replace: true });
+  });
+
+  // L07-01, L07-02: only where the choice changes the screen, on a computer as on a phone; the menu keeps its room.
+  it('shows nowhere the choice does not act, and keeps the menu’s room', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/equipe/planning';
+    show(
+      <>
+        <CreatorScope place="rail" />
+        <CreatorScope place="page" />
+      </>,
+    );
+    const kept = document.querySelectorAll('.nv-scope');
+    expect(kept).toHaveLength(1);
+    expect(kept[0]?.hasAttribute('data-idle')).toBe(true);
+    expect(screen.queryByRole('combobox', { name: 'Créatrice' })).toBeNull();
+  });
+
+  // L07-03: on Créatrices the address is the choice, even opened by a link.
+  it('says the creator whose sheet the address opens', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/creatrices';
+    at.search = { creatrice: ANA.id };
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Ana');
+  });
+
+  it('names the creator the Dashboard’s address shows, and « Toutes » leads back to the agency (recette L05-019)', () => {
+    at.creators = [LEA, ANA];
+    at.search = { creatrice: ANA.id, semaine: 'x' };
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Ana');
+    fireEvent.click(field());
+    fireEvent.click(screen.getByRole('option', { name: 'Toutes' }));
+    expect(at.navigate).toHaveBeenCalledWith({ to: '/', search: { semaine: 'x' }, replace: true });
+  });
+
+  it('names on Trafic the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
+    at.creators = [LEA, ANA];
+    at.pathname = '/trafic';
+    show(<CreatorScope place="rail" />);
+    expect(field().textContent).toContain('Léa');
   });
 
   it('counts a creator no longer listed as « Toutes », and shows nothing before any creator', () => {

@@ -13,7 +13,16 @@ const plural = (n: number, one: string, many: string): string => `${String(n)} $
  * session cost sit in retreat on the right. The action lives under the answer, not here.
  * This is the playground rate (ADR 0019): it calibrates a voice version and never opens the automatic mode.
  */
-export function RateBar({ state, isDemo }: { state: PlaygroundState; isDemo: boolean }): JSX.Element {
+export function RateBar({
+  state,
+  isDemo,
+  creatorName = null,
+}: {
+  state: PlaygroundState;
+  isDemo: boolean;
+  /** Whose persona is played (L01-34), when the screen knows her name. */
+  creatorName?: string | null;
+}): JSX.Element {
   const { target, rated, trendPoints, previousVersion } = state.rate;
   // In the demo nothing is rated for real: its rate is made up, so the screen's one number stays empty.
   const rate = isDemo ? null : state.rate.rate;
@@ -79,7 +88,7 @@ export function RateBar({ state, isDemo }: { state: PlaygroundState; isDemo: boo
         calibrates the voice on it, not on the persona she writes with (M13).
       */}
       <span className="pg-bar__meta" title={state.persona.played === null ? FICTIONAL : PLAYED}>
-        {personaLabel(state)}
+        {personaLabel(state, creatorName)}
       </span>
       {isDemo ? (
         <span
@@ -91,17 +100,25 @@ export function RateBar({ state, isDemo }: { state: PlaygroundState; isDemo: boo
       ) : null}
       {/* With no key, a model name and a zero cost would read as a voice ready to write: the bar says the one thing. */}
       {state.voice.reachable ? (
-        <span className="pg-bar__meta" title="La voix qui écrit, et ce que cette session a coûté">
-          <span className="pg-mono">
-            Voix {state.version.voicePrompt} · {state.version.voiceModel}
-          </span>
+        <span
+          className="pg-bar__meta"
+          title={
+            asOwner ? 'La voix qui écrit, et ce que cette session a coûté' : 'Ce que cette session a coûté'
+          }
+        >
+          {/* Her prompt's version and the model are the owner's settings (IA-04): a manager reads the cost only. */}
+          {asOwner ? (
+            <span className="pg-mono">
+              Voix {state.version.voicePrompt} · {state.version.voiceModel}
+            </span>
+          ) : null}
           <span>{euros(state.sessionCostEur)} cette session</span>
         </span>
       ) : asOwner ? (
         <Link
           to="/reglages/modeles-ia"
           className="pg-key"
-          title="Aucune clé n’atteint le modèle de la voix : l’agent ne pourra pas répondre."
+          title="Aucune clé n’atteint le modèle de la voix : Lyah ne pourra pas répondre."
         >
           Clé manquante
         </Link>

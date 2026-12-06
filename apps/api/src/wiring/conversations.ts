@@ -57,6 +57,9 @@ export function wireConversations(
     cardReader: agent.cardReader,
     cardRereadRoom: deps.cardRereadRoom,
     fanCardFullRead: shared.config.FAN_CARD_FULL_READ === 'on',
+    keywordWatch: agent.keywordWatch,
+    ageWatch: agent.ageWatch,
+    everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
     ...(agent.followUps !== undefined && { followUps: agent.followUps }),
     typing: {
       delaysMs: bubbleDelays,
@@ -76,6 +79,8 @@ export function wireConversations(
         return { hours: view.hours, timeZone: view.timeZone, exceptions: dated?.exceptions ?? [] };
       },
     },
+    // Her switch of the agency's texts and the delays after a step's media (ADR 0112 § 9 bis), the owner's.
+    scriptTexts: { of: (creatorId) => persona.creators.scriptTexts(creatorId) },
     alertNames: { ofCreator: (creatorId) => alerts.store.names(creatorId) },
     mediaDescriptions: deps.media.descriptions,
     copilot: deps.copilot,
@@ -108,6 +113,12 @@ export function wireConversations(
         logger,
         (payload, context) => module.jobs.afterSale(payload, context.logger),
       ),
+      'conversation.script_after_media': defineTask(
+        'conversation.script_after_media',
+        JOB_PAYLOADS['conversation.script_after_media'],
+        logger,
+        (payload, context) => module.jobs.scriptAfterMedia(payload, context.logger),
+      ),
       'conversation.record_facts': defineTask(
         'conversation.record_facts',
         JOB_PAYLOADS['conversation.record_facts'],
@@ -132,6 +143,24 @@ export function wireConversations(
         logger,
         (payload, context) => module.jobs.rereadCard(payload, context.logger),
       ),
+      'conversation.watch_keywords': defineTask(
+        'conversation.watch_keywords',
+        JOB_PAYLOADS['conversation.watch_keywords'],
+        logger,
+        (payload, context) => module.jobs.watchKeywords(payload, context.logger),
+      ),
+      'conversation.check_age': defineTask(
+        'conversation.check_age',
+        JOB_PAYLOADS['conversation.check_age'],
+        logger,
+        (payload, context) => module.jobs.checkAge(payload, context.logger),
+      ),
+      'conversation.sweep_age': defineTask(
+        'conversation.sweep_age',
+        JOB_PAYLOADS['conversation.sweep_age'],
+        logger,
+        (_payload, context) => module.jobs.sweepAge(context.logger),
+      ),
       'conversation.reopen': defineTask(
         'conversation.reopen',
         JOB_PAYLOADS['conversation.reopen'],
@@ -149,6 +178,12 @@ export function wireConversations(
         JOB_PAYLOADS['conversation.release_unavailable'],
         logger,
         (_payload, context) => module.jobs.releaseUnavailable(context.logger),
+      ),
+      'conversation.release_age_cleared': defineTask(
+        'conversation.release_age_cleared',
+        JOB_PAYLOADS['conversation.release_age_cleared'],
+        logger,
+        (_payload, context) => module.jobs.releaseAgeCleared(context.logger),
       ),
     },
     routes: [module.routes],

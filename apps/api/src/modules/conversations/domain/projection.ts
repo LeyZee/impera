@@ -9,7 +9,7 @@ import {
   type UserId,
 } from '@impera/contracts';
 
-import { MAX_SEND_ATTEMPTS, nextState, type ConversationCommand } from './state-machine';
+import { LEGACY_MAX_SEND_ATTEMPTS, nextState, type ConversationCommand } from './state-machine';
 
 /** The columns of `conversations` that are projections of the journal (ADR 0007). */
 export interface ConversationProjection {
@@ -77,10 +77,12 @@ export function commandFor(event: EventBody): ConversationCommand | null {
   }
   if (event.type === 'send_failed') {
     // `isFinal` is absent from events written before it existed: the attempt count decides for them.
-    const isFinal = event.payload.isFinal ?? event.payload.attempt >= MAX_SEND_ATTEMPTS;
+    const isFinal = event.payload.isFinal ?? event.payload.attempt >= LEGACY_MAX_SEND_ATTEMPTS;
     return isFinal ? 'send_failed_final' : null;
   }
   if (event.type === 'draft_expired' && event.payload.leavesFanWaiting === true) return 'expire_unanswered';
+  // Given back while he waited, as the command saw it (recette L02-15): read from the event, never from the state.
+  if (event.type === 'takeover_ended' && event.payload.leavesFanWaiting === true) return 'release_waiting';
   // Sent by hand from the copilot panel (ADR 0086 § 5): its first message already answered him, nothing else leaves.
   if (
     (event.type === 'draft_approved' || event.type === 'draft_edited') &&

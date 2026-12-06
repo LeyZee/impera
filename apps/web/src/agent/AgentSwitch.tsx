@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { agentStateOf, pauseChoices, type AgentStateInput, type PauseChoice } from './state';
@@ -22,6 +23,7 @@ export function AgentSwitch({
   read,
   variant,
   readOnly = false,
+  isOwner = false,
 }: {
   creatorId: string;
   creatorName: string;
@@ -31,15 +33,26 @@ export function AgentSwitch({
   /** When the server last answered the page: a refusal stays said until the next answer. */
   read: number;
   variant: 'card' | 'header';
-  /** The reader may say the state but not change it (a chatter, a scope of one's own): no gesture shown. */
+  /** The reader may say the state but not change it (a chatter, a manager on leave): no gesture shown. */
   readOnly?: boolean;
+  /** The owner reaches Réglages › Modèles IA: what is missing is a link for her, words for the others. */
+  isOwner?: boolean;
 }): JSX.Element {
   const writer = useAgentModeWriter(creatorId, read);
   const [asking, setAsking] = useState<'pause' | 'cut' | null>(null);
   const now = new Date();
   const state = agentStateOf(input, zone, now);
-  const running = state.kind === 'on' || state.kind === 'out';
+  // An expired session holds nothing she chose: her AI may still be paused or cut while it is captured again.
+  const running =
+    state.kind === 'on' ||
+    state.kind === 'out' ||
+    state.kind === 'expired' ||
+    state.kind === 'no_scripts' ||
+    state.kind === 'outage';
   const stopped = state.kind === 'paused' || state.kind === 'off';
+  // No model reachable for want of a key (an outage with no start, L01-36): pausing or cutting an agent that cannot
+  // run means nothing; the switch says what is missing instead.
+  const keyMissing = state.kind === 'outage' && input.aiOutage?.since === null;
   const choices = pauseChoices(zone, now, state.kind === 'out' ? (input.hoursNow?.changesAt ?? null) : null);
 
   return (
@@ -57,7 +70,13 @@ export function AgentSwitch({
           )}
         </span>
       </p>
-      {state.kind === 'global' || readOnly ? null : (
+      {keyMissing && !readOnly ? (
+        <p className="ai-switch__missing">
+          Ce qui manque : une clé IA, dans{' '}
+          {isOwner ? <Link to="/reglages/modeles-ia">Réglages › Modèles IA</Link> : 'Réglages › Modèles IA'}.
+        </p>
+      ) : null}
+      {state.kind === 'global' || readOnly || keyMissing ? null : (
         <div className="ai-switch__actions">
           {running ? (
             <>
@@ -152,9 +171,9 @@ function PauseDialog({
   onPick: (choice: PauseChoice) => void;
 }): JSX.Element {
   return (
-    <Dialog title="Mettre l’IA en pause" onClose={onCancel}>
+    <Dialog title="Mettre Lyah en pause" onClose={onCancel}>
       <p className="ai-dialog__lead">
-        Plus aucun message ne part au nom de {creatorName} pendant la pause. À la fin, l’IA reprend seule dans
+        Plus aucun message ne part au nom de {creatorName} pendant la pause. À la fin, Lyah reprend seule dans
         le mode d’avant et répond aux fans qui ont écrit entre-temps.
       </p>
       <div className="ai-pause">
@@ -185,7 +204,7 @@ function CutDialog({
   onConfirm: () => void;
 }): JSX.Element {
   return (
-    <Dialog title="Couper l’IA ?" onClose={onCancel}>
+    <Dialog title="Couper Lyah ?" onClose={onCancel}>
       <p className="ai-dialog__lead">
         Plus aucun message ne part au nom de {creatorName}, ni proposé ni envoyé.
       </p>
@@ -199,7 +218,7 @@ function CutDialog({
           Annuler
         </button>
         <button type="button" className="nv-btn nv-btn--soft nv-btn--destructive" onClick={onConfirm}>
-          Couper l’IA
+          Couper Lyah
         </button>
       </div>
     </Dialog>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -82,7 +82,7 @@ const NO_EARNINGS = {
 function serve(routes: Served): ReturnType<typeof vi.fn> {
   const fetcher = vi.fn((url: string) => {
     const path = url.split('?')[0] ?? url;
-    // « Qui sont tes fans » sits above her fans on every test of the page.
+    // « Qui sont tes fans » sits under her fans on every test of the page.
     const route =
       routes[path] ??
       (path === '/v1/creator-space/fan-insights'
@@ -153,9 +153,14 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
     expect(screen.getByText('vince.r')).toBeDefined();
     expect(screen.queryByRole('button', { name: /vince\.r/u })).toBeNull();
     expect(screen.getByText(/pas encore de conversation/u)).toBeDefined();
-    // A fan who unlocked nothing has no amount, not a dash (recette visuelle 16/11, CRE-02).
-    expect(document.querySelectorAll('.vt-row__amount')).toHaveLength(1);
+    // A fan who unlocked nothing says it on the right, never a dash (choice of 21/11, recette CRE-02).
+    expect(document.querySelectorAll('.vt-row__amount')).toHaveLength(2);
+    expect(screen.getByText('rien débloqué')).toBeDefined();
     expect(screen.queryByText('—')).toBeNull();
+    // Her fans first, « Qui sont tes fans » after them (choice of 21/11).
+    const panel = await screen.findByText('Qui sont tes fans');
+    const list = screen.getByText('Tes fans');
+    expect(list.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // No figure of hers is said yet: never a price before shares shown as what she earned.
     expect(document.body.textContent).not.toMatch(/gagné|ta part/u);
     // Before a fan is chosen, the reading side says so on a plate of its own (recette CRE-04).
@@ -226,6 +231,22 @@ describe('Ventes, the creator’s (CR-02 c3)', () => {
         expect.arrayContaining(['/v1/creator-space/fans', '/v1/creator-space/fan-insights']),
       );
     });
+  });
+
+  it('says « Pas de réseau » once without network, never endless skeletons (L04-12)', async () => {
+    serve({});
+    const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    onlineManager.setOnline(false);
+    try {
+      show(null);
+      expect((await screen.findByRole('alert')).textContent).toContain('Pas de réseau');
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(screen.queryByLabelText('Chargement de ta part…')).toBeNull();
+      expect(screen.queryByLabelText('Chargement de tes fans…')).toBeNull();
+    } finally {
+      offline.mockRestore();
+      onlineManager.setOnline(true);
+    }
   });
 
   it('says she has no fan yet', async () => {

@@ -12,6 +12,8 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { askScripts, type AskScriptsRun } from './application/ask-scripts';
+export { fanWishesBoard } from './application/fan-wishes';
+export { createFanWishRoutes } from './infra/http/fan-wish-routes';
 import { importPlatformScripts, type ImportPlatformScriptsRun } from './application/import-platform-scripts';
 import {
   creatorPlatformScripts,
@@ -27,6 +29,7 @@ import { cardContent, cardSvg } from './domain/cards';
 import type {
   DiscountedPlatformScript,
   LimitsOf,
+  StockOf,
   PlatformScriptSource,
   RasterizeCard,
   RunsSince,
@@ -49,6 +52,9 @@ import { createFrozenVersionReader, createRequestFreezer } from './infra/db/vers
 import { createPlatformScriptRoutes } from './infra/http/platform-script-routes';
 import { createPreparedScriptRoutes } from './infra/http/prepared-routes';
 import { createScriptRoutes, type RequireRole } from './infra/http/routes';
+
+/** Her scripts' cadence in the caller's transaction (recette L08-B03): what her week (`creator-week`) reads. */
+export { scriptCadenceDaysUnscoped } from './infra/db/cadence-store';
 
 export interface ScriptsModule {
   readonly name: 'scripts';
@@ -188,6 +194,8 @@ export interface ScriptsDeps {
   readonly requireRole: RequireRole;
   /** Her persona's limits (`persona`, wired by the composition root): what a stage may not touch. */
   readonly limitsOf: LimitsOf;
+  /** Her stock of scripts (ADR 0128 § C, wired by the composition root); absent, the cadence keeps its calendar only. */
+  readonly stockOf?: StockOf;
   /** The folder of the card fonts (`infra/fonts`, copied beside `dist` in the image). */
   readonly cardFontsDir: string;
   /** Tests only: another rasteriser than ffmpeg's. */
@@ -263,6 +271,7 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
             cadences,
             requests: deps.requests,
             limitsOf: deps.limitsOf,
+            ...(deps.stockOf === undefined ? {} : { stockOf: deps.stockOf }),
             ...(onFailure === undefined ? {} : { onFailure }),
           },
           now,

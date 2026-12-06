@@ -32,7 +32,13 @@ export interface WaitingConversation {
   readonly fanId: string;
   readonly fanName: string;
   readonly kind: HandoffCause | 'awaiting_approval' | 'send_failed' | 'unanswered' | 'fragile_proposed';
+  /** Since when it waits for a human: the handoff, the order, the draft, the failed send. */
   readonly since: Date;
+  /**
+   * Since when the fan himself waits (recette L01-02): his last message with nothing sent after it; `null` or absent
+   * once he was answered. The wait shown, so the Dashboard and « À répondre » give the same one.
+   */
+  readonly fanWaitingSince?: Date | null;
   /** Its own sentence, where the kind's is not enough (the signs of a « fragile » proposal). */
   readonly why?: string;
 }
@@ -71,6 +77,14 @@ export interface DashboardFacts {
     readonly sessionSince: Date | null;
     /** The longest the account waits between two polls (its interval plus its jitter), in seconds. */
     readonly pollEverySeconds: number;
+    /**
+     * The read cut (27/11/2026): its session expired, or its breaker opened since its last good read, with the cause
+     * the breaker kept (`connector_shape_changed`: Reveal changed its answers) and since when; `null` while it reads.
+     */
+    readonly outage: {
+      readonly reason: 'format_changed' | 'unreachable' | 'session_expired';
+      readonly since: Date;
+    } | null;
     readonly conversations: number;
   };
   readonly voice: { readonly medianWriteMs: number | null; readonly outageHoursLast7d: number };
@@ -141,17 +155,6 @@ export interface AutomaticView {
   read(creatorId: CreatorId): Promise<{ readonly gate: AutomaticGate; readonly reading: LiveRateReading }>;
 }
 
-/** What the Dashboard shows of the Telegram alerts (module telegram, wired by the composition root). */
-export interface TelegramReading {
-  /** Urgent and important alerts of her night (20 h to 8 h in her time zone), or of the last one by day. */
-  readonly alertsTonight: number;
-  readonly urgentReachable: boolean;
-}
-
-export interface TelegramView {
-  read(creatorId: CreatorId): Promise<TelegramReading>;
-}
-
 /** What the sales panel reads of the platform's register (CRM-04 lot c), in one transaction of the reader. */
 export interface RevealSalesReading {
   /** The platforms of her accounts linked to the register, at least one. */
@@ -189,6 +192,17 @@ export interface CreatorOverviewFacts {
   readonly pausedUntil: DashboardFacts['pausedUntil'];
   readonly hoursNow: DashboardFacts['hoursNow'];
   readonly autoConversations: number;
+  /** One of her persona versions is active: without one her agent writes nothing (PRO1-03). */
+  readonly hasActivePersona: boolean;
+  /** The platforms where a session of one of her accounts expired (recette REV-05). */
+  readonly expiredSessions: readonly Platform[];
+  /**
+   * Her scripts the agent may offer (ADR 0161), by when they play, as « Mise en route » counts them; `null` for a scope
+   * of one's own, which does not read them (RLS).
+   */
+  readonly scripts: { readonly day: number; readonly night: number } | null;
+  /** « Brouillons de l'IA » in the extension (ADR 0086 § 6), from her settings. */
+  readonly draftsOn: boolean;
   /** Her open requests with nothing dropped, the first due first; empty for a scope of one's own (RLS). */
   readonly requests: readonly { readonly category: DropCategory; readonly dueOn: string }[];
   /** Member id to display name (the team's, read by the owner and an active manager). */

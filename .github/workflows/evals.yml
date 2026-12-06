@@ -1,20 +1,11 @@
 ---
 name: Evals
 
-# The evals smoke on the real xAI (about 3 € a run, each run capped at 6 €). Charles, 21/11/2026: once a week and after
-# each change of the AI reaching main, not every night. Its own workflow, so that a merge on main never cuts a run
-# already paid for: runs queue one after the other, none is cancelled.
+# The evals smoke on the real xAI (about 3 € a run, each run capped at 6 €). Charles, 03/12/2026: no more run on each
+# merge (8 runs on 03/12 emptied the allowance of the test key); once a night, started by
+# evals-nightly.yml only when the AI changed on main in the last 24 hours, and every Sunday evening. Its own workflow,
+# so that a merge on main never cuts a run already paid for: runs queue one after the other, none is cancelled.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'packages/llm/**'
-      - 'apps/api/src/modules/agent/**'
-      - 'apps/api/src/modules/persona/**'
-      - 'personas/**'
-      - 'evals/**'
-      - 'apps/api/src/scripts/evals.ts'
-      - 'apps/api/src/scripts/evals/**'
   schedule:
     - cron: '0 19 * * 0' # Sunday evening
   workflow_dispatch:
@@ -32,7 +23,9 @@ jobs:
   evals:
     name: Evals smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # The smoke tier is 37 conversations of 3 draws each, 4 at a time (EVALS_CONCURRENCY), about 4 minutes each on 27/11.
+    # 180 minutes stays the margin if concurrency goes back to 1. The 6 € cap stops the spend, not the clock.
+    timeout-minutes: 180
     env:
       HAS_XAI_KEY: ${{ secrets.LLM_XAI_API_KEY != '' }}
     steps:
@@ -61,5 +54,7 @@ jobs:
       - run: pnpm evals
         if: env.HAS_XAI_KEY == 'true'
         env:
+          # Four conversations at once (`--concurrency`), reported in their files' order; the cap holds (evals/README.md).
+          EVALS_CONCURRENCY: '4'
           LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
           LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}

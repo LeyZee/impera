@@ -4,6 +4,7 @@ import {
   CUSTOM_PRICE_MAX_MINOR,
   CustomPriceGridSchema,
   isPerMinute,
+  READY_VIDEO_MIN_MINOR,
   type CustomFormat,
   type CustomPriceGrid,
   type CustomQuote,
@@ -22,6 +23,7 @@ export const FORMAT_LABELS: Readonly<Record<CustomFormat, string>> = {
   rating: 'Note de sa photo',
   call: 'Appel',
   video_call_talk: 'Visio pour parler',
+  video_call_dressed: 'Visio habillée',
   video_call_sexual: 'Visio sexuelle',
 };
 
@@ -32,6 +34,7 @@ export const FORMAT_HINTS: Readonly<Record<CustomFormat, string>> = {
   rating: 'Une note et quelques mots sur la photo qu’il envoie.',
   call: 'À la minute, payé en entier d’avance. Elle le passe elle-même.',
   video_call_talk: 'À la minute, payé en entier d’avance. Elle la passe elle-même.',
+  video_call_dressed: 'À la minute, payé en entier d’avance. Elle la passe elle-même, habillée.',
   video_call_sexual: 'À la minute, payé en entier d’avance. Elle la passe elle-même.',
 };
 
@@ -63,6 +66,19 @@ export function eurosOfMinor(minor: number | null): string {
 /** A price for a sentence: « 40 € », « 40,50 € ». */
 export const euros = (minor: number): string => `${eurosOfMinor(minor)} €`;
 
+/**
+ * What rounding the total to the euro added or took off the sum of its lines, so the detail adds up to the total
+ * (CODE-05): « −0,40 € », « +0,30 € »; `null` when the lines already make it.
+ */
+export function roundingLine(
+  totalMinor: number,
+  lines: readonly { readonly amountMinor: number }[],
+): string | null {
+  const gap = totalMinor - lines.reduce((sum, line) => sum + line.amountMinor, 0);
+  if (gap === 0) return null;
+  return `${gap < 0 ? '−' : '+'}${euros(Math.abs(gap))}`;
+}
+
 /** A whole number typed in a field (a percent, minutes), between `min` and `max`. Empty is none. */
 export function wholeOf(text: string, min: number, max: number): number | null | 'invalid' {
   const clean = text.replace(/\s|%/gu, '');
@@ -93,9 +109,19 @@ export interface SupplementDraft {
   readonly percent: string;
 }
 
+/** The fields of a kind of video already shot, as they are typed: its name and the range its price is drawn in. */
+export interface ReadyVideoDraft {
+  readonly id: string;
+  readonly label: string;
+  readonly offered: boolean;
+  readonly min: string;
+  readonly max: string;
+}
+
 export interface GridDraft {
   readonly formats: readonly FormatDraft[];
   readonly supplements: readonly SupplementDraft[];
+  readonly readyVideos: readonly ReadyVideoDraft[];
 }
 
 const text = (value: number | null): string => (value === null ? '' : String(value));
@@ -115,6 +141,13 @@ export function draftOf(grid: CustomPriceGrid): GridDraft {
       label: line.label,
       offered: line.offered,
       percent: text(line.percent),
+    })),
+    readyVideos: grid.readyVideos.map((line) => ({
+      id: line.id,
+      label: line.label,
+      offered: line.offered,
+      min: eurosOfMinor(line.minMinor),
+      max: eurosOfMinor(line.maxMinor),
     })),
   };
 }
@@ -145,6 +178,9 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
     const extra = video ? percentOf(line.extraMinutePercent) : null;
     if (extra === 'invalid')
       problems.set(`${line.format}.extraMinutePercent`, `De 0 à ${String(CUSTOM_PERCENT_MAX)} %.`);
+    // A percent per minute beyond what is included says nothing without the minutes included (CODE-06).
+    if (video && typeof extra === 'number' && extra > 0 && included === null)
+      problems.set(`${line.format}.includedMinutes`, 'Dis combien de minutes sont comprises.');
     return {
       format: line.format,
       offered: line.offered,
@@ -170,18 +206,57 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
       percent: known(percent),
     };
   });
+  const videoNames = new Set<string>();
+  const readyVideos = draft.readyVideos.map((line) => {
+    const label = line.label.trim();
+    const key = label.toLocaleLowerCase('fr');
+    if (label === '') problems.set(`${line.id}.label`, 'Donne-lui un nom.');
+    else if (videoNames.has(key)) problems.set(`${line.id}.label`, 'Une autre ligne porte déjà ce nom.');
+    videoNames.add(key);
+    const min = rangeEnd(line.min);
+    const max = rangeEnd(line.max);
+    if (min === null) problems.set(`${line.id}.min`, RANGE_PROBLEM);
+    if (max === null) problems.set(`${line.id}.max`, RANGE_PROBLEM);
+    else if (min !== null && max < min) problems.set(`${line.id}.max`, 'Au moins le bas de la fourchette.');
+    return { id: line.id, label, offered: line.offered, minMinor: min ?? 0, maxMinor: max ?? 0 };
+  });
   if (problems.size > 0) return { grid: null, problems };
-  const parsed = CustomPriceGridSchema.safeParse({ formats, supplements });
+  const parsed = CustomPriceGridSchema.safeParse({ formats, supplements, readyVideos });
   return parsed.success
     ? { grid: parsed.data, problems }
     : { grid: null, problems: new Map([['grid', 'Cette grille ne passe pas : vérifie chaque ligne.']]) };
 }
 
+const RANGE_PROBLEM = 'Un prix comme 40, d’1 € à 10 000 €.';
+
+/** One end of a ready video's range: required, at least 1 €. */
+function rangeEnd(typed: string): number | null {
+  const minor = minorOfEuros(typed);
+  return minor === null || minor === 'invalid' || minor < READY_VIDEO_MIN_MINOR ? null : minor;
+}
+
+/** Eight hex digits, drawn here once for a new line's id. */
+function freshHex(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(4));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 /** A new supplement: `sup_` and eight hex digits, drawn here once. */
 export function newSupplement(): SupplementDraft {
-  const bytes = crypto.getRandomValues(new Uint8Array(4));
-  const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-  return { id: `sup_${hex}`, label: '', offered: true, percent: '' };
+  return { id: `sup_${freshHex()}`, label: '', offered: true, percent: '' };
+}
+
+/** A new kind of video already shot: `rv_` and eight hex digits, drawn here once. */
+export function newReadyVideo(): ReadyVideoDraft {
+  return { id: `rv_${freshHex()}`, label: '', offered: true, min: '', max: '' };
+}
+
+/** Lines of a list the owner adds to: changed, added or removed since the saved one. */
+function listChanges(saved: readonly { id: string }[], draft: readonly { id: string }[]): number {
+  const before = new Map(saved.map((line) => [line.id, JSON.stringify(line)]));
+  const changed = draft.filter((line) => before.get(line.id) !== JSON.stringify(line)).length;
+  const removed = saved.filter((line) => !draft.some((one) => one.id === line.id)).length;
+  return changed + removed;
 }
 
 /** How many lines differ from the saved grid, for « 3 modifications ». */
@@ -189,19 +264,18 @@ export function changesBetween(saved: GridDraft, draft: GridDraft): number {
   const formats = draft.formats.filter(
     (line, index) => JSON.stringify(line) !== JSON.stringify(saved.formats[index]),
   ).length;
-  const before = new Map(saved.supplements.map((line) => [line.id, JSON.stringify(line)]));
-  const supplements = draft.supplements.filter((line) => before.get(line.id) !== JSON.stringify(line)).length;
-  const removed = saved.supplements.filter(
-    (line) => !draft.supplements.some((one) => one.id === line.id),
-  ).length;
-  return formats + supplements + removed;
+  return (
+    formats +
+    listChanges(saved.supplements, draft.supplements) +
+    listChanges(saved.readyVideos, draft.readyVideos)
+  );
 }
 
 /** What the calculator says of a quote, in one sentence. */
 export function quoteSentence(grid: CustomPriceGrid, quote: CustomQuote): string {
   if (quote.kind === 'price') return `${euros(quote.totalMinor)}, arrondi à l’euro.`;
   if (quote.kind === 'declined')
-    return `Elle ne le fait pas (${lineName(grid, quote.by)}) : l’IA déclinera sans lui demander.`;
+    return `Elle ne le fait pas (${lineName(grid, quote.by)}) : Lyah déclinera sans lui demander.`;
   return `Hors grille : ${quote.missing.map((key) => lineName(grid, key)).join(', ')} sans prix. La demande partira à elle sans prix proposé.`;
 }
 

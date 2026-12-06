@@ -253,6 +253,32 @@ describe('Aujourd’hui', () => {
     expect(certificate?.getAttribute('href')).toBe('/moi/dossier');
   });
 
+  it('asks a chatter with no linked browser to install and link the extension (recette 27/11, G6)', async () => {
+    const answers: Record<string, unknown> = {
+      '/v1/scheduling/my-shifts': { current: null, next: null, ended: null },
+      '/v1/team/members': { members: MEMBERS },
+      '/v1/scheduling/settings': SCHEDULING_SETTINGS,
+      '/v1/trends/extension-links': { items: [] },
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) => {
+        const body = answers[new URL(input, 'http://localhost').pathname];
+        return Promise.resolve(
+          body === undefined
+            ? new Response('null', { status: 404 })
+            : new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+    renderPage();
+    const line = (await screen.findByText('Installer et relier l’extension')).closest('a');
+    expect(line?.getAttribute('href')).toBe('/aide/extension');
+    // Said the same on his first shift and his tenth: no « premier shift » once he has worked (L03-32).
+    expect(line?.textContent).toContain('à faire une fois sur ton ordinateur.');
+    expect(line?.textContent).not.toContain('premier shift');
+  });
+
   it('lists what the file still asks, the texts to accept and a document never filed, beside the reports (D-03)', async () => {
     vi.stubGlobal(
       'fetch',
@@ -342,6 +368,7 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
   function serveCheckIn(
     shifts: () => unknown,
     answer: { readonly status: number; readonly body: unknown },
+    toTalk: unknown = null,
   ): { readonly posts: string[] } {
     const posts: string[] = [];
     vi.stubGlobal(
@@ -355,12 +382,53 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
         return Promise.resolve(
           path === '/v1/scheduling/my-shifts'
             ? new Response(JSON.stringify(shifts()), { status: 200 })
-            : new Response('null', { status: 404 }),
+            : path === '/v1/conversations/to-talk' && toTalk !== null
+              ? new Response(JSON.stringify(toTalk), { status: 200 })
+              : new Response('null', { status: 404 }),
         );
       }),
     );
     return { posts };
   }
+
+  it('lights one button at a time: the check-in, then the fan to write to, Suivi last (recette 04/12, L03-09)', async () => {
+    let checkedIn = false;
+    const shift = mine(1, '2026-10-27T22:00:00Z', '2026-10-28T04:00:00Z');
+    serveCheckIn(
+      () => ({ current: checkedIn ? taken(shift) : shift, next: null, ended: null }),
+      { status: 200, body: { shiftId: id(101), checkedInAt: '2026-10-27T21:58:00Z' } },
+      {
+        creatorId: id(1),
+        waiting: [],
+        newcomers: [
+          {
+            conversationId: id(601),
+            fanId: id(602),
+            fanDisplayName: 'Basile',
+            tier: null,
+            waitingMinutes: 5,
+            spentMinor: 0,
+            lastPurchaseAt: null,
+            fanSince: '2026-10-27T21:00:00.000Z',
+            lastMessageAt: '2026-10-27T21:55:00.000Z',
+          },
+        ],
+        silent: [],
+        ageHeld: 0,
+      },
+    );
+    renderPage();
+    const go = await screen.findByRole('link', { name: 'Voir sa conversation' });
+    expect(go.className).toContain('nv-btn--soft');
+    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+    checkedIn = true;
+    screen.getByRole('button', { name: 'Je prends mon poste' }).click();
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Voir sa conversation' }).className).toContain('nv-btn--neon');
+    });
+    expect(screen.getByRole('link', { name: 'Ouvrir Suivi' }).className).toContain('nv-btn--soft');
+    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+  });
 
   it('asks a shift under way to be taken, in amber, then says « En poste » and when it was taken', async () => {
     let checkedIn = false;
@@ -410,6 +478,30 @@ describe('Aujourd’hui, « Je prends mon poste » (EQ-12)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Ton poste n’est pas encore ouvert : il s’ouvre un peu avant le début du shift.',
     );
+  });
+
+  it('opens the feedback of his last shift first when the check-in waits for it (retour léger, 26/11)', async () => {
+    serveCheckIn(
+      () => ({ current: null, next: mine(2, '2026-10-28T00:10:00Z', '2026-10-28T06:00:00Z'), ended: null }),
+      {
+        status: 409,
+        body: {
+          error: {
+            code: 'shift_check_in_feedback_due_conflict',
+            message: 'Retour d’abord',
+            details: { shiftId: id(150) },
+            requestId: 'r-2',
+          },
+        },
+      },
+    );
+    renderPage();
+    await screen.findByRole('heading', { name: 'Nora Vidal', level: 2 });
+    screen.getByRole('button', { name: 'Je prends mon poste' }).click();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Fais d’abord le retour de ton shift précédent : 30 secondes, puis ton poste s’ouvre.',
+    );
+    expect(await screen.findByRole('dialog')).toBeTruthy();
   });
 
   it('holds the gesture on a shift of today not open yet, and says the minute it opens, in grey', async () => {

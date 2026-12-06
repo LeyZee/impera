@@ -1,14 +1,36 @@
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
+import { MessagesTodo } from './MessagesTodo';
 import { backupBannerOf, useBackupStatus } from './backups';
 import { paperworkLines } from './paperwork';
-import { reportItems, TODO_SHOWN, todoItems, type TodoItem } from './todo';
+import {
+  agencyShareItems,
+  firstPayoutItem,
+  lateItems,
+  reportItems,
+  salesFeedItems,
+  TODO_SHOWN,
+  todoItems,
+  vatGapItems,
+  vatSampleItems,
+  type TodoItem,
+} from './todo';
 
 import { usePendingDocuments } from '@/contractors/api';
+import { creatorsQuery } from '@/creators/api';
+import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
+import { creatorsSearch } from '@/creators/search';
 import { useInvoices } from '@/invoices/api';
-import { useReports } from '@/reports/api';
+import { usePayRules, useReports } from '@/reports/api';
+import { useOnDuty } from '@/scheduling/api';
 import { useNow } from '@/scheduling/useNow';
+import { useWaitingMessages } from '@/screens/today/to-agency/api';
+import { useNotTakenDelay } from '@/settings/alerts/api';
+import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
+import { platformName } from '@/settings/sales-feed/shown';
+import { useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 
 /**
  * « À faire » (pilotage 12/11, W3): one card for what waits on the reader, in place of a banner per subject. The
@@ -28,7 +50,37 @@ export function TodoCard({
   const contests = useInvoices(forOwner ? { acceptance: ['contested'] } : null);
   const pending = usePendingDocuments(forOwner);
   const open = useReports(null, reviewsReports);
+  // What her creators wrote to the agency (trous béants n° 13): the owner answers, an active manager reads.
+  const written = useWaitingMessages(forOwner || reviewsReports).data?.messages ?? [];
   const now = useNow();
+  // What would hold the first transfer back, every gap at once (recette PARC-01): the owner's.
+  const firstPayout = useFirstPayoutGaps(forOwner);
+  // Who is planned now and has not taken his post (recette MAN-02): the owner's and the reviewer's.
+  const onDuty = useOnDuty(forOwner || reviewsReports);
+  // After the agency's delay of « chatteur pas là » (ADR 0094 § 1), none while it is not set.
+  const delay = useNotTakenDelay(forOwner || reviewsReports);
+  // A sales read stopped (a key refused or revoked, recette L08-D02): the owner's, who alone connects the key again.
+  const feeds = useQuery({ ...salesFeedsQuery, enabled: forOwner }).data;
+  // A VAT its rules say apart from the platform's (L01-16): the owner's, who sets the rules.
+  const payRules = usePayRules(forOwner);
+  // Her share at Reveal apart from her percentage (L01-16): each creator's, read as her Compte reads it.
+  const creators = useQuery({ ...creatorsQuery, enabled: forOwner });
+  const rates = useQueries({
+    queries: (forOwner ? (creators.data ?? []) : []).map((creator) => ({
+      queryKey: ratesQueryKey(creator.id),
+      queryFn: () => fetchAgencyRates(creator.id),
+      retry: 1,
+    })),
+  });
+  const shares = forOwner
+    ? agencyShareItems(
+        (creators.data ?? []).map((creator, index) => ({
+          creatorId: creator.id,
+          name: creator.displayName,
+          list: rates[index]?.data,
+        })),
+      )
+    : [];
   // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
   const [isOpen, setIsOpen] = useState(false);
 
@@ -38,8 +90,13 @@ export function TodoCard({
       ? paperworkLines(dues.data?.documents ?? [], contests.data?.documents ?? [], pending.data ?? null)
       : [],
     reviewsReports && open.data !== undefined ? reportItems(open.data.reports, now) : [],
+    firstPayoutItem(firstPayout),
+    lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
+    [...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []), ...shares],
+    forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
   );
-  if (items.length === 0) return null;
+  if (items.length === 0 && written.length === 0) return null;
+  const count = items.length + written.length;
   const shown = isOpen ? items : items.slice(0, TODO_SHOWN);
   const hidden = items.length - shown.length;
 
@@ -49,17 +106,20 @@ export function TodoCard({
         <h2 id="db-todo-title" className="nv-h3">
           À faire
         </h2>
-        <span className="db-todo__count nv-num" aria-label={`${String(items.length)} à traiter`}>
-          {items.length}
+        <span className="db-todo__count nv-num" aria-label={`${String(count)} à traiter`}>
+          {count}
         </span>
       </header>
-      <ul className="db-todo__list">
-        {shown.map((item) => (
-          <li key={item.key} className="db-todo__item" data-tone={item.tone}>
-            <Row item={item} />
-          </li>
-        ))}
-      </ul>
+      <MessagesTodo messages={written} canAnswer={forOwner} />
+      {shown.length === 0 ? null : (
+        <ul className="db-todo__list">
+          {shown.map((item) => (
+            <li key={item.key} className="db-todo__item" data-tone={item.tone}>
+              <Row item={item} />
+            </li>
+          ))}
+        </ul>
+      )}
       {hidden === 0 ? null : (
         <button
           type="button"
@@ -106,7 +166,13 @@ function Row({ item }: { item: TodoItem }): JSX.Element {
   );
   if (item.to === null) return <div className="db-todo__row">{body}</div>;
   return (
-    <Link to={item.to} className="db-todo__row db-todo__row--link">
+    <Link
+      to={item.to}
+      {...(item.to === '/creatrices' && item.creatorId !== undefined
+        ? { search: creatorsSearch('rate', item.creatorId) }
+        : {})}
+      className="db-todo__row db-todo__row--link"
+    >
       {body}
       <span className="db-todo__where">{item.where}</span>
       <svg

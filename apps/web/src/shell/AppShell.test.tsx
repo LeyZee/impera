@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAppRouter, type AppRouter } from '../router';
 
-import { RailNav } from './AppShell';
+import { MoreSheet, RailNav } from './AppShell';
 import type { NavItem, Rail } from './nav';
 
 const base = {
@@ -26,6 +26,7 @@ const base = {
   routedCreatorIds: [],
   shiftCreatorIds: [],
   preferences: { sounds: true },
+  viewAs: null,
 };
 const owner: Me = { ...base, role: 'owner', team: null, teamScope: 'owner' };
 const manager: Me = {
@@ -44,10 +45,10 @@ const chatter: Me = {
 beforeEach(() => {
   // The router restores the scroll on each navigation; jsdom has no layout to scroll.
   vi.stubGlobal('scrollTo', vi.fn());
-  // jsdom has no matchMedia: a reduced motion, so the lens and the icons do not play.
+  // jsdom has no matchMedia: a reduced motion, so the lens and the icons do not play. A screen listens to it (CODE-09).
   vi.stubGlobal(
     'matchMedia',
-    vi.fn(() => ({ matches: true })),
+    vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
   );
   // The screens stay on their loading state: only the shell is under test.
   vi.stubGlobal(
@@ -78,7 +79,7 @@ const tabs = (): string[] =>
   [
     ...screen
       .getByRole('navigation', { name: 'Navigation' })
-      .querySelectorAll('.nv-rail__item:not(.nv-rail__more)'),
+      .querySelectorAll('.nv-rail__item:not(.nv-rail__more, .nv-rail__bell)'),
   ].map((tab) => tab.getAttribute('title') ?? '');
 
 describe('the rail of each role', () => {
@@ -101,11 +102,13 @@ describe('the rail of each role', () => {
   it('gives the owner his tabs in the order of ADR 0024, under Chatting and Agence', async () => {
     renderApp(owner, '/');
     await screen.findByText('Chatting');
+    // Suivi is « À répondre » for the agency (écran des fans, 27/11).
     expect(tabs()).toEqual([
       'Dashboard',
-      'Suivi',
+      'À répondre',
       'Entraîner',
       'Créatrices',
+      'Publications',
       'Équipe',
       'Paie',
       'Trafic',
@@ -159,7 +162,7 @@ describe('the rail of each role', () => {
     expect(tabs()).toEqual(['Aujourd’hui', 'Suivi', 'Planning', 'Commissions', 'Moi']);
     expect(screen.getByText('Chatteur')).toBeDefined();
     // No Dashboard in his rail: no agent pill reading it either.
-    expect(screen.queryByText('Agent')).toBeNull();
+    expect(screen.queryByText('Lyah')).toBeNull();
   });
 
   it('sends a chatter away from the Dashboard and from Entraîner too', async () => {
@@ -204,7 +207,7 @@ describe('the rail of each role', () => {
     });
     expect(tabs()).toEqual([
       'Dashboard',
-      'Suivi',
+      'À répondre',
       'Entraîner',
       'Créatrices',
       'Équipe',
@@ -243,6 +246,7 @@ describe('Réglages › Sauvegardes', () => {
       'Bots Telegram',
       'Modèles IA',
       'Consommation IA',
+      'Agents connectés',
       'Règles de paie',
       'Facturation',
       'Alertes',
@@ -254,7 +258,7 @@ describe('Réglages › Sauvegardes', () => {
   });
 
   // Réglages is the owner's alone (NAV-18): any of its addresses sends anyone else to his first tab, and says why.
-  it('sends an operator or a creator from any page of Réglages to the first tab, and says why (NAV-21)', async () => {
+  it('sends an account without a team row or a creator from any page of Réglages to the first tab, and says why (NAV-21)', async () => {
     for (const path of [
       '/reglages/ventes',
       '/reglages/sauvegardes',
@@ -270,7 +274,8 @@ describe('Réglages › Sauvegardes', () => {
       ] satisfies Me[]) {
         const router = renderApp(user, path);
         await waitFor(() => {
-          expect(router.state.location.pathname).toBe(user.role === 'creator' ? '/aujourdhui' : '/');
+          // No team row is no role of its own (Charles, 04/12/2026): the chatter's menu, so its first tab.
+          expect(router.state.location.pathname).toBe('/aujourdhui');
         });
         const said = await screen.findByText('Cette page n’est pas dans ton espace.');
         expect(said.closest('[role="status"]')).not.toBeNull();
@@ -345,14 +350,15 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
   it('opens Comptes Reveal to the owner and an active manager; anyone else lands on his first tab, told why', async () => {
     for (const user of [owner, manager]) {
       await landing(user, '/equipe/reveal', '/equipe/reveal');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Comptes Reveal' })).toBeDefined();
+      // The page is titled by its section (Nuit pro); its tab comes with the server's counts, never answered here.
+      expect(await screen.findByRole('heading', { level: 1, name: 'Équipe' })).toBeDefined();
       cleanup();
     }
     // Équipe is not on their rail: the shell turns them away before the page's own guard is reached.
     for (const [user, home] of [
       [chatter, '/aujourdhui'],
       [onLeave, '/aujourdhui'],
-      [operator, '/'],
+      [operator, '/aujourdhui'],
       [creator, '/aujourdhui'],
     ] as const) {
       await landing(user, '/equipe/reveal', home);
@@ -361,7 +367,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
     }
   });
 
-  it('keeps Mes liens hers: a member of the team lands on his profile, an account without Moi on its first tab', async () => {
+  it('keeps Mes liens hers: a member of the team lands on his profile, the owner on his first tab', async () => {
     await landing(creator, '/moi/liens', '/moi/liens');
     expect(await screen.findByRole('heading', { level: 1, name: 'Mes liens' })).toBeDefined();
     cleanup();
@@ -369,7 +375,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
       [manager, '/moi/profil'],
       [chatter, '/moi/profil'],
       [owner, '/'],
-      [operator, '/'],
+      [operator, '/moi/profil'],
     ] as const) {
       await landing(user, '/moi/liens', home);
       expect(await screen.findByText('Cette page n’est pas dans ton espace.')).toBeDefined();
@@ -380,7 +386,7 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
   it('opens Trophées to a chatter and to her; a manager lands on his profile, told why', async () => {
     for (const user of [chatter, creator]) {
       await landing(user, '/moi/trophees', '/moi/trophees');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Trophées' })).toBeDefined();
+      expect(await screen.findByRole('link', { name: 'Trophées', current: 'page' })).toBeDefined();
       cleanup();
     }
     for (const [user, home] of [
@@ -548,6 +554,59 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
     expect(onSignOut).toHaveBeenCalledOnce();
   });
 
+  // L07-16: Moi under « Plus » holds the account; the sheet does not say it a second time under it.
+  it('leaves the account out of the sheet when Moi is in it', async () => {
+    const root = createRootRoute({
+      component: (): JSX.Element => (
+        <MoreSheet
+          items={[{ to: '/moi', label: 'Moi', icon: 'me', family: null }]}
+          current="/suivi"
+          onSignOut={vi.fn()}
+          account={{
+            name: 'Manager Un',
+            role: 'Manager',
+            avatar: 'manager',
+            security: '/moi/securite',
+            extension: true,
+            media: false,
+            agent: false,
+          }}
+          onClose={vi.fn()}
+        />
+      ),
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([createRoute({ getParentRoute: () => root, path: '/suivi' })]),
+      history: createMemoryHistory({ initialEntries: ['/suivi'] }),
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    const sheet = await screen.findByRole('dialog', { name: 'Plus' });
+    expect(within(sheet).getByRole('link', { name: 'Moi' })).toBeDefined();
+    expect(within(sheet).queryByRole('button', { name: 'Se déconnecter' })).toBeNull();
+    expect(within(sheet).queryByRole('link', { name: 'Sécurité' })).toBeNull();
+    expect(within(sheet).queryByText('Manager Un')).toBeNull();
+  });
+
+  it('wears the one avatar of Impera in the account menu: the manager’s laurels for the owner, the quill for a chatter', async () => {
+    renderApp(owner, '/');
+    const ownerButton = await waitFor(() => {
+      const found = document.querySelector('.nv-user__btn');
+      expect(found).not.toBeNull();
+      return found;
+    });
+    expect(ownerButton?.querySelector('svg.avatar--team')).not.toBeNull();
+    expect(document.querySelector('.nv-avatar')).toBeNull();
+    cleanup();
+    renderApp(chatter, '/suivi');
+    await waitFor(() => {
+      expect(document.querySelector('.nv-user__btn svg.avatar--team')).not.toBeNull();
+    });
+  });
+
   it('puts it under the tabs of the sheet in the app', async () => {
     renderApp(owner, '/');
     fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
@@ -558,8 +617,10 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
 });
 
 describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
-  const suiviTabs = async (): Promise<{ readonly label: string; readonly current: boolean }[]> =>
-    within(await screen.findByRole('navigation', { name: 'Suivi' }))
+  const suiviTabs = async (
+    section = 'À répondre',
+  ): Promise<{ readonly label: string; readonly current: boolean }[]> =>
+    within(await screen.findByRole('navigation', { name: section }))
       .getAllByRole('link')
       .map((link) => ({ label: link.textContent, current: link.getAttribute('aria-current') === 'page' }));
 
@@ -576,15 +637,24 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
   it('is a view of Suivi for the owner and a manager, lit alone on its own address', async () => {
     renderApp(owner, '/suivi/alertes');
     expect(await suiviTabs()).toEqual([
+      { label: 'À répondre', current: false },
       { label: 'Conversations', current: false },
-      { label: 'Fans', current: false },
       { label: 'Alertes', current: true },
     ]);
     cleanup();
-    renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
+    // A link to a conversation keeps working: it opens under Conversations (écran des fans, 27/11).
+    const router = renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
     expect(await suiviTabs()).toEqual([
+      { label: 'À répondre', current: false },
       { label: 'Conversations', current: true },
-      { label: 'Fans', current: false },
+      { label: 'Alertes', current: false },
+    ]);
+    expect(router.state.location.pathname).toBe('/suivi/conversations');
+    cleanup();
+    renderApp(owner, '/suivi');
+    expect(await suiviTabs()).toEqual([
+      { label: 'À répondre', current: true },
+      { label: 'Conversations', current: false },
       { label: 'Alertes', current: false },
     ]);
   });
@@ -604,17 +674,13 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     });
   });
 
-  it('opens Fans as a view of Suivi, the address it had as a section leading there (ADR 0134 §§ 5, 10)', async () => {
+  it('leads Fans, by both its old addresses, to the first tab of her sheet (écran des fans, 27/11)', async () => {
     const router = renderApp(owner, '/fans');
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/suivi/fans');
+      expect(router.state.location.pathname).toBe('/creatrices');
     });
-    expect(await suiviTabs()).toEqual([
-      { label: 'Conversations', current: false },
-      { label: 'Fans', current: true },
-      { label: 'Alertes', current: false },
-    ]);
-    // Lit under Suivi in the rail: Fans is no tab of its own any more.
+    expect(router.state.location.search).toEqual({ onglet: 'fans' });
+    // Fans is no tab of the rail, nor of Suivi any more.
     expect(tabs()).not.toContain('Fans');
   });
 
@@ -636,7 +702,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     await waitFor(() => {
       expect(his.state.location.pathname).toBe('/moi/calendrier');
     });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Calendrier' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Calendrier', current: 'page' })).toBeTruthy();
   });
 
   it('keeps under « Plus » the counts of the tabs it holds, for its dot (ADR 0134 § 8)', async () => {
@@ -662,8 +728,17 @@ describe('an address that leads nowhere (recette 28/10, M1)', () => {
     expect(screen.queryByText('Not Found')).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(nav.querySelector('[aria-current="page"]')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Revenir à Dashboard' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Retour : Dashboard' }).getAttribute('href')).toBe('/');
     expect(document.title).toBe('Page introuvable · Impera');
+  });
+});
+
+describe('Créatrices for a manager (recette NAV-10)', () => {
+  it('keeps the list’s address free of a tab of her sheet', async () => {
+    const router = renderApp(manager, '/creatrices');
+    expect(await screen.findByRole('heading', { level: 1 })).toBeDefined();
+    expect(router.state.location.pathname).toBe('/creatrices');
+    expect(router.state.location.search).toEqual({});
   });
 });
 
@@ -680,7 +755,8 @@ describe('the tab’s title (recette 28/10, M2)', () => {
   it('names the screen on show', async () => {
     const router = renderApp(owner, '/suivi');
     await waitFor(() => {
-      expect(document.title).toBe('Suivi · Impera');
+      // The section as its menu says it (L07-05).
+      expect(document.title).toBe('À répondre · Impera');
     });
     await router.navigate({ to: '/creatrices' });
     await waitFor(() => {
@@ -827,7 +903,7 @@ describe('the account’s security, from its menu (SEC-04)', () => {
       [owner, '/reglages/securite'],
       [manager, '/moi/securite'],
       [chatter, '/moi/securite'],
-      [operator, '/compte/securite'],
+      [operator, '/moi/securite'],
       // Hers is in her Moi (ADR 0042 § 8).
       [creator, '/moi/securite'],
     ] satisfies [Me, string][]) {
@@ -840,22 +916,12 @@ describe('the account’s security, from its menu (SEC-04)', () => {
     }
   });
 
-  it('opens outside the rail for an operator, never sent home, with a way back to his first tab', async () => {
-    const router = renderApp(operator, '/compte/securite');
-    const title = await screen.findByRole('heading', { level: 1, name: 'Sécurité' });
-    expect(router.state.location.pathname).toBe('/compte/securite');
-    expect(document.title).toBe('Sécurité · Impera');
-    expect(screen.queryByRole('heading', { name: 'Comptes de l’agence' })).toBeNull();
-    const back = within(title.parentElement ?? document.body).getByRole('link', { name: '← Dashboard' });
-    expect(back.getAttribute('href')).toBe('/');
-    expect(title.closest('.nv-page')?.getAttribute('data-width')).toBe('narrow');
-  });
-
   // Recette visuelle 16/11 (CHA-16, CRE-07, GES-11): one page for one's security, not a second one off the rail.
   it('leads every other account from /compte/securite to its own page, its query kept', async () => {
     for (const [user, path] of [
       [manager, '/moi/securite'],
       [chatter, '/moi/securite'],
+      [operator, '/moi/securite'],
       [creator, '/moi/securite'],
       [owner, '/reglages/securite'],
     ] satisfies [Me, string][]) {
@@ -865,7 +931,9 @@ describe('the account’s security, from its menu (SEC-04)', () => {
       });
       expect(router.state.location.searchStr).toBe('?depuis=menu');
       expect(router.state.location.hash).toBe('codes');
-      expect(await screen.findByRole('heading', { level: 1, name: 'Sécurité' })).toBeDefined();
+      expect(
+        (await screen.findAllByRole('link', { name: 'Sécurité', current: 'page' })).length,
+      ).toBeGreaterThan(0);
       // Not refused: it is his own page, nothing to explain.
       expect(screen.queryByText('Cette page n’est pas dans ton espace.')).toBeNull();
       cleanup();
@@ -877,15 +945,6 @@ describe('the account’s security, from its menu (SEC-04)', () => {
     const rail = await screen.findByRole('navigation', { name: 'Navigation' });
     expect(rail.querySelectorAll('.nv-rail__heading')).toHaveLength(0);
     expect(rail.querySelectorAll('.nv-rail__gap')).toHaveLength(0);
-  });
-
-  it('is in « Plus » on the phone', async () => {
-    renderApp(operator, '/');
-    fireEvent.click(await screen.findByRole('button', { name: 'Plus' }));
-    const sheet = screen.getByRole('dialog', { name: 'Plus' });
-    expect(within(sheet).getByRole('link', { name: 'Sécurité' }).getAttribute('href')).toBe(
-      '/compte/securite',
-    );
   });
 });
 
@@ -928,8 +987,7 @@ describe('the shell while a screen loads (review of #313)', () => {
   });
 
   it('says « pas dans ton espace » on a link followed inside the app, even to the screen already shown', async () => {
-    const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
-    const router = renderApp(operator, '/');
+    const router = renderApp(manager, '/');
     await screen.findByRole('navigation', { name: 'Navigation' });
     const region = screen.getAllByRole('status').find((node) => node.classList.contains('nv-notice-region'));
     // The region is there before it speaks: a screen reader announces what comes into it.
@@ -977,8 +1035,7 @@ describe('the shell while a screen loads (review of #313)', () => {
 
   it('says it once: neither « Précédent » nor a reload says it again', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const operator: Me = { ...base, role: 'operator', team: null, teamScope: 'self' };
-    const router = renderApp(operator, '/reglages/alertes');
+    const router = renderApp(manager, '/reglages/alertes');
     expect(await screen.findByText('Cette page n’est pas dans ton espace.')).toBeDefined();
     await waitFor(() => {
       expect(router.state.location.state.notice).toBeUndefined();
@@ -1031,7 +1088,8 @@ describe('the width of each section without tabs', () => {
 
   const creator: Me = { ...base, role: 'creator', team: null, teamScope: 'self', creatorIds: ['c1'] };
   it.each([
-    ['/aujourdhui', 'Aujourd’hui', 'narrow', chatter],
+    // Two columns on a computer: who to talk to, his figures beside (Charles, 21/11).
+    ['/aujourdhui', 'Aujourd’hui', 'wide', chatter],
     ['/planning', 'Planning', 'narrow', chatter],
     ['/notifications', 'Notifications', 'narrow', chatter],
     ['/aide/installer', 'Installer Impera', 'narrow', chatter],
@@ -1073,7 +1131,9 @@ describe('an address of Entraîner with no screen yet', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/entrainer/playground');
     });
-    expect(await screen.findByText('Cet écran arrive bientôt : tu es sur le Playground.')).toBeDefined();
+    expect(
+      await screen.findByText('Cet écran arrive bientôt : tu es sur Entraîner › Playground.'),
+    ).toBeDefined();
   });
 
   it('says nothing on its own address, which opens the Playground as its first tab', async () => {
@@ -1081,8 +1141,8 @@ describe('an address of Entraîner with no screen yet', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/entrainer/playground');
     });
-    await screen.findByRole('heading', { level: 1, name: 'Chatting' });
-    expect(screen.queryByText('Cet écran arrive bientôt : tu es sur le Playground.')).toBeNull();
+    await screen.findByRole('heading', { level: 1, name: 'Entraîner' });
+    expect(screen.queryByText('Cet écran arrive bientôt : tu es sur Entraîner › Playground.')).toBeNull();
   });
 });
 
@@ -1150,7 +1210,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
         '/entrainer/playground',
         'Parle à la persona comme un fan, avant qu’un vrai fan ne la lise : rien n’est envoyé.',
       ],
-      ['/reglages/modeles-ia', 'Ce qui règle le CRM pour toute l’agence.'],
+      ['/reglages/modeles-ia', 'Les réglages de toute l’agence.'],
       ['/creatrices', 'Tes créatrices d’un coup d’œil. Ouvre-en une pour sa fiche et tous ses réglages.'],
     ] as const) {
       renderApp(owner, path);
@@ -1163,16 +1223,16 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   // Recette visuelle 16/11 (T1, T2, T3): the section above the title, the open tab as the title, the tabs on a row of
   // their own (never in the actions), and one width for every tab of a section.
   it.each([
-    ['/suivi', 'Suivi', 'Conversations', 'wide', owner],
-    ['/suivi/alertes', 'Suivi', 'Alertes', 'wide', owner],
-    ['/entrainer/playground', 'Entraîner', 'Chatting', 'wide', owner],
+    ['/suivi/conversations', 'À répondre', 'Conversations', 'wide', owner],
+    ['/suivi/alertes', 'À répondre', 'Alertes', 'wide', owner],
+    ['/entrainer/playground', 'Entraîner', 'Playground', 'wide', owner],
     ['/entrainer/canal', 'Entraîner', 'Post du canal', 'wide', owner],
     ['/equipe/planning', 'Équipe', 'Planning', 'wide', owner],
     ['/equipe/rapports', 'Équipe', 'Rapports', 'wide', owner],
     ['/equipe/membres', 'Équipe', 'Membres', 'wide', owner],
     // Équipe › Comptes Reveal: its tab comes with the server's counts, which this shell test never answers.
     ['/paie/quinzaine', 'Paie', 'Quinzaine', 'wide', owner],
-    ['/paie/releves', 'Paie', 'Historique', 'wide', owner],
+    ['/paie/releves', 'Paie', 'Relevés', 'wide', owner],
     ['/paie/primes-malus', 'Paie', 'Primes et malus', 'wide', owner],
     ['/paie/objectifs', 'Paie', 'Objectifs', 'wide', owner],
     ['/paie/factures', 'Paie', 'Factures', 'wide', owner],
@@ -1194,7 +1254,8 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
       { ...base, role: 'creator', team: null, teamScope: 'self' } satisfies Me,
     ],
   ] satisfies [string, string, string, 'wide' | 'narrow', Me][])(
-    'titles %s by its tab under « %s » (« %s »), its tabs on their own row, %s',
+    // Nuit pro (L07-06): the title is the label clicked in the menu, the tab open is said by the tabs.
+    'titles %s by its section « %s », its tab « %s » lit on a row of its own, %s',
     async (path, section, tab, width, user) => {
       // The Playground listens to the phone's width.
       vi.stubGlobal(
@@ -1202,10 +1263,11 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
         vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
       );
       renderApp(user, path);
-      const title = await screen.findByRole('heading', { level: 1, name: tab });
-      const head = title.closest<HTMLElement>('.nv-page__head');
+      const tabs0 = await screen.findByRole('navigation', { name: section });
+      const head = tabs0.closest<HTMLElement>('.nv-page__head');
       if (head === null) throw new Error('no header');
-      expect(head.querySelector('.nv-page__title > .nv-eyebrow')?.textContent).toBe(section);
+      expect(within(head).getByRole('heading', { level: 1 }).textContent).toBe(section);
+      expect(head.querySelector('.nv-page__title > .nv-eyebrow')?.textContent).not.toBe(section);
       const tabs = await within(head).findByRole('navigation', { name: section });
       expect(tabs.closest('.nv-page__tabs')?.parentElement).toBe(head);
       expect(tabs.closest('.nv-page__actions')).toBeNull();
@@ -1254,4 +1316,25 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
       expect(head.closest('.nv-page')?.getAttribute('data-width')).toBe('wide');
     },
   );
+});
+
+// Recette NAV-09: one link only says « page actuelle », for a screen reader.
+describe('aria-current (NAV-09)', () => {
+  it('marks the home tab, never the brand beside it', async () => {
+    renderApp(owner, '/');
+    const brand = await screen.findByRole('link', { name: /^Impera, / });
+    expect(brand.getAttribute('aria-current')).toBeNull();
+    expect(brand.getAttribute('href')).toBe('/');
+    expect(document.querySelectorAll('.nv-rail [aria-current="page"]')).toHaveLength(1);
+  });
+
+  it('never marks the way back to Réglages on one of its sections', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    );
+    renderApp(owner, '/reglages/modeles-ia');
+    const back = await screen.findByRole('link', { name: '← Réglages' });
+    expect(back.getAttribute('aria-current')).toBeNull();
+  });
 });

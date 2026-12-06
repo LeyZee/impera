@@ -9,10 +9,10 @@ But : le jour où une clé arrive, tout ce qui ne dépend pas de la clé a déj�
 | **xAI (Grok)** : cerveau et voix | Réglages › Modèles IA | coffre chiffré, vérification au collage, 429 = injoignable, refus = rouge, budget 25 €/jour, `pnpm probe`, `pnpm evals` (job evals, chaque semaine et à chaque changement de l'IA) | mode simulé pour jouer l'agent à l'écran avant la clé ; chemins d'API à reconfirmer à la pose |
 | **Google (Gemini)** : vision | Réglages › Modèles IA | vérification, `pnpm probe:vision`, port `FetchMedia` | médias factices et descriptions attendues (SC-04) |
 | **Mistral** : relais d'écriture et juge des évals | Réglages › Modèles IA | ligne et vérificateur | rien de bloquant |
-| **ElevenLabs** : vocaux clonés (copilote seulement) | Réglages › Modèles IA | vérification | accord formel de Messa pour la voix clonée ; envoi d'un vocal sur Reveal inconnu (capture, E7) |
+| **ElevenLabs** : vocaux clonés (copilote seulement) | Réglages › Modèles IA | vérification | accord formel de la créatrice pour la voix clonée ; envoi d'un vocal sur Reveal inconnu (capture, E7) |
 | **Reveal, API CRM** : ventes, chiffres, modèles, équipe | Réglages › Ventes | adaptateur, curseur, webhook signé, vérification, import, veille de la liste, FakeReveal CRM en test | noms de colonnes du vrai export CSV (jamais vu) ; ouverture des webhooks par le support Reveal ; question des « clés de bots » au support |
 | **Reveal, session du membre « bot »** : messagerie, envois, scripts, notes, coffre | (à concevoir) extension | port `PlatformConnector`, `FakeConnector`, suite de contrat, FakeReveal provisoire, route `POST /v1/connector/sessions`, coffre des sessions | **la capture HAR** ([capture-reveal.md](capture-reveal.md)), puis `RevealApiConnector`, puis la transmission de la session par l'extension |
-| **Telegram** : alertes | Réglages › Telegram | bots, groupes, routage, aperçus, file de sortie | création du bot par Charles (BotFather) ; ton des messages |
+| **Telegram** : alertes | Réglages › Bots Telegram | bots, groupes, routage, aperçus, file de sortie | création du bot par Charles (BotFather) ; ton des messages |
 | **Stockage objet (S3)** : médias, avatars, dépôts | variables du serveur | code et tests (16 tests d'intégration ne tournent pas sans stockage) | un stockage compatible S3 pour la pile de dev et de recette (aucun dans `docker-compose.yml` aujourd'hui), pour que la recette joue les dépôts et les avatars |
 | **Notifications push (VAPID)** | variables du serveur | code | paire de clés générée pour la pile de recette |
 | **Sauvegardes** | variables du serveur | job, test de restauration | destinataire age et base de sauvegarde |
@@ -33,7 +33,7 @@ Sans lui, la boucle « un fan écrit, l'agent répond » ne se voit sur aucun é
 2. `pnpm ops:check-keys` sur le serveur : la clé est lisible.
 3. **xAI** : `pnpm probe` (persona fictive), puis `pnpm evals`, résultats lus avant toute conversation ; Playground ; Copilote sur le fan « test » seulement ; jamais Automatique avant des évals vertes et l'accord de Charles.
 4. **Google** : `pnpm probe:vision` sur des médias factices, puis un média envoyé par le fan « test ».
-5. **Reveal CRM** : connecter, relier le modèle de Messa et le membre « bot » à l'agent, lire une page de ventes, lancer la vérification sur la dernière quinzaine terminée (registre face aux statistiques par jour ; l'export est facultatif, le dashboard de Reveal n'en offrant pas) ; ajuster les noms de colonnes de l'export si un export apparaît un jour ; inscrire le webhook quand le support l'a ouvert.
+5. **Reveal CRM** : connecter, relier le modèle de la créatrice et le membre « bot » à l'agent, lire une page de ventes, lancer la vérification sur la dernière quinzaine terminée (registre face aux statistiques par jour ; l'export est facultatif, le dashboard de Reveal n'en offrant pas) ; ajuster les noms de colonnes de l'export si un export apparaît un jour ; inscrire le webhook quand le support l'a ouvert.
 6. **Session Reveal** : seulement après la capture, le connecteur écrit et sa suite de contrat verte.
 7. Pour chaque clé : retirer la clé, vérifier que l'écran le dit et que rien ne casse ; remettre.
 

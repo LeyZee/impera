@@ -1,5 +1,11 @@
+import type { StepPriceTrace } from '@impera/contracts';
+
+import type { BranchChosenBy } from './branch-choice';
+import { sameEvening } from './policy';
+import type { ScriptReply } from './script-reply';
 import {
   applyScriptRunEvent,
+  branchViewOf,
   nextScriptStep,
   openScriptRun,
   paidWaiting,
@@ -17,9 +23,6 @@ import {
  * journal, and the voice says the step decided. Nothing is sent from here: a step decided is draft content (P2-03 sends).
  */
 
-/** What his last message does with the step waiting for him, as the brain read it (`Brief.scriptReply`). */
-type ScriptReply = 'refused' | 'answers_step' | 'claims_bought';
-
 /** An event the turn journals for a run, in order (§ 2); the run's id is the caller's. */
 export type ScriptJournalEvent =
   | { readonly type: 'script_started' }
@@ -27,7 +30,14 @@ export type ScriptJournalEvent =
       readonly type: 'script_step_sent' | 'script_step_opened' | 'script_step_refused';
       readonly stepIndex: number;
     }
-  | { readonly type: 'script_ended' };
+  | { readonly type: 'script_ended' }
+  /** The branch a step went by, when it has several (ADR 0112 § 7); after its `script_step_sent`. */
+  | {
+      readonly type: 'script_branch_taken';
+      readonly stepIndex: number;
+      readonly stepRef: string;
+      readonly chosenBy: BranchChosenBy;
+    };
 
 export interface ScriptTurnInput extends Omit<NextScriptStepInput, 'latest'> {
   /** His latest run as stored, open or ended; `null` when he never had one. */
@@ -37,8 +47,9 @@ export interface ScriptTurnInput extends Omit<NextScriptStepInput, 'latest'> {
   /** False on a second pass over the same message (a wait, a replay): it was already counted against the step. */
   readonly countsHisMessage: boolean;
   /**
-   * He says he just came (ADR 0156 § 6): his run pauses where it is. This message neither answers nor refuses the step
-   * waiting; when he comes back cold, the run ends `stalled` and her step is recalled once (§ 1).
+   * He says he just came (ADR 0156 § 6): this message neither answers nor refuses the step waiting. The evening's
+   * script is over (ADR 0158 § 42): a run with a paid step waiting ends `stalled` here, and the step he left is never
+   * recalled to him, now or later (passes 1 du 21/11, conversations 2 et 13).
    */
   readonly heCame?: boolean;
   /**
@@ -46,6 +57,18 @@ export interface ScriptTurnInput extends Omit<NextScriptStepInput, 'latest'> {
    * that failed): the run still follows his message and Reveal, but no step goes.
    */
   readonly mayAct: boolean;
+  /**
+   * When each of his messages was written, his last one included: the ones since his last purchase are counted on the
+   * run as Reveal's history leaves it, a purchase seen at this very message included (passe 2 du 26/11, « Wow » then
+   * the next step at once). Absent: `hisMessagesSinceBought` as given.
+   */
+  readonly hisMessagesAt?: readonly Date[];
+}
+
+/** His messages since the last paid step bought in the run, on the run as reconciled; undefined without one. */
+function messagesSinceBought(run: ScriptRun | null, at: readonly Date[]): number | undefined {
+  const boughtAt = run?.steps.findLast((step) => step.outcome === 'bought')?.at;
+  return boughtAt === undefined ? undefined : at.filter((sent) => sent >= boughtAt).length;
 }
 
 /** A run that changed at this message, with the events that say how. */
@@ -72,6 +95,8 @@ export interface ScriptTurn {
    * step waiting for him is checked too: he would buy at the catalogue's price, not the one she said.
    */
   readonly priceMismatch: { readonly scriptRef: string; readonly stepIndex: number } | null;
+  /** The staircase's decision on a paid step at this message (ADR 0098, avenant du 27/11/2026), for the copilot. */
+  readonly stepPrice?: StepPriceTrace;
 }
 
 /** A script no longer in her catalogue: its run keeps its state, and nothing of it can go out. */
@@ -88,13 +113,29 @@ const retired = (scriptRef: string): PlatformScriptView => ({
 const stamp = (run: ScriptRun): string =>
   JSON.stringify(run, (_, value: unknown) => (value instanceof Date ? value.toISOString() : value));
 
-/** The events that take `before` to `after` (§ 2): a bought step is the platform's sale, journaled by its connector. */
-function journalOf(before: ScriptRun | null, after: ScriptRun): ScriptJournalEvent[] {
+/** The branch the code chose for the step decided at this message (ADR 0112 § 7). */
+interface BranchTaken {
+  readonly stepIndex: number;
+  readonly chosenBy: BranchChosenBy;
+}
+
+/**
+ * The events that take `before` to `after` (§ 2): a bought step is the platform's sale, journaled by its connector. A
+ * branch is journaled only where the code chose it: one Reveal says a chatter sent is Reveal's, not a choice.
+ */
+function journalOf(before: ScriptRun | null, after: ScriptRun, taken?: BranchTaken): ScriptJournalEvent[] {
   const events: ScriptJournalEvent[] = before === null ? [{ type: 'script_started' }] : [];
   const known = new Map((before?.steps ?? []).map((step) => [step.stepIndex, step.outcome]));
   for (const step of after.steps) {
     const was = known.get(step.stepIndex);
     if (was === undefined) events.push({ type: 'script_step_sent', stepIndex: step.stepIndex });
+    if (was === undefined && step.stepRef !== undefined && taken?.stepIndex === step.stepIndex)
+      events.push({
+        type: 'script_branch_taken',
+        stepIndex: step.stepIndex,
+        stepRef: step.stepRef,
+        chosenBy: taken.chosenBy,
+      });
     if (was === step.outcome) continue;
     if (step.outcome === 'opened') events.push({ type: 'script_step_opened', stepIndex: step.stepIndex });
     if (step.outcome === 'refused') events.push({ type: 'script_step_refused', stepIndex: step.stepIndex });
@@ -110,10 +151,13 @@ function afterHisMessage(
   reply: ScriptReply | null,
   hotSession: boolean,
   at: Date,
+  answersItTonight: boolean,
 ): ScriptRun {
   // He comes back once the session cooled (asleep, gone, the next day) with the paid step still waiting: the run
-  // pauses there, never a refusal of his « salut » (ADR 0156 § 1). A clear no is still one.
-  if (!hotSession && reply !== 'refused' && paidWaiting(run) !== undefined) {
+  // pauses there, never a refusal of his « salut » (ADR 0156 § 1). A clear no is still one. A message about the step
+  // the evening it was sent (« c'est cher quand même ») is his answer to it, not a session that cooled: the step keeps
+  // waiting for his yes or his no (passe 3 du 27/11, conversation 42).
+  if (!hotSession && reply !== 'refused' && !answersItTonight && paidWaiting(run) !== undefined) {
     const cooled = applyScriptRunEvent(run, script, { type: 'session_cooled', at });
     if (cooled.ok) return cooled.run;
   }
@@ -125,6 +169,23 @@ function afterHisMessage(
   const moved = applyScriptRunEvent(run, script, { type: 'fan_message', aboutTheStep: reply !== null, at });
   return moved.ok ? moved.run : run;
 }
+
+/** His message is about the paid step waiting, the evening it was sent to him (`sameEvening`, ADR 0128 § 1). */
+function answersTonight(run: ScriptRun, input: ScriptTurnInput): boolean {
+  const waiting = paidWaiting(run);
+  return (
+    (input.reply === 'answers_step' || input.reply === 'claims_bought') &&
+    waiting !== undefined &&
+    sameEvening(input.now, waiting.sentAt, input.offer.limits.cooldownHours, input.offer.timeZone)
+  );
+}
+
+/** The branch chosen for a step to send, when its step has several. */
+const takenOf = (step: {
+  readonly stepIndex: number;
+  readonly chosenBy?: BranchChosenBy;
+}): BranchTaken | undefined =>
+  step.chosenBy === undefined ? undefined : { stepIndex: step.stepIndex, chosenBy: step.chosenBy };
 
 const noStep = (decision: ScriptStepDecision): boolean =>
   decision.kind !== 'start' && decision.kind !== 'send_step';
@@ -145,10 +206,33 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
     // Paused while he is not free (ADR 0103 § 12) or right after he came (ADR 0156 § 6): his message is neither an
     // answer to the step nor a refusal.
     if (input.countsHisMessage && input.availability !== 'no' && input.heCame !== true)
-      run = afterHisMessage(run, storedScript, input.reply, input.hotSession, now);
+      run = afterHisMessage(
+        run,
+        storedScript,
+        input.reply,
+        input.hotSession,
+        now,
+        answersTonight(run, input),
+      );
+    // Whether a step waits or he just bought one, the evening's script ends when he came (ADR 0156 § 6).
+    if (input.heCame === true) {
+      const over = applyScriptRunEvent(run, storedScript, { type: 'session_cooled', at: now });
+      if (over.ok) run = over.run;
+    }
   }
   const latest = run === null || storedScript === null ? null : { run, script: storedScript };
-  const decided = nextScriptStep({ ...input, latest });
+  const since =
+    input.hisMessagesAt === undefined
+      ? input.hisMessagesSinceBought
+      : messagesSinceBought(run, input.hisMessagesAt);
+  const next = nextScriptStep({
+    ...input,
+    latest,
+    ...(since !== undefined && { hisMessagesSinceBought: since }),
+  });
+  // After he came, she gives him tenderness, never the step he left (ADR 0158 § 44).
+  const decided: ScriptStepDecision =
+    input.heCame === true && next.kind === 'end' ? { kind: 'end', status: next.status } : next;
   const decision: ScriptStepDecision =
     !input.mayAct && !noStep(decided) ? { kind: 'none', reason: 'held' } : decided;
 
@@ -160,7 +244,9 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   if (decision.kind === 'start' || (decision.kind === 'send_step' && latest !== null)) {
     const target = decision.kind === 'start' ? decision.script : (latest?.script ?? null);
     const base = decision.kind === 'start' ? openScriptRun(decision.step.scriptRef, now) : current;
-    const platformStep = target?.steps[decision.step.stepIndex];
+    const step = target?.steps[decision.step.stepIndex];
+    // The branch decided, as the catalogue lists it now (ADR 0112 § 12).
+    const platformStep = step === undefined ? undefined : branchViewOf(step, decision.step.stepRef);
     if (target === null || base === null || platformStep === undefined) {
       final = { kind: 'none', reason: 'no_script' };
     } else if (stepPriceCheck(decision.step, platformStep) === 'price_mismatch') {
@@ -170,12 +256,13 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
       const sent = applyScriptRunEvent(base, target, {
         type: 'step_sent',
         stepIndex: decision.step.stepIndex,
+        stepRef: decision.step.stepRef,
         at: now,
       });
       if (!sent.ok) {
         final = { kind: 'none', reason: 'no_script' };
       } else if (decision.kind === 'start') {
-        opened = { run: sent.run, events: journalOf(null, sent.run) };
+        opened = { run: sent.run, events: journalOf(null, sent.run, takenOf(decision.step)) };
         script = target;
       } else {
         current = sent.run;
@@ -185,7 +272,8 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
   }
   if (final.kind === 'wait' && storedScript !== null && current !== null) {
     const waiting = paidWaiting(current);
-    const platformStep = waiting === undefined ? undefined : storedScript.steps[waiting.stepIndex];
+    const waitingStep = waiting === undefined ? undefined : storedScript.steps[waiting.stepIndex];
+    const platformStep = waitingStep === undefined ? undefined : branchViewOf(waitingStep, waiting?.stepRef);
     if (
       waiting !== undefined &&
       platformStep !== undefined &&
@@ -194,9 +282,27 @@ export function scriptTurn(input: ScriptTurnInput): ScriptTurn {
       priceMismatch = { scriptRef: storedScript.scriptRef, stepIndex: waiting.stepIndex };
     }
   }
+  // No branch of the next step for him (ADR 0112 § 6): the run ends here, never played again with him.
+  if (final.kind === 'end' && final.status === 'no_branch' && current?.status === 'open') {
+    const stopped = applyScriptRunEvent(current, storedScript ?? retired(current.scriptRef), {
+      type: 'no_branch',
+      at: now,
+    });
+    if (stopped.ok) current = stopped.run;
+  }
+  const taken = final.kind === 'send_step' ? takenOf(final.step) : undefined;
   const changed = (after: ScriptRun | null): RunChange | null =>
     stored === null || after === null || stamp(stored) === stamp(after)
       ? null
-      : { run: after, events: journalOf(stored, after) };
-  return { decision: final, script, moved: changed(current), followed: changed(run), opened, priceMismatch };
+      : { run: after, events: journalOf(stored, after, taken) };
+  const stepPrice = 'stepPrice' in final ? final.stepPrice : undefined;
+  return {
+    decision: final,
+    script,
+    moved: changed(current),
+    followed: changed(run),
+    opened,
+    priceMismatch,
+    ...(stepPrice !== undefined && { stepPrice }),
+  };
 }

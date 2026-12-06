@@ -4,6 +4,7 @@ import {
   ContentDropSchema,
   CreatorContentSchema,
   DropFileUploadSchema,
+  ReadyVideoTypesSchema,
   ScriptDropSchema,
   type CompleteDropFileBody,
   type ContentDrop,
@@ -14,6 +15,8 @@ import {
   type CreatorContent,
   type DropFileUpload,
   type FillScriptSlotBody,
+  type ReadyVideoTypes,
+  type ReplaceDropFileBody,
   type ScriptDrop,
   type ScriptVariantLetter,
   type StartScriptDropBody,
@@ -49,11 +52,30 @@ export function useContent(): UseQueryResult<CreatorContent> {
   });
 }
 
+/**
+ * `GET /v1/creator-space/ready-videos`: the types she gives a video to sell (the owner's lines still offered), read
+ * only when she drops one.
+ */
+export function useReadyVideoTypes(enabled: boolean): UseQueryResult<ReadyVideoTypes> {
+  return useQuery({
+    queryKey: ['creator-space', 'ready-videos'] as const,
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/ready-videos`, { credentials: 'include' });
+      if (!response.ok) throw new Error(`GET ${BASE}/ready-videos: ${String(response.status)}`);
+      return ReadyVideoTypesSchema.parse(await response.json());
+    },
+    enabled,
+    retry: 1,
+  });
+}
+
 /** A write the server refused: its sentences when it gave some (a file that does not fit), its message otherwise. */
 export class Refused extends Error {
   constructor(
     readonly status: number,
     readonly sentences: readonly { readonly fileId: string | null; readonly sentence: string }[],
+    /** The server's error code, when it gave one (recette L08-B07: a request withdrawn meanwhile). */
+    readonly code: string | null = null,
   ) {
     super(sentences[0]?.sentence ?? `refused: ${String(status)}`);
   }
@@ -63,7 +85,7 @@ async function refusedBy(response: Response): Promise<Refused> {
   const body = ApiErrorSchema.safeParse(await response.json().catch(() => null));
   if (!body.success) return new Refused(response.status, []);
   const refusals = ContentDropRefusalsSchema.safeParse(body.data.error.details);
-  return new Refused(response.status, refusals.success ? refusals.data.refusals : []);
+  return new Refused(response.status, refusals.success ? refusals.data.refusals : [], body.data.error.code);
 }
 
 async function post(path: string, body: unknown, method: 'POST' | 'PUT' = 'POST'): Promise<Response> {
@@ -124,6 +146,20 @@ export const completeFile = (
   stopping(async () =>
     ContentDropSchema.parse(await (await post(`/drops/${dropId}/files/${fileId}/complete`, body)).json()),
   );
+
+/**
+ * `POST /drops/:id/files/:fileId/replace` (trou 7 du 21/11): the file she sends in place of a medium her team asked
+ * again, or one the cleaning refused, declared before it goes up, at the same place (and the same step of a script);
+ * the drop received again. Its bytes then go up as any file's (`queueSend`). Replayed with the same id, it answers the
+ * same drop.
+ */
+export async function replaceDropFile(
+  dropId: ContentDropId,
+  fileId: ContentDropFileId,
+  body: ReplaceDropFileBody,
+): Promise<ContentDrop> {
+  return ContentDropSchema.parse(await (await post(`/drops/${dropId}/files/${fileId}/replace`, body)).json());
+}
 
 /* ---- Her script, card by card (SC-02 lot b2) ---- */
 

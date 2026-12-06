@@ -137,7 +137,7 @@ describe('credential states', () => {
       'Le compte xAI n’a plus de crédit. Seul Mistral, s’il est branché, écrit en attendant.',
     );
     expect(line('missing_permission')).toBe(
-      'xAI refuse les appels de l’agent (accès ou plafond de dépenses). Seul Mistral, s’il est branché, écrit en attendant.',
+      'xAI refuse les appels de Lyah (accès ou plafond de dépenses). Seul Mistral, s’il est branché, écrit en attendant.',
     );
     expect(
       toStatus(

@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_CLOSED_ERROR_CODE,
   ApiErrorSchema,
   AuditEntryIdSchema,
   CommissionPresetListSchema,
@@ -298,6 +299,8 @@ describe('Équipe › Membres (/v1/team, EQ-01)', () => {
       timeZone: 'Europe/Paris',
       color: '#c2410c',
       joinedOn: agencyDay(),
+      // She follows Théo's creator: a manager reaches the members of the creators of his list (avenant du 04/12/2026).
+      creatorIds: [anna],
       commission: { rateBps: 1000 },
       teamShareBps: 500,
     });
@@ -736,7 +739,8 @@ describe('Équipe › Membres (/v1/team, EQ-01)', () => {
     // Asked again, the same status writes nothing: the day stays the first one.
     expect(await leftOnOf(theo.id)).toBe(leftOn);
 
-    // Signing in again is refused like a wrong password: the page does not learn the account exists (ADR 0023).
+    // Signing in again is refused. With his own password he reads that his account is closed (Charles, 04/12, L03-30);
+    // a wrong password stays a wrong password, so the page learns nothing without it (ADR 0023).
     const signInAs = (password: string) =>
       server.inject({
         method: 'POST',
@@ -746,12 +750,10 @@ describe('Équipe › Membres (/v1/team, EQ-01)', () => {
       });
     const refused = await signInAs(THEO_PASSWORD);
     const wrong = await signInAs('not the password at all');
-    expect(refused.statusCode).toBe(401);
+    expect(refused.statusCode).toBe(403);
     expect(refused.headers['set-cookie']).toBeUndefined();
-    expect(ApiErrorSchema.parse(refused.json()).error).toMatchObject({
-      code: 'sign_in_unauthenticated',
-      message: 'E-mail ou mot de passe incorrect',
-    });
+    expect(ApiErrorSchema.parse(refused.json()).error).toMatchObject({ code: ACCOUNT_CLOSED_ERROR_CODE });
+    expect(wrong.statusCode).toBe(401);
     expect(ApiErrorSchema.parse(wrong.json()).error).toMatchObject({
       code: 'sign_in_unauthenticated',
       message: 'E-mail ou mot de passe incorrect',

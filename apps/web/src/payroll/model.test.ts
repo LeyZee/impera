@@ -11,6 +11,7 @@ import {
   PlatformAccountIdSchema,
   ShiftReportIdSchema,
   TeamMemberIdSchema,
+  TeamMemberSchema,
   UserIdSchema,
   type CarryOver,
   type CommissionStatement,
@@ -36,6 +37,7 @@ import {
   draftPeriodsBefore,
   entryByText,
   entryRows,
+  entryTargets,
   fcfaText,
   firstOpenPeriod,
   flowOf,
@@ -59,6 +61,7 @@ import {
   payoutBlockPlace,
   payoutBlockText,
   payRefusalText,
+  afterBusinessDays,
   payoutDelayText,
   penaltyTaken,
   periodAmount,
@@ -84,6 +87,8 @@ import {
   validatable,
   whoName,
 } from './model';
+
+import { THEO } from '@/test/pay';
 
 const NBSP = '\u00a0';
 const NNBSP = '\u202f';
@@ -416,7 +421,13 @@ describe('a period in the list', () => {
       statements: [],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
+      },
     };
     // Nothing is summed in the browser (ADR 0047 § 2): the figures are the server's, beside the period's state.
     expect(periodHeadOf(period)).toEqual({
@@ -449,10 +460,29 @@ describe('the money of a statement', () => {
     ).toEqual([
       'Ventes | 2 rapports | 200,00 $US',
       'En euros | 1 $ = 0,9217 € | 184,33 €',
-      'Hors TVA | sans TVA | 184,33 €',
       'Net d’OnlyFans | OnlyFans 20 % | 147,46 €',
       'Ta commission | 25 % | 36,87 €',
     ]);
+  });
+
+  it('says the VAT only when there is one: without it, the step would repeat the sales (CHAT-10)', () => {
+    const withVat = line({
+      vatBps: 2_000,
+      platformFeeBps: 2_000,
+      grossMinor: 12_000,
+      grossEurMinor: 12_000,
+      exclVatMinor: 10_000,
+      netMinor: 8_000,
+      commissionMinor: 2_000,
+    });
+    expect(
+      flowOf(withVat, 2_500, 'reveal', true).map((step) =>
+        plain(`${step.label} | ${step.op} | ${step.amount}`),
+      ),
+    ).toContain('Hors TVA | TVA 20 % | 100,00 €');
+    expect(flowOf({ ...withVat, vatBps: 0 }, 2_500, 'reveal', true).map((step) => step.label)).not.toContain(
+      'Hors TVA',
+    );
   });
 
   it('starts a line on the platform’s net from that net, the VAT and its commission already taken (CRM-03)', () => {
@@ -726,7 +756,7 @@ describe('words', () => {
       'Cette décision n’est plus possible pour cette vente : la liste est relue.',
     );
     expect(payRefusalText({ kind: 'refused', code: 'pay_sale_recipient_conflict', details: {} }, names)).toBe(
-      'Cette vente ne peut pas aller à ce membre : seul un membre en poste au moment de la vente la reçoit, et une vente de l’IA se donne entière. La liste est relue.',
+      'Cette vente ne peut pas aller à ce membre : seul un membre en poste au moment de la vente la reçoit, et une vente de Lyah se donne entière. La liste est relue.',
     );
     expect(payRefusalText({ kind: 'refused', code: 'pay_sale_decision_conflict', details: {} }, names)).toBe(
       'Cette saisie existe déjà avec d’autres valeurs : recharge la page.',
@@ -783,7 +813,13 @@ describe('the export of a period', () => {
       statements: [statement()],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
+      },
     };
     const csv = statementsCsv(
       period,
@@ -793,9 +829,9 @@ describe('the export of a period', () => {
     const [head, account, total] = csv.trimEnd().split('\r\n');
     expect(head?.split(';').slice(0, 3)).toEqual(['Membre', 'Compte', 'Devise']);
     expect(head?.split(';').at(-1)).toBe('Base');
-    expect(account).toBe('Théo;"Nora Vidal; @nora";EUR;120,00;120,00;100,00;85,00;21,25;;;;;;;;;;Rapports');
+    expect(account).toBe('Théo;"Nora Vidal; @nora";EUR;120,00;120,00;100,00;85,00;21,25;;;;;;;;;;;Rapports');
     expect(total).toBe(
-      'Théo;Total du relevé;EUR;;;;85,00;21,25;0,00;0,00;0,00;0,00;21,25;0,00;0,00;21,25;À valider;',
+      'Théo;Total du relevé;EUR;;;;85,00;21,25;0,00;0,00;0,00;0,00;0,00;21,25;0,00;0,00;21,25;À valider;',
     );
     // A final statement under zero: its written-off balance, positive as on the statement, so the row adds up.
     const [, , left] = statementsCsv(
@@ -815,7 +851,44 @@ describe('the export of a period', () => {
       () => 'Nora',
     ).split('\r\n');
     expect(left).toBe(
-      'Théo;Total du relevé;EUR;;;;85,00;21,25;0,00;0,00;0,00;-33,25;-12,00;0,00;12,00;0,00;À valider;',
+      'Théo;Total du relevé;EUR;;;;85,00;21,25;0,00;0,00;0,00;0,00;-33,25;-12,00;0,00;12,00;0,00;À valider;',
+    );
+  });
+
+  it('writes a manager’s team share, so that his total is the sum of its row (recette PRO2-02)', () => {
+    const period: PayrollPeriod = {
+      period: PERIOD,
+      window: WINDOW,
+      ended: true,
+      beforeFirstClosing: false,
+      ...UNREAD,
+      blocked: null,
+      closing: null,
+      statements: [
+        statement({
+          teamShare: { baseNetMinor: 65_840, bps: 1_000, amountMinor: 6_584 },
+          totalMinor: 8_709,
+          payableMinor: 8_709,
+        }),
+      ],
+      bonusTiers: null,
+      collectiveGoal: null,
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
+      },
+    };
+    const [head, , total] = statementsCsv(
+      period,
+      () => 'Théo',
+      () => 'Nora',
+    ).split('\r\n');
+    expect(head?.split(';').slice(7, 10)).toEqual(['Commission', 'Part d’équipe', 'Primes']);
+    expect(total).toBe(
+      'Théo;Total du relevé;EUR;;;;85,00;21,25;65,84;0,00;0,00;0,00;0,00;87,09;0,00;0,00;87,09;À valider;',
     );
   });
 
@@ -841,14 +914,20 @@ describe('the export of a period', () => {
       statements: [statement({ lines: [onNet] })],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
+      },
     };
     const [, account] = statementsCsv(
       period,
       () => 'Théo',
       () => 'Nora',
     ).split('\r\n');
-    expect(account).toBe('Théo;Nora;EUR;85,00;85,00;85,00;85,00;21,25;;;;;;;;;;Net de la plateforme');
+    expect(account).toBe('Théo;Nora;EUR;85,00;85,00;85,00;85,00;21,25;;;;;;;;;;;Net de la plateforme');
   });
 
   it('never lets a name start a formula, and keeps the minus sign of an amount', () => {
@@ -863,7 +942,13 @@ describe('the export of a period', () => {
       statements: [statement({ penaltiesMinor: 500 })],
       bonusTiers: null,
       collectiveGoal: null,
-      settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+      settings: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        saleOwnerAboveMinor: null,
+        lateUnlock: { afterSendHours: null, decisiveHours: null },
+      },
     };
     const lines = (name: string) =>
       statementsCsv(
@@ -883,7 +968,7 @@ describe('the export of a period', () => {
       expect(account?.startsWith(`${written};${written};EUR;`), typed).toBe(true);
       expect(total?.split(';').slice(0, 2), typed).toEqual([written, 'Total du relevé']);
       // The penalties' column, an amount: its minus sign is the amount's, never a formula to neutralize.
-      expect(total?.split(';')[9], typed).toBe('-5,00');
+      expect(total?.split(';')[10], typed).toBe('-5,00');
     }
     // A carriage return is neutralized, and quoted with the name, so the line stays one.
     expect(lines('\rRetour')[1]?.startsWith(`"'\rRetour";"'\rRetour";EUR;`)).toBe(true);
@@ -971,7 +1056,13 @@ describe('the dollar’s rate before a closing', () => {
     ],
     bonusTiers: null,
     collectiveGoal: null,
-    settings: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null },
+    settings: {
+      minimumPayoutMinor: 1_500,
+      nextMinimum: null,
+      payoutDelayBusinessDays: null,
+      saleOwnerAboveMinor: null,
+      lateUnlock: { afterSendHours: null, decisiveHours: null },
+    },
     ...patch,
   });
 
@@ -1248,6 +1339,13 @@ describe('Primes et malus', () => {
     if (spread === undefined || cancelled === undefined) throw new Error('rows');
     const who = (): string => 'Charles';
     expect(entryByText(cancelled, PERIOD, who, 'Europe/Paris')).toBe('annulé par Charles le ven. 6 nov.');
+    // A prime is feminine (recette MAN-06).
+    expect(entryByText({ ...cancelled, kind: 'bonus' }, PERIOD, who, 'Europe/Paris')).toBe(
+      'annulée par Charles le ven. 6 nov.',
+    );
+    expect(entryByText({ ...spread, kind: 'bonus' }, PERIOD, who, 'Europe/Paris')).toMatch(
+      / · annulée par Charles le ven\. 20 nov\., .* : elle compte encore ici$/u,
+    );
     expect(entryByText(spread, PERIOD, who, 'Europe/Paris')).toBe(
       'par Charles le jeu. 5 nov. · annulé par Charles le ven. 20 nov., à partir de la quinzaine du 16 au 30 novembre : il compte encore ici',
     );
@@ -1396,6 +1494,17 @@ describe('Commissions, as the member reads them', () => {
     ).toBe(
       'Sous le minimum de 15,00 € à ce jour : si la quinzaine finit ainsi, 12,00 € iront sur la suivante.',
     );
+    // Its head says what « Mes relevés » says: earned so far, never 0,00 € beside it (recette 04/12, L03-20).
+    const under = myStatementWords(
+      statement({ totalMinor: 1_200, carryOverOutMinor: 1_200, payableMinor: 0 }),
+      false,
+      sameDay,
+    );
+    expect(under).toMatchObject({
+      label: 'Gagné à ce jour',
+      amountMinor: 1_200,
+      payLabel: 'Ce que tu touches à ce jour',
+    });
     expect(words(statement(), true)).toMatchObject({
       since: 'depuis le lun. 16 nov.',
       label: 'Ce que tu vas toucher',
@@ -1492,9 +1601,13 @@ describe('Commissions, as the member reads them', () => {
       'Calculé à 10 h 07 sur tes rapports validés. L’agence valide, puis le versement suit, en général 1 jour ouvré après la validation.',
     ]);
     const validated = statement({ status: 'validated', validatedAt: '2026-11-16T09:41:00.000Z' });
+    // Validated: the day it should leave, three business days on, on a condition (recette CH-03).
     expect(notes(validated, true, 3)).toEqual([
-      'Validé le lundi 16 novembre à 10 h 41. En général, le versement part 3 jours ouvrés après la validation.',
+      'Validé le lundi 16 novembre à 10 h 41. Versé vers le jeudi 19 novembre si ton dossier est complet.',
     ]);
+    // Over a weekend: Friday and one business day is Monday.
+    expect(afterBusinessDays('2026-11-20', 1)).toBe('2026-11-23');
+    expect(afterBusinessDays('2026-11-16', 3)).toBe('2026-11-19');
     // Nothing to pay: no delay to announce.
     expect(notes(statement({ ...validated, payableMinor: 0 }), true, 3)).toEqual([
       'Validé le lundi 16 novembre à 10 h 41.',
@@ -1658,5 +1771,44 @@ describe('a blocked period, as the member reads it', () => {
     });
     expect(memberPhaseChip(blocked)).toEqual({ label: 'Plus à jour', tone: 'warn' });
     expect(memberPeriodAmount(blocked)).toEqual({ minor: 30_000, what: 'au dernier calcul' });
+  });
+});
+
+describe('entryTargets (recette L02-28)', () => {
+  const member = (
+    displayName: string,
+    teamRole: 'chatter' | 'manager',
+    creatorIds: string[],
+    userId: string,
+  ) =>
+    TeamMemberSchema.parse({
+      ...THEO,
+      id: `0199f2a0-0000-7000-8000-0000000009${userId}`,
+      userId: `0199f2a0-0000-7000-8000-0000000008${userId}`,
+      displayName,
+      teamRole,
+      creatorIds,
+    });
+  const mine = '0199f2a0-0000-7000-8000-000000000002';
+  const other = '0199f2a0-0000-7000-8000-000000000003';
+  const team = [
+    member('Zoé', 'chatter', [mine], '01'),
+    member('Ana', 'chatter', [other], '02'),
+    member('Manager Deux', 'manager', [mine], '03'),
+    member('Moi', 'manager', [mine], '04'),
+    TeamMemberSchema.parse({ ...member('Partie', 'chatter', [mine], '05'), status: 'left' }),
+  ];
+  const me = { id: '0199f2a0-0000-7000-8000-000000000804', creatorIds: [mine] };
+
+  it('offers a manager the chatters of his own creators only, never another manager nor himself', () => {
+    expect(entryTargets(team, me, false).map((one) => one.displayName)).toEqual(['Zoé']);
+  });
+
+  it('offers the owner everyone but himself and the members gone, by name', () => {
+    expect(entryTargets(team, me, true).map((one) => one.displayName)).toEqual([
+      'Ana',
+      'Manager Deux',
+      'Zoé',
+    ]);
   });
 });

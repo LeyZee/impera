@@ -1,11 +1,17 @@
 import type { DraftView } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fragment, useEffect, useRef, useState, type JSX } from 'react';
+import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { CareBanner } from './CareBanner';
+import { useFanFlags } from './FanLimits';
 import { FanSheet } from './FanSheet';
+import { AgeStop, isAgeMuted } from './age/AgeStop';
+import { AlertContext } from './age/AlertContext';
+import { ChatterAge } from './age/ChatterAge';
+import { AGE_BADGES } from './age-badge';
 import {
   approveDraft,
+  placeDraft,
   ConversationClosed,
   ConversationGone,
   fetchConversation,
@@ -15,11 +21,14 @@ import {
   type ConversationRead,
   type Decision,
 } from './api';
+import { ageStateOf } from './flags-model';
 import {
   draftsOf,
   endsRun,
   graveHandoffOf,
   messageTime,
+  retriedLine,
+  scriptStepLine,
   stoppedText,
   threadOf,
   whyHuman,
@@ -57,6 +66,7 @@ const NOTE_MAX = 300;
 export function Reader({
   creatorId,
   conversationId,
+  alertAt = null,
   canDecide,
   selfScope = false,
   stopAhead = false,
@@ -64,9 +74,12 @@ export function Reader({
   onReleased,
   onClosedToYou,
   backLabel = 'Toutes les conversations',
+  creatorLink,
 }: {
   creatorId: string;
   conversationId: string;
+  /** The instant of the message that alerted on his age (ADR 0178): opened on it, with its context. */
+  alertAt?: string | null;
   /** Owners and chatters decide; a creator reads. */
   canDecide: boolean;
   /** A team member whose scope is `self` (a chatter): see `TrackingPage`. */
@@ -86,6 +99,11 @@ export function Reader({
   onClosedToYou?: (() => void) | undefined;
   /** Where the phone's back button leads: the list the reader was opened from. */
   backLabel?: string | undefined;
+  /**
+   * Under his name, the creator he writes to and the way to all her fans: « À répondre » mixes her creators (écran
+   * des fans). Nothing elsewhere.
+   */
+  creatorLink?: ReactNode;
 }): JSX.Element {
   const key = ['conversation', creatorId, conversationId];
   const query = useQuery({
@@ -169,12 +187,14 @@ export function Reader({
           stale={query.isError}
           onRetry={() => void query.refetch()}
           creatorId={creatorId}
+          alertAt={alertAt}
           canDecide={canDecide}
           selfScope={selfScope}
           stopAhead={stopAhead}
           settle={settle}
           released={released}
           sheetBeside={beside}
+          creatorLink={creatorLink}
         />
       )}
     </section>
@@ -207,12 +227,14 @@ function Loaded({
   stale,
   onRetry,
   creatorId,
+  alertAt,
   canDecide,
   selfScope,
   stopAhead,
   settle,
   released,
   sheetBeside,
+  creatorLink,
 }: {
   /** The way back to the list, kept with the fan's name at the top of the screen on a phone. */
   back: JSX.Element;
@@ -222,6 +244,7 @@ function Loaded({
   /** Reads the thread again, when it is stale. */
   onRetry: () => void;
   creatorId: string;
+  alertAt: string | null;
   canDecide: boolean;
   selfScope: boolean;
   stopAhead: boolean;
@@ -230,6 +253,7 @@ function Loaded({
   released: ((fan: string) => Promise<boolean>) | undefined;
   /** On a wide screen his sheet has its own column beside the reader (`useThreeColumns`): not drawn here again. */
   sheetBeside: boolean;
+  creatorLink: ReactNode;
 }): JSX.Element {
   const { detail } = read;
   const name = detail.fanDisplayName.trim() === '' ? 'Fan sans nom' : detail.fanDisplayName;
@@ -275,6 +299,31 @@ function Loaded({
   const [outdated, setOutdated] = useState<string | null>(null);
 
   const [note, setNote] = useState('');
+  // His age waits on a person (ADR 0178 § 2): nobody takes the hand nor gives it back, nobody is told to answer him.
+  // The server refuses each gesture; the screen only stops offering them.
+  const flags = useFanFlags(creatorId, detail.fanId);
+  const muted = flags.data !== undefined && isAgeMuted(flags.data.flags);
+  // His limits first; while they load, his line's word; unreadable, a doubt, as the buttons stay cut (Sécurité, 04/12).
+  const ageState =
+    flags.data !== undefined
+      ? ageStateOf(flags.data.flags)
+      : flags.isError
+        ? 'doubt'
+        : (detail.ageState ?? null);
+  const ageBadge = ageState === null ? null : AGE_BADGES[ageState];
+  const client = useQueryClient();
+  // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
+  const chatterAge =
+    canDecide && selfScope && flags.data !== undefined ? (
+      <ChatterAge
+        creatorId={creatorId}
+        fanId={detail.fanId}
+        flags={flags.data.flags}
+        onChanged={(view) => {
+          client.setQueryData(['fan-flags', creatorId, detail.fanId], view);
+        }}
+      />
+    ) : null;
   // A grave handoff (minor, consent, distress) is given back only after a second, explicit click (PRO-26).
   const grave = isHuman ? graveHandoffOf(read) : null;
   const [confirming, setConfirming] = useState(false);
@@ -355,7 +404,7 @@ function Loaded({
         : !isHuman
           ? 'Reprendre la main'
           : note.trim() === ''
-            ? 'Rendre la main à l’agent'
+            ? 'Rendre la main à Lyah'
             : 'Rendre la main (avec la note)'}
     </button>
   );
@@ -370,18 +419,24 @@ function Loaded({
           </span>
           <span className="tr-reader__who">
             <h2 className="nv-h3">{name}</h2>
+            {creatorLink === undefined ? null : <span className="tr-reader__creator">{creatorLink}</span>}
             <span className="tr-reader__state">
-              <span className={`nv-status ${situation.pill}`}>
+              {/* His age waits on a person (ADR 0178 § 2): never « Tu as la main » above « Ne lui écris pas. ». */}
+              <span className={`nv-status ${ageBadge === null ? situation.pill : ageBadge.pill}`}>
                 <span className="nv-status__dot" />
                 {/* The reader has room for what to do about a send that failed (#537, CHAT-12). */}
                 <span className="tr-reader__state-label">
-                  {drafts.state === 'error' ? READER_STATE_LABELS.error : situation.label}
+                  {ageBadge !== null
+                    ? ageBadge.label
+                    : drafts.state === 'error'
+                      ? READER_STATE_LABELS.error
+                      : situation.label}
                 </span>
               </span>
               <span className="nv-meta">{MODE_LABELS[detail.mode]}</span>
             </span>
           </span>
-          {canDecide && !isHuman && !fanWaits ? handButton : null}
+          {canDecide && !isHuman && !fanWaits && !muted ? handButton : null}
         </header>
         {/* With the fan's name, never scrolled away: on a phone the top stays in view above the thread (D-03). */}
         {sheetBeside ? null : (
@@ -395,6 +450,10 @@ function Loaded({
             care={canDecide && detail.careSince !== null}
           />
         )}
+        {/* His gesture on the fan's age, with the fan's name, out of the thread (recette 04/12, L03-24). */}
+        {flags.data !== undefined && !isAgeMuted(flags.data.flags) && chatterAge !== null ? (
+          <div className="tr-reader__age">{chatterAge}</div>
+        ) : null}
       </div>
       {stopped ? (
         <p className="tr-stopped" role="alert">
@@ -416,6 +475,20 @@ function Loaded({
           {outdated}
         </p>
       )}
+      {/* His age waits on a person (ADR 0178): nobody writes to him, said before anything else. */}
+      {flags.data !== undefined && isAgeMuted(flags.data.flags) ? (
+        <AgeStop flags={flags.data.flags}>{chatterAge}</AgeStop>
+      ) : null}
+      {alertAt === null ? null : (
+        <AlertContext
+          creatorId={creatorId}
+          conversationId={detail.id}
+          at={alertAt}
+          strong={
+            flags.data?.flags.ageDisputed?.strong === true || flags.data?.flags.minorReport !== undefined
+          }
+        />
+      )}
       {/* Never shown to a creator: her inbox is the agency's (ADR 0063). */}
       {detail.careSince === null || !canDecide ? null : (
         <CareBanner
@@ -427,34 +500,35 @@ function Loaded({
           onClosed={settle}
         />
       )}
-      {fanWaits ? (
+      {fanWaits && !muted ? (
         <div className="tr-hand tr-hand--alert">
           <p>
-            Personne n’a répondu à son dernier message, et l’agent n’écrira qu’à son prochain.
+            Personne n’a répondu à son dernier message, et Lyah n’écrira qu’à son prochain.
             {canDecide ? ' Reprends la main pour lui répondre dans Reveal.' : ''}
           </p>
           {canDecide ? <div className="tr-hand__give">{handButton}</div> : null}
         </div>
       ) : null}
-      {isHuman ? (
+      {isHuman && !muted ? (
         <div className={handoff ? 'tr-hand tr-hand--alert' : 'tr-hand'}>
           <p>
             {why === null ? (mine ? 'Tu as la main.' : 'Un humain a la main.') : `${why}.`}
             {mine
-              ? ' Tu réponds dans Reveal ; l’agent n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
-              : ' Il répond dans Reveal ; l’agent n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
+              ? ' Tu réponds dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce que tu lui rendes la main.'
+              : ' Il répond dans Reveal ; Lyah n’écrit plus à ce fan jusqu’à ce qu’on lui rende la main.'}
             {canDecide && !canGiveBack ? ' C’est à lui de la rendre.' : ''}
           </p>
           {canGiveBack ? (
             <div className="tr-hand__give">
               <label className="nv-field">
-                <span className="nv-field__label">Note pour l’agent (facultatif)</span>
+                <span className="nv-field__label">Note pour Lyah (facultatif)</span>
                 <input
                   className="nv-field__control"
                   maxLength={NOTE_MAX}
                   value={note}
                   disabled={hand.pending}
-                  placeholder="Ex. : anniversaire le 12 mars"
+                  // Short enough for the reader's column, never cut (recette 04/12, L03-15).
+                  placeholder="Ex. : anniv. 12 mars"
                   onChange={(event) => {
                     setNote(event.target.value);
                   }}
@@ -463,8 +537,8 @@ function Loaded({
               {confirming && grave !== null ? (
                 <div className="tr-hand__confirm" role="alert">
                   <p>
-                    L’agent a passé la main pour « {grave} ». Rends-la seulement si tu as vérifié : il écrira
-                    à ce fan dès son prochain message.
+                    Lyah a passé la main pour « {grave} ». Rends-la seulement si tu as vérifié : elle répondra
+                    à ce fan tout de suite s’il attend une réponse.
                   </p>
                   <div className="tr-hand__confirm-actions">
                     <button
@@ -553,8 +627,17 @@ function Loaded({
                   {bubble}
                 </div>
               ))}
-              <span className="nv-meta nv-meta--end">N’est pas parti : à envoyer dans Reveal</span>
-              <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} />
+              {/* Nobody writes to a fan whose age waits on a person (ADR 0178): nothing to send in Reveal either. */}
+              {muted || detail.ageMuted ? (
+                <span className="nv-meta nv-meta--end">
+                  N’est pas parti, et ne part pas : son âge est en doute
+                </span>
+              ) : (
+                <>
+                  <span className="nv-meta nv-meta--end">N’est pas parti : à envoyer dans Reveal</span>
+                  <CopyText bubbles={drafts.failed.finalBubbles ?? drafts.failed.bubbles} />
+                </>
+              )}
             </div>
           )}
           <div ref={endRef} />
@@ -568,9 +651,20 @@ function Loaded({
             draft={pending}
             creatorId={creatorId}
             conversationId={detail.id}
-            blocked={!canDecide ? 'reader' : isHuman ? 'human' : stopAhead ? 'stopped' : null}
+            blocked={
+              muted || detail.ageMuted
+                ? 'age'
+                : !canDecide
+                  ? 'reader'
+                  : isHuman
+                    ? 'human'
+                    : stopAhead
+                      ? 'stopped'
+                      : null
+            }
             stopped={stopped}
             decided={decided}
+            sendable={detail.sendable}
           />
         </div>
       )}
@@ -627,15 +721,16 @@ function DraftPanel({
   blocked,
   stopped,
   decided,
+  sendable,
 }: {
   draft: DraftView;
   creatorId: string;
   conversationId: string;
   /**
    * Why this person cannot decide now: a human has the hand, she only reads (a creator), or the stop already holds
-   * every message (recette CHAT-07); null when she can.
+   * every message (recette CHAT-07), or his age waits on a person (ADR 0178); null when she can.
    */
-  blocked: 'human' | 'reader' | 'stopped' | null;
+  blocked: 'human' | 'reader' | 'stopped' | 'age' | null;
   /**
    * The emergency stop refused the last decision (said at the top of the reader, CHAT-07): Valider stays, since only
    * the server knows when it is lifted; its own sentence is not said twice.
@@ -643,8 +738,14 @@ function DraftPanel({
   stopped: boolean;
   /** What follows a decision: the sentence to show here when it was refused, null when it went through or came late. */
   decided: (decision: Decision) => Promise<string | null>;
+  /**
+   * Impera may send through her account (L03-23): when it may not, « Valider » would only fail, so the draft is
+   * copied to be pasted in Reveal instead.
+   */
+  sendable: boolean;
 }): JSX.Element {
   const [step, setStep] = useState<Step>('idle');
+  const [placed, setPlaced] = useState(false);
   const [text, setText] = useState(() => draft.bubbles.join('\n'));
   const [reason, setReason] = useState('');
   const [pending, setPending] = useState(false);
@@ -653,6 +754,8 @@ function DraftPanel({
   const problem = step === 'editing' ? bubblesProblem(text) : null;
   // An invalid text is a retouch too: the button keeps its name while it is off.
   const isChanged = edited?.join('\n') !== draft.bubbles.join('\n');
+  const retried = retriedLine(draft.retried);
+  const stepLine = scriptStepLine(draft.scriptStep);
 
   const run = async (decide: () => Promise<Decision>): Promise<void> => {
     setPending(true);
@@ -662,9 +765,22 @@ function DraftPanel({
     setPending(false);
   };
 
+  // Sending is off for this account: copy what would leave, then say so to the server, which keeps it pending.
+  const copyForReveal = async (): Promise<void> => {
+    const bubbles = isChanged && edited !== null ? edited : draft.bubbles;
+    try {
+      await navigator.clipboard.writeText(bubbles.join('\n'));
+    } catch {
+      setError('Copie impossible : sélectionne le texte et copie-le à la main.');
+      return;
+    }
+    setPlaced(true);
+    await run(() => placeDraft(creatorId, conversationId, draft.id, isChanged));
+  };
+
   return (
     <section className="nv-draft-panel tr-draft" aria-label="Brouillon à valider">
-      <span className="nv-draft-label">Brouillon de l’agent</span>
+      <span className="nv-draft-label">Brouillon de Lyah</span>
       {step === 'editing' ? (
         <label className="nv-field">
           <span className="nv-field__label">Une bulle par ligne</span>
@@ -686,9 +802,11 @@ function DraftPanel({
           ))}
         </div>
       )}
+      {stepLine === null ? null : <p className="nv-draft-panel__brief tr-draft__step">{stepLine}</p>}
+      {retried === null ? null : <p className="nv-draft-panel__brief tr-draft__retried">{retried}</p>}
       {step === 'rejecting' ? (
         <label className="nv-field">
-          <span className="nv-field__label">Pourquoi ? (facultatif, ça sert à entraîner l’agent)</span>
+          <span className="nv-field__label">Pourquoi ? (facultatif, ça sert à entraîner Lyah)</span>
           <input
             className="nv-field__control"
             maxLength={500}
@@ -709,9 +827,14 @@ function DraftPanel({
           {error}
         </p>
       )}
-      {blocked === 'human' ? (
+      {blocked === 'age' ? (
+        // ADR 0178 § 2: no gesture on a draft for a fan whose age waits on a person, not even a copy for Reveal.
         <p className="nv-draft-panel__brief">
-          Un humain a la main : rends-la à l’agent pour décider de ce brouillon.
+          Son âge est en doute : ce brouillon ne part pas, ni ici ni dans Reveal.
+        </p>
+      ) : blocked === 'human' ? (
+        <p className="nv-draft-panel__brief">
+          Un humain a la main : rends-la à Lyah pour décider de ce brouillon.
         </p>
       ) : blocked === 'reader' ? (
         <p className="nv-draft-panel__brief">Tu lis seulement : l’équipe décide.</p>
@@ -751,65 +874,88 @@ function DraftPanel({
           </button>
         </div>
       ) : (
-        <div className={`nv-draft-panel__actions${step === 'editing' ? ' tr-draft__actions--editing' : ''}`}>
-          <button
-            type="button"
-            className="nv-btn nv-btn--neon"
-            disabled={pending || edited === null}
-            onClick={() =>
-              void run(() =>
-                approveDraft(
-                  creatorId,
-                  conversationId,
-                  draft.id,
-                  isChanged && edited !== null ? edited : undefined,
-                ),
-              )
-            }
+        <>
+          {sendable ? null : (
+            <p className="nv-draft-panel__brief tr-draft__copy-brief">
+              {placed
+                ? 'Copié : colle-le dans Reveal. Il se range ici dès qu’il est parti.'
+                : 'L’envoi depuis Impera est coupé pour ce compte : copie le brouillon et colle-le dans Reveal.'}
+            </p>
+          )}
+          <div
+            className={`nv-draft-panel__actions${step === 'editing' || !sendable ? ' tr-draft__actions--editing' : ''}`}
           >
-            {pending
-              ? 'Envoi au serveur…'
-              : stopped
-                ? 'Réessayer'
-                : isChanged
-                  ? 'Envoyer la retouche'
-                  : 'Valider'}
-          </button>
-          {step === 'editing' ? (
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain"
-              disabled={pending}
-              onClick={() => {
-                setText(draft.bubbles.join('\n'));
-                setStep('idle');
-              }}
-            >
-              Annuler la retouche
-            </button>
-          ) : (
+            {sendable ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                disabled={pending || edited === null}
+                onClick={() => void copyForReveal()}
+              >
+                {pending ? 'Copie…' : placed ? 'Copier à nouveau' : 'Copier pour Reveal'}
+              </button>
+            )}
+            {sendable ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                disabled={pending || edited === null}
+                onClick={() =>
+                  void run(() =>
+                    approveDraft(
+                      creatorId,
+                      conversationId,
+                      draft.id,
+                      isChanged && edited !== null ? edited : undefined,
+                    ),
+                  )
+                }
+              >
+                {pending
+                  ? 'Envoi au serveur…'
+                  : stopped
+                    ? 'Réessayer'
+                    : isChanged
+                      ? 'Envoyer la retouche'
+                      : 'Valider'}
+              </button>
+            ) : null}
+            {step === 'editing' ? (
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain"
+                disabled={pending}
+                onClick={() => {
+                  setText(draft.bubbles.join('\n'));
+                  setStep('idle');
+                }}
+              >
+                Annuler la retouche
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--soft"
+                disabled={pending}
+                onClick={() => {
+                  setStep('editing');
+                }}
+              >
+                Retoucher
+              </button>
+            )}
             <button
               type="button"
               className="nv-btn nv-btn--soft"
               disabled={pending}
               onClick={() => {
-                setStep('editing');
+                setStep('rejecting');
               }}
             >
-              Retoucher
+              Refuser
             </button>
-          )}
-          <button
-            type="button"
-            className="nv-btn nv-btn--soft"
-            disabled={pending}
-            onClick={() => {
-              setStep('rejecting');
-            }}
-          >
-            Refuser
-          </button>
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

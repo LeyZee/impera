@@ -12,11 +12,11 @@ import { z } from 'zod';
 import { modeOf } from '../../domain/dashboard';
 import type { CreatorSetupFacts, Invitation, MemberSetupFacts } from '../../domain/setup';
 
-/** Whether an urgent alert reaches a group for each creator (`telegram`'s coverage); `null` when Telegram is off. */
-export type TelegramReach = () => Promise<ReadonlyMap<CreatorId, boolean> | null>;
+/** Whether this server sends notifications (a push key is set): without it, nobody is woken at night. */
+export type PushOn = () => boolean;
 
 /**
- * What stops the first invoice of each member on `day` (invoicing's `invoiceReadiness`), `null` when it could go out.
+ * What stops the first invoice of each member on `day` (invoicing's `invoiceGaps`), every gap, none when it could go out.
  * A port: supervision reads no invoicing table itself.
  */
 export type BillingReadiness = (
@@ -85,13 +85,13 @@ const invitationOf = (
  */
 export function createSetupReader(
   adminDb: Database,
-  telegramReach: TelegramReach,
+  pushOn: PushOn,
   billing: BillingReadiness,
   agencyTimeZone: string,
 ): SetupReader {
   return {
     creators: async () => {
-      const reach = await telegramReach();
+      const push = pushOn();
       return withAdmin(adminDb, async (tx) => {
         const read = async <T extends z.ZodType>(
           schema: T,
@@ -152,6 +152,13 @@ export function createSetupReader(
               group by ps.creator_id`,
         );
         const grids = await read(IdRow, sql`select distinct creator_id from custom_price_grids`);
+        // An owner's device that accepted the notifications: her urgent alerts ring someone at night (27/11/2026).
+        const [device] = await read(
+          z.object({ reached: z.boolean() }),
+          sql`select exists (select 1 from push_subscriptions s join "user" u on u.id = s.user_id
+                where u.role = 'owner') as reached`,
+        );
+        const ownerDevice = device?.reached ?? false;
         const checks = await read(
           CheckRow,
           sql`select distinct on (platform) platform, clean, to_day from sales_feed_checks
@@ -180,7 +187,7 @@ export function createSetupReader(
             hasAgencyRate: withRate.has(id),
             hasLinkedReveal: hers.some((a) => a.platform === 'reveal' && a.linked),
             access: account?.invitation ?? 'none',
-            telegramReachable: reach === null ? null : (reach.get(id) ?? false),
+            nightAlertsReach: push ? ownerDevice : null,
             hasOwnHours: own_hours,
             hasShifts: withShifts.has(id),
             mode: modeOf({
@@ -211,7 +218,9 @@ export function createSetupReader(
           MemberRow,
           sql`select m.id, m.team_role, ${invitationOf('member_id', sql`m.id`)} as invitation,
                 (u.two_factor_enabled or exists (select 1 from passkey p where p.user_id = u.id)) as second_factor,
-                exists (select 1 from extension_links l where l.user_id = u.id and l.revoked_at is null) as extension,
+                -- Linked once the extension presented its code: a code made and never pasted is not (recette L08-D06).
+                exists (select 1 from extension_links l
+                        where l.user_id = u.id and l.revoked_at is null and l.last_used_at is not null) as extension,
                 exists (select 1 from sales_feed_chatters c where c.member_id = m.id) as linked,
                 (select count(*) from creators c where c.id = any(u.creator_ids) and c.archived_at is null)
                   as creators,
@@ -245,7 +254,7 @@ export function createSetupReader(
           creators: row.creators,
           hasShift: row.shift,
           paid: row.paid,
-          billing: blocked.get(row.id) ?? null,
+          billing: blocked.get(row.id) ?? [],
         },
       }));
     },

@@ -13,6 +13,7 @@ import { useState, type JSX } from 'react';
 
 import { Answers, MyLeaves, MySwaps, namesOf } from './Exchanges';
 import { LeavePanel } from './LeavePanel';
+import { AvailabilityPanel, MyAvailability } from './MyAvailability';
 import { SwapPanel } from './SwapPanel';
 
 import { ReportPanel } from '@/reports/ReportPanel';
@@ -34,7 +35,7 @@ import { CalendarLinkBody, SHIFT_LINK_WORDS } from '@/scheduling/CalendarLinkBod
 import { MyAwayCard } from '@/scheduling/MyAwayCard';
 import { MonthNav, TeamPanel } from '@/scheduling/TeamCalendar';
 import { WeekNav } from '@/scheduling/WeekNav';
-import { useCalendar, useLeaves, usePlanning, useSwaps } from '@/scheduling/api';
+import { useCalendar, useLeaves, useMyAvailability, usePlanning, useSwaps } from '@/scheduling/api';
 import { monthWindow, type CalendarSearch } from '@/scheduling/calendar';
 import '@/scheduling/exchanges.css';
 import { accountLine, leaveDaysLine, phaseOf, type MyAwayStatus, type Phase } from '@/scheduling/model';
@@ -64,6 +65,8 @@ export type MyPlanningSearch = CalendarSearch & { readonly semaine?: string | un
 
 type Open =
   | { readonly kind: 'leave' }
+  /** « Mes dispos »: the week he can work (ADR 0171, trou 16). */
+  | { readonly kind: 'dispos' }
   /** « Dans mon téléphone »: the link that puts his shifts in his phone's calendar (CR-12; Moi › Calendrier before). */
   | { readonly kind: 'phone' }
   | { readonly kind: 'swap'; readonly shift: Shift; readonly creatorName: string | undefined }
@@ -126,6 +129,7 @@ export function MyPlanningPage({
   };
   const team = shown.vue === 'equipe';
   const [open, setOpen] = useState<Open | null>(null);
+  const availability = useMyAvailability();
   const days = weekOf(monday);
   const planning = usePlanning({
     from: zonedInstant(monday, 0, zone).toISOString(),
@@ -374,6 +378,13 @@ export function MyPlanningPage({
               />
             )}
             {swaps.data === undefined ? null : <MySwaps list={swaps.data} memberId={me.id} zone={zone} />}
+            <MyAvailability
+              now={now}
+              color={me.color}
+              onEdit={() => {
+                setOpen({ kind: 'dispos' });
+              }}
+            />
           </div>
         )}
         {open?.kind === 'phone' ? (
@@ -386,6 +397,14 @@ export function MyPlanningPage({
           >
             <CalendarLinkBody words={SHIFT_LINK_WORDS} />
           </Dialog>
+        ) : null}
+        {open?.kind === 'dispos' && availability.data !== undefined ? (
+          <AvailabilityPanel
+            week={availability.data}
+            onClose={() => {
+              setOpen(null);
+            }}
+          />
         ) : null}
         {open?.kind === 'leave' && me !== null ? (
           <LeavePanel
@@ -458,6 +477,9 @@ function offersOf(list: ShiftSwapList | undefined, me: TeamMember | null): Reado
   }
   return offers;
 }
+
+/** A shift ahead of a member away from the team: he does not hold it, the agency places it (L08-A06). */
+const UNHELD_LINE = 'Tu ne le tiens pas : l’agence le confie à quelqu’un d’autre.';
 
 function Week({
   planning,
@@ -632,10 +654,15 @@ function Week({
       </p>
       {leaves}
       {earlier.length === 0 ? null : (
-        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier">
+        // A report due is the page's one action: the fold opens on it, said in the amber of « À faire » (L03-06).
+        <details className="nv-disclosure nv-plate sc-fold sc-mine__earlier" open={foldSum !== ''}>
           <summary>
             <span className="nv-disclosure__title">Plus tôt cette semaine ({earlierCount})</span>
-            {foldSum === '' ? null : <span className="nv-disclosure__sum">{foldSum}</span>}
+            {foldSum === '' ? null : (
+              <span className="nv-disclosure__sum" data-tone="due">
+                {foldSum}
+              </span>
+            )}
           </summary>
           <div className="nv-disclosure__body sc-mine">
             {earlier.map((one, index) => daySection(one, index))}
@@ -689,6 +716,7 @@ function MyShiftRow({
       className="nv-plate sc-mine__shift"
       data-phase={phase}
       data-actions={phase === 'later' && held ? 'true' : undefined}
+      data-unheld={held || phase === 'past' ? undefined : 'true'}
     >
       <div className="sc-mine__hours">
         <p className="sc-mine__range nv-num">{rangeAt(shift.startsAt, shift.endsAt, zone)}</p>
@@ -708,6 +736,8 @@ function MyShiftRow({
         {offeredTo.length === 0 ? null : (
           <p className="sc-mine__offer">Proposé à {offeredTo.join(', ')} · en attente de réponse</p>
         )}
+        {/* Away from the team, a shift still ahead is not his: said as the agency reads it (recette L08-A06). */}
+        {held || phase === 'past' ? null : <p className="sc-mine__unheld">{UNHELD_LINE}</p>}
       </div>
       {/* Only « En poste » says something the day and the row's place do not (EQ-18). */}
       {phase === 'live' && held ? (
@@ -742,7 +772,10 @@ function MyShiftRow({
               ? 'Renvoyé · Reprendre'
               : explain
                 ? GAP_TO_EXPLAIN
-                : `Rapport ${MEMBER_STATUS[report.report.status].toLowerCase()}`}
+                : report.report.status === 'submitted'
+                  ? // Sent, waiting for the agency: never read as one still to make (recette CHAT-09).
+                    `Rapport envoyé · ${MEMBER_STATUS.submitted.toLowerCase()}`
+                  : `Rapport ${MEMBER_STATUS[report.report.status].toLowerCase()}`}
         </button>
       )}
       {/* Away from the team, he holds no shift: none to offer, the agency places them (recette 16/11, CHT-31). */}

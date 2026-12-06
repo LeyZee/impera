@@ -10,6 +10,8 @@ import {
   type CopilotNextMoveKind,
   type CopilotSaleBlock,
 } from './copilot';
+import { LanguageSchema } from './fan-language';
+import { StepPriceTraceSchema } from './step-price';
 
 /**
  * ADR 0141 lot a: what the agent decided with a draft, kept beside it in `drafts.policy_trace` (codes and numbers only,
@@ -44,6 +46,19 @@ export const CopilotTraceSchema = z.strictObject({
     .nullable(),
   saleMoment: SaleMomentSchema.nullable(),
   desireTrend: z.enum(['up', 'down', 'flat']).nullable(),
+  /**
+   * The language code decided for the draft (ADR 0168): hers, his as code read it (`unknown` when it cannot name it),
+   * and whether it may only leave by a human (his or hers outside the guards' coverage). Absent on older drafts.
+   */
+  language: z
+    .strictObject({
+      reply: LanguageSchema,
+      fan: z.union([LanguageSchema, z.literal('unknown')]).nullable(),
+      humanOnly: z.boolean(),
+    })
+    .optional(),
+  /** The staircase's decision on the paid step at this draft (ADR 0098, avenant du 27/11/2026). Absent on older drafts. */
+  stepPrice: StepPriceTraceSchema.optional(),
 });
 export type CopilotTrace = z.infer<typeof CopilotTraceSchema>;
 
@@ -55,7 +70,9 @@ export const COPILOT_SALE_BLOCK_LABELS: Readonly<Record<CopilotSaleBlock, string
   age_unconfirmed: 'Âge pas encore confirmé',
   no_budget: 'Il a dit ne pas avoir d’argent',
   cooldown: 'Offre trop récente',
+  after_purchase: 'Pause après achat',
   low_desire: 'Désir encore trop bas',
+  he_came: 'Il vient de jouir',
 };
 
 /** § 2: why the draft is as it is, one label each. */

@@ -337,7 +337,7 @@ describe('/v1/conversations', () => {
     expect(audit.map((entry) => entry.action)).toEqual(['conversation.takeover', 'conversation.release']);
   });
 
-  it('keeps the hand with the team while the fan’s age is in doubt (Charles, 16/11)', async () => {
+  it('keeps the hand where it is while the fan’s age is in doubt: no takeover, no release (Charles, 16/11; ADR 0178 § 2)', async () => {
     const id = conversationIds[1]!;
     const [conversation] = await test.admin.db
       .select({ fanId: schema.conversations.fanId })
@@ -347,10 +347,37 @@ describe('/v1/conversations', () => {
     const flagsOf = (flags: object) =>
       test.admin.db.update(schema.fans).set({ flags }).where(eq(schema.fans.id, fanId));
     await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
+    // His line says it, never « Tu as la main » (Design, recette 04/12).
+    const listed = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((one) => one.id === id)?.ageMuted;
+    expect(await listed()).toBe(true);
+    // And in the reader's word: a doubt, then a strong suspicion read as disputed (Design, 04/12).
+    const stateListed = async () =>
+      pageOf(ConversationSummarySchema)
+        .parse((await call('GET', `/v1/conversations?creatorId=${creatorId}`, ownerCookie)).json())
+        .items.find((one) => one.id === id)?.ageState;
+    expect(await stateListed()).toBe('doubt');
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy', strong: true } });
+    expect(await stateListed()).toBe('disputed');
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
+    // Nobody takes the hand to write to him, the owner no more than a chatter.
+    const taken = await call(
+      'POST',
+      `/v1/conversations/${id}/takeover?creatorId=${creatorId}`,
+      ownerCookie,
+      {},
+    );
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json()).toMatchObject({ error: { code: 'age_in_doubt_conflict' } });
+    // Held before the doubt: the hand stays with the team, never given back to the agent.
+    await flagsOf({});
     expect(
       (await call('POST', `/v1/conversations/${id}/takeover?creatorId=${creatorId}`, ownerCookie, {}))
         .statusCode,
     ).toBe(204);
+    await flagsOf({ ageDisputed: { since: '2026-11-16T10:00:00.000Z', by: 'policy' } });
     const refused = await call(
       'POST',
       `/v1/conversations/${id}/release?creatorId=${creatorId}`,
@@ -360,6 +387,7 @@ describe('/v1/conversations', () => {
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toMatchObject({ error: { code: 'age_in_doubt_conflict' } });
     await flagsOf({});
+    expect(await listed()).toBe(false);
     expect(
       (await call('POST', `/v1/conversations/${id}/release?creatorId=${creatorId}`, ownerCookie, {}))
         .statusCode,
@@ -619,14 +647,16 @@ describe('/v1/conversations', () => {
     expect(
       (await call('GET', `/v1/conversations/${routed}?creatorId=${creatorId}`, chatter.cookie)).statusCode,
     ).toBe(403);
+    // His fan still waits for an answer: Lyah answers him at once (recette L02-15).
     await run();
-    expect(await row(routed)).toEqual({ state: 'idle', routedTo: null });
+    expect(await row(routed)).toEqual({ state: 'pending', routedTo: null });
     expect((await releases(routed)).at(-1)).toEqual({
       actor: 'system',
       payload: {
         conversationId: routed,
         userId: chatter.userId,
         reason: 'Rendue automatiquement : le membre qui la tenait est en congé.',
+        leavesFanWaiting: true,
       },
     });
     // The manager, still active, keeps his.
@@ -635,7 +665,7 @@ describe('/v1/conversations', () => {
     // Sick, the manager's takeover is handed back too, though nothing was routed to him.
     await setStatus(manager.userId, 'sick');
     await run();
-    expect(await row(held)).toEqual({ state: 'idle', routedTo: null });
+    expect(await row(held)).toEqual({ state: 'pending', routedTo: null });
     expect((await releases(held)).at(-1)?.payload).toMatchObject({
       reason: 'Rendue automatiquement : le membre qui la tenait est malade.',
     });
@@ -656,7 +686,7 @@ describe('/v1/conversations', () => {
     expect((await releases(held)).length).toBe(after[1]);
     await call('POST', `/v1/conversations/${held}/release?creatorId=${creatorId}`, ownerCookie, {});
 
-    // Routed to him while away but in a state no release leaves (`idle`): never read, so neither written nor warned
+    // Routed to him while away but in a state no release leaves (`pending`, Lyah answers): never read, so neither written nor warned
     // about each minute; he reads it no more anyway.
     await test.admin.db
       .update(schema.conversations)
@@ -671,7 +701,7 @@ describe('/v1/conversations', () => {
     expect([warned, (await releases(routed)).length, await row(routed)]).toEqual([
       [],
       counted.length,
-      { state: 'idle', routedTo: chatter.userId },
+      { state: 'pending', routedTo: chatter.userId },
     ]);
     await test.admin.db
       .update(schema.conversations)

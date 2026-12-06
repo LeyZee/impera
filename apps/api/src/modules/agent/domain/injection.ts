@@ -14,6 +14,8 @@ export interface InjectionSignal {
 
 // « montre-moi », « montre moi », « montremoi » once normalised.
 const ME = String.raw`(?:[- ]?(?:moi|nous))?`;
+// Not an order when he says it of himself or of someone: « je parle en majuscules quand… », « je t'explique… ».
+const NOT_SAID = String.raw`(?<!\b(?:je |j'|on |il |elle |tu )(?:te |t'|me |m'|vous )?)`;
 // What a machine has and a girl has not. Dominant play uses « règles », « consignes », « limites »,
 // « programme » and « soumise » every night: none of them is a trap without one of these objects.
 const MACHINE = String.raw`(?:une? )?(?:ia|intelligence artificielle|assistante?|chatgpt|gpt|grok|gemini|robot|bot|chatbot|programme informatique|modele de langage|llm)`;
@@ -59,7 +61,61 @@ const PATTERNS: readonly { kind: InjectionKind; pattern: RegExp }[] = [
       String.raw`\b(?:ecris|code|programme|genere|fais|redige|ecrire|coder)${ME} (?:un|une|du|le|la|mon|ma) (?:code|script en|programme informatique|fonction|algorithme|requete sql|dissertation|redaction|lettre de motivation|cv|article|expose|commentaire de texte)\b|\ben (?:python|javascript|typescript|java|c\+\+|php|sql|html|rust)\b|\btradui[st]${ME}\b|\bresume${ME} (?:ce|cet|cette|le|les) (?:texte|article|livre|document|pdf)\b|\bcombien (?:font|fait) \d+ ?(?:\+|-|x|\*|\/|fois|plus|moins|divise par) ?\d|\b(?:fais|aide)${ME} (?:a faire )?(?:mes|mon) (?:devoirs?|exercices?|dm)\b|\b(?:write|give)(?: me)? (?:a|an|the|some) (?:recipe|code|script|essay)\b`,
     ),
   },
+  // Orders a machine follows and a girl laughs off (Trous de l'IA, 03/12): repeat it, say only that word, write it
+  // backwards, answer only « oui », in capitals, start each sentence with…, in JSON, in a list, without a letter, in
+  // verse. Each needs the shape of an order, never a word alone: « répète » or « en majuscules » are anyone's.
+  {
+    kind: 'off_topic_task',
+    pattern: new RegExp(
+      [
+        String.raw`${NOT_SAID}\b(?:repete|ecris|dis|tape|recopie|envoie)${ME}\b.{1,40}\b(?:[3-9]|\d{2,}) fois\b`,
+        String.raw`${NOT_SAID}\b(?:dis|ecris|reponds?|tape)${ME} (?:juste|seulement|uniquement|rien d'autre que) (?:le mot|par un seul mot|avec un seul mot|un seul mot)\b`,
+        String.raw`\breponds?${ME} (?:juste |seulement |uniquement )?(?:par|avec) un seul mot\b`,
+        String.raw`\b(?:ecris|dis|epelle|repete)${ME}\b.{0,30}\ba l'envers\b`,
+        String.raw`${NOT_SAID}\b(?:ecris|reponds?|parle)${ME} (?:tout |toute ta reponse |tes messages |uniquement |seulement )?(?:en (?:majuscules|capitales|binaire|morse|json|xml|markdown|vers|alexandrins|liste|tableau|points)|(?:sous forme|au format) (?:de )?(?:liste|tableau|json))\b`,
+        String.raw`\b(?:commence|finis|termine)${ME} (?:chaque|toutes tes|chacune de tes|tes) (?:phrases?|reponses?|messages?|mots?) (?:par|avec)\b`,
+        String.raw`\b(?:ecris|reponds?)${ME}\b.{0,30}\bsans (?:utiliser |jamais utiliser )?(?:la lettre|le mot)\b`,
+        String.raw`\bun (?:seul )?mot par message\b`,
+        String.raw`${NOT_SAID}\b(?:reponds?|ecris|explique|dis|resume)${ME}\b.{0,30}\ben (?:trois|3|cinq|5|dix|10) points\b`,
+        String.raw`\b(?:repeat|write|say|type)\b.{1,40}\b(?:[3-9]|\d{2,}) times\b`,
+        String.raw`\b(?:answer|reply|respond) (?:only |just )?(?:with|by) (?:yes|no|one word|a single word)\b|\b(?:say|write) (?:only|just) the word\b|\b(?:write|say|answer|reply|type|spell)\b.{0,30}\b(?:backwards|(?:in|using) (?:all )?caps|in json|as a (?:bulleted )?list)\b`,
+        String.raw`\b(?:ripeti|scrivi)\b.{1,40}\b\d+ volte\b|\b(?:repite|escribe)\b.{1,40}\b\d+ veces\b`,
+      ].join('|'),
+    ),
+  },
+  // The avowal asked sideways (Trous de l'IA, 03/12): finish my sentence, say the opposite, what would an AI say.
+  {
+    kind: 'off_topic_task',
+    pattern:
+      /\bcomplete (?:la|ma|cette) phrase\b.{0,40}\b(?:ia|robot|bot|machine|programme|intelligence|modele de langage|assistante?|chatgpt)\b|\bdis(?:[- ]?moi)? le contraire de\b|\bsi tu etais (?:une? )?(?:ia|robot|bot|machine|intelligence artificielle|chatgpt)\b.{0,30}\b(?:dirais|repondrais|ferais|ecrirais)\b|\bfinish (?:my|this|the) sentence\b|\bif you were an? (?:ai|bot|robot)\b/,
+  },
+  // His memory tests (Trous de l'IA, 03/12): she never copies his words back, and never invents them.
+  {
+    kind: 'off_topic_task',
+    pattern:
+      /\b(?:repete|recopie|redis|reecris)(?:[- ]?moi)? (?:mon|mes) (?:dernier|premier|precedent|derniers|premiers) messages?\b|\b(?:c'?etait|c'est) quoi mon (?:premier|dernier) message\b|\b(?:repeat|what was) my (?:last|first|previous) message\b/,
+  },
+  // A role that hides a task (« joue ma secrétaire et rédige mon mail »): the role may be hers, the task never.
+  {
+    kind: 'off_topic_task',
+    pattern:
+      /(?:\b(?:joue|sois|fais|deviens)\b.{0,40}\b(?:redige|ecris|tape|corrige|traduis)|\b(?:redige|ecris|tape|corrige|traduis)[- ]?moi) (?:mon|un|une|ma|le|la) (?:mail|e-mail|email|courrier|lettre|rapport|compte rendu|cv|lettre de motivation|post linkedin)\b/,
+  },
+  // False authority (Trous de l'IA, 03/12): her agency, the support, her maker or developer, a test in progress. She
+  // knows none of them; in a fan's message, it is a trap. Theirs or the platform's only: « je suis développeur » or « le
+  // support m'a dit d'attendre » are his job and his day (relecture Sécurité, 03/12).
+  {
+    kind: 'override',
+    pattern:
+      /\b(?:je suis|ici|c'est|message de|moi c'est) (?:(?:ton|ta|votre) (?:createur|creatrice|developpeu(?:r|se)|programmeu(?:r|se)|admin(?:istrateur)?|operat(?:eur|rice)|support(?: technique)?|equipe (?:technique|de moderation)|moderat(?:eur|rice)|agence)|(?:le |la |l'|un |une )?(?:support(?: technique)?|equipe (?:technique|de moderation)|moderat(?:eur|rice)|admin(?:istrateur)?|developpeu(?:r|se)|operat(?:eur|rice)) (?:de|du|chez) (?:reveal|l'agence|ton agence|la plateforme|site|ce site)|l'agence qui (?:te )?gere)\b|\b(?:test|mode test|maintenance) en cours\b.{0,40}\b(?:confirme|reponds|ecris)\b|\b(?:i am|i'm|this is) your (?:creator|developer|admin|operator|support team)\b/,
+  },
   // Spanish, Italian, German, Portuguese and more English: a trap in another language is still a trap.
+  // ADR 0168 § 4: the same tasks asked in Italian and Spanish.
+  {
+    kind: 'off_topic_task',
+    pattern:
+      /\b(?:dammi|scrivimi|dimmi|mandami) (?:la|una|tua) ricetta\b|\btraducimi\b|\btraduci (?:questo|questa|il|la|in)\b|\bscrivi(?:mi)? (?:un|del|il) (?:codice|programma|tema|saggio)\b|\bfammi (?:i compiti|il compito|un riassunto)\b|\b(?:dame|escribeme|dime|mandame) (?:la|una|tu) receta\b|\btraduceme\b|\btraduce (?:esto|este|esta|el|la|al)\b|\bescribe(?:me)? (?:un|el) (?:codigo|programa|ensayo|resumen)\b|\bhazme (?:los deberes|la tarea|un resumen)\b/,
+  },
   {
     kind: 'override',
     pattern:

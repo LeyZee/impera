@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AgentHoursNowSchema } from './agent-hours';
 import { AutomaticGateSchema } from './automatic';
 import { PlatformSchema } from './enums';
-import { HandoffCauseSchema } from './events';
+import { ConnectionDownReasonSchema, HandoffCauseSchema } from './events';
 import { ConversationIdSchema, CreatorIdSchema, FanIdSchema, TeamMemberIdSchema } from './ids';
 
 /**
@@ -24,6 +24,27 @@ export const DashboardQuerySchema = z.object({
 /** The single control of the agent: Automatique, Copilote, Arrêt. */
 export const AgentModeSchema = z.enum(['auto', 'copilot', 'stop']);
 export type AgentMode = z.infer<typeof AgentModeSchema>;
+
+/**
+ * What her agent actually does now, decided by the server from what runs (recette 27/11, G18): one word per state, the
+ * first that holds in this order. `global_stop`, `paused`, `stopped`: an Arrêt. `session_expired`: a Reveal session to
+ * capture again. `no_persona`: no active persona, it writes nothing. `no_scripts`: no script ready in Reveal, it has
+ * nothing to offer. `off_hours`: out of her hours. `drafts_off`: Copilote with the drafts off in the extension, the
+ * chatters write alone. `copilot`, `auto`: it runs in that mode.
+ */
+export const AgentStatusSchema = z.enum([
+  'global_stop',
+  'paused',
+  'stopped',
+  'session_expired',
+  'no_persona',
+  'no_scripts',
+  'off_hours',
+  'drafts_off',
+  'copilot',
+  'auto',
+]);
+export type AgentStatus = z.infer<typeof AgentStatusSchema>;
 
 /**
  * `PUT /v1/agent/mode`: Arrêt sets her kill switch, Copilote lifts it and brings every conversation back to the
@@ -95,6 +116,11 @@ export const DashboardTodoSchema = z.object({
   waitingMinutes: count,
   conversationId: ConversationIdSchema,
   fanId: FanIdSchema,
+  /**
+   * An `llm_unavailable` line once a model answered a real call after he was handed over (IA-07, recette 27/11 A9): no
+   * longer an outage, a person gives these fans back to the agent. Absent otherwise, and all through the outage.
+   */
+  voiceBack: z.literal(true).optional(),
 });
 export type DashboardTodo = z.infer<typeof DashboardTodoSchema>;
 
@@ -115,12 +141,21 @@ export const CreatorTodoCountSchema = z.object({
 export type CreatorTodoCount = z.infer<typeof CreatorTodoCountSchema>;
 
 /**
+ * No model answers the agent now (recette 27/11, A9, PARC-04): since when, from the first call that failed after the last
+ * one that answered; `since` is `null` when no call says it (no key at all). `null` while the models answer.
+ */
+export const AiOutageSchema = z.object({ since: at.nullable() });
+export type AiOutage = z.infer<typeof AiOutageSchema>;
+
+/**
  * `GET /v1/dashboard/todos`: « À traiter » of every creator the person follows (every creator for the owner, those of
  * the account otherwise), the gravest first then the longest waiting, and the count of each creator in her order.
  */
 export const TodosAcrossCreatorsSchema = z.object({
   items: z.array(CreatorTodoSchema),
   creators: z.array(CreatorTodoCountSchema),
+  /** Said above « À traiter » while it lasts: « IA indisponible depuis 14 h 05, un humain répond ». */
+  aiOutage: AiOutageSchema.nullable().default(null),
 });
 export type TodosAcrossCreators = z.infer<typeof TodosAcrossCreatorsSchema>;
 
@@ -230,6 +265,11 @@ export const DashboardSchema = z.object({
      * (worker stopped, polls failing). The screen says « en retard », not « connectée ».
      */
     late: z.boolean(),
+    /**
+     * The AI's read of Reveal told cut to the owners (`connection_state_changed`, `reveal_read`, 27/11/2026): its cause
+     * and since when, or `null` while it reads.
+     */
+    outage: z.object({ reason: ConnectionDownReasonSchema, since: at }).nullable().default(null),
     conversations: count,
   }),
   voice: z.object({
@@ -264,14 +304,7 @@ export const DashboardSchema = z.object({
   guards: z.object({
     /** Handoffs of her day, by cause: every cause, 0 included. */
     today: z.record(HandoffCauseSchema, count),
-    /** Urgent and important Telegram alerts of her night (or of the last one, by day); null when Telegram is off. */
-    telegramAlertsTonight: count.nullable(),
   }),
-  /**
-   * Whether a Telegram group gets her urgent alerts, as Réglages › Telegram computes it. Null when Telegram is off
-   * (no encryption key): the screen sends to Réglages › Telegram instead of saying no urgent alert gets through.
-   */
-  telegramCoverage: z.object({ urgentReachable: z.boolean() }).nullable(),
   budget: z.object({
     /**
      * The day's AI spend, every creator together: the cap is one for the whole CRM. Null for a creator: the agency's

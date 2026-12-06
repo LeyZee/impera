@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { forgetDevice } from './device';
+import { claimDevice, endSessionOnDevice, forgetDevice } from './device';
 
 function fakeCaches(keys: string[]): { deleted: string[] } {
   const deleted: string[] = [];
@@ -66,5 +66,85 @@ describe('forgetDevice', () => {
       value: { getRegistration: () => Promise.reject(new Error('blocked')) },
     });
     await expect(forgetDevice()).resolves.toBeUndefined();
+  });
+});
+
+describe('a session that ended without being asked to (grande recette 04/12)', () => {
+  const draft = 'impera.report-draft.0190a0b0-0000-7000-8000-000000000001.report';
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('keeps the report being typed and the ticks not sent, and forgets the rest', async () => {
+    claimDevice('member-a');
+    localStorage.setItem('impera.agenda.pending', '[1]');
+    localStorage.setItem('impera.agenda.snapshots', '[]');
+    localStorage.setItem(draft, '{"typed":true}');
+    localStorage.setItem('impera.session.me', '{}');
+    await endSessionOnDevice();
+    expect(localStorage.getItem('impera.agenda.pending')).toBe('[1]');
+    expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+    expect(localStorage.getItem('impera.agenda.snapshots')).toBeNull();
+    expect(localStorage.getItem('impera.session.me')).toBeNull();
+  });
+
+  it('hands the work back to the same account, never to another one', async () => {
+    claimDevice('member-a');
+    localStorage.setItem(draft, '{"typed":true}');
+    await endSessionOnDevice();
+    claimDevice('member-a');
+    expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+    await endSessionOnDevice();
+    claimDevice('member-b');
+    expect(localStorage.getItem(draft)).toBeNull();
+  });
+
+  it('forgets the work too at a sign-out asked for', async () => {
+    claimDevice('member-a');
+    localStorage.setItem(draft, '{"typed":true}');
+    await forgetDevice();
+    expect(localStorage.getItem(draft)).toBeNull();
+    claimDevice('member-b');
+    localStorage.setItem(draft, '{"typed":true}');
+    claimDevice('member-b');
+    expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+  });
+
+  it('forgets the kept work after three days without the same account (relecture Sécurité)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00Z'));
+      claimDevice('member-a');
+      localStorage.setItem(draft, '{"typed":true}');
+      await endSessionOnDevice();
+      vi.setSystemTime(new Date('2026-12-07T09:00:00Z'));
+      await endSessionOnDevice();
+      expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+      vi.setSystemTime(new Date('2026-12-07T10:00:01Z'));
+      claimDevice('member-a');
+      expect(localStorage.getItem(draft)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('gives the same account its work back within three days, and starts the wait again at the next end', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-04T10:00:00Z'));
+      claimDevice('member-a');
+      localStorage.setItem(draft, '{"typed":true}');
+      await endSessionOnDevice();
+      vi.setSystemTime(new Date('2026-12-06T10:00:00Z'));
+      claimDevice('member-a');
+      expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+      await endSessionOnDevice();
+      vi.setSystemTime(new Date('2026-12-08T10:00:00Z'));
+      claimDevice('member-a');
+      expect(localStorage.getItem(draft)).toBe('{"typed":true}');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,6 +1,6 @@
 import type { ConversationSummary, CreatorTodo } from '@impera/contracts';
 import { placeSegmentThumb } from '@impera/design-system';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
   useEffect,
@@ -14,7 +14,7 @@ import {
 
 import { Reader } from './Reader';
 import { suiviEyebrow } from './SuiviNav';
-import { fetchConversations, fetchSendingStop, todosAcrossQuery } from './api';
+import { fetchConversations, fetchSendingStop, giveBack, todosAcrossQuery } from './api';
 import { todoLabel } from './reader-model';
 import {
   duration,
@@ -24,7 +24,10 @@ import {
   LIST_ORDERS,
   MODE_MEANINGS,
   mergeConversations,
+  onlyConversations,
   orderLines,
+  outageWords,
+  outageZone,
   readListOrder,
   searchLines,
   sharedMode,
@@ -41,8 +44,10 @@ import './tracking.css';
 
 import { fansWaiting, queueEntries, toneOf, type QueueEntry } from '@/agent/queue';
 import { useCreators } from '@/creators/api';
+import { creatorsOverviewQuery } from '@/creators/overview/api';
 import { frenchSpaces, initialOf } from '@/lib/utils';
 import { dashboardSearch } from '@/screens/dashboard/logic';
+import { useToTalk } from '@/screens/today/to-talk/api';
 import { ChatArt, CrownArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, Panel } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -64,6 +69,7 @@ const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, A
 export function TrackingPage({
   selected,
   selectedCreator = null,
+  alertAt = null,
   onSelect,
   canDecide,
   canAddCreator,
@@ -72,6 +78,7 @@ export function TrackingPage({
   selfScope = false,
   nothingListed,
   nav,
+  section = 'Suivi',
   only = null,
 }: {
   /** The creator the menu's selector is set on, or null for all of them (« Toutes », and every account without it). */
@@ -80,6 +87,8 @@ export function TrackingPage({
   selected: string | null;
   /** The creator the link names for it (`&creatrice=<id>`), read first when she is one of this account's. */
   selectedCreator?: string | null;
+  /** The instant of the message that alerted on his age (`&alerte=`): the reader opens on it (ADR 0178). */
+  alertAt?: string | null;
   onSelect: (conversationId: string | null) => void;
   /** Owners and chatters decide on drafts and take over; a creator reads. */
   canDecide: boolean;
@@ -102,6 +111,8 @@ export function TrackingPage({
   nothingListed?: ReactNode;
   /** Suivi's sub-views, for whoever reads the history of the alerts too (P4-01); a chatter has none. */
   nav?: ReactNode;
+  /** The section's name above the title: « À répondre » for the agency (écran des fans). */
+  section?: string;
 }): JSX.Element {
   const creatorsQuery = useCreators();
   const listed = creatorsQuery.data ?? [];
@@ -127,6 +138,9 @@ export function TrackingPage({
   const isStopped = (creatorId: string): boolean =>
     stoppedCreators.some((creator) => creator.id === creatorId);
   const stoppedNames = stoppedCreators.map((creator) => creator.displayName);
+  // The general stop, or only her AI cut (PRO1-12): unread, the stop is said as the general one, as before.
+  const overview = useQuery({ ...creatorsOverviewQuery, enabled: stoppedCreators.length > 0 });
+  const generalStop = overview.data === undefined || overview.data.some((card) => card.globalStop);
   // An unread stop is never silent: « Valider » may be refused without the screen having said why (relecture #597).
   const stopUnread = stops.some((stop) => stop.isError);
   // « À traiter » of every creator followed, not only the one the Dashboard shows (SUIVI-09).
@@ -135,6 +149,8 @@ export function TrackingPage({
   const [order, setOrder] = useState<ListOrder>(readListOrder);
   const [search, setSearch] = useState('');
   const [allTodos, setAllTodos] = useState(false);
+  /** The group of « À traiter » the list is narrowed to (recette 27/11, G14, PRO-10), by its key. */
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
   /**
    * Said once above the list, for a member whose scope is `self`: a hand he just gave back, the conversation gone from
    * his list, or a conversation that closed to him while he read it, his shift over (EQ-13).
@@ -155,7 +171,16 @@ export function TrackingPage({
   const canOrder = lines.some((l) => l.conversation.desire !== null);
   const shown = searchLines(orderLines(lines, canOrder ? order : 'recent'), search);
   const isSearching = search.trim() !== '';
-  const showsCreator = creators.length > 1;
+  // The creator's tag only when the list mixes several: on one creator it says nothing (recette 04/12, L03-12).
+  const listedCreators = [...new Set(lines.map((line) => line.creatorId))];
+  const showsCreator = listedCreators.length > 1;
+  // On his shift, the fan Aujourd'hui says to write to « Maintenant » leads « À toi » here too (L03-11).
+  const shiftCreator = selfScope && listedCreators.length === 1 ? (listedCreators[0] ?? null) : null;
+  const toTalk = useToTalk(shiftCreator ?? '', shiftCreator !== null).data;
+  const nowConversation =
+    toTalk === undefined
+      ? null
+      : ((toTalk.waiting[0] ?? toTalk.newcomers[0] ?? toTalk.silent[0])?.conversationId ?? null);
   const mode = sharedMode(lines);
   const retry = (): void => {
     if (creatorsQuery.isError) void creatorsQuery.refetch();
@@ -180,6 +205,20 @@ export function TrackingPage({
       ? entries
       : entries.slice(0, QUEUE_SHOWN);
   const hiddenTodos = entries.length - shownTodos.length;
+  // The list narrowed to a group's fans while that group is still there: given back, the list is whole again.
+  const filterGroup = entries.find(
+    (entry): entry is Extract<QueueEntry<CreatorTodo>, { kind: 'group' }> =>
+      entry.kind === 'group' && entry.key === groupFilter,
+  );
+  const narrowedLines =
+    filterGroup === undefined
+      ? shown
+      : onlyConversations(
+          shown,
+          filterGroup.todos.map((todo) => todo.conversationId),
+        );
+  // No model answers (recette 27/11, A9): said once above everything, at her clock when her creators share one.
+  const aiOutage = queue.data?.aiOutage ?? null;
   const open =
     selected === null
       ? null
@@ -194,20 +233,31 @@ export function TrackingPage({
       <PageHeader
         // With its tabs, the section above and the open tab as the title (recette visuelle 16/11, T2); a chatter's Suivi
         // is one screen, named by the section itself.
-        eyebrow={nav === undefined ? oneName : suiviEyebrow(oneName)}
+        eyebrow={nav === undefined ? oneName : suiviEyebrow(oneName, section)}
         title={nav === undefined ? 'Suivi' : screenLabel('/suivi')}
         // Only what the mode means: the panels say the rest themselves (D-03).
         // Off shift or away, he decides nothing: what the mode asks of him is not his to read (EQ-13).
-        lead={mode === null || offShift !== undefined ? undefined : MODE_MEANINGS[mode]}
+        // During an outage no draft comes: the mode's promise would be false, and the banner below says it (A9).
+        lead={offShift !== undefined || aiOutage !== null || mode === null ? undefined : MODE_MEANINGS[mode]}
         tabs={nav}
       />
       {offShift?.(lines.length > 0)}
       {stoppedNames.length === 0 ? null : (
         <StopBanner
+          general={generalStop}
+          stoppedNames={stoppedNames}
           names={creators.length > 1 ? stoppedNames : []}
           liftsStop={liftsStop}
           creatorId={stoppedCreators.length === 1 ? stoppedCreators[0]?.id : undefined}
         />
+      )}
+      {aiOutage === null ? null : (
+        <Panel className="tr-stop">
+          <p className="tr-stop__in" role="status">
+            <span className="nv-orb nv-tone--bad" aria-hidden="true" />
+            <strong>{outageWords(aiOutage, outageZone(creators.map((creator) => creator.timezone)))}</strong>
+          </p>
+        </Panel>
       )}
       {stopUnread && stoppedNames.length === 0 ? (
         <Panel className="tr-stop">
@@ -275,7 +325,7 @@ export function TrackingPage({
                       <QueueRow
                         key={`${entry.todo.creatorId}-${entry.todo.id}`}
                         todo={entry.todo}
-                        withCreator={showsCreator}
+                        withCreator={creators.length > 1}
                         isOpen={isOpenEntry(entry)}
                         onOpen={() => {
                           onSelect(entry.todo.conversationId);
@@ -285,10 +335,14 @@ export function TrackingPage({
                       <QueueGroupRow
                         key={`group-${entry.oldest.creatorId}-${entry.cause}`}
                         group={entry}
-                        withCreator={showsCreator}
-                        isOpen={isOpenEntry(entry)}
-                        onOpen={() => {
-                          onSelect(entry.latest.conversationId);
+                        canGiveBack={canDecide && !selfScope}
+                        withCreator={creators.length > 1}
+                        isFiltering={filterGroup?.key === entry.key}
+                        onFilter={() => {
+                          setGroupFilter((current) => (current === entry.key ? null : entry.key));
+                        }}
+                        onShowAll={() => {
+                          setGroupFilter(null);
                         }}
                       />
                     ),
@@ -341,12 +395,12 @@ export function TrackingPage({
                   />
                 </label>
                 <div className="nv-scroll">
-                  {isSearching && shown.length === 0 ? (
+                  {isSearching && narrowedLines.length === 0 ? (
                     <p className="tr-more">Aucun fan ne porte ce pseudo dans la liste.</p>
                   ) : null}
                   {/* Grouped by who acts (CHAT-22): the state is said by the group, not on every line. */}
                   <div role="group" aria-label="Conversations" className="tr-groups">
-                    {groupByHand(shown, selfScope, canDecide).map((group) => {
+                    {groupByHand(narrowedLines, selfScope, canDecide).map((group) => {
                       // In « À toi », a state all its lines share is said once, by the title (PIL-10).
                       const shared =
                         group.hand === 'yours'
@@ -367,23 +421,26 @@ export function TrackingPage({
                             {shared === null ? null : <span>{lowerFirst(shared)}</span>}
                           </h3>
                           <ul className="nv-list tr-list" aria-label={HAND_TITLES[group.hand]}>
-                            {group.lines.map(({ conversation, creatorId, creatorName }) => (
-                              <Row
-                                key={conversation.id}
-                                conversation={conversation}
-                                hand={group.hand}
-                                saidByGroup={shared !== null}
-                                selfScope={selfScope}
-                                creatorName={showsCreator ? creatorName : undefined}
-                                stopped={isStopped(creatorId)}
-                                now={now}
-                                isOpen={conversation.id === selected}
-                                onOpen={() => {
-                                  setNotice(null);
-                                  onSelect(conversation.id);
-                                }}
-                              />
-                            ))}
+                            {nowFirst(group.lines, nowConversation).map(
+                              ({ conversation, creatorId, creatorName }) => (
+                                <Row
+                                  key={conversation.id}
+                                  conversation={conversation}
+                                  hand={group.hand}
+                                  saidByGroup={shared !== null}
+                                  selfScope={selfScope}
+                                  creatorName={showsCreator ? creatorName : undefined}
+                                  isNow={conversation.id === nowConversation}
+                                  stopped={isStopped(creatorId)}
+                                  now={now}
+                                  isOpen={conversation.id === selected}
+                                  onOpen={() => {
+                                    setNotice(null);
+                                    onSelect(conversation.id);
+                                  }}
+                                />
+                              ),
+                            )}
                           </ul>
                         </section>
                       );
@@ -417,6 +474,7 @@ export function TrackingPage({
               key={selected}
               creatorId={open}
               conversationId={selected}
+              alertAt={open === selectedCreator ? alertAt : null}
               canDecide={canDecide}
               selfScope={selfScope}
               stopAhead={isStopped(open)}
@@ -428,7 +486,7 @@ export function TrackingPage({
               onReleased={
                 selfScope
                   ? (fan) => {
-                      setNotice(`Main rendue à l’agent pour ${fan}\u00a0: ta note est gardée.`);
+                      setNotice(`Main rendue à Lyah pour ${fan}\u00a0: ta note est gardée.`);
                       onSelect(null);
                     }
                   : undefined
@@ -557,27 +615,38 @@ function QueueRow({
 
 /**
  * One failure of the agent behind several fans (recette AGT-05): the cause first, how many fans wait, the sentence and
- * the longest wait of them; it opens the latest. A missing persona names its creator; the others are everyone's.
+ * the longest wait of them. A click narrows the list to these fans, a second one gives it back whole (recette 27/11,
+ * G14, PRO-10). A missing persona names its creator; the others are everyone's.
  */
 function QueueGroupRow({
   group,
+  canGiveBack,
   withCreator,
-  isOpen,
-  onOpen,
+  isFiltering,
+  onFilter,
+  onShowAll,
 }: {
   group: Extract<QueueEntry<CreatorTodo>, { kind: 'group' }>;
+  /** The owner or a manager: the agent's hand given back to every fan behind an outage at once (recette 27/11, G14). */
+  canGiveBack: boolean;
   withCreator: boolean;
-  isOpen: boolean;
-  onOpen: () => void;
+  /** The list shows these fans only. */
+  isFiltering: boolean;
+  onFilter: () => void;
+  onShowAll: () => void;
 }): JSX.Element {
   const { oldest } = group;
+  // Only once a model answers again (A9, PARC-04): during the outage the hand given back would come straight back.
+  const givesBack =
+    group.cause === 'budget' || (group.cause === 'llm_unavailable' && oldest.voiceBack === true);
   return (
-    <li>
+    <li className="tr-group">
       <button
         type="button"
         className="nv-convo tr-row tr-row--open"
-        aria-current={isOpen ? 'true' : undefined}
-        onClick={onOpen}
+        aria-pressed={isFiltering}
+        title={isFiltering ? 'Revoir toute la liste' : 'Voir seulement ces fans dans la liste'}
+        onClick={onFilter}
       >
         <span className={`nv-dot nv-tone--${toneOf(oldest)}`} aria-hidden="true" />
         <span className="nv-convo__main">
@@ -592,7 +661,88 @@ function QueueGroupRow({
         </span>
         <span className="nv-convo__side tr-wait">{duration(oldest.waitingMinutes)}</span>
       </button>
+      {/* Said under the group just pressed, where the eye is: on a phone the list below is out of sight (PRO-10). */}
+      {isFiltering ? (
+        <p className="tr-group__filter" role="status">
+          <span>{`Seulement les ${fansWaiting(group.todos.length)} de « ${todoLabel(oldest)} » dans la liste.`}</span>
+          <button type="button" className="nv-btn nv-btn--plain nv-btn--sm" onClick={onShowAll}>
+            Tout afficher
+          </button>
+        </p>
+      ) : null}
+      {canGiveBack && givesBack ? <GiveBackAll todos={group.todos} /> : null}
     </li>
+  );
+}
+
+/**
+ * « Rendre la main à l'agent » for every fan an outage gave the chatters (recette 27/11, G14): one by one, as the
+ * reader does, the count said as it goes. A fan a chatter already answers keeps his hand: the server refuses it. Many
+ * fans at once are confirmed first, with their count (recette L02-16): a hand given back is not taken back by a click.
+ */
+function GiveBackAll({ todos }: { todos: readonly CreatorTodo[] }): JSX.Element {
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<{ readonly done: number; readonly refused: number } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const running = state !== null && state.done + state.refused < todos.length;
+  const run = async (): Promise<void> => {
+    let done = 0;
+    let refused = 0;
+    setState({ done, refused });
+    for (const todo of todos) {
+      const decision = await giveBack(todo.creatorId, todo.conversationId);
+      if (decision.ok) done += 1;
+      else refused += 1;
+      setState({ done, refused });
+    }
+    await queryClient.invalidateQueries();
+  };
+  return (
+    <div className="tr-group__act">
+      <p className="tr-group__note">
+        {state === null
+          ? 'Lyah répond de nouveau ? Rends-lui la main d’un coup : elle répond tout de suite à ceux qui attendent sa réponse.'
+          : running
+            ? `Main rendue à ${String(state.done)} sur ${String(todos.length)}…`
+            : `Main rendue à ${String(state.done)} fan${state.done > 1 ? 's' : ''}${state.refused > 0 ? `, ${String(state.refused)} gardé${state.refused > 1 ? 's' : ''} par un chatteur` : ''}.`}
+      </p>
+      {state !== null && !running ? null : asking && state === null ? (
+        <div className="tr-group__confirm" role="group" aria-label="Confirmer">
+          <span>{`Rendre la main à Lyah pour ${fansWaiting(todos.length)} ?`}</span>
+          <button
+            type="button"
+            className="nv-btn nv-btn--soft nv-btn--sm"
+            onClick={() => {
+              setAsking(false);
+              void run();
+            }}
+          >
+            Confirmer
+          </button>
+          <button
+            type="button"
+            className="nv-btn nv-btn--plain nv-btn--sm"
+            onClick={() => {
+              setAsking(false);
+            }}
+          >
+            Annuler
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm"
+          disabled={running}
+          onClick={() => {
+            if (todos.length > 1) setAsking(true);
+            else void run();
+          }}
+        >
+          {`Rendre la main à Lyah (${String(todos.length)})`}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -611,18 +761,31 @@ function rowSituation(conversation: ConversationSummary, selfScope: boolean, sto
 /** « Un humain répond » after « À toi · 30 »: the group's title goes on in lower case. */
 const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase('fr') + text.slice(1);
 
+/** The line Aujourd'hui names « Maintenant » first, the others in their order (L03-11). */
+function nowFirst<T extends { readonly conversation: ConversationSummary }>(
+  lines: readonly T[],
+  nowConversation: string | null,
+): readonly T[] {
+  if (nowConversation === null) return lines;
+  const lead = lines.find((line) => line.conversation.id === nowConversation);
+  return lead === undefined ? lines : [lead, ...lines.filter((line) => line !== lead)];
+}
+
 function Row({
   conversation,
   hand,
   saidByGroup,
   selfScope,
   creatorName,
+  isNow = false,
   stopped,
   now,
   isOpen,
   onOpen,
 }: {
   conversation: ConversationSummary;
+  /** The fan Aujourd'hui's « À qui parler » names first, said by the same word (recette 04/12, L03-11). */
+  isNow?: boolean;
   /** The group the line is in: its state is said once, by the group. */
   hand: Hand;
   /** Every line of « À toi » says the same: its title says it, the line does not. */
@@ -640,9 +803,12 @@ function Row({
   const name = conversation.fanDisplayName.trim() === '' ? 'Fan sans nom' : conversation.fanDisplayName;
   const line = subline(conversation, now);
   const situation = rowSituation(conversation, selfScope, stopped);
-  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest.
-  const says =
-    hand === 'yours'
+  // Outside « À toi », only a pause and another person's hand are worth a word: the group says the rest. His age is
+  // said in the reader's badge, tint included, in every group (Design, 04/12).
+  const ageSaid = conversation.ageState !== null || conversation.ageMuted;
+  const says = ageSaid
+    ? 'pill'
+    : hand === 'yours'
       ? saidByGroup
         ? null
         : 'pill'
@@ -675,6 +841,11 @@ function Row({
             {creatorName === undefined ? null : (
               <span className="nv-tag nv-tag--declared tr-row__creator">{creatorName}</span>
             )}
+            {isNow ? (
+              <span className="nv-tag nv-tag--tint tr-row__now" style={{ '--_c': 'var(--nv-success)' }}>
+                Maintenant
+              </span>
+            ) : null}
           </span>
           <span className="nv-convo__preview">
             {line.band === null ? line.text : `${line.text} · ${line.band}`}
@@ -748,10 +919,16 @@ function useNow(): Date {
  * do about it. `names` lists the creators it holds when Suivi shows several; empty for one creator, or all of them.
  */
 function StopBanner({
+  general,
+  stoppedNames,
   names,
   liftsStop,
   creatorId,
 }: {
+  /** The agency's general stop; otherwise only her AI is cut, and it is said so, never « arrêt d'urgence » (PRO1-12). */
+  general: boolean;
+  /** Every creator stopped, for a cut that is hers alone. */
+  stoppedNames: readonly string[];
   names: readonly string[];
   liftsStop: boolean;
   /** The one creator stopped: the link opens her Dashboard, where her stop is lifted. */
@@ -765,10 +942,16 @@ function StopBanner({
       <p className="tr-stop__in" role="status">
         <span className="nv-orb nv-tone--warn" aria-hidden="true" />
         <span>
-          <strong>L’arrêt d’urgence est actif{whom}.</strong>{' '}
+          <strong>
+            {general
+              ? `L’arrêt d’urgence est actif${whom}.`
+              : `Lyah est coupée pour ${stoppedNames.join(', ')}.`}
+          </strong>{' '}
           {liftsStop ? (
             <>
-              Rien ne part tant qu’il n’est pas levé sur le{' '}
+              {general
+                ? 'Rien ne part tant qu’il n’est pas levé sur le'
+                : 'Rien ne part tant qu’elle n’est pas rallumée sur le'}{' '}
               <Link to="/" search={dashboardSearch('day', creatorId)} className="tr-stop__link">
                 Dashboard
               </Link>

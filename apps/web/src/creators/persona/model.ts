@@ -60,7 +60,7 @@ export type TabId = 'sheet' | 'agent';
 
 export const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
   { id: 'sheet', label: 'Sa fiche' },
-  { id: 'agent', label: 'Réglages de l’agent' },
+  { id: 'agent', label: 'Réglages de Lyah' },
 ];
 
 /** The title a panel goes by on this screen; the last one has none at Desirali, its one question names it. */
@@ -201,6 +201,8 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.kyc.min_hours_before_following': 'h',
   'agent.strategies.sexualization.initiate_after_hours': 'h',
   'agent.strategies.sexualization.min_desire_to_open': 'sur 100',
+  'agent.strategies.sexualization.dodges_before_pause': 'jours d’esquive de suite',
+  'agent.strategies.sexualization.pause_days_after_dodges': 'jours',
   'agent.strategies.script_launch.cooldown_hours': 'h',
   'agent.strategies.script_launch.min_desire': 'sur 100',
   'agent.strategies.post_offer.delay_days': 'jours',
@@ -476,7 +478,7 @@ export function versionOnSave(draftVersion: string, stored: readonly string[], i
 function placeOf(field: string): string {
   const panel = panelOf(field);
   if (panel !== undefined) return `« ${panelTitle(panel)} »`;
-  return field.startsWith('agent.') ? '« Réglages de l’agent »' : 'l’en-tête du fichier';
+  return field.startsWith('agent.') ? '« Réglages de Lyah »' : 'l’en-tête du fichier';
 }
 
 /**
@@ -608,7 +610,7 @@ export function refusedLineIssues(
   return [
     {
       field: TYPICAL_RESPONSES,
-      message: `L’agent ne les enverrait pas : ${lines.join(' ; ')}. Corrige ou retire ${byLine.size > 1 ? 'ces lignes' : 'cette ligne'}.`,
+      message: `Lyah ne les enverrait pas : ${lines.join(' ; ')}. Corrige ou retire ${byLine.size > 1 ? 'ces lignes' : 'cette ligne'}.`,
     },
   ];
 }
@@ -639,7 +641,7 @@ export function refusedReplyIssues(
     return [
       {
         field: `agent.objection_replies.${kind}`,
-        message: `L’agent ne les dirait pas : ${replies.join(' ; ')}. Corrige ou retire ${byReply.size > 1 ? 'ces répliques' : 'cette réplique'}.`,
+        message: `Lyah ne les dirait pas : ${replies.join(' ; ')}. Corrige ou retire ${byReply.size > 1 ? 'ces répliques' : 'cette réplique'}.`,
       },
     ];
   });

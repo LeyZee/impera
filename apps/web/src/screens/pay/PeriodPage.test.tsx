@@ -88,6 +88,8 @@ let settingsDown: boolean;
 let team: readonly TeamMember[];
 /** The platform's team as Équipe › Comptes Reveal reads it (ADR 0076); `'down'` answers a refused list. */
 let revealTeam: { platformChatterId: string; firstName: string; lastName: string }[] | 'down';
+/** Until when the session's confirmation holds, as `GET /v1/auth/reauthenticate` says it (recette PARC-02). */
+let confirmedUntil: string | null;
 
 function serve(): void {
   vi.stubGlobal(
@@ -102,6 +104,7 @@ function serve(): void {
         const answered = answer(url.pathname);
         return json(answered.body, answered.status);
       }
+      if (url.pathname === '/v1/auth/reauthenticate') return json({ confirmedUntil });
       reads.push(`${url.pathname}${url.search}`);
       const giving = /^\/v1\/payroll\/periods\/([^/]+)\/sales-to-give$/u.exec(url.pathname)?.[1];
       if (giving !== undefined) {
@@ -278,6 +281,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-11-02T09:00:00Z'));
   writes.length = 0;
   gate = null;
+  confirmedUntil = '2026-11-02T09:09:00.000Z';
   settingsDown = false;
   team = MEMBERS;
   revealTeam = [];
@@ -380,7 +384,7 @@ describe('Paie › Quinzaine', () => {
     // Only the validated statements not paid yet: never the drafts, never what already went.
     expect(text((await screen.findByText('Reste à envoyer')).nextElementSibling)).toBe('200,00 €');
     expect(text(screen.getByText(/^Déjà versé/u))).toBe(
-      'Déjà versé 100,00 € · 50,00 € pas encore validé (1 relevé)',
+      'Déjà versé 100,00 € · hors ce montant : 50,00 € encore à valider (1 relevé)',
     );
     expect(text(row('Théo'))).toContain('versé le 3 nov.');
     expect(within(row('Théo')).getByText('Payé').className).toContain('rp-chip--ok');
@@ -430,6 +434,8 @@ describe('Paie › Quinzaine', () => {
     expect(text(await screen.findByText(/^Le premier relevé validé clôt la quinzaine/u))).toBe(
       'Le premier relevé validé clôt la quinzaine pour toute l’équipe. Un rapport validé ou une vente lue ensuite ira sur la quinzaine du 1er au 15 novembre.',
     );
+    // The row's button says one statement in the singular to a screen reader (recette COUV-12).
+    expect(screen.getByRole('button', { name: 'Valider 1 relevé' })).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Valider (1)' }));
     const dialog = await screen.findByRole('dialog');
     expect(text(dialog)).toContain('Ventes comptées');
@@ -490,6 +496,56 @@ describe('Paie › Quinzaine', () => {
     expect(said).toContain('Basile : Ce relevé a changé depuis que tu l’as ouvert.');
   });
 
+  it('asks for the password and the code at the click, before the countdown, when the confirmation is old (recette PARC-02)', async () => {
+    confirmedUntil = null;
+    answer = () => ({ status: 200, body: statementOf(THEO, OCT2, { status: 'validated' }) });
+    confirmIdentity.mockImplementation(() => Promise.resolve('ok'));
+    renderPage(OWNER);
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider (4)' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clore et valider 4 relevés' }),
+    );
+    // Asked at once: no countdown runs while the password is missing, nothing is written.
+    const dialog = await screen.findByRole('dialog', { name: 'Valider les relevés' });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(writes).toEqual([]);
+    fireEvent.change(within(dialog).getByLabelText('Mot de passe'), {
+      target: { value: 'mot-de-passe-invente' },
+    });
+    fireEvent.change(within(dialog).getByLabelText('Code à 6 chiffres ou de secours'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmer' }));
+    // Then the hold, then the four.
+    expect(text(await screen.findByRole('status'))).toContain('Validation de 4 relevés');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    await waitFor(() => {
+      expect(writes).toHaveLength(4);
+    });
+  });
+
+  it('sends every held validation at once when the tab closes, the count saying what is being validated (recette 27/11, C4)', async () => {
+    answer = () => ({ status: 200, body: statementOf(THEO, OCT2, { status: 'validated' }) });
+    renderPage(OWNER);
+    fireEvent.click(await screen.findByRole('button', { name: 'Valider (4)' }));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Clore et valider 4 relevés' }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    // Held: never « Tout sélectionner » checked beside « 0 sur 4 ».
+    const all = screen.getByRole('checkbox', { name: /Tout sélectionner/u });
+    expect(all).toHaveProperty('checked', false);
+    expect(text(all.closest('label'))).toContain('4 en validation');
+    expect(writes).toEqual([]);
+    // The tab closes during the countdown: the four leave together, before the page is gone.
+    window.dispatchEvent(new Event('pagehide'));
+    expect(writes).toHaveLength(4);
+  });
+
   it('says « Parti » beside a member who left the team, and of no one else (recette EQP-17)', async () => {
     team = MEMBERS.map((one): TeamMember => (one.id === LOU.id ? { ...one, status: 'left' } : one));
     renderPage(OWNER);
@@ -513,6 +569,30 @@ describe('Paie › Quinzaine', () => {
       'Ce relevéce que tu valides maintenant21,25 €',
     ]);
     expect(within(dialog).getByRole('button', { name: 'Clore et valider le relevé' })).toBeTruthy();
+  });
+
+  it('opens a manager’s fortnight with nothing ticked: the first validation closes it for the team (recette MAN-11)', async () => {
+    periods[OCT2] = periodOf(OCT2, [
+      statementOf(BASILE, OCT2),
+      statementOf(LOU, OCT2),
+      statementOf(IRIS, OCT2, { canValidate: false }),
+    ]);
+    renderPage(IRIS_ME);
+    const all = await screen.findByRole('checkbox', { name: /Tout sélectionner/u });
+    // Three to validate, his own among them, which another member validates (recette MAN-09).
+    expect(document.body.textContent).toContain(
+      '3 relevés à valider, dont le tien : un autre membre de l’agence le valide',
+    );
+    const ticked = (box: HTMLElement): boolean => box instanceof HTMLInputElement && box.checked;
+    expect(ticked(all)).toBe(false);
+    const ones = screen.getAllByRole('checkbox').filter((box) => box !== all);
+    expect(ones.map(ticked)).toEqual([false, false, false]);
+    expect(screen.queryByRole('button', { name: /^Valider \(/u })).toBeNull();
+    const [first] = ones;
+    if (first === undefined) throw new Error('No row to tick');
+    fireEvent.click(first);
+    expect(await screen.findByRole('button', { name: 'Valider (1)' })).toBeTruthy();
+    expect(writes).toEqual([]);
   });
 
   it('says what blocks the period, and offers nothing to validate meanwhile, the manager’s own row locked', async () => {
@@ -539,12 +619,21 @@ describe('Paie › Quinzaine', () => {
       { ...report(3, IRIS.id), status: 'submitted', canReview: false },
     ];
     renderPage(IRIS_ME);
-    expect(await screen.findByText('3 rapports de la quinzaine attendent leur relecture')).toBeTruthy();
+    // The gap between the two is the manager's own, said in the title (recette MAN-05, H-13).
+    expect(
+      await screen.findByText(
+        '3 rapports de la quinzaine attendent leur relecture, dont 1 à toi : un autre membre de l’agence le relit',
+      ),
+    ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Relire les 2 rapports' })).toBeTruthy();
     cleanup();
     reports = [{ ...report(3, IRIS.id), status: 'submitted', canReview: false }];
     renderPage(IRIS_ME);
-    expect(await screen.findByText('Un rapport de la quinzaine attend sa relecture')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Un rapport de la quinzaine attend sa relecture, le tien : un autre membre de l’agence le relit',
+      ),
+    ).toBeTruthy();
     const link = screen.getByRole('link', { name: 'Voir les rapports' });
     expect(link.className).not.toContain('nv-btn--neon');
   });
@@ -660,6 +749,11 @@ describe('Paie › Quinzaine', () => {
     fireEvent.change(reference, { target: { value: 'FR62 1234 5678 9000 00AB C123 456' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
     expect(within(dialog).getByText(/Ceci contient un IBAN/u)).toBeTruthy();
+    expect(within(dialog).queryByText(/versés à/u)).toBeNull();
+    // Nor a phone number (COUV-07).
+    fireEvent.change(reference, { target: { value: '+33 6 12 34 56 78' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Vérifier' }));
+    expect(within(dialog).getByText(/Ceci ressemble à un numéro de téléphone/u)).toBeTruthy();
     expect(within(dialog).queryByText(/versés à/u)).toBeNull();
 
     fireEvent.change(reference, { target: { value: 'WR-4E7F2C1A' } });
@@ -978,12 +1072,16 @@ describe('Paie › Quinzaine', () => {
           totalMinor: 20_000,
           validatedAt,
         }),
+        statementOf(LOU, OCT2, { payableMinor: 5_000, totalMinor: 5_000 }),
       ],
       { closing: { period: OCT2, exchangeRates: [], closedBy: OWNER_USER, closedAt: validatedAt } },
     );
     renderPage(OWNER);
     expect(text((await screen.findByText('Reste à envoyer')).nextElementSibling)).toBe('300,00 €');
-    expect(text(screen.getByText(/^Dont/u))).toBe('Dont 100,00 € au versement bloqué (1 relevé)');
+    // « Dont » right after the amount; what waits for a validation is said apart from it (COUV-01).
+    expect(text(screen.getByText(/^Dont/u))).toBe(
+      'Dont 100,00 € au versement bloqué (1 relevé) · hors ce montant : 50,00 € encore à valider (1 relevé)',
+    );
     expect(text(row('Théo'))).toContain('Versement bloqué : attestation de résidence 2026 absente.');
     expect(within(row('Théo')).getByText('Versement bloqué').className).toContain('rp-chip--warn');
     expect(within(row('Théo')).queryByRole('button', { name: 'Marquer payé' })).toBeNull();
@@ -1112,6 +1210,19 @@ describe('Paie › Quinzaine', () => {
       expect(writes).toHaveLength(1);
     });
     expect(within(row('Basile')).queryByRole('alert')).toBeNull();
+    // Recette L08-E08 : said as another validator's, and the period read once more a few seconds later, without a
+    // reload, for what he validated just after.
+    await waitFor(() => {
+      expect(text(screen.getByRole('status'))).toContain('1 relevé était déjà validé par un autre valideur.');
+    });
+    const periodReads = () => reads.filter((one) => one.includes(OCT2)).length;
+    const before = periodReads();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    await waitFor(() => {
+      expect(periodReads()).toBeGreaterThan(before);
+    });
   });
 
   it('asks for the password and the code when the confirmation is old, then validates the same statement (EQ-15)', async () => {
@@ -1576,8 +1687,8 @@ describe('Paie › Quinzaine › Ventes en attente (CRM-03 lot b4b)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Écarter' }));
     expect(text(dialog)).toContain('Choisis une raison.');
     expect(writes).toEqual([]);
-    fireEvent.click(within(dialog).getByRole('radio', { name: 'L’IA a été décisive' }));
-    expect(text(dialog)).toContain('La vente comptera pour l’IA dans le Dashboard, jamais en paie');
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Lyah a été décisive' }));
+    expect(text(dialog)).toContain('La vente comptera pour Lyah dans le Dashboard, jamais en paie');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Écarter' }));
     expect(text(await within(dialog).findByRole('alert'))).toBe(
       'Cette vente n’attend plus de décision dans cette quinzaine : la liste est relue.',
@@ -1844,7 +1955,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
     expect(text(within(panel).getByText(/Aujourd’hui/u))).toBe('Aujourd’hui · lundi 2 novembre');
     expect(within(panel).getByRole('button', { name: 'Jour suivant' })).toHaveProperty('disabled', true);
     const card = await within(panel).findByText(/vendue par/u);
-    expect(text(card)).toContain('vendue par l’IA');
+    expect(text(card)).toContain('vendue par Lyah');
     // In a list of sales the gesture stays plain: red is for the one a held line waits for.
     expect(within(panel).getByRole('button', { name: 'Donner à…' }).className).toContain('nv-btn--plain');
     fireEvent.click(within(panel).getByRole('button', { name: 'Donner à…' }));
@@ -1856,7 +1967,7 @@ describe('Paie › Quinzaine › Donner une vente (ADR 0101)', () => {
         .map((one) => one.getAttribute('aria-checked')),
     ).toEqual(['false', 'false']);
     expect(within(dialog).queryByRole('radio', { name: 'Partager' })).toBeNull();
-    expect(text(dialog)).toContain('Une vente de l’IA se donne entière : elle ne se partage pas.');
+    expect(text(dialog)).toContain('Une vente de Lyah se donne entière : elle ne se partage pas.');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Donner' }));
     expect(text(dialog)).toContain('Choisis le membre qui a convaincu le fan.');
     expect(text(dialog)).toContain('Obligatoire : le membre la lira sur son relevé.');

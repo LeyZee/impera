@@ -1,9 +1,13 @@
 import {
+  ConnectorConfigSchema,
+  type AgeState,
   ConversationHolderSchema,
   ConversationIdSchema,
   ConversationModeSchema,
   ConversationStateSchema,
   CurrencySchema,
+  FAN_NEW_DAYS,
+  FanFlagsSchema,
   DESIRE_POINTS_MAX,
   desireBandOf,
   desireNow,
@@ -11,13 +15,18 @@ import {
   DraftStatusSchema,
   ExternalMediaSchema,
   FanIdSchema,
+  GuardCodeSchema,
   MediaAssetIdSchema,
   MessageAuthorSchema,
   MessageDirectionSchema,
   MessageIdSchema,
+  PlatformSchema,
+  type CreatorId,
+  type MessageView,
   type ConversationDesire,
   type ConversationId,
   type ConversationSummary,
+  type DraftScriptStepView,
   type DraftView,
   type MessageMediaView,
   type ConversationState,
@@ -36,13 +45,45 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
-import type { Clock, ConversationReader, MediaDescriptions, PageRequest } from '../../domain/ports';
+import type {
+  Clock,
+  ConversationReader,
+  DraftScriptStep,
+  MediaDescriptions,
+  PageRequest,
+} from '../../domain/ports';
+import type { ToTalkCandidate } from '../../domain/to-talk';
 
+import { paidTables, spentOf, tiersAndRate } from './fan-standing';
 import { heldBy, holderFor } from './holds';
 import { openedLately, writeOpening } from './openings';
-import { cursorInstant, decodeCursor, decodeSeqCursor, encodeCursor, toStoredEvent } from './rows';
+import { cursorInstant, decodeCursor, decodeSeqCursor, encodeCursor, toDraft, toStoredEvent } from './rows';
 
 const SwitchRowsSchema = z.array(z.object({ active: z.boolean() }));
+
+/** How far back « À qui parler » reads: a whale quiet two months is still worth a word. */
+const TO_TALK_LOOKBACK_DAYS = 60;
+/** A bound on the rows read, the most recent first: the groups keep five each. */
+const TO_TALK_ROWS_MAX = 2000;
+const when = z
+  .union([z.string(), z.date()])
+  .nullable()
+  .transform((value) => (value === null ? null : value instanceof Date ? value : new Date(value)));
+const ToTalkRowsSchema = z.array(
+  z.object({
+    conversation_id: z.string(),
+    fan_id: z.string(),
+    display_name: z.string(),
+    first_seen_at: when.pipe(z.date()),
+    flags: z.unknown(),
+    last_inbound_at: when,
+    last_outbound_at: when,
+    eur_minor: z.coerce.number().int(),
+    usd_minor: z.coerce.number().int(),
+    last_purchase_at: when,
+    held_by: z.string().nullable(),
+  }),
+);
 
 const OPEN_DRAFT_STATUSES = ['pending', 'approved', 'edited'];
 /** The states where the agent answers him again after a failed send; once a human holds it or it rests, it is theirs. */
@@ -99,6 +140,7 @@ async function summaries(
       desireScore: schema.conversations.desireScore,
       desireAt: schema.conversations.desireAt,
       careSince: schema.conversations.careSince,
+      fanFlags: schema.fans.flags,
       heldBy: sql<string | null>`${holderFor(sql`${readerId}`)}`,
       cursorAt: cursorInstant(schema.conversations.updatedAt),
     })
@@ -122,17 +164,132 @@ async function summaries(
       desire: desireAt(row.desireScore, row.desireAt, now),
       heldBy: ConversationHolderSchema.nullable().parse(row.heldBy),
       careSince: row.careSince?.toISOString() ?? null,
+      ageMuted: ageMutedOf(row.fanFlags),
+      ageState: ageStateOf(row.fanFlags),
     },
   }));
 }
 
-function draftView(draft: typeof schema.drafts.$inferSelect): DraftView {
+/**
+ * Nobody writes to him (ADR 0178): his age in doubt or a « Bloquer et signaler » decided. Limits that no longer read
+ * hold him the same, as the server's gestures do (relecture Sécurité, 04/12): never listed as one to answer by mistake.
+ */
+/**
+ * Where his age stands for his line and the reader's badge (Design, 04/12): unreadable flags read as a doubt, as they
+ * mute him (fail closed); a strong suspicion or a decided report as disputed; a report made as reported.
+ */
+function ageStateOf(flags: unknown): AgeState | null {
+  const read = FanFlagsSchema.safeParse(flags);
+  if (!read.success) return 'doubt';
+  const { ageDisputed, minorReport } = read.data;
+  if (minorReport?.reportedAt !== undefined) return 'reported';
+  if (minorReport !== undefined || ageDisputed?.strong === true) return 'disputed';
+  return ageDisputed === undefined ? null : 'doubt';
+}
+
+function ageMutedOf(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || read.data.ageDisputed !== undefined || read.data.minorReport !== undefined;
+}
+
+/** What `guard_trace` keeps of a first answer set aside (IA-08): its codes still known, nothing else. */
+const RetriedTraceSchema = z.object({ retried: z.array(z.unknown()) });
+
+/** The guards that set aside a first answer to this draft (IA-08); none for a trace without them or unreadable. */
+export function retriedOf(guardTrace: unknown): DraftView['retried'] {
+  const trace = RetriedTraceSchema.safeParse(guardTrace);
+  if (!trace.success) return [];
+  return trace.data.retried.flatMap((code) => {
+    const known = GuardCodeSchema.safeParse(code);
+    return known.success ? [known.data] : [];
+  });
+}
+
+type DraftRow = typeof schema.drafts.$inferSelect;
+
+/** A script and one of its steps as the platform names them, by the refs a draft keeps. */
+interface StepNames {
+  readonly scriptName: string;
+  readonly stepName: string | null;
+}
+
+export const stepKey = (scriptRef: string, stepRef: string): string => JSON.stringify([scriptRef, stepRef]);
+
+/**
+ * The names of the steps these drafts send (recette REV-03), from the catalogue read on the conversation's account. A
+ * script no longer there is simply not found: the view says the step without its names.
+ */
+async function stepNamesOf(
+  tx: Transaction,
+  conversationId: ConversationId,
+  drafts: readonly DraftRow[],
+): Promise<ReadonlyMap<string, StepNames>> {
+  const steps = drafts.flatMap((draft) => {
+    const step = toDraft(draft).scriptStep;
+    return step === null ? [] : [step];
+  });
+  if (steps.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      scriptRef: schema.platformScripts.platformScriptRef,
+      scriptName: schema.platformScripts.name,
+      stepRef: schema.platformScriptSteps.platformStepRef,
+      stepName: schema.platformScriptSteps.name,
+    })
+    .from(schema.platformScripts)
+    .leftJoin(
+      schema.platformScriptSteps,
+      eq(schema.platformScriptSteps.platformScriptId, schema.platformScripts.id),
+    )
+    .where(
+      and(
+        sql`${schema.platformScripts.platformAccountId} = (select ${schema.conversations.platformAccountId} from ${schema.conversations} where ${schema.conversations.id} = ${conversationId})`,
+        inArray(
+          schema.platformScripts.platformScriptRef,
+          steps.map((step) => step.scriptRef),
+        ),
+      ),
+    );
+  const names = new Map<string, StepNames>();
+  for (const step of steps) {
+    const script = rows.find((row) => row.scriptRef === step.scriptRef);
+    if (script === undefined) continue;
+    const named = rows.find((row) => row.scriptRef === step.scriptRef && row.stepRef === step.stepRef);
+    names.set(stepKey(step.scriptRef, step.stepRef), {
+      scriptName: script.scriptName,
+      stepName: named?.stepName ?? null,
+    });
+  }
+  return names;
+}
+
+/** The step of her script a draft sends, as the person approving reads it (recette REV-03). */
+export function scriptStepView(
+  step: DraftScriptStep | null,
+  names: ReadonlyMap<string, StepNames>,
+): DraftScriptStepView | null {
+  if (step === null) return null;
+  const named = names.get(stepKey(step.scriptRef, step.stepRef));
+  return {
+    scriptName: named?.scriptName ?? null,
+    stepIndex: step.stepIndex,
+    stepName: named?.stepName ?? null,
+    priceMinor: step.priceMinor,
+    // Reveal sells in euros (ADR 0098 § 5), as the send job prices the step.
+    currency: 'EUR',
+    hasMedia: step.hasMedia,
+  };
+}
+
+function draftView(draft: DraftRow, names: ReadonlyMap<string, StepNames>): DraftView {
   return {
     id: DraftIdSchema.parse(draft.id),
     status: DraftStatusSchema.parse(draft.status),
     bubbles: draft.bubbles,
     finalBubbles: draft.finalBubbles,
     createdAt: draft.createdAt.toISOString(),
+    retried: retriedOf(draft.guardTrace),
+    scriptStep: scriptStepView(toDraft(draft).scriptStep, names),
   };
 }
 
@@ -175,6 +332,29 @@ export function createDrizzleConversationReader(
   clock: Clock,
   mediaDescriptions: MediaDescriptions,
 ): ConversationReader {
+  /** Stored messages as the reader shows them, newest first, their media described by the `media` module. */
+  const views = async (
+    creatorId: CreatorId,
+    rows: readonly (typeof schema.messages.$inferSelect)[],
+  ): Promise<MessageView[]> => {
+    // Outside the read: the `media` module reads its own table, in its own transaction.
+    const stored = rows.flatMap((row) => row.mediaIds.map((m) => MediaAssetIdSchema.parse(m)));
+    const descriptions =
+      stored.length === 0 ? new Map<string, string>() : await mediaDescriptions.of(creatorId, stored);
+    return rows.map((row) => ({
+      id: MessageIdSchema.parse(row.id),
+      direction: MessageDirectionSchema.parse(row.direction),
+      author: MessageAuthorSchema.parse(row.author),
+      text: row.text,
+      media: mediaOf(row.platformMedia, row.mediaIds, descriptions),
+      priceMinor: row.priceMinor,
+      currency: row.currency === null ? null : CurrencySchema.parse(row.currency),
+      isPaid: row.isPaid,
+      draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
+      platformCreatedAt: row.platformCreatedAt.toISOString(),
+    }));
+  };
+
   return {
     // The same latest-switch-per-scope rule as the send gate (unit-of-work `blockedReason`), without the conversation.
     sendingStopped: (creatorId) =>
@@ -185,6 +365,20 @@ export function createDrizzleConversationReader(
           where scope = 'global' or (scope = 'creator' and scope_id = ${creatorId})
           order by scope, scope_id, set_at desc`);
         return SwitchRowsSchema.parse(switches.rows).some((row) => row.active);
+      }),
+
+    expiredSessions: (creatorId) =>
+      withTenant(db, creatorId, async (tx) => {
+        const rows = await tx
+          .selectDistinct({ platform: schema.platformAccounts.platform })
+          .from(schema.platformAccounts)
+          .where(
+            and(
+              eq(schema.platformAccounts.creatorId, creatorId),
+              eq(schema.platformAccounts.sessionState, 'expired'),
+            ),
+          );
+        return rows.map((row) => PlatformSchema.parse(row.platform));
       }),
 
     list: (creatorId, page, { userId, heldOnly }) =>
@@ -206,6 +400,53 @@ export function createDrizzleConversationReader(
           encodeCursor(last.cursorAt, last.summary.id),
         );
         return { items: items.map((row) => row.summary), nextCursor };
+      }),
+
+    toTalkCandidates: (creatorId, { userId, heldOnly }) =>
+      withTenant(db, creatorId, async (tx) => {
+        const now = clock.now();
+        // What he paid, as « Fans » reads it (ADR 0124): shared with the extension's panel.
+        const result = await tx.execute(sql`
+          with ${paidTables(creatorId)}
+          select conversations.id as conversation_id, conversations.fan_id, f.display_name, f.first_seen_at, f.flags,
+                 -- On the platform's clock as the list reads it; Impera's own time before a message is kept.
+                 coalesce((select max(m.platform_created_at) from messages m
+                   where m.conversation_id = conversations.id and m.direction = 'inbound'),
+                   conversations.last_inbound_at) as last_inbound_at,
+                 conversations.last_outbound_at,
+                 coalesce(p.eur_minor, 0) as eur_minor, coalesce(p.usd_minor, 0) as usd_minor,
+                 p.last_purchase_at,
+                 ${holderFor(sql`${userId}`)} as held_by
+          from conversations
+          join fans f on f.id = conversations.fan_id
+          left join paid p on p.account = f.platform_account_id and p.fan = f.platform_fan_id
+          where conversations.creator_id = ${creatorId}::uuid
+            and (conversations.updated_at > ${now.toISOString()}::timestamptz - make_interval(days => ${TO_TALK_LOOKBACK_DAYS})
+                 or f.first_seen_at > ${now.toISOString()}::timestamptz - make_interval(days => ${FAN_NEW_DAYS}))
+            ${heldOnly ? sql`and ${heldBy(sql`${userId}`)}` : sql``}
+          order by conversations.updated_at desc
+          limit ${TO_TALK_ROWS_MAX}`);
+        const { tiers, rateMicros } = await tiersAndRate(tx, creatorId);
+        const candidates = ToTalkRowsSchema.parse(result.rows).map((row): ToTalkCandidate => {
+          const flags = FanFlagsSchema.safeParse(row.flags);
+          const f = flags.success ? flags.data : {};
+          return {
+            conversationId: ConversationIdSchema.parse(row.conversation_id),
+            fanId: FanIdSchema.parse(row.fan_id),
+            fanDisplayName: row.display_name,
+            fanSince: row.first_seen_at,
+            lastInboundAt: row.last_inbound_at,
+            lastOutboundAt: row.last_outbound_at,
+            spentMinor: spentOf(row.eur_minor, row.usd_minor, rateMicros),
+            lastPurchaseAt: row.last_purchase_at,
+            heldByOther: row.held_by === 'other',
+            // A flag that no longer reads holds him as a doubt would: never listed by mistake.
+            ageDisputed: !flags.success || f.ageDisputed !== undefined,
+            doNotContact: f.doNotContact === true,
+            noFollowUp: f.salesFrozen !== undefined || f.fragile === true,
+          };
+        });
+        return { candidates, tiers };
       }),
 
     isHeldBy: (creatorId, id, userId) =>
@@ -334,10 +575,22 @@ export function createDrizzleConversationReader(
             (summary.state === 'error' ||
               (AGENT_ANSWERING.includes(summary.state) &&
                 (lastOut === null || failed.createdAt.getTime() > lastOut)));
+          const names = await stepNamesOf(tx, id, stillUnsent ? [...drafts, failed] : drafts);
+          // Her account's write guard: off, nothing leaves from Impera, a person copies the draft (L03-23).
+          const [account] = await tx
+            .select({ config: schema.platformAccounts.connectorConfig })
+            .from(schema.platformAccounts)
+            .innerJoin(
+              schema.conversations,
+              eq(schema.conversations.platformAccountId, schema.platformAccounts.id),
+            )
+            .where(eq(schema.conversations.id, id));
+          const guard = ConnectorConfigSchema.safeParse(account?.config ?? {});
           return {
             ...summary,
-            openDrafts: drafts.map(draftView),
-            failedDraft: stillUnsent ? draftView(failed) : null,
+            openDrafts: drafts.map((draft) => draftView(draft, names)),
+            failedDraft: stillUnsent ? draftView(failed, names) : null,
+            sendable: guard.success && guard.data.writes,
           };
         },
         SNAPSHOT_READ,
@@ -363,25 +616,39 @@ export function createDrizzleConversationReader(
         return paged(rows, page, (last) => encodeCursor(last.cursorAt, last.row.id));
       });
       if (read === null) return null;
-      // Outside the read: the `media` module reads its own table, in its own transaction.
-      const stored = read.items.flatMap(({ row }) => row.mediaIds.map((m) => MediaAssetIdSchema.parse(m)));
-      const descriptions =
-        stored.length === 0 ? new Map<string, string>() : await mediaDescriptions.of(creatorId, stored);
       return {
-        items: read.items.map(({ row }) => ({
-          id: MessageIdSchema.parse(row.id),
-          direction: MessageDirectionSchema.parse(row.direction),
-          author: MessageAuthorSchema.parse(row.author),
-          text: row.text,
-          media: mediaOf(row.platformMedia, row.mediaIds, descriptions),
-          priceMinor: row.priceMinor,
-          currency: row.currency === null ? null : CurrencySchema.parse(row.currency),
-          isPaid: row.isPaid,
-          draftId: row.draftId === null ? null : DraftIdSchema.parse(row.draftId),
-          platformCreatedAt: row.platformCreatedAt.toISOString(),
-        })),
+        items: await views(
+          creatorId,
+          read.items.map(({ row }) => row),
+        ),
         nextCursor: read.nextCursor,
       };
+    },
+
+    messagesAround: async (creatorId, id, at, span) => {
+      const rows = await withTenant(db, creatorId, async (tx) => {
+        if (!(await exists(tx, id))) return null;
+        const [before, after] = await Promise.all([
+          tx
+            .select()
+            .from(schema.messages)
+            .where(
+              and(eq(schema.messages.conversationId, id), sql`${schema.messages.platformCreatedAt} <= ${at}`),
+            )
+            .orderBy(sql`${schema.messages.platformCreatedAt} desc, ${schema.messages.id} desc`)
+            .limit(span + 1),
+          tx
+            .select()
+            .from(schema.messages)
+            .where(
+              and(eq(schema.messages.conversationId, id), sql`${schema.messages.platformCreatedAt} > ${at}`),
+            )
+            .orderBy(sql`${schema.messages.platformCreatedAt} asc, ${schema.messages.id} asc`)
+            .limit(span),
+        ]);
+        return [...after.reverse(), ...before];
+      });
+      return rows === null ? null : views(creatorId, rows);
     },
 
     events: (creatorId, id, page) =>

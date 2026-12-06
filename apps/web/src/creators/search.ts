@@ -1,4 +1,10 @@
-import { CreatorIdSchema, type CreatorId, type Me } from '@impera/contracts';
+import {
+  CreatorIdSchema,
+  PreparedScriptIdSchema,
+  type CreatorId,
+  type Me,
+  type PreparedScriptId,
+} from '@impera/contracts';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -8,19 +14,46 @@ import { useSyncExternalStore } from 'react';
  * eleven tabs before them are read by `legacyCreatorsSearch` and redirected.
  */
 export interface CreatorsSearch {
-  readonly onglet?: 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
+  readonly onglet?:
+    'fans' | 'tournage' | 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
   /** The view inside the tab; the tab's first view leaves it out. */
-  readonly vue?: 'depots' | 'a-copier' | 'structures' | 'sur-mesure' | 'idees' | 'demandes';
+  readonly vue?:
+    'depots' | 'impera' | 'a-copier' | 'structures' | 'sur-mesure' | 'envies' | 'idees' | 'demandes';
   readonly creatrice?: CreatorId;
   /**
    * The vault folder opened in Médias (`dossier`, its platform id, `racine` for the vault's root): one the last sync no
    * longer lists shows the folders. Kept by nothing else: a tab or a creator changed leaves it out.
    */
   readonly dossier?: string;
+  /**
+   * The script in preparation open in Scripts (`script`, its id), so that a reload or a step back lands on it (PRO1-06);
+   * one the list no longer holds shows the list. Kept by nothing else, like `dossier`.
+   */
+  readonly script?: PreparedScriptId;
 }
 
-/** The seven tabs of a creator's sheet, in their order (ADR 0149 § 1). Her links are Trafic's (`/trafic`). */
-export const CREATOR_TABS = ['persona', 'ai', 'media', 'scripts', 'agenda', 'alerts', 'account'] as const;
+/**
+ * What an address that names a creator the list does not hold says once it has led back to the list (PRO1-16): an
+ * archived one, or one that is not the reader's; the owner reopens an archived one from « Archivées ».
+ */
+export const CREATOR_GONE =
+  'Créatrice archivée ou introuvable : une archivée se rouvre depuis « Archivées ».';
+
+/**
+ * The tabs of a creator's sheet, in their order (ADR 0149 § 1): her fans first since the écran des fans (maquette
+ * validée le 27/11), her to-do of content (« Tournage », maquette validée le 03/12), then the seven. Her links are Trafic's (`/trafic`).
+ */
+export const CREATOR_TABS = [
+  'fans',
+  'shoot',
+  'persona',
+  'ai',
+  'media',
+  'scripts',
+  'agenda',
+  'alerts',
+  'account',
+] as const;
 export type CreatorTabName = (typeof CREATOR_TABS)[number];
 
 /**
@@ -30,14 +63,18 @@ export type CreatorTabName = (typeof CREATOR_TABS)[number];
  * each names its card there.
  */
 export type CreatorSheet =
+  | 'fans'
+  | 'shoot'
   | 'persona'
   | 'hours'
   | 'vault'
   | 'content'
+  | 'stock'
   | 'scripts'
   | 'copy'
   | 'structures'
   | 'custom'
+  | 'wishes'
   | 'agenda'
   | 'ideas'
   | 'requests'
@@ -48,14 +85,18 @@ export type CreatorSheet =
   | 'profile';
 
 const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
+  fans: 'fans',
+  shoot: 'shoot',
   persona: 'persona',
   hours: 'ai',
   vault: 'media',
   content: 'media',
+  stock: 'media',
   scripts: 'scripts',
   copy: 'scripts',
   structures: 'scripts',
   custom: 'scripts',
+  wishes: 'scripts',
   agenda: 'agenda',
   ideas: 'agenda',
   requests: 'agenda',
@@ -70,6 +111,8 @@ const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
 export const tabOf = (sheet: CreatorSheet): CreatorTabName => TAB_OF[sheet];
 
 const TAB_SLUGS = {
+  fans: 'fans',
+  shoot: 'tournage',
   persona: 'persona',
   ai: 'ia',
   media: 'medias',
@@ -82,9 +125,11 @@ const TAB_SLUGS = {
 /** The view a sheet is inside its tab, in the address; a tab's first view, and a tab of one page, have none. */
 const VIEW_SLUGS: Partial<Readonly<Record<CreatorSheet, NonNullable<CreatorsSearch['vue']>>>> = {
   content: 'depots',
+  stock: 'impera',
   copy: 'a-copier',
   structures: 'structures',
   custom: 'sur-mesure',
+  wishes: 'envies',
   ideas: 'idees',
   requests: 'demandes',
 };
@@ -102,13 +147,17 @@ export const accountCardId = (sheet: CreatorSheet): string | undefined => ACCOUN
 
 const ALL_SHEETS: readonly CreatorSheet[] = [
   'persona',
+  'fans',
+  'shoot',
   'hours',
   'vault',
   'content',
+  'stock',
   'scripts',
   'copy',
   'structures',
   'custom',
+  'wishes',
   'agenda',
   'ideas',
   'requests',
@@ -122,15 +171,30 @@ const ALL_SHEETS: readonly CreatorSheet[] = [
 /**
  * The sheets a member opens: all of them for the owner; for an active manager her vault and her other drops (recette
  * créatrice 1), her sent scripts (SC-03 c2b), her agenda (CR-05 lot c, Charles, 05/11 17h22: « Ouvrir aux managers »),
- * her ideas of the day (VEI-02, ADR 0060 § 5), what the agency asks of her (MED-09) and her persona to read, never
- * to change (trou béant 18, Charles 21/11: « lecture seule pour le manager actif »); the persona alone for anyone
- * else. Her redirect links are no sheet: Trafic holds them. The first one is where Créatrices opens: her
- * persona for the owner, Médias for an active manager (ADR 0149 § 1).
+ * her ideas of the day (VEI-02, ADR 0060 § 5), what the agency asks of her (MED-09), her custom orders read only
+ * (ADR 0159) and her persona to read, never to change (trou béant 18, Charles 21/11: « lecture seule pour le manager
+ * actif »); the persona alone for anyone
+ * else; her fans to both (ADR 0124; écran des fans, 27/11), the first tab of her sheet. Her redirect links are no
+ * sheet: Trafic holds them. The first one is where Créatrices opens: her persona for the owner, Médias for an active
+ * manager (ADR 0149 § 1); the tab left open last then reopens (§ 2).
  */
 export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly CreatorSheet[] {
   if (user.role === 'owner') return ALL_SHEETS;
   return user.teamScope === 'agency'
-    ? ['vault', 'content', 'scripts', 'copy', 'agenda', 'ideas', 'requests', 'persona']
+    ? [
+        'vault',
+        'content',
+        'stock',
+        'scripts',
+        'copy',
+        'custom',
+        'wishes',
+        'agenda',
+        'ideas',
+        'requests',
+        'persona',
+        'fans',
+      ]
     : ['persona'];
 }
 
@@ -146,8 +210,8 @@ const isTabSlug = (value: unknown): value is NonNullable<CreatorsSearch['onglet'
 const VIEWS_OF: Partial<
   Readonly<Record<NonNullable<CreatorsSearch['onglet']>, readonly NonNullable<CreatorsSearch['vue']>[]>>
 > = {
-  medias: ['depots'],
-  scripts: ['a-copier', 'structures', 'sur-mesure'],
+  medias: ['depots', 'impera'],
+  scripts: ['a-copier', 'structures', 'sur-mesure', 'envies'],
   agenda: ['idees', 'demandes'],
 };
 
@@ -158,6 +222,7 @@ const VIEWS_OF: Partial<
 export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSearch {
   const creator = CreatorIdSchema.safeParse(search['creatrice']);
   const folder = search['dossier'];
+  const script = PreparedScriptIdSchema.safeParse(search['script']);
   const tab = isTabSlug(search['onglet']) ? search['onglet'] : undefined;
   const view = tab === undefined ? undefined : VIEWS_OF[tab]?.find((one) => one === search['vue']);
   return {
@@ -171,15 +236,18 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
     folder.length <= FOLDER_ID_MAX
       ? { dossier: folder }
       : {}),
+    ...(tab === TAB_SLUGS.scripts && view === undefined && script.success ? { script: script.data } : {}),
   };
 }
 
 /** The sheet an address opens; Compte (`compte`) is one page, named by its last card. */
 export function sheetOf(search: CreatorsSearch): CreatorSheet {
   const { onglet: tab, vue: view } = search;
+  if (tab === 'fans') return 'fans';
+  if (tab === 'tournage') return 'shoot';
   if (tab === undefined || tab === 'persona') return 'persona';
   if (tab === 'ia') return 'hours';
-  if (tab === 'medias') return view === 'depots' ? 'content' : 'vault';
+  if (tab === 'medias') return view === 'depots' ? 'content' : view === 'impera' ? 'stock' : 'vault';
   if (tab === 'scripts')
     return view === 'a-copier'
       ? 'copy'
@@ -187,7 +255,9 @@ export function sheetOf(search: CreatorsSearch): CreatorSheet {
         ? 'structures'
         : view === 'sur-mesure'
           ? 'custom'
-          : 'scripts';
+          : view === 'envies'
+            ? 'wishes'
+            : 'scripts';
   if (tab === 'agenda') return view === 'idees' ? 'ideas' : view === 'demandes' ? 'requests' : 'agenda';
   return tab === 'alertes' ? 'alerts' : 'profile';
 }
@@ -209,6 +279,11 @@ export function creatorsSearch(
     ...(creatorId === null ? {} : { creatrice: creatorId }),
     ...(sheet === 'vault' && folderId !== null ? { dossier: folderId } : {}),
   };
+}
+
+/** The address of one of her scripts open in Scripts (PRO1-06); `null`, her list of scripts. */
+export function scriptSearch(creatorId: CreatorId, scriptId: PreparedScriptId | null): CreatorsSearch {
+  return { ...creatorsSearch('scripts', creatorId), ...(scriptId === null ? {} : { script: scriptId }) };
 }
 
 /**

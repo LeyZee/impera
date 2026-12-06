@@ -109,7 +109,8 @@ describe('Équipe › Paie : primes, malus, ajustements et paiement (EQ-04, ADR 
     const refused = async (cookie: string, payload: object) =>
       team.refusal(await post('/payroll/bonuses', cookie, payload)).code;
     expect(await refused(theoCookie, bonus(lea, Q1))).toBe('payroll_forbidden');
-    expect(await refused(monaCookie, bonus(mona, Q1))).toBe('payroll_own_forbidden');
+    // The role is refused first, before the password is asked again (recette du 04/12/2026): her own as anyone's.
+    expect(await refused(monaCookie, bonus(mona, Q1))).toBe('payroll_forbidden');
     // A manager takes with a penalty (below); what adds to a pay or corrects it is the owner's, and nothing is written.
     const gift = await post('/payroll/bonuses', monaCookie, bonus(lea, Q1));
     expect([gift.statusCode, ApiErrorSchema.parse(gift.json()).error.message]).toEqual([
@@ -151,7 +152,7 @@ describe('Équipe › Paie : primes, malus, ajustements et paiement (EQ-04, ADR 
     if (found === undefined) throw new Error('no bonus');
     const { id } = found;
     expect(team.refusal(await post(`/payroll/bonuses/${id}/cancel`, theoCookie)).code).toBe(
-      'payroll_own_forbidden',
+      'payroll_forbidden',
     );
     const cancelled = await post(`/payroll/bonuses/${id}/cancel`, team.owner);
     expect(cancelled.statusCode, cancelled.body).toBe(200);
@@ -447,5 +448,31 @@ describe('Équipe › Paie : primes, malus, ajustements et paiement (EQ-04, ADR 
     expect((await team.validate(team.owner, theo, Q6)).statusCode).toBe(200);
     expect((await team.statementOf(theo, Q6)).bonusesMinor).toBe(2_000);
     expect((await team.validate(team.owner, theo, Q7)).statusCode).toBe(200);
+  });
+
+  it('keeps a manager’s penalty to the chatters: another manager’s pay is the owner’s to take from', async () => {
+    const { member: salome } = await team.addMember('salome@example.test', 'Salomé', 'manager');
+    const penalty = {
+      id: newId(PenaltyIdSchema),
+      memberId: salome.id,
+      fromPeriod: today(),
+      toPeriod: today(),
+      amount: { kind: 'fixed', amountMinor: 300 },
+      reason: 'Planning rendu en retard',
+    };
+    const before = await audited('penalty.create');
+    const byManager = await post('/payroll/penalties', monaCookie, penalty);
+    expect([byManager.statusCode, ApiErrorSchema.parse(byManager.json()).error.message]).toEqual([
+      403,
+      'Réservé au propriétaire',
+    ]);
+    expect(await audited('penalty.create')).toBe(before);
+    // The owner's penalty on a manager goes, and no other manager cancels it: he does not even read it (0313).
+    const byOwner = await post('/payroll/penalties', team.owner, penalty);
+    expect(byOwner.statusCode, byOwner.body).toBe(201);
+    expect(team.refusal(await post(`/payroll/penalties/${penalty.id}/cancel`, monaCookie)).code).toBe(
+      'penalty_not_found',
+    );
+    expect((await post(`/payroll/penalties/${penalty.id}/cancel`, team.owner)).statusCode).toBe(200);
   });
 });

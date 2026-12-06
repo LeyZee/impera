@@ -1,5 +1,6 @@
 import {
   ageOn,
+  MIN_CREATOR_AGE,
   asPersonaV2,
   KYC_SLOT_LABELS,
   KycSlotSchema,
@@ -8,17 +9,26 @@ import {
   sectionAnswers,
   StoredPersonaSchema,
   type KycSlot,
+  type Language,
+  type LanguageExamples,
   type ObjectionReplies,
+  type OwnAccounts,
   type PersonaSheet,
   type PersonaStrategies,
   type StoredPersona,
+  type VoiceExamplePair,
+  type VoiceFormSettings,
 } from '@impera/contracts';
 import { parse, stringify } from 'yaml';
 
 import { DEFAULT_MIN_DESIRE_TO_OPEN, DEFAULT_SCRIPT_MIN_DESIRE } from '../domain/desire';
+import { resolveForm } from '../domain/form';
 import { DEFAULT_GUARD_SETTINGS, type GuardSettings } from '../domain/guards';
 import { askableSlots } from '../domain/kyc';
+import type { OwnAccountHandles } from '../domain/own-accounts';
+import { DEFAULT_AFTER_PURCHASE_HOURS } from '../domain/policy';
 import type { OfferLimits } from '../domain/policy';
+import type { ResumedKycSettings } from '../domain/resumed';
 import type { SexualizationLimits } from '../domain/sexualization';
 
 /** Who she is for the models, read from the persona YAML: the playground and the drafts share it. */
@@ -30,6 +40,13 @@ export interface PersonaForModels {
   readonly forbiddenTerms: readonly string[];
   /** What she never does (`never_do`): a custom order that asks for one is declined, never taken (audit du 16/11, M3). */
   readonly neverDo?: readonly string[];
+  /** The degrading insults she never writes (`agent.rules.degrading_words`, Charles 26/11): a guard blocks them. */
+  readonly degradingWords?: readonly string[];
+  /**
+   * Her own accounts the agent may give (`agent.rules.own_accounts`, Charles 27/11): read by the guard and the voice
+   * only on the turn code opens them, never in her sheet for the models. Absent: none.
+   */
+  readonly ownAccounts?: OwnAccountHandles;
   /**
    * Her pace of scripts and the heat they wait for (`agent.strategies.script_launch`), applied by `offerDecision`, never by a
    * prompt.
@@ -44,19 +61,62 @@ export interface PersonaForModels {
   readonly followUps: { readonly delaysHours: readonly number[]; readonly spirit: string | null };
   /** False: her answer goes out as one message, whatever the voice wrote (`behavior.split_messages`). */
   readonly splitMessages: boolean;
+  /** She may play the jealous one when he speaks of another woman (`behavior.plays_jealous`); absent, she is not. */
+  readonly playsJealous: boolean;
+  /** She may write stage directions (`behavior.stage_directions`, Charles 27/11); absent, she does not. */
+  readonly stageDirections: boolean;
   /** The only pet names she gives fans (`behavior.pet_names`); a guard flags any other. */
   readonly petNames: readonly string[];
   /** Her alert keywords (`notifications.alert_keywords`): one written by a fan pauses the agent for him (P4-01). */
   readonly alertKeywords: readonly string[];
   /** Emojis she never uses (`agent.rules.emojis_forbidden`): a guard blocks them. */
   readonly forbiddenEmojis: readonly string[];
+  /** Her words kept for close fans (`agent.rules.close_only_words`, Charles 26/11): a guard refuses them below the tier. */
+  readonly closeOnlyWords?: GuardSettings['closeOnlyWords'];
+  /**
+   * The form of her bubbles and her emoji streak as her persona sets them (`agent.behavior`, Charles 26/11): each rule
+   * absent is her agency's base style's, then the code's (`resolveForm`).
+   */
+  readonly form?: VoiceFormSettings;
   /** The canvas lines she tries to learn of each fan, in her order (`strategies.kyc.collect`, P5-01). */
   readonly kycSlots: readonly KycSlot[];
+  /** A fan resumed (`strategies.kyc.resumed_*`, « fan repris »): what she may seek a day, and her detour's form. */
+  readonly resumedKyc: ResumedKycSettings;
+  /** Her age played as « devine » (`strategies.kyc.age_game`, Charles 04/12): off unless her persona sets it. */
+  readonly ageGame?: boolean;
+  /** Her age on the day read, from her sheet's birth date: what she answers when he takes her for a minor. */
+  readonly herAge?: number;
   /**
    * Her replies to a price objection (`agent.objection_replies`, ADR 0090 § B): code picks one, never the whole bank
    * in a prompt.
    */
   readonly objectionReplies: ObjectionReplies;
+  /** Her languages (`spoken_languages`), in her order: code decides the language of each answer among them (ADR 0168). */
+  readonly spokenLanguages: readonly [Language, ...Language[]];
+  /** Her messages per language (`agent.language_examples`), read by the voice only in that language (ADR 0168 § 3). */
+  readonly languageExamples: LanguageExamples;
+  /** Her real exchanges by moment (`agent.voice_examples`, audit du 03/12): code shows the voice a few each turn. */
+  readonly examplePairs: readonly VoiceExamplePair[];
+}
+
+/** Her languages and her messages in each, as every caller of `composeTurn` gives them (ADR 0168). */
+export interface PersonaLanguages {
+  readonly spokenLanguages: readonly [Language, ...Language[]];
+  readonly languageExamples: LanguageExamples;
+  /** Her real exchanges by moment (audit du 03/12), carried with her languages so no caller forgets them. */
+  readonly examplePairs?: readonly VoiceExamplePair[];
+}
+
+/**
+ * Her languages for the composer, read the same way by the drafts, the playground and the evals: a caller that forgot
+ * them made her answer in French only (l1-l3 of the evals failed for that).
+ */
+export function languagesOf(persona: PersonaForModels): PersonaLanguages {
+  return {
+    spokenLanguages: persona.spokenLanguages,
+    languageExamples: persona.languageExamples,
+    examplePairs: persona.examplePairs,
+  };
 }
 
 const isPlaceholder = (value: string): boolean => value.startsWith('<');
@@ -165,9 +225,14 @@ export function personaForModels(
     personaSheet: stringify(forModels).trim(),
     forbiddenTerms: [...rules.disgusts, ...rules.never_say].filter((term) => !isPlaceholder(term)),
     neverDo: rules.never_do.filter((term) => !isPlaceholder(term)),
+    degradingWords: (rules.degrading_words ?? []).filter((term) => !isPlaceholder(term)),
+    ...ownAccountsOf(rules.own_accounts),
     offerLimits: {
       cooldownHours: agent.strategies.script_launch.cooldown_hours,
       minDesire: scriptMinDesire,
+      afterPurchaseHours: agent.strategies.script_launch.after_purchase_hours ?? DEFAULT_AFTER_PURCHASE_HOURS,
+      // The first sale to a new fan (méthode § 10.35): her settings only, absent = no wait.
+      ...firstSaleLimits(agent.strategies.script_launch),
     },
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,
@@ -178,27 +243,136 @@ export function personaForModels(
         agent.strategies.sexualization.min_desire_to_open ?? DEFAULT_MIN_DESIRE_TO_OPEN,
         scriptMinDesire,
       ),
+      ...switchPauseOf(agent.strategies.sexualization),
     },
     followUps: {
       delaysHours: agent.follow_ups.enabled ? agent.follow_ups.delays_hours : [],
       spirit: agent.follow_ups.text,
     },
     splitMessages: agent.behavior.split_messages,
+    playsJealous: agent.behavior.plays_jealous ?? false,
+    stageDirections: agent.behavior.stage_directions ?? false,
     petNames: agent.behavior.pet_names.filter((term) => !isPlaceholder(term)),
     alertKeywords: agent.notifications.alert_keywords.filter((term) => !isPlaceholder(term)),
     forbiddenEmojis: rules.emojis_forbidden,
+    ...(rules.close_only_words !== undefined &&
+      rules.close_only_words.length > 0 && {
+        closeOnlyWords: rules.close_only_words.map((group) => ({
+          words: group.words.filter((word) => !isPlaceholder(word)),
+          minTier: group.min_tier,
+        })),
+      }),
+    form: formOf(agent.behavior),
     kycSlots,
+    resumedKyc: {
+      linesPerDay: agent.strategies.kyc.resumed_lines_per_day ?? 0,
+      ...(agent.strategies.kyc.resumed_detour !== undefined &&
+        agent.strategies.kyc.resumed_detour !== null &&
+        agent.strategies.kyc.resumed_detour.trim() !== '' && {
+          detour: agent.strategies.kyc.resumed_detour.trim(),
+        }),
+    },
+    ...(agent.strategies.kyc.age_game === true && { ageGame: true }),
+    ...herAgeOf(sheet.identity.birth_date, today),
     objectionReplies: agent.objection_replies,
+    spokenLanguages: spokenOf(sheet.identity.spoken_languages),
+    languageExamples: agent.language_examples,
+    examplePairs: agent.voice_examples,
   };
 }
 
-/** The guards with her disgusts, her forbidden words and emojis, and her pet names. */
-export function guardSettingsOf(persona: PersonaForModels): GuardSettings {
+/** Her age on `today`, only from a birth date that reads as one: none otherwise, and the guard then fails closed. */
+function herAgeOf(birthDate: string, today: string): { herAge?: number } {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(birthDate) || !/^\d{4}-\d{2}-\d{2}/u.test(today)) return {};
+  const age = ageOn(birthDate, today.slice(0, 10));
+  return Number.isInteger(age) && age >= MIN_CREATOR_AGE ? { herAge: age } : {};
+}
+
+/** Her languages as code reads them: the sheet requires one, French when a list arrives empty all the same. */
+function spokenOf(languages: readonly Language[]): readonly [Language, ...Language[]] {
+  const [first, ...rest] = languages;
+  return first === undefined ? ['french'] : [first, ...rest];
+}
+
+/** Her own accounts as the owner typed them, each only when typed: none at all, no field. */
+function ownAccountsOf(typed: OwnAccounts | undefined): { ownAccounts?: OwnAccountHandles } {
+  const instagram = typed?.instagram ?? null;
+  const tiktok = typed?.tiktok ?? null;
+  if (instagram === null && tiktok === null) return {};
+  return {
+    ownAccounts: { ...(instagram !== null && { instagram }), ...(tiktok !== null && { tiktok }) },
+  };
+}
+
+/** Her form settings as her persona sets them: only those she set, so a lower layer decides the rest. */
+function formOf(behavior: VoiceFormSettings): VoiceFormSettings {
+  const {
+    capitalization,
+    strip_final_period,
+    mark_spacing,
+    emoji_streak_max,
+    bubble_chars_target,
+    bubble_chars_max,
+  } = behavior;
+  return {
+    ...(capitalization !== undefined && { capitalization }),
+    ...(strip_final_period !== undefined && { strip_final_period }),
+    ...(mark_spacing !== undefined && { mark_spacing }),
+    ...(emoji_streak_max !== undefined && { emoji_streak_max }),
+    ...(bubble_chars_target !== undefined && { bubble_chars_target }),
+    ...(bubble_chars_max !== undefined && { bubble_chars_max }),
+  };
+}
+
+/**
+ * The guards with her disgusts, her forbidden words and emojis, her pet names, and her form: her persona's settings
+ * first, then her agency's base style's (ADR 0173), then the code's.
+ */
+export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormSettings = {}): GuardSettings {
+  const { form, emojiStreakMax, bubbleCharsTarget, bubbleCharsMax } = resolveForm([
+    persona.form ?? {},
+    baseStyle,
+  ]);
   return {
     ...DEFAULT_GUARD_SETTINGS,
+    // Her longest bubble (audit du 03/12): her persona, then the base style, then the code's default.
+    ...(bubbleCharsMax !== undefined && { maxBubbleChars: bubbleCharsMax }),
+    ...(bubbleCharsTarget !== undefined && { bubbleCharsTarget }),
     forbiddenTerms: persona.forbiddenTerms,
     forbiddenEmojis: persona.forbiddenEmojis,
     ...(persona.neverDo !== undefined && persona.neverDo.length > 0 && { neverDo: persona.neverDo }),
     ...(persona.petNames.length > 0 && { petNames: persona.petNames }),
+    ...(persona.degradingWords !== undefined &&
+      persona.degradingWords.length > 0 && { degradingWords: persona.degradingWords }),
+    ...(persona.stageDirections && { stageDirections: true }),
+    ...(persona.ownAccounts !== undefined && { ownAccounts: persona.ownAccounts }),
+    ...(persona.closeOnlyWords !== undefined && { closeOnlyWords: persona.closeOnlyWords }),
+    ...(persona.ageGame === true && { ageGame: true }),
+    ...(persona.herAge !== undefined && { herAge: persona.herAge }),
+    form,
+    ...(emojiStreakMax !== undefined && { emojiStreakMax }),
   };
+}
+
+/** Her first-sale settings, as the policy reads them: the lines of her card as the brain names them (`kyc_collect`). */
+function firstSaleLimits(launch: {
+  readonly first_sale_after_hours?: number | undefined;
+  readonly first_sale_kyc?: readonly KycSlot[] | undefined;
+}): Pick<OfferLimits, 'firstSaleAfterHours' | 'firstSaleKyc'> {
+  const lines = (launch.first_sale_kyc ?? []).map((slot) => KYC_SLOT_LABELS[slot]);
+  return {
+    ...(launch.first_sale_after_hours !== undefined && {
+      firstSaleAfterHours: launch.first_sale_after_hours,
+    }),
+    ...(lines.length > 0 && { firstSaleKyc: lines }),
+  };
+}
+
+/** Her switch spaced out (Charles 04/12): only with both of her settings, otherwise a try every day. */
+function switchPauseOf(sexualization: {
+  readonly dodges_before_pause?: number | undefined;
+  readonly pause_days_after_dodges?: number | undefined;
+}): Pick<SexualizationLimits, 'switchPause'> {
+  const { dodges_before_pause: afterDodges, pause_days_after_dodges: days } = sexualization;
+  return afterDodges === undefined || days === undefined ? {} : { switchPause: { afterDodges, days } };
 }

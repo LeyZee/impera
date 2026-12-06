@@ -81,6 +81,18 @@ export function fanAwaitsAnswer(conversation: {
   return lastInboundAt !== null && (lastOutboundAt === null || lastOutboundAt < lastInboundAt);
 }
 
+/**
+ * A message of the creator's side answers his last message only if nothing of his came after it on the platform: the
+ * dates are the platform's, never the order the messages reached us. A history read late (his first message brings
+ * the older thread with it) never answers him with a message from before his (recette REV-04).
+ */
+export function answersHisLastMessage(
+  history: readonly { readonly direction: 'inbound' | 'outbound'; readonly at: Date }[],
+  sentAt: Date,
+): boolean {
+  return !history.some((message) => message.direction === 'inbound' && message.at > sentAt);
+}
+
 /** One key per bubble, so a retried send never posts the same bubble twice (invariant 4). */
 export function bubbleIdempotencyKey(draftId: string, index: number): string {
   return `${draftId}:${String(index)}`;
@@ -148,6 +160,56 @@ export function aftercareIdempotencyKey(saleId: string): string {
   return `aftercare:${saleId}`;
 }
 
+/**
+ * One draft per conversation, step and trigger (ADR 0112 § 9 bis): a job replayed never writes a message after the
+ * media twice. The step is named by its rank and its ref: a branch that left is the one its message follows.
+ */
+export function afterMediaIdempotencyKey(
+  conversationId: string,
+  target: { readonly scriptRef: string; readonly stepIndex: number; readonly trigger: string },
+): string {
+  return `script-after-media:${conversationId}:${target.scriptRef}:${String(target.stepIndex)}:${target.trigger}`;
+}
+
+/** Its job's key: one queued per conversation, step and trigger. */
+export function afterMediaJobKey(
+  conversationId: string,
+  target: { readonly scriptRef: string; readonly stepIndex: number; readonly trigger: string },
+): string {
+  return `conversation.script_after_media:${conversationId}:${target.scriptRef}:${String(target.stepIndex)}:${target.trigger}`;
+}
+
+/** The delays she set for the messages after a step's media, in seconds (ADR 0112 § 9 bis). */
+interface AfterMediaDelays {
+  readonly enabled: boolean;
+  readonly justAfterSeconds: number | null;
+  readonly unreadSeconds: number | null;
+  readonly readNotBoughtSeconds: number | null;
+}
+
+/**
+ * When each message after a step's media is due, from when the step left (ADR 0112 § 9 bis): « juste après » at its
+ * delay; the one nudge of a paid step at the earlier of « pas lu » and « lu, pas acheté » (which of the two texts it
+ * says is read when it runs). Off, or a delay unset: none of it. Pure.
+ */
+export function afterMediaRuns(
+  setting: AfterMediaDelays,
+  sentAt: Date,
+  paid: boolean,
+): readonly { readonly trigger: 'just_after' | 'nudge'; readonly runAt: Date }[] {
+  if (!setting.enabled) return [];
+  const at = (seconds: number) => new Date(sentAt.getTime() + seconds * 1_000);
+  const nudges = [setting.unreadSeconds, setting.readNotBoughtSeconds].filter(
+    (seconds): seconds is number => seconds !== null,
+  );
+  return [
+    ...(setting.justAfterSeconds === null
+      ? []
+      : [{ trigger: 'just_after' as const, runAt: at(setting.justAfterSeconds) }]),
+    ...(paid && nudges.length > 0 ? [{ trigger: 'nudge' as const, runAt: at(Math.min(...nudges)) }] : []),
+  ];
+}
+
 const MINUTE_MS = 60_000;
 const DEFERRED_RESPOND_MIN_MINUTES = 5;
 const DEFERRED_RESPOND_MAX_MINUTES = 25;
@@ -193,4 +255,19 @@ export function stepCutBy(flags: FanFlags | null, careSince: Date | null): StepC
   if (flags.salesFrozen !== undefined) return 'sales_frozen';
   if (flags.ageDisputed !== undefined) return 'age_disputed';
   return null;
+}
+
+/** Why the system gave the hand back to the agent once his age was confirmed (ADR 0178 § 3): said in « Suivi ». */
+export const AGE_CLEARED_RELEASE_REASON = 'Rendue automatiquement : son âge est confirmé, Lyah reprend.';
+
+/** Why a draft expired at the send while his age is in doubt (ADR 0178 § 2): said in « Suivi ». */
+export const AGE_MUTED_REASON = 'Âge du fan en doute : personne ne lui écrit';
+
+/**
+ * Nobody writes to him from Impera while his age is in doubt, nor once « Bloquer et signaler » was decided (ADR 0178
+ * § 2, Charles 03/12: « au moindre doute, ni l'IA ni les chatteurs »): no draft approved, no bubble sent, whoever wrote
+ * it. Limits that cannot be read keep it too (fail closed, like `stepCutBy`).
+ */
+export function ageMuted(flags: FanFlags | null): boolean {
+  return flags === null || flags.ageDisputed !== undefined || flags.minorReport !== undefined;
 }

@@ -93,20 +93,20 @@ describe('calendarRows', () => {
     expect(cells[0]?.agent).toBeNull();
     const [, morning, afternoon] = cells;
     expect(morning?.agent?.full).toBe(false);
-    expect(words(agentSlotLabel(morning?.agent ?? never(), morning ?? never(), PARIS))).toBe('IA dès 9 h');
+    expect(words(agentSlotLabel(morning?.agent ?? never(), morning ?? never(), PARIS))).toBe('Lyah dès 9 h');
     expect(afternoon?.agent?.full).toBe(true);
-    expect(agentSlotLabel(afternoon?.agent ?? never(), afternoon ?? never(), PARIS)).toBe('IA');
+    expect(agentSlotLabel(afternoon?.agent ?? never(), afternoon ?? never(), PARIS)).toBe('Lyah');
     expect(words(cellAgentWords(morning?.agent ?? null, morning ?? never(), PARIS))).toBe(
-      ' ; l’IA en copilote dès 9 h',
+      ' ; Lyah en copilote dès 9 h',
     );
   });
 
   it('ends the agent part where he stops answering', () => {
     const [night] = cellsOf(calendarOf({ agent: [agentOf('auto', [[0, 60]])] }), at(0, '2026-11-01'));
-    expect(words(agentSlotLabel(night?.agent ?? never(), night ?? never(), PARIS))).toBe('IA jusqu’à 1 h');
+    expect(words(agentSlotLabel(night?.agent ?? never(), night ?? never(), PARIS))).toBe('Lyah jusqu’à 1 h');
   });
 
-  it('holds « IA seule » for a créneau with no chatter that the agent answers whole in Automatique', () => {
+  it('holds « Lyah seule » for a créneau with no chatter that the agent answers whole in Automatique', () => {
     const shifts = [{ memberId: KOFI, creatorId: INES, startsAt: at(720), endsAt: at(900) }];
     const auto = cellsOf(calendarOf({ shifts, agent: [agentOf('auto', [[0, 1440]])] }), at(0, '2026-11-01'));
     // The créneau of 12 h has a chatter for part of it: not « IA seule », whatever the agent covers.
@@ -160,8 +160,12 @@ describe('slotLinesOf', () => {
 
 describe('agentRowLabel', () => {
   it('says the mode and the hours of the agent', () => {
-    expect(agentRowLabel(agentOf('auto', []))).toBe('IA automatique · jour et nuit');
-    expect(agentRowLabel(agentOf('stop', []))).toBe('IA à l’arrêt');
+    expect(agentRowLabel(agentOf('auto', []))).toBe('Lyah automatique · jour et nuit');
+    expect(agentRowLabel(agentOf('stop', []))).toBe('Lyah à l’arrêt');
+    // What keeps her from writing comes first (L01-03), an Arrêt stays an Arrêt.
+    expect(agentRowLabel(agentOf('copilot', []), 'no_scripts')).toBe('Lyah copilote · en attente de scripts');
+    expect(agentRowLabel(agentOf('copilot', []), 'copilot')).toBe('Lyah copilote · jour et nuit');
+    expect(agentRowLabel(agentOf('stop', []), 'no_persona')).toBe('Lyah à l’arrêt');
     const week = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
       day,
       startMinute: 540,
@@ -169,15 +173,15 @@ describe('agentRowLabel', () => {
       enabled: true,
     }));
     expect(words(agentRowLabel(agentOf('copilot', [], { mode: 'slots', slots: week })))).toBe(
-      'IA copilote · 9 h – 1 h',
+      'Lyah copilote · 9 h – 1 h',
     );
     const weekdays = week.map((slot) => ({ ...slot, enabled: slot.day < 6 }));
     expect(words(agentRowLabel(agentOf('auto', [], { mode: 'slots', slots: weekdays })))).toBe(
-      'IA automatique · 9 h – 1 h, certains jours',
+      'Lyah automatique · 9 h – 1 h, certains jours',
     );
     const uneven = week.map((slot) => (slot.day === 6 ? { ...slot, endMinute: 180 } : slot));
     expect(agentRowLabel(agentOf('auto', [], { mode: 'slots', slots: uneven }))).toBe(
-      'IA automatique · selon les jours',
+      'Lyah automatique · selon les jours',
     );
   });
 });

@@ -329,6 +329,12 @@
   color: var(--nv-warning);
   font-weight: 600;
 }
+/* Red: a fan one no longer writes to, a strong suspicion of a minor (IA-06, ADR 0178). */
+.tr-bad {
+  margin: 0;
+  color: var(--nv-danger);
+  font-weight: 600;
+}
 /* « À traiter » unread: its one line keeps the panel's inset. */
 .tr-queue-error {
   padding: var(--nv-space-2) var(--nv-plate-pad) var(--nv-space-3);
@@ -405,8 +411,10 @@
   gap: var(--nv-space-2);
   flex-wrap: wrap;
 }
+/* The note and « Rendre la main » on one line in the reader's column (380 px on a computer): the band keeps the
+ * thread in view instead of taking a third of it (recette 27/11, G17). */
 .tr-hand__give .nv-field {
-  flex: 1 1 14rem;
+  flex: 1 1 10rem;
   min-width: 0;
 }
 /* Giving back a grave handoff (minor, consent, distress): said in red, kept by default (PRO-26). */
@@ -459,7 +467,7 @@
   border-radius: 0;
   background: none;
 }
-/* What she has still to learn: laid out like the folded limits line, never amber, since it stops nothing. */
+/* A line laid out like the folded limits line, never amber, since it stops nothing (the card that cannot be read). */
 .tr-learn {
   display: flex;
   align-items: baseline;
@@ -516,6 +524,9 @@
 .tr-limits__sum.tr-warn {
   color: var(--nv-warning);
 }
+.tr-limits__sum.tr-bad {
+  color: var(--nv-danger);
+}
 .tr-limits__body {
   display: flex;
   flex-direction: column;
@@ -545,6 +556,9 @@
 }
 .tr-limit__hint.tr-warn {
   color: var(--nv-warning);
+}
+.tr-limit__hint.tr-bad {
+  color: var(--nv-danger);
 }
 .tr-limit__actions {
   display: flex;
@@ -636,6 +650,10 @@
   white-space: nowrap;
 }
 .tr-row__creator {
+  flex: none;
+}
+/* « Maintenant », the word of Aujourd'hui's « À qui parler » (L03-11): his next fan, in the agent's calm tone. */
+.tr-row__now {
   flex: none;
 }
 /*
@@ -740,6 +758,10 @@
 }
 .tr-alert--stop {
   --_c: var(--nv-danger);
+}
+/* A doubt on his age, in the amber of his conversation's banner (ADR 0178, L03-13). */
+.tr-alert--doubt {
+  --_c: var(--nv-warning);
 }
 .tr-alert strong {
   color: var(--_c);
@@ -932,7 +954,8 @@
   flex-grow: 1.6;
 }
 /* While retouching, the labels are longer (« Envoyer la retouche », « Annuler la retouche »): the send takes its own
- * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11). */
+ * row and the two others share the next one, never a lone « Refuser », never labels over each other (recette 11/11).
+ * « Copier pour Reveal », when sending is cut, takes the same layout (recette 04/12, L03-23, phone). */
 .tr-draft .nv-draft-panel__actions.tr-draft__actions--editing {
   flex-wrap: wrap;
 }
@@ -974,4 +997,65 @@
   height: 7px;
   border-radius: 50%;
   background: var(--nv-warning);
+}
+
+/* An outage behind several fans: the hand given back to all of them at once, under its line (recette 27/11, G14). */
+.tr-group__act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding: 0 var(--nv-space-3) var(--nv-space-3);
+}
+/* Many fans at once wait for « Confirmer » (recette L02-16): the question and its two answers on one line. */
+.tr-group__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.tr-group__note {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}
+
+/* The group the list is narrowed to (recette 27/11, PRO-10): marked as chosen, a ring and a ground, in both themes. */
+.tr-group > .tr-row[aria-pressed='true'] {
+  background: var(--nv-select-strong);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--nv-ink) 32%, transparent);
+}
+/* Under it, where the eye is, aligned with the rest of the list: what the list shows now, and how to see it whole. */
+.tr-group__filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-1) var(--nv-space-2);
+  margin: 0;
+  padding: var(--nv-space-2) var(--nv-space-3) var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+  text-align: left;
+}
+/* Its button starts where the sentence does, not indented by its own padding. */
+.tr-group__filter > .nv-btn {
+  padding-inline: 0;
+}
+
+/* « Signaler un doute sur l'âge » under the fan's name, never between his messages (L03-24). */
+.tr-reader__age {
+  padding: 0 var(--nv-space-1);
+}
+.tr-reader__age > :first-child {
+  margin-top: 0;
+}
+
+/* « Âge contesté » under a strong suspicion: the red of « Ne lui écris pas. », not the status amber (Design, 04/12). */
+.nv-status.tr-status--danger {
+  --_c: var(--nv-danger);
 }

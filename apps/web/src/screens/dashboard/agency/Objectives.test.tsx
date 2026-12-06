@@ -25,8 +25,9 @@ const OBJECTIVES = AgencyObjectivesSchema.parse({
     { creatorId: MAYA, objectiveMinor: null, revenueMinor: 90_000, projectedMinor: 180_000 },
   ],
   objectiveMinor: 300_000,
-  revenueMinor: 250_000,
-  projectedMinor: 500_000,
+  // Maya has no objective: her sales are out of the agency's gauge (L01-51).
+  revenueMinor: 160_000,
+  projectedMinor: 320_000,
 });
 
 const calls: { url: string; init: RequestInit | undefined }[] = [];
@@ -63,7 +64,7 @@ describe('objectiveVerdict', () => {
     expect(short?.text).toBe('À ce rythme : environ 600\u00a0€, il manquerait environ 400\u00a0€');
     expect(
       objectiveVerdict({ objectiveMinor: 100_000, revenueMinor: 49_900, projectedMinor: 99_800 })?.text,
-    ).toBe('À ce rythme : environ 1\u202f000\u00a0€, il manquerait moins de 10\u00a0€');
+    ).toBe('À ce rythme : environ 1\u00a0000\u00a0€, il manquerait moins de 10\u00a0€');
     expect(
       objectiveVerdict({ objectiveMinor: 100_000, revenueMinor: 100_000, projectedMinor: null }),
     ).toEqual({
@@ -78,11 +79,11 @@ describe('objectiveVerdict', () => {
 
 describe('the card’s figures', () => {
   it('says what is done in whole euros and a projection to ten euros', () => {
-    expect(wholeEuros(161_880)).toBe('1\u202f619\u00a0€');
+    expect(wholeEuros(161_880)).toBe('1\u00a0619\u00a0€');
     // An objective typed to the cent keeps it (PRO1-17).
-    expect(objectiveEuros(150_050)).toBe('1\u202f500,50\u00a0€');
-    expect(objectiveEuros(150_000)).toBe('1\u202f500\u00a0€');
-    expect(aboutEuros(505_875)).toBe('environ 5\u202f060\u00a0€');
+    expect(objectiveEuros(150_050)).toBe('1\u00a0500,50\u00a0€');
+    expect(objectiveEuros(150_000)).toBe('1\u00a0500\u00a0€');
+    expect(aboutEuros(505_875)).toBe('environ 5\u00a0060\u00a0€');
     expect(objectivesSub(OBJECTIVES)).toBe('Novembre 2026 · jour 15 sur 30 · interne à l’agence');
     expect(objectivesSub({ ...OBJECTIVES, daysGone: 30 })).toBe(
       'Novembre 2026 · mois terminé · interne à l’agence',
@@ -97,8 +98,13 @@ describe('ObjectivesCard', () => {
     expect(screen.getByText('Lina Test')).toBeTruthy();
     expect(screen.getByText('Pas d’objectif')).toBeTruthy();
     // How far along, and where the month stands: half of it gone.
-    expect(screen.getByRole('img', { name: '53 % de l’objectif, 50 % du mois passé' })).toBeTruthy();
-    expect(screen.getByText('L’objectif de l’agence est la somme de ceux fixés.')).toBeTruthy();
+    // The agency's line and Lina's say the same: Maya, without an objective, is out of the agency's (L01-51).
+    expect(screen.getAllByRole('img', { name: '53 % de l’objectif, 50 % du mois passé' })).toHaveLength(2);
+    expect(
+      screen.getByText(
+        /^L’objectif de l’agence est la somme de ceux des créatrices\. .+ n’a pas d’objectif : ses ventes ne comptent pas dans celui de l’agence\.$/u,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 

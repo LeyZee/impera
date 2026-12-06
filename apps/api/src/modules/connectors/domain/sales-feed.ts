@@ -10,6 +10,8 @@ import type {
   PlatformModel,
   PlatformSale,
   PlatformSalesPage,
+  PlatformTrackingLink,
+  PlatformTrackingLinkDay,
   SalesFeedCapability,
   SalesFeedCheckReport,
   SalesFeedErrorKind,
@@ -74,6 +76,10 @@ export interface PlatformSalesFeed {
   listChatters(): Promise<SalesFeedResult<readonly PlatformChatter[]>>;
   dailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformDailyStat[]>>;
   chatterDailyStats(range: DateRange): Promise<SalesFeedResult<readonly PlatformChatterDailyStat[]>>;
+  /** The tracking links of the key's models with their totals (ADR 0177 § 6); amounts in euros, minor units. */
+  trackingLinks(): Promise<SalesFeedResult<readonly PlatformTrackingLink[]>>;
+  /** The days of those links with activity, in the platform's zone (ADR 0177 § 6). */
+  trackingLinkDays(range: DateRange): Promise<SalesFeedResult<readonly PlatformTrackingLinkDay[]>>;
   /** Registers Impera's address for the sales and refunds; the secret the platform signs with, given once. */
   createWebhook(url: string): Promise<SalesFeedResult<CreatedWebhook>>;
   /** Removes it at the platform; one the platform no longer knows counts as removed. */
@@ -278,7 +284,7 @@ export interface SalesLedger {
   ): Promise<'linked' | 'conflict'>;
   /** Further lines of the model wait in quarantine; those recorded stay. */
   unlinkModel(platform: Platform, platformModelId: string, by: string | null): Promise<void>;
-  /** Every creator, for the import's name match (CRM-07). */
+  /** Every creator not archived, for the import's name match (CRM-07; recette L08-M06). */
   creators(): Promise<readonly ImportableCreator[]>;
   /** The models set aside from the import, with when (`sales_feed_model_dismissals`). */
   dismissals(platform: Platform): Promise<ReadonlyMap<string, Date>>;

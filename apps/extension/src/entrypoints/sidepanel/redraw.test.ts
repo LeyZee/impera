@@ -7,6 +7,7 @@ import type { GestureDone, PanelScreen } from './view';
 const screen = (now: string, text = ''): PanelScreen => ({
   kind: 'conversation',
   fanName: 'marc_lyon',
+  money: null,
   standing: null,
   cardOn: true,
   opensCreators: false,
@@ -16,7 +17,10 @@ const screen = (now: string, text = ''): PanelScreen => ({
   draft: {
     kind: 'ready',
     bubbles: ['coucou'],
+    translation: null,
+    translationOpen: false,
     placed: false,
+    pending: true,
     mode: 'editing',
     text,
     reason: null,

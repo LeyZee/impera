@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { SCRIPT_STARTERS } from '@impera/contracts';
+import { EXAMPLE_SCRIPT_STRUCTURE } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createMemoryHistory,
@@ -8,7 +8,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,7 +21,7 @@ function serve(): void {
     vi.fn((url: string) => {
       const body =
         url === '/v1/script-structures/starters'
-          ? { starters: SCRIPT_STARTERS }
+          ? { starters: [{ key: 'exemple', body: EXAMPLE_SCRIPT_STRUCTURE }] }
           : url === '/v1/script-structures'
             ? { structures: [] }
             : { creators: [] };
@@ -30,7 +30,11 @@ function serve(): void {
   );
 }
 
-function renderPage(component: () => JSX.Element = StructuresPage): void {
+function Library(): JSX.Element {
+  return <StructuresPage queues={false} onQueues={() => undefined} />;
+}
+
+function renderPage(component: () => JSX.Element = Library): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const rootRoute = createRootRoute();
   const page = createRoute({ getParentRoute: () => rootRoute, path: '/', component });
@@ -54,9 +58,7 @@ describe('Structures, the library', () => {
   it('counts what a tile has to shoot as the workshop does, bridges included (recette 05/11, PRO-05)', async () => {
     serve();
     renderPage();
-    const starter = SCRIPT_STARTERS[0];
-    if (starter === undefined) throw new Error('no starter');
-    const summary = stackSummary(starter.body.segments);
+    const summary = stackSummary(EXAMPLE_SCRIPT_STRUCTURE.segments);
     expect(summary).toMatch(/ponts? ·/u);
     expect(await screen.findByText(new RegExp(`· ${summary}$`, 'u'))).toBeDefined();
   });
@@ -68,5 +70,15 @@ describe('Structures, the library', () => {
     expect(views.parentElement?.querySelector('button.nv-btn')?.textContent).toBe('Nouvelle structure');
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.queryByRole('link', { name: '← Créatrices' })).toBeNull();
+  });
+
+  it('shows the view the address names and hands a change back to it (recette COUV-09)', async () => {
+    serve();
+    const onQueues = vi.fn();
+    renderPage(() => <StructuresPage queues onQueues={onQueues} />);
+    const queues = await screen.findByRole('radio', { name: 'Files des créatrices' });
+    expect(queues.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByRole('radio', { name: 'Bibliothèque' }));
+    expect(onQueues).toHaveBeenCalledWith(false);
   });
 });

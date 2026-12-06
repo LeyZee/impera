@@ -3,7 +3,7 @@ import { useState, type JSX } from 'react';
 
 import { ObjectiveNotSaved, useSetObjective } from './api';
 import { monthLabel } from './period';
-import { shareOf } from './view';
+import { frNumber, shareOf } from './view';
 
 import { eurosInput, parseEuros } from '@/settings/billing/model';
 import { Meter } from '@/shell/figures/figures';
@@ -13,18 +13,18 @@ type Row = Objectives['creators'][number];
 
 /** « 2 698 € »: the card's figures in whole euros, the same rule for what is done and what is aimed at. */
 export function wholeEuros(cents: number): string {
-  return `${Math.round(cents / 100).toLocaleString('fr-FR')}\u00a0€`;
+  return `${frNumber(Math.round(cents / 100))}\u00a0€`;
 }
 
 /** An objective as the owner typed it: whole euros, or its cents when it has some, never rounded up (PRO1-17). */
 export function objectiveEuros(cents: number): string {
   if (cents % 100 === 0) return wholeEuros(cents);
-  return `${(cents / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
+  return `${frNumber(cents / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
 }
 
 /** « environ 5 060 € »: a projection is no reading, so it is said to ten euros (Design, 20/11). */
 export function aboutEuros(cents: number): string {
-  return `environ ${(Math.round(cents / 1000) * 10).toLocaleString('fr-FR')}\u00a0€`;
+  return `environ ${frNumber(Math.round(cents / 1000) * 10)}\u00a0€`;
 }
 
 /** A shortfall: rounded like a projection, but never « environ 0 € » when it is a few euros. */
@@ -246,6 +246,24 @@ function ObjectiveRow({
   );
 }
 
+/**
+ * Under the agency's line (Charles, 04/12, L01-51): its objective is the sum of the creators', and a creator without
+ * one is named, her sales out of the agency's gauge, so a partial objective is never read as the whole agency's.
+ */
+export function agencyObjectiveNote(objectives: Objectives, names: ReadonlyMap<string, string>): string {
+  if (objectives.objectiveMinor === null)
+    return 'L’objectif de l’agence est la somme de ceux des créatrices : fixe le leur pour le voir.';
+  const without = objectives.creators
+    .filter((row) => row.objectiveMinor === null)
+    .map((row) => names.get(row.creatorId) ?? 'Une créatrice');
+  if (without.length === 0) return 'L’objectif de l’agence est la somme de ceux des créatrices.';
+  const who =
+    without.length === 1
+      ? `${without[0] ?? ''} n’a pas d’objectif : ses ventes ne comptent pas`
+      : `${without.slice(0, -1).join(', ')} et ${without.at(-1) ?? ''} n’ont pas d’objectif : leurs ventes ne comptent pas`;
+  return `L’objectif de l’agence est la somme de ceux des créatrices. ${who} dans celui de l’agence.`;
+}
+
 /** « Novembre 2026 · jour 16 sur 30 · interne à l’agence »: the card's subtitle, the month's day in it. */
 export function objectivesSub(objectives: Objectives): string {
   const day =
@@ -304,7 +322,7 @@ export function ObjectivesCard({
           />
         ))}
       </ul>
-      {several ? <p className="ins-goals__note">L’objectif de l’agence est la somme de ceux fixés.</p> : null}
+      {several ? <p className="ins-goals__note">{agencyObjectiveNote(objectives, names)}</p> : null}
     </div>
   );
 }

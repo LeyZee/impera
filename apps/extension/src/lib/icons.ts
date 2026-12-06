@@ -67,6 +67,14 @@ const SHAPES = {
     ['rect', { width: '18', height: '11', x: '3', y: '11', rx: '2', ry: '2' }],
     ['path', { d: 'M7 11V7a5 5 0 0 1 10 0v4' }],
   ],
+  languages: [
+    ['path', { d: 'm5 8 6 6' }],
+    ['path', { d: 'm4 14 6-6 2-3' }],
+    ['path', { d: 'M2 5h12' }],
+    ['path', { d: 'M7 2h1' }],
+    ['path', { d: 'm22 22-5-10-5 10' }],
+    ['path', { d: 'M14 18h6' }],
+  ],
   search: [
     ['circle', { cx: '11', cy: '11', r: '8' }],
     ['path', { d: 'm21 21-4.3-4.3' }],
@@ -171,6 +179,17 @@ const SHAPES = {
     ['path', { d: 'M2.5 19.5v-.6c0-3 2.5-5.4 6.5-5.4 1.3 0 2.5.3 3.5.7' }],
     ['path', { d: 'm18 11.6 1.3 3.1 3.1 1.3-3.1 1.3-1.3 3.1-1.3-3.1-3.1-1.3 3.1-1.3z' }],
   ],
+  // Contenu and Trafic, the CRM menu's own (apps/web/src/shell/NavIcon.tsx), recette du 04/12, L11-21.
+  content: [
+    ['rect', { x: '3.5', y: '5.5', width: '13', height: '13', rx: '3' }],
+    ['path', { d: 'm3.5 15.5 3.6-3.6a1.5 1.5 0 0 1 2.1 0l4.3 4.3' }],
+    ['circle', { cx: '12.6', cy: '9.4', r: '1.2', fill: 'currentColor' }],
+    ['path', { d: 'M19.5 21v-7M17 16.4l2.5-2.5 2.5 2.5' }],
+  ],
+  traffic: [
+    ['path', { d: 'M10.2 13.8a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2' }],
+    ['path', { d: 'M13.8 10.2a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2' }],
+  ],
   planning: [
     ['rect', { x: '3.5', y: '5', width: '17', height: '15.5', rx: '3' }],
     ['path', { d: 'M3.5 10h17' }],
@@ -222,6 +241,36 @@ export function icon(name: IconName, size = 18): SVGSVGElement {
     const shape = document.createElementNS(SVG, tag);
     for (const [key, value] of Object.entries(attrs)) shape.setAttribute(key, value);
     svg.append(shape);
+  }
+  return svg;
+}
+
+/**
+ * The copilot's flame (maquette v4, 27/11; design system `nv-flame`): a body and its core, drawn in the colour the
+ * heat gives through CSS. A fixed drawing like the icons: nothing in it comes from data.
+ */
+export function flame(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  for (const [key, value] of Object.entries({
+    viewBox: '0 0 24 24',
+    'aria-hidden': 'true',
+    class: 'nv-flame',
+  }))
+    svg.setAttribute(key, value);
+  for (const [cls, d] of [
+    [
+      'nv-flame__body',
+      'M12 1.5c.6 2.6 2.4 4.1 3.9 5.8 1.7 1.9 3.1 4 3.1 7A7 7 0 0 1 5 14.3c0-2.6 1.3-4.6 2.8-6.1.2 1.7 1 2.9 2.2 3.5-.4-3.6.3-7.2 2-10.2z',
+    ],
+    [
+      'nv-flame__core',
+      'M12 11.5c.9 1.3 2.6 2.4 2.6 4.4a2.6 2.6 0 0 1-5.2 0c0-1.2.6-2 1.3-2.6.1.7.5 1.1.9 1.3-.2-1.2 0-2.2.4-3.1z',
+    ],
+  ] as const) {
+    const path = document.createElementNS(SVG, 'path');
+    path.setAttribute('class', cls);
+    path.setAttribute('d', d);
+    svg.append(path);
   }
   return svg;
 }

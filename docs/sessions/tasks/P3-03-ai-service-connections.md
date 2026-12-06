@@ -1,5 +1,5 @@
 # P3-03 Connecter Grok, Gemini et ElevenLabs depuis le dashboard
-Statut : in_progress
+Statut : done (relevé du 27/11/2026, décidé par Charles sur recommandation du fil « Remettre la documentation au propre » : le code de ce que la fiche liste est sur main ; vérifier en recette ce qui n'a pas été vu avec Charles) ; statut précédent : in_progress
 Phase : 3
 Dépend de : P0-03 (base, chiffrement), P0-04 (serveur, SSE), P0-07a (Better Auth, rôles), P3-01 (passerelle), D-01 (design system dans `apps/web`)
 Branche : task/p3-03-ai-service-connections
@@ -14,7 +14,7 @@ Permettre à Charles de connecter, vérifier, remplacer et déconnecter les clé
 
 **Panneau.** Réglages › Modèles IA, section « Services », sous les cartes des rôles.
 - En tête, une seule ligne « prochaine action » : pastille, phrase, un seul bouton néon. Par ordre de priorité : une clé refusée (« xAI refuse la clé. Seul Mistral, s'il est branché, écrit en attendant. », bouton « Remplacer la clé ») ; des crédits bas (« Remplacer » devient « Recharger ↗ ») ; le prochain service non connecté (« Connecte Grok ») ; sinon « Tout est connecté ». Dessous, une barre fine en trois segments : services connectés sur trois.
-- Trois lignes, dans cet ordre : Grok (xAI) « Écrit les messages et décide », Gemini (Google) « Regarde les photos et vidéos », ElevenLabs (Vocaux) « Parle avec la voix de Messa ». Chaque ligne a une pastille et une seule phrase : ce qu'on perd sans le service (« Sans lui, l'agent n'écrit qu'avec le relais Mistral, s'il est branché ») ou ce qui marche (« Grok 4.7 écrit et décide · vérifié il y a 2 min »). Menu `⋯` : Vérifier maintenant, Remplacer la clé, Déconnecter.
+- Trois lignes, dans cet ordre : Grok (xAI) « Écrit les messages et décide », Gemini (Google) « Regarde les photos et vidéos », ElevenLabs (Vocaux) « Parle avec la voix de la créatrice ». Chaque ligne a une pastille et une seule phrase : ce qu'on perd sans le service (« Sans lui, l'agent n'écrit qu'avec le relais Mistral, s'il est branché ») ou ce qui marche (« Grok 4.7 écrit et décide · vérifié il y a 2 min »). Menu `⋯` : Vérifier maintenant, Remplacer la clé, Déconnecter.
 - Quatre états seulement : non connecté, connecté, crédits bas (ambre), à reconnecter (rouge, pastille qui pulse). Aucun code HTTP à l'écran.
 - Le mot « connecteur » n'apparaît pas (il désigne les plateformes, glossaire).
 - Hors du panneau : si Grok est à reconnecter, bandeau en haut du Dashboard avec le même texte et le même bouton, et pastille sur l'icône Réglages. Le bouton ouvre la feuille de Grok directement à l'étape 2.
@@ -29,7 +29,7 @@ Permettre à Charles de connecter, vérifier, remplacer et déconnecter les clé
 |---|---|---|---|---|
 | xAI | console.x.ai, API Keys | nom `impera-prod` ; modèles `grok-4.7` et `grok-4.3` ; accès Chat ; « Le compte xAI doit avoir du crédit. » | la clé est reconnue, ni bloquée ni désactivée, `grok-4.7` est accessible ; nom de la clé lu | Modèle Grok 4.7 ; utilisé pour la voix et les décisions |
 | Google | aistudio.google.com/apikey | projet `Impera` ; Restrict to Gemini API only ; « Active la facturation du projet. En offre gratuite, Google peut garder les médias des fans. » | liste des modèles : l'identifiant exact du modèle Vision choisi (Gemini 3.8 Flash) est résolu ici et enregistré dans `settings` ; Gemini 4 Argon signalé s'il est visible | Modèle Gemini 3.8 Flash ; si Gemini refuse un média, Grok prend le relais |
-| ElevenLabs | elevenlabs.io/app/settings/api-keys | nom `impera-prod` ; accès Text to Speech, Voices et User en lecture ; limite 100 000 caractères par mois | la clé lit les voix et l'abonnement ; crédits restants | vocaux possibles ce mois ; choix de la voix (présélection du nom contenant « Messa », bouton « Écouter » qui génère une phrase courte) ; « Chaque vocal passe par toi avant d'être envoyé. » ; sans voix clonée : « Aucune voix clonée sur ce compte. Crée la voix de Messa dans ElevenLabs, puis reviens : Impera la trouvera. » |
+| ElevenLabs | elevenlabs.io/app/settings/api-keys | nom `impera-prod` ; accès Text to Speech, Voices et User en lecture ; limite 100 000 caractères par mois | la clé lit les voix et l'abonnement ; crédits restants | vocaux possibles ce mois ; choix de la voix (présélection du nom contenant son prénom, bouton « Écouter » qui génère une phrase courte) ; « Chaque vocal passe par toi avant d'être envoyé. » ; sans voix clonée : « Aucune voix clonée sur ce compte. Crée la voix de la créatrice dans ElevenLabs, puis reviens : Impera la trouvera. » |
 
 Les chemins d'API exacts de chaque vérification sont lus dans la doc du fournisseur au moment du code et notés dans la PR.
 
@@ -72,7 +72,7 @@ Les chemins d'API exacts de chaque vérification sont lus dans la doc du fournis
 
 ## Hors périmètre
 - Le choix de modèle par rôle et les cartes des rôles (spec du panneau Modèles IA).
-- Le clonage de la voix de Messa (il se fait dans ElevenLabs) et la génération des vocaux (fiche vocaux).
+- Le clonage de la voix de la créatrice (il se fait dans ElevenLabs) et la génération des vocaux (fiche vocaux).
 - Venice dans l'interface : le magasin l'accepte, sa ligne viendra quand un rôle s'en servira. (Mistral, le relais de Grok, a sa ligne depuis la recette du 17/10.)
 - Plusieurs agences.
 

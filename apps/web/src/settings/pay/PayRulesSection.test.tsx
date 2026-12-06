@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import { AccountPayRulesSchema } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PayRulesSection } from './PayRulesSection';
+import { PayRulesSection, vatGapOf } from './PayRulesSection';
 
 import { SCHEDULING_SETTINGS } from '@/test/pay';
 import { chooseValue, valuesOf } from '@/test/select';
@@ -48,6 +49,7 @@ const account = (n: number, creatorName: string, handle: string) => ({
   handle,
   archived: false,
 });
+const parseRules = (value: unknown) => AccountPayRulesSchema.parse(value);
 const rules = (n: number, accountN: number, fromPeriod: string, patch: Record<string, unknown> = {}) => ({
   id: id(500 + n),
   platformAccountId: id(10 + accountN),
@@ -62,6 +64,8 @@ const rules = (n: number, accountN: number, fromPeriod: string, patch: Record<st
 });
 
 let answer: { status: number; body: unknown };
+/** No window of a PPV bought after the shift set (ADR 0101 § 26). */
+const OFF = { afterSendHours: null, decisiveHours: null };
 let settings: Record<string, unknown>;
 /** The threshold of a report against its platform (ADR 0073 § 3). */
 let threshold: Record<string, unknown>;
@@ -119,7 +123,7 @@ const plain = (text: string | null | undefined): string => (text ?? '').replaceA
 beforeEach(() => {
   writes.length = 0;
   gate = Promise.resolve();
-  settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null };
+  settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: null, lateUnlock: OFF };
   threshold = { bps: 100, minor: 500 };
   answer = { status: 201, body: rules(9, 2, '2026-10-16') };
   serve();
@@ -133,6 +137,41 @@ afterEach(() => {
 });
 
 describe('Réglages › Règles de paie', () => {
+  it('warns in amber when the VAT of the rules in force is not the one Reveal reads, says pay follows Reveal, and changes nothing (recette PARC-10, L01-16)', async () => {
+    accounts = [
+      {
+        account: account(1, 'Anna Lys', 'anna'),
+        rules: [rules(1, 1, '2026-10-01', { vatBps: 0 })],
+        checkedPeriod: null,
+        observedVatBps: 2_000,
+      },
+      // The same VAT, or none read: nothing said.
+      {
+        account: account(2, 'Inès Moreau', 'ines'),
+        rules: [rules(2, 2, '2026-10-01')],
+        checkedPeriod: null,
+        observedVatBps: 2_000,
+      },
+    ];
+    renderSection();
+    const note = await screen.findByText('TVA différente de celle de Reveal');
+    const block = note.closest('.nv-note');
+    expect(plain(block?.textContent)).toContain(
+      'Reveal lit 20 % de TVA sur ses ventes des 30 derniers jours ; tes règles disent 0 %. La paie prend la TVA lue par Reveal ; tes règles ne servent qu’aux quinzaines sans vente lue. Corrige-les pour qu’elles disent la même chose.',
+    );
+    expect(screen.getAllByText('TVA différente de celle de Reveal')).toHaveLength(1);
+    expect(writes).toEqual([]);
+  });
+
+  it('says no VAT gap on the platform’s net, nor under a point', () => {
+    const declared = { ...rules(1, 1, '2026-10-01', { vatBps: 0 }), earningsSource: 'declared' as const };
+    expect(vatGapOf(parseRules(declared), 'reveal', 2_000)).toEqual({ rules: 0, read: 2_000 });
+    expect(vatGapOf(parseRules({ ...declared, vatBps: 1_950 }), 'reveal', 2_000)).toBeNull();
+    expect(vatGapOf(parseRules({ ...declared, earningsSource: 'detected' }), 'reveal', 2_000)).toBeNull();
+    expect(vatGapOf(parseRules(declared), 'reveal', null)).toBeNull();
+    expect(vatGapOf(null, 'reveal', 2_000)).toBeNull();
+  });
+
   it('asks for nothing the page cannot do when there is no account yet', async () => {
     accounts = [];
     renderSection();
@@ -238,7 +277,7 @@ describe('Réglages › Règles de paie', () => {
     confirmIdentity.mockImplementation(() => {
       answer = {
         status: 200,
-        body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3 },
+        body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF },
       };
       return Promise.resolve('ok');
     });
@@ -349,6 +388,7 @@ describe('Réglages › Règles de paie', () => {
       minimumPayoutMinor: 1_500,
       nextMinimum: { fromPeriod: '2026-12-01', minimumPayoutMinor: 0 },
       payoutDelayBusinessDays: null,
+      lateUnlock: OFF,
     };
     renderSection();
     expect(plain((await screen.findByText(/^Puis/u)).textContent)).toBe(
@@ -356,10 +396,59 @@ describe('Réglages › Règles de paie', () => {
     );
   });
 
+  it('sets the windows of a PPV bought after the shift, with the delay as it stands (ADR 0101 § 26)', async () => {
+    answer = {
+      status: 200,
+      body: {
+        minimumPayoutMinor: 1_500,
+        nextMinimum: null,
+        payoutDelayBusinessDays: null,
+        lateUnlock: { afterSendHours: 30, decisiveHours: 3 },
+      },
+    };
+    renderSection();
+    const card = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
+    if (card === null) throw new Error('No card');
+    expect(await within(card).findByText('Chaque vente est à décider')).toBeTruthy();
+    fireEvent.click(within(card).getByRole('button', { name: 'Changer' }));
+    const dialog = screen.getByRole('dialog', { name: 'PPV acheté après le shift' });
+    const after = within(dialog).getByLabelText('Heures après l’envoi');
+    const decisive = within(dialog).getByLabelText('Heures de relance décisive');
+    fireEvent.change(after, { target: { value: '0' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    expect(within(dialog).getByText('Un nombre entier d’heures, de 1 à 336.')).toBeTruthy();
+    expect(writes).toEqual([]);
+    fireEvent.change(after, { target: { value: '30' } });
+    fireEvent.change(decisive, { target: { value: '3' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
+    await vi.waitFor(() => {
+      expect(writes).toEqual([
+        {
+          path: '/v1/payroll/settings',
+          body: { payoutDelayBusinessDays: null, lateUnlock: { afterSendHours: 30, decisiveHours: 3 } },
+        },
+      ]);
+    });
+
+    cleanup();
+    writes.length = 0;
+    settings = {
+      minimumPayoutMinor: 1_500,
+      nextMinimum: null,
+      payoutDelayBusinessDays: null,
+      lateUnlock: { afterSendHours: 30, decisiveHours: 3 },
+    };
+    renderSection();
+    const set = (await screen.findByText('PPV acheté après le shift')).closest<HTMLElement>('.rp-account');
+    if (set === null) throw new Error('No card');
+    expect(await within(set).findByText('À son envoyeur pendant 30 heures après l’envoi')).toBeTruthy();
+    expect(within(set).getByText(/moins de 3 heures avant l’achat, la vente va à Lyah/u)).toBeTruthy();
+  });
+
   it('announces a payout delay the owner sets, and withdraws it', async () => {
     answer = {
       status: 200,
-      body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3 },
+      body: { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF },
     };
     renderSection();
     const delay = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
@@ -389,7 +478,7 @@ describe('Réglages › Règles de paie', () => {
 
     cleanup();
     writes.length = 0;
-    settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3 };
+    settings = { minimumPayoutMinor: 1_500, nextMinimum: null, payoutDelayBusinessDays: 3, lateUnlock: OFF };
     renderSection();
     const set = (await screen.findByText('Délai de versement')).closest<HTMLElement>('.rp-account');
     if (set === null) throw new Error('No delay');
@@ -524,6 +613,21 @@ describe('Réglages › Règles de paie', () => {
     expect((await within(dialog).findByRole('alert')).textContent).toBe(
       'La dernière vérification de fiabilité ne peut pas porter la bascule : il en faut une sur une quinzaine entière, où les ventes lues concordent avec les statistiques par jour (et avec l’export, facultatif, s’il est joint) et où aucune note ne reste à régler. Refais-la dans Réglages › Plateformes.',
     );
+  });
+
+  it('says « Ventes relevées » needs a clean check before the password, and does not go on without one (L08-M04)', async () => {
+    accounts = [{ account: account(2, 'Inès Moreau', 'ines'), rules: [], checkedPeriod: null }];
+    renderSection();
+    const card = (await screen.findByText('Inès Moreau')).closest<HTMLElement>('.rp-account');
+    if (card === null) throw new Error('No card');
+    fireEvent.click(within(card).getByRole('button', { name: 'Poser les règles' }));
+    const dialog = screen.getByRole('dialog', { name: 'Poser les règles de paie' });
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Ventes relevées par le connecteur' }));
+    expect(plain(dialog.textContent)).toContain(
+      'Les ventes relevées demandent d’abord une vérification de fiabilité propre sur une quinzaine entière',
+    );
+    expect(within(dialog).getByRole('button', { name: 'Vérifier' })).toHaveProperty('disabled', true);
+    expect(writes).toEqual([]);
   });
 
   it('switches a Reveal account to its sales read from the checked fortnight, said before it is posted (ADR 0084)', async () => {

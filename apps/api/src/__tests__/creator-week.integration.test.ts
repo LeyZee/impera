@@ -5,6 +5,7 @@ import {
   ContentDropIdSchema,
   ContentRequestIdSchema,
   CreatorIdSchema,
+  CreatorProgressSchema,
   CreatorWeekSchema,
   DAY_ITEM_LATE_UNPROCESSABLE,
   HerDaySchema,
@@ -24,6 +25,7 @@ import { addDays, calendarDayIn, isoWeekday, wallClockToInstant } from '../modul
 import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
+import { DEMO_RHYTHM } from './support/rhythm';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const PASSWORD = 'correct horse battery';
@@ -132,6 +134,11 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     noraUserId = noraAccount.userId;
     cookies.nora = noraAccount.cookie;
     cookies.ines = (await account('ines@example.test', { role: 'creator', creatorIds: [ines] })).cookie;
+    // Their rhythm, entered by the owner (audit du 03/12): a demo one, never a real creator's.
+    for (const creatorId of [nora, ines]) {
+      const set = await call('PUT', `/v1/creators/${creatorId}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM });
+      expect(set.statusCode, set.body).toBe(200);
+    }
 
     // A script asked of her, due in the week, and the stock: one boudoir session, two stories, one already out.
     const structureId = randomUUID();
@@ -210,7 +217,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
   // Each stage brings her week there from wherever the tests before left it, so that any test also runs alone (`-t`).
   /** Computed by the Sunday evening's job. */
   const computed = async () => {
-    if ((await call('GET', `/v1/creators/${nora}/weeks/${week}`, 'owner')).statusCode === 404)
+    if ((await call('GET', `/v1/creators/${nora}/weeks/${week}`, 'owner')).statusCode === 204)
       await app.modules.creatorWeek.jobs.plan(sundayEvening);
   };
   /** Validated by the owner, with his corrections. */
@@ -241,11 +248,14 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     ).toEqual({
       outcomes: {},
       failed: [],
+      withoutRhythm: [],
     });
-    expect((await call('GET', `/v1/creators/${nora}/weeks/${week}`, 'owner')).statusCode).toBe(404);
+    const none = await call('GET', `/v1/creators/${nora}/weeks/${week}`, 'owner');
+    expect(none.statusCode).toBe(204);
     expect(await app.modules.creatorWeek.jobs.plan(sundayEvening)).toEqual({
       outcomes: { written: 2 },
       failed: [],
+      withoutRhythm: [],
     });
     const computed = await draft();
     expect(computed.state).toBe('draft');
@@ -268,15 +278,17 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
       label: 'Script « La bougie »',
       requestId,
     });
-    expect(
-      lines.filter((line) => line.need === 'reveal_story').reduce((sum, line) => sum + line.count, 0),
-    ).toBe(5);
-    expect(computed.plan.deferred).toEqual([]);
+    // Never a story to shoot: her Reveal story is the feed's video (Charles, 27/11).
+    expect(lines.filter((line) => line.need === 'reveal_story')).toEqual([]);
+    // Her two days are full: her posed photos yield first to the next week, never a Reveal need (audit du 03/12,
+    // order of the « Tournage » tab, 03/12).
+    expect(computed.plan.deferred.map((item) => [item.need, item.count])).toEqual([['instagram_post', 7]]);
     expect(computed.plan.dueAt).toBe(wallClockToInstant(addDays(week, 6), 23 * 60, PARIS).toISOString());
     // Replayed in the same evening: refreshed, never doubled.
     expect(await app.modules.creatorWeek.jobs.plan(new Date(sundayEvening.getTime() + 3_600_000))).toEqual({
       outcomes: { refreshed: 2 },
       failed: [],
+      withoutRhythm: [],
     });
     expect(await test.admin.db.select().from(schema.creatorWeeks)).toHaveLength(2);
   });
@@ -463,7 +475,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
       asked: 2,
       received: 0,
     });
-    expect(after?.lines.find((line) => line.need === 'reveal_story')?.received).toBe(0);
+    expect(after?.lines.find((line) => line.need === 'reveal_story')).toBeUndefined();
     expect(after?.delivered).toBe(false);
   });
   it('gives her her day to tick, today and yesterday only, kept to her own account', async () => {
@@ -481,11 +493,8 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     const fresh = await read('nora');
     expect(fresh.day).toBe(today);
     expect(fresh.today).toBe(today);
-    expect(fresh.lines.slice(0, 3).map((line) => line.item)).toEqual([
-      'reveal_story',
-      'reveal_video',
-      'insta_cta_story',
-    ]);
+    expect(fresh.lines.slice(0, 2).map((line) => line.item)).toEqual(['reveal_video', 'insta_cta_story']);
+    expect(fresh.lines.map((line) => line.item)).not.toContain('reveal_story');
     expect(fresh.lines.every((line) => line.done === 0)).toBe(true);
 
     const tick = (who: 'nora' | 'ines' | 'owner', day: string, item: string, done: number) =>
@@ -494,18 +503,31 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     // A replay, then a tap too many: counted up to what the line asks.
     expect((await tick('nora', today, 'insta_posts', 1)).statusCode).toBe(204);
     expect((await tick('nora', today, 'telegram_posts', 9)).statusCode).toBe(204);
-    expect((await tick('nora', addDays(today, -1), 'reveal_story', 1)).statusCode).toBe(204);
+    expect((await tick('nora', addDays(today, -1), 'reveal_video', 1)).statusCode).toBe(204);
     const ticked = await read('nora');
     expect(ticked.lines.find((line) => line.item === 'insta_posts')?.done).toBe(1);
     expect(ticked.lines.find((line) => line.item === 'telegram_posts')?.done).toBe(2);
-    expect(
-      (await read('nora', addDays(today, -1))).lines.find((line) => line.item === 'reveal_story')?.done,
-    ).toBe(1);
+    // Her video of the day is done by her coffre, never by a tick (ADR 0140, avenant du 27/11).
+    const video = async (day?: string) =>
+      (await read('nora', day)).lines.find((line) => line.item === 'reveal_video');
+    expect(await video(addDays(today, -1))).toMatchObject({ done: 0, source: 'drop' });
+    expect(ticked.lines.find((line) => line.item === 'insta_cta_story')?.source).toBe('tick');
 
-    const late = await tick('nora', addDays(today, -2), 'reveal_story', 1);
+    // A video of the feed that reached the agency yesterday does yesterday; one still on its way does nothing.
+    const yesterdayNoon = wallClockToInstant(addDays(today, -1), 12 * 60, PARIS);
+    await drop(nora, 'feed_video', 'published', yesterdayNoon);
+    await drop(nora, 'feed_video', 'uploading', new Date());
+    expect((await video(addDays(today, -1)))?.done).toBe(1);
+    expect((await video())?.done).toBe(0);
+    // One waiting in her coffre does today, whenever she dropped it.
+    await drop(nora, 'feed_video', 'ready', wallClockToInstant(addDays(today, -3), 12 * 60, PARIS));
+    expect((await video())?.done).toBe(1);
+    expect((await video(addDays(today, -1)))?.done).toBe(1);
+
+    const late = await tick('nora', addDays(today, -2), 'reveal_video', 1);
     expect(late.statusCode).toBe(422);
     expect(late.json()).toMatchObject({ error: { code: DAY_ITEM_LATE_UNPROCESSABLE } });
-    expect((await tick('nora', addDays(today, 1), 'reveal_story', 1)).statusCode).toBe(422);
+    expect((await tick('nora', addDays(today, 1), 'reveal_video', 1)).statusCode).toBe(422);
     expect((await tick('nora', today, 'tiktok', 1)).statusCode).toBe(400);
     expect((await tick('nora', today, 'insta_posts', 11)).statusCode).toBe(400);
 
@@ -518,5 +540,119 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     );
     expect(seen).toHaveLength(3);
     expect(seen.every((row) => row.createdBy === noraUserId && row.updatedBy === noraUserId)).toBe(true);
+  });
+  it('shows her team where she is, day by day and in her week, never to a chatter nor to her', async () => {
+    const today = calendarDayIn(new Date(), PARIS);
+    const progress = async (who: 'owner' | 'manager', day: string) => {
+      const response = await call('GET', `/v1/creators/${nora}/progress?week=${day}`, who);
+      expect(response.statusCode).toBe(200);
+      return CreatorProgressSchema.parse(response.json());
+    };
+    const seen = await progress('owner', today);
+    expect(seen.today).toBe(today);
+    expect(seen.days[0]?.day).toBe(seen.week);
+    const todays = seen.days.find((day) => day.day === today);
+    // Her video waiting in her coffre, one post on Instagram, two on Telegram: the video alone an essential.
+    expect(todays).toMatchObject({ essentialsDone: 1, done: 4, ahead: false });
+    // Yesterday's video, arrived that day, read for her team as she reads it (when yesterday is of this week).
+    const yesterday = seen.days.find((day) => day.day === addDays(today, -1));
+    if (yesterday !== undefined) expect(yesterday.essentialsDone).toBeGreaterThanOrEqual(1);
+    expect(seen.days.filter((day) => day.day > today).every((day) => day.ahead)).toBe(true);
+    expect((await progress('manager', today)).days).toEqual(seen.days);
+    // Her validated week, as she reads it herself.
+    const next = await progress('owner', addDays(week, 2));
+    expect(next.week).toBe(week);
+    expect(next.delivery).toEqual((await herWeek()).delivery);
+    expect(next.shoot?.asked).toBeGreaterThan(0);
+    expect(next.days.every((day) => day.ahead && day.done === 0)).toBe(true);
+
+    expect((await call('GET', `/v1/creators/${nora}/progress?week=${today}`, 'chatter')).statusCode).toBe(
+      403,
+    );
+    expect((await call('GET', `/v1/creators/${nora}/progress?week=${today}`, 'nora')).statusCode).toBe(403);
+    // A manager whose own list has not her reads nothing of her (avis Sécurité, 21/11).
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [ines] })
+      .where(eq(schema.user.id, managerUserId));
+    try {
+      expect((await call('GET', `/v1/creators/${nora}/progress?week=${today}`, 'manager')).statusCode).toBe(
+        403,
+      );
+    } finally {
+      await test.admin.db
+        .update(schema.user)
+        .set({ creatorIds: [nora, ines] })
+        .where(eq(schema.user.id, managerUserId));
+    }
+    expect((await call('GET', `/v1/creators/${nora}/progress?week=nope`, 'owner')).statusCode).toBe(400);
+  });
+
+  it('keeps her rhythm the owner’s to enter, read by her team, and asks nothing without one (audit du 03/12)', async () => {
+    const read = await call('GET', `/v1/creators/${ines}/rhythm`, 'manager');
+    expect(read.statusCode, read.body).toBe(200);
+    expect(read.json()).toEqual({ rhythm: DEMO_RHYTHM });
+    for (const who of ['chatter', 'ines'] as const)
+      expect((await call('GET', `/v1/creators/${ines}/rhythm`, who)).statusCode).toBe(403);
+    // A manager whose own list has not her reads nothing of her rhythm (avis Sécurité, 03/12).
+    await test.admin.db
+      .update(schema.user)
+      .set({ creatorIds: [nora] })
+      .where(eq(schema.user.id, managerUserId));
+    try {
+      expect((await call('GET', `/v1/creators/${ines}/rhythm`, 'manager')).statusCode).toBe(403);
+    } finally {
+      await test.admin.db
+        .update(schema.user)
+        .set({ creatorIds: [nora, ines] })
+        .where(eq(schema.user.id, managerUserId));
+    }
+    expect((await call('PUT', `/v1/creators/${ines}/rhythm`, 'manager', { rhythm: null })).statusCode).toBe(
+      403,
+    );
+    // The same rhythm again writes nothing; turned off, it is audited once.
+    const before = await test.admin.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'creator_rhythm.update'));
+    expect(
+      (await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: DEMO_RHYTHM })).statusCode,
+    ).toBe(200);
+    const off = await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm: null });
+    expect(off.json()).toEqual({ rhythm: null });
+    const after = await test.admin.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'creator_rhythm.update'));
+    expect(after.length - before.length).toBe(1);
+    // Her day asks nothing without a rhythm.
+    const day = HerDaySchema.parse((await call('GET', '/v1/creator-space/day', 'ines')).json());
+    expect(day.lines.every((line) => line.target === 0)).toBe(true);
+  });
+  it('keeps one week of her to-do the owner’s to change, read by her team, never by her (onglet « Tournage », 03/12)', async () => {
+    const url = `/v1/creators/${nora}/weeks/2026-12-14/adjustment`;
+    expect((await call('GET', url, 'owner')).json()).toEqual({ adjustment: null });
+    const adjustment = {
+      feedVideosPerWeek: 5,
+      tasks: [{ label: 'Tâche de démo', note: null, cadence: 'weekly' }],
+    };
+    const put = await call('PUT', url, 'owner', { adjustment });
+    expect(put.statusCode, put.body).toBe(200);
+    expect((await call('GET', url, 'manager')).json()).toEqual({ adjustment });
+    for (const who of ['chatter', 'nora'] as const)
+      expect((await call('GET', url, who)).statusCode).toBe(403);
+    expect((await call('PUT', url, 'manager', { adjustment: null })).statusCode).toBe(403);
+    // A week names her Monday.
+    expect(
+      (await call('PUT', `/v1/creators/${nora}/weeks/2026-12-15/adjustment`, 'owner', { adjustment }))
+        .statusCode,
+    ).toBe(422);
+    // The same again writes nothing; back to her rhythm, audited once.
+    const audited = () =>
+      test.admin.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, 'creator_week.adjust'));
+    const before = (await audited()).length;
+    await call('PUT', url, 'owner', { adjustment });
+    expect((await call('PUT', url, 'owner', { adjustment: null })).json()).toEqual({ adjustment: null });
+    expect((await audited()).length - before).toBe(1);
   });
 });

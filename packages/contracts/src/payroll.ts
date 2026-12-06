@@ -65,6 +65,13 @@ export const CARRY_OVER_RANK_MAX = 2;
 /** The longest payout delay the owner may announce to the team (PAIE-32), in business days. */
 export const PAYOUT_DELAY_MAX_BUSINESS_DAYS = 30;
 
+/**
+ * The widest windows the owner may set for a PPV unlocked after its sender's shift (ADR 0101 § 26), in hours: bounds
+ * against a typing slip, never the agency's values, which only the owner enters (CLAUDE.md § 8 bis).
+ */
+export const LATE_UNLOCK_AFTER_SEND_MAX_HOURS = 336;
+export const LATE_UNLOCK_DECISIVE_MAX_HOURS = 168;
+
 /** Exchange rates in millionths of a euro for one unit of the currency: 1 000 000 is one euro. */
 export const RATE_MICROS_SCALE = 1_000_000;
 
@@ -144,6 +151,9 @@ export const PAYOUT_MINIMUM_MAX_MINOR = 500_000;
 const MinimumPayoutMinorSchema = z.number().int().min(0).max(PAY_AMOUNT_MAX_MINOR);
 const NewMinimumPayoutMinorSchema = MinimumPayoutMinorSchema.max(PAYOUT_MINIMUM_MAX_MINOR);
 
+/** A threshold on a sale's net, in euro cents: any whole amount pay may hold. */
+const SaleOwnerThresholdSchema = z.number().int().min(0).max(PAY_AMOUNT_MAX_MINOR);
+
 /** Business days between a statement's validation and its payout, as the owner announces it (PAIE-32). */
 const PayoutDelaySchema = z.number().int().min(1).max(PAYOUT_DELAY_MAX_BUSINESS_DAYS);
 
@@ -154,18 +164,46 @@ const PayoutDelaySchema = z.number().int().min(1).max(PAYOUT_DELAY_MAX_BUSINESS_
  * period that has not begun). `payoutDelayBusinessDays`: the usual delay between validation and payout that Commissions
  * shows each member (PAIE-32), `null` while the owner announces none; never written in the code.
  */
+/**
+ * The owner's two windows of a PPV unlocked after its sender's shift (ADR 0101 §§ 23–26), in hours, `null` while unset:
+ * `afterSendHours`, how long after its sending such a PPV still counts for its sender (unset, the rule is off and the
+ * sale stays to decide); `decisiveHours`, how long before the purchase the AI's relaunch of that very PPV makes the
+ * sale the AI's, and a human's message makes it to decide (unset, any message after the shift makes it to decide).
+ */
+export const LateUnlockWindowsSchema = z.object({
+  afterSendHours: z.number().int().min(1).max(LATE_UNLOCK_AFTER_SEND_MAX_HOURS).nullable(),
+  decisiveHours: z.number().int().min(1).max(LATE_UNLOCK_DECISIVE_MAX_HOURS).nullable(),
+});
+export type LateUnlockWindows = z.infer<typeof LateUnlockWindowsSchema>;
+
+/** No window set: the rule is off (ADR 0101 § 26). */
+export const LATE_UNLOCK_OFF: LateUnlockWindows = { afterSendHours: null, decisiveHours: null };
+
 export const PayrollSettingsSchema = z.object({
   minimumPayoutMinor: MinimumPayoutMinorSchema,
   nextMinimum: z
     .object({ fromPeriod: PayPeriodSchema, minimumPayoutMinor: MinimumPayoutMinorSchema })
     .nullable(),
   payoutDelayBusinessDays: PayoutDelaySchema.nullable(),
+  /**
+   * The net of a sale, in euro cents, over which only the owner settles it (Charles, 27/11/2026: a manager settles the
+   * gaps, the big ones come back to the owner); `null` while the owner enters none, and a manager settles every sale.
+   * A setting, never written in the code (CLAUDE.md, rule 8 bis).
+   */
+  saleOwnerAboveMinor: SaleOwnerThresholdSchema.nullable().default(null),
+  lateUnlock: LateUnlockWindowsSchema,
 });
 export type PayrollSettings = z.infer<typeof PayrollSettingsSchema>;
 
-/** `PUT /v1/payroll/settings` (owner): the payout delay announced to the team (PAIE-32); `null` announces none. */
+/**
+ * `PUT /v1/payroll/settings` (owner): the payout delay announced to the team (PAIE-32), `null` announcing none; when
+ * sent, the threshold over which a sale is the owner's to settle, `null` turning it off; and, when given, the windows
+ * of a PPV unlocked after its sender's shift (ADR 0101 § 26). Each one left out stays as it is.
+ */
 export const UpdatePayrollSettingsBodySchema = z.object({
   payoutDelayBusinessDays: PayoutDelaySchema.nullable(),
+  saleOwnerAboveMinor: SaleOwnerThresholdSchema.nullable().optional(),
+  lateUnlock: LateUnlockWindowsSchema.optional(),
 });
 export type UpdatePayrollSettingsBody = z.infer<typeof UpdatePayrollSettingsBodySchema>;
 
@@ -300,6 +338,17 @@ const CollectiveTiersSchema = z
   .refine((tiers) => !sameValues(tiers.map((tier) => tier.reachedBps)), 'Deux paliers au même pourcentage');
 
 /**
+ * Whether a higher tier always pays a higher bonus (COUV-03): read by percentage, each bonus above the one before.
+ * Otherwise reaching more of the target would lower what each chatter gets.
+ */
+export function collectiveTiersRise(
+  tiers: readonly Pick<CollectiveTier, 'reachedBps' | 'bonusMinor'>[],
+): boolean {
+  const ordered = [...tiers].sort((a, b) => a.reachedBps - b.reachedBps);
+  return ordered.every((tier, at) => at === 0 || tier.bonusMinor > (ordered[at - 1]?.bonusMinor ?? 0));
+}
+
+/**
  * The team's goal for `period`: its net, managers' sales included, against `targetMinor`; the highest tier reached
  * pays each chatter it covers, sales or not, never a manager. Added only: the newest for the period is in force, until
  * a statement of the period is validated (`pay_period_closed_conflict`). No tier means no goal for the period.
@@ -319,7 +368,8 @@ export const CreateCollectiveGoalBodySchema = z.object({
   id: CollectiveGoalIdSchema,
   period: PayPeriodSchema,
   targetMinor: z.number().int().min(1).max(PAY_TARGET_MAX_MINOR),
-  tiers: CollectiveTiersSchema,
+  // A goal written now: a higher tier pays more (COUV-03). One already kept is read as it is.
+  tiers: CollectiveTiersSchema.refine(collectiveTiersRise, 'Un palier plus haut donne une prime plus haute'),
 });
 export type CreateCollectiveGoalBody = z.infer<typeof CreateCollectiveGoalBodySchema>;
 
@@ -667,6 +717,16 @@ export function containsIban(text: string): boolean {
 }
 
 /**
+ * Whether `text` holds a phone number (COUV-07): an international one (« + » and at least 8 digits, spaces, dots,
+ * dashes or brackets between), or a French one (« 0 », then 9 digits, in pairs or not, one separator throughout). A transfer's reference
+ * (« Transfer #1284759302 ») is neither.
+ */
+export function containsPhoneNumber(text: string): boolean {
+  if (/\+\s*\d(?:[\s.()-]*\d){7,}/u.test(text)) return true;
+  return /(?<![\dA-Za-z])0[1-9]([\s.-]?)\d{2}(?:\1\d{2}){3}(?![\dA-Za-z])/u.test(text);
+}
+
+/**
  * The transfer's reference as the bank or the service shows it, to find it again; never an IBAN (refused, here for the
  * screen and the server alike: the repository is public and real payments go through this column) nor an account
  * number (said by the screen).
@@ -676,7 +736,11 @@ const PaymentReferenceSchema = z
   .trim()
   .min(1)
   .max(PAYMENT_REFERENCE_MAX)
-  .refine((reference) => !containsIban(reference), 'Une référence de transfert, jamais un IBAN');
+  .refine((reference) => !containsIban(reference), 'Une référence de transfert, jamais un IBAN')
+  .refine(
+    (reference) => !containsPhoneNumber(reference),
+    'Une référence de transfert, jamais un numéro de téléphone',
+  );
 
 /** What was sent, in euro cents: never nothing. */
 const SentMinorSchema = z.number().int().min(1).max(PAY_AMOUNT_MAX_MINOR);
@@ -976,6 +1040,8 @@ export function mayValidateStatement(
  * §§ 3, 5, 7), most telling first:
  * - `chatter_unlinked`: a chatter the owner has not linked to a member yet;
  * - `off_shift`: a member neither on shift nor in their margin at the sale's instant (ADR 0025);
+ * - `late_unlock_contested`: a member's PPV bought after their shift, but a human wrote to the fan after it ended,
+ *   before the purchase (ADR 0101 § 25): the validator says who was decisive;
  * - `status_unknown`: a status the platform added that Impera does not know;
  * - `refund_before_register`: a refund whose sale is older than the register;
  * - `refund_before_base`: a refund whose sale was in a period the account was still paid on its reports (the chain of
@@ -984,6 +1050,7 @@ export function mayValidateStatement(
 export const SALE_HELD_REASONS = [
   'chatter_unlinked',
   'off_shift',
+  'late_unlock_contested',
   'status_unknown',
   'refund_before_register',
   'refund_before_base',
@@ -1455,6 +1522,12 @@ export type MyFigures = z.infer<typeof MyFiguresSchema>;
  * author, the validator, or gone with a validated final statement), or a share of a sale of the agent (ADR 0101) ;
  * `pay_sale_signal_conflict` 409, the same signal `id` with other values ;
  * `pay_sale_signal_state_conflict` 409, a line already signalled, or a withdrawal without a signal in force ;
+ * `sale_claim_not_found` 404, a claim the reader may not read (ADR 0101 § 18) ;
+ * `sale_claim_conflict` 409, the same claim `id` with other values ;
+ * `sale_claim_shift_conflict` 409, a shift he may not claim on: not his, not ended, begun more than 15 days ago, in a
+ * closed fortnight, or claimed already ;
+ * `sale_claims_too_many_conflict` 409, a fourth claim waiting (`details.max`) ;
+ * `sale_claim_answered_conflict` 409, a claim already answered otherwise, or an answer its reader may not give ;
  * `pay_rule_started_invalid` 400, tiers or a payout minimum from a period that has begun (PAIE-22, `details.period`) ;
  * `collective_goal_late_invalid` 400, a goal for a period past its 3rd day (PAIE-22, `details.period`) ;
  * `exchange_rate_missing_conflict` 409, a currency without a rate read ;
@@ -1468,6 +1541,7 @@ export type MyFigures = z.infer<typeof MyFiguresSchema>;
  * `cursor_invalid` 400, a page cursor the periods' list did not give ;
  * `payroll_entries_too_many_unprocessable` 422, more than `PAYROLL_ENTRIES_MAX` entries of a kind in one period ;
  * `payroll_own_forbidden` 403, one's own statement, bonus, penalty, adjustment or sale ;
+ * `pay_sale_owner_forbidden` 403, a manager settling a sale whose net goes over the owner's threshold ;
  * `payroll_forbidden` 403, a member who is not the owner nor an active manager writing or reading the latest rate, or
  * a manager doing what only the owner does.
  */
@@ -1501,6 +1575,11 @@ export const PAYROLL_ERROR_CODES = [
   'pay_sale_recipient_conflict',
   'pay_sale_signal_conflict',
   'pay_sale_signal_state_conflict',
+  'sale_claim_not_found',
+  'sale_claim_conflict',
+  'sale_claim_shift_conflict',
+  'sale_claims_too_many_conflict',
+  'sale_claim_answered_conflict',
   'pay_rule_started_invalid',
   'collective_goal_late_invalid',
   'exchange_rate_missing_conflict',
@@ -1512,6 +1591,7 @@ export const PAYROLL_ERROR_CODES = [
   'cursor_invalid',
   'payroll_entries_too_many_unprocessable',
   'payroll_own_forbidden',
+  'pay_sale_owner_forbidden',
   'payroll_forbidden',
 ] as const;
 export type PayrollErrorCode = (typeof PAYROLL_ERROR_CODES)[number];

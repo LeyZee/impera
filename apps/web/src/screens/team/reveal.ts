@@ -96,7 +96,12 @@ export function optionsOf(row: TeamImportRow, members: readonly TeamMember[]): C
     for (const member of gone)
       options.push({ value: `member:${member.id}`, label: departedLabel(member.displayName) });
   }
-  if (row.actions.includes('link_agent')) options.push({ value: 'agent', label: 'L’agent' });
+  // The member linked now always has his line, by name, even when this viewer may not pick a member: the list says
+  // who, never the value behind it (« member:… », Design 04/12 sur L05-127).
+  if (row.link?.kind === 'member' && !options.some((option) => option.value === linkedChoiceOf(row))) {
+    options.unshift({ value: linkedChoiceOf(row), label: row.link.memberDisplayName });
+  }
+  if (row.actions.includes('link_agent')) options.push({ value: 'agent', label: 'Lyah' });
   if (row.actions.includes('invite')) options.push({ value: 'invite', label: 'Inviter dans l’équipe' });
   if (row.actions.includes('link_none')) options.push({ value: 'none', label: 'Personne' });
   return options;
@@ -113,7 +118,7 @@ export function matchLine(
       if (suggestion.departedOn !== null) return `Même e-mail · parti le ${longDay(suggestion.departedOn)}`;
       return suggestion.match === 'email' ? 'Même e-mail' : 'Mêmes prénom et nom';
     case 'agent':
-      return suggestion.match === 'session' ? 'Compte de la session capturée' : 'Nommé « bot »';
+      return suggestion.match === 'session' ? 'Compte de la session capturée' : 'Nommé « Lyah » ou « bot »';
     case 'invite':
       return 'Personne de l’équipe Impera avec cet e-mail';
     case 'none':
@@ -135,7 +140,7 @@ export function removedLine(row: TeamImportRow, platform: string): string | null
 /** « L’agent », « Personne », or the member's name: the link as the row says it. */
 export function linkLabel(row: TeamImportRow): string {
   if (row.link === null || row.link.kind === 'none') return 'Personne';
-  return row.link.kind === 'agent' ? 'L’agent' : row.link.memberDisplayName;
+  return row.link.kind === 'agent' ? 'Lyah' : row.link.memberDisplayName;
 }
 
 /**
@@ -165,6 +170,23 @@ export function gapLine(row: TeamImportRow, platform: string): string | null {
 /** « 2 nouveaux chatteurs sur Reveal » (§ 6). */
 export const newcomersLine = (count: number, platform: string): string =>
   count === 1 ? `1 nouveau chatteur sur ${platform}` : `${String(count)} nouveaux chatteurs sur ${platform}`;
+
+/**
+ * The count of « À confirmer » (recette L02-27): its newcomers, then the accounts the platform removed that wait on a
+ * link or a dismissal, so that the count says every row below it. Null when there is neither.
+ */
+export function toConfirmLine(
+  newCount: number,
+  toConfirm: readonly TeamImportRow[],
+  platform: string,
+): string | null {
+  const removed = toConfirm.filter((row) => removedLine(row, platform) !== null).length;
+  const parts = [
+    ...(newCount === 0 ? [] : [newcomersLine(newCount, platform)]),
+    ...(removed === 0 ? [] : [`${String(removed)} ${removed === 1 ? 'retiré' : 'retirés'} de ${platform}`]),
+  ];
+  return parts.length === 0 ? null : parts.join(' · ');
+}
 
 /** « 1 retiré de Reveal, toujours dans l’équipe » (§ 5). */
 export const removalsLine = (count: number, platform: string): string =>

@@ -102,34 +102,39 @@ export function ZoneEditor({
     );
   }
 
+  // The field is the form; the prompt and the buttons sit beside it: the prompt is a form of its own, and a form inside
+  // a form is dropped by the browser, its « Confirmer » then reloading the page (recette L08-D01).
   return (
-    <form
-      className="ps-stack"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      <Field
-        label="Fuseau"
-        id={`${id}-zone`}
-        hint="Ses heures d’activité, ses heures calmes et sa nuit suivront ce fuseau. Rien de passé n’est recalculé."
+    <div className="ps-stack">
+      <form
+        id={`${id}-form`}
+        className="ps-stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
       >
-        <ZoneInput
+        <Field
+          label="Fuseau"
           id={`${id}-zone`}
-          value={zone}
-          invalid={problem === 'unknown_zone'}
-          onChange={(next) => {
-            setZone(next);
-            setProblem(null);
-          }}
-        />
-      </Field>
-      {problem === null ? null : (
-        <p className="ps-error" role="alert">
-          {PROBLEMS[problem]}
-        </p>
-      )}
+          hint="Ses heures d’activité, ses heures calmes et sa nuit suivront ce fuseau. Rien de passé n’est recalculé."
+        >
+          <ZoneInput
+            id={`${id}-zone`}
+            value={zone}
+            invalid={problem === 'unknown_zone'}
+            onChange={(next) => {
+              setZone(next);
+              setProblem(null);
+            }}
+          />
+        </Field>
+        {problem === null ? null : (
+          <p className="ps-error" role="alert">
+            {PROBLEMS[problem]}
+          </p>
+        )}
+      </form>
       {problem === 'expired' ? <SignInAgain /> : null}
       {reauth ? (
         <PasswordPrompt
@@ -158,6 +163,7 @@ export function ZoneEditor({
         </button>
         <button
           type="submit"
+          form={`${id}-form`}
           className="nv-btn nv-btn--soft nv-btn--sm"
           disabled={unchanged || busy || reauth}
           aria-busy={busy}
@@ -165,6 +171,6 @@ export function ZoneEditor({
           {busy ? 'Enregistrement…' : 'Enregistrer le fuseau'}
         </button>
       </div>
-    </form>
+    </div>
   );
 }

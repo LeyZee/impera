@@ -48,7 +48,12 @@ export async function runMigrations(admin: DbClient): Promise<void> {
  */
 export async function ensureServiceLogin(admin: DbClient, serviceUrl: string): Promise<boolean> {
   const url = new URL(serviceUrl);
-  if (decodeURIComponent(url.username) !== SERVICE_ROLE) {
+  const username = decodeURIComponent(url.username);
+  // Supabase's shared session pooler routes role.project-ref to the project's PostgreSQL role.
+  const isSupabaseSessionPooler =
+    url.hostname.toLowerCase().endsWith('.pooler.supabase.com') && url.port === '5432';
+  const roleName = isSupabaseSessionPooler ? username.replace(/\.[a-z]{20}$/, '') : username;
+  if (roleName !== SERVICE_ROLE) {
     throw new Error(`DATABASE_SERVICE_URL must connect as ${SERVICE_ROLE} (ADR 0087).`);
   }
   const password = decodeURIComponent(url.password);
@@ -73,18 +78,27 @@ export interface MigrationStatus {
   readonly isUpToDate: boolean;
 }
 
+/** The migrations shipped with this code: read and hashed once, they never change while the process runs. */
+let shippedOnce: { readonly shipped: number; readonly latest: number } | undefined;
+function shippedMigrations(): { readonly shipped: number; readonly latest: number } {
+  if (shippedOnce === undefined) {
+    const files = readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER });
+    shippedOnce = { shipped: files.length, latest: files.at(-1)?.folderMillis ?? 0 };
+  }
+  return shippedOnce;
+}
+
 /**
  * Compares the migrations shipped with the code to the ones recorded by Drizzle, for `/ready`: a version deployed
  * before its migration job ran is not ready. Needs read access to `drizzle.__drizzle_migrations` (admin role).
  */
 export async function migrationStatus(adminDb: Pick<Database, 'execute'>): Promise<MigrationStatus> {
-  const shipped = readMigrationFiles({ migrationsFolder: MIGRATIONS_FOLDER });
-  const latest = shipped.at(-1)?.folderMillis ?? 0;
+  const { shipped, latest } = shippedMigrations();
   const table = await adminDb.execute<{ exists: boolean }>(
     sql`select to_regclass('drizzle.__drizzle_migrations') is not null as exists`,
   );
   if (table.rows[0]?.exists !== true) {
-    return { applied: 0, expected: shipped.length, isUpToDate: shipped.length === 0 };
+    return { applied: 0, expected: shipped, isUpToDate: shipped === 0 };
   }
   const result = await adminDb.execute<{ applied: number; latest: string | null }>(
     sql`select count(*)::int as applied, max(created_at)::text as latest from drizzle.__drizzle_migrations`,
@@ -94,7 +108,7 @@ export async function migrationStatus(adminDb: Pick<Database, 'execute'>): Promi
   const appliedLatest = Number(row?.latest ?? 0);
   return {
     applied,
-    expected: shipped.length,
-    isUpToDate: applied >= shipped.length && appliedLatest >= latest,
+    expected: shipped,
+    isUpToDate: applied >= shipped && appliedLatest >= latest,
   };
 }

@@ -14,7 +14,9 @@ import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AgentPill } from './AgentPill';
+import { RevealCutMark } from './RevealCutMark';
 
+import { setLyahMascot } from '@/shell/mascot/preference';
 import { apiDashboard, CREATOR, serveDashboard } from '@/test/fakes';
 
 async function renderPill(at = '/suivi'): Promise<HTMLElement> {
@@ -22,6 +24,7 @@ async function renderPill(at = '/suivi'): Promise<HTMLElement> {
     component: (): JSX.Element => (
       <>
         <AgentPill />
+        <RevealCutMark />
         <Outlet />
       </>
     ),
@@ -60,7 +63,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     // The pill writes « Agent » itself (CSS): while it waits, a dot and an ellipsis, never « Agent ● Agent ».
     expect(pill.textContent).toBe('…');
-    expect(pill.getAttribute('aria-label')).toBe('Agent : lecture en cours.');
+    expect(pill.getAttribute('aria-label')).toBe('Lyah : lecture en cours.');
   });
 
   it('says the server’s mode and opens the Dashboard', async () => {
@@ -78,7 +81,7 @@ describe('AgentPill', () => {
       status: 200,
       body: apiDashboard({
         mode: 'copilot',
-        reveal: { connected: false, lastReadAt: null, late: false, conversations: 0 },
+        reveal: { connected: false, lastReadAt: null, late: false, outage: null, conversations: 0 },
       }),
     });
     const pill = await renderPill();
@@ -88,25 +91,36 @@ describe('AgentPill', () => {
     expect(pill.dataset['tone']).toBe('unknown');
     expect(pill.querySelector('.nv-dot--live')).toBeNull();
     expect(pill.title).toBe(
-      'Agent : Copilote, mais rien ne tourne : la messagerie Reveal n’est pas encore reliée. Voir le Dashboard.',
+      'Lyah : Copilote, mais rien ne tourne : la messagerie Reveal n’est pas encore reliée. Voir le Dashboard.',
     );
   });
 
-  it('says a session that read then dropped is disconnected, not « not linked yet »', async () => {
+  it('says in red a session that read then dropped, not « not linked yet » (27/11/2026)', async () => {
     serveDashboard({
       status: 200,
       body: apiDashboard({
         mode: 'copilot',
-        reveal: { connected: false, lastReadAt: '2026-10-19T11:00:00Z', late: false, conversations: 0 },
+        reveal: {
+          connected: false,
+          lastReadAt: '2026-10-19T11:00:00Z',
+          late: false,
+          outage: null,
+          conversations: 0,
+        },
       }),
     });
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Agent : Copilote, mais rien ne tourne : la messagerie Reveal est déconnectée. Voir le Dashboard.',
+        'Lyah : Copilote. La lecture de Reveal est coupée : Lyah ne lit plus les fans. Voir le Dashboard.',
       );
     });
-    expect(pill.dataset['tone']).toBe('unknown');
+    expect(pill.textContent).toBe('Reveal coupé');
+    expect(pill.dataset['tone']).toBe('bad');
+    expect(pill.dataset['urgent']).toBe('true');
+    expect(pill.querySelector('.nv-rail__beat')).toBeNull();
+    // The phone's bar has no pill: a red dot on the Dashboard's tab says it there.
+    expect(screen.getByRole('img', { name: 'Lecture de Reveal coupée' })).not.toBeNull();
   });
 
   it('says the voice waits for its key, not that it is down', async () => {
@@ -120,7 +134,7 @@ describe('AgentPill', () => {
     const pill = await renderPill();
     await waitFor(() => {
       expect(pill.title).toBe(
-        'Agent : Copilote, mais rien ne tourne : l’IA qui écrit attend sa clé. Voir le Dashboard.',
+        'Lyah : Copilote, mais rien ne tourne : l’IA qui écrit attend sa clé. Voir le Dashboard.',
       );
     });
   });
@@ -165,8 +179,10 @@ describe('AgentPill', () => {
       );
       const pill = await renderPill();
       await waitFor(() => {
-        expect(pill.textContent).toBe('Léa · Copilote');
+        expect(pill.querySelector('.nv-rail__agent-mode')?.textContent).toBe('Copilote');
       });
+      expect(pill.querySelector('.nv-rail__agent-label')?.textContent).toBe('Léa');
+      expect(pill.getAttribute('aria-label')).toBe('Lyah : Léa · Copilote. Le changer sur le Dashboard.');
     } finally {
       localStorage.clear();
     }
@@ -190,6 +206,100 @@ describe('AgentPill', () => {
     }
   });
 
+  it('says what runs for her, never « Copilote » for a creator without a persona (recette 27/11, PRO-15)', async () => {
+    serveDashboard((url) =>
+      url.pathname === '/v1/dashboard/creators'
+        ? {
+            status: 200,
+            body: {
+              creators: [
+                {
+                  creatorId: CREATOR.id,
+                  mode: 'copilot',
+                  hasActivePersona: false,
+                  agentStatus: 'no_persona',
+                  sales: null,
+                  onShift: null,
+                  requests: null,
+                },
+              ],
+            },
+          }
+        : live('copilot'),
+    );
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('en attente de persona');
+    });
+    expect(pill.getAttribute('data-tone')).toBe('warn');
+  });
+
+  it('keeps her name whole above a long state, never cut to one letter (recette 27/11)', async () => {
+    const ana = { id: '0192f3a0-0000-7000-8000-0000000000c2', displayName: 'Ana', timezone: 'Europe/Paris' };
+    serveDashboard(
+      (url) =>
+        url.pathname === '/v1/dashboard/creators'
+          ? {
+              status: 200,
+              body: {
+                creators: [
+                  {
+                    creatorId: CREATOR.id,
+                    mode: 'copilot',
+                    agentStatus: 'no_persona',
+                    sales: null,
+                    onShift: null,
+                    requests: null,
+                  },
+                ],
+              },
+            }
+          : live('copilot'),
+      [CREATOR, ana],
+    );
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.querySelector('.nv-rail__agent-mode')?.textContent).toBe('en attente de persona');
+    });
+    // Two lines: her name, then the state under it.
+    const words = pill.querySelector('.nv-rail__agent-text');
+    expect(words?.children[0]?.textContent).toBe('Léa');
+    expect(words?.children[1]?.textContent).toBe('en attente de persona');
+    expect(pill.classList.contains('nv-rail__agent--named')).toBe(true);
+  });
+
+  it('says the AI outage as Suivi does, red, never « Copilote » (recette 27/11, A9)', async () => {
+    serveDashboard((url) =>
+      url.pathname === '/v1/dashboard/todos'
+        ? { status: 200, body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } } }
+        : live('copilot'),
+    );
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Lyah indisponible');
+    });
+    expect(pill.dataset['tone']).toBe('bad');
+    // One face for an urgency in the bar (Design, 03/12/2026): the same as a cut read of Reveal.
+    expect(pill.dataset['urgent']).toBe('true');
+    expect(pill.querySelector('.nv-dot')?.classList.contains('nv-tone--bad')).toBe(true);
+    expect(pill.getAttribute('aria-label')).toMatch(
+      /^Lyah : Lyah indisponible depuis 14\sh\s05, un humain répond\. Voir le Dashboard\.$/u,
+    );
+  });
+
+  it('keeps an Arrêt said by its mode during an outage', async () => {
+    serveDashboard((url) =>
+      url.pathname === '/v1/dashboard/todos'
+        ? { status: 200, body: { items: [], creators: [], aiOutage: { since: null } } }
+        : live('stop'),
+    );
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Arrêt');
+    });
+    expect(pill.dataset['tone']).toBe('warn');
+  });
+
   it('cuts a long name inside the pill, the title keeping it whole (recette 05/11, PRO-12)', async () => {
     serveDashboard(live('copilot'));
     const pill = await renderPill();
@@ -206,20 +316,140 @@ describe('AgentPill', () => {
     });
   });
 
-  it('says Reveal is no longer read when the session holds but nothing reads it (recette 28/10, G8)', async () => {
+  it('says in amber a Reveal read late when the session holds (recette 28/10, G8; 27/11/2026)', async () => {
     serveDashboard({
       status: 200,
       body: apiDashboard({
         mode: 'copilot',
-        reveal: { connected: true, lastReadAt: '2026-10-19T11:00:00Z', late: true, conversations: 12 },
+        reveal: {
+          connected: true,
+          lastReadAt: '2026-10-19T11:00:00Z',
+          late: true,
+          outage: null,
+          conversations: 12,
+        },
       }),
     });
     const pill = await renderPill();
     await waitFor(() => {
-      expect(pill.title).toBe(
-        'Agent : Copilote, mais rien ne tourne : la messagerie Reveal n’est plus lue depuis plusieurs minutes. Voir le Dashboard.',
-      );
+      expect(pill.title).toBe('Lyah : Copilote. Reveal est lu avec du retard. Voir le Dashboard.');
     });
-    expect(pill.dataset['tone']).toBe('unknown');
+    expect(pill.textContent).toBe('Reveal en retard');
+    expect(pill.dataset['tone']).toBe('warn');
+    expect(pill.dataset['urgent']).toBeUndefined();
+  });
+
+  it('says a read cut by Reveal itself in red, the session still held (27/11/2026)', async () => {
+    serveDashboard({
+      status: 200,
+      body: apiDashboard({
+        mode: 'copilot',
+        reveal: {
+          connected: true,
+          lastReadAt: '2026-10-19T11:50:00Z',
+          late: false,
+          outage: { reason: 'format_changed', since: '2026-10-19T11:52:00Z' },
+          conversations: 12,
+        },
+      }),
+    });
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Reveal coupé');
+    });
+    expect(pill.dataset['tone']).toBe('bad');
+  });
+
+  it('says a cut read of Reveal before an AI outage, both red (27/11/2026)', async () => {
+    serveDashboard((url) =>
+      url.pathname === '/v1/dashboard/todos'
+        ? { status: 200, body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } } }
+        : {
+            status: 200,
+            body: apiDashboard({
+              mode: 'copilot',
+              reveal: {
+                connected: true,
+                lastReadAt: '2026-10-19T11:50:00Z',
+                late: false,
+                outage: { reason: 'format_changed', since: '2026-10-19T11:52:00Z' },
+                conversations: 12,
+              },
+            }),
+          },
+    );
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Reveal coupé');
+    });
+    expect(pill.dataset['tone']).toBe('bad');
+    expect(pill.getAttribute('aria-label')).toMatch(/La lecture de Reveal est coupée/u);
+  });
+
+  it('beats its dot once at each read of Reveal, never in a loop (27/11/2026)', async () => {
+    serveDashboard(live('copilot'));
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.querySelector('.nv-rail__beat')).not.toBeNull();
+    });
+    expect(pill.querySelector('.nv-dot--live')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Lecture de Reveal coupée' })).toBeNull();
+  });
+
+  it('says nothing of Reveal while the agent is stopped', async () => {
+    serveDashboard({
+      status: 200,
+      body: apiDashboard({
+        mode: 'stop',
+        reveal: {
+          connected: true,
+          lastReadAt: '2026-10-19T11:50:00Z',
+          late: false,
+          outage: { reason: 'unreachable', since: '2026-10-19T11:52:00Z' },
+          conversations: 12,
+        },
+      }),
+    });
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.dataset['tone']).not.toBe('bad');
+    });
+    expect(pill.textContent).not.toContain('Reveal');
+    expect(screen.queryByRole('img', { name: 'Lecture de Reveal coupée' })).toBeNull();
+  });
+});
+
+describe('AgentPill with Lyah’s face (Charles, 04/12/2026)', () => {
+  afterEach(() => {
+    setLyahMascot(false);
+  });
+
+  it('keeps the plain dot until this browser asks for her face', async () => {
+    serveDashboard(live('copilot'));
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.textContent).toBe('Copilote');
+    });
+    expect(pill.querySelector('.lyah-mascot')).toBeNull();
+    expect(pill.querySelector('.nv-dot')).not.toBeNull();
+  });
+
+  it('shows her face with the tone dot pinned to it, at rest while she runs, asleep on an Arrêt', async () => {
+    setLyahMascot(true);
+    serveDashboard(live('copilot'));
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('idle');
+    });
+    // The tone dot stays, pinned to her face: green, amber and red still say the state (Design, 04/12).
+    expect(pill.querySelector('.lyah-mascot-face .nv-dot')).not.toBeNull();
+    // Decoration: the pill's label already says her state.
+    expect(pill.querySelector('.lyah-mascot')?.getAttribute('aria-hidden')).toBe('true');
+    cleanup();
+    serveDashboard(live('stop'));
+    const stopped = await renderPill();
+    await waitFor(() => {
+      expect(stopped.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('asleep');
+    });
   });
 });

@@ -4,6 +4,9 @@ import {
   AlertsViewSchema,
   ApiErrorSchema,
   CustomAlertGroupSchema,
+  NotTakenDelaySchema,
+  VatSampleSchema,
+  SessionReminderSchema,
   SystemAlertSettingSchema,
   type AlertErrorCode,
   type AlertTestBody,
@@ -13,6 +16,9 @@ import {
   type CustomAlertBody,
   type CustomAlertGroup,
   type CustomAlertGroupId,
+  type NotTakenDelay,
+  type VatSample,
+  type SessionReminder,
   type SetSystemAlertBody,
   type SystemAlertCode,
   type SystemAlertSetting,
@@ -148,3 +154,56 @@ export const setSystemAlert = (
     (answer) => SystemAlertSettingSchema.safeParse(answer),
     { method: 'PUT', ...json(body) },
   );
+
+export const NOT_TAKEN_DELAY_QUERY_KEY = ['scheduling', 'not-taken-delay'] as const;
+
+/** « Chatteur pas là » (ADR 0094 § 1, lot b): the agency's delay after a shift's start; `null` means nothing is sent. */
+export function useNotTakenDelay(enabled = true): UseQueryResult<NotTakenDelay> {
+  return useQuery({
+    queryKey: NOT_TAKEN_DELAY_QUERY_KEY,
+    queryFn: () => call('/v1/scheduling/not-taken-delay', (body) => NotTakenDelaySchema.safeParse(body)),
+    enabled,
+  });
+}
+
+/** Writes the delay, or `null` to stop the signal; the same body sent again answers what is stored. */
+export const saveNotTakenDelay = (body: NotTakenDelay): Promise<NotTakenDelay> =>
+  call('/v1/scheduling/not-taken-delay', (answer) => NotTakenDelaySchema.safeParse(answer), {
+    method: 'PUT',
+    ...json(body),
+  });
+
+export const VAT_SAMPLE_QUERY_KEY = ['scheduling', 'vat-sample'] as const;
+
+/** The owner's sample of the read VAT (L01-16): under it, « À faire » says the fortnight's VAT rests on few sales. */
+export function useVatSample(enabled = true): UseQueryResult<VatSample> {
+  return useQuery({
+    queryKey: VAT_SAMPLE_QUERY_KEY,
+    queryFn: () => call('/v1/scheduling/vat-sample', (body) => VatSampleSchema.safeParse(body)),
+    enabled,
+  });
+}
+
+/** Writes the sample, or `null` to say nothing; the same body sent again answers what is stored. */
+export const saveVatSample = (body: VatSample): Promise<VatSample> =>
+  call('/v1/scheduling/vat-sample', (answer) => VatSampleSchema.safeParse(answer), {
+    method: 'PUT',
+    ...json(body),
+  });
+
+export const SESSION_REMINDER_QUERY_KEY = ['scheduling', 'session-reminder'] as const;
+
+/** The daily reminder to reconnect the AI's sessions (décision du 27/11/2026): the agency's minute, 18 h by default. */
+export function useSessionReminder(): UseQueryResult<SessionReminder> {
+  return useQuery({
+    queryKey: SESSION_REMINDER_QUERY_KEY,
+    queryFn: () => call('/v1/scheduling/session-reminder', (body) => SessionReminderSchema.safeParse(body)),
+  });
+}
+
+/** Writes the minute; the same body sent again answers what is stored. */
+export const saveSessionReminder = (body: SessionReminder): Promise<SessionReminder> =>
+  call('/v1/scheduling/session-reminder', (answer) => SessionReminderSchema.safeParse(answer), {
+    method: 'PUT',
+    ...json(body),
+  });

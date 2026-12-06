@@ -16,12 +16,21 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // through the owner's gesture; +1 for its re-sealing after a rotation of the encryption keys (ops command); +1 for
   // the hourly reading of the links' hours, which asks which creators have an attached link (identifiers only).
   'modules/connectors': 40,
-  'modules/content-drops': 14,
+  // +1 for the cadence's hourly job (ADR 0128 § 16), which asks, creator by creator, whether a script asked of her still
+  // waits before asking her next one for her stock: the same reading as `lastScriptRequest`, an existence only.
+  'modules/content-drops': 15,
   'modules/contractors': 6,
+  // +1 for `conversation.release_age_cleared` (recette L02-21): the job hands back, each minute and for no creator, a
+  // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
   // +1 for the week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): a job over every creator that lists
   // the conversations where the fan wrote this week and her card switch, identifiers only, read only.
-  'modules/conversations': 2,
-  'modules/creator-tasks': 1,
+  'modules/conversations': 3,
+  // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
+  // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
+  'modules/creator-messages': 1,
+  // A fan's cam looks for room in her dispos cam and her tasks (ADR 0159 § 5): one creator per call, read only, every
+  // query bounded by her `creator_id`; those tables have no policy for the server's own reads.
+  'modules/creator-tasks': 2,
   'modules/creator-week': 2,
   // The agent's turn reads the creator's own custom price grid (ADR 0159): one creator per call, read only.
   'modules/custom-orders': 1,
@@ -29,20 +38,53 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/invoicing': 12,
   'modules/mcp': 1,
   'modules/media': 10,
-  'modules/notifications': 3,
+  // +1 (trou 9 du 21/11): what the agency asked of each creator (requests, propositions, weeks validated) and her own
+  // accounts, across creators, a half-hour window, read only.
+  'modules/notifications': 4,
   'modules/payroll': 10,
+  // The agent reads the agency's active base style (ADR 0173) out of any session: one row, read only, no creator's data.
+  'modules/persona': 1,
   'modules/providers': 7,
+  // The Publications screen (ADR 0181, PUB-04) lists every creator not archived (id, name, time zone) for the owner's
+  // view across creators; read only, owner route.
+  'modules/publications': 1,
   'modules/redirect-links': 2,
   'modules/rewards': 7,
-  'modules/scheduling': 28,
-  'modules/scripts': 16,
+  // +1 (EQ-23): the incident notice reads its facts and the agency's recipients across creators, under withAdmin.
+  // +1 for the light feedback (ADR 0170, 26/11): each member's last opened shift and whether it has its feedback,
+  // across creators, bounded to the members named; read only.
+  // +1 for « compte sans personne » (ADR 0094 § 1): its job reads every creator's planning, agent and last fan
+  // message to publish one event per account and créneau.
+  // +1 for « chatteur pas là » (ADR 0094 § 1, lot b): its job reads the agency's delay and every creator's shifts begun
+  // that long ago, never taken, to publish one event per shift; it writes nothing but the outbox.
+  // +1 for the daily reminder to reconnect the AI's sessions (OPS-24): its job reads the agency's hour and clock, one
+  // row of settings, for no person.
+  'modules/scheduling': 33,
+  'modules/scripts': 11,
   'modules/supervision': 2,
-  'modules/team': 1,
-  'modules/telegram': 10,
+  // +1 for a departure at its hour (ADR 0166 § 2): the owners in office, read only, so that a departure never depends
+  // on the owner who set it still being one. +1 for the week's sample (ADR 0170 § 33, EQ-29): the weekly job writes the
+  // drawn sample, its conversations and the agent's points, tables the app role may read but never write; +1 for the
+  // job's reading of the draw's settings, one row of the agency's, for no person.
+  'modules/team': 4,
+  // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
+  'modules/telegram': 6,
   'modules/trends': 8,
-  root: 52,
+  // +2 for a live worker freeing its own locks on jobs whose completion was lost (recette COUV-14): Graphile's tables,
+  // closed to the app role, as the release of dead workers' locks; −1: the agency's time zone read through one door
+  // for every reader (recette 27/11). +2 for `pnpm ops:release-ai-account` (OPS-22): an operator command lists every
+  // platform account and forgets one's session, across creators like the other ops commands of `ops.ts`.
+  // -1 on 27/11/2026 (ADR 0176): no « mot de passe oublié » asked from the sign-in page.
+  // +1 on 04/12/2026 (grande recette): the worker deletes a keyed run Graphile superseded then saw fail, in Graphile's
+  // tables, closed to the app role, as the purge of the jobs given up on (`purgeSupersededJobs`).
+  // +8 on 04/12/2026 (ADR 0187, « Voir comme »): the views and their length live in tables closed to the app role
+  // (`view_as_sessions`, `view_as_settings`, SELECT/INSERT/column UPDATE only): opening, leaving, the reader that
+  // applies the rule at each request, the job that closes those past their time, the owner's setting, and the reads
+  // of the viewer's and the member's accounts that the rule compares, across the agency by nature.
+  root: 63,
   scripts: 1,
-  wiring: 7,
+  // -2 on 27/11/2026 (ADR 0176): no sales nor alerts wired to Telegram.
+  wiring: 5,
 };
 
 /**

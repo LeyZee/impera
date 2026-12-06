@@ -16,6 +16,7 @@ import {
 import {
   and,
   enterCreator,
+  enterPayClosing,
   eq,
   lockMemberPeriod,
   lockPayrollClose,
@@ -69,6 +70,7 @@ import {
   type PayInputReads,
   type ReadSnapshot,
 } from './snapshot';
+import { managerReach } from './statement-reach';
 import { audit } from './writes';
 
 const {
@@ -392,7 +394,9 @@ export function createDrizzlePayrollValidationStore(
   return {
     validate: (actor, statementId, revision) =>
       withMember(db, actor.userId, async (tx, scope) => {
-        await lockPayrollClose(tx);
+        // The closing is the whole team's: a manager counts the pay of the managers he never reads elsewhere.
+        if (scope === 'agency') await enterPayClosing(tx);
+        else await lockPayrollClose(tx);
         const [own] = await tx
           .select({ id: teamMembers.id })
           .from(teamMembers)
@@ -408,7 +412,13 @@ export function createDrizzlePayrollValidationStore(
           })
           .from(commissionStatements)
           .innerJoin(payPeriods, eq(payPeriods.period, commissionStatements.period))
-          .where(eq(commissionStatements.id, statementId));
+          // An active manager validates the statements he reaches (`managerReach`): another one is not found.
+          .where(
+            and(
+              eq(commissionStatements.id, statementId),
+              scope === 'agency' ? await managerReach(tx, actor.userId, own?.id ?? null) : undefined,
+            ),
+          );
         if (row === undefined) throw new CommissionStatementNotFound();
         const head: StatementHead = {
           memberId: TeamMemberIdSchema.parse(row.memberId),

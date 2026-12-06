@@ -71,6 +71,7 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
   const manager = newId(UserIdSchema);
   const kofi = newId(UserIdSchema);
   const ama = newId(UserIdSchema);
+  const CREATOR = '0192f3a0-0000-7000-8000-0000000000c1';
   const memberOf = new Map<string, string>();
   const prefixOf = new Map<string, string>([
     [kofi, 'KOFI'],
@@ -308,9 +309,14 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
         [ama, 'operator', 'chatter'],
       ] as const;
       for (const [userId, role, teamRole] of people) {
-        await tx
-          .insert(s.user)
-          .values({ id: userId, name: `Compte ${role}`, email: `${userId}@example.test`, role });
+        await tx.insert(s.user).values({
+          id: userId,
+          name: `Compte ${role}`,
+          email: `${userId}@example.test`,
+          role,
+          // One invented creator for the whole team: the manager reaches the chatters (payInReach, 0311).
+          creatorIds: teamRole === null ? [] : [CREATOR],
+        });
         if (teamRole === null) continue;
         const memberId = newId(TeamMemberIdSchema);
         memberOf.set(userId, memberId);
@@ -975,12 +981,13 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
       expect(await refused({ statementId: statement(ama, '2026-08-01'), period: '2026-08-01' })).toMatch(
         KEPT,
       );
-      // A regime the accountant has not validated, or validated after the day of issue.
+      // A regime that is not his on the day of issue, validated or not: the accountant's validation is no gate
+      // since 0255 (Charles, 21/11/2026), the assignment is.
       expect(
         await refused({ invoice: { regimeId: unvalidated.id, regime: regimeCopy(unvalidated, null) } }),
-      ).toMatch(KEPT);
+      ).toMatch(/regime of its day of issue/u);
       expect(await refused({ invoice: { regimeId: later.id, regime: regimeCopy(later, tomorrow) } })).toMatch(
-        KEPT,
+        /regime of its day of issue/u,
       );
       // A validated regime that is not the contractor's on the day of issue: France is his from tomorrow.
       expect(
@@ -1722,5 +1729,110 @@ describe('contractors’ invoices (EQ-06): who reads and writes, and an issued i
         `AMA-${String(year)}-0013`,
       ]);
     });
+  });
+  it('gives an active manager the pay rows of the members in his reach only, never another manager’s (0311)', async () => {
+    // A colleague manager of the same creator, a chatter of another creator, a manager of another creator: invented.
+    const colleague = newId(UserIdSchema);
+    const elsewhere = newId(UserIdSchema);
+    const otherManager = newId(UserIdSchema);
+    const added = new Map<string, string>();
+    await admin(async (tx) => {
+      for (const [userId, teamRole, creatorIds] of [
+        [colleague, 'manager', [CREATOR]],
+        [elsewhere, 'chatter', ['0192f3a0-0000-7000-8000-0000000000c2']],
+        [otherManager, 'manager', ['0192f3a0-0000-7000-8000-0000000000c2']],
+      ] as const) {
+        await tx.insert(s.user).values({
+          id: userId,
+          name: 'Compte inventé',
+          email: `${userId}@example.test`,
+          role: 'operator',
+          creatorIds: [...creatorIds],
+        });
+        const memberId = newId(TeamMemberIdSchema);
+        added.set(userId, memberId);
+        await tx.insert(s.teamMembers).values({
+          id: memberId,
+          userId,
+          teamRole,
+          firstName: 'Prénom',
+          lastName: 'Inventé',
+          displayName: `Membre ${teamRole}`,
+          country: 'BJ',
+          timeZone: 'Africa/Porto-Novo',
+          joinedOn: '2026-07-01',
+        });
+      }
+    });
+    const ids = (userId: string) => {
+      const memberId = added.get(userId);
+      if (memberId === undefined) throw new Error('no member');
+      return memberId;
+    };
+    for (const userId of [colleague, elsewhere, manager]) {
+      await as(owner, (tx) =>
+        tx.insert(s.contractorRegimes).values({
+          id: newId(ContractorRegimeIdSchema),
+          memberId: userId === manager ? member(manager) : ids(userId),
+          regimeId: benin.id,
+          effectiveFrom: '2026-08-01',
+          createdBy: owner,
+        }),
+      );
+    }
+    const regimesOf = async (reader: string) =>
+      new Set((await as(reader, (tx) => tx.select().from(s.contractorRegimes))).map((row) => row.memberId));
+
+    const seen = await regimesOf(manager);
+    expect(seen.has(member(kofi))).toBe(true);
+    expect(seen.has(member(manager))).toBe(true);
+    expect(seen.has(ids(colleague))).toBe(false);
+    expect(seen.has(ids(elsewhere))).toBe(false);
+    // The colleague reads his own and the chatters', never the first manager's; the owner reads every one.
+    const colleagueSees = await regimesOf(colleague);
+    expect([colleagueSees.has(ids(colleague)), colleagueSees.has(member(kofi))]).toEqual([true, true]);
+    expect(colleagueSees.has(member(manager))).toBe(false);
+    const all = await regimesOf(owner);
+    for (const memberId of [member(kofi), member(manager), ids(colleague), ids(elsewhere)])
+      expect(all.has(memberId)).toBe(true);
+
+    // The invoices, in SQL direct under the policies: a manager of another creator reads none of Kofi's or Ama's.
+    // Whose invoices each reads, by member: never a member out of his reach, whatever the fixtures give whom.
+    const invoicesOf = async (reader: string) =>
+      new Set(
+        (await as(reader, (tx) => tx.select({ memberId: s.invoices.memberId }).from(s.invoices))).map(
+          (row) => row.memberId,
+        ),
+      );
+    const reachable = new Set([member(kofi), member(ama), member(manager)]);
+    const managerReads = await invoicesOf(manager);
+    expect(managerReads.has(member(kofi))).toBe(true);
+    expect([...managerReads].filter((memberId) => !reachable.has(memberId))).toEqual([]);
+    expect((await invoicesOf(owner)).has(member(kofi))).toBe(true);
+    expect(await invoicesOf(otherManager)).toEqual(new Set());
+
+    // A document: the colleague's and that of a chatter of another creator stay out of his reach.
+    for (const memberId of [ids(colleague), ids(elsewhere)]) {
+      await as(owner, (tx) =>
+        tx.insert(s.contractorDocuments).values({
+          id: newId(ContractorDocumentIdSchema),
+          memberId,
+          kind: 'tax_residence',
+          issuedOn: '2026-09-15',
+          validUntil: null,
+          storageKey: `contractors/${memberId}/tax-residence-2026.pdf`,
+          sha256: HASH,
+          retainUntil: new Date('2037-01-01T00:00:00Z'),
+          createdBy: owner,
+        }),
+      );
+    }
+    const documentsOf = async (reader: string) =>
+      new Set((await as(reader, (tx) => tx.select().from(s.contractorDocuments))).map((row) => row.memberId));
+    const documents = await documentsOf(manager);
+    expect(documents.has(member(kofi))).toBe(true);
+    expect([documents.has(ids(colleague)), documents.has(ids(elsewhere))]).toEqual([false, false]);
+    const allDocuments = await documentsOf(owner);
+    expect([allDocuments.has(ids(colleague)), allDocuments.has(ids(elsewhere))]).toEqual([true, true]);
   });
 });

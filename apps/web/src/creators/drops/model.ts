@@ -26,6 +26,10 @@ export const OUT_LABELS: Readonly<Record<OutCategory, string>> = {
   instagram_reel: 'Publié sur Instagram',
   instagram_post: 'Publié sur Instagram',
   telegram_post: 'Publié sur Telegram',
+  whale_gift: 'Rangé dans Reveal',
+  voice_beep: 'Rangé dans Reveal',
+  voice_real: 'Rangé dans Reveal',
+  sale_video: 'Rangé dans Reveal',
 };
 
 /** Where it goes out, as its confirmation asks it. */
@@ -38,6 +42,10 @@ export const OUT_PLACES: Readonly<Record<OutCategory, string>> = {
   instagram_reel: 'publié sur Instagram',
   instagram_post: 'publié sur Instagram',
   telegram_post: 'publié sur son canal Telegram',
+  whale_gift: 'rangé dans Reveal, dans le dossier des cadeaux',
+  voice_beep: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
+  voice_real: 'rangé dans Reveal, dans le dossier des vocaux de Lyah',
+  sale_video: 'rangé dans Reveal, dans le dossier des vidéos à vendre',
 };
 
 export type DropStanding = 'checking' | 'blocked' | 'too_large' | 'to_publish' | 'out';
@@ -58,6 +66,8 @@ export interface HerDropRow {
   readonly exportedAt: string | null;
   /** When her originals go at the latest: 30 days after it is said out (ADR 0044 § 2). */
   readonly originalsUntil: string | null;
+  /** Its files she had already sent in another drop (recette L08-B05): the same medium, not a new one. */
+  readonly duplicates: number;
 }
 
 const SETTLED: ReadonlySet<ContentDrop['state']> = new Set(['ready', 'scheduled', 'published']);
@@ -97,6 +107,7 @@ export function herDrops(content: CreatorContent): readonly HerDropRow[] {
           standing,
           blockedReason: drop.blockedReason,
           exportedAt: drop.exportedAt,
+          duplicates: kept.filter((file) => file.state === 'duplicate').length,
           originalsUntil:
             drop.exportedAt === null
               ? null
@@ -131,4 +142,17 @@ export function holdsLine(row: Pick<HerDropRow, 'photos' | 'videos' | 'vocals' |
       ? `${(row.bytes / 1_000_000_000).toFixed(1).replace('.', ',')}\u00a0Go`
       : `${String(Math.max(1, Math.round(row.bytes / 1_000_000)))}\u00a0Mo`;
   return parts.length === 0 ? 'Aucun média gardé' : [...parts, weight].join(' · ');
+}
+
+/** « Déjà reçu » on a drop that holds files she had already sent (recette L08-B05); `null` when none. */
+export function duplicatesLine(
+  row: Pick<HerDropRow, 'duplicates' | 'photos' | 'videos' | 'vocals'>,
+): string | null {
+  if (row.duplicates === 0) return null;
+  const all = row.photos + row.videos + row.vocals;
+  if (row.duplicates >= all)
+    return 'Déjà reçu : ce sont les mêmes fichiers qu’un dépôt précédent, à ne pas publier deux fois.';
+  return row.duplicates === 1
+    ? 'Un de ses fichiers est déjà dans sa médiathèque, reçu dans un dépôt précédent.'
+    : `${String(row.duplicates)} de ses fichiers sont déjà dans sa médiathèque, reçus dans un dépôt précédent.`;
 }

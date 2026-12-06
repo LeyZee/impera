@@ -108,5 +108,5 @@ export function fragileWhy(signs: readonly FragileSign[]): string {
       : signs[0] === 'distress'
         ? 'Il est très attaché et semble en détresse.'
         : 'Il est très attaché et dépense de plus en plus vite.';
-  return `${cause} L’IA propose de le marquer fragile : à toi d’accepter ou d’écarter.`;
+  return `${cause} Lyah propose de le marquer fragile : à toi d’accepter ou d’écarter.`;
 }

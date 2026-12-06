@@ -23,6 +23,7 @@ import { buildServer, type Server } from '../server';
 
 import { testConfig } from './support/config';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+import { giveTeamPlace } from './support/team-place';
 
 const OWNER = { email: 'owner@example.test', name: 'Owner', password: 'correct horse battery' };
 const OPERATOR = { email: 'operator@example.test', name: 'Operator', password: 'staple battery horse' };
@@ -93,6 +94,7 @@ describe('the fan’s card (GET /v1/fans/:id/card, PUT /v1/fans/:id/card/:field,
       .update(schema.user)
       .set({ role: 'operator', creatorIds: [anna] })
       .where(eq(schema.user.id, operatorId));
+    await giveTeamPlace(test.admin.db, operatorId);
     const { userId: creatorUserId } = await createOwner(app.auth, app.db.db, CREATOR);
     await test.admin.db
       .update(schema.user)
@@ -114,7 +116,7 @@ describe('the fan’s card (GET /v1/fans/:id/card, PUT /v1/fans/:id/card/:field,
       (await server.inject({ method: 'GET', url: `/v1/fans/${fan}/card?creatorId=${anna}` })).statusCode,
     ).toBe(401);
     const empty = await read(operator);
-    expect(empty.fields).toHaveLength(20);
+    expect(empty.fields).toHaveLength(22);
     expect(empty.fields.every((one) => one.current === null && one.toCheck.length === 0)).toBe(true);
     // A fact the brief wrote before the card existed, under another category: it fills the field as it is.
     await app.modules.fans.proposeFacts(anna, fan, [

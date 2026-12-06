@@ -41,7 +41,8 @@ export interface Confirm {
  * `extension`: the extension's own worker did not answer the popup (a worker left over after a reload, retour PC du
  * 19/11): never said to be the CRM's fault.
  */
-export type SyncFailure = Exclude<RevealSynced['state'], 'synced'> | 'no-session' | 'several' | 'extension';
+export type SyncFailure =
+  Exclude<RevealSynced['state'], 'synced'> | 'no-session' | 'several' | 'extension' | 'other-account';
 
 /** What the last gesture left under its account: the session stored, or why not. */
 export type SyncOutcome =
@@ -54,7 +55,13 @@ export type SyncOutcome =
       /** Sent by the extension alone when the popup opened (ADR 0147 § 6): the owner sees it left without him. */
       readonly auto: boolean;
     }
-  | { readonly kind: 'failed'; readonly accountId: PlatformAccountId; readonly failure: SyncFailure };
+  | {
+      readonly kind: 'failed';
+      readonly accountId: PlatformAccountId;
+      readonly failure: SyncFailure;
+      /** `other-account`: the account whose creator the tab shows (EXT-05). */
+      readonly other?: PlatformAccountId;
+    };
 
 export interface SyncView {
   readonly accounts: RevealAccounts;
@@ -92,7 +99,13 @@ const COPILOT_TEXT = 'Il s’ouvre sur le côté et suit la conversation ouverte
  */
 export function copilotCard(
   view: CopilotView,
-  options: { readonly compact: boolean; readonly neon: boolean; readonly index: number },
+  options: {
+    readonly compact: boolean;
+    readonly neon: boolean;
+    readonly index: number;
+    /** The owner: the same link also lets him sync the Reveal session (recette du 04/12, L11-06). */
+    readonly owner?: boolean;
+  },
   openPanel: () => void,
   actions: CopilotActions,
 ): HTMLElement {
@@ -122,7 +135,9 @@ export function copilotCard(
       ? linkForm(
           { draft: view.draft, notice: view.notice, busy: view.busy, revoked: view.link === 'revoked' },
           actions,
-          'Relie l’extension une fois : tes gestes du copilote comptent alors à ton nom.',
+          options.owner === true
+            ? 'Relie l’extension une fois : tes gestes du copilote comptent à ton nom, et tu peux synchroniser la session Reveal ici.'
+            : 'Relie l’extension une fois : tes gestes du copilote comptent alors à ton nom.',
         )
       : notice(view.notice),
   );
@@ -156,8 +171,14 @@ const SHORT_TOKEN = 'Pour 24 h pleines : reconnecte-toi à Reveal, puis resynchr
 export function failureOf(
   failure: SyncFailure,
   crm: string,
-): { readonly cause: string; readonly gesture: string } {
+  shows?: string,
+): { readonly cause: string; readonly gesture: string; readonly otherwise?: string } {
   switch (failure) {
+    case 'other-account':
+      return {
+        cause: `Cet onglet montre ${shows ?? 'une autre créatrice du CRM'}.`,
+        gesture: 'Synchronise sa ligne à elle, ou ouvre la bonne créatrice dans Reveal, puis resynchronise.',
+      };
     case 'no-session':
       return {
         cause: 'Aucune session lue dans cet onglet.',
@@ -195,8 +216,11 @@ export function failureOf(
       };
     case 'other-member':
       return {
-        cause: 'Cet onglet est connecté avec un autre membre que le « bot » de ce compte.',
-        gesture: 'Connecte-toi à Reveal avec le « bot », puis resynchronise.',
+        cause:
+          'Cet onglet est connecté avec un autre membre que celui retenu pour Lyah à la première synchro.',
+        gesture: 'Connecte-toi à Reveal avec le compte de Lyah, puis resynchronise.',
+        otherwise:
+          'Si la première synchro a été faite avec un autre compte, demande à un propriétaire de libérer le compte de Lyah, puis refais-la avec son compte.',
       };
     case 'refused':
       return {
@@ -224,16 +248,17 @@ function shortWhenOf(at: Date): string {
   return `${at.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${hourOf(at)}`;
 }
 
-/** « 9 h 05 » today, « demain 9 h 05 », else the CRM's full day. */
+/** « jusqu’à 9 h 05 » today, « jusqu’à demain 9 h 05 », else « jusqu’au 28/11/2026 à 9 h 05 » (EXT-03). */
 export function untilOf(at: Date, now: Date): string {
   const days = Math.round(
     (new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() -
       new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
       DAY_MS,
   );
-  if (days === 0) return hourOf(at);
-  if (days === 1) return `demain ${hourOf(at)}`;
-  return whenOf(at);
+  if (days === 0) return `jusqu’à ${hourOf(at)}`;
+  if (days === 1) return `jusqu’à demain ${hourOf(at)}`;
+  const day = at.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `jusqu’au ${day} à ${hourOf(at)}`;
 }
 
 function dot(tone: Tone, live: boolean): HTMLElement {
@@ -264,6 +289,8 @@ interface RowState {
   readonly until: Date | null;
   readonly synced: Extract<SyncOutcome, { kind: 'synced' }> | null;
   readonly failure: SyncFailure | null;
+  /** The creator the tab shows instead, by her name in the CRM (EXT-05). */
+  readonly shows: string | undefined;
   readonly phase: 'reading' | 'sending' | null;
 }
 
@@ -279,6 +306,10 @@ function rowStateOf(account: Account, view: SyncView): RowState {
     until: until !== null && until > view.now ? until : null,
     synced,
     failure: outcome?.kind === 'failed' ? outcome.failure : null,
+    shows:
+      outcome?.kind === 'failed'
+        ? view.accounts.accounts.find((other) => other.id === outcome.other)?.creatorName
+        : undefined,
     phase: view.pending?.accountId === account.id ? view.pending.phase : null,
   };
 }
@@ -303,7 +334,7 @@ function statusLine(account: Account, row: RowState, now: Date): HTMLElement {
     h('span', { class: `pp-sync__word pp-sync__word--${row.tone}` }, row.word),
     row.until === null || row.tone === 'red'
       ? null
-      : h('span', { class: 'pp-sync__until' }, `jusqu’à ${untilOf(row.until, now)}`),
+      : h('span', { class: 'pp-sync__until' }, untilOf(row.until, now)),
   );
   if (account.sessionUpdatedAt === null) return line;
   return withTip(line, {
@@ -319,13 +350,15 @@ function statusLine(account: Account, row: RowState, now: Date): HTMLElement {
 function adviceLine(row: RowState, crm: string): HTMLElement | null {
   if (row.phase !== null) return null;
   if (row.failure !== null) {
-    const { cause, gesture } = failureOf(row.failure, crm);
+    const { cause, gesture, otherwise } = failureOf(row.failure, crm, row.shows);
+    // The way out a member cannot take alone, on its own line under the gesture he can (avis Design du 27/11).
     return h(
       'p',
       { class: 'pp-sync__fail', role: 'status' },
       h('span', { class: 'pp-sync__cause' }, cause),
       ' ',
       gesture,
+      otherwise === undefined ? null : h('span', { class: 'pp-sync__otherwise' }, otherwise),
     );
   }
   if (row.synced?.kept === true)
@@ -400,7 +433,7 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
       : text(
           confirm.seen === 'same'
             ? `Cet onglet montre le même modèle qu’à la dernière synchro de ${named(account)}.`
-            : `Première synchro de ce compte : vérifie que cet onglet montre bien ${named(account)} avant d’envoyer.`,
+            : `Première synchro de ce compte : vérifie que cet onglet montre bien ${named(account)}.`,
         );
   return [
     h(
@@ -410,12 +443,22 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
       h('span', { class: 'pp-sync__handle' }, `@${account.handle}`),
     ),
     sentence,
-    h(
-      'p',
-      { class: 'pp-hint' },
-      'Modèle lu dans l’onglet : ',
-      h('code', { class: 'pp-code' }, confirm.modelId),
-    ),
+    // The gravest warning of the popup, read before the button (avis Design du 27/11): the first « Sync » pins the
+    // Reveal member the AI will speak and sell as.
+    ...(confirm.seen === 'unknown'
+      ? [
+          h(
+            'div',
+            { class: 'nv-note nv-note--warn', role: 'note' },
+            h(
+              'p',
+              { class: 'nv-note__title' },
+              'Connecte-toi avec le compte de Lyah, jamais le tien ni celui d’un chatteur.',
+            ),
+            h('span', {}, 'Ce compte deviendra celui de Lyah : ses messages et ses ventes seront à son nom.'),
+          ),
+        ]
+      : []),
     h(
       'div',
       { class: 'pp-actions pp-actions--row' },
@@ -429,8 +472,15 @@ function confirmRows(account: Account, confirm: Confirm, actions: SyncActions): 
 
 function syncBody(view: SyncView, actions: SyncActions): readonly (HTMLElement | null)[] {
   const { state, accounts } = view.accounts;
-  if (state === 'unreachable' || state === 'busy') {
-    const { cause, gesture } = failureOf(state, view.crm);
+  if (state === 'unreachable' || state === 'busy' || state === 'refused') {
+    // The CRM answered and refused the list: its own words, never « ne répond pas » (recette du 04/12, L11-12).
+    const { cause, gesture } =
+      state === 'refused'
+        ? {
+            cause: 'Le CRM refuse de lister les comptes Reveal à cette liaison.',
+            gesture: 'Vérifie dans Sécurité que ce navigateur est relié à ton compte, puis réessaie.',
+          }
+        : failureOf(state, view.crm);
     return [
       h(
         'p',
@@ -443,7 +493,7 @@ function syncBody(view: SyncView, actions: SyncActions): readonly (HTMLElement |
     ];
   }
   if (accounts.length === 0)
-    return [text('Aucun compte Reveal dans le CRM : ajoute-le d’abord dans les réglages des connecteurs.')];
+    return [text('Aucun compte Reveal dans le CRM : ajoute-le d’abord dans Réglages › Plateformes.')];
   const confirm = view.confirm;
   const confirmed =
     confirm === null ? undefined : accounts.find((account) => account.id === confirm.accountId);

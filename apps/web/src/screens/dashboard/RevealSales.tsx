@@ -31,6 +31,11 @@ export function RevealSalesPanel({
   const best = Math.max(0, ...(sales.sellers ?? []).map((seller) => seller.revenue));
   return (
     <div className="db-reveal">
+      {sales.stopped.map((line) => (
+        <p key={line} className="nv-note nv-note--danger" role="alert">
+          {line}
+        </p>
+      ))}
       <div className="nv-plate db-reveal__figures">
         <div className="nv-figure db-reveal__lead">
           <span className="nv-figure__label">Chiffre d’affaires</span>

@@ -12,8 +12,9 @@ export const ADDRESS_KEY = 'crmOrigin';
  */
 export const BUILT_IN_CRM: string | null = builtInCrmOf(__IMPERA_BUILT_IN_CRM__);
 
+/** Rejects when the browser cannot read its storage. */
 async function readSaved(): Promise<string | null> {
-  const stored: Record<string, unknown> = await browser.storage.local.get(ADDRESS_KEY).catch(() => ({}));
+  const stored: Record<string, unknown> = await browser.storage.local.get(ADDRESS_KEY);
   const value = stored[ADDRESS_KEY];
   return typeof value === 'string' ? crmOriginOf(value) : null;
 }
@@ -21,9 +22,15 @@ async function readSaved(): Promise<string | null> {
 /**
  * The address in force, or null when none is (the popup then opens on its welcome, EXT-07): a saved one first, then the
  * built-in one. A saved address equal to the built-in one is never kept (`saveOrigin`), so a saved one is a change.
+ * `recover`: a storage that cannot be read counts as « nothing saved », for reading; a change of address passes `false`,
+ * so that it never skips forgetting the old link on a misread.
  */
-export async function activeOrigin(builtIn: string | null = BUILT_IN_CRM): Promise<string | null> {
-  return (await readSaved()) ?? builtIn;
+export async function activeOrigin(
+  builtIn: string | null = BUILT_IN_CRM,
+  recover = true,
+): Promise<string | null> {
+  const saved = recover ? readSaved().catch(() => null) : readSaved();
+  return (await saved) ?? builtIn;
 }
 
 /** The address the CRM is read at; this computer's when none is in force. */

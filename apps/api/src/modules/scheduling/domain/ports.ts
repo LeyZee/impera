@@ -1,4 +1,8 @@
 import type {
+  MemberAvailability,
+  SetAvailabilityBody,
+  TeamAvailability,
+  ConversationId,
   CreatorAgencyRateList,
   AccountPayRulesId,
   CreatorAgencyRateId,
@@ -7,6 +11,7 @@ import type {
   CreatorPlanned,
   CreatorSummary,
   Currency,
+  DraftReason,
   EarningsSource,
   LeaveRequestId,
   LeaveRequestStatus,
@@ -15,11 +20,16 @@ import type {
   PayPeriod,
   Platform,
   PlatformAccountId,
+  NotTakenDelay,
+  VatSample,
+  SessionReminder,
   ReportGapThreshold,
   ReportSignal,
   SchedulingSettings,
+  ShiftDraftCounts,
   SchedulingSettingsInput,
   ShiftFeedbackId,
+  ShiftIncidentStep,
   ShiftId,
   ShiftReportId,
   ShiftReportCheck,
@@ -38,6 +48,8 @@ import type {
 
 import type { CreatorAgent } from './calendar';
 import type { FeedEvent } from './calendar-feed';
+import type { LastOpenedShift } from './feedback-due';
+import type { ShiftSalesRead } from './report-check';
 import type { ReportReminderFacts } from './report-reminders';
 import type { RatedRulesRow, Reader } from './reports';
 import type { PlannedCreators, WorkingMember } from './shifts';
@@ -510,6 +522,10 @@ export interface StoredShiftReport {
   /** Where pay reads its account's amounts for its period (`earningsSourceFor`), `null` without rules for it. */
   readonly earningsSource: EarningsSource | null;
   readonly createdAt: Date;
+  /** « Vu » on its incident (or « Réglé » said first, recette L08-A01); null without an incident or until then. */
+  readonly incidentSeenAt: Date | null;
+  /** « Réglé » on its incident; null without an incident or until then. */
+  readonly incidentResolvedAt: Date | null;
 }
 
 interface NewShiftReport {
@@ -568,6 +584,16 @@ export interface ShiftReportStore {
     change: ShiftReportChange,
     now: Date,
   ): Promise<{ report: StoredShiftReport; reader: Reader }>;
+  /**
+   * « Vu » or « Réglé » on a report's incident (recette L08-A01), by the owner or an active manager on the creator's
+   * list, never on their own report; said once, the same step again gives back what is recorded.
+   */
+  stepIncident(
+    actor: Actor,
+    id: ShiftReportId,
+    step: ShiftIncidentStep,
+    now: Date,
+  ): Promise<{ report: StoredShiftReport; reader: Reader }>;
   /** The owner or an active manager, from the version read, in a transaction of its own. */
   review(
     actor: Actor,
@@ -611,6 +637,14 @@ export interface ShiftReportStore {
   reportGap(actor: UserId): Promise<ReportGapThreshold>;
   /** The owner's, `forbidden` to anyone else. */
   saveReportGap(actor: Actor, threshold: ReportGapThreshold): Promise<ReportGapThreshold>;
+  /** « Chatteur pas là » (ADR 0094 § 1, lot b): the owner's delay, `null` while unset. */
+  notTakenDelay(actor: UserId): Promise<NotTakenDelay>;
+  /** The owner's, `forbidden` to anyone else. */
+  saveNotTakenDelay(actor: Actor, delay: NotTakenDelay): Promise<NotTakenDelay>;
+  /** The daily reminder to reconnect the AI's sessions (décision du 27/11/2026): the agency's minute, 18 h by default. */
+  sessionReminder(actor: UserId): Promise<SessionReminder>;
+  /** The owner's, `forbidden` to anyone else. */
+  saveSessionReminder(actor: Actor, reminder: SessionReminder): Promise<SessionReminder>;
 }
 
 /** An account's pay rules as stored (EQ-03): added only, never changed. */
@@ -652,8 +686,22 @@ export interface PayRulesStore {
     now: Date,
   ): Promise<{
     currentPeriod: PayPeriod;
-    accounts: { account: StoredAccount; rules: StoredPayRules[]; checkedPeriod: PayPeriod | null }[];
+    accounts: {
+      account: StoredAccount;
+      rules: StoredPayRules[];
+      checkedPeriod: PayPeriod | null;
+      /** The VAT its platform read on its sales of the last 30 days (recette PARC-10), the owner's alone. */
+      observedVatBps: number | null;
+      /** How many sales its platform read on it in the period running now (L01-16), the owner's alone. */
+      fortnightSales: number | null;
+    }[];
+    /** The owner's sample of the read VAT (L01-16), `null` while not set. */
+    vatMinSales: number | null;
   }>;
+  /** The owner's sample of the read VAT (L01-16): read by the agency like its neighbours, set by the owner. */
+  vatSample(actor: UserId): Promise<VatSample>;
+  /** Owner only. */
+  saveVatSample(actor: Actor, sample: VatSample): Promise<VatSample>;
   /** Owner; `created` is false when the same rules were already recorded. */
   create(actor: Actor, rules: NewPayRules, now: Date): Promise<{ rules: StoredPayRules; created: boolean }>;
 }
@@ -810,7 +858,52 @@ export interface StoredShiftFeedback {
   readonly comment: string | null;
   readonly incident: string | null;
   readonly signals: readonly ReportSignal[];
+  readonly draftReason: DraftReason | null;
   readonly createdAt: Date;
+  /** « Vu » on its incident (or « Réglé » said first); null without an incident or until then. */
+  readonly incidentSeenAt: Date | null;
+  /** « Réglé » on its incident; null without an incident or until then. */
+  readonly incidentResolvedAt: Date | null;
+}
+
+/** The feedbacks of a period, or the incidents still open, with what names their lines (trous béants n° 1). */
+export interface ShiftFeedbackListRead {
+  readonly feedbacks: readonly (StoredShiftFeedback & {
+    readonly shiftStartsAt: Date;
+    readonly shiftEndsAt: Date;
+  })[];
+  readonly accounts: readonly StoredAccount[];
+  readonly members: readonly StoredMember[];
+  /** The shifts of the period left without their feedback (retour léger, 26/11); the agency's only. */
+  readonly missing: readonly StoredMissingFeedback[];
+  /** Without a period, the end-of-shift reports' incidents not « Réglé » yet (recette L08-A01); empty with one. */
+  readonly reportIncidents: readonly StoredReportIncident[];
+}
+
+/** A report's incident still to follow (recette L08-A01), as the agency's list of incidents reads it. */
+export interface StoredReportIncident {
+  readonly id: ShiftReportId;
+  readonly shiftId: ShiftId;
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly memberId: TeamMemberId;
+  readonly period: PayPeriod;
+  readonly incident: string;
+  readonly createdAt: Date;
+  readonly incidentSeenAt: Date | null;
+  readonly incidentResolvedAt: Date | null;
+  readonly shiftStartsAt: Date;
+  readonly shiftEndsAt: Date;
+}
+
+/** A shift counted « sans retour »: a later shift of its member opened its feedback first. */
+export interface StoredMissingFeedback {
+  readonly shiftId: ShiftId;
+  readonly creatorId: CreatorId;
+  readonly platformAccountId: PlatformAccountId;
+  readonly memberId: TeamMemberId;
+  readonly startsAt: Date;
+  readonly endsAt: Date;
 }
 
 /** What the member says at the end of the shift: the contract's body, checked. */
@@ -820,12 +913,33 @@ export interface ShiftFeedbackInput {
   readonly comment: string | null;
   readonly incident: string | null;
   readonly signals: readonly ReportSignal[];
+  readonly draftReason: DraftReason | null;
+}
+
+/** A shift's figures (ADR 0170 § 1), as the stores read them. */
+export interface StoredShiftDigest {
+  readonly sales: ShiftSalesRead;
+  readonly currency: Currency | null;
+  readonly drafts: ShiftDraftCounts;
+  readonly handoffs: number;
+  readonly fans: readonly {
+    readonly conversationId: ConversationId;
+    readonly name: string;
+    readonly messages: number;
+    readonly lastAt: Date;
+  }[];
 }
 
 /** The mini feedback through `withTenantMember` in the shift's creator: the policies decide who reads and writes. */
 export interface ShiftFeedbackStore {
-  /** The shift's member, the owner or an active manager: its feedback, `null` before it is made. */
-  read(actor: UserId, shiftId: ShiftId): Promise<StoredShiftFeedback | null>;
+  /** The shift's member, the owner or an active manager: its feedback, `null` before it is made, and its figures. */
+  read(
+    actor: UserId,
+    shiftId: ShiftId,
+    now: Date,
+  ): Promise<{ feedback: StoredShiftFeedback | null; digest: StoredShiftDigest }>;
+  /** The feedback the actor owes (retour léger, 26/11): his last opened shift, when it takes one and has none. */
+  owed(actor: UserId, now: Date): Promise<LastOpenedShift | null>;
   /** The shift's member alone; `created` is false when the same feedback was already recorded. */
   create(
     actor: Actor,
@@ -833,6 +947,18 @@ export interface ShiftFeedbackStore {
     feedback: ShiftFeedbackInput,
     now: Date,
   ): Promise<{ feedback: StoredShiftFeedback; created: boolean }>;
+  /**
+   * The feedbacks of `period` on `creatorIds` (every member's for the agency, one's own otherwise), or the incidents
+   * not « Réglé » yet when `period` is null; incidents still open first, then the most recent.
+   */
+  list(
+    actor: UserId,
+    creatorIds: readonly CreatorId[],
+    period: PayPeriod | null,
+    now: Date,
+  ): Promise<ShiftFeedbackListRead>;
+  /** « Vu » or « Réglé » on an incident, by the owner or an active manager, never on their own; said once. */
+  step(actor: Actor, feedbackId: ShiftFeedbackId, step: ShiftIncidentStep): Promise<StoredShiftFeedback>;
 }
 
 /**
@@ -850,4 +976,19 @@ export interface ReportReminderSource {
   candidatesUnscoped(now: Date): Promise<ShiftId[]>;
   /** One shift's facts, read again just before its reminder rings (§ 5); null when it no longer exists. */
   factsUnscoped(shiftId: ShiftId): Promise<ReportReminderFacts | null>;
+}
+
+/**
+ * A member's weeks of availability (ADR 0171, trou 16), under `withMember`: his own for any member, every active
+ * member's for the owner and an active manager. `set` writes a whole week, which replaces the one in force; the same
+ * `id` sent again is the same week.
+ */
+export interface AvailabilityStore {
+  mine(userId: string): Promise<MemberAvailability>;
+  team(userId: string): Promise<TeamAvailability>;
+  set(
+    actor: Actor,
+    memberId: TeamMemberId | 'self',
+    body: SetAvailabilityBody,
+  ): Promise<{ readonly value: MemberAvailability; readonly created: boolean }>;
 }

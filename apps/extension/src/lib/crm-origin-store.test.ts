@@ -4,11 +4,15 @@ import { activeOrigin, ADDRESS_KEY, BUILT_IN_CRM, saveOrigin, storedOrigin } fro
 
 /* chrome.storage.local, as a plain map: the store only gets, sets and removes the address. */
 const stored = new Map<string, unknown>();
+let unreadable = false;
 vi.mock('wxt/browser', () => ({
   browser: {
     storage: {
       local: {
-        get: (key: string) => Promise.resolve(stored.has(key) ? { [key]: stored.get(key) } : {}),
+        get: (key: string) =>
+          unreadable
+            ? Promise.reject(new Error('storage unreadable'))
+            : Promise.resolve(stored.has(key) ? { [key]: stored.get(key) } : {}),
         set: (items: Record<string, unknown>) => {
           for (const [key, value] of Object.entries(items)) stored.set(key, value);
           return Promise.resolve();
@@ -26,6 +30,7 @@ const BUILT_IN = 'https://crm.exemple.fr';
 
 beforeEach(() => {
   stored.clear();
+  unreadable = false;
 });
 
 describe('the address in force (ADR 0067, second amendement)', () => {
@@ -40,6 +45,13 @@ describe('the address in force (ADR 0067, second amendement)', () => {
     expect(await storedOrigin(BUILT_IN)).toBe(BUILT_IN);
     stored.set(ADDRESS_KEY, 'https://autre.exemple.fr');
     expect(await activeOrigin(BUILT_IN)).toBe('https://autre.exemple.fr');
+  });
+
+  it('reads an unreadable storage as « nothing saved », except for a change of address, which stops there', async () => {
+    stored.set(ADDRESS_KEY, 'https://autre.exemple.fr');
+    unreadable = true;
+    expect(await activeOrigin(BUILT_IN)).toBe(BUILT_IN);
+    await expect(activeOrigin(BUILT_IN, false)).rejects.toThrow('storage unreadable');
   });
 
   it('never keeps the built-in address as a saved one: saving it brings it back in force', async () => {

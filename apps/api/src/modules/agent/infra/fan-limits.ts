@@ -1,30 +1,64 @@
-import { CreatorIdSchema, FanIdSchema, type FanFlags } from '@impera/contracts';
+import { CreatorIdSchema, FanIdSchema, type AgeAlert, type FanFlags, type Language } from '@impera/contracts';
 
 import type { FansModule } from '../../fans';
 import type { Protection } from '../domain/hold';
 
+/** What a sign of a minor carries to his limits (ADR 0178): strong or not, and where it was read. */
+export interface MinorAlert {
+  readonly strong: boolean;
+  readonly alert: AgeAlert;
+}
+
 /** His limits as the composer sees them: read before anything is written, set by the policy on a risk. */
 export interface FanLimits {
   flags(creatorId: string, fanId: string): Promise<FanFlags>;
-  /** `at` dates a sales freeze: the moment he said it. */
+  /**
+   * `at` dates a sales freeze: the moment he said it. `minor` says, for a sign of a minor, whether he said it himself
+   * (a strong suspicion, ADR 0178) and the message that raised it; without it, a doubt with no message.
+   */
   protect(
     creatorId: string,
     fanId: string,
     protection: Protection,
     correlationId: string,
     at: Date,
+    minor?: MinorAlert,
   ): Promise<void>;
   /** He stated an adult age himself (Charles, 27/10): confirmed by the policy, unless it already is or was taken back. */
   confirmAge(creatorId: string, fanId: string, correlationId: string, at: Date): Promise<void>;
+  /** His kept language (ADR 0168 § 3), `null` before any. Absent: none is read. */
+  language?(
+    creatorId: string,
+    fanId: string,
+  ): Promise<{ readonly value: Language; readonly source: 'detected' | 'set' } | null>;
+  /** Code read his language on his message: kept unless a person set it. Absent: none is kept. */
+  keepLanguage?(creatorId: string, fanId: string, language: Language): Promise<void>;
 }
 
 /** The `fans` module behind the port; the policy is the author (`system`), the risks are the reason. */
 export function createFanLimits(
-  fans: Pick<FansModule, 'flags' | 'setFlag' | 'setFlagIfUnset' | 'clearFlag' | 'confirmDeclaredAge'>,
+  fans: Pick<
+    FansModule,
+    | 'flags'
+    | 'setFlag'
+    | 'setFlagIfUnset'
+    | 'clearFlag'
+    | 'confirmDeclaredAge'
+    | 'language'
+    | 'keepDetectedLanguage'
+    | 'suspectMinor'
+  >,
 ): FanLimits {
   return {
     flags: (creatorId, fanId) => fans.flags(CreatorIdSchema.parse(creatorId), FanIdSchema.parse(fanId)),
-    async protect(creatorId, fanId, protection, correlationId, at) {
+    language: async (creatorId, fanId) => {
+      const kept = await fans.language(CreatorIdSchema.parse(creatorId), FanIdSchema.parse(fanId));
+      return kept === null ? null : { value: kept.value, source: kept.source };
+    },
+    async keepLanguage(creatorId, fanId, language) {
+      await fans.keepDetectedLanguage(CreatorIdSchema.parse(creatorId), FanIdSchema.parse(fanId), language);
+    },
+    async protect(creatorId, fanId, protection, correlationId, at, minor) {
       const creator = CreatorIdSchema.parse(creatorId);
       const fan = FanIdSchema.parse(fanId);
       const reason = protection.because.join(', ').slice(0, 500);
@@ -35,7 +69,17 @@ export function createFanLimits(
       };
       if (protection.stopContact)
         await fans.setFlag(creator, fan, { flag: 'doNotContact', value: true }, command);
-      if (protection.unconfirmAge) await fans.clearFlag(creator, fan, 'ageConfirmedAt', command);
+      if (protection.unconfirmAge)
+        await fans.suspectMinor(
+          creator,
+          fan,
+          {
+            by: 'policy',
+            strong: minor?.strong ?? false,
+            ...(minor !== undefined && { alert: minor.alert }),
+          },
+          command,
+        );
       // A freeze a human set (operator, spending limit) keeps its reason: the policy only adds one where none is,
       // decided under the row lock so a freeze set from Suivi meanwhile is never overwritten.
       if (protection.freezeSales) {

@@ -50,7 +50,7 @@ export function CodeTag(): JSX.Element {
   return (
     <span
       className="nv-tag nv-tag--declared ps-code"
-      title="L’agent la respecte à la lettre, quoi qu’il écrive."
+      title="Lyah la respecte à la lettre, quoi qu’elle écrive."
     >
       Règle stricte
     </span>

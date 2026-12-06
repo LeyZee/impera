@@ -238,7 +238,7 @@ describe('Créatrices › Pourcentage (CR-04)', () => {
     renderSection();
     await screen.findByText(/pour l’agence aujourd’hui/u);
     type('Pourcentage de l’agence', '101');
-    expect(screen.getByText('Un pourcentage de 0 à 100, comme 35 ou 35,5.')).toBeDefined();
+    expect(screen.getByText('Un pourcentage de 0 à 100, une décimale permise.')).toBeDefined();
     type('Pourcentage de l’agence', '30');
     type('À partir du', TODAY);
     expect(screen.getByText('Le 4 novembre 2026 au plus tôt.')).toBeDefined();
