@@ -277,9 +277,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     const line = await screen.findByRole('link', { name: /^1 script de Lina à copier dans Reveal/u });
     expect(line.getAttribute('href')).toContain(`creatrice=${CREATOR}`);
     expect(line.getAttribute('href')).toContain('vue=a-copier');
-    expect(line.textContent).toContain(
-      'Soirée inventée : Pas encore lu par un import depuis qu’il est prêt : le prochain dira s’il est reconnu.',
-    );
+    expect(line.textContent).toContain('Soirée inventée : pas encore lu');
   });
 
   const started = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();

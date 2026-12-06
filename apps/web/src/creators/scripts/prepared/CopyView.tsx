@@ -2,7 +2,15 @@ import type { CreatorId, PreparedScriptView } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
 import { placeLine, type EditorMedia } from './media';
-import { conditionLabel, copyVerdict, priceLabel, priceText, RECOGNISED_SHOWN_MS } from './model';
+import {
+  conditionLabel,
+  copyVerdict,
+  copyVerdictOf,
+  priceLabel,
+  priceText,
+  RECOGNISED_SHOWN_DAYS,
+  RECOGNISED_SHOWN_MS,
+} from './model';
 import { MediaTile } from './parts';
 
 import { useNow } from '@/scheduling/useNow';
@@ -48,7 +56,7 @@ export function CopyView({
       {recognised.length === 0 ? null : (
         <section className="nv-plate nv-plate--pad se-copy__done" aria-labelledby="se-copy-done">
           <h2 className="nv-h3" id="se-copy-done">
-            Reconnus ces 7 derniers jours
+            Reconnus ces {RECOGNISED_SHOWN_DAYS} derniers jours
           </h2>
           <ul className="se-copy__done-list">
             {recognised.map((view) => (
@@ -126,10 +134,15 @@ function CopyScript({
           <span className="se-copy__v">{view.content.name}</span>
           {button('name', view.content.name)}
         </div>
-        {/* What the last import said of it, in one sentence: not read yet, or not recognised and why. */}
-        <ul className="se-warns" aria-label="Ce que dit le dernier import">
-          <li className="se-warn">{copyVerdict(view)}</li>
-        </ul>
+        {/* What the last import said of it, in one sentence: amber only when it was not recognised, since then
+            there is something to fix; not read yet is plain, nothing to do but wait (avis Design, #1199). */}
+        {copyVerdictOf(view)?.kind === 'not_recognised' ? (
+          <ul className="se-warns" aria-label="Ce que dit le dernier import">
+            <li className="se-warn">{copyVerdict(view)}</li>
+          </ul>
+        ) : (
+          <p className="se-note">{copyVerdict(view)}</p>
+        )}
         <button
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm se-flush se-copy__edit"

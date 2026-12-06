@@ -14,7 +14,7 @@ import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
 import { sharesOffRate } from '@/creators/rate/model';
-import { copyVerdict, waitingCopies } from '@/creators/scripts/prepared/model';
+import { COPY_WAIT_HOURS, copyVerdictShort, waitingCopies } from '@/creators/scripts/prepared/model';
 import type { CreatorSheet } from '@/creators/search';
 import { awaitsDecision, gapWaits, hasGap } from '@/reports/model';
 import { lateCheckIn, lateWords } from '@/scheduling/model';
@@ -331,7 +331,7 @@ const COPY_NAMED = 3;
 
 /**
  * Her scripts « prêt à copier » for more than a day (audit métier 06/12): one amber line per creator, to her « À copier
- * dans Reveal », each script named with what the last import said of it (not read yet, or not recognised and why).
+ * dans Reveal », each script named with a few words of what the last import said; the detail is on « À copier ».
  */
 export function copyWaitItems(
   lists: readonly {
@@ -346,13 +346,13 @@ export function copyWaitItems(
     if (waiting.length === 0) return [];
     const named = waiting
       .slice(0, COPY_NAMED)
-      .map((view) => `${view.content.name} : ${copyVerdict(view) ?? ''}`);
+      .map((view) => `${view.content.name} : ${copyVerdictShort(view) ?? ''}`);
     const rest = waiting.length - named.length;
     return [
       {
         key: `copy-${creatorId}`,
         tone: 'warn',
-        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} à copier dans Reveal depuis plus de 24 h`,
+        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} à copier dans Reveal depuis plus de ${String(COPY_WAIT_HOURS)} h`,
         detail: rest === 0 ? named : [...named, `Et ${plural(rest, 'autre', 'autres')}`],
         to: '/creatrices',
         where: 'À copier',

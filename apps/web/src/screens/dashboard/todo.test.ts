@@ -330,11 +330,7 @@ describe('« À toi »: her scripts « prêt à copier » for more than a day (a
       creatorId: MAYA,
       sheet: 'copy',
     });
-    expect(line?.detail).toEqual([
-      expect.stringMatching(
-        /^Soirée inventée : Pas reconnu à l’import du .+ : Reveal a 3 étapes, il en faut 2\.$/u,
-      ),
-    ]);
+    expect(line?.detail).toEqual(['Soirée inventée : pas reconnu, 1 différence']);
   });
 
   it('says nothing of a script in preparation, recognised, or of a list unread', () => {
