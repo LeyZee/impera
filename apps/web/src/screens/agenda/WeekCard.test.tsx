@@ -47,6 +47,8 @@ const week = (toAccept: boolean) => ({
     ],
     delivered: false,
   },
+  // Invented times and networks, as her rhythm would give them.
+  kinds: { feed_shoot: { minutesEach: 60, serves: ['reveal', 'telegram'] } },
 });
 
 function serve(read: unknown): { method: string; url: string; body: unknown }[] {
@@ -81,6 +83,18 @@ afterEach(() => {
 });
 
 describe('her week of shooting', () => {
+  it('says her days as propositions, each line with what she chooses, about how long and what else it serves', async () => {
+    serve(week(false));
+    show();
+    expect(await screen.findByText('Ta semaine : mercredi, environ 2 h.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Proposer autre chose' }).getAttribute('href')).toBe(
+      '/aujourdhui',
+    );
+    expect(screen.getAllByText('Tu choisis la tenue et l’ambiance · environ 1 h')).toHaveLength(2);
+    expect(screen.getAllByLabelText('Sert aussi à Reveal, Telegram')).toHaveLength(2);
+    expect(screen.getByText('environ 2 h', { selector: '.wk-day__about' })).toBeTruthy();
+  });
+
   it('lets her pick the colour of a kind, kept on this device', async () => {
     serve(week(false));
     localStorage.clear();
@@ -96,7 +110,7 @@ describe('her week of shooting', () => {
   });
 
   it('shows nothing before the agency sent it', async () => {
-    serve({ week: MONDAY, toAccept: false, shootDays: [], delivery: null });
+    serve({ week: MONDAY, toAccept: false, shootDays: [], delivery: null, kinds: {} });
     const { container } = show();
     await waitFor(() => {
       expect(vi.mocked(fetch)).toHaveBeenCalled();

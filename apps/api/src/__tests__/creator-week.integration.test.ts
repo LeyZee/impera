@@ -312,7 +312,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     );
     expect(touched).toEqual([]);
     // Nothing reaches her before the owner validates.
-    expect(await herWeek()).toEqual({ week, toAccept: false, shootDays: [], delivery: null });
+    expect(await herWeek()).toEqual({ week, toAccept: false, shootDays: [], delivery: null, kinds: {} });
   });
 
   it('takes the owner’s corrections, refuses a day outside the week, answers a replay and refuses another plan', async () => {
@@ -388,7 +388,13 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     ]);
     expect(mine.shootDays.flatMap((day) => day.items).some((item) => item.need === 'feed_video')).toBe(false);
     expect(mine.delivery).toMatchObject({ state: 'suggested', delivered: false });
-    expect(await herWeek('ines')).toEqual({ week, toAccept: false, shootDays: [], delivery: null });
+    expect(await herWeek('ines')).toEqual({
+      week,
+      toAccept: false,
+      shootDays: [],
+      delivery: null,
+      kinds: {},
+    });
     for (const who of ['owner', 'manager'] as const)
       expect((await call('GET', `/v1/creator-space/week?week=${week}`, who)).statusCode).toBe(403);
   });
@@ -654,5 +660,46 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     await call('PUT', url, 'owner', { adjustment });
     expect((await call('PUT', url, 'owner', { adjustment: null })).json()).toEqual({ adjustment: null });
     expect((await audited()).length - before).toBe(1);
+  });
+
+  it('puts her free tasks in her agenda when the owner validates, and tells her what each line takes and serves (lot 2)', async () => {
+    const rhythm = {
+      ...DEMO_RHYTHM,
+      outputs: {
+        boudoir_session: [
+          { format: 'reveal.subscriber_feed', extract: false },
+          { format: 'telegram.post', extract: true },
+        ],
+      },
+      tasks: [{ label: 'Tâche de démo du jour', note: null, cadence: 'daily' }],
+    };
+    expect((await call('PUT', `/v1/creators/${ines}/rhythm`, 'owner', { rhythm })).statusCode).toBe(200);
+    const adjusted = await call('PUT', `/v1/creators/${ines}/weeks/${week}/adjustment`, 'owner', {
+      adjustment: { tasks: [{ label: 'Tâche de démo de la semaine', note: 'Une ligne', cadence: 'weekly' }] },
+    });
+    expect(adjusted.statusCode, adjusted.body).toBe(200);
+    await app.modules.creatorWeek.jobs.plan(new Date(sundayEvening.getTime() + 4 * 3_600_000));
+    const read = await call('GET', `/v1/creators/${ines}/weeks/${week}`, 'owner');
+    const { plan } = AgencyCreatorWeekSchema.parse(read.json());
+    expect(plan.tasks?.map((task) => task.cadence)).toEqual(['daily', 'weekly']);
+    for (let replay = 0; replay < 2; replay += 1) {
+      const done = await call('POST', `/v1/creators/${ines}/weeks/${week}/validate`, 'owner', { plan });
+      expect(done.statusCode, done.body).toBe(200);
+    }
+    const free = await test.admin.db
+      .select()
+      .from(schema.creatorSuggestions)
+      .where(eq(schema.creatorSuggestions.creatorId, ines));
+    const mine = free.filter((row) => row.weekRole === null);
+    // Once each, replay or not: the week's task on her Monday, the daily one a routine of every day.
+    expect(mine.map((row) => [row.title, row.kind, row.day, row.weekdays]).sort()).toEqual([
+      ['Tâche de démo de la semaine', 'day', week, null],
+      ['Tâche de démo du jour', 'routine', null, [1, 2, 3, 4, 5, 6, 7]],
+    ]);
+    const hers = await herWeek('ines');
+    expect(hers.kinds.feed_shoot).toEqual({
+      minutesEach: DEMO_RHYTHM.minutesPerSession,
+      serves: ['reveal', 'telegram'],
+    });
   });
 });

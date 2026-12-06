@@ -6,6 +6,7 @@ import {
   deliveryDue,
   packWeek,
   weekNeeds,
+  weekTasksOf,
   weekToPlan,
   weekSettingsOf,
   type WeekSettings,
@@ -64,6 +65,7 @@ async function computeWeek(
     dueAt: deliveryDue(week, timeZone).toISOString(),
     stock: read.stock,
     capacityMinutes: settings.capacityMinutes,
+    ...(read.rhythm === null ? {} : { tasks: weekTasksOf(read.rhythm, read.adjustment) }),
   });
 }
 
