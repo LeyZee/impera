@@ -136,6 +136,7 @@ describe('« À faire »: sales counted nowhere (audit UX P1)', () => {
     lastErrorKind: null,
     message: 'Lecture en cours.',
     quarantined,
+    firstLineAt: null,
     webhook: null,
   });
 
