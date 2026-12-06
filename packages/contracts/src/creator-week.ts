@@ -1,6 +1,13 @@
 import { z } from 'zod';
 
-import { ContentOutputsSchema, FreeTasksSchema } from './content-template';
+import {
+  CONTENT_PLATFORMS,
+  ContentOutputsSchema,
+  ContentPlatformSchema,
+  FREE_TASKS_MAX,
+  FreeTaskSchema,
+  FreeTasksSchema,
+} from './content-template';
 import { ShootBriefSchema, SuggestionStateSchema } from './creator-tasks';
 import {
   ContentRequestIdSchema,
@@ -94,6 +101,14 @@ export const WeekPlanSchema = z
     stock: WeekStockSchema,
     /** What one shooting day holds, in minutes (§ 5). */
     capacityMinutes: z.number().int().min(30).max(720),
+    /**
+     * Her free tasks of the week (onglet « Tournage », lot 2): her rhythm's and those of this week only, taken when the
+     * week is computed; the validation puts them in her agenda. Absent from a week computed before them.
+     */
+    tasks: z
+      .array(FreeTaskSchema)
+      .max(FREE_TASKS_MAX * 2)
+      .optional(),
   })
   .refine((plan) => new Set(plan.shootDays.map((day) => day.day)).size === plan.shootDays.length, {
     message: 'Chaque jour de tournage une seule fois',
@@ -170,6 +185,16 @@ export const HerDeliverySchema = z.strictObject({
 });
 export type HerDelivery = z.infer<typeof HerDeliverySchema>;
 
+/**
+ * One kind of line of her week as she reads it (maquette « vue de Léa », 03/12): about how long one of it takes, and
+ * the networks it also serves, from her rhythm. `minutesEach` 0: no time of its own (her story rides on her video).
+ */
+export const HerKindSchema = z.strictObject({
+  minutesEach: z.number().int().min(0).max(600),
+  serves: z.array(ContentPlatformSchema).max(CONTENT_PLATFORMS.length),
+});
+export type HerKind = z.infer<typeof HerKindSchema>;
+
 /** `GET /v1/creator-space/week?week=` (creator): her week once the owner validated it; empty before. */
 export const CreatorWeekQuerySchema = z.strictObject({ week: CalendarDaySchema });
 export const CreatorWeekSchema = z.strictObject({
@@ -178,6 +203,8 @@ export const CreatorWeekSchema = z.strictObject({
   toAccept: z.boolean(),
   shootDays: z.array(HerShootDaySchema),
   delivery: HerDeliverySchema.nullable(),
+  /** Each kind of line of her week, from her rhythm; empty without one. */
+  kinds: z.partialRecord(WeekNeedSchema, HerKindSchema),
 });
 export type CreatorWeek = z.infer<typeof CreatorWeekSchema>;
 

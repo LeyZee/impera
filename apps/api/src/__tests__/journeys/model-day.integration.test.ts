@@ -308,7 +308,13 @@ describe('a model’s day, from her invitation to her accepted week', () => {
       CreatorWeekSchema.parse((await call('GET', `/v1/creator-space/week?week=${week}`, who)).json());
     expect((await herWeek('nora')).toAccept).toBe(true);
     // Ines has nothing to accept, and her gesture accepts nothing of Nora's.
-    expect(await herWeek('ines')).toEqual({ week, toAccept: false, shootDays: [], delivery: null });
+    expect(await herWeek('ines')).toEqual({
+      week,
+      toAccept: false,
+      shootDays: [],
+      delivery: null,
+      kinds: {},
+    });
     expect((await call('POST', '/v1/creator-space/week/accept', 'ines', { week })).json()).toEqual({
       accepted: 0,
     });
