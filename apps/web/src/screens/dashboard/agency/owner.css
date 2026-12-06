@@ -395,6 +395,22 @@
 .ovw-table__k {
   display: none;
 }
+/* Sales not counted, in the curve's place (audit UX P1): a quiet link with its dot, to where it is mended. */
+.ovw-fig__unread {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin-top: auto;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+  white-space: normal;
+}
+.ovw-fig__unread:hover {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .ovw-fig__spark {
   display: block;
   height: 32px;

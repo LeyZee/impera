@@ -56,7 +56,7 @@ import {
   TOO_YOUNG_TO_CONCLUDE,
   type AgencySelection,
 } from './period';
-import { verdictOf } from './verdict';
+import { unreadOf, verdictOf } from './verdict';
 import { euros, frNumber } from './view';
 import './owner.css';
 
@@ -64,6 +64,8 @@ import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
 import { useNow } from '@/scheduling/useNow';
 import { todosAcrossQuery } from '@/screens/tracking/api';
+import { salesFeedsQuery } from '@/settings/sales-feed/api';
+import { platformName } from '@/settings/sales-feed/shown';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -126,6 +128,9 @@ export function AgencyPage({
   // The followed creator's Dashboard also carries what is the agency's (the day's AI budget, the stuck jobs), and
   // says when there is no creator yet: then the screen leads to Créatrices, never to empty charts.
   const view = useDashboard('week', forOwner ? 'owner' : 'team');
+  // Sales read but not counted, said on the revenue (audit UX P1): the owner's, who alone links a model or a key.
+  const feeds = useQuery({ ...salesFeedsQuery, enabled: forOwner }).data;
+  const unread = forOwner && feeds !== undefined ? unreadOf(feeds, platformName) : null;
   const creators = useCreators();
   const insights = useAgencyInsights(selection, null);
   const steering = useAgencySteering(null);
@@ -253,7 +258,7 @@ export function AgencyPage({
           <Comparable.Provider value={comparable(data)}>
             <Settled.Provider value={conclusionWait(data) === null}>
               <div style={{ gridArea: 'figs' }}>
-                <FigureTiles insights={data} pace={pace} />
+                <FigureTiles insights={data} pace={pace} unread={unread} />
               </div>
               <Card
                 area="month"

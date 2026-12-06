@@ -168,6 +168,31 @@ export function salesFeedItems(
   }));
 }
 
+/**
+ * Sales read but counted nowhere (audit UX P1, 06/12): a platform's model no creator is linked to keeps its sales aside
+ * (ADR 0050 § 3), so the Dashboard says less than the platform. One amber line per platform, to Réglages › Plateformes.
+ */
+export function quarantineItems(
+  feeds: readonly SalesFeedStatus[],
+  nameOf: (platform: SalesFeedStatus['platform']) => string,
+): TodoItem[] {
+  return feeds
+    .filter((feed) => feed.state === 'connected' && feed.quarantined > 0)
+    .map((feed) => ({
+      key: `sales-quarantine-${feed.platform}`,
+      tone: 'warn',
+      title:
+        feed.quarantined > 1
+          ? `${feed.quarantined.toLocaleString('fr-FR')} ventes ${nameOf(feed.platform)} ne comptent pas`
+          : `1 vente ${nameOf(feed.platform)} ne compte pas`,
+      detail: ['Un modèle n’est relié à aucune créatrice : relie-le, ses ventes entrent au chiffre.'],
+      to: '/reglages/ventes',
+      where: 'Plateformes',
+      members: [],
+      more: false,
+    }));
+}
+
 const percent = (bps: number): string =>
   `${(bps / 100).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} %`;
 

@@ -1,11 +1,12 @@
 import type { AgencyInsights } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import { CountUp } from '../parts';
 
 import { Delta } from './AgencyInsights';
 import type { Pace } from './owner';
-import { figuresOf, type Figure, type Verdict } from './verdict';
+import { figuresOf, type Figure, type Unread, type Verdict } from './verdict';
 import { euros, frNumber } from './view';
 
 import { Meter, Spark } from '@/shell/figures/figures';
@@ -43,8 +44,11 @@ const SPARK: Readonly<Record<Figure['key'], string>> = {
 const formatEuros = (cents: number): string => euros(Math.round(cents));
 const formatCount = (count: number): string => frNumber(Math.round(count));
 
-/** One figure: its label (its key's colour when it is a part of the split), its value, its change, its curve. */
-function FigureTile({ figure }: { figure: Figure }): JSX.Element {
+/**
+ * One figure: its label (its key's colour when it is a part of the split), its value, its change, its curve. Sales not
+ * counted take the curve's place on the revenue (audit UX P1): the figure says less than the platform, and why.
+ */
+function FigureTile({ figure, unread }: { figure: Figure; unread: Unread | null }): JSX.Element {
   const value = figure.cents ?? figure.count ?? 0;
   const tone = value >= figure.previous ? 'up' : 'down';
   return (
@@ -77,7 +81,13 @@ function FigureTile({ figure }: { figure: Figure }): JSX.Element {
           )}
         </span>
       )}
-      {figure.spark === null ? null : (
+      {unread === null ? null : (
+        <Link to="/reglages/ventes" className="ovw-fig__unread" data-tone={unread.tone}>
+          <span className={`nv-dot nv-tone--${unread.tone}`} aria-hidden="true" />
+          <span>{unread.text}</span>
+        </Link>
+      )}
+      {figure.spark === null || unread !== null ? null : (
         <span className="ovw-fig__spark">
           <Spark values={figure.spark} tone={tone} colour={SPARK[figure.key]} />
         </span>
@@ -87,11 +97,20 @@ function FigureTile({ figure }: { figure: Figure }): JSX.Element {
 }
 
 /** The four figures at the top, one line of four on a computer, two by two on a phone. */
-export function Figures({ insights, pace }: { insights: AgencyInsights; pace: Pace | null }): JSX.Element {
+export function Figures({
+  insights,
+  pace,
+  unread,
+}: {
+  insights: AgencyInsights;
+  pace: Pace | null;
+  /** Sales the revenue does not count yet, the owner's to mend; null when all is counted or for anyone else. */
+  unread: Unread | null;
+}): JSX.Element {
   return (
     <div className="ovw-figs" role="group" aria-label="Les chiffres de la période">
       {figuresOf(insights, pace).map((figure) => (
-        <FigureTile key={figure.key} figure={figure} />
+        <FigureTile key={figure.key} figure={figure} unread={figure.key === 'revenue' ? unread : null} />
       ))}
     </div>
   );
