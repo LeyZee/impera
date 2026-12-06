@@ -1695,6 +1695,13 @@
       "when": 1796435578952,
       "tag": "0313_payroll_pay_manager_reach",
       "breakpoints": true
+    },
+    {
+      "idx": 242,
+      "version": "7",
+      "when": 1796563819124,
+      "tag": "0314_custom_order_deposit_sale",
+      "breakpoints": true
     }
   ]
 }
