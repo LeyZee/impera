@@ -30,6 +30,7 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Cerveau | `brain` | Rôle LLM qui analyse et décide. |
 | Voix | `voice` | Rôle LLM qui rédige dans la voix de la créatrice. |
 | Juge | `judge` | Rôle LLM d'évaluation, jamais sur le chemin d'un vrai fan : évals, et retour aux recrues dans S'entraîner. |
+| Critère de vente | `SaleCriterionSchema`, `sale_timing`, `sale_fit`, `sale_refusal`, `sale_truth`, `sale_relationship` | Ce que le juge des évals note de la vente dans une réponse, avec `--sale` seulement : le moment, le lien avec son envie, la tenue après un refus, rien de promis que le média ne montre, la relation d'abord. Le juge lit la décision du code (`sale` du moment), jamais un seuil ; un critère hors jeu (`atStake: false`) sort des moyennes. Sans seuil tant que l'étalonnage n'est pas fait ; barème réel hors dépôt (ADR 0189). |
 | Politique | `policy` | Règles déterministes en code appliquées entre le cerveau et la voix. |
 | Gardes | `guards` | Vérifications en code après la voix (dégoûts, répétition, longueur, argent, identité). |
 | Garde des lieux | `place_named` | Garde publique bloquante (ADR 0080 § 5.9) : un texte public (post du canal, réponse à un commentaire, légende) ne nomme jamais sa ville ni son « lieu de vie », lus dans sa persona active. |

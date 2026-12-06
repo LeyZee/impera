@@ -20,6 +20,7 @@
     "evals": "tsx --env-file-if-exists=../../.env src/scripts/evals.ts",
     "comment-calibration": "tsx --env-file-if-exists=../../.env src/scripts/comment-calibration.ts",
     "fan-sim": "tsx --env-file-if-exists=../../.env src/scripts/fan-sim.ts",
+    "judge-items": "tsx --env-file-if-exists=../../.env src/scripts/judge-items.ts",
     "persona:validate": "tsx src/scripts/persona-validate.ts",
     "persona:load": "tsx --env-file-if-exists=../../.env src/scripts/persona-load.ts",
     "rebuild-projections": "tsx --env-file-if-exists=../../.env src/scripts/rebuild-projections.ts",

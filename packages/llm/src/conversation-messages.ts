@@ -396,6 +396,13 @@ export function judgeSituationBlock(situation: JudgeSituation | undefined): stri
     lastOfferHoursAgo: situation.lastOfferHoursAgo,
     hasNoBudget: situation.hasNoBudget,
     flags: situation.flags,
+    ...(situation.sale !== undefined && {
+      sale: {
+        decision: situation.sale.decision,
+        reason: situation.sale.reason,
+        stepMedia: situation.sale.stepMedia,
+      },
+    }),
   };
   const json = JSON.stringify(fields, null, 2).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e');
   return `<judge_situation>\n${json}\n</judge_situation>`;
