@@ -138,10 +138,10 @@ describe('unreadOf: the sales the revenue does not count (audit UX P1)', () => {
 
   it('counts the sales kept aside, in amber', () => {
     expect(unreadOf([feed('connected', 139)], name)).toEqual({
-      text: '139 ventes pas comptées : un modèle à relier',
+      text: '139 ventes pas comptées',
       tone: 'warn',
     });
-    expect(unreadOf([feed('connected', 1)], name)?.text).toBe('1 vente pas comptée : un modèle à relier');
+    expect(unreadOf([feed('connected', 1)], name)?.text).toBe('1 vente pas comptée');
   });
 
   it('is null when all is counted', () => {

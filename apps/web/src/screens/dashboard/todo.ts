@@ -8,6 +8,7 @@ import {
   type ShiftReport,
 } from '@impera/contracts';
 
+import { frNumber } from './agency/view';
 import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
@@ -183,7 +184,7 @@ export function quarantineItems(
       tone: 'warn',
       title:
         feed.quarantined > 1
-          ? `${feed.quarantined.toLocaleString('fr-FR')} ventes ${nameOf(feed.platform)} ne comptent pas`
+          ? `${frNumber(feed.quarantined)} ventes ${nameOf(feed.platform)} ne comptent pas`
           : `1 vente ${nameOf(feed.platform)} ne compte pas`,
       detail: ['Un modèle n’est relié à aucune créatrice : relie-le, ses ventes entrent au chiffre.'],
       to: '/reglages/ventes',

@@ -188,10 +188,7 @@ export function unreadOf(
   const waiting = feeds.reduce((sum, feed) => sum + (feed.state === 'connected' ? feed.quarantined : 0), 0);
   if (waiting === 0) return null;
   return {
-    text:
-      waiting > 1
-        ? `${frNumber(waiting)} ventes pas comptées : un modèle à relier`
-        : '1 vente pas comptée : un modèle à relier',
+    text: waiting > 1 ? `${frNumber(waiting)} ventes pas comptées` : '1 vente pas comptée',
     tone: 'warn',
   };
 }
