@@ -1,16 +1,20 @@
 import {
   AccountPayRulesListSchema,
+  AiSessionSchema,
   CreatorAgencyRateListSchema,
   CreatorIdSchema,
   PlatformAccountIdSchema,
   type AccountPayRulesList,
+  type AiSession,
   type CreatorAgencyRateList,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   agencyShareItems,
+  aiSessionItems,
   reportItems,
+  quarantineItems,
   salesFeedItems,
   todoItems,
   vatGapItems,
@@ -121,6 +125,38 @@ describe('« À faire » on the Dashboard: its lines (pilotage 12/11, W3)', () =
       to: '/reglages/ventes',
       where: 'Plateformes',
     });
+  });
+});
+
+describe('« À faire »: sales counted nowhere (audit UX P1)', () => {
+  const feed = (state: 'connected' | 'needs_reconnect', quarantined: number) => ({
+    platform: 'reveal' as const,
+    state,
+    capabilities: [],
+    verifiedAt: null,
+    lastReadAt: null,
+    lastErrorKind: null,
+    message: 'Lecture en cours.',
+    quarantined,
+    webhook: null,
+  });
+
+  it('says the sales of an unlinked model in amber, leading to Réglages › Plateformes', () => {
+    expect(quarantineItems([feed('connected', 12)], () => 'Reveal')).toEqual([
+      expect.objectContaining({
+        tone: 'warn',
+        title: '12 ventes Reveal ne comptent pas',
+        to: '/reglages/ventes',
+        where: 'Plateformes',
+      }),
+    ]);
+    expect(quarantineItems([feed('connected', 1)], () => 'Reveal')[0]?.title).toBe(
+      '1 vente Reveal ne compte pas',
+    );
+  });
+
+  it('says nothing when all is counted, nor for a stopped read whose own red line speaks', () => {
+    expect(quarantineItems([feed('connected', 0), feed('needs_reconnect', 4)], () => 'Reveal')).toEqual([]);
   });
 });
 
@@ -269,5 +305,44 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
       to: '/creatrices',
     });
     expect(both[0]?.creatorId).toBeUndefined();
+  });
+});
+
+describe('« À faire »: Lyah’s platform sessions (audit métier 06/12)', () => {
+  const at = (hours: number): string => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
+  const session = (overrides: Partial<AiSession>): AiSession =>
+    AiSessionSchema.parse({
+      platformAccountId: PlatformAccountIdSchema.parse('00000000-0000-4000-8000-0000000000a1'),
+      platform: 'reveal',
+      creatorName: 'Démo',
+      state: 'valid',
+      expiresAt: at(30),
+      endsSoon: false,
+      ...overrides,
+    });
+
+  it('says in amber how many hours a session ending soon still has, to « Reconnecter Reveal »', () => {
+    expect(aiSessionItems([session({ expiresAt: at(4.2), endsSoon: true })], NOW, () => 'Reveal')).toEqual([
+      expect.objectContaining({
+        tone: 'warn',
+        title: 'Session Reveal de Lyah pour Démo : expire dans 5 h',
+        to: '/aide/reveal',
+        where: 'Reconnecter Reveal',
+      }),
+    ]);
+  });
+
+  it('says in red a session dead, by its state or by its expiry passed', () => {
+    for (const dead of [
+      session({ state: 'expired', expiresAt: null }),
+      session({ expiresAt: at(-1), endsSoon: true }),
+    ])
+      expect(aiSessionItems([dead], NOW, () => 'Reveal')).toEqual([
+        expect.objectContaining({ tone: 'danger', title: 'Session Reveal de Lyah pour Démo : expirée' }),
+      ]);
+  });
+
+  it('says nothing of a session that lasts, nor of one whose expiry it cannot read', () => {
+    expect(aiSessionItems([session({}), session({ expiresAt: null })], NOW, () => 'Reveal')).toEqual([]);
   });
 });

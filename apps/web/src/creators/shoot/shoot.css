@@ -7,13 +7,6 @@
   --sh-ig-a: #7b4fd6;
   --sh-ig-b: #d6408f;
   --sh-ig-c: #f39a3d;
-  --sh-ig-mark-a: #fdf497;
-  --sh-ig-mark-b: #fd5949;
-  --sh-ig-mark-c: #d6249f;
-  --sh-ig-mark-d: #285aeb;
-  --sh-x: #000;
-  --sh-x-ink: #fff;
-  --sh-tg: #229ed9;
   --sh-thumb-ink: #fff;
   display: flex;
   flex-direction: column;
@@ -500,74 +493,6 @@
 .sh-out--add svg {
   width: 13px;
   height: 13px;
-}
-
-/* ── Les marques des réseaux ── */
-.sh-net {
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  color: var(--sh-x-ink);
-}
-.sh-net--sm {
-  width: 20px;
-  height: 20px;
-  border-radius: 6px;
-}
-.sh-net.is-dim {
-  opacity: 0.5;
-}
-.sh-net--reveal {
-  background: var(--nv-series-3);
-}
-.sh-net--instagram {
-  background: radial-gradient(
-    circle at 30% 107%,
-    var(--sh-ig-mark-a) 0%,
-    var(--sh-ig-mark-a) 5%,
-    var(--sh-ig-mark-b) 45%,
-    var(--sh-ig-mark-c) 60%,
-    var(--sh-ig-mark-d) 90%
-  );
-}
-.sh-net--x {
-  background: var(--sh-x);
-  box-shadow: inset 0 0 0 1px var(--nv-glass-edge);
-}
-.sh-net--telegram {
-  background: var(--sh-tg);
-}
-.sh-mark {
-  width: 14px;
-  height: 14px;
-  fill: currentColor;
-}
-.sh-net--sm .sh-mark {
-  width: 11px;
-  height: 11px;
-}
-.sh-mark--x {
-  width: 12px;
-  height: 12px;
-}
-.sh-net--sm .sh-mark--x {
-  width: 9px;
-  height: 9px;
-}
-.sh-mark--reveal,
-.sh-net--sm .sh-mark--reveal {
-  width: 100%;
-  height: 100%;
-}
-.sh-rv-w {
-  fill: var(--nv-ink);
-}
-.sh-rv-p {
-  fill: var(--nv-void);
 }
 
 /* ── Où sort ce média ── */

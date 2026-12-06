@@ -2,6 +2,7 @@ import {
   CreatorProgressSchema,
   CreatorWeekSchema,
   type CreatorProgress,
+  type CreatorRhythm,
   type CreatorWeek,
   type DeliveryLine,
   type DropCategory,
@@ -11,6 +12,7 @@ import {
 import type { HerWeekFrame, HerWeekRead, WeekAgendaStore } from '../../creator-tasks';
 import { addDays, wallClockToInstant } from '../../scheduling/pure';
 import { dayLines, daySettingsOf } from '../domain/day';
+import { herKinds } from '../domain/her-kinds';
 import { deliveryAsks, deliveryDue } from '../domain/plan';
 import type { AcceptSuggestion, DayTickStore, WeekFactsReader } from '../domain/ports';
 
@@ -19,6 +21,8 @@ import { videosFor } from './her-day';
 export interface HerWeekDeps {
   readonly agenda: Pick<WeekAgendaStore, 'herWeek'>;
   readonly facts: Pick<WeekFactsReader, 'arrivals'>;
+  /** Her rhythm, read in her own account with her day: what each line takes and serves. */
+  readonly days: Pick<DayTickStore, 'read'>;
 }
 
 /** The drop category that answers a need, `null` for a script (its request) and an idea (no category of its own). */
@@ -79,6 +83,7 @@ async function weekOf(
     window: { readonly from: Date; readonly to: Date },
     requestIds: readonly string[],
   ) => ReturnType<WeekFactsReader['arrivals']>,
+  rhythm: CreatorRhythm | null,
 ): Promise<CreatorWeek> {
   const shootDays = read.frames.filter((frame) => frame.role === 'shoot_day');
   const delivery = read.frames.find((frame) => frame.role === 'delivery') ?? null;
@@ -120,6 +125,7 @@ async function weekOf(
             lines,
             delivered: lines.every((line) => line.received >= line.asked),
           },
+    kinds: herKinds(rhythm, new Set(shootDays.flatMap((frame) => frame.lines.map((line) => line.need)))),
   });
 }
 
@@ -130,8 +136,16 @@ export async function herWeek(
   week: string,
   now: Date,
 ): Promise<CreatorWeek> {
-  const read = await deps.agenda.herWeek(userId, week, now);
-  return weekOf(read, week, (window, requestIds) => deps.facts.arrivals(userId, window, requestIds));
+  const [read, day] = await Promise.all([
+    deps.agenda.herWeek(userId, week, now),
+    deps.days.read(userId, null, now),
+  ]);
+  return weekOf(
+    read,
+    week,
+    (window, requestIds) => deps.facts.arrivals(userId, window, requestIds),
+    day.rhythm,
+  );
 }
 
 export interface ProgressDeps {
@@ -156,8 +170,11 @@ export async function creatorProgress(
     deps.agenda.teamWeek(creatorId, userId, week, now),
     deps.days.teamDays(creatorId, userId, week, sunday, now),
   ]);
-  const herWeekRead = await weekOf(read, week, (window, requestIds) =>
-    deps.facts.teamArrivals(creatorId, userId, window, requestIds),
+  const herWeekRead = await weekOf(
+    read,
+    week,
+    (window, requestIds) => deps.facts.teamArrivals(creatorId, userId, window, requestIds),
+    ticked.rhythm,
   );
   const cover = await deps.facts.teamVideos(
     creatorId,
