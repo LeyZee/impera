@@ -64,6 +64,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_unavailable'] },
   },
+  // The week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): Monday at 4 h, when the night spends
+  // least; each conversation's batches then wait for the day's room. No backfill: a missed week waits for the next.
+  {
+    task: 'fans.reread_cards',
+    match: '0 4 * * 1',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['fans.reread_cards'] },
+  },
   // A conversation handed over for his age, whose age a person confirmed since, goes back to the agent within the
   // minute (ADR 0178 § 3): « La sourdine tombe, Lyah et les ventes reprennent ». No backfill: the next run finds them.
   {
