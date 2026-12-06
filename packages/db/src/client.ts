@@ -155,8 +155,11 @@ export function withMember<T>(
   config?: TransactionConfig,
 ): Promise<T> {
   return db.transaction(async (tx) => {
-    // An account's session never carries a job's name (`withTenantJob`): emptied outright.
-    await tx.execute(sql`select set_config('app.user_id', ${userId}, true), set_config('app.job', '', true)`);
+    // An account's session never carries a job's name (`withTenantJob`), nor a closing it has not entered
+    // (`enterPayClosing`): emptied outright.
+    await tx.execute(
+      sql`select set_config('app.user_id', ${userId}, true), set_config('app.job', '', true), set_config('app.pay_closing', '', true)`,
+    );
     const [account] = await tx
       .select({ role: schema.user.role })
       .from(schema.user)
@@ -339,6 +342,16 @@ export async function lockMemberPeriod(tx: Transaction, memberId: string, period
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`payroll.member_period:${memberId}:${period}`}, 0))`,
   );
+}
+
+/**
+ * Inside a validation that holds `payroll.close`, an active manager reads every member's pay (`readsMemberPay`): the
+ * period's closing is the whole team's, and counts the pay of the managers he never reads elsewhere. Until the
+ * transaction ends (`SET LOCAL`); only the validation calls it, and returns only the statement it validates.
+ */
+export async function enterPayClosing(tx: Transaction): Promise<void> {
+  await lockPayrollClose(tx);
+  await tx.execute(sql`select set_config('app.pay_closing', 'on', true)`);
 }
 
 /**

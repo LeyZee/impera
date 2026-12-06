@@ -385,8 +385,9 @@ export function createDrizzlePayrollEntryStore(
         const sent = await replay();
         if (sent !== null) return sent;
 
+        // Who may penalise them comes before their rate: a manager does not read another manager's.
+        assertPenalises(reader, await memberOn(tx, reads, body.memberId, body.fromPeriod));
         const member = await paidMemberOn(tx, reads, body.memberId, body.fromPeriod);
-        assertPenalises(reader, member);
         const current = await currentIn(tx);
         assertOpenBeforeLocks(await factsOf(tx, member, current), body.fromPeriod);
         await lockFrom(tx, member.id, body.fromPeriod, current);

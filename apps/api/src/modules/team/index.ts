@@ -1,4 +1,4 @@
-import type { MemberDepartureId, TeamMember, UserId } from '@impera/contracts';
+import type { CreatorId, MemberDepartureId, TeamMember, TeamMemberId, UserId } from '@impera/contracts';
 import type { Database, Transaction } from '@impera/db';
 import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -6,6 +6,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { createAnnouncementService } from './application/announcements';
 import { createReviewService } from './application/review';
 import { createTeamService, type InviteFromPlatform } from './application/team';
+import { createWeeklySampleService, type WeeklySampleReader } from './application/weekly-sample';
 import { calendarDayIn } from './domain/members';
 import type {
   Actor,
@@ -22,6 +23,7 @@ import { createAnnouncementRoutes } from './infra/http/announcement-routes';
 import { createDepartureRoutes } from './infra/http/departure-routes';
 import { createReviewRoutes } from './infra/http/review-routes';
 import { createTeamRoutes, type RequireRole } from './infra/http/routes';
+import { createWeeklySampleRoutes } from './infra/http/weekly-sample-routes';
 import { membersForPay, type MemberForPay } from './infra/pay-reads';
 import { createDrizzleReviewStore } from './infra/review-store';
 import { applyRolesUnscoped } from './infra/role-jobs';
@@ -31,6 +33,7 @@ import {
   type EnqueuePayRecalculation,
   type PlatformChatterLinks,
 } from './infra/team-store';
+import { createDrizzleWeeklySampleStore } from './infra/weekly-sample-store';
 
 /** Until the agency has a setting of its own (ADR 0023 § Paie): where « today » is read for rates, roles and presets. */
 const DEFAULT_AGENCY_TIME_ZONE = 'Europe/Paris';
@@ -52,7 +55,10 @@ export interface TeamModule {
   routes(requireRole: RequireRole, recentLogin: preValidationAsyncHookHandler): FastifyPluginAsyncZod;
   /** Mounted under `/v1` by the server: `/team/announcements` (EQ-12), the owner's and the team's accounts. */
   announcementRoutes(requireRole: RequireRole): FastifyPluginAsyncZod;
-  /** Mounted under `/v1` by the server: `/team/review` (ADR 0170 §§ 12 to 14, 26 to 30), « Mon bilan » and contests. */
+  /**
+   * Mounted under `/v1` by the server: `/team/review` (ADR 0170 §§ 12 to 14, 26 to 30), « Mon bilan » and contests;
+   * `/team/samples` (§ 33), the week's sample, its owner's queue and go.
+   */
   reviewRoutes(requireRole: RequireRole): FastifyPluginAsyncZod;
   /**
    * What pay reads of the team (EQ-04), in pay's own transaction, given by the composition root: every member with
@@ -79,6 +85,15 @@ export interface TeamModule {
      * whether it applied now (false when cancelled or already applied).
      */
     applyDeparture(id: MemberDepartureId, scheduledBy: UserId): Promise<boolean>;
+    /**
+     * `team.weekly_sample` for one chatter and creator (ADR 0170 § 33): draws the week, has each conversation read and
+     * keeps it all, pending the owner's go; a week already kept is not kept twice. How many conversations were kept.
+     */
+    prepareWeeklySample(input: {
+      readonly creatorId: CreatorId;
+      readonly memberId: TeamMemberId;
+      readonly weekStart: string;
+    }): Promise<number>;
   };
 }
 
@@ -104,6 +119,11 @@ export interface TeamDeps {
   readonly remarks?: ShiftRemarkSource;
   /** The messages a remark quotes, redrawn (ADR 0170 § 12), the `conversations` module's reading; without it, none. */
   readonly remarkExcerpts?: RemarkExcerpts;
+  /**
+   * The draw and the reading of the week's sample (ADR 0170 § 33), the `agent` module's. Without it, no sample is
+   * drawn.
+   */
+  readonly weeklySampleReader?: WeeklySampleReader;
   readonly now?: () => Date;
 }
 
@@ -121,6 +141,13 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     excerpts: deps.remarkExcerpts ?? (() => Promise.resolve([])),
     now,
   });
+  const samples = createWeeklySampleService({
+    store: createDrizzleWeeklySampleStore(deps.db, deps.adminDb),
+    excerpts: deps.remarkExcerpts ?? (() => Promise.resolve([])),
+    creatorNames: deps.creatorNames,
+    ...(deps.weeklySampleReader === undefined ? {} : { reader: deps.weeklySampleReader }),
+    now,
+  });
   const today = (at: Date): string => calendarDayIn(at, DEFAULT_AGENCY_TIME_ZONE);
   const departures = createDepartureStore(deps.db, deps.adminDb, now, today);
   const announcements = createAnnouncementService(
@@ -130,7 +157,14 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
   return {
     name: 'team',
     announcementRoutes: (requireRole) => createAnnouncementRoutes(announcements, requireRole),
-    reviewRoutes: (requireRole) => createReviewRoutes(reviews, requireRole),
+    reviewRoutes: (requireRole) => {
+      const shifts = createReviewRoutes(reviews, requireRole);
+      const weekly = createWeeklySampleRoutes(samples, requireRole);
+      return async (app) => {
+        await app.register(shifts);
+        await app.register(weekly);
+      };
+    },
     routes: (requireRole, recentLogin) => {
       const members = createTeamRoutes(service, requireRole, deps.platformRemovals, recentLogin);
       const leaving = createDepartureRoutes(departures, requireRole, recentLogin);
@@ -147,6 +181,7 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     jobs: {
       applyRoles: async () => (await applyRolesUnscoped(deps.adminDb, today(now()))).length,
       applyDeparture: (id, scheduledBy) => departures.apply(id, scheduledBy),
+      prepareWeeklySample: (input) => samples.prepare(input),
     },
   };
 }
