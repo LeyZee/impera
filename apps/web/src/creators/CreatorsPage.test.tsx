@@ -874,13 +874,13 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
         one.key === 'pay_rules'
           ? step('pay_rules', 'todo', { kind: 'accounts', done: 1, total: 2 })
           : one.key === 'agent_hours'
-            ? step('agent_hours', 'done', { kind: 'default_hours' })
+            ? step('agent_hours', 'todo', { kind: 'default_hours' })
             : one,
       ),
     );
     renderAt(owner, `/creatrices?onglet=pourcentage&creatrice=${ANNA.id}`);
     const card = await screen.findByRole('region', { name: 'Mise en route de la créatrice' });
-    expect(within(card).getByText('9 sur 10')).toBeDefined();
+    expect(within(card).getByText('8 sur 10')).toBeDefined();
     expect(within(card).getByText('Les règles de paie de ses comptes')).toBeDefined();
     expect(
       within(card).getByRole('link', { name: 'Régler : Les règles de paie de ses comptes' }),
@@ -889,8 +889,13 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
       within(card).getByText('1 compte sur 2 · Sans elles, les rapports de fin de shift sont refusés.'),
     ).toBeDefined();
     fireEvent.click(within(card).getByRole('button', { name: 'Tout voir' }));
-    fireEvent.click(within(card).getByRole('button', { name: 'Voir les 9 étapes faites' }));
-    expect(within(card).getByText('Heures par défaut de l’agence.')).toBeDefined();
+    // Left on the agency's defaults, her hours wait for a choice (audit des workflows du 06/12).
+    expect(
+      within(card).getByText(
+        'Heures par défaut de l’agence : enregistre ses heures, même identiques, pour les confirmer.',
+      ),
+    ).toBeDefined();
+    fireEvent.click(within(card).getByRole('button', { name: 'Voir les 8 étapes faites' }));
     expect(within(card).getAllByRole('listitem')).toHaveLength(10);
   });
 

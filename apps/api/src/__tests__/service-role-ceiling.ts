@@ -59,7 +59,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // row of settings, for no person.
   'modules/scheduling': 33,
   'modules/scripts': 11,
-  'modules/supervision': 2,
+  // +1 for the agency's « Mise en route » (audit des workflows du 06/12, A1): the owner's route reads, as counts and
+  // yes/no only, the AI and platform keys' presence, the owners' second factor and devices, out of the app role's reach
+  // like the creators' and the members' setup already are. Read only, no person's data returned.
+  'modules/supervision': 3,
   // +1 for a departure at its hour (ADR 0166 § 2): the owners in office, read only, so that a departure never depends
   // on the owner who set it still being one. +1 for the week's sample (ADR 0170 § 33, EQ-29): the weekly job writes the
   // drawn sample, its conversations and the agent's points, tables the app role may read but never write; +1 for the
