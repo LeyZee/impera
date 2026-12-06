@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { PlatformConversationIdSchema } from './copilot';
 import { PlatformSchema } from './enums';
+import { PlatformConversationIdSchema } from './ids';
 import {
   CommissionStatementIdSchema,
   ContentDropFileIdSchema,

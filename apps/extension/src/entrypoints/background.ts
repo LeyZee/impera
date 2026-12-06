@@ -10,6 +10,7 @@ import {
 import { browser, type Browser } from 'wxt/browser';
 import { z } from 'zod';
 
+import { OPEN_COPILOT_COMMAND } from '../lib/commands';
 import { FromPanelSchema, sendVerdict, type VerdictSent } from '../lib/copilot/verdict';
 import { storedOrigin } from '../lib/crm-origin-store';
 import { fetchSyncableAccounts, sendSession } from '../lib/reveal/api';
@@ -723,6 +724,13 @@ export default defineBackground(() => {
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
+    // Alt+Maj+C (maquette du 06/12): the copilot again after Chrome restarted, opened in the shortcut itself, before
+    // any await, as the browser asks of `sidePanel.open`.
+    if (command === OPEN_COPILOT_COMMAND) {
+      if (tab?.windowId !== undefined)
+        void browser.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined);
+      return;
+    }
     if (command !== 'mark-post' || tab?.id === undefined) return;
     const tabId = tab.id;
     void (async () => {

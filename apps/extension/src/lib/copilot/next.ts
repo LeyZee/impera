@@ -9,11 +9,24 @@ import type { ToTalk } from '@impera/contracts';
 /** Under this wait nobody is « next »: the chatter is answering in his rhythm. */
 const NEXT_AFTER_MINUTES = 2;
 
-export interface NextFan {
+/** One fan of « Ensuite », as the foot lists him (maquette du 06/12, file Ensuite). */
+export interface QueuedFan {
   readonly name: string;
   readonly waitingMinutes: number;
+  /** His conversation as the platform names it: the foot opens it in the Reveal tab; `null` from an older server. */
+  readonly platformConversationId: string | null;
+  /** A draft of hers waits in it: he can go there and send at once. */
+  readonly draftReady: boolean;
+}
+
+/** « Ensuite » folded on its first fan; unfolded, the queue shows at most this many. */
+export const QUEUE_SHOWN = 3;
+
+export interface NextFan extends QueuedFan {
   /** How many others wait past two minutes behind him. */
   readonly more: number;
+  /** The first `QUEUE_SHOWN` who wait, him first. */
+  readonly queue: readonly QueuedFan[];
 }
 
 export function nextFanOf(toTalk: ToTalk, openConversationId: string | null): NextFan | null {
@@ -23,9 +36,15 @@ export function nextFanOf(toTalk: ToTalk, openConversationId: string | null): Ne
       fan.waitingMinutes !== null &&
       fan.waitingMinutes >= NEXT_AFTER_MINUTES,
   );
-  const [first, ...rest] = waiting;
-  if (first?.waitingMinutes == null) return null;
-  return { name: first.fanDisplayName, waitingMinutes: first.waitingMinutes, more: rest.length };
+  const queue = waiting.slice(0, QUEUE_SHOWN).map((fan): QueuedFan => ({
+    name: fan.fanDisplayName,
+    waitingMinutes: fan.waitingMinutes ?? 0,
+    platformConversationId: fan.platformConversationId ?? null,
+    draftReady: fan.draftReady === true,
+  }));
+  const [first] = queue;
+  if (first === undefined) return null;
+  return { ...first, more: waiting.length - 1, queue };
 }
 
 /** « attend depuis 4 min », « attend depuis 1 h 12 ». */

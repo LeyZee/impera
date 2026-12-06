@@ -28,3 +28,21 @@ export function openConversationOf(url: string | undefined): string | null {
   const value = PlatformConversationIdSchema.safeParse(id);
   return value.success ? value.data : null;
 }
+
+/**
+ * The address of another of her conversations, in the Reveal tab open on one of hers (« Ensuite », Charles 06/12, « Oui
+ * aux trois »): the same model's segment, the conversation swapped. Only an address the panel already follows, on
+ * Reveal over HTTPS, with a conversation or the list open: anything else gives `null`, and nothing moves. A navigation
+ * only: the panel never writes in Reveal's page.
+ */
+export function conversationUrlOf(url: string | undefined, platformConversationId: string): string | null {
+  if (url === undefined || placeOf(url, 'null') !== 'reveal') return null;
+  const id = PlatformConversationIdSchema.safeParse(platformConversationId);
+  if (!id.success) return null;
+  const address = new URL(url);
+  const segments = address.pathname.split('/').filter((segment) => segment !== '');
+  const at = segments.lastIndexOf(PATH_PREFIX);
+  if (at === -1 || at < segments.length - 2) return null;
+  const path = [...segments.slice(0, at + 1), encodeURIComponent(id.data)].join('/');
+  return `${address.origin}/${path}`;
+}

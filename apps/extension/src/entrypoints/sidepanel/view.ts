@@ -46,7 +46,7 @@ import {
   valueText,
 } from '../../lib/copilot/card';
 import { HEAT_MARK, heatOf, type Heat } from '../../lib/copilot/heat';
-import { waitWords, type NextFan } from '../../lib/copilot/next';
+import { waitWords, type NextFan, type QueuedFan } from '../../lib/copilot/next';
 import { SPARKS_WITHIN_MS, type Sold } from '../../lib/copilot/sold';
 import { REJECT_WORDS, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
 import type { VerdictSent } from '../../lib/copilot/verdict';
@@ -104,6 +104,8 @@ export type PanelScreen =
       readonly sold?: Sold | null;
       /** « Ensuite »: who of hers waits the longest past two minutes; null when nobody does or it is not read. */
       readonly next?: NextFan | null;
+      /** « Ensuite » unfolded on its queue (maquette du 06/12); folded on its first fan by default (Design). */
+      readonly nextOpen?: boolean;
       /** His cams paid in full and still to give, soonest first (« ok maquette » du 03/12); none from an older caller. */
       readonly cams?: readonly CopilotCam[];
       /** « +N autre cam » unfolded. */
@@ -177,6 +179,10 @@ export interface PanelActions {
   readonly pickReason: (reason: RejectReason) => void;
   readonly sendReject: (note: string) => void;
   readonly cancel: () => void;
+  /** « Ensuite » folded or unfolded (maquette du 06/12). */
+  readonly toggleNext: (open: boolean) => void;
+  /** Opens his conversation in the Reveal tab (Charles 06/12, « Oui aux trois »): a navigation, nothing written. */
+  readonly openFan: (platformConversationId: string) => void;
 }
 
 const NOTICES: Readonly<
@@ -639,17 +645,90 @@ function statusBand(
 }
 
 /**
- * « Ensuite », at the foot (maquette v4, 27/11): who waits the longest, in amber, and how many behind him. Information
- * only: the chatter goes to him in Reveal himself.
+ * « Ensuite », at the foot (maquette v4, 27/11; file Ensuite, maquette du 06/12): folded, who waits the longest, in
+ * amber, and how many behind him; unfolded, the first three, each with « brouillon prêt » when a draft waits. A fan
+ * whose conversation the server names opens in the Reveal tab with a click (Charles 06/12): a navigation, nothing more.
  */
-function nextFoot(next: NextFan): HTMLElement {
+function queueRow(fan: QueuedFan, first: boolean): HTMLElement {
+  const label = `${fan.name}, ${waitWords(fan.waitingMinutes)}${fan.draftReady ? ', brouillon prêt' : ''}`;
+  const parts = [
+    h(
+      'span',
+      { class: 'cp-queue__who' },
+      h('span', { class: 'cp-next__name' }, fan.name),
+      h('span', { class: 'cp-next__wait' }, waitWords(fan.waitingMinutes)),
+    ),
+    fan.draftReady ? h('span', { class: 'cp-queue__ready' }, 'brouillon prêt') : null,
+    first && fan.platformConversationId !== null
+      ? h('span', { class: 'nv-kbd', 'aria-hidden': 'true' }, 'N')
+      : null,
+  ];
+  if (fan.platformConversationId === null)
+    return h('li', { class: 'cp-queue__row', 'aria-label': label }, ...parts);
+  return h(
+    'li',
+    {},
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'cp-queue__row',
+        'data-open-fan': fan.platformConversationId,
+        title: 'Ouvre sa conversation dans l’onglet Reveal',
+        'aria-label': `Ouvrir ${label}`,
+      },
+      ...parts,
+    ),
+  );
+}
+
+function nextFoot(next: NextFan, open: boolean): HTMLElement {
+  const toggle = h(
+    'button',
+    {
+      type: 'button',
+      class: 'cp-next__toggle',
+      'data-action': 'toggle-next',
+      'aria-expanded': String(open),
+      'aria-label': open ? 'Replier la file' : `Ensuite : ${next.name}, ${waitWords(next.waitingMinutes)}`,
+    },
+    h('span', { class: 'cp-next__label' }, open ? `Ensuite · ${String(next.more + 1)} attendent` : 'Ensuite'),
+    open ? null : h('span', { class: 'cp-next__name' }, next.name),
+    open ? null : h('span', { class: 'cp-next__wait' }, waitWords(next.waitingMinutes)),
+    open || next.more === 0 ? null : h('span', { class: 'cp-next__more' }, `+${String(next.more)}`),
+    h('span', { class: 'cp-next__chevron', 'aria-hidden': 'true' }, icon(open ? 'arrowDown' : 'arrowUp', 14)),
+  );
   return h(
     'footer',
-    { class: 'cp-next', 'aria-label': `Ensuite : ${next.name}, ${waitWords(next.waitingMinutes)}` },
-    h('span', { class: 'cp-next__label' }, 'Ensuite'),
-    h('span', { class: 'cp-next__name' }, next.name),
-    h('span', { class: 'cp-next__wait' }, waitWords(next.waitingMinutes)),
-    next.more === 0 ? null : h('span', { class: 'cp-next__more' }, `+${String(next.more)}`),
+    { class: 'cp-next', 'data-open': String(open) },
+    toggle,
+    open
+      ? h(
+          'ul',
+          { class: 'cp-queue', 'aria-label': 'Fans qui attendent' },
+          ...next.queue.map((fan, index) => queueRow(fan, index === 0)),
+        )
+      : null,
+  );
+}
+
+/**
+ * While Lyah writes (maquette du 06/12): who to see in the meantime, the same fan as « Ensuite » and the same key. The
+ * line goes only where his conversation can be opened.
+ */
+function whileLine(next: NextFan | null | undefined): HTMLElement | null {
+  if (next?.platformConversationId == null) return null;
+  return h(
+    'button',
+    { type: 'button', class: 'cp-while', 'data-open-fan': next.platformConversationId },
+    h(
+      'span',
+      { class: 'cp-while__text' },
+      'En attendant, va voir ',
+      h('b', {}, next.name),
+      ` : il ${waitWords(next.waitingMinutes)}${next.draftReady ? ' et son brouillon est prêt' : ''}`,
+    ),
+    h('span', { class: 'nv-kbd', 'aria-hidden': 'true' }, 'N'),
   );
 }
 
@@ -1587,6 +1666,16 @@ function wire(root: ParentNode, actions: PanelActions): void {
     actions.openCrm(crm.dataset['path']);
   });
   root.querySelector('[data-action="more-signals"]')?.addEventListener('click', actions.showSignals);
+  const toggleNext = root.querySelector<HTMLElement>('[data-action="toggle-next"]');
+  toggleNext?.addEventListener('click', () => {
+    actions.toggleNext(toggleNext.getAttribute('aria-expanded') !== 'true');
+  });
+  for (const node of root.querySelectorAll<HTMLElement>('[data-open-fan]')) {
+    node.addEventListener('click', () => {
+      const id = node.dataset['openFan'];
+      if (id !== undefined) actions.openFan(id);
+    });
+  }
   const tabs = [...root.querySelectorAll<HTMLElement>('.cp-tab')];
   tabs.forEach((node, index) => {
     const tab = tabOf(node.dataset['tab']);
@@ -1758,7 +1847,9 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       ...(move === null ? [] : [move]),
       ...(cam === null ? [] : [cam]),
     ];
-    const foot = screen.next == null ? [] : [nextFoot(screen.next)];
+    const foot = screen.next == null ? [] : [nextFoot(screen.next, screen.nextOpen === true)];
+    const meanwhile = screen.draft.kind === 'writing' ? whileLine(screen.next) : null;
+    const waits = meanwhile === null ? [] : [meanwhile];
     const key = draftKey(screen.draft, stops);
     const shown = root.querySelector(':scope > .cp-draft');
     if (shown !== null && drawnDrafts.get(shown) === key) {
@@ -1766,9 +1857,9 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       // its text and its caret while the rest is drawn again (recette du 16/11, EXT-01).
       for (const child of [...root.children]) if (child !== shown) child.remove();
       shown.before(band, ...pinned);
-      shown.after(...under, ...foot);
+      shown.after(...waits, ...under, ...foot);
       if (body !== undefined) body.scrollTop = kept;
-      for (const node of [band, ...under, ...pinned, ...foot]) wire(node, actions);
+      for (const node of [band, ...waits, ...under, ...pinned, ...foot]) wire(node, actions);
       refocus(root, focused);
       return;
     }
@@ -1786,7 +1877,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
       )
         for (const node of [draft, ...pinned]) node.dataset['fresh'] = 'true';
     }
-    root.replaceChildren(band, ...pinned, ...(draft === null ? [] : [draft]), ...under, ...foot);
+    root.replaceChildren(band, ...pinned, ...(draft === null ? [] : [draft]), ...waits, ...under, ...foot);
     // The panel draws over itself, without scrolling back up (§ 10).
     if (body !== undefined) body.scrollTop = kept;
     const typed = root.querySelector<HTMLInputElement>('.cp-draft__note');

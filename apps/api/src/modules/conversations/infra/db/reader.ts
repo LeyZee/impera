@@ -72,6 +72,8 @@ const when = z
 const ToTalkRowsSchema = z.array(
   z.object({
     conversation_id: z.string(),
+    platform_conversation_id: z.string(),
+    draft_ready: z.boolean(),
     fan_id: z.string(),
     display_name: z.string(),
     first_seen_at: when.pipe(z.date()),
@@ -408,7 +410,10 @@ export function createDrizzleConversationReader(
         // What he paid, as « Fans » reads it (ADR 0124): shared with the extension's panel.
         const result = await tx.execute(sql`
           with ${paidTables(creatorId)}
-          select conversations.id as conversation_id, conversations.fan_id, f.display_name, f.first_seen_at, f.flags,
+          select conversations.id as conversation_id, conversations.platform_conversation_id,
+                 exists (select 1 from drafts d where d.conversation_id = conversations.id
+                   and d.status = 'pending') as draft_ready,
+                 conversations.fan_id, f.display_name, f.first_seen_at, f.flags,
                  -- On the platform's clock as the list reads it; Impera's own time before a message is kept.
                  coalesce((select max(m.platform_created_at) from messages m
                    where m.conversation_id = conversations.id and m.direction = 'inbound'),
@@ -432,6 +437,8 @@ export function createDrizzleConversationReader(
           const f = flags.success ? flags.data : {};
           return {
             conversationId: ConversationIdSchema.parse(row.conversation_id),
+            platformConversationId: row.platform_conversation_id,
+            draftReady: row.draft_ready,
             fanId: FanIdSchema.parse(row.fan_id),
             fanDisplayName: row.display_name,
             fanSince: row.first_seen_at,

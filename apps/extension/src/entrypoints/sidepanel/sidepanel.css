@@ -318,9 +318,7 @@ body {
 .cp-next {
   flex: none;
   display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-2);
-  padding: var(--nv-space-2) var(--cp-gutter);
+  flex-direction: column;
   border-top: 1px solid var(--nv-hairline);
   background: var(--nv-plate);
   font-size: var(--nv-text-footnote);
@@ -345,6 +343,91 @@ body {
 }
 .cp-next__more {
   color: var(--nv-ink-muted);
+}
+/* Folded on its first fan, unfolded on three (maquette du 06/12, Design): the whole line folds and unfolds. */
+.cp-next__toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+  width: 100%;
+  padding: var(--nv-space-2) var(--cp-gutter);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cp-next[data-open='true'] .cp-next__label {
+  flex: 1;
+}
+.cp-next__chevron {
+  align-self: center;
+  display: flex;
+  color: var(--nv-ink-muted);
+}
+.cp-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 var(--nv-space-2) var(--nv-space-2);
+  list-style: none;
+}
+.cp-queue__row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  width: 100%;
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.cp-queue__row {
+  cursor: pointer;
+}
+button.cp-queue__row:hover,
+.cp-queue li:first-child .cp-queue__row {
+  background: var(--nv-fill-soft);
+}
+.cp-queue__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cp-queue__ready {
+  flex: none;
+  padding: 2px var(--nv-space-2);
+  border-radius: var(--nv-radius-full);
+  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
+  color: var(--nv-success);
+  font-size: var(--nv-text-caption);
+}
+/* While Lyah writes (maquette du 06/12): who to see meanwhile, on a soft plate, the same key as « Ensuite ». */
+.cp-while {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  margin: var(--nv-space-2) var(--cp-gutter) 0;
+  padding: var(--nv-space-3) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-align: start;
+  cursor: pointer;
+}
+.cp-while__text {
+  flex: 1;
 }
 /* A sale paid (maquette v4, cadre 9): a few seconds under the band, in the colour of sale (Design 27/11), rising in. */
 .cp-sold {

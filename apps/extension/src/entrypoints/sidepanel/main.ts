@@ -13,7 +13,7 @@ import { browser } from 'wxt/browser';
 import { readDraftView, readFanCard, readStanding, readToTalk, type CardRead } from '../../lib/copilot/api';
 import { newestOf } from '../../lib/copilot/card';
 import { nextFanOf, type NextFan } from '../../lib/copilot/next';
-import { openConversationOf } from '../../lib/copilot/open-conversation';
+import { conversationUrlOf, openConversationOf } from '../../lib/copilot/open-conversation';
 import { SOLD_SHOWN_MS, soldBetween, type MoneySeen, type Sold } from '../../lib/copilot/sold';
 import { standingOf, withheldOf, type Standing } from '../../lib/copilot/standing';
 import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
@@ -92,6 +92,8 @@ let moneySeen: MoneySeen | null = null;
 let sold: Sold | null = null;
 /** « Ensuite » (maquette v4): who of hers waits the longest past two minutes, read every 30 s. */
 let nextFan: NextFan | null = null;
+/** « Ensuite » unfolded (maquette du 06/12): folded by default, kept as he left it for the shift. */
+let nextOpen = false;
 let nextReadAt = 0;
 let screen: PanelScreen = { kind: 'loading' };
 let drawn = '';
@@ -166,8 +168,24 @@ async function copyNext(): Promise<void> {
   setGesture({ ...gesture, done: { ...done, copied: done.copied + 1, copyFailed }, doneAt: Date.now() });
 }
 
+/**
+ * His conversation in the Reveal tab of this window (Charles 06/12, « Oui aux trois »): only that tab's address moves,
+ * on the same model, and only while it is on Reveal. Nothing is written in Reveal's page, nothing is sent.
+ */
+async function openFan(platformConversationId: string): Promise<void> {
+  const [active] = await browser.tabs.query({ active: true, windowId }).catch(() => []);
+  const url = conversationUrlOf(active?.url, platformConversationId);
+  if (active?.id === undefined || url === null) return;
+  await browser.tabs.update(active.id, { url }).catch(() => undefined);
+}
+
 const actions = {
   openCrm: (path = '/') => void browser.tabs.create({ url: `${origin}${path}` }),
+  toggleNext: (open: boolean) => {
+    nextOpen = open;
+    redraw();
+  },
+  openFan: (platformConversationId: string) => void openFan(platformConversationId),
   pickTab: (next: PanelTab) => {
     if (next === tab) return;
     tab = next;
@@ -286,6 +304,14 @@ document.addEventListener('keydown', (event) => {
     clearTimeout(waiting);
     return;
   }
+  // N: the first fan of « Ensuite », unless a retouch or a refusal is under way (maquette du 06/12).
+  if (event.key.toLowerCase() === 'n' && (gesture === null || gesture.mode === 'idle')) {
+    const id = nextFan?.platformConversationId ?? null;
+    if (id === null) return;
+    event.preventDefault();
+    actions.openFan(id);
+    return;
+  }
   if (gesture?.mode !== 'idle') return;
   const run = {
     a: () => {
@@ -381,6 +407,7 @@ function cardScreen(cardOn: boolean): PanelScreen {
     signalsOpen,
     sold: sold !== null && Date.now() - sold.seenAt < SOLD_SHOWN_MS ? sold : null,
     next: nextFan,
+    nextOpen,
     now: new Date(),
   };
 }

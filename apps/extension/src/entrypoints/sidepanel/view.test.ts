@@ -68,6 +68,8 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     pickReason: vi.fn(),
     sendReject: vi.fn(),
     cancel: vi.fn(),
+    toggleNext: vi.fn(),
+    openFan: vi.fn(),
   };
   const root = document.createElement('main');
   render(root, screen, actions);
@@ -89,6 +91,7 @@ const onCard = (
     signalsOpen?: boolean;
     sold?: Sold | null;
     next?: NextFan | null;
+    nextOpen?: boolean;
     cams?: readonly CopilotCam[];
     camsOpen?: boolean;
   } = {},
@@ -108,6 +111,7 @@ const onCard = (
   signalsOpen: patch.signalsOpen ?? false,
   sold: patch.sold ?? null,
   next: patch.next ?? null,
+  nextOpen: patch.nextOpen ?? false,
   cams: patch.cams ?? [],
   camsOpen: patch.camsOpen ?? false,
   now: patch.now ?? now,
@@ -1470,17 +1474,61 @@ describe('a sale paid (maquette v4, cadre 9; Charles 27/11)', () => {
   });
 });
 
-describe('« Ensuite » at the foot (maquette v4, 27/11)', () => {
-  it('says who waits the longest, in amber, and how many behind him, at the very end of the panel', () => {
-    const root = draw(
-      onCard(card({}), [], { draft: ready(), next: { name: 'Marco_demo', waitingMinutes: 4, more: 1 } }),
-    ).root;
+describe('« Ensuite » at the foot (maquette v4, 27/11; file Ensuite, 06/12)', () => {
+  const queued = (name: string, minutes: number, id: string | null, draftReady = false) => ({
+    name,
+    waitingMinutes: minutes,
+    platformConversationId: id,
+    draftReady,
+  });
+  const marco = queued('Marco_demo', 4, 'conv-marco', true);
+  const next = {
+    ...marco,
+    more: 2,
+    queue: [marco, queued('Leo_demo', 3, 'conv-leo'), queued('Ugo_demo', 2, null)],
+  };
+
+  it('folded, says who waits the longest, in amber, and how many behind him, at the very end of the panel', () => {
+    const root = draw(onCard(card({}), [], { draft: ready(), next })).root;
     const foot = root.lastElementChild;
     expect(foot?.className).toBe('cp-next');
     expect(foot?.querySelector('.cp-next__name')?.textContent).toBe('Marco_demo');
     expect(foot?.querySelector('.cp-next__wait')?.textContent).toBe('attend depuis 4\u00a0min');
-    expect(foot?.querySelector('.cp-next__more')?.textContent).toBe('+1');
-    expect(foot?.getAttribute('aria-label')).toBe('Ensuite : Marco_demo, attend depuis 4\u00a0min');
+    expect(foot?.querySelector('.cp-next__more')?.textContent).toBe('+2');
+    const toggle = foot?.querySelector('[data-action="toggle-next"]');
+    expect(toggle?.getAttribute('aria-label')).toBe('Ensuite : Marco_demo, attend depuis 4\u00a0min');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(foot?.querySelector('.cp-queue')).toBeNull();
+  });
+
+  it('unfolds on a click, and lists three, each opening its conversation in Reveal', () => {
+    const { root, actions } = draw(onCard(card({}), [], { draft: ready(), next }));
+    root.querySelector<HTMLElement>('[data-action="toggle-next"]')?.click();
+    expect(actions.toggleNext).toHaveBeenCalledWith(true);
+    const open = draw(onCard(card({}), [], { draft: ready(), next, nextOpen: true }));
+    const rows = [...open.root.querySelectorAll('.cp-queue > li')];
+    expect(rows.map((row) => row.querySelector('.cp-next__name')?.textContent)).toEqual([
+      'Marco_demo',
+      'Leo_demo',
+      'Ugo_demo',
+    ]);
+    expect(rows[0]?.querySelector('.cp-queue__ready')?.textContent).toBe('brouillon prêt');
+    expect(rows[1]?.querySelector('.cp-queue__ready')).toBeNull();
+    open.root.querySelector<HTMLElement>('[data-open-fan="conv-leo"]')?.click();
+    expect(open.actions.openFan).toHaveBeenCalledWith('conv-leo');
+    // A fan the server does not name on the platform is listed, never clickable.
+    expect(rows[2]?.querySelector('button')).toBeNull();
+  });
+
+  it('while Lyah writes, offers to see the first one in the meantime, with N', () => {
+    const { root, actions } = draw(onCard(card({}), [], { draft: { kind: 'writing' }, next }));
+    const line = root.querySelector<HTMLElement>('.cp-while');
+    expect(line?.textContent).toBe(
+      'En attendant, va voir Marco_demo : il attend depuis 4\u00a0min et son brouillon est prêtN',
+    );
+    line?.click();
+    expect(actions.openFan).toHaveBeenCalledWith('conv-marco');
+    expect(draw(onCard(card({}), [], { draft: ready(), next })).root.querySelector('.cp-while')).toBeNull();
   });
 
   it('draws no foot when nobody waits past two minutes', () => {

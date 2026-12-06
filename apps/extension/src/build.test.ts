@@ -84,6 +84,12 @@ describe('the built manifest', () => {
     expect(JSON.stringify(manifest['web_accessible_resources'] ?? [])).not.toContain('reveal');
   });
 
+  it('opens the copilot from the keyboard, Alt+Maj+C (maquette du 06/12)', () => {
+    expect(JSON.stringify(manifest['commands'])).toContain(
+      '"open-copilot":{"suggested_key":{"default":"Alt+Shift+C"}',
+    );
+  });
+
   it('reads Reveal’s requests for the « Sync », and no other site’s (P2-01)', () => {
     expect(manifest['permissions']).toContain('webRequest');
     expect(manifest['permissions']).not.toContain('webRequestBlocking');
