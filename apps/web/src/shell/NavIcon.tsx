@@ -30,7 +30,10 @@ export type NavIconName =
   | 'traffic'
   | 'publish'
   | 'heart'
-  | 'help';
+  | 'help'
+  | 'lyah'
+  | 'week'
+  | 'figures';
 
 const PEOPLE = (
   <>
@@ -74,12 +77,40 @@ const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
       <path className="nav-b3" d="M18 17v-8" />
     </>
   ),
-  // Créatrices: one silhouette marked with a star (ADR 0134 § 9).
+  // Créatrices: one silhouette marked with a five-pointed star, apart from Lyah's sparkle (navigation du 06/12).
   creators: (
     <>
       <circle cx="9" cy="8" r="3.4" />
       <path d="M2.5 19.5v-.6c0-3 2.5-5.4 6.5-5.4 1.3 0 2.5.3 3.5.7" />
-      <path className="nav-star" d="m18 11.6 1.3 3.1 3.1 1.3-3.1 1.3-1.3 3.1-1.3-3.1-3.1-1.3 3.1-1.3z" />
+      <path
+        className="nav-star"
+        d="M18 11.6 19.1 14.5 22.2 14.6 19.8 16.6 20.6 19.6 18 17.9 15.4 19.6 16.2 16.6 13.8 14.6 16.9 14.5z"
+      />
+    </>
+  ),
+  // Lyah: her sparkles, the same drawing as `ICONS.lyah` wherever she appears (navigation du 06/12).
+  lyah: (
+    <>
+      <path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z" />
+      <path className="nav-glint" d="M20 3v4M22 5h-4" />
+    </>
+  ),
+  // Semaine: a checked list, her to-do of the week, apart from the shifts' calendar (navigation du 06/12).
+  week: (
+    <>
+      <path className="nav-check" d="m3.5 6.5 1.5 1.5 3-3" />
+      <path d="M11 6.5h9.5" />
+      <path className="nav-check" d="m3.5 12.5 1.5 1.5 3-3" />
+      <path d="M11 12.5h9.5" />
+      <path d="M4 18.5h3M11 18.5h9.5" />
+    </>
+  ),
+  // Chiffres: a rising curve, her figures, apart from the Dashboard's bars and the pay's wallet (navigation du 06/12).
+  figures: (
+    <>
+      <path d="M3.5 20.5h17" />
+      <path className="nav-rise" d="m4 16 5-5 3.5 3.5L20 7" />
+      <path d="M15 7h5v5" />
     </>
   ),
   // Entraîner: a dumbbell, lifted (the target read as « objectifs »; Charles, 21/11).

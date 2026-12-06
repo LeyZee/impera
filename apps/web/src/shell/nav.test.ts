@@ -60,102 +60,82 @@ describe('railKindOf', () => {
 });
 
 describe('layoutRail, once every screen exists', () => {
-  it('orders each rail as ADR 0024 does', () => {
+  it('orders each rail as the navigation validated on 06/12 does', () => {
     const order = (kind: Parameters<typeof layoutRail>[0]): Section[] => {
       const layout = layoutRail(kind, all);
       return [...layout.sections.map(([to]) => to), ...(layout.settings ? ['/reglages' as const] : [])];
     };
     expect(order('owner')).toEqual([
       '/',
+      '/lyah',
       '/suivi',
-      '/entrainer',
       '/creatrices',
       '/publications',
       '/equipe',
       '/paie',
-      '/trafic',
       '/reglages',
     ]);
-    expect(order('manager')).toEqual([
-      '/',
-      '/suivi',
-      '/entrainer',
-      '/creatrices',
-      '/equipe',
-      '/paie',
-      '/trafic',
-      '/moi',
-    ]);
+    expect(order('manager')).toEqual(['/', '/suivi', '/lyah', '/equipe', '/creatrices', '/paie', '/moi']);
+    expect(order('creator')).toEqual(['/aujourdhui', '/semaine', '/contenu', '/chiffres', '/moi']);
     expect(order('chatter')).toEqual(['/aujourdhui', '/suivi', '/planning', '/commissions', '/moi']);
   });
 
   it('titles both families of the owner, and puts on « Plus » what his phone has no room for', () => {
     const layout = layoutRail('owner', all);
     expect([...layout.headed]).toEqual(['chatting', 'agency']);
-    expect([...layout.more]).toEqual(['/entrainer', '/publications', '/paie', '/trafic', '/reglages']);
+    expect([...layout.more]).toEqual(['/publications', '/equipe', '/paie', '/reglages']);
   });
 
   it('keeps five tabs on the bar, without « Plus », for the chatter', () => {
     expect(layoutRail('chatter', all).more.size).toBe(0);
   });
 
-  it('puts Entraîner, Paie, Trafic and Moi on the manager’s « Plus », his bar keeping Créatrices and Équipe (ADR 0149 § 2)', () => {
-    expect([...layoutRail('manager', all).more]).toEqual(['/entrainer', '/paie', '/trafic', '/moi']);
+  it('puts Lyah, Paie and Moi on the manager’s « Plus », his bar keeping Équipe and Créatrices (navigation du 06/12)', () => {
+    expect([...layoutRail('manager', all).more]).toEqual(['/lyah', '/paie', '/moi']);
   });
 
-  it('fills the bar from the phone order, then the rail order, when only Équipe is new', () => {
+  it('fills the bar from the phone order, then the rail order, when a section of the bar is missing', () => {
     const layout = layoutRail('owner', (section) => section !== '/creatrices' && section !== '/moi');
-    expect([...layout.more]).toEqual(['/publications', '/paie', '/trafic', '/reglages']);
+    expect([...layout.more]).toEqual(['/equipe', '/paie', '/reglages']);
     expect([...layout.headed]).toEqual(['chatting', 'agency']);
   });
 });
 
 describe('railOf, with the screens of today', () => {
   it('shows only the tabs whose screen exists', () => {
-    // Suivi is « À répondre » for the owner and an active manager (écran des fans, 27/11); a chatter keeps « Suivi ».
+    // Messages for every role, Diffusion for Publications and Trafic, Lyah for Entraîner (navigation du 06/12).
     expect(labels(owner)).toEqual([
       'Dashboard',
-      'À répondre',
-      'Entraîner',
+      'Lyah',
+      'Messages',
       'Créatrices',
-      'Publications',
+      'Diffusion',
       'Équipe',
       'Paie',
-      'Trafic',
       'Réglages',
     ]);
     // An agency account without a team row has no menu of its own (Charles, 04/12/2026): the chatter's.
     expect(labels(operator)).toEqual(labels(chatter));
-    // Moi, the fifth tab of the chatter, on the phone's bar too (EQ-06 lot 8b): no « Plus ». The manager's sixth,
-    // Créatrices for her agenda alone (CR-05 lot c), sends it and Moi to « Plus » on the phone.
-    // Entraîner too, on the creators of his list (ADR 0092 § 8): he notes and corrects, the owner files.
-    expect(labels(manager)).toEqual([
-      'Dashboard',
-      'À répondre',
-      'Entraîner',
-      'Créatrices',
-      'Équipe',
-      'Paie',
-      'Trafic',
-      'Moi',
-    ]);
-    expect(labels(chatter)).toEqual(['Aujourd’hui', 'Suivi', 'Planning', 'Commissions', 'Moi']);
+    // Moi, the fifth tab of the chatter, on the phone's bar too (EQ-06 lot 8b): no « Plus ». The manager's trade
+    // first, Équipe before Créatrices; Lyah's Playground on the creators of his list (ADR 0092 § 8).
+    expect(labels(manager)).toEqual(['Dashboard', 'Messages', 'Lyah', 'Équipe', 'Créatrices', 'Paie', 'Moi']);
+    expect(labels(chatter)).toEqual(['Aujourd’hui', 'Messages', 'Planning', 'Commissions', 'Moi']);
     expect(railOf(chatter).more.size).toBe(0);
     // The chatter's bar ends there: Moi › Préférences holds what « Plus » held (D-03). The manager, whose sixth tab
     // overflows, keeps it.
     expect(railOf(chatter).phoneMenu).toBe(false);
     expect(railOf(manager).phoneMenu).toBe(true);
-    // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Agenda, Ventes (her fans first), Contenu (CR-06 d)
-    // and Moi; never Suivi nor the agency's Dashboard, her persona being in Moi.
-    expect(labels(creator)).toEqual(['Aujourd’hui', 'Agenda', 'Ventes', 'Contenu', 'Moi']);
+    // A creator gets her own space (ADR 0042 § 8): Aujourd'hui, Semaine, Contenu, Chiffres and Moi (navigation du
+    // 06/12); never Messages nor the agency's Dashboard, her persona being in Moi.
+    expect(labels(creator)).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Chiffres', 'Moi']);
     expect(railOf(creator).home).toBe('/aujourdhui');
   });
 
   it('titles Chatting and Agence, and puts what the phone bar cannot hold under « Plus »', () => {
     const rail = railOf(owner);
     expect([...rail.headed]).toEqual(['chatting', 'agency']);
-    // The bar keeps Dashboard, Suivi, Créatrices and Équipe (ADR 0024): Entraîner, Publications and the rest under « Plus ».
-    expect([...rail.more]).toEqual(['/entrainer', '/publications', '/paie', '/trafic', '/reglages']);
+    // The bar keeps Dashboard, Lyah, Messages and Créatrices (navigation du 06/12): Diffusion and the rest under « Plus ».
+    expect([...rail.more]).toEqual(['/publications', '/equipe', '/paie', '/reglages']);
   });
 
   it('titles nothing for a chatter, whose five tabs are alone, and needs no « Plus »', () => {
@@ -174,7 +154,9 @@ describe('railOf, with the screens of today', () => {
 describe('sectionOf and canOpen', () => {
   it('finds the section of any address inside it', () => {
     expect(sectionOf('/')).toBe('/');
-    expect(sectionOf('/entrainer/playground')).toBe('/entrainer');
+    expect(sectionOf('/lyah/playground')).toBe('/lyah');
+    // An old address belongs to no section: its own route leads it on (navigation du 06/12).
+    expect(sectionOf('/entrainer/playground')).toBeNull();
     expect(sectionOf('/paie/factures')).toBe('/paie');
     expect(sectionOf('/inconnu')).toBeNull();
   });
@@ -183,15 +165,15 @@ describe('sectionOf and canOpen', () => {
     const rail = railOf(chatter);
     expect(canOpen(rail, '/suivi')).toBe(true);
     expect(canOpen(rail, '/planning')).toBe(true);
-    for (const section of ['/', '/entrainer', '/equipe', '/creatrices', '/reglages'] as const) {
+    for (const section of ['/', '/lyah', '/equipe', '/creatrices', '/reglages'] as const) {
       expect(canOpen(rail, section)).toBe(false);
     }
     expect(canOpen(railOf(owner), '/reglages')).toBe(true);
     for (const section of ['/', '/suivi', '/creatrices', '/planning'] as const) {
       expect(canOpen(railOf(creator), section)).toBe(false);
     }
-    // Ventes and Agenda are hers alone: no team rail holds them.
-    for (const section of ['/ventes', '/agenda'] as const) {
+    // Chiffres and Semaine are hers alone: no team rail holds them.
+    for (const section of ['/chiffres', '/semaine'] as const) {
       expect(canOpen(railOf(creator), section)).toBe(true);
       for (const user of [owner, chatter]) expect(canOpen(railOf(user), section)).toBe(false);
     }
@@ -209,9 +191,10 @@ describe('documentTitle', () => {
     expect(documentTitle('/aide/extension', null)).toBe('Installer l’extension · Impera');
   });
 
-  it('titles the screens of Entraîner by their sub-tab (recette NAV-01)', () => {
-    expect(documentTitle('/entrainer/playground', '/entrainer')).toBe('Playground · Entraîner · Impera');
-    expect(documentTitle('/entrainer/canal', '/entrainer')).toBe('Post du canal · Entraîner · Impera');
+  it('titles the screens of Lyah and Diffusion by their sub-tab (recette NAV-01)', () => {
+    expect(documentTitle('/lyah/playground', '/lyah')).toBe('Playground · Lyah · Impera');
+    expect(documentTitle('/lyah/a-relire', '/lyah')).toBe('À relire · Lyah · Impera');
+    expect(documentTitle('/publications/liens', '/publications')).toBe('Liens · Diffusion · Impera');
   });
 
   it('titles a creator’s sheet by its tab and her name, the list by Créatrices alone (recette NAV-06)', () => {
