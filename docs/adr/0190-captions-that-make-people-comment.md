@@ -1,4 +1,4 @@
-# 0188. Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code
+# 0190. Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code
 
 Statut : accepted (« go légendes » de Charles le 06/12/2026, fil « Écrire les légendes dans la voix de la créatrice »)
 Date : 2026-12-06

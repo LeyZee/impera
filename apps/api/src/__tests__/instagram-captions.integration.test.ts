@@ -53,7 +53,7 @@ const DESCRIBED: DropMediaDescription = {
   flags: [],
 };
 
-/** What the fake voice writes, before it fits each text to the mechanic the code gave (ADR 0188). */
+/** What the fake voice writes, before it fits each text to the mechanic the code gave (ADR 0190). */
 interface Draft {
   readonly style: CaptionProposals['captions'][number]['style'];
   readonly text: string;

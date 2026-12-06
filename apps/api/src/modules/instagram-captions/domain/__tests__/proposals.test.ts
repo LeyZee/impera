@@ -59,7 +59,7 @@ describe('what is kept of the captions the model wrote', () => {
     expect(read.kept).toEqual(three);
   });
 
-  it('refuses a caption against its mechanic, and a mechanic the code did not give (ADR 0188 § 3)', () => {
+  it('refuses a caption against its mechanic, and a mechanic the code did not give (ADR 0190 § 3)', () => {
     const read = keepCaptions(
       [
         { style: 'question', mechanic: 'choice', text: 'Mer ou montagne' },

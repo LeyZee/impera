@@ -1809,7 +1809,7 @@ describe('proposeCaptions (ADR 0164 § 9)', () => {
       '<creator_media_description>\\nElle marche sur une plage au lever du soleil, un café à la main.\\n</creator_media_description>',
     );
     expect(userOf(xai)).toContain('<creator_sentence>\\nTournée ce matin\\n</creator_sentence>');
-    // The mechanics chosen by the code, in order, with their words (ADR 0188 § 2).
+    // The mechanics chosen by the code, in order, with their words (ADR 0190 § 2).
     expect(userOf(xai)).toContain('- `choice` (Choix en un mot)');
     expect(userOf(xai)).toContain('- `confession` (Petit aveu)');
     expect(systemOf(xai)).toContain('<caption_examples>\\nDimanche tout doux');

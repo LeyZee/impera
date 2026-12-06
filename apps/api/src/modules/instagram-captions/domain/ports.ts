@@ -28,7 +28,7 @@ export interface CaptionRequest {
   readonly mediaDescription: string;
   readonly durationS: number | null;
   readonly sentence: string | null;
-  /** The engagement mechanic of each caption, chosen by the code (ADR 0188 § 2). */
+  /** The engagement mechanic of each caption, chosen by the code (ADR 0190 § 2). */
   readonly mechanics: readonly EngagementMechanic[];
   /** « D'autres idées »: the hints she touched, in her screen's words, her own line, and the captions she already read. */
   readonly otherIdeas?: {
@@ -52,7 +52,7 @@ export interface CaptionAsking {
 }
 
 /**
- * The mechanics proposed for her Reels (ADR 0188 § 2), the rotation's memory: what was proposed for a post, the most
+ * The mechanics proposed for her Reels (ADR 0190 § 2), the rotation's memory: what was proposed for a post, the most
  * recent post first. Written once a card is asked, never a text.
  */
 export interface MechanicsMemory {

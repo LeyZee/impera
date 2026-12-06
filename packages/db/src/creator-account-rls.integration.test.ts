@@ -202,7 +202,7 @@ const CREATOR_DECISIONS: Readonly<
   alert_seen: 'closed',
   system_alert_settings: 'closed',
   creator_alert_routes: 'closed',
-  // The rotation of her captions' mechanics (ADR 0188): the agency's method, never shown to her.
+  // The rotation of her captions' mechanics (ADR 0190): the agency's method, never shown to her.
   engagement_mechanics_used: 'closed',
   persona_versions: {
     exception:

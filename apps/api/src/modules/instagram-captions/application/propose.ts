@@ -35,7 +35,7 @@ const isReel = (drop: DescribedReel): boolean => drop.category === 'instagram_re
 /** The posts the rotation reads back: enough for the widest charm setting. */
 const RECENT_POSTS = CHARM_EVERY_BOUNDS.max;
 
-/** The mechanics of her next Reel's captions (ADR 0188 § 2), from what her last Reels were proposed. */
+/** The mechanics of her next Reel's captions (ADR 0190 § 2), from what her last Reels were proposed. */
 export async function nextMechanics(
   choice: MechanicsChoice,
   creatorId: CreatorId,

@@ -21,7 +21,7 @@ describe('the guards of a Reveal caption (ADR 0136 § 4)', () => {
     ).toEqual([]);
   });
 
-  it('wants a question only from a mechanic that waits for an answer, never a generic one (ADR 0188 § 4)', () => {
+  it('wants a question only from a mechanic that waits for an answer, never a generic one (ADR 0190 § 4)', () => {
     expect(codes('Nouvelle tenue ce soir.')).toEqual(['mechanic_no_question']);
     expect(codes('Nouvelle tenue ce soir ?', { ...ok, mechanic: 'charm' })).toEqual(['charm_question']);
     expect(codes('Nouvelle tenue, vous en pensez quoi ?')).toEqual(['generic_engagement']);

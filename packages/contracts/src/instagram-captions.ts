@@ -41,7 +41,7 @@ export const CAPTION_HINT_LABELS: Readonly<Record<CaptionHint, string>> = {
 
 /**
  * What the model gives back for one card: captions with their style and the engagement mechanic the code gave each
- * (ADR 0188), read again by the code (guards, one per style, one per mechanic).
+ * (ADR 0190), read again by the code (guards, one per style, one per mechanic).
  */
 export const CaptionProposalsSchema = z.strictObject({
   captions: z

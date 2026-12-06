@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
 /*
- * The engagement mechanics of her public texts (ADR 0188): what makes people comment under a caption. The code picks
+ * The engagement mechanics of her public texts (ADR 0190): what makes people comment under a caption. The code picks
  * them, the model writes with the one it is given, and the code checks the caption against it. One list for every
  * platform: captions of Reels, of the Reveal feed and story, of the Telegram channel and of X.
  */
 
-/** The closed list (ADR 0188 § 2). `charm` is the caption without a mechanic, kept so that she stays human. */
+/** The closed list (ADR 0190 § 2). `charm` is the caption without a mechanic, kept so that she stays human. */
 export const ENGAGEMENT_MECHANICS = [
   'choice',
   'you_decide',
@@ -61,7 +61,7 @@ export const ENGAGEMENT_MECHANIC_BRIEFS: Readonly<Record<EngagementMechanic, str
   charm: 'aucune accroche : une phrase de charme, sans question, qui donne juste envie de la regarder',
 };
 
-/** The mechanics that wait for an answer: their caption carries a question mark (ADR 0188 § 3). */
+/** The mechanics that wait for an answer: their caption carries a question mark (ADR 0190 § 3). */
 const ASKING: ReadonlySet<EngagementMechanic> = new Set(['choice', 'you_decide', 'hidden_detail', 'rating']);
 
 /** Whether a caption of this mechanic asks a question. */
@@ -90,7 +90,7 @@ export interface MechanicPick {
 }
 
 /**
- * The mechanics of the next post (ADR 0188 § 2): all different, none proposed for her last post on the same platform,
+ * The mechanics of the next post (ADR 0190 § 2): all different, none proposed for her last post on the same platform,
  * `charm` only when none of her last `charmEvery - 1` posts had it, and then as one of the choices.
  */
 export function pickMechanics(pick: MechanicPick): EngagementMechanic[] {
@@ -114,7 +114,7 @@ function shuffled<T>(values: readonly T[], random: () => number): T[] {
     .map(({ value }) => value);
 }
 
-/** What refuses a caption against its mechanic (ADR 0188 § 3). */
+/** What refuses a caption against its mechanic (ADR 0190 § 3). */
 export type MechanicFault = 'generic_engagement' | 'mechanic_no_question' | 'charm_question';
 
 /**

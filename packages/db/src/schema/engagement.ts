@@ -9,7 +9,7 @@ const list = (values: readonly string[]) =>
   sql.raw(`array[${values.map((value) => `'${value.replaceAll("'", "''")}'`).join(', ')}]::text[]`);
 
 /**
- * The engagement mechanics proposed for her public posts (ADR 0188 § 2): the rotation's memory, and the measure of
+ * The engagement mechanics proposed for her public posts (ADR 0190 § 2): the rotation's memory, and the measure of
  * lot 4 later. One row per card asked, the mechanics of its captions; never a text. Written by the jobs in her
  * creator; the agency reads it, her own account does not.
  */

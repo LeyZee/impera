@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { captionFaults, type CaptionFault } from './caption-guard';
 import { CaptionHintUnknown } from './errors';
 
-/** A caption as the model wrote it: its style, the engagement mechanic it carries (ADR 0188) and its text. */
+/** A caption as the model wrote it: its style, the engagement mechanic it carries (ADR 0190) and its text. */
 export interface WrittenCaption {
   readonly style: CaptionStyle;
   readonly mechanic: EngagementMechanic;
@@ -46,7 +46,7 @@ const folded = (text: string): string =>
 type CaptionRefusal = CaptionFault | MechanicFault | 'mechanic_not_given';
 
 /**
- * Reads what the model wrote against the mechanics the code gave (ADR 0188): a caption the guards refuse, a mechanic
+ * Reads what the model wrote against the mechanics the code gave (ADR 0190): a caption the guards refuse, a mechanic
  * not given, a style, a mechanic or a text given twice, are left out.
  */
 export function keepCaptions(

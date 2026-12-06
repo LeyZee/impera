@@ -156,7 +156,7 @@ describe('instagram_captions.propose (ADR 0164 § 9)', () => {
     expect(one.asked).toHaveLength(0);
   });
 
-  it('refuses a generic formula, a missing question and a mechanic the code did not give (ADR 0188 § 3)', async () => {
+  it('refuses a generic formula, a missing question and a mechanic the code did not give (ADR 0190 § 3)', async () => {
     const { deps, requests } = setup([
       [
         three[0]!,

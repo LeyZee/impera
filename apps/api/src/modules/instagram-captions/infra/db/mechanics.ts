@@ -6,7 +6,7 @@ import type { MechanicsMemory } from '../../domain/ports';
 const PLATFORM = 'instagram';
 
 /**
- * The mechanics proposed for her Reels (ADR 0188 § 2), in `engagement_mechanics_used`, under the app role in her
+ * The mechanics proposed for her Reels (ADR 0190 § 2), in `engagement_mechanics_used`, under the app role in her
  * creator. A row with a mechanic this code no longer knows keeps the ones it knows: the rotation never stops on it.
  */
 export function createMechanicsMemory(db: Database): MechanicsMemory {

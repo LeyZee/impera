@@ -411,7 +411,7 @@ export interface CaptionProposalsInput {
   readonly durationS: number | null;
   /** The sentence she wrote with her drop; null: none. */
   readonly sentence: string | null;
-  /** The engagement mechanic of each caption, chosen by the code (ADR 0188 § 2): one caption per mechanic. */
+  /** The engagement mechanic of each caption, chosen by the code (ADR 0190 § 2): one caption per mechanic. */
   readonly mechanics: readonly EngagementMechanic[];
   /** « D'autres idées »: the hints she touched, in French, and her own line; the captions she already read. */
   readonly otherIdeas?: {

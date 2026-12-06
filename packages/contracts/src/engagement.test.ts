@@ -20,7 +20,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-describe('the mechanics of the next post (ADR 0188 § 2)', () => {
+describe('the mechanics of the next post (ADR 0190 § 2)', () => {
   it('picks as many different mechanics as asked', () => {
     const picked = pickMechanics({ count: 3, recent: [], charmEvery: 4, random: seeded(1) });
     expect(picked).toHaveLength(3);
@@ -77,7 +77,7 @@ describe('the mechanics of the next post (ADR 0188 § 2)', () => {
   });
 });
 
-describe('a caption against its mechanic (ADR 0188 § 3)', () => {
+describe('a caption against its mechanic (ADR 0190 § 3)', () => {
   it('refuses the generic creator formulas, whatever their accents or case', () => {
     expect(genericEngagementIn('Vous en pensez quoi ?')).toBe(true);
     expect(genericEngagementIn('QUI est d’accord ?')).toBe(true);

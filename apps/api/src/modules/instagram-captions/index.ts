@@ -29,7 +29,7 @@ export interface InstagramCaptionsDeps {
   readonly asking: CaptionAsking;
   /** Tests only: another clock than the server's. */
   readonly clock?: () => Date;
-  /** Tests only: a fixed randomness for the rotation of the mechanics (ADR 0188 § 2). */
+  /** Tests only: a fixed randomness for the rotation of the mechanics (ADR 0190 § 2). */
   readonly random?: () => number;
 }
 
