@@ -42,7 +42,7 @@
     "@fastify/rate-limit": "11.2.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@sentry/node": "11.11.0",
-    "@simplewebauthn/server": "13.3.3",
+    "@simplewebauthn/server": "14.1.0",
     "aws4fetch": "1.0.20",
     "fastify": "5.12.7",
     "fastify-type-provider-zod": "7.0.0",
