@@ -221,7 +221,7 @@ export function createWeekRoutes(deps: WeekRoutesDeps): FastifyPluginAsyncZod {
       (request) =>
         asCreator(() =>
           herWeek(
-            { agenda: deps.agenda, facts: deps.facts },
+            { agenda: deps.agenda, facts: deps.facts, days: deps.days },
             signedIn(request.user),
             mondayOf(request.query.week),
             clock(),
