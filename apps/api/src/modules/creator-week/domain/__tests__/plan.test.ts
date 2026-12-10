@@ -13,6 +13,7 @@ import {
   packWeek,
   weekNeeds,
   weekSettingsOf,
+  weekTasksOf,
   weekToPlan,
 } from '../plan';
 
@@ -331,5 +332,25 @@ describe('what recedes when her week is too full (onglet « Tournage », 03/12)'
       reelsKept: 0,
     });
     expect(adjusted.instagramPerWeek).toEqual(SETTINGS.instagramPerWeek);
+  });
+});
+
+describe('her free tasks of a week (onglet « Tournage », lot 2)', () => {
+  it('takes her rhythm’s, then this week’s, each once', () => {
+    const rhythm = {
+      ...DEMO_RHYTHM,
+      tasks: [{ label: 'Poster ses commentaires', note: null, cadence: 'daily' as const }],
+    };
+    const adjustment = {
+      tasks: [
+        { label: 'poster ses commentaires', note: null, cadence: 'daily' as const },
+        { label: 'Préparer ses tenues', note: null, cadence: 'shoot_eve' as const },
+      ],
+    };
+    expect(weekTasksOf(rhythm, adjustment).map((task) => task.label)).toEqual([
+      'Poster ses commentaires',
+      'Préparer ses tenues',
+    ]);
+    expect(weekTasksOf(DEMO_RHYTHM, null)).toEqual([]);
   });
 });
