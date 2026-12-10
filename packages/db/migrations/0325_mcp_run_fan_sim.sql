@@ -1,0 +1,4 @@
+-- La capacité d'accès MCP « run:fan_sim » (ADR 0172, avenant du 10/12/2026) : les fans simulés sur le serveur, au
+-- propriétaire seul. Contrainte remplacée, aucune donnée touchée. Numéro 0325 provisoire, donné par Bilan.
+ALTER TABLE "mcp_grants" DROP CONSTRAINT "mcp_grants_capabilities_check";--> statement-breakpoint
+ALTER TABLE "mcp_grants" ADD CONSTRAINT "mcp_grants_capabilities_check" CHECK ("mcp_grants"."capabilities" <@ array['read:status', 'read:conversations', 'read:conversation_content', 'read:fans', 'read:team', 'read:payroll', 'read:sales', 'read:media', 'read:script_content', 'write:drafts', 'write:brakes', 'write:tasks', 'write:drops', 'prepare:team', 'run:fan_sim']::text[] and array_position("mcp_grants"."capabilities", null) is null);

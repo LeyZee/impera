@@ -123,8 +123,12 @@ describe('the rules of the screen', () => {
     );
   });
 
-  it('offers reads only: no gesture is ever ticked here', () => {
-    expect(CAPABILITY_CHOICES.every((choice) => choice.capability.startsWith('read:'))).toBe(true);
+  it('offers reads, and the simulated fans alone beside them: no gesture toward a fan is ever ticked here', () => {
+    expect(
+      CAPABILITY_CHOICES.every(
+        (choice) => choice.capability.startsWith('read:') || choice.capability === 'run:fan_sim',
+      ),
+    ).toBe(true);
   });
 });
 
