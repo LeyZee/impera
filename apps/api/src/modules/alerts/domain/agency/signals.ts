@@ -28,12 +28,13 @@ type AgencyTopic = 'urgent' | 'important' | 'info';
 export type Signal =
   | {
       /**
-       * A fan whose age is in doubt (ADR 0178): a strong suspicion Impera cut by itself (`strong`), or a manager's
+       * A fan whose age is in doubt (ADR 0178): a strong suspicion Impera cut by itself (`strong`), a weak signal
+       * Lyah answers neutral after (`weak`, Charles 10/12/2026), or a manager's
        * decision the owners are told of (« Bloquer et signaler », or a doubt or a strong suspicion lifted). Never the
        * fan, never his words.
        */
       readonly kind: 'minor_case';
-      readonly what: 'strong' | 'reported_by_manager' | 'lifted_by_manager';
+      readonly what: 'strong' | 'weak' | 'reported_by_manager' | 'lifted_by_manager';
       readonly lifted: 'doubt' | 'strong' | null;
       readonly conversationId: ConversationId | null;
     }
@@ -200,6 +201,14 @@ export type Signal =
   | { readonly kind: 'connection_back'; readonly service: ConnectionService }
   | {
       /**
+       * Reveal changed part of its answers and the read goes on (grande recette 04/12, L09-07): fields it added are left
+       * out, a conversation that no longer reads went to a human. Once per account; never a field, a value nor a fan.
+       */
+      readonly kind: 'read_format_drift';
+      readonly platformAccountId: string;
+    }
+  | {
+      /**
        * Her share read on the platform strays from the agency's percentage set for her, by more than a cent a sale or
        * refund, on one account and fortnight (CRM-04 d3, ADR 0054 § 2). For the owner, as information: never an amount,
        * the percentage, a fan nor a chatter.
@@ -233,6 +242,16 @@ export type Signal =
       readonly slotStartsAt: string;
       readonly slotEndsAt: string;
       readonly timeZone: string;
+    }
+  | {
+      /**
+       * A departure applied a day ago and more still has no « Accès Reveal retiré », and Reveal's team list does not
+       * show its member removed (ADR 0166 § 8): `listed` when the list still shows him, `unknown` when none of his
+       * accounts is linked or read. The member's id for the link to his file; never a name. For the owners.
+       */
+      readonly kind: 'departure_reveal_open';
+      readonly memberId: string;
+      readonly reveal: 'listed' | 'unknown';
     };
 
 export interface ScannedEvent {

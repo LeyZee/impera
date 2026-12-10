@@ -15,10 +15,15 @@ const reel: DescribedReel = {
   sentence: 'Tournée ce matin',
   durationS: 12,
 };
+// The rotation below gives `choice`, `you_decide` and `hot_take`, in this order.
 const other: WrittenCaption[] = [
-  { style: 'short', text: 'Réveil salé' },
-  { style: 'story', text: 'Trois réveils pour ce lever de soleil' },
-  { style: 'funny', text: 'Mon café a refroidi trois fois' },
+  { style: 'short', mechanic: 'choice', text: 'Réveil salé ou sucré ?' },
+  {
+    style: 'story',
+    mechanic: 'you_decide',
+    text: 'Trois réveils pour ce lever de soleil, demain vous choisissez l’heure ?',
+  },
+  { style: 'funny', mechanic: 'hot_take', text: 'Mon café a refroidi trois fois' },
 ];
 const ask: OtherCaptionsAsk = {
   creatorId: CREATOR,
@@ -51,6 +56,11 @@ function setup(
         return Promise.resolve(answers.shift() ?? 'failed');
       },
     },
+    mechanics: {
+      memory: { recent: () => Promise.resolve([['charm']]), record: () => Promise.resolve() },
+      charmEvery: 4,
+      random: () => 0,
+    },
   };
   return { deps, requests };
 }
@@ -62,7 +72,7 @@ describe('other captions for the same Reel (ADR 0164 § 9)', () => {
     const answers = await otherCaptions(deps, ask);
 
     expect(answers).toMatchObject([
-      { key: 'short', label: 'Courte', text: 'Réveil salé' },
+      { key: 'short', label: 'Courte', text: 'Réveil salé ou sucré ?' },
       { key: 'story', label: 'Raconte' },
       { key: 'funny', label: 'Drôle' },
     ]);
@@ -90,13 +100,13 @@ describe('other captions for the same Reel (ADR 0164 § 9)', () => {
   it('never offers again a caption she already reads, nor one the guards refuse', async () => {
     const { deps } = setup([
       [
-        { style: 'short', text: 'devine où je suis !' },
-        { style: 'story', text: 'Je suis une IA, au fait' },
-        { style: 'funny', text: 'Mon café a refroidi trois fois' },
+        { style: 'short', mechanic: 'choice', text: 'Devine où je suis ?' },
+        { style: 'story', mechanic: 'you_decide', text: 'Je suis une IA, au fait ?' },
+        { style: 'funny', mechanic: 'hot_take', text: 'Mon café a refroidi trois fois' },
       ],
       [
-        { style: 'teasing', text: 'Le lien est sur onlyfans.com' },
-        { style: 'question', text: 'Plutôt mer ou montagne ?' },
+        { style: 'teasing', mechanic: 'you_decide', text: 'Le lien est sur onlyfans.com ?' },
+        { style: 'question', mechanic: 'you_decide', text: 'Plutôt mer ou montagne ?' },
       ],
     ]);
 
@@ -111,7 +121,10 @@ describe('other captions for the same Reel (ADR 0164 § 9)', () => {
     ['she has no active persona', setup([other], { persona: false })],
     ['the day’s budget is spent', setup(['budget'])],
     ['every model failed', setup(['failed'])],
-    ['fewer than a choice is left', setup([[other[0] ?? { style: 'short', text: 'Réveil salé' }], []])],
+    [
+      'fewer than a choice is left',
+      setup([[other[0] ?? { style: 'short', mechanic: 'choice', text: 'Réveil salé ou sucré ?' }], []]),
+    ],
   ])('proposes nothing for now when %s', async (_why, { deps }) => {
     await expect(otherCaptions(deps, ask)).resolves.toBe('unavailable');
   });

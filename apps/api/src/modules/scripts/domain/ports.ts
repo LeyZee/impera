@@ -233,6 +233,12 @@ interface AskedScript {
 /** Her persona's limits, from her active version; `null` without one. */
 export type LimitsOf = (creatorId: CreatorId) => Promise<PersonaLimits | null>;
 
+/**
+ * The step her staircase rises lightly from (her persona's `light_rise_from_step`, entered by Charles): no « plus du
+ * double » warning from it on. `null` without one, or without an active persona.
+ */
+export type LightRiseFromOf = (creatorId: CreatorId) => Promise<number | null>;
+
 /** A platform account whose native scripts the import reads, and the creator it belongs to. */
 interface ImportAccount {
   readonly id: PlatformAccountId;

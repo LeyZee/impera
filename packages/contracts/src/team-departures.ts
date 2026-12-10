@@ -18,6 +18,11 @@ export const DEPARTURE_MAX_DAYS_AHEAD = 31;
  * member keeps his access. Said in red in Équipe.
  */
 export const DEPARTURE_LATE_MINUTES = 10;
+/**
+ * An applied departure still without « Accès Reveal retiré » this long after it applied, its member not shown removed by
+ * Reveal's team list, is said once to the owners (ADR 0166 § 8): the former member may still open her account.
+ */
+export const DEPARTURE_REVEAL_ALERT_HOURS = 24;
 /** The internal reason, a note of the member's record: read by the owner and the managers, never by the member. */
 export const DEPARTURE_REASON_MAX = 500;
 

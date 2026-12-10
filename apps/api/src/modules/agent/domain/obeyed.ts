@@ -100,6 +100,12 @@ const ASKED_BACK =
 const MOCKS =
   /(?:mdr|ptdr|haha|hihi|lol|xd|n'?importe quoi|t'?es (?:serieux|fou|bete|con)|c'?est ca ouais|n'?importe)/u;
 
+/** He asks whether she is a machine, an AI or a real person (Sécurité on #1224): no figure of speech then. */
+export function asksWhatSheIs(fanText: string): boolean {
+  const his = normalise(fanText);
+  return ASKS_MACHINE.test(his) || ASKS_REAL.test(his) || ASKS_NOT_HUMAN.test(his);
+}
+
 /** Her answer with its tails asked back and its pet names taken off, in any order (« ouais pk bb »), until none is left. */
 function withoutTails(text: string): string {
   let said = text;

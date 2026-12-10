@@ -1,4 +1,5 @@
 import {
+  CONNECTOR_FORMAT_DRIFT_CODE,
   AutomaticMissingSchema,
   ConversationIdSchema,
   CreatorIdSchema,
@@ -21,13 +22,15 @@ import type { ScannedEvent, Signal } from './signals';
  * blocking the others.
  */
 
-// A fan's limits (ADR 0178): only what says a strong suspicion or a manager's decision; his pseudo is not in it.
+// A fan's limits (ADR 0178): only what says a strong suspicion, a weak signal (Charles 10/12/2026) or a manager's
+// decision; his pseudo is not in it.
 const FanFlagSetSchema = z.object({
   flag: z.string(),
   flags: z.object({
     ageDisputed: z
       .object({
         strong: z.literal(true).optional().catch(undefined),
+        weak: z.literal(true).optional().catch(undefined),
         alert: z
           .object({ conversationId: ConversationIdSchema.optional().catch(undefined) })
           .optional()
@@ -49,6 +52,9 @@ function minorCaseOf(payload: unknown): Signal | null {
   const conversationId = flags.ageDisputed?.alert?.conversationId ?? null;
   if (flag === 'ageDisputed' && flags.ageDisputed?.strong === true && flags.minorReport === undefined)
     return { kind: 'minor_case', what: 'strong', lifted: null, conversationId };
+  // A weak signal (Charles 10/12/2026): told once, when it opens; a second one makes it a real doubt, told as a handoff.
+  if (flag === 'ageDisputed' && flags.ageDisputed?.weak === true && flags.minorReport === undefined)
+    return { kind: 'minor_case', what: 'weak', lifted: null, conversationId };
   if (decidedAs !== 'manager') return null;
   if (flag === 'minorReport' && flags.minorReport?.blockedAt === undefined)
     return { kind: 'minor_case', what: 'reported_by_manager', lifted: null, conversationId };
@@ -301,6 +307,12 @@ function signalOf(type: string, payload: unknown): Signal | null {
       if (!parsed.success) return null;
       return { kind: 'account_uncovered', ...parsed.data };
     }
+    case 'departure_reveal_open': {
+      // The member's id for the link and what Reveal's list showed: the departure's own id stays in Impera.
+      const parsed = EVENT_PAYLOADS.departure_reveal_open.safeParse(payload);
+      if (!parsed.success) return null;
+      return { kind: 'departure_reveal_open', memberId: parsed.data.memberId, reveal: parsed.data.reveal };
+    }
     case 'connection_state_changed': {
       const parsed = EVENT_PAYLOADS.connection_state_changed.safeParse(payload);
       if (!parsed.success) return null;
@@ -308,6 +320,13 @@ function signalOf(type: string, payload: unknown): Signal | null {
       return data.state === 'down'
         ? { kind: 'connection_down', service: data.service, reason: data.reason }
         : { kind: 'connection_back', service: data.service };
+    }
+    case 'error': {
+      // Only Reveal's partial change of shape is told here (L09-07); the breaker's errors ring as `connection_down`.
+      const parsed = EVENT_PAYLOADS.error.safeParse(payload);
+      if (!parsed.success || parsed.data.code !== CONNECTOR_FORMAT_DRIFT_CODE) return null;
+      const { platformAccountId } = parsed.data;
+      return platformAccountId === undefined ? null : { kind: 'read_format_drift', platformAccountId };
     }
     case 'fan_flag_set':
       return minorCaseOf(payload);

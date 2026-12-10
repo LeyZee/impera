@@ -27,9 +27,11 @@ const SUBJECTS: Readonly<Record<Signal['kind'], string>> = {
   sales_feed_mismatch: 'Ventes à vérifier',
   connection_down: 'Service en panne',
   connection_back: 'Service rétabli',
+  read_format_drift: 'Lecture de Reveal',
   agency_share_mismatch: 'Part de l’agence',
   agency_share_changed: 'Part de l’agence',
   account_uncovered: 'Compte sans personne',
+  departure_reveal_open: 'Accès Reveal d’un membre parti',
   minor_case: 'Âge d’un fan',
 };
 
