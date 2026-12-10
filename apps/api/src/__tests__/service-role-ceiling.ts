@@ -22,7 +22,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/contractors': 6,
   // +1 for `conversation.release_age_cleared` (recette L02-21): the job hands back, each minute and for no creator, a
   // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
-  'modules/conversations': 2,
+  // +1 for the week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): a job over every creator that lists
+  // the conversations where the fan wrote this week and her card switch, identifiers only, read only.
+  'modules/conversations': 3,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
   'modules/creator-messages': 1,

@@ -3,13 +3,16 @@ import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
 
 import { MessagesTodo } from './MessagesTodo';
+import { useAiSessions } from './ai-sessions';
 import { backupBannerOf, useBackupStatus } from './backups';
 import { paperworkLines } from './paperwork';
 import {
   agencyShareItems,
+  aiSessionItems,
   firstPayoutItem,
   lateItems,
   reportItems,
+  quarantineItems,
   salesFeedItems,
   TODO_SHOWN,
   todoItems,
@@ -61,6 +64,8 @@ export function TodoCard({
   const delay = useNotTakenDelay(forOwner || reviewsReports);
   // A sales read stopped (a key refused or revoked, recette L08-D02): the owner's, who alone connects the key again.
   const feeds = useQuery({ ...salesFeedsQuery, enabled: forOwner }).data;
+  // Lyah's platform sessions about to die, or dead (audit métier 06/12): the owner's, who alone syncs them again.
+  const aiSessions = useAiSessions(forOwner);
   // A VAT its rules say apart from the platform's (L01-16): the owner's, who sets the rules.
   const payRules = usePayRules(forOwner);
   // Her share at Reveal apart from her percentage (L01-16): each creator's, read as her Compte reads it.
@@ -93,7 +98,12 @@ export function TodoCard({
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
     [...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []), ...shares],
-    forOwner && feeds !== undefined ? salesFeedItems(stoppedFeeds(feeds), platformName) : [],
+    [
+      ...(forOwner && aiSessions !== undefined ? aiSessionItems(aiSessions, now, platformName) : []),
+      ...(forOwner && feeds !== undefined
+        ? [...salesFeedItems(stoppedFeeds(feeds), platformName), ...quarantineItems(feeds, platformName)]
+        : []),
+    ],
   );
   if (items.length === 0 && written.length === 0) return null;
   const count = items.length + written.length;

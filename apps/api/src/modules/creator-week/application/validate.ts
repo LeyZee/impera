@@ -3,6 +3,7 @@ import type { AgencyCreatorWeek, WeekPlan } from '@impera/contracts';
 import type { WeekAgendaStore, WeekFrames } from '../../creator-tasks';
 import { addDays } from '../../scheduling/pure';
 import { CreatorWeekPlanInvalid, CreatorWeekValidated } from '../domain/errors';
+import { freeTasksOf } from '../domain/free-tasks';
 import { frameId, lineId } from '../domain/ids';
 import { daysInWeek } from '../domain/plan';
 import type { WeekDraftStore } from '../domain/ports';
@@ -33,6 +34,12 @@ function framesOf(creatorId: string, week: string, plan: WeekPlan): WeekFrames {
       };
     }),
     delivery: { id: frameId(creatorId, week, 'delivery', sunday), day: sunday },
+    free: freeTasksOf(
+      creatorId,
+      week,
+      plan.shootDays.map((shootDay) => shootDay.day),
+      plan.tasks ?? [],
+    ),
   };
 }
 
