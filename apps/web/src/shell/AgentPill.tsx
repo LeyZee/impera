@@ -48,6 +48,10 @@ function useLyahState(): {
   readonly mood: ReturnType<typeof moodOf>;
   readonly restingMood: ReturnType<typeof moodOf>;
   readonly lastReadAt: string | null;
+  /** Her state in a word or two, for the menu's single line: the reason why she waits is on the Lyah screen. */
+  readonly brief: string;
+  /** A creator is chosen in the selector right above (or shown on her sheet): her name needs no repeating. */
+  readonly scoped: boolean;
 } {
   // On a creator's sheet, the pill speaks of her, not of the one the Dashboard follows (recette 05/11, PRO-28).
   const shown = useRouterState({
@@ -137,6 +141,8 @@ function useLyahState(): {
     withFace,
     mood,
     restingMood,
+    brief: pill.label === said && (status === 'no_persona' || status === 'no_scripts') ? 'en attente' : mode,
+    scoped: (shown ?? chosen) !== null,
     lastReadAt: live?.lastReadAt ?? null,
   };
 }
@@ -184,13 +190,15 @@ export function AgentPill(): JSX.Element {
 
 /**
  * Lyah's row of the menu on a computer (maquette du 10/12, Design 10/12): her face at rest beside « Lyah », her state
- * under it once, in words, coloured only when it asks for someone (amber, red); running, it stays in quiet ink. With
- * several creators it says whose state it is (« Lina Test : IA en panne »). The face moves only when the state changes,
+ * under it once, on one line, in words, coloured only when it asks for someone (amber, red); running, it stays in quiet
+ * ink. On « Toutes » among several creators it says whose state it is (« Lina Test : IA en panne »); under a chosen
+ * creator, the state alone. The face moves only when the state changes,
  * never at each read or sale: the open tab's icon keeps the only light.
  */
 export function LyahRailState({ label }: { label: JSX.Element }): JSX.Element {
-  const { pill, named, mode, title, withFace, restingMood } = useLyahState();
-  const line = named === null ? mode : `${named} : ${mode}`;
+  const { pill, named, brief, scoped, title, withFace, restingMood } = useLyahState();
+  // The name only on « Toutes »: under a chosen creator the selector above already says whose state it is.
+  const line = named === null || scoped ? brief : `${named} : ${brief}`;
   return (
     <>
       {withFace ? (
@@ -205,7 +213,7 @@ export function LyahRailState({ label }: { label: JSX.Element }): JSX.Element {
       ) : null}
       <span className="nv-rail__lyah-text">
         {label}
-        <span className="nv-rail__lyah-state" data-tone={pill.tone} title={title}>
+        <span className="nv-rail__lyah-state" data-tone={pill.tone} title={`${line}. ${title}`}>
           {line}
         </span>
       </span>

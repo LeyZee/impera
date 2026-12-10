@@ -532,6 +532,53 @@ describe('Lyah’s row of the menu (maquette du 10/12, Design 10/12)', () => {
     });
   });
 
+  it('says « en attente » alone in its one line, the reason being on the Lyah screen (Design 10/12)', async () => {
+    serveDashboard((url) =>
+      url.pathname === '/v1/dashboard/creators'
+        ? {
+            status: 200,
+            body: {
+              creators: [
+                {
+                  creatorId: CREATOR.id,
+                  mode: 'copilot',
+                  hasActivePersona: true,
+                  agentStatus: 'no_scripts',
+                  sales: null,
+                  onShift: null,
+                  requests: null,
+                },
+              ],
+            },
+          }
+        : live('copilot'),
+    );
+    const row = await renderPill('/suivi', true);
+    await waitFor(() => {
+      expect(state(row)?.textContent).toBe('en attente');
+    });
+    expect(state(row)?.dataset['tone']).toBe('warn');
+  });
+
+  it('leaves out the name of the creator chosen in the selector right above (Design 10/12)', async () => {
+    const ana = { id: '0192f3a0-0000-7000-8000-0000000000c2', displayName: 'Ana', timezone: 'Europe/Paris' };
+    localStorage.setItem('impera.creator-scope', CREATOR.id);
+    serveDashboard(
+      (url) =>
+        url.pathname === '/v1/dashboard/todos'
+          ? {
+              status: 200,
+              body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } },
+            }
+          : live('copilot'),
+      [CREATOR, ana],
+    );
+    const row = await renderPill('/suivi', true);
+    await waitFor(() => {
+      expect(state(row)?.textContent).toBe('IA en panne');
+    });
+  });
+
   it('shows her face at rest, without the pill’s dot, when this browser asked for it', async () => {
     setLyahMascot(true);
     serveDashboard(live('copilot'));

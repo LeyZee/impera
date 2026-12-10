@@ -262,12 +262,11 @@
   min-width: 0;
 }
 .nv-rail__lyah-state {
-  display: -webkit-box;
+  /* One line, whatever the state: the menu never moves with it (Design 10/12); the whole of it in the title. */
+  display: block;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  white-space: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
