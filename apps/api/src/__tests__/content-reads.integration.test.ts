@@ -270,8 +270,8 @@ describe('reads of her drops and scripts, for the MCP server', () => {
     const scripts = await drops.reads.scripts(nora, owner());
     expect(scripts).toHaveLength(1);
     const { createdAt, moment, ...script } = scripts[0] ?? { createdAt: null, moment: null };
-    // A « both » structure asked of her: her request fixed Jour or Nuit.
-    expect([createdAt instanceof Date, moment === 'day' || moment === 'night']).toEqual([true, true]);
+    // A « both » structure asked of her: her request is shot « jour et nuit ».
+    expect([createdAt instanceof Date, moment === 'both']).toEqual([true, true]);
     expect(script).toEqual({
       dropId: scriptDropId,
       scriptNumber: null,
