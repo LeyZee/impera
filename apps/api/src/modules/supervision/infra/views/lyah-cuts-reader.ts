@@ -42,7 +42,7 @@ const RowsSchema = z.array(
  * - `retry`: a draft whose first answer a blocking guard set aside (`guard_trace.retried`).
  * His last message before the cut is read for the owner to judge, never written anywhere; the verdict is the last one.
  */
-export function cutsQuery(creatorId: string, from: Date, to: Date): SQL {
+function cutsQuery(creatorId: string, from: Date, to: Date): SQL {
   const fromAt = from.toISOString();
   const toAt = to.toISOString();
   return sql`
