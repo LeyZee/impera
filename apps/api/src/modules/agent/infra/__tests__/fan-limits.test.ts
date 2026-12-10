@@ -34,4 +34,25 @@ describe('createFanLimits, a freeze for money', () => {
     expect(writes).toEqual(['salesFrozen']);
     expect(row.salesFrozen?.reason).toBe('operator');
   });
+
+  it('lifts a freeze for money through the fans module, under its row lock, as the policy', async () => {
+    const lifted: { author: string; reason?: string }[] = [];
+    const unused = () => Promise.reject(new Error('not used'));
+    const limits = createFanLimits({
+      flags: unused,
+      setFlag: unused,
+      setFlagIfUnset: unused,
+      clearFlag: () => Promise.reject(new Error('an unconditional clear would lift a person’s freeze')),
+      liftMoneyFreeze: (_creator, _fan, command) => {
+        lifted.push(command);
+        return Promise.resolve({});
+      },
+      confirmDeclaredAge: unused,
+      language: unused,
+      keepDetectedLanguage: unused,
+      suspectMinor: unused,
+    });
+    await limits.liftMoneyFreeze?.(newId(CreatorIdSchema), newId(FanIdSchema), 'correlation-2');
+    expect(lifted).toEqual([{ author: 'system', correlationId: 'correlation-2', reason: 'asks_for_paid' }]);
+  });
 });

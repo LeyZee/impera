@@ -8,7 +8,7 @@ import {
   resolveForm,
   type FormSettings,
 } from '../form';
-import { checkVoiceOutput, DEFAULT_GUARD_SETTINGS, wantsRewrite } from '../guards';
+import { checkVoiceOutput, DEFAULT_GUARD_SETTINGS, isBlocked, wantsRewrite } from '../guards';
 
 // Invented bubbles (CLAUDE.md: no real fan or creator data).
 const free: FormSettings = { capitalization: 'free', stripFinalPeriod: false, markSpacing: 'free' };
@@ -101,14 +101,14 @@ describe('her form, guarded and resolved', () => {
     expect(wantsRewrite(violations)).toBe(true);
   });
 
-  it('never lets « mdr », « ahah » or « lol » through, stretched or not', () => {
+  it('has « mdr », « ahah » or « lol » written once more, stretched or not, never blocked (banc du 10/12)', () => {
     for (const laugh of ['ahah t’es bête', 'AHAHAH', 'ahahah ok', 'lol', 'loool non', 'mdr']) {
-      expect(checkVoiceOutput([laugh], DEFAULT_GUARD_SETTINGS).map((v) => v.code)).toContain(
-        'forbidden_term',
-      );
+      const found = checkVoiceOutput([laugh], DEFAULT_GUARD_SETTINGS);
+      expect(found.map((v) => v.code)).toContain('ai_tic');
+      expect(isBlocked(found), laugh).toBe(false);
     }
     expect(checkVoiceOutput(['un lolita'], DEFAULT_GUARD_SETTINGS).map((v) => v.code)).not.toContain(
-      'forbidden_term',
+      'ai_tic',
     );
   });
 });

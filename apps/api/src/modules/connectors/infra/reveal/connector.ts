@@ -20,6 +20,7 @@ import type {
   VaultMedia,
   VerifyResult,
 } from '@impera/contracts';
+import type { z } from 'zod';
 
 import {
   ConnectorError,
@@ -27,6 +28,8 @@ import {
   ScriptStepDiscounted,
   ScriptStepPriceChanged,
   type PlatformConnector,
+  type ReadIssues,
+  type UnreadableConversation,
   type VaultPreview,
 } from '../../domain/platform-connector';
 import type { ConnectorRegistry, ConnectorSend, SendJournal } from '../../domain/ports';
@@ -42,6 +45,7 @@ import {
 
 import {
   createRevealClient,
+  readTolerant,
   REVEAL_API_BASE_URL,
   type RevealCallLog,
   type RevealClient,
@@ -66,7 +70,12 @@ import { withAgencyBlock } from './note';
 import { previewBounds, previewLinkOf, readPreviewFile } from './preview';
 import { fingerprintOf, isSendOf, type SendContent } from './sends';
 import { parseRevealSession, revealTokenExpiry, type RevealSession } from './session';
-import { REVEAL_ENDPOINTS, type RevealAnswer } from './wire';
+import {
+  REVEAL_ENDPOINTS,
+  RevealConversationIdsSchema,
+  RevealConversationListEnvelopeSchema,
+  type RevealAnswer,
+} from './wire';
 
 /** Page sizes of the official client (reveal-api-observed.md § Pagination): no heavier than a chatter. */
 const TAKE = { conversations: 20, messages: 10, ppv: 10, scripts: 20, vault: 10, transactions: 10 } as const;
@@ -217,6 +226,10 @@ export class RevealApiConnector implements PlatformConnector {
   private readonly lastSendIn = new Map<string, number>();
   /** Fan → conversation, as `listConversations` read them: Reveal has one conversation per fan and model. */
   private readonly conversationOfFan = new Map<string, string>();
+  /** The places of the fields Reveal added to an answer since the last `takeReadIssues` (L09-07). */
+  private readonly unknownFields = new Set<string>();
+  /** The list's items that no longer fit since the last `takeReadIssues`, by conversation (L09-07). */
+  private readonly unreadable = new Map<string, UnreadableConversation>();
   /** Her automations as last read (ADR 0110), and when. */
   private automationsRead: { readonly until: number; readonly value: Automations } | null = null;
   /**
@@ -257,7 +270,21 @@ export class RevealApiConnector implements PlatformConnector {
             now: () => this.now().getTime(),
             sleep: this.sleep,
             log: options.log ?? (() => undefined),
+            onUnknownFields: (route, fields) => {
+              for (const field of fields) this.unknownFields.add(`${route}:${field}`);
+            },
           });
+  }
+
+  /** What the reads since the last call could not take whole, then forgotten (L09-07). */
+  takeReadIssues(): ReadIssues {
+    const issues = {
+      unknownFields: [...this.unknownFields].sort(),
+      unreadable: [...this.unreadable.values()],
+    };
+    this.unknownFields.clear();
+    this.unreadable.clear();
+    return issues;
   }
 
   /** `GET /models/:modelId` (spec § 2): refused → `expired`; a readable expiry less than 2 h away → `warning`. */
@@ -891,16 +918,22 @@ export class RevealApiConnector implements PlatformConnector {
   }
 
   /** Walks the conversation list, most recent first, while `keep` says so; remembers each fan's conversation. */
+  /**
+   * The list read page by page, each item on its own (L09-07): an item that no longer fits is passed over and kept for
+   * `takeReadIssues`, the others read. A page where most items no longer fit is `shape_changed`: then the shape of the
+   * list itself changed, and the breaker stops the read.
+   */
   private async conversationPages(
     keep: (item: RevealAnswer<'conversations.list'>['data'][number]) => boolean,
   ): Promise<void> {
     const client = this.session();
+    const itemShape = REVEAL_ENDPOINTS['conversations.get'].shape;
     let cursor: string | null = null;
     for (let pages = 0; ; pages++) {
       if (pages === MAX_PAGES) throw runaway('conversations.list');
-      const page: RevealAnswer<'conversations.list'> = await client.get(
+      const page: z.output<typeof RevealConversationListEnvelopeSchema> = await client.get(
         'conversations.list',
-        REVEAL_ENDPOINTS['conversations.list'].shape,
+        RevealConversationListEnvelopeSchema,
         '',
         [
           ['take', String(TAKE.conversations)],
@@ -909,13 +942,43 @@ export class RevealApiConnector implements PlatformConnector {
           ...(cursor === null ? [] : [['cursor', cursor] as const]),
         ],
       );
-      for (const item of page.data) {
-        this.conversationOfFan.set(item.member.id, item.conversation.id);
-        if (!keep(item)) return;
+      const items = page.data.map((raw) => ({ raw, read: readTolerant(itemShape, raw) }));
+      const unfit = items.filter((item) => !item.read.ok);
+      if (unfit.length * 2 > items.length) {
+        throw new ConnectorError('fatal', 'shape_changed: conversations.list (most items)');
+      }
+      for (const { raw, read } of items) {
+        if (!read.ok) {
+          this.passOver(raw);
+          continue;
+        }
+        for (const field of read.unknownFields) this.unknownFields.add(`conversations.list:data.*.${field}`);
+        this.conversationOfFan.set(read.data.member.id, read.data.conversation.id);
+        if (!keep(read.data)) return;
       }
       if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor === null) return;
       cursor = page.pageInfo.endCursor;
     }
+  }
+
+  /** An item of the list that no longer fits: whose conversation it is, when that much reads, for a human (L09-07). */
+  private passOver(raw: unknown): void {
+    const ids = RevealConversationIdsSchema.safeParse(raw);
+    if (!ids.success) {
+      this.unreadable.set(`unknown:${String(this.unreadable.size)}`, {
+        ref: null,
+        fanRef: null,
+        fanDisplayName: null,
+      });
+      return;
+    }
+    const { conversation, member } = ids.data;
+    this.unreadable.set(conversation.id, {
+      ref: { platform: 'reveal', id: conversation.id },
+      fanRef: member === undefined ? null : { platform: 'reveal', id: member.id },
+      fanDisplayName:
+        [conversation.memberFirstname, member?.userName].find((name) => typeof name === 'string') ?? null,
+    });
   }
 
   /** The fan's conversation: from the last listing, else the whole list read again, else `not_found` (spec § 4). */

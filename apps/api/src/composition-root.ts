@@ -369,6 +369,8 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   const fans = wireFans(shared);
   const connectors = wireConnectors(shared, {
     ingest: (input) => conversations.module.ingestMessage(input),
+    // A conversation Reveal no longer lets read whole, held for a human (grande recette 04/12, L09-07).
+    handOffUnreadable: (input) => conversations.module.handOffUnreadable(input),
     // Each fan's seniority, read once by the poll and kept on his row (« fan repris », 03/12/2026).
     seniority: fans.module,
     // The import of her native scripts, queued behind each vault sync the owner asks (ADR 0099 § 1 time 2).
@@ -689,6 +691,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...vaultDescriptions.tasks,
     ...scripts.tasks,
     ...creatorTasks.tasks,
+    ...customOrders.tasks,
     ...creatorWeek.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal

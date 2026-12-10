@@ -32,6 +32,7 @@ import {
   ShiftIdSchema,
   TeamMemberIdSchema,
   UserIdSchema,
+  CustomOrderIdSchema,
 } from './ids';
 import {
   ContractorDocumentKindSchema,
@@ -325,6 +326,8 @@ export const EVENT_TYPES = [
   'agency_share_changed',
   'account_uncovered',
   'shift_not_taken',
+  'custom_order_deposit_recognized',
+  'custom_order_deposit_refunded',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -399,6 +402,12 @@ export const OFFER_PROPOSED_KINDS = ['practice_offer', 'custom_order', 'service_
 export const OFFER_PROPOSED_USAGES = ['lives', 'practice', 'personal', 'other'] as const;
 
 /** Payload schema of every event type. Adding a type here is a contract change (ADR 0007). */
+/**
+ * The `error` event's code that tells the owners Reveal changed part of its answers while the read goes on (grande
+ * recette 04/12, L09-07): published by the poll, rung once per account by the agency's alerts.
+ */
+export const CONNECTOR_FORMAT_DRIFT_CODE = 'connector_format_drift';
+
 export const EVENT_PAYLOADS = {
   message_received: messagePayload,
   message_sent: messagePayload,
@@ -813,6 +822,16 @@ export const EVENT_PAYLOADS = {
     timeZone: z.string().min(1),
   }),
   /**
+   * ADR 0159 § 5 (Charles 06/12/2026): a tip of his covered what his one order she said yes to asks, and the code moved
+   * it to « Acompte reçu » (`custom_orders.deposit`). Neither the fan, nor an amount: the order says the rest to whom
+   * may read it. Published once per order and tip, in the move's transaction.
+   */
+  custom_order_deposit_recognized: z.strictObject({ orderId: CustomOrderIdSchema }),
+  /**
+   * ADR 0159 § 5: the tip the code took as an order's deposit was refunded. Nothing moves by itself: a person decides.
+   */
+  custom_order_deposit_refunded: z.strictObject({ orderId: CustomOrderIdSchema }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -872,6 +891,8 @@ export const EVENT_PAYLOADS = {
     code: z.string().min(1),
     jobName: z.string().min(1).optional(),
     retryable: z.boolean(),
+    /** The account it is about, when one is (`connector_format_drift`, L09-07): never a fan nor a value read. */
+    platformAccountId: PlatformAccountIdSchema.optional(),
   }),
 } as const satisfies Record<EventType, z.ZodType>;
 
@@ -950,6 +971,8 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('agency_share_changed'),
   typedEvent('account_uncovered'),
   typedEvent('shift_not_taken'),
+  typedEvent('custom_order_deposit_recognized'),
+  typedEvent('custom_order_deposit_refunded'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),
