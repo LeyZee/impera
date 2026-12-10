@@ -429,6 +429,8 @@ export interface ComposerPersonaFields {
 
 export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
+  readonly naturalForm?: true;
   /**
    * The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps her writing neutral. Absent,
    * off: a weak signal cuts everything, as a real doubt.
@@ -1582,6 +1584,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
         ...(input.fan.brainNotes !== undefined &&
