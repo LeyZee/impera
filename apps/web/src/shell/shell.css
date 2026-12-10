@@ -411,22 +411,41 @@
     transform: scaleY(1.04);
   }
 }
-/* Créatrices: her star spins in, swells and settles. */
-.is-playing .nav-star {
-  transform-origin: 18px 16px;
-  animation: nv-nav-spin var(--_play) linear both;
+/* Créatrices: she lifts her head, her bun follows a beat behind and settles. */
+.is-playing :is(.nav-bust, .nav-bun) {
+  transform-origin: 11px 16px;
+  animation: nv-nav-lift-head var(--_play) linear both;
 }
-@keyframes nv-nav-spin {
+.is-playing .nav-bun {
+  animation-name: nv-nav-bun;
+}
+@keyframes nv-nav-lift-head {
   0% {
-    transform: rotate(-180deg) scale(0);
+    transform: rotate(0);
     animation-timing-function: var(--_rise);
   }
-  55% {
-    transform: rotate(20deg) scale(1.35);
+  40% {
+    transform: rotate(-7deg);
     animation-timing-function: ease-in-out;
   }
-  80% {
-    transform: rotate(-6deg) scale(0.92);
+  75% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes nv-nav-bun {
+  0% {
+    transform: rotate(0);
+    animation-timing-function: var(--_rise);
+  }
+  45% {
+    transform: rotate(-7deg) translateY(-0.8px);
+    animation-timing-function: ease-in-out;
+  }
+  70% {
+    transform: rotate(2deg) translateY(0.3px);
+  }
+  88% {
+    transform: rotate(-0.5deg);
   }
 }
 /* Trafic: the two halves are pulled apart, snap shut past each other, and lock. */
