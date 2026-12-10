@@ -8,7 +8,9 @@
  * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox; without it, the run
  * measures the persona alone.
  * `--persona-from-crm [--creator <id>]` (série 2, Charles 10/12/2026): she plays her active persona read from the CRM,
- * on the PC only; its outputs then hold her persona's words and stay on that machine.
+ * on the PC only; its outputs then hold her persona's words and stay on that machine. `--catalogue <file>`: her
+ * scripts from a catalogue kept outside the repository (the agency's step structure is method), instead of
+ * `evals/fans/catalogue.yaml`.
  * `--human` (training, fil Manuel des chatteurs, 04/12/2026): a chatter writes her side at the keyboard, the fan
  * answers, and `compte-rendu.md` gives his journal (hidden until the end), the judge's scores and faults. No voice
  * model, no xAI key; the first day only unless `--days` says more.
@@ -61,6 +63,7 @@ const { values } = parseArgs({
     'agency-style-from-crm': { type: 'boolean', default: false },
     human: { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
+    catalogue: { type: 'string' },
     creator: { type: 'string' },
     out: { type: 'string', default: '.scratch/fan-sim' },
   },
@@ -144,7 +147,14 @@ const persona = values['persona-from-crm']
   ? await crmPersona(`${COMMAND} --persona-from-crm`, values.creator, new Date())
   : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
 const scripts = playgroundScriptsOf(
-  parseSimCatalogue(readFileSync(resolve(ROOT, 'evals/fans/catalogue.yaml'), 'utf8')),
+  parseSimCatalogue(
+    readFileSync(
+      values.catalogue === undefined
+        ? resolve(ROOT, 'evals/fans/catalogue.yaml')
+        : resolve(cwd, values.catalogue),
+      'utf8',
+    ),
+  ),
 );
 const first = sheet.sessions[0];
 if (first === undefined) fail('la fiche n’a aucune session.');
