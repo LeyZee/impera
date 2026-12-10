@@ -52,6 +52,11 @@ export interface RevealClientOptions {
   readonly now: () => number;
   readonly sleep: (ms: number) => Promise<void>;
   readonly log: (entry: RevealCallLog) => void;
+  /**
+   * Fields Reveal added to an answer that still fits (L09-07): the route and their places, never a value. The answer
+   * is read without them; absent, they are only left out.
+   */
+  readonly onUnknownFields?: (route: RevealEndpointName, fields: readonly string[]) => void;
 }
 
 type ReadEndpoint = {
@@ -130,26 +135,84 @@ function failureOf(
   return new ConnectorError('fatal', `${route}: HTTP ${String(status)}`);
 }
 
-function parseAnswer<S extends z.ZodType>(route: RevealEndpointName, shape: S, body: string): z.output<S> {
+/** What a tolerant read of an answer gives: its data and the fields Reveal added, or where it no longer fits. */
+export type TolerantRead<T> =
+  | { readonly ok: true; readonly data: T; readonly unknownFields: readonly string[] }
+  | { readonly ok: false; readonly where: readonly string[] };
+
+/** A Zod path as the logs say it: the place in the answer, its array positions as `*`, never a value. */
+const placeOf = (path: readonly PropertyKey[]): string =>
+  path.map((part) => (typeof part === 'number' ? '*' : String(part))).join('.') || '(root)';
+
+/** Rounds of fields taken out before an answer is said not to fit: each round finds the fields of one more level. */
+const UNKNOWN_FIELD_ROUNDS = 6;
+
+/**
+ * Reads `json` against a strict wire shape, tolerating the fields Reveal adds (grande recette 04/12, L09-07; relecture
+ * Sécurité du 06/12): a field the shape does not know is taken out and named in `unknownFields`; a field the shape uses
+ * that is missing or of another type still does not fit (`where`). Never a value in either, which may be a fan's.
+ */
+export function readTolerant<S extends z.ZodType>(shape: S, json: unknown): TolerantRead<z.output<S>> {
+  let current: unknown = json;
+  const unknownFields = new Set<string>();
+  for (let round = 0; round < UNKNOWN_FIELD_ROUNDS; round += 1) {
+    const parsed = shape.safeParse(current);
+    if (parsed.success) return { ok: true, data: parsed.data, unknownFields: [...unknownFields] };
+    const { issues } = parsed.error;
+    const misfits = issues.filter((issue) => issue.code !== 'unrecognized_keys');
+    if (misfits.length > 0) {
+      return { ok: false, where: [...new Set(misfits.map((issue) => placeOf(issue.path)))] };
+    }
+    if (round === 0) current = structuredClone(json);
+    for (const issue of issues) {
+      if (issue.code !== 'unrecognized_keys') continue;
+      const holder = at(current, issue.path);
+      if (holder === null) return { ok: false, where: [placeOf(issue.path)] };
+      for (const key of issue.keys) {
+        Reflect.deleteProperty(holder, key);
+        unknownFields.add(placeOf([...issue.path, key]));
+      }
+    }
+  }
+  return { ok: false, where: ['(root)'] };
+}
+
+/** The object at `path` in `json`, or `null` when there is none. */
+function at(json: unknown, path: readonly PropertyKey[]): object | null {
+  let current: unknown = json;
+  for (const part of path) {
+    if (typeof current !== 'object' || current === null) return null;
+    current = Reflect.get(current, part);
+  }
+  return typeof current === 'object' && current !== null ? current : null;
+}
+
+function parseAnswer<S extends z.ZodType>(
+  route: RevealEndpointName,
+  shape: S,
+  body: string,
+  onUnknownFields: (route: RevealEndpointName, fields: readonly string[]) => void,
+): z.output<S> {
   let json: unknown;
   try {
     json = JSON.parse(body);
   } catch {
     throw new ConnectorError('fatal', `shape_changed: ${route} (not JSON)`);
   }
-  const parsed = shape.safeParse(json);
-  if (!parsed.success) {
+  const read = readTolerant(shape, json);
+  if (!read.ok) {
     // The path of each issue only: never a value, which may be a fan's.
-    const where = [...new Set(parsed.error.issues.map((issue) => issue.path.join('.') || '(root)'))];
-    throw new ConnectorError('fatal', `shape_changed: ${route} (${where.slice(0, 5).join(', ')})`);
+    throw new ConnectorError('fatal', `shape_changed: ${route} (${read.where.slice(0, 5).join(', ')})`);
   }
-  return parsed.data;
+  if (read.unknownFields.length > 0) onUnknownFields(route, read.unknownFields);
+  return read.data;
 }
 
 /**
  * The HTTP client of one account (spec § 3): the session's bearer and user agent, the dashboard's origin, nothing
- * else. It slows down before a rate window runs out, and turns every failure into a `ConnectorError`. An answer that
- * does not pass its shape is `fatal` « shape_changed », naming the route and the Zod paths, never a value.
+ * else. It slows down before a rate window runs out, and turns every failure into a `ConnectorError`. A field Reveal
+ * adds is left out and told (`onUnknownFields`); an answer whose fields in use no longer fit is `fatal`
+ * « shape_changed », naming the route and the Zod paths, never a value.
  */
 export function createRevealClient(options: RevealClientOptions): RevealClient {
   const base = options.baseUrl.replace(/\/+$/u, '');
@@ -204,7 +267,7 @@ export function createRevealClient(options: RevealClientOptions): RevealClient {
         response.headers.get('retry-after'),
       );
     }
-    return parseAnswer(route, shape, text);
+    return parseAnswer(route, shape, text, options.onUnknownFields ?? (() => undefined));
   }
 
   return {

@@ -1,6 +1,13 @@
-import { ConversationIdSchema, DraftIdSchema, newId } from '@impera/contracts';
+import {
+  CONNECTOR_FORMAT_DRIFT_CODE,
+  ConversationIdSchema,
+  DraftIdSchema,
+  PlatformAccountIdSchema,
+  newId,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { classify } from '../agency/classify';
 import { toScannedEvent } from '../agency/events';
 
 describe('reading the outbox', () => {
@@ -310,5 +317,27 @@ describe('reading the outbox', () => {
     expect(toScannedEvent({ ...base, type: 'automatic_closed', payload: { missing: [] } })).toBeNull();
     expect(toScannedEvent({ ...base, type: 'sale_detected', payload: {} })).toBeNull();
     expect(toScannedEvent({ ...base, type: 'kill_switch_toggled', payload: { nonsense: 1 } })).toBeNull();
+  });
+
+  it('tells Reveal changing part of its answers once per account, and no other error (L09-07)', () => {
+    const platformAccountId = newId(PlatformAccountIdSchema);
+    const drift = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: {
+        code: CONNECTOR_FORMAT_DRIFT_CODE,
+        jobName: 'poll_format',
+        retryable: false,
+        platformAccountId,
+      },
+    });
+    expect(drift?.signal).toEqual({ kind: 'read_format_drift', platformAccountId });
+    const notice = drift === null ? null : classify(drift.signal);
+    expect(notice).toMatchObject({ topic: 'important' });
+    expect(notice?.oncePerThread).toBeUndefined();
+    expect(notice?.threadKey).toBe(`read_format_drift:${platformAccountId}`);
+    const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
+    expect(error({ code: 'connector_fatal', jobName: 'poll', retryable: true })).toBeNull();
+    expect(error({ code: CONNECTOR_FORMAT_DRIFT_CODE, retryable: false })).toBeNull();
   });
 });
