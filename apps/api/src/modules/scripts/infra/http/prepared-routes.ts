@@ -27,7 +27,7 @@ import {
   type ChangePreparedOutcome,
   type PreparedScriptView,
 } from '../../application/prepared-scripts';
-import type { LimitsOf, PreparedScriptStore } from '../../domain/ports';
+import type { LightRiseFromOf, LimitsOf, PreparedScriptStore } from '../../domain/ports';
 
 import type { RequireRole } from './routes';
 
@@ -93,9 +93,10 @@ export function createPreparedScriptRoutes(
   store: PreparedScriptStore,
   limitsOf: LimitsOf,
   requireRole: RequireRole,
+  lightRiseFromOf: LightRiseFromOf,
   texts: Omit<BranchTextsDeps, 'store'>,
 ): FastifyPluginAsyncZod {
-  const deps = { store, limitsOf };
+  const deps = { store, limitsOf, lightRiseFromOf };
   const one = async (userId: string, creatorId: CreatorId, id: PreparedScriptId) => {
     const view = await preparedScript(deps, userId, creatorId, id);
     if (view === null) throw notFound();

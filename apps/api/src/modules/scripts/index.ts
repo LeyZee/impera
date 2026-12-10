@@ -28,6 +28,7 @@ import { creatorScriptPerformance } from './application/script-performance';
 import { cardContent, cardSvg } from './domain/cards';
 import type {
   DiscountedPlatformScript,
+  LightRiseFromOf,
   LimitsOf,
   ScriptTextsPersonaOf,
   ScriptTextsWriter,
@@ -196,6 +197,8 @@ export interface ScriptsDeps {
   readonly requireRole: RequireRole;
   /** Her persona's limits (`persona`, wired by the composition root): what a stage may not touch. */
   readonly limitsOf: LimitsOf;
+  /** Her staircase's light rise (`persona`, wired by the composition root); absent, the « ×2 » warning holds everywhere. */
+  readonly lightRiseFromOf?: LightRiseFromOf;
   /** Her stock of scripts (ADR 0128 § C, wired by the composition root); absent, the cadence keeps its calendar only. */
   readonly stockOf?: StockOf;
   /** The folder of the card fonts (`infra/fonts`, copied beside `dist` in the image). */
@@ -228,7 +231,11 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
   const frozenVersion = createFrozenVersionReader(deps.adminDb);
   const rasterize = deps.rasterizeCard ?? createCardRasterizer(deps.cardFontsDir);
   const platform = deps.platformScripts ?? NO_PLATFORM_SCRIPTS;
-  const platformReads = { store: createDrizzlePlatformScriptReadStore(deps.db, deps.adminDb) };
+  const lightRiseFromOf: LightRiseFromOf = deps.lightRiseFromOf ?? (() => Promise.resolve(null));
+  const platformReads = {
+    store: createDrizzlePlatformScriptReadStore(deps.db, deps.adminDb),
+    lightRiseFromOf,
+  };
   const platformImports = createDrizzlePlatformScriptImportStore(deps.adminDb);
   return {
     name: 'scripts',
@@ -281,6 +288,7 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
       createDrizzlePreparedScriptStore(deps.db),
       deps.limitsOf,
       deps.requireRole,
+      lightRiseFromOf,
       deps.scriptTexts ?? NO_SCRIPT_TEXTS,
     ),
     jobs: {

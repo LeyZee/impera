@@ -125,6 +125,12 @@ export function wireScripts(
       // Her strict rules, wherever the format keeps them (ADR 0079 § 4).
       return active === null ? null : asPersonaV2(active.persona).agent.rules;
     },
+    lightRiseFromOf: async (creatorId) => {
+      const active = await deps.persona.versions.active(creatorId);
+      return active === null
+        ? null
+        : (asPersonaV2(active.persona).agent.strategies.script_launch.light_rise_from_step ?? null);
+    },
     stockOf,
     requests: {
       ask: (request) => deps.contentDrops.scriptRequests.ask(request),
