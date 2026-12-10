@@ -1714,6 +1714,32 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     expect(sent.querySelector('.cp-doubt__done')?.textContent).toBe('Signalé : tout est coupé pour lui.');
   });
 
+  // Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): when, never his words; the way to cut in the weak band.
+  it('says a weak signal on top, with the hour of his message and the way to cut everything', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const band = root.querySelector('.cp-age');
+    expect(band?.classList.contains('nv-note--warn')).toBe(true);
+    expect(band?.textContent).toContain('Âge à vérifier');
+    expect(band?.textContent).toContain('son message de 22\u00a0h\u00a041');
+    expect(band?.querySelector('[data-doubt="ask"]')).not.toBeNull();
+    // One way to cut only: the band's.
+    expect(root.querySelectorAll('[data-doubt="ask"]')).toHaveLength(1);
+    // The chatter goes on writing: nothing is withheld.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+  });
+
+  it('says why the panel is cut under a real doubt, in red, without offering to cut again', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const standing = { ...standingOf({}, null), ageDisputed: true, ageCheck: { level: 'real' as const, at } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const band = root.querySelector('.cp-age');
+    expect(band?.classList.contains('nv-note--danger')).toBe(true);
+    expect(band?.textContent).toContain('Levé sur son message de 22\u00a0h\u00a041');
+    expect(root.querySelector('[data-doubt]')).toBeNull();
+  });
+
   it('offers nothing once his age is already contested', () => {
     const standing = { ...standingOf({}, null), ageDisputed: true };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));

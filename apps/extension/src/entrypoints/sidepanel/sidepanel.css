@@ -1498,3 +1498,10 @@ button.cp-queue__row:hover,
   color: var(--nv-danger);
   font-size: var(--nv-text-footnote);
 }
+/* Lot 8 du plan bilan (10/12): a doubt on his age, on top, as soon as the server knows it. Never his words. */
+.cp-age__text {
+  margin: 0;
+}
+.cp-age .cp-doubt__ask {
+  align-self: flex-start;
+}

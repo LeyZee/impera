@@ -49,9 +49,16 @@ import {
 import { HEAT_MARK, heatOf, type Heat } from '../../lib/copilot/heat';
 import { waitWords, type NextFan, type QueuedFan } from '../../lib/copilot/next';
 import { SPARKS_WITHIN_MS, type Sold } from '../../lib/copilot/sold';
-import { REJECT_WORDS, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
+import {
+  REJECT_WORDS,
+  withheldOf,
+  type AgeCheck,
+  type Standing,
+  type Withheld,
+} from '../../lib/copilot/standing';
 import type { VerdictSent } from '../../lib/copilot/verdict';
 import { h } from '../../lib/dom';
+import { hourOf } from '../../lib/hour';
 import { flame, icon, type IconName } from '../../lib/icons';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
@@ -749,6 +756,40 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
   );
 }
 
+/**
+ * Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): a doubt on his age, said where the chatter writes as soon as
+ * the server knows it. When he wrote the message, never his words (Sécurité 10/12): he reads it in Reveal, beside the
+ * panel. A weak signal holds the way to cut everything; a real doubt says why the panel is cut.
+ */
+function ageCheckBand(check: AgeCheck | null, doubt: HTMLElement | null): HTMLElement | null {
+  if (check === null) return null;
+  const when = check.at === null ? null : `son message de ${hourOf(check.at)}`;
+  if (check.level === 'real')
+    return h(
+      'section',
+      { class: 'nv-note nv-note--danger cp-age', role: 'alert', 'aria-labelledby': 'cp-age-title' },
+      h('p', { class: 'nv-note__title', id: 'cp-age-title' }, 'Doute sur son âge : personne ne lui écrit'),
+      h(
+        'p',
+        { class: 'cp-age__text' },
+        when === null
+          ? 'Ton responsable décide de la suite.'
+          : `Levé sur ${when}, à lire dans Reveal. Ton responsable décide de la suite.`,
+      ),
+    );
+  return h(
+    'section',
+    { class: 'nv-note nv-note--warn cp-age', role: 'alert', 'aria-labelledby': 'cp-age-title' },
+    h('p', { class: 'nv-note__title', id: 'cp-age-title' }, 'Âge à vérifier'),
+    h(
+      'p',
+      { class: 'cp-age__text' },
+      `${when === null ? 'Un signe' : `Dans ${when}, un signe`} peut dire qu’il est mineur. Lis-le dans Reveal : rien de coquin, aucune vente. S’il est mineur, coupe tout.`,
+    ),
+    doubt,
+  );
+}
+
 function shiftEndPlate(end: ShiftEnd | null | undefined): HTMLElement | null {
   if (end?.kind !== 'ended') return null;
   return h(
@@ -1380,9 +1421,12 @@ function lowerPart(
         ? groupPane(card, tab, marks, masked)
         : [
             ...essentialsPane(screen, actions, masked),
-            ...[ageDoubtPart(screen.ageDoubt ?? 'idle', screen.standing?.ageDisputed === true)].filter(
-              (part): part is HTMLElement => part !== null,
-            ),
+            // Under a weak signal the way to cut everything lives in its band, on top (lot 8, 10/12).
+            ...[
+              screen.standing?.ageCheck?.level === 'weak'
+                ? null
+                : ageDoubtPart(screen.ageDoubt ?? 'idle', screen.standing?.ageDisputed === true),
+            ].filter((part): part is HTMLElement => part !== null),
           ];
   const tabbed = specs.length > 1;
   const pin = card === null ? null : limitsPin(card, marks);
@@ -1964,7 +2008,13 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     const cam = camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions);
     const ending = shiftEndBand(screen.shiftEnd);
     const done = shiftEndPlate(screen.shiftEnd);
+    const check = screen.standing?.ageCheck ?? null;
+    const age = ageCheckBand(
+      check,
+      check?.level === 'weak' ? ageDoubtPart(screen.ageDoubt ?? 'idle', false) : null,
+    );
     const pinned = [
+      ...(age === null ? [] : [age]),
       ...(ending === null ? [] : [ending]),
       ...(sold === null ? [] : [soldLine(sold)]),
       ...(move === null ? [] : [move]),
