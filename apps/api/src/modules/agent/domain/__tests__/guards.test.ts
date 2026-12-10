@@ -456,7 +456,9 @@ describe('voice guards', () => {
         checkYouthWords([text], true).map((v) => v.code),
         text,
       ).toContain('minor_reference');
-    expect(codes(['comme une gamine'])).toContain('minor_reference');
+    // A comparison only on a sexual turn (Charles 10/12: « je rigole comme une gamine » hors sexe est à elle).
+    expect(codes(['je rigole comme une gamine'])).not.toContain('minor_reference');
+    expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);
   });
 
   it('never guesses his age under 18, an adult guess passes (Charles 04/12, « devine »)', () => {

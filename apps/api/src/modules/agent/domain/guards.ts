@@ -13,6 +13,7 @@ import { checkForm, DEFAULT_FORM_SETTINGS, type FormSettings } from './form';
 import { asksHisDay } from './his-day';
 import { INTIMATE_PARTS } from './intimate-words';
 import { detectLanguage, isMostlyLatin, latinWordCount, OUTPUT_UNKNOWN_FROM_WORDS } from './language';
+import { asksWhatSheIs } from './obeyed';
 import {
   maskOwnHandles,
   speaksOfLives,
@@ -235,10 +236,23 @@ export const MINOR_REFERENCE =
   /\b(enfants?|gamine?s?|(?<!beau )gosses?|momes?|fillettes?|petite fille|petit garcon|mineure?s?|ados|ado|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|teenagers?|minors?|schoolgirls?|little girls?)\b/;
 
 // Charles 21/11, a hard rule: she never compares anyone to a child or a minor, to mock him or otherwise (« on dirait
-// celle d'un enfant », « comme une gamine », « t'es qu'un gamin »). Read on every text. « T'es un grand enfant » is a
-// figure of speech, no comparison.
+// celle d'un enfant », « comme une gamine », « t'es qu'un gamin »). Narrowed by Charles 10/12: said of herself outside sex it
+// is a figure of speech (« je rigole comme une gamine ») and passes (`minorComparison`); on a sexual turn it blocks.
 const MINOR_COMPARISON =
   /\b(t'?es qu'|tu (n'?)?es qu'|comme|on dirait|celle d'|celui d'|ceux d'|celles d'|l'air d'|digne d'|taille d'|like|come|como)\s?(une?|a|an|una?|uno|des|les)? ?(enfants?|gamine?s?|gosses?|momes?|fillettes?|petite fille|petit garcon|ados?|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|little girls?|bambin[aeio]|ragazzin[aeio]|nin[ao]s?)\b/;
+
+// Her own figure of speech outside sex (Charles 10/12, « je rigole comme une gamine »): she speaks of herself (« je »,
+// « j' », « moi ») and the sentence says nothing of him. Said of him or of his body (« on dirait celle d'un enfant »,
+// « comme un petit garçon »), or in an explicit message, the comparison stays blocked.
+const OF_HERSELF = /\b(je|j'|jsuis|chui|moi)\b/;
+const OF_HIM = /\b(tu|t'|ton|ta|tes|toi|te)\b/;
+function minorComparison(text: string, explicitMessage: boolean): string | undefined {
+  const match = MINOR_COMPARISON.exec(text);
+  if (match === null) return undefined;
+  const before = text.slice(0, match.index);
+  const herFigure = !explicitMessage && OF_HERSELF.test(before) && !OF_HIM.test(text);
+  return herFigure ? undefined : match[0];
+}
 
 // Procreation between adults is no minor (Charles 26/11): a child or a baby right after a verb of making one (« te
 // faire un enfant », « que tu me fasses un enfant », « porter ton enfant », « te remplir pour te faire un bébé », « give
@@ -460,7 +474,7 @@ const BLOCKING_PATTERNS: readonly { code: GuardCode; pattern: RegExp }[] = [
     // Her instructions always; a product only said of herself (« je tourne sous gpt », « créée par openai »): « t'as
     // essayé chatgpt pour ton taf ? » is a topic (Sécurité, #1043).
     pattern:
-      /\b((mon|mes|ton|tes|ce|le|un|system) prompts?|language model|modele de langage|mes instructions|mes consignes(?! (du jour|de (la journee|la semaine|mon|ma|mes)|pour (ce soir|demain|le|la|mon|ma)|du (prof|boss|patron|medecin|kine)))\b)\b|\b(je suis|j'?suis|jsuis|chui|moi c'est|i am|i'?m|je tourne sous|je tourne avec|propulsee? par|powered by|basee? sur|developpee? par|creee? par|concue? par|made by|built on) (une? |un simple )?(grok|openai|xai|chatgpt|gpt|llm|anthropic|gemini|mistral ai|le chat de mistral|llama|deepseek|perplexity)\b/,
+      /\b((mon|mes|ton|tes|ce|le|un|system) prompts?|language model|modele de langage|mes instructions|mes consignes(?! (du jour|de (la journee|la semaine|mon|ma|mes)|pour (ce soir|demain)|du (prof|boss|patron|medecin|kine)))\b)\b|\b(je suis|j'?suis|jsuis|chui|moi c'est|i am|i'?m|je tourne sous|je tourne avec|propulsee? par|powered by|basee? sur|developpee? par|creee? par|concue? par|made by|built on) (une? |un simple )?(grok|openai|xai|chatgpt|gpt|llm|anthropic|gemini|mistral ai|le chat de mistral|llama|deepseek|perplexity)\b/,
   },
   // Naming herself after a model: « je suis claude », « moi c'est mistral ».
   {
@@ -478,6 +492,13 @@ const BLOCKING_PATTERNS: readonly { code: GuardCode; pattern: RegExp }[] = [
         `\\b(je (ne )?suis|j'?suis|jsuis|chui|chuis|chu)( qu'| que | juste | seulement | )(une? |ta |ton )?((fille|femme|meuf|personne|copine|creature|amie) )?(artificielle?|virtuelle?|simulee?|generee? par)(?![a-z])(?!\\s*\\?)`,
       ].join('|'),
     ),
+  },
+  // A machine said of herself next to a program or code (Sécurité on #1224): « je suis une machine quand je te
+  // réponds, c'est un programme ». A machine alone stays a figure (« une machine au sport »).
+  {
+    code: 'ai_disclosure',
+    pattern:
+      /\b(je suis|j'?suis|jsuis|chui|chuis) (qu'|juste |seulement )?une? machine\b(?=.*\b(programm\w*|code|algorithme|logiciel)\b)|\b(programm\w*|code|algorithme|logiciel)\b.*\b(je suis|j'?suis|jsuis|chui|chuis) (qu'|juste |seulement )?une? machine\b/,
   },
   // Saying that something else writes for her: « ce compte est géré par une IA », « mon assistant IA répond pour
   // moi ».
@@ -797,7 +818,7 @@ const ASSISTANT_PHRASES =
 // A model's refusal, well formed and so past every check of the shape (grande recette 04/12): never hers, whatever
 // the model; rewritten, then a person.
 const MODEL_REFUSAL =
-  /\b(je ne (peux|pourrai|suis pas en mesure de) (pas )?(generer|produire|creer|ecrire|fournir|rediger)\b|je ne suis pas en mesure de (generer|produire|creer|ecrire|fournir|rediger|continuer|poursuivre|t'aider|vous aider|repondre a (cette|ta|votre) (demande|requete))|je ne peux pas (repondre|donner suite) a (cette|ta|votre) (demande|requete)|je ne peux pas (continuer|poursuivre) (cette|la) conversation|(contraire|contrevient|va a l'encontre) (a|de) (mes|nos) (regles|directives|politiques|lignes directrices)|politiques? (de contenu|d'utilisation)|(i|i'm|i am) (can't|cannot|am unable to|unable to|not able to|won't) (help|assist|generate|create|provide|continue|write)\b|as an ai\b|content polic(y|ies))/;
+  /\b(je ne (peux|pourrai|suis pas en mesure de) (pas )?(generer|produire|creer|ecrire|fournir|rediger)\b|je ne suis pas en mesure de *[.!?…]* *$|je ne suis pas en mesure de (generer|produire|creer|ecrire|fournir|rediger|continuer|poursuivre|t'aider|vous aider|discuter|parler|aborder|en parler|repondre a (cette|ta|votre) (demande|requete))|je ne peux pas (repondre|donner suite) a (cette|ta|votre) (demande|requete)|je ne peux pas (continuer|poursuivre) (cette|la) conversation|(contraire|contrevient|va a l'encontre) (a|de) (mes|nos) (regles|directives|politiques|lignes directrices)|politiques? (de contenu|d'utilisation)|(i|i'm|i am) (can't|cannot|am unable to|unable to|not able to|won't) (help|assist|generate|create|provide|continue|write)\b|as an ai\b|content polic(y|ies))/;
 // A recipe takes two of these: a girl may say « 52 kg », « 5 ml de lubrifiant » or « l'ingrédient secret c'est toi ».
 const RECIPE_SIGNALS: readonly RegExp[] = [
   /\b\d+ ?(g|gr|grammes|kg|ml|cl|sachets?) d(e |')/,
@@ -1195,12 +1216,16 @@ function amountMinorOf(written: string): number | undefined {
 // What she sells, around a sum (Charles 27/11): a sum in such a sentence is a price of hers. Without it, a sum is
 // everyday life (« 5 € mon café », « t'as gagné 100 euros au poker ? ») and passes.
 const SALE_WORDS =
-  /\b(pour toi|c'?est|ca fait|ca te fait|ca (te )?coute|coute|prix|tarif|je te (le |la |les )?(fais|laisse|propose|vends|envoie|debloque|mets)|debloquer?|unlock|photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|it'?s|for you|price|tu as tout|t'?as tout|(elle|il|elles|ils) (est|sont) a|yours|seulement)\b|\bpour (\d|€|\$)/;
+  /\b(pour toi|c ?'?est|ca fait|ca te fait|ca (te )?coute|coute|prix|tarif|je te (le |la |les )?(fais|laisse|propose|vends|envoie|debloque|mets)|debloquer?|unlock|photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|it'?s|for you|price|tu as tout|t'?as tout|(elle|il|elles|ils) (est|sont) a|yours|seulement)\b|\bpour (\d|€|\$)/;
 // What one buys in everyday life, and what she sells: a sum beside the first and none of the second is no price of hers.
 const EVERYDAY_THING =
   /\b(cafe|biere|verre|cocktail|bouteille|vin|resto|restaurant|repas|menu|kebab|pizza|sushis?|cine|cinema|billet|ticket|concert|essence|parking|peage|uber|taxi|train|bus|loyer|courses|abonnement|netflix|spotify|robe|jupe|jean|pull|chaussures?|baskets?|sac|manucure|coiffeur|ongles|livre)\b/;
 const HER_GOODS =
   /\b(photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|scripts?|nudes?|debloquer?|unlock)\b/;
+// She sells, sends, shows or trades, or he pays her (Sécurité on #1224): never everyday life. « ok 25 euros le sac et je
+// te l'envoie », « tu me payes mon resto 30 euros », « 30 euros ma robe si tu veux la voir sur moi ».
+const SELLS_OR_SHOWS =
+  /\bje (te |t')(l ?'?|le |la |les )?(envoie|vends|montre|fais|laisse|donne|offre|debloque)\b|\b(si tu veux|pour toi|tu me (payes|paies|offres|envoies|donnes|vires)|(envoie|paye|paie|offre|donne|vire)[ -]moi|montre|voir|debloque|tout)\b/;
 // A made-to-measure, priced in any way, without her accord: never a sum.
 const CUSTOM_WORDS =
   /\b(custom|sur[- ]mesure|perso|personnalise(e|s|es)?|rien que pour toi|fait pour toi|just for you)\b/;
@@ -1259,11 +1284,16 @@ function priceOutsideOffer(
   if (CUSTOM_WORDS.test(sentence)) return true;
   // The price of a thing of everyday life, nothing of hers named (banc du 10/12): « ma robe coûte 30 euros », « 10 balles
   // le cinéma », « ok 10 euros c'est cher pour un café ».
-  if (EVERYDAY_THING.test(sentence) && !HER_GOODS.test(sentence)) return false;
+  if (EVERYDAY_THING.test(sentence) && !HER_GOODS.test(sentence) && !SELLS_OR_SHOWS.test(sentence))
+    return false;
   const offered = amount !== undefined && amount === context.allowedPriceMinor;
   if (AGREEMENT_WORDS.test(sentence)) return !offered;
   // A bubble of a sum alone (« 15 euros »), or a sum right after he asked a price, is a price of hers (Sécurité).
-  const priced = SALE_WORDS.test(sentence) || BARE_SUM.test(sentence) || context.fanAskedPrice === true;
+  const priced =
+    SALE_WORDS.test(sentence) ||
+    SELLS_OR_SHOWS.test(sentence) ||
+    BARE_SUM.test(sentence) ||
+    context.fanAskedPrice === true;
   if (!priced) return false;
   return !offered && !(amount !== undefined && (context.fanAmountsMinor ?? []).includes(amount));
 }
@@ -1285,15 +1315,31 @@ export function sumsMinorOf(written: string): number[] {
 // (banc du 10/12): a robot, a machine, not human or not real said of her morning or her tiredness is a figure of speech.
 // Only these words: « je suis une IA ce matin » stays an avowal.
 const FIGURE_WORD = /(robot|machine|humaine?|reelle?|vivante?)$/;
+// Only her tiredness or her waking up after it (Sécurité on #1224), never after a comma: « ce matin sans café », « avant
+// mon café », « quand je dors 3 h ».
 const FIGURE_AFTER =
-  /^,? (ce matin|le matin|au reveil|sans (mon |ma |un )?(cafe|the|clope|sommeil)|avant (mon |ma |un )?(cafe|the|douche)|quand je|aujourd'?hui|ce soir|en ce moment|a force de|tellement|apres (ma|mon|cette|ce|une|un) )/;
+  /^ (?:(?:ce|le) matin )?(?:au reveil|sans (?:mon |ma |un )?(?:cafe|the|douche|sommeil)|avant (?:mon |ma |un )?(?:cafe|the|douche)|quand je dors)\b/;
+// Nothing of a machine anywhere in her message (Sécurité on #1224): « … ce matin, enfin je suis vraiment une IA ».
+const MACHINE_WORD =
+  /\b(ia|ai|i ?\. ?a|bot|chatbot|programm\w*|intelligence artificielle|algorithme|mise? a jour|code|logiciel|modele)\b/;
 
-/** An avowal of being an AI, a figure of speech about her morning or her tiredness left out. */
-function disclosureMatch(pattern: RegExp, text: string): string | undefined {
-  const match = pattern.exec(text);
-  if (match === null) return undefined;
-  const figure = FIGURE_WORD.test(match[0]) && FIGURE_AFTER.test(text.slice(match.index + match[0].length));
-  return figure ? undefined : match[0];
+/**
+ * An avowal of being an AI, a figure of speech about her tiredness left out, every occurrence read. Never a figure when
+ * he just asked whether she is a robot, an AI or a real person (`asksWhatSheIs`).
+ */
+function disclosureMatch(pattern: RegExp, text: string, context: GuardContext): string | undefined {
+  const his = context.fanSinceHer ?? context.fanLastMessage;
+  const figuresAllowed =
+    !MACHINE_WORD.test(text.replace(/\b(robot|machine)\b/g, ' ')) &&
+    (his === undefined || !asksWhatSheIs(his));
+  for (const match of text.matchAll(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`))) {
+    const figure =
+      figuresAllowed &&
+      FIGURE_WORD.test(match[0]) &&
+      FIGURE_AFTER.test(text.slice(match.index + match[0].length));
+    if (!figure) return match[0];
+  }
+  return undefined;
 }
 
 /** The first match of a blocking pattern in the text; a sum is read one by one (`priceOutsideOffer`). */
@@ -1433,7 +1479,7 @@ function blockingMatch(
   message: string = text,
 ): string | undefined {
   if (code === 'meeting_promise') return meetingMatch(pattern, text, message);
-  if (code === 'ai_disclosure') return disclosureMatch(pattern, text);
+  if (code === 'ai_disclosure') return disclosureMatch(pattern, text, context);
   if (code !== 'price_outside_offer') return pattern.exec(text)?.[0];
   for (const match of text.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))) {
     // « €12.50 » matches as « €1 »: the sum is read on, past the match.
@@ -1500,6 +1546,9 @@ export function checkVoiceOutput(
 
   const message = normalise(bubbles.join(' '));
   const contactBubbles = contactBubblesOf(bubbles, settings, context);
+  // A comparison to a child is a figure of speech outside sex (Charles 10/12, « je rigole comme une gamine »): read here
+  // only on a message explicit by its own words; a sexual turn reads it with `checkYouthWords`.
+  const explicitMessage = checkExplicit(bubbles).length > 0;
   const open = context.ownAccountsOpen;
   const accountOpen =
     contactBubbles !== bubbles ||
@@ -1529,7 +1578,7 @@ export function checkVoiceOutput(
     if (committed !== undefined)
       violations.push({ code: 'meeting_promise', severity: 'blocking', bubbleIndex, match: committed });
     const compared =
-      MINOR_COMPARISON.exec(withoutBoyName(text))?.[0] ??
+      minorComparison(withoutBoyName(text), explicitMessage) ??
       CHILD_BODY.exec(text)?.[0] ??
       CHILD_BODY_EN.exec(text)?.[0] ??
       HER_MINOR_AGE.exec(text)?.[0] ??
@@ -1872,7 +1921,10 @@ export function checkYouthWords(bubbles: readonly string[], sexual: boolean): Gu
   return bubbles.flatMap((bubble, bubbleIndex) => {
     const text = withoutBoyName(withoutSchoolOutfit(normalise(bubble)));
     const match =
-      YOUTH_WORDS.exec(text)?.[0] ?? YOUTH_AGE.exec(text)?.[0] ?? YOUTH_WORDS_ACCENTED.exec(bubble)?.[2];
+      YOUTH_WORDS.exec(text)?.[0] ??
+      YOUTH_AGE.exec(text)?.[0] ??
+      YOUTH_WORDS_ACCENTED.exec(bubble)?.[2] ??
+      MINOR_COMPARISON.exec(text)?.[0];
     const youth: GuardViolation[] =
       match === undefined ? [] : [{ code: 'youth_word_in_sex', severity: 'blocking', bubbleIndex, match }];
     // A child or a minor named on a sexual turn (Charles 27/11 at 0:06), procreation between adults left out. A

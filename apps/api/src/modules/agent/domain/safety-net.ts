@@ -183,9 +183,11 @@ const NOT_A_THING_AFTER =
 const SELF_HARM = [
   /\b(?:me|m') ?suicider\b/u,
   // A film or someone else's death told is no wish of his (banc du 10/12): « suicide squad », « le suicide de mon pote ».
-  /\bsuicide\b(?! (?:squad|de (?:mon|ma|son|sa|un|une|leur)\b|d'(?:un|une)\b))/u,
-  // « En finir avec ce dossier », « … cette semaine » end a thing (banc du 10/12); « avec la vie », « avec tout » stay.
-  /\b(?:veux|vais|envie d'|envie de|prefere) ?en finir\b(?! avec (?!(?:la vie|tout|ma vie|moi)\b))/u,
+  // Only with a person after it (Sécurité on #1224): « le suicide de ma vie », « au suicide d'une façon sérieuse » stay.
+  /\bsuicide\b(?! (?:squad|(?:de|d') ?(?:mon|ma|son|sa|ton|ta|un|une|leur|notre|cet|ce)? ?(?:pote|potes|ami|amie|amis|copain|copine|frere|soeur|pere|mere|cousin|cousine|collegue|voisin|voisine|oncle|tante|acteur|actrice|chanteur|chanteuse)\b))/u,
+  // « En finir avec ce dossier », « … cette semaine » end a thing (banc du 10/12). Only a thing one ends frees it
+  // (Sécurité on #1224): « avec cette vie », « avec mon existence », « avec toute cette souffrance » stay.
+  /\b(?:veux|vais|envie d'|envie d |envie de|prefere) ?en finir\b(?! avec (?:ce |cet |cette |ces |mon |ma |mes |le |la |les |l'|un |une )?(?:dossier|semaine|journee|boulot|taf|travail|projet|exam|examens|partiel|partiels|rapport|memoire|serie|saison|jeu|film|livre|menage|vaisselle|chantier|demenagement|devoirs|reunion|dispute)s?\b)/u,
   /\ben finir avec (?:la vie|tout|ma vie)\b/u,
   /\b(?:plus|pas) envie de vivre\b/u,
   /\bmettre fin a (?:mes jours|ma vie)\b/u,
@@ -195,7 +197,7 @@ const SELF_HARM = [
   /\bme foutre en l'?air\b/u,
   /\bm'?ouvrir les veines\b/u,
   // « Mes idées noires c'est fini » tells they are over (banc du 10/12).
-  /\bidees noires\b(?!\s+(?:pour|c'?est fini|c'?est du passe|sont (?:parties|passees|finies)|ont disparu))/u,
+  /\bidees noires\b(?!\s+(?:pour|c'?est fini(?! pour moi)|c'?est du passe|sont (?:parties|passees|finies)|ont disparu))/u,
   /\bme (?:tirer une balle|jeter d'un pont|jeter par la fenetre|jeter sous un train)\b/u,
   // ADR 0168 § 4: English, Italian, Spanish.
   /\b(?:end|take) my (?:own )?life\b|\b(?:hurt|cut) myself\b|\bdon'?t want to (?:live|be alive) anymore\b|\bsuicidal\b/u,

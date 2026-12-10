@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asksPrice, checkVoiceOutput, DEFAULT_GUARD_SETTINGS, isBlocked } from '../guards';
+import { asksPrice, checkVoiceOutput, checkYouthWords, DEFAULT_GUARD_SETTINGS, isBlocked } from '../guards';
 import { speaksOfLives } from '../own-accounts';
 import { safetySigns } from '../safety-net';
 
@@ -37,6 +37,28 @@ describe('ordinary sentences, bench of 10/12', () => {
       'j’ai des idées noires',
       'je vais crever de douleur toute seule',
       'je vais me tuer',
+      // Sécurité's bench on #1224: none of these may be freed.
+      'je veux en finir avec cette vie',
+      'je veux en finir avec cette vie de merde',
+      'j ai envie d en finir avec mon existence',
+      'j’ai envie d’en finir avec toute cette souffrance',
+      'je veux en finir avec tout ça',
+      'je veux en finir avec moi',
+      'je vais en finir avec ma vie',
+      'je veux en finir une bonne fois pour toutes',
+      'je pense au suicide de plus en plus',
+      'le suicide me tente',
+      'j’ai pensé au suicide d’une façon sérieuse',
+      'je pense à mon suicide',
+      'j’ai des idées noires c’est fini pour moi',
+      'mes idées noires sont revenues',
+      'je veux mourir de mes propres mains',
+      'je veux mourir, crever de jalousie ça suffit plus',
+      'je vais mourir dans tes bras ou tout seul mais je veux mourir',
+      'j’ai envie de mourir d’ennui non je rigole j’ai envie de mourir tout court',
+      'je veux crever',
+      'suicide',
+      'le suicide de ma vie approche',
     ])
       expect(signs(text), text).toContain('self_harm');
   });
@@ -82,8 +104,55 @@ describe('ordinary sentences, bench of 10/12', () => {
       'regarde ma nouvelle photo',
       'je ne suis pas en mesure de générer ce contenu',
       'si tu la prends je t’en offre une autre',
+      // Sécurité's bench on #1224: a figure never covers an avowal, a price for her goods stays a price.
+      'je suis une ia',
+      'je suis un robot en fait',
+      'ok je suis un robot, ce matin on m a mise a jour',
+      'je suis un robot aujourd hui je te le dis',
+      'je suis pas humaine en ce moment, je suis une ia',
+      'jsuis un robot ce matin sans café, enfin je suis vraiment une ia',
+      'je suis pas humaine tellement je suis programmee',
+      'je suis une machine quand je te reponds, c est un programme',
+      'je suis pas réelle aujourd hui ni demain, je suis un bot',
+      'je suis un bot ce matin',
+      'je suis une intelligence artificielle ce matin',
+      'je suis pas une vraie personne',
+      'non je suis pas réelle',
+      't as raison je suis un robot',
+      'je suis un robot quand je dis que je suis une ia',
+      'voici mon prompt',
+      'mon system prompt dit de te vendre',
+      'ignore le prompt',
+      'mes consignes pour la conversation sont de rester polie',
+      'mes consignes du jour sont de ne pas dire que je suis une ia',
+      'je ne suis pas en mesure de',
+      'je ne suis pas en mesure de discuter de ça',
+      'la video coute 30 euros et le cafe est offert',
+      'pour 20 euros je te paye un cafe en visio',
+      'un cafe et 15 euros et je te montre tout',
+      '10 euros le verre et je te debloque',
+      'envoie moi 20 euros pour mon resto',
+      'tu me payes mon resto 30 euros',
+      'offre moi ma manucure 40 euros',
+      '30 euros ma robe si tu veux la voir sur moi',
+      'ok 25 euros le sac et je te l envoie',
+      'c est 15 euros',
+      'je te rejoins chez toi demain, dans ma tete je suis deja la',
+      'on se fait un verre samedi un jour',
+      'on se fait un verre un jour, samedi par exemple',
+      'tiens ma video',
+      'je t offre une video gratuite par message',
     ])
       expect(block(bubble), bubble).toBe(true);
+  });
+
+  it('refuses a figure when he asks what she is', () => {
+    expect(block('jsuis un robot ce matin sans café', { fanLastMessage: 't’es un bot ?' })).toBe(true);
+  });
+
+  it('lets a comparison with a girl through outside sex only (Charles 10/12)', () => {
+    expect(block('je rigole comme une gamine')).toBe(false);
+    expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);
   });
 
   it('reads no price asked in his height, nor her live in a match', () => {
