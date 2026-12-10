@@ -98,7 +98,7 @@ Le serveur nomme et range chaque fichier de façon déterministe, pour que **l'o
 
 ### Avenant du 10/12/2026 : scripts polyvalents
 
-L'agence vise des scripts polyvalents, dont la lumière ne trahit ni le jour ni la nuit et qui se jouent à toute heure (méthode § 2.3, depuis le 20/11 ; Charles, 10/12/2026, « on va essayer d'avoir au maximum des scripts qui passent jour et nuit »). Une structure « les deux » est donc tournée **Jour et nuit** (`content_requests.moment = 'both'`) : l'alternance du « ok alternance » (06/11) ne s'applique plus. Ses cartons, sa fiche et son dossier disent « Jour et nuit » (`S<nnn>-jour-nuit-<thème>`), la carte de la créatrice lui rappelle une lumière neutre, et « Jour et nuit » est le moment par défaut d'une nouvelle structure et d'un nouveau script en préparation. Une structure de jour ou de nuit reste tournée comme elle.
+L'agence vise des scripts polyvalents, dont la lumière ne trahit ni le jour ni la nuit et qui se jouent à toute heure (Charles, 10/12/2026, « on va essayer d'avoir au maximum des scripts qui passent jour et nuit »). Une structure « les deux » est donc tournée **Jour et nuit** (`content_requests.moment = 'both'`) : l'alternance du « ok alternance » (06/11) ne s'applique plus. Ses cartons, sa fiche et son dossier disent « Jour et nuit » (`S<nnn>-jour-nuit-<thème>`), la carte de la créatrice lui rappelle une lumière neutre, et « Jour et nuit » est le moment par défaut d'une nouvelle structure et d'un nouveau script en préparation. Une structure de jour ou de nuit reste tournée comme elle.
 
 ## Conséquences
 

@@ -118,7 +118,7 @@ export function MomentChoice({
   value: PreparedScriptMoment;
   onChange: (moment: PreparedScriptMoment) => void;
 }): JSX.Element {
-  // « Jour et nuit » first: the agency aims for polyvalent scripts (méthode § 2.3; Charles, 10/12).
+  // « Jour et nuit » first: the agency aims for polyvalent scripts (Charles, 10/12).
   const options: readonly [PreparedScriptMoment, string, JSX.Element][] = [
     [
       'both',

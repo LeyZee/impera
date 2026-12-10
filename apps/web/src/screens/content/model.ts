@@ -453,7 +453,7 @@ export function shotMomentOf(request: ContentRequest): string | null {
 }
 
 /**
- * What a « jour et nuit » script asks of her light (méthode § 2.3, scripts polyvalents): played at any hour, so nothing
+ * What a « jour et nuit » script asks of her light: played at any hour, so nothing
  * in it says the time. `null` for a script of day or of night, and outside a script.
  */
 export function shotMomentHint(request: ContentRequest): string | null {

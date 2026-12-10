@@ -27,7 +27,7 @@ export type ScriptMoment = z.infer<typeof ScriptMomentSchema>;
 /**
  * The moment a script is shot as (SC-03, « ok alternance » 06/11): a structure's own, fixed by the code when it is
  * asked, never chosen by hand. A « both » structure is shot « jour et nuit » (`both`), a script whose light gives away
- * neither day nor night, played at any hour (méthode § 2.3, scripts polyvalents visés depuis le 20/11; Charles,
+ * neither day nor night, played at any hour (Charles,
  * 10/12): no more alternance.
  */
 export const SHOT_MOMENTS = ['day', 'night', 'both'] as const;
