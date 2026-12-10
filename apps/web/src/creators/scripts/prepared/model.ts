@@ -414,7 +414,10 @@ const HOUR_MS = 60 * 60 * 1000;
 export const RECOGNISED_SHOWN_DAYS = 7;
 export const RECOGNISED_SHOWN_MS = RECOGNISED_SHOWN_DAYS * 24 * HOUR_MS;
 
-/** How many hours a script may wait « prêt à copier » before it climbs into « À toi » (a setting of the screen). */
+/**
+ * How many hours a script may wait « prêt à copier » before it climbs into « À toi »: a display threshold for a task
+ * running late, not a duration of the agency's sales method (Sécurité, #1199).
+ */
 export const COPY_WAIT_HOURS = 24;
 const COPY_WAIT_MS = COPY_WAIT_HOURS * HOUR_MS;
 

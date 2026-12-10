@@ -1,15 +1,18 @@
 import {
   AccountPayRulesListSchema,
+  AiSessionSchema,
   CreatorAgencyRateListSchema,
   CreatorIdSchema,
   PlatformAccountIdSchema,
   type AccountPayRulesList,
+  type AiSession,
   type CreatorAgencyRateList,
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
   agencyShareItems,
+  aiSessionItems,
   copyWaitItems,
   reportItems,
   quarantineItems,
@@ -343,5 +346,44 @@ describe('« À toi »: her scripts « prêt à copier » for more than a day (a
       { creatorId: MAYA, name: 'Maya Démo', scripts: undefined },
     ];
     expect(copyWaitItems(lists, day)).toEqual([]);
+  });
+});
+
+describe('« À faire »: Lyah’s platform sessions (audit métier 06/12)', () => {
+  const at = (hours: number): string => new Date(NOW.getTime() + hours * 3_600_000).toISOString();
+  const session = (overrides: Partial<AiSession>): AiSession =>
+    AiSessionSchema.parse({
+      platformAccountId: PlatformAccountIdSchema.parse('00000000-0000-4000-8000-0000000000a1'),
+      platform: 'reveal',
+      creatorName: 'Démo',
+      state: 'valid',
+      expiresAt: at(30),
+      endsSoon: false,
+      ...overrides,
+    });
+
+  it('says in amber how many hours a session ending soon still has, to « Reconnecter Reveal »', () => {
+    expect(aiSessionItems([session({ expiresAt: at(4.2), endsSoon: true })], NOW, () => 'Reveal')).toEqual([
+      expect.objectContaining({
+        tone: 'warn',
+        title: 'Session Reveal de Lyah pour Démo : expire dans 5 h',
+        to: '/aide/reveal',
+        where: 'Reconnecter Reveal',
+      }),
+    ]);
+  });
+
+  it('says in red a session dead, by its state or by its expiry passed', () => {
+    for (const dead of [
+      session({ state: 'expired', expiresAt: null }),
+      session({ expiresAt: at(-1), endsSoon: true }),
+    ])
+      expect(aiSessionItems([dead], NOW, () => 'Reveal')).toEqual([
+        expect.objectContaining({ tone: 'danger', title: 'Session Reveal de Lyah pour Démo : expirée' }),
+      ]);
+  });
+
+  it('says nothing of a session that lasts, nor of one whose expiry it cannot read', () => {
+    expect(aiSessionItems([session({}), session({ expiresAt: null })], NOW, () => 'Reveal')).toEqual([]);
   });
 });

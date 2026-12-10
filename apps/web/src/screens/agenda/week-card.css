@@ -306,6 +306,44 @@
   align-self: flex-start;
 }
 
+/* ── « Ce sont des propositions » (maquette « vue de Léa », 03/12) ── */
+.wk-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2) var(--nv-space-3);
+}
+.wk-offer__text {
+  margin: 0;
+  flex: 1 1 260px;
+  font-size: var(--nv-text-footnote);
+  line-height: 1.45;
+  color: var(--nv-ink-muted);
+}
+.wk-offer__go {
+  flex: none;
+}
+
+/* ── What she chooses and about how long: read whole, on two lines if it must ── */
+.wk-line__meta {
+  font-size: var(--nv-text-footnote);
+  line-height: 1.4;
+  color: var(--nv-ink-muted);
+}
+
+/* ── What else a line serves ── */
+.wk-serves {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nv-space-1);
+  margin-top: var(--nv-space-1);
+}
+.wk-serves__word {
+  margin-right: var(--nv-space-1);
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+}
+
 /* ── The ask ── */
 .wk-ask {
   display: flex;
@@ -410,6 +448,12 @@
 .wk-day[data-today] .wk-day__when {
   color: var(--wk-mark);
   background: var(--ag-c);
+}
+.wk-day__about {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
 }
 .wk-day__count {
   margin-left: auto;

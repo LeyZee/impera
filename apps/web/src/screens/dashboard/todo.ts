@@ -1,6 +1,7 @@
 import {
   payRulesFor,
   type AccountPayRulesList,
+  type AiSession,
   type CreatorAgencyRateList,
   type CreatorId,
   type OnDuty,
@@ -40,6 +41,7 @@ export type TodoTarget =
   | '/reglages/sauvegardes'
   | '/reglages/ventes'
   | '/reglages/regles-de-paie'
+  | '/aide/reveal'
   | '/creatrices';
 
 export interface TodoItem {
@@ -172,6 +174,43 @@ export function salesFeedItems(
     members: [],
     more: false,
   }));
+}
+
+/**
+ * Lyah's platform sessions (audit métier, robustesse, 06/12): one line per account whose token is dead, in red (Lyah
+ * neither reads nor answers there), or will not last until the next day's reminder finds it (`endsSoon`, the server's),
+ * in amber with the hours left. Each leads to « Reconnecter Reveal », whose steps end on the extension's
+ * « Synchroniser ». An account whose expiry cannot be read says nothing until it dies.
+ */
+export function aiSessionItems(
+  sessions: readonly AiSession[],
+  now: Date,
+  nameOf: (platform: AiSession['platform']) => string,
+): TodoItem[] {
+  return sessions.flatMap((session): TodoItem[] => {
+    const left = session.expiresAt === null ? null : Date.parse(session.expiresAt) - now.getTime();
+    const dead = session.state === 'expired' || (left !== null && left <= 0);
+    if (!dead && !session.endsSoon) return [];
+    const hours = left === null ? 0 : Math.max(1, Math.ceil(left / 3_600_000));
+    return [
+      {
+        key: `ai-session-${session.platformAccountId}`,
+        tone: dead ? 'danger' : 'warn',
+        title: dead
+          ? `Session ${nameOf(session.platform)} de Lyah pour ${session.creatorName} : expirée`
+          : `Session ${nameOf(session.platform)} de Lyah pour ${session.creatorName} : expire dans ${plural(hours, 'h', 'h')}`,
+        detail: [
+          dead
+            ? 'Lyah ne lit ni ne répond plus sur ce compte : reconnecte-le, puis « Synchroniser » dans l’extension.'
+            : 'Reconnecte-toi au compte de Lyah, puis « Synchroniser » dans l’extension avant qu’il expire.',
+        ],
+        to: '/aide/reveal',
+        where: 'Reconnecter Reveal',
+        members: [],
+        more: false,
+      },
+    ];
+  });
 }
 
 /**
