@@ -78,7 +78,7 @@ export function LyahTab({
             </Fold>
           )}
         </div>
-        <p className="ly-saved">Textes des scripts : enregistré tout de suite.</p>
+        <p className="ly-saved">Ci-dessous, à part de sa persona : enregistré tout de suite.</p>
         <ScriptTextsSection creatorId={creatorId} />
       </Group>
       <Group id="lyah-relances" code>

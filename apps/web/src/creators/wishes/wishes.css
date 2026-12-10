@@ -159,10 +159,7 @@
   color: var(--nv-ink-faint);
 }
 .ew-setting {
-  padding: var(--nv-plate-pad);
-}
-.ew-setting__title {
-  margin: 0 0 var(--nv-space-1);
+  padding: 0;
 }
 .ew-setting__lead {
   margin: 0;

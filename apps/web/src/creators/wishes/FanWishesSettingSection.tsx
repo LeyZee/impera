@@ -49,14 +49,9 @@ function SettingForm({
   }
 
   return (
-    <section className="nv-plate ew-setting" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className="nv-h2 ew-setting__title">
-        Envies des fans
-      </h2>
-      <p className="ew-setting__lead">
-        Ce que ses payeurs demandent, face à ses scripts, dans Scripts › Envies. Chaque nombre est le tien :
-        tant qu’un manque, rien n’est proposé.
-      </p>
+    // Folded under the envies (« Réglages des envies » names it): no card nor title of its own (audit 10/12).
+    <section className="ew-setting" aria-label="Réglages des envies">
+      <p className="ew-setting__lead">Chaque nombre est le tien : tant qu’un manque, rien n’est proposé.</p>
       <form
         className="ew-fields"
         onSubmit={(event) => {
