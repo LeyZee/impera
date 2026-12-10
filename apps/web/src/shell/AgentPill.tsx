@@ -66,7 +66,9 @@ export function AgentPill(): JSX.Element {
     reveal === 'cut'
       ? { label: 'Reveal coupé', tone: 'bad', live: false }
       : aiOutage !== null
-        ? { label: 'Lyah indisponible', tone: 'bad', live: false }
+        ? // Her face (or the dot) already says who: the bar says the state alone, as it says « En attente de scripts »
+          // (Design 10/12, one grammar for the bar).
+          { label: 'Indisponible', tone: 'bad', live: false }
         : reveal === 'late'
           ? { label: 'Reveal en retard', tone: 'warn', live: false }
           : said === null

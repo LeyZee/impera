@@ -276,7 +276,7 @@ describe('AgentPill', () => {
     );
     const pill = await renderPill();
     await waitFor(() => {
-      expect(pill.textContent).toBe('Lyah indisponible');
+      expect(pill.textContent).toBe('Indisponible');
     });
     expect(pill.dataset['tone']).toBe('bad');
     // One face for an urgency in the bar (Design, 03/12/2026): the same as a cut read of Reveal.
