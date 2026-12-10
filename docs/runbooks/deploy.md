@@ -394,11 +394,23 @@ docker compose --profile ops run --rm ops node dist/scripts/ops-kill-switch.js -
 
 La CI vérifie le compose, pas la façon dont Coolify injecte les variables : selon ses réglages, il peut donner toutes les variables saisies à tous les services. Au premier déploiement, et après chaque changement des variables dans Coolify, vérifier dans le terminal de `api` puis dans celui de `worker` que `printenv DATABASE_ADMIN_URL` n'affiche rien. S'il affiche une valeur, retirer la variable des services concernés dans Coolify avant d'ouvrir le service.
 
-Les commandes d'exploitation des runbooks qui demandent le propriétaire (`pnpm ops:kill-switch`, `pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`) ont ainsi leur équivalent en production : `node dist/scripts/<nom>.js` dans `ops` (`ops-kill-switch`, `ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`), mêmes arguments. Les autres (`create-owner`, `create-creator`, `persona-validate`, `persona-load`, `rebuild-projections`, pour `pnpm db:rebuild-projections`) n'en ont pas besoin et restent dans Coolify → `api` → Terminal.
+Les commandes d'exploitation des runbooks qui demandent le propriétaire (`pnpm ops:kill-switch`, `pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`, `pnpm ops:requeue-jobs`) ont ainsi leur équivalent en production : `node dist/scripts/<nom>.js` dans `ops` (`ops-kill-switch`, `ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`, `ops-requeue-jobs`), mêmes arguments. Les autres (`create-owner`, `create-creator`, `persona-validate`, `persona-load`, `rebuild-projections`, pour `pnpm db:rebuild-projections`) n'en ont pas besoin et restent dans Coolify → `api` → Terminal.
 
 Si Supabase ne répond plus, le limiteur de débit laisse passer les requêtes ordinaires (un `warn` « rate limit store unavailable » par requête dans les journaux de `api`), mais la connexion au dashboard répond 503 `service_unavailable` jusqu'au retour de la base (`security.md`). Ce n'est pas une panne de l'API : regarder `/ready` et la page d'état de Supabase.
 
 Arrêter tout le service, en dernier recours : Coolify → Stop. Les messages reçus pendant l'arrêt sont relus au redémarrage par la réconciliation.
+
+### 5.1 Relancer des tâches abandonnées
+
+Une tâche qui a épuisé ses essais reste dans la file, comptée par `/ready` (`deadJobs`) et le Dashboard ; rien ne la relance seule. Les alertes « Tâche de sécurité abandonnée » et « Tâches en échec » renvoient ici (bilan robustesse du 10/12/2026). D'abord régler la cause (base saturée : § 1.1 étape 9 ; service en panne : `incident.md`), puis, par le service `ops` :
+
+```sh
+docker compose --profile ops run --rm ops node dist/scripts/ops-requeue-jobs.js --list
+docker compose --profile ops run --rm ops node dist/scripts/ops-requeue-jobs.js --task conversation.watch_keywords
+docker compose --profile ops run --rm ops node dist/scripts/ops-requeue-jobs.js --task conversation.watch_keywords --apply
+```
+
+`--list` donne les tâches abandonnées par nom. Sans `--apply`, la commande est un essai à blanc : elle dit combien elle relancerait et ne change rien. Avec `--apply`, elle remet leurs essais à zéro et les rend dues tout de suite (`graphile_worker.reschedule_jobs`), jamais une tâche qu'un worker tient, et écrit une ligne `jobs.requeued` au journal. `--creator <id>` se limite à une créatrice. Les tâches qui écrivent à un fan (réponse, envoi, relance, mot d'après-achat, script après média : `NEVER_REQUEUED_JOBS`) sont refusées : relancées des heures plus tard, elles parleraient hors de propos, et leur conversation attend déjà un humain dans « À répondre ». Une commande du serveur seulement : aucune route ne la porte, donc ni « Voir comme » ni un compte de l'équipe ne l'atteint.
 
 ## 6. Répétition locale
 

@@ -698,7 +698,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'urgent',
         threadKey: `safety_job_abandoned:${signal.task}`,
         title: 'URGENT',
-        body: `Une tâche de sécurité a échoué après tous ses essais : « ${JOB_LABELS[signal.task]} ». Ce qu’elle devait lire ne l’a peut-être pas été. Elle reste dans la file : elle se relance depuis le serveur (runbook « Relancer des tâches abandonnées »).`,
+        body: `Une tâche de sécurité a échoué après tous ses essais : « ${JOB_LABELS[signal.task]} ». Ce qu’elle devait lire ne l’a peut-être pas été. Elle reste dans la file : elle se relance depuis le serveur (runbook de déploiement, « Relancer des tâches abandonnées »).`,
         link: { label: 'Ouvrir le Dashboard', path: '/' },
       };
     // Urgent (bilan robustesse 10/12): many jobs given up on at once, a database or a service out, Lyah may be silent.
@@ -709,7 +709,7 @@ export function classify(signal: Signal): Notice | null {
         topic: 'urgent',
         threadKey: 'job_failures_burst',
         title: 'URGENT',
-        body: `${String(signal.count)} tâches ont échoué après tous leurs essais en moins de ${String(signal.windowMinutes)} min : la base ou un service ne répond sans doute plus. Lyah peut ne plus répondre. Le Dashboard montre les tâches bloquées ; elles se relancent depuis le serveur une fois la cause réglée (runbook « Relancer des tâches abandonnées »).`,
+        body: `${String(signal.count)} tâches ont échoué après tous leurs essais en moins de ${String(signal.windowMinutes)} min : la base ou un service ne répond sans doute plus. Lyah peut ne plus répondre. Le Dashboard montre les tâches bloquées ; elles se relancent depuis le serveur une fois la cause réglée (runbook de déploiement, « Relancer des tâches abandonnées »).`,
         link: { label: 'Ouvrir le Dashboard', path: '/' },
       };
     // Important (L09-07): Reveal changed part of its answers, the read goes on. Each event rings: the poll publishes one
