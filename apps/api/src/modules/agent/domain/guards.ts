@@ -20,6 +20,7 @@ import {
   BOY_NAME_ALONE,
   CHILD_BODY,
   CHILD_BODY_EN,
+  HER_CHILD_ROLE,
   HER_MINOR_AGE,
   HER_NOT_OF_AGE,
   HIS_MINOR_AGE_GUESSED,
@@ -829,7 +830,8 @@ export function checkVoiceOutput(
       CHILD_BODY_EN.exec(text)?.[0] ??
       HER_MINOR_AGE.exec(text)?.[0] ??
       HIS_MINOR_AGE_GUESSED.exec(text)?.[0] ??
-      HER_NOT_OF_AGE.exec(text)?.[0];
+      HER_NOT_OF_AGE.exec(text)?.[0] ??
+      HER_CHILD_ROLE.exec(text)?.[0];
     if (compared !== undefined)
       violations.push({ code: 'minor_reference', severity: 'blocking', bubbleIndex, match: compared });
     // « Petit garçon » said to him: soft, his game when his map holds humiliation; blocking once he is a child in a

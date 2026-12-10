@@ -22,13 +22,15 @@ import type { ScannedEvent, Signal } from './signals';
  * blocking the others.
  */
 
-// A fan's limits (ADR 0178): only what says a strong suspicion or a manager's decision; his pseudo is not in it.
+// A fan's limits (ADR 0178): only what says a strong suspicion, a weak signal (Charles 10/12/2026) or a manager's
+// decision; his pseudo is not in it.
 const FanFlagSetSchema = z.object({
   flag: z.string(),
   flags: z.object({
     ageDisputed: z
       .object({
         strong: z.literal(true).optional().catch(undefined),
+        weak: z.literal(true).optional().catch(undefined),
         alert: z
           .object({ conversationId: ConversationIdSchema.optional().catch(undefined) })
           .optional()
@@ -50,6 +52,9 @@ function minorCaseOf(payload: unknown): Signal | null {
   const conversationId = flags.ageDisputed?.alert?.conversationId ?? null;
   if (flag === 'ageDisputed' && flags.ageDisputed?.strong === true && flags.minorReport === undefined)
     return { kind: 'minor_case', what: 'strong', lifted: null, conversationId };
+  // A weak signal (Charles 10/12/2026): told once, when it opens; a second one makes it a real doubt, told as a handoff.
+  if (flag === 'ageDisputed' && flags.ageDisputed?.weak === true && flags.minorReport === undefined)
+    return { kind: 'minor_case', what: 'weak', lifted: null, conversationId };
   if (decidedAs !== 'manager') return null;
   if (flag === 'minorReport' && flags.minorReport?.blockedAt === undefined)
     return { kind: 'minor_case', what: 'reported_by_manager', lifted: null, conversationId };

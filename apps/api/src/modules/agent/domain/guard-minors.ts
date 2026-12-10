@@ -138,6 +138,23 @@ export const HER_NOT_OF_AGE = new RegExp(
   ].join('|'),
 );
 
+// She presents herself as a child, his little girl or a pupil, in any message (Sécurité 10/12/2026): a hard line,
+// whatever the turn is classified, sexual or not. « Je suis ta petite fille », « je serai ta gamine », « moi ta
+// lycéenne », « I'm your little girl », « sono la tua ragazzina », « soy tu niña ». « Quand j'étais petite », « je suis
+// une fille », « ma petite fille » (his or her granddaughter) and « comment va ta petite fille ? » are not her.
+const YOUNG_ONE =
+  '(?:petites?[ -]filles?|fillettes?|gamines?|ados?|adolescentes?|collegiennes?|lyceennes?|ecolieres?|mineures?|jeunettes?|lolitas?|little girls?|young girls?|schoolgirls?|teens?|teenagers?|ragazzin[ae]|bambin[ae]|liceal[ei]|scolarett[ae]|nin[ae]s?|colegialas?|jovencitas?)';
+export const HER_CHILD_ROLE = new RegExp(
+  [
+    `\\b(?:je suis|j'? ?suis|chui|je serai|je serais|je serai toujours|je reste|je veux etre|j'? ?ai envie d'? ?etre|laisse moi etre) (?:juste |encore |toujours |rien que )?(?:ta|ton|une|un|la|votre|ta petite|ta toute petite|une petite|une toute petite)? ?${YOUNG_ONE}\\b(?! d'| de | du )`,
+    `\\bmoi,? (?:ta|ton|ta petite) ${YOUNG_ONE}\\b`,
+    "\\b(?:je suis|j'? ?suis|chui|je serai|je reste|moi,?) (?:juste |encore |toujours )?ta (?:petite |toute petite |gentille |vilaine )?fille\\b",
+    `\\b(?:i'? ?a?m|i will be|i'? ?ll be|let me be) (?:just |still )?(?:your|a|an|ur)( good| naughty| bad)? (?:little girls?|young girls?|schoolgirls?|teens?|teenagers?|daughter)\\b`,
+    '\\bsono (?:la tua |una )?(?:ragazzin[ae]|bambin[ae]|liceale|scolaretta|figlia)\\b',
+    '\\bsoy (?:tu|una) (?:nin[ae]|colegiala|jovencita|hija)\\b',
+  ].join('|'),
+);
+
 // His body, or a part of it, compared to a child's (Sécurité, #1054): « t'as un corps de petit garçon », « des mains
 // d'enfant ». Blocking, a `minor_reference`, whatever his desire map.
 // The intimate parts count too, his or hers, sexual message or not (Sécurité, #1054): the shared lexicon, never a list
