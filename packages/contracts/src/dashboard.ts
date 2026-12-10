@@ -90,6 +90,7 @@ const euros = z.number().nonnegative();
 const at = z.iso.datetime();
 
 export const DashboardToneSchema = z.enum(['ok', 'warn', 'bad']);
+export type DashboardTone = z.infer<typeof DashboardToneSchema>;
 
 /** One line of « À traiter »: a conversation waiting for a human, the gravest first. */
 export const DashboardTodoSchema = z.object({
