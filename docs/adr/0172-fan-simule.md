@@ -1,6 +1,6 @@
 # 0172. Un fan joué par une IA teste l'agent sur des semaines fictives
 
-Statut : proposed (demande de Charles du 26/11/2026, « Fiche de démo d'abord » le même soir, casting de 8 fans et fantasme précis le même soir)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; demande de Charles du 26/11/2026, « Fiche de démo d'abord » le même soir, casting de 8 fans et fantasme précis le même soir)
 Date : 2026-11-26
 Précise : 0009 (évaluations), 0102/0103 (Playground), 0010 (données fictives). Ne remplace rien.
 

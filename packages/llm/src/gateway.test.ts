@@ -790,6 +790,8 @@ describe('LlmGateway', () => {
     expect(plain).not.toContain('Comment elle répond, en vrai');
     const all = JSON.stringify(xai.doGenerateCalls.map((call) => call.prompt));
     expect(all).toContain('autour de 45 caractères');
+    // Never a forced cut: longer when she talks about herself (Charles 10/12).
+    expect(all).toContain('plus long quand elle parle d’elle');
   });
 
   it('tells the brain she has no alert, and refuses an id it was never given', async () => {

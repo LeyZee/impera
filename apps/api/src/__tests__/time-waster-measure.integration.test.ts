@@ -273,7 +273,11 @@ describe('the time-waster rule measured against its control group', () => {
     );
     expect(again.stoppedAt).toBe(view.stoppedAt);
 
-    expect((await call('owner', 'PUT', 'time-waster', { settings: RULE })).statusCode).toBe(200);
+    // A stop typed by hand is never kept: only the measure writes it.
+    expect(
+      (await call('owner', 'PUT', 'time-waster', { settings: { ...RULE, stoppedAt: view.stoppedAt } }))
+        .statusCode,
+    ).toBe(200);
     const saved = TimeWasterMeasureViewSchema.parse(
       (await call('owner', 'GET', 'time-waster/measure')).json(),
     );

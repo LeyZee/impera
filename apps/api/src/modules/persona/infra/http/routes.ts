@@ -10,6 +10,7 @@ import {
   FanWishesSettingSchema,
   MeetingTiersBodySchema,
   TimeWasterBodySchema,
+  TimeWasterInputBodySchema,
   ScriptTextsBodySchema,
   CreatorIdSchema,
   CreatorListSchema,
@@ -380,7 +381,7 @@ export function createCreatorRoutes(
         preValidation: requireRole('owner'),
         schema: {
           params: CreatorParamsSchema,
-          body: TimeWasterBodySchema,
+          body: TimeWasterInputBodySchema,
           response: { 200: TimeWasterBodySchema },
         },
       },

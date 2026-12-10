@@ -1,6 +1,6 @@
 # 0166. Le départ d'un membre : une heure de fin, la coche Reveal, un espace de départ fermé
 
-Statut : proposed (Charles, 21/11/2026 : « Fais ce que tu me recommandes là aussi pour le 10 », la recommandation étant l'espace de départ limité ; précisions de Sécurité du 21/11 intégrées)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; Charles, 21/11/2026 : « Fais ce que tu me recommandes là aussi pour le 10 », la recommandation étant l'espace de départ limité ; précisions de Sécurité du 21/11 intégrées)
 Date : 2026-11-21
 
 ## Contexte

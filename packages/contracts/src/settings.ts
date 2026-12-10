@@ -74,6 +74,10 @@ export type TimeWasterSetting = z.infer<typeof TimeWasterSettingSchema>;
 /** Créatrices › (elle) › Compte › Time waster: her rule, `null` to remove it (ADR 0135 § 1). */
 export const TimeWasterBodySchema = z.strictObject({ settings: TimeWasterSettingSchema.nullable() });
 export type TimeWasterBody = z.infer<typeof TimeWasterBodySchema>;
+/** What the owner saves: her rule without `stoppedAt`, which only the measure writes (saving clears it). */
+export const TimeWasterInputBodySchema = z.strictObject({
+  settings: TimeWasterSettingSchema.omit({ stoppedAt: true }).nullable(),
+});
 
 export const CreatorSettingsSchema = z.object({
   llm: z
