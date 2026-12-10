@@ -20,7 +20,7 @@ export interface QueuedFan {
 }
 
 /** « Ensuite » folded on its first fan; unfolded, the queue shows at most this many. */
-export const QUEUE_SHOWN = 3;
+const QUEUE_SHOWN = 3;
 
 export interface NextFan extends QueuedFan {
   /** How many others wait past two minutes behind him. */

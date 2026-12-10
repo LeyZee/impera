@@ -27,7 +27,7 @@ export interface ShiftActions {
 const MINUTE_MS = 60_000;
 
 /** « commence dans 4 min », « a commencé il y a 6 min », « commence maintenant ». */
-export function startWords(startsAt: string, now: Date): string {
+function startWords(startsAt: string, now: Date): string {
   const minutes = Math.round((Date.parse(startsAt) - now.getTime()) / MINUTE_MS);
   if (minutes > 0) return `commence dans ${String(minutes)}\u00a0min`;
   if (minutes < 0) return `a commencé il y a ${String(-minutes)}\u00a0min`;

@@ -19,14 +19,7 @@ const TIMEOUT_MS = 8_000;
  * - `refused`: the shift is ended, gone or no longer his;
  * - `unreachable`: no answer.
  */
-export const CheckInSentSchema = z.enum([
-  'taken',
-  'report_due',
-  'too_early',
-  'unlinked',
-  'refused',
-  'unreachable',
-]);
+const CheckInSentSchema = z.enum(['taken', 'report_due', 'too_early', 'unlinked', 'refused', 'unreachable']);
 export type CheckInSent = z.infer<typeof CheckInSentSchema>;
 /** The service worker's answer to the popup. */
 export const CheckedInSchema = z.object({ sent: CheckInSentSchema });

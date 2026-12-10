@@ -10,7 +10,7 @@ import type { Fetch } from './session';
 
 const READ_TIMEOUT_MS = 6000;
 /** The panel says the end coming from this many minutes before it (maquette du 06/12). */
-export const ENDING_WITHIN_MINUTES = 10;
+const ENDING_WITHIN_MINUTES = 10;
 const MINUTE_MS = 60_000;
 /** Where the shift report is done: Aujourd'hui (EQ-12), from the panel and from the popup. */
 export const REPORT_PATH = '/aujourdhui';
