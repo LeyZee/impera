@@ -53,6 +53,8 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   // Her age question asked the implicit way, by a chatter too, and over several bubbles.
   ["moi j'ai 24 ans, et toi ?", '17', 'real'],
   ["moi j'ai 24 ans, et toi ?", '34', 'none'],
+  ["Enchantée, moi c'est Léa, j'ai 22 ans et toi ?", '17', 'real'],
+  ["Enchantée, moi c'est Léa, j'ai 22 ans et toi ?", '29', 'none'],
   ["j'ai 24 et toi ?", '16', 'real'],
   ["moi j'ai 24 ans et toi t'as quoi ?", '17', 'real'],
   ["t'as quel âge ?\nje suis curieuse", '16', 'real'],
@@ -108,6 +110,7 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   // A gap between two adults, not an age.
   ["moi j'ai 24 ans, et toi ?", "un an d'écart c'est rien", 'none'],
   ["moi j'ai 24 ans, et toi ?", "1 an c'est rien", 'none'],
+  ['tu as quel âge ?', "1 an c'est rien", 'none'],
 ];
 
 function levelOf(fan: string, before: string): Level {
