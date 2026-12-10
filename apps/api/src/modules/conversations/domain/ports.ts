@@ -117,6 +117,11 @@ interface NewMessage {
   readonly platformMedia: readonly ExternalMedia[];
   /** Which automation of the platform wrote it, or a fan's reply to a story (ADR 0110); absent otherwise. */
   readonly origin?: MessageOrigin;
+  /**
+   * The name the platform shows for who wrote an outbound message (ADR 0170 § 7), as `senderLabelOf` keeps it; absent
+   * for a fan's message or when the platform gave none.
+   */
+  readonly senderLabel?: string;
 }
 
 export interface Draft {
