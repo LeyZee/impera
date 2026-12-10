@@ -66,3 +66,25 @@ export function ageHoldCleared(): SQL {
     limit 1
   ), false)`;
 }
+
+/**
+ * Whether the reading of his card leaves the row of `conversations` in scope out (revue Sécurité du 06/12, before the
+ * full reading is turned on): a doubt on his age (`ageDisputed`), « Bloquer et signaler » decided (`minorReport`),
+ * nothing to be written to him (`doNotContact`), or a handoff for his age (`handoff_requested` of cause `minor`) still
+ * the last word on the hand. Nothing of a fan who may be a minor is read into a card. One condition for the admin's
+ * weekly scan and the tenant's check before each read.
+ */
+export function cardReadBarred(): SQL {
+  return sql`(exists (
+    select 1 from ${fans} f
+    where f.id = ${conversations.fanId}
+      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
+  ) or coalesce((
+    select e.type = 'handoff_requested' and e.payload->>'cause' = 'minor'
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false))`;
+}
