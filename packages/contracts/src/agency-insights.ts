@@ -227,7 +227,7 @@ export const AGENCY_OBJECTIVE_MAX_MINOR = 100_000_000;
 /** `PUT /v1/dashboard/agency/objectives/:creatorId/:month` and its `DELETE`: the owner's alone (ADR 0092 § 6). */
 export const AgencyObjectiveParamsSchema = z.strictObject({
   creatorId: CreatorIdSchema,
-  month: day.refine((value) => value.endsWith('-01'), { message: 'Le premier jour du mois' }),
+  month: day.refine((value) => value.endsWith('-01'), { error: 'Le premier jour du mois' }),
 });
 export const AgencyObjectiveBodySchema = z.strictObject({
   amountMinor: z.number().int().positive().max(AGENCY_OBJECTIVE_MAX_MINOR),

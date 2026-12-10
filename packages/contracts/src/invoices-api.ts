@@ -109,7 +109,7 @@ const listOf = <const T extends readonly [string, ...string[]]>(values: T) =>
       z
         .array(z.enum(values))
         .min(1)
-        .refine((items) => new Set(items).size === items.length, { message: 'Une valeur une seule fois' }),
+        .refine((items) => new Set(items).size === items.length, { error: 'Une valeur une seule fois' }),
     );
 
 /**
@@ -131,11 +131,11 @@ export const InvoiceListQuerySchema = z
     acceptance: listOf(INVOICE_ACCEPTANCE_STATES).optional(),
   })
   .refine((query) => (query.from === undefined) === (query.to === undefined), {
-    message: 'Le début et la fin, ensemble',
+    error: 'Le début et la fin, ensemble',
     path: ['to'],
   })
   .refine((query) => query.from === undefined || query.to === undefined || query.from <= query.to, {
-    message: 'La fin suit le début',
+    error: 'La fin suit le début',
     path: ['to'],
   })
   .refine(
@@ -143,7 +143,7 @@ export const InvoiceListQuerySchema = z
       query.from === undefined ||
       query.to === undefined ||
       dayNumber(query.to) - dayNumber(query.from) < INVOICE_LIST_MAX_DAYS,
-    { message: 'Un an au plus', path: ['to'] },
+    { error: 'Un an au plus', path: ['to'] },
   )
   .refine(
     (query) =>
@@ -152,7 +152,7 @@ export const InvoiceListQuerySchema = z
       (query.due !== undefined && !query.due.includes('settled')) ||
       (query.acceptance?.every((state) => state === 'pending' || state === 'contested') ?? false),
     {
-      message:
+      error:
         'Une quinzaine, une période, ou un filtre sur les documents encore en attente : la liste reste bornée',
       path: ['period'],
     },

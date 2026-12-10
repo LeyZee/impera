@@ -27,7 +27,7 @@ export const MeetingTierSettingsSchema = z
     veryCloseFanHours: z.number().positive(),
   })
   .refine((t) => t.newFanHours < t.closeFanHours && t.closeFanHours < t.veryCloseFanHours, {
-    message: 'Les durées montent',
+    error: 'Les durées montent',
   });
 export type MeetingTierSettings = z.infer<typeof MeetingTierSettingsSchema>;
 

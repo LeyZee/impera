@@ -609,7 +609,7 @@ export const CreateContentRequestBodySchema = z
     structureId: ScriptStructureIdSchema.nullable().default(null),
   })
   .refine((body) => (body.category === 'script') === (body.structureId !== null), {
-    message: 'Une demande de script nomme sa structure, et seule une demande de script en nomme une',
+    error: 'Une demande de script nomme sa structure, et seule une demande de script en nomme une',
     path: ['structureId'],
   });
 export type CreateContentRequestBody = z.infer<typeof CreateContentRequestBodySchema>;

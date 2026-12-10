@@ -46,7 +46,7 @@ export const KillSwitchInputSchema = z
     reason: z.string().min(1),
   })
   .refine((input) => (input.scope === 'global') === (input.scopeId === null), {
-    message: 'global sans identifiant ; creator et conversation avec un identifiant',
+    error: 'global sans identifiant ; creator et conversation avec un identifiant',
   });
 export type KillSwitchInput = z.infer<typeof KillSwitchInputSchema>;
 

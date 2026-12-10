@@ -168,7 +168,7 @@ export const SlotVersionSchema = z
     seats: z.array(SlotSeatSchema),
   })
   .refine((version) => version.seats.every((seat) => seat.slotRank < version.slots.length), {
-    message: 'Une place nomme un créneau de sa version',
+    error: 'Une place nomme un créneau de sa version',
     path: ['seats'],
   });
 export type SlotVersion = z.infer<typeof SlotVersionSchema>;
@@ -472,11 +472,11 @@ export const CreateShiftTemplateBodySchema = z
     validFrom: CalendarDaySchema,
   })
   .refine((body) => body.startMinute !== body.endMinute, {
-    message: 'Un modèle doit commencer et finir à des heures différentes',
+    error: 'Un modèle doit commencer et finir à des heures différentes',
     path: ['endMinute'],
   })
   .refine((body) => templateLengthMinutes(body) <= SHIFT_TEMPLATE_MAX_MINUTES, {
-    message: 'Un modèle dure 23 heures au plus',
+    error: 'Un modèle dure 23 heures au plus',
     path: ['endMinute'],
   });
 export type CreateShiftTemplateBody = z.infer<typeof CreateShiftTemplateBodySchema>;
@@ -663,7 +663,7 @@ export const CreatorAccountShiftsQuerySchema = z
     ({ from, to }) =>
       Date.parse(from) < Date.parse(to) &&
       Date.parse(to) - Date.parse(from) <= CREATOR_SHIFTS_MAX_DAYS * 86_400_000,
-    { message: `De 1 minute à ${String(CREATOR_SHIFTS_MAX_DAYS)} jours` },
+    { error: `De 1 minute à ${String(CREATOR_SHIFTS_MAX_DAYS)} jours` },
   );
 export type CreatorAccountShiftsQuery = z.infer<typeof CreatorAccountShiftsQuerySchema>;
 
@@ -773,11 +773,11 @@ export const CreateLeaveRequestBodySchema = z
     note: NoteSchema,
   })
   .refine((body) => body.lastDay >= body.firstDay, {
-    message: 'Le dernier jour vient après le premier',
+    error: 'Le dernier jour vient après le premier',
     path: ['lastDay'],
   })
   .refine((body) => daysBetween(body.firstDay, body.lastDay) < LEAVE_MAX_DAYS, {
-    message: `Un congé dure ${String(LEAVE_MAX_DAYS)} jours au plus`,
+    error: `Un congé dure ${String(LEAVE_MAX_DAYS)} jours au plus`,
     path: ['lastDay'],
   });
 export type CreateLeaveRequestBody = z.input<typeof CreateLeaveRequestBodySchema>;

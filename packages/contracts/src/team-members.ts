@@ -131,7 +131,7 @@ export const CreateTeamMemberBodySchema = z
     teamShareBps: BasisPointsSchema.nullable().default(null),
   })
   .refine((body) => body.teamRole === 'manager' || body.teamShareBps === null, {
-    message: 'Seul un manager a une part du net de l’équipe',
+    error: 'Seul un manager a une part du net de l’équipe',
     path: ['teamShareBps'],
   });
 export type CreateTeamMemberBody = z.infer<typeof CreateTeamMemberBodySchema>;

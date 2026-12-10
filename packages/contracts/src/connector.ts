@@ -189,7 +189,7 @@ export const PlatformStepDiscountSchema = z
     minutes: z.number().int().min(0).nullable(),
   })
   .refine((discount) => discount.priceMinor !== null || discount.minutes !== null, {
-    message: 'A discount says its price or its duration',
+    error: 'A discount says its price or its duration',
   });
 export type PlatformStepDiscount = z.infer<typeof PlatformStepDiscountSchema>;
 

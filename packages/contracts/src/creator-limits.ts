@@ -61,9 +61,9 @@ export const NewAbsenceBodySchema = z
     endsOn: CalendarDaySchema,
     note: textOf.pipe(z.string().max(LIMIT_TEXT_MAX)).optional(),
   })
-  .refine((a) => a.startsOn <= a.endsOn, { message: 'Le retour vient après le départ', path: ['endsOn'] })
+  .refine((a) => a.startsOn <= a.endsOn, { error: 'Le retour vient après le départ', path: ['endsOn'] })
   .refine((a) => days(a.startsOn, a.endsOn) <= ABSENCE_DAYS_MAX, {
-    message: `${String(ABSENCE_DAYS_MAX)} jours au plus`,
+    error: `${String(ABSENCE_DAYS_MAX)} jours au plus`,
     path: ['endsOn'],
   });
 export type NewAbsenceBody = z.infer<typeof NewAbsenceBodySchema>;

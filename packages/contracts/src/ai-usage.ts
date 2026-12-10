@@ -125,11 +125,11 @@ export const AddAiCreditEntryBodySchema = AiCreditEntrySchema.omit({ at: true })
     at: z.iso.datetime({ offset: true }).optional(),
   })
   .refine((body) => body.kind !== 'topup' || body.amountMinor > 0, {
-    message: 'Une recharge est d’au moins un centime.',
+    error: 'Une recharge est d’au moins un centime.',
     path: ['amountMinor'],
   })
   .refine((body) => body.kind !== 'subscription' || body.amountMinor === 0, {
-    message: 'L’abonnement ne porte pas de montant.',
+    error: 'L’abonnement ne porte pas de montant.',
     path: ['amountMinor'],
   });
 export type AddAiCreditEntryBody = z.infer<typeof AddAiCreditEntryBodySchema>;

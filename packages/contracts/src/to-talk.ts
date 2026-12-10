@@ -75,7 +75,7 @@ export const FanTiersSettingSchema = z
     whaleFromMinor: z.number().int().positive().max(100_000_000).default(50_000),
   })
   .refine((t) => t.goodFromMinor < t.veryGoodFromMinor && t.veryGoodFromMinor < t.whaleFromMinor, {
-    message: 'Les paliers montent',
+    error: 'Les paliers montent',
   });
 export type FanTiersSetting = z.infer<typeof FanTiersSettingSchema>;
 

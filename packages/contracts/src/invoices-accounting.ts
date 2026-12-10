@@ -89,9 +89,9 @@ export const ACCOUNTING_PERIOD_MAX_DAYS = 731;
  */
 export const AccountingPeriodQuerySchema = z
   .object({ from: CalendarDaySchema, to: CalendarDaySchema })
-  .refine((query) => query.from <= query.to, { message: 'La fin suit le début', path: ['to'] })
+  .refine((query) => query.from <= query.to, { error: 'La fin suit le début', path: ['to'] })
   .refine((query) => dayNumber(query.to) - dayNumber(query.from) < ACCOUNTING_PERIOD_MAX_DAYS, {
-    message: 'Deux ans au plus',
+    error: 'Deux ans au plus',
     path: ['to'],
   });
 export type AccountingPeriodQuery = z.infer<typeof AccountingPeriodQuerySchema>;
@@ -134,7 +134,7 @@ export const Das2QuerySchema = z.object({
     .number()
     .int()
     .min(DAS2_FIRST_YEAR)
-    .refine((year) => year <= new Date().getUTCFullYear(), { message: 'Une année passée ou en cours' }),
+    .refine((year) => year <= new Date().getUTCFullYear(), { error: 'Une année passée ou en cours' }),
 });
 export type Das2Query = z.infer<typeof Das2QuerySchema>;
 
@@ -175,7 +175,7 @@ export const Das2BeneficiarySchema = z
     warnings: z.array(Das2WarningSchema),
   })
   .refine((beneficiary) => beneficiary.treatyExemptMinor <= beneficiary.paidMinor, {
-    message: 'La part sous convention ne dépasse pas le montant versé',
+    error: 'La part sous convention ne dépasse pas le montant versé',
     path: ['treatyExemptMinor'],
   });
 export type Das2Beneficiary = z.infer<typeof Das2BeneficiarySchema>;

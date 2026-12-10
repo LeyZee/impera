@@ -54,12 +54,12 @@ export const SaleAmountsSchema = z
     creator: cents.min(0),
   })
   .refine((amounts) => amounts.net === amounts.agency + amounts.creator, {
-    message: 'netAmount ≠ agency + model',
+    error: 'netAmount ≠ agency + model',
   })
   // What the platform keeps comes out of the price before VAT, which VAT only adds to: a field swapped on the platform's
   // side stops the reading instead of reaching pay.
   .refine((amounts) => amounts.net <= amounts.grossExclVat && amounts.grossExclVat <= amounts.grossInclVat, {
-    message: 'net ≤ amountHt ≤ amountTtc broken',
+    error: 'net ≤ amountHt ≤ amountTtc broken',
   });
 export type SaleAmounts = z.infer<typeof SaleAmountsSchema>;
 
@@ -435,7 +435,7 @@ export const ImportSalesFeedModelsBodySchema = z.object({
     .min(1)
     .max(SALES_FEED_IMPORT_MAX_LINES)
     .refine((lines) => new Set(lines.map((line) => line.platformModelId)).size === lines.length, {
-      message: 'Un modèle ne figure qu’une fois.',
+      error: 'Un modèle ne figure qu’une fois.',
     }),
 });
 export type ImportSalesFeedModelsBody = z.infer<typeof ImportSalesFeedModelsBodySchema>;
@@ -497,9 +497,9 @@ export const SalesFeedCheckBodySchema = z
     to: z.iso.date(),
     export: z.string().max(2_000_000).nullable(),
   })
-  .refine((body) => body.from <= body.to, { message: 'from after to', path: ['to'] })
+  .refine((body) => body.from <= body.to, { error: 'from after to', path: ['to'] })
   .refine((body) => (Date.parse(body.to) - Date.parse(body.from)) / 86_400_000 < SALES_FEED_CHECK_MAX_DAYS, {
-    message: `${String(SALES_FEED_CHECK_MAX_DAYS)} days at most`,
+    error: `${String(SALES_FEED_CHECK_MAX_DAYS)} days at most`,
     path: ['to'],
   });
 export type SalesFeedCheckBody = z.infer<typeof SalesFeedCheckBodySchema>;

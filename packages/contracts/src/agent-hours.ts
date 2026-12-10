@@ -16,7 +16,7 @@ const MINUTES_PER_DAY = 1440;
 export const MinuteRangeSchema = z
   .object({ startMinute: MinuteOfDaySchema, endMinute: MinuteOfDaySchema })
   .refine((range) => range.startMinute !== range.endMinute, {
-    message: 'Une plage doit commencer et finir à des heures différentes',
+    error: 'Une plage doit commencer et finir à des heures différentes',
     path: ['endMinute'],
   });
 export type MinuteRange = z.infer<typeof MinuteRangeSchema>;
@@ -75,7 +75,7 @@ const ReplyHoursSchema = z.discriminatedUnion('mode', [
     .object({ mode: z.literal('slots'), slots: z.array(AgentSlotSchema).max(AGENT_SLOTS_MAX) })
     // Cutting everything is the kill switch's job (Arrêt), not a setting of hours.
     .refine((reply) => reply.slots.some((slot) => slot.enabled), {
-      message: 'Au moins un créneau actif ; pour tout couper, c’est l’arrêt',
+      error: 'Au moins un créneau actif ; pour tout couper, c’est l’arrêt',
       path: ['slots'],
     })
     // One issue per pair, on the later slot, at its index in the list: the screen marks the line and names the other.
@@ -382,7 +382,7 @@ export type LocalDate = z.infer<typeof LocalDateSchema>;
 export const DayRangeSchema = z
   .object({ startMinute: MinuteOfDaySchema, endMinute: z.number().int().min(1).max(MINUTES_PER_DAY) })
   .refine((range) => range.startMinute < range.endMinute, {
-    message: 'Une plage doit finir après son début',
+    error: 'Une plage doit finir après son début',
     path: ['endMinute'],
   });
 export type DayRange = z.infer<typeof DayRangeSchema>;

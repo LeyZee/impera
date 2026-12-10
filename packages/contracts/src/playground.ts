@@ -380,7 +380,7 @@ export const PlaygroundMessageBodySchema = z
     media: z.array(PlaygroundMediaSchema).max(10).exactOptional(),
   })
   .refine((body) => body.text !== '' || (body.media?.length ?? 0) > 0, {
-    message: 'Un texte ou un média',
+    error: 'Un texte ou un média',
     path: ['text'],
   });
 export const PlaygroundRatingBodySchema = z
@@ -390,7 +390,7 @@ export const PlaygroundRatingBodySchema = z
     destination: DestinationSchema.exactOptional(),
   })
   .refine((body) => body.verdict.kind !== 'validated' || body.destination === undefined, {
-    message: 'Une réponse validée n’a pas de destination',
+    error: 'Une réponse validée n’a pas de destination',
     path: ['destination'],
   });
 export const PlaygroundBranchBodySchema = z.object({ fanMessageNumber: z.number().int().min(1) });

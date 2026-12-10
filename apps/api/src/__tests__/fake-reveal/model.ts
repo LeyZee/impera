@@ -202,7 +202,7 @@ export function isEndpointName(value: unknown): value is EndpointName {
 }
 
 export const EndpointNameSchema = z.custom<EndpointName>(isEndpointName, {
-  message: 'unknown FakeReveal endpoint',
+  error: 'unknown FakeReveal endpoint',
 });
 
 /** Capture date of each shape (reveal-api-observed.md). Every endpoint above has been observed. */

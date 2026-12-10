@@ -111,7 +111,7 @@ export const WeekPlanSchema = z
       .optional(),
   })
   .refine((plan) => new Set(plan.shootDays.map((day) => day.day)).size === plan.shootDays.length, {
-    message: 'Chaque jour de tournage une seule fois',
+    error: 'Chaque jour de tournage une seule fois',
     path: ['shootDays'],
   });
 export type WeekPlan = z.infer<typeof WeekPlanSchema>;

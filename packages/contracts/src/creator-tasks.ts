@@ -105,7 +105,7 @@ export function keepWords(text: string, max: number): string {
 const reelLine = z.string().trim().min(1).max(REEL_LINE_MAX);
 const atMostWords = (max: number) =>
   reelLine.refine((text) => countWords(text) >= 1 && countWords(text) <= max, {
-    message: `De 1 à ${String(max)} mots`,
+    error: `De 1 à ${String(max)} mots`,
   });
 
 export const ReelBriefSchema = z.strictObject({
@@ -147,8 +147,8 @@ const distinctWeekdays = (when: z.infer<typeof When>): boolean =>
   when.kind !== 'routine' || new Set(when.weekdays).size === when.weekdays.length;
 
 export const CreatorTaskWhenSchema = When.refine(lastsAtMostADay, {
-  message: 'Une tâche à heures dure plus de 0 minute et au plus un jour',
-}).refine(distinctWeekdays, { message: 'Chaque jour de la routine une seule fois' });
+  error: 'Une tâche à heures dure plus de 0 minute et au plus un jour',
+}).refine(distinctWeekdays, { error: 'Chaque jour de la routine une seule fois' });
 export type CreatorTaskWhen = z.infer<typeof CreatorTaskWhenSchema>;
 
 /** How far her agenda is planned from now (CREA-14): a year back, two years ahead. Never 1900, never 9999. */
@@ -165,7 +165,7 @@ export function withinAgendaReach(when: CreatorTaskWhen, now: number = Date.now(
 
 /** A `when` sent to be planned (a task, a move, a suggestion, an acceptance): within reach of today. */
 export const PlannedWhenSchema = CreatorTaskWhenSchema.refine((when) => withinAgendaReach(when), {
-  message: 'Une date entre il y a un an et dans deux ans',
+  error: 'Une date entre il y a un an et dans deux ans',
 });
 
 /** One of her tasks, as she reads it. `essential` marks the agency's routine she accepted: it counts for her streak. */
@@ -219,7 +219,7 @@ export const UpdateCreatorTaskBodySchema = z
     reminderMinutes: z.number().int().min(0).max(1440).nullable(),
   })
   .partial()
-  .refine((body) => Object.keys(body).length > 0, { message: 'Rien à changer' });
+  .refine((body) => Object.keys(body).length > 0, { error: 'Rien à changer' });
 export type UpdateCreatorTaskBody = z.infer<typeof UpdateCreatorTaskBodySchema>;
 
 /** A tick: the task done on one of her days. */
@@ -265,7 +265,7 @@ export const AvailabilityWhenSchema = z
       when.kind === 'weekly' ||
       (Date.parse(when.endsAt) > Date.parse(when.startsAt) &&
         Date.parse(when.endsAt) - Date.parse(when.startsAt) <= CREATOR_TASK_MAX_MINUTES * 60_000),
-    { message: 'Une dispo dure plus de 0 minute et au plus un jour' },
+    { error: 'Une dispo dure plus de 0 minute et au plus un jour' },
   );
 export type AvailabilityWhen = z.infer<typeof AvailabilityWhenSchema>;
 
@@ -344,7 +344,7 @@ export const CreatorAgendaQuerySchema = z
   .refine(
     ({ from, to }) =>
       from <= to && (Date.parse(to) - Date.parse(from)) / 86_400_000 < CREATOR_AGENDA_MAX_DAYS,
-    { message: `De 1 à ${String(CREATOR_AGENDA_MAX_DAYS)} jours` },
+    { error: `De 1 à ${String(CREATOR_AGENDA_MAX_DAYS)} jours` },
   );
 export type CreatorAgendaQuery = z.infer<typeof CreatorAgendaQuerySchema>;
 
@@ -402,11 +402,11 @@ export const CreateSuggestionBodySchema = z
     reelBrief: ReelBriefSchema.nullable().default(null),
   })
   .refine((body) => body.dropCategory === null || body.category === 'shoot', {
-    message: 'Seul un tournage a une catégorie de dépôt',
+    error: 'Seul un tournage a une catégorie de dépôt',
     path: ['dropCategory'],
   })
   .refine((body) => body.reelBrief === null || body.dropCategory === REEL_DROP_CATEGORY, {
-    message: 'Une fiche reel va seulement avec un Reel Insta',
+    error: 'Une fiche reel va seulement avec un Reel Insta',
     path: ['reelBrief'],
   });
 export type CreateSuggestionBody = z.infer<typeof CreateSuggestionBodySchema>;

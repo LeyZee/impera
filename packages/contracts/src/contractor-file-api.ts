@@ -201,12 +201,12 @@ export const UploadContractorDocumentQuerySchema = z
     validUntil: CalendarDaySchema.optional(),
   })
   .refine((query) => query.kind !== 'tax_residence' || query.validUntil === undefined, {
-    message:
+    error:
       'L’attestation de résidence fiscale vaut pour l’année civile de sa délivrance : pas de fin à saisir',
     path: ['validUntil'],
   })
   .refine((query) => query.validUntil === undefined || query.validUntil > query.issuedOn, {
-    message: 'La fin de validité suit la date de délivrance',
+    error: 'La fin de validité suit la date de délivrance',
     path: ['validUntil'],
   });
 export type UploadContractorDocumentQuery = z.infer<typeof UploadContractorDocumentQuerySchema>;

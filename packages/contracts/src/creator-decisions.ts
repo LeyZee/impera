@@ -54,10 +54,10 @@ const decisionAnswersSchema = (layout: DecisionLayout) =>
     .min(DECISION_ANSWERS_MIN)
     .max(DECISION_ANSWERS_MAX)
     .refine((answers) => new Set(answers.map((answer) => answer.key)).size === answers.length, {
-      message: 'each answer key once',
+      error: 'each answer key once',
     })
     .refine((answers) => answers.every((answer) => (answer.text !== null) === (layout === 'rows')), {
-      message: 'a text on every row, none on a button',
+      error: 'a text on every row, none on a button',
     });
 
 /** These answers read as one decision of this layout holds them; throws when they do not fit it. */
@@ -109,8 +109,8 @@ export const OtherIdeasBodySchema = z
     hints: z.array(z.string().regex(/^[a-z_]{1,24}$/u)).max(8),
     note: z.string().trim().max(DECISION_WISH_MAX),
   })
-  .refine((body) => new Set(body.hints).size === body.hints.length, { message: 'each hint once' })
-  .refine((body) => body.hints.length > 0 || body.note !== '', { message: 'a hint or a few words' });
+  .refine((body) => new Set(body.hints).size === body.hints.length, { error: 'each hint once' })
+  .refine((body) => body.hints.length > 0 || body.note !== '', { error: 'a hint or a few words' });
 export type OtherIdeasBody = z.infer<typeof OtherIdeasBodySchema>;
 
 /** The decision with its other answers, and one request fewer left. */

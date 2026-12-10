@@ -20,7 +20,7 @@ import {
   type Shift,
   type TeamMember,
 } from '@impera/contracts';
-import { eq, schema, sql } from '@impera/db';
+import { eq, schema, sql, type Transaction } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import type { LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -766,7 +766,7 @@ describe('Équipe › Planning (/v1/scheduling, EQ-02)', () => {
       creatorIds: [ines],
     });
     // Written straight in the table, as the leave routes will: approved by the active manager.
-    const approvedLeave = async (db: typeof test.admin.db, day: number) => {
+    const approvedLeave = async (db: typeof test.admin.db | Transaction, day: number) => {
       const id = newId(LeaveRequestIdSchema);
       await db.insert(schema.leaveRequests).values({
         id,

@@ -54,7 +54,7 @@ const customAlertFields = z.object({
     .array(AlertKeywordSchema)
     .max(CUSTOM_ALERT_KEYWORDS_MAX)
     .refine((list) => new Set(list.map(alertKeywordKey)).size === list.length, {
-      message: 'Mot-clé en double',
+      error: 'Mot-clé en double',
     }),
   /** Hands the conversation to a human (cause `keyword` or `custom_alert`); otherwise it only lets one know. */
   pausesAgent: z.boolean(),
@@ -87,7 +87,7 @@ export const CustomAlertCreatorsSchema = z
   .array(z.object({ creatorId: CreatorIdSchema, enabled: z.boolean() }))
   .min(1)
   .refine((list) => new Set(list.map((c) => c.creatorId)).size === list.length, {
-    message: 'Créatrice en double',
+    error: 'Créatrice en double',
   });
 
 /** `PUT /v1/alerts/:groupId`: replaces the alert on all its creators. */
@@ -176,7 +176,7 @@ export const AlertTriggerSchema = z
     keyword: AlertKeywordSchema.optional(),
   })
   .refine((trigger) => (trigger.matchedBy === 'keyword') === (trigger.keyword !== undefined), {
-    message: 'Le mot déclaré accompagne un déclenchement par mot-clé, et lui seul',
+    error: 'Le mot déclaré accompagne un déclenchement par mot-clé, et lui seul',
     path: ['keyword'],
   });
 export type AlertTrigger = z.infer<typeof AlertTriggerSchema>;

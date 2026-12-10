@@ -1616,7 +1616,9 @@ export function createAuthRoutes(
               : async () => {
                   // The password and a first code were both just given: the session the plugin opens in place of
                   // this one counts as confirmed, so a sensitive action right after does not ask again. Its answer
-                  // names the session it replaced, so the new one is found as the account's session opened since.
+                  // names the session it replaced, so the new one is found as the account's session written since.
+                  // Since Better Auth 1.7.29 the new session keeps the replaced one's `createdAt`: only its
+                  // `updatedAt` says it was just written.
                   await db
                     .update(schema.session)
                     .set({
@@ -1627,7 +1629,7 @@ export function createAuthRoutes(
                     .where(
                       and(
                         eq(schema.session.userId, session.user.id),
-                        sql`${schema.session.createdAt} >= ${startedAt}`,
+                        sql`${schema.session.updatedAt} >= ${startedAt}`,
                       ),
                     );
                   await audit(request, session.user.id, 'auth.second_factor_enabled');

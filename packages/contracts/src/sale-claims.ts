@@ -96,7 +96,7 @@ export type CreateSaleClaimBody = z.infer<typeof CreateSaleClaimBodySchema>;
 export const AnswerSaleClaimBodySchema = z
   .object({ outcome: SaleClaimOutcomeSchema, note: NoteSchema.nullable() })
   .refine((body) => body.outcome !== 'not_retained' || body.note !== null, {
-    message: 'Un mot pour le chatteur',
+    error: 'Un mot pour le chatteur',
     path: ['note'],
   });
 export type AnswerSaleClaimBody = z.infer<typeof AnswerSaleClaimBodySchema>;
