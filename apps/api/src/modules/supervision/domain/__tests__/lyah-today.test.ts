@@ -84,10 +84,13 @@ describe('lyahToday', () => {
     expect(answer.salesPerAiEuro).toBeNull();
     expect(answer.pillars.find((one) => one.key === 'profitable')).toEqual({
       key: 'profitable',
-      available: true,
-      state: 'ok',
-      value: null,
+      available: false,
     });
+    expect(
+      card({ creators: [{ ...quiet, aiCostMicroUsd: 0 }], budgetState: 'alert' }).pillars.find(
+        (one) => one.key === 'profitable',
+      ),
+    ).toEqual({ key: 'profitable', available: true, state: 'warn', value: null });
   });
 
   it('warns when fans wait, and names them in the sentence', () => {
@@ -111,7 +114,13 @@ describe('lyahToday', () => {
   it('says so when she wrote to nobody, and never invents the lights it cannot read', () => {
     const answer = card({ creators: [] });
     expect(answer.headline).toBe('Lyah n’a encore écrit à personne cette nuit.');
-    expect(answer.pillars.filter((one) => !one.available).map((one) => one.key)).toEqual(['pleases', 'safe']);
+    // Nothing written, nothing sold, nothing spent: green would mean « measured and good », so these say nothing.
+    expect(answer.pillars.filter((one) => !one.available).map((one) => one.key)).toEqual([
+      'pleases',
+      'sells',
+      'profitable',
+      'safe',
+    ]);
   });
 });
 

@@ -207,6 +207,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
   'POST /v1/team/samples/:sampleId/approval':
     'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'DELETE /v1/team/sender-labels/links/:linkId':
+    'the owner’s link of an author name, agency-wide, no creator: sender-label store tests',
   'POST /v1/team/departures/:departureId/cancel':
     'a member’s departure, the owner’s only: team-departures tests',
   'POST /v1/team/departures/:departureId/reveal-removed':
