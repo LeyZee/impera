@@ -348,7 +348,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
               clock,
               everyCreator: deps.everyCreator,
               read: (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
-              stop: (creatorId, at) => stopTimeWasterRule(deps.adminDb, creatorId, at),
+              stop: (creatorId, at) => stopTimeWasterRule(deps.db, creatorId, at),
             }),
       followUp: createFollowUpJob({
         uow,

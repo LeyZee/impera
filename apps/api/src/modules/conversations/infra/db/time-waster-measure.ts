@@ -88,15 +88,11 @@ export async function readTimeWasterMeasure(
 
 /**
  * Stops her rule (ADR 0135 § E 22): `stoppedAt` written in her setting, the rest of it as stored. `false` when there is
- * no rule or it was already stopped: written once. On the admin connection, as her settings are written by the owner's
- * routes; her id is the only one touched.
+ * no rule or it was already stopped: written once. On the app connection, as the owner's routes write her settings
+ * (`creators` is out of RLS); her id is the only one touched.
  */
-export async function stopTimeWasterRule(
-  adminDb: Database,
-  creatorId: CreatorId,
-  at: Date,
-): Promise<boolean> {
-  return adminDb.transaction(async (tx) => {
+export async function stopTimeWasterRule(db: Database, creatorId: CreatorId, at: Date): Promise<boolean> {
+  return db.transaction(async (tx) => {
     const result = await tx.execute(sql`
       update creators
          set settings = jsonb_set(settings, '{timeWaster,stoppedAt}', to_jsonb(${at.toISOString()}::text))
