@@ -24,7 +24,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
   // +1 for the week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): a job over every creator that lists
   // the conversations where the fan wrote this week and her card switch, identifiers only, read only.
-  'modules/conversations': 3,
+  // +1 for `conversation.resume_stopped` (ADR 0195 § 2): each minute and for no creator, the agency's delay and the
+  // conversations the system stopped that nobody took, identifiers only, in one read; each release in her tenant.
+  'modules/conversations': 4,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
   'modules/creator-messages': 1,
@@ -106,6 +108,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1), and 279 with each
  * member's extension version in Équipe (Charles 06/12), versions and dates only, for the owner alone (+1), and 283
  * with the bilan robustesse of 10/12/2026: the worker's alerts on jobs given up on and the ops command that puts them
- * back (+4).
+ * back (+4), and 284 with Lyah's resume after a stop nobody took (ADR 0195 § 2), a job over every creator by nature
+ * (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 283;
+export const SERVICE_ROLE_TOTAL_AT_START = 284;

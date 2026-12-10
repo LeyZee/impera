@@ -103,6 +103,24 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
     expect(h.asked.map((r) => r.userId)).toEqual(['owner', 'manager']);
   });
 
+  it('rings « Lyah s’est arrêtée » to every role at night, without the fan (ADR 0195 § 1)', async () => {
+    const stopped: RoutedEventRow = {
+      id: 'event-2',
+      creatorId: NORA,
+      type: 'handoff_requested',
+      payload: { conversationId: CONVERSATION, cause: 'llm_unavailable' },
+    };
+    const h = harness({ events: [stopped], onShift: ['member-1'] });
+    expect(await h.run()).toBe(3);
+    expect(h.asked.map((r) => [r.userId, r.reason])).toEqual([
+      ['owner', 'agent_stopped'],
+      ['manager', 'agent_stopped'],
+      ['user-of-member-1', 'agent_stopped'],
+    ]);
+    expect(h.asked[0]?.message.title).toBe('Nora · Lyah s’est arrêtée');
+    expect(h.asked[0]?.message.url).toBe(`/suivi?conversation=${CONVERSATION}`);
+  });
+
   it('tells everyone not to write to a fan whose age is relayed, never to take him (recette L08)', async () => {
     const h = harness({ events: [safety], onShift: ['member-1'] });
     await h.run();

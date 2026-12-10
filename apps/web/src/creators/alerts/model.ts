@@ -45,6 +45,11 @@ export const ALERT_TEXT: Readonly<
     title: 'Ses alertes et ses mots',
     sentence: 'Un mot de sa persona ou une de ses alertes personnalisées.',
   },
+  agent_stopped: {
+    title: 'Lyah s’est arrêtée',
+    sentence:
+      'Une garde, une panne du modèle ou le plafond du jour l’a passée à un humain. Sonne même la nuit ; elle reprend seule après le délai de Réglages › Alertes, s’il est réglé.',
+  },
   ai_budget: {
     title: 'Budget IA',
     sentence: 'Seuil, plafond atteint ou crédits bas : une fois par jour pour toute l’agence.',

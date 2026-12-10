@@ -1,6 +1,6 @@
 {
   "name": "@impera/extension",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "MIT",
   "private": true,
   "description": "Extension Chrome Impera (WXT, Manifest V3) : popup du CRM, panneau copilote sur Reveal, synchro de la session Reveal et veille Instagram du propriétaire.",
