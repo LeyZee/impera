@@ -3,4 +3,4 @@ Fait : bouton par branche dans l'éditeur des scripts en préparation (maquette 
 Pas fait : saisie du style d'écriture des scripts à l'écran (Bilan la saisit sur le mot de Charles) ; essai payant sur une créatrice inventée (sur son mot, coût annoncé) ; évals dédiées ; création dans Reveal et mode automatique (ADR 0100 § 3).
 Découvertes : ADR 0100 § 2 parle encore de « plus du double ou 40 $ », que la hausse légère (#1235) et les réglages par créatrice ont remplacés.
 Candidats à suppression : aucun.
-Vérifié : tests du module scripts, agent et playground (2 531) ✓, dont 12 nouveaux ; passerelle (105) ✓ ; éditeur (30) ✓, dont 2 nouveaux ; typecheck api, web, contracts ✓ ; `pnpm drift` aligné.
+Vérifié : tests du module scripts, agent et playground (2 531) ✓, dont 12 nouveaux ; passerelle (105) ✓ ; éditeur (30) ✓, dont 2 nouveaux ; typecheck api, web, contracts ✓ ; dérive du schéma (`pnpm check`) alignée.
