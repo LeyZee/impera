@@ -15,12 +15,13 @@ import { createAgencySteeringReader } from './infra/views/agency-steering-reader
 import { createBurnedFansReader } from './infra/views/burned-fans-reader';
 import { createCreatorsOverviewReader } from './infra/views/creators-overview-reader';
 import { createDashboardReader } from './infra/views/dashboard-reader';
+import { createLyahTodayReader } from './infra/views/lyah-today-reader';
 import { createRevealSalesReader, type SalesTotalsOf } from './infra/views/reveal-sales-reader';
 import { createSetupReader, type BillingReadiness, type PushOn } from './infra/views/setup-reader';
 
 export interface SupervisionModule {
   readonly name: 'supervision';
-  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans` and `/dashboard/setup/*`, mounted under `/v1` by the server. */
+  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans`, `/dashboard/lyah` and `/dashboard/setup/*`, mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** What another module reads, as the person reading (ADR 0026 § 1). */
   readonly reads: {
@@ -48,6 +49,7 @@ export interface SupervisionDeps extends Omit<
   | 'objectives'
   | 'steering'
   | 'burned'
+  | 'lyah'
 > {
   /** Application role: the Dashboard reads in tenant transactions (RLS). */
   readonly db: Database;
@@ -86,6 +88,7 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
       agencyTimeZone,
       steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
       burned: createBurnedFansReader(deps.db),
+      lyah: createLyahTodayReader(deps.db),
       objectives: createObjectivesStore(deps.db),
       setup: createSetupReader(deps.adminDb, deps.pushOn, deps.billingReadiness, agencyTimeZone),
       overview: createCreatorsOverviewReader(deps.db),

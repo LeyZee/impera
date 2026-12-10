@@ -1,0 +1,188 @@
+import {
+  ConversationIdSchema,
+  CreatorIdSchema,
+  FanIdSchema,
+  LlmCallIdSchema,
+  LyahTodaySchema,
+  MessageIdSchema,
+  newId,
+  PlatformAccountIdSchema,
+  type CreatorId,
+  type PlatformAccountId,
+} from '@impera/contracts';
+import { eq, schema } from '@impera/db';
+import { createTestDb, type TestDb } from '@impera/db/testing';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { createOwner } from '../auth';
+import { createApp, type App } from '../composition-root';
+import { createLogger } from '../logger';
+import { buildServer, type Server } from '../server';
+
+import { testConfig } from './support/config';
+import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
+
+const PASSWORD = 'correct horse battery';
+const DAY = 86_400_000;
+const MINUTE = 60_000;
+
+/**
+ * « Lyah aujourd'hui » through the real app: the owner reads the night of every creator summed (conversations the AI
+ * wrote in, what it sold, what it cost, the fans waiting); an older night never counts; a manager reads nothing.
+ * Everything is invented (ADR 0010), the prices too (CLAUDE.md § 8 bis).
+ */
+describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
+  let test: TestDb;
+  let app: App;
+  let server: Server;
+  let creatorId: CreatorId;
+  let otherId: CreatorId;
+  let accountId: PlatformAccountId;
+  const cookies = new Map<'owner' | 'manager', string>();
+  const now = Date.now();
+  const ago = (ms: number): Date => new Date(now - ms);
+
+  const request = (who: 'owner' | 'manager') =>
+    server.inject({
+      method: 'GET',
+      url: '/v1/dashboard/lyah',
+      headers: { origin: DASHBOARD_ORIGIN, cookie: cookies.get(who) },
+    });
+
+  /** A fan of the demo creator and his conversation; each message `[side, at, price?]`, a price meaning bought. */
+  async function fan(
+    platformFanId: string,
+    messages: readonly (readonly ['fan' | 'ai' | 'human', Date, number?])[],
+  ) {
+    const fanId = newId(FanIdSchema);
+    await test.admin.db.insert(schema.fans).values({
+      id: fanId,
+      creatorId,
+      platformAccountId: accountId,
+      platformFanId,
+      displayName: 'Fan inventé',
+    });
+    const inbound = messages.filter(([side]) => side === 'fan').map(([, at]) => at.getTime());
+    const outbound = messages.filter(([side]) => side !== 'fan').map(([, at]) => at.getTime());
+    const conversationId = newId(ConversationIdSchema);
+    await test.admin.db.insert(schema.conversations).values({
+      id: conversationId,
+      creatorId,
+      platformAccountId: accountId,
+      fanId,
+      platformConversationId: `conv_${platformFanId}`,
+      lastInboundAt: inbound.length === 0 ? null : new Date(Math.max(...inbound)),
+      lastOutboundAt: outbound.length === 0 ? null : new Date(Math.max(...outbound)),
+    });
+    let index = 0;
+    for (const [side, at, price] of messages) {
+      index += 1;
+      await test.admin.db.insert(schema.messages).values({
+        id: newId(MessageIdSchema),
+        creatorId,
+        platformAccountId: accountId,
+        conversationId,
+        platformMessageId: `${platformFanId}_${String(index)}`,
+        direction: side === 'fan' ? 'inbound' : 'outbound',
+        author: side,
+        text: 'coucou',
+        platformCreatedAt: at,
+        ...(price === undefined ? {} : { isPaid: true, priceMinor: price, currency: 'EUR' as const }),
+      });
+    }
+  }
+
+  async function aiCall(at: Date, costMicroUsd: number) {
+    await test.admin.db.insert(schema.llmCalls).values({
+      id: newId(LlmCallIdSchema),
+      creatorId,
+      role: 'brain',
+      provider: 'fake',
+      model: 'fake-model',
+      promptHash: 'hash',
+      latencyMs: 10,
+      status: 'ok',
+      costMicroUsd,
+      createdAt: at,
+    });
+  }
+
+  beforeAll(async () => {
+    test = await createTestDb(inject('pgSuperuserUrl'));
+    const config = testConfig({ DATABASE_URL: test.appUrl, DATABASE_SERVICE_URL: test.serviceUrl });
+    app = await createApp(config, createLogger(config));
+    server = await buildServer({
+      config,
+      logger: createLogger(config),
+      routes: app.routes,
+      readiness: app.readiness,
+    });
+    creatorId = newId(CreatorIdSchema);
+    otherId = newId(CreatorIdSchema);
+    accountId = newId(PlatformAccountIdSchema);
+    await test.admin.db.insert(schema.creators).values([
+      { id: creatorId, nameKey: 'nora', displayName: 'Nora', timezone: 'Europe/Paris' },
+      { id: otherId, nameKey: 'lina', displayName: 'Lina', timezone: 'Europe/Paris' },
+    ]);
+    await test.admin.db
+      .insert(schema.platformAccounts)
+      .values({ id: accountId, creatorId, platform: 'reveal', handle: 'creatrice_test' });
+    await createOwner(app.auth, app.db.db, {
+      email: 'owner@example.test',
+      name: 'Owner',
+      password: PASSWORD,
+    });
+    cookies.set('owner', await signIn(server, 'owner@example.test', PASSWORD));
+    const { userId } = await createOwner(app.auth, app.db.db, {
+      email: 'manager@example.test',
+      name: 'manager',
+      password: PASSWORD,
+    });
+    await test.admin.db
+      .update(schema.user)
+      .set({ role: 'operator', creatorIds: [creatorId, otherId] })
+      .where(eq(schema.user.id, userId));
+    cookies.set('manager', await signIn(server, 'manager@example.test', PASSWORD));
+
+    // Tonight: Lyah answered and sold; a minute ago, so inside the night whatever the hour.
+    await fan('fan_test_buyer', [
+      ['fan', ago(3 * MINUTE)],
+      ['ai', ago(2 * MINUTE), 1234],
+      ['ai', ago(1 * MINUTE)],
+    ]);
+    // A fan waiting for more than half an hour, nothing under way.
+    await fan('fan_test_waiting', [['fan', ago(45 * MINUTE)]]);
+    // Three days ago: a sale and AI calls of another night, never counted.
+    await fan('fan_test_old', [
+      ['fan', ago(3 * DAY)],
+      ['ai', ago(3 * DAY - MINUTE), 999],
+    ]);
+    await aiCall(ago(2 * MINUTE), 33_000);
+    await aiCall(ago(3 * DAY), 500_000);
+  });
+
+  afterAll(async () => {
+    await server.close();
+    await app.shutdown();
+    await test.close();
+  });
+
+  it('sums the night of every creator for the owner', async () => {
+    const response = await request('owner');
+    expect(response.statusCode).toBe(200);
+    const lyah = LyahTodaySchema.parse(response.json());
+    expect(lyah.conversations).toBe(1);
+    expect(lyah.salesMinor).toBe(1234);
+    // 33 000 µ$ = 3,3 cents of a dollar, at the budget's rate.
+    expect(lyah.aiCostMinor).toBeGreaterThan(0);
+    expect(lyah.aiCostMinor).toBeLessThan(4);
+    expect(Date.parse(lyah.window.from)).toBeLessThanOrEqual(now - 2 * MINUTE);
+    const responds = lyah.pillars.find((pillar) => pillar.key === 'responds');
+    expect(responds).toMatchObject({ available: true, state: 'warn', value: 1 });
+    expect(lyah.state).toBe('warn');
+  });
+
+  it('is the owner’s alone', async () => {
+    expect((await request('manager')).statusCode).toBe(403);
+  });
+});
