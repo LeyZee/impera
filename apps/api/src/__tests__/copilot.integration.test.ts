@@ -233,15 +233,15 @@ describe('copilot panel (ADR 0086)', () => {
     await test.close();
   });
 
-  it('says when Impera has not read the conversation, and that no draft waits, with no switch to hide it', async () => {
+  it('says when Impera has not read the conversation, and shows her draft with no switch to hide it', async () => {
     expect((await draftOf('inconnue', ownerCookie)).view).toEqual({ state: 'unknown' });
-    const none = await draftOf('Julien', ownerCookie);
-    expect(none.view).toMatchObject({
-      state: 'none',
+    const ready = await draftOf('Julien', ownerCookie);
+    expect(ready.view).toMatchObject({
+      state: 'ready',
       conversation: { creatorId: nora.creatorId, switches: { fanCard: true } },
     });
     // The owner finds it among all her creators, or by naming her.
-    expect((await draftOf('Hugo', ownerCookie, `?creatorId=${ines.creatorId}`)).view?.state).toBe('none');
+    expect((await draftOf('Hugo', ownerCookie, `?creatorId=${ines.creatorId}`)).view?.state).toBe('ready');
     expect((await draftOf('Hugo', ownerCookie, `?creatorId=${nora.creatorId}`)).view).toEqual({
       state: 'unknown',
     });
