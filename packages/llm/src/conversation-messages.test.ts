@@ -56,10 +56,56 @@ describe('describeBrief, the bubbles she may write', () => {
   };
 
   it('says the count code decided, after the brief, outside any block', () => {
-    expect(describeBrief(brief, undefined, undefined, 1).endsWith('\nBulles : une seule.')).toBe(true);
+    expect(
+      describeBrief(brief, undefined, undefined, 1).endsWith(
+        '\nBulles : une seule.\nQuestions : au plus une.',
+      ),
+    ).toBe(true);
     expect(describeBrief(brief, undefined, undefined, 3)).toContain(
       "\nBulles : une, ou au plus 3 si c'est naturel.",
     );
+  });
+
+  it('lets her write as many as she has to say, under the ceiling, when the natural form is on', () => {
+    const described = describeBrief(
+      brief,
+      undefined,
+      undefined,
+      5,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { aboutHer: false },
+    );
+    expect(described).toContain('Bulles : autant que ce que tu as à dire');
+    expect(described).toContain('au plus 5.');
+    expect(described).toContain('Questions : autant qu’il y en a de pertinentes');
+    expect(described).not.toContain('au plus une');
+    expect(described).not.toContain('parler de toi');
+  });
+
+  it('allows a longer answer when he asks her to talk about herself, natural form on', () => {
+    const described = describeBrief(
+      brief,
+      undefined,
+      undefined,
+      3,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { aboutHer: true },
+    );
+    expect(described).toContain('Il te demande de parler de toi');
+  });
+
+  it('keeps one question at most when the natural form is off', () => {
+    expect(describeBrief(brief)).toContain('Questions : au plus une.');
   });
 
   it('says nothing of them when code decided nothing', () => {

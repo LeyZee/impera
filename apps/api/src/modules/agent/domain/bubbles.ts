@@ -5,7 +5,13 @@
  * wrote long in two messages or more. Within it, she mirrors his rhythm (the voice's rule). The typing
  * delays are the same for the real send and the playground, so the playground shows the rhythm the fan will see.
  */
-export type BubbleBudget = 1 | 2 | 3;
+export type BubbleBudget = number;
+
+/**
+ * Her ceiling in her natural form (Charles 10/12/2026 : « plusieurs messages d'affilée quand il y a beaucoup à dire,
+ * pas de pavé ») : a ceiling, never a target; the voice writes as many as she has to say.
+ */
+export const NATURAL_MAX_BUBBLES = 5;
 
 /** His message, or his messages together, from this length on: there is enough to answer in two bubbles. */
 const LONG_MESSAGE_CHARS = 140;
@@ -21,11 +27,17 @@ function fanBurst(history: readonly { readonly from: 'fan' | 'creator'; readonly
   return burst;
 }
 
-/** The bubbles she may write this turn; one when nothing of his awaits (a follow-up). */
+/**
+ * The bubbles she may write this turn; one when nothing of his awaits (a follow-up). In her natural form, the ceiling
+ * whatever his length, and never under her own maximum: how many is the moment's, read by the voice.
+ */
 export function bubbleBudget(
   history: readonly { readonly from: 'fan' | 'creator'; readonly text: string }[],
   herMax = 3,
+  natural = false,
 ): BubbleBudget {
+  if (natural)
+    return herMax <= 1 || fanBurst(history).length === 0 ? 1 : Math.max(herMax, NATURAL_MAX_BUBBLES);
   const budget = budgetFor(history);
   return herMax <= 1 ? 1 : herMax === 2 && budget === 3 ? 2 : budget;
 }
