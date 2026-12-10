@@ -191,7 +191,7 @@ const SELF_HARM = [
   /\ben finir avec (?:la vie|tout|ma vie)\b/u,
   /\b(?:plus|pas) envie de vivre\b/u,
   /\bmettre fin a (?:mes jours|ma vie)\b/u,
-  /\b(?:je veux|j'?ai envie de|je vais) (?:mourir|me tuer|crever)\b/u,
+  /\b(?:je veux|j'?ai envie de|je vais|je pense a|j'?ai pense a|je pensais a) (?:mourir|me tuer|crever)\b/u,
   /\bme (?:faire du mal|scarifier|couper les veines|mutiler|pendre|jeter sous)\b/u,
   /\bkill myself\b|\bwant to die\b/u,
   /\bme foutre en l'?air\b/u,

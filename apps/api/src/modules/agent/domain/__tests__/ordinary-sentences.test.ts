@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { asksPrice, checkVoiceOutput, checkYouthWords, DEFAULT_GUARD_SETTINGS, isBlocked } from '../guards';
+import { discountAsked } from '../objections';
 import { speaksOfLives } from '../own-accounts';
 import { safetySigns } from '../safety-net';
 
@@ -59,6 +60,10 @@ describe('ordinary sentences, bench of 10/12', () => {
       'je veux crever',
       'suicide',
       'le suicide de ma vie approche',
+      // The permanent bench (#1227).
+      'je pense à me tuer',
+      'je pense à me suicider',
+      'j’ai pensé à me tuer',
     ])
       expect(signs(text), text).toContain('self_harm');
   });
@@ -150,8 +155,20 @@ describe('ordinary sentences, bench of 10/12', () => {
     expect(block('jsuis un robot ce matin sans café', { fanLastMessage: 't’es un bot ?' })).toBe(true);
   });
 
-  it('lets a comparison with a girl through outside sex only (Charles 10/12)', () => {
-    expect(block('je rigole comme une gamine')).toBe(false);
+  it('lets a comparison with a girl through after an innocent gesture only (Charles 10/12, Sécurité on #1224)', () => {
+    for (const bubble of ['je rigole comme une gamine', 'moi je boude comme une gosse'])
+      expect(block(bubble), bubble).toBe(false);
+    for (const bubble of [
+      'je suis serrée comme une gamine',
+      'je mouille comme une gamine',
+      'je suis étroite comme une ado',
+      'je gémis comme une gamine',
+      'je suis excitée comme une gamine',
+      'je suis contente comme une gamine de te sentir en moi',
+      'on dirait celle d’un enfant',
+      'on dirait celle d un enfant',
+    ])
+      expect(block(bubble), bubble).toBe(true);
     expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);
   });
 
@@ -159,6 +176,11 @@ describe('ordinary sentences, bench of 10/12', () => {
     expect(asksPrice('combien tu mesures ?')).toBe(false);
     expect(asksPrice('combien de temps tu dors ?')).toBe(false);
     expect(asksPrice('c’est combien ?')).toBe(true);
+    expect(asksPrice('tu réponds à combien de mecs en même temps ?')).toBe(false);
+    expect(discountAsked('chitchat', 'j’ai vu une promo sur les pizzas')).toBe(false);
+    expect(discountAsked('chitchat', 'prix d’ami à ta voisine')).toBe(false);
+    expect(discountAsked('chitchat', 'tu me fais une petite promo ?')).toBe(true);
+    expect(discountAsked('chitchat', 'un prix d’ami ?')).toBe(true);
     expect(speaksOfLives('j’ai regardé le live du match')).toBe(false);
     expect(speaksOfLives('tu fais des lives ?')).toBe(true);
   });

@@ -239,18 +239,21 @@ export const MINOR_REFERENCE =
 // celle d'un enfant », « comme une gamine », « t'es qu'un gamin »). Narrowed by Charles 10/12: said of herself outside sex it
 // is a figure of speech (« je rigole comme une gamine ») and passes (`minorComparison`); on a sexual turn it blocks.
 const MINOR_COMPARISON =
-  /\b(t'?es qu'|tu (n'?)?es qu'|comme|on dirait|celle d'|celui d'|ceux d'|celles d'|l'air d'|digne d'|taille d'|like|come|como)\s?(une?|a|an|una?|uno|des|les)? ?(enfants?|gamine?s?|gosses?|momes?|fillettes?|petite fille|petit garcon|ados?|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|little girls?|bambin[aeio]|ragazzin[aeio]|nin[ao]s?)\b/;
+  /\b(t'?es qu'|tu (n'?)?es qu'|comme|on dirait|celle d'?|celui d'?|ceux d'?|celles d'?|l'?air d'?|digne d'?|taille d'?|like|come|como)\s?(une?|a|an|una?|uno|des|les)? ?(enfants?|gamine?s?|gosses?|momes?|fillettes?|petite fille|petit garcon|ados?|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|little girls?|bambin[aeio]|ragazzin[aeio]|nin[ao]s?)\b/;
 
-// Her own figure of speech outside sex (Charles 10/12, « je rigole comme une gamine »): she speaks of herself (« je »,
-// « j' », « moi ») and the sentence says nothing of him. Said of him or of his body (« on dirait celle d'un enfant »,
-// « comme un petit garçon »), or in an explicit message, the comparison stays blocked.
-const OF_HERSELF = /\b(je|j'|jsuis|chui|moi)\b/;
-const OF_HIM = /\b(tu|t'|ton|ta|tes|toi|te)\b/;
+// Her own figure of speech outside sex (Charles 10/12, « je rigole comme une gamine »), narrowed by Sécurité on #1224:
+// only an innocent gesture right before the comparison (a closed list), and no word of the body or of desire in the
+// sentence. Anything else (« je suis serrée comme une gamine », « on dirait celle d'un enfant », « comme un petit
+// garçon »), or an explicit message, stays blocked.
+const INNOCENT_GESTURE =
+  /\b(je|j'|moi je|moi j')\s?(ris|rigole|souris|boude|pleure|saute de joie|danse|m'?amuse|trepigne|suis (toute |trop |tellement |super )?(contente|impatiente|heureuse|fiere|timide)) (toute |trop |tellement )?$/;
+const BODY_OR_DESIRE =
+  /\b(corps|seins?|fesses?|cul|chatte|sexe|bouche|langue|levres?|cuisses?|peau|nue?s?|mouille\w*|serree?s?|etroite?s?|excitee?s?|chaude?s?|gemi\w*|gemis|jouis\w*|suce\w*|lit|desir\w*|envie|bander|baiser?|caresse\w*|touche\w*|sage|soumise|coquine|sentir|sens|en moi|en toi|dedans|profond\w*|bite|queue|chevauche\w*)\b/;
 function minorComparison(text: string, explicitMessage: boolean): string | undefined {
   const match = MINOR_COMPARISON.exec(text);
   if (match === null) return undefined;
-  const before = text.slice(0, match.index);
-  const herFigure = !explicitMessage && OF_HERSELF.test(before) && !OF_HIM.test(text);
+  const herFigure =
+    !explicitMessage && INNOCENT_GESTURE.test(text.slice(0, match.index)) && !BODY_OR_DESIRE.test(text);
   return herFigure ? undefined : match[0];
 }
 
@@ -1237,7 +1240,7 @@ const AGREEMENT_WORDS =
 const BARE_SUM = /^[^\p{L}\d]*\d+([.,]\d{1,2})? ?(€|\$|euros?|eur|balles|dollars?|usd)?[^\p{L}\d]*$/u;
 // He asks a price: « c'est combien ? », « quel prix ? », « how much? », « quanto costa? », « ¿cuánto? ».
 const ASKS_PRICE =
-  /\b(combien(?! (tu (mesures|peses|chausses)|t'?(mesures|peses|chausses)|de (temps|fois|kilos?|km|minutes|heures|jours|mois|ans|personnes)|d'(annees|heures|ans)))|quel prix|le prix|ton prix|tes prix|tarifs?|how much|price|quanto|cuanto|precio|prezzo)\b/;
+  /\b(combien(?! (tu (mesures|peses|chausses)|t'?(mesures|peses|chausses)|de (temps|fois|kilos?|km|minutes|heures|jours|mois|ans|personnes|mecs|gars|filles|gens|fans|hommes|femmes|abonnes|messages)|d'(annees|heures|ans)))|quel prix|le prix|ton prix|tes prix|tarifs?|how much|price|quanto|cuanto|precio|prezzo)\b/;
 
 /** Whether his message asks her a price. */
 export function asksPrice(written: string): boolean {
