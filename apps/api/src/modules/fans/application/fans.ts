@@ -170,6 +170,12 @@ export interface FansService {
     command: Omit<FlagCommand, 'author'>,
   ): Promise<FanFlags>;
   /**
+   * Lifts his sales freeze only when the policy set it because he could not pay (`money_trouble`), decided under the row
+   * lock: a freeze a person set, or one for distress, is kept. Writes `fan_flag_cleared` only when it lifted one.
+   * Returns his limits after.
+   */
+  liftMoneyFreeze(creatorId: CreatorId, fanId: FanId, command: FlagCommand): Promise<FanFlags>;
+  /**
    * Lifts one limit; writes `fan_flag_cleared` only when it was set. Returns his limits after. Taking back his age
    * also disputes it, so that his own statement no longer confirms it. A dispute itself is never lifted here: only a
    * confirmation by the owner or a manager ends it (SUIVI-04).
@@ -318,6 +324,16 @@ export function createFansService(
         })
         .then(({ flags }) => flags);
     },
+    liftMoneyFreeze: (creatorId, fanId, command) =>
+      flagStore
+        .change(
+          creatorId,
+          fanId,
+          (flags) =>
+            flags.salesFrozen?.reason === 'money_trouble' ? withoutFlag(flags, 'salesFrozen') : null,
+          { type: 'fan_flag_cleared', flag: 'salesFrozen', ...command },
+        )
+        .then(({ flags }) => flags),
     clearFlag: (creatorId, fanId, flag, command) => {
       const by = command.author === 'system' ? 'policy' : 'human';
       const apply = (flags: FanFlags) =>

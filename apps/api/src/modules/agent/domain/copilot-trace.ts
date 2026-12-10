@@ -165,6 +165,16 @@ function scriptNameOf(script: PlatformScriptView): string {
   return `${(space > 20 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
+/**
+ * The media the next step sells, as references to her vault (Sécurité 10/12/2026, choice A): read here from the
+ * catalogue the sale already reads, kept in the trace, joined to her vault by the panel when it reads.
+ */
+function mediaOf(step: PlatformScriptView['steps'][number] | undefined) {
+  // A step of several branches: its default branch's, the one the fields of the step are.
+  const refs = (step?.branches?.[0]?.mediaRefs ?? step?.mediaRefs ?? []).slice(0, 20);
+  return refs.length === 0 ? {} : { mediaRefs: [...refs] };
+}
+
 function saleOf(input: CopilotTraceInput, run: ScriptRun | null): CopilotTrace['sale'] {
   if (run === null) return null;
   const script =
@@ -195,7 +205,11 @@ function saleOf(input: CopilotTraceInput, run: ScriptRun | null): CopilotTrace['
     nextStep:
       nextIndex < 0 || nextPrice === null || nextPrice <= 0
         ? null
-        : { stepIndex: nextIndex, priceMinor: decided?.priceMinor ?? nextPrice },
+        : {
+            stepIndex: nextIndex,
+            priceMinor: decided?.priceMinor ?? nextPrice,
+            ...mediaOf(script.steps[nextIndex]),
+          },
     refusedStepIndexes: run.steps.filter((step) => step.outcome === 'refused').map((step) => step.stepIndex),
     offerPending: paidWaiting(run) !== undefined,
   };
