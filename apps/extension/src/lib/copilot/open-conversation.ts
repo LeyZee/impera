@@ -38,7 +38,8 @@ export function openConversationOf(url: string | undefined): string | null {
 export function conversationUrlOf(url: string | undefined, platformConversationId: string): string | null {
   if (url === undefined || placeOf(url, 'null') !== 'reveal') return null;
   const id = PlatformConversationIdSchema.safeParse(platformConversationId);
-  if (!id.success) return null;
+  // `.` and `..` survive `encodeURIComponent` and would climb the path (Sécurité, 10/12): never a conversation.
+  if (!id.success || id.data === '.' || id.data === '..') return null;
   const address = new URL(url);
   const segments = address.pathname.split('/').filter((segment) => segment !== '');
   const at = segments.lastIndexOf(PATH_PREFIX);

@@ -53,4 +53,9 @@ describe('another of her conversations, opened by « Ensuite » (Charles 06/12)'
     expect(conversationUrlOf(`${DASHBOARD}/models/${MODEL}/conversations`, '../settings')).toBeNull();
     expect(conversationUrlOf(`${DASHBOARD}/models/${MODEL}/conversations`, '<b>')).toBeNull();
   });
+
+  it('never climbs the path with a dot id', () => {
+    for (const dots of ['.', '..'])
+      expect(conversationUrlOf(`${DASHBOARD}/models/${MODEL}/conversations`, dots)).toBeNull();
+  });
 });

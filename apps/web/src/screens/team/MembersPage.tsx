@@ -357,11 +357,16 @@ function Row({
               of his creators keeps the row's width (recette visuelle 16/11, GES-21). */}
           {pills === null ? null : <span className="tm-row__pills">{pills}</span>}
           {/* The country in words: a flag is an emoji, read « FR » on some systems (GES-21). */}
-          <span className="nv-convo__preview">
-            {countryName(member.country)}
-            {rateHidden ? null : ` · ${rateLine(member.commission, presets)}`}
-            {theirs.length === 0 ? null : ` · ${theirs.join(', ')}`}
-            {extension === null ? null : ` · Extension ${extension.version}`}
+          {/* His version keeps its place whole (Design 10/12): on a phone the facts before it give way first. */}
+          <span className="nv-convo__preview tm-row__preview">
+            <span className="tm-row__facts">
+              {countryName(member.country)}
+              {rateHidden ? null : ` · ${rateLine(member.commission, presets)}`}
+              {theirs.length === 0 ? null : ` · ${theirs.join(', ')}`}
+            </span>
+            {extension === null ? null : (
+              <span className="tm-row__version">{` · Extension\u00a0${extension.version}`}</span>
+            )}
           </span>
         </span>
       </button>
