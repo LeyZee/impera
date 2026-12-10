@@ -1,0 +1,5 @@
+# 2026-12-10 — Coupures de Lyah tracées en production (ADR 0193 § 2, lot 3) — in progress
+
+Fait : contrat `LyahCutsSchema`, table `cut_verdicts` (migration 0326 provisoire, append-only, FORCE RLS, propriétaire seul, fermée au rôle de service et à son compte), lecteur des coupures créatrice par créatrice (`handoff_requested` du système ou de l'IA, `care_opened`, `fan_flag_set` d'un auteur non humain, brouillon `retried`), `GET /v1/lyah/cuts` sur les périodes de l'Aperçu et `PUT /v1/lyah/cuts/:kind/:id/verdict`. Avenant à l'ADR 0193 § 2. Tests : domaine (tri, plafond de la liste, comptes par code), intégration (sources, verdicts, refus, rôle). Basée sur la branche de #1218 (bornes de période de l'Aperçu) : main ramenée après sa fusion.
+Reste : le bouton dans Lyah › À relire et le compte par garde dans Aperçu (fil Moniteur, OK Design) ; point 2 de l'ADR (identifiant du message déclencheur dans le journal, coupures silencieuses) ; regrouper l'alerte « plafond » par créatrice (remarque Sécurité sur #1248) ; deux limites vues par Sécurité à mettre au banc.
+Découvertes : aucune.

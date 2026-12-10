@@ -31,6 +31,11 @@ Charles veut Lyah opérationnelle au plus tôt, sans blocage bête : mieux vaut 
 3. Le moniteur de Lyah (`Lyah › Aperçu` et `À relire`) compte les coupures par garde et par cause, et en montre la liste ; chaque coupure a un bouton **« Coupure bête »** (et « Coupure juste ») réservé au propriétaire. Le verdict est gardé, append-only, et compté par garde : le taux de coupures bêtes d'une garde dit qu'elle est à resserrer. Le verdict ne défait rien tout seul : lever un gel ou fermer un mode soin restent les gestes existants, proposés à côté.
 4. Une coupure jugée bête devient une phrase inventée du banc, par le fil qui corrige la garde.
 
+**Avenant du 10/12/2026 (lot 3, traçage).** Ce que code la PR du traçage :
+- la lecture : `GET /v1/lyah/cuts?period=night|week|month` (les périodes de l'Aperçu), au propriétaire seul, créatrice par créatrice dans sa transaction de tenant, sans rôle de service. Les quatre sources du point 1, chacune filtrée sur un geste du code (l'auteur n'est jamais `human:…`). Le message du fan qui précède la coupure est lu à la volée (son dernier message entrant avant elle), jamais recopié dans le journal ni ailleurs ; le point 2 (identifiant du message dans le journal, coupures silencieuses) reste à faire ;
+- les verdicts : table `cut_verdicts` (append-only : `SELECT`, `INSERT` ; `FORCE ROW LEVEL SECURITY` ; fermée à son compte à elle et au rôle de service ; politique restrictive `owner_only`, le propriétaire seul lit et écrit, en son propre nom). Une coupure est nommée par sa sorte et la ligne d'où elle est lue (l'événement, ou le brouillon d'un `retry`) ; un verdict sur une ligne qui n'est pas une coupure de cette créatrice est refusé (404) ;
+- le bouton « Coupure bête » / « Coupure juste » va dans `Lyah › À relire`, le compte par garde dans `Aperçu` : codés par le fil Moniteur avec leur écran (OK Design).
+
 ### 3. Un audit « terrain » rejoué par le fan simulé
 
 Une seule fois, en profondeur : tout ce qui peut mal tourner en vrai (fan ivre, retour après des mois, panne de Reveal, deux chatteurs sur un fan, fan qui teste l'IA, états figés, relances à contretemps…). Chaque cas devient un **scénario du fan simulé**, pas une règle de plus. Un cas qui demande du code est écrit et confié au fil propriétaire.
