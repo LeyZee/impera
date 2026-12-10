@@ -289,3 +289,11 @@ export type CustomOrderId = z.infer<typeof CustomOrderIdSchema>;
 /** A member's departure (`team_member_departures`, ADR 0166). */
 export const MemberDepartureIdSchema = uuid.brand<'MemberDepartureId'>();
 export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;
+
+/** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
+export const PlatformConversationIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[A-Za-z0-9_.:-]+$/u);

@@ -21,6 +21,10 @@ import {
 /** One conversation as the store reads it, facts only. */
 export interface ToTalkCandidate {
   readonly conversationId: ConversationId;
+  /** The platform's name of the conversation, for the extension's « Ensuite ». */
+  readonly platformConversationId: string;
+  /** A draft waits for a person's decision. */
+  readonly draftReady: boolean;
   readonly fanId: FanId;
   readonly fanDisplayName: string;
   readonly fanSince: Date;
@@ -72,6 +76,8 @@ export function toTalkOf(
         lastPurchaseAt: c.lastPurchaseAt?.toISOString() ?? null,
         fanSince: c.fanSince.toISOString(),
         lastMessageAt: last?.toISOString() ?? null,
+        platformConversationId: c.platformConversationId,
+        draftReady: c.draftReady,
       };
       return { candidate: c, fan, last };
     });

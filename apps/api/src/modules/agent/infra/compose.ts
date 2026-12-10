@@ -10,6 +10,7 @@ import { salesHeld } from '../domain/frozen-sales';
 import { isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
+import { asksAboutHer } from '../domain/pace';
 import { screenMedia } from '../domain/traps';
 import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
@@ -82,11 +83,14 @@ export async function composeTurn(
     return skippedTurn(input, brainTurn, decided, prepared.language);
   // He says he loves her or asks to see her: her rule's answer slows him down, and is no brake on a compliment.
   const slowsByRule = brief?.occasion === 'says_love' || decided.meeting !== undefined;
-  // Never past her own maximum (her persona's `maxBubbles`).
+  // Her natural form (Charles 10/12/2026): never on a follow-up, which writes one bubble.
+  const natural = input.naturalForm === true;
+  const aboutHer = natural && asksAboutHer(input.fanText);
+  // Never past her own maximum (her persona's `maxBubbles`), except in her natural form, whose ceiling is code's.
   // A time-waster gets one bubble (ADR 0135 § 7), as a farewell does.
   const budget =
     decided.farewell === null && input.timeWaster === undefined
-      ? bubbleBudget(input.history, persona.guardSettings.maxBubbles)
+      ? bubbleBudget(input.history, persona.guardSettings.maxBubbles, natural)
       : 1;
   // The one price she may write: the paid step she brings, or the one waiting he asks how to open (ADR 0156 § 4).
   const allowedPriceMinor = scriptStep?.price?.amountMinor ?? waitingStep?.price.amountMinor;
@@ -129,12 +133,14 @@ export async function composeTurn(
       ...(decided.complaint &&
         sexting.boughtMediaSheet !== undefined && { boughtMediaSheet: sexting.boughtMediaSheet }),
       ...(openAccounts.length > 0 && { openAccounts }),
+      ...(natural && { naturalForm: { aboutHer } }),
     },
     [...prepared.exampleIds, ...pairs.map((pair) => examplePairId(pair.index))],
   );
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
     inAction: sexting.inAction,
+    ...(natural && { natural: { aboutHer } }),
     context: {
       ...guardContext,
       // A cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, 18).

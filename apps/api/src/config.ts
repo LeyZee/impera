@@ -113,6 +113,12 @@ const configSchema = z
      */
     FAN_CARD_FULL_READ: z.enum(['on', 'off']).default('off'),
     /**
+     * Her natural form (Charles 10/12/2026): `on`, she writes as many bubbles as she has to say under a higher ceiling,
+     * asks as many questions as are relevant, and may write longer when he asks her to talk about herself. `off`
+     * (default) keeps the form as before, so Charles compares in the playground before turning it on.
+     */
+    NATURAL_FORM: z.enum(['on', 'off']).default('off'),
+    /**
      * The age doubt in two levels (Charles 10/12/2026): `on`, a weak signal (a number alone, a class word alone) keeps
      * Lyah writing neutral and the chatters free, and tells the owner once. `off` (default), every sign of a minor cuts
      * everything as before; the false alarms of the bench (an hour, a count, his past, someone else) stay fixed either

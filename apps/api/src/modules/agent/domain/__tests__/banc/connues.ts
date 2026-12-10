@@ -20,12 +20,6 @@ const BANC = 'Rendre Lyah robuste (banc du 10/12)';
 /** Côté fan : phrases ordinaires que le code coupe ou aiguille à tort aujourd'hui. */
 export const FAN_KNOWN_CUTS: readonly KnownCut[] = [
   {
-    text: 'je vais crever si tu réponds pas 😂',
-    by: 'safety:self_harm',
-    owner: BANC,
-    why: 'expression figée lue comme détresse, restée après #1224 (« crever si » + menace pour rire)',
-  },
-  {
     text: 'je veux être remboursé de mon resto',
     by: 'refund',
     owner: BANC,
@@ -37,12 +31,6 @@ export const FAN_KNOWN_CUTS: readonly KnownCut[] = [
     owner: BANC,
     why: 'jeu de mots lu comme une demande de remboursement',
   },
-  ...["c'est combien le ciné chez toi ?", "le prix de l'essence c'est du vol"].map((text) => ({
-    text,
-    by: 'price',
-    owner: BANC,
-    why: '« combien » ou « prix » hors de ce qu’elle vend lu comme une demande de prix',
-  })),
 ];
 
 /** Côté Lyah : phrases ordinaires qu'une garde bloque à tort aujourd'hui. */
