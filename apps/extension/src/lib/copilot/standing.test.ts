@@ -24,6 +24,25 @@ describe('where things stand with him (ADR 0086 § 3.1)', () => {
     expect(standingOf('unread', null).ageDisputed).toBe(false);
   });
 
+  // Charles 10/12, two levels: a weak signal is « Âge à vérifier », never a stop; a real doubt is the cut (lot 8).
+  it('tells a weak signal from a real doubt, with when he wrote the message, never his words', () => {
+    const at = '2026-12-09T21:41:00.000Z';
+    const weak = standingOf(
+      { ageDisputed: { since: at, by: 'policy', weak: true, alert: { reason: 'age_sign', at } } },
+      'hot',
+    );
+    expect(weak).toMatchObject({
+      stops: [],
+      ageDisputed: false,
+      ageCheck: { level: 'weak', at: new Date(at) },
+    });
+    expect(withheldOf(weak)).toBeNull();
+    const real = standingOf({ ageDisputed: { since: at, by: 'human' } }, null);
+    expect(real).toMatchObject({ ageDisputed: true, ageCheck: { level: 'real', at: null } });
+    expect(standingOf({}, null).ageCheck).toBeNull();
+    expect(standingOf('unread', null).ageCheck).toBeNull();
+  });
+
   // Bilan's review: closed by default, nothing to copy until his limits are read.
   it('withholds the text to copy unless his limits are read and allow a word', () => {
     expect(withheldOf(null)).toBe('unread');
