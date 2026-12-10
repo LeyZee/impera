@@ -230,7 +230,7 @@ function SelfEval({ review }: { review: MyPeriodReview }): JSX.Element {
   };
   return (
     <Plate className="mb-self">
-      <h2 className="mb-h2">Avant de lire, note ta période</h2>
+      <h2 className="nv-h3">Avant de lire, note ta période</h2>
       <p className="mb-p mb-muted">Une minute. Ton bilan s’ouvre juste après, et on compare les deux.</p>
       {review.questions.map((question, index) => (
         <ScoreRow
@@ -361,7 +361,7 @@ function Comparisons({
   ];
   return (
     <Plate>
-      <h2 className="mb-h2">Toi et ton bilan</h2>
+      <h2 className="nv-h3">Toi et ton bilan</h2>
       <p className="mb-p mb-muted">Ce que tu pensais de ta période, et ce que montrent tes conversations.</p>
       {groups.map((group) => {
         const items = body.comparisons.filter((c) => c.below === group.below);
@@ -391,7 +391,7 @@ function WellDone({ body, zone }: { body: PeriodReviewBody; zone: string }): JSX
   if (body.wellDone.length === 0) return null;
   return (
     <Plate>
-      <h2 className="mb-h2">Ce que tu fais bien</h2>
+      <h2 className="nv-h3">Ce que tu fais bien</h2>
       {body.wellDone.map((point) => (
         <div key={point.id} className="mb-card">
           <p className="mb-p">{point.text}</p>
@@ -407,7 +407,7 @@ function RedLines({ body, zone }: { body: PeriodReviewBody; zone: string }): JSX
   if (body.redLines.length === 0) return null;
   return (
     <Plate id="lignes-rouges">
-      <h2 className="mb-h2">Lignes rouges</h2>
+      <h2 className="nv-h3">Lignes rouges</h2>
       <p className="mb-p mb-muted">Non négociables. Elles passent avant les axes.</p>
       {body.redLines.map((line) => (
         <div key={line.id} className="mb-card mb-sep-top">
@@ -445,7 +445,7 @@ function Axes({ body, zone }: { body: PeriodReviewBody; zone: string }): JSX.Ele
           <summary>
             <span className="mb-axe-h">
               <span className="nv-eyebrow">Axe {index + 1}</span>
-              <span className="mb-h2">{axis.title}</span>
+              <span className="nv-h3">{axis.title}</span>
               <span className="mb-p mb-muted">
                 Ce que ça t’a coûté :{' '}
                 <span className="mb-cost">
@@ -506,7 +506,7 @@ function Objectives({
   if (body.objectives.length === 0) return null;
   return (
     <Plate>
-      <h2 className="mb-h2">
+      <h2 className="nv-h3">
         {review.nextReviewOn === null
           ? 'Mes objectifs'
           : `Mes objectifs jusqu’au ${dayText(review.nextReviewOn).split(' ')[1] ?? ''}`}
@@ -529,7 +529,7 @@ function LastTime({ body }: { body: PeriodReviewBody }): JSX.Element | null {
   }));
   return (
     <Plate>
-      <h2 className="mb-h2">Tes objectifs de la dernière fois</h2>
+      <h2 className="nv-h3">Tes objectifs de la dernière fois</h2>
       <Rows head={['Objectif', 'Visé', 'Fait']} rows={rows} />
       {body.last.takeaways.length === 0 ? null : (
         <Labelled label="Tes phrases">
@@ -555,7 +555,7 @@ function Takeaways({ review }: { review: MyPeriodReview }): JSX.Element {
   if (review.takeaways !== null) {
     return (
       <Plate>
-        <h2 className="mb-h2">Ce que je retiens</h2>
+        <h2 className="nv-h3">Ce que je retiens</h2>
         <ul className="mb-quote">
           {review.takeaways.map((sentence) => (
             <li key={sentence}>« {sentence} »</li>
@@ -584,7 +584,7 @@ function Takeaways({ review }: { review: MyPeriodReview }): JSX.Element {
   };
   return (
     <Plate>
-      <h2 className="mb-h2">Ce que je retiens</h2>
+      <h2 className="nv-h3">Ce que je retiens</h2>
       <p className="mb-p mb-muted">
         {review.takeawayCount > 1 ? `${String(review.takeawayCount)} phrases` : 'Une phrase'}, avec tes mots.
         On les relit ensemble au prochain point.
@@ -663,13 +663,13 @@ function ReviewView({
       </div>
       <aside className="mb-aside mb-wide" aria-label="Mes repères">
         <Plate>
-          <h2 className="mb-h2">Mes repères</h2>
+          <h2 className="nv-h3">Mes repères</h2>
           <p className="rv-faint">Face à la période d’avant.</p>
           <Benchmarks body={body} />
         </Plate>
         {review.nextPointOn === null && review.nextReviewOn === null ? null : (
           <Plate>
-            <h2 className="mb-h2">Suivi</h2>
+            <h2 className="nv-h3">Suivi</h2>
             <Follow review={review} />
           </Plate>
         )}
@@ -695,7 +695,7 @@ function Midway({ review, body }: { review: MyPeriodReview; body: PeriodReviewBo
       </Plate>
       {body.objectives.length === 0 ? null : (
         <Plate>
-          <h2 className="mb-h2">Mes objectifs</h2>
+          <h2 className="nv-h3">Mes objectifs</h2>
           <p className="mb-p mb-muted">
             Chaque anneau montre le chemin fait entre ton point de départ et ta cible.
           </p>
@@ -730,7 +730,7 @@ function Midway({ review, body }: { review: MyPeriodReview; body: PeriodReviewBo
         </Plate>
       )}
       <Plate>
-        <h2 className="mb-h2">Ce que tu as retenu</h2>
+        <h2 className="nv-h3">Ce que tu as retenu</h2>
         <ul className="mb-quote">
           {(review.takeaways ?? []).map((sentence) => (
             <li key={sentence}>« {sentence} »</li>

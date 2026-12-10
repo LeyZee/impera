@@ -55,12 +55,6 @@
   flex-direction: column;
   gap: var(--nv-space-2);
 }
-.mb-h2 {
-  margin: 0;
-  font-size: var(--nv-text-headline);
-  line-height: var(--nv-text-headline-leading);
-  font-weight: 600;
-}
 .mb-p {
   margin: 0;
   font-size: var(--nv-text-callout);
