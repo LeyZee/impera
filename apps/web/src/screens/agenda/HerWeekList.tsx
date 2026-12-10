@@ -252,7 +252,7 @@ export function HerWeekList({
       </div>
       {wide ? (
         <aside className="hw-aside">
-          <div className="hw-box">
+          <div className="nv-plate nv-plate--pad hw-box">
             <h2 className="nv-eyebrow">Ta progression</h2>
             <div className="hw-box__row">
               <Ring done={progress.done} total={progress.total} monday={monday} today={today} />
@@ -260,7 +260,7 @@ export function HerWeekList({
             </div>
           </div>
           {next?.shoot === undefined || next.shoot === null ? null : (
-            <div className="hw-box">
+            <div className="nv-plate nv-plate--pad hw-box">
               <h2 className="nv-eyebrow">Prochain tournage</h2>
               <b className="hw-box__big">{longDay(next.day)}</b>
               <span className="hw-box__text">
@@ -384,7 +384,7 @@ function Day({
   );
   return (
     <li
-      className="hw-day"
+      className="nv-plate hw-day"
       data-today={day.isToday || undefined}
       data-empty={empty || undefined}
       aria-label={day.isToday ? `Aujourd’hui, ${longDay(day.day)}` : longDay(day.day)}
@@ -514,11 +514,9 @@ function Line({
         >
           <TickMark />
         </button>
-      ) : line.kind === 'suggestion' ? (
+      ) : line.kind === 'suggestion' || line.kind === 'shoot' ? (
+        // A suggestion, or a day of her week still to accept: an empty place, never a dead tick (Design, 10/12).
         <span className="hw-tick hw-tick--none" aria-hidden="true" />
-      ) : line.kind === 'shoot' ? (
-        // A day of her week still to accept: its lines tick once she said « C'est bon pour moi ».
-        <span className="hw-tick hw-tick--later" aria-hidden="true" />
       ) : (
         <span
           className="hw-tick hw-tick--passive"

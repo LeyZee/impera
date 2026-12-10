@@ -23,6 +23,7 @@ import { monthLabel, monthOf, monthRange } from './grid';
 import { listMonday } from './her-week-list';
 import { shiftRangeOf, useRepliesShown } from './replies';
 import { useWide } from './useWide';
+import { useCreatorWeek } from './week-api';
 import './agenda.css';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
@@ -136,6 +137,9 @@ export function AgendaPage({
   };
 
   const herToday = agenda?.today ?? today;
+  // While her week waits for « C'est bon pour moi », that is the screen's one neon (Design, 10/12).
+  const weekRead = useCreatorWeek(monday);
+  const weekAsks = seen === 'week' && weekRead.data?.toAccept === true;
 
   return (
     <Page className="ag-page">
@@ -147,7 +151,7 @@ export function AgendaPage({
           // eye goes to « Réessayer » (ETA-23).
           <button
             type="button"
-            className={agenda === undefined ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon'}
+            className={agenda === undefined || weekAsks ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon'}
             disabled={agenda === undefined}
             onClick={() => {
               setOpen({ kind: 'add', preset: { day: shown } });

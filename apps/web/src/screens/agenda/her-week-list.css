@@ -4,7 +4,8 @@
 .hw {
   display: grid;
   gap: var(--nv-space-10);
-  margin-top: var(--nv-space-4);
+  /* Right under the view bar: only the page's own gap between them, never the bar's margin too (Design, 10/12). */
+  margin-top: calc(-1 * var(--nv-space-4));
 }
 .hw[data-wide] {
   grid-template-columns: minmax(0, 640px) minmax(280px, 396px);
@@ -86,9 +87,6 @@
   gap: var(--nv-space-2);
 }
 .hw-day {
-  background: var(--nv-surface-raised);
-  border: 1px solid var(--nv-hairline);
-  border-radius: var(--nv-radius-md);
   overflow: hidden;
 }
 .hw-day__head {
@@ -231,8 +229,7 @@ button.hw-day__head {
   border-color: var(--nv-ink-faint);
   opacity: 0.7;
 }
-.hw-tick--none,
-.hw-tick--later {
+.hw-tick--none {
   cursor: default;
 }
 .hw-tick--none::after {
@@ -348,10 +345,6 @@ button.hw-day__head {
   display: flex;
   flex-direction: column;
   gap: var(--nv-space-2);
-  padding: var(--nv-space-5);
-  background: var(--nv-surface-raised);
-  border: 1px solid var(--nv-hairline);
-  border-radius: var(--nv-radius-md);
 }
 .hw-box__row {
   display: flex;
@@ -403,6 +396,35 @@ button.hw-day__head {
 .hw-sheet__go {
   width: 100%;
   margin-top: var(--nv-space-5);
+}
+
+/* Every target answers the pointer, and its focus ring stays inside the card that clips it. */
+button.hw-day__head,
+.hw-line__open:not(.hw-line__open--still),
+.hw-more {
+  transition: background var(--nv-dur-fast) var(--nv-ease-out);
+}
+button.hw-day__head:hover,
+.hw-line__open:not(.hw-line__open--still):hover,
+.hw-more:hover {
+  background: var(--nv-plate-hover);
+}
+button.hw-day__head:active,
+.hw-line__open:not(.hw-line__open--still):active,
+.hw-more:active {
+  background: var(--nv-select);
+}
+button.hw-tick:hover::after {
+  border-color: var(--nv-ink-faint);
+}
+button.hw-tick:active::after {
+  transform: scale(0.92);
+}
+button.hw-day__head:focus-visible,
+.hw-line__open:focus-visible,
+.hw-more:focus-visible,
+button.hw-tick:focus-visible {
+  outline-offset: -3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
