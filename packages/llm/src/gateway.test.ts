@@ -1782,13 +1782,14 @@ describe('proposeCaptions (ADR 0164 § 9)', () => {
     mediaDescription: 'Elle marche sur une plage au lever du soleil, un café à la main.',
     durationS: 12.4,
     sentence: 'Tournée ce matin',
+    mechanics: ['choice', 'hidden_detail', 'confession'],
     trace: { creatorId: 'creator-1' },
   };
   const three = {
     captions: [
-      { style: 'question', text: 'Team lever de soleil ou team grasse mat ?' },
-      { style: 'teasing', text: 'Devine où je me suis réveillée' },
-      { style: 'funny', text: 'Mon café a refroidi trois fois' },
+      { style: 'question', mechanic: 'choice', text: 'Team lever de soleil ou team grasse mat ?' },
+      { style: 'teasing', mechanic: 'hidden_detail', text: 'Un détail a changé, qui l’a vu ?' },
+      { style: 'funny', mechanic: 'confession', text: 'Mon café a refroidi trois fois' },
     ],
   };
   const userOf = (model: MockLanguageModelV4): string =>
@@ -1808,6 +1809,9 @@ describe('proposeCaptions (ADR 0164 § 9)', () => {
       '<creator_media_description>\\nElle marche sur une plage au lever du soleil, un café à la main.\\n</creator_media_description>',
     );
     expect(userOf(xai)).toContain('<creator_sentence>\\nTournée ce matin\\n</creator_sentence>');
+    // The mechanics chosen by the code, in order, with their words (ADR 0190 § 2).
+    expect(userOf(xai)).toContain('- `choice` (Choix en un mot)');
+    expect(userOf(xai)).toContain('- `confession` (Petit aveu)');
     expect(systemOf(xai)).toContain('<caption_examples>\\nDimanche tout doux');
     expect(log.since(new Date(0)).map((record) => record.purpose)).toEqual(['instagram_caption']);
   });
