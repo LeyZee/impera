@@ -24,7 +24,7 @@ const NO_FIGURES = {
 } as const;
 
 /** The view of her measure: what each group became, or nothing measured without a rule and a control group. */
-export function timeWasterMeasureView(read: TimeWasterMeasureRead, now: Date): TimeWasterMeasureView {
+function timeWasterMeasureView(read: TimeWasterMeasureRead, now: Date): TimeWasterMeasureView {
   const stoppedAt = read.setting?.stoppedAt ?? null;
   const measure = read.setting?.measure;
   if (measure === undefined) {
