@@ -360,6 +360,52 @@
   min-height: 152px;
   padding: var(--nv-plate-pad);
 }
+/* A tile that leads to the money's detail answers the pointer (Charles 10/12): it rises 2 px, its edge lights, a short
+   shadow (Design: kept short, Nuit pro stays flat at rest). Only the tiles that open something; with reduced motion,
+   only the edge lights. */
+.ovw-fig--opens {
+  transition:
+    transform var(--nv-dur-fast) var(--nv-ease-out),
+    border-color var(--nv-dur-fast),
+    box-shadow var(--nv-dur-fast);
+}
+.ovw-fig--opens:hover,
+.ovw-fig--opens:has(.ovw-fig__open:focus-visible) {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--nv-ink) 18%, transparent);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+.ovw-fig--opens:active {
+  transform: translateY(0);
+}
+.ovw-fig__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.ovw-fig__open:focus-visible {
+  outline: none;
+  box-shadow: var(--nv-shadow-focus);
+}
+/* The tile's own link (the sales not counted yet) stays above the tile's button. */
+.ovw-fig--opens .ovw-fig__unread {
+  position: relative;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ovw-fig--opens,
+  .ovw-fig--opens:hover,
+  .ovw-fig--opens:has(.ovw-fig__open:focus-visible) {
+    transform: none;
+    box-shadow: none;
+    transition: border-color var(--nv-dur-fast);
+  }
+}
 .ovw-fig__label {
   display: flex;
   align-items: center;
@@ -549,30 +595,6 @@
 }
 .ovw-table__none {
   color: var(--nv-ink-faint);
-}
-/* « D'où vient l'argent » in sorted bars: the label, the bar, the share. */
-.ovw-bars {
-  display: grid;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ovw-bars__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: var(--nv-space-3);
-  font-size: var(--nv-text-callout);
-}
-.ovw-bars__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ovw-bars__share {
-  text-align: right;
-  color: var(--nv-ink-muted);
 }
 .ovw-todo:has(.own-todo__body:empty) {
   display: none;

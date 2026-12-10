@@ -16,12 +16,13 @@ import {
   Figures,
   Hours,
   Refunds,
+  Ring,
   Sellers,
   Settled,
   Subscribers,
 } from './AgencyInsights';
 import { BurnedFansCard } from './BurnedFans';
-import { CreatorsTable, KindBars, LyahChip } from './CreatorsTable';
+import { CreatorsTable, LyahChip } from './CreatorsTable';
 import { Dig, type DigItem } from './Dig';
 import { LyahTodayCard } from './LyahTodayCard';
 import { objectiveEuros } from './Objectives';
@@ -41,7 +42,6 @@ import {
   dependencyLine,
   detailLine,
   hoursLine,
-  kindBars,
   moneyThirds,
   paceOf,
   refundsLine,
@@ -59,7 +59,7 @@ import {
   type AgencySelection,
 } from './period';
 import { unreadOf, verdictOf } from './verdict';
-import { euros, frNumber } from './view';
+import { euros, frNumber, kindSlices } from './view';
 import './owner.css';
 
 import { useCreators } from '@/creators/api';
@@ -151,6 +151,13 @@ export function AgencyPage({
       if (open) next.add(key);
       else next.delete(key);
       return next;
+    });
+  };
+  // A figure's tile opens « Le détail de l'argent » in « Pour creuser » and leads there (Charles 10/12).
+  const openDetail = (): void => {
+    toggle('detail', true);
+    requestAnimationFrame(() => {
+      document.getElementById('creuser-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
   // « Fixer » opens the objectives' editor under the creators' table and leads there.
@@ -284,7 +291,7 @@ export function AgencyPage({
           <Comparable.Provider value={comparable(data)}>
             <Settled.Provider value={conclusionWait(data) === null}>
               <div style={{ gridArea: 'figs' }}>
-                <FigureTiles insights={data} pace={pace} unread={unread} />
+                <FigureTiles insights={data} pace={pace} unread={unread} onOpen={openDetail} />
               </div>
             </Settled.Provider>
           </Comparable.Provider>
@@ -356,7 +363,15 @@ export function AgencyPage({
                 </Card>
                 {ready.kinds.length === 0 ? null : (
                   <Card area="kinds" title="D’où vient l’argent">
-                    <KindBars bars={kindBars(ready.kinds)} />
+                    {/* A ring in the sales kinds' ramp (Charles 10/12, the same colours as the month's columns, fil
+                        Graphiques): a slice lit on hover, touch or focus, its amount and share in the legend. */}
+                    <Ring
+                      title="D’où vient l’argent"
+                      slices={kindSlices(ready.kinds).toSorted((a, b) => b.cents - a.cents)}
+                      tipFor="other"
+                      tip={tip}
+                      bare
+                    />
                   </Card>
                 )}
               </Settled.Provider>
