@@ -9,7 +9,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 
 /**
  * `/v1/settings/ai-budget` (choix de Charles 12/11), parsed with the strict contract. Read every 30 seconds, like
- * Consommation IA: the day's spend moves with each call.
+ * Lyah › Coût: the day's spend moves with each call.
  */
 const URL = '/v1/settings/ai-budget';
 const REFRESH_MS = 30_000;

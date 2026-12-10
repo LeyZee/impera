@@ -57,6 +57,7 @@ export const JOB_NAMES = [
   'conversation.measure_time_waster',
   'conversation.release_unavailable',
   'conversation.release_age_cleared',
+  'conversation.resume_stopped',
   'conversation.settle_placed',
   'connector.dispatch',
   'connector.poll',
@@ -159,6 +160,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.measure_time_waster': 'Règle des time wasters mesurée contre son témoin',
   'conversation.release_unavailable': 'Conversations rendues par un membre absent',
   'conversation.release_age_cleared': 'Conversations rendues à Lyah après une fausse alerte d’âge',
+  'conversation.resume_stopped': 'Conversations rendues à Lyah après un arrêt que personne n’a repris',
   'conversation.settle_placed': 'Brouillons placés dans Reveal',
   'connector.dispatch': 'Lecture des comptes Reveal',
   'connector.poll': 'Lecture d’un compte Reveal',
@@ -352,6 +354,7 @@ export const JOB_PAYLOADS = {
    * goes back to the agent (ADR 0178 § 3, recette L02-21). Never one where « Bloquer et signaler » was decided.
    */
   'conversation.release_age_cleared': z.object({}),
+  'conversation.resume_stopped': z.object({}),
   /**
    * The window of a draft placed from the copilot panel closed (ADR 0086 § 5): what left of it decides its verdict,
    * nothing left and it expires. One per draft (`settlePlacedJobKey`); a draft decided before is left as it is.
@@ -832,6 +835,8 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.release_unavailable': 1,
   // Each minute: the next run is the retry.
   'conversation.release_age_cleared': 1,
+  // Each minute: the next run is the retry.
+  'conversation.resume_stopped': 1,
   'conversation.settle_placed': 3,
   'connector.dispatch': 1,
   'connector.poll': 3,

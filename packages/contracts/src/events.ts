@@ -206,6 +206,18 @@ export const HANDOFF_CAUSES = [
 export const HandoffCauseSchema = z.enum(HANDOFF_CAUSES);
 export type HandoffCause = z.infer<typeof HandoffCauseSchema>;
 
+/**
+ * The causes where the system stopped Lyah, not a case for a human (ADR 0195): a guard blocked her twice, no model
+ * answered, the day's AI cap is reached. Closed list: they ring « Lyah s'est arrêtée », even at night, and only they
+ * hand the conversation back to her on their own after the agency's delay. Every other cause waits for a person.
+ */
+export const AGENT_STOP_CAUSES = [
+  'guard',
+  'llm_unavailable',
+  'budget',
+] as const satisfies readonly HandoffCause[];
+export type AgentStopCause = (typeof AGENT_STOP_CAUSES)[number];
+
 const handoffPayload = z.object({
   conversationId: ConversationIdSchema,
   cause: HandoffCauseSchema,

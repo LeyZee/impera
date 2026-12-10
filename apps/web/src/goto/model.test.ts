@@ -75,7 +75,7 @@ const creators = [
 
 const pages: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: 'dashboard', family: null },
-  { to: '/entrainer', label: 'Entraîner', icon: 'train', family: 'chatting' },
+  { to: '/creatrices', label: 'Créatrices', icon: 'creators', family: 'agency' },
 ];
 
 const fan = (displayName: string, conversation: string | null): FanGotoItem =>
@@ -101,9 +101,9 @@ const sources = (over: Partial<GotoSources> = {}): GotoSources => ({
 describe('« Aller à… »', () => {
   it('finds a name without its accents, a start before a middle', () => {
     expect(folded('  Élodie ')).toBe('elodie');
-    const groups = gotoGroups('entr', sources());
+    const groups = gotoGroups('creat', sources());
     expect(groups.map((g) => g.title)).toEqual(['Pages']);
-    expect(groups[0]?.rows[0]?.label).toBe('Entraîner');
+    expect(groups[0]?.rows[0]?.label).toBe('Créatrices');
   });
 
   it('lists the groups in the maquette’s order, three rows each, « Voir les N » counting the rest', () => {

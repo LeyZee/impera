@@ -132,9 +132,6 @@ export interface RouterContext {
 /** What the shell says when the route guard sends someone to the first tab of their rail (NAV-21). */
 export const NOT_YOURS = 'Cette page n’est pas dans ton espace.';
 
-/** What the shell says when an address of Entraîner has no screen yet and leads to the Playground (PIL-17). */
-export const NOT_BUILT_YET = 'Cet écran arrive bientôt : tu es sur Entraîner › Playground.';
-
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   // A section outside the account's rail sends it to its first tab (ADR 0024); the server's 403 stays the barrier.
   beforeLoad: ({ context, location }) => {
@@ -258,13 +255,13 @@ const creators = createRoute({
   // the server would refuse.
   beforeLoad: ({ context, search, location }) => {
     // An address of the tabs before the seven (ADR 0149 § 5) leads to where its screen lives now, the creator kept:
-    // her links to Trafic, the others to their tab, their view or their card of Compte.
+    // her links to Diffusion › Liens, the others to their tab, their view or their card of Compte.
     const raw: Record<string, unknown> = location.search;
     if (raw['onglet'] === 'liens') {
       const creatrice = search.creatrice;
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
       throw redirect({
-        to: '/trafic',
+        to: '/publications/liens',
         search: creatrice === undefined ? {} : { creatrice },
         replace: true,
       });
@@ -359,12 +356,12 @@ const scriptStructures = createRoute({
   },
 });
 /**
- * Agence › Trafic (ADR 0134 § 5, ADR 0149 § 2): what brings fans to a creator, her redirect links first. The owner's
- * and an active manager's (ADR 0121 § 4); the root's guard sends anyone else to their first screen.
+ * Diffusion › Liens (ex Trafic, navigation validée le 06/12; ADR 0134 § 5, ADR 0149 § 2): what brings fans to a creator,
+ * her redirect links first. The owner's, as Diffusion is; the root's guard sends anyone else to their first screen.
  */
 const traffic = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/trafic',
+  getParentRoute: () => publications,
+  path: '/liens',
   validateSearch: (search: Record<string, unknown>): { readonly creatrice?: CreatorId } => {
     const creator = CreatorIdSchema.safeParse(search['creatrice']);
     return creator.success ? { creatrice: creator.data } : {};
@@ -388,6 +385,15 @@ const traffic = createRoute({
     const scoped = useScopedCreator(scopesCreators(user));
     const shown = creatrice !== undefined && !gone ? creatrice : scoped;
     return <TrafficPage scoped={shown} canEdit={user.role === 'owner'} picksInMenu={scopesCreators(user)} />;
+  },
+});
+/** Trafic's old address (and every link to it) opens Diffusion › Liens, the creator it names kept. */
+const trafficMoved = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/trafic',
+  beforeLoad: ({ search }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/publications/liens', search, replace: true });
   },
 });
 // Suivi › Fans became the first tab of each creator (écran des fans, maquette validée le 27/11): its address leads
@@ -542,7 +548,7 @@ const trackingAlerts = createRoute({
         canDecide={user.role !== 'creator'}
         isOwner={user.role === 'owner'}
         nav={<SuiviNav agency={agencyTracking(user)} />}
-        section={agencyTracking(user) ? AGENCY_SUIVI : 'Suivi'}
+        section={AGENCY_SUIVI}
       />
     );
   },
@@ -570,7 +576,7 @@ const today = createRoute({
  */
 const agenda = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/agenda',
+  path: '/semaine',
   validateSearch: parseAgendaSearch,
   component: function Agenda() {
     const { user } = rootRoute.useRouteContext();
@@ -610,7 +616,7 @@ const agenda = createRoute({
  */
 const sales = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/ventes',
+  path: '/chiffres',
   validateSearch: parseSalesSearch,
   component: function Sales() {
     const { conversation } = sales.useSearch();
@@ -621,6 +627,23 @@ const sales = createRoute({
         onSelect={(id) => void navigate({ search: id === null ? {} : { conversation: id } })}
       />
     );
+  },
+});
+/** Agenda and Ventes became Semaine and Chiffres (navigation validée le 06/12): their old links keep working. */
+const agendaMoved = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/agenda',
+  beforeLoad: ({ search }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/semaine', search, replace: true });
+  },
+});
+const salesMoved = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/ventes',
+  beforeLoad: ({ search }) => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/chiffres', search, replace: true });
   },
 });
 /**
@@ -750,6 +773,12 @@ const publicationsIndex = createRoute({
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({ to: '/publications/a-faire', replace: true });
   },
+});
+/** « Essayer un post » (ex Entraîner › Post du canal): an action of Diffusion, a button and not a tab (06/12). */
+const publicationsTry = createRoute({
+  getParentRoute: () => publications,
+  path: '/essayer',
+  component: ChannelPostPage,
 });
 const publicationsToday = createRoute({
   getParentRoute: () => publications,
@@ -1201,13 +1230,21 @@ const accountSecurity = createRoute({
   component: AccountSecurityPage,
 });
 
-const train = createRoute({ getParentRoute: () => rootRoute, path: '/entrainer', component: TrainLayout });
+/**
+ * Lyah (navigation validée le 06/12): what the agent does and costs, ex Entraîner and Réglages › Consommation IA. À
+ * relire and Coût are the owner's; a manager trains her in the Playground alone (ADR 0092 § 8). Aperçu comes with its
+ * maquette (moniteur de Lyah); until then the section opens on its first screen.
+ */
+const train = createRoute({ getParentRoute: () => rootRoute, path: '/lyah', component: TrainLayout });
 const trainIndex = createRoute({
   getParentRoute: () => train,
   path: '/',
-  beforeLoad: () => {
+  beforeLoad: ({ context }) => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-    throw redirect({ to: '/entrainer/playground', replace: true });
+    throw redirect({
+      to: context.user.role === 'owner' ? '/lyah/a-relire' : '/lyah/playground',
+      replace: true,
+    });
   },
 });
 const playground = createRoute({
@@ -1215,27 +1252,14 @@ const playground = createRoute({
   path: '/playground',
   component: PlaygroundPage,
 });
-const channelPost = createRoute({
-  getParentRoute: () => train,
-  path: '/canal',
-  // Her channel's posts are the owner's (ADR 0092 § 8): a manager who has the address finds the Playground,
-  // told it is not his (recette 04/12, L07-12).
-  beforeLoad: ({ context }) => {
-    if (context.user.role !== 'owner') {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_YOURS } });
-    }
-  },
-  component: ChannelPostPage,
-});
 // Corrections (trou béant 12) are the owner's, like her channel's posts (ADR 0092 § 8): a manager finds the Playground.
 const corrections = createRoute({
   getParentRoute: () => train,
-  path: '/corrections',
+  path: '/a-relire',
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'owner') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_YOURS } });
+      throw redirect({ to: '/lyah/playground', replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: function Corrections() {
@@ -1243,17 +1267,45 @@ const corrections = createRoute({
     return <CorrectionsPage scoped={useScopedCreator(scopesCreators(user))} />;
   },
 });
-/*
- * Tests have no screen yet, hence no tab (ADR 0024): its address leads to the Playground rather than to an « à venir »
- * page under its header (recette 05/11, PRO-25), and says so on arrival (recette visuelle 16/11, PIL-17). It comes back
- * with its screen.
- */
-const tests = createRoute({
+/** Lyah › Coût (ex Réglages › Consommation IA, ADR 0091): the owner's alone, as the server serves the spend. */
+const aiUsage = createRoute({
   getParentRoute: () => train,
-  path: '/tests',
+  path: '/cout',
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/lyah/playground', replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: AiUsagePage,
+});
+/**
+ * Entraîner's old addresses (navigation validée le 06/12): each screen where it went, the others to Lyah. Tests had no
+ * screen (PRO-25) and leads to the Playground.
+ */
+const TRAIN_MOVED: Readonly<Record<string, '/lyah/playground' | '/lyah/a-relire' | '/publications/essayer'>> =
+  {
+    playground: '/lyah/playground',
+    corrections: '/lyah/a-relire',
+    canal: '/publications/essayer',
+    tests: '/lyah/playground',
+  };
+const trainMoved = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/entrainer',
   beforeLoad: () => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-    throw redirect({ to: '/entrainer/playground', replace: true, state: { notice: NOT_BUILT_YET } });
+    throw redirect({ to: '/lyah', replace: true });
+  },
+});
+const trainMovedScreen = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/entrainer/$screen',
+  beforeLoad: ({ params }) => {
+    // Own keys only: « constructor » or « toString » in the address must not reach Object.prototype (Sécurité, 10/12).
+    const to = Object.hasOwn(TRAIN_MOVED, params.screen) ? TRAIN_MOVED[params.screen] : undefined;
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: to ?? '/lyah', replace: true });
   },
 });
 
@@ -1283,17 +1335,14 @@ const aiModels = createRoute({
   },
   component: AiModelsPage,
 });
-const aiUsage = createRoute({
+/** Réglages › Consommation IA moved to Lyah › Coût (navigation validée le 06/12): its old address leads there. */
+const aiUsageMoved = createRoute({
   getParentRoute: () => settings,
   path: '/consommation-ia',
-  // The owner's alone (ADR 0091), as the server serves the spend and the credits: anyone else is sent to Réglages.
-  beforeLoad: ({ context }) => {
-    if (context.user.role !== 'owner') {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/reglages', replace: true, state: { notice: NOT_YOURS } });
-    }
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/lyah/cout', replace: true });
   },
-  component: AiUsagePage,
 });
 /** Réglages › Agents connectés: the owner's alone, like the routes it calls (ADR 0026 § 3). */
 const agents = createRoute({
@@ -1507,21 +1556,31 @@ const routeTree = rootRoute.addChildren([
   dashboard,
   creators,
   scriptStructures,
-  train.addChildren([trainIndex, playground, channelPost, corrections, tests]),
+  train.addChildren([trainIndex, playground, corrections, aiUsage]),
+  trainMoved,
+  trainMovedScreen,
   tracking,
   trackingConversations,
   trackingAlerts,
-  traffic,
+  trafficMoved,
   fansList,
   fansOld,
   today,
   agenda,
+  agendaMoved,
   sales,
+  salesMoved,
   content,
   contentStock,
   contentScript,
   myPlanning,
-  publications.addChildren([publicationsIndex, publicationsToday, publicationsWeek]),
+  publications.addChildren([
+    publicationsIndex,
+    publicationsToday,
+    publicationsWeek,
+    traffic,
+    publicationsTry,
+  ]),
   team.addChildren([
     teamIndex,
     teamPlanning,
@@ -1551,7 +1610,7 @@ const routeTree = rootRoute.addChildren([
     settingsIndex,
     aiModels,
     salesFeeds,
-    aiUsage,
+    aiUsageMoved,
     agents,
     alerts,
     telegram,
