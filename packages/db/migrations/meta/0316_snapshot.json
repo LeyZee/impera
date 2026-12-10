@@ -1,6 +1,6 @@
 {
-  "id": "8b714b5a-7703-4cb7-a8fc-a1d7b9b60fc3",
-  "prevId": "eeb98055-78ee-4e09-b49a-a4d6a2e49f5f",
+  "id": "1eda30a9-fb10-4c2f-a426-b360318d6eef",
+  "prevId": "bddc0c3a-bc9b-4f84-b173-577d0e91480c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6631,6 +6631,151 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.engagement_mechanics_used": {
+      "name": "engagement_mechanics_used",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mechanics": {
+          "name": "mechanics",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "engagement_mechanics_used_recent_idx": {
+          "name": "engagement_mechanics_used_recent_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "platform",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "engagement_mechanics_used_subject_unique": {
+          "name": "engagement_mechanics_used_subject_unique",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "platform",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "subject",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "engagement_mechanics_used_creator_id_creators_id_fk": {
+          "name": "engagement_mechanics_used_creator_id_creators_id_fk",
+          "tableFrom": "engagement_mechanics_used",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"engagement_mechanics_used\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "\"engagement_mechanics_used\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "engagement_mechanics_used_platform_check": {
+          "name": "engagement_mechanics_used_platform_check",
+          "value": "\"engagement_mechanics_used\".\"platform\" in ('instagram', 'reveal', 'telegram', 'x')"
+        },
+        "engagement_mechanics_used_mechanics_check": {
+          "name": "engagement_mechanics_used_mechanics_check",
+          "value": "cardinality(\"engagement_mechanics_used\".\"mechanics\") between 1 and 3 and \"engagement_mechanics_used\".\"mechanics\" <@ array['choice', 'you_decide', 'hot_take', 'deliberate_slip', 'hidden_detail', 'finish_sentence', 'rating', 'confession', 'cliffhanger', 'relatable', 'charm']::text[]"
+        },
+        "engagement_mechanics_used_subject_check": {
+          "name": "engagement_mechanics_used_subject_check",
+          "value": "char_length(\"engagement_mechanics_used\".\"subject\") between 1 and 200"
+        }
+      },
+      "isRLSEnabled": true
     },
     "public.domain_events": {
       "name": "domain_events",

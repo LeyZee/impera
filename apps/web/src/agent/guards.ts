@@ -47,6 +47,7 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   unwarranted_brake: 'un frein (« tu y vas un peu fort », « tu vises direct ») sur un simple compliment',
   door_closed: 'un frein (« on se connaît à peine », « pas si vite ») alors que l’intime est déjà ouvert',
   shouting: 'un mot en capitales ou une rafale de « ! » ou de « ? »',
+  waiting_bubble: 'une bulle qui le fait patienter (« attends 2 secondes »)',
   stock_media_made_his:
     'un média payant présenté comme fait pour lui (son prénom, sa demande, « filmé pour toi ») alors qu’il est déjà tourné',
   emoji_misuse:

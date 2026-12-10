@@ -401,6 +401,12 @@ export const OFFER_PROPOSED_KINDS = ['practice_offer', 'custom_order', 'service_
 export const OFFER_PROPOSED_USAGES = ['lives', 'practice', 'personal', 'other'] as const;
 
 /** Payload schema of every event type. Adding a type here is a contract change (ADR 0007). */
+/**
+ * The `error` event's code that tells the owners Reveal changed part of its answers while the read goes on (grande
+ * recette 04/12, L09-07): published by the poll, rung once per account by the agency's alerts.
+ */
+export const CONNECTOR_FORMAT_DRIFT_CODE = 'connector_format_drift';
+
 export const EVENT_PAYLOADS = {
   message_received: messagePayload,
   message_sent: messagePayload,
@@ -887,6 +893,8 @@ export const EVENT_PAYLOADS = {
     code: z.string().min(1),
     jobName: z.string().min(1).optional(),
     retryable: z.boolean(),
+    /** The account it is about, when one is (`connector_format_drift`, L09-07): never a fan nor a value read. */
+    platformAccountId: PlatformAccountIdSchema.optional(),
   }),
 } as const satisfies Record<EventType, z.ZodType>;
 

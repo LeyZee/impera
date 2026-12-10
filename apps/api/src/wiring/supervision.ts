@@ -1,6 +1,6 @@
 import type { CreatorId } from '@impera/contracts';
 import { withAdmin } from '@impera/db';
-import type { RoleHealth } from '@impera/llm';
+import { DEFAULT_LLM_CONFIG, type RoleHealth } from '@impera/llm';
 
 import type { AppLlm } from '../llm';
 import {
@@ -57,6 +57,8 @@ export function wireSupervision(
       }),
     requireRole,
     budget: () => llm.gateway.health().budget,
+    // « Lyah aujourd'hui » counts the AI's cost the way the daily cap counts it.
+    aiUsdPerEur: DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur,
     voiceHealth: () => {
       const { roles } = llm.gateway.health();
       const voice = roles.find((r) => r.role === 'voice');

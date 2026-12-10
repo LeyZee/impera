@@ -56,6 +56,7 @@ export const AGENCY_EVENT_TYPES = [
   'sales_feed_signal',
   'account_uncovered',
   'departure_reveal_open',
+  'error',
 ] as const;
 
 const CAUSE_TEXT: Readonly<Record<HandoffCause, string>> = {
@@ -703,6 +704,17 @@ export function classify(signal: Signal): Notice | null {
             ? `Un membre parti depuis plus de ${String(DEPARTURE_REVEAL_ALERT_HOURS)} h a encore son compte membre Reveal : la liste de l’équipe sur Reveal le montre toujours. Retire-le dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.`
             : `Un membre parti depuis plus de ${String(DEPARTURE_REVEAL_ALERT_HOURS)} h n’a pas la coche « Accès Reveal retiré », et Impera ne voit pas son compte Reveal retiré. Vérifie dans Reveal qu’il n’a plus accès, puis coche-le sur sa fiche.`,
         link: { label: 'Ouvrir sa fiche', path: `/equipe/membres?membre=${signal.memberId}` },
+      };
+    // Important (L09-07): Reveal changed part of its answers, the read goes on. Each event rings: the poll publishes one
+    // per account and new place only (Sécurité 06/12), so a field added weeks later is told again.
+    case 'read_format_drift':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        threadKey: `read_format_drift:${signal.platformAccountId}`,
+        title: 'Important',
+        body: 'Reveal a changé une partie de ses réponses. Lyah lit toujours les fans ; une conversation qu’Impera ne peut plus lire passe à un humain dans « À répondre ». La lecture doit être adaptée côté Impera.',
+        link: { label: 'Ouvrir le Dashboard', path: '/' },
       };
     // The AI's read of Reveal stopped: it rings even at night, the agent answers all night (Charles, 27/11/2026).
     case 'connection_down':

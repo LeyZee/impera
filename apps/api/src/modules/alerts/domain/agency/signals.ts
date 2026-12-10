@@ -200,6 +200,14 @@ export type Signal =
   | { readonly kind: 'connection_back'; readonly service: ConnectionService }
   | {
       /**
+       * Reveal changed part of its answers and the read goes on (grande recette 04/12, L09-07): fields it added are left
+       * out, a conversation that no longer reads went to a human. Once per account; never a field, a value nor a fan.
+       */
+      readonly kind: 'read_format_drift';
+      readonly platformAccountId: string;
+    }
+  | {
+      /**
        * Her share read on the platform strays from the agency's percentage set for her, by more than a cent a sale or
        * refund, on one account and fortnight (CRM-04 d3, ADR 0054 § 2). For the owner, as information: never an amount,
        * the percentage, a fan nor a chatter.

@@ -159,7 +159,7 @@ describe('RevealApiConnector: the client (spec § 3)', () => {
     ]);
     const error = await rejection(connect(fake).fetchMessages(fan('conv_02'), {}));
     expect(error.code).toBe('fatal');
-    expect(error.message).toBe('shape_changed: messages.list (data, (root))');
+    expect(error.message).toBe('shape_changed: messages.list (data)');
   });
 
   it('never logs the token, a URL or an identifier, even when every call fails', async () => {

@@ -1,4 +1,5 @@
 import {
+  CONNECTOR_FORMAT_DRIFT_CODE,
   AutomaticMissingSchema,
   ConversationIdSchema,
   CreatorIdSchema,
@@ -314,6 +315,13 @@ function signalOf(type: string, payload: unknown): Signal | null {
       return data.state === 'down'
         ? { kind: 'connection_down', service: data.service, reason: data.reason }
         : { kind: 'connection_back', service: data.service };
+    }
+    case 'error': {
+      // Only Reveal's partial change of shape is told here (L09-07); the breaker's errors ring as `connection_down`.
+      const parsed = EVENT_PAYLOADS.error.safeParse(payload);
+      if (!parsed.success || parsed.data.code !== CONNECTOR_FORMAT_DRIFT_CODE) return null;
+      const { platformAccountId } = parsed.data;
+      return platformAccountId === undefined ? null : { kind: 'read_format_drift', platformAccountId };
     }
     case 'fan_flag_set':
       return minorCaseOf(payload);
