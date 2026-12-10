@@ -17,12 +17,6 @@
   display: flex;
   align-items: center;
   gap: var(--nv-space-2);
-  margin: 0;
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--nv-ink-faint);
 }
 .inb__level[data-level='urgent'] {
   color: var(--nv-danger);
@@ -38,8 +32,6 @@
 }
 .inb__hint {
   font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
   color: var(--nv-ink-faint);
 }
 .inb__line {

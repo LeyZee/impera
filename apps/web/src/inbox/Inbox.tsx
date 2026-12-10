@@ -62,7 +62,7 @@ export function Inbox({
       {unread ? <FansUnread onRetry={waiting.retry} /> : null}
       {inboxGroups(shown).map((group) => (
         <section key={group.level} className="inb__group" aria-label={LEVEL_WORDS[group.level].name}>
-          <h3 className="inb__level" data-level={group.level}>
+          <h3 className="nv-eyebrow inb__level" data-level={group.level}>
             <span className="inb__level-dot" aria-hidden="true" />
             {LEVEL_WORDS[group.level].name}
             <span className="inb__hint">{LEVEL_WORDS[group.level].hint}</span>
