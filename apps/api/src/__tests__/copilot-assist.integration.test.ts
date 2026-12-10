@@ -1,8 +1,10 @@
 import {
   CopilotDraftViewSchema,
   CreatorIdSchema,
+  MediaPlatformRefIdSchema,
   newId,
   PlatformAccountIdSchema,
+  PlatformScriptIdSchema,
   type ConversationId,
   type CopilotDraftView,
   type CopilotTrace,
@@ -157,6 +159,67 @@ describe('copilot assist (ADR 0141 lot a)', () => {
       saleMoment: { verdict: 'good', conditions: [] },
       cuts: [],
       buttons: [],
+    });
+  });
+
+  it('says the media to attach for the step offered, read from her catalogue (carte « À joindre dans Reveal »)', async () => {
+    const scriptId = newId(PlatformScriptIdSchema);
+    const at = new Date();
+    await test.admin.db.insert(schema.platformScripts).values({
+      id: scriptId,
+      creatorId: nora.creatorId,
+      platformAccountId: nora.accountId,
+      platformScriptRef: 'script-demo',
+      name: 'Soirée de démonstration',
+      fingerprint: 'f1',
+      syncedAt: at,
+      versionAt: at,
+    });
+    for (const position of [0, 1])
+      await test.admin.db.insert(schema.platformScriptSteps).values({
+        platformScriptId: scriptId,
+        creatorId: nora.creatorId,
+        position,
+        platformStepRef: `step-${String(position)}`,
+        platformIndex: position,
+        name: `Étape inventée ${String(position + 1)}`,
+        text: 'Texte inventé',
+        priceMinor: position === 0 ? 0 : 1_500,
+        currency: 'EUR',
+      });
+    await test.admin.db.insert(schema.platformScriptStepMedia).values({
+      platformScriptId: scriptId,
+      creatorId: nora.creatorId,
+      position: 1,
+      role: 'sold',
+      rank: 0,
+      platformMediaRef: 'vault-demo-1',
+      kind: 'video',
+    });
+    await test.admin.db.insert(schema.mediaPlatformRefs).values({
+      id: newId(MediaPlatformRefIdSchema),
+      creatorId: nora.creatorId,
+      platform: 'reveal',
+      platformAccountId: nora.accountId,
+      platformMediaId: 'vault-demo-1',
+      kind: 'video',
+      folderRef: 'folder-demo',
+      folderName: 'Dossier inventé',
+      folderPosition: 0,
+      platformCreatedAt: at,
+      durationSeconds: 42,
+      platformDescription: 'Vidéo inventée',
+      lastSyncedAt: at,
+    });
+    await seed('Léo');
+
+    const view = await viewOf('Léo');
+    if (view.state !== 'ready') throw new Error(`no draft ready: ${view.state}`);
+    expect(view.assist?.nextMove?.media).toEqual({
+      folder: 'Dossier inventé',
+      description: 'Vidéo inventée',
+      durationSeconds: 42,
+      kind: 'video',
     });
   });
 

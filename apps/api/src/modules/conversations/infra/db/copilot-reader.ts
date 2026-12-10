@@ -6,6 +6,7 @@ import {
   FanFlagsSchema,
   FanIdSchema,
   type BankedObjectionKind,
+  type CopilotStepMedia,
   type FanFlags,
 } from '@impera/contracts';
 import {
@@ -90,6 +91,65 @@ async function journalOf(
   return { customOrderOpen, usedObjections, followUpDue };
 }
 
+/** A label of hers as the panel takes it: trimmed, cut to its length, `null` when empty. */
+function labelOf(text: string | null): string | null {
+  const trimmed = text?.trim() ?? '';
+  return trimmed === '' ? null : trimmed.slice(0, 120);
+}
+
+/**
+ * The media her step sells (carte « À joindre dans Reveal », fil Extension 06/12), read live from her catalogue: the
+ * script on her account, the step at its place, its `sold` media in the platform's order, joined to the vault for the
+ * folder, the label and the length. One media gives its own; several are a bundle, named by the first one's folder.
+ * `undefined` when the step is not found or sells nothing.
+ */
+async function stepMediaOf(
+  tx: DbTransaction,
+  platformAccountId: string,
+  scriptRef: string,
+  stepIndex: number,
+): Promise<CopilotStepMedia | undefined> {
+  const rows = await tx
+    .select({
+      kind: schema.platformScriptStepMedia.kind,
+      folder: schema.mediaPlatformRefs.folderName,
+      description: schema.mediaPlatformRefs.platformDescription,
+      durationSeconds: schema.mediaPlatformRefs.durationSeconds,
+    })
+    .from(schema.platformScriptStepMedia)
+    .innerJoin(
+      schema.platformScripts,
+      eq(schema.platformScripts.id, schema.platformScriptStepMedia.platformScriptId),
+    )
+    .leftJoin(
+      schema.mediaPlatformRefs,
+      and(
+        eq(schema.mediaPlatformRefs.platformAccountId, schema.platformScripts.platformAccountId),
+        eq(schema.mediaPlatformRefs.platformMediaId, schema.platformScriptStepMedia.platformMediaRef),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.platformScripts.platformAccountId, platformAccountId),
+        eq(schema.platformScripts.platformScriptRef, scriptRef),
+        eq(schema.platformScriptStepMedia.position, stepIndex),
+        eq(schema.platformScriptStepMedia.role, 'sold'),
+      ),
+    )
+    .orderBy(schema.platformScriptStepMedia.rank);
+  const [first] = rows;
+  if (first === undefined) return undefined;
+  const folder = labelOf(first.folder ?? null);
+  if (rows.length > 1) return { folder, description: null, durationSeconds: null, kind: 'bundle' };
+  const video = first.kind === 'video';
+  return {
+    folder,
+    description: labelOf(first.description ?? null),
+    durationSeconds: video ? (first.durationSeconds ?? null) : null,
+    kind: video ? 'video' : 'photo',
+  };
+}
+
 /** The copilot panel's read (ADR 0086), in one tenant transaction: RLS scopes every statement to the creator. */
 export function createDrizzleCopilotReader(
   db: Database,
@@ -103,6 +163,7 @@ export function createDrizzleCopilotReader(
           .select({
             id: schema.conversations.id,
             fanId: schema.conversations.fanId,
+            platformAccountId: schema.conversations.platformAccountId,
             state: schema.conversations.state,
             careSince: schema.conversations.careSince,
             careClosedAt: schema.conversations.careClosedAt,
@@ -161,8 +222,16 @@ export function createDrizzleCopilotReader(
             : [draft];
         const state = ConversationStateSchema.parse(conversation.state);
         const at = now();
+        const copilotTrace = readCopilotTrace(traced?.policyTrace);
+        const sale = copilotTrace?.sale ?? null;
+        const next = sale?.nextStep ?? null;
+        const nextStepMedia =
+          sale === null || next === null
+            ? undefined
+            : await stepMediaOf(tx, conversation.platformAccountId, sale.scriptRef, next.stepIndex);
         const live: CopilotLive = {
-          trace: readCopilotTrace(traced?.policyTrace),
+          trace: copilotTrace,
+          ...(nextStepMedia !== undefined && { nextStepMedia }),
           flags: await flagsOf(tx, conversation.fanId),
           careSince: conversation.careSince,
           careClosedAt: conversation.careClosedAt,

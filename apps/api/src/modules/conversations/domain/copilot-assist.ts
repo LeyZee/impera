@@ -8,6 +8,7 @@ import {
   type CopilotAssist,
   type CopilotCut,
   type CopilotDraftReason,
+  type CopilotStepMedia,
   type CopilotTrace,
   type FanFlags,
 } from '@impera/contracts';
@@ -30,6 +31,8 @@ export interface CopilotLive {
   readonly customOrderOpen: boolean;
   /** A follow-up of hers is due now. */
   readonly followUpDue: boolean;
+  /** The media of the trace's next paid step, read from her catalogue now; absent when none is found. */
+  readonly nextStepMedia?: CopilotStepMedia;
 }
 
 /** After the care mode, sales stay frozen and nothing explicit for 30 days (ADR 0088 § 7). */
@@ -77,11 +80,15 @@ export function copilotAssist(live: CopilotLive, now: Date, withDraft: boolean):
     };
   const { trace } = live;
   const sale = trace?.sale ?? null;
-  const nextMove = live.held
+  const move = live.held
     ? copilotNextMove({ kind: 'hand_over', priceMinor: null, block: null }, null)
     : withDraft && trace !== null
       ? copilotNextMove(trace.move, sale?.nextStep?.stepIndex ?? null)
       : null;
+  const nextMove =
+    move?.kind === 'offer_step' && live.nextStepMedia !== undefined
+      ? { ...move, media: live.nextStepMedia }
+      : move;
   const codes: readonly CopilotDraftReason[] = live.held
     ? ['handoff']
     : withDraft
