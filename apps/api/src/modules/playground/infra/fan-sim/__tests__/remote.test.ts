@@ -168,7 +168,7 @@ function bench(
       reserveEur: options.reserveEur === undefined ? 5 : options.reserveEur,
       perDay: options.perDay === undefined ? 3 : options.perDay,
     }),
-    workerLateSeconds: () => Promise.resolve(options.late?.() ?? 0),
+    workerLateSeconds: () => Promise.resolve(options.late === undefined ? 0 : options.late()),
     onError: (error) => {
       throw error;
     },
@@ -323,5 +323,14 @@ describe('the simulated fans on the server (ADR 0172, avenant du 10/12/2026)', (
       stopReason: 'worker_late',
     });
     expect(stuck.fanCalls()).toBe(0);
+
+    // A lateness it cannot read counts as late: the run waits, then stops.
+    const blind = bench({ late: () => null });
+    const blindRunner = createFanSimRunner(blind.deps);
+    const blindRun = await blindRunner.start(START);
+    if (!blindRun.ok) throw new Error('refused');
+    expect(await finished(() => blindRunner.get(blindRun.runId, START.grantId))).toMatchObject({
+      stopReason: 'worker_late',
+    });
   });
 });

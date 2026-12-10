@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { FAN_SIM_MAX_CAP_EUR, FAN_SIM_MAX_DAYS } from '@impera/contracts';
 import {
   budgetStatus,
   createInMemoryCallLog,
@@ -35,10 +36,6 @@ import { runSimulation, sessionTime, type SimResult, type SimSession } from './r
  * journal (`llm_calls`), and a result lives 24 hours for the access that started it, then is forgotten.
  */
 
-/** One run never spends more than this, whatever is asked (ADR 0172 § 10), as `pnpm fan-sim`. */
-const FAN_SIM_MAX_CAP_EUR = 15;
-/** Days a run may cover: a fortnight, the longest phase planned. */
-const FAN_SIM_MAX_DAYS = 14;
 /** How long a result stays readable, then is forgotten with its texts. */
 const RESULT_TTL_MS = 24 * 60 * 60_000;
 /** The real fans' worker is late past this: the run waits before the next message of the fan. */
@@ -132,7 +129,7 @@ export interface FanSimRunnerDeps {
    * a day. Either `null`: the tool refuses.
    */
   readonly settings: () => { readonly reserveEur: number | null; readonly perDay: number | null };
-  /** How late the real fans' worker is, in seconds; `null` when it cannot be read (then nobody waits). */
+  /** How late the real fans' worker is, in seconds; `null` when it cannot be read (then the run waits, as if late). */
   readonly workerLateSeconds: () => Promise<number | null>;
   readonly onError: (error: unknown) => void;
   readonly now?: () => Date;
@@ -224,7 +221,8 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
       const giveUpAt = now().getTime() + WORKER_GIVE_UP_MS;
       for (;;) {
         const late = await deps.workerLateSeconds().catch(() => null);
-        if (late === null || late <= WORKER_LATE_S) return true;
+        // Unreadable counts as late: the run waits, then stops (Sécurité, 10/12).
+        if (late !== null && late <= WORKER_LATE_S) return true;
         if (now().getTime() >= giveUpAt) {
           stop('worker_late');
           return false;

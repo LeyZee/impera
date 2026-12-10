@@ -738,6 +738,10 @@ export type McpStats = z.infer<typeof McpStatsSchema>;
  * never written. The body of a call stays under the transport's 64 KiB.
  */
 export const FAN_SIM_TEXT_MAX = { fanSheet: 12_000, catalogue: 32_000, rubric: 12_000 } as const;
+/** One run never spends more than this, whatever is asked (ADR 0172 § 11); the screen says it from here. */
+export const FAN_SIM_MAX_CAP_EUR = 15;
+/** Days a run may cover: a fortnight, the longest phase planned. */
+export const FAN_SIM_MAX_DAYS = 14;
 
 export const McpFanSimStartInputSchema = z.strictObject({
   /** The access's own creator; another is refused. */
@@ -748,9 +752,9 @@ export const McpFanSimStartInputSchema = z.strictObject({
   catalogue: z.string().min(1).max(FAN_SIM_TEXT_MAX.catalogue),
   /** The judge's rubric (a prompt with its header); absent, the invented example. */
   rubric: z.string().min(1).max(FAN_SIM_TEXT_MAX.rubric).optional(),
-  days: z.int().min(1).max(14),
+  days: z.int().min(1).max(FAN_SIM_MAX_DAYS),
   /** The run's own cap, in euros, never above the code's. */
-  capEur: z.number().positive().max(15),
+  capEur: z.number().positive().max(FAN_SIM_MAX_CAP_EUR),
   naturalForm: z.boolean().default(false),
   ageTwoLevels: z.boolean().default(false),
 });

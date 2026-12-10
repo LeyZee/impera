@@ -1,4 +1,4 @@
-import type { McpCapability } from '@impera/contracts';
+import { FAN_SIM_MAX_CAP_EUR, type McpCapability } from '@impera/contracts';
 
 /**
  * What the owner may tick on an agent access (ADR 0026 § 5, ADR 0105 § 4, ADR 0144): the reads the MCP server serves
@@ -71,9 +71,8 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
     capability: 'run:fan_sim',
     label: 'Fans simulés',
     detail:
-      'Lance un fan inventé contre sa persona active, sur les clés du serveur, sous la réserve gardée pour ses vrais fans.',
-    warning:
-      'Chaque passage dépense l’IA de l’agence (15 € au plus) et ses réponses, écrites depuis sa persona, partent chez le fournisseur du modèle de cet agent.',
+      'Fait écrire un fan inventé à sa persona active, avec les clés IA du serveur. La part du budget gardée pour ses vrais fans n’est jamais entamée.',
+    warning: `Chaque passage dépense l’IA de l’agence, jusqu’à ${String(FAN_SIM_MAX_CAP_EUR)} €. Les réponses écrites depuis sa persona partent chez le fournisseur du modèle de cet agent : elles laissent lire sa fiche et le style de l’agence.`,
   },
 ];
 

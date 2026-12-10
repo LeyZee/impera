@@ -75,8 +75,12 @@ export async function wirePlayground(
             perDay: shared.config.FAN_SIM_PER_DAY ?? null,
           }),
           workerLateSeconds: () => readWorkerLateSeconds(shared.adminDb),
+          // Its name only: a schema's or a model's error may quote the texts of the run (Sécurité, 10/12, point 4).
           onError: (error) => {
-            logger.error({ err: error }, 'simulated fan run failed');
+            logger.error(
+              { errorName: error instanceof Error ? error.name : typeof error },
+              'simulated fan run failed',
+            );
           },
         },
         // Her ratings live in the database with its backups (AGE-06); the old JSON lines are imported once, then renamed.
