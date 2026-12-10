@@ -1,0 +1,101 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { CreatorIdSchema, err, ok, PlatformAccountIdSchema } from '@impera/contracts';
+import { DEFAULT_LLM_CONFIG, loadPrompt, type LlmGateway } from '@impera/llm';
+
+import { createMediaSight, MEDIA_MAX_BYTES, type FetchMedia, type MediaSight } from '../modules/agent';
+import type { FanMediaFiles } from '../modules/connectors';
+import {
+  createFfmpegMediaTools,
+  createGatewaySenser,
+  createGatewayTranscriber,
+  createInMemoryDescriptionStore,
+  createMediaDescriber,
+  type MediaDescriber,
+} from '../modules/media';
+
+/** How many descriptions of his media this process keeps by content: one media seen twice is paid once. */
+const SEEN_KEPT = 500;
+
+interface FanSightLogger {
+  info(object: object, message: string): void;
+  warn(object: object, message: string): void;
+}
+
+/**
+ * His file read from the platform into memory (ADR 0199): written to a folder made for it alone, read, then the folder
+ * removed, read or not. Nothing of the file or of what it shows is logged.
+ */
+export function createFanMediaFetch(deps: {
+  readonly files: FanMediaFiles;
+  readonly logger: FanSightLogger;
+}): FetchMedia {
+  return async (media) => {
+    const dir = await mkdtemp(join(tmpdir(), 'fan-media-'));
+    try {
+      const path = join(dir, 'file');
+      const outcome = await deps.files.fetch(
+        {
+          creatorId: CreatorIdSchema.parse(media.creatorId),
+          platformAccountId: PlatformAccountIdSchema.parse(media.platformAccountId),
+          platformConversationId: media.platformConversationId,
+          platformMessageId: media.platformMessageId,
+          platformMediaId: media.platformMediaId,
+          path,
+          correlationId: `sight:${media.platformMessageId}`,
+        },
+        deps.logger,
+      );
+      switch (outcome.status) {
+        case 'fetched':
+          if (outcome.bytes > MEDIA_MAX_BYTES) return err('too_large');
+          return ok({
+            mediaType: outcome.contentType ?? 'application/octet-stream',
+            data: new Uint8Array(await readFile(path)),
+          });
+        case 'gone':
+          return err('gone');
+        case 'unreadable':
+          return err('unsupported');
+        case 'later':
+          throw new Error('fan media: read later');
+        case 'unavailable':
+          throw new Error(`fan media: ${outcome.reason}`);
+      }
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+/**
+ * Lyah's sight of his photos and videos (ADR 0199), behind her switch read at each media: off, `sight_off`, and the
+ * composer hands the message to a human as before. On, the file is read from the platform and described by the vision
+ * model, kept by content in this process only.
+ */
+export function createFanSight(deps: {
+  readonly sightOn: (creatorId: string) => Promise<boolean>;
+  readonly fetchMedia: FetchMedia;
+  readonly describer: MediaDescriber;
+}): MediaSight {
+  const sight = createMediaSight({ fetchMedia: deps.fetchMedia, describer: deps.describer });
+  return {
+    async see(media) {
+      if (!(await deps.sightOn(media.creatorId))) return err('sight_off');
+      return sight.see(media);
+    },
+  };
+}
+
+/** The describer of his media on the app's gateway (`sense`, and `transcribe` for a video's sound). */
+export function createFanDescriber(gateway: Pick<LlmGateway, 'sense' | 'transcribe'>): MediaDescriber {
+  return createMediaDescriber({
+    sense: createGatewaySenser(gateway),
+    transcribe: createGatewayTranscriber(gateway),
+    store: createInMemoryDescriptionStore(SEEN_KEPT),
+    tools: createFfmpegMediaTools(),
+    senseVersion: `${DEFAULT_LLM_CONFIG.roles.sense.model}:${loadPrompt('sense').hash.slice(0, 12)}`,
+  });
+}

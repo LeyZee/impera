@@ -33,6 +33,7 @@ import type { SchedulingModule } from '../modules/scheduling';
 import type { ScriptsModule } from '../modules/scripts';
 
 import { createAgentScriptSource, createLastOfferAt, createLastPurchaseAt } from './agent-scripts';
+import { createFanDescriber, createFanMediaFetch, createFanSight } from './fan-sight';
 import type { Shared } from './shared';
 
 export interface WiredAgent {
@@ -132,6 +133,14 @@ export function wireAgent(
       },
       // Her natural form, off by default (Charles 10/12/2026): compared in the playground before her real fans.
       naturalForm: shared.config.NATURAL_FORM === 'on',
+      // His photos and videos seen before she answers (ADR 0199), behind her switch, off by default: off, his media
+      // goes to a human as before.
+      sight: createFanSight({
+        sightOn: async (creatorId) =>
+          (await persona.creators.fanMediaSight(CreatorIdSchema.parse(creatorId)))?.enabled === true,
+        fetchMedia: createFanMediaFetch({ files: deps.connectors.fanMediaFiles, logger }),
+        describer: createFanDescriber(deps.llm.gateway),
+      }),
     });
   // Her follow-up delays only beside the agent's own composer, the one that writes what `conversation.follow_up`
   // asks for (P3-10).

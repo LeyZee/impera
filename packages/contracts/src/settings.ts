@@ -13,6 +13,17 @@ import { FanTiersSettingSchema } from './to-talk';
  * persona (`persona.follow_ups`, P0-08). Every field has a default, so `{}` parses to a complete object.
  */
 
+/**
+ * Whether Lyah looks at the photos and videos he sends before answering (ADR 0199), set by the owner per creator; off
+ * by default: his media then goes to a human, as before. Each look is a paid call of the vision model.
+ */
+export const FanMediaSightSettingSchema = z.strictObject({ enabled: z.boolean().default(false) });
+export type FanMediaSightSetting = z.infer<typeof FanMediaSightSettingSchema>;
+
+/** `GET` and `PUT /v1/creators/:id/fan-media-sight` (the owner's alone): the switch, whole. */
+export const FanMediaSightBodySchema = z.strictObject({ enabled: z.boolean() });
+export type FanMediaSightBody = z.infer<typeof FanMediaSightBodySchema>;
+
 /** Brief intents the auto mode may approve on its own (phase 5); empty means everything stays copilot. */
 export const AutoApproveCategorySchema = z.enum(['small_talk', 'kyc_answer', 'media_reaction', 'flirt']);
 export type AutoApproveCategory = z.infer<typeof AutoApproveCategorySchema>;
@@ -83,5 +94,7 @@ export const CreatorSettingsSchema = z.object({
    * set by the owner; off by default, each delay unset.
    */
   scriptTexts: ScriptTextsSettingSchema.prefault({}),
+  /** Lyah looks at his photos and videos (ADR 0199), set by the owner; off by default. */
+  fanMediaSight: FanMediaSightSettingSchema.prefault({}),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;
