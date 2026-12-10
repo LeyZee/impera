@@ -69,7 +69,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/team': 4,
   // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
   'modules/telegram': 6,
-  'modules/trends': 8,
+  // +1 for the extension version of each member in Équipe (ADR 0109, amendement du 06/12): the owner's screen reads,
+  // across creators, each member's last extension version seen on a live link, versions and dates only.
+  'modules/trends': 9,
   // +2 for a live worker freeing its own locks on jobs whose completion was lost (recette COUV-14): Graphile's tables,
   // closed to the app role, as the release of dead workers' locks; −1: the agency's time zone read through one door
   // for every reader (recette 27/11). +2 for `pnpm ops:release-ai-account` (OPS-22): an operator command lists every
