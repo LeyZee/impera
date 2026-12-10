@@ -63,7 +63,7 @@ import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import { originNote } from '../domain/origin';
-import type { OfferLimits } from '../domain/policy';
+import { offerSignals, type OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
   resumedModeOf,
@@ -72,7 +72,7 @@ import {
   type ResumedFacts,
   type ResumedMode,
 } from '../domain/resumed';
-import { safetySigns, statesMinor } from '../domain/safety-net';
+import { safetySigns, statesMinor, type SafetySign } from '../domain/safety-net';
 import { NO_SALE_TROUBLE, type SaleTroubleKind, type SaleTroubleSeen } from '../domain/sale-trouble';
 import {
   scriptStepsHeld,
@@ -147,6 +147,8 @@ const proofAsked = (occasion: string | undefined): FanSign[] =>
 export interface AgentComposeInput {
   /** He is a time-waster at this level (ADR 0135), read by code before the AI; absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
+  /** He meets her rule in its control group (ADR 0135 § E): answered as usual, his signs still read. */
+  readonly timeWasterControl?: true;
   /** Where he stands, read by `conversations` with her rule (ADR 0135): one reading for the proof, his photo, her rhythm. */
   readonly standing?: FanStanding;
   /** His proofs asked before this message (method § 10.25.1). */
@@ -429,6 +431,13 @@ export interface ComposerPersonaFields {
 
 export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
+  readonly naturalForm?: true;
+  /**
+   * The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps her writing neutral. Absent,
+   * off: a weak signal cuts everything, as a real doubt.
+   */
+  readonly ageTwoLevels?: boolean;
   /** The random source of the draw of a sexting without a sale (Charles 26/11); absent, `Math.random`. */
   readonly random?: () => number;
   /**
@@ -795,6 +804,55 @@ function sinceAgeConfirmed(messages: AgentComposeInput['history'], flags: FanFla
     .filter((m) => Number.isNaN(from) || m.at.getTime() >= from)
     .map((m) => m.text)
     .join('\n');
+}
+
+/**
+ * The levels of the age doubt in his words (Charles 10/12/2026): what he wrote since a human confirmed his age gives the
+ * minor's signs (`recent`), the rest of his message the others (`whole`); the two levels off, the net reads one level
+ * and gives no weak signal. In a weak signal already, a new one in a message after the one that opened it makes it real
+ * (two weak signals, `sinceWeak`); the message that opened it, read again, is no new one.
+ */
+function minorLevels(
+  whole: readonly SafetySign[],
+  recent: readonly SafetySign[],
+  sinceWeak: readonly SafetySign[] | null,
+): SafetySign[] {
+  const minor = recent
+    .filter(isMinorSign)
+    .map((sign): SafetySign =>
+      sign === 'minor_hint' && sinceWeak?.some(isMinorSign) !== true ? 'minor_hint' : 'minor_suspected',
+    );
+  return [...minor, ...whole.filter((sign) => !isMinorSign(sign))];
+}
+
+/** Her bubbles in a row ending at `last` (her last answer), oldest first, as one text; `undefined` without any. */
+function herTurnEndingAt(history: AgentComposeInput['history'], last: number): string | undefined {
+  let first = last;
+  while (first > 0 && history[first - 1]?.direction === 'outbound') first -= 1;
+  const bubbles = history
+    .slice(Math.max(first, 0), last + 1)
+    .map((m) => m.text.trim())
+    .filter((text) => text !== '');
+  return bubbles.length === 0 ? undefined : bubbles.join('\n');
+}
+
+const isMinorSign = (sign: SafetySign): boolean => sign === 'minor_suspected' || sign === 'minor_hint';
+
+/**
+ * The safety net on what he wrote after the message that opened a weak signal (its alert's date): a sign there is a
+ * second one. `null` when that date is unknown, nothing is counted twice.
+ */
+function signsSinceWeak(
+  sinceAnswer: AgentComposeInput['history'],
+  flags: FanFlags | undefined,
+  now: Date,
+  herLastTurn: string | undefined,
+  kept: Language | null,
+): SafetySign[] | null {
+  const opened = flags?.ageDisputed?.alert?.at;
+  if (opened === undefined) return null;
+  const after = sinceAnswer.filter((m) => m.at.getTime() > Date.parse(opened)).map((m) => m.text);
+  return after.length === 0 ? [] : safetySigns(after.join('\n'), now, herLastTurn, kept);
 }
 
 /**
@@ -1186,6 +1244,26 @@ async function keepLanguage(
   await limits.keepLanguage(input.creatorId, input.fanId, decision.keep).catch(() => undefined);
 }
 
+/**
+ * He comes back to paid content himself while his sales are frozen because he could not pay (méthode, « budget nul »;
+ * `offerDecision` already lets the offer through): the freeze is lifted, or the step he asked for would be cut at the
+ * send and his follow-ups would stay off for good. Kept when the brain reads his money trouble again in the same
+ * message. Not lifted is no harm: the next message tries again.
+ */
+async function liftMoneyFreeze(
+  limits: FanLimits | undefined,
+  input: AgentComposeInput,
+  flags: FanFlags | undefined,
+  brief:
+    { readonly intent: string; readonly sentiment: string; readonly risks: readonly string[] } | undefined,
+): Promise<void> {
+  if (limits?.liftMoneyFreeze === undefined || brief === undefined) return;
+  if (flags?.salesFrozen?.reason !== 'money_trouble') return;
+  if (!offerSignals(brief).fanAsksForPaid) return;
+  if (brief.risks.includes('money_trouble') || brief.risks.includes('no_budget')) return;
+  await limits.liftMoneyFreeze(input.creatorId, input.fanId, input.correlationId).catch(() => undefined);
+}
+
 /** A result with the notices of her alerts that went off, when there are any. */
 const withNotices = (result: AgentComposeResult, notices: readonly AlertNotice[]): AgentComposeResult =>
   notices.length === 0 ? result : { ...result, alerts: notices };
@@ -1354,12 +1432,15 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       if (input.aftercare !== undefined)
         return quietTurn(deps, input, { kind: 'aftercare', saleType: input.aftercare.saleType });
       if (input.afterMedia !== undefined) return afterMediaTurn(deps, input, input.afterMedia);
-      const stop = await stopped(deps.limits, input);
+      let stop = await stopped(deps.limits, input);
       if ('held' in stop) return stop.held;
       const lastAnswer = input.history.findLastIndex((m) => m.direction === 'outbound');
       const sinceAnswer = input.history.slice(lastAnswer + 1);
       const lastFanAt = sinceAnswer.at(-1)?.at;
-      if (stop.flags?.ageDisputed !== undefined) {
+      // A weak signal only, the two levels on (Charles 10/12/2026): she goes on neutral, his words still read below.
+      const twoLevels = deps.ageTwoLevels === true;
+      const weakOnly = twoLevels && stop.flags?.ageDisputed?.weak === true;
+      if (stop.flags?.ageDisputed !== undefined && !weakOnly) {
         // In doubt already: he now says it himself, the doubt becomes a strong suspicion (ADR 0178 § 1).
         const said = sinceAnswer.filter(ownWords).map((m) => m.text);
         if (
@@ -1400,17 +1481,32 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       // His kept language (ADR 0168 § 4): a bare number in a short message of his is read by his covered language.
       const keptLanguage = await keptLanguageOf(deps.limits, input);
       const kept = keptLanguage?.value ?? null;
-      const herLastTurn = input.history[lastAnswer]?.text;
+      // Her whole last turn, every bubble of it, whoever wrote it (Lyah or a chatter): « t'as quel âge ? » then « moi
+      // 24 😘 » still asks his age (Sécurité, 10/12).
+      const herLastTurn = herTurnEndingAt(input.history, lastAnswer);
       // Once a human confirmed his age, a sign of a minor read before that decision is settled: only what he wrote
       // since is read for one, so a new « j'ai 16 ans » always opens the net again (IA-02). Distress and a fantasy of
       // his on minors read it all.
-      const signs = safetySigns(fanText, input.now, herLastTurn, kept).filter(
-        (sign) =>
-          sign !== 'minor_suspected' ||
-          safetySigns(sinceAgeConfirmed(sinceAnswer, stop.flags), input.now, herLastTurn, kept).includes(
-            'minor_suspected',
-          ),
+      const levels = twoLevels ? 'two' : 'one';
+      const signs = minorLevels(
+        safetySigns(fanText, input.now, herLastTurn, kept, levels),
+        safetySigns(sinceAgeConfirmed(sinceAnswer, stop.flags), input.now, herLastTurn, kept, levels),
+        weakOnly ? signsSinceWeak(sinceAnswer, stop.flags, input.now, herLastTurn, kept) : null,
       );
+      // A weak signal only (Charles 10/12/2026): the owner is told once, she goes on neutral with his age taken back
+      // (nothing sexual, no offer, no script, no follow-up), the chatters free. Saved first: unsaved, a human answers.
+      if (signs.includes('minor_hint') && !signs.includes('minor_fantasy')) {
+        const marked = await protect(
+          deps.limits,
+          input,
+          ['minor_suspected'],
+          { ...HANDOFF, cause: 'minor', detail: ['safety_net', 'minor_hint'] },
+          { ...minorAlertOf(input, 'age_sign', lastFanAt), weak: true },
+        );
+        if (marked.detail.includes('limits_not_saved')) return marked;
+        stop = await stopped(deps.limits, input);
+        if ('held' in stop) return stop.held;
+      }
       // A fantasy of his on minors: the same, the alert names the reason, never his words (Charles 26/11 at 23:45).
       if (signs.includes('minor_suspected') || signs.includes('minor_fantasy')) {
         // He said it himself, in so many words: a strong suspicion (ADR 0178 § 1).
@@ -1490,6 +1586,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
         ...(input.fan.brainNotes !== undefined &&
@@ -1529,8 +1626,8 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
               .filter(ownWords)
               .map((m) => ({ fromFan: m.direction === 'inbound', text: m.text, at: m.at })),
           ),
-          // His age in doubt never comes this far (`ageInDoubt`).
-          ageDisputed: false,
+          // A real doubt never comes this far (`ageInDoubt`); a weak signal does, his score then counts 0.
+          ageDisputed: stop.flags?.ageDisputed !== undefined,
           // Counted once per message of his: a second pass after a wait, or a replay, reads it as stored.
           counted: input.desire !== undefined && lastFanAt !== undefined && input.desire.at >= lastFanAt,
         },
@@ -1574,6 +1671,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         },
       });
       await keepLanguage(deps.limits, input, composed.language);
+      await liftMoneyFreeze(deps.limits, input, stop.flags, composed.brief);
       const fired = firedWith(coded, composed.brief, asked, settings, chatter);
       const alerts = settleAlerts(fired);
       // A risk of his outranks her alert: the handoff keeps the risk's cause, and the alert is a notice of its own.
@@ -1589,13 +1687,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         composed.scripts,
         settings,
       );
-      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135).
+      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135),
+      // in its control group too, so that both groups reach « dormant » alike (§ E).
       const fanSigns: FanSign[] =
         composed.brief === undefined
           ? []
           : [
               ...proofAsked(composed.brief.occasion),
-              ...(input.timeWaster === undefined
+              ...(input.timeWaster === undefined && input.timeWasterControl !== true
                 ? []
                 : fanSignsOf({
                     intent: composed.brief.intent,

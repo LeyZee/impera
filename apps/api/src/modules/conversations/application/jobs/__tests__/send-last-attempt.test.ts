@@ -85,6 +85,7 @@ function world(
       idOfFan: unused,
       isHeldBy: unused,
       isAgeHoldCleared: unused,
+      isAgentStopDue: unused,
     },
     messages: {
       insertIfNew,
@@ -95,7 +96,7 @@ function world(
       herRecent: unused,
       fanStats: unused,
     },
-    cardReads: { pace: unused, toRead: unused, markRead: unused, reread: unused },
+    cardReads: { pace: unused, toRead: unused, markRead: unused, reread: unused, barred: unused },
     drafts: {
       lock: () => Promise.resolve(draft),
       openFor: unused,
@@ -121,6 +122,7 @@ function world(
       last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
+      timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,
       abandonTeases: unused,
       salesState: unused,

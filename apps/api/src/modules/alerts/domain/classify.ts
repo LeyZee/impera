@@ -1,4 +1,5 @@
 import {
+  AGENT_STOP_CAUSES,
   EVENT_PAYLOADS,
   type AlertTrigger,
   type ConversationId,
@@ -27,6 +28,8 @@ export interface ClassifiedAlert {
    * notification says so instead of asking for someone to take the conversation (recette L08).
    */
   readonly minor?: true;
+  /** A tip taken as an order's deposit was refunded (ADR 0159 § 5): its notification says so. */
+  readonly depositRefunded?: true;
 }
 
 /** Whether what set an alert off is one of her persona's words (the system's `keyword`), not one of her own alerts. */
@@ -51,6 +54,7 @@ export const SAFETY_HANDOFF_CAUSES = [
   'manipulation',
 ] as const satisfies readonly HandoffCause[];
 const SAFETY_CAUSES: ReadonlySet<HandoffCause> = new Set(SAFETY_HANDOFF_CAUSES);
+const AGENT_STOPPED_CAUSES: ReadonlySet<HandoffCause> = new Set(AGENT_STOP_CAUSES);
 
 function handoffAlert(cause: HandoffCause): CreatorAlertCode | null {
   if (SAFETY_CAUSES.has(cause)) return 'safety_handoff';
@@ -58,6 +62,8 @@ function handoffAlert(cause: HandoffCause): CreatorAlertCode | null {
   if (cause === 'keyword' || cause === 'custom_alert') return 'her_alerts';
   // A custom order is something sold outside the scripts, asked by the fan (ADR 0150 § 12).
   if (cause === 'custom_order') return 'offer_proposed';
+  // Lyah stopped by the system, not for a human's case (ADR 0195 § 1): somebody must know, a fan waits.
+  if (AGENT_STOPPED_CAUSES.has(cause)) return 'agent_stopped';
   return null;
 }
 
@@ -73,6 +79,8 @@ export const ROUTED_EVENT_TYPES = [
   'offer_proposed',
   'account_uncovered',
   'shift_not_taken',
+  'custom_order_deposit_recognized',
+  'custom_order_deposit_refunded',
 ] as const;
 
 /** The alert an event is, or null when it is none of the tab's (or its payload does not read). */
@@ -141,6 +149,14 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
     case 'shift_not_taken':
       return EVENT_PAYLOADS.shift_not_taken.safeParse(payload).success
         ? { code: 'shift_not_taken', conversationId: null }
+        : null;
+    case 'custom_order_deposit_recognized':
+      return EVENT_PAYLOADS.custom_order_deposit_recognized.safeParse(payload).success
+        ? { code: 'custom_order_deposit', conversationId: null }
+        : null;
+    case 'custom_order_deposit_refunded':
+      return EVENT_PAYLOADS.custom_order_deposit_refunded.safeParse(payload).success
+        ? { code: 'custom_order_deposit', conversationId: null, depositRefunded: true }
         : null;
     default:
       return null;

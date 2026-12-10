@@ -53,6 +53,7 @@ export { fanStanding, type FanStanding } from './domain/standing';
 export {
   slowedReplyAt,
   timeWasterLevel,
+  inControlGroup,
   TIRESOME_WINDOW_DAYS,
   type TimeWasterLevel,
 } from './domain/attention';
@@ -183,6 +184,7 @@ export interface DraftComposerStartOptions {
     | 'setFlag'
     | 'setFlagIfUnset'
     | 'clearFlag'
+    | 'liftMoneyFreeze'
     | 'confirmDeclaredAge'
     | 'language'
     | 'keepDetectedLanguage'
@@ -204,6 +206,8 @@ export interface DraftComposerStartOptions {
   readonly lastPurchaseAt?: DraftComposerDeps['lastPurchaseAt'];
   /** Her grid of custom prices (`custom-orders`, ADR 0159 § C), read when his order is kept. */
   readonly gridOf?: DraftComposerDeps['gridOf'];
+  /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
+  readonly ageTwoLevels?: boolean;
   /**
    * Her bank of examples, newest first, withdrawn ones left out (ADR 0102): the playground's corrections filed as her
    * voice's examples, one bank whichever version they were made on. Without it, or unreadable, she writes from her
@@ -217,6 +221,8 @@ export interface DraftComposerStartOptions {
    * form under hers. `null`: none. A failed read writes without it, never stops the draft.
    */
   readonly baseStyleOf?: BaseStyleSource;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent or false, the form as before. */
+  readonly naturalForm?: boolean;
 }
 
 /** Reads the agency's active base style (ADR 0173); `null` without one. */
@@ -329,6 +335,8 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     ...(options.lastOfferAt !== undefined && { lastOfferAt: options.lastOfferAt }),
     ...(options.lastPurchaseAt !== undefined && { lastPurchaseAt: options.lastPurchaseAt }),
     ...(options.gridOf !== undefined && { gridOf: options.gridOf }),
+    ...(options.naturalForm === true && { naturalForm: true }),
+    ...(options.ageTwoLevels === true && { ageTwoLevels: true }),
   });
 }
 

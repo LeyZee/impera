@@ -34,7 +34,7 @@ export const GUARD_CODES = [
   // Recette 05/11, MOT-04 (Charles, « go recos »).
   'off_platform_payment',
   'price_outside_offer',
-  // ADR 0080 § 5.3, relecture Agent de #654: a post of her Telegram channel only.
+  // ADR 0080 § 5.3, relecture Agent de #654: a post of her Telegram channel; her answers too since the audit of 10/12.
   'false_scarcity',
   // ADR 0090 § A: her waiting answer to a custom order commits to nothing (no yes, no price, no delay).
   'no_commitment',
@@ -97,6 +97,8 @@ export const GUARD_CODES = [
   // Fil « Trous de l'IA », 03/12/2026 (fan repris): his age asked cold while his card lacks it. Soft: rewritten once by
   // a detour, never blocked, since his age opens the rest.
   'stranger_age_question',
+  // Audit de cohérence du 10/12: a bubble that makes him wait (« attends 2 secondes », « je reviens dans 5 min »).
+  'waiting_bubble',
 ] as const;
 export const GuardCodeSchema = z.enum(GUARD_CODES);
 export type GuardCode = z.infer<typeof GuardCodeSchema>;
@@ -108,5 +110,21 @@ export type GuardCode = z.infer<typeof GuardCodeSchema>;
  */
 export const OBSOLETE_GUARD_CODES: readonly GuardCode[] = ['platform_meeting_word'];
 
-/** Codes the agent's guards never emit: the checks of a post of her Telegram channel's own (ADR 0080 § 5.3). */
-export const CHANNEL_ONLY_GUARD_CODES: readonly GuardCode[] = ['false_scarcity'];
+/**
+ * Codes the agent's guards never emit: the checks of a post of her Telegram channel's own (ADR 0080 § 5.3). None since
+ * the audit of 10/12: a false urgency is blocked in her answers too (`false_scarcity`).
+ */
+export const CHANNEL_ONLY_GUARD_CODES: readonly GuardCode[] = [];
+
+/**
+ * The guards whose double block never hands the conversation back to Lyah on her own (ADR 0195 § 2, revue Sécurité du
+ * 10/12): a guard of the line of minors or of his distress that blocked her twice means the conversation pulls her onto
+ * that ground without the fan-side net having seen it; a person looks, she does not try again. The alert still rings.
+ * Closed list, read from the handoff's `detail`.
+ */
+export const NEVER_RESUMED_GUARD_CODES = [
+  'minor_reference',
+  'youth_word_in_sex',
+  'explicit_before_age',
+  'care_breach',
+] as const satisfies readonly GuardCode[];

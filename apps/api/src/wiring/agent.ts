@@ -118,6 +118,7 @@ export function wireAgent(
       lastOfferAt: createLastOfferAt(scriptReads),
       lastPurchaseAt: createLastPurchaseAt(scriptReads),
       gridOf: (creatorId) => deps.customOrders.gridOf(CreatorIdSchema.parse(creatorId)),
+      ageTwoLevels: shared.config.AGE_TWO_LEVELS === 'on',
       // Her bio on her platform profile, as the poll last read it (ADR 0154): beside her persona, it wins where they differ.
       profileBioOf: (creatorId) => deps.connectors.profileBioOf(CreatorIdSchema.parse(creatorId)),
       timeZoneOf: async (creatorId) => {
@@ -129,6 +130,8 @@ export function wireAgent(
       onExamplesUnread: (event) => {
         logger.warn(event, 'voice examples unread: she wrote from her sheet alone');
       },
+      // Her natural form, off by default (Charles 10/12/2026): compared in the playground before her real fans.
+      naturalForm: shared.config.NATURAL_FORM === 'on',
     });
   // Her follow-up delays only beside the agent's own composer, the one that writes what `conversation.follow_up`
   // asks for (P3-10).

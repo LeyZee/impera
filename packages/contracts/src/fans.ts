@@ -106,6 +106,13 @@ export const FanFlagsSchema = z
          * that he is a minor. A doubt may become one, never the other way round.
          */
         strong: z.literal(true).exactOptional(),
+        /**
+         * A weak signal only (Charles 10/12/2026, the age doubt in two levels): a sign with another common reading, a
+         * number alone she did not ask for, a class word alone. Lyah goes on neutral (nothing sexual, no sale, no
+         * script, no follow-up), the chatters go on writing, the owner is told once. A second weak signal, or a real
+         * sign, makes it a real doubt; never the other way round. Never with `strong`.
+         */
+        weak: z.literal(true).exactOptional(),
         /** What raised it, and where: the card opens the conversation on that message. Never his words. */
         alert: AgeAlertSchema.exactOptional(),
       })

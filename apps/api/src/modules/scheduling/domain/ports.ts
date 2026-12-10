@@ -21,6 +21,7 @@ import type {
   Platform,
   PlatformAccountId,
   NotTakenDelay,
+  AgentResumeDelay,
   VatSample,
   SessionReminder,
   ReportGapThreshold,
@@ -641,6 +642,10 @@ export interface ShiftReportStore {
   notTakenDelay(actor: UserId): Promise<NotTakenDelay>;
   /** The owner's, `forbidden` to anyone else. */
   saveNotTakenDelay(actor: Actor, delay: NotTakenDelay): Promise<NotTakenDelay>;
+  /** « Lyah reprend seule après » (ADR 0195 § 2): the owner's delay, `null` while unset. */
+  agentResumeDelay(actor: UserId): Promise<AgentResumeDelay>;
+  /** The owner's, `forbidden` to anyone else. */
+  saveAgentResumeDelay(actor: Actor, delay: AgentResumeDelay): Promise<AgentResumeDelay>;
   /** The daily reminder to reconnect the AI's sessions (décision du 27/11/2026): the agency's minute, 18 h by default. */
   sessionReminder(actor: UserId): Promise<SessionReminder>;
   /** The owner's, `forbidden` to anyone else. */
