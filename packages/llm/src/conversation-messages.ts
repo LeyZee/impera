@@ -249,9 +249,9 @@ export function describeBrief(
     .join('\n');
 }
 
-/** Her usual bubble (audit du 03/12), written by code from her setting: a length to write around, never a pavé. */
+/** Her usual bubble (audit du 03/12), written by code from her setting: a length to write around, longer about herself (Charles 10/12). */
 function bubbleCharsLine(bubbleChars: number): string {
-  return `Longueur : ses bulles font d’habitude autour de ${String(bubbleChars)} caractères ; écris à sa mesure.`;
+  return `Longueur : ses bulles font d’habitude autour de ${String(bubbleChars)} caractères ; écris à sa mesure, plus long quand elle parle d’elle, de son métier ou de ses passions.`;
 }
 
 /**
