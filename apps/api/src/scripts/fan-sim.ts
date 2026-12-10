@@ -84,6 +84,12 @@ const cwd = process.env['INIT_CWD'] ?? process.cwd();
 const sheet = parseFanSheet(readFileSync(resolve(cwd, values.fan), 'utf8'));
 const out = resolve(ROOT, values.out, sheet.id);
 if (!out.split(sep).includes('.scratch')) fail('--out : un dossier sous un .scratch/, que git ignore.');
+if (values.human && values['persona-from-crm'])
+  fail('--human : l’entraînement reste sur la persona de démo, jamais sur sa vraie fiche.');
+if (values.human && values.catalogue !== undefined)
+  fail('--human : l’entraînement reste sur le catalogue de démo, jamais sur les scripts de l’agence.');
+if (values.creator !== undefined && !values['persona-from-crm'])
+  fail('--creator : ne sert qu’avec --persona-from-crm.');
 
 const credentials = readProviderCredentials(
   values['key-from-crm'] ? { ...process.env, ...(await crmKeys(`${COMMAND} --key-from-crm`)) } : process.env,
