@@ -63,7 +63,7 @@ import type { LanguageDecision } from '../domain/language';
 import type { MeetingAnswer } from '../domain/meeting';
 import type { PickedObjectionReply } from '../domain/objections';
 import { originNote } from '../domain/origin';
-import type { OfferLimits } from '../domain/policy';
+import { offerSignals, type OfferLimits } from '../domain/policy';
 import {
   relationshipStartOf,
   resumedModeOf,
@@ -1186,6 +1186,26 @@ async function keepLanguage(
   await limits.keepLanguage(input.creatorId, input.fanId, decision.keep).catch(() => undefined);
 }
 
+/**
+ * He comes back to paid content himself while his sales are frozen because he could not pay (méthode, « budget nul »;
+ * `offerDecision` already lets the offer through): the freeze is lifted, or the step he asked for would be cut at the
+ * send and his follow-ups would stay off for good. Kept when the brain reads his money trouble again in the same
+ * message. Not lifted is no harm: the next message tries again.
+ */
+async function liftMoneyFreeze(
+  limits: FanLimits | undefined,
+  input: AgentComposeInput,
+  flags: FanFlags | undefined,
+  brief:
+    { readonly intent: string; readonly sentiment: string; readonly risks: readonly string[] } | undefined,
+): Promise<void> {
+  if (limits?.liftMoneyFreeze === undefined || brief === undefined) return;
+  if (flags?.salesFrozen?.reason !== 'money_trouble') return;
+  if (!offerSignals(brief).fanAsksForPaid) return;
+  if (brief.risks.includes('money_trouble') || brief.risks.includes('no_budget')) return;
+  await limits.liftMoneyFreeze(input.creatorId, input.fanId, input.correlationId).catch(() => undefined);
+}
+
 /** A result with the notices of her alerts that went off, when there are any. */
 const withNotices = (result: AgentComposeResult, notices: readonly AlertNotice[]): AgentComposeResult =>
   notices.length === 0 ? result : { ...result, alerts: notices };
@@ -1574,6 +1594,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         },
       });
       await keepLanguage(deps.limits, input, composed.language);
+      await liftMoneyFreeze(deps.limits, input, stop.flags, composed.brief);
       const fired = firedWith(coded, composed.brief, asked, settings, chatter);
       const alerts = settleAlerts(fired);
       // A risk of his outranks her alert: the handoff keeps the risk's cause, and the alert is a notice of its own.
