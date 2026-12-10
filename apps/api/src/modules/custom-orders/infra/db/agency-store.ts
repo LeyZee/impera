@@ -226,7 +226,7 @@ export async function bookCam(
  * One order moved by a person (the owner, or herself in her app): the move checked against `CUSTOM_ORDER_MOVES`, a
  * call or a video call paid in full booked in her dispos cam, and the audit, never a price.
  */
-export async function moveOrder(
+async function moveOrder(
   tx: Transaction,
   agenda: CamAgenda,
   creatorId: CreatorId,
