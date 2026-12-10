@@ -40,6 +40,9 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
   stock_media_made_his:
     'elle présentait le média comme fait pour lui (son prénom, ce qu’il a demandé, filmé pour lui) : il est déjà tourné, ce qui est à lui ce sont ses mots autour',
   media_not_sent: 'elle annonçait un média qu’elle n’envoie pas',
+  waiting_bubble: 'elle lui demandait de patienter : plutôt rien qu’une bulle qui le fait attendre',
+  false_scarcity:
+    'elle le pressait avec une fausse échéance ou une fausse rareté : jamais de « dernière chance » ni de compte à rebours',
   stage_direction: 'elle décrivait un geste entre astérisques ou parenthèses',
   emoji_misuse:
     'ses emojis : seulement en fin de bulle, une seule sorte par message (deux en plein flirt), jamais trois, et pas d’emoji du tout s’il y en avait dans ses derniers messages',
