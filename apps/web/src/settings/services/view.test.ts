@@ -36,6 +36,7 @@ function status(provider: ProviderStatus['provider'], state: ProviderStatus['sta
     settings: {},
     voices: [],
     probe: null,
+    isNotAnswering: false,
     activity: null,
     quota: null,
   };

@@ -91,6 +91,8 @@ export interface ProvidersModule extends ProvidersApi {
   readonly name: 'providers';
   /** The `ApiKeySource` handed to the LLM gateway and the speech client. */
   readonly apiKeySource: (provider: AiProvider) => string | undefined;
+  /** The `SavedModelSource` handed to the LLM gateway: the vision model saved with Google's key. */
+  readonly savedModelSource: (provider: AiProvider) => string | undefined;
   /** Loads the saved keys into memory, then keeps reloading them; call once at start-up. */
   readonly start: () => Promise<void>;
   /** Stops the periodic reload, before the database closes. */
@@ -153,6 +155,7 @@ export function createProvidersModule(deps: ProvidersDeps): ProvidersModule {
     ...api,
     name: 'providers',
     apiKeySource: (provider) => cache.lookup(provider),
+    savedModelSource: (provider) => cache.savedModel(provider),
     async start() {
       const { reloadEveryMs } = deps;
       if (reloadEveryMs !== undefined && timer === undefined) {

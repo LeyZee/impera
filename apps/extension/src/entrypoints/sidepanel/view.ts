@@ -4,6 +4,7 @@ import {
   type CopilotAssist,
   type CopilotCam,
   type CopilotCut,
+  type CopilotStepMedia,
   type DesireBand,
   type FanCardEntry,
   type FanCardField,
@@ -49,9 +50,16 @@ import {
 import { HEAT_MARK, heatOf, type Heat } from '../../lib/copilot/heat';
 import { waitWords, type NextFan, type QueuedFan } from '../../lib/copilot/next';
 import { SPARKS_WITHIN_MS, type Sold } from '../../lib/copilot/sold';
-import { REJECT_WORDS, withheldOf, type Standing, type Withheld } from '../../lib/copilot/standing';
+import {
+  REJECT_WORDS,
+  withheldOf,
+  type AgeCheck,
+  type Standing,
+  type Withheld,
+} from '../../lib/copilot/standing';
 import type { VerdictSent } from '../../lib/copilot/verdict';
 import { h } from '../../lib/dom';
+import { hourOf } from '../../lib/hour';
 import { flame, icon, type IconName } from '../../lib/icons';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
@@ -749,6 +757,44 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
   );
 }
 
+/**
+ * Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): a doubt on his age, said where the chatter writes as soon as
+ * the server knows it. When he wrote the message, never his words (Sécurité 10/12): he reads it in Reveal, beside the
+ * panel. Only what the server marks: no level is guessed here. A weak signal holds the way to cut everything, and its
+ * confirmation takes the band's place in red (Design 10/12); a real doubt says why the panel is cut, once.
+ */
+function ageCheckBand(check: AgeCheck | null, step: AgeDoubtStep): HTMLElement | null {
+  if (check === null) return null;
+  const when = check.at === null ? null : `son message de ${hourOf(check.at)}`;
+  if (check.level === 'real')
+    return h(
+      'section',
+      { class: 'nv-note nv-note--danger cp-age', role: 'alert', 'aria-labelledby': 'cp-age-title' },
+      h('p', { class: 'nv-note__title', id: 'cp-age-title' }, 'Âge contesté : personne ne lui écrit'),
+      h(
+        'p',
+        { class: 'cp-age__text' },
+        `${when === null ? '' : `Levé sur ${when}, à lire dans Reveal. `}Refuse ce brouillon : ton responsable décide de la suite.`,
+      ),
+    );
+  if (step !== 'idle') return ageDoubtPart(step, false);
+  return h(
+    'section',
+    { class: 'nv-note nv-note--warn cp-age', role: 'alert', 'aria-labelledby': 'cp-age-title' },
+    h('p', { class: 'nv-note__title', id: 'cp-age-title' }, 'Âge à vérifier'),
+    h(
+      'p',
+      { class: 'cp-age__text' },
+      `${when === null ? 'Un signe' : `Dans ${when}, un signe`} peut dire qu’il est mineur. Lyah reste neutre avec lui. Vérifie-le dans Reveal : s’il est mineur, coupe tout.`,
+    ),
+    h(
+      'button',
+      { type: 'button', class: 'nv-btn nv-btn--soft nv-btn--sm cp-age__cut', 'data-doubt': 'ask' },
+      'Doute sur son âge',
+    ),
+  );
+}
+
 function shiftEndPlate(end: ShiftEnd | null | undefined): HTMLElement | null {
   if (end?.kind !== 'ended') return null;
   return h(
@@ -976,6 +1022,51 @@ function moveBand(
     { class: 'cp-move', 'data-tone': tone, 'data-move': assist.nextMove.kind, 'aria-label': 'Quoi faire' },
     h('p', { class: 'cp-move__what' }, what),
     moment === null ? (why === null ? null : h('p', { class: 'cp-move__why' }, why)) : momentNode(moment),
+    assist.nextMove.kind === 'offer_step' && assist.nextMove.media !== undefined
+      ? attachPart(assist.nextMove.media)
+      : null,
+  );
+}
+
+const KIND_WORDS: Readonly<Record<CopilotStepMedia['kind'], string>> = {
+  photo: 'Photo',
+  video: 'Vidéo',
+  bundle: 'Plusieurs médias',
+};
+
+/** « 1 min 20 », « 45 s »: a video's length as the vault says it. */
+export function lengthWords(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${String(rest)}\u00a0s`;
+  return rest === 0
+    ? `${String(minutes)}\u00a0min`
+    : `${String(minutes)}\u00a0min\u00a0${String(rest).padStart(2, '0')}`;
+}
+
+/**
+ * « À joindre dans Reveal » (Charles 06/12, maquette du parcours de shift): what the chatter attaches to this step,
+ * found in her vault without opening the CRM. Every word is her data, read by the server at the panel's read; the
+ * panel attaches nothing (it never writes in Reveal). The reminder in grey (Design 06/12): never promise more than the
+ * media shows.
+ */
+function attachPart(media: CopilotStepMedia): HTMLElement {
+  const what = [
+    KIND_WORDS[media.kind],
+    ...(media.durationSeconds === null ? [] : [lengthWords(media.durationSeconds)]),
+  ].join(' · ');
+  return h(
+    'div',
+    { class: 'cp-attach', role: 'group', 'aria-label': 'À joindre dans Reveal' },
+    h('p', { class: 'cp-overline cp-attach__title' }, 'À joindre dans Reveal'),
+    h('p', { class: 'cp-attach__what' }, what),
+    h(
+      'p',
+      { class: 'cp-attach__where' },
+      media.folder === null ? 'Dans le coffre, hors dossier' : `Dossier « ${media.folder} »`,
+    ),
+    media.description === null ? null : h('p', { class: 'cp-attach__desc' }, media.description),
+    h('p', { class: 'cp-attach__mind' }, 'Ne promets rien que le média ne montre pas.'),
   );
 }
 
@@ -1380,9 +1471,12 @@ function lowerPart(
         ? groupPane(card, tab, marks, masked)
         : [
             ...essentialsPane(screen, actions, masked),
-            ...[ageDoubtPart(screen.ageDoubt ?? 'idle', screen.standing?.ageDisputed === true)].filter(
-              (part): part is HTMLElement => part !== null,
-            ),
+            // Under a weak signal the way to cut everything lives in its band, on top (lot 8, 10/12).
+            ...[
+              screen.standing?.ageCheck?.level === 'weak'
+                ? null
+                : ageDoubtPart(screen.ageDoubt ?? 'idle', screen.standing?.ageDisputed === true),
+            ].filter((part): part is HTMLElement => part !== null),
           ];
   const tabbed = specs.length > 1;
   const pin = card === null ? null : limitsPin(card, marks);
@@ -1501,19 +1595,16 @@ const stopsLine = (stops: readonly string[]): HTMLElement =>
  * Why nothing is offered to copy: « Ne plus lui écrire » (EXT-05) in red, the limit forbids; limits not read in amber,
  * they may come back. Only the refusal is left to the chatter.
  */
-const withheldLine = (withheld: Withheld): HTMLElement =>
+const withheldLine = (withheld: Withheld): HTMLElement | null =>
   withheld === 'no_contact'
     ? h(
         'p',
         { class: 'cp-draft__stop', role: 'status' },
         'Ne plus lui écrire : rien ne part vers lui. Refuse ce brouillon.',
       )
-    : withheld === 'age_doubt'
-      ? h(
-          'p',
-          { class: 'cp-draft__stop', role: 'status' },
-          'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
-        )
+    : // Said once, in the age band on top (Design 10/12: one red for one thing).
+      withheld === 'age_doubt'
+      ? null
       : h(
           'p',
           { class: 'cp-draft__warn', role: 'status' },
@@ -1606,9 +1697,11 @@ function draftPart(
     section.append(
       head,
       area,
-      withheld !== null
-        ? withheldLine(withheld)
-        : h('p', { class: 'cp-draft__hint' }, 'Une bulle par ligne. Ctrl+Entrée copie le texte.'),
+      ...[
+        withheld !== null
+          ? withheldLine(withheld)
+          : h('p', { class: 'cp-draft__hint' }, 'Une bulle par ligne. Ctrl+Entrée copie le texte.'),
+      ].filter((line): line is HTMLElement => line !== null),
       h(
         'div',
         { class: 'cp-draft__actions cp-draft__actions--pair' },
@@ -1734,7 +1827,8 @@ function draftPart(
   if (withheld !== null) {
     // The one action left, on the secondary plate across the width: not a grey text that reads as off.
     refuse.className = 'nv-btn nv-btn--soft nv-btn--sm';
-    section.append(withheldLine(withheld), h('div', { class: 'cp-draft__actions' }, refuse));
+    const line = withheldLine(withheld);
+    section.append(...(line === null ? [] : [line]), h('div', { class: 'cp-draft__actions' }, refuse));
     return section;
   }
   const stopped = stops.length > 0 || saidAbove;
@@ -1964,7 +2058,10 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     const cam = camPlate(screen.cams ?? [], screen.camsOpen === true, screen.now, actions);
     const ending = shiftEndBand(screen.shiftEnd);
     const done = shiftEndPlate(screen.shiftEnd);
+    const check = screen.standing?.ageCheck ?? null;
+    const age = ageCheckBand(check, screen.ageDoubt ?? 'idle');
     const pinned = [
+      ...(age === null ? [] : [age]),
       ...(ending === null ? [] : [ending]),
       ...(sold === null ? [] : [soldLine(sold)]),
       ...(move === null ? [] : [move]),

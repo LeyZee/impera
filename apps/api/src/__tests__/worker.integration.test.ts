@@ -134,6 +134,8 @@ describe('worker (Graphile, ADR 0006)', () => {
     expect(await checkReadiness(app.db.db, app.adminDb.db)).toMatchObject({
       isReady: true,
       checks: { database: true, migrations: true, worker: true },
+      // The live worker's release, for the API to set against its own (bilan robustesse 10/12).
+      workerReleases: ['test'],
     });
 
     await worker.stop();
@@ -173,6 +175,7 @@ describe('worker (Graphile, ADR 0006)', () => {
       isReady: false,
       checks: { database: false, migrations: false, worker: false },
       deadJobs: null,
+      workerReleases: null,
       orphanedJobs: null,
     });
     await unreachable.close();
