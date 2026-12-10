@@ -43,7 +43,7 @@ import {
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { heldBy, ageHoldCleared } from './holds';
+import { ageHoldCleared, cardReadBarred, heldBy } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -417,6 +417,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
             cardReadThrough: sql`greatest(${schema.conversations.cardReadThrough}, ${through.toISOString()}::timestamptz)`,
           })
           .where(eq(schema.conversations.id, conversationId));
+      },
+      async barred(conversationId) {
+        const [row] = await tx
+          .select({ barred: sql<boolean>`${cardReadBarred()}` })
+          .from(schema.conversations)
+          .where(eq(schema.conversations.id, conversationId));
+        return row?.barred ?? false;
       },
     },
 
