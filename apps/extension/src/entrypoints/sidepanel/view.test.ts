@@ -17,6 +17,7 @@ import { standingOf, type Standing } from '../../lib/copilot/standing';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
 import {
+  lengthWords,
   moneyWords,
   panelTabs,
   render,
@@ -796,9 +797,9 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(root.querySelector('[data-gesture="place"]')).toBeNull();
     expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
     expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
-    expect(root.querySelector('.cp-draft__stop')?.textContent).toBe(
-      'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
-    );
+    // Said once, in the red band on top (Design 10/12), not again under the draft.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+    expect(root.querySelector('.cp-age')?.textContent).toContain('Refuse ce brouillon');
     expect(root.textContent).not.toContain('un humain doit le lever avant tout');
   });
 
@@ -1712,6 +1713,92 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     expect(failed.querySelector('.cp-doubt__said')?.textContent).toContain('rien n’est coupé');
     const sent = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'sent' })).root;
     expect(sent.querySelector('.cp-doubt__done')?.textContent).toBe('Signalé : tout est coupé pour lui.');
+  });
+
+  // « À joindre dans Reveal » (Charles 06/12): her vault's words, never a click in Reveal.
+  it('says what to attach to the step offered, where it is in her vault, and the reminder', () => {
+    const assist = assistOf({
+      nextMove: {
+        kind: 'offer_step',
+        label: 'Proposer «\u00a0Étape 3\u00a0» à 15 €',
+        priceMinor: 1500,
+        block: null,
+        media: { folder: 'Soirée', description: 'Démo inventée', durationSeconds: 80, kind: 'video' },
+      },
+    });
+    const { root } = draw(onCard(card({}), [], { draft: ready(), assist }));
+    const attach = root.querySelector('.cp-attach');
+    expect(attach?.querySelector('.cp-attach__what')?.textContent).toBe('Vidéo · 1\u00a0min\u00a020');
+    expect(attach?.querySelector('.cp-attach__where')?.textContent).toBe('Dossier « Soirée »');
+    expect(attach?.querySelector('.cp-attach__desc')?.textContent).toBe('Démo inventée');
+    expect(attach?.textContent).toContain('Ne promets rien que le média ne montre pas.');
+    // No click into Reveal: words only.
+    expect(attach?.querySelector('button, a')).toBeNull();
+    const root2 = draw(
+      onCard(card({}), [], {
+        draft: ready(),
+        assist: assistOf({
+          nextMove: {
+            kind: 'offer_step',
+            label: 'Proposer «\u00a0Étape 3\u00a0» à 15 €',
+            priceMinor: 1500,
+            block: null,
+            media: { folder: null, description: null, durationSeconds: null, kind: 'bundle' },
+          },
+        }),
+      }),
+    ).root;
+    expect(root2.querySelector('.cp-attach__where')?.textContent).toBe('Dans le coffre, hors dossier');
+    expect(root2.querySelector('.cp-attach__desc')).toBeNull();
+    expect(root.querySelectorAll('.cp-attach')).toHaveLength(1);
+  });
+
+  it('says a length in seconds alone, or whole minutes', () => {
+    expect(lengthWords(45)).toBe('45\u00a0s');
+    expect(lengthWords(120)).toBe('2\u00a0min');
+  });
+
+  // Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): when, never his words; the way to cut in the weak band.
+  it('says a weak signal on top, with the hour of his message and the way to cut everything', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const standing = { ...standingOf({}, 'hot'), ageCheck: { level: 'weak' as const, at } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const band = root.querySelector('.cp-age');
+    expect(band?.classList.contains('nv-note--warn')).toBe(true);
+    expect(band?.textContent).toContain('Âge à vérifier');
+    expect(band?.textContent).toContain('son message de 22\u00a0h\u00a041');
+    expect(band?.querySelector('.nv-btn--soft[data-doubt="ask"]')).not.toBeNull();
+    // No desire next to it, neither gauge nor badge (Design 10/12).
+    expect(root.querySelector('.nv-heat')).toBeNull();
+    expect(root.querySelector('.cp-badges')?.textContent ?? '').not.toContain('chaud');
+    // One way to cut only: the band's.
+    expect(root.querySelectorAll('[data-doubt="ask"]')).toHaveLength(1);
+    // The chatter goes on writing: nothing is withheld.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+  });
+
+  it('says why the panel is cut under a real doubt, in red, without offering to cut again', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const standing = { ...standingOf({}, null), ageDisputed: true, ageCheck: { level: 'real' as const, at } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const band = root.querySelector('.cp-age');
+    expect(band?.classList.contains('nv-note--danger')).toBe(true);
+    expect(band?.textContent).toContain('Âge contesté : personne ne lui écrit');
+    expect(band?.textContent).toContain('Levé sur son message de 22\u00a0h\u00a041');
+    expect(band?.textContent).toContain('Refuse ce brouillon');
+    expect(root.querySelector('[data-doubt]')).toBeNull();
+    // One red for one thing (Design 10/12): no second line under the draft.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+  });
+
+  it('turns the weak band into the red question once asked, never a card in a card', () => {
+    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at: null } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing, ageDoubt: 'confirm' }));
+    expect(root.querySelector('.cp-age')).toBeNull();
+    const question = root.querySelector('.cp-doubt');
+    expect(question?.classList.contains('nv-note--danger')).toBe(true);
+    expect(question?.querySelector('.nv-note--warn, .nv-note--danger')).toBeNull();
+    expect(root.querySelectorAll('.cp-doubt')).toHaveLength(1);
   });
 
   it('offers nothing once his age is already contested', () => {
