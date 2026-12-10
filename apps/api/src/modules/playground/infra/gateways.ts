@@ -11,7 +11,7 @@ import {
 /** What the playground gateways share: keys, the call journal (so the daily cap counts them all), listeners. */
 export type PlaygroundGatewayDeps = Pick<
   LlmGatewayDeps,
-  'credentials' | 'log' | 'onKeyRefused' | 'onBudget' | 'dailyCapEur'
+  'credentials' | 'savedModels' | 'log' | 'onKeyRefused' | 'onBudget' | 'dailyCapEur'
 >;
 
 export function createPlaygroundGateway(deps: PlaygroundGatewayDeps): LlmGateway {

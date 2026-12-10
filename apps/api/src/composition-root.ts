@@ -410,6 +410,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     log: llmLog,
     caps: aiBudget.module.caps,
     credentials: providers.module.apiKeySource,
+    savedModels: providers.module.savedModelSource,
     reportRefusedKey: (provider, kind) => providers.module.reportRefusedKey(provider, kind),
     publishBudget: (crossing) => publishBudgetThreshold(adminDb.db, crossing),
     logger,
