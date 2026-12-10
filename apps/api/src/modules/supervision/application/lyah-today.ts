@@ -1,0 +1,46 @@
+import type { CreatorId, LyahToday, UserId } from '@impera/contracts';
+
+import type { BudgetReading } from '../domain/dashboard';
+import type { UsdRateView } from '../domain/dashboard-ports';
+import { lyahNight, lyahToday, type LyahCreatorFacts, type LyahTodayReader } from '../domain/lyah-today';
+
+export interface LyahTodayDeps {
+  readonly lyah: LyahTodayReader;
+  readonly allCreatorIds: () => Promise<readonly CreatorId[]>;
+  readonly usdRate: UsdRateView;
+  /** The day's AI spend and cap, every creator together (the gateway's health). */
+  readonly budget: () => BudgetReading;
+  /** The budget's own rate and midnight: the AI's cost is counted the way the cap counts it. */
+  readonly usdPerEur: number;
+  readonly agencyTimeZone: string;
+  readonly startOfLocalDay: (at: Date, zone: string) => Date;
+  readonly now?: () => Date;
+}
+
+/** The cap's state as the gateway decides it: reached stops every call, the alert comes before. */
+export function budgetStateOf(budget: BudgetReading): 'ok' | 'alert' | 'reached' {
+  if (budget.spentEur >= budget.capEur) return 'reached';
+  return budget.spentEur >= budget.alertAtEur ? 'alert' : 'ok';
+}
+
+/**
+ * « Lyah aujourd'hui », the owner's alone (the route checks the role): every creator, one tenant transaction after
+ * the other (a read holds one connection of the pool), summed by the domain.
+ */
+export async function readLyahToday(deps: LyahTodayDeps, userId: UserId): Promise<LyahToday> {
+  const now = (deps.now ?? (() => new Date()))();
+  const window = lyahNight(now, deps.agencyTimeZone, deps.startOfLocalDay);
+  const creators: LyahCreatorFacts[] = [];
+  for (const creatorId of await deps.allCreatorIds()) {
+    const facts = await deps.lyah.read({ creatorId, userId, from: window.from, to: window.to });
+    if (facts !== undefined) creators.push(facts);
+  }
+  return lyahToday({
+    now,
+    window,
+    creators,
+    usdRate: await deps.usdRate.latest(userId),
+    usdPerEur: deps.usdPerEur,
+    budgetState: budgetStateOf(deps.budget()),
+  });
+}

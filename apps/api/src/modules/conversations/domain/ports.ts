@@ -505,6 +505,11 @@ interface CardReads {
   ): Promise<{ readonly messages: readonly CardReadMessage[]; readonly next: MessageId | null } | null>;
   /** His messages in up to `through` are read, at `at`. */
   markRead(conversationId: ConversationId, through: Date, at: Date): Promise<void>;
+  /**
+   * Whether the full reading and the weekly re-read leave this conversation out: a doubt on his age, « Bloquer et
+   * signaler », nothing to be written to him, or a handoff for his age still holding it (revue Sécurité du 06/12).
+   */
+  barred(conversationId: ConversationId): Promise<boolean>;
 }
 
 export interface Transaction {
