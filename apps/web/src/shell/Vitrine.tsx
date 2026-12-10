@@ -1,4 +1,4 @@
-import { CREATOR_TINT_NAMES, type CreatorTint } from '@impera/contracts';
+import { CONTENT_PLATFORMS, CREATOR_TINT_NAMES, type CreatorTint } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
 import { AppearanceChoice } from './AppearanceChoice';
@@ -6,6 +6,7 @@ import { Avatar } from './Avatar';
 import { EditorBar, type EditorState } from './EditorBar';
 import { Empty } from './Empty';
 import { Icon } from './Icon';
+import { NetLogo } from './NetLogo';
 import { NotFoundPage } from './NotFoundPage';
 import { ICONS, type IconName } from './icons';
 
@@ -183,6 +184,21 @@ export function Vitrine(): JSX.Element {
           <Avatar kind="manager" name="Manager Un" size={32} />
           <Avatar kind="chatter" name="Chatteur Un" size={24} />
           <Avatar kind="manager" name="Manager Un" size={24} />
+        </div>
+      </section>
+
+      <section className="dsv-band" aria-labelledby="dsv-networks">
+        <h2 id="dsv-networks" className="nv-h2">
+          Réseaux
+        </h2>
+        <div className="dsv-row">
+          {CONTENT_PLATFORMS.map((platform) => (
+            <NetLogo key={platform} platform={platform} />
+          ))}
+          {CONTENT_PLATFORMS.map((platform) => (
+            <NetLogo key={`${platform}-sm`} platform={platform} small />
+          ))}
+          <NetLogo platform="x" small dim />
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import {
   weekTotalsOf,
   type ContentRequestId,
   type CreatorRhythm,
+  type FreeTask,
   type WeekAdjustment,
   type WeekNeed,
   type WeekPlanDay,
@@ -64,18 +65,7 @@ export function weekSettingsOf(
     videosPerWeek: totals.feedVideos,
     scriptCadenceDays,
     giftsInStock: rhythm.giftsInStock,
-    minutes: {
-      script: rhythm.minutesPerScript,
-      feed_shoot: rhythm.minutesPerSession,
-      feed_video: rhythm.minutesPerVideo,
-      // Brought back from her session, and her story rides on the feed's video: no minute of their own.
-      mass_dm: 0,
-      idea: rhythm.minutesPerIdea,
-      reveal_story: 0,
-      instagram_post: rhythm.minutesPerInstagramPost,
-      instagram_reel: rhythm.minutesPerInstagramReel,
-      instagram_story: rhythm.minutesPerInstagramStory,
-    },
+    minutes: needMinutesOf(rhythm),
     instagramPerWeek: {
       posts: totals.instagramPosts,
       reels: totals.instagramReels,
@@ -83,6 +73,36 @@ export function weekSettingsOf(
     },
     reelsKept: totals.instagramReelsKept,
   };
+}
+
+/** The estimated shooting time of one of each need (§ 5), from her rhythm. */
+export function needMinutesOf(rhythm: CreatorRhythm): Readonly<Record<WeekNeed, number>> {
+  return {
+    script: rhythm.minutesPerScript,
+    feed_shoot: rhythm.minutesPerSession,
+    feed_video: rhythm.minutesPerVideo,
+    // Brought back from her session, and her story rides on the feed's video: no minute of their own.
+    mass_dm: 0,
+    idea: rhythm.minutesPerIdea,
+    reveal_story: 0,
+    instagram_post: rhythm.minutesPerInstagramPost,
+    instagram_reel: rhythm.minutesPerInstagramReel,
+    instagram_story: rhythm.minutesPerInstagramStory,
+  };
+}
+
+/**
+ * Her free tasks of a week (onglet « Tournage », lot 2): her rhythm's, then those of this week only, each once (the
+ * same words and the same cadence).
+ */
+export function weekTasksOf(rhythm: CreatorRhythm, adjustment: WeekAdjustment | null): FreeTask[] {
+  const seen = new Set<string>();
+  return [...(rhythm.tasks ?? []), ...(adjustment?.tasks ?? [])].filter((task) => {
+    const key = `${task.cadence}\u001f${task.label.toLowerCase()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** Her shooting days when she never had any and opens no dispo: Wednesday and Saturday, then the others. */
