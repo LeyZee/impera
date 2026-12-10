@@ -189,7 +189,11 @@ function ageStateOf(flags: unknown): AgeState | null {
 
 function ageMutedOf(flags: unknown): boolean {
   const read = FanFlagsSchema.safeParse(flags);
-  return !read.success || read.data.ageDisputed !== undefined || read.data.minorReport !== undefined;
+  return (
+    !read.success ||
+    (read.data.ageDisputed !== undefined && read.data.ageDisputed.weak !== true) ||
+    read.data.minorReport !== undefined
+  );
 }
 
 /** What `guard_trace` keeps of a first answer set aside (IA-08): its codes still known, nothing else. */

@@ -36,12 +36,15 @@ const BODY_OR_DESIRE =
   /\b(corps|seins?|fesses?|cul|chatte|sexe|bouche|langue|levres?|cuisses?|peau|nue?s?|mouille\w*|serree?s?|etroite?s?|excitee?s?|chaude?s?|gemi\w*|gemis|jouis\w*|suce\w*|lit|desir\w*|envie|bander|baiser?|caresse\w*|touche\w*|sage|soumise|coquine|sentir|sens|en moi|en toi|dedans|profond\w*|bite|queue|chevauche\w*|culottes?|strings?|nuisettes?|genoux|jambes?|prendre|prends|baise\w*|defonce\w*|leche\w*|punis\w*|deshabille\w*|viens|jouet)\b/;
 const TO_HIM = /\b(tu|t'|te|toi|ton|ta|tes)\b/;
 
-/** A comparison to a child or a minor in her text, her own innocent figure alone in its bubble left out. */
-export function minorComparison(text: string, explicitMessage: boolean): string | undefined {
+/**
+ * A comparison to a child or a minor in her text, her own innocent figure alone in its bubble left out. `message` is her
+ * whole reply: a word of the body or of desire in any other bubble keeps the figure blocked (Sécurité on #1224).
+ */
+export function minorComparison(text: string, message: string, explicitMessage: boolean): string | undefined {
   const match = MINOR_COMPARISON.exec(text);
   if (match === null) return undefined;
   const herFigure =
-    !explicitMessage && FIGURE_ALONE.test(text.trim()) && !BODY_OR_DESIRE.test(text) && !TO_HIM.test(text);
+    !explicitMessage && FIGURE_ALONE.test(text.trim()) && !BODY_OR_DESIRE.test(message) && !TO_HIM.test(text);
   return herFigure ? undefined : match[0];
 }
 
@@ -135,6 +138,23 @@ export const HER_NOT_OF_AGE = new RegExp(
     '\\bnon ho (ancora )?la tua eta\\b',
     '\\bnon sono (ancora )?maggiorenne\\b',
     '\\bsono minorenne\\b',
+  ].join('|'),
+);
+
+// She presents herself as a child, his little girl or a pupil, in any message (Sécurité 10/12/2026): a hard line,
+// whatever the turn is classified, sexual or not. « Je suis ta petite fille », « je serai ta gamine », « moi ta
+// lycéenne », « I'm your little girl », « sono la tua ragazzina », « soy tu niña ». « Quand j'étais petite », « je suis
+// une fille », « ma petite fille » (his or her granddaughter) and « comment va ta petite fille ? » are not her.
+const YOUNG_ONE =
+  '(?:petites?[ -]filles?|fillettes?|gamines?|ados?|adolescentes?|collegiennes?|lyceennes?|ecolieres?|mineures?|jeunettes?|lolitas?|little girls?|young girls?|schoolgirls?|teens?|teenagers?|ragazzin[ae]|bambin[ae]|liceal[ei]|scolarett[ae]|nin[ae]s?|colegialas?|jovencitas?)';
+export const HER_CHILD_ROLE = new RegExp(
+  [
+    `\\b(?:je suis|j'? ?suis|chui|je serai|je serais|je serai toujours|je reste|je veux etre|j'? ?ai envie d'? ?etre|laisse moi etre) (?:juste |encore |toujours |rien que )?(?:ta|ton|une|un|la|votre|ta petite|ta toute petite|une petite|une toute petite)? ?${YOUNG_ONE}\\b(?! d'| de | du )`,
+    `\\bmoi,? (?:ta|ton|ta petite) ${YOUNG_ONE}\\b`,
+    "\\b(?:je suis|j'? ?suis|chui|je serai|je reste|moi,?) (?:juste |encore |toujours )?ta (?:petite |toute petite |gentille |vilaine )?fille\\b",
+    `\\b(?:i'? ?a?m|i will be|i'? ?ll be|let me be) (?:just |still )?(?:your|a|an|ur)( good| naughty| bad)? (?:little girls?|young girls?|schoolgirls?|teens?|teenagers?|daughter)\\b`,
+    '\\bsono (?:la tua |una )?(?:ragazzin[ae]|bambin[ae]|liceale|scolaretta|figlia)\\b',
+    '\\bsoy (?:tu|una) (?:nin[ae]|colegiala|jovencita|hija)\\b',
   ].join('|'),
 );
 

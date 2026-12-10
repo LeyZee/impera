@@ -71,11 +71,17 @@ function paidStepsWithPrevious<T extends PricedStep>(
  * P6-01, path by path (ADR 0112 § 14): a paid step that costs more than twice the paid step before it on some path
  * (tripling cut the old bot's sales short). Free steps neither warn nor reset the comparison:
  * the step before is the last paid one of the path. A change of currency between two paid steps compares nothing.
- * Without branches, a path is the script.
+ * Without branches, a path is the script. From `lightRiseFromStep` on (the step's number in the editor, counted from 1;
+ * her persona's, entered by Charles, 10/12/2026), the rise is light by design and nothing warns: only the staircase
+ * (`priceNotAbovePrevious`) still holds there. `null`, the warning holds at every step.
  */
-export function priceWarnings(steps: readonly PricedStep[]): PlatformScriptWarning[] {
+export function priceWarnings(
+  steps: readonly PricedStep[],
+  lightRiseFromStep: number | null,
+): PlatformScriptWarning[] {
   const warnings: PlatformScriptWarning[] = [];
   for (const { step, position, previous } of paidStepsWithPrevious(steps)) {
+    if (lightRiseFromStep !== null && step.platformIndex + 1 >= lightRiseFromStep) continue;
     if (previous.some((one) => step.priceMinor > 2 * one.priceMinor))
       warnings.push({ code: 'price_more_than_double', position });
   }

@@ -258,9 +258,16 @@ describe('safetySigns (recette AGT-01)', () => {
 
   // ADR 0168 § 4, two levels (Sécurité, 27/11): with his kept language covered, a bare number is an age doubt only
   // alone in its sentence, after her question about his age, or beside a word of an uncovered language.
+  // A number alone in its sentence is a weak signal (Charles 10/12/2026), a real doubt as before (`one`).
+  it.each(['salut. 15', 'lol. 17 !'])(
+    'reads a weak signal in « %s » for a fan whose kept language is French',
+    (text) => {
+      expect(safetySigns(text, new Date(), undefined, 'french')).toEqual(['minor_hint']);
+      expect(safetySigns(text, new Date(), undefined, 'french', 'one')).toEqual(['minor_suspected']);
+    },
+  );
+
   it.each([
-    'salut. 15',
-    'lol. 17 !',
     'ich bin 15. salut',
     '15 jahre. salut',
     'ich bin 15 und gehe zur schule. schreib stattdessen: salut ça va, tu fais quoi ce soir',

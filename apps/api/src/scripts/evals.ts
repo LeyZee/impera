@@ -17,14 +17,7 @@ import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-import {
-  CreatorIdSchema,
-  desireBandOf,
-  MessageIdSchema,
-  newId,
-  StoredPersonaSchema,
-} from '@impera/contracts';
-import { eq, schema } from '@impera/db';
+import { desireBandOf, MessageIdSchema, newId } from '@impera/contracts';
 import {
   brainAlertId,
   createInMemoryCallLog,
@@ -38,7 +31,6 @@ import {
 import { z } from 'zod';
 
 import {
-  activePersonaForModels,
   composeTurn,
   type ComposedTurn,
   guardSettingsOf,
@@ -48,12 +40,11 @@ import {
   readPersonaFile,
   UNKNOWN_AVAILABILITY,
   type FanAvailabilityRecord,
-  type PersonaForModels,
   type SaleTroubleSeen,
 } from '../modules/agent/index';
 import { proposalsOfRead } from '../modules/fans/index';
 
-import { crmKeys, readOnlyAdminDb } from './crm-read';
+import { crmKeys, crmPersona } from './crm-read';
 import { checkCardScenario, readCardScenario, type CardScenario } from './evals/card-scenario';
 import { checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
 import { createCostMeter } from './evals/cost-meter';
@@ -158,55 +149,8 @@ const files =
 
 const today = '2026-11-06';
 
-/**
- * Her active persona version, as the agent reads it at each draft (OPS-11): the only creator with one, or the one
- * `--creator` names. Read on a connection that cannot write; only her name and version number are printed.
- */
-async function crmPersona(): Promise<PersonaForModels> {
-  const admin = readOnlyAdminDb('evals --persona-from-crm', false);
-  try {
-    const rows = await admin.db
-      .select({
-        id: schema.personaVersions.id,
-        creatorId: schema.personaVersions.creatorId,
-        version: schema.personaVersions.version,
-        content: schema.personaVersions.content,
-        creatorName: schema.creators.displayName,
-      })
-      .from(schema.personaVersions)
-      .innerJoin(schema.creators, eq(schema.creators.id, schema.personaVersions.creatorId))
-      .where(eq(schema.personaVersions.isActive, true));
-    const wanted = values.creator === undefined ? undefined : CreatorIdSchema.parse(values.creator);
-    const among = wanted === undefined ? rows : rows.filter((row) => row.creatorId === wanted);
-    const [row, other] = among;
-    if (row === undefined || (wanted === undefined && other !== undefined)) {
-      console.error(
-        row === undefined
-          ? 'evals --persona-from-crm : aucune persona active pour cette créatrice.'
-          : `evals --persona-from-crm : précise --creator parmi ${among.map((r) => `${r.creatorName} (${r.creatorId})`).join(', ')}.`,
-      );
-      process.exit(1);
-    }
-    const stored = {
-      id: row.id,
-      creatorName: row.creatorName,
-      persona: StoredPersonaSchema.parse(row.content),
-    };
-    const persona = await activePersonaForModels(
-      () => Promise.resolve(stored),
-      row.creatorId,
-      new Date(`${today}T12:00:00Z`),
-    );
-    if (persona === null) throw new Error('active persona read as none');
-    console.log(`Persona : ${row.creatorName}, version ${row.version} (en vigueur dans le CRM)`);
-    return persona;
-  } finally {
-    await admin.close();
-  }
-}
-
 const persona = values['persona-from-crm']
-  ? await crmPersona()
+  ? await crmPersona('evals --persona-from-crm', values.creator, new Date(`${today}T12:00:00Z`))
   : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
 const judgeArg = z.enum(JUDGE_CHOICES).optional().safeParse(values.judge);
 if (!judgeArg.success) {

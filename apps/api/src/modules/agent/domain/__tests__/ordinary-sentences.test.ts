@@ -157,6 +157,19 @@ describe('ordinary sentences, bench of 10/12', () => {
     expect(block('jsuis un robot ce matin sans café', { fanLastMessage: 't’es un bot ?' })).toBe(true);
   });
 
+  it('keeps her figure blocked when another bubble speaks of the body (Sécurité on #1224)', () => {
+    for (const second of ['je suis nue sous mon pull', 'tu me lèches ?'])
+      expect(
+        isBlocked(
+          checkVoiceOutput(['je rigole comme une gamine', second], DEFAULT_GUARD_SETTINGS, {
+            hasMedia: false,
+            previousTurns: [],
+          }),
+        ),
+        second,
+      ).toBe(true);
+  });
+
   it('lets a comparison with a girl through after an innocent gesture only (Charles 10/12, Sécurité on #1224)', () => {
     for (const bubble of [
       'je rigole comme une gamine',

@@ -112,6 +112,13 @@ const configSchema = z
      * as before, the newest messages only, so nothing more is spent before Charles turns it on at go-live.
      */
     FAN_CARD_FULL_READ: z.enum(['on', 'off']).default('off'),
+    /**
+     * The age doubt in two levels (Charles 10/12/2026): `on`, a weak signal (a number alone, a class word alone) keeps
+     * Lyah writing neutral and the chatters free, and tells the owner once. `off` (default), every sign of a minor cuts
+     * everything as before; the false alarms of the bench (an hour, a count, his past, someone else) stay fixed either
+     * way.
+     */
+    AGE_TWO_LEVELS: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

@@ -783,6 +783,15 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Bloquer et signaler, ou fausse alerte : à trancher dans À toi.',
         link: TO_YOU_LINK,
       };
+    case 'weak':
+      return {
+        kind: 'notice',
+        topic: 'urgent',
+        threadKey,
+        title: 'Âge à vérifier',
+        body: 'Signal faible sur l’âge d’un fan : un indice qui peut être un âge. Lyah continue en neutre (rien de sexuel, aucune vente), les chatteurs voient le risque. Fausse alerte ou bloquer et signaler : à trancher dans À toi.',
+        link: TO_YOU_LINK,
+      };
     case 'reported_by_manager':
       return {
         kind: 'notice',

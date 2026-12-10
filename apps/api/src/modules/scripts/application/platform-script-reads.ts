@@ -18,6 +18,7 @@ import {
 import type {
   BranchInput,
   DescriptionReview,
+  LightRiseFromOf,
   DiscountedPlatformScript,
   PlatformScriptReadStore,
   ScriptBranchStore,
@@ -95,6 +96,8 @@ export interface PlatformScriptView extends Omit<StoredPlatformScript, 'steps' |
 
 interface Deps {
   readonly store: PlatformScriptReadStore;
+  /** Her staircase's light rise, for the warnings a person reads; a job reads none. */
+  readonly lightRiseFromOf?: LightRiseFromOf;
 }
 
 /** What the identity of a script is written from, as the base keeps it now (`identityInputHash`). */
@@ -121,7 +124,7 @@ function currentInputHash(script: StoredPlatformScript): string {
   return identityInputHash(identitySourceOf(script));
 }
 
-function viewOf(script: StoredPlatformScript): PlatformScriptView {
+function viewOf(script: StoredPlatformScript, lightRiseFromStep: number | null = null): PlatformScriptView {
   const mediaView = (media: StoredStepMedia): PlatformStepMediaView => ({
     ref: media.ref,
     kind: media.kind,
@@ -164,7 +167,7 @@ function viewOf(script: StoredPlatformScript): PlatformScriptView {
     branchGaps(branchSteps, script.branches),
   );
   const warnings = [
-    ...priceWarnings(script.steps),
+    ...priceWarnings(script.steps, lightRiseFromStep),
     ...stepsWithoutDefault(branchSteps, script.branches).map((position) => ({
       code: 'step_without_default' as const,
       position,
@@ -198,7 +201,8 @@ export async function creatorPlatformScripts(
   if (reader.role !== 'owner' && reader.role !== 'operator') return null;
   const scripts = await deps.store.ofCreator(creatorId, reader.userId);
   if (scripts === null) return null;
-  return scripts.map(viewOf);
+  const lightRiseFromStep = deps.lightRiseFromOf === undefined ? null : await deps.lightRiseFromOf(creatorId);
+  return scripts.map((script) => viewOf(script, lightRiseFromStep));
 }
 
 /**
@@ -227,7 +231,7 @@ export async function platformScriptForJob(
   scriptId: string,
 ): Promise<PlatformScriptView | null> {
   const script = await deps.store.oneForJob(creatorId, scriptId);
-  return script === null ? null : viewOf(script);
+  return script === null ? null : viewOf(script, null);
 }
 
 /**
@@ -239,7 +243,9 @@ export async function accountPlatformScriptsForJob(
   creatorId: CreatorId,
   platformAccountId: PlatformAccountId,
 ): Promise<readonly PlatformScriptView[]> {
-  return (await deps.store.ofAccountForJob(creatorId, platformAccountId)).map(viewOf);
+  return (await deps.store.ofAccountForJob(creatorId, platformAccountId)).map((script) =>
+    viewOf(script, null),
+  );
 }
 
 /**
