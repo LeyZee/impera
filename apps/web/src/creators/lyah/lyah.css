@@ -1,0 +1,174 @@
+/*
+ * Créatrices › sa fiche › Lyah (audit des onglets, maquette validée le 10/12): « Dans cet onglet » beside the groups on
+ * a computer, chips under the tabs on a phone; then the seven groups. Prefixed `ly-`. Flat (Nuit pro): no colour on
+ * the current group but the surface, focus on --nv-focus.
+ */
+
+.ly-tab {
+  align-self: stretch;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: var(--nv-space-6);
+  align-items: start;
+}
+.ly-tab__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+
+.ly-nav {
+  position: sticky;
+  top: var(--nv-space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.ly-nav__title {
+  margin: 0 0 0 var(--nv-space-3);
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink-faint);
+}
+.ly-nav__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.ly-nav__item {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--nv-space-3);
+  border-radius: var(--nv-radius-control);
+  font-size: var(--nv-text-body);
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ly-nav__item:hover {
+  background: var(--nv-plate-hover);
+  color: var(--nv-ink);
+}
+.ly-nav__item:active {
+  background: var(--nv-plate-hover);
+}
+.ly-nav__item:focus-visible {
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
+}
+.ly-nav__item[aria-current='location'] {
+  background: var(--nv-plate-hover);
+  color: var(--nv-ink);
+  font-weight: 500;
+}
+.ly-nav__short {
+  display: none;
+}
+
+.ly-legend {
+  margin: 0;
+  max-width: 75ch;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+
+.ly-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-8);
+}
+.ly-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+  scroll-margin-top: var(--nv-space-6);
+}
+.ly-group__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.ly-group__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.ly-group__title:focus {
+  outline: none;
+}
+.ly-group__lead,
+.ly-saved {
+  margin: 0;
+  max-width: 75ch;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+.ly-folds {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Phone and narrow windows: the list becomes a row of chips held under the tabs, that scrolls sideways and shows it
+   does (the last chip is cut by the fade). */
+@media (max-width: 1023px) {
+  .ly-tab {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nv-space-4);
+  }
+  .ly-nav {
+    top: 0;
+    z-index: 2;
+    margin: 0 calc(-1 * var(--nv-space-4));
+    padding: var(--nv-space-2) var(--nv-space-4);
+    background: var(--nv-void);
+    border-bottom: 1px solid var(--nv-hairline);
+    mask-image: linear-gradient(90deg, var(--nv-ink) 85%, transparent);
+  }
+  .ly-nav__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ly-nav__list {
+    flex-direction: row;
+    gap: var(--nv-space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: var(--nv-space-8);
+  }
+  .ly-nav__item {
+    flex: none;
+    min-height: 44px;
+    padding: 0 var(--nv-space-4);
+    border: 1px solid var(--nv-hairline);
+    border-radius: var(--nv-radius-full);
+    white-space: nowrap;
+  }
+  .ly-nav__item[aria-current='location'] {
+    border-color: transparent;
+  }
+  .ly-nav__long {
+    display: none;
+  }
+  .ly-nav__short {
+    display: inline;
+  }
+  .ly-group {
+    scroll-margin-top: 72px;
+  }
+}

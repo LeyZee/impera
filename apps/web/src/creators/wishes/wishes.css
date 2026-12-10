@@ -226,3 +226,8 @@
     grid-row: 3;
   }
 }
+
+/* The setting of the envies, folded under them (audit des onglets, 10/12). */
+.ew-settings {
+  margin-top: var(--nv-space-4);
+}

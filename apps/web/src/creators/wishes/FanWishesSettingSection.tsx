@@ -9,7 +9,7 @@ import { settingOfTexts, WISH_TIER_LABELS, WISH_TIERS } from './model';
 import './wishes.css';
 
 /**
- * Créatrices › Compte › Envies des fans (ADR 0184), the owner's alone: on or off, and the three numbers the code never
+ * Créatrices › Contenu › Envies › Réglages des envies (ADR 0184), the owner's alone: on or off, and the three numbers the code never
  * gives (rule 8 bis). The view Scripts › Envies says what is counted and sends here, as the validated mockup did.
  */
 export function FanWishesSettingSection({ creatorId }: { creatorId: CreatorId }): JSX.Element | null {

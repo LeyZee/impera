@@ -433,17 +433,18 @@ describe('Créatrices, the creator in the address (recette 28/10)', () => {
     expect(router.state.location.search).toEqual({});
   });
 
-  it('takes the owner to Réglages › Alertes inside the app, asking first when changes wait (CREA-25)', async () => {
+  it('sends the owner to Compte › Profil for her time zone, and asks before leaving changes that wait (audit 10/12)', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?creatrice=${ANNA.id}`);
     fireEvent.change(await screen.findByLabelText('Surnom'), { target: { value: 'Elenaa' } });
-    expect(screen.getByText(/à changer dans l’onglet Lyah/u)).toBeDefined();
-    fireEvent.click(screen.getByRole('tab', { name: /Réglages de Lyah/u }));
-    fireEvent.click(await screen.findByRole('link', { name: 'Réglages › Alertes' }));
+    expect(screen.getByText(/à changer dans Compte › Profil/u)).toBeDefined();
+    expect(screen.queryByRole('tab', { name: /Réglages de Lyah/u })).toBeNull();
+    const views = screen.getByRole('navigation', { name: 'Fiche de la créatrice' });
+    fireEvent.click(within(views).getByRole('link', { name: 'Lyah' }));
     await screen.findByText('Tes modifications ne sont pas enregistrées.');
     fireEvent.click(screen.getByRole('button', { name: 'Les abandonner' }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/reglages/alertes');
+      expect(router.state.location.search).toEqual({ onglet: 'ia', creatrice: ANNA.id });
     });
   });
 
@@ -478,17 +479,15 @@ describe('Créatrices › Pourcentage, the owner’s alone (CR-04)', () => {
     ).toBeDefined();
     expect(router.state.location.search).toEqual({ onglet: 'compte', creatrice: BEA.id });
     expect(within(views).getByRole('link', { name: 'Compte' }).getAttribute('aria-current')).toBe('page');
-    // One page, a card per subject, in this order (ADR 0149 § 1).
+    // One page, a card per subject, in this order (ADR 0149 § 1, audit des onglets du 10/12): who she is first,
+    // what Lyah does moved to its tab, the archive last and apart.
     expect([...document.querySelectorAll('.cr-account__card')].map((card) => card.id)).toEqual([
+      'profil',
       'acces',
       'part',
-      'paliers',
       'fans-brules',
-      'rencontre',
-      'envies',
-      'textes-scripts',
-      'profil',
       'telegram',
+      'archiver',
     ]);
   });
 
