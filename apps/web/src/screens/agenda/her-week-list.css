@@ -1,0 +1,422 @@
+/* ── Ta semaine (maquette « Sa semaine », 06/12) ─────────────────────────────────────────────────────────────── */
+/* One list, one card a day. Neutral surfaces; one tint on the marks, her own (`--nv-money-creator`); the neon for the
+   one action. Nothing struck through, no bar on any side; red and amber stay away from her week. */
+.hw {
+  display: grid;
+  gap: var(--nv-space-10);
+  margin-top: var(--nv-space-4);
+}
+.hw[data-wide] {
+  grid-template-columns: minmax(0, 640px) minmax(280px, 396px);
+  justify-content: start;
+  align-items: start;
+}
+.hw-main {
+  min-width: 0;
+}
+
+.hw-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-4);
+}
+.hw-head__words {
+  flex: 1;
+  min-width: 0;
+}
+.hw-lead {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+}
+.hw-link {
+  color: var(--nv-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--nv-hairline);
+  text-underline-offset: 3px;
+}
+.hw-feeds {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin: var(--nv-space-3) 0 0;
+  color: var(--nv-ink-faint);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.hw-feeds__marks {
+  display: inline-flex;
+  flex: none;
+  gap: var(--nv-space-1);
+}
+
+/* The ring: the design system's, in her colour. */
+.hw-ring {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nv-space-1);
+}
+.hw-ring__count {
+  font-size: var(--nv-text-body);
+  line-height: var(--nv-text-body-leading);
+  font-weight: 600;
+}
+.hw-ring__cap {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-faint);
+}
+
+.hw-failed {
+  margin: var(--nv-space-3) 0 0;
+  color: var(--nv-ink);
+  font-size: var(--nv-text-callout);
+}
+
+/* The days. */
+.hw-days {
+  list-style: none;
+  margin: var(--nv-space-6) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.hw-day {
+  background: var(--nv-surface-raised);
+  border: 1px solid var(--nv-hairline);
+  border-radius: var(--nv-radius-md);
+  overflow: hidden;
+}
+.hw-day__head {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-3) var(--nv-space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.hw-day__head {
+  cursor: pointer;
+}
+.hw-date {
+  flex: none;
+  width: 36px;
+  text-align: center;
+}
+.hw-date small {
+  display: block;
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  letter-spacing: var(--nv-text-caption-tracking);
+  text-transform: uppercase;
+  color: var(--nv-ink-faint);
+}
+.hw-date b {
+  display: block;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
+}
+.hw-day[data-today] .hw-date b {
+  color: var(--nv-money-creator);
+}
+.hw-day__words {
+  flex: 1;
+  min-width: 0;
+}
+.hw-day__title,
+.hw-day__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hw-day__title {
+  font-weight: 500;
+}
+.hw-day[data-empty] .hw-day__title {
+  color: var(--nv-ink-faint);
+  font-weight: 400;
+}
+.hw-day__sub {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-faint);
+}
+.hw-day__right {
+  flex: none;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+.hw-chevron {
+  flex: none;
+  color: var(--nv-ink-faint);
+  transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+}
+.hw-chevron--open {
+  transform: rotate(90deg);
+}
+
+/* The lines. */
+.hw-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.hw-lines > li + li {
+  border-top: 1px solid var(--nv-hairline);
+}
+.hw-line {
+  display: flex;
+  align-items: stretch;
+  min-height: 56px;
+}
+.hw-tick {
+  /* The whole left of the line is the target (Design, 06/12). */
+  flex: none;
+  width: 52px;
+  display: grid;
+  place-items: center;
+  padding: 0 0 0 var(--nv-space-1);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.hw-tick::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border-radius: var(--nv-radius-full);
+  border: 1.75px solid var(--nv-select-strong);
+  transition:
+    background var(--nv-dur-base) var(--nv-ease-out),
+    border-color var(--nv-dur-base) var(--nv-ease-out);
+}
+.hw-tick__mark {
+  grid-area: 1 / 1;
+  z-index: 1;
+  color: var(--nv-surface-raised);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--nv-dur-fast) var(--nv-ease-out),
+    transform var(--nv-dur-base) var(--nv-ease-spring-bouncy);
+}
+.hw-tick[aria-pressed='true']::after,
+.hw-tick--passive[data-done]::after {
+  background: var(--nv-success);
+  border-color: var(--nv-success);
+}
+.hw-tick[aria-pressed='true'] .hw-tick__mark,
+.hw-tick--passive[data-done] .hw-tick__mark {
+  opacity: 1;
+  transform: none;
+}
+/* What her drop ticks: a dashed ring, seen, never a button. */
+.hw-tick--passive {
+  cursor: default;
+}
+.hw-tick--passive:not([data-done])::after {
+  border-style: dashed;
+  border-color: var(--nv-ink-faint);
+  opacity: 0.7;
+}
+.hw-tick--none {
+  cursor: default;
+}
+.hw-tick--none::after {
+  border-color: transparent;
+}
+.hw-line__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-space-4) var(--nv-space-2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hw-line__open--still {
+  cursor: default;
+}
+.hw-kind {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--nv-radius-sm);
+  background: var(--nv-select);
+  color: var(--nv-money-creator);
+}
+.hw-line__words {
+  flex: 1;
+  min-width: 0;
+}
+.hw-line__title {
+  display: block;
+  font-weight: 500;
+}
+.hw-line__sub {
+  display: block;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-faint);
+}
+.hw-line[data-done] .hw-line__title {
+  color: var(--nv-ink-faint);
+}
+.hw-line__end {
+  flex: none;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+.hw-drop {
+  align-self: center;
+  margin-right: var(--nv-space-4);
+}
+.hw-more {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-3) var(--nv-space-4) var(--nv-space-3) var(--nv-space-5);
+  border: 0;
+  background: none;
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-callout);
+  text-align: left;
+  cursor: pointer;
+}
+.hw-more__plus {
+  color: var(--nv-ink-faint);
+}
+
+/* « C'est bon pour moi »: the one neon of the screen. */
+.hw-ok {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  margin-top: var(--nv-space-6);
+}
+.hw-ok__go {
+  width: 100%;
+}
+.hw[data-wide] .hw-ok__go {
+  width: auto;
+  align-self: flex-start;
+}
+.hw-ok__note {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-faint);
+  text-align: center;
+}
+.hw[data-wide] .hw-ok__note {
+  text-align: left;
+}
+
+/* On a computer: her progress and her next shooting day beside the list. */
+.hw-aside {
+  position: sticky;
+  top: var(--nv-space-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.hw-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-5);
+  background: var(--nv-surface-raised);
+  border: 1px solid var(--nv-hairline);
+  border-radius: var(--nv-radius-md);
+}
+.hw-box__title {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  font-weight: 500;
+  color: var(--nv-ink-faint);
+}
+.hw-box__row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-4);
+}
+.hw-box__text {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+  color: var(--nv-ink-muted);
+}
+.hw-box__big {
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  letter-spacing: var(--nv-text-title-2-tracking);
+  font-weight: 600;
+}
+
+/* The detail of a line to shoot. */
+.hw-facts {
+  margin: 0;
+  border-top: 1px solid var(--nv-hairline);
+}
+.hw-fact {
+  display: flex;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-3) 0;
+  border-bottom: 1px solid var(--nv-hairline);
+  font-size: var(--nv-text-callout);
+  line-height: var(--nv-text-callout-leading);
+}
+.hw-fact dt {
+  flex: none;
+  width: 104px;
+  color: var(--nv-ink-faint);
+}
+.hw-fact dd {
+  flex: 1;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+.hw-fact__text {
+  white-space: pre-line;
+}
+.hw-sheet__go {
+  width: 100%;
+  margin-top: var(--nv-space-5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-tick::after,
+  .hw-tick__mark,
+  .hw-chevron {
+    transition: none;
+  }
+}
