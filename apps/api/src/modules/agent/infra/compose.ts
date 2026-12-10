@@ -86,7 +86,7 @@ export async function composeTurn(
   // Her natural form (Charles 10/12/2026): never on a follow-up, which writes one bubble.
   const natural = input.naturalForm === true;
   const aboutHer = natural && asksAboutHer(input.fanText);
-  // Never past her own maximum (her persona's `maxBubbles`).
+  // Never past her own maximum (her persona's `maxBubbles`), except in her natural form, whose ceiling is code's.
   // A time-waster gets one bubble (ADR 0135 § 7), as a farewell does.
   const budget =
     decided.farewell === null && input.timeWaster === undefined
