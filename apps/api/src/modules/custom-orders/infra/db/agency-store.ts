@@ -222,6 +222,80 @@ export async function bookCam(
   return slot === null ? {} : { camStartsAt: slot.startsAt, camEndsAt: slot.endsAt };
 }
 
+/**
+ * One order moved by a person (the owner, or herself in her app): the move checked against `CUSTOM_ORDER_MOVES`, a
+ * call or a video call paid in full booked in her dispos cam, and the audit, never a price.
+ */
+export async function moveOrder(
+  tx: Transaction,
+  agenda: CamAgenda,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+  to: CustomOrderState,
+  actor: CustomPriceActor,
+  set: Partial<typeof customOrders.$inferInsert>,
+  details: Record<string, unknown>,
+): Promise<CustomOrderMove> {
+  const before = await one(tx, creatorId, orderId);
+  if (before === undefined) return { kind: 'not_found' };
+  const from = CustomOrderStateSchema.parse(before.state);
+  if (!CUSTOM_ORDER_MOVES[from].includes(to)) return { kind: 'refused', state: from };
+  // A deposit to receive only when her price asks one.
+  if (to === 'deposit_paid' && before.depositMinor === null) return { kind: 'refused', state: from };
+  const at = new Date();
+  // A call or a video call paid in full takes its slot in her dispos cam now, never before (ADR 0159 § 5).
+  const format = CustomFormatSchema.nullable().parse(before.format);
+  const cam =
+    to === 'deposit_paid' && needsCamSlot(format) && before.minutes !== null
+      ? await bookCam(tx, agenda, creatorId, before.minutes, at)
+      : {};
+  await tx
+    .update(customOrders)
+    .set({ ...set, ...cam, state: to, updatedAt: at })
+    .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+  // The audit says who moved which order where, never a price (methods of the agency).
+  await tx.insert(auditLog).values({
+    id: newId(AuditEntryIdSchema),
+    userId: actor.userId,
+    action: 'custom_order.move',
+    entity: 'custom_order',
+    entityId: orderId,
+    ip: actor.ip,
+    details: { from, to, ...details, ...('camStartsAt' in cam && { cam: true }) },
+  });
+  const after = await one(tx, creatorId, orderId);
+  if (after === undefined) throw new Error('custom order vanished after its move');
+  return { kind: 'moved', order: viewOf(after) };
+}
+
+/** Her answer (yes at a price, or no), entered by her or by the owner in her place (ADR 0159 § A.3). */
+export async function decideOrder(
+  tx: Transaction,
+  agenda: CamAgenda,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+  body: DecideCustomOrderBody,
+  actor: CustomPriceActor,
+  details: Record<string, unknown> = {},
+): Promise<CustomOrderMove> {
+  const decided = { decidedBy: actor.userId, decidedAt: new Date() };
+  if (body.decision === 'no')
+    return moveOrder(tx, agenda, creatorId, orderId, 'creator_no', actor, decided, details);
+  const current = await one(tx, creatorId, orderId);
+  if (current === undefined) return { kind: 'not_found' };
+  const format = CustomFormatSchema.nullable().parse(current.format);
+  return moveOrder(
+    tx,
+    agenda,
+    creatorId,
+    orderId,
+    'creator_yes',
+    actor,
+    { priceMinor: body.priceMinor, depositMinor: customDepositMinor(format, body.priceMinor), ...decided },
+    { priced: true, ...details },
+  );
+}
+
 export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAgenda): CustomOrderAgencyStore {
   /** `fn` under her RLS when the actor may: `read` the owner or an active manager who follows her; else the owner. */
   const as = <T>(
@@ -240,47 +314,6 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
       return creator === undefined ? null : fn(tx);
     });
 
-  async function move(
-    tx: Transaction,
-    creatorId: CreatorId,
-    orderId: CustomOrderId,
-    to: CustomOrderState,
-    actor: CustomPriceActor,
-    set: Partial<typeof customOrders.$inferInsert>,
-    details: Record<string, unknown>,
-  ): Promise<CustomOrderMove> {
-    const before = await one(tx, creatorId, orderId);
-    if (before === undefined) return { kind: 'not_found' };
-    const from = CustomOrderStateSchema.parse(before.state);
-    if (!CUSTOM_ORDER_MOVES[from].includes(to)) return { kind: 'refused', state: from };
-    // A deposit to receive only when her price asks one.
-    if (to === 'deposit_paid' && before.depositMinor === null) return { kind: 'refused', state: from };
-    const at = new Date();
-    // A call or a video call paid in full takes its slot in her dispos cam now, never before (ADR 0159 § 5).
-    const format = CustomFormatSchema.nullable().parse(before.format);
-    const cam =
-      to === 'deposit_paid' && needsCamSlot(format) && before.minutes !== null
-        ? await bookCam(tx, agenda, creatorId, before.minutes, at)
-        : {};
-    await tx
-      .update(customOrders)
-      .set({ ...set, ...cam, state: to, updatedAt: at })
-      .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
-    // The audit says who moved which order where, never a price (methods of the agency).
-    await tx.insert(auditLog).values({
-      id: newId(AuditEntryIdSchema),
-      userId: actor.userId,
-      action: 'custom_order.move',
-      entity: 'custom_order',
-      entityId: orderId,
-      ip: actor.ip,
-      details: { from, to, ...details, ...('camStartsAt' in cam && { cam: true }) },
-    });
-    const after = await one(tx, creatorId, orderId);
-    if (after === undefined) throw new Error('custom order vanished after its move');
-    return { kind: 'moved', order: viewOf(after) };
-  }
-
   return {
     list: (creatorId, scope, actor) =>
       as(creatorId, actor, 'read', async (tx) => {
@@ -298,38 +331,12 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
       }),
 
     decide: (creatorId, orderId, body, actor) =>
-      as(creatorId, actor, 'answer', async (tx) => {
-        if (body.decision === 'no')
-          return move(
-            tx,
-            creatorId,
-            orderId,
-            'creator_no',
-            actor,
-            { decidedBy: actor.userId, decidedAt: new Date() },
-            {},
-          );
-        const current = await one(tx, creatorId, orderId);
-        if (current === undefined) return { kind: 'not_found' } as const;
-        const format = CustomFormatSchema.nullable().parse(current.format);
-        return move(
-          tx,
-          creatorId,
-          orderId,
-          'creator_yes',
-          actor,
-          {
-            priceMinor: body.priceMinor,
-            depositMinor: customDepositMinor(format, body.priceMinor),
-            decidedBy: actor.userId,
-            decidedAt: new Date(),
-          },
-          { priced: true },
-        );
-      }),
+      as(creatorId, actor, 'answer', (tx) => decideOrder(tx, agenda, creatorId, orderId, body, actor)),
 
     advance: (creatorId, orderId, body, actor) =>
-      as(creatorId, actor, 'answer', (tx) => move(tx, creatorId, orderId, body.to, actor, {}, {})),
+      as(creatorId, actor, 'answer', (tx) =>
+        moveOrder(tx, agenda, creatorId, orderId, body.to, actor, {}, {}),
+      ),
 
     undoDeposit: (creatorId, orderId, actor) =>
       as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {
