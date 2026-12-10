@@ -86,7 +86,10 @@ export function lyahToday(input: {
   /** Dollars for one euro, the budget's rate: the AI's cost is counted the way the cap counts it. */
   readonly usdPerEur: number;
   readonly budgetState: 'ok' | 'alert' | 'reached';
+  /** The words for the window in the sentence: « cette nuit » for the card, « ces 7 nuits » on Lyah › Aperçu. */
+  readonly span?: string;
 }): LyahToday {
+  const span = input.span ?? 'cette nuit';
   const sum = (pick: (one: LyahCreatorFacts) => number): number =>
     input.creators.reduce((total, one) => total + pick(one), 0);
   const usdMinor = sum((one) => one.salesUsdMinor);
@@ -131,9 +134,9 @@ export function lyahToday(input: {
   } else if (input.budgetState === 'alert') {
     headline = 'Le plafond IA du jour approche : Lyah peut être coupée avant la fin de la nuit.';
   } else if (conversations === 0) {
-    headline = 'Lyah n’a encore écrit à personne cette nuit.';
+    headline = `Lyah n’a encore écrit à personne ${span}.`;
   } else {
-    headline = `Lyah va bien : ${euros(salesMinor)} vendus cette nuit pour ${euros(aiCostMinor)} d’IA.`;
+    headline = `Lyah va bien : ${euros(salesMinor)} vendus ${span} pour ${euros(aiCostMinor)} d’IA.`;
   }
 
   return {
