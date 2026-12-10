@@ -95,7 +95,7 @@ function world(
       herRecent: unused,
       fanStats: unused,
     },
-    cardReads: { pace: unused, toRead: unused, markRead: unused, reread: unused },
+    cardReads: { pace: unused, toRead: unused, markRead: unused, reread: unused, barred: unused },
     drafts: {
       lock: () => Promise.resolve(draft),
       openFor: unused,

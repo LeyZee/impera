@@ -110,6 +110,7 @@ export function createRereadCardJob({
     const found = await uow.inTenant(creatorId, async (tx) => {
       const conversation = await tx.conversations.lock(conversationId);
       if (conversation === null) return null;
+      if (await tx.cardReads.barred(conversationId)) return 'barred';
       return {
         fanId: conversation.fanId,
         batch: await tx.cardReads.reread(conversationId, after, FAN_CARD_READ_BATCH),
@@ -117,6 +118,11 @@ export function createRereadCardJob({
     });
     if (found === null) {
       logger.warn({}, 'reread_card: conversation not found');
+      return;
+    }
+    // Barred since the scan (a doubt on his age, a block): the pass stops here, nothing read, nothing put off.
+    if (found === 'barred') {
+      logger.info({}, 'reread_card: left out of the reading of his card');
       return;
     }
     const { fanId, batch } = found;
