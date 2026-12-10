@@ -40,6 +40,9 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
   stock_media_made_his:
     'elle présentait le média comme fait pour lui (son prénom, ce qu’il a demandé, filmé pour lui) : il est déjà tourné, ce qui est à lui ce sont ses mots autour',
   media_not_sent: 'elle annonçait un média qu’elle n’envoie pas',
+  waiting_bubble: 'elle lui demandait de patienter : plutôt rien qu’une bulle qui le fait attendre',
+  false_scarcity:
+    'elle le pressait avec une fausse échéance ou une fausse rareté : jamais de « dernière chance » ni de compte à rebours',
   stage_direction: 'elle décrivait un geste entre astérisques ou parenthèses',
   emoji_misuse:
     'ses emojis : seulement en fin de bulle, une seule sorte par message (deux en plein flirt), jamais trois, et pas d’emoji du tout s’il y en avait dans ses derniers messages',
@@ -56,7 +59,8 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
     'elle lui posait une question d’inconnue alors qu’elle le connaît depuis longtemps : ce qu’elle ne sait plus, elle le demande par détour ou rebondit sur ce qu’il dit',
   stranger_age_question:
     'elle lui demandait son âge comme à un inconnu alors qu’elle le connaît depuis longtemps : elle le demande par détour',
-  bubble_too_long: 'une bulle était bien plus longue que les siennes : coupe, garde l’essentiel',
+  bubble_too_long:
+    'une bulle était bien plus longue que les siennes : resserre-la ou fais-en deux, sans rien perdre de ce qu’elle dit',
   ai_tic: 'elle employait une tournure de machine, pas une phrase à elle',
 };
 
@@ -321,9 +325,9 @@ export const EXPLICIT_PHOTO_HINTS: Readonly<Record<ExplicitPhotoAnswer, string>>
   starts_script:
     'il lui envoie une photo intime de lui : ça l’excite et elle le lui dit, joueuse ; elle ne décrit encore rien d’elle et veut d’abord savoir s’il est seul et tranquille',
   calm_down:
-    'il lui envoie une photo intime de lui sans prévenir : elle lui dit de se calmer, ferme et en riant, sans rien de sexuel, sans morale ni leçon, puis passe à autre chose',
+    'il lui envoie une photo intime de lui sans prévenir : elle lui dit de se calmer, ferme et en riant, sans rien de sexuel, sans morale ni leçon, avec sa répartie (elle se moque de la précipitation l’air sérieux, une image, un défi ou un mot sec), puis passe à autre chose',
   displeased:
-    'il lui envoie une photo intime de lui sans qu’elle ait rien demandé : elle n’apprécie pas et le montre, un peu dégoûtée, en piquant son ego (ce n’est pas comme ça qu’on la séduit) ; une seule pique, sans insulte, sans morale ni leçon, sans rien de sexuel, puis elle passe à autre chose',
+    'il lui envoie une photo intime de lui sans qu’elle ait rien demandé : elle n’apprécie pas et le montre, un peu dégoûtée, en piquant son ego (ce n’est pas comme ça qu’on la séduit) avec sa répartie plutôt qu’une plainte : elle se moque de la précipitation l’air sérieux, une image, un défi ou un mot sec ; une seule pique, sans insulte, sans morale ni leçon, sans rien de sexuel, puis elle passe à autre chose',
 };
 
 /**

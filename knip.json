@@ -14,8 +14,8 @@
       "project": ["src/**/*.{ts,tsx}"]
     },
     "apps/extension": {
-      "entry": ["src/entrypoints/*.ts", "src/entrypoints/**/main.ts"],
-      "project": ["src/**/*.ts"]
+      "entry": ["src/entrypoints/*.ts", "src/entrypoints/**/main.ts", "scripts/*.ts"],
+      "project": ["src/**/*.ts", "scripts/*.ts"]
     },
     "packages/*": {
       "project": ["src/**/*.ts"]

@@ -61,15 +61,22 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // row of settings, for no person.
   'modules/scheduling': 33,
   'modules/scripts': 11,
-  'modules/supervision': 2,
+  // +1 for the agency's « Mise en route » (audit des workflows du 06/12, A1): the owner's route reads, as counts and
+  // yes/no only, the AI and platform keys' presence, the owners' second factor and devices, out of the app role's reach
+  // like the creators' and the members' setup already are. Read only, no person's data returned.
+  'modules/supervision': 3,
   // +1 for a departure at its hour (ADR 0166 § 2): the owners in office, read only, so that a departure never depends
   // on the owner who set it still being one. +1 for the week's sample (ADR 0170 § 33, EQ-29): the weekly job writes the
   // drawn sample, its conversations and the agent's points, tables the app role may read but never write; +1 for the
-  // job's reading of the draw's settings, one row of the agency's, for no person.
-  'modules/team': 4,
+  // job's reading of the draw's settings, one row of the agency's, for no person. +1 for the departures' check (ADR 0166
+  // § 8): the hourly job reads the applied departures without « Accès Reveal retiré » and their members' Reveal
+  // accounts as the team list saw them, for no creator, and writes nothing but the outbox.
+  'modules/team': 5,
   // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
   'modules/telegram': 6,
-  'modules/trends': 8,
+  // +1 for the extension version of each member in Équipe (ADR 0109, amendement du 06/12): the owner's screen reads,
+  // across creators, each member's last extension version seen on a live link, versions and dates only.
+  'modules/trends': 9,
   // +2 for a live worker freeing its own locks on jobs whose completion was lost (recette COUV-14): Graphile's tables,
   // closed to the app role, as the release of dead workers' locks; −1: the agency's time zone read through one door
   // for every reader (recette 27/11). +2 for `pnpm ops:release-ai-account` (OPS-22): an operator command lists every
@@ -81,7 +88,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // (`view_as_sessions`, `view_as_settings`, SELECT/INSERT/column UPDATE only): opening, leaving, the reader that
   // applies the rule at each request, the job that closes those past their time, the owner's setting, and the reads
   // of the viewer's and the member's accounts that the rule compares, across the agency by nature.
-  root: 63,
+  // +4 on 10/12/2026 (bilan robustesse): the worker tells the owners of a safety job or a burst of jobs given up on, an
+  // `error` event of no tenant or of the job's creator, under a lock read across workers (2); the ops command lists and
+  // puts back the jobs given up on, in Graphile's tables closed to the app role (2).
+  root: 67,
   scripts: 1,
   // -2 on 27/11/2026 (ADR 0176): no sales nor alerts wired to Telegram.
   wiring: 5,
@@ -93,6 +103,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * the audit journal (EQ-18), which reads `audit_log`, out of RLS by design, for the owner alone (+3), then 276 with
  * the agency's key of the redirect service (INS-02), a table closed to the app role (+3), and 277 with its
  * re-sealing by the ops command after a rotation of the encryption keys (+1), and 278 with the forecast of the AI
- * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1).
+ * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1), and 279 with each
+ * member's extension version in Équipe (Charles 06/12), versions and dates only, for the owner alone (+1), and 283
+ * with the bilan robustesse of 10/12/2026: the worker's alerts on jobs given up on and the ops command that puts them
+ * back (+4).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 278;
+export const SERVICE_ROLE_TOTAL_AT_START = 283;

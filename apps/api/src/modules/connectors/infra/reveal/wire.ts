@@ -13,8 +13,9 @@ const id = z.string().min(1);
 export const RevealMediaTypeSchema = z.enum(['photo', 'video', 'audio']);
 
 /* ---------------------------------------------------------------------------------------------------------------
- * Wire shapes, observed on 2026-11-10. Strict: a field Reveal adds or renames fails the parse, and the connector
- * raises a typed error instead of swallowing it (fake-reveal.md, `shape_changed`).
+ * Wire shapes, observed on 2026-11-10. Strict, read tolerantly (`client.ts`, `readTolerant`, L09-07): a field Reveal
+ * adds is left out and told once; a field in use that is missing or changed fails the parse, and the connector raises a
+ * typed error instead of swallowing it (fake-reveal.md, `shape_changed`).
  * ------------------------------------------------------------------------------------------------------------ */
 
 /** The last page's cursor is `null` or, since 2026-11-15, an empty string: both read as `null`. */
@@ -264,6 +265,21 @@ const WireTransactionSchema = z.strictObject({
   providerTransactionId: z.string(),
   countryCode: z.string(),
   member: z.strictObject({ userName: z.string() }),
+});
+
+/**
+ * The list of conversations read as an envelope (L09-07): its page info strict, each item read on its own against
+ * `conversations.get`'s shape, so one item of a shape no longer known never stops the others.
+ */
+export const RevealConversationListEnvelopeSchema = z.strictObject({
+  data: z.array(z.unknown()),
+  pageInfo: PageInfoSchema,
+});
+
+/** What can still be said of an item that no longer fits: whose conversation it is, when that much reads. */
+export const RevealConversationIdsSchema = z.object({
+  conversation: z.object({ id, memberFirstname: z.unknown().optional() }),
+  member: z.object({ id, userName: z.unknown().optional() }).optional().catch(undefined),
 });
 
 /** Every endpoint observed, with its path on `api.reveal.me` and the shape of its answer. */

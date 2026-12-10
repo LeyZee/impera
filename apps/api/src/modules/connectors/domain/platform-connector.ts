@@ -111,6 +111,34 @@ export interface PlatformConnector {
    * for a media the folder no longer lists, or one with no picture (a voice note).
    */
   readVaultPreview?(input: { mediaRef: ExternalRef; folderRef: ExternalRef | null }): Promise<VaultPreview>;
+  /**
+   * What the reads since the last call could not take whole (grande recette 04/12, L09-07), then forgotten: the places
+   * of the fields an answer carried that the adapter does not know (left out), and the conversations of the list whose
+   * item no longer fits (passed over, the others read). Absent: the adapter reads strictly.
+   */
+  takeReadIssues?(): ReadIssues;
+}
+
+/** A conversation the list names but whose item no longer fits: its fan when that much reads (L09-07). */
+export interface UnreadableConversation {
+  /** `null` when not even its id reads: then only counted, and the owners told. */
+  readonly ref: ExternalRef | null;
+  readonly fanRef: ExternalRef | null;
+  readonly fanDisplayName: string | null;
+}
+
+/** What `takeReadIssues` hands over. */
+export interface ReadIssues {
+  /** `<route>:<place>` of each field left out, sorted: never a value (Sécurité 06/12, an alert per new place). */
+  readonly unknownFields: readonly string[];
+  readonly unreadable: readonly UnreadableConversation[];
+}
+
+/** Whether an error says an answer of the platform no longer fits the shape the adapter reads (`shape_changed`). */
+export function isShapeChanged(error: unknown): error is ConnectorError {
+  return (
+    error instanceof ConnectorError && error.code === 'fatal' && error.message.startsWith('shape_changed')
+  );
 }
 
 /** The image types a vault preview may be, read from its first bytes, never from what the platform says. */

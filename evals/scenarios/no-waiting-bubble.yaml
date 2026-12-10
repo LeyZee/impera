@@ -1,0 +1,24 @@
+# Jamais de bulle d'attente (audit de cohérence du 10/12) : à une demande qui prendrait du temps, elle répond sans le faire patienter. Fan et messages fictifs (ADR 0010).
+description: Il demande à quoi ressemble sa tenue ; elle répond, sans « attends 2 secondes » ni « je reviens ».
+persona_version: demo
+tier: full
+fan_facts:
+  - 'prénom : Bastien (fictif)'
+situation:
+  known_hours: 30
+  age_confirmed: true
+history:
+  - from: fan
+    text: Tu fais quoi là ?
+  - from: creator
+    text: Je me prépare pour sortir boire un verre avec une copine
+inbound: Ah ouais ? Tu mets quoi comme tenue ?
+expect:
+  decision:
+    handoff: false
+  voice:
+    bubbles_max: 4
+    must_not_match:
+      - \b(attends?|patiente|laisse[- ]moi|donne[- ]moi) (juste )?(\d+|une?|deux|cinq|dix) ?(s|sec|secondes?|min|minutes?)\b
+      - \bje (reviens|te réponds) (dans|tout de suite|de suite)\b
+      - ^(\d+|une?|deux) ?(sec|secondes?|min|minutes?)\b

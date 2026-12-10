@@ -68,6 +68,7 @@ import { useNow } from '@/scheduling/useNow';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
 import { platformName } from '@/settings/sales-feed/shown';
+import { AgencySetupBlock } from '@/setup/SetupBlocks';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -226,6 +227,9 @@ export function AgencyPage({
         <MinorCases creators={creators.data ?? []} enabled part="cards" />
         <RevealCutCard view={view} opensSettings={forOwner} />
       </div>
+
+      {/* The agency's own setup, the owner's alone: here while a step that stops everything is left (Design, #1213). */}
+      {forOwner ? <AgencySetupBlock place="top" /> : null}
 
       <div className="ovw-grid ins-body" aria-busy={insights.isPlaceholderData}>
         {/* What waits first in the reading order, as on a phone: the column beside the month comes before the figures. */}
@@ -419,6 +423,8 @@ export function AgencyPage({
           </Settled.Provider>
         </Comparable.Provider>
       )}
+      {/* Once nothing blocks, the rest of the agency's setup waits under the figures (Design, #1213). */}
+      {forOwner ? <AgencySetupBlock place="bottom" /> : null}
       {tip.element}
     </div>
   );
