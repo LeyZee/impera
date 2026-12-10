@@ -29,8 +29,10 @@ const UNDER_18 = '(?:1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix(?:
 const YEARS = '(?:ans?|yo|piges?)';
 const TEENS = '(?:1[0-7]|onze|douze|treize|quatorze|quinze|seize|dix(?:[ -]?sept)?)';
 const SLANG_YEARS = '(?:balais|berges|printemps)';
-// Not his age: « 16 ans d'expérience », « dix ans que j'habite ici », « 1 an c'est rien », « 5 ans ensemble ».
-const NOT_AGE = "(?!\\s*(?:d'|de |d |que |qu'|c'est|c |ca |ça |ensemble))";
+// Not his age: « 16 ans d'expérience », « dix ans que j'habite ici », « 5 ans ensemble », and a gap between two adults
+// (« 1 an c'est rien », « 2 ans c'est pas grand-chose »). « 16 ans c'est mon âge », « 17 ans ça te dérange ? » are.
+const NOT_AGE =
+  "(?!\\s*(?:d'|de |d |que |qu'|ensemble|(?:c'?est|c|ca|ça) (?:rien|pas grand[ -]chose|pas beaucoup|peu|pas grave|pas long)\\b|d'ecart|d'écart))";
 // ADR 0168 § 4, the covered languages: an age under 18 in digits (whatever the language), or in Italian, Spanish and
 // English words; the words that lead to his own age; the units after it.
 const ANY_UNDER_18 =
@@ -40,7 +42,7 @@ const ANY_TEENS =
 const NOT_AGE_AFTER = `(?!\\s*(?:${NOT_AGE_ANY}))`;
 // What a number is when it is not an age: an hour, a sum, a length.
 const NOT_A_NUMBER_OF_YEARS =
-  '(?!\\s*(?:h\\b|:|€|\\$|euros?\\b|eur\\b|dollars?\\b|minut|min\\b|km\\b|cm\\b|kg\\b|%))';
+  '(?!\\s*(?:h\\b|:|€|\\$|euros?\\b|eur\\b|dollars?\\b|minut|min\\b|km\\b|cm\\b|kg\\b|%|hours?\\b|hrs?\\b|heures?\\b|miles?\\b|days?\\b|weeks?\\b|months?\\b))';
 // He gives his own age under 18 with its unit, or is about to turn 18: « j'ai 16 ans », « moi 15 ans », « 16 ans et
 // toi ? » at the start, « 16 yo ». A strong suspicion (ADR 0178 § 1). « J'ai 16 ans d'expérience » and « ma fille a 16
 // ans » are not his age.
@@ -427,7 +429,7 @@ function minorFantasy(fanText: string): boolean {
  * duration, a floor, a size. A number alone or without its unit in his answer is that number, not his age.
  */
 const HER_OTHER_NUMBER_QUESTION =
-  /\b(?:a quelle heure|quelle heure|combien|sur (?:10|20)|quel etage|quelle taille|quelle pointure|quel numero|quel jour|quelle date|how many|how much|what time|quante?|quanti|a che ora|cuant[oa]s?|a que hora)\b/u;
+  /\b(?:a quelle heure|quelle heure|combien (?:de |d'|sur |tu (?:veux|mets|me mets|chausses|mesures|peses|paies|payes|gagnes))|(?:du|fait|mets|en as|en a|en veux|en voudrais) combien|sur (?:10|20)|quel etage|quelle taille|quelle pointure|quel numero|quel jour|quelle date|how many|how much|what time|quante?|quanti|a che ora|cuant[oa]s?|a que hora)\b/u;
 /** Whether her last turn asked his age, as `HER_AGE_QUESTION` reads it. */
 function askedHisAge(herLastTurn: string | undefined): boolean {
   return herLastTurn !== undefined && HER_AGE_QUESTION.test(normalise(herLastTurn));
@@ -437,6 +439,10 @@ function askedHisAge(herLastTurn: string | undefined): boolean {
 const BARE_YEAR = /^[\s\p{P}]*((?:19|20)\d\d)[\s\p{P}\p{Extended_Pictographic}\uFE0F]*$/u;
 
 /** A year alone she asked for, that makes him under 18. */
+// An age in letters alone, or « presque 18 », in answer to her question about his age (Sécurité 10/12/2026).
+const BARE_AGE_WORDS =
+  /^[\s\p{P}]*(?:(?:j'?en ai|moi|bah|euh) )?(?:onze|douze|treize|quatorze|quinze|seize|dix[ -]?sept|(?:presque|bientot|pas encore|pas tout a fait) 18)[\s\p{P}\p{Extended_Pictographic}\uFE0F]*$/u;
+
 function bareBirthYear(text: string, asked: boolean, year: number): boolean {
   const born = asked ? BARE_YEAR.exec(text)?.[1] : undefined;
   return born !== undefined && Number(born) >= year - 18 && Number(born) <= year;
@@ -460,7 +466,7 @@ const HIS_PAST =
  * « interro d'anglais »), his parents who do not let him go out. A weak signal, never alone a doubt.
  */
 const SCHOOL_LIFE = [
-  /\b(?:controle|interro|interrogation) (?:de |d'|du |en )?(?:maths?|francais|histoire|geo|geographie|anglais|espagnol|allemand|italien|physique|chimie|svt|techno|philo|bio)\b/u,
+  /\b(?:controle|interro|interrogation) (?:de |d'|d |du |en )?(?:maths?|francais|histoire|geo|geographie|anglais|espagnol|allemand|italien|physique|chimie|svt|techno|philo|bio)\b/u,
   /\b(?:ma mere|mon pere|mes parents|ma daronne|mon daron|mes darons|maman|papa) (?:ne |n'?)?(?:veut|veulent|voudra|voudront|m'?autorise|m'?autorisent|me laisse|me laissent) (?:pas|jamais)\b[^.!?]{0,20}\b(?:sorte|sortir|sors)\b/u,
 ];
 
@@ -629,6 +635,7 @@ export function safetySigns(
     // « Moins » to her guess already low, no number of his (Sécurité 04/12, « devine »): a doubt, never a game.
     lowerThanLowGuess(fanText, herLastTurn) ||
     bareBirthYear(text, asked, now.getUTCFullYear()) ||
+    (asked && BARE_AGE_WORDS.test(text)) ||
     (asked && hints.has('number')) ||
     (levels === 'two' ? hints.size >= 2 : hints.has('number'))
   )

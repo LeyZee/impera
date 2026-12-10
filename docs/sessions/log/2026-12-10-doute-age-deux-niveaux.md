@@ -9,6 +9,7 @@
   - Le banc est devenu un test (`age-bench.test.ts`).
   - Tout est derrière `AGE_TWO_LEVELS=off`.
   - Correctif valable interrupteur allumé ou éteint : la question d'âge se lit sur tout le dernier tour de la créatrice (plusieurs bulles, quel que soit l'auteur), y compris sous forme implicite (« moi j'ai … ans, et toi ? », « t'es né quand ? ») ; un nombre seul ou une année de naissance qui y répond est un doute réel, en direct comme à la relecture de l'historique. « 1 an c'est rien » n'est plus lu comme un âge.
+  - Relecture Sécurité : un âge dit avec son unité suivi d'une remarque (« 16 ans c'est mon âge », « 17 ans ça te dérange ? ») reste un âge, seul l'écart entre adultes (« 1 an c'est rien ») est écarté ; « combien » ne vaut autre question qu'avec son objet ; un âge en lettres seul ou « presque 18 » après sa question est un doute réel ; « i'm 16 hours » n'est plus un âge.
   - Ligne dure (Sécurité) : Lyah qui se présente en enfant (« je suis ta petite fille », « je serai ta gamine », « I'm your little girl »…) est bloquée sur tout tour, sexuel ou non, par la garde `minor_reference` (`HER_CHILD_ROLE`, guard-minors.ts), et plus seulement quand le tour est classé sexuel.
 - **Pas fait** :
   - Le bandeau chatteur « Âge à vérifier » avec la raison et le guide.

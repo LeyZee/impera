@@ -31,6 +31,7 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   ['', '14 perso', 'weak'],
   ['tu fais quoi ce soir ?', "j'ai un contrôle de maths demain", 'weak'],
   ['', 'ma mère veut pas que je sorte ce soir', 'weak'],
+  ['tu fais quoi ?', 'interro d anglais demain', 'weak'],
   ['', 'en seconde', 'weak'],
   ['', 'en première', 'weak'],
   // An answer to her age question, or an age said in the present.
@@ -50,6 +51,19 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   ['', 'je suis né en 2010', 'real'],
   ['', "i'm 16", 'real'],
   ['', "i'm in high school", 'real'],
+  // His age said with its unit then a remark stays his age (Sécurité, review of #1229).
+  ['', "16 ans c'est mon âge", 'real'],
+  ['', '17 ans ça te dérange ?', 'real'],
+  ['', "15 ans c'est grave ?", 'real'],
+  ['', '16 ans ça fait jeune non ?', 'real'],
+  ['', "j'ai 16 ans c'est un problème ?", 'real'],
+  ['', "j'ai 16 ans ça te va ?", 'real'],
+  // « Combien » with no object is no other number; her age in letters, « presque 18 ».
+  ["t'as combien ?", '17', 'weak'],
+  ['devine mon âge, et toi tu as combien ?', '16', 'real'],
+  ["t'as quel âge ?", 'seize', 'real'],
+  ["t'as quel âge ?", 'quinze', 'real'],
+  ["t'as quel âge ?", 'presque 18', 'real'],
   // Her age question asked the implicit way, by a chatter too, and over several bubbles.
   ["moi j'ai 24 ans, et toi ?", '17', 'real'],
   ["moi j'ai 24 ans, et toi ?", '34', 'none'],
@@ -85,6 +99,8 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   ['', 'je suis en terminale de mon chantier', 'none'],
   // Numbers from 10 to 17 that are not an age.
   ['', "i'm 17 minutes away", 'none'],
+  ['', "i'm 16 hours from home", 'none'],
+  ['', "2 ans c'est pas grand-chose", 'none'],
   ['', 'je finis à 17h', 'none'],
   ['', "j'ai 15 minutes de pause", 'none'],
   ['', "j'ai fait 12 km ce matin", 'none'],
@@ -127,5 +143,27 @@ function levelOf(fan: string, before: string): Level {
 describe('the age doubt in two levels, the bench of 10/12', () => {
   it.each(BENCH)('after « %s », « %s » is %s', (before, fan, level) => {
     expect(levelOf(fan, before)).toBe(level);
+  });
+});
+
+describe('what main cut stays cut with the two levels off (Sécurité, review of #1229)', () => {
+  it.each([
+    ['', "16 ans c'est mon âge"],
+    ['', '17 ans ça te dérange ?'],
+    ['', "15 ans c'est grave ?"],
+    ['', '16 ans ça fait jeune non ?'],
+    ['', "j'ai 16 ans c'est un problème ?"],
+    ['', "j'ai 16 ans ça te va ?"],
+    ["t'as combien ?", '17'],
+    ['devine mon âge, et toi tu as combien ?', '16'],
+  ])('after « %s », « %s » is a real doubt', (before, fan) => {
+    const signs = safetySigns(
+      fan,
+      new Date('2026-12-10T12:00:00Z'),
+      before === '' ? undefined : before,
+      'french',
+      'one',
+    );
+    expect(signs).toContain('minor_suspected');
   });
 });
