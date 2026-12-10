@@ -61,7 +61,7 @@ import {
   respondAt,
   stepCutBy,
 } from '../domain/rules';
-import { MAX_SEND_ATTEMPTS } from '../domain/state-machine';
+import { MAX_SEND_ATTEMPTS, nextState } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
@@ -124,6 +124,17 @@ interface ConversationCommand {
 
 export interface ConversationCommands {
   ingestMessage(input: IngestMessage): Promise<IngestResult>;
+  /**
+   * A conversation the platform no longer lets read whole (grande recette 04/12, L09-07): its open drafts dropped and
+   * held for a human, so the agent never answers what it could not read. One a human already holds stays his; called
+   * again at each poll, it adds nothing.
+   */
+  handOffUnreadable(
+    input: Omit<IngestMessage, 'message' | 'catchUp' | 'fanDisplayName'> & {
+      /** `null` when not even his name reads: a fan already known keeps his, a new one shows his platform id. */
+      readonly fanDisplayName: string | null;
+    },
+  ): Promise<void>;
   approveDraft(input: ConversationCommand & { draftId: DraftId; bubbles?: readonly string[] }): Promise<void>;
   /**
    * `live`: the rejection came from the copilot panel (ADR 0086 § 4), and its `live` calibration rating is written in
@@ -193,6 +204,9 @@ const NEW_FAN_MESSAGE = 'Nouveau message du fan';
 const LATE_READ_SETTLE_MS = 60_000;
 const TAKEN_OVER = 'Conversation reprise par un humain';
 const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
+/** Why a conversation the platform no longer lets read waits for a human (L09-07), as a chatter reads it. */
+const UNREADABLE_ON_PLATFORM =
+  'Reveal a changé la forme de cette conversation : Impera ne peut plus la lire. Réponds-lui directement dans Reveal.';
 const NOTHING_SENT = 'Placé dans Reveal, rien envoyé dans les 15 minutes';
 /** The states in which his last message still waits for the agent's answer (ADR 0110 § 2). */
 const AWAITING_AGENT: readonly ConversationState[] = ['pending', 'drafting', 'awaiting_approval'];
@@ -354,6 +368,43 @@ export function createConversationCommands({
     closeAutomaticIfLocked(uow, creatorId, voice, { actor: 'system', correlationId, at: clock.now() });
 
   return {
+    async handOffUnreadable(input) {
+      const at = clock.now();
+      const fan = await fans.upsertFanByPlatformId({
+        creatorId: input.creatorId,
+        platformAccountId: input.platformAccountId,
+        platformFanId: input.platformFanId,
+        displayName: input.fanDisplayName,
+        seenAt: at,
+      });
+      await uow.inTenant(input.creatorId, async (tx) => {
+        const meta: EventMeta = { actor: 'system', correlationId: input.correlationId, at };
+        let conversation = await tx.conversations.lockOrCreate({
+          id: newId(ConversationIdSchema),
+          creatorId: input.creatorId,
+          platformAccountId: input.platformAccountId,
+          fanId: fan.id,
+          platformConversationId: input.platformConversationId,
+        });
+        conversation = await expireOpenDrafts(tx, conversation, UNREADABLE_ON_PLATFORM, meta);
+        if (nextState(conversation.state, 'handoff') === null) return;
+        await appendEvent(
+          tx,
+          conversation,
+          {
+            type: 'handoff_requested',
+            payload: {
+              conversationId: conversation.id,
+              cause: 'other',
+              reason: UNREADABLE_ON_PLATFORM,
+              detail: ['platform_unreadable'],
+            },
+          },
+          meta,
+        );
+      });
+    },
+
     async ingestMessage(input) {
       const at = clock.now();
       const { message } = input;

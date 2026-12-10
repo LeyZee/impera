@@ -194,4 +194,5 @@ Date : AAAA-MM-JJ
 | 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | proposed (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
 | 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | proposed (précise 0078, 0146, 0170 § 7) |
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | proposed (précise 0046) |
+| 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
 | 0192 | La navigation validée le 06/12 : une entrée par question, un nom par chose | proposed (précise 0024, 0134, 0149 § 2, 0181) |
