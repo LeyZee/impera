@@ -1716,6 +1716,13 @@
       "when": 1796924043561,
       "tag": "0316_departure_reveal_open",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1796929235653,
+      "tag": "0317_extension_link_version",
+      "breakpoints": true
     }
   ]
 }

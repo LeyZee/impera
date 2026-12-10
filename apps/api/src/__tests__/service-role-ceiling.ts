@@ -74,7 +74,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   'modules/team': 5,
   // -4 on 27/11/2026 (ADR 0176): Telegram keeps the creators' channels only.
   'modules/telegram': 6,
-  'modules/trends': 8,
+  // +1 for the extension version of each member in Équipe (ADR 0109, amendement du 06/12): the owner's screen reads,
+  // across creators, each member's last extension version seen on a live link, versions and dates only.
+  'modules/trends': 9,
   // +2 for a live worker freeing its own locks on jobs whose completion was lost (recette COUV-14): Graphile's tables,
   // closed to the app role, as the release of dead workers' locks; −1: the agency's time zone read through one door
   // for every reader (recette 27/11). +2 for `pnpm ops:release-ai-account` (OPS-22): an operator command lists every
@@ -98,6 +100,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * the audit journal (EQ-18), which reads `audit_log`, out of RLS by design, for the owner alone (+3), then 276 with
  * the agency's key of the redirect service (INS-02), a table closed to the app role (+3), and 277 with its
  * re-sealing by the ops command after a rotation of the encryption keys (+1), and 278 with the forecast of the AI
- * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1).
+ * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1), and 279 with each
+ * member's extension version in Équipe (Charles 06/12), versions and dates only, for the owner alone (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 278;
+export const SERVICE_ROLE_TOTAL_AT_START = 279;
