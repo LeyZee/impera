@@ -49,7 +49,7 @@ import { Columns, Donut } from '@/shell/figures/figures';
 import { Failure } from '@/shell/states';
 
 /*
- * Réglages › Consommation IA (ADR 0091): what the AI costs, live, and when to recharge. Every figure is the server's,
+ * Lyah › Coût (ADR 0091): what the AI costs, live, and when to recharge. Every figure is the server's,
  * read in the journal of calls; the credits are the ledger the owner keeps, counted down call by call. No call to a
  * provider from this screen.
  */
@@ -580,7 +580,7 @@ function Ring({
   );
 }
 
-/** Réglages › Consommation IA: the owner's alone (the route sends anyone else to Réglages). */
+/** Lyah › Coût: the owner's alone (the route sends anyone else to the Playground). */
 export function AiUsageSection({ now = () => new Date() }: { now?: () => Date } = {}): JSX.Element {
   const query = useAiUsage();
   const tip = useFloatingTip();

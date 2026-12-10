@@ -1,5 +1,7 @@
 import {
   CONNECTOR_FORMAT_DRIFT_CODE,
+  JOB_FAILURES_BURST_CODE,
+  SAFETY_JOB_ABANDONED_CODE,
   ConversationIdSchema,
   DraftIdSchema,
   PlatformAccountIdSchema,
@@ -355,5 +357,45 @@ describe('reading the outbox', () => {
     const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
     expect(error({ code: 'connector_fatal', jobName: 'poll', retryable: true })).toBeNull();
     expect(error({ code: CONNECTOR_FORMAT_DRIFT_CODE, retryable: false })).toBeNull();
+  });
+
+  it('tells a safety job given up on as urgent, by its name, and nothing for another job (bilan robustesse 10/12)', () => {
+    const abandoned = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: { code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.watch_keywords', retryable: false },
+    });
+    expect(abandoned?.signal).toEqual({ kind: 'safety_job_abandoned', task: 'conversation.watch_keywords' });
+    const notice = abandoned === null ? null : classify(abandoned.signal);
+    expect(notice).toMatchObject({
+      topic: 'urgent',
+      threadKey: 'safety_job_abandoned:conversation.watch_keywords',
+    });
+    expect(notice?.body).toContain('Mots d’alerte lus quand l’IA ne répond pas');
+    const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
+    expect(
+      error({ code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.respond', retryable: false }),
+    ).toBeNull();
+    expect(error({ code: SAFETY_JOB_ABANDONED_CODE, retryable: false })).toBeNull();
+  });
+
+  it('tells a burst of jobs given up on as urgent, with how many and over how long (bilan robustesse 10/12)', () => {
+    const burst = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: { code: JOB_FAILURES_BURST_CODE, retryable: false, count: 7, windowMinutes: 12 },
+    });
+    expect(burst?.signal).toEqual({ kind: 'job_failures_burst', count: 7, windowMinutes: 12 });
+    const notice = burst === null ? null : classify(burst.signal);
+    expect(notice).toMatchObject({ topic: 'urgent', threadKey: 'job_failures_burst' });
+    expect(notice?.body).toContain('7 tâches ont échoué');
+    expect(notice?.body).toContain('12 min');
+    expect(
+      toScannedEvent({
+        ...base,
+        type: 'error',
+        payload: { code: JOB_FAILURES_BURST_CODE, retryable: false },
+      }),
+    ).toBeNull();
   });
 });

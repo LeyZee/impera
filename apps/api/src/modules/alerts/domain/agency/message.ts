@@ -28,6 +28,8 @@ const SUBJECTS: Readonly<Record<Signal['kind'], string>> = {
   connection_down: 'Service en panne',
   connection_back: 'Service rétabli',
   read_format_drift: 'Lecture de Reveal',
+  safety_job_abandoned: 'Tâche de sécurité abandonnée',
+  job_failures_burst: 'Tâches en échec',
   agency_share_mismatch: 'Part de l’agence',
   agency_share_changed: 'Part de l’agence',
   account_uncovered: 'Compte sans personne',

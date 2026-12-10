@@ -590,14 +590,14 @@ describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05
     }
   });
 
-  it('sends her links to Trafic, the creator kept', async () => {
+  it('sends her links to Diffusion › Liens, the creator kept', async () => {
     await serve([ANNA]);
     const router = renderAt(owner, `/creatrices?onglet=liens&creatrice=${ANNA.id}`);
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/trafic');
+      expect(router.state.location.pathname).toBe('/publications/liens');
     });
     expect(router.state.location.search).toEqual({ creatrice: ANNA.id });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trafic' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Diffusion' })).toBeDefined();
   });
 
   it('leads an address naming a creator the list does not hold back to the list, and says why (PRO1-16)', async () => {
@@ -608,10 +608,10 @@ describe('Créatrices › Agenda, the owner’s and an active manager’s (CR-05
       expect(router.state.location.search).toEqual({ onglet: 'agenda' });
     });
     expect(await screen.findByText(CREATOR_GONE)).toBeDefined();
-    // Trafic too: never another creator's links in silence.
-    router.history.push(`/trafic?creatrice=${gone}`);
+    // Her links too: never another creator's links in silence.
+    router.history.push(`/publications/liens?creatrice=${gone}`);
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/trafic');
+      expect(router.state.location.pathname).toBe('/publications/liens');
       expect(router.state.location.search).toEqual({});
     });
   });
@@ -711,21 +711,23 @@ describe('her sheet in seven tabs, and Trafic (ADR 0149)', () => {
     expect(localStorage.getItem('impera.creator-scope')).toBeNull();
   });
 
-  it('gives Trafic to the owner and to an active manager, who reads her links, and to nobody else', async () => {
+  it('gives her links to the owner, in Diffusion, and to nobody else (navigation du 06/12)', async () => {
     localStorage.clear();
     await serve([ANNA]);
-    renderAt(manager, `/trafic?creatrice=${ANNA.id}`);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Trafic' })).toBeDefined();
-    expect(screen.getByRole('region', { name: 'Liens' })).toBeDefined();
+    renderAt(owner, `/trafic?creatrice=${ANNA.id}`);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Diffusion' })).toBeDefined();
+    expect(await screen.findByRole('region', { name: 'Liens' })).toBeDefined();
     // Her links, and the selector left where it was (A1, 27/11).
     expect(localStorage.getItem('impera.creator-scope')).toBeNull();
 
-    cleanup();
-    await serve([ANNA]);
-    const other = renderAt(chatter, `/trafic?creatrice=${ANNA.id}`);
-    await waitFor(() => {
-      expect(other.state.location.pathname).toBe('/aujourdhui');
-    });
+    for (const user of [manager, chatter]) {
+      cleanup();
+      await serve([ANNA]);
+      const other = renderAt(user, `/publications/liens?creatrice=${ANNA.id}`);
+      await waitFor(() => {
+        expect(other.state.location.pathname).toBe(user === manager ? '/' : '/aujourdhui');
+      });
+    }
   });
 });
 

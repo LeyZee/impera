@@ -55,7 +55,7 @@ function serve(body: unknown, status = 200, agenda: unknown = null, content: obj
 function show(): void {
   const root = createRootRoute({ component: Outlet });
   const page = createRoute({ getParentRoute: () => root, path: '/', component: CreatorTodayPage });
-  const agenda = createRoute({ getParentRoute: () => root, path: '/agenda', component: () => null });
+  const agenda = createRoute({ getParentRoute: () => root, path: '/semaine', component: () => null });
   const content = createRoute({ getParentRoute: () => root, path: '/contenu', component: () => null });
   const router = createRouter({
     routeTree: root.addChildren([page, agenda, content]),
@@ -267,13 +267,13 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     vi.setSystemTime(new Date('2026-11-04T08:10:00Z'));
   });
 
-  it('opens on where her day stands, what to start with, what is next, and the way into Agenda', async () => {
+  it('opens on where her day stands, what to start with, what is next, and the way into Semaine', async () => {
     serve({ current: [], next: [] }, 200, agendaOf());
     show();
     expect(await screen.findByText('4 choses à faire')).toBeDefined();
     expect(screen.getByText('Story du matin')).toBeDefined();
     expect(screen.getByText(/Ensuite :/u).textContent).toContain('Tournage tenue rouge');
-    expect(screen.getByRole('link', { name: 'Ouvrir l’agenda' }).getAttribute('href')).toBe('/agenda');
+    expect(screen.getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe('/semaine');
   });
 
   it('puts what she owes first, and never calls an empty agenda a day off while she owes (CRE-01)', async () => {
@@ -356,7 +356,7 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     expect(screen.queryByRole('heading', { name: 'À décider' })).toBeNull();
     // The week's number, saying how many are today's: the glance above counts today's (CRE-05).
     expect(screen.getByText('2 attendent ta réponse cette semaine, dont 1 pour aujourd’hui.')).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Voir' }).getAttribute('href')).toBe('/agenda?vue=semaine');
+    expect(screen.getByRole('link', { name: 'Voir' }).getAttribute('href')).toBe('/semaine?vue=semaine');
 
     cleanup();
     localStorage.clear();

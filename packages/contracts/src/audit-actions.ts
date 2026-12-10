@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CREATOR_TINT_NAMES, CreatorTintSchema } from './creators';
+import { JOB_LABELS, JobNameSchema } from './jobs';
 import { payPeriodLastDay, PayPeriodSchema } from './pay-periods';
 
 /**
@@ -675,6 +676,14 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'agent',
     z.object({ ratePerMille: count }),
     (d) => `a enregistré un test à l’aveugle (${frenchPercent(d.ratePerMille * 10)})`,
+  ),
+  // An ops command put jobs given up on back in the queue (bilan robustesse 10/12): the task, never a payload.
+  'jobs.requeued': action(
+    'agent',
+    z.object({ task: JobNameSchema, count, creatorId: id.optional() }),
+    (d, c) =>
+      `a relancé ${plural(d.count, 'tâche abandonnée', 'tâches abandonnées')} « ${JOB_LABELS[d.task]} »${d.creatorId === undefined ? '' : ` pour ${c.creator(d.creatorId)}`}`,
+    (d) => creatorLink(d.creatorId),
   ),
   'kill_switch.on': action(
     'agent',
