@@ -10,6 +10,7 @@ import {
 } from '@impera/contracts';
 import { browser } from 'wxt/browser';
 
+import { AgeDoubtSentSchema, type AgeDoubtFromPanel } from '../../lib/copilot/age-doubt';
 import { readDraftView, readFanCard, readStanding, readToTalk, type CardRead } from '../../lib/copilot/api';
 import { newestOf } from '../../lib/copilot/card';
 import { nextFanOf, type NextFan } from '../../lib/copilot/next';
@@ -24,7 +25,15 @@ import { readMyShifts, shiftEndOf, type ShiftEnd } from '../../lib/shift';
 import { kindOf } from '../../lib/who';
 
 import { drawnKey, keepsDone } from './redraw';
-import { panelTabs, render, type DraftPart, type GestureDone, type PanelScreen, type PanelTab } from './view';
+import {
+  panelTabs,
+  render,
+  type AgeDoubtStep,
+  type DraftPart,
+  type GestureDone,
+  type PanelScreen,
+  type PanelTab,
+} from './view';
 
 /**
  * The copilot side panel's browser side (ADR 0086, lot b): it follows the conversation open in Reveal in this window,
@@ -101,6 +110,8 @@ let nextReadAt = 0;
 /** The end of his shift (maquette du 06/12), read once a minute: ending soon, or ended with its report to do. */
 let shiftEnd: ShiftEnd | null = null;
 let shiftReadAt = 0;
+/** « Doute sur son âge » (Charles 06/12): closed, asked, on its way, or its answer; reset with the conversation. */
+let ageDoubt: AgeDoubtStep = 'idle';
 let screen: PanelScreen = { kind: 'loading' };
 let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
@@ -117,6 +128,22 @@ async function count(draftId: DraftId, body: CopilotVerdictBody): Promise<void> 
   const sent = VerdictSentSchema.safeParse(answer);
   if (gesture?.draftId !== draftId || gesture.done === null) return;
   setGesture({ ...gesture, done: { ...gesture.done, sent: sent.success ? sent.data : 'unreachable' } });
+}
+
+/** The doubt confirmed: sent by the service worker with the link; the next read shows him cut (« Âge contesté »). */
+async function sendDoubt(): Promise<void> {
+  if (view === null || ageDoubt === 'sending') return;
+  const { creatorId, fanId } = view.conversation;
+  ageDoubt = 'sending';
+  redraw();
+  const message: AgeDoubtFromPanel = { type: 'panel/age-doubt', creatorId, fanId };
+  const answer: unknown = await browser.runtime.sendMessage(message).catch(() => 'unreachable');
+  const sent = AgeDoubtSentSchema.safeParse(answer);
+  if (fan?.fanId !== fanId) return;
+  ageDoubt = sent.success ? sent.data : 'unreachable';
+  // Cut on the server: read him again now, not in 30 s.
+  if (ageDoubt === 'sent') standingReadAt = 0;
+  redraw();
 }
 
 /** « Compter ce geste »: the gesture that did not count, sent again while its draft waits (EXT-06). */
@@ -192,6 +219,12 @@ const actions = {
     redraw();
   },
   openFan: (platformConversationId: string) => void openFan(platformConversationId),
+  ageDoubt: (step: 'ask' | 'confirm' | 'cancel') => {
+    if (step === 'cancel') ageDoubt = 'idle';
+    else if (step === 'ask') ageDoubt = 'confirm';
+    else void sendDoubt();
+    redraw();
+  },
   pickTab: (next: PanelTab) => {
     if (next === tab) return;
     tab = next;
@@ -415,6 +448,7 @@ function cardScreen(cardOn: boolean): PanelScreen {
     next: nextFan,
     nextOpen,
     shiftEnd,
+    ageDoubt,
     now: new Date(),
   };
 }
@@ -447,6 +481,7 @@ async function refresh(): Promise<void> {
     signalsOpen = false;
     moneySeen = null;
     sold = null;
+    ageDoubt = 'idle';
   }
   if (Date.now() - shiftReadAt >= SHIFT_EVERY_MS) {
     shiftReadAt = Date.now();

@@ -20,6 +20,7 @@ import {
   moneyWords,
   panelTabs,
   render,
+  type AgeDoubtStep,
   type DraftPart,
   type PanelActions,
   type PanelScreen,
@@ -71,6 +72,7 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     cancel: vi.fn(),
     toggleNext: vi.fn(),
     openFan: vi.fn(),
+    ageDoubt: vi.fn(),
   };
   const root = document.createElement('main');
   render(root, screen, actions);
@@ -96,6 +98,7 @@ const onCard = (
     cams?: readonly CopilotCam[];
     camsOpen?: boolean;
     shiftEnd?: ShiftEnd | null;
+    ageDoubt?: AgeDoubtStep;
   } = {},
 ): PanelScreen => ({
   kind: 'conversation',
@@ -118,6 +121,7 @@ const onCard = (
   camsOpen: patch.camsOpen ?? false,
   now: patch.now ?? now,
   shiftEnd: patch.shiftEnd ?? null,
+  ageDoubt: patch.ageDoubt ?? 'idle',
 });
 type PanelScreenStanding = Extract<PanelScreen, { kind: 'conversation' }>['standing'];
 
@@ -321,7 +325,8 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     const order = [...(root.querySelector('.cp-scroll')?.children ?? [])].map(
       (node) => node.getAttribute('data-group') ?? node.className,
     );
-    expect(order).toEqual(['cp-brief', 'discover']);
+    // Then, last, the quiet « Doute sur son âge » (Charles 06/12).
+    expect(order).toEqual(['cp-brief', 'discover', 'nv-btn nv-btn--plain nv-btn--sm cp-doubt__ask']);
     const titles = [...(fold?.querySelectorAll('li > .cp-overline') ?? [])].map((n) => n.textContent);
     expect(titles).toEqual(['En bref', 'Lui', 'Elle, vue par lui', 'Intime']);
     expect(fold?.querySelector('li .cp-discover__labels')?.textContent).toMatch(/^son âge, .*\.$/u);
@@ -1682,5 +1687,36 @@ describe('the end of his shift (maquette du 06/12)', () => {
   it('says nothing of a shift that is not ending', () => {
     const { root } = draw(onCard(card({}), [], { draft: ready() }));
     expect(root.querySelector('.cp-shift-end, .cp-shift-done')).toBeNull();
+  });
+});
+
+describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
+  it('a quiet button at the end of « L’essentiel », then a red confirmation with no neon beside it', () => {
+    const { root, actions } = draw(onCard(card({}), [], { draft: ready() }));
+    const ask = root.querySelector<HTMLElement>('[data-doubt="ask"]');
+    expect(ask?.textContent).toBe('Doute sur son âge');
+    ask?.click();
+    expect(actions.ageDoubt).toHaveBeenCalledWith('ask');
+    const open = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'confirm' }));
+    const dialog = open.root.querySelector('.cp-doubt');
+    expect(dialog?.getAttribute('role')).toBe('alertdialog');
+    expect(dialog?.querySelector('.nv-btn--neon')).toBeNull();
+    open.root.querySelector<HTMLElement>('[data-doubt="confirm"]')?.click();
+    expect(open.actions.ageDoubt).toHaveBeenCalledWith('confirm');
+    open.root.querySelector<HTMLElement>('[data-doubt="cancel"]')?.click();
+    expect(open.actions.ageDoubt).toHaveBeenCalledWith('cancel');
+  });
+
+  it('says why nothing was cut, and says it is cut once sent', () => {
+    const failed = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'unreachable' })).root;
+    expect(failed.querySelector('.cp-doubt__said')?.textContent).toContain('rien n’est coupé');
+    const sent = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'sent' })).root;
+    expect(sent.querySelector('.cp-doubt__done')?.textContent).toBe('Signalé : tout est coupé pour lui.');
+  });
+
+  it('offers nothing once his age is already contested', () => {
+    const standing = { ...standingOf({}, null), ageDisputed: true };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    expect(root.querySelector('[data-doubt]')).toBeNull();
   });
 });

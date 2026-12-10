@@ -15,6 +15,7 @@ import {
   type RejectReason,
 } from '@impera/contracts';
 
+import type { AgeDoubtSent } from '../../lib/copilot/age-doubt';
 import {
   CUT_LINES,
   type MomentLine,
@@ -109,6 +110,8 @@ export type PanelScreen =
       readonly nextOpen?: boolean;
       /** His shift ending, or ended with its report to do (maquette du 06/12); null otherwise or from an older caller. */
       readonly shiftEnd?: ShiftEnd | null;
+      /** « Doute sur son âge » (Charles 06/12); closed from an older caller. */
+      readonly ageDoubt?: AgeDoubtStep;
       /** His cams paid in full and still to give, soonest first (« ok maquette » du 03/12); none from an older caller. */
       readonly cams?: readonly CopilotCam[];
       /** « +N autre cam » unfolded. */
@@ -186,7 +189,12 @@ export interface PanelActions {
   readonly toggleNext: (open: boolean) => void;
   /** Opens his conversation in the Reveal tab (Charles 06/12, « Oui aux trois »): a navigation, nothing written. */
   readonly openFan: (platformConversationId: string) => void;
+  /** « Doute sur son âge » (Charles 06/12): `ask` shows the confirmation, `confirm` cuts, `cancel` closes it. */
+  readonly ageDoubt: (step: 'ask' | 'confirm' | 'cancel') => void;
 }
+
+/** Where « Doute sur son âge » stands: closed, asked to confirm, on its way, or its answer. */
+export type AgeDoubtStep = 'idle' | 'confirm' | 'sending' | AgeDoubtSent;
 
 const NOTICES: Readonly<
   Record<
@@ -1290,6 +1298,63 @@ function tabBar(specs: readonly TabSpec[], current: PanelTab): HTMLElement {
  * Under the draft (Charles 21/11, piste C): the tabs, what he does not want pinned over every tab, then the open tab
  * alone, which scrolls. A tab that is not there any more (the sale ended) falls back to « L’essentiel ».
  */
+const DOUBT_SAID: Readonly<Record<Exclude<AgeDoubtSent, 'sent'>, string>> = {
+  unlinked: 'Extension non reliée : relie-la dans la popup, ou signale le doute dans le CRM.',
+  refused: 'Le CRM refuse : tu n’es plus en poste sur elle. Signale-le à ton responsable.',
+  unreachable: 'Le CRM ne répond pas : rien n’est coupé. Réessaie, ou signale-le dans le CRM.',
+};
+
+/**
+ * « Doute sur son âge » (Charles 06/12, « Oui aux trois »): a quiet button at the end of « L’essentiel », then a red
+ * confirmation, alone, no neon beside it (Design 06/12). Confirmed, everything is cut for him as from the CRM. Nothing
+ * once his age is already contested: the band says it.
+ */
+function ageDoubtPart(step: AgeDoubtStep, disputed: boolean): HTMLElement | null {
+  if (disputed && step !== 'sent') return null;
+  if (step === 'sent')
+    return h('p', { class: 'cp-doubt__done', role: 'status' }, 'Signalé : tout est coupé pour lui.');
+  if (step === 'idle')
+    return h(
+      'button',
+      { type: 'button', class: 'nv-btn nv-btn--plain nv-btn--sm cp-doubt__ask', 'data-doubt': 'ask' },
+      'Doute sur son âge',
+    );
+  const sending = step === 'sending';
+  return h(
+    'section',
+    { class: 'cp-doubt', role: 'alertdialog', 'aria-labelledby': 'cp-doubt-title' },
+    h('p', { class: 'cp-doubt__title', id: 'cp-doubt-title' }, 'Doute sur son âge ?'),
+    h(
+      'p',
+      { class: 'cp-doubt__text' },
+      'Tout est coupé pour lui tout de suite, comme depuis le CRM. Ton responsable décide de la suite.',
+    ),
+    step === 'confirm' || sending
+      ? null
+      : h('p', { class: 'cp-doubt__said', role: 'status' }, DOUBT_SAID[step]),
+    h(
+      'div',
+      { class: 'cp-doubt__row' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'nv-btn nv-btn--destructive nv-btn--sm',
+          'data-doubt': 'confirm',
+          disabled: sending,
+          'aria-busy': sending ? 'true' : undefined,
+        },
+        sending ? 'Coupure…' : 'Tout couper pour lui',
+      ),
+      h(
+        'button',
+        { type: 'button', class: 'nv-btn nv-btn--plain nv-btn--sm', 'data-doubt': 'cancel' },
+        'Annuler',
+      ),
+    ),
+  );
+}
+
 function lowerPart(
   screen: Extract<PanelScreen, { kind: 'conversation' }>,
   reading: Reading,
@@ -1304,7 +1369,12 @@ function lowerPart(
       ? [salePane(reading.assist, sale)]
       : isGroup(tab) && card !== null
         ? groupPane(card, tab, marks, masked)
-        : essentialsPane(screen, actions, masked);
+        : [
+            ...essentialsPane(screen, actions, masked),
+            ...[ageDoubtPart(screen.ageDoubt ?? 'idle', screen.standing?.ageDisputed === true)].filter(
+              (part): part is HTMLElement => part !== null,
+            ),
+          ];
   const tabbed = specs.length > 1;
   const pin = card === null ? null : limitsPin(card, marks);
   return [
@@ -1702,6 +1772,11 @@ function wire(root: ParentNode, actions: PanelActions): void {
       actions.openCrm(crm.dataset['path']);
     });
   root.querySelector('[data-action="more-signals"]')?.addEventListener('click', actions.showSignals);
+  for (const doubt of root.querySelectorAll<HTMLElement>('[data-doubt]'))
+    doubt.addEventListener('click', () => {
+      const step = doubt.dataset['doubt'];
+      if (step === 'ask' || step === 'confirm' || step === 'cancel') actions.ageDoubt(step);
+    });
   const toggleNext = root.querySelector<HTMLElement>('[data-action="toggle-next"]');
   toggleNext?.addEventListener('click', () => {
     actions.toggleNext(toggleNext.getAttribute('aria-expanded') !== 'true');

@@ -12,6 +12,7 @@ import { z } from 'zod';
 
 import { sendCheckIn, type CheckInSent } from '../lib/check-in';
 import { OPEN_COPILOT_COMMAND } from '../lib/commands';
+import { AgeDoubtFromPanelSchema, sendAgeDoubt, type AgeDoubtSent } from '../lib/copilot/age-doubt';
 import { FromPanelSchema, sendVerdict, type VerdictSent } from '../lib/copilot/verdict';
 import { storedOrigin } from '../lib/crm-origin-store';
 import { fetchSyncableAccounts, sendSession } from '../lib/reveal/api';
@@ -652,6 +653,20 @@ export default defineBackground(() => {
           return sent;
         })().then(respond, () => {
           respond('unreachable' satisfies VerdictSent);
+        });
+        return true;
+      }
+      // « Doute sur son âge » (Charles 06/12): the same path as a verdict, from the panel's page only.
+      const doubt = AgeDoubtFromPanelSchema.safeParse(raw);
+      if (doubt.success && sender.url?.startsWith(browser.runtime.getURL('/sidepanel.html')) === true) {
+        void (async (): Promise<AgeDoubtSent> => {
+          const token = await readLink();
+          const { creatorId, fanId } = doubt.data;
+          const sent = await sendAgeDoubt(await crmOrigin(), token, { creatorId, fanId });
+          if (sent === 'unlinked' && token !== null) await markRevoked();
+          return sent;
+        })().then(respond, () => {
+          respond('unreachable' satisfies AgeDoubtSent);
         });
         return true;
       }
