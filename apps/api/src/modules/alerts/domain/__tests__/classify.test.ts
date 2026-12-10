@@ -173,6 +173,20 @@ describe('which alert of her tab an event is (ADR 0150 § B)', () => {
     expect(classifyEvent('shift_not_taken', { ...payload, memberName: '' })).toBeNull();
   });
 
+  it('tells a deposit read on his tip, and its refund, without the fan nor an amount (ADR 0159 § 5)', () => {
+    const payload = { orderId: '01900000-0000-7000-8000-0000000000e1' };
+    expect(classifyEvent('custom_order_deposit_recognized', payload)).toEqual({
+      code: 'custom_order_deposit',
+      conversationId: null,
+    });
+    expect(classifyEvent('custom_order_deposit_refunded', payload)).toEqual({
+      code: 'custom_order_deposit',
+      conversationId: null,
+      depositRefunded: true,
+    });
+    expect(classifyEvent('custom_order_deposit_recognized', { ...payload, grossMinor: 3000 })).toBeNull();
+  });
+
   it('skips what is none of the tab’s, and a payload that does not read', () => {
     expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause: 'guard' })).toBeNull();
     expect(classifyEvent('handoff_requested', { cause: 'minor' })).toBeNull();
