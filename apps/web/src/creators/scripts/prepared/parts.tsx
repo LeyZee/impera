@@ -118,9 +118,8 @@ export function MomentChoice({
   value: PreparedScriptMoment;
   onChange: (moment: PreparedScriptMoment) => void;
 }): JSX.Element {
+  // « Jour et nuit » first: the agency aims for polyvalent scripts (méthode § 2.3; Charles, 10/12).
   const options: readonly [PreparedScriptMoment, string, JSX.Element][] = [
-    ['day', 'le jour', <SunIcon key="sun" />],
-    ['night', 'la nuit', <MoonIcon key="moon" />],
     [
       'both',
       'jour et nuit',
@@ -129,6 +128,8 @@ export function MomentChoice({
         <MoonIcon />
       </span>,
     ],
+    ['day', 'le jour', <SunIcon key="sun" />],
+    ['night', 'la nuit', <MoonIcon key="moon" />],
   ];
   return (
     <div className="se-moment" role="radiogroup" aria-label="Moment où il se joue">

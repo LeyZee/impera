@@ -444,12 +444,21 @@ export function remainingOf(seconds: number): string {
 }
 
 /**
- * When a script asked of her is shot, as its request fixed (SC-03, « ok alternance »): on her card, before she begins,
+ * When a script asked of her is shot, as its request fixed (SC-03): on her card, before she begins,
  * as the agency reads it in Créatrices › Scripts (recette MED-05). `null` (a script asked before) says nothing.
  */
 export function shotMomentOf(request: ContentRequest): string | null {
   if (request.category !== 'script' || request.moment === null) return null;
   return `${MOMENT_EMOJIS[request.moment]} ${MOMENT_LABELS[request.moment]}`;
+}
+
+/**
+ * What a « jour et nuit » script asks of her light (méthode § 2.3, scripts polyvalents): played at any hour, so nothing
+ * in it says the time. `null` for a script of day or of night, and outside a script.
+ */
+export function shotMomentHint(request: ContentRequest): string | null {
+  if (request.category !== 'script' || request.moment !== 'both') return null;
+  return 'Il se joue à toute heure : une lumière qui ne dit ni le jour ni la nuit, sans fenêtre au soleil ni nuit noire.';
 }
 
 /** Whether her card offers « Retirer »: a state she may still withdraw, never a script copied into Reveal (MED-08). */

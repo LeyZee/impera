@@ -46,6 +46,7 @@ import {
   mayWithdrawHere,
   linesOf,
   routeFirst,
+  shotMomentHint,
   shotMomentOf,
   stateTone,
   stateWord,
@@ -389,6 +390,7 @@ function RequestCard({
         </span>
       </div>
       <p className="ct-card__why">{request.reason}</p>
+      {shotMomentHint(request) === null ? null : <p className="ct-note">{shotMomentHint(request)}</p>}
       {request.redo === null || request.dropId !== null ? null : (
         <RedoNote sentence={request.redo.sentence} />
       )}

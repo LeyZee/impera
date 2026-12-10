@@ -446,7 +446,7 @@ export interface ScriptSummaryStep {
  */
 export interface ScriptSummaryInput {
   readonly scriptName: string;
-  readonly moment: 'day' | 'night' | null;
+  readonly moment: 'day' | 'night' | 'both' | null;
   readonly steps: readonly ScriptSummaryStep[];
   /** Always a `media` call: its purpose is set by the gateway (ADR 0091 § 8). */
   readonly trace?: Omit<CallTrace, 'purpose'>;

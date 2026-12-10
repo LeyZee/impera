@@ -48,10 +48,11 @@ export interface WorkshopStart {
   readonly starter: boolean;
 }
 
+/** « Jour et nuit » first: the agency aims for polyvalent scripts (méthode § 2.3; Charles, 10/12). */
 const MOMENTS: readonly { value: ScriptMoment; label: string }[] = [
+  { value: 'both', label: 'Jour et nuit' },
   { value: 'day', label: 'Jour' },
   { value: 'night', label: 'Nuit' },
-  { value: 'both', label: 'Jour et nuit' },
 ];
 
 const SAVE_PROBLEMS: Record<Exclude<SaveResult['kind'], 'saved' | 'invalid'>, string> = {

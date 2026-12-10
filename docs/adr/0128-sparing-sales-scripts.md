@@ -65,7 +65,7 @@ Ce qui existe déjà et sert : les **variantes** A, B et C d'une étape dans l'a
 
 16. **Quand trop d'acheteurs actifs sont à court**, au-delà d'une **part** réglable par le propriétaire (`script_cadences.stock_share`, saisie par le propriétaire ; vide, cette règle est éteinte et seul « aucun script à proposer » avance la demande), le job de la cadence **avance la prochaine demande de script** : il prend la structure suivante de sa file, la fige et la demande comme le fait déjà la cadence (`content_requests`, origine nouvelle `stock`). Elle la voit là où arrivent déjà ses demandes de script, avec ses cartons.
    - **Aucune demande `stock` ne part tant qu'une demande de script est ouverte et pas encore déposée**, qu'elle vienne de la cadence ou du stock : elle n'en reçoit jamais deux à la fois.
-   - Elle suit l'**alternance Jour / Nuit** déjà décidée pour les demandes de script (`content_requests.moment`, « ok alternance »).
+   - Elle suit le **moment de sa structure** comme toute demande de script (`content_requests.moment`) ; une structure « les deux » est tournée « jour et nuit » depuis l'avenant du 10/12/2026 de l'ADR 0056, qui remplace l'alternance Jour / Nuit.
    - La demande de stock remet le compteur de la cadence à zéro : on ne double pas la demande du calendrier.
    - **File vide** : rien n'est demandé, l'agence est prévenue en ambre (« Stock de scripts bas, file de structures vide ») ; le propriétaire choisit une structure.
 
