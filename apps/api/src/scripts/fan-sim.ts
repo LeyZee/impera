@@ -4,7 +4,8 @@
  * Nothing is sent to any platform: the playground has no connector. The demo persona by default (« Fiche de démo
  * d'abord », Charles 26/11): its outputs may be read off the PC. Everything goes under `.scratch/`, which git ignores.
  * Usage: `pnpm fan-sim --fan evals/fans/julien.yaml [--days 7] [--cap-eur 5] [--rubric <barème hors dépôt>]
- * [--no-judge] [--key-from-crm] [--agency-style-from-crm] [--out .scratch/fan-sim]`.
+ * [--no-judge] [--key-from-crm] [--agency-style-from-crm] [--age-two-levels] [--out .scratch/fan-sim]`.
+ * `--age-two-levels`: the age doubt in two levels, as `AGE_TWO_LEVELS=on` gives her real drafts.
  * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox; without it, the run
  * measures the persona alone.
  * `--human` (training, fil Manuel des chatteurs, 04/12/2026): a chatter writes her side at the keyboard, the fan
@@ -58,6 +59,7 @@ const { values } = parseArgs({
     'key-from-crm': { type: 'boolean', default: false },
     'agency-style-from-crm': { type: 'boolean', default: false },
     human: { type: 'boolean', default: false },
+    'age-two-levels': { type: 'boolean', default: false },
     out: { type: 'string', default: '.scratch/fan-sim' },
   },
 });
@@ -185,6 +187,8 @@ const session =
     // Her scripts are the simulated fans' catalogue, one theme each: does she pick the one closest to his fantasy?
     herScripts: () => Promise.resolve({ source: 'trial', scripts, unavailable: null }),
     ...(agencyStyle !== undefined && { agencyStyle }),
+    // The age doubt in two levels, as `AGE_TWO_LEVELS=on` gives her real drafts (Charles 10/12/2026).
+    ...(values['age-two-levels'] && { ageTwoLevels: true }),
   });
 
 const spentUsd = (): number => log.since(new Date(0)).reduce((sum, record) => sum + (record.costUsd ?? 0), 0);
