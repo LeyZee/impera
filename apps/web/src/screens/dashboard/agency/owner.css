@@ -337,6 +337,14 @@
       'agent agent agent';
   }
 }
+/* On PC the month's curve keeps a generous height of its own (Design 10/12: about 400 px of card), so the column
+   beside it leaves a smaller gap without the curve stretching to fill it. */
+@media (min-width: 1025px) {
+  .ovw-card[data-area='month'] .own-curve__plot {
+    flex: 0 0 auto;
+    min-height: 240px;
+  }
+}
 .ovw-figs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

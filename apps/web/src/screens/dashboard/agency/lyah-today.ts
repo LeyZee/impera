@@ -1,6 +1,6 @@
 import type { DashboardTone, LyahPillar, LyahPillarKey, LyahToday } from '@impera/contracts';
 
-import type { LyahWord } from './creator-lines';
+import { type CreatorLine, lyahSummaryOf } from './creator-lines';
 import { euros, frNumber } from './view';
 
 import type { LyahMood } from '@/shell/mascot/mood';
@@ -78,9 +78,14 @@ export function moodOf(state: DashboardTone): LyahMood {
   return state === 'ok' ? 'idle' : 'needs_you';
 }
 
-/** « depuis 18 h »: where the night read starts, in the reader's hours. */
+/** The hour from which a window reads as a night. */
+const EVENING = 18;
+
+/** « cette nuit, depuis 18 h »: where the night read starts, in the reader's hours. */
 export function sinceLabel(from: string): string {
-  return `depuis ${String(new Date(from).getHours())} h`;
+  const hour = new Date(from).getHours();
+  // « cette nuit » only for a window opened in the evening: a night that starts at noon reads as a mistake (Design 10/12).
+  return `${hour >= EVENING ? 'cette nuit, ' : ''}depuis ${String(hour)} h`;
 }
 
 /**
@@ -104,17 +109,49 @@ export interface NightVerdict {
   readonly calm: boolean;
 }
 
+/** A state in the middle of a sentence: « En attente de scripts » → « en attente de scripts ». */
+function lower(text: string): string {
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
+
+/**
+ * Why she does not run, from what the creators' table already reads (Design 10/12): the chip says one word, the card
+ * says of what, without a full stop. One reason for all: « Lyah en attente de scripts » ; else each reason with its
+ * creators, « Lyah en attente de scripts pour A, de sa persona pour B ».
+ */
+function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
+  const groups = new Map<string, string[]>();
+  for (const line of lines) {
+    if (line.lyah === null || line.lyah.tone === 'ok') continue;
+    groups.set(line.lyah.text, [...(groups.get(line.lyah.text) ?? []), line.name]);
+  }
+  const reasons = [...groups.entries()];
+  const only = reasons[0];
+  if (only === undefined) return `Lyah ${lower(word)}`;
+  if (reasons.length === 1) return `Lyah ${lower(only[0])}`;
+  const shown = reasons.slice(0, 3).map(([text, names], index) => {
+    const said = lower(text);
+    // « en attente de scripts pour A, de sa persona pour B »: the shared words once.
+    const short = index > 0 && said.startsWith('en attente ') ? said.slice('en attente '.length) : said;
+    return `${short} pour ${names.join(' et ')}`;
+  });
+  const more = reasons.length - shown.length;
+  return `Lyah ${shown.join(', ')}${more > 0 ? ` et ${String(more)} autre${more > 1 ? 's' : ''}` : ''}`;
+}
+
 /**
  * The card's sentence and dot. One state on the page (Design 10/12): while Lyah does not run (no key, paused, out of
- * her hours, an outage), the chip at the top of the page says so, and the card says the same in the same colour, in
- * place of the night's sentence; once she runs for at least one creator, the server's reading of the night.
+ * her hours, an outage), the chip at the top of the page says so, and the card says the same in the same colour, with
+ * its reason, in place of the night's sentence; once she runs for at least one creator, the server's reading of the
+ * night.
  */
-export function nightVerdict(today: LyahToday, running: LyahWord | null): NightVerdict {
+export function nightVerdict(today: LyahToday, lines: readonly CreatorLine[]): NightVerdict {
+  const running = lyahSummaryOf(lines);
   if (running !== null && running.tone !== 'ok' && !running.text.startsWith('active')) {
     const tone = running.tone === 'calm' ? null : running.tone;
     return {
       tone,
-      text: `Lyah ${running.text.charAt(0).toLowerCase()}${running.text.slice(1)}.`,
+      text: stoppedSentence(running.text, lines),
       mood: tone === null ? 'idle' : 'needs_you',
       calm: tone === null,
     };

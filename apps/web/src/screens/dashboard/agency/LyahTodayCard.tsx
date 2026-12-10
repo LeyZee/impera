@@ -4,7 +4,7 @@ import type { JSX } from 'react';
 
 import { Chevron } from '../parts';
 
-import type { LyahWord } from './creator-lines';
+import type { CreatorLine } from './creator-lines';
 import { TONE_CLASS, nightFigures, nightVerdict, pillarLines, sinceLabel } from './lyah-today';
 
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
@@ -16,14 +16,14 @@ import { LyahMascot } from '@/shell/mascot/LyahMascot';
  */
 export function LyahTodayCard({
   today,
-  running,
+  lines,
 }: {
   today: LyahToday;
-  /** What the chip at the top of the page says of her: the card never says another state. */
-  running: LyahWord | null;
+  /** The creators' lines the chip at the top of the page is read from: the card never says another state. */
+  lines: readonly CreatorLine[];
 }): JSX.Element {
   const figures = nightFigures(today);
-  const verdict = nightVerdict(today, running);
+  const verdict = nightVerdict(today, lines);
   return (
     <section
       className="nv-plate ovw-card ovw-lyah-today"
@@ -36,7 +36,7 @@ export function LyahTodayCard({
           <h2 className="nv-h3 ovw-card__h" id="ovw-lyah-title">
             Lyah aujourd’hui
           </h2>
-          <p className="ovw-card__sub">cette nuit, {sinceLabel(today.window.from)}</p>
+          <p className="ovw-card__sub">{sinceLabel(today.window.from)}</p>
         </div>
         <Link to="/lyah" className="ovw-more nv-tap">
           Ouvrir Lyah

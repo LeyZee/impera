@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { moodOf, nightVerdict, pillarLines } from './lyah-today';
+import type { CreatorLine, LyahWord } from './creator-lines';
+import { moodOf, nightVerdict, pillarLines, sinceLabel } from './lyah-today';
+
+function line(name: string, lyah: LyahWord): CreatorLine {
+  return {
+    creatorId: name,
+    name,
+    tint: null,
+    revenueMinor: 0,
+    previousRevenueMinor: 0,
+    objective: null,
+    lyah,
+    waiting: null,
+  };
+}
 
 describe('« Lyah aujourd’hui »', () => {
   it('says a light not read yet in grey, never a made-up value', () => {
@@ -59,12 +73,25 @@ describe('« Lyah aujourd’hui »', () => {
       salesPerAiEuro: null,
       pillars: [],
     };
-    expect(nightVerdict(night, { text: 'En attente', tone: 'warn' })).toEqual({
+    const scripts = { text: 'En attente de scripts', tone: 'warn' } as const;
+    const persona = { text: 'En attente de sa persona', tone: 'warn' } as const;
+    expect(nightVerdict(night, [line('Alice', scripts)])).toEqual({
       tone: 'warn',
-      text: 'Lyah en attente.',
+      text: 'Lyah en attente de scripts',
       mood: 'needs_you',
       calm: false,
     });
-    expect(nightVerdict(night, { text: 'Active · Automatique', tone: 'ok' }).text).toBe('Une nuit calme.');
+    expect(nightVerdict(night, [line('Alice', scripts), line('Bea', persona)]).text).toBe(
+      'Lyah en attente de scripts pour Alice, de sa persona pour Bea',
+    );
+    expect(
+      nightVerdict(night, [line('Alice', { text: 'Active · Automatique', tone: 'ok' }), line('Bea', persona)])
+        .text,
+    ).toBe('Une nuit calme.');
+  });
+
+  it('says « cette nuit » only for a window opened in the evening', () => {
+    expect(sinceLabel(new Date(2026, 11, 6, 18).toISOString())).toBe('cette nuit, depuis 18 h');
+    expect(sinceLabel(new Date(2026, 11, 6, 12).toISOString())).toBe('depuis 12 h');
   });
 });

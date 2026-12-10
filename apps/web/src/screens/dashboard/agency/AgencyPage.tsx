@@ -244,7 +244,7 @@ export function AgencyPage({
 
           {/* The night of the AI, under what waits (Charles, 06/12): the owner's alone; nothing while it is not read. */}
           {forOwner && lyahToday.data !== undefined ? (
-            <LyahTodayCard today={lyahToday.data} running={lyah} />
+            <LyahTodayCard today={lyahToday.data} lines={lines} />
           ) : null}
           {ready === null ? null : (
             <Comparable.Provider value={comparable(ready)}>
