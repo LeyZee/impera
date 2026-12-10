@@ -175,6 +175,14 @@ export interface AgencySetupFacts {
   readonly owners: number;
 }
 
+/** What stops everything while it is left: no message, no sale, nobody to pay (Design, #1213). */
+const AGENCY_BLOCKING: ReadonlySet<AgencySetupStep['key']> = new Set([
+  'ai_key',
+  'platform_key',
+  'creators',
+  'platform_team',
+]);
+
 export function agencySetup(facts: AgencySetupFacts): AgencySetupStep[] {
   return [
     step('ai_key', doneIf(facts.aiKey)),
@@ -191,7 +199,7 @@ export function agencySetup(facts: AgencySetupFacts): AgencySetupStep[] {
     ),
     // A second owner: the agency is never locked out when one phone is lost.
     step('second_owner', doneIf(facts.owners > 1)),
-  ];
+  ].map((one) => ({ ...one, blocking: AGENCY_BLOCKING.has(one.key) }));
 }
 
 /** What the base holds of a team member. */

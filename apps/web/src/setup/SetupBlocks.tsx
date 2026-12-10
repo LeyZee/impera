@@ -25,11 +25,15 @@ export function MemberSetupBlock({ memberId }: { memberId: TeamMemberId }): JSX.
 }
 
 /**
- * The agency's own « Mise en route » on top of the owner's Dashboard (audit des workflows du 06/12, A1): set once for
- * the whole agency; gone once all is done, or while the read fails.
+ * The agency's own « Mise en route » on the owner's Dashboard (audit des workflows du 06/12, A1): set once for the
+ * whole agency; on top while a blocking step is left, under the figures otherwise; gone once all is done, or while the
+ * read fails. Mounted twice, at both places: one of the two shows.
  */
-export function AgencySetupBlock(): JSX.Element | null {
+export function AgencySetupBlock({ place }: { place: 'top' | 'bottom' }): JSX.Element | null {
   const setup = useAgencySetup(true);
   if (setup.data === undefined || isSetupComplete(setup.data)) return null;
+  // First while a step that stops everything is left (Design, #1213); under the figures once only the rest is.
+  const blocked = setup.data.some((step) => step.blocking && step.state !== 'done');
+  if (blocked !== (place === 'top')) return null;
   return <SetupCard lines={agencyLines(setup.data)} label="Mise en route de l’agence" />;
 }

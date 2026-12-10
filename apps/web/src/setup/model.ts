@@ -19,7 +19,8 @@ import { notIssuedForOwner, notIssuedPlace } from '@/payroll/model';
 
 /** Where a step is done: one of her sheets, a page of the CRM, or nowhere to go (done on the sheet itself, or by him). */
 export type SetupTarget =
-  | { readonly kind: 'sheet'; readonly sheet: CreatorSheet; readonly creatorId: CreatorId }
+  /** `creatorId` null: the sheet of whichever creator the page opens on (the starting structure is the agency's). */
+  | { readonly kind: 'sheet'; readonly sheet: CreatorSheet; readonly creatorId: CreatorId | null }
   | { readonly kind: 'dashboard'; readonly creatorId: CreatorId }
   | { readonly kind: 'file'; readonly memberId: TeamMemberId }
   /** A block of the sheet the card sits on, reached by scrolling to its id. */
@@ -50,7 +51,40 @@ export interface SetupLine {
   readonly verb: 'Régler' | 'Lancer' | 'Le guide' | 'Nouveau lien';
   /** An avertissement (amber): something that went wrong and waits on the agency, such as a link that died unused. */
   readonly warning: boolean;
+  /** The group the unfolded list puts it under (Design, #1213: 18 steps read as 4 groups); none for a short list. */
+  readonly group?: SetupGroup;
 }
+
+/** A creator's steps, grouped as the owner thinks of them, in the order the groups are done. */
+export type SetupGroup = 'Son compte' | 'Lyah' | 'Contenu' | 'Argent';
+
+const CREATOR_GROUP: Readonly<Record<CreatorSetupStep['key'], SetupGroup>> = {
+  platform_account: 'Son compte',
+  access: 'Son compte',
+  shifts: 'Son compte',
+  night_alerts: 'Son compte',
+  agent_session: 'Lyah',
+  persona: 'Lyah',
+  alert_keywords: 'Lyah',
+  agent_hours: 'Lyah',
+  agent_mode: 'Lyah',
+  vault: 'Contenu',
+  media_described: 'Contenu',
+  scripts: 'Contenu',
+  rhythm: 'Contenu',
+  custom_prices: 'Argent',
+  agency_rate: 'Argent',
+  pay_rules: 'Argent',
+  burned_fans: 'Argent',
+  reliability_check: 'Argent',
+};
+const GROUP_ORDER: readonly SetupGroup[] = ['Son compte', 'Lyah', 'Contenu', 'Argent'];
+
+/** The lines in their groups' order, each group's own order kept; lines without a group keep theirs. */
+export const byGroup = (lines: readonly SetupLine[]): SetupLine[] =>
+  lines.some((line) => line.group === undefined)
+    ? [...lines]
+    : GROUP_ORDER.flatMap((group) => lines.filter((line) => line.group === group));
 
 const MODES: Readonly<Record<AgentMode, string>> = {
   auto: 'Automatique',
@@ -75,6 +109,13 @@ function scriptsHint(day: number, night: number): string {
 }
 
 export function creatorLines(creatorId: CreatorId, steps: readonly CreatorSetupStep[]): SetupLine[] {
+  return creatorLinesUngrouped(creatorId, steps).map((line, index) => ({
+    ...line,
+    group: CREATOR_GROUP[steps[index]?.key ?? 'platform_account'],
+  }));
+}
+
+function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetupStep[]): SetupLine[] {
   const sheet = (name: CreatorSheet): SetupTarget => ({ kind: 'sheet', sheet: name, creatorId });
   return steps.map(({ key, state, note }): SetupLine => {
     const done = state === 'done';
@@ -278,14 +319,16 @@ export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
         );
       case 'platform_key':
         return line(
-          'La clé de l’API CRM Reveal',
+          'La clé Reveal de l’agence',
           done ? null : 'Elle lit les ventes, les créatrices et l’équipe.',
           { kind: 'page', to: '/reglages/ventes' },
         );
       case 'sales_webhook':
         return line(
-          'Le webhook des ventes',
-          done ? null : 'Sans lui, une vente arrive à la lecture suivante, pas tout de suite.',
+          'Les ventes en direct',
+          done
+            ? null
+            : 'Branche-les dans Réglages › Ventes : sinon une vente n’arrive qu’à la lecture suivante.',
           { kind: 'page', to: '/reglages/ventes' },
         );
       case 'creators':
@@ -302,8 +345,8 @@ export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
       case 'starter_structure':
         return line(
           'Ta structure de départ',
-          done ? null : 'Dans la fiche d’une créatrice › Scripts › Structures : les scripts partent d’elle.',
-          null,
+          done ? null : 'Les scripts de chaque créatrice partent d’elle.',
+          { kind: 'sheet', sheet: 'structures', creatorId: null },
         );
       case 'owner_second_factor':
         return line(

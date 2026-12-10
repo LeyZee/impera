@@ -358,5 +358,11 @@ describe('agencySetup', () => {
     });
     expect(steps.every((step) => step.state === 'todo')).toBe(true);
     expect(steps.find((step) => step.key === 'owner_device')?.note).toEqual({ kind: 'push_off' });
+    expect(steps.filter((step) => step.blocking).map((step) => step.key)).toEqual([
+      'ai_key',
+      'platform_key',
+      'creators',
+      'platform_team',
+    ]);
   });
 });

@@ -210,8 +210,8 @@ export function AgencyPage({
         <RevealCutCard view={view} opensSettings={forOwner} />
       </div>
 
-      {/* The agency's own setup, the owner's alone, until all is done (audit des workflows du 06/12, A1). */}
-      {forOwner ? <AgencySetupBlock /> : null}
+      {/* The agency's own setup, the owner's alone: here while a step that stops everything is left (Design, #1213). */}
+      {forOwner ? <AgencySetupBlock place="top" /> : null}
 
       <div className="ovw-grid ins-body" aria-busy={insights.isPlaceholderData}>
         {/* What waits on the reader: beside the month on a computer, before the figures on a phone. */}
@@ -368,6 +368,8 @@ export function AgencyPage({
           </Settled.Provider>
         </Comparable.Provider>
       )}
+      {/* Once nothing blocks, the rest of the agency's setup waits under the figures (Design, #1213). */}
+      {forOwner ? <AgencySetupBlock place="bottom" /> : null}
       {tip.element}
     </div>
   );

@@ -7,7 +7,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { agencyLines, creatorLines, memberLines, nextOf, progressOf } from './model';
+import { agencyLines, byGroup, creatorLines, memberLines, nextOf, progressOf } from './model';
 
 const ANNA = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000c1');
 const THEO = TeamMemberIdSchema.parse('0192f3a0-0000-7000-8000-0000000000d1');
@@ -46,13 +46,34 @@ describe('« Mise en route » words', () => {
   });
 
   it('names every agency step', () => {
-    const lines = agencyLines(AGENCY_SETUP_STEPS.map((key) => ({ key, state: 'todo' as const, note: null })));
+    const lines = agencyLines(
+      AGENCY_SETUP_STEPS.map((key) => ({ key, state: 'todo' as const, note: null, blocking: false })),
+    );
     expect(lines.map((line) => line.key)).toEqual([...AGENCY_SETUP_STEPS]);
-    expect(lines.every((line) => line.label.length > 0 && line.hint !== null)).toBe(true);
+    expect(lines.every((line) => line.label.length > 0 && line.hint !== null && line.target !== null)).toBe(
+      true,
+    );
+    expect(lines.find((line) => line.key === 'platform_key')?.label).toBe('La clé Reveal de l’agence');
     expect(lines.find((line) => line.key === 'ai_key')?.target).toEqual({
       kind: 'page',
       to: '/reglages/modeles-ia',
     });
+  });
+
+  it('groups a creator’s steps, and keeps a list without groups as it is', () => {
+    const lines = creatorLines(
+      ANNA,
+      CREATOR_SETUP_STEPS.map((key) => ({ key, state: 'todo' as const, note: null })),
+    );
+    expect([...new Set(byGroup(lines).map((line) => line.group))]).toEqual([
+      'Son compte',
+      'Lyah',
+      'Contenu',
+      'Argent',
+    ]);
+    expect(byGroup(lines)).toHaveLength(lines.length);
+    const members = memberLines(THEO, [{ key: 'extension', state: 'todo', note: null }]);
+    expect(byGroup(members)).toEqual(members);
   });
 
   it('asks to launch the reliability check, and to follow the guide for the extension', () => {

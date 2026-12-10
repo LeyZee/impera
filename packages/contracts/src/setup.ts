@@ -136,6 +136,11 @@ export const AgencySetupStepSchema = z.object({
   key: AgencySetupStepKeySchema,
   state: SetupStateSchema,
   note: SetupNoteSchema.nullable(),
+  /**
+   * Nothing runs while it is left (the AI's key, the platform's key, the creators, the platform's team): the screen
+   * puts the card first only while such a step is left (Design, #1213).
+   */
+  blocking: z.boolean(),
 });
 export type AgencySetupStep = z.infer<typeof AgencySetupStepSchema>;
 
