@@ -1354,6 +1354,17 @@
   max-width: 100%;
   min-width: 0;
 }
+/* The screen's controls (a period, its comparison) on their own row under the title, from its left edge (lot 2). */
+.nv-page__controls {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+  min-width: 0;
+  margin-top: var(--nv-space-4);
+}
 .nv-page__tabs {
   grid-column: 1 / -1;
   grid-row: 2;

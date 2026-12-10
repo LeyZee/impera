@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
 import {
+  cardRereadHasRoom,
   CreatorIdSchema,
   JOB_PAYLOADS,
   type CreatorId,
@@ -595,6 +596,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       allCreatorIds: persona.allCreatorIds,
       askRead: (ask) => connectors.module.askConversationRead(ask),
     },
+    cardRereadRoom: () => cardRereadHasRoom(llm.gateway.health().budget),
   });
   const backups = wireBackups(shared);
   const audit = wireAudit(shared);

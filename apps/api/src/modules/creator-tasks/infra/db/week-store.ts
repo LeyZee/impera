@@ -209,6 +209,29 @@ export function createDrizzleWeekAgendaStore(db: Database): WeekAgendaStore {
           purpose: DELIVERY_PURPOSE,
           weekRole: 'delivery',
         });
+        for (const task of frames.free ?? []) {
+          // Suggested once under its id: a replay, or a routine suggested a week before, writes nothing.
+          await tx
+            .insert(suggestions)
+            .values({
+              creatorId,
+              origin: 'agency',
+              week: frames.week,
+              createdBy: userId,
+              startsAt: null,
+              endsAt: null,
+              minutes: null,
+              id: task.id,
+              kind: 'day' in task.when ? 'day' : 'routine',
+              day: 'day' in task.when ? task.when.day : null,
+              weekdays: 'weekdays' in task.when ? [...task.when.weekdays] : null,
+              category: task.category,
+              title: task.title,
+              purpose: task.purpose,
+              weekRole: null,
+            })
+            .onConflictDoNothing();
+        }
       }),
 
     herWeek: (userId, week, now) =>

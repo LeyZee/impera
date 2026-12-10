@@ -42,6 +42,13 @@ export function UrgentCard({
   const items = query.data?.items ?? [];
   if (!opensTracking || items.length === 0) return null;
   const grave = items.filter((todo) => todo.tone === 'bad').length;
+  const shown = items.slice(0, SHOWN);
+  // One cause for every line shown: said once, at the head of the list, never three times (Design 05/12).
+  const cause =
+    shown.every((todo) => todo.why === shown[0]?.why) && shown.length > 1 ? (shown[0]?.why ?? null) : null;
+  const oldest = items.reduce((longest, todo) =>
+    todo.waitingMinutes > longest.waitingMinutes ? todo : longest,
+  );
   const open = (todo: CreatorTodo): void =>
     void navigate({ to: '/suivi', search: { conversation: todo.conversationId, creatrice: todo.creatorId } });
   return (
@@ -66,8 +73,13 @@ export function UrgentCard({
           <Chevron className="db-chev" />
         </Link>
       </header>
+      {/* Beside the month on a computer, one line says it all; the list is for the page's width and the phone. */}
+      <p className="urg__oldest">
+        {`Le plus ancien depuis ${lengthOf(oldest.waitingMinutes * 60_000)} · ${oldest.creatorName}`}
+      </p>
+      {cause === null ? null : <p className="urg__cause">{cause}</p>}
       <ul className="urg__list">
-        {items.slice(0, SHOWN).map((todo, i) => (
+        {shown.map((todo, i) => (
           <li key={`${todo.creatorId}:${todo.conversationId}:${todo.kind}`} style={{ '--_i': i }}>
             <button
               type="button"
@@ -82,7 +94,10 @@ export function UrgentCard({
                 <b>{todo.title}</b>
                 <span className="urg__creator">{todo.creatorName}</span>
               </span>
-              <span className="urg__why">{todo.why}</span>
+              {/* A cause the line above already said is not said again (Design 05/12). */}
+              {cause === null && shown[i - 1]?.why !== todo.why ? (
+                <span className="urg__why">{todo.why}</span>
+              ) : null}
               <span className="urg__time">{`depuis ${lengthOf(todo.waitingMinutes * 60_000)}`}</span>
             </button>
           </li>
