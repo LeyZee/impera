@@ -495,6 +495,7 @@ describe('Agenda, recette design du 11/11 (lot B)', () => {
                     { suggestionId: dated.id, taskId: null, state: 'suggested', day: WEDNESDAY, items: [] },
                   ],
                   delivery: null,
+                  kinds: {},
                 }),
                 { status: 200 },
               ),

@@ -17,6 +17,7 @@ Chaque dimanche à 18 h dans son fuseau, le code calcule sa **semaine** suivante
 
 - **Le job** (`withAdmin`) écrit le brouillon (`creator_weeks`, un par créatrice et lundi), et le rafraîchit chaque heure du dimanche soir sur le stock de l'heure tant qu'il n'est pas validé ; une semaine validée n'est jamais touchée. Une créatrice dont la semaine ne se calcule pas n'arrête pas les autres, et rien n'est proposé pour elle.
 - **Le propriétaire** valide, à son nom (politique `owner_validate`) ; **un manager actif** lit ; un chatteur ne lit rien ; **elle** ne lit jamais le brouillon.
+- **Ses tâches libres** (avenant du 06/12) : retenues dans le plan (`tasks`), écrites à la validation comme suggestions de l'agence (`domain/free-tasks.ts`) : tâche de son lundi, veille de chaque tournage, routine de chaque jour proposée une seule fois.
 - **La validation** écrit d'abord ses « Jour de tournage » et « Livrer ma semaine » (suggestions d'un jour, `week_role`) et leurs lignes (`creator_shoot_items`), sous des identifiants tirés de (elle, la semaine, le rôle, le jour) : rejouée, elle n'ajoute rien ; puis elle marque la semaine validée. Rejouée avec le même plan, elle répond la semaine ; un autre plan répond 409.
 - **Elle** coche une ligne (son droit `UPDATE` limité à `done_at`, `done_by`) une fois le jour accepté, jusqu'à deux jours après lui ; la tâche du jour se coche quand toutes ses lignes le sont, et se décoche avec une ligne. « Livrer ma semaine » se fait par ses dépôts arrivés depuis lundi (et, pour un script, par le dépôt qui répond à sa demande), jamais par une coche.
 
@@ -24,7 +25,7 @@ Chaque dimanche à 18 h dans son fuseau, le code calcule sa **semaine** suivante
 
 - `GET /v1/creators/:creatorId/weeks/:week` (propriétaire, manager actif) : le brouillon ou la semaine validée ; 204 avant le calcul.
 - `POST /v1/creators/:creatorId/weeks/:week/validate` (propriétaire) : la semaine corrigée (jours, lignes déplacées, retirées ou reformulées) ; un jour hors de la semaine répond 422 `creator_week_plan_unprocessable`.
-- `GET /v1/creator-space/week?week=` (créatrice) : ses jours de tournage et leurs lignes, sa livraison ligne par ligne ; vide avant la validation.
+- `GET /v1/creator-space/week?week=` (créatrice) : ses jours de tournage et leurs lignes, sa livraison ligne par ligne, et pour chaque sorte de ligne la durée d'une unité et les réseaux qu'elle sert (`kinds`, de son rythme lu dans son compte ; avenant du 06/12) ; vide avant la validation.
 - `POST /v1/creator-space/week/accept` (créatrice) : « Accepter ma semaine », chaque tâche par ses propres règles ; rejouable.
 - `PUT /v1/creator-space/shoot-items/:id` (créatrice) : une ligne tournée, ou reprise.
 - `GET /v1/creator-space/day?day=` (créatrice) : « Ma journée », aujourd'hui dans son fuseau sans `day` ; l'essentiel du jour d'abord, puis le bonus (`domain/day.ts`, `daySettingsOf` de son rythme ; sans rythme, rien n'est demandé).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sessionLife } from '../session-life';
+import { sessionEndsSoon, sessionLife } from '../session-life';
 
 const now = new Date('2026-11-16T22:00:00Z');
 const inHours = (hours: number): Date => new Date(now.getTime() + hours * 3_600_000);
@@ -26,5 +26,19 @@ describe('sessionLife', () => {
 
   it('says nothing of a token whose expiry it cannot read', () => {
     expect(sessionLife(null, now)).toEqual({ state: 'valid', expiresAt: null, reconnectFirst: false });
+  });
+});
+
+describe('sessionEndsSoon (« À faire », audit 06/12)', () => {
+  const hours = (count: number) => new Date(now.getTime() + count * 3_600_000);
+
+  it('says so as the « Sync » asks to log in again: under 20 hours left, or already dead', () => {
+    expect(sessionEndsSoon(hours(5), now)).toBe(true);
+    expect(sessionEndsSoon(hours(-1), now)).toBe(true);
+    expect(sessionEndsSoon(hours(23), now)).toBe(false);
+  });
+
+  it('says nothing of a token whose expiry it cannot read', () => {
+    expect(sessionEndsSoon(null, now)).toBe(false);
   });
 });

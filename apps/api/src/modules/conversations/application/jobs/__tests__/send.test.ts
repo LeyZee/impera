@@ -96,7 +96,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       herRecent: unused,
       fanStats: unused,
     },
-    cardReads: { pace: unused, toRead: unused, markRead: unused },
+    cardReads: { pace: unused, toRead: unused, markRead: unused, reread: unused },
     drafts: {
       lock: () => Promise.resolve(sending),
       openFor: unused,
