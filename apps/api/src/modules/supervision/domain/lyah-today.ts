@@ -109,14 +109,20 @@ export function lyahToday(input: {
       state: fansWaiting > 0 ? 'warn' : 'ok',
       value: fansWaiting,
     },
-    sells: { key: 'sells', available: true, state: 'ok', value: salesMinor },
-    profitable: {
+  };
+  // Green means measured and good: with nothing written nor sold over the window, there is nothing to judge.
+  if (conversations > 0 || salesMinor > 0) {
+    read.sells = { key: 'sells', available: true, state: 'ok', value: salesMinor };
+  }
+  // A ratio needs a spend; the cap still speaks without one once it warns or cuts.
+  if (salesPerAiEuro !== null || input.budgetState !== 'ok') {
+    read.profitable = {
       key: 'profitable',
       available: true,
       state: budgetTone(input.budgetState),
       value: salesPerAiEuro,
-    },
-  };
+    };
+  }
   const pillars = LYAH_PILLARS.map((key): LyahPillar => read[key] ?? { key, available: false });
   const state = pillars.reduce<DashboardTone>(
     (worst, one) => (one.available && GRAVITY[one.state] > GRAVITY[worst] ? one.state : worst),
