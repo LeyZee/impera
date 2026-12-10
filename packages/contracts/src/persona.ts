@@ -143,11 +143,11 @@ const entries = (maxEach: number, maxCount: number, item: z.ZodType<string> = te
     .array(item)
     .max(maxCount)
     .refine((list) => new Set(list.map((v) => v.toLocaleLowerCase('fr'))).size === list.length, {
-      message: 'Entrée en double',
+      error: 'Entrée en double',
     });
 
 const uniqueList = <T extends z.ZodType<string>>(item: T) =>
-  z.array(item).refine((list) => new Set(list).size === list.length, { message: 'Valeur en double' });
+  z.array(item).refine((list) => new Set(list).size === list.length, { error: 'Valeur en double' });
 
 /** IANA zone, checked against the runtime's own list. */
 export const TimezoneSchema = z.string().refine(
@@ -159,7 +159,7 @@ export const TimezoneSchema = z.string().refine(
       return false;
     }
   },
-  { message: 'Fuseau horaire IANA inconnu' },
+  { error: 'Fuseau horaire IANA inconnu' },
 );
 
 /**
@@ -203,7 +203,7 @@ export const PersonaDetailsSchema = z.strictObject({
   eyes: z.enum(EYE_COLORS).nullable(),
   bra: z
     .strictObject({
-      band: z.int().refine((b) => BAND_SIZES.includes(b), { message: 'Tour de poitrine hors liste' }),
+      band: z.int().refine((b) => BAND_SIZES.includes(b), { error: 'Tour de poitrine hors liste' }),
       cup: z.enum(CUP_SIZES),
     })
     .nullable(),
@@ -301,7 +301,7 @@ export const PersonaFollowUpsSchema = z
       .array(intIn(PERSONA_BOUNDS.followUpDelayHours))
       .max(5)
       .refine((d) => d.every((h, i) => i === 0 || h > (d[i - 1] ?? 0)), {
-        message: 'Délais strictement croissants',
+        error: 'Délais strictement croissants',
       }),
     type: z.enum(FOLLOW_UP_TYPES),
     text: optionalText(500),
@@ -314,7 +314,7 @@ export const PersonaFollowUpsSchema = z
     }),
   })
   .refine((f) => (f.type === 'custom') === (f.text !== null), {
-    message: 'Attendu si et seulement si le type est « custom »',
+    error: 'Attendu si et seulement si le type est « custom »',
     path: ['text'],
   });
 
@@ -358,13 +358,13 @@ export const SAMPLE_REPLIES_MAX = 10;
  */
 const EMOJI =
   /^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|[\u{E0020}-\u{E007E}]+\u{E007F}|\u200D\p{Extended_Pictographic})*)$/u;
-const emoji = z.string().trim().regex(EMOJI, { message: 'Un seul emoji par entrée' });
+const emoji = z.string().trim().regex(EMOJI, { error: 'Un seul emoji par entrée' });
 /** An emoji compares as typed, without the variation selector some keyboards add: « ❤ » and « ❤️ » are one. */
 const emojiKey = (entry: string): string => entry.replace(/\uFE0F/gu, '');
 const emojiList = z
   .array(emoji)
   .max(PERSONA_EMOJIS_MAX)
-  .refine((list) => new Set(list.map(emojiKey)).size === list.length, { message: 'Emoji en double' });
+  .refine((list) => new Set(list.map(emojiKey)).size === list.length, { error: 'Emoji en double' });
 
 /** Her life away from the fans (P5-01). */
 export const PersonaLifestyleSchema = z.strictObject({
@@ -439,8 +439,8 @@ export const PERSONA_BLOCK_WEIGHTS = {
 
 export const PersonaMetaSchema = z.strictObject({
   schema: z.literal(1),
-  version: z.string().regex(/^\d+\.\d+\.\d+$/, { message: 'Version semver attendue (ex. 1.2.0)' }),
-  creator: z.string().regex(/^[a-z0-9][a-z0-9_-]*$/, { message: 'Identifiant en minuscules' }),
+  version: z.string().regex(/^\d+\.\d+\.\d+$/, { error: 'Version semver attendue (ex. 1.2.0)' }),
+  creator: z.string().regex(/^[a-z0-9][a-z0-9_-]*$/, { error: 'Identifiant en minuscules' }),
   language: z.literal('fr'),
   created_at: z.iso.date(),
   notes: optionalText(1000),
@@ -545,7 +545,7 @@ export const PersonaSchema = z
       !ISO_DATE.test(p.meta.created_at) ||
       ageOn(p.details.date_of_birth, p.meta.created_at) >= MIN_CREATOR_AGE,
     {
-      message: `La créatrice doit avoir au moins ${String(MIN_CREATOR_AGE)} ans à la date de la version`,
+      error: `La créatrice doit avoir au moins ${String(MIN_CREATOR_AGE)} ans à la date de la version`,
       path: ['details', 'date_of_birth'],
     },
   )
@@ -555,7 +555,7 @@ export const PersonaSchema = z
       !ISO_DATE.test(p.meta.created_at) ||
       ageOn(p.details.date_of_birth, p.meta.created_at) < MAX_CREATOR_AGE,
     {
-      message: `Plus de ${String(MAX_CREATOR_AGE)} ans : vérifie l’année de naissance`,
+      error: `Plus de ${String(MAX_CREATOR_AGE)} ans : vérifie l’année de naissance`,
       path: ['details', 'date_of_birth'],
     },
   );
@@ -606,8 +606,8 @@ const ownHandle = (pattern: RegExp) =>
     .pipe(
       z
         .string()
-        .min(3, { message: 'Trois caractères au moins' })
-        .regex(pattern, { message: 'Un pseudo seul : lettres, chiffres, points, tirets bas' }),
+        .min(3, { error: 'Trois caractères au moins' })
+        .regex(pattern, { error: 'Un pseudo seul : lettres, chiffres, points, tirets bas' }),
     );
 
 /**

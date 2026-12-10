@@ -25,7 +25,7 @@ const ModelOverrideSchema = z.object({
 const MinuteRangeSchema = (max: number) =>
   z
     .object({ min: z.number().int().min(1).max(max), max: z.number().int().min(1).max(max) })
-    .refine((range) => range.min <= range.max, { message: 'Le minimum dépasse le maximum' });
+    .refine((range) => range.min <= range.max, { error: 'Le minimum dépasse le maximum' });
 
 /**
  * A time-waster and his scarce attention (ADR 0135), per creator: no value in the repository, the agency enters them.

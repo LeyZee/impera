@@ -80,13 +80,13 @@ export const CustomFormatLineSchema = z
   })
   .strict()
   .refine((line) => isPerMinute(line.format) || line.minMinutes === null, {
-    message: 'Un minimum de minutes ne vaut que pour un appel ou une visio',
+    error: 'Un minimum de minutes ne vaut que pour un appel ou une visio',
     path: ['minMinutes'],
   })
   .refine(
     (line) => line.format === 'video' || (line.includedMinutes === null && line.extraMinutePercent === null),
     {
-      message: 'Les minutes comprises ne valent que pour une vidéo',
+      error: 'Les minutes comprises ne valent que pour une vidéo',
       path: ['includedMinutes'],
     },
   );
@@ -128,7 +128,7 @@ export const ReadyVideoLineSchema = z
   })
   .strict()
   .refine((line) => line.maxMinor >= line.minMinor, {
-    message: 'Le haut de la fourchette passe sous le bas',
+    error: 'Le haut de la fourchette passe sous le bas',
     path: ['maxMinor'],
   });
 export type ReadyVideoLine = z.infer<typeof ReadyVideoLineSchema>;
@@ -166,26 +166,26 @@ export const CustomPriceGridSchema = z
   })
   .strict()
   .refine((grid) => grid.formats.every((line, index) => line.format === CUSTOM_FORMATS[index]), {
-    message: 'Chaque format une fois, dans l’ordre',
+    error: 'Chaque format une fois, dans l’ordre',
     path: ['formats'],
   })
   .refine((grid) => new Set(grid.supplements.map((line) => line.id)).size === grid.supplements.length, {
-    message: 'Deux suppléments portent le même identifiant',
+    error: 'Deux suppléments portent le même identifiant',
     path: ['supplements'],
   })
   .refine(
     (grid) =>
       new Set(grid.supplements.map((line) => line.label.toLowerCase())).size === grid.supplements.length,
-    { message: 'Deux suppléments portent le même nom', path: ['supplements'] },
+    { error: 'Deux suppléments portent le même nom', path: ['supplements'] },
   )
   .refine((grid) => new Set(grid.readyVideos.map((line) => line.id)).size === grid.readyVideos.length, {
-    message: 'Deux vidéos portent le même identifiant',
+    error: 'Deux vidéos portent le même identifiant',
     path: ['readyVideos'],
   })
   .refine(
     (grid) =>
       new Set(grid.readyVideos.map((line) => line.label.toLowerCase())).size === grid.readyVideos.length,
-    { message: 'Deux vidéos portent le même nom', path: ['readyVideos'] },
+    { error: 'Deux vidéos portent le même nom', path: ['readyVideos'] },
   );
 export type CustomPriceGrid = z.infer<typeof CustomPriceGridSchema>;
 

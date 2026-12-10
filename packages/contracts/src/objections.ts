@@ -67,6 +67,6 @@ export const ObjectionRepliesSchema = z
       const ids = Object.values(bank).flatMap((list) => (list ?? []).map((reply) => reply.id));
       return new Set(ids).size === ids.length;
     },
-    { message: 'Deux répliques portent le même identifiant' },
+    { error: 'Deux répliques portent le même identifiant' },
   );
 export type ObjectionReplies = z.infer<typeof ObjectionRepliesSchema>;

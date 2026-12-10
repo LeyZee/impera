@@ -99,7 +99,7 @@ export const AlertTriggerItemSchema = z
     seenAt: z.iso.datetime().nullable(),
   })
   .refine((item) => (item.trigger === null) !== (item.safety === null), {
-    message: 'Exactly one of trigger and safety',
+    error: 'Exactly one of trigger and safety',
   });
 export type AlertTriggerItem = z.infer<typeof AlertTriggerItemSchema>;
 

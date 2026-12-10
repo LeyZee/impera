@@ -26,7 +26,7 @@ export const WeeklySampleSettingsSchema = z
     minMessages: z.number().int().min(1).max(WEEKLY_SAMPLE_MIN_MESSAGES_MAX),
   })
   .refine((settings) => settings.sizeFew <= settings.size, {
-    message: 'Pas plus de conversations quand il en a peu',
+    error: 'Pas plus de conversations quand il en a peu',
     path: ['sizeFew'],
   });
 export type WeeklySampleSettings = z.infer<typeof WeeklySampleSettingsSchema>;

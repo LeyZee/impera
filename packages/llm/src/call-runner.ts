@@ -343,7 +343,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
         try {
           const answer = await generateText({
             model,
-            system,
+            instructions: system,
             messages,
             output: Output.object({ schema }),
             temperature: roleConfig.temperature,

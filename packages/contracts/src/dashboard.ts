@@ -63,7 +63,7 @@ export const SetAgentModeBodySchema = z
     until: z.iso.datetime().optional(),
   })
   .refine((body) => body.until === undefined || body.mode === 'stop', {
-    message: 'Une pause est un arrêt avec une fin',
+    error: 'Une pause est un arrêt avec une fin',
     path: ['until'],
   });
 export type SetAgentModeBody = z.infer<typeof SetAgentModeBodySchema>;

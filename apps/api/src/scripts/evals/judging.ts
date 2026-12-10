@@ -79,7 +79,7 @@ export const JudgeErrorLimitSchema = z
   })
   .strict()
   .refine((limit) => limit.max_count !== undefined || limit.max_share !== undefined, {
-    message: 'judge_errors : max_count ou max_share',
+    error: 'judge_errors : max_count ou max_share',
   });
 export type JudgeErrorLimit = z.infer<typeof JudgeErrorLimitSchema>;
 

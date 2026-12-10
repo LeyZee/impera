@@ -41,7 +41,7 @@ const LlmRoleConfigSchema = ModelRefSchema.extend({
    */
   hedgeAfterMs: z.number().int().positive().optional(),
 }).refine((role) => role.hedgeAfterMs === undefined || role.hedgeAfterMs < role.timeoutMs, {
-  message: 'hedgeAfterMs must be shorter than timeoutMs',
+  error: 'hedgeAfterMs must be shorter than timeoutMs',
   path: ['hedgeAfterMs'],
 });
 export type LlmRoleConfig = z.infer<typeof LlmRoleConfigSchema>;

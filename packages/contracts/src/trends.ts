@@ -401,7 +401,7 @@ export type ContentIdeaList = z.infer<typeof ContentIdeaListSchema>;
 /** What the agency may correct of an idea before validating it: never its origin signal. */
 export const ContentIdeaCorrectionSchema = ContentIdeaDraftSchema.omit({ signalId: true })
   .partial()
-  .refine((correction) => Object.keys(correction).length > 0, { message: 'Rien à corriger' });
+  .refine((correction) => Object.keys(correction).length > 0, { error: 'Rien à corriger' });
 export type ContentIdeaCorrection = z.infer<typeof ContentIdeaCorrectionSchema>;
 
 /**
@@ -418,7 +418,7 @@ export const ValidateContentIdeaBodySchema = z
       correction?.category === undefined ||
       correction.reelBrief === undefined ||
       reelBriefFits({ category: correction.category, reelBrief: correction.reelBrief }),
-    { message: 'Une fiche reel va seulement avec un Reel Insta', path: ['correction', 'reelBrief'] },
+    { error: 'Une fiche reel va seulement avec un Reel Insta', path: ['correction', 'reelBrief'] },
   );
 export type ValidateContentIdeaBody = z.infer<typeof ValidateContentIdeaBodySchema>;
 

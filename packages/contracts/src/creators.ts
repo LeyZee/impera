@@ -62,7 +62,7 @@ export const CreatorDisplayNameSchema = z
   .trim()
   .min(1)
   .max(80)
-  .regex(/\p{L}/u, { message: 'Le nom doit contenir au moins une lettre' });
+  .regex(/\p{L}/u, { error: 'Le nom doit contenir au moins une lettre' });
 
 /** `pnpm creator:create`: the creator's name as fans see it, and the zone her day and night follow. */
 export const NewCreatorSchema = z.object({
@@ -87,7 +87,7 @@ export const UpdateCreatorBodySchema = z
   .refine(
     (body) => body.timezone !== undefined || body.displayName !== undefined || body.tint !== undefined,
     {
-      message: 'Rien à changer',
+      error: 'Rien à changer',
     },
   );
 export type UpdateCreatorBody = z.infer<typeof UpdateCreatorBodySchema>;

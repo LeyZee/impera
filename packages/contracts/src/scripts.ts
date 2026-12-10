@@ -77,7 +77,7 @@ export const MediaSlotSchema = z.discriminatedUnion('kind', [
       maxSeconds: z.number().int().min(1).max(VIDEO_SLOT_SECONDS_MAX),
     })
     .refine((slot) => slot.minSeconds <= slot.maxSeconds, {
-      message: 'La durée minimale dépasse la durée maximale',
+      error: 'La durée minimale dépasse la durée maximale',
       path: ['minSeconds'],
     }),
   z.strictObject({
@@ -336,7 +336,7 @@ export const ScriptSegmentsSchema = z
   });
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/u;
-const hex = z.string().regex(HEX_COLOR, { message: 'Une couleur s’écrit #rrggbb, en minuscules' });
+const hex = z.string().regex(HEX_COLOR, { error: 'Une couleur s’écrit #rrggbb, en minuscules' });
 
 /**
  * A script's colour (ADR 0064 § 1): three tones of a diagonal gradient, close tones for a flat one. It is how a
@@ -403,7 +403,7 @@ export function scriptCardInk(color: ScriptColor): string | null {
 
 /** A colour whose cards can be read: refused otherwise, with the reason. */
 export const ReadableScriptColorSchema = ScriptColorSchema.refine((color) => scriptCardInk(color) !== null, {
-  message: 'Le texte du carton ne se lirait pas sur ces tons : choisis des tons plus sombres ou plus clairs',
+  error: 'Le texte du carton ne se lirait pas sur ces tons : choisis des tons plus sombres ou plus clairs',
 });
 
 /**
@@ -530,7 +530,7 @@ export const ScriptQueueBodySchema = z.strictObject({
   structureIds: z
     .array(ScriptStructureIdSchema)
     .max(SCRIPT_QUEUE_MAX)
-    .refine((ids) => new Set(ids).size === ids.length, { message: 'Structure en double dans la file' }),
+    .refine((ids) => new Set(ids).size === ids.length, { error: 'Structure en double dans la file' }),
 });
 export type ScriptQueueBody = z.infer<typeof ScriptQueueBodySchema>;
 

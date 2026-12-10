@@ -166,7 +166,7 @@ export const PayoutBlockSchema = z
       .nullable(),
   })
   .refine((block) => (block.year === null) === (block.reason === 'documents_not_issued'), {
-    message: 'Une année pour une attestation, aucune pour les documents',
+    error: 'Une année pour une attestation, aucune pour les documents',
     path: ['year'],
   });
 export type PayoutBlock = z.infer<typeof PayoutBlockSchema>;

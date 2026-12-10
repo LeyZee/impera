@@ -109,21 +109,21 @@ export type UpdateBillingSettingsBody = z.infer<typeof UpdateBillingSettingsBody
 export const CreateBillingRegimeBodySchema = BillingRegimeSchema.omit({ validatedOn: true, createdAt: true })
   .refine((regime) => new Set(regime.countries).size === regime.countries.length, {
     path: ['countries'],
-    message: 'Un pays n’est nommé qu’une fois.',
+    error: 'Un pays n’est nommé qu’une fois.',
   })
   .refine((regime) => new Set(regime.documents).size === regime.documents.length, {
     path: ['documents'],
-    message: 'Une pièce n’est demandée qu’une fois.',
+    error: 'Une pièce n’est demandée qu’une fois.',
   })
   .refine((regime) => regime.withholding !== 'treaty_exempt' || regime.documents.includes('tax_residence'), {
     path: ['documents'],
-    message:
+    error:
       'La convention n’écarte la retenue qu’avec l’attestation de résidence fiscale : le régime la demande.',
   })
   // VAT charged at 0 % is no VAT charged (COUV-04): that is the franchise.
   .refine((regime) => regime.vat.treatment !== 'charged' || regime.vat.rateBps > 0, {
     path: ['vat'],
-    message:
+    error:
       'Un taux au-dessus de 0 quand le prestataire facture la TVA : sinon, choisis « Franchise en base ».',
   });
 export type CreateBillingRegimeBody = z.infer<typeof CreateBillingRegimeBodySchema>;

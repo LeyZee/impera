@@ -221,25 +221,25 @@ const configSchema = z
     }
   })
   .refine((config) => config.NODE_ENV !== 'production' || config.PASSWORD_BREACH_CHECK === 'on', {
-    message: 'PASSWORD_BREACH_CHECK=off is for development only (ADR 0046 § 4)',
+    error: 'PASSWORD_BREACH_CHECK=off is for development only (ADR 0046 § 4)',
     path: ['PASSWORD_BREACH_CHECK'],
   })
   .refine(
     // `.env.example` placeholders are long enough to pass `min(32)`; production must not start with one.
     (config) => config.NODE_ENV !== 'production' || !config.AUTH_SECRET.startsWith('replace-'),
-    { message: 'AUTH_SECRET still holds the .env.example placeholder', path: ['AUTH_SECRET'] },
+    { error: 'AUTH_SECRET still holds the .env.example placeholder', path: ['AUTH_SECRET'] },
   )
   .refine(
     (config) => config.NODE_ENV !== 'production' || secretOrNull(config.CREDENTIALS_ENCRYPTION_KEYS) !== null,
     {
-      message: 'required in production, not the .env.example placeholder (ADR 0016)',
+      error: 'required in production, not the .env.example placeholder (ADR 0016)',
       path: ['CREDENTIALS_ENCRYPTION_KEYS'],
     },
   )
   .refine(
     (config) => config.NODE_ENV !== 'production' || secretOrNull(config.SESSION_ENCRYPTION_KEYS) !== null,
     {
-      message: 'SESSION_ENCRYPTION_KEYS is missing or still holds the .env.example placeholder',
+      error: 'SESSION_ENCRYPTION_KEYS is missing or still holds the .env.example placeholder',
       path: ['SESSION_ENCRYPTION_KEYS'],
     },
   )
@@ -248,21 +248,21 @@ const configSchema = z
       config.LINK_SERVICE_ORIGIN === undefined || linkServiceOriginOf(config.LINK_SERVICE_ORIGIN) !== null,
     {
       // The value is never echoed: the name of the host says which service the agency uses.
-      message:
+      error:
         'LINK_SERVICE_ORIGIN must be https://<domain>: no port, path, credentials, IP address nor localhost',
       path: ['LINK_SERVICE_ORIGIN'],
     },
   )
   .refine((config) => config.SENTRY_DSN === undefined || sentryDsnOf(config.SENTRY_DSN) !== null, {
-    message: 'SENTRY_DSN must be an https Sentry DSN, https://<key>@<host>/<project>',
+    error: 'SENTRY_DSN must be an https Sentry DSN, https://<key>@<host>/<project>',
     path: ['SENTRY_DSN'],
   })
   .refine((config) => config.WORKER_HEARTBEAT_URL === undefined || heartbeatUrlAllowed(config), {
-    message: 'WORKER_HEARTBEAT_URL must be a URL, https in production (OPS-22)',
+    error: 'WORKER_HEARTBEAT_URL must be a URL, https in production (OPS-22)',
     path: ['WORKER_HEARTBEAT_URL'],
   })
   .refine((config) => config.NODE_ENV !== 'production' || config.SENTRY_DSN !== undefined, {
-    message: 'SENTRY_DSN is required in production: its errors must reach Sentry (OPS-18)',
+    error: 'SENTRY_DSN is required in production: its errors must reach Sentry (OPS-18)',
     path: ['SENTRY_DSN'],
   })
   .superRefine((config, context) => {

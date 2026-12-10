@@ -485,7 +485,7 @@ export const CreatePenaltyBodySchema = z
     amount: PenaltyAmountSchema,
     reason: PayReasonSchema,
   })
-  .refine(inOrder, { message: 'La dernière quinzaine vient après la première', path: ['toPeriod'] });
+  .refine(inOrder, { error: 'La dernière quinzaine vient après la première', path: ['toPeriod'] });
 export type CreatePenaltyBody = z.infer<typeof CreatePenaltyBodySchema>;
 
 /**
@@ -1090,7 +1090,7 @@ export const SaleGiveShareSchema = z
   .int()
   .min(1_000)
   .max(SALE_WHOLE_BP)
-  .refine((bp) => bp % 1_000 === 0, { message: 'A share goes by steps of 10 %' });
+  .refine((bp) => bp % 1_000 === 0, { error: 'A share goes by steps of 10 %' });
 
 /**
  * A `give` in force, as the validator, the author and the recipient read it (ADR 0101 §§ 6, 15): the member who

@@ -552,6 +552,22 @@ const AddedPasskeySchema = z.object({ id: z.string().min(1) });
 /** The session token in Better Auth's answer to a code, read to stamp that session and never sent on. */
 const SessionTokenSchema = z.object({ token: z.string().min(1) });
 
+/**
+ * The session token a `Set-Cookie` of Better Auth's answer sets under `name` (`<name>=<token>.<signature>`, URL-encoded),
+ * `undefined` when none sets it or one only expires it. The answer is Better Auth's own, so the signature is not checked
+ * again; whoever uses the token still checks the session's account.
+ */
+export function sessionTokenOfSetCookies(cookies: readonly string[], name: string): string | undefined {
+  for (const cookie of cookies) {
+    const pair = cookie.split(';')[0] ?? '';
+    const at = pair.indexOf('=');
+    if (at <= 0 || pair.slice(0, at).trim() !== name) continue;
+    const token = decodeURIComponent(pair.slice(at + 1).trim()).split('.')[0];
+    if (token !== undefined && token !== '') return token;
+  }
+  return undefined;
+}
+
 /** The account a sign-in targets, for its own limits; a body without an email counts against the IP. */
 function signInAccountKey(request: FastifyRequest): string {
   const parsed = SignInBodySchema.safeParse(request.body);
@@ -1327,8 +1343,8 @@ export function createAuthRoutes(
         readonly onUnauthorized: () => DomainError;
         /** Names a refusal by Better Auth's own error code first (the routes of the second factor). */
         readonly refusal?: (code: string | undefined) => DomainError | undefined;
-        /** Run on success with Better Auth's JSON body, before the reply leaves. */
-        readonly onSuccess?: (json: unknown) => Promise<void>;
+        /** Run on success with Better Auth's JSON body and its `Set-Cookie` headers, before the reply leaves. */
+        readonly onSuccess?: (json: unknown, cookies: readonly string[]) => Promise<void>;
         /** Run on a refusal with its status and Better Auth's error code, before it is thrown. */
         readonly onRefused?: (status: number, code: string | undefined) => Promise<void>;
         /** The body Better Auth receives in place of the request's (ours, completed by the server). */
@@ -1363,7 +1379,7 @@ export function createAuthRoutes(
       if (response.body === null) return reply.send(null);
       const text = await response.text();
       const isJson = response.headers.get('content-type')?.includes('json') === true;
-      if (isJson && options.onSuccess !== undefined) await options.onSuccess(JSON.parse(text));
+      if (isJson && options.onSuccess !== undefined) await options.onSuccess(JSON.parse(text), cookies);
       if (isJson && options.answer !== undefined) return reply.send(await options.answer(JSON.parse(text)));
       return reply.send(isJson ? withoutToken(text) : text);
     };
@@ -1602,7 +1618,6 @@ export function createAuthRoutes(
           await refused(request, account, 'auth.code_refused');
           throw new WrongCode();
         }
-        const startedAt = new Date();
         return forward(request, reply, {
           onUnauthorized: () => new CodeStepExpired(),
           refusal: closedFirst(secondFactorRefusal),
@@ -1613,23 +1628,27 @@ export function createAuthRoutes(
           onSuccess:
             session === null
               ? stampSignIn(request)
-              : async () => {
+              : async (_json, cookies) => {
                   // The password and a first code were both just given: the session the plugin opens in place of
-                  // this one counts as confirmed, so a sensitive action right after does not ask again. Its answer
-                  // names the session it replaced, so the new one is found as the account's session opened since.
-                  await db
-                    .update(schema.session)
-                    .set({
-                      reauthenticatedAt: sql`now()`,
-                      codeConfirmedAt: sql`now()`,
-                      confirmedPasskeyId: null,
-                    })
-                    .where(
-                      and(
-                        eq(schema.session.userId, session.user.id),
-                        sql`${schema.session.createdAt} >= ${startedAt}`,
-                      ),
-                    );
+                  // this one counts as confirmed, so a sensitive action right after does not ask again. Its answer's
+                  // body names the session it replaced (already closed); only its cookie carries the new session's
+                  // token, which targets that session alone: never another session of the account, which an
+                  // ordinary refresh may have written meanwhile. Without that cookie, nothing is stamped and the
+                  // next sensitive action asks again.
+                  const context = await auth.$context;
+                  const token = sessionTokenOfSetCookies(cookies, context.authCookies.sessionToken.name);
+                  if (token !== undefined) {
+                    await db
+                      .update(schema.session)
+                      .set({
+                        reauthenticatedAt: sql`now()`,
+                        codeConfirmedAt: sql`now()`,
+                        confirmedPasskeyId: null,
+                      })
+                      .where(
+                        and(eq(schema.session.token, token), eq(schema.session.userId, session.user.id)),
+                      );
+                  }
                   await audit(request, session.user.id, 'auth.second_factor_enabled');
                 },
         });

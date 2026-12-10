@@ -181,6 +181,51 @@ describe('second factor for every account (ADR 0046, SEC-02)', () => {
     );
   });
 
+  it('confirms only the session the activation opens, never another device refreshed meanwhile', async () => {
+    const dora = account('dora');
+    const { userId } = await createOwner(app.auth, app.db.db, dora);
+    const sessionIdsOf = async () =>
+      (
+        await test.admin.db
+          .select({ id: schema.session.id })
+          .from(schema.session)
+          .where(eq(schema.session.userId, userId))
+      ).map((row) => row.id);
+    const first = await signInWithoutCode(server, dora.email, dora.password);
+    const [activating] = await sessionIdsOf();
+    // Another device of the same account, opened before the activation.
+    await signInWithoutCode(server, dora.email, dora.password);
+    const other = (await sessionIdsOf()).find((id) => id !== activating);
+    if (activating === undefined || other === undefined) throw new Error('two sessions expected');
+    // Its ordinary refresh lands while the activation runs: its `updatedAt` is as recent as the new session's.
+    await test.admin.db
+      .update(schema.session)
+      .set({ updatedAt: sql`now() + interval '1 minute'` })
+      .where(eq(schema.session.id, other));
+
+    await activateSecondFactor(server, dora.email, dora.password, first);
+
+    const sessions = await test.admin.db
+      .select({
+        id: schema.session.id,
+        reauthenticatedAt: schema.session.reauthenticatedAt,
+        codeConfirmedAt: schema.session.codeConfirmedAt,
+      })
+      .from(schema.session)
+      .where(eq(schema.session.userId, userId));
+    // The activating session was replaced; the other device keeps its own, unconfirmed.
+    expect(sessions.map((row) => row.id)).not.toContain(activating);
+    expect(sessions.find((row) => row.id === other)).toEqual({
+      id: other,
+      reauthenticatedAt: null,
+      codeConfirmedAt: null,
+    });
+    const replacement = sessions.filter((row) => row.id !== other);
+    expect(replacement).toHaveLength(1);
+    expect(replacement[0]?.reauthenticatedAt).toBeInstanceOf(Date);
+    expect(replacement[0]?.codeConfirmedAt).toBeInstanceOf(Date);
+  });
+
   it('takes each backup code once', async () => {
     const cleo = account('cleo');
     await createOwner(app.auth, app.db.db, cleo);

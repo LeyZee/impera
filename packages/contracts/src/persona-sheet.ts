@@ -232,7 +232,7 @@ export const PersonaIdentitySchema = z.strictObject({
   spoken_languages: z
     .array(z.enum(LANGUAGES))
     .min(1)
-    .refine((list) => new Set(list).size === list.length, { message: 'Valeur en double' }),
+    .refine((list) => new Set(list).size === list.length, { error: 'Valeur en double' }),
 });
 
 export const PersonaLifestyleSheetSchema = z.strictObject({
@@ -272,7 +272,7 @@ export const PersonaConversationSchema = z.strictObject({
    */
   typical_responses: long.refine(
     (text) => text === null || text.split('\n').length <= TYPICAL_RESPONSES_MAX_LINES,
-    { message: `${String(TYPICAL_RESPONSES_MAX_LINES)} lignes au plus` },
+    { error: `${String(TYPICAL_RESPONSES_MAX_LINES)} lignes au plus` },
   ),
   /**
    * The voice guide (ADR 0090 § 12): read by the model like the rest of the sheet, never a rule (the guards read
@@ -413,11 +413,11 @@ export const PersonaV2Schema = z
   })
   // Runs even when a date failed its own check (an emptied field): that field already says so, `ageOn` would throw.
   .refine((p) => (ageAtVersion(p) ?? MIN_CREATOR_AGE) >= MIN_CREATOR_AGE, {
-    message: `La créatrice doit avoir au moins ${String(MIN_CREATOR_AGE)} ans à la date de la version`,
+    error: `La créatrice doit avoir au moins ${String(MIN_CREATOR_AGE)} ans à la date de la version`,
     path: ['sheet', 'identity', 'birth_date'],
   })
   .refine((p) => (ageAtVersion(p) ?? 0) < MAX_CREATOR_AGE, {
-    message: `Plus de ${String(MAX_CREATOR_AGE)} ans : vérifie l’année de naissance`,
+    error: `Plus de ${String(MAX_CREATOR_AGE)} ans : vérifie l’année de naissance`,
     path: ['sheet', 'identity', 'birth_date'],
   });
 export type PersonaV2 = z.infer<typeof PersonaV2Schema>;

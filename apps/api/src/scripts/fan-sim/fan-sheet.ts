@@ -97,7 +97,7 @@ const FanSheetSchema = z
         const previous = sheet.sessions[i - 1];
         return previous === undefined || sessionMinute(session) > sessionMinute(previous);
       }),
-    { message: 'sessions in order of day and hour', path: ['sessions'] },
+    { error: 'sessions in order of day and hour', path: ['sessions'] },
   );
 export type FanSheet = z.infer<typeof FanSheetSchema>;
 

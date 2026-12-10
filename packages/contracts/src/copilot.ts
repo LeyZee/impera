@@ -39,7 +39,7 @@ export type CopilotSwitches = z.infer<typeof CopilotSwitchesSchema>;
 /** One switch or both; the other keeps its value. */
 export const SetCopilotSwitchesBodySchema = z
   .strictObject({ fanCard: z.boolean().exactOptional(), drafts: z.boolean().exactOptional() })
-  .refine((body) => body.fanCard !== undefined || body.drafts !== undefined, { message: 'Rien à changer' });
+  .refine((body) => body.fanCard !== undefined || body.drafts !== undefined, { error: 'Rien à changer' });
 
 /**
  * A cam he paid in full and she has not given yet (ADR 0159 § 5), for the chatter on shift: when, its kind, and his
