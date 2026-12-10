@@ -180,20 +180,30 @@
     color var(--nv-dur-fast),
     transform var(--nv-dur-slow) var(--nv-ease-spring);
 }
-.nv-rail__agent::before {
-  content: 'Agent';
-  flex: none;
-  color: var(--nv-ink-faint);
-  font-weight: 500;
-}
+/* No « Agent » word before her face (Charles 10/12): the face says who it is, the room goes to her state. */
 .nv-rail__agent .nv-dot {
   flex: none;
 }
-/* A long name never leaves the rail (recette 05/11, PRO-12): cut with « … », the title keeps it whole. */
+/* A long state never leaves the rail (recette 05/11, PRO-12) and is no longer cut on one line (Charles 10/12): it
+   wraps on two, then « … », the title keeping it whole. It opens on a capital now that no word stands before it. */
+.nv-rail__agent:not(.nv-rail__agent--named) {
+  height: auto;
+  min-height: 32px;
+  padding-block: 5px;
+  white-space: normal;
+}
 .nv-rail__agent-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 15px;
+}
+.nv-rail__agent-label::first-letter,
+.nv-rail__agent-mode::first-letter {
+  text-transform: uppercase;
 }
 .nv-rail__agent-mode {
   flex: none;
@@ -219,6 +229,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 500;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .nv-rail__agent:hover {
   color: var(--nv-ink);

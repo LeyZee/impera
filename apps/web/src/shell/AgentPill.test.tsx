@@ -58,10 +58,10 @@ afterEach(() => {
 });
 
 describe('AgentPill', () => {
-  it('says nothing about the mode until the server answers, and « Agent » once (NAV-05)', async () => {
+  it('says nothing about the mode until the server answers, and no « Agent » word (NAV-05, Charles 10/12)', async () => {
     serveDashboard(live('copilot'));
     const pill = await renderPill();
-    // The pill writes « Agent » itself (CSS): while it waits, a dot and an ellipsis, never « Agent ● Agent ».
+    // While it waits, a dot and an ellipsis; her face or the dot says who it is, no « Agent » word before it.
     expect(pill.textContent).toBe('…');
     expect(pill.getAttribute('aria-label')).toBe('Lyah : lecture en cours.');
   });
