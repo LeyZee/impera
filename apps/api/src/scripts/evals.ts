@@ -46,7 +46,7 @@ import { proposalsOfRead } from '../modules/fans/index';
 
 import { crmKeys, crmPersona } from './crm-read';
 import { checkCardScenario, readCardScenario, type CardScenario } from './evals/card-scenario';
-import { checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
+import { briefFailureOf, checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
 import { createCostMeter } from './evals/cost-meter';
 import { afterTurn, beforeTurn, type DialogueState, type TurnLeft } from './evals/dialogue';
 import { DEFAULT_DRAWS, mergeDraws, type Draw } from './evals/draws';
@@ -88,7 +88,8 @@ const { values } = parseArgs({
     'key-from-crm': { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
     creator: { type: 'string' },
-    draws: { type: 'string', default: String(DEFAULT_DRAWS) },
+    /** `--draws`, else `EVALS_DRAWS` (the pass before merge, one draw: Charles 10/12/2026), else 3. */
+    draws: { type: 'string', default: process.env['EVALS_DRAWS'] ?? String(DEFAULT_DRAWS) },
     'cap-eur': { type: 'string', default: String(EVALS_CAP_EUR) },
     transcripts: { type: 'string' },
     concurrency: { type: 'string' },
@@ -400,7 +401,10 @@ async function runTurn(
     composed.saleTrouble?.kind === 'handoff' ||
     (brief !== undefined && holdDecision(brief).kind === 'handoff');
   const offer = composed.voiceBrief?.action === 'offer';
-  const blocking = composed.violations.filter((v) => v.severity === 'blocking').map((v) => v.code);
+  // The term the guard matched is the demo's invented persona's or her own words: named, so the report tells why.
+  const blocking = composed.violations
+    .filter((v) => v.severity === 'blocking')
+    .map((v) => (v.match === undefined ? v.code : `${v.code} (${v.match})`));
   const bubbles = handoff || composed.isBlocked ? [] : composed.bubbles;
   const outcome: Outcome = {
     ...(brief !== undefined && {
@@ -427,6 +431,7 @@ async function runTurn(
     ...(composed.scripts !== undefined && { script: scriptOutcome(composed.scripts.decision) }),
     bubbles: composed.bubbles,
     blocking,
+    ...(composed.briefFailure !== undefined && { briefFailure: briefFailureOf(composed.briefFailure) }),
   };
   // What the agent saw: without it, the judge read every fan as one whose age is unknown (OPS-07).
   const judgeSituation = withAgeDeclared(judgeSituationOf(scenario, now), composed.ageDeclared);

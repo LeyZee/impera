@@ -27,8 +27,13 @@ describe('evalsConfig', () => {
     const mistral = evalsConfig(DEFAULT_LLM_CONFIG, keys, 'mistral');
     expect(mistral.config.roles.judge.provider).toBe('mistral');
     expect(mistral.isIndependent).toBe(false);
-    // Unnamed, the judge stays the first other provider, as before.
-    expect(evalsConfig(DEFAULT_LLM_CONFIG, keys).config.roles.judge.provider).toBe('mistral');
+    // Unnamed, Gemini first (10/12/2026): out of the family of the voice and of its fallback, and the cheapest.
+    const unnamed = evalsConfig(DEFAULT_LLM_CONFIG, keys);
+    expect(unnamed.config.roles.judge.provider).toBe('google');
+    expect(unnamed.isIndependent).toBe(true);
+    // Without Gemini's key, Mistral as before.
+    const withoutGoogle = { LLM_XAI_API_KEY: 'x', LLM_MISTRAL_API_KEY: 'm' };
+    expect(evalsConfig(DEFAULT_LLM_CONFIG, withoutGoogle).config.roles.judge.provider).toBe('mistral');
   });
 
   it('refuses a named judge without its key rather than falling back on another', () => {
