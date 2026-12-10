@@ -23,6 +23,7 @@ import {
   TeamMemberIdSchema,
   UserIdSchema,
 } from './ids';
+import { CurrencySchema } from './money';
 import { PayPeriodSchema } from './pay-periods';
 import { ScriptAfterMediaTriggerSchema } from './script-texts';
 import { TELEGRAM_JOB_PAYLOADS } from './telegram';
@@ -80,6 +81,7 @@ export const JOB_NAMES = [
   'notifications.creator_sale',
   'notifications.creator_notices',
   'creator_tasks.remind',
+  'custom_orders.deposit',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'scheduling.make_shifts',
@@ -180,6 +182,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'notifications.creator_sale': 'Notification de vente à la créatrice',
   'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
   'creator_tasks.remind': 'Rappels de l’agenda',
+  'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'scheduling.make_shifts': 'Création des shifts réguliers',
@@ -432,6 +435,24 @@ export const JOB_PAYLOADS = {
    * move replaces the job, and a job left from before rings nothing.
    */
   'creator_tasks.remind': z.object({ taskId: CreatorTaskIdSchema, startsAt: z.iso.datetime() }),
+  /**
+   * A tip of his, or its refund, read by the sales ledger (ADR 0159 § 5, Charles 06/12/2026): enqueued in the
+   * transaction of its line under the key `custom_orders.deposit:<saleId>`. A tip that covers what his one order she
+   * said yes to asks moves it to « Acompte reçu »; a refund of a tip taken so is told to the agency. Amounts stay in
+   * the job, never in a log nor the audit.
+   */
+  'custom_orders.deposit': z.object({
+    creatorId: CreatorIdSchema,
+    platformAccountId: PlatformAccountIdSchema,
+    platformFanId: z.string().min(1),
+    saleId: SalesLineIdSchema,
+    platformSaleId: z.string().min(1),
+    event: z.enum(['sale', 'refund']),
+    grossInclVatMinor: z.number().int(),
+    currency: CurrencySchema,
+    occurredAt: z.iso.datetime(),
+    correlationId: z.string().min(1),
+  }),
   /**
    * Her gesture on one of the agency's suggestions (VEI-01 d2): enqueued in the transaction of her accept or decline,
    * under the key `creator_tasks.suggestion_decided:<suggestionId>`, once per suggestion. `day` is the day of the task
@@ -822,6 +843,8 @@ export const JOB_MAX_ATTEMPTS = {
   'notifications.creator_notices': 1,
   // Replayable: told once per task and start (`notification_deliveries`).
   'creator_tasks.remind': 3,
+  // Replayable: one tip moves one order at most (`custom_orders.deposit_sale_id` unique), a refund is told once.
+  'custom_orders.deposit': 5,
   // Replayable: the request is written under the idea's id, the idea moves only from `suggested`.
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.

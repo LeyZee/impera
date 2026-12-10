@@ -27,6 +27,8 @@ export interface ClassifiedAlert {
    * notification says so instead of asking for someone to take the conversation (recette L08).
    */
   readonly minor?: true;
+  /** A tip taken as an order's deposit was refunded (ADR 0159 § 5): its notification says so. */
+  readonly depositRefunded?: true;
 }
 
 /** Whether what set an alert off is one of her persona's words (the system's `keyword`), not one of her own alerts. */
@@ -73,6 +75,8 @@ export const ROUTED_EVENT_TYPES = [
   'offer_proposed',
   'account_uncovered',
   'shift_not_taken',
+  'custom_order_deposit_recognized',
+  'custom_order_deposit_refunded',
 ] as const;
 
 /** The alert an event is, or null when it is none of the tab's (or its payload does not read). */
@@ -141,6 +145,14 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
     case 'shift_not_taken':
       return EVENT_PAYLOADS.shift_not_taken.safeParse(payload).success
         ? { code: 'shift_not_taken', conversationId: null }
+        : null;
+    case 'custom_order_deposit_recognized':
+      return EVENT_PAYLOADS.custom_order_deposit_recognized.safeParse(payload).success
+        ? { code: 'custom_order_deposit', conversationId: null }
+        : null;
+    case 'custom_order_deposit_refunded':
+      return EVENT_PAYLOADS.custom_order_deposit_refunded.safeParse(payload).success
+        ? { code: 'custom_order_deposit', conversationId: null, depositRefunded: true }
         : null;
     default:
       return null;

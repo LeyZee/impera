@@ -1871,6 +1871,35 @@ describe('createDraftComposer, the offer policy', () => {
     expect(written(second.seen)?.replyBrief).not.toContain('mystère');
   });
 
+  it('lifts a freeze for money when he comes back to paid content himself, never one for distress (banc du 10/12)', async () => {
+    const asks: Brief = { ...OFFER, intent: 'asks_for_media', sentiment: 'positive' };
+    const run = async (flags: FanFlags, brief: Brief) => {
+      const lifted: string[] = [];
+      const { limits } = limitsOf(flags);
+      const withLift: FanLimits = {
+        ...limits,
+        liftMoneyFreeze: (_creatorId, fanId) => {
+          lifted.push(fanId);
+          return Promise.resolve();
+        },
+      };
+      await composer({ brief }, undefined, withLift).draftComposer.compose(INPUT);
+      return lifted;
+    };
+    const broke = {
+      ...ADULT,
+      salesFrozen: { reason: 'money_trouble', since: '2026-12-01T20:00:00.000Z' },
+    } as const;
+    expect(await run(broke, asks)).toEqual([INPUT.fanId]);
+    // Still broke in the same message, or not asking for paid content: the freeze stays.
+    expect(await run(broke, { ...asks, risks: ['money_trouble'] })).toEqual([]);
+    expect(await run(broke, OFFER)).toEqual([]);
+    // A freeze for distress, or one a person set, is never the policy's to lift.
+    expect(
+      await run({ ...ADULT, salesFrozen: { reason: 'operator', since: '2026-12-01T20:00:00.000Z' } }, asks),
+    ).toEqual([]);
+  });
+
   it('offers nothing more the evening he had his script, and steers him to a cam or a custom video (passe 18, Charles 21/11 and 27/11)', async () => {
     const asks: Brief = { ...OFFER, intent: 'asks_for_media', sentiment: 'positive' };
     const threeHoursAgo = new Date(INPUT.now.getTime() - 3 * 3_600_000);
