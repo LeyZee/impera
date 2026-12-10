@@ -12,6 +12,7 @@ import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
 import { createAgeRoutes } from './infra/http/age-routes';
 import { createCardRoutes } from './infra/http/card-routes';
+import { createExtensionAgeRoutes, type LinkUser } from './infra/http/extension-age-routes';
 import {
   createFlagRoutes,
   createKycRoutes,
@@ -51,6 +52,11 @@ export interface FansModule extends FansService {
     personaLanguagesOf?: PersonaLanguagesOf,
     allCreatorIds?: () => Promise<readonly CreatorId[]>,
   ): FastifyPluginAsyncZod;
+  /**
+   * The extension's door (Charles 06/12, « Oui aux trois »): `POST /fans/extension/:id/age-doubt`, the CRM's doubt on
+   * his age with the person's extension link (ADR 0109, amendement du 06/12), the same right through `fanAccess`.
+   */
+  extensionRoutes(linkUser: LinkUser, fanAccess: FanAccess): FastifyPluginAsyncZod;
 }
 
 /** The languages her active persona speaks, in her order (ADR 0168); none without an active version. */
@@ -104,6 +110,7 @@ export function createFansModule(deps: FansDeps): FansModule {
           ),
         );
       },
+    extensionRoutes: (linkUser, fanAccess) => createExtensionAgeRoutes(service, linkUser, fanAccess),
     jobs: { purgeFacts: () => purge.dropFactsOfFansLastSeenBefore(factRetentionCutoff(new Date())) },
   };
 }
