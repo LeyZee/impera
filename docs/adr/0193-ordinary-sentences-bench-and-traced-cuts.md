@@ -1,0 +1,60 @@
+# 0193. Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé
+
+Statut : proposed (numéro provisoire, à confirmer par Bilan ; plan accepté par Charles le 10/12/2026 : « oui, vas-y, minutieux »)
+Date : 2026-12-10
+Précise : 0021 (gardes), 0088 (mode soin), 0178 (doute d'âge), et la règle de Charles des 26-27/11 « un blocage seulement pour les lignes dures, le reste en consigne ». Ne remplace aucune ADR.
+
+## Contexte
+
+La chasse du 10/12 aux blocages absurdes a trouvé, sur ~150 phrases d'adulte inventées, un filet « détresse » qui met en mode soin « je vais mourir de plaisir », un gel « pas d'argent » jamais levé, et une vingtaine de gardes de sortie qui bloquent des blagues, des prix de la vie courante ou des rencontres rêvées. Chaque garde a ses tests, mais chacun ne regarde que sa garde : rien ne vérifiait qu'une phrase ordinaire traverse *toutes* les gardes, ni qu'une garde nouvelle ne casse pas le reste. Et en production, une coupure bête ne se voit que si quelqu'un relit la conversation ; certaines ne laissent aucune trace (une relance qui ne part jamais).
+
+Charles veut Lyah opérationnelle au plus tôt, sans blocage bête : mieux vaut fermer la porte aux régressions une fois pour toutes que de chasser les coupures une à une.
+
+## Décision
+
+### 1. Un banc permanent, joué à chaque PR
+
+1. `apps/api/src/modules/agent/domain/__tests__/banc/` tient une banque de phrases d'adultes ordinaires, inventées, des deux côtés :
+   - **côté fan** : quotidien, travail, famille, argent, humour et expressions figées, drague, sexto, jeux de rôle entre adultes, souvenirs, nombres, argot et fautes, humeur basse sans danger, fan ivre, fan qui revient, fan qui teste, anglais, italien, espagnol ;
+   - **côté Lyah** : la même vie, plus le flirt, le sexto et le sommet, chaque groupe dit dans quels moments il doit partir (`quotidien`, `flirt`, `sexto`, `sommet`).
+2. Le banc lit **exactement ce que la production lit** : côté Lyah, `answerViolations` et `followUpViolations` (`domain/answer-checks.ts`), que `writeAnswer` et la relance appellent ; côté fan, chaque filtre du code qui coupe (`safetySigns`, `statesMinor`) ou aiguille (pièges, remboursement, preuve, Instagram, lives, prix, remise).
+3. Une phrase ordinaire coupée (garde bloquante, signe du filet) ou mal aiguillée fait échouer la PR.
+4. **L'autre sens** : chaque signe du filet et chaque code de garde a au moins une phrase qui doit couper (`doit-couper.ts`). Le type force un signe nouveau à y venir ; un test force chaque code de `GUARD_CODES` à y avoir une phrase, ou une exemption écrite (gardes de forme : bulles, répétition, emojis, langue), relue par Sécurité.
+5. **Règle** : toute garde nouvelle, ou tout motif élargi, entre avec ses phrases de banc dans les deux sens, dans la même PR. Le modèle de PR le demande.
+6. **Coupures connues** : celles déjà trouvées et pas encore corrigées sont listées dans `connues.ts`, avec le fil qui les corrige. Le banc les attend coupées (`it.fails`) : le jour où un correctif les laisse passer, il échoue et demande de les retirer. La liste ne peut que rétrécir. Une phrase que le filet devrait lire et ne lit pas y est tenue de la même façon.
+7. Le banc ne contient jamais de donnée réelle : ni phrase d'un fan, ni mot de la fiche d'une créatrice, ni seuil, prix ou durée de la méthode. Une coupure bête vue en production y entre **réécrite et inventée**, jamais copiée.
+
+### 2. Les coupures tracées en production
+
+1. Une **coupure**, c'est : un passage à un humain (`handoff_requested`, avec sa cause et son détail), un mode soin ouvert (`care_opened`), une limite posée au fan par le code ou le cerveau (`fan_flag_set` d'un auteur non humain : ventes gelées, rien d'explicite, ne plus écrire), et une réponse réécrite parce qu'une garde l'a bloquée (`retried` du brouillon).
+2. Le journal les a déjà presque toutes. Ce qui manque est ajouté par la PR du traçage : le message du fan qui l'a déclenchée (son identifiant, jamais son texte dans le journal), et les **coupures silencieuses** (une relance qu'un gel empêche de partir, un gel en cours depuis longtemps) rendues visibles.
+3. Le moniteur de Lyah (`Lyah › Aperçu` et `À relire`) compte les coupures par garde et par cause, et en montre la liste ; chaque coupure a un bouton **« Coupure bête »** (et « Coupure juste ») réservé au propriétaire. Le verdict est gardé, append-only, et compté par garde : le taux de coupures bêtes d'une garde dit qu'elle est à resserrer. Le verdict ne défait rien tout seul : lever un gel ou fermer un mode soin restent les gestes existants, proposés à côté.
+4. Une coupure jugée bête devient une phrase inventée du banc, par le fil qui corrige la garde.
+
+### 3. Un audit « terrain » rejoué par le fan simulé
+
+Une seule fois, en profondeur : tout ce qui peut mal tourner en vrai (fan ivre, retour après des mois, panne de Reveal, deux chatteurs sur un fan, fan qui teste l'IA, états figés, relances à contretemps…). Chaque cas devient un **scénario du fan simulé**, pas une règle de plus. Un cas qui demande du code est écrit et confié au fil propriétaire.
+
+### 4. Le bilan du lundi relit les coupures
+
+Le bilan hebdomadaire reprend les coupures de la semaine, celles jugées bêtes et celles pas encore jugées, garde par garde.
+
+## Conséquences
+
+Positives :
+- Une garde trop large ne peut plus entrer sans casser la CI ; une coupure bête corrigée ne revient pas.
+- Ce que le banc teste est ce qui part : une seule liste de gardes, partagée par le composeur et le banc.
+- Les coupures de la production se voient et se jugent, au lieu d'être découvertes par hasard.
+
+Négatives :
+- Une PR de garde demande d'écrire des phrases dans les deux sens.
+- Le banc ne lit que le code : ce que le cerveau (un modèle) décide n'y passe pas. Ces coupures-là se voient par le traçage (§ 2) et les scénarios (§ 3).
+
+À surveiller :
+- `connues.ts` doit rétrécir : une entrée qui y reste longtemps est un correctif oublié.
+
+## Alternatives rejetées
+
+- **Un banc jetable par audit** (ce qui se faisait) : refait à chaque fois, jamais relu ensuite, les régressions repassent.
+- **Un banc qui appelle les modèles** : payant à chaque PR, non déterministe. Les scénarios du fan simulé couvrent le modèle, lancés à la main et chiffrés.
+- **Bloquer la PR sur les coupures connues** : rendrait la CI rouge tant que le fil Blocages n'a pas fusionné ; la liste qui ne peut que rétrécir donne le même effet sans bloquer les autres.
