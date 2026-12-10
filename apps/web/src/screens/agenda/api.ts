@@ -332,9 +332,6 @@ export const archiveTask = (taskId: string): Promise<Outcome<null>> =>
 export const createAvailability = (body: CreateAvailabilityBody): Promise<Outcome<AvailabilityView>> =>
   send('POST', `${BASE}/availabilities`, body, (json) => AvailabilitySchema.parse(json));
 
-export const archiveAvailability = (availabilityId: string): Promise<Outcome<null>> =>
-  send('DELETE', `${BASE}/availabilities/${availabilityId}`, undefined, () => null);
-
 export const acceptSuggestion = (
   suggestionId: string,
   body: AcceptSuggestionBody,

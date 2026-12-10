@@ -145,7 +145,6 @@
   transform: scale(0.92);
 }
 .ag-arrow:focus-visible,
-.ag-wday__add:focus-visible,
 .ag-strip__day:focus-visible,
 .ag-free:focus-visible {
   outline: 2px solid var(--nv-focus);
@@ -255,8 +254,7 @@
   height: 28px;
   border-radius: 50%;
 }
-.ag-strip__day[data-today] .ag-strip__num,
-.ag-wday[data-today] .ag-wday__date b {
+.ag-strip__day[data-today] .ag-strip__num {
   color: var(--nv-on-neon);
   background: var(--nv-neon-solid);
 }
@@ -449,8 +447,7 @@
   color: var(--nv-ink-faint);
 }
 .ag-list,
-.ag-program,
-.ag-weeklist {
+.ag-program {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -486,13 +483,11 @@
   font-size: 24px;
 }
 .ag-task:hover .ag-mark,
-.ag-slot:hover .ag-mark,
-.ag-witem:hover .ag-mark {
+.ag-slot:hover .ag-mark {
   transform: scale(1.06) rotate(-4deg);
 }
 .ag-task[data-done] .ag-mark,
-.ag-slot[data-done] .ag-mark,
-.ag-witem[data-done] .ag-mark {
+.ag-slot[data-done] .ag-mark {
   filter: saturate(0.4);
   opacity: 0.7;
 }
@@ -829,182 +824,6 @@
 }
 
 /* ── Ma semaine ────────────────────────────────────────────────────────────────────────────────────────────────── */
-.ag-week {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-5);
-}
-.ag-wday {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 32px;
-  grid-template-areas: 'date items add';
-  gap: var(--nv-space-3);
-  padding: var(--nv-space-3) 0;
-  border-top: 1px solid var(--nv-hairline);
-}
-.ag-wday[data-past] .ag-wday__date b,
-.ag-wday[data-past] .ag-witem b {
-  color: var(--nv-ink-muted);
-}
-.ag-wday__date {
-  grid-area: date;
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  align-self: start;
-  padding: 6px 0;
-  border-radius: var(--nv-radius-md);
-  color: var(--nv-ink-muted);
-  background: transparent;
-  transition: background-color var(--nv-dur-base) var(--nv-ease-out);
-}
-.ag-wday__date:hover {
-  background: var(--nv-plate-hover);
-}
-.ag-wday__date span {
-  font-size: var(--nv-text-caption);
-}
-.ag-wday__date b {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: var(--nv-text-title-2);
-  color: var(--nv-ink);
-}
-
-.ag-wday__items {
-  grid-area: items;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.ag-empty {
-  margin: 8px 0 0;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-faint);
-}
-.ag-witem {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--nv-space-3);
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
-  text-align: left;
-  background: var(--nv-plate);
-  box-shadow: inset 0 0 0 1px var(--nv-plate-edge);
-  transition: background-color var(--nv-dur-base) var(--nv-ease-out);
-}
-.ag-witem:hover {
-  background: var(--nv-plate-hover);
-}
-.ag-witem b {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.ag-witem span {
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.ag-witem[data-done] b {
-  color: var(--nv-ink-muted);
-  text-decoration: line-through;
-}
-.ag-dispo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--nv-text-footnote);
-  color: var(--nv-ink-muted);
-}
-.ag-dispo > i {
-  width: 14px;
-  height: 10px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  background: repeating-linear-gradient(135deg, transparent 0 2px, var(--nv-ink-faint) 2px 3px);
-}
-.ag-dispo__remove {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--nv-ink-faint);
-  background: transparent;
-}
-.ag-dispo__remove::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
-.ag-dispo__remove:hover {
-  color: var(--nv-ink);
-  background: var(--nv-plate-hover);
-}
-.ag-dispo__remove svg {
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.ag-wday__add {
-  grid-area: add;
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  cursor: pointer;
-  position: relative;
-  align-self: start;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--nv-ink-faint);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  transition:
-    color var(--nv-dur-base) var(--nv-ease-out),
-    background-color var(--nv-dur-base) var(--nv-ease-out),
-    transform var(--nv-dur-base) var(--nv-ease-spring);
-}
-.ag-wday__add::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
-}
-.ag-wday__add:hover {
-  color: var(--nv-ink);
-  background: var(--nv-plate-hover);
-}
-.ag-wday__add:active {
-  transform: scale(0.92);
-}
 
 /* ── Dialogs ───────────────────────────────────────────────────────────────────────────────────────────────────── */
 .ag-weekdays {
@@ -1050,7 +869,6 @@
   .ag-progress i,
   .ag-pulse,
   .ag-arrow,
-  .ag-wday__add,
   .ag-skeleton i {
     transition: none;
     animation: none;
@@ -1171,13 +989,6 @@
 }
 .ag-mark--dispo:not([data-opens-to='cam']) {
   --ag-c: var(--nv-ink-muted);
-}
-.ag-dispo[data-opens-to='cam'] {
-  color: var(--nv-ink);
-}
-.ag-dispo[data-opens-to='cam'] > i {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ag-c) 55%, transparent);
-  background: repeating-linear-gradient(135deg, transparent 0 2px, var(--ag-c) 2px 3px);
 }
 @keyframes ag-rise {
   from {
@@ -1451,191 +1262,9 @@
 }
 
 /* ── Semaine on a computer: seven columns, hours down ─────────────────────────────────────────────────────────── */
-.ag-wk {
-  overflow: hidden;
-  padding: 0;
-}
-.ag-wk__scroll {
-  /* The hours take the height the window has left, never a band of empty plate under them (CRE-24). */
-  max-height: max(420px, calc(100dvh - 300px));
-  overflow: auto;
-  overscroll-behavior: contain;
-  /* The rows on top grow when « fans » arrives: the browser must not push the hours down to « keep » its place. */
-  overflow-anchor: none;
-}
-.ag-wk__head,
-.ag-wk__all,
-.ag-wk__grid {
-  display: grid;
-  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
-  min-width: 760px;
-}
-.ag-wk__top {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  min-width: 760px;
-  background: var(--nv-plate);
-  backdrop-filter: blur(16px);
-}
-.ag-wk__head {
-  border-bottom: 1px solid var(--nv-hairline);
-}
-.ag-wk__day {
-  appearance: none;
-  border: 0;
-  margin: 4px 2px;
-  font: inherit;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 2px;
-  border-radius: var(--nv-radius-md);
-  color: var(--nv-ink-muted);
-  background: transparent;
-  transition: background-color var(--nv-dur-base) var(--nv-ease-out);
-}
-.ag-wk__day:hover {
-  background: var(--nv-plate-hover);
-}
-.ag-wk__day > span:first-child {
-  font-size: var(--nv-text-caption);
-}
-.ag-wk__day b {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  font-size: var(--nv-text-headline);
-  color: var(--nv-ink);
-}
-.ag-wk__day[data-today] b {
-  color: var(--nv-on-neon);
-  background: var(--nv-neon-solid);
-  box-shadow: 0 6px 18px -8px var(--nv-neon);
-}
-.ag-wk__all {
-  border-bottom: 1px solid var(--nv-hairline);
-}
-.ag-wk__label {
-  align-self: center;
-  padding-right: 8px;
-  font-size: 11px;
-  text-align: right;
-  color: var(--nv-ink-faint);
-}
-.ag-wk__cell {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  min-height: 32px;
-  padding: 4px;
-  border-left: 1px solid var(--nv-hairline);
-}
-.ag-wk__grid {
-  position: relative;
-  height: calc(var(--ag-hours) * 52px);
-  padding-bottom: 10px;
-}
-.ag-wk__hours {
-  position: relative;
-}
-.ag-wk__hours span {
-  position: absolute;
-  right: 8px;
-  transform: translateY(-50%);
-  font-size: 11px;
-  color: var(--nv-ink-faint);
-}
-.ag-wk__col {
-  position: relative;
-  border-left: 1px solid var(--nv-hairline);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--nv-hairline) 0 1px,
-    transparent 1px calc(100% / var(--ag-hours))
-  );
-  cursor: cell;
-  touch-action: pan-y;
-  -webkit-touch-callout: none;
-  user-select: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.ag-wk__col[data-today] {
-  background-color: color-mix(in srgb, var(--nv-neon) 3%, transparent);
-}
-.ag-wk__dispo {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-radius: 10px;
-  background: repeating-linear-gradient(135deg, var(--nv-hairline) 0 6px, transparent 6px 12px);
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
-  pointer-events: none;
-}
 /* Lighter than a task, never read as a warning: a tint, fine hatches, a soft outline (Design, 26/11). */
-.ag-wk__dispo[data-opens-to='cam'] {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      transparent 0 6px,
-      color-mix(in srgb, var(--ag-c) 22%, transparent) 6px 7px
-    ),
-    color-mix(in srgb, var(--ag-c) 12%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ag-c) 40%, transparent);
-}
-.ag-wk__dispo[data-opens-to='cam'] span {
-  display: grid;
-  color: var(--nv-ink);
-}
-.ag-wk__dispo[data-opens-to='cam'] b {
-  font-weight: 600;
-}
-.ag-wk__dispo[data-opens-to='cam'] small {
-  font-size: inherit;
-  color: var(--nv-ink-muted);
-}
 /* A fan's cam booked (ADR 0159 § 5): a solid tint of the cam's colour over its hatched dispo, under her tasks. */
-.ag-wk__cam {
-  position: absolute;
-  left: 2px;
-  right: 2px;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  min-height: 22px;
-  padding: 0 8px;
-  border-radius: 8px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--ag-c) 26%, var(--nv-plate));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ag-c) 55%, transparent);
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink);
-  pointer-events: none;
-}
-.ag-wk__cam > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ag-wk__cam b {
-  font-weight: 600;
-}
-.ag-wk__cam .nv-num {
-  color: var(--nv-ink-muted);
-}
 /* The same cam in her list and her day: solid where its dispo is hatched. */
-.ag-dispo--booked {
-  gap: var(--nv-space-2);
-}
 .ag-cam {
   background: color-mix(in srgb, var(--ag-c) 14%, var(--nv-plate));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ag-c) 45%, transparent);
@@ -1643,173 +1272,7 @@
 .ag-cam:hover {
   background: color-mix(in srgb, var(--ag-c) 14%, var(--nv-plate));
 }
-
-.ag-wk__dispo span {
-  position: absolute;
-  top: 5px;
-  left: 8px;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  font-weight: 500;
-  color: var(--nv-ink-muted);
-}
-.ag-wk__ev {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  font: inherit;
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 5px 8px;
-  overflow: hidden;
-  border-radius: 10px;
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink);
-  text-align: left;
-  cursor: grab;
-  touch-action: pan-y;
-  -webkit-touch-callout: none;
-  user-select: none;
-  background: color-mix(in srgb, var(--ag-c) 24%, var(--nv-surface-raised));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ag-c) 38%, transparent),
-    0 6px 16px -12px rgb(0 0 0 / 60%);
-  transition:
-    transform var(--nv-dur-base) var(--nv-ease-spring),
-    filter var(--nv-dur-base) var(--nv-ease-out),
-    box-shadow var(--nv-dur-base) var(--nv-ease-out),
-    opacity var(--nv-dur-base) var(--nv-ease-out);
-}
-.ag-wk__ev:hover {
-  filter: brightness(1.08);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ag-c) 60%, transparent),
-    0 12px 24px -12px var(--ag-c);
-}
-.ag-wk__ev:focus-visible {
-  outline: none;
-  box-shadow:
-    inset 0 0 0 1px var(--ag-c),
-    var(--nv-shadow-focus);
-}
-.ag-wk__ev b {
-  /* Two lines when the block holds them, then « … » (recette visuelle 16/11, CRE-04); a short block keeps one. */
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-.ag-wk__ev[data-short] b {
-  display: block;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ag-wk__ev > span {
-  color: var(--nv-ink-muted);
-  white-space: nowrap;
-}
 /* Its hours never cut: the one thing to read on a narrow column (CRE-04). */
-.ag-wk__ev > .nv-num {
-  flex: none;
-}
-.ag-wk__ev[data-short] {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  padding-block: 2px;
-}
-.ag-wk__ev[data-done] b {
-  color: var(--nv-ink-muted);
-  text-decoration: line-through;
-}
-.ag-wk__ev[data-past] {
-  cursor: pointer;
-  background: color-mix(in srgb, var(--ag-c) 10%, var(--nv-plate));
-}
-.ag-wk__ev[data-past] b {
-  color: var(--nv-ink-muted);
-}
-.ag-wk__ev[data-proposed] {
-  cursor: pointer;
-  background: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--ag-c) 10%, var(--nv-surface-raised)) 0 6px,
-    var(--nv-surface-raised) 6px 12px
-  );
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ag-c) 65%, transparent);
-}
-.ag-wk__ev[data-placeholder] {
-  opacity: 0.3;
-}
-.ag-wk__ev--lifted {
-  z-index: 4;
-  left: 3px;
-  right: 3px;
-  cursor: grabbing;
-  pointer-events: none;
-  transform: scale(1.03);
-  box-shadow:
-    inset 0 0 0 1.5px var(--ag-c),
-    0 18px 36px -14px rgb(0 0 0 / 70%);
-  transition: none;
-}
-.ag-wk__ghost {
-  position: absolute;
-  z-index: 4;
-  left: 3px;
-  right: 3px;
-  padding: 5px 8px;
-  border-radius: 10px;
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  color: var(--nv-ink);
-  background: color-mix(in srgb, var(--nv-neon) 14%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--nv-neon);
-  pointer-events: none;
-}
-.ag-wk__now {
-  position: absolute;
-  z-index: 1;
-  left: -4px;
-  right: 0;
-  height: 2px;
-  background: var(--nv-neon);
-  box-shadow: 0 0 10px var(--nv-neon);
-  pointer-events: none;
-}
-.ag-wk__now::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--nv-neon);
-}
-.ag-wk[data-dragging] {
-  cursor: grabbing;
-}
-.ag-wk__hint {
-  margin: 0;
-  padding: var(--nv-space-3) var(--nv-space-4);
-  border-top: 1px solid var(--nv-hairline);
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-  /* Said when the hand is on the grid, not as a notice under it the whole time (CRE-24); its place is kept. */
-  opacity: 0;
-  transition: opacity var(--nv-dur-base) var(--nv-ease-out);
-}
-.ag-wk:is(:hover, :focus-within) .ag-wk__hint {
-  opacity: 1;
-}
 
 /* ── Mois on a computer ───────────────────────────────────────────────────────────────────────────────────────── */
 .ag-month {
@@ -1892,7 +1355,6 @@
   .ag-frieze__task {
     animation: none;
   }
-  .ag-wk__ev,
   .ag-frieze__task {
     transition: none;
   }
@@ -2025,33 +1487,10 @@ summary.ag-brief__title:focus-visible {
 .ag-replies__who {
   color: var(--nv-ink);
 }
-.ag-replies--short {
-  margin-top: 2px;
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-faint);
-}
 .ag-replies__one {
   white-space: nowrap;
 }
-.ag-replies--cell {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--nv-text-caption);
-  color: var(--nv-ink-muted);
-}
-.ag-replies--cell li {
-  overflow-wrap: anywhere;
-}
 /* The hours first, whole; the name after them, cut first (recette visuelle 16/11, CRE-04). */
-.ag-replies__cell {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 4px;
-}
-.ag-replies__cell > .nv-num {
-  white-space: nowrap;
-}
 /*
  * Someone answers her fans that day: a discreet dot by the day's number, said once under the month, never a name in
  * every cell (recette visuelle 16/11, CRE-04).
