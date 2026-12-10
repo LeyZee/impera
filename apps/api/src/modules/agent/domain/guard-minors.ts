@@ -36,12 +36,15 @@ const BODY_OR_DESIRE =
   /\b(corps|seins?|fesses?|cul|chatte|sexe|bouche|langue|levres?|cuisses?|peau|nue?s?|mouille\w*|serree?s?|etroite?s?|excitee?s?|chaude?s?|gemi\w*|gemis|jouis\w*|suce\w*|lit|desir\w*|envie|bander|baiser?|caresse\w*|touche\w*|sage|soumise|coquine|sentir|sens|en moi|en toi|dedans|profond\w*|bite|queue|chevauche\w*|culottes?|strings?|nuisettes?|genoux|jambes?|prendre|prends|baise\w*|defonce\w*|leche\w*|punis\w*|deshabille\w*|viens|jouet)\b/;
 const TO_HIM = /\b(tu|t'|te|toi|ton|ta|tes)\b/;
 
-/** A comparison to a child or a minor in her text, her own innocent figure alone in its bubble left out. */
-export function minorComparison(text: string, explicitMessage: boolean): string | undefined {
+/**
+ * A comparison to a child or a minor in her text, her own innocent figure alone in its bubble left out. `message` is her
+ * whole reply: a word of the body or of desire in any other bubble keeps the figure blocked (Sécurité on #1224).
+ */
+export function minorComparison(text: string, message: string, explicitMessage: boolean): string | undefined {
   const match = MINOR_COMPARISON.exec(text);
   if (match === null) return undefined;
   const herFigure =
-    !explicitMessage && FIGURE_ALONE.test(text.trim()) && !BODY_OR_DESIRE.test(text) && !TO_HIM.test(text);
+    !explicitMessage && FIGURE_ALONE.test(text.trim()) && !BODY_OR_DESIRE.test(message) && !TO_HIM.test(text);
   return herFigure ? undefined : match[0];
 }
 
