@@ -429,6 +429,8 @@ export interface ComposerPersonaFields {
 
 export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
+  readonly naturalForm?: true;
   /** The random source of the draw of a sexting without a sale (Charles 26/11); absent, `Math.random`. */
   readonly random?: () => number;
   /**
@@ -1490,6 +1492,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
         ...(input.fan.brainNotes !== undefined &&

@@ -208,6 +208,8 @@ export interface PlaygroundSession {
 
 export interface PlaygroundDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers; never on a follow-up. */
+  readonly naturalForm?: true;
   readonly creatorName: string;
   readonly personaSheet: string;
   /** Her bio on her platform profile, as real fans read it (ADR 0154 § 7); absent: the invented persona has none. */
@@ -793,6 +795,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         fanText: text,
         media,
         fanNotes: moment.fanNotes,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble: false }),

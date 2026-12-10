@@ -16,6 +16,7 @@ import {
   isBlocked,
   wantsRewrite,
   type GuardContext,
+  type GuardSettings,
   type GuardViolation,
 } from '../domain/guards';
 import { checkHerDoubt } from '../domain/her-doubt';
@@ -184,10 +185,25 @@ export async function writeFollowUp(
 /** In the middle of the action she may write longer bubbles to tell what she feels (Charles 26/11 at 23:09). */
 const ACTION_BUBBLE_FACTOR = 2;
 
+/** Her settings as this answer's guards read them: longer bubbles in the action or about her, more in her natural form. */
+function answerSettings(settings: GuardSettings, guards: AnswerGuards): GuardSettings {
+  const longer = guards.inAction || guards.natural?.aboutHer === true;
+  return {
+    ...settings,
+    ...(longer && { maxBubbleChars: settings.maxBubbleChars * ACTION_BUBBLE_FACTOR }),
+    ...(guards.natural !== undefined && { maxBubbles: Math.max(settings.maxBubbles, guards.budget) }),
+  };
+}
+
 /** What the guards of an answer read besides her bubbles: the turn as code decided it. */
 export interface AnswerGuards {
   readonly budget: BubbleBudget;
   readonly inAction: boolean;
+  /**
+   * Her natural form (Charles 10/12/2026): as many bubbles as her budget, never one too many; `aboutHer`, he asks her
+   * to talk about herself and her bubbles may be as long as in the action. Absent, the form as before.
+   */
+  readonly natural?: { readonly aboutHer: boolean };
   readonly context: GuardContext;
   /** The explicit guard reads her answer: his adult age not confirmed, nothing explicit asked, or care. */
   readonly checksExplicit: boolean;
@@ -250,16 +266,7 @@ export async function writeAnswer(
       guards.context.ownAccountsOpen,
     );
     const found = [
-      ...checkVoiceOutput(
-        written,
-        guards.inAction
-          ? {
-              ...persona.guardSettings,
-              maxBubbleChars: persona.guardSettings.maxBubbleChars * ACTION_BUBBLE_FACTOR,
-            }
-          : persona.guardSettings,
-        guards.context,
-      ),
+      ...checkVoiceOutput(written, answerSettings(persona.guardSettings, guards), guards.context),
       ...(guards.checksExplicit ? checkExplicit(written) : []),
       // No word of youth in a sexual message (Charles 26/11): heated, or her script running.
       ...checkYouthWords(written, guards.sexualTurn),

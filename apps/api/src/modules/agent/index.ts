@@ -217,6 +217,8 @@ export interface DraftComposerStartOptions {
    * form under hers. `null`: none. A failed read writes without it, never stops the draft.
    */
   readonly baseStyleOf?: BaseStyleSource;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent or false, the form as before. */
+  readonly naturalForm?: boolean;
 }
 
 /** Reads the agency's active base style (ADR 0173); `null` without one. */
@@ -329,6 +331,7 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     ...(options.lastOfferAt !== undefined && { lastOfferAt: options.lastOfferAt }),
     ...(options.lastPurchaseAt !== undefined && { lastPurchaseAt: options.lastPurchaseAt }),
     ...(options.gridOf !== undefined && { gridOf: options.gridOf }),
+    ...(options.naturalForm === true && { naturalForm: true }),
   });
 }
 

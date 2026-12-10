@@ -382,7 +382,7 @@ export function decideTurn(
     steersBack,
   };
   const asking = asksAvailabilityNow(availability, scriptStart, leads);
-  const paced = pacedHints(answered, asking, input.fanText, input.history, leads);
+  const paced = pacedHints(answered, asking, input.fanText, input.history, leads, input.naturalForm === true);
   const sale = saleMovesOf(
     {
       brief,

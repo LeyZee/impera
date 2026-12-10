@@ -129,6 +129,8 @@ export function wireAgent(
       onExamplesUnread: (event) => {
         logger.warn(event, 'voice examples unread: she wrote from her sheet alone');
       },
+      // Her natural form, off by default (Charles 10/12/2026): compared in the playground before her real fans.
+      naturalForm: shared.config.NATURAL_FORM === 'on',
     });
   // Her follow-up delays only beside the agent's own composer, the one that writes what `conversation.follow_up`
   // asks for (P3-10).
