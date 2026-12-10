@@ -26,7 +26,7 @@ import '@/creators/telegram/telegram-channel.css';
 import './channel/channel-post.css';
 
 /**
- * Entraîner › Post du canal (ADR 0080 § 7): her channel's main post, engagement post or poll written as production
+ * Diffusion › Essayer un post (ex Entraîner › Post du canal, ADR 0080 § 7): her channel's main post, engagement post or poll written as production
  * will write it, with her persona, her examples and where the link leads, then the guards. Nothing is published.
  */
 

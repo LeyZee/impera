@@ -21,7 +21,7 @@ function userOf(request: FastifyRequest): UserId {
 
 /**
  * `/v1/team/sender-labels` (ADR 0170 § 7): the names seen on a creator's human messages, and the owner's links of a
- * name to a member or to the agent. The owner's alone; the policies of migration 0318 say it again.
+ * name to a member or to the agent. The owner's alone; the policies of migration 0320 say it again.
  */
 export function createSenderLabelRoutes(
   labels: SenderLabelService,

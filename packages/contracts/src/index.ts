@@ -56,6 +56,7 @@ export * from './fan-wishes';
 export * from './fans';
 export * from './guards';
 export * from './meeting-tiers';
+export * from './time-waster';
 export * from './ids';
 export * from './invitation-links';
 export * from './invoices';

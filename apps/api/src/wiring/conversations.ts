@@ -1,4 +1,5 @@
 import { JOB_PAYLOADS } from '@impera/contracts';
+import { DEFAULT_LLM_CONFIG, startOfLocalDay } from '@impera/llm';
 
 import { defineTask } from '../jobs';
 import { bubbleDelays } from '../modules/agent';
@@ -57,6 +58,7 @@ export function wireConversations(
     cardReader: agent.cardReader,
     cardRereadRoom: deps.cardRereadRoom,
     fanCardFullRead: shared.config.FAN_CARD_FULL_READ === 'on',
+    budgetDayStart: (now) => startOfLocalDay(now, DEFAULT_LLM_CONFIG.dailyBudget.timeZone),
     keywordWatch: agent.keywordWatch,
     ageWatch: agent.ageWatch,
     everyCreator: async () => (await persona.creators.unarchived('all')).map((creator) => creator.id),
@@ -161,6 +163,12 @@ export function wireConversations(
         logger,
         (_payload, context) => module.jobs.sweepAge(context.logger),
       ),
+      'conversation.measure_time_waster': defineTask(
+        'conversation.measure_time_waster',
+        JOB_PAYLOADS['conversation.measure_time_waster'],
+        logger,
+        (_payload, context) => module.jobs.measureTimeWaster(context.logger),
+      ),
       'conversation.reopen': defineTask(
         'conversation.reopen',
         JOB_PAYLOADS['conversation.reopen'],
@@ -184,6 +192,12 @@ export function wireConversations(
         JOB_PAYLOADS['conversation.release_age_cleared'],
         logger,
         (_payload, context) => module.jobs.releaseAgeCleared(context.logger),
+      ),
+      'conversation.resume_stopped': defineTask(
+        'conversation.resume_stopped',
+        JOB_PAYLOADS['conversation.resume_stopped'],
+        logger,
+        (_payload, context) => module.jobs.resumeStopped(context.logger),
       ),
     },
     routes: [module.routes],

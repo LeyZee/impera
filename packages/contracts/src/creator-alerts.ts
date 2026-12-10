@@ -29,6 +29,11 @@ export const CREATOR_ALERT_CODES = [
   'scripts_exhausted',
   /** A word of her persona, or one of her own alerts (P4-01). */
   'her_alerts',
+  /**
+   * Lyah stopped on a conversation and nobody took it yet (ADR 0195 § 1): a guard blocked her twice, no model answered,
+   * or the day's AI cap is reached. It rings even in the quiet hours: a fan waits.
+   */
+  'agent_stopped',
   /** The agency's AI budget: threshold, cap reached, credits low. One per day and role, not one per creator. */
   'ai_budget',
   /** The platform session expired. */
@@ -60,6 +65,7 @@ export const CREATOR_ALERT_FAMILY: Readonly<Record<CreatorAlertCode, CreatorAler
   script_price: 'sales',
   scripts_exhausted: 'conversation',
   her_alerts: 'conversation',
+  agent_stopped: 'conversation',
   ai_budget: 'system',
   session_expired: 'system',
   uncovered_account: 'steering',
@@ -99,6 +105,7 @@ export const CREATOR_ALERT_DEFAULTS: Readonly<Record<CreatorAlertCode, CreatorAl
   script_price: routing('deliver', 'deliver', 'off'),
   scripts_exhausted: routing('deliver', 'deliver', 'muted'),
   her_alerts: routing('deliver', 'muted', 'deliver'),
+  agent_stopped: routing('deliver', 'deliver', 'deliver'),
   ai_budget: routing('deliver', 'deliver', 'off'),
   session_expired: routing('deliver', 'deliver', 'muted'),
   uncovered_account: routing('deliver', 'deliver', 'off'),

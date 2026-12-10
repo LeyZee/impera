@@ -2036,7 +2036,7 @@ describe('Suivi says who acts, and a chatter reads what concerns him (recette 05
     await waitFor(() => {
       expect(document.querySelector('.tr-is-reading')).toBeNull();
     });
-    expect(screen.getByRole('heading', { name: 'Suivi' })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Messages' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Valider' })).toBeNull();
   });
 

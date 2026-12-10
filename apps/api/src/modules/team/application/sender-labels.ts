@@ -27,7 +27,7 @@ export interface StoredLabelLink {
   readonly target: SenderLabelTarget;
 }
 
-/** The `team` side of the names on messages (migration 0318): the owner alone, the policies say it again. */
+/** The `team` side of the names on messages (migration 0320): the owner alone, the policies say it again. */
 export interface SenderLabelStore {
   /** The names on her human messages and the owner's links of them; `null` for anyone but the owner. */
   labels(

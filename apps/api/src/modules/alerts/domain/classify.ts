@@ -1,4 +1,5 @@
 import {
+  AGENT_STOP_CAUSES,
   EVENT_PAYLOADS,
   type AlertTrigger,
   type ConversationId,
@@ -53,6 +54,7 @@ export const SAFETY_HANDOFF_CAUSES = [
   'manipulation',
 ] as const satisfies readonly HandoffCause[];
 const SAFETY_CAUSES: ReadonlySet<HandoffCause> = new Set(SAFETY_HANDOFF_CAUSES);
+const AGENT_STOPPED_CAUSES: ReadonlySet<HandoffCause> = new Set(AGENT_STOP_CAUSES);
 
 function handoffAlert(cause: HandoffCause): CreatorAlertCode | null {
   if (SAFETY_CAUSES.has(cause)) return 'safety_handoff';
@@ -60,6 +62,8 @@ function handoffAlert(cause: HandoffCause): CreatorAlertCode | null {
   if (cause === 'keyword' || cause === 'custom_alert') return 'her_alerts';
   // A custom order is something sold outside the scripts, asked by the fan (ADR 0150 § 12).
   if (cause === 'custom_order') return 'offer_proposed';
+  // Lyah stopped by the system, not for a human's case (ADR 0195 § 1): somebody must know, a fan waits.
+  if (AGENT_STOPPED_CAUSES.has(cause)) return 'agent_stopped';
   return null;
 }
 
