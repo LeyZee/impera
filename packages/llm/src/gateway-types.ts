@@ -403,7 +403,7 @@ export interface InstagramCommentInput {
 
 /** What three captions are written from (ADR 0164 § 9). Every text of hers or of a media is read as data. */
 /** A media of the branch Lyah writes, as its validated description says it (ADR 0083). */
-export interface ScriptTextsMedia {
+interface ScriptTextsMedia {
   readonly kind: 'image' | 'video' | 'audio';
   readonly durationS: number | null;
   /** The `detailed` text a human validated; `null` for a voice note, which has none. */
@@ -411,7 +411,7 @@ export interface ScriptTextsMedia {
 }
 
 /** One step of the script around the branch, as the editor holds it: what Lyah reads to keep the line. */
-export interface ScriptTextsStep {
+interface ScriptTextsStep {
   /** Its number in the editor, from 1. */
   readonly number: number;
   readonly paid: boolean;

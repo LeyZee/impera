@@ -73,6 +73,7 @@ export {
   type ScriptSummaryInput,
   type ScriptSummaryMedia,
   type ScriptSummaryStep,
+  type ScriptTextsInput,
   type CallTrace,
   type KeyRefusal,
   type LlmGatewayDeps,

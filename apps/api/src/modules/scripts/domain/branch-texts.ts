@@ -13,7 +13,7 @@ import type {
  */
 
 /** One step around the branch, as Lyah reads it: its first branch, or the branch to write on its own step. */
-export interface TextsStep {
+interface TextsStep {
   readonly number: number;
   readonly paid: boolean;
   readonly teaser: string;

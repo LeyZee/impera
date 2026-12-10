@@ -1,0 +1,6 @@
+# 2026-12-10 — « Écrire les textes » d'une branche de script (ADR 0100, avenant) — review
+Fait : bouton par branche dans l'éditeur des scripts en préparation (maquette validée par Design, « ok maquette textes » de Charles) ; route `POST /v1/creators/:id/prepared-scripts/:id/branch-texts` (propriétaire, manager), rien d'enregistré ; méthode `writeScriptTexts` de la passerelle (rôle `voice`, usage `script_writer`, prompt `voice/script-texts.md`) ; règles en code (médias décrits, aucun prix, gardes de la persona, une réécriture) ; colonne `agency_styles.script_style` (migration provisoire 0320, numéro de Bilan) ; usage « Textes des scripts » dans « Usage IA » ; champs écrits marqués jusqu'à retouche, « Reprendre mes textes » ; glossaire.
+Pas fait : saisie du style d'écriture des scripts à l'écran (Bilan la saisit sur le mot de Charles) ; essai payant sur une créatrice inventée (sur son mot, coût annoncé) ; évals dédiées ; création dans Reveal et mode automatique (ADR 0100 § 3).
+Découvertes : ADR 0100 § 2 parle encore de « plus du double ou 40 $ », que la hausse légère (#1235) et les réglages par créatrice ont remplacés.
+Candidats à suppression : aucun.
+Vérifié : tests du module scripts, agent et playground (2 531) ✓, dont 12 nouveaux ; passerelle (105) ✓ ; éditeur (30) ✓, dont 2 nouveaux ; typecheck api, web, contracts ✓ ; `pnpm drift` aligné.

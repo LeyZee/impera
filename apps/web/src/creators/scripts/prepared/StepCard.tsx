@@ -14,6 +14,7 @@ import { useId, useState, type JSX, type ReactNode } from 'react';
 import { sellable, type EditorMedia } from './media';
 import { conditionLabel, parsePrice, priceLabel, priceText, stepKind } from './model';
 import { ChevronIcon, MediaTile, RemoveButton } from './parts';
+import { hasTexts, textsSource, type BranchTextsControl, type TextField } from './texts';
 
 /** What a step card asks of the editor: every change goes up as a new content, saved by the editor. */
 export interface StepActions {
@@ -39,6 +40,7 @@ export function StepCard({
   gaps,
   media,
   actions,
+  texts = null,
   onToggle,
 }: {
   creatorId: CreatorId;
@@ -50,6 +52,8 @@ export function StepCard({
   gaps: readonly PreparedScriptGap[];
   media: ReadonlyMap<string, EditorMedia>;
   actions: StepActions;
+  /** « Écrire les textes » (ADR 0100); `null` for a script that no longer changes. */
+  texts?: BranchTextsControl | null;
   onToggle: () => void;
 }): JSX.Element {
   const id = useId();
@@ -136,6 +140,7 @@ export function StepCard({
                 incomplete={gaps.some((gap) => gap.branch === branch.key)}
                 media={media}
                 actions={actions}
+                texts={texts}
               />
             ))}
           </div>
@@ -251,6 +256,7 @@ function BranchCard({
   incomplete,
   media,
   actions,
+  texts,
 }: {
   creatorId: CreatorId;
   content: PreparedScriptContent;
@@ -262,8 +268,16 @@ function BranchCard({
   incomplete: boolean;
   media: ReadonlyMap<string, EditorMedia>;
   actions: StepActions;
+  texts: BranchTextsControl | null;
 }): JSX.Element {
   const id = useId();
+  const writing = texts?.writing.has(branch.key) ?? false;
+  const fresh = texts?.written.get(branch.key)?.fresh;
+  const textClass = (field: TextField): string =>
+    fresh?.has(field) === true ? 'se-text se-text--fresh' : 'se-text';
+  const edited = (field: TextField): void => {
+    if (fresh?.has(field) === true) texts?.onEdited(branch.key, field);
+  };
   const label = conditionLabel(branch.condition, content);
   // The price as typed, kept while it is not a price yet (« 12, »): the content keeps the last one that was.
   const [price, setPrice] = useState(priceText(branch.priceMinor));
@@ -278,6 +292,7 @@ function BranchCard({
       data-incomplete={incomplete ? '' : undefined}
       data-shown={shown ? '' : undefined}
       aria-label={count > 1 ? `Branche ${String(order + 1)}` : undefined}
+      aria-busy={writing ? 'true' : undefined}
     >
       {count > 1 ? (
         <div className="se-cond">
@@ -297,34 +312,45 @@ function BranchCard({
           </span>
         </div>
       ) : null}
+      {texts === null ? null : <TextsRow branch={branch} media={media} texts={texts} />}
       {stepIndex > 0 || branch.teaser !== '' ? (
         <Field label="Teaser avant le média" hint="adapté par la voix" htmlFor={`${id}-teaser`}>
-          <textarea
-            id={`${id}-teaser`}
-            className="se-text"
-            rows={2}
-            maxLength={PLATFORM_SCRIPT_STEP_TEXT_MAX}
-            placeholder="Rien : il ne part pas"
-            value={branch.teaser}
-            onChange={(event) => {
-              const teaser = event.target.value;
-              change((one) => ({ ...one, teaser }));
-            }}
-          />
+          {writing ? (
+            <Skeleton />
+          ) : (
+            <textarea
+              id={`${id}-teaser`}
+              className={textClass('teaser')}
+              rows={2}
+              maxLength={PLATFORM_SCRIPT_STEP_TEXT_MAX}
+              placeholder="Rien : il ne part pas"
+              value={branch.teaser}
+              onChange={(event) => {
+                const teaser = event.target.value;
+                edited('teaser');
+                change((one) => ({ ...one, teaser }));
+              }}
+            />
+          )}
         </Field>
       ) : null}
       <Field label="Texte d’offre" hint="part mot pour mot" htmlFor={`${id}-offer`}>
-        <textarea
-          id={`${id}-offer`}
-          className="se-text"
-          rows={2}
-          maxLength={PLATFORM_SCRIPT_STEP_TEXT_MAX}
-          value={branch.offerText}
-          onChange={(event) => {
-            const offerText = event.target.value;
-            change((one) => ({ ...one, offerText }));
-          }}
-        />
+        {writing ? (
+          <Skeleton />
+        ) : (
+          <textarea
+            id={`${id}-offer`}
+            className={textClass('offerText')}
+            rows={2}
+            maxLength={PLATFORM_SCRIPT_STEP_TEXT_MAX}
+            value={branch.offerText}
+            onChange={(event) => {
+              const offerText = event.target.value;
+              edited('offerText');
+              change((one) => ({ ...one, offerText }));
+            }}
+          />
+        )}
       </Field>
       <div className="se-field">
         <span className="se-field__label">
@@ -375,36 +401,46 @@ function BranchCard({
             {AFTER.map(([key, when]) => (
               <label key={key} className="se-trig" htmlFor={`${id}-${key}`}>
                 <span className="se-trig__when">{when}</span>
-                <textarea
-                  id={`${id}-${key}`}
-                  className="se-text"
-                  rows={1}
-                  maxLength={PREPARED_AFTER_MEDIA_MAX}
-                  placeholder="Rien"
-                  value={branch.afterMedia[key]}
-                  onChange={(event) => {
-                    const text = event.target.value;
-                    change((one) => ({ ...one, afterMedia: { ...one.afterMedia, [key]: text } }));
-                  }}
-                />
+                {writing ? (
+                  <Skeleton />
+                ) : (
+                  <textarea
+                    id={`${id}-${key}`}
+                    className={textClass(key)}
+                    rows={1}
+                    maxLength={PREPARED_AFTER_MEDIA_MAX}
+                    placeholder="Rien"
+                    value={branch.afterMedia[key]}
+                    onChange={(event) => {
+                      const text = event.target.value;
+                      edited(key);
+                      change((one) => ({ ...one, afterMedia: { ...one.afterMedia, [key]: text } }));
+                    }}
+                  />
+                )}
               </label>
             ))}
           </div>
         </div>
       ) : (
         <Field label="Message après le média" htmlFor={`${id}-justAfter`}>
-          <textarea
-            id={`${id}-justAfter`}
-            className="se-text"
-            rows={1}
-            maxLength={PREPARED_AFTER_MEDIA_MAX}
-            placeholder="Rien"
-            value={branch.afterMedia.justAfter}
-            onChange={(event) => {
-              const justAfter = event.target.value;
-              change((one) => ({ ...one, afterMedia: { ...one.afterMedia, justAfter } }));
-            }}
-          />
+          {writing ? (
+            <Skeleton />
+          ) : (
+            <textarea
+              id={`${id}-justAfter`}
+              className={textClass('justAfter')}
+              rows={1}
+              maxLength={PREPARED_AFTER_MEDIA_MAX}
+              placeholder="Rien"
+              value={branch.afterMedia.justAfter}
+              onChange={(event) => {
+                const justAfter = event.target.value;
+                edited('justAfter');
+                change((one) => ({ ...one, afterMedia: { ...one.afterMedia, justAfter } }));
+              }}
+            />
+          )}
         </Field>
       )}
       <div className="se-foot">
@@ -443,5 +479,79 @@ function BranchCard({
         ) : null}
       </div>
     </article>
+  );
+}
+
+/** A text field while Lyah writes it. */
+function Skeleton(): JSX.Element {
+  return <span className="se-gen__skel" aria-hidden="true" />;
+}
+
+/**
+ * « Écrire les textes » at the head of a branch (ADR 0100): the button and what Lyah writes from, or why she cannot;
+ * once written, a note to read them again and « Reprendre mes textes ».
+ */
+function TextsRow({
+  branch,
+  media,
+  texts,
+}: {
+  branch: PreparedBranch;
+  media: ReadonlyMap<string, EditorMedia>;
+  texts: BranchTextsControl;
+}): JSX.Element {
+  const source = textsSource(branch, media);
+  const writing = texts.writing.has(branch.key);
+  const written = texts.written.has(branch.key);
+  const error = texts.errors.get(branch.key);
+  return (
+    <>
+      <div className={source.kind === 'off' ? 'se-gen se-gen--off' : 'se-gen'}>
+        <button
+          type="button"
+          className="nv-btn nv-btn--soft nv-btn--sm se-gen__btn"
+          disabled={writing || source.kind === 'off'}
+          onClick={() => {
+            texts.onWrite(branch.key);
+          }}
+        >
+          {writing ? (
+            <>
+              <span className="se-gen__dot" aria-hidden="true" />
+              Écriture…
+            </>
+          ) : (
+            <>
+              <span className="se-gen__spark" aria-hidden="true">
+                ✦
+              </span>
+              {hasTexts(branch) ? 'Réécrire les textes' : 'Écrire les textes'}
+            </>
+          )}
+        </button>
+        <span className="se-gen__src">
+          {writing ? 'quelques secondes' : source.kind === 'off' ? source.reason : source.line}
+        </span>
+      </div>
+      {error === undefined ? null : (
+        <p className="se-gen__error" role="alert">
+          {error}
+        </p>
+      )}
+      {written && !writing ? (
+        <p className="se-gen__done" role="status">
+          <span>Écrit par Lyah dans sa voix, à relire.</span>
+          <button
+            type="button"
+            className="nv-btn nv-btn--plain nv-btn--sm se-flush"
+            onClick={() => {
+              texts.onUndo(branch.key);
+            }}
+          >
+            Reprendre mes textes
+          </button>
+        </p>
+      ) : null}
+    </>
   );
 }

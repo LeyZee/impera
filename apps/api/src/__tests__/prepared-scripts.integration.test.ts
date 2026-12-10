@@ -15,6 +15,7 @@ import {
 } from '@impera/contracts';
 import { and, eq, schema } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
+import type { LlmGateway, ScriptTextsInput } from '@impera/llm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
@@ -25,6 +26,8 @@ import { buildServer, type Server } from '../server';
 
 import { fixedComposer } from './support/composer';
 import { testConfig } from './support/config';
+import { META } from './support/llm';
+import { activateDemoPersona } from './support/persona';
 import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 
 const SESSION_KEYS = `v1:${randomBytes(32).toString('base64')}`;
@@ -107,6 +110,29 @@ describe('the scripts in preparation', () => {
   const base = (creatorId: CreatorId) => `/v1/creators/${creatorId}/prepared-scripts`;
   const codeOf = (body: string) => ErrorSchema.parse(JSON.parse(body)).error.code;
 
+  /** Lyah's answers for « Écrire les textes », in order, and what she was asked: never a real call. */
+  const textsAnswers: string[] = [];
+  const textsAsked: ScriptTextsInput[] = [];
+  const textsVoice: Pick<LlmGateway, 'writeScriptTexts'> = {
+    writeScriptTexts: (input) => {
+      textsAsked.push(input);
+      const offerText = textsAnswers.shift() ?? 'Une offre inventée';
+      return Promise.resolve({
+        ok: true,
+        value: {
+          output: {
+            teaser: 'Un teaser inventé',
+            offerText,
+            justAfter: 'Alors ?',
+            unread: 'Pas lu ?',
+            readNotBought: 'Tu hésites ?',
+          },
+          meta: META,
+        },
+      });
+    },
+  };
+
   async function vaultMedia(ref: string, kind: 'image' | 'video'): Promise<void> {
     await test.admin.db.insert(schema.mediaPlatformRefs).values({
       id: newId(z.uuid()),
@@ -164,7 +190,7 @@ describe('the scripts in preparation', () => {
       SESSION_ENCRYPTION_KEYS: SESSION_KEYS,
     });
     const logger = createLogger(config);
-    app = await createApp(config, logger, { composer: fixedComposer });
+    app = await createApp(config, logger, { composer: fixedComposer, scriptTextsVoice: textsVoice });
     server = await buildServer({ config, logger, routes: app.routes, readiness: app.readiness });
     nora = newId(CreatorIdSchema);
     ines = newId(CreatorIdSchema);
@@ -421,6 +447,59 @@ describe('the scripts in preparation', () => {
       })),
     });
     expect(scripts.find((each) => each.id === foreign)?.ours).toBeNull();
+  });
+
+  it('lets Lyah write one branch’s texts, saving nothing, never with a price (ADR 0100)', async () => {
+    const id = newId(PreparedScriptIdSchema);
+    const created = await call('owner', 'POST', base(nora), {
+      id,
+      platformAccountId: noraAccount,
+      content: CONTENT,
+    });
+    expect(created.statusCode).toBe(201);
+    const url = `${base(nora)}/${id}/branch-texts`;
+    const paid = { content: CONTENT, branchKey: key(2) };
+    await vaultMedia('media_09', 'image');
+    const blind = {
+      ...CONTENT,
+      steps: [
+        CONTENT.steps[0],
+        {
+          ...CONTENT.steps[1],
+          branches: [{ ...CONTENT.steps[1]?.branches[0], media: [{ ref: 'media_09' }] }],
+        },
+      ],
+    };
+    // A media the vault does not describe: nothing is asked of Lyah.
+    const notTold = await call('owner', 'POST', url, { content: blind, branchKey: key(2) });
+    expect(codeOf(notTold.body)).toBe('branch_texts_media_unprocessable');
+    await describe_('media_01');
+    await describe_('media_02');
+    const noPersona = await call('manager', 'POST', url, paid);
+    expect(codeOf(noPersona.body)).toBe('branch_texts_persona_unprocessable');
+    expect(textsAsked).toHaveLength(0);
+
+    await activateDemoPersona(app, nora);
+    textsAnswers.push('Seulement 15 € ce soir', 'Une offre sans prix');
+    const written = await call('manager', 'POST', url, paid);
+    expect(written.statusCode).toBe(200);
+    expect(written.json()).toEqual({
+      teaser: 'Un teaser inventé',
+      offerText: 'Une offre sans prix',
+      afterMedia: { justAfter: 'Alors ?', unread: 'Pas lu ?', readNotBought: 'Tu hésites ?' },
+    });
+    // Asked twice, the second time told why; the amount of the step never reaches her, and her media's description does.
+    expect(textsAsked).toHaveLength(2);
+    expect(textsAsked[0]?.refusedBy).toBeUndefined();
+    // The code's own rule, and the persona's guard of a price outside an offer.
+    expect(textsAsked[1]?.refusedBy).toEqual(['price', 'price_outside_offer']);
+    expect(JSON.stringify(textsAsked)).not.toContain('1500');
+    expect(textsAsked[0]?.branch.media[0]?.description).toBe('Une photo inventée.');
+    // Nothing saved: the script reads as before.
+    const read = PreparedScriptViewSchema.parse((await call('owner', 'GET', `${base(nora)}/${id}`)).json());
+    expect(read.content.steps[1]?.branches[0]?.offerText).toBe('Texte d’offre inventé');
+    // A chatter of her list gets the 404 of a script that does not exist.
+    expect((await call('chatter', 'POST', url, paid)).statusCode).toBe(404);
   });
 
   it('is read by the owner and the managers of her list only; anyone else is refused', async () => {

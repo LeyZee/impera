@@ -1727,7 +1727,8 @@ body {
   .se-step__pad,
   .se-branch[data-flash],
   .se-choice[aria-checked='true'] .se-radio::after,
-  .se-skel i {
+  .se-skel i,
+  .se-gen__skel {
     animation: none;
   }
 }
@@ -1747,4 +1748,74 @@ body {
   padding-left: 18px;
   font-size: var(--nv-text-footnote);
   color: var(--nv-ink-muted);
+}
+
+/* « Écrire les textes » at the head of a branch (ADR 0100): the button, what Lyah writes from or why she cannot; once
+   written, a note and « Reprendre mes textes » right after it. A field she filled keeps a 1 px line of the agent's
+   colour until it is changed; the focus ring stays outside it, distinct in both themes. */
+.se-gen {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  flex-wrap: nowrap;
+}
+.se-gen__btn {
+  gap: var(--nv-space-2);
+  flex: none;
+}
+.se-gen__spark {
+  color: var(--nv-agent);
+}
+.se-gen__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nv-ink-muted);
+}
+.se-gen__src {
+  min-width: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-faint);
+}
+.se-gen__done,
+.se-gen__error {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.se-gen__done {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--nv-space-3);
+  color: var(--nv-ink-muted);
+}
+.se-gen__done .se-flush {
+  margin-inline-start: 0;
+}
+.se-gen__error {
+  color: var(--nv-warning);
+}
+.se-text--fresh,
+.se-text--fresh:hover {
+  box-shadow: inset 0 0 0 1px var(--nv-agent);
+}
+.se-text--fresh:focus {
+  box-shadow:
+    inset 0 0 0 1px var(--nv-agent),
+    0 0 0 2px var(--nv-surface-raised),
+    0 0 0 4px var(--nv-focus);
+}
+.se-gen__skel {
+  display: block;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--nv-fill-soft);
+  animation: se-breathe var(--nv-dur-breathe) ease-in-out infinite;
+}
+@media (max-width: 720px) {
+  .se-gen--off {
+    flex-wrap: wrap;
+  }
 }
