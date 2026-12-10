@@ -331,3 +331,63 @@
     flex: 1 1 auto;
   }
 }
+
+/* The banner (maquette du 10/12, Sécurité 10/12): red, counted, stuck to the top of the page, phone included; folded
+   on each visit, the cards of the red cases under its line when unfolded. */
+.mc-band {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  z-index: 5;
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.mc-band:empty {
+  display: none;
+}
+.mc-band__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--nv-radius-lg);
+  /* Opaque: the page scrolls under it (the plate alone is a veil). */
+  background: color-mix(in srgb, var(--nv-danger) 14%, var(--nv-abyss));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nv-danger) 55%, var(--nv-plate-edge));
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--nv-dur-fast) var(--nv-ease-out);
+}
+.mc-band__bar:hover {
+  background: color-mix(in srgb, var(--nv-danger) 20%, var(--nv-abyss));
+}
+.mc-band__bar:focus-visible {
+  outline: 2px solid var(--nv-danger);
+  outline-offset: 2px;
+}
+.mc-band__bar b {
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+  color: var(--nv-danger);
+}
+.mc-band__line {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.mc-band__act {
+  margin-left: auto;
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.mc-band[data-open='true'] {
+  /* Unfolded, the cards read in the page's flow; folded again, the line sticks. */
+  position: static;
+}
