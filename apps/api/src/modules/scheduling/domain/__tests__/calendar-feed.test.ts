@@ -66,7 +66,7 @@ describe('calendar feed (CR-12, RFC 5545)', () => {
         {
           uid: 'task-1@impera',
           day: '2026-12-31',
-          summary: '🖼️ Post du réveillon',
+          summary: '📤 Post du réveillon',
           description: 'Publication',
         },
       ],
