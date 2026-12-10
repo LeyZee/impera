@@ -333,6 +333,8 @@ export function releasePlatformSession(adminDb: Database, platformAccountId: str
 /**
  * Jobs the command never puts back in the queue (bilan robustesse 10/12): each writes to a fan, and a run hours late
  * would say something out of time. Their conversation already waits for a human (« À répondre »), who answers it.
+ * Nor the jobs that give the word back to Lyah or post in public (revue Sécurité du 10/12, ADR 0195): a late run would
+ * hand her a conversation or publish a post nobody expects any more; the next run of their cron does it in time.
  */
 const NEVER_REQUEUED_JOBS = [
   'conversation.respond',
@@ -340,6 +342,10 @@ const NEVER_REQUEUED_JOBS = [
   'conversation.follow_up',
   'conversation.after_sale',
   'conversation.script_after_media',
+  'conversation.resume_stopped',
+  'conversation.release_age_cleared',
+  'conversation.reopen',
+  'telegram.channel_send',
 ] as const satisfies readonly JobName[];
 
 const neverRequeued = (task: JobName): boolean => NEVER_REQUEUED_JOBS.some((job) => job === task);

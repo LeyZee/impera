@@ -35,6 +35,7 @@ import {
   PutShiftFeedbackBodySchema,
   RejectShiftReportBodySchema,
   NotTakenDelaySchema,
+  AgentResumeDelaySchema,
   SessionReminderSchema,
   ReportGapThresholdSchema,
   SchedulingSettingsInputSchema,
@@ -666,6 +667,23 @@ export function createSchedulingRoutes(
       '/scheduling/not-taken-delay',
       { preValidation: owner, schema: { body: NotTakenDelaySchema, response: { 200: NotTakenDelaySchema } } },
       (request) => reports.saveNotTakenDelay(actorOf(request), request.body),
+    );
+
+    // « Lyah reprend seule après » (ADR 0195 § 2): the agency's delay, read by the agency, set by the owner. A delay,
+    // not a rate: no password asked again.
+    app.get(
+      '/scheduling/agent-resume-delay',
+      { preValidation: ownerOrMember, schema: { response: { 200: AgentResumeDelaySchema } } },
+      (request) => reports.agentResumeDelay(userOf(request)),
+    );
+
+    app.put(
+      '/scheduling/agent-resume-delay',
+      {
+        preValidation: owner,
+        schema: { body: AgentResumeDelaySchema, response: { 200: AgentResumeDelaySchema } },
+      },
+      (request) => reports.saveAgentResumeDelay(actorOf(request), request.body),
     );
 
     // The daily reminder to reconnect the AI's sessions (décision du 27/11/2026): read by the agency, set by the owner.

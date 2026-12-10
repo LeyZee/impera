@@ -78,6 +78,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_age_cleared'] },
   },
+  // Lyah stopped by the system (a guard, no model, the day's cap) and nobody took the conversation: back to her once
+  // the agency's delay is past (ADR 0195 § 2). No backfill: the next run finds them.
+  {
+    task: 'conversation.resume_stopped',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.resume_stopped'] },
+  },
   // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
   // next run reads everything anyway.
   {

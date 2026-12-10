@@ -87,6 +87,7 @@ const BASE = {
   'GET /v1/creators': ok({ creators: CREATORS }),
   'GET /v1/alerts': ok({ custom: [ALERT], system: SYSTEM }),
   'GET /v1/scheduling/not-taken-delay': ok({ minutes: null }),
+  'GET /v1/scheduling/agent-resume-delay': ok({ minutes: null }),
   'GET /v1/scheduling/session-reminder': ok({ minute: 1080 }),
   'GET /v1/scheduling/vat-sample': ok({ minSales: null }),
 };
@@ -592,6 +593,37 @@ describe('« Chatteur pas là » (ADR 0094, lot b)', () => {
     expect(await within(item).findByText('1 h 30 après le début du shift, pour toute l’agence')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 90 }]);
     expect(within(item).queryByText('À régler : tant qu’aucun délai n’est choisi, rien ne part.')).toBeNull();
+  });
+
+  it('says Lyah resumes nothing alone until the agency sets a delay, then saves the one typed (ADR 0195 § 2)', async () => {
+    let stored: unknown = { minutes: null };
+    const calls = serve({
+      ...BASE,
+      'GET /v1/scheduling/agent-resume-delay': () => ({ status: 200, body: stored }),
+      'PUT /v1/scheduling/agent-resume-delay': (body) => {
+        stored = body;
+        return { status: 200, body };
+      },
+    });
+    renderSection();
+    const title = await screen.findByText('Lyah reprend seule', { selector: '.al-line__name' });
+    const item = title.closest('li');
+    if (item === null) throw new Error('no line for Lyah reprend seule');
+    const todo =
+      'À régler : tant qu’aucun délai n’est choisi, seule l’alerte part et Lyah ne reprend rien seule.';
+    expect(await within(item).findByText(todo)).toBeTruthy();
+    fireEvent.click(within(item).getByRole('button', { name: 'Régler' }));
+    // Refused here, never sent: above the contract's bounds.
+    fireEvent.change(within(item).getByLabelText('Délai après son arrêt'), { target: { value: '800' } });
+    fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
+    expect(within(item).getByText('Un nombre de minutes entre 5 et 720.')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PUT')).toHaveLength(0);
+    // An invented delay.
+    fireEvent.change(within(item).getByLabelText('Délai après son arrêt'), { target: { value: '25' } });
+    fireEvent.click(within(item).getByRole('button', { name: 'Enregistrer' }));
+    expect(await within(item).findByText('25 min après son arrêt, pour toute l’agence')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([{ minutes: 25 }]);
+    expect(within(item).queryByText(todo)).toBeNull();
   });
 
   it('says nothing of the read VAT until the owner sets a sample, then saves the one typed (L01-16)', async () => {

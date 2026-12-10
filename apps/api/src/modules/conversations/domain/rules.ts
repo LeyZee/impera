@@ -260,6 +260,13 @@ export function stepCutBy(flags: FanFlags | null, careSince: Date | null): StepC
 /** Why the system gave the hand back to the agent once his age was confirmed (ADR 0178 § 3): said in « Suivi ». */
 export const AGE_CLEARED_RELEASE_REASON = 'Rendue automatiquement : son âge est confirmé, Lyah reprend.';
 
+/**
+ * Why the system gave the hand back to Lyah after she stopped and nobody took the conversation (ADR 0195 § 2): said in
+ * « Suivi », and read back to allow one such resume per message of his, never two.
+ */
+export const AGENT_RESUME_REASON =
+  'Rendue automatiquement : Lyah s’était arrêtée et personne n’a repris la conversation.';
+
 /** Why a draft expired at the send while his age is in doubt (ADR 0178 § 2): said in « Suivi ». */
 export const AGE_MUTED_REASON = 'Âge du fan en doute : personne ne lui écrit';
 

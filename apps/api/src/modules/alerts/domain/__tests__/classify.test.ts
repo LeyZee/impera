@@ -187,8 +187,18 @@ describe('which alert of her tab an event is (ADR 0150 § B)', () => {
     expect(classifyEvent('custom_order_deposit_recognized', { ...payload, grossMinor: 3000 })).toBeNull();
   });
 
+  it('rings « Lyah s’est arrêtée » for a stop of the system, never for a case of a person (ADR 0195 § 1)', () => {
+    for (const cause of ['guard', 'llm_unavailable', 'budget'])
+      expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause })).toEqual({
+        code: 'agent_stopped',
+        conversationId: CONVERSATION,
+      });
+    for (const cause of ['other', 'persona_inactive', 'sale_trouble'])
+      expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause })).toBeNull();
+  });
+
   it('skips what is none of the tab’s, and a payload that does not read', () => {
-    expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause: 'guard' })).toBeNull();
+    expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause: 'other' })).toBeNull();
     expect(classifyEvent('handoff_requested', { cause: 'minor' })).toBeNull();
     expect(classifyEvent('message_received', {})).toBeNull();
   });
