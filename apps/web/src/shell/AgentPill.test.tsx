@@ -13,17 +13,23 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AgentPill } from './AgentPill';
+import { AgentPill, LyahRailState } from './AgentPill';
 import { RevealCutMark } from './RevealCutMark';
 
 import { setLyahMascot } from '@/shell/mascot/preference';
 import { apiDashboard, CREATOR, serveDashboard } from '@/test/fakes';
 
-async function renderPill(at = '/suivi'): Promise<HTMLElement> {
+async function renderPill(at = '/suivi', row = false): Promise<HTMLElement> {
   const root = createRootRoute({
     component: (): JSX.Element => (
       <>
-        <AgentPill />
+        {row ? (
+          <a href="/lyah">
+            <LyahRailState label={<span>Lyah</span>} />
+          </a>
+        ) : (
+          <AgentPill />
+        )}
         <RevealCutMark />
         <Outlet />
       </>
@@ -469,5 +475,69 @@ describe('AgentPill with Lyah’s face (Charles, 04/12/2026)', () => {
     await waitFor(() => {
       expect(stopped.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('asleep');
     });
+  });
+});
+
+describe('Lyah’s row of the menu (maquette du 10/12, Design 10/12)', () => {
+  afterEach(() => {
+    setLyahMascot(false);
+    localStorage.clear();
+  });
+
+  const state = (row: HTMLElement): HTMLElement | null => row.querySelector('.nv-rail__lyah-state');
+
+  it('says her state once, under her name, in quiet ink while she runs', async () => {
+    serveDashboard(live('copilot'));
+    const row = await renderPill('/suivi', true);
+    await waitFor(() => {
+      expect(state(row)?.textContent).toBe('Copilote');
+    });
+    expect(row.textContent).toBe('LyahCopilote');
+    // Running is « ok »: the menu's CSS keeps it in quiet ink, colour only for what asks for someone.
+    expect(state(row)?.dataset['tone']).toBe('ok');
+    // No dot: the words say the state, once.
+    expect(row.querySelector('.nv-dot')).toBeNull();
+  });
+
+  it('says whose state it is among several creators, and an outage in red (« Lina Test : IA en panne »)', async () => {
+    const ana = { id: '0192f3a0-0000-7000-8000-0000000000c2', displayName: 'Ana', timezone: 'Europe/Paris' };
+    serveDashboard(
+      (url) =>
+        url.pathname === '/v1/dashboard/todos'
+          ? {
+              status: 200,
+              body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } },
+            }
+          : live('copilot'),
+      [CREATOR, ana],
+    );
+    const row = await renderPill('/suivi', true);
+    await waitFor(() => {
+      expect(state(row)?.textContent).toBe('Léa : IA en panne');
+    });
+    expect(state(row)?.dataset['tone']).toBe('bad');
+  });
+
+  it('says « Indisponible » alone, with one creator', async () => {
+    serveDashboard((url) =>
+      url.pathname === '/v1/dashboard/todos'
+        ? { status: 200, body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } } }
+        : live('copilot'),
+    );
+    const row = await renderPill('/suivi', true);
+    await waitFor(() => {
+      expect(state(row)?.textContent).toBe('Indisponible');
+    });
+  });
+
+  it('shows her face at rest, without the pill’s dot, when this browser asked for it', async () => {
+    setLyahMascot(true);
+    serveDashboard(live('copilot'));
+    const row = await renderPill('/suivi', true);
+    await waitFor(() => {
+      expect(row.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('idle');
+    });
+    expect(row.querySelector('.nv-rail__lyah-face .nv-dot')).toBeNull();
+    expect(row.querySelector('.lyah-mascot')?.classList.contains('lyah-mascot--calm')).toBe(true);
   });
 });

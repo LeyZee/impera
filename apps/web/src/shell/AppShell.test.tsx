@@ -118,22 +118,40 @@ describe('the rail of each role', () => {
     expect(screen.getByText('Propriétaire')).toBeDefined();
   });
 
-  it('gives the owner and a manager « Flou des médias » over Réglages, never a creator or a chatter (SC-04 lot c4)', async () => {
+  it('gives the owner and a manager « Flou des médias » beside the brand, never a creator or a chatter (SC-04 lot c4; maquette du 10/12)', async () => {
     renderApp(owner, '/');
     await screen.findByText('Chatting');
     const rail = screen.getByRole('navigation', { name: 'Navigation' });
-    expect(within(rail).getByRole('switch', { name: 'Flou des médias' })).toBeDefined();
+    const top = rail.querySelector<HTMLElement>('.nv-rail__top');
+    expect(top).not.toBeNull();
+    if (top === null) return;
+    expect(within(top).getByRole('button', { name: 'Flou des médias' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(within(top).getByRole('link', { name: 'Notifications' })).toBeDefined();
     cleanup();
     renderApp({ ...base, role: 'creator', team: null, teamScope: 'self', creatorIds: ['c1'] }, '/');
     await screen.findByRole('navigation', { name: 'Navigation' });
-    expect(screen.queryByRole('switch', { name: 'Flou des médias' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Flou des médias' })).toBeNull();
     cleanup();
     renderApp(
       { ...base, role: 'operator', team: { role: 'chatter', status: 'active' }, teamScope: 'self' },
       '/',
     );
     await screen.findByRole('navigation', { name: 'Navigation' });
-    expect(screen.queryByRole('switch', { name: 'Flou des médias' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Flou des médias' })).toBeNull();
+  });
+
+  it('puts Réglages on the account’s row as a gear, its tab kept for the phone (maquette du 10/12)', async () => {
+    renderApp(owner, '/reglages');
+    const rail = await screen.findByRole('navigation', { name: 'Navigation' });
+    const foot = rail.querySelector<HTMLElement>('.nv-rail__foot');
+    if (foot === null) throw new Error('no account row');
+    const gear = within(foot).getByRole('link', { name: 'Réglages' });
+    await waitFor(() => {
+      expect(gear.getAttribute('aria-current')).toBe('page');
+    });
+    expect(rail.querySelector('.nv-rail__item--phone[data-section="/reglages"]')).not.toBeNull();
   });
 
   it('opens Équipe on its Planning, Membres a tab away', async () => {
@@ -784,15 +802,18 @@ describe('the shell’s landmarks (design 29/10)', () => {
     });
   });
 
-  it('leaves the agent’s mode to the Dashboard’s own control on the Dashboard (NAV-07)', async () => {
+  it('says Lyah’s state in her own row on every screen, the pill gone (maquette du 10/12)', async () => {
     const router = renderApp(owner, '/');
     await screen.findByText('Chatting');
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(nav.querySelector('.nv-rail__agent')).toBeNull();
+    expect(nav.querySelector('[data-section="/lyah"] .nv-rail__lyah-state')).not.toBeNull();
     await router.navigate({ to: '/suivi' });
     await waitFor(() => {
-      expect(nav.querySelector('.nv-rail__agent')).not.toBeNull();
+      expect(router.state.location.pathname).toBe('/suivi');
     });
+    expect(nav.querySelector('.nv-rail__agent')).toBeNull();
+    expect(nav.querySelector('[data-section="/lyah"] .nv-rail__lyah-state')).not.toBeNull();
   });
 
   it('never shows a creator the agent’s pill, nor reads the Dashboard for her (CR-02 c2b)', async () => {

@@ -31,7 +31,24 @@ const TITLE = {
  * word « Agent » is the pill's own, never said twice). With several creators it names the one followed (DASH-03): the
  * mode of one is not the mode of all.
  */
-export function AgentPill(): JSX.Element {
+/** What the pill and the Lyah row of the menu both say: one reading, two places. */
+function useLyahState(): {
+  readonly shown: string | null;
+  readonly pill: {
+    readonly label: string;
+    readonly tone: 'ok' | 'warn' | 'bad' | 'unknown';
+    readonly live: boolean;
+  };
+  readonly named: string | null;
+  readonly mode: string;
+  readonly label: string;
+  readonly title: string;
+  readonly urgent: boolean;
+  readonly withFace: boolean;
+  readonly mood: ReturnType<typeof moodOf>;
+  readonly restingMood: ReturnType<typeof moodOf>;
+  readonly lastReadAt: string | null;
+} {
   // On a creator's sheet, the pill speaks of her, not of the one the Dashboard follows (recette 05/11, PRO-28).
   const shown = useRouterState({
     select: ({ location }) => {
@@ -87,21 +104,10 @@ export function AgentPill(): JSX.Element {
   const withFace = useLyahMascot();
   const justRead = useMomentary(live?.lastReadAt ?? null, READ_MS);
   const justSold = useMomentary(live?.salesToday ?? null, SALE_MS);
-  const mood = moodOf({
-    source: view.source,
-    mode: live?.mode ?? null,
-    status,
-    tone: pill.tone,
-    justSold,
-    justRead,
-  });
-  const dot = (
-    <span className={`nv-dot${pill.tone === 'unknown' ? '' : ` nv-tone--${pill.tone}`}`} aria-hidden="true">
-      {pill.live && live?.lastReadAt != null ? (
-        <span key={live.lastReadAt} className="nv-rail__beat" />
-      ) : null}
-    </span>
-  );
+  const settled = { source: view.source, mode: live?.mode ?? null, status, tone: pill.tone };
+  const mood = moodOf({ ...settled, justSold, justRead });
+  // At rest, her face changes with the state only: never a read or a sale (Design 10/12, the menu's row).
+  const restingMood = moodOf({ ...settled, justSold: false, justRead: false });
   const mode = view.source === 'loading' ? '…' : view.source === 'empty' ? 'Sans créatrice' : pill.label;
   const label = live !== null && several ? `${live.creatorName} · ${mode}` : mode;
   // The title keeps the mode the pill gives up to the read of Reveal.
@@ -120,13 +126,35 @@ export function AgentPill(): JSX.Element {
               : stalled !== null && live?.mode !== 'stop'
                 ? `Lyah : ${label}, mais rien ne tourne : ${stalled}. Voir le Dashboard.`
                 : `Lyah : ${label}. Le changer sur le Dashboard.`;
+  return {
+    shown,
+    pill,
+    named: live !== null && several ? live.creatorName : null,
+    mode,
+    label,
+    title,
+    urgent: reveal === 'cut' || aiOutage !== null,
+    withFace,
+    mood,
+    restingMood,
+    lastReadAt: live?.lastReadAt ?? null,
+  };
+}
+
+export function AgentPill(): JSX.Element {
+  const { shown, pill, named, mode, label, title, urgent, withFace, mood, lastReadAt } = useLyahState();
+  const dot = (
+    <span className={`nv-dot${pill.tone === 'unknown' ? '' : ` nv-tone--${pill.tone}`}`} aria-hidden="true">
+      {pill.live && lastReadAt !== null ? <span key={lastReadAt} className="nv-rail__beat" /> : null}
+    </span>
+  );
   return (
     <Link
       to="/"
       search={shown === null ? {} : { creatrice: shown }}
-      className={`nv-rail__agent${live !== null && several ? ' nv-rail__agent--named' : ''}`}
+      className={`nv-rail__agent${named === null ? '' : ' nv-rail__agent--named'}`}
       data-tone={pill.tone}
-      data-urgent={reveal === 'cut' || aiOutage !== null ? 'true' : undefined}
+      data-urgent={urgent ? 'true' : undefined}
       title={title}
       aria-label={title}
     >
@@ -142,14 +170,40 @@ export function AgentPill(): JSX.Element {
       )}
       {/* Her name above, what runs under it (recette 27/11): a long state never cuts the name to one letter. A name
           wider than the pill is cut with « … », its title keeping it whole (recette 05/11, PRO-12). */}
-      {live !== null && several ? (
+      {named !== null ? (
         <span className="nv-rail__agent-text">
-          <span className="nv-rail__agent-label">{live.creatorName}</span>
+          <span className="nv-rail__agent-label">{named}</span>
           <span className="nv-rail__agent-mode">{mode}</span>
         </span>
       ) : (
         <span className="nv-rail__agent-label">{label}</span>
       )}
     </Link>
+  );
+}
+
+/**
+ * Lyah's row of the menu on a computer (maquette du 10/12, Design 10/12): her face at rest beside « Lyah », her state
+ * under it once, in words, coloured only when it asks for someone (amber, red); running, it stays in quiet ink. With
+ * several creators it says whose state it is (« Lina Test : IA en panne »). The face moves only when the state changes,
+ * never at each read or sale: the open tab's icon keeps the only light.
+ */
+export function LyahRailState({ label }: { label: JSX.Element }): JSX.Element {
+  const { pill, named, mode, title, withFace, restingMood } = useLyahState();
+  const line = named === null ? mode : `${named} : ${mode}`;
+  return (
+    <>
+      {withFace ? (
+        <span className="nv-rail__lyah-face" aria-hidden="true">
+          <LyahMascot mood={restingMood} compact calm />
+        </span>
+      ) : null}
+      <span className="nv-rail__lyah-text">
+        {label}
+        <span className="nv-rail__lyah-state" data-tone={pill.tone} title={title}>
+          {line}
+        </span>
+      </span>
+    </>
   );
 }
