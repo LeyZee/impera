@@ -9,6 +9,7 @@ import {
   StaircaseSettingSchema,
   FanWishesSettingSchema,
   MeetingTiersBodySchema,
+  TimeWasterBodySchema,
   ScriptTextsBodySchema,
   CreatorIdSchema,
   CreatorListSchema,
@@ -354,6 +355,41 @@ export function createCreatorRoutes(
         const tiers = await directory.setMeetingTiers(request.params.id, request.body, user.id);
         if (tiers === null) throw new CreatorNotFound();
         return tiers;
+      },
+    );
+
+    // Créatrices › (elle) › Compte › Time waster (ADR 0135 § 1 and § E): her rule and its measure against a control
+    // group, the agency's method, the owner's alone; `null` removes it. Saved again, a rule the measure stopped
+    // applies again (§ E 22).
+    app.get(
+      '/creators/:id/time-waster',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: TimeWasterBodySchema } },
+      },
+      async (request) => {
+        const rule = await directory.timeWaster(request.params.id);
+        if (rule === null) throw new CreatorNotFound();
+        return rule;
+      },
+    );
+
+    app.put(
+      '/creators/:id/time-waster',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: TimeWasterBodySchema,
+          response: { 200: TimeWasterBodySchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const rule = await directory.setTimeWaster(request.params.id, request.body, user.id);
+        if (rule === null) throw new CreatorNotFound();
+        return rule;
       },
     );
 

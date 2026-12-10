@@ -161,6 +161,12 @@ export function wireConversations(
         logger,
         (_payload, context) => module.jobs.sweepAge(context.logger),
       ),
+      'conversation.measure_time_waster': defineTask(
+        'conversation.measure_time_waster',
+        JOB_PAYLOADS['conversation.measure_time_waster'],
+        logger,
+        (_payload, context) => module.jobs.measureTimeWaster(context.logger),
+      ),
       'conversation.reopen': defineTask(
         'conversation.reopen',
         JOB_PAYLOADS['conversation.reopen'],

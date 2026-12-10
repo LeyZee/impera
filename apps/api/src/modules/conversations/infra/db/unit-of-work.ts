@@ -614,6 +614,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
             body.type === 'fan_signs_seen' ? body.payload.signs.map((sign) => ({ sign, at })) : [],
           );
       },
+      async timeWasterRecorded(conversationId) {
+        const [last] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'fan_time_waster_changed'),
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        if (last === undefined) return null;
+        const { body } = toStoredEvent(last);
+        return body.type === 'fan_time_waster_changed'
+          ? { level: body.payload.to, group: body.payload.group }
+          : null;
+      },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx
           .select({ type: schema.conversationEvents.type })

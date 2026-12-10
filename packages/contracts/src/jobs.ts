@@ -54,6 +54,7 @@ export const JOB_NAMES = [
   'conversation.watch_keywords',
   'conversation.check_age',
   'conversation.sweep_age',
+  'conversation.measure_time_waster',
   'conversation.release_unavailable',
   'conversation.release_age_cleared',
   'conversation.settle_placed',
@@ -155,6 +156,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'conversation.watch_keywords': 'Mots d’alerte lus quand l’IA ne répond pas',
   'conversation.check_age': 'Âge du fan relu dans ses messages enregistrés',
   'conversation.sweep_age': 'Âge des fans relu dans les conversations enregistrées',
+  'conversation.measure_time_waster': 'Règle des time wasters mesurée contre son témoin',
   'conversation.release_unavailable': 'Conversations rendues par un membre absent',
   'conversation.release_age_cleared': 'Conversations rendues à Lyah après une fausse alerte d’âge',
   'conversation.settle_placed': 'Brouillons placés dans Reveal',
@@ -324,6 +326,8 @@ export const JOB_PAYLOADS = {
   'conversation.check_age': conversationJob.extend({ whole: z.boolean() }),
   /** Once a day: every stored conversation is read again by the age watch. */
   'conversation.sweep_age': z.object({}),
+  /** Once a day: each creator's time-waster rule measured against its control group, stopped if it loses fans. */
+  'conversation.measure_time_waster': z.object({}),
   /** Each minute: the conversations still held by a member who is no longer `active` are handed back (EQ-13). */
   'conversation.release_unavailable': z.object({}),
   /**
@@ -802,6 +806,8 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.check_age': 3,
   // Each day: the next run is the retry.
   'conversation.sweep_age': 1,
+  // Each day: the next run is the retry.
+  'conversation.measure_time_waster': 1,
   // Each minute: the next run is the retry.
   'conversation.release_unavailable': 1,
   // Each minute: the next run is the retry.

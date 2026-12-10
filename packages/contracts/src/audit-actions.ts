@@ -652,6 +652,11 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     none,
     (_d, c) => `a changé les paliers de rencontre de ${c.creator(c.entityId)}`,
   ),
+  'creator.time_waster': action(
+    'agent',
+    none,
+    (_d, c) => `a changé la règle des time wasters de ${c.creator(c.entityId)}`,
+  ),
   'creator.script_texts': action(
     'agent',
     none,

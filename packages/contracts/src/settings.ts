@@ -28,6 +28,22 @@ const MinuteRangeSchema = (max: number) =>
     .refine((range) => range.min <= range.max, { message: 'Le minimum dépasse le maximum' });
 
 /**
+ * The control group of her time-waster rule and its automatic stop (ADR 0135 § E, avenant du 10/12/2026), set by the
+ * owner: no value in the repository.
+ */
+export const TimeWasterMeasureSettingSchema = z.object({
+  /** The share of the fans who meet the rule left at her usual rhythm, drawn once per fan (« témoin »). */
+  controlPercent: z.number().int().min(0).max(50),
+  /** Under this many fans in either group, no comparison is read and nothing stops. */
+  minFansPerGroup: z.number().int().min(1).max(100_000),
+  /** The points by which the fans gone of the treated group may pass those of the control group before it stops. */
+  stopPoints: z.number().int().min(1).max(100),
+  /** He is counted gone when he has not written in the last this many days of his month after entering. */
+  goneAfterDays: z.number().int().min(1).max(30),
+});
+export type TimeWasterMeasureSetting = z.infer<typeof TimeWasterMeasureSettingSchema>;
+
+/**
  * A time-waster and his scarce attention (ADR 0135), per creator: no value in the repository, the agency enters them.
  * The waits are drawn in a range, capped at 8 h for « slowed » (§ 6) and a day for « dormant ».
  */
@@ -45,8 +61,19 @@ export const TimeWasterSettingSchema = z.object({
   /** Her answers to him a day, at most (§ 6: two moments « slowed », one « dormant » at the start). */
   slowedRepliesPerDay: z.number().int().min(1).max(10),
   dormantRepliesPerDay: z.number().int().min(1).max(10),
+  /** How the rule is measured against a control group (ADR 0135 § E); absent, no control group and no automatic stop. */
+  measure: TimeWasterMeasureSettingSchema.optional(),
+  /**
+   * When the automatic stop of § E 22 halted the rule for her: from then on nobody is a time-waster until the owner
+   * saves her rule again without it. Written by the job, never typed.
+   */
+  stoppedAt: z.iso.datetime().optional(),
 });
 export type TimeWasterSetting = z.infer<typeof TimeWasterSettingSchema>;
+
+/** Créatrices › (elle) › Compte › Time waster: her rule, `null` to remove it (ADR 0135 § 1). */
+export const TimeWasterBodySchema = z.strictObject({ settings: TimeWasterSettingSchema.nullable() });
+export type TimeWasterBody = z.infer<typeof TimeWasterBodySchema>;
 
 export const CreatorSettingsSchema = z.object({
   llm: z
