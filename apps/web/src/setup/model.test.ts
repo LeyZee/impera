@@ -108,14 +108,17 @@ describe('« Mise en route » words', () => {
     expect(todo?.hint).toBe('Relie son compte Reveal pour la lire, ou règle le pourcentage.');
   });
 
-  it('says which scripts the agent has to offer, by day and by night, and sends to her sheet', () => {
-    const [both, night, none] = creatorLines(ANNA, [
-      { key: 'scripts', state: 'done', note: { kind: 'scripts', day: 1, night: 2 } },
-      { key: 'scripts', state: 'todo', note: { kind: 'scripts', day: 2, night: 0 } },
-      { key: 'scripts', state: 'todo', note: { kind: 'scripts', day: 0, night: 0 } },
+  it('says how many scripts the agent has to offer, against her rhythm, and sends to her sheet', () => {
+    const [both, short, none] = creatorLines(ANNA, [
+      { key: 'scripts', state: 'done', note: { kind: 'scripts', day: 2, night: 2, total: 3, wanted: 3 } },
+      { key: 'scripts', state: 'todo', note: { kind: 'scripts', day: 2, night: 0, total: 2, wanted: 5 } },
+      { key: 'scripts', state: 'todo', note: { kind: 'scripts', day: 0, night: 0, total: 0, wanted: null } },
     ]);
-    expect(both?.hint).toBe('1 script de jour et 2 scripts de nuit prêts dans Reveal.');
-    expect(night?.hint).toBe('Aucun script de nuit prêt dans Reveal : Lyah n’a rien à vendre la nuit.');
+    expect(both?.label).toBe('Ses scripts prêts dans Reveal');
+    expect(both?.hint).toBe('3 scripts prêts dans Reveal, dont 1 jour et nuit.');
+    expect(short?.hint).toBe(
+      '2 scripts prêts dans Reveal sur 5 voulus dans son rythme. Aucun ne joue la nuit.',
+    );
     expect(none?.hint).toBe('Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.');
     expect(both?.target).toEqual({ kind: 'sheet', sheet: 'scripts', creatorId: ANNA });
     const [grid] = creatorLines(ANNA, [{ key: 'custom_prices', state: 'todo', note: null }]);

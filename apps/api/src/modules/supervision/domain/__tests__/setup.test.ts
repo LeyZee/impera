@@ -21,7 +21,8 @@ const ready: CreatorSetupFacts = {
   media: { total: 4, waiting: 0 },
   hasRhythm: true,
   hasBurnedFans: true,
-  scripts: { day: 1, night: 2 },
+  scripts: { day: 1, night: 2, total: 2 },
+  scriptsWanted: null,
   hasCustomPrices: true,
   hasAgencyRate: true,
   hasLinkedReveal: true,
@@ -62,16 +63,21 @@ describe('creatorSetup', () => {
     expect(isSetupComplete(steps)).toBe(true);
   });
 
-  it('wants a script the agent may offer by day and one by night, and her grid of custom prices', () => {
-    const scripts = (day: number, night: number) =>
-      creatorSetup({ ...ready, scripts: { day, night } }).find((step) => step.key === 'scripts');
-    expect(scripts(1, 0)).toEqual({
+  it('wants as many scripts as her rhythm keeps in stock, a polyvalent one counted once, and her grid', () => {
+    const scripts = (total: number, wanted: number | null) =>
+      creatorSetup({ ...ready, scripts: { day: total, night: 0, total }, scriptsWanted: wanted }).find(
+        (step) => step.key === 'scripts',
+      );
+    expect(scripts(2, 3)).toEqual({
       key: 'scripts',
       state: 'todo',
-      note: { kind: 'scripts', day: 1, night: 0 },
+      note: { kind: 'scripts', day: 2, night: 0, total: 2, wanted: 3 },
     });
-    expect(scripts(0, 3)?.state).toBe('todo');
-    expect(scripts(1, 1)?.state).toBe('done');
+    expect(scripts(3, 3)?.state).toBe('done');
+    // Without a rhythm, or one that keeps none, one script is enough.
+    expect(scripts(1, null)?.state).toBe('done');
+    expect(scripts(0, null)?.state).toBe('todo');
+    expect(scripts(1, 0)?.state).toBe('done');
     expect(stateOf(creatorSetup({ ...ready, hasCustomPrices: false }), 'custom_prices')).toBe('todo');
   });
 
@@ -86,7 +92,8 @@ describe('creatorSetup', () => {
       media: { total: 0, waiting: 0 },
       hasRhythm: false,
       hasBurnedFans: false,
-      scripts: { day: 0, night: 0 },
+      scripts: { day: 0, night: 0, total: 0 },
+      scriptsWanted: null,
       hasCustomPrices: false,
       hasAgencyRate: false,
       hasLinkedReveal: false,

@@ -53,7 +53,9 @@ export interface CreatorSetupFacts {
    * Her scripts the agent may offer (ADR 0161): ours, recognised in Reveal and active there, that play by day and by
    * night (« jour et nuit » on both sides).
    */
-  readonly scripts: { readonly day: number; readonly night: number };
+  readonly scripts: { readonly day: number; readonly night: number; readonly total: number };
+  /** Her rhythm's scripts in stock, the owner's number (rule 8 bis); `null` without a rhythm. */
+  readonly scriptsWanted: number | null;
   /** Her grid of custom prices saved (ADR 0159 § C): the agent quotes nothing without it. */
   readonly hasCustomPrices: boolean;
   /** An agency percentage in force today or earlier. */
@@ -111,10 +113,12 @@ export function creatorSetup(facts: CreatorSetupFacts): CreatorSetupStep[] {
       doneIf(facts.media.total > 0 && facts.media.waiting === 0),
       facts.media.total > 0 ? { kind: 'media', ...facts.media } : null,
     ),
-    // At least one by day and one by night, or the agent has nothing to offer half the time (trous du 21/11).
-    step('scripts', doneIf(facts.scripts.day > 0 && facts.scripts.night > 0), {
+    // As many as her rhythm wants in stock, a « jour et nuit » one counted once (Charles, 10/12: polyvalent scripts,
+    // enough to last); one at least without a rhythm. The number is the owner's, never the code's (rule 8 bis).
+    step('scripts', doneIf(facts.scripts.total >= Math.max(1, facts.scriptsWanted ?? 1)), {
       kind: 'scripts',
       ...facts.scripts,
+      wanted: facts.scriptsWanted,
     }),
     step('custom_prices', doneIf(facts.hasCustomPrices)),
     step('rhythm', doneIf(facts.hasRhythm)),

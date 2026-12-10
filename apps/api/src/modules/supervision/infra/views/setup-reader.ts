@@ -50,7 +50,8 @@ const InvitationSchema = z.enum(['none', 'pending', 'expired', 'used']) satisfie
 const AccessRow = z.object({ creator_id: CreatorIdSchema.nullable(), invitation: InvitationSchema });
 const SwitchRow = z.object({ scope: z.string(), scope_id: z.string().nullable(), active: z.boolean() });
 const AutoRow = z.object({ creator_id: CreatorIdSchema, auto: count });
-const ScriptsRow = z.object({ creator_id: CreatorIdSchema, day: count, night: count });
+const ScriptsRow = z.object({ creator_id: CreatorIdSchema, day: count, night: count, total: count });
+const WantedRow = z.object({ creator_id: CreatorIdSchema, wanted: count });
 const MediaRow = z.object({ creator_id: CreatorIdSchema, total: count, waiting: count });
 const AgencyRow = z.object({
   ai_key: z.boolean(),
@@ -160,7 +161,8 @@ export function createSetupReader(
           ScriptsRow,
           sql`select ps.creator_id,
                 count(*) filter (where ps.content ->> 'moment' in ('day', 'both')) as day,
-                count(*) filter (where ps.content ->> 'moment' in ('night', 'both')) as night
+                count(*) filter (where ps.content ->> 'moment' in ('night', 'both')) as night,
+                count(*) as total
               from prepared_scripts ps
               join platform_scripts p on p.id = ps.matched_platform_script_id and p.creator_id = ps.creator_id
               where ps.state = 'matched' and p.active
@@ -194,6 +196,12 @@ export function createSetupReader(
         const rhythms = await read(
           IdRow,
           sql`select creator_id from creator_rhythms where rhythm is not null`,
+        );
+        // Her rhythm's scripts in stock: the owner's number, read, never written in the code (rule 8 bis).
+        const wanted = await read(
+          WantedRow,
+          sql`select creator_id, (rhythm ->> 'scriptsInStock')::int as wanted from creator_rhythms
+              where jsonb_typeof(rhythm -> 'scriptsInStock') = 'number'`,
         );
         const burned = await read(
           IdRow,
@@ -241,7 +249,9 @@ export function createSetupReader(
             scripts: {
               day: offered?.day ?? 0,
               night: offered?.night ?? 0,
+              total: offered?.total ?? 0,
             },
+            scriptsWanted: wanted.find((row) => row.creator_id === id)?.wanted ?? null,
             hasCustomPrices: withGrid.has(id),
             hasAgencyRate: withRate.has(id),
             hasLinkedReveal: hers.some((a) => a.platform === 'reveal' && a.linked),

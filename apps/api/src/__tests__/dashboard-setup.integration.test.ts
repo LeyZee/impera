@@ -179,7 +179,7 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
     expect(await scriptsOf()).toEqual({
       key: 'scripts',
       state: 'todo',
-      note: { kind: 'scripts', day: 0, night: 0 },
+      note: { kind: 'scripts', day: 0, night: 0, total: 0, wanted: null },
     });
     /** One of ours, « jour et nuit », recognised in Reveal: `active` says whether its copy is still there. */
     const recognised = async (ref: string, moment: string, active: boolean) => {
@@ -212,17 +212,28 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
     };
     await recognised('sequence_gone', 'night', false);
     await recognised('sequence_day', 'day', true);
+    // Without a rhythm, one script is enough (Charles, 10/12: the number is her rhythm's, entered by the owner).
     expect(await scriptsOf()).toEqual({
       key: 'scripts',
-      state: 'todo',
-      note: { kind: 'scripts', day: 1, night: 0 },
+      state: 'done',
+      note: { kind: 'scripts', day: 1, night: 0, total: 1, wanted: null },
     });
     await recognised('sequence_both', 'both', true);
     expect(await scriptsOf()).toEqual({
       key: 'scripts',
       state: 'done',
-      note: { kind: 'scripts', day: 2, night: 1 },
+      note: { kind: 'scripts', day: 2, night: 1, total: 2, wanted: null },
     });
+    // Her rhythm wants more in stock than she has: to do again.
+    await test.admin.db
+      .insert(schema.creatorRhythms)
+      .values({ creatorId: nora, rhythm: { scriptsInStock: 4 }, updatedBy: ownerId });
+    expect(await scriptsOf()).toEqual({
+      key: 'scripts',
+      state: 'todo',
+      note: { kind: 'scripts', day: 2, night: 1, total: 2, wanted: 4 },
+    });
+    await test.admin.db.delete(schema.creatorRhythms).where(eq(schema.creatorRhythms.creatorId, nora));
     expect((await stepsOf(nora))['custom_prices']).toBe('todo');
     await test.admin.db.insert(schema.customPriceGrids).values({ creatorId: nora, version: 1, grid: {} });
     expect((await stepsOf(nora))['custom_prices']).toBe('done');

@@ -97,15 +97,20 @@ const accounts = (note: SetupNote | null): string | null =>
     ? `${String(note.done)} compte${note.done > 1 ? 's' : ''} sur ${String(note.total)}`
     : null;
 
-/** Her scripts the agent may offer, by when they play: what is there, and what is missing. */
-function scriptsHint(day: number, night: number): string {
-  const count = (n: number, when: string) => `${String(n)} ${n > 1 ? 'scripts' : 'script'} de ${when}`;
-  if (day > 0 && night > 0) return `${count(day, 'jour')} et ${count(night, 'nuit')} prêts dans Reveal.`;
-  if (day === 0 && night === 0)
-    return 'Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.';
-  return day === 0
-    ? 'Aucun script de jour prêt dans Reveal : Lyah n’a rien à vendre le jour.'
-    : 'Aucun script de nuit prêt dans Reveal : Lyah n’a rien à vendre la nuit.';
+/**
+ * Her scripts the agent may offer: how many, against what her rhythm keeps in stock, and a side left bare when no
+ * script plays there (Charles, 10/12: polyvalent scripts first, enough to last).
+ */
+function scriptsHint(day: number, night: number, total: number, wanted: number | null): string {
+  const scripts = (n: number) => `${String(n)} ${n > 1 ? 'scripts' : 'script'}`;
+  if (total === 0) return 'Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.';
+  const both = day + night - total;
+  const ready = `${scripts(total)} ${total > 1 ? 'prêts' : 'prêt'} dans Reveal${
+    both > 0 ? `, dont ${String(both)} jour et nuit` : ''
+  }`;
+  const target = wanted !== null && wanted > total ? ` sur ${String(wanted)} voulus dans son rythme` : '';
+  const bare = day === 0 ? ' Aucun ne joue le jour.' : night === 0 ? ' Aucun ne joue la nuit.' : '';
+  return `${ready}${target}.${bare}`;
 }
 
 export function creatorLines(creatorId: CreatorId, steps: readonly CreatorSetupStep[]): SetupLine[] {
@@ -198,8 +203,8 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
         );
       case 'scripts':
         return line(
-          'Un script de jour et un script de nuit',
-          note?.kind === 'scripts' ? scriptsHint(note.day, note.night) : null,
+          'Ses scripts prêts dans Reveal',
+          note?.kind === 'scripts' ? scriptsHint(note.day, note.night, note.total, note.wanted) : null,
           sheet('scripts'),
         );
       case 'custom_prices':

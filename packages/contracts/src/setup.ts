@@ -96,6 +96,13 @@ export const SetupNoteSchema = z.discriminatedUnion('kind', [
     kind: z.literal('scripts'),
     day: z.number().int().nonnegative(),
     night: z.number().int().nonnegative(),
+    /** Her scripts in all, a « jour et nuit » one counted once (Charles, 10/12: polyvalent scripts first). */
+    total: z.number().int().nonnegative(),
+    /**
+     * How many the agency wants ready before Lyah speaks: her rhythm's « scripts in stock », entered by the owner,
+     * never written in the code (rule 8 bis); `null` without a rhythm, and then one is enough.
+     */
+    wanted: z.number().int().nonnegative().nullable(),
   }),
   z.object({ kind: z.literal('check_not_clean') }),
   /** The agency's share is read at the platform on a linked account (ADR 0054 § 7): the percentage is optional. */
