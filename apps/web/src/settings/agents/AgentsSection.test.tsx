@@ -11,6 +11,7 @@ import {
   grantState,
   labelProblem,
   serverUrl,
+  summarySentence,
 } from './AgentsSection';
 import { CAPABILITY_CHOICES } from './capabilities';
 
@@ -133,6 +134,24 @@ describe('the rules of the screen', () => {
 });
 
 describe('Réglages › Agents connectés', () => {
+  it('says the simulated fans run and write nothing, for one creator only', async () => {
+    expect(summarySentence('Claude du PC', ['read:status', 'run:fan_sim'], 'Lune', 7)).toBe(
+      'Claude du PC lira « Chiffres et état » et pourra lancer des fans simulés, pour Lune, pendant 7 jours. Il n’écrira rien vers un fan ni dans ses données.',
+    );
+    expect(summarySentence('Claude du PC', ['read:sales'], 'toute l’agence', 30)).toBe(
+      'Claude du PC lira « Ventes », pour toute l’agence, pendant 30 jours. Il ne pourra rien écrire.',
+    );
+    serve({ [`GET ${GRANTS}`]: [{ status: 200, body: { items: [] } }], 'GET /v1/creators': [CREATORS] });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Connecter un agent' }));
+    fireEvent.click(screen.getByRole('switch', { name: /Fans simulés/u }));
+    expect(screen.getByText(/ne tournent que pour une créatrice/u)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Créer le jeton' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Lune' }));
+    expect(screen.queryByText(/ne tournent que pour une créatrice/u)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Créer le jeton' }).hasAttribute('disabled')).toBe(false);
+  });
+
   it('lists the live accesses and keeps the revoked ones folded apart', async () => {
     serve({
       [`GET ${GRANTS}`]: [{ status: 200, body: { items: [LIVE, REVOKED] } }],
