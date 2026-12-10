@@ -44,6 +44,20 @@ Le 03/12, deux fans ont écrit un âge sous 18 ans dans un historique importé s
 
 - « Les lire dans la conversation » ouvre Suivi sur `?conversation=…&creatrice=…&alerte=<instant>` : les 12 messages avant et après (`GET /v1/conversations/:id/messages/around`), celui qui a alerté cerclé avec son heure. Propriétaire et managers seulement ; ses mots ne sortent pas de cet écran.
 
+## Avenant du 10/12/2026 : deux niveaux (décision de Charles, relue par Sécurité)
+
+### 7. Signal faible et doute réel
+
+- **Doute réel** (`minor_suspected`, tout ce qui précède s'applique) : un âge sous 18 ans avec son unité, ou en réponse à sa question sur son âge ; les mots d'un mineur ; sa classe ou son école au présent ; une année de naissance ; deux signaux faibles, dans la même rafale ou dans un message plus tard ; un membre de l'équipe ; un nombre dans une phrase d'une langue que les gardes ne lisent pas (ADR 0168 § 4).
+- **Signal faible** (`minor_hint`, `ageDisputed.weak`) : un nombre seul de 10 à 17 qu'elle n'a pas demandé, un nombre sans unité après « j'en ai » ou « moi », un mot de classe seul (« en seconde »), une vie d'écolier (« contrôle de maths », ses parents qui ne le laissent pas sortir).
+  - Son âge est repris (plus d'`ageConfirmedAt`) : Lyah continue en neutre. Rien de sexuel (garde `explicit_before_age`), aucune offre (`age_unconfirmed`), aucune étape payante (`stepCutBy`), aucune relance (`follow_up_age_disputed`).
+  - Les chatteurs continuent : `ageMuted` ne vaut que pour un doute réel. Leurs consignes sont les leurs ; l'écran leur montre le risque et sa raison (PR suivante).
+  - Le propriétaire est prévenu une fois (`minor_case` / `weak`), sans le fan ni ses mots.
+  - Sortie : « Fausse alerte » (propriétaire ou manager), ou passage au doute réel. Ce qu'il dit ensuite (« j'ai 25 ans ») ne lève rien.
+- **Rien** : le nombre répond à une question d'heure, de compte, de note ou de durée ; son passé (« quand j'avais 16 ans ») ; quelqu'un d'autre (« ma sœur de 16 ans ») ; « seconde division », « 17 minutes away », « au 12 ».
+- L'historique importé garde un seul niveau (`safetySigns(…, 'one')`) : un nombre de lui lu en retard est un doute, un nombre seul non demandé n'y est pas lu.
+- Interrupteur `AGE_TWO_LEVELS`, éteint par défaut : tout signe coupe comme avant, les faux doutes du banc restent corrigés. Il s'allume sur le mot de Charles, une fois le bandeau des chatteurs livré. Un signal faible gardé alors que l'interrupteur est éteint coupe, du côté sûr.
+
 ## Conséquences
 
 - Un doute coupe désormais aussi les chatteurs : plus de faux départ vers un mineur possible, au prix de quelques adultes en attente d'une levée.

@@ -137,6 +137,21 @@ export type CopilotDraftReason = z.infer<typeof CopilotDraftReasonSchema>;
 
 const CopilotLabelSchema = z.string().trim().min(1).max(120);
 
+/**
+ * `offer_step` only (fil Extension, carte « À joindre dans Reveal », Charles 06/12): the media the chatter attaches,
+ * read live from her catalogue at the panel's read, every word from her data. `bundle` when the step sells more than one.
+ */
+export const CopilotStepMediaSchema = z.strictObject({
+  /** The vault folder as the platform names it; `null` at the vault's root. */
+  folder: CopilotLabelSchema.nullable(),
+  /** The media's short label as the platform gives it; `null` when it has none. */
+  description: CopilotLabelSchema.nullable(),
+  /** A video's length; `null` for a photo, a bundle or a length not given. */
+  durationSeconds: z.number().int().nonnegative().nullable(),
+  kind: z.enum(['photo', 'video', 'bundle']),
+});
+export type CopilotStepMedia = z.infer<typeof CopilotStepMediaSchema>;
+
 export const CopilotNextMoveSchema = z.strictObject({
   kind: CopilotNextMoveKindSchema,
   label: CopilotLabelSchema,
@@ -146,6 +161,8 @@ export const CopilotNextMoveSchema = z.strictObject({
   block: CopilotSaleBlockSchema.nullable(),
   /** `no_sale` only: the block's French label, rendered by the server from one list in contracts. */
   blockLabel: CopilotLabelSchema.nullable().optional(),
+  /** `offer_step` only: what to attach; absent when the step is not found or sells no media. */
+  media: CopilotStepMediaSchema.optional(),
 });
 export type CopilotNextMove = z.infer<typeof CopilotNextMoveSchema>;
 
