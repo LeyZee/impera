@@ -7,6 +7,8 @@ import {
   PreparedScriptStateBodySchema,
   PreparedScriptViewSchema,
   SavePreparedScriptBodySchema,
+  BranchTextsSchema,
+  WriteBranchTextsBodySchema,
   type CreatorId,
   type PreparedScriptErrorCode,
   type PreparedScriptId,
@@ -15,6 +17,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { writeBranchTexts, type BranchTextsDeps } from '../../application/branch-texts';
 import {
   changePreparedState,
   createPreparedScript,
@@ -90,6 +93,7 @@ export function createPreparedScriptRoutes(
   store: PreparedScriptStore,
   limitsOf: LimitsOf,
   requireRole: RequireRole,
+  texts: Omit<BranchTextsDeps, 'store'>,
 ): FastifyPluginAsyncZod {
   const deps = { store, limitsOf };
   const one = async (userId: string, creatorId: CreatorId, id: PreparedScriptId) => {
@@ -201,6 +205,56 @@ export function createPreparedScriptRoutes(
           return one(userId, creatorId, scriptId);
         },
       );
+    // « Écrire les textes » (ADR 0100): the texts of one branch, written by Lyah and never saved here.
+    app.post(
+      '/creators/:creatorId/prepared-scripts/:scriptId/branch-texts',
+      {
+        preValidation: requireRole('owner', 'operator'),
+        schema: {
+          params: ScriptParamsSchema,
+          body: WriteBranchTextsBodySchema,
+          response: { 200: BranchTextsSchema },
+        },
+      },
+      async (request) => {
+        const { creatorId, scriptId } = request.params;
+        const outcome = await writeBranchTexts(
+          { store, ...texts },
+          userIdOf(request.user),
+          creatorId,
+          scriptId,
+          request.body,
+        );
+        switch (outcome.kind) {
+          case 'written':
+            return outcome.texts;
+          case 'not_found':
+            throw notFound();
+          case 'closed':
+            throw refusalOf('closed');
+          case 'media':
+            throw refusal(
+              'branch_texts_media_unprocessable',
+              'Décris d’abord ses médias dans le coffre : Lyah n’écrit que ce qu’ils montrent',
+            );
+          case 'persona':
+            throw refusal(
+              'branch_texts_persona_unprocessable',
+              'Sa fiche n’a pas de version active : Lyah ne connaît pas encore sa voix',
+            );
+          case 'unavailable':
+            throw refusal(
+              'branch_texts_unavailable',
+              'Lyah n’a pas pu écrire maintenant (IA indisponible ou plafond du jour atteint) : réessaie plus tard',
+            );
+          case 'refused':
+            throw refusal(
+              'branch_texts_refused_unprocessable',
+              'Les textes proposés enfreignaient une règle : réessaie, ou écris-les toi-même',
+            );
+        }
+      },
+    );
     return Promise.resolve();
   };
 }

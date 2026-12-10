@@ -11,6 +11,7 @@ import { VoiceFormSettingsSchema } from './voice-form';
  */
 export const AGENCY_PRIVATE_STYLE_MAX = 8_000;
 export const AGENCY_PUBLIC_STYLE_MAX = 4_000;
+export const AGENCY_SCRIPT_STYLE_MAX = 8_000;
 
 const styleText = (max: number) => z.string().trim().max(max);
 
@@ -19,6 +20,11 @@ const AgencyStyleContentSchema = z.strictObject({
   privateStyle: styleText(AGENCY_PRIVATE_STYLE_MAX),
   /** How she writes in public (her replies to comments). Empty: none. */
   publicStyle: styleText(AGENCY_PUBLIC_STYLE_MAX),
+  /**
+   * How the texts of a sales script are written (« Écrire les textes », ADR 0100): read by Lyah when she writes a
+   * branch of a script in preparation, never by her conversations. Empty: none, her persona and the examples alone.
+   */
+  scriptStyle: styleText(AGENCY_SCRIPT_STYLE_MAX).default(''),
   /** The default form of her bubbles and her emoji streak; each rule absent, the code's. */
   form: VoiceFormSettingsSchema,
 });

@@ -3,6 +3,7 @@ import {
   CAPTION_MAX,
   COMMENT_REPLY_MAX,
   PERSONA_SHEET,
+  PLATFORM_SCRIPT_STEP_TEXT_MAX,
   type ChannelPostViolation,
   type StoredPersona,
 } from '@impera/contracts';
@@ -98,4 +99,39 @@ export function commentWriterPersona(stored: StoredVersion, now: Date): PublicWr
  */
 export function captionWriterPersona(stored: StoredVersion, now: Date): PublicWriterPersona {
   return publicWriterPersona(stored, now, { maxChars: CAPTION_MAX });
+}
+
+/**
+ * Who she is for the texts of her scripts (« Écrire les textes », ADR 0100): a private message, so her whole sheet,
+ * intimacy included, and the agent's guards on its words, never where she lives. The `scripts` module's port, wired
+ * by the composition root.
+ */
+export function scriptWriterPersona(
+  stored: StoredVersion,
+  now: Date,
+): {
+  readonly creatorName: string;
+  readonly personaSheet: string;
+  blocking(texts: readonly string[]): string[];
+} {
+  const persona = personaForModels(
+    stored.persona,
+    stored.creatorName,
+    now.toISOString().slice(0, 10),
+    new Set(),
+  );
+  const settings = { ...guardSettingsOf(persona), maxBubbleChars: PLATFORM_SCRIPT_STEP_TEXT_MAX };
+  const { city, place_of_life: placeOfLife } = asPersonaV2(stored.persona).sheet.identity;
+  const places = placeNames([city, placeOfLife].map((answer) => (answer?.startsWith('<') ? null : answer)));
+  return {
+    creatorName: persona.creatorName,
+    personaSheet: persona.personaSheet,
+    blocking: (texts) =>
+      [
+        ...checkVoiceOutput(texts, { ...settings, maxBubbles: texts.length }),
+        ...checkPlaceNames(texts, places),
+      ]
+        .filter((violation) => violation.severity === 'blocking')
+        .map((violation) => violation.code),
+  };
 }

@@ -1,5 +1,6 @@
 import type {
   BranchCondition,
+  BranchTextsDraft,
   CreateScriptStructureBody,
   CreatorId,
   Currency,
@@ -547,7 +548,67 @@ export interface PreparedScriptStore {
     },
     userId: string,
   ): Promise<UpdatePreparedOutcome>;
+  /**
+   * What these media of her vault for this account show (« Écrire les textes »), under the same RLS and scope: each
+   * ref listed, with the description a human validated (`null` for a media without one). `null` for a reader who may
+   * not read her.
+   */
+  describedMedia(
+    creatorId: CreatorId,
+    platformAccountId: PlatformAccountId,
+    refs: readonly string[],
+    userId: string,
+  ): Promise<ReadonlyMap<string, DescribedMedia> | null>;
 }
+
+/** A media of her vault as Lyah reads it to write a branch: its kind, length and validated description. */
+export interface DescribedMedia {
+  readonly kind: MediaSlotKind;
+  readonly durationS: number | null;
+  /** The `detailed` text a human validated; `null`: none. */
+  readonly description: string | null;
+}
+
+/** Who writes the texts of a branch: her voice, from her active persona, and her guards on its words. */
+export interface ScriptTextsWriterPersona {
+  readonly creatorName: string;
+  readonly personaSheet: string;
+  /** The codes of the hard guards these texts break; empty, none. */
+  blocking(texts: readonly string[]): readonly string[];
+}
+
+/** Her active persona as the writer of her scripts reads it; `null` without one. */
+export type ScriptTextsPersonaOf = (creatorId: CreatorId) => Promise<ScriptTextsWriterPersona | null>;
+
+/** What Lyah is asked for one branch (ADR 0100): the gateway's input, her creator's id for the journal. */
+export interface ScriptTextsRequest {
+  readonly creatorId: CreatorId;
+  readonly creatorName: string;
+  readonly personaSheet: string;
+  readonly agencyScriptStyle: string;
+  readonly examples: readonly string[];
+  readonly scriptName: string;
+  readonly scriptDescription: string;
+  readonly moment: PreparedScriptMoment;
+  readonly steps: readonly {
+    readonly number: number;
+    readonly paid: boolean;
+    readonly teaser: string;
+    readonly offerText: string;
+  }[];
+  readonly branch: {
+    readonly step: number;
+    readonly paid: boolean;
+    readonly condition: string | null;
+    readonly media: readonly DescribedMedia[];
+  };
+  readonly refusedBy?: readonly string[];
+}
+
+/** The voice of the gateway writing a branch; `budget` or `failed` when nothing came back. */
+export type ScriptTextsWriter = (
+  request: ScriptTextsRequest,
+) => Promise<BranchTextsDraft | 'budget' | 'failed'>;
 
 /**
  * The script of ours a native script is the recognised copy of (ADR 0161 § 5): what the agent offers it on. Its

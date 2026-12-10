@@ -1709,6 +1709,13 @@
       "when": 1796919694639,
       "tag": "0315_custom_order_deposit_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796925350834,
+      "tag": "0320_script_writer",
+      "breakpoints": true
     }
   ]
 }
