@@ -116,8 +116,6 @@ button.hw-day__head {
   display: block;
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
-  letter-spacing: var(--nv-text-caption-tracking);
-  text-transform: uppercase;
   color: var(--nv-ink-faint);
 }
 .hw-date b {
@@ -353,13 +351,6 @@ button.hw-day__head {
   background: var(--nv-surface-raised);
   border: 1px solid var(--nv-hairline);
   border-radius: var(--nv-radius-md);
-}
-.hw-box__title {
-  margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
-  font-weight: 500;
-  color: var(--nv-ink-faint);
 }
 .hw-box__row {
   display: flex;

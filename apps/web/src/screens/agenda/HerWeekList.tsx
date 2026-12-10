@@ -253,7 +253,7 @@ export function HerWeekList({
       {wide ? (
         <aside className="hw-aside">
           <div className="hw-box">
-            <h2 className="hw-box__title">Ta progression</h2>
+            <h2 className="nv-eyebrow">Ta progression</h2>
             <div className="hw-box__row">
               <Ring done={progress.done} total={progress.total} monday={monday} today={today} />
               <p className="hw-box__text">{progressWords(progress, monday, today)}</p>
@@ -261,7 +261,7 @@ export function HerWeekList({
           </div>
           {next?.shoot === undefined || next.shoot === null ? null : (
             <div className="hw-box">
-              <h2 className="hw-box__title">Prochain tournage</h2>
+              <h2 className="nv-eyebrow">Prochain tournage</h2>
               <b className="hw-box__big">{longDay(next.day)}</b>
               <span className="hw-box__text">
                 {[
