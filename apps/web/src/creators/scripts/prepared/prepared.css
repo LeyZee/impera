@@ -1752,7 +1752,7 @@ body {
 
 /* « Écrire les textes » at the head of a branch (ADR 0100): the button, what Lyah writes from or why she cannot; once
    written, a note and « Reprendre mes textes » right after it. A field she filled keeps a 1 px line of the agent's
-   colour until it is changed; the focus ring stays outside it, distinct in both themes. */
+   colour until it is changed, drawn inside the field; the focus ring (2 px) stays outside it, distinct in both themes. */
 .se-gen {
   display: flex;
   align-items: center;
@@ -1799,18 +1799,17 @@ body {
 }
 .se-text--fresh,
 .se-text--fresh:hover {
-  box-shadow: inset 0 0 0 1px var(--nv-agent);
+  box-shadow: var(--nv-ring-agent);
 }
 .se-text--fresh:focus {
-  box-shadow:
-    inset 0 0 0 1px var(--nv-agent),
-    0 0 0 2px var(--nv-surface-raised),
-    0 0 0 4px var(--nv-focus);
+  box-shadow: var(--nv-ring-agent);
+  outline: 2px solid var(--nv-focus);
+  outline-offset: 2px;
 }
 .se-gen__skel {
   display: block;
   height: 44px;
-  border-radius: 10px;
+  border-radius: var(--nv-radius-card);
   background: var(--nv-fill-soft);
   animation: se-breathe var(--nv-dur-breathe) ease-in-out infinite;
 }
