@@ -119,6 +119,8 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly bank?: VoiceBankStore;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), as her real drafts write: compared here first. */
   readonly naturalForm?: boolean;
+  /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
+  readonly ageTwoLevels?: boolean;
 }
 
 /** Her catalogue as a session reads it: hers, or why none of hers can be played. */
@@ -176,6 +178,7 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
         }),
       ...(bank !== undefined && { bank }),
       ...(deps.naturalForm === true && { naturalForm: true }),
+      ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
       ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
@@ -251,6 +254,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly bank?: VoiceBankStore;
   readonly baseStyleOf?: BaseStyleSource;
   readonly naturalForm?: boolean;
+  readonly ageTwoLevels?: boolean;
 }
 
 /** Reads the persona and the ratings kept so far, then builds the module. Throws when the persona is unreadable. */
