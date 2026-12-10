@@ -287,6 +287,24 @@ describe('AgentPill', () => {
     );
   });
 
+  it('says the outage by its cause under a creator’s name, never a word that reads as hers (Design 10/12)', async () => {
+    const ana = { id: '0192f3a0-0000-7000-8000-0000000000c2', displayName: 'Ana', timezone: 'Europe/Paris' };
+    serveDashboard(
+      (url) =>
+        url.pathname === '/v1/dashboard/todos'
+          ? {
+              status: 200,
+              body: { items: [], creators: [], aiOutage: { since: '2026-11-27T13:05:00.000Z' } },
+            }
+          : live('copilot'),
+      [CREATOR, ana],
+    );
+    const pill = await renderPill();
+    await waitFor(() => {
+      expect(pill.querySelector('.nv-rail__agent-mode')?.textContent).toBe('IA en panne');
+    });
+  });
+
   it('keeps an Arrêt said by its mode during an outage', async () => {
     serveDashboard((url) =>
       url.pathname === '/v1/dashboard/todos'

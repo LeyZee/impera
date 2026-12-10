@@ -58,6 +58,7 @@ export function AgentPill(): JSX.Element {
   // The read of Reveal says itself in the bar of every screen (27/11/2026): cut in red before the outage (a cut read
   // is what the team acts on first), late in amber after it, the mode after.
   const reveal = live?.mode === 'stop' ? 'ok' : (live?.reveal ?? 'ok');
+  const several = (useCreators().data?.length ?? 0) >= 2;
   const pill: {
     readonly label: string;
     readonly tone: 'ok' | 'warn' | 'bad' | 'unknown';
@@ -66,9 +67,9 @@ export function AgentPill(): JSX.Element {
     reveal === 'cut'
       ? { label: 'Reveal coupé', tone: 'bad', live: false }
       : aiOutage !== null
-        ? // Her face (or the dot) already says who: the bar says the state alone, as it says « En attente de scripts »
-          // (Design 10/12, one grammar for the bar).
-          { label: 'Indisponible', tone: 'bad', live: false }
+        ? // Her face (or the dot) already says who: the bar says the state alone (Design 10/12, one grammar for the
+          // bar). Under a creator's name, the cause, never a word that would read as the creator's own state.
+          { label: live !== null && several ? 'IA en panne' : 'Indisponible', tone: 'bad', live: false }
         : reveal === 'late'
           ? { label: 'Reveal en retard', tone: 'warn', live: false }
           : said === null
@@ -101,7 +102,6 @@ export function AgentPill(): JSX.Element {
       ) : null}
     </span>
   );
-  const several = (useCreators().data?.length ?? 0) >= 2;
   const mode = view.source === 'loading' ? '…' : view.source === 'empty' ? 'Sans créatrice' : pill.label;
   const label = live !== null && several ? `${live.creatorName} · ${mode}` : mode;
   // The title keeps the mode the pill gives up to the read of Reveal.
