@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import {
   CaptionProposalsSchema,
   CommentOutcomeSchema,
+  ENGAGEMENT_MECHANIC_BRIEFS,
+  ENGAGEMENT_MECHANIC_LABELS,
   err,
   FanCardReadSchema,
   MEDIA_VOCABULARY_VERSION,
@@ -616,6 +618,14 @@ function captionProposalsRequest(input: CaptionProposalsInput): string {
       '',
       `Ce qu’elle a écrit en la déposant :\n${wrapUntrusted('creator_sentence', input.sentence)}`,
     );
+  lines.push(
+    '',
+    'L’accroche de chaque légende, choisie pour toi (une légende par accroche, dans cet ordre) :',
+    ...input.mechanics.map(
+      (mechanic) =>
+        `- \`${mechanic}\` (${ENGAGEMENT_MECHANIC_LABELS[mechanic]}) : ${ENGAGEMENT_MECHANIC_BRIEFS[mechanic]}`,
+    ),
+  );
   if (input.otherIdeas !== undefined) {
     const { hints, note, seen } = input.otherIdeas;
     const wishes = [
