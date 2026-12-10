@@ -48,3 +48,14 @@ describe('the database connection budget (deploy.md § 1.1, step 9)', () => {
     ]);
   });
 });
+
+describe('the burst of jobs given up on (bilan robustesse 10/12)', () => {
+  it('reads its settings, empty meaning the defaults', () => {
+    const empty = testConfig({ JOB_FAILURE_BURST_COUNT: '', JOB_FAILURE_BURST_WINDOW_MINUTES: '' });
+    expect(empty.JOB_FAILURE_BURST_COUNT).toBeGreaterThan(1);
+    expect(empty.JOB_FAILURE_BURST_WINDOW_MINUTES).toBeGreaterThan(0);
+    const set = testConfig({ JOB_FAILURE_BURST_COUNT: '7', JOB_FAILURE_BURST_WINDOW_MINUTES: '12' });
+    expect([set.JOB_FAILURE_BURST_COUNT, set.JOB_FAILURE_BURST_WINDOW_MINUTES]).toEqual([7, 12]);
+    expect(() => testConfig({ JOB_FAILURE_BURST_COUNT: '1' })).toThrow();
+  });
+});

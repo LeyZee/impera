@@ -218,6 +218,15 @@ export type Signal =
     }
   | {
       /**
+       * Many jobs given up on in a short time (bilan robustesse 10/12): a database saturated or a service out. How many,
+       * over how long; never a job's payload.
+       */
+      readonly kind: 'job_failures_burst';
+      readonly count: number;
+      readonly windowMinutes: number;
+    }
+  | {
+      /**
        * Her share read on the platform strays from the agency's percentage set for her, by more than a cent a sale or
        * refund, on one account and fortnight (CRM-04 d3, ADR 0054 § 2). For the owner, as information: never an amount,
        * the percentage, a fan nor a chatter.

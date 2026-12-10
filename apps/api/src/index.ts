@@ -31,7 +31,15 @@ const server = await buildServer({
 });
 // `pnpm dev`: one process for both (ADR 0004); production runs `dist/worker.js` separately.
 const worker = config.IMPERA_INLINE_WORKER
-  ? await startWorker(app, { logger, concurrency: config.WORKER_CONCURRENCY, release: config.RELEASE })
+  ? await startWorker(app, {
+      logger,
+      concurrency: config.WORKER_CONCURRENCY,
+      release: config.RELEASE,
+      failureBurst: {
+        count: config.JOB_FAILURE_BURST_COUNT,
+        windowMinutes: config.JOB_FAILURE_BURST_WINDOW_MINUTES,
+      },
+    })
   : undefined;
 
 graceful.stopWith(async () => {

@@ -8,6 +8,7 @@ import {
   InvoiceKindSchema,
   InvoiceNotIssuedReasonSchema,
   isSafetyJob,
+  JOB_FAILURES_BURST_CODE,
   KillSwitchScopeSchema,
   PayPeriodSchema,
   PlatformAccountIdSchema,
@@ -318,11 +319,15 @@ function signalOf(type: string, payload: unknown): Signal | null {
         : { kind: 'connection_back', service: data.service };
     }
     case 'error': {
-      // Reveal's partial change of shape (L09-07) and the worker's safety jobs given up on (bilan robustesse 10/12); the
+      // Reveal's partial change of shape (L09-07), the worker's safety jobs and bursts of jobs given up on (bilan robustesse 10/12); the
       // breaker's errors ring as `connection_down`.
       const parsed = EVENT_PAYLOADS.error.safeParse(payload);
       if (!parsed.success) return null;
-      const { code, jobName, platformAccountId } = parsed.data;
+      const { code, jobName, platformAccountId, count, windowMinutes } = parsed.data;
+      if (code === JOB_FAILURES_BURST_CODE)
+        return count === undefined || windowMinutes === undefined
+          ? null
+          : { kind: 'job_failures_burst', count, windowMinutes };
       if (code === SAFETY_JOB_ABANDONED_CODE)
         return jobName !== undefined && isSafetyJob(jobName)
           ? { kind: 'safety_job_abandoned', task: jobName }

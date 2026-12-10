@@ -1,10 +1,20 @@
-import { ConversationIdSchema, CreatorIdSchema, newId, SAFETY_JOB_ABANDONED_CODE } from '@impera/contracts';
+import {
+  ConversationIdSchema,
+  CreatorIdSchema,
+  JOB_FAILURES_BURST_CODE,
+  newId,
+  SAFETY_JOB_ABANDONED_CODE,
+} from '@impera/contracts';
 import { schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
-import { alertSafetyJobAbandoned, SAFETY_JOB_ALERT_QUIET_MINUTES } from '../job-failure-alerts';
+import {
+  alertJobFailureBurst,
+  alertSafetyJobAbandoned,
+  SAFETY_JOB_ALERT_QUIET_MINUTES,
+} from '../job-failure-alerts';
 
 const RowsSchema = z.array(
   z.object({
@@ -79,5 +89,30 @@ describe('safety jobs given up on', () => {
     // Past the quiet window, it rings again.
     const later = new Date(at.getTime() + (SAFETY_JOB_ALERT_QUIET_MINUTES + 1) * 60_000);
     expect(await alertSafetyJobAbandoned(test.service.db, watch, later)).toBe(true);
+  });
+
+  it('publishes one burst per window, across workers', async () => {
+    const burst = { count: 4, windowMinutes: 10 };
+    expect(await alertJobFailureBurst(test.service.db, 4, burst, at)).toBe(true);
+    // Another worker's burst in the same window: already told.
+    expect(await alertJobFailureBurst(test.service.db, 6, burst, new Date(at.getTime() + 5 * 60_000))).toBe(
+      false,
+    );
+    expect(await alertJobFailureBurst(test.service.db, 5, burst, new Date(at.getTime() + 11 * 60_000))).toBe(
+      true,
+    );
+    const result = await test.service.db.execute(sql`
+      select payload from domain_events
+       where type = 'error' and payload->>'code' = ${JOB_FAILURES_BURST_CODE} and creator_id is null
+       order by created_at`);
+    expect(
+      z
+        .array(z.object({ payload: z.unknown() }))
+        .parse(result.rows)
+        .map((row) => row.payload),
+    ).toEqual([
+      { code: JOB_FAILURES_BURST_CODE, retryable: false, count: 4, windowMinutes: 10 },
+      { code: JOB_FAILURES_BURST_CODE, retryable: false, count: 5, windowMinutes: 10 },
+    ]);
   });
 });

@@ -26,6 +26,10 @@ const worker = await startWorker(app, {
   logger,
   concurrency: config.WORKER_CONCURRENCY,
   release: config.RELEASE,
+  failureBurst: {
+    count: config.JOB_FAILURE_BURST_COUNT,
+    windowMinutes: config.JOB_FAILURE_BURST_WINDOW_MINUTES,
+  },
   // A watcher outside the machine learns that this worker lives; silent, it writes to the owner (OPS-22).
   ...(config.WORKER_HEARTBEAT_URL === undefined
     ? {}

@@ -414,6 +414,12 @@ export const CONNECTOR_FORMAT_DRIFT_CODE = 'connector_format_drift';
  */
 export const SAFETY_JOB_ABANDONED_CODE = 'safety_job_abandoned';
 
+/**
+ * The `error` event's code that tells the owners many jobs were given up on in a short time (bilan robustesse 10/12):
+ * published by the worker with how many and over how long, once per window; a database or a service out, mostly.
+ */
+export const JOB_FAILURES_BURST_CODE = 'job_failures_burst';
+
 export const EVENT_PAYLOADS = {
   message_received: messagePayload,
   message_sent: messagePayload,
@@ -899,6 +905,9 @@ export const EVENT_PAYLOADS = {
     retryable: z.boolean(),
     /** The account it is about, when one is (`connector_format_drift`, L09-07): never a fan nor a value read. */
     platformAccountId: PlatformAccountIdSchema.optional(),
+    /** `job_failures_burst` only: the jobs given up on, and the minutes they were counted over. */
+    count: z.number().int().positive().optional(),
+    windowMinutes: z.number().int().positive().optional(),
   }),
 } as const satisfies Record<EventType, z.ZodType>;
 

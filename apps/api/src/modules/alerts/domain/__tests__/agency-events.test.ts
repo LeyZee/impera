@@ -1,5 +1,6 @@
 import {
   CONNECTOR_FORMAT_DRIFT_CODE,
+  JOB_FAILURES_BURST_CODE,
   SAFETY_JOB_ABANDONED_CODE,
   ConversationIdSchema,
   DraftIdSchema,
@@ -360,5 +361,25 @@ describe('reading the outbox', () => {
       error({ code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.respond', retryable: false }),
     ).toBeNull();
     expect(error({ code: SAFETY_JOB_ABANDONED_CODE, retryable: false })).toBeNull();
+  });
+
+  it('tells a burst of jobs given up on as urgent, with how many and over how long (bilan robustesse 10/12)', () => {
+    const burst = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: { code: JOB_FAILURES_BURST_CODE, retryable: false, count: 7, windowMinutes: 12 },
+    });
+    expect(burst?.signal).toEqual({ kind: 'job_failures_burst', count: 7, windowMinutes: 12 });
+    const notice = burst === null ? null : classify(burst.signal);
+    expect(notice).toMatchObject({ topic: 'urgent', threadKey: 'job_failures_burst' });
+    expect(notice?.body).toContain('7 tâches ont échoué');
+    expect(notice?.body).toContain('12 min');
+    expect(
+      toScannedEvent({
+        ...base,
+        type: 'error',
+        payload: { code: JOB_FAILURES_BURST_CODE, retryable: false },
+      }),
+    ).toBeNull();
   });
 });

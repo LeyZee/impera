@@ -27,6 +27,12 @@ const optionalValue = z.preprocess(
 );
 
 /**
+ * Jobs given up on that ring the owners as one burst, and over how long (bilan robustesse 10/12): infrastructure
+ * defaults, changed by `JOB_FAILURE_BURST_COUNT` and `JOB_FAILURE_BURST_WINDOW_MINUTES`.
+ */
+const DEFAULT_JOB_FAILURE_BURST = { count: 5, windowMinutes: 15 } as const;
+
+/**
  * The only place that reads `process.env` (operations.md). Validated once at startup, frozen, and passed down.
  * Each task adds the variables it needs, documented in `.env.example`.
  */
@@ -89,6 +95,23 @@ const configSchema = z
      * Set, the API and the worker refuse to start on pools that would not hold under it (`connection-budget.ts`).
      * Unset or empty, nothing is checked (development, tests).
      */
+    /**
+     * Jobs given up on within `JOB_FAILURE_BURST_WINDOW_MINUTES` that ring the owners once (bilan robustesse 10/12):
+     * infrastructure thresholds, a saturated database or a service out, nothing of the agency's method.
+     */
+    JOB_FAILURE_BURST_COUNT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(2).max(1_000).default(DEFAULT_JOB_FAILURE_BURST.count),
+    ),
+    JOB_FAILURE_BURST_WINDOW_MINUTES: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(24 * 60)
+        .default(DEFAULT_JOB_FAILURE_BURST.windowMinutes),
+    ),
     DATABASE_POOLER_POOL_SIZE: z.preprocess(
       (value) => (value === '' ? undefined : value),
       z.coerce.number().int().min(1).max(10_000).optional(),
