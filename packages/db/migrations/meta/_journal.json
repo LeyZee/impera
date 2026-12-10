@@ -1720,7 +1720,14 @@
     {
       "idx": 245,
       "version": "7",
-      "when": 1796932415739,
+      "when": 1796929235653,
+      "tag": "0317_extension_link_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1796935119716,
       "tag": "0321_agent_resume_delay",
       "breakpoints": true
     }

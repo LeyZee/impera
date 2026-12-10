@@ -1,5 +1,6 @@
 import {
   CreatorIdSchema,
+  NEVER_RESUMED_GUARD_CODES,
   newId,
   PlatformAccountIdSchema,
   UserIdSchema,
@@ -78,8 +79,9 @@ describe('conversation.resume_stopped (ADR 0195 § 2)', () => {
   async function stops(
     conversationId: ConversationId,
     reason: 'guard_blocked' | 'llm_unavailable' | 'budget_reached',
+    detail: readonly string[] = [],
   ) {
-    composer.next = { kind: 'held', reason, detail: [], costUsd: 0 };
+    composer.next = { kind: 'held', reason, detail, costUsd: 0 };
     await conversations.jobs.respond({ creatorId, conversationId, correlationId: 'test' }, NO_LOG);
     expect(await state(conversationId)).toBe('human');
   }
@@ -228,6 +230,23 @@ describe('conversation.resume_stopped (ADR 0195 § 2)', () => {
       'human',
       'human',
     ]);
+  });
+
+  it('never gives back a guard stop on the line of minors or of his distress, a guard of style yes', async () => {
+    await setDelay(DELAY_MINUTES);
+    const style = await fanWrites('c-style', 'coucou');
+    await stops(style, 'guard_blocked', ['repetition', 'shouting']);
+    const kept = await Promise.all(
+      NEVER_RESUMED_GUARD_CODES.map(async (code) => {
+        const id = await fanWrites(`c-${code}`, 'coucou');
+        await stops(id, 'guard_blocked', ['repetition', code]);
+        return id;
+      }),
+    );
+
+    await run(DELAY_MINUTES + 1);
+    expect(await state(style)).toBe('pending');
+    for (const id of kept) expect(await state(id)).toBe('human');
   });
 
   it('keeps a stop for the day’s cap until the budget’s day is over', async () => {

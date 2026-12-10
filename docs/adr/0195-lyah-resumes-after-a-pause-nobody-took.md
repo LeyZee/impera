@@ -32,6 +32,7 @@ Charles a tranché le 10/12 entre trois options (reprise seule, alerte seule, le
    - sa cause est dans la **liste fermée** `guard`, `llm_unavailable`, `budget` du code ;
    - le passage date d'au moins le délai ;
    - le fan n'a ni doute sur son âge (`ageDisputed`, signal faible compris), ni « Bloquer et signaler » (`minorReport`), ni « ne plus lui écrire » (`doNotContact`) ;
+   - la garde qui a bloqué deux fois n'est pas une garde de la ligne des mineurs ou de sa détresse (`NEVER_RESUMED_GUARD_CODES` dans les contrats : `minor_reference`, `youth_word_in_sex`, `explicit_before_age`, `care_breach`, lus dans le `detail` du passage ; revue Sécurité du 10/12) : là, la conversation tire Lyah vers ce terrain sans que le filet côté fan l'ait vu, une personne regarde (l'alerte sonne quand même) ;
    - pour `budget` : le passage date d'un jour de budget passé (le plafond du jour en cours tient encore) ;
    - **une seule reprise seule par message du fan** : si Lyah a déjà été rendue seule depuis son dernier message, et s'est arrêtée encore, elle reste à un humain. Une garde qui bloque de nouveau la même réponse ne tourne pas en boucle.
 3. La reprise est un « Rendre la main » du système (`takeover_ended`, acteur `system`), avec sa raison en clair ; s'il attend une réponse, `conversation.respond` est relancé comme pour tout « Rendre la main ». Rien n'est sauté : le composeur relit ses limites et ses gardes au tour suivant, sans drapeau qui court-circuite le premier tour.

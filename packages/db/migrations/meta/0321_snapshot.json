@@ -1,6 +1,6 @@
 {
-  "id": "a95ad64e-8103-4f22-845f-8146ff6a8acf",
-  "prevId": "0b63f890-4ee9-448b-9013-b9896cee7602",
+  "id": "a0a70ad8-522f-4c76-9334-1437461b97aa",
+  "prevId": "f37b90f8-e515-46e1-b0b0-7eeac67b7e6a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -29462,6 +29462,18 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "extension_version": {
+          "name": "extension_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_seen_at": {
+          "name": "version_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -29503,6 +29515,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "extension_links_version_check": {
+          "name": "extension_links_version_check",
+          "value": "\"extension_links\".\"extension_version\" is null or \"extension_links\".\"extension_version\" ~ '^[0-9]{1,4}([.][0-9]{1,4}){0,3}$'"
+        },
         "extension_links_revoked_check": {
           "name": "extension_links_revoked_check",
           "value": "\"extension_links\".\"revoked_at\" is null or \"extension_links\".\"revoked_at\" >= \"extension_links\".\"created_at\""

@@ -1,4 +1,4 @@
-import { AGENT_STOP_CAUSES } from '@impera/contracts';
+import { AGENT_STOP_CAUSES, NEVER_RESUMED_GUARD_CODES } from '@impera/contracts';
 import { schema, sql } from '@impera/db';
 
 import type { AgentStopDue } from '../../domain/ports';
@@ -98,12 +98,17 @@ export function cardReadBarred(): SQL {
  * `handoff_requested` of a cause of `AGENT_STOP_CAUSES` is the last word on the hand (nobody took it nor gave it back
  * since), at least the agency's delay ago, and for the cap, on a budget's day that is over. Never twice for the same
  * message of his: once Lyah was handed back on her own after his last message, a stop again waits for a person. Never
- * for a fan in doubt on his age (the weak signal included), reported, or not to be written to. One condition for the
+ * for a fan in doubt on his age (the weak signal included), reported, or not to be written to, nor after a guard of
+ * `NEVER_RESUMED_GUARD_CODES` (minors, distress) in the handoff's detail. One condition for the
  * admin's read across creators and the tenant's check under the lock.
  */
 export function agentStopHoldDue(due: AgentStopDue): SQL {
   const causes = sql.join(
     AGENT_STOP_CAUSES.map((cause) => sql`${cause}`),
+    sql`, `,
+  );
+  const neverResumed = sql.join(
+    NEVER_RESUMED_GUARD_CODES.map((code) => sql`${code}`),
     sql`, `,
   );
   const before = new Date(due.now.getTime() - due.delayMinutes * 60_000);
@@ -112,6 +117,10 @@ export function agentStopHoldDue(due: AgentStopDue): SQL {
       and e.payload->>'cause' in (${causes})
       and e.created_at <= ${before}
       and (e.payload->>'cause' <> 'budget' or e.created_at < ${due.budgetDayStart})
+      and not exists (
+        select 1 from jsonb_array_elements_text(coalesce(e.payload->'detail', '[]'::jsonb)) d(code)
+        where d.code in (${neverResumed})
+      )
     from ${conversationEvents} e
     where e.conversation_id = ${conversations.id}
       and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
