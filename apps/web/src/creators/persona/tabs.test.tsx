@@ -59,8 +59,33 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
     fireEvent.change(screen.getByLabelText('Première vente, après au moins'), { target: { value: '30' } });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { first_sale_after_hours: 30 } });
-    fireEvent.change(screen.getByLabelText('Poids de sa fiche'), { target: { value: '7' } });
+    fireEvent.change(screen.getByLabelText('Poids de ce qu’elle sait de lui'), { target: { value: '7' } });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { moment_weight_card: 7 } });
+  });
+
+  it('folds active selling while it is off and says when its settings are partly entered', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const { rerender } = render(<StrategiesTab value={agent.strategies} onChange={vi.fn()} issues={[]} />);
+    expect(screen.getByText('éteinte')).toBeTruthy();
+    expect(screen.queryByText(/la vente active reste éteinte/u)).toBeNull();
+    const partial = {
+      ...agent.strategies,
+      script_launch: { ...agent.strategies.script_launch, moment_threshold: 40, moment_weight_card: 3 },
+    };
+    rerender(<StrategiesTab value={partial} onChange={vi.fn()} issues={[]} />);
+    expect(screen.getByText('Il manque 4 réglages : la vente active reste éteinte.')).toBeTruthy();
+    const whole = {
+      ...partial,
+      script_launch: {
+        ...partial.script_launch,
+        moment_weight_desire: 1,
+        moment_weight_sexting: 1,
+        moment_weight_availability: 1,
+        moment_unknown_percent: 10,
+      },
+    };
+    rerender(<StrategiesTab value={whole} onChange={vi.fn()} issues={[]} />);
+    expect(screen.getByText('dès 40 sur 100')).toBeTruthy();
   });
 
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
