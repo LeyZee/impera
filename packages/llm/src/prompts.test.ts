@@ -98,6 +98,9 @@ describe('prompts', () => {
     // Her repartee (Charles 03/12): her own ways of sending the ball back, in the stable head, never only sensual.
     expect(voice).toContain('# Sa répartie');
     expect(voice).toContain('pas son seul registre');
+    // Her own springs and small stories, read in her real conversations (10/12): forms only, examples invented.
+    expect(voice).toContain("Tordre sa phrase l'air sérieux");
+    expect(voice).toContain('Ses petites histoires');
     // Her culture on her passions only, rare and sure, never a lesson (Charles 03/12).
     expect(voice).toContain('et seulement de là');
     expect(voice).toContain('jamais une leçon');

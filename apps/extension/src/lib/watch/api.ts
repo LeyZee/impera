@@ -40,7 +40,7 @@ export async function call<T>(
   fetchFn: Fetch,
   url: string,
   token: string,
-  init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs?: number },
+  init: { method: 'GET' | 'POST'; body?: unknown; timeoutMs?: number; version?: string },
   parse: (body: unknown) => T | null,
 ): Promise<Sent<T>> {
   const link = ExtensionLinkTokenSchema.safeParse(token);
@@ -55,6 +55,8 @@ export async function call<T>(
       headers: {
         accept: 'application/json',
         'x-extension-link': link.data,
+        // Its version beside its link: the CRM keeps it so Équipe shows each member's (Charles 06/12).
+        ...(init.version === undefined ? {} : { 'x-extension-version': init.version }),
         ...(init.body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
@@ -93,13 +95,18 @@ export function fetchMarkableCreators(
   });
 }
 
-/** Whether the code names someone, a chatter included (EXT-01): the door every holder may knock at. */
+/**
+ * Whether the code names someone, a chatter included (EXT-01): the door every holder may knock at. With `version`, the
+ * extension says its own, kept on its link for Équipe (Charles 06/12).
+ */
 export function fetchLinkHolder(
   origin: string,
   token: string,
   fetchFn: Fetch = fetch,
+  version?: string,
 ): Promise<Sent<ExtensionLinkHolder>> {
-  return call(fetchFn, `${origin}/v1/trends/extension-links/holder`, token, { method: 'GET' }, (body) => {
+  const init = version === undefined ? { method: 'GET' as const } : { method: 'GET' as const, version };
+  return call(fetchFn, `${origin}/v1/trends/extension-links/holder`, token, init, (body) => {
     const parsed = ExtensionLinkHolderSchema.safeParse(body);
     return parsed.success ? parsed.data : null;
   });

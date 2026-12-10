@@ -260,6 +260,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.boughtMediaSheet,
           input.openAccounts,
           input.bubbleChars,
+          input.naturalForm,
         ),
         canary,
       });

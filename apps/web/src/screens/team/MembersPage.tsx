@@ -11,15 +11,17 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore, type JSX, type
 import { AddMemberPanel } from './AddMemberPanel';
 import { MemberSheet } from './MemberSheet';
 import { TeamNav } from './TeamNav';
-import { useMembers, usePlatformRemovals, usePresets } from './api';
+import { useExtensionVersions, useMembers, usePlatformRemovals, usePresets } from './api';
 import {
   creatorNames,
+  extensionLineOf,
   invitationState,
   listMembers,
   payReserved,
   rateLine,
   removalPill,
   TAB_LABELS,
+  type ExtensionLine,
 } from './model';
 import { Avatar, Notice, StatusPill } from './parts';
 import './team.css';
@@ -84,6 +86,12 @@ export function MembersPage({
   // ADR 0076 § 5: who is still here though his platform account was removed; nothing said while it cannot be read,
   // nor for one who left, even before the list is read again.
   const removals = usePlatformRemovals();
+  // Each member's extension version, the owner's alone (Charles 06/12): who must put the new one in place.
+  const extension = useExtensionVersions(canManage);
+  const extensionOf = (member: TeamMember): ExtensionLine | null =>
+    extension.data === undefined
+      ? null
+      : extensionLineOf(member.userId, extension.data.versions, extension.data.served);
   const removalsOf = (member: TeamMember): TeamPlatformRemoval[] =>
     member.status === 'left' ? [] : (removals.data ?? []).filter((removal) => removal.memberId === member.id);
   const [query, setQuery] = useState('');
@@ -195,6 +203,7 @@ export function MembersPage({
                       presets={known}
                       creators={names}
                       removals={removalsOf(member)}
+                      extension={extensionOf(member)}
                       rateHidden={payReserved(member, {
                         isOwner: canManage,
                         isSelf: member.userId === viewerId,
@@ -286,6 +295,7 @@ function Row({
   presets,
   creators,
   removals,
+  extension = null,
   rateHidden,
   isOpen,
   onOpen,
@@ -295,6 +305,8 @@ function Row({
   creators: readonly CreatorSummary[];
   /** His accounts removed from a platform while he is still here (ADR 0076 § 5). */
   removals: readonly TeamPlatformRemoval[];
+  /** His extension's version, for the owner (Charles 06/12); null when not read or never said. */
+  extension?: ExtensionLine | null;
   /** Another manager's rate, for a manager: the owner's alone, left out of the line (`payReserved`). */
   rateHidden: boolean;
   isOpen: boolean;
@@ -312,8 +324,9 @@ function Row({
     ) : member.status === 'active' ? null : (
       <StatusPill member={member} />
     );
+  const outdated = extension?.outdated === true;
   const pills =
-    removals.length === 0 && status === null ? null : (
+    removals.length === 0 && status === null && !outdated ? null : (
       <>
         {/* Amber, beside his status: removed on the platform, nothing is turned off here (ADR 0076 § 5). */}
         {removals.map((removal) => (
@@ -324,6 +337,8 @@ function Row({
             {removalPill(removal)}
           </span>
         ))}
+        {/* Amber: an extension older than the one the CRM serves (Charles 06/12). */}
+        {outdated ? <span className="tm-invited tm-invited--warn">Extension à mettre à jour</span> : null}
         {status}
       </>
     );
@@ -342,10 +357,16 @@ function Row({
               of his creators keeps the row's width (recette visuelle 16/11, GES-21). */}
           {pills === null ? null : <span className="tm-row__pills">{pills}</span>}
           {/* The country in words: a flag is an emoji, read « FR » on some systems (GES-21). */}
-          <span className="nv-convo__preview">
-            {countryName(member.country)}
-            {rateHidden ? null : ` · ${rateLine(member.commission, presets)}`}
-            {theirs.length === 0 ? null : ` · ${theirs.join(', ')}`}
+          {/* His version keeps its place whole (Design 10/12): on a phone the facts before it give way first. */}
+          <span className="nv-convo__preview tm-row__preview">
+            <span className="tm-row__facts">
+              {countryName(member.country)}
+              {rateHidden ? null : ` · ${rateLine(member.commission, presets)}`}
+              {theirs.length === 0 ? null : ` · ${theirs.join(', ')}`}
+            </span>
+            {extension === null ? null : (
+              <span className="tm-row__version">{` · Extension\u00a0${extension.version}`}</span>
+            )}
           </span>
         </span>
       </button>

@@ -318,9 +318,7 @@ body {
 .cp-next {
   flex: none;
   display: flex;
-  align-items: baseline;
-  gap: var(--nv-space-2);
-  padding: var(--nv-space-2) var(--cp-gutter);
+  flex-direction: column;
   border-top: 1px solid var(--nv-hairline);
   background: var(--nv-plate);
   font-size: var(--nv-text-footnote);
@@ -343,8 +341,93 @@ body {
   white-space: nowrap;
   color: var(--nv-warning);
 }
+/* Unfolded, only the first says it in amber: all amber, amber no longer says who presses (Design 10/12). */
+.cp-next__wait--quiet {
+  color: var(--nv-ink-muted);
+}
 .cp-next__more {
   color: var(--nv-ink-muted);
+}
+/* Folded on its first fan, unfolded on three (maquette du 06/12, Design): the whole line folds and unfolds. */
+.cp-next__toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--nv-space-2);
+  width: 100%;
+  padding: var(--nv-space-2) var(--cp-gutter);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cp-next[data-open='true'] .cp-next__label {
+  flex: 1;
+}
+.cp-next__chevron {
+  align-self: center;
+  display: flex;
+  color: var(--nv-ink-muted);
+}
+.cp-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 var(--nv-space-2) var(--nv-space-2);
+  list-style: none;
+}
+.cp-queue__row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  width: 100%;
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.cp-queue__row {
+  cursor: pointer;
+}
+button.cp-queue__row:hover,
+.cp-queue li:first-child .cp-queue__row {
+  background: var(--nv-fill-soft);
+}
+.cp-queue__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cp-queue__ready {
+  flex: none;
+  --_c: var(--nv-success);
+}
+/* While Lyah writes (maquette du 06/12): who to see meanwhile, on a soft plate, the same key as « Ensuite ». */
+.cp-while {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  margin: var(--nv-space-2) var(--cp-gutter) 0;
+  padding: var(--nv-space-3) var(--nv-space-3);
+  border: 0;
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+  font: inherit;
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  text-align: start;
+  cursor: pointer;
+}
+.cp-while__text {
+  flex: 1;
 }
 /* A sale paid (maquette v4, cadre 9): a few seconds under the band, in the colour of sale (Design 27/11), rising in. */
 .cp-sold {
@@ -1344,4 +1427,74 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--nv-space-2);
+}
+/* The end of his shift (maquette du 06/12): amber band at the top, link in ink (Design), then the plate of the report. */
+.cp-shift-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  margin: var(--nv-space-2) var(--cp-gutter) 0;
+}
+.cp-shift-end__text {
+  font-weight: 600;
+}
+.cp-wide {
+  width: 100%;
+}
+.cp-shift-end__link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--nv-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cp-shift-done {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  margin: var(--nv-space-2) var(--cp-gutter) 0;
+  padding: var(--nv-space-3);
+  border-radius: var(--nv-radius-card);
+  background: var(--nv-fill-soft);
+}
+.cp-shift-done__title {
+  margin: 0;
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+}
+.cp-shift-done__text {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+/* « Doute sur son âge » (Charles 06/12): quiet until asked, then red and alone, no neon beside it (Design). */
+.cp-doubt__ask {
+  align-self: flex-start;
+  margin: var(--nv-space-3) 0 0;
+  color: var(--nv-ink-muted);
+}
+.cp-doubt {
+  margin: var(--nv-space-3) 0 0;
+}
+.cp-doubt__text,
+.cp-doubt__said {
+  margin: 0;
+}
+.cp-doubt__said {
+  color: var(--nv-warning);
+}
+.cp-doubt__row {
+  display: flex;
+  gap: var(--nv-space-2);
+}
+.cp-doubt__done {
+  margin: var(--nv-space-3) 0 0;
+  color: var(--nv-danger);
+  font-size: var(--nv-text-footnote);
 }
