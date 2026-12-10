@@ -63,7 +63,10 @@ export function LyahTab({
 
   const layout = (blocks: AgentBlocks): ReactNode => (
     <div className="ly-groups">
-      <Group id="lyah-quand" lead="Ses heures, cette semaine. Enregistré tout de suite.">
+      <Group
+        id="lyah-quand"
+        lead="Ses heures, cette semaine. S’enregistre ici, hors des versions de sa persona."
+      >
         <HoursSection creatorId={creatorId} creatorName={creatorName} onDirty={markHours} />
       </Group>
       <Group id="lyah-vente" code lead={STRATEGIES_LEAD}>
@@ -78,7 +81,7 @@ export function LyahTab({
             </Fold>
           )}
         </div>
-        <p className="ly-saved">Ci-dessous, à part de sa persona : enregistré tout de suite.</p>
+        <p className="ly-saved">Textes des scripts : s’enregistre ici, hors des versions de sa persona.</p>
         <ScriptTextsSection creatorId={creatorId} />
       </Group>
       <Group id="lyah-relances" code>
@@ -89,7 +92,7 @@ export function LyahTab({
       </Group>
       <Group
         id="lyah-fan"
-        lead="Ce qui change selon ce qu’il a dépensé et depuis quand il est là. Enregistré tout de suite."
+        lead="Ce qui change selon ce qu’il a dépensé et depuis quand il est là. S’enregistre ici, hors des versions de sa persona."
       >
         <FanTiersSection creatorId={creatorId} />
         <MeetingTiersSection creatorId={creatorId} />
