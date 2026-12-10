@@ -4,6 +4,7 @@ import {
   MessageIdSchema,
   newId,
   UserIdSchema,
+  WITHHELD_MEMORY_SUMMARY,
   type FanMemoryWrite,
   type MessageId,
 } from '@impera/contracts';
@@ -184,6 +185,11 @@ describe('what she reads of him before answering (ADR 0198 § 4.1)', () => {
       'Souvenir, il y a 4 jours : Soirée 3 (ton : tendre)',
       'Souvenir, hier : Soirée 4 (ton : tendre)',
     ]);
+  });
+
+  it('never gives her a memory whose summary code wrote for lack of anything to keep', () => {
+    const withheld = { ...memory(5, '2026-12-11T21:00:00Z'), summary: WITHHELD_MEMORY_SUMMARY };
+    expect(memoryLines([withheld], [], NOW)).toEqual([]);
   });
 
   it('gives nothing when there is nothing of him yet', () => {

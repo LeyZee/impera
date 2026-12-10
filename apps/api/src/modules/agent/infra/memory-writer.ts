@@ -28,7 +28,7 @@ type MemoryWriteResult =
       /** Elements of the memory left out by code (§ 3.5), counted only. */
       readonly withheld: number;
     }
-  | { readonly ok: false; readonly reason: 'budget' | 'failed' | 'withheld' };
+  | { readonly ok: false; readonly reason: 'budget' | 'failed' };
 
 /** Her memory of an evening with him (ADR 0198 § 2): `conversations`' `MemoryWriter` port, matched by shape. */
 export interface AgentMemoryWriter {
@@ -46,7 +46,7 @@ function screened(lines: readonly string[]): { readonly kept: string[]; readonly
  * threads shaped like an order is kept out of the prompt, as his notes are for a draft; his messages go as data. A
  * message of his carrying a fantasy on minors is never read (Charles 26/11 at 23:45). Budget at its alert or no model:
  * not written. What the memory never keeps (a way to reach him elsewhere, an age under 18) is taken out by code before
- * it is kept (§ 3.5); nothing left of its summary, no memory.
+ * it is kept (§ 3.6); nothing left of its summary, a memory code writes, never given to her.
  */
 export function createMemoryWriter(deps: {
   readonly gateway: Pick<LlmGateway, 'writeMemory'>;
@@ -71,7 +71,6 @@ export function createMemoryWriter(deps: {
       });
       if (result.ok) {
         const screened = screenedMemory(result.value.output);
-        if (screened === null) return { ok: false, reason: 'withheld' };
         return {
           ok: true,
           write: screened.write,

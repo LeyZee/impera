@@ -1,6 +1,7 @@
 import {
   FAN_MEMORY,
   type ConversationId,
+  WITHHELD_MEMORY_SUMMARY,
   type FanFlags,
   type FanMemoryWrite,
   type FanThreadKind,
@@ -212,7 +213,8 @@ export function memoryLines(
   threads: readonly OpenThread[],
   now: Date,
 ): string[] {
-  const recent = [...memories]
+  const recent = memories
+    .filter((memory) => memory.summary !== WITHHELD_MEMORY_SUMMARY)
     .sort((a, b) => b.endedAt.getTime() - a.endedAt.getTime())
     .slice(0, FAN_MEMORY.memoriesInContext)
     .reverse();

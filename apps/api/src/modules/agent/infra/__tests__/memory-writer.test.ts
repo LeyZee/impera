@@ -1,4 +1,4 @@
-import { err, ok, type FanMemoryWrite } from '@impera/contracts';
+import { err, ok, WITHHELD_MEMORY_SUMMARY, type FanMemoryWrite } from '@impera/contracts';
 import type { FanMemoryInput, LlmGateway } from '@impera/llm';
 import { describe, expect, it } from 'vitest';
 
@@ -79,7 +79,7 @@ describe('her memory of an evening, written by the agent (ADR 0198 § 2)', () =>
     ]);
   });
 
-  it('takes out what a memory never keeps, and keeps none when nothing of its summary is left', async () => {
+  it('takes out what a memory never keeps, and writes its own summary when nothing of it is left', async () => {
     const leaked = { ...WRITE, keywords: ['faux.fan@exemple.test'] };
     const kept = gatewayAnswering(ok({ output: leaked, meta: META }));
     expect(await createMemoryWriter({ gateway: kept.gateway }).write(INPUT)).toEqual({
@@ -92,8 +92,10 @@ describe('her memory of an evening, written by the agent (ADR 0198 § 2)', () =>
       ok({ output: { ...WRITE, summary: 'Il a dit qu’il a 16 ans.' }, meta: META }),
     );
     expect(await createMemoryWriter({ gateway: minor.gateway }).write(INPUT)).toEqual({
-      ok: false,
-      reason: 'withheld',
+      ok: true,
+      write: { ...WRITE, summary: WITHHELD_MEMORY_SUMMARY },
+      promptHash: 'prompt-hash',
+      withheld: 1,
     });
   });
 

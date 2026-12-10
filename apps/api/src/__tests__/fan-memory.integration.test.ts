@@ -5,6 +5,7 @@ import {
   newId,
   PlatformAccountIdSchema,
   UserIdSchema,
+  WITHHELD_MEMORY_SUMMARY,
   type ConversationId,
   type CreatorId,
   type FanId,
@@ -329,6 +330,18 @@ describe('fans.refresh_summary, her memory of an evening', () => {
 
       expect(await fans.memoryLines(creatorId, fanId, new Date())).toEqual([]);
     }
+  });
+
+  it('marks an evening read when nothing of it could be kept, never gives it to her, and does not pay it again', async () => {
+    const id = await write('c-withheld', 'Salut');
+    for (const text of ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq']) await write('c-withheld', text);
+    writer.next = memory({ summary: WITHHELD_MEMORY_SUMMARY });
+    await run(id);
+    expect(await fans.memoryLines(creatorId, await fanOf(id), new Date())).toEqual([]);
+
+    const calls = writer.inputs.length;
+    await run(id);
+    expect(writer.inputs).toHaveLength(calls);
   });
 
   it('drops her memories of a fan with his facts, a year after he was last seen', async () => {

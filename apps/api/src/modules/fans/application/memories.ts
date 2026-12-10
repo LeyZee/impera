@@ -1,5 +1,6 @@
 import {
   FAN_MEMORY,
+  WITHHELD_MEMORY_SUMMARY,
   type ConversationId,
   type CreatorId,
   type FanFlags,
@@ -69,7 +70,10 @@ export function createFanMemoryService(
       ];
       return {
         after,
-        earlier: [...recent].reverse().map((memory) => memoryLine(memory, now)),
+        earlier: recent
+          .filter((memory) => memory.summary !== WITHHELD_MEMORY_SUMMARY)
+          .reverse()
+          .map((memory) => memoryLine(memory, now)),
         openThreads: liveThreads(open, now, FAN_MEMORY.openThreadsToWriter).map((thread) => ({
           id: thread.id,
           text: threadLine(thread),

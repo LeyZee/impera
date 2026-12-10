@@ -1,4 +1,4 @@
-import type { FanMemoryWrite } from '@impera/contracts';
+import { WITHHELD_MEMORY_SUMMARY, type FanMemoryWrite } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { notToKeep, screenedMemory } from '../memory-screen';
@@ -13,6 +13,7 @@ describe('what her memory never keeps, by code (ADR 0198 § 3.5)', () => {
       'Il veut qu’elle l’ajoute sur snap',
       'Il a dit qu’il a 16 ans',
       'Il dit avoir 15yo',
+      'Son fils dit qu’il a 16 ans',
     ])
       expect(notToKeep(text), text).toBe(true);
   });
@@ -24,6 +25,9 @@ describe('what her memory never keeps, by code (ADR 0198 § 3.5)', () => {
       'Il est marié depuis 15 ans',
       'Il est parti en Italie il y a 12 ans',
       'Quand il avait 15 ans, il a eu son premier scooter',
+      'Son fils a 12 ans et fait du foot',
+      'Il prépare l’anniversaire de sa fille de 9 ans',
+      'Ses enfants ont 8 ans',
       'Il a payé 15 € de parking',
       'Il s’appelle Lucas',
       'Il a 34 ans et adore la randonnée',
@@ -58,7 +62,9 @@ describe('the brain’s memory screened before it is kept', () => {
     });
   });
 
-  it('keeps no memory when nothing of its summary is left', () => {
-    expect(screenedMemory({ ...write, summary: 'Il a dit qu’il a 16 ans.' })).toBeNull();
+  it('writes its own summary when nothing of the brain’s is left, so the evening is not read and paid again', () => {
+    expect(screenedMemory({ ...write, summary: 'Il a dit qu’il a 16 ans.' }).write.summary).toBe(
+      WITHHELD_MEMORY_SUMMARY,
+    );
   });
 });

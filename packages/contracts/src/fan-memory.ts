@@ -36,6 +36,12 @@ export const FAN_MEMORY = {
   storyEvery: 3,
 } as const;
 
+/**
+ * The summary code writes when nothing of the brain's summary could be kept (ADR 0198 § 3.6): the evening is marked
+ * read, so it is never read and paid again, and the memory is never given to her.
+ */
+export const WITHHELD_MEMORY_SUMMARY = 'Soirée sans souvenir gardé.';
+
 /** The kinds of a thread, a closed list (ADR 0198 § 3): his life to ask about again, or what she said she would do. */
 export const FanThreadKindSchema = z.enum(['his_life', 'her_promise']);
 export type FanThreadKind = z.infer<typeof FanThreadKindSchema>;

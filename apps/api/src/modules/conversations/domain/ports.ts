@@ -1193,7 +1193,7 @@ export interface MemoryWriter {
         /** Elements left out by code before it is kept (ADR 0198 § 3.5), counted only. */
         readonly withheld: number;
       }
-    | { readonly ok: false; readonly reason: 'budget' | 'failed' | 'withheld' }
+    | { readonly ok: false; readonly reason: 'budget' | 'failed' }
   >;
 }
 
