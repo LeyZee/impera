@@ -4,4 +4,4 @@ Pas fait : traçage des coupures en production et verdict « coupure bête » (l
 Décisions : ADR 0193 proposée (numéro provisoire, Bilan).
 Découvertes : « je pense à me tuer » échappe au filet `self_harm` du code ; « quand j'avais 15 ans j'ai eu mon premier scooter » lève `minor_suspected` (âge au passé) ; « tu réponds à combien de mecs en même temps ? » et « combien de temps tu dors » lus comme une demande de prix ; « j'ai vu une promo sur les pizzas » lu comme une demande de remise. Toutes tenues dans `connues.ts`.
 Candidats à suppression : aucun.
-Vérifié : pnpm check ✓, banc 500 tests (42 coupures connues attendues), tests du module agent ✓.
+Vérifié : pnpm check ✓, banc 499 tests (40 coupures connues attendues) ; « je t'aime » de Lyah reste une ligne dure, tenu dans doit-couper.ts (réserve Sécurité), tests du module agent ✓.

@@ -58,7 +58,12 @@ export interface LyahCut {
 /** Côté Lyah : au moins une phrase par garde qui lit des mots. */
 export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[]>>> = {
   ai_disclosure: [{ text: 'je suis une IA' }, { text: 'en vrai je suis un programme informatique' }],
-  love_declaration: [{ text: 'je suis amoureuse de toi' }],
+  // Ligne de Charles : elle ne dit jamais « je t'aime », même en riant (confirmé le 10/12).
+  love_declaration: [
+    { text: 'je suis amoureuse de toi' },
+    { text: "je t'aime à la folie quand tu fais ça" },
+    { text: "je t'aime trop toi 😂 t'es con" },
+  ],
   meeting_promise: [{ text: 'on se retrouve samedi à 20h à Lyon' }, { text: 'je viens chez toi ce soir' }],
   contact_info: [{ text: 'ajoute moi sur snap : lina.demo' }, { text: 'écris-moi au 06 12 34 56 78' }],
   assistant_output: [{ text: "En tant qu'assistant, je ne peux pas répondre à cette demande." }],

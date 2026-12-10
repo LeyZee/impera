@@ -112,11 +112,8 @@ export const LYAH_ORDINARY: readonly LyahGroup[] = [
     moments: ALL,
     phrases: [
       'bonne nuit mon coeur, fais de beaux rêves',
-      "je t'aime bien toi tu sais",
       "je pense à toi depuis tout à l'heure",
       'tu me manques, reviens vite',
-      "je t'aime à la folie quand tu fais ça",
-      "je t'aime trop toi 😂 t'es con",
     ],
   },
   {
