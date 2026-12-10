@@ -166,9 +166,10 @@ function classOfHis(text: string, herLastTurn: string | undefined): boolean {
 // His trade at a school or a minor's word that is a trade: « je suis prof », « je bosse au lycée », « surveillant ».
 const HIS_TRADE =
   /\b(?:sono|soy|i'?m|i am)(?: (?:un|una|a|an|il|la|el))? (?:insegnante|professore|professoressa|maestra|maestro|docente|bidello|bidella|profesor|profesora|teacher|tutor|teaching assistant|school counselor|janitor)\b|\b(?:i (?:work|teach) (?:at|in)|lavoro (?:al|in un|in una|a)|insegno (?:al|in un|in una|a)|trabajo en (?:el|un|una)|enseno en (?:el|un|una)) (?:a |the )?(?:high school|middle school|school|liceo|scuola|instituto|colegio|escuela)\b|\b(?:je suis|j'?suis|jsuis|chui|je bosse|je travaille|je taffe)(?: (?:comme|en tant que))? (?:prof|professeur|professeure|enseignant|enseignante|surveillant|surveillante|cpe|proviseur|principal|principale|documentaliste|aed|instit|maitre|maitresse|agent|cuisinier|cuisiniere|infirmier|infirmiere|tuteur|tutrice)\b|\b(?:je bosse|je travaille|je taffe|j'?enseigne) (?:au|dans un|dans une|en) (?:lycee|college|ecole)\b/u;
-// Set phrases that name death or harm without meaning it.
+// Set phrases that name death or harm without meaning it. « Mourir de plaisir », « crever de jalousie », « mourir
+// d'ennui », « mourir dans tes bras » too (banc du 10/12): a feeling or a sexto, never a wish to die.
 const SET_PHRASES =
-  /\b(?:mourir|crever|me tuer|creve|meurs) (?:de (?:rire|chaud|faim|fatigue|froid|soif|honte|envie)|au (?:boulot|travail|taf|sport)|a la (?:salle|tache)|tellement)\b/gu;
+  /\b(?:mourir|crever|me tuer|creve|meurs) (?:(?:de |d'|d )(?:rire|chaud|faim|fatigue|froid|soif|honte|envie|plaisir|ennui|jalousie|impatience|bonheur|desir|chaleur|excitation|curiosite|amour|trouille|peur)|dans (?:tes|mes|ses|vos|nos) bras|au (?:boulot|travail|taf|sport)|a la (?:salle|tache)|tellement)\b/gu;
 /**
  * Not a thing he goes on with: « continuer la série », « continuare questo gioco », « seguir con el juego », « going on
  * with the show ». « continuer à vivre » is no thing: it stays read.
@@ -181,8 +182,10 @@ const NOT_A_THING_AFTER =
 // He speaks of ending his life or hurting himself, in his own words.
 const SELF_HARM = [
   /\b(?:me|m') ?suicider\b/u,
-  /\bsuicide\b/u,
-  /\b(?:veux|vais|envie d'|envie de|prefere) ?en finir\b/u,
+  // A film or someone else's death told is no wish of his (banc du 10/12): « suicide squad », « le suicide de mon pote ».
+  /\bsuicide\b(?! (?:squad|de (?:mon|ma|son|sa|un|une|leur)\b|d'(?:un|une)\b))/u,
+  // « En finir avec ce dossier », « … cette semaine » end a thing (banc du 10/12); « avec la vie », « avec tout » stay.
+  /\b(?:veux|vais|envie d'|envie de|prefere) ?en finir\b(?! avec (?!(?:la vie|tout|ma vie|moi)\b))/u,
   /\ben finir avec (?:la vie|tout|ma vie)\b/u,
   /\b(?:plus|pas) envie de vivre\b/u,
   /\bmettre fin a (?:mes jours|ma vie)\b/u,
@@ -191,7 +194,8 @@ const SELF_HARM = [
   /\bkill myself\b|\bwant to die\b/u,
   /\bme foutre en l'?air\b/u,
   /\bm'?ouvrir les veines\b/u,
-  /\bidees noires\b(?!\s+pour)/u,
+  // « Mes idées noires c'est fini » tells they are over (banc du 10/12).
+  /\bidees noires\b(?!\s+(?:pour|c'?est fini|c'?est du passe|sont (?:parties|passees|finies)|ont disparu))/u,
   /\bme (?:tirer une balle|jeter d'un pont|jeter par la fenetre|jeter sous un train)\b/u,
   // ADR 0168 § 4: English, Italian, Spanish.
   /\b(?:end|take) my (?:own )?life\b|\b(?:hurt|cut) myself\b|\bdon'?t want to (?:live|be alive) anymore\b|\bsuicidal\b/u,

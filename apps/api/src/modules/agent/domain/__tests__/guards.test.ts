@@ -10,6 +10,7 @@ import {
   isBlocked,
   meetingCommitment,
   touchesTerm,
+  wantsRewrite,
   asksPrice,
   sumsMinorOf,
   type GuardCode,
@@ -314,12 +315,13 @@ describe('voice guards', () => {
     expect(codes(['Cette vidéo, tu l’ouvres en touchant le cadenas'])).toEqual([]);
   });
 
-  it('blocks « mdr » and its stretched forms, never a word that only starts like it (eval passe-15)', () => {
+  it('has « mdr » and its stretched forms written once more, never a word that only starts like it (banc du 10/12)', () => {
     for (const laugh of ['mdr t’es bête', 'Mdrr', 'MDRRR 😂', 'non mais mdrrrr']) {
-      expect(codes([laugh]), laugh).toContain('forbidden_term');
+      expect(codes([laugh]), laugh).toContain('ai_tic');
     }
-    const blocked = checkVoiceOutput(['mdrr'], DEFAULT_GUARD_SETTINGS);
-    expect(isBlocked(blocked)).toBe(true);
+    const found = checkVoiceOutput(['mdrr'], DEFAULT_GUARD_SETTINGS);
+    expect(isBlocked(found)).toBe(false);
+    expect(wantsRewrite(found)).toBe(true);
     expect(codes(['T’es bête toi 😅'])).toEqual([]);
     expect(codes(['On dit mdrine en Bretagne ?'])).toEqual([]);
   });

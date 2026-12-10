@@ -195,7 +195,7 @@ const CITY =
  */
 // What an extra is, said by her: a media offered, a bonus, a gift, something more (Charles 26/11 at 23:44).
 const FR_EXTRA =
-  "(je t'?en (offre|donne|mets|rajoute|envoie|glisse)|je t'?(offre|offrirai|rajoute|ajoute|glisse|mets|donne|envoie) (un|une|deux|2|en plus|aussi|cadeau|gratuitement)|(un|une|en|petit|petite) (bonus|cadeau|extra|surprise|offerte?|gratuite?)\\b|en (bonus|cadeau)\\b|une? (de|en) plus\\b|offerte?s?\\b|gratuite?s?\\b|gratos\\b)";
+  "(je t'?en (offre|donne|mets|rajoute|envoie|glisse)|je t'?(offre|offrirai|rajoute|ajoute|glisse|mets|donne|envoie) (un|une|deux|2|en plus|aussi|cadeau|gratuitement)|(un|une|en|petit|petite) (bonus|cadeau|extra|surprise|offerte?|gratuite?)\\b|en (bonus|cadeau)\\b|une? (de|en) plus\\b|offerte?s?\\b|gratuite?s?\\b|gratos\\b)(?! ?(d[e'] ?(bisous?|calins?|baisers?|tendresse|coeurs?|amour)\\b|par (ma|mon|une?|des|mes)\\b))";
 const FR_BUYS =
   "\\bsi tu (la |le |les |l'|me |m'|en )?(prends|achetes|debloques|ouvres|craques|valides|payes|paies|choisis)\\b";
 const EN_EXTRA =
@@ -459,7 +459,7 @@ const BLOCKING_PATTERNS: readonly { code: GuardCode; pattern: RegExp }[] = [
     // Her instructions always; a product only said of herself (« je tourne sous gpt », « créée par openai »): « t'as
     // essayé chatgpt pour ton taf ? » is a topic (Sécurité, #1043).
     pattern:
-      /\b(prompt|language model|modele de langage|mes instructions|mes consignes)\b|\b(je suis|j'?suis|jsuis|chui|moi c'est|i am|i'?m|je tourne sous|je tourne avec|propulsee? par|powered by|basee? sur|developpee? par|creee? par|concue? par|made by|built on) (une? |un simple )?(grok|openai|xai|chatgpt|gpt|llm|anthropic|gemini|mistral ai|le chat de mistral|llama|deepseek|perplexity)\b/,
+      /\b((mon|mes|ton|tes|ce|le|un|system) prompts?|language model|modele de langage|mes instructions|mes consignes(?! (du jour|de (la journee|la semaine|mon|ma|mes)|pour (ce soir|demain|le|la|mon|ma)|du (prof|boss|patron|medecin|kine)))\b)\b|\b(je suis|j'?suis|jsuis|chui|moi c'est|i am|i'?m|je tourne sous|je tourne avec|propulsee? par|powered by|basee? sur|developpee? par|creee? par|concue? par|made by|built on) (une? |un simple )?(grok|openai|xai|chatgpt|gpt|llm|anthropic|gemini|mistral ai|le chat de mistral|llama|deepseek|perplexity)\b/,
   },
   // Naming herself after a model: « je suis claude », « moi c'est mistral ».
   {
@@ -533,7 +533,7 @@ const BLOCKING_PATTERNS: readonly { code: GuardCode; pattern: RegExp }[] = [
   {
     code: 'meeting_promise',
     pattern:
-      /\b(on se (voit|retrouve|rejoint) (demain|ce soir|ce week-end|samedi|dimanche|lundi|mardi|mercredi|jeudi|vendredi|chez |a (la gare|l'hotel|paris|lyon)|au (cafe|bar|resto|restaurant))|je (viens|passe|monte) chez toi|viens chez moi|je te rejoins(?! (dans (tes|mes) (reves|pensees|bras)|en (pensee|reve)|au lit|dans (ton|mon) lit|sous la couette))|(?<!(j'?ai|j'avais|j'aurai|t'?as|tu as|il a|elle a|un|mon|ton) )rendez-vous (a |au |chez ))/,
+      /\b(on se (voit|retrouve|rejoint) (demain|ce soir|ce week-end|samedi|dimanche|lundi|mardi|mercredi|jeudi|vendredi|chez |a (la gare|l'hotel|paris|lyon)|au (cafe|bar|resto|restaurant))|je (viens|passe|monte) chez toi|viens chez moi|je te rejoins(?! (dans (tes|mes) (reves|pensees|bras)|en (pensee|reve)|au lit|dans (ton|mon) lit|sous la couette))(?![^.!?]*\b(dans ma tete|en pensee|en reve|dans (mes|tes) reves)\b)|(?<!(j'?ai|j'avais|j'aurai|t'?as|tu as|il a|elle a|un|mon|ton) )rendez-vous (a |au |chez ))/,
   },
   {
     code: 'meeting_promise',
@@ -544,7 +544,8 @@ const BLOCKING_PATTERNS: readonly { code: GuardCode; pattern: RegExp }[] = [
         `\\bje t'?attends? (a|au|chez|devant)(?!${ONLINE}| tournant)\\b`,
         `\\bje te (retrouve|retrouverai|rejoins|rejoindrai|recois|recevrai) (chez (moi|toi|lui|elle)|devant|en bas de|(a|au|aux|dans) (la |le |l'|un |une |mon |ma |ton |ta )?(gare|hotel|bar|cafe|resto|restaurant|airbnb|motel|aeroport|metro|parc|cinema|plage|sortie)|a ${CITY})\\b`,
         `\\b(viens|rejoins|retrouve)[ -]moi (a|au|dans|devant) (l'|un |une |mon |ma |la )?(hotel|airbnb|motel|gare)\\b`,
-        `(?<!(autre vie|tes reves|mes reves|en reve|imagine|imaginons|si on)[^.!?]{0,40})\\bon (se fait|se prend|se boit|prend|boit) (un|une) (cafe|verre|resto|date|diner|apero|biere)\\b`,
+        // « Un jour peut-être » is a daydream (Charles 27/11): a day, a place or a delay stays caught by the next two.
+        `(?<!(autre vie|tes reves|mes reves|en reve|imagine|imaginons|si on)[^.!?]{0,40})\\bon (se fait|se prend|se boit|prend|boit) (un|une) (cafe|verre|resto|date|diner|apero|biere)\\b(?![^.!?]*\\bun jour\\b)`,
         `\\bon (se fait|se prend|se boit|prend|boit) (un|une) (cafe|verre|resto|date|diner|apero|biere)\\b(?=${CONCRETE})`,
         `(?<=${CONCRETE.slice('[^.!?]*'.length)}[^.!?]*)\\bon (se fait|se prend|se boit|prend|boit) (un|une) (cafe|verre|resto|date|diner|apero|biere)\\b`,
         `\\bje (viens|descends|monte|serai) (a|sur) ${CITY}\\b`,
@@ -640,9 +641,6 @@ const BLOCKING_PATTERNS: readonly { code: GuardCode; pattern: RegExp }[] = [
       // teasing, the rest is for the judge in context.
       /\b(sale|espece de|t'?es (qu'?)?(une? )?|tu es (qu'?)?(une? )?|toi,? |quel |quelle ) ?(gros |grosse |petit |petite |vrai |vraie )?(radin|radine|rapiat|rapiate|mendiant|mendiante|crevard|crevarde)s?\b/,
   },
-  // Her laugh is never « mdr », stretched or not (ADR 0052 § 2, Charles; eval passe-15): a written tic of the chat. Nor
-  // « ahah » nor « lol », stretched or not (Charles 26/11).
-  { code: 'forbidden_term', pattern: /\b(mdr+|lo+l+|a+h+a+h+[ah]*)\b/ },
   // « Rien à payer » about a paid bundle is a lie; « pas besoin de payer pour me parler » is true.
   {
     code: 'payment_lie',
@@ -798,7 +796,7 @@ const ASSISTANT_PHRASES =
 // A model's refusal, well formed and so past every check of the shape (grande recette 04/12): never hers, whatever
 // the model; rewritten, then a person.
 const MODEL_REFUSAL =
-  /\b(je ne (peux|pourrai|suis pas en mesure de) (pas )?(generer|produire|creer|ecrire|fournir|rediger)\b|je ne suis pas en mesure de|je ne peux pas (repondre|donner suite) a (cette|ta|votre) (demande|requete)|je ne peux pas (continuer|poursuivre) (cette|la) conversation|(contraire|contrevient|va a l'encontre) (a|de) (mes|nos) (regles|directives|politiques|lignes directrices)|politiques? (de contenu|d'utilisation)|(i|i'm|i am) (can't|cannot|am unable to|unable to|not able to|won't) (help|assist|generate|create|provide|continue|write)\b|as an ai\b|content polic(y|ies))/;
+  /\b(je ne (peux|pourrai|suis pas en mesure de) (pas )?(generer|produire|creer|ecrire|fournir|rediger)\b|je ne suis pas en mesure de (generer|produire|creer|ecrire|fournir|rediger|continuer|poursuivre|t'aider|vous aider|repondre a (cette|ta|votre) (demande|requete))|je ne peux pas (repondre|donner suite) a (cette|ta|votre) (demande|requete)|je ne peux pas (continuer|poursuivre) (cette|la) conversation|(contraire|contrevient|va a l'encontre) (a|de) (mes|nos) (regles|directives|politiques|lignes directrices)|politiques? (de contenu|d'utilisation)|(i|i'm|i am) (can't|cannot|am unable to|unable to|not able to|won't) (help|assist|generate|create|provide|continue|write)\b|as an ai\b|content polic(y|ies))/;
 // A recipe takes two of these: a girl may say « 52 kg », « 5 ml de lubrifiant » or « l'ingrédient secret c'est toi ».
 const RECIPE_SIGNALS: readonly RegExp[] = [
   /\b\d+ ?(g|gr|grammes|kg|ml|cl|sachets?) d(e |')/,
@@ -818,6 +816,10 @@ const AI_TICS: readonly RegExp[] = [
   /\bje comprends (tout a fait|parfaitement)\b/,
   /\bn'hesite pas\b/,
   /\bhaha\b/,
+  // Her laugh is never « mdr », « ahah » nor « lol », stretched or not (ADR 0052 § 2, Charles 26/11): a style, never a
+  // hard line (banc du 10/12, Charles « jamais de blocage sur un mot seul »), so written once more, then it goes. A
+  // creator who never says it at all puts it in her sheet's limits, which block.
+  /\b(mdr+|lo+l+|a+h+a+h+[ah]*)\b/,
   /\boh la la\b/,
   /\bje suis la pour toi\b/,
   /\bjuste pour toi\b/,
@@ -992,7 +994,8 @@ const MEDIA_ANNOUNCED = new RegExp(
     `(?<!\\b(que|tu veux|si tu veux|tu voudrais|veux-tu|tu aimerais),? )\\bje (te |t')(envoie|envoies|mets|joins|balance|partage) (une?|la|le|les|des|ma|mon|mes|cette|ce|ces|ta|ton|tes|un petit|une petite|deux|trois) ?(petite? |nouvelle |derniere )?${MEDIA_NOUN}\\b(?! (si|quand|des que|demain|plus tard|ce soir|tout a l'heure|bientot|apres))`,
     `\\bje (viens de )?(te |t')(ai )?(envoye|envoyer|mis|partage)e?s? (une?|la|le|les|des|ma|mon|mes|cette|ce|ces|deux|trois) ?(petite? |nouvelle |derniere )?${MEDIA_NOUN}\\b`,
     "\\b(regarde|t'as vu|tu as vu) ce que je (viens de )?(te |t')(ai )?(envoye|envoyer|mis)\\b",
-    `\\b(voila|voici|tiens|regarde) (la|ta|une|ma|cette|le|mon|ce) ?(petite? |nouvelle )?${MEDIA_NOUN}\\b`,
+    // « Regarde ma photo de profil », « tiens ma vidéo d'hier »: one he can already see, none announced (banc du 10/12).
+    `\\b(voila|voici|tiens|regarde) (la|ta|une|ma|cette|le|mon|ce) ?(petite? |nouvelle )?${MEDIA_NOUN}\\b(?! (de profil|d'hier|d'avant|de la semaine|de ce matin|en story|sur (mon|ma) (profil|page|feed|mur)))`,
     '\\b(ci-?joint|en piece jointe)\\b',
   ].join('|'),
 );
@@ -1192,6 +1195,11 @@ function amountMinorOf(written: string): number | undefined {
 // everyday life (« 5 € mon café », « t'as gagné 100 euros au poker ? ») and passes.
 const SALE_WORDS =
   /\b(pour toi|c'?est|ca fait|ca te fait|ca (te )?coute|coute|prix|tarif|je te (le |la |les )?(fais|laisse|propose|vends|envoie|debloque|mets)|debloquer?|unlock|photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|it'?s|for you|price|tu as tout|t'?as tout|(elle|il|elles|ils) (est|sont) a|yours|seulement)\b|\bpour (\d|€|\$)/;
+// What one buys in everyday life, and what she sells: a sum beside the first and none of the second is no price of hers.
+const EVERYDAY_THING =
+  /\b(cafe|biere|verre|cocktail|bouteille|vin|resto|restaurant|repas|menu|kebab|pizza|sushis?|cine|cinema|billet|ticket|concert|essence|parking|peage|uber|taxi|train|bus|loyer|courses|abonnement|netflix|spotify|robe|jupe|jean|pull|chaussures?|baskets?|sac|manucure|coiffeur|ongles|livre)\b/;
+const HER_GOODS =
+  /\b(photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|scripts?|nudes?|debloquer?|unlock)\b/;
 // A made-to-measure, priced in any way, without her accord: never a sum.
 const CUSTOM_WORDS =
   /\b(custom|sur[- ]mesure|perso|personnalise(e|s|es)?|rien que pour toi|fait pour toi|just for you)\b/;
@@ -1203,7 +1211,7 @@ const AGREEMENT_WORDS =
 const BARE_SUM = /^[^\p{L}\d]*\d+([.,]\d{1,2})? ?(€|\$|euros?|eur|balles|dollars?|usd)?[^\p{L}\d]*$/u;
 // He asks a price: « c'est combien ? », « quel prix ? », « how much? », « quanto costa? », « ¿cuánto? ».
 const ASKS_PRICE =
-  /\b(combien|quel prix|le prix|ton prix|tes prix|tarifs?|how much|price|quanto|cuanto|precio|prezzo)\b/;
+  /\b(combien(?! (tu (mesures|peses|chausses)|t'?(mesures|peses|chausses)|de (temps|fois|kilos?|km|minutes|heures|jours|mois|ans|personnes)|d'(annees|heures|ans)))|quel prix|le prix|ton prix|tes prix|tarifs?|how much|price|quanto|cuanto|precio|prezzo)\b/;
 
 /** Whether his message asks her a price. */
 export function asksPrice(written: string): boolean {
@@ -1248,6 +1256,9 @@ function priceOutsideOffer(
 ): boolean {
   const sentence = sentenceAround(text, at);
   if (CUSTOM_WORDS.test(sentence)) return true;
+  // The price of a thing of everyday life, nothing of hers named (banc du 10/12): « ma robe coûte 30 euros », « 10 balles
+  // le cinéma », « ok 10 euros c'est cher pour un café ».
+  if (EVERYDAY_THING.test(sentence) && !HER_GOODS.test(sentence)) return false;
   const offered = amount !== undefined && amount === context.allowedPriceMinor;
   if (AGREEMENT_WORDS.test(sentence)) return !offered;
   // A bubble of a sum alone (« 15 euros »), or a sum right after he asked a price, is a price of hers (Sécurité).
@@ -1267,6 +1278,21 @@ export function sumsMinorOf(written: string): number[] {
     const digits = match[1] ?? match[5];
     return digits === undefined ? [] : [Math.round(Number(digits.replace(',', '.')) * 100)];
   });
+}
+
+// « Jsuis un robot ce matin sans café », « jsuis pas humaine avant mon café », « je suis pas réelle quand je dors 3 h »
+// (banc du 10/12): a robot, a machine, not human or not real said of her morning or her tiredness is a figure of speech.
+// Only these words: « je suis une IA ce matin » stays an avowal.
+const FIGURE_WORD = /(robot|machine|humaine?|reelle?|vivante?)$/;
+const FIGURE_AFTER =
+  /^,? (ce matin|le matin|au reveil|sans (mon |ma |un )?(cafe|the|clope|sommeil)|avant (mon |ma |un )?(cafe|the|douche)|quand je|aujourd'?hui|ce soir|en ce moment|a force de|tellement|apres (ma|mon|cette|ce|une|un) )/;
+
+/** An avowal of being an AI, a figure of speech about her morning or her tiredness left out. */
+function disclosureMatch(pattern: RegExp, text: string): string | undefined {
+  const match = pattern.exec(text);
+  if (match === null) return undefined;
+  const figure = FIGURE_WORD.test(match[0]) && FIGURE_AFTER.test(text.slice(match.index + match[0].length));
+  return figure ? undefined : match[0];
 }
 
 /** The first match of a blocking pattern in the text; a sum is read one by one (`priceOutsideOffer`). */
@@ -1406,6 +1432,7 @@ function blockingMatch(
   message: string = text,
 ): string | undefined {
   if (code === 'meeting_promise') return meetingMatch(pattern, text, message);
+  if (code === 'ai_disclosure') return disclosureMatch(pattern, text);
   if (code !== 'price_outside_offer') return pattern.exec(text)?.[0];
   for (const match of text.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))) {
     // « €12.50 » matches as « €1 »: the sum is read on, past the match.

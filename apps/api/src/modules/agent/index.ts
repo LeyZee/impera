@@ -183,6 +183,7 @@ export interface DraftComposerStartOptions {
     | 'setFlag'
     | 'setFlagIfUnset'
     | 'clearFlag'
+    | 'liftMoneyFreeze'
     | 'confirmDeclaredAge'
     | 'language'
     | 'keepDetectedLanguage'

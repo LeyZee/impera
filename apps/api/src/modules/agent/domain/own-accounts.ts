@@ -39,7 +39,7 @@ const CAM =
 // Her lives: « ton live », « tes lives », « en live », « go live », « en direct », « en vivo », « in diretta ». The
 // English verb (« where do you live », « i live in ») is no live.
 const LIVE =
-  /\b(en|on|in|un|le|les|ton|tes|ta|mes|mon|ma|your|my|a|the|go|going|went|des|del|tu|tus|il tuo|i tuoi|la tua|ce|prochain|dernier) lives?\b|\blive ?streams?\b|\blives\b(?! (in|at|with|near|here|there))|\ben direct\b|\ben (vivo|directo)\b|\bdiretta\b/u;
+  /\b(en|on|in|un|le|les|ton|tes|ta|mes|mon|ma|your|my|a|the|go|going|went|des|del|tu|tus|il tuo|i tuoi|la tua|ce|prochain|dernier) lives?\b(?! (du|de la|d'un|d'une|de l'|of the) ?(match|concert|foot|festival|game|show))|\blive ?streams?\b|\blives\b(?! (in|at|with|near|here|there))|\ben direct\b|\ben (vivo|directo)\b|\bdiretta\b/u;
 
 /** He asks for her Instagram: his wishlist, a cam, or her Insta itself. */
 export function asksHerInstagram(fanText: string): boolean {
