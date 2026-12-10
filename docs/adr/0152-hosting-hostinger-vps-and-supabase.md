@@ -116,6 +116,7 @@ Le 10/12, les défauts du code ((10 + 3) × 2 = 26 connexions `nirvana_app`) ont
 
 - **La règle par processus** : pour `nirvana_app`, l'API et le worker ont chacun droit à la moitié de la Pool Size (`DATABASE_POOL_MAX` + `RATE_LIMIT_POOL_MAX`) ; pour `impera_service`, le pool du worker garde au moins `WORKER_CONCURRENCY` + 3, et celui de l'API laisse au worker au moins autant. Pour une Pool Size de 15 : `DATABASE_POOL_MAX=5` et `RATE_LIMIT_POOL_MAX=2`, les défauts de `docker-compose.prod.yml`.
 - **La variable `DATABASE_POOLER_POOL_SIZE`**, facultative et validée par Zod, reçoit la Pool Size lue sur Supabase ; posée, l'API et le worker refusent de démarrer sur un budget qu'elle ne tient pas (`apps/api/src/connection-budget.ts`, runbook `deploy.md` § 1.1 étape 9).
+- **Le § 7 (surveillance) gagne quatre filets**, décrits dans `operations.md` : une tâche de sécurité (`SAFETY_JOBS`) a 9 essais et, abandonnée, sonne en urgent chez les propriétaires ; une rafale de tâches abandonnées sonne une fois ; `/ready` dit le commit de l'API et des workers vivants, que le runbook compare à `main` sans jeton GitHub en production (`deploy.md` § 2) ; une tâche abandonnée se relance par `pnpm ops:requeue-jobs`, essai à blanc par défaut, jamais pour une tâche qui écrit à un fan (`deploy.md` § 5.1).
 
 ## Conséquences
 
