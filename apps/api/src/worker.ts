@@ -1,5 +1,6 @@
 import { createApp } from './composition-root';
 import { loadConfig } from './config';
+import { assertConnectionBudget } from './connection-budget';
 import { logCrashes } from './crash';
 import { createHeartbeatPing } from './heartbeat-ping';
 import { createLogger } from './logger';
@@ -13,6 +14,8 @@ const config = loadConfig();
 const logger = createLogger(config);
 // An error nobody caught is written to the log before Node exits (`crash.ts`).
 logCrashes(logger);
+// Pools the pooler would not hold stop the start here, before any connection (bilan robustesse 10/12).
+assertConnectionBudget(config, 'worker');
 // Production errors reach Sentry, scrubbed (OPS-18); without SENTRY_DSN nothing starts and nothing leaves.
 const errorReporter = startErrorReporting(config);
 reportCrashes(errorReporter, logger, 'worker');

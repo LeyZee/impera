@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import { assertConnectionBudget, connectionBudgetProblems } from '../connection-budget';
+
+import { testConfig } from './support/config';
+
+/** Invented sizes: the rule, not a production value. */
+const budget = (env: NodeJS.ProcessEnv) => testConfig({ DATABASE_POOLER_POOL_SIZE: '21', ...env });
+
+describe('the database connection budget (deploy.md § 1.1, step 9)', () => {
+  it('checks nothing without the pooler size', () => {
+    const config = testConfig({ DATABASE_POOL_MAX: '40' });
+    expect(config.DATABASE_POOLER_POOL_SIZE).toBeUndefined();
+    expect(connectionBudgetProblems(config, 'api')).toEqual([]);
+    expect(testConfig({ DATABASE_POOLER_POOL_SIZE: '' }).DATABASE_POOLER_POOL_SIZE).toBeUndefined();
+  });
+
+  it('gives each process half of the pool for the application role', () => {
+    const fits = budget({ DATABASE_POOL_MAX: '7', RATE_LIMIT_POOL_MAX: '3', WORKER_CONCURRENCY: '4' });
+    expect(connectionBudgetProblems(fits, 'api')).toEqual([]);
+    const over = budget({ DATABASE_POOL_MAX: '8', RATE_LIMIT_POOL_MAX: '3', WORKER_CONCURRENCY: '4' });
+    expect(connectionBudgetProblems(over, 'api')).toEqual([
+      expect.stringContaining("exceeds this process's share"),
+    ]);
+    expect(() => {
+      assertConnectionBudget(over, 'worker');
+    }).toThrow(/connection budget refused/u);
+    // The worker inside the API: one process, the whole pool.
+    expect(
+      connectionBudgetProblems({ ...over, IMPERA_INLINE_WORKER: true, DATABASE_SERVICE_POOL_MAX: 7 }, 'api'),
+    ).toEqual([]);
+  });
+
+  it('keeps the worker service pool at WORKER_CONCURRENCY + 3 at least, and the API’s leaving it that much', () => {
+    const base = { DATABASE_POOL_MAX: '4', RATE_LIMIT_POOL_MAX: '2', WORKER_CONCURRENCY: '6' };
+    expect(connectionBudgetProblems(budget({ ...base, DATABASE_SERVICE_POOL_MAX: '9' }), 'worker')).toEqual(
+      [],
+    );
+    expect(connectionBudgetProblems(budget({ ...base, DATABASE_SERVICE_POOL_MAX: '8' }), 'worker')).toEqual([
+      expect.stringContaining('under WORKER_CONCURRENCY + 3 = 9'),
+    ]);
+    expect(
+      connectionBudgetProblems(budget({ ...base, DATABASE_SERVICE_POOL_MAX: '22' }), 'worker'),
+    ).toHaveLength(1);
+    expect(connectionBudgetProblems(budget({ ...base, DATABASE_SERVICE_POOL_MAX: '12' }), 'api')).toEqual([]);
+    expect(connectionBudgetProblems(budget({ ...base, DATABASE_SERVICE_POOL_MAX: '13' }), 'api')).toEqual([
+      expect.stringContaining('leaves the worker less'),
+    ]);
+  });
+});

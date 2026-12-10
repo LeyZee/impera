@@ -84,6 +84,15 @@ const configSchema = z
     DATABASE_SERVICE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
     /** The rate limiter's own pool (ADR 0027 § 6), apart so a slow count never takes a connection of the modules. */
     RATE_LIMIT_POOL_MAX: z.coerce.number().int().min(1).max(10).default(3),
+    /**
+     * The « Pool Size » of Supabase's pooler, per role and database (deploy.md § 1.1, step 9; bilan robustesse 10/12).
+     * Set, the API and the worker refuse to start on pools that would not hold under it (`connection-budget.ts`).
+     * Unset or empty, nothing is checked (development, tests).
+     */
+    DATABASE_POOLER_POOL_SIZE: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(10_000).optional(),
+    ),
     /** Development: run the worker inside the API process (`pnpm dev`). */
     IMPERA_INLINE_WORKER: flag,
     /**
