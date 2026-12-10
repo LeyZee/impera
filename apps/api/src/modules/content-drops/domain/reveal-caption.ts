@@ -1,27 +1,31 @@
-import { nudityIn, type GuardCode } from '@impera/contracts';
+import {
+  mechanicFaults,
+  nudityIn,
+  type EngagementMechanic,
+  type GuardCode,
+  type MechanicFault,
+} from '@impera/contracts';
 
 import type { RevealOutput } from './reveal-plan';
 
 /*
  * The guards of a Reveal caption (ADR 0136 § 4), in the code: the language model only writes it. On top of the
  * chatting guards the wiring hands over (`ai_disclosure`, `meeting_promise`, `contact_info`, `discount`…), a caption
- * has its own: its length, an open question, no price, no link, never twice the same.
+ * has its own: its length, the engagement mechanic the code chose for it (ADR 0190 § 4, which replaced « an open
+ * question »), no price, no link, never twice the same.
  */
 
 type CaptionGuardCode =
-  | 'caption_too_long'
-  | 'caption_no_question'
-  | 'caption_price'
-  | 'caption_link'
-  | 'caption_repeated'
-  | 'caption_nudity';
+  'caption_too_long' | 'caption_price' | 'caption_link' | 'caption_repeated' | 'caption_nudity';
 
 export interface CaptionViolation {
-  readonly code: CaptionGuardCode | GuardCode;
+  readonly code: CaptionGuardCode | MechanicFault | GuardCode;
 }
 
 export interface CaptionContext {
   readonly output: RevealOutput;
+  /** The engagement mechanic the code chose for this caption (ADR 0190 § 2). */
+  readonly mechanic: EngagementMechanic;
   /** The longest caption of this output, in characters: a setting of the agency, read here. */
   readonly maxLength: number;
   /** Her captions already written, every output and every week (§ 4: never twice the same caption). */
@@ -55,7 +59,7 @@ export function captionViolations(text: string, context: CaptionContext): Captio
   const violations: CaptionViolation[] = [];
   const trimmed = text.trim();
   if (graphemes(trimmed) > context.maxLength) violations.push({ code: 'caption_too_long' });
-  if (!trimmed.includes('?')) violations.push({ code: 'caption_no_question' });
+  for (const code of mechanicFaults(trimmed, context.mechanic)) violations.push({ code });
   if (PRICE.test(trimmed)) violations.push({ code: 'caption_price' });
   if (LINK.test(trimmed)) violations.push({ code: 'caption_link' });
   // A public output (the video feed and the story) never says nudity (ADR 0055 § 1).

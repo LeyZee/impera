@@ -151,7 +151,7 @@ Date : AAAA-MM-JJ
 | 0133 | L'agent pose une réaction sur un message du fan, en plus de sa réponse, quand le message la justifie | accepted (précise 0018, 0019, 0021, 0086, 0088, 0079) |
 | 0134 | Navigation du CRM : une section Scripts, un sélecteur de créatrice, une fiche créatrice en quatre onglets, des icônes qui disent l'onglet | accepted (précise 0024, 0042 § 8, 0066 § 6 ; §§ 1, 3, 4 et 7 amendés par 0149) |
 | 0135 | Time waster : le fan qui parle sans jamais acheter reçoit une attention rare, jamais du mépris ; le premier achat la lui rend | accepted (précise 0132, 0128, 0131, 0088, 0085, 0086, 0091) |
-| 0136 | Le feed et les stories Reveal partent seuls : une séance par publication, au moins trois par semaine, une story par jour, avec droit de retrait | accepted, amendée le 27/11 (la story reprend la vidéo du feed vidéo) (amende 0044 § 3 et § 4, 0055 § 5 ; précise 0044 § 6, 0083, 0126) |
+| 0136 | Le feed et les stories Reveal partent seuls : une séance par publication, au moins trois par semaine, une story par jour, avec droit de retrait | accepted, amendée le 27/11 (la story reprend la vidéo du feed vidéo) et le 06/12 (ADR 0190 : la mécanique remplace la question obligatoire) (amende 0044 § 3 et § 4, 0055 § 5 ; précise 0044 § 6, 0083, 0126) |
 | 0137 | Le Mass DM part seul : une annonce à tous après chaque publication du feed, un réveil avec un média demandé exprès quand plus personne ne parle | accepted, amendée deux fois le 16/11 (amende 0044 § 5 ; précise 0110 § 5 et § 6, 0136, 0126) |
 | 0138 | Aperçu net du coffre : la petite image de Reveal lue à la demande, servie sans être gardée | accepted (précise 0099 § 7, 0030 § 4, 0018 ; amende 0099 : l'écran du coffre montre l'image à la demande) |
 | 0140 | La semaine de la créatrice : deux jours de tournage qu'elle choisit, une livraison le dimanche, un agenda que le code remplit | accepted (précise 0042 §§ 3-5, 0055 §§ 4-5, 0056 § 2, 0126, 0136, 0137, 0120, 0082) |
@@ -194,5 +194,6 @@ Date : AAAA-MM-JJ
 | 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | proposed (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
 | 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | proposed (précise 0078, 0146, 0170 § 7) |
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | proposed (précise 0046) |
+| 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
 | 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
 | 0193 | Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé | proposed (précise 0021, 0088, 0178) |

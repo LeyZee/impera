@@ -1,0 +1,6 @@
+# 2026-12-10 — « Ta semaine », une seule liste (maquette « Sa semaine ») — review
+Fait : vue Semaine de son agenda refaite en une liste par jour (`HerWeekList`, modèle pur `her-week-list.ts`) : tournage, tâches, suggestions, demandes de contenu à leur échéance (constat M1), livraison à son jour, essentiel du jour aujourd'hui ; dimanche, la semaine qui vient avec aujourd'hui en tête (M2) ; anneau de progrès (brique `Ring`) ; détail d'une ligne de tournage en feuille ; rond pointillé passif pour ce que son dépôt coche ; « C'est bon pour moi » accepte la semaine et ses suggestions datées. Avenant ADR 0140, glossaire.
+Pas fait : le retour de l'agence après un dépôt (toast de la maquette), qui attend le parcours M7 ; la même liste dans sa fiche côté agence (refonte, lot 4).
+Découvertes : sur ordinateur, la vue Semaine perd la grille d'heures (glisser pour créer ou déplacer, couche « Qui répond ») ; Jour et Mois gardent les leurs.
+Candidats à suppression : `apps/web/src/screens/agenda/WeekGrid.tsx` et `WeekList.tsx` (plus appelés depuis la liste unique), touchés par d'autres fils il y a moins de 30 jours : accord demandé avant suppression.
+Vérifié : tests agenda (139) ✓, dont 13 nouveaux ; typecheck, lint, prettier, design:drift ✓.
