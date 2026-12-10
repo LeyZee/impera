@@ -23,15 +23,14 @@ const AgentStopHoldSchema = z.object({
  */
 export function createDrizzleAgentStopHolds(adminDb: Database): AgentStopHolds {
   return {
-    delayMinutes: () =>
+    due: (now, budgetDayStart, limit) =>
       withAdmin(adminDb, async (tx) => {
-        const [row] = await tx
+        const [settings] = await tx
           .select({ minutes: schedulingSettings.agentResumeDelayMinutes })
           .from(schedulingSettings);
-        return row?.minutes ?? null;
-      }),
-    list: (due, limit) =>
-      withAdmin(adminDb, async (tx) => {
+        const delayMinutes = settings?.minutes ?? null;
+        if (delayMinutes === null) return null;
+        const due = { delayMinutes, budgetDayStart, now };
         const rows = await tx
           .select({ creatorId: conversations.creatorId, conversationId: conversations.id })
           .from(conversations)
@@ -45,7 +44,7 @@ export function createDrizzleAgentStopHolds(adminDb: Database): AgentStopHolds {
           )
           .orderBy(conversations.creatorId, conversations.id)
           .limit(limit);
-        return rows.map((row) => AgentStopHoldSchema.parse(row));
+        return { due, holds: rows.map((row) => AgentStopHoldSchema.parse(row)) };
       }),
   };
 }

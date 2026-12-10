@@ -25,12 +25,12 @@ export interface ResumeStoppedDeps {
  */
 export function createResumeStoppedJob({ uow, clock, holds, budgetDayStart }: ResumeStoppedDeps) {
   return async (logger: JobLogger): Promise<void> => {
-    const delayMinutes = await holds.delayMinutes();
-    if (delayMinutes === null) return;
     const now = clock.now();
-    const due = { delayMinutes, budgetDayStart: budgetDayStart(now), now };
+    const found = await holds.due(now, budgetDayStart(now), RESUME_BATCH);
+    if (found === null) return;
+    const { due } = found;
     let resumed = 0;
-    for (const hold of await holds.list(due, RESUME_BATCH)) {
+    for (const hold of found.holds) {
       try {
         const done = await uow.inTenant(hold.creatorId, async (tx) => {
           const conversation = await tx.conversations.lock(hold.conversationId);

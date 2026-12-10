@@ -253,12 +253,15 @@ interface AgentStopHold {
 }
 
 /**
- * The agency's delay before Lyah resumes on her own (`null` while the owner has not set it: nothing comes back), and
- * the conversations due back to her, read across creators on the admin connection. At most `limit`.
+ * The conversations due back to Lyah now, read across creators on the admin connection in one read with the agency's
+ * delay: `null` while the owner has set no delay (nothing comes back on its own). At most `limit`.
  */
 export interface AgentStopHolds {
-  delayMinutes(): Promise<number | null>;
-  list(due: AgentStopDue, limit: number): Promise<readonly AgentStopHold[]>;
+  due(
+    now: Date,
+    budgetDayStart: Date,
+    limit: number,
+  ): Promise<{ readonly due: AgentStopDue; readonly holds: readonly AgentStopHold[] } | null>;
 }
 
 /** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */

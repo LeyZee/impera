@@ -24,7 +24,9 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // conversation held for his age once a person confirmed it; a read only, each release written in her tenant.
   // +1 for the week's re-read of the fan cards (ADR 0085 § 7, amendement du 21/11): a job over every creator that lists
   // the conversations where the fan wrote this week and her card switch, identifiers only, read only.
-  'modules/conversations': 3,
+  // +1 for `conversation.resume_stopped` (ADR 0195 § 2): each minute and for no creator, the agency's delay and the
+  // conversations the system stopped that nobody took, identifiers only, in one read; each release in her tenant.
+  'modules/conversations': 4,
   // +1 for « Écrire à l'agence » (recette 27/11, G4 and G13): who hears of her message and of its answer, her owners,
   // the active managers who work on her and her own accounts, names of accounts only (one door for these reads).
   'modules/creator-messages': 1,
@@ -98,6 +100,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * the audit journal (EQ-18), which reads `audit_log`, out of RLS by design, for the owner alone (+3), then 276 with
  * the agency's key of the redirect service (INS-02), a table closed to the app role (+3), and 277 with its
  * re-sealing by the ops command after a rotation of the encryption keys (+1), and 278 with the forecast of the AI
- * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1).
+ * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1), and 279 with Lyah's resume
+ * after a stop nobody took (ADR 0195 § 2), a job over every creator by nature (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 278;
+export const SERVICE_ROLE_TOTAL_AT_START = 279;
