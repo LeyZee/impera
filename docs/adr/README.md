@@ -195,3 +195,4 @@ Date : AAAA-MM-JJ
 | 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | proposed (précise 0078, 0146, 0170 § 7) |
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | proposed (précise 0046) |
 | 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
+| 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
