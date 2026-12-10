@@ -32,6 +32,21 @@ describe('a fan whose age is in doubt, told to the owners', () => {
     expect(notice?.body).not.toContain(fanId);
   });
 
+  it('tells the owner once of a weak signal, without the fan nor his words (Charles 10/12/2026)', () => {
+    const weak = {
+      since: strong.since,
+      by: 'policy',
+      weak: true,
+      alert: { ...strong.alert, reason: 'age_sign' },
+    };
+    const signal = read({ flag: 'ageDisputed', flags: { ageDisputed: weak } });
+    expect(signal).toEqual({ kind: 'minor_case', what: 'weak', lifted: null, conversationId });
+    if (signal === null) throw new Error('read');
+    const notice = classify(signal);
+    expect(notice).toMatchObject({ topic: 'urgent', title: 'Âge à vérifier', link: { path: '/' } });
+    expect(notice?.body).not.toContain(fanId);
+  });
+
   it('says nothing of a doubt (the handoff rings), nor of the owner’s own decisions', () => {
     expect(
       read({ flag: 'ageDisputed', flags: { ageDisputed: { since: strong.since, by: 'policy' } } }),

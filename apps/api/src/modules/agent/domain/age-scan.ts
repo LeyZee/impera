@@ -55,7 +55,9 @@ export function ageSignsIn(messages: readonly ScannedMessage[], kept: Language |
   let herLastTurn: string | undefined;
   let burst: ScannedMessage[] = [];
   const read = (text: string, last: ScannedMessage, known: readonly AgeSign[]): AgeSign[] =>
-    safetySigns(withoutLoneNumbers(text, herLastTurn), last.at, herLastTurn, kept)
+    // A stored history keeps one level (Sécurité, 10/12): a number of his read late is a doubt, one alone she did not
+    // ask for having been taken out first.
+    safetySigns(withoutLoneNumbers(text, herLastTurn), last.at, herLastTurn, kept, 'one')
       .filter(isAgeSign)
       .filter((sign) => !known.includes(sign));
   // Only where a sign stands: a strong suspicion is a sign of a minor said in so many words.

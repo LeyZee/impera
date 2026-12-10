@@ -30,7 +30,7 @@ export const TEEN_NOT_A_THING =
  */
 export const BARE_TEEN = new RegExp(
   '(?<![\\d.,:/+\\-x#€$£])' +
-    '(?<!\\b(?:a|at|alle|alla|a las|las|um|vers|top|no|nr|n|num|numero|page|p|dans|in|tra|fra|en|entre|between|' +
+    '(?<!\\b(?:a|au|aux|at|alle|alla|a las|las|um|vers|top|no|nr|n|num|numero|page|p|dans|in|tra|fra|en|entre|between|' +
     'after|apres|dopo|despues|until|avant|before)\\s)' +
     TEEN_NOT_A_THING,
   'u',

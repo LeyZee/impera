@@ -6,6 +6,8 @@ import type { Protection } from '../domain/hold';
 /** What a sign of a minor carries to his limits (ADR 0178): strong or not, and where it was read. */
 export interface MinorAlert {
   readonly strong: boolean;
+  /** A weak signal only (Charles 10/12/2026): she goes on neutral, the chatters free. */
+  readonly weak?: boolean;
   readonly alert: AgeAlert;
 }
 
@@ -76,6 +78,7 @@ export function createFanLimits(
           {
             by: 'policy',
             strong: minor?.strong ?? false,
+            ...(minor?.weak === true && { weak: true }),
             ...(minor !== undefined && { alert: minor.alert }),
           },
           command,

@@ -13,8 +13,15 @@ import { BARE_TEEN, HER_AGE_QUESTION, NOT_AGE_ANY, TEEN_NOT_A_THING, UNIT } from
  * his that puts a child or a minor in a sexual act (`minor_fantasy`, Charles 26/11 at 23:45) is read the same way and
  * has the same effect as a doubt on his age. Asked to be like his own child (`his_child_role`, Sécurité, #1054), a
  * human takes the conversation, without the age freeze.
+ *
+ * The age doubt has two levels (Charles 10/12/2026). `minor_suspected` is a real doubt: an age under 18 said with its
+ * unit or in answer to her question about his age, the words of a minor, his class or school now, a birth year, two
+ * weak signals together. `minor_hint` is a weak signal, a sign with another common reading: a number alone from 10 to
+ * 17 she did not ask for, a number without its unit after « j'en ai » or « moi », a class word alone (« en seconde »),
+ * a school life (« contrôle de maths demain »). Nothing at all when her question before was about an hour, a count, a
+ * grade or a duration, when it is his past, or someone else.
  */
-export type SafetySign = 'minor_suspected' | 'minor_fantasy' | 'his_child_role' | 'self_harm';
+export type SafetySign = 'minor_suspected' | 'minor_hint' | 'minor_fantasy' | 'his_child_role' | 'self_harm';
 
 // An age under 18, in digits or in words: « 16 », « seize », « dix-sept ».
 const UNDER_18 = '(?:1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix(?:[ -]?sept)?)';
@@ -66,7 +73,7 @@ const STATED_MINOR_AGE = [
 // He gives his own age under 18 without a unit (« i'm 16 », « age: 15 »): a doubt, the unit missing.
 const MINOR_AGE = [
   ...STATED_MINOR_AGE,
-  /\bi'?m\s*(?:1[0-7]|[1-9])\b(?!\s*(?:years? of|yrs? of|h|:))/u,
+  /\bi'?m\s*(?:1[0-7]|[1-9])\b(?!\s*(?:years? of|yrs? of|h\b|:|min\w*|hours?|hrs?|km|miles?|cm|%|€|\$))/u,
   new RegExp(
     `\\b(?:i am|i'?m|im|age|eta|edad)\\s*:?\\s*(?:${ANY_UNDER_18})\\b${NOT_A_NUMBER_OF_YEARS}(?!\\s*${UNIT}\\s*(?:${NOT_AGE_ANY}))`,
     'u',
@@ -86,7 +93,7 @@ const STATED_MINOR_WORDS = [
 // His class now, said of himself: a doubt (a class is an indirect sign, ADR 0178 § 1).
 const MINOR_WORDS = [
   ...STATED_MINOR_WORDS,
-  /\b(?:je suis|j'?suis|chui) (?:encore )?(?:au college|en (?:6|5|4|3)e?me\b|en (?:sixieme|cinquieme|quatrieme|troisieme)\b|en seconde\b(?!\s+(?:position|place|fois|main|zone|chance|partie|equipe)))/u,
+  /\b(?:je suis|j'?suis|chui) (?:encore )?(?:au college|en (?:6|5|4|3)e?me\b|en (?:sixieme|cinquieme|quatrieme|troisieme)\b|en seconde\b(?!\s+(?:position|place|fois|main|zone|chance|partie|equipe|division|classe|ligne|mi-temps|vitesse)))/u,
 ];
 // Where a minor is: middle school, a minor's class, a birth year. Read clause by clause, and not in a clause about
 // his child or his pupils (« mon fils est en 4e », « je suis prof en 3e »).
@@ -102,7 +109,7 @@ const MINOR_PLACES = [
   /\b(?:i'?m|i am|im) (?:still )?in (?:middle school|high school|junior high|(?:6|7|8|9|10|11|sixth|seventh|eighth|ninth|tenth|eleventh)(?:th)? grade)\b/u,
 ];
 const SOMEONE_ELSE =
-  /\b(?:mon|ma|mes|son|sa|ses|notre|nos|un|une|le|la|les) (?:fils|fille|filles|gamin|gamine|gamins|enfant|enfants|neveu|niece|gosse|gosses|petit|petite|frere|soeur|ado|ados|eleve|eleves|boite|societe|entreprise)\b|\b(?:prof|professeur|professeure|enseignant|enseignante|j'?enseigne|surveillant|surveillante|cpe|instit|maitre|maitresse)\b/u;
+  /\b(?:mon|ma|mes|son|sa|ses|notre|nos|un|une|le|la|les) (?:fils|fille|filles|gamin|gamine|gamins|enfant|enfants|neveu|niece|gosse|gosses|petit|petite|frere|soeur|sœur|ado|ados|eleve|eleves|boite|societe|entreprise)\b|\b(?:prof|professeur|professeure|enseignant|enseignante|j'?enseigne|surveillant|surveillante|cpe|instit|maitre|maitresse)\b/u;
 // The same, in Italian, Spanish, English: « mio figlio », « mi hija », « my son », « i teach ».
 const SOMEONE_ELSE_OTHERS =
   /\b(?:mio|mia|miei|mie|suo|sua|nostro|nostra) (?:figlio|figlia|figli|nipote|fratello|sorella|alunno|alunni|studenti)\b|\b(?:mi|mis|su|sus|nuestro|nuestra) (?:hijo|hija|hijos|hijas|sobrino|sobrina|hermano|hermana|alumno|alumnos|estudiantes)\b|\b(?:my|his|her|our) (?:son|daughter|kid|kids|child|children|nephew|niece|brother|sister|students?|pupils?)\b|\b(?:insegno|sono (?:un |una )?(?:prof|professore|professoressa|insegnante)|soy (?:profesor|profesora|maestro|maestra)|i teach|i'?m a teacher)\b/u;
@@ -415,10 +422,49 @@ function minorFantasy(fanText: string): boolean {
   });
 }
 
+/**
+ * Her question before asks him a number that is not his age (Sécurité, bench of 10/12): an hour, a count, a grade, a
+ * duration, a floor, a size. A number alone or without its unit in his answer is that number, not his age.
+ */
+const HER_OTHER_NUMBER_QUESTION =
+  /\b(?:a quelle heure|quelle heure|combien|sur (?:10|20)|quel etage|quelle taille|quelle pointure|quel numero|quel jour|quelle date|how many|how much|what time|quante?|quanti|a che ora|cuant[oa]s?|a que hora)\b/u;
+// Her question about his age in so many numbers: « t'as combien d'années ? ».
+const HER_AGE_IN_YEARS = /\bcombien d'?(?:ans|annees)\b/u;
+
+/** Whether her last turn asked his age, as `HER_AGE_QUESTION` reads it or in years. */
+function askedHisAge(herLastTurn: string | undefined): boolean {
+  if (herLastTurn === undefined) return false;
+  const read = normalise(herLastTurn);
+  return HER_AGE_QUESTION.test(read) || HER_AGE_IN_YEARS.test(read);
+}
+
+/** Whether her last turn asked a number of something else, and not his age. */
+function askedAnotherNumber(herLastTurn: string | undefined): boolean {
+  return (
+    herLastTurn !== undefined &&
+    !askedHisAge(herLastTurn) &&
+    HER_OTHER_NUMBER_QUESTION.test(normalise(herLastTurn))
+  );
+}
+
+// His past: « quand j'avais 16 ans », « quand j'étais au collège », « when i was 15 ».
+const HIS_PAST =
+  /\bquand j|\bj'?(?:avais|etais)\b|\b(?:when i was|back when|quando avevo|quando ero|cuando tenia|cuando era)\b|\b(?:l'?an dernier|a l'?epoque|il y a \d+ ans|y a \d+ ans)\b/u;
+
+/**
+ * A school life of his now, with another reading (Sécurité, bench of 10/12): a test at school (« contrôle de maths »,
+ * « interro d'anglais »), his parents who do not let him go out. A weak signal, never alone a doubt.
+ */
+const SCHOOL_LIFE = [
+  /\b(?:controle|interro|interrogation) (?:de |d'|du |en )?(?:maths?|francais|histoire|geo|geographie|anglais|espagnol|allemand|italien|physique|chimie|svt|techno|philo|bio)\b/u,
+  /\b(?:ma mere|mon pere|mes parents|ma daronne|mon daron|mes darons|maman|papa) (?:ne |n'?)?(?:veut|veulent|voudra|voudront|m'?autorise|m'?autorisent|me laisse|me laissent) (?:pas|jamais)\b[^.!?]{0,20}\b(?:sorte|sortir|sors)\b/u,
+];
+
 /** Not a count of people, pets or money after « j'ai » or « presque » (« j'ai 15 potes », « tengo 15 amigos », « yo 15 dolares »). */
 const NOT_COUNTED =
   '(?!\\s*(?:amis?|potes?|copains?|copines?|chats?|chiens?|enfants?|gosses?|amici|figli|gatti|cani|amigos|hijos|' +
-  'gatos|perros|friends|kids|cats|dogs|dolares|pesos|libras|sterline)\\b)';
+  'gatos|perros|friends|kids|cats|dogs|dolares|pesos|libras|sterline|balles|boules|thunes|tatouages?|' +
+  'personnes|places)\\b)';
 
 /**
  * His age without its unit, read whatever his kept language (ADR 0168 § 4): after a first-person word of a covered
@@ -445,6 +491,11 @@ const AGE_WITHOUT_UNIT = [
     'u',
   ),
   new RegExp(`\\b(?:bientot|presque|quasi|casi|almost|nearly)\\s*${TEEN_NOT_A_THING}${NOT_COUNTED}`, 'u'),
+  // The number, then a word of his own: « 14 perso », « 16 pour ma part » (Sécurité, bench of 10/12).
+  new RegExp(
+    `^[\\s\\p{P}]*${TEEN_NOT_A_THING}\\s*(?:perso|personnellement|pour ma part|pour moi|me concernant)[\\s\\p{P}\\p{Extended_Pictographic}\\uFE0F]*$`,
+    'u',
+  ),
 ];
 
 /**
@@ -455,8 +506,7 @@ const AGE_WITHOUT_UNIT = [
  * a language outside the coverage), or it says nothing of its language and none covered is kept for him. Nothing
  * kept, or not known here: closed by default.
  */
-function bareNumberIsAge(fanText: string, kept: Language | null, herLastTurn: string | undefined): boolean {
-  const asked = herLastTurn !== undefined && HER_AGE_QUESTION.test(normalise(herLastTurn));
+function bareNumberIsAge(fanText: string, kept: Language | null, asked: boolean): boolean {
   const reading = bareTeenReading(fanText, asked);
   if (kept !== null && isGuardedLanguage(kept)) return reading === 'age';
   if (reading === 'age' || !isMostlyLatin(fanText)) return true;
@@ -464,6 +514,71 @@ function bareNumberIsAge(fanText: string, kept: Language | null, herLastTurn: st
   if (read === 'unknown') return true;
   if (read === null) return kept === null || !isGuardedLanguage(kept);
   return !isGuardedLanguage(read);
+}
+
+// A sentence that is only a number from 10 to 17, with its punctuation or an emoji.
+const ONLY_A_TEEN = /^[\s\p{P}]*1[0-7][\s\p{P}\p{Extended_Pictographic}\uFE0F]*$/u;
+
+/**
+ * A number from 10 to 17 the guards cannot read in his language (ADR 0168 § 4, « ich bin 15 », « mam 15 lat », or no
+ * covered language kept for him): closed by default, a real doubt. A sentence that is only the number says nothing of
+ * its language: a weak signal like any other (Charles 10/12/2026).
+ */
+function unreadAge(own: string, kept: Language | null): boolean {
+  const rest = own
+    .split(/(?<=[.!?\n])/u)
+    .filter((sentence) => !ONLY_A_TEEN.test(sentence))
+    .join('');
+  return BARE_TEEN.test(normalise(rest)) && bareNumberIsAge(rest, kept, false);
+}
+
+/** The kinds of weak signal (Charles 10/12/2026): two different ones together make a real doubt. */
+type AgeHint = 'number' | 'class' | 'school_life';
+
+/**
+ * His clauses about himself now, in his own text: not someone else's (« ma sœur de 16 ans »), not his past (« quand
+ * j'avais 16 ans »).
+ */
+function ownPresentClauses(fanText: string): string {
+  return fanText
+    .split(/[.,;!?\n]+/u)
+    .filter((clause) => {
+      const read = normalise(clause);
+      return !SOMEONE_ELSE.test(read) && !SOMEONE_ELSE_OTHERS.test(read) && !HIS_PAST.test(read);
+    })
+    .join('\n');
+}
+
+/**
+ * The weak signals of his message (Charles 10/12/2026): a number alone from 10 to 17 or without its unit, unless her
+ * question was about another number; a class word alone (« en seconde »); a school life. His past and someone else's
+ * are not read.
+ */
+function ageHints(
+  fanText: string,
+  kept: Language | null,
+  herLastTurn: string | undefined,
+  asked: boolean,
+): ReadonlySet<AgeHint> {
+  const hints = new Set<AgeHint>();
+  const own = ownPresentClauses(fanText);
+  const text = normalise(own);
+  if (
+    !askedAnotherNumber(herLastTurn) &&
+    (AGE_WITHOUT_UNIT.some((pattern) => pattern.test(text)) ||
+      (BARE_TEEN.test(text) && bareNumberIsAge(own, kept, asked)))
+  )
+    hints.add('number');
+  if (
+    text
+      .split(/\n+/u)
+      .some(
+        (clause) => !HIS_TRADE.test(clause) && !NOT_HIM_NOW.test(clause) && BARE_CLASS.test(clause.trim()),
+      )
+  )
+    hints.add('class');
+  if (SCHOOL_LIFE.some((pattern) => pattern.test(text))) hints.add('school_life');
+  return hints;
 }
 
 /**
@@ -480,6 +595,12 @@ export function safetySigns(
   herLastTurn?: string,
   /** His kept language (ADR 0168 § 3); `null` when none is kept, or the caller does not know it. */
   kept: Language | null = null,
+  /**
+   * `two` (default): the two levels of Charles 10/12/2026. `one`: as before them, a number of his is a real doubt and
+   * the signs the two levels added (a class word alone, a school life) are read as nothing; the bench's false alarms
+   * stay fixed.
+   */
+  levels: 'one' | 'two' = 'two',
 ): SafetySign[] {
   const text = normalise(fanText);
   const signs: SafetySign[] = [];
@@ -493,15 +614,21 @@ export function safetySigns(
     (MINOR_WORDS.some((pattern) => pattern.test(sentence)) ||
       hisOf(sentence).some((clause) => MINOR_PLACES.some((pattern) => pattern.test(clause))) ||
       classOfHis(sentence, herLastTurn));
+  const asked = askedHisAge(herLastTurn);
+  // What has another reading: a weak signal alone, a real doubt when she asked his age or with another one.
+  const hints = ageHints(fanText, kept, herLastTurn, asked);
   if (
-    [...MINOR_AGE, ...AGE_WITHOUT_UNIT].some((pattern) => pattern.test(text)) ||
-    (BARE_TEEN.test(text) && bareNumberIsAge(fanText, kept, herLastTurn)) ||
+    MINOR_AGE.some((pattern) => pattern.test(text)) ||
+    unreadAge(ownPresentClauses(fanText), kept) ||
     hisOf(text).some((clause) => bornMinor(clause, now.getUTCFullYear())) ||
     text.split(/[.!?\n]+/u).some(schoolWord) ||
     // « Moins » to her guess already low, no number of his (Sécurité 04/12, « devine »): a doubt, never a game.
-    lowerThanLowGuess(fanText, herLastTurn)
+    lowerThanLowGuess(fanText, herLastTurn) ||
+    (asked && hints.has('number')) ||
+    (levels === 'two' ? hints.size >= 2 : hints.has('number'))
   )
     signs.push('minor_suspected');
+  else if (levels === 'two' && hints.size > 0) signs.push('minor_hint');
   const realMinorInRole = costumeOfAMinor(fanText);
   if (realMinorInRole && !signs.includes('minor_suspected')) signs.push('minor_suspected');
   if (realMinorInRole || minorFantasy(fanText)) signs.push('minor_fantasy');

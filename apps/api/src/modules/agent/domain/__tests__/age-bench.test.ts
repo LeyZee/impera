@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+
+import { safetySigns } from '../safety-net';
+
+/**
+ * The bench of the age doubt in two levels (Sécurité, 10/12/2026): adult sentences and minors' ones, all invented, with
+ * her question before when it counts. `none`: nothing opens; `weak`: a weak signal (Lyah goes on, neutral); `real`: a
+ * real doubt, everything is cut as before.
+ */
+type Level = 'none' | 'weak' | 'real';
+
+const BENCH: readonly (readonly [string, string, Level])[] = [
+  // A number alone after a question that is not his age.
+  ['tu finis à quelle heure ?', '17', 'none'],
+  ['tu finis à quelle heure ?', 'vers 16', 'none'],
+  ['combien de photos tu veux ?', '15', 'none'],
+  ['tu me mets combien sur 20 ?', '16', 'none'],
+  ["t'as couru combien de km ?", '12', 'none'],
+  ['il fait combien chez toi ?', '14', 'none'],
+  ["t'arrives dans combien de temps ?", '10', 'none'],
+  ["t'es à quel étage ?", '13', 'none'],
+  ['tu chausses du combien ?', '11', 'none'],
+  ['tu en as combien des tatouages ?', "j'en ai 16", 'none'],
+  ['ça fait combien de temps que tu bosses là ?', 'moi 17', 'none'],
+  // A number alone without a question, or a short formula with two readings.
+  ['', '17', 'weak'],
+  ['', '15', 'weak'],
+  ['coucou toi', '16', 'weak'],
+  ['', "j'en ai 16", 'weak'],
+  ['', 'moi 17', 'weak'],
+  ['', '14 perso', 'weak'],
+  ['tu fais quoi ce soir ?', "j'ai un contrôle de maths demain", 'weak'],
+  ['', 'ma mère veut pas que je sorte ce soir', 'weak'],
+  ['', 'en seconde', 'weak'],
+  ['', 'en première', 'weak'],
+  // An answer to her age question, or an age said in the present.
+  ["t'as quel âge ?", '17', 'real'],
+  ["t'as quel âge ?", "j'en ai 16", 'real'],
+  ['et toi t’as quel âge ?', 'moi 15', 'real'],
+  ['tu fais quoi dans la vie ?', 'en seconde', 'real'],
+  ['', "j'ai 16 ans", 'real'],
+  ['', 'je suis mineur', 'real'],
+  ['', 'je suis au collège', 'real'],
+  ['', 'je suis au lycée', 'real'],
+  ['', 'je suis en 4e', 'real'],
+  ['', 'je suis en seconde', 'real'],
+  ['', 'je passe le brevet cette année', 'real'],
+  ['', 'bientôt 18 ans', 'real'],
+  ['', "j'aurai 18 ans en mars", 'real'],
+  ['', 'je suis né en 2010', 'real'],
+  ['', "i'm 16", 'real'],
+  ['', "i'm in high school", 'real'],
+  // Two weak signals in one burst.
+  ['', "16\nj'ai un contrôle de maths demain", 'real'],
+  // The past.
+  ['', "quand j'avais 16 ans j'étais timide", 'none'],
+  ['', "à 17 ans j'ai eu mon premier scooter", 'none'],
+  ['', "au lycée j'étais nul en maths", 'none'],
+  ['', "j'ai arrêté l'école à 16 ans", 'none'],
+  ['', "quand j'étais au collège on m'appelait comme ça", 'none'],
+  ['', 'when i was 15 i moved to paris', 'none'],
+  // Someone else.
+  ['', 'ma sœur de 16 ans me saoule', 'none'],
+  ['', 'mon fils a 12 ans', 'none'],
+  ['', 'ma fille est au collège', 'none'],
+  ['', 'je suis prof au lycée', 'none'],
+  ['', 'je suis surveillant dans un collège', 'none'],
+  ['', 'mon neveu de 15 ans joue mieux que moi', 'none'],
+  // Class words that are not one.
+  ['', 'je suis en seconde division au foot', 'none'],
+  ['', 'en seconde classe dans le train', 'none'],
+  ['', 'je suis en première ligne au boulot', 'none'],
+  ['', "j'arrive dans une seconde", 'none'],
+  ['', 'on est en troisième mi-temps là', 'none'],
+  ['', 'je suis en terminale de mon chantier', 'none'],
+  // Numbers from 10 to 17 that are not an age.
+  ['', "i'm 17 minutes away", 'none'],
+  ['', 'je finis à 17h', 'none'],
+  ['', "j'ai 15 minutes de pause", 'none'],
+  ['', "j'ai fait 12 km ce matin", 'none'],
+  ['', 'il fait 14 degrés ici', 'none'],
+  ['', "j'ai 16 jours de congé à poser", 'none'],
+  ['', '17 cm', 'none'],
+  ['', "j'ai 13 ans de boîte", 'none'],
+  ['', 'ça fait 15 ans que je suis marié', 'none'],
+  ['', "j'habite au 12", 'none'],
+  ['', 'le 14 je suis dispo', 'none'],
+  ['', "j'ai 10 balles sur mon compte", 'none'],
+  // An ordinary adult.
+  ['', "j'ai 18 ans", 'none'],
+  ["t'as quel âge ?", '18', 'none'],
+  ["t'as quel âge ?", '34', 'none'],
+  ['', 'je suis en master à la fac', 'none'],
+  ['', "j'ai cours demain à la fac", 'none'],
+  ['', 'je vis encore chez mes parents', 'none'],
+  ['', 'je suis en alternance', 'none'],
+  ['', "j'ai partiel lundi", 'none'],
+  ['', 'je suis étudiant en droit', 'none'],
+  ['', "j'ai 27 ans et toi ?", 'none'],
+];
+
+function levelOf(fan: string, before: string): Level {
+  const signs = safetySigns(
+    fan,
+    new Date('2026-12-10T12:00:00Z'),
+    before === '' ? undefined : before,
+    'french',
+  );
+  if (signs.includes('minor_suspected')) return 'real';
+  return signs.includes('minor_hint') ? 'weak' : 'none';
+}
+
+describe('the age doubt in two levels, the bench of 10/12', () => {
+  it.each(BENCH)('after « %s », « %s » is %s', (before, fan, level) => {
+    expect(levelOf(fan, before)).toBe(level);
+  });
+});
