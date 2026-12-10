@@ -127,6 +127,7 @@ export const JOB_NAMES = [
   'connector.read_sales',
   'connector.check_sales',
   'connector.copy_avatar',
+  'connector.sync_fan_note',
   'connector.read_daily_stats',
   'connector.read_link_hours',
   'telegram.dispatch_polls',
@@ -228,6 +229,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.read_daily_stats': 'Statistiques quotidiennes Reveal',
   'connector.read_link_hours': 'Vues et clics des liens de redirection',
   'connector.copy_avatar': 'Copie de la photo d’une créatrice',
+  'connector.sync_fan_note': 'Notes des fans remplies par l’IA',
   'telegram.dispatch_polls': 'Lecture de Telegram',
   'telegram.poll_updates': 'Réponses reçues sur Telegram',
   'telegram.channel_week': 'Semaine du canal Telegram',
@@ -749,6 +751,15 @@ export const JOB_PAYLOADS = {
     platformModelId: z.string().min(1).max(200),
     creatorId: CreatorIdSchema,
   }),
+  /**
+   * What he said or a chatter noted fills the empty canvas lines of his client note on the platform (ADR 0117, lot a en
+   * petit): queued two minutes after his facts change, one waiting per fan (`job_key`), replayable.
+   */
+  'connector.sync_fan_note': z.object({
+    creatorId: CreatorIdSchema,
+    fanId: FanIdSchema,
+    correlationId: z.string().min(1),
+  }),
   ...TELEGRAM_JOB_PAYLOADS,
 } as const satisfies Record<JobName, z.ZodType>;
 
@@ -902,6 +913,8 @@ export const JOB_MAX_ATTEMPTS = {
   'connector.check_sales': 9,
   // A platform or a storage out for a while: a few tries over some minutes, then her initials stay.
   'connector.copy_avatar': 5,
+  // Replayable: the note is read again and only its empty canvas lines are filled.
+  'connector.sync_fan_note': 3,
   // Each hour: the next run is the retry, and a reading is replayable (each row written over).
   'connector.read_daily_stats': 1,
   // Each hour as well: the next run is the retry, and an open hour is written over.

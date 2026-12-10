@@ -9,11 +9,16 @@ describe('withAgencyBlock: the agency’s canvas lines in a Reveal client note (
     expect(withAgencyBlock('', 'Âge : 31\nPrénom : Julien')).toBe('Prénom : Julien\nÂge : 31');
   });
 
-  it('replaces a canvas line in place and keeps every other line word for word', () => {
-    const note = 'Prénom : Julien\n  rappel : aime les chats  \nLocalisation : Ville de test\n\nfin';
+  it('fills an empty canvas line in place and keeps every other line word for word', () => {
+    const note = 'Prénom : Julien\n  rappel : aime les chats  \nLocalisation :\n\nfin';
     expect(withAgencyBlock(note, 'Localisation : Autre ville')).toBe(
       'Prénom : Julien\n  rappel : aime les chats  \nLocalisation : Autre ville\n\nfin',
     );
+  });
+
+  it('never touches a canvas line that already holds a value, whoever wrote it', () => {
+    const note = 'Prénom : Julien\nLocalisation : Ville de test';
+    expect(withAgencyBlock(note, 'Localisation : Autre ville\nPrénom : Jules')).toBe(note);
   });
 
   it('adds a new label after the last canvas line, or on top when the note has none', () => {
@@ -23,10 +28,8 @@ describe('withAgencyBlock: the agency’s canvas lines in a Reveal client note (
     expect(withAgencyBlock('note libre', 'Métier : boulanger')).toBe('Métier : boulanger\nnote libre');
   });
 
-  it('reads a label whatever its case and spaces, and replaces only its first line', () => {
-    expect(withAgencyBlock('prénom: Julien\nPrénom : Doublon', 'Prénom : Jules')).toBe(
-      'Prénom : Jules\nPrénom : Doublon',
-    );
+  it('reads a label whatever its case and spaces, and fills only its first line', () => {
+    expect(withAgencyBlock('prénom:  \nPrénom :', 'Prénom : Jules')).toBe('Prénom : Jules\nPrénom :');
   });
 
   it('gives back the same note when the block already says it', () => {

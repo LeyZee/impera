@@ -1,0 +1,7 @@
+# 2026-12-10 — Note client remplie par l'IA, en petit (ADR 0117, lot a) — review
+Fait : ce que le fan a dit, ou ce qu'un chatteur a noté, remplit les lignes vides du canevas de sa note client sur Reveal (Prénom… Situation). Job `connector.sync_fan_note` (`connectors/application/fan-note.ts`), mis en file deux minutes après chaque écriture de ses faits ou des drapeaux de son âge (`fans`, `onFactsChanged`, `application/told.ts`), une attente par fan ; lecture du fan par `fanNoteSourceOf` (`wiring/fans.ts`) : jamais une valeur devinée, pas d'âge contesté, rien d'un fan signalé mineur. `withAgencyBlock` ne remplit plus qu'une ligne vide ou absente : une ligne qui porte une valeur reste telle quelle, quel que soit son auteur. Garde d'écriture fermée, session tombée, fan introuvable ou plateforme sans écriture de note : rien, sans échec ni nouvelle tentative. Journal : les cases proposées, jamais une valeur ni la note.
+Pas fait : préciser ou corriger une ligne d'un humain, tenir à jour les lignes de l'agent (marques à clé, lot a complet) ; prénom du membre (lot b).
+Décisions : « ok note client » de Charles du 10/12 ; avenant de l'ADR 0117. Reprend #851 (fermée le 10/12, branche gardée) sans migration.
+Découvertes : aucune.
+Candidats à suppression : aucun.
+Vérifié : tsc api ; unitaires connectors, fans, wiring (601) ; intégration fan-note-sync, fan-card, fan-card-read, reveal-connector-write, age-watch (Postgres local).

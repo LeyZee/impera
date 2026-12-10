@@ -549,28 +549,29 @@ describe('RevealApiConnector: voice note, client note, read mark, typing (spec �
     expect(posts(spied)).toHaveLength(1);
   });
 
-  it('writes the agency’s canvas lines into the note read just before, keeping every other line', async () => {
+  it('fills the empty canvas lines of the note read just before, keeping every line already written', async () => {
     const fake = world();
     const spied = spy(fake);
     const connector = connect(fake, { fetch: spied.fetch });
     await connector.listConversations({});
     await connector.setFanNote(ref('fan_01'), 'Prénom : Prénom01\nÂge : 31');
     expect(await connector.getFanNote(ref('fan_01'))).toEqual({ text: 'Prénom : Prénom01\nÂge : 31' });
-    // A chatter writes in between: his line stays, the agency's line changes in place.
+    // A chatter writes in between: his lines stay, a line already holding a value is never changed, an empty one is
+    // filled in place (ADR 0117, lot a en petit).
     await fake.app.inject({
       method: 'PATCH',
       url: '/conversations/conv_01/note',
       headers: { authorization: fake.authorization },
-      payload: { note: 'Prénom : Prénom01\nÂge : 31\nVu au concert (chatteur)' },
+      payload: { note: 'Prénom : Prénom01\nÂge : 31\nLocalisation :\nVu au concert (chatteur)' },
     });
-    await connector.setFanNote(ref('fan_01'), 'Âge : 32\nMétier : boulanger');
+    await connector.setFanNote(ref('fan_01'), 'Âge : 32\nLocalisation : Ville de test\nMétier : boulanger');
     expect((await connector.getFanNote(ref('fan_01'))).text).toBe(
-      'Prénom : Prénom01\nÂge : 32\nMétier : boulanger\nVu au concert (chatteur)',
+      'Prénom : Prénom01\nÂge : 31\nLocalisation : Ville de test\nMétier : boulanger\nVu au concert (chatteur)',
     );
     const patches = () => spied.calls.filter((call) => call.startsWith('PATCH ')).length;
     expect(patches()).toBe(2);
     // The same block again changes nothing: nothing is written.
-    await connector.setFanNote(ref('fan_01'), 'Âge : 32\nMétier : boulanger');
+    await connector.setFanNote(ref('fan_01'), 'Âge : 32\nLocalisation : Ville de test\nMétier : boulanger');
     expect(patches()).toBe(2);
     // A line out of the canvas is not the agency's to write.
     expect((await rejection(connector.setFanNote(ref('fan_01'), 'Vu au concert'))).code).toBe('fatal');

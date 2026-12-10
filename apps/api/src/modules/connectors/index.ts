@@ -15,6 +15,7 @@ import type { OutboundSender } from '../conversations';
 
 import { createConnectorReads, type ConnectorReads } from './application/connector-reads';
 import { createDispatchJob } from './application/dispatch';
+import { createFanNoteJob, type FanNoteSource } from './application/fan-note';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
@@ -88,6 +89,10 @@ export { LinkServiceError, type LinkServiceReader } from './domain/link-service'
 export { createLinkServiceReader } from './infra/link-service/rest-link-service';
 export { createS3AvatarStore } from './infra/avatar/s3-avatar-store';
 export type { ConnectorRegistry } from './domain/ports';
+export type { FanNoteSource } from './application/fan-note';
+export type { NoteSlotValue } from './domain/agency-note';
+/** His facts changed: his note on the platform follows (ADR 0117 § 5), queued by the composition root. */
+export { enqueueFanNoteSync } from './infra/db/fan-note-queue';
 export type { SalesFeedRegistry } from './domain/sales-feed';
 export type { InviteFromPlatform } from './infra/http/sales-feed-team-routes';
 export type { SalesFeedFetch } from './infra/reveal-crm/adapter';
@@ -192,7 +197,7 @@ export interface ConnectorsModule {
   readonly outboundSender: OutboundSender;
   /**
    * The other writes of ADR 0018 (script step, client note, read mark, typing), behind the same write guard as the
-   * sends (P2-03). No caller yet: the selling engine and the fan card will use them.
+   * sends (P2-03). The client note is filled by `connector.sync_fan_note` (ADR 0117); the selling engine uses the rest.
    */
   readonly writes: ConnectorWrites;
   readonly sessions: ConnectorSessions;
@@ -221,6 +226,8 @@ export interface ConnectorsModule {
     readLinkHours(logger: JobLogger): Promise<void>;
     /** Her vault's folders and media mirrored in the CRM, read only (ADR 0099, fiche vault-sync). */
     vaultSync(payload: JobPayload<'connector.vault_sync'>, logger: JobLogger): Promise<void>;
+    /** What he said or a chatter noted, in the empty canvas lines of his client note (ADR 0117, lot a en petit). */
+    syncFanNote(payload: JobPayload<'connector.sync_fan_note'>, logger: JobLogger): Promise<void>;
   };
   /**
    * `/v1/creators/:creatorId/vault` and its owner's « Synchroniser » (fiche vault-sync), behind the guards given here.
@@ -362,6 +369,8 @@ export interface ConnectorsDeps {
    * description of the vault behind it, wired by the composition root). Never a write of this module's tables.
    */
   readonly onVaultSynced?: (input: VaultSyncAsked) => Promise<void>;
+  /** Who a fan is and his card's values (the `fans` module, ADR 0117 § 4); without it, no note is ever written. */
+  readonly fanNotes?: FanNoteSource;
   /**
    * Told in the transaction that writes sale or refund lines to the register (recette L08-E02): pay computes its open
    * periods again (`payroll.recalculate_open`), wired by the composition root. Absent, only the hour's run does.
@@ -487,6 +496,11 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
         store: vaultStore,
         clock,
         onSynced: deps.onVaultSynced,
+      }),
+      syncFanNote: createFanNoteJob({
+        accounts,
+        fans: deps.fanNotes ?? { read: () => Promise.resolve(null) },
+        writes: sender,
       }),
     },
     askConversationRead: createAskConversationRead({
