@@ -103,7 +103,7 @@ const accounts = (note: SetupNote | null): string | null =>
  */
 function scriptsHint(day: number, night: number, total: number, wanted: number | null): string {
   const scripts = (n: number) => `${String(n)} ${n > 1 ? 'scripts' : 'script'}`;
-  if (total === 0) return 'Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.';
+  if (total === 0) return 'Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.';
   const both = day + night - total;
   const ready = `${scripts(total)} ${total > 1 ? 'prêts' : 'prêt'} dans Reveal${
     both > 0 ? `, dont ${String(both)} jour et nuit` : ''
@@ -134,7 +134,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
       case 'platform_account':
         return line(
           'Son compte Reveal relié',
-          done ? null : 'Importe-la depuis Réglages › Plateformes : ses ventes et ses shifts en dépendent.',
+          done ? null : 'Importe-la depuis Réglages › Plateformes : ses ventes et ses shifts en dépendent.',
           { kind: 'page', to: '/reglages/ventes' },
         );
       case 'agent_session':
@@ -142,7 +142,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
           return {
             ...line(
               'La session Reveal de Lyah',
-              'Expirée : Lyah ne lit ni n’écrit plus rien pour elle. Resynchronise depuis la popup de l’extension.',
+              'Expirée : Lyah ne lit ni n’écrit plus rien pour elle. Resynchronise depuis la popup de l’extension.',
               { kind: 'page', to: '/aide/extension' },
               'Le guide',
             ),
@@ -152,17 +152,17 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
         return line(
           'La session Reveal de Lyah',
           note?.kind === 'agent_session'
-            ? 'Elle expire bientôt : resynchronise depuis la popup de l’extension.'
+            ? 'Elle expire bientôt : resynchronise depuis la popup de l’extension.'
             : done
               ? null
-              : 'À synchroniser depuis la popup de l’extension, sur son compte Reveal : sans elle, Lyah ne lit ni n’écrit rien.',
+              : 'À synchroniser depuis la popup de l’extension, sur son compte Reveal : sans elle, Lyah ne lit ni n’écrit rien.',
           { kind: 'page', to: '/aide/extension' },
           'Le guide',
         );
       case 'alert_keywords':
         return line(
           'Ses alertes',
-          done ? null : 'Les mots qui font passer un fan à un humain : sans eux, personne n’est prévenu.',
+          done ? null : 'Les mots qui font passer un fan à un humain : sans eux, personne n’est prévenu.',
           sheet('alerts'),
         );
       case 'vault':
@@ -170,7 +170,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
           'Son coffre dans Impera',
           done
             ? null
-            : 'Choisis les dossiers de son coffre Reveal à importer : Lyah n’envoie que ce qu’elle connaît.',
+            : 'Choisis les dossiers de son coffre Reveal à importer : Lyah n’envoie que ce qu’elle connaît.',
           sheet('vault'),
         );
       case 'media_described':
@@ -179,20 +179,20 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
           note?.kind === 'media'
             ? note.waiting === 0
               ? `${String(note.total)} ${note.total > 1 ? 'médias décrits' : 'média décrit'}.`
-              : `${String(note.waiting)} sur ${String(note.total)} ${note.waiting > 1 ? 'attendent' : 'attend'} une description validée : Lyah ne les envoie pas.`
+              : `${String(note.waiting)} sur ${String(note.total)} ${note.waiting > 1 ? 'attendent' : 'attend'} une description validée\u00a0: Lyah ne les envoie pas.`
             : 'Aucun média encore dans Impera.',
           sheet('vault'),
         );
       case 'rhythm':
         return line(
           'Son rythme',
-          done ? null : 'Ce qu’on attend d’elle chaque semaine : sans lui, sa semaine ne lui demande rien.',
+          done ? null : 'Ce qu’on attend d’elle chaque semaine : sans lui, sa semaine ne lui demande rien.',
           sheet('shoot'),
         );
       case 'burned_fans':
         return line(
           'Les nombres des fans brûlés',
-          done ? null : 'Dans Compte › Fans brûlés : rien n’est compté tant qu’ils ne sont pas saisis.',
+          done ? null : 'Dans Compte › Fans brûlés : rien n’est compté tant qu’ils ne sont pas saisis.',
           sheet('profile'),
         );
       case 'persona':
@@ -217,7 +217,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
         return line(
           'La part de l’agence',
           note?.kind === 'share_read_on_platform'
-            ? 'Lue chez Reveal : le pourcentage est facultatif.'
+            ? 'Lue chez Reveal : le pourcentage est facultatif.'
             : done
               ? null
               : 'Relie son compte Reveal pour la lire, ou règle le pourcentage.',
@@ -241,7 +241,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
             ? 'Invitation envoyée, pas encore ouverte.'
             : done
               ? null
-              : 'À créer : son lien d’invitation.',
+              : 'À créer : son lien d’invitation.',
           sheet('access'),
         );
       case 'pay_rules':
@@ -258,17 +258,17 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
         return line(
           'Un téléphone qui sonne la nuit pour ses urgences',
           note?.kind === 'push_off'
-            ? 'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu la nuit.'
+            ? 'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu la nuit.'
             : done
               ? null
-              : 'Aucun propriétaire n’a activé les notifications sur un appareil : personne n’est prévenu la nuit.',
+              : 'Aucun propriétaire n’a activé les notifications sur un appareil : personne n’est prévenu la nuit.',
           { kind: 'page', to: '/notifications' },
         );
       case 'agent_hours':
         return line(
           'Les heures d’activité de Lyah',
           note?.kind === 'default_hours'
-            ? 'Heures par défaut de l’agence : enregistre ses heures, même identiques, pour les confirmer.'
+            ? 'Heures par défaut de l’agence : enregistre ses heures, même identiques, pour les confirmer.'
             : null,
           sheet('hours'),
         );
@@ -284,7 +284,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
           note?.kind === 'agent_mode'
             ? done
               ? MODES[note.mode]
-              : 'Arrêt : Lyah ne prépare rien pour elle.'
+              : 'Arrêt : Lyah ne prépare rien pour elle.'
             : null,
           { kind: 'dashboard', creatorId },
         );
@@ -333,7 +333,7 @@ export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
           'Les ventes en direct',
           done
             ? null
-            : 'Branche-les dans Réglages › Ventes : sinon une vente n’arrive qu’à la lecture suivante.',
+            : 'Branche-les dans Réglages › Ventes : sinon une vente n’arrive qu’à la lecture suivante.',
           { kind: 'page', to: '/reglages/ventes' },
         );
       case 'creators':
@@ -356,14 +356,14 @@ export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
       case 'owner_second_factor':
         return line(
           'Ta double authentification',
-          done ? null : 'Chaque propriétaire en a une : ton compte ouvre tout.',
+          done ? null : 'Chaque propriétaire en a une : ton compte ouvre tout.',
           { kind: 'page', to: '/moi/securite' },
         );
       case 'owner_device':
         return line(
           'Un téléphone qui sonne pour les urgences',
           note?.kind === 'push_off'
-            ? 'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu.'
+            ? 'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu.'
             : done
               ? null
               : 'Active les notifications sur ton téléphone.',
@@ -403,7 +403,7 @@ export function memberLines(memberId: TeamMemberId, steps: readonly MemberSetupS
         }
         return line(
           'Son invitation',
-          done ? null : 'Son lien n’est pas encore ouvert : il se gère plus bas, avec son accès.',
+          done ? null : 'Son lien n’est pas encore ouvert : il se gère plus bas, avec son accès.',
           null,
         );
       case 'second_factor':
@@ -442,8 +442,8 @@ export function memberLines(memberId: TeamMemberId, steps: readonly MemberSetupS
             ? null
             : // Under a tax treaty the invoice goes out: it is the transfer that waits (ADR 0041).
               reason === 'tax_residence_missing' || reason === 'tax_residence_unverified'
-              ? `Son premier versement serait bloqué : ${notIssuedForOwner(reason)}.`
-              : `Sa première facture ne partirait pas : ${notIssuedForOwner(reason)}.`,
+              ? `Son premier versement serait bloqué\u00a0: ${notIssuedForOwner(reason)}.`
+              : `Sa première facture ne partirait pas\u00a0: ${notIssuedForOwner(reason)}.`,
           place === 'billing'
             ? { kind: 'page', to: '/reglages/facturation' }
             : place === 'file'

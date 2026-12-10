@@ -42,7 +42,7 @@ describe('« Mise en route » words', () => {
     const [media] = creatorLines(ANNA, [
       { key: 'media_described', state: 'todo', note: { kind: 'media', total: 5, waiting: 2 } },
     ]);
-    expect(media?.hint).toBe('2 sur 5 attendent une description validée : Lyah ne les envoie pas.');
+    expect(media?.hint).toBe('2 sur 5 attendent une description validée : Lyah ne les envoie pas.');
   });
 
   it('names every agency step', () => {
@@ -91,10 +91,10 @@ describe('« Mise en route » words', () => {
     ]);
     expect(mode?.hint).toBe('Copilote');
     expect(night?.hint).toBe(
-      'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu la nuit.',
+      'Les notifications ne sont pas branchées sur ce serveur : personne n’est prévenu la nuit.',
     );
     expect(none?.hint).toBe(
-      'Aucun propriétaire n’a activé les notifications sur un appareil : personne n’est prévenu la nuit.',
+      'Aucun propriétaire n’a activé les notifications sur un appareil : personne n’est prévenu la nuit.',
     );
   });
 
@@ -104,7 +104,7 @@ describe('« Mise en route » words', () => {
       { key: 'agency_rate', state: 'todo', note: null },
     ]);
     expect(read?.label).toBe('La part de l’agence');
-    expect(read?.hint).toBe('Lue chez Reveal : le pourcentage est facultatif.');
+    expect(read?.hint).toBe('Lue chez Reveal : le pourcentage est facultatif.');
     expect(todo?.hint).toBe('Relie son compte Reveal pour la lire, ou règle le pourcentage.');
   });
 
@@ -119,7 +119,7 @@ describe('« Mise en route » words', () => {
     expect(short?.hint).toBe(
       '2 scripts prêts dans Reveal sur 5 voulus dans son rythme. Aucun ne joue la nuit.',
     );
-    expect(none?.hint).toBe('Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.');
+    expect(none?.hint).toBe('Aucun script prêt dans Reveal : Lyah discute, mais n’a rien à vendre.');
     expect(both?.target).toEqual({ kind: 'sheet', sheet: 'scripts', creatorId: ANNA });
     const [grid] = creatorLines(ANNA, [{ key: 'custom_prices', state: 'todo', note: null }]);
     expect(grid?.target).toEqual({ kind: 'sheet', sheet: 'custom', creatorId: ANNA });
@@ -165,7 +165,7 @@ describe('« Mise en route » words', () => {
       },
     ]);
     expect(file?.hint).toBe(
-      'Sa première facture ne partirait pas : le membre n’a pas encore accepté son mandat de facturation.',
+      'Sa première facture ne partirait pas : le membre n’a pas encore accepté son mandat de facturation.',
     );
     expect(file?.target).toEqual({ kind: 'file', memberId: THEO });
     expect(agency?.target).toEqual({ kind: 'page', to: '/reglages/facturation' });
@@ -177,7 +177,7 @@ describe('« Mise en route » words', () => {
       },
     ]);
     expect(residence?.hint).toBe(
-      'Son premier versement serait bloqué : son attestation de résidence fiscale manque.',
+      'Son premier versement serait bloqué : son attestation de résidence fiscale manque.',
     );
     expect(residence?.target).toEqual({ kind: 'file', memberId: THEO });
   });
