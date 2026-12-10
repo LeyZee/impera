@@ -4,8 +4,8 @@ import { dirname } from 'node:path';
 import { err, ok, type MediaDescription } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import type { FanMediaFiles } from '../../modules/connectors';
-import { createFanMediaFetch, createFanSight } from '../fan-sight';
+import type { FanMediaFiles } from '../modules/connectors';
+import { createFanMediaFetch, createFanSight } from '../wiring/fan-sight';
 
 // Everything below is invented (ADR 0010).
 const MEDIA = {
