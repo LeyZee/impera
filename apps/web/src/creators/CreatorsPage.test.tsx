@@ -871,11 +871,7 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
   it('lays out every step on her sheet, the next one first', async () => {
     await serveSetup(
       ALL_DONE.map((one) =>
-        one.key === 'pay_rules'
-          ? step('pay_rules', 'todo', { kind: 'accounts', done: 1, total: 2 })
-          : one.key === 'agent_hours'
-            ? step('agent_hours', 'done', { kind: 'default_hours' })
-            : one,
+        one.key === 'pay_rules' ? step('pay_rules', 'todo', { kind: 'accounts', done: 1, total: 2 }) : one,
       ),
     );
     renderAt(owner, `/creatrices?onglet=pourcentage&creatrice=${ANNA.id}`);
@@ -890,8 +886,9 @@ describe('Créatrices, her « Mise en route » (pilotage plan W1)', () => {
     ).toBeDefined();
     fireEvent.click(within(card).getByRole('button', { name: 'Tout voir' }));
     fireEvent.click(within(card).getByRole('button', { name: 'Voir les 9 étapes faites' }));
-    expect(within(card).getByText('Heures par défaut de l’agence.')).toBeDefined();
+    // Ten steps under their groups' names (Design, #1213), which are not steps.
     expect(within(card).getAllByRole('listitem')).toHaveLength(10);
+    expect(within(card).getAllByText('Argent').length).toBeGreaterThan(0);
   });
 
   it('is gone once all is done, and never asked for anyone but the owner', async () => {
