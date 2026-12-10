@@ -230,6 +230,20 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
                 sql`${schema.messages.platformMedia} = '[]'::jsonb`,
               ),
             );
+        // A message stored before its author's name was kept, or by our own send (ADR 0170 § 7): the synced copy
+        // gives the name once. Never changed afterwards, so a re-read stays idempotent.
+        if (message.senderLabel !== undefined)
+          await tx
+            .update(schema.messages)
+            .set({ senderLabel: message.senderLabel })
+            .where(
+              and(
+                eq(schema.messages.platformAccountId, message.platformAccountId),
+                eq(schema.messages.platformMessageId, message.platformMessageId),
+                eq(schema.messages.direction, 'outbound'),
+                sql`${schema.messages.senderLabel} is null`,
+              ),
+            );
         // A paid step he bought since (ADR 0156 § 2): the synced copy says it is paid, so it is, with its media as
         // the platform now shows them. Only from locked to paid, never back: a later copy cannot unbuy it.
         if (message.direction === 'outbound' && message.isPaid)
