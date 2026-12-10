@@ -19,7 +19,7 @@ import { budgetStatus, type BudgetStatus } from './budget';
 import type { LlmCallLog } from './call-log';
 import { classify, createCallRunner } from './call-runner';
 import { acceptsInput, costUsd, findModel, MODELS, TRANSCRIPTION_MODEL } from './catalog';
-import { LlmRoleSchema, type ProviderId } from './config';
+import { LlmRoleSchema, type LlmRole, type LlmRoleConfig, type ProviderId } from './config';
 import {
   alertsBlock,
   describeBrief,
@@ -48,6 +48,7 @@ import type {
 } from './gateway-types';
 import { computeHealth } from './health';
 import { loadPrompt, renderPrompt } from './prompts';
+import { effectiveConfig, effectiveRoleConfig } from './role-models';
 import {
   BriefFromModelSchema,
   ChannelPollOutputSchema,
@@ -135,8 +136,12 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       return 'trend_watch_budget_reached';
     return undefined;
   };
+  /** `sense` on the vision model the owner saved in Réglages, when the catalog knows it (`role-models.ts`). */
+  const roleConfig = (role: LlmRole): LlmRoleConfig =>
+    effectiveRoleConfig(deps.config, role, deps.savedModels);
   const run = createCallRunner({
     config: deps.config,
+    roleConfig,
     log,
     resolveModel: deps.resolveModel,
     now,
@@ -493,16 +498,23 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     },
 
     health() {
-      return computeHealth(deps.config, deps.credentials, deps.log, now(), status(), trendWatchStatus());
+      return computeHealth(
+        effectiveConfig(deps.config, deps.savedModels),
+        deps.credentials,
+        deps.log,
+        now(),
+        status(),
+        trendWatchStatus(),
+      );
     },
 
     async testConnection(provider) {
-      // The owner's « Essai réel » (ADR 0091 § 7): the model the config actually uses for this provider (its first role
-      // or fallback), else the first one the catalog knows. One tiny call, journaled under `probe` so its cost counts,
+      // The owner's « Essai réel » (ADR 0091 § 7): the model the gateway actually calls for this provider (its first role
+      // or fallback, `sense` on the vision model the owner saved), else the first one the catalog knows. One tiny call, journaled under `probe` so its cost counts,
       // stopped by the day's cap like any other, and kept out of the agent's health (health.ts).
       const configured = LlmRoleSchema.options
         .flatMap((role) => {
-          const config = deps.config.roles[role];
+          const config = roleConfig(role);
           return [
             { role, ref: { provider: config.provider, model: config.model } },
             ...(config.fallback

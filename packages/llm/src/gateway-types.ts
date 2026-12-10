@@ -24,6 +24,7 @@ import type { ApiKeys, LlmConfig, ProviderId } from './config';
 import type { HealthReport } from './health';
 import type { PromptTemplate } from './prompts';
 import type { ModelResolver } from './providers';
+import type { SavedModelSource } from './role-models';
 import type {
   Brief,
   ChannelPollOutput,
@@ -612,6 +613,11 @@ export interface LlmGatewayDeps {
   /** The environment's keys, or a source reading the keys saved in the CRM. */
   readonly credentials: ApiKeys;
   readonly resolveModel: ModelResolver;
+  /**
+   * The model the owner saved per provider in Réglages › Modèles IA, read before each call: `sense` calls Google's
+   * vision model when the catalog knows it and it reads images (`role-models.ts`). The config's models when absent.
+   */
+  readonly savedModels?: SavedModelSource;
   readonly log: LlmCallLog;
   readonly now?: () => Date;
   readonly prompts?: {

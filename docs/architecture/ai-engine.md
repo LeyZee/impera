@@ -6,7 +6,7 @@ Dernière revue : 2026-10-17 (Grok 4.7, P3-01 ; Vision et pièges, P3-04). Déci
 
 | Rôle | Entrée | Sortie | Fournisseur par défaut (à confirmer par évals, P3) | Repli |
 |---|---|---|---|---|
-| **sense** | photo / vidéo / vocal (créatrice ou fan) | `MediaDescription` (`packages/contracts/src/media.ts`, Zod) | Google `gemini-3.8-flash` : photo, vidéo et son natifs (décision de Charles, 17/10) | xAI `grok-4.7` en images clés datées + transcription xAI ; puis Qwen3-VL (à brancher) |
+| **sense** | photo / vidéo / vocal (créatrice ou fan) | `MediaDescription` (`packages/contracts/src/media.ts`, Zod) | Google `gemini-3.8-flash` : photo, vidéo et son natifs (décision de Charles, 17/10) ; le modèle Google choisi dans Réglages › Modèles IA le remplace quand le catalogue le connaît et qu'il lit les images (`packages/llm/src/role-models.ts`, 10/12) | xAI `grok-4.7` en images clés datées + transcription xAI ; puis Qwen3-VL (à brancher) |
 | **brain** | `ConversationContext` | `Brief` (Zod strict) | xAI `grok-4.7` | Mistral Large |
 | **voice** | `ConversationContext` + `Decision` | `bubbles[]` | xAI `grok-4.7` | Venice (open-weight sans filtre), Mistral |
 | **judge** | transcript + rubrique | scores (Zod) | xAI `grok-4.7` ou Mistral | hors production |
