@@ -475,19 +475,136 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
           />
         </Field>
         <Field
-          label="Vente active : ouvrir un script dès un score de moment de"
-          id={`${id}-smt`}
-          hint="Le score pèse son désir, s’il a sexualisé, s’il est seul et libre, et ce qu’elle sait de lui. Un non qu’il a dit (occupé, pas seul, fatigué, bonne nuit) arrête toujours. Vide : vente active éteinte."
+          label="Première vente, après au moins"
+          id={`${id}-fsh`}
+          hint="Temps de relation avec un nouveau fan avant qu’elle ouvre elle-même son premier script. Vide : pas d’attente."
+          path="strategies.script_launch.first_sale_after_hours"
+        >
+          <NumberInput
+            id={`${id}-fsh`}
+            unit="h"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptFirstSaleAfterHours}
+            value={s.script_launch.first_sale_after_hours ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, first_sale_after_hours: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
+          label="Infos à connaître avant la première vente"
+          id={`${id}-fsk`}
+          hint="Parmi les infos à collecter. Vide : aucune."
+          path="strategies.script_launch.first_sale_kyc"
+        >
+          <Picker
+            id={`${id}-fsk`}
+            label="Infos à connaître avant la première vente"
+            options={PERSONA_OPTIONS.kycSlots.filter((option) =>
+              (s.kyc.collect ?? KycSlotSchema.options).includes(option.value),
+            )}
+            values={s.script_launch.first_sale_kyc ?? []}
+            placeholder="Ajouter une info"
+            empty="Aucune info de ce nom"
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, first_sale_kyc: v.length === 0 ? undefined : v });
+            }}
+          />
+        </Field>
+        <Field
+          label="Vente active : ouvrir un script dès un score de"
+          id={`${id}-m-threshold`}
+          hint="Un score pondéré du moment, dont l’agence règle les poids ci-dessous. Les six champs ensemble ; tous vides : vente active éteinte."
           path="strategies.script_launch.moment_threshold"
         >
           <NumberInput
-            id={`${id}-smt`}
+            id={`${id}-m-threshold`}
             unit="sur 100"
             nullable
             bounds={PERSONA_BOUNDS.scriptMomentThreshold}
             value={s.script_launch.moment_threshold ?? null}
             onChange={(v) => {
               set('script_launch', { ...s.script_launch, moment_threshold: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
+          label="Poids de son désir"
+          id={`${id}-m-weightdesire`}
+          path="strategies.script_launch.moment_weight_desire"
+        >
+          <NumberInput
+            id={`${id}-m-weightdesire`}
+            unit="points"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptMomentWeight}
+            value={s.script_launch.moment_weight_desire ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, moment_weight_desire: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
+          label="Poids de sa sexualisation"
+          id={`${id}-m-weightsexting`}
+          path="strategies.script_launch.moment_weight_sexting"
+        >
+          <NumberInput
+            id={`${id}-m-weightsexting`}
+            unit="points"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptMomentWeight}
+            value={s.script_launch.moment_weight_sexting ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, moment_weight_sexting: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
+          label="Poids de sa disponibilité"
+          id={`${id}-m-weightavailability`}
+          path="strategies.script_launch.moment_weight_availability"
+        >
+          <NumberInput
+            id={`${id}-m-weightavailability`}
+            unit="points"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptMomentWeight}
+            value={s.script_launch.moment_weight_availability ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, moment_weight_availability: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
+          label="Poids de sa fiche"
+          id={`${id}-m-weightcard`}
+          path="strategies.script_launch.moment_weight_card"
+        >
+          <NumberInput
+            id={`${id}-m-weightcard`}
+            unit="points"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptMomentWeight}
+            value={s.script_launch.moment_weight_card ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, moment_weight_card: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
+          label="Ce qui n’est pas connu compte pour"
+          id={`${id}-m-unknownpercent`}
+          path="strategies.script_launch.moment_unknown_percent"
+        >
+          <NumberInput
+            id={`${id}-m-unknownpercent`}
+            unit="%"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptMomentUnknownPercent}
+            value={s.script_launch.moment_unknown_percent ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, moment_unknown_percent: v ?? undefined });
             }}
           />
         </Field>

@@ -199,4 +199,4 @@ Date : AAAA-MM-JJ
 | 0192 | La navigation validée le 06/12 : une entrée par question, un nom par chose | proposed (précise 0024, 0134, 0149 § 2, 0181) |
 | 0193 | Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé | proposed (précise 0021, 0088, 0178) |
 | 0195 | Lyah arrêtée par une garde, une panne ou le plafond, que personne ne reprend : alerte tout de suite, reprise seule après le délai de l'agence | proposed (précise 0150, 0193 § 2) |
-| 0196 | Vente active : les portes de prudence deviennent un score de moment, les portes dures ne bougent pas | proposed (précise 0098 § 12, 0103 § 11) |
+| 0196 | Vente active : les portes de prudence deviennent un score de moment réglé par l'agence, les portes dures ne bougent pas | proposed (précise 0098 § 12, 0103 § 11) |

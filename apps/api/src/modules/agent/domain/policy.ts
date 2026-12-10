@@ -1,5 +1,7 @@
 import { normalise, type FanFlags } from '@impera/contracts';
 
+import type { ActiveSellingSettings } from './sale-moment';
+
 /**
  * When she may offer a script (docs/sessions/tasks/PROPOSED-sales-policy.md, Charles 17/10 22h00): one script per
  * cooldown, only when he is hot (his desire score, P3-12), and none once he says he has no money. Pure code: the
@@ -27,12 +29,11 @@ export interface OfferLimits {
    */
   readonly firstSaleKyc?: readonly string[];
   /**
-   * Active selling (Charles, 10/12/2026, glossary « Score de moment », persona
-   * `strategies.script_launch.moment_threshold`): the score of the moment from which her script opens. Set, it replaces
+   * Active selling (ADR 0196, glossary « Score de moment »): her settings of the weighted score. Set, the score replaces
    * here his desire threshold and her card complete before his first script (`saleMoment` weighs both); his age and
    * every other stop hold. Absent, off.
    */
-  readonly momentThreshold?: number;
+  readonly activeSelling?: ActiveSellingSettings;
 }
 
 /** Where a fan who never bought stands before his first script (`firstSaleHold`). */
@@ -169,9 +170,9 @@ export function offerDecision(context: OfferContext): OfferDecision {
   return { allowed: true };
 }
 
-/** Active selling is on for her (persona `moment_threshold` set). */
-export const activeSelling = (limits: Pick<OfferLimits, 'momentThreshold'>): boolean =>
-  limits.momentThreshold !== undefined;
+/** Active selling is on for her (all its persona settings entered). */
+export const activeSelling = (limits: Pick<OfferLimits, 'activeSelling'>): boolean =>
+  limits.activeSelling !== undefined;
 
 /**
  * Why his first script still waits (méthode § 10.35, Charles 03/12): too early in their relation, or lines of her card

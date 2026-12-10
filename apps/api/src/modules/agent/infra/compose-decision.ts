@@ -266,10 +266,10 @@ export function decideTurn(
     sexAllowed,
     fanTier: input.fanTier,
     random: input.random ?? Math.random,
-    // Active selling (glossary « Score de moment »): only with her setting entered.
-    ...(input.offer?.limits.momentThreshold !== undefined && {
+    // Active selling (ADR 0196): only with her settings entered.
+    ...(input.offer?.limits.activeSelling !== undefined && {
       active: {
-        momentThreshold: input.offer.limits.momentThreshold,
+        settings: input.offer.limits.activeSelling,
         cardShare: cardShareOf(input.offer.limits.firstSaleKyc ?? [], brief?.kycMissing ?? null),
       },
     }),

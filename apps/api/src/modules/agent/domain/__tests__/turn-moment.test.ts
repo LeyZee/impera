@@ -118,8 +118,18 @@ describe('where he stands at a turn', () => {
       open: false,
       missing: ['availability_unconfirmed'],
     });
-    const active = availabilityTurnOf({ ...facts, active: { momentThreshold: 70, cardShare: 1 } });
+    const active = availabilityTurnOf({
+      ...facts,
+      active: {
+        settings: {
+          threshold: 70,
+          weights: { desire: 1, sexting: 1, availability: 1, card: 1 },
+          unknownShare: 0.5,
+        },
+        cardShare: 1,
+      },
+    });
     expect(active.scriptStart).toEqual({ open: true });
-    expect(active.momentScore).toBe(80);
+    expect(active.momentScore).toBe(75);
   });
 });

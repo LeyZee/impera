@@ -233,10 +233,8 @@ export function personaForModels(
       afterPurchaseHours: agent.strategies.script_launch.after_purchase_hours ?? DEFAULT_AFTER_PURCHASE_HOURS,
       // The first sale to a new fan (méthode § 10.35): her settings only, absent = no wait.
       ...firstSaleLimits(agent.strategies.script_launch),
-      // Active selling (glossary « Score de moment »): her setting only, absent = off.
-      ...(agent.strategies.script_launch.moment_threshold !== undefined && {
-        momentThreshold: agent.strategies.script_launch.moment_threshold,
-      }),
+      // Active selling (ADR 0196): her settings only, all six or none; absent = off.
+      ...activeSellingOf(agent.strategies.script_launch),
     },
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,
@@ -369,6 +367,39 @@ function firstSaleLimits(launch: {
       firstSaleAfterHours: launch.first_sale_after_hours,
     }),
     ...(lines.length > 0 && { firstSaleKyc: lines }),
+  };
+}
+
+/** Her active selling (ADR 0196): on only once every one of its settings is entered, never a value of code's own. */
+function activeSellingOf(launch: {
+  readonly moment_threshold?: number | undefined;
+  readonly moment_weight_desire?: number | undefined;
+  readonly moment_weight_sexting?: number | undefined;
+  readonly moment_weight_availability?: number | undefined;
+  readonly moment_weight_card?: number | undefined;
+  readonly moment_unknown_percent?: number | undefined;
+}): Pick<OfferLimits, 'activeSelling'> {
+  const threshold = launch.moment_threshold;
+  const desire = launch.moment_weight_desire;
+  const sexting = launch.moment_weight_sexting;
+  const availability = launch.moment_weight_availability;
+  const card = launch.moment_weight_card;
+  const unknown = launch.moment_unknown_percent;
+  if (
+    threshold === undefined ||
+    desire === undefined ||
+    sexting === undefined ||
+    availability === undefined ||
+    card === undefined ||
+    unknown === undefined
+  )
+    return {};
+  return {
+    activeSelling: {
+      threshold,
+      weights: { desire, sexting, availability, card },
+      unknownShare: unknown / 100,
+    },
   };
 }
 

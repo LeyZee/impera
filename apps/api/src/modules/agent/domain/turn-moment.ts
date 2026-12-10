@@ -4,7 +4,7 @@ import { readAvailability, scriptStartGate, sexualizes, type ScriptStart } from 
 import { freeSextingTurn, type FreeSextingOutcome } from './free-sexting';
 import type { OpeningRecord } from './opening';
 import { NO_SALE_RISKS, offerSignals } from './policy';
-import { saleMoment } from './sale-moment';
+import { saleMoment, type ActiveSellingSettings } from './sale-moment';
 import type { ScriptHistoryView } from './script-run';
 import type { Situation } from './situation';
 import type { StandingFacts } from './standing';
@@ -68,7 +68,7 @@ export interface AvailabilityTurn {
    */
   readonly availabilityKept: FanAvailabilityRecord | undefined;
   readonly scriptStart: ScriptStart | undefined;
-  /** The score of the moment, in active selling only (glossary « Score de moment »). */
+  /** The score of the moment, in active selling only (ADR 0196). */
   readonly momentScore: number | undefined;
 }
 
@@ -92,11 +92,9 @@ export function availabilityTurnOf(facts: {
   readonly sexAllowed: boolean;
   readonly fanTier: FanTier | null | undefined;
   readonly random: () => number;
-  /**
-   * Active selling (glossary « Score de moment »): her setting and the share of his card known. Absent, off: the gate
-   * stays the one of ADR 0103.
-   */
-  readonly active?: { readonly momentThreshold: number; readonly cardShare: number } | undefined;
+  /** Active selling (ADR 0196): her settings and the share of his card known. Absent, off: the gate of ADR 0103. */
+  readonly active?:
+    { readonly settings: ActiveSellingSettings; readonly cardShare: number | null } | undefined;
 }): AvailabilityTurn {
   const { brief, threshold, heat, situation } = facts;
   const availability =
@@ -169,7 +167,7 @@ export function availabilityTurnOf(facts: {
           desireThreshold: threshold,
           cardShare: facts.active.cardShare,
           fanAsksForPaid: brief !== undefined && offerSignals(brief).fanAsksForPaid,
-          threshold: facts.active.momentThreshold,
+          settings: facts.active.settings,
         });
   const scriptStart =
     gateRecord === undefined || threshold === undefined

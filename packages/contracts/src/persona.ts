@@ -63,6 +63,8 @@ export const PERSONA_BOUNDS = {
   scriptFirstSaleAfterHours: [0, 336],
   scriptLightRiseFromStep: [2, 50],
   scriptMomentThreshold: [1, 100],
+  scriptMomentWeight: [0, 100],
+  scriptMomentUnknownPercent: [0, 100],
   postOfferDelayDays: [1, 60],
   followUpDelayHours: [1, 168],
   nudgeDelayMinutes: [1, 120],
@@ -190,6 +192,27 @@ const instructionsWhenCustom = (
   { message: `Attendu si et seulement si le style est « ${custom} »`, path: ['instructions'] },
 ];
 
+/** The settings of active selling (ADR 0196), all entered together or none. */
+export const ACTIVE_SELLING_FIELDS = [
+  'moment_threshold',
+  'moment_weight_desire',
+  'moment_weight_sexting',
+  'moment_weight_availability',
+  'moment_weight_card',
+  'moment_unknown_percent',
+] as const;
+
+const activeSellingWhole = (): [
+  (s: Partial<Record<(typeof ACTIVE_SELLING_FIELDS)[number], number | undefined>>) => boolean,
+  { message: string; path: string[] },
+] => [
+  (s) => {
+    const set = ACTIVE_SELLING_FIELDS.filter((field) => s[field] !== undefined).length;
+    return set === 0 || set === ACTIVE_SELLING_FIELDS.length;
+  },
+  { message: 'Vente active : remplis les six champs, ou aucun', path: ['moment_threshold'] },
+];
+
 export const PersonaDetailsSchema = z.strictObject({
   first_name: text(40),
   date_of_birth: z.iso.date(),
@@ -295,13 +318,19 @@ export const PersonaStrategiesSchema = z.strictObject({
        */
       light_rise_from_step: intIn(PERSONA_BOUNDS.scriptLightRiseFromStep).optional(),
       /**
-       * Active selling (Charles, 10/12/2026, glossary « Score de moment »): the score of the moment, out of 100, from
-       * which she opens a script; it replaces the desire threshold, the « seul et libre » said and the card complete
-       * before his first script. Entered by Charles; absent, active selling is off and the gates stay as they were.
+       * Active selling (ADR 0196, glossary « Score de moment »): a weighted score of the moment, out of 100, from which
+       * she opens a script. The threshold, the weight of each part and what an unknown part counts for are all entered
+       * by the agency; all six set, active selling is on, none set, off and the gates stay as they were.
        */
       moment_threshold: intIn(PERSONA_BOUNDS.scriptMomentThreshold).optional(),
+      moment_weight_desire: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
+      moment_weight_sexting: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
+      moment_weight_availability: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
+      moment_weight_card: intIn(PERSONA_BOUNDS.scriptMomentWeight).optional(),
+      moment_unknown_percent: intIn(PERSONA_BOUNDS.scriptMomentUnknownPercent).optional(),
     })
-    .refine(...instructionsWhenCustom('custom')),
+    .refine(...instructionsWhenCustom('custom'))
+    .refine(...activeSellingWhole()),
   post_offer: z
     .strictObject({ ...strategyShape(STRATEGY_STYLES), delay_days: intIn(PERSONA_BOUNDS.postOfferDelayDays) })
     .refine(...instructionsWhenCustom('custom')),

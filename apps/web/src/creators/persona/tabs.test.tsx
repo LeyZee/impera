@@ -53,6 +53,16 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { light_rise_from_step: 5 } });
   });
 
+  it('lets the agency enter her first sale and her active selling (ADR 0196)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    fireEvent.change(screen.getByLabelText('Première vente, après au moins'), { target: { value: '30' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { first_sale_after_hours: 30 } });
+    fireEvent.change(screen.getByLabelText('Poids de sa fiche'), { target: { value: '7' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { moment_weight_card: 7 } });
+  });
+
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const strategies = {

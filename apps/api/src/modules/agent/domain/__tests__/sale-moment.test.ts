@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { UNKNOWN_AVAILABILITY } from '../availability';
 import { offerDecision, type OfferContext } from '../policy';
-import { cardShareOf, saleMoment, type SaleMomentFacts } from '../sale-moment';
+import { cardShareOf, saleMoment, type ActiveSellingSettings, type SaleMomentFacts } from '../sale-moment';
 
-// Invented values only (CLAUDE.md rule 8 bis): her real thresholds are entered in the CRM.
+// Invented values only (CLAUDE.md rule 8 bis): her real settings are entered in the CRM.
 const NOW = new Date('2026-12-10T21:00:00Z');
 const later = new Date(NOW.getTime() + 3_600_000);
 const unknown: FanAvailabilityRecord = UNKNOWN_AVAILABILITY;
@@ -27,64 +27,87 @@ const busy: FanAvailabilityRecord = {
   expiresAt: later,
 };
 
+// Invented settings: four equal weights, an unknown counted a half.
+const SETTINGS: ActiveSellingSettings = {
+  threshold: 60,
+  weights: { desire: 1, sexting: 1, availability: 1, card: 1 },
+  unknownShare: 0.5,
+};
+const at = (threshold: number): ActiveSellingSettings => ({ ...SETTINGS, threshold });
+
 const facts: SaleMomentFacts = {
   record: unknown,
   desire: 50,
   desireThreshold: 50,
   cardShare: 1,
   fanAsksForPaid: false,
-  threshold: 60,
+  settings: SETTINGS,
 };
 
 describe('saleMoment', () => {
   it('opens on a hot fan who sexualized without waiting for « seul » and « libre » said', () => {
-    expect(saleMoment({ ...facts, record: sexualized })).toEqual({ score: 80, start: { open: true } });
+    expect(saleMoment({ ...facts, record: sexualized })).toEqual({ score: 75, start: { open: true } });
   });
 
   it('weighs what is unknown less, never as a no', () => {
-    expect(saleMoment(facts).score).toBe(55);
+    expect(saleMoment(facts).score).toBe(50);
     expect(saleMoment(facts).start).toEqual({
       open: false,
       missing: ['not_sexualizing', 'availability_unconfirmed'],
     });
-    expect(saleMoment({ ...facts, record: alone }).score).toBe(90);
+    expect(saleMoment({ ...facts, record: alone }).score).toBe(88);
     expect(saleMoment({ ...facts, record: confirmed }).score).toBe(100);
   });
 
   it('stops on a no he said, whatever the score and even when he asks for it', () => {
-    expect(saleMoment({ ...facts, record: busy, fanAsksForPaid: true, threshold: 1 })).toEqual({
-      score: 80,
+    expect(saleMoment({ ...facts, record: busy, fanAsksForPaid: true, settings: at(1) })).toEqual({
+      score: 75,
       start: { open: false, missing: ['availability_unconfirmed'] },
     });
   });
 
   it('opens when he asks for paid content himself and nothing says no (bug du 10/12)', () => {
     expect(
-      saleMoment({ ...facts, desire: 0, cardShare: 0, fanAsksForPaid: true, threshold: 100 }).start,
+      saleMoment({ ...facts, desire: 0, cardShare: 0, fanAsksForPaid: true, settings: at(100) }).start,
     ).toEqual({
       open: true,
     });
   });
 
   it('names what is missing when the score is short, his heat first', () => {
-    expect(saleMoment({ ...facts, desire: 10, record: sexualized, threshold: 90 }).start).toEqual({
+    expect(saleMoment({ ...facts, desire: 10, record: sexualized, settings: at(90) }).start).toEqual({
       open: false,
       missing: ['desire_below_threshold', 'availability_unconfirmed'],
     });
   });
 
-  it('fires once he is hot, sexualizing, alone and free, whatever her card lacks', () => {
-    expect(saleMoment({ ...facts, record: confirmed, cardShare: 0, threshold: 100 })).toEqual({
-      score: 85,
+  it('opens once he is hot, sexting, alone and free, whatever her card lacks', () => {
+    expect(saleMoment({ ...facts, record: confirmed, cardShare: 0, settings: at(100) })).toEqual({
+      score: 75,
       start: { open: true },
     });
+  });
+});
+
+describe('saleMoment, her settings', () => {
+  it('weighs each part by her weights and counts an unknown card at her share', () => {
+    const settings: ActiveSellingSettings = {
+      threshold: 99,
+      weights: { desire: 0, sexting: 0, availability: 0, card: 1 },
+      unknownShare: 0.2,
+    };
+    expect(saleMoment({ ...facts, cardShare: null, settings }).score).toBe(20);
+    expect(saleMoment({ ...facts, cardShare: 1, settings }).score).toBe(100);
+    expect(
+      saleMoment({ ...facts, settings: { ...settings, weights: { ...settings.weights, card: 0 } } }).score,
+    ).toBe(0);
   });
 });
 
 describe('cardShareOf', () => {
   it('counts the lines known out of those she asks, unknown as half', () => {
     expect(cardShareOf([], null)).toBe(1);
-    expect(cardShareOf(['Prénom', 'Métier'], null)).toBe(0.5);
+    expect(cardShareOf(['Prénom', 'Métier'], null)).toBeNull();
     expect(cardShareOf(['Prénom', 'Métier'], ['metier'])).toBe(0.5);
     expect(cardShareOf(['Prénom', 'Métier'], [])).toBe(1);
   });
@@ -99,7 +122,7 @@ describe('offerDecision in active selling', () => {
     hasNoBudget: false,
     risks: [],
     flags: { ageConfirmedAt: '2026-12-01T10:00:00Z' },
-    limits: { cooldownHours: 10, minDesire: 50, momentThreshold: 60, firstSaleKyc: ['Métier'] },
+    limits: { cooldownHours: 10, minDesire: 50, activeSelling: SETTINGS, firstSaleKyc: ['Métier'] },
     firstSale: { neverBought: true, relationshipHours: 30, kycMissing: ['Métier'] },
   };
 
