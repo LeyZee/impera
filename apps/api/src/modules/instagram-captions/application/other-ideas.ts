@@ -1,10 +1,10 @@
-import { DECISION_ANSWERS_MIN, type DecisionAnswer } from '@impera/contracts';
+import { CreatorIdSchema, DECISION_ANSWERS_MIN, type DecisionAnswer } from '@impera/contracts';
 
 import { CaptionWritingFailed } from '../domain/errors';
 import type { OtherCaptionsDeps } from '../domain/ports';
 import { captionAnswers, dropOfSubject, hintWords, unseen } from '../domain/proposals';
 
-import { captionsFor } from './propose';
+import { captionsFor, nextMechanics } from './propose';
 
 /** What she asks of other captions, as the decision card hands it over. */
 export interface OtherCaptionsAsk {
@@ -43,6 +43,7 @@ export async function otherCaptions(
       mediaDescription: reel.description,
       durationS: reel.durationS,
       sentence: reel.sentence,
+      mechanics: await nextMechanics(deps.mechanics, CreatorIdSchema.parse(ask.creatorId)),
       otherIdeas: { hints, note: ask.wish.note, seen },
     });
     if (captions === 'budget') return 'unavailable';
