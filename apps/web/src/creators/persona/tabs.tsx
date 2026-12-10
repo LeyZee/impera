@@ -474,6 +474,23 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
             }}
           />
         </Field>
+        <Field
+          label="Hausse légère des prix dès l’étape"
+          id={`${id}-slr`}
+          hint="À partir de cette étape, l’éditeur de scripts ne signale plus les fortes hausses de prix ; chaque étape payante doit seulement rester plus chère que la précédente. Vide : il les signale à toutes les étapes."
+          path="strategies.script_launch.light_rise_from_step"
+        >
+          <NumberInput
+            id={`${id}-slr`}
+            unit="de l’éditeur"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptLightRiseFromStep}
+            value={s.script_launch.light_rise_from_step ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, light_rise_from_step: v ?? undefined });
+            }}
+          />
+        </Field>
       </Fold>
 
       <Fold title="Suivi d’offre" code summary={summaries.post_offer} open={openIf('post_offer')}>

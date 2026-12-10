@@ -158,6 +158,9 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
       }
       // An alert of no creator has no shift: the chatters are never told of the agency's budget by this road.
       if (event.creatorId === null) return [];
+      // A relay for his age is for who decides only (ADR 0178 § 2, Charles 10/12/2026), as its reminders are
+      // (`remindSafety`): the chatter on shift is never told, whatever her tab says.
+      if (alert.minor === true) return [];
       const onShift = await deps.onShift(event.creatorId, now).catch(failed('on_shift'));
       return onShift.length === 0
         ? []
@@ -203,6 +206,7 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
               alert.sale,
               sellerName,
               alert.minor === true,
+              alert.depositRefunded === true,
             ),
           },
           now,

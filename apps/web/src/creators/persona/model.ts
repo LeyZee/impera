@@ -205,6 +205,7 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.sexualization.pause_days_after_dodges': 'jours',
   'agent.strategies.script_launch.cooldown_hours': 'h',
   'agent.strategies.script_launch.min_desire': 'sur 100',
+  'agent.strategies.script_launch.light_rise_from_step': 'de l’éditeur',
   'agent.strategies.post_offer.delay_days': 'jours',
   'agent.follow_ups.delays_hours': 'h',
   'agent.follow_ups.nudges.delay_minutes': 'min',

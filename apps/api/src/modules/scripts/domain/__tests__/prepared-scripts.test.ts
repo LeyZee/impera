@@ -180,14 +180,25 @@ describe('the price warnings of a script in preparation', () => {
       [branch(1, { priceMinor: 1200 })],
       [branch(2, { condition: none, priceMinor: 2500 }), branch(3, { condition: text, priceMinor: 2000 })],
     ]);
-    expect(preparedScriptWarnings(content)).toEqual([
+    expect(preparedScriptWarnings(content, null)).toEqual([
+      { code: 'price_more_than_double', step: 1, branch: key(2) },
+    ]);
+  });
+
+  it('warns no doubling from the step her staircase rises lightly from (an invented one)', () => {
+    const content = script([
+      [branch(1, { priceMinor: 1200 })],
+      [branch(2, { condition: none, priceMinor: 2500 }), branch(3, { condition: text, priceMinor: 2000 })],
+    ]);
+    expect(preparedScriptWarnings(content, 2)).toEqual([]);
+    expect(preparedScriptWarnings(content, 3)).toEqual([
       { code: 'price_more_than_double', step: 1, branch: key(2) },
     ]);
   });
 
   it('warns on a step with branches and none by default', () => {
     const content = script([[branch(1, { condition: text }), branch(2, { condition: text })]]);
-    expect(preparedScriptWarnings(content)).toEqual([
+    expect(preparedScriptWarnings(content, null)).toEqual([
       { code: 'step_without_default', step: 0, branch: null },
     ]);
   });
