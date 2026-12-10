@@ -1,16 +1,6 @@
 import type { AgencyInsights, AgencySteering } from '@impera/contracts';
 
-import {
-  bestSlot,
-  euros,
-  frNumber,
-  kindSlices,
-  moneyShares,
-  sellerRanking,
-  shareOf,
-  sharesOf,
-  slotLabel,
-} from './view';
+import { bestSlot, euros, frNumber, moneyShares, sellerRanking, shareOf, slotLabel } from './view';
 
 /*
  * The owner's Dashboard (maquette du 27/11, lot 1): what its money band and its folded cards say, computed from the
@@ -119,39 +109,6 @@ export function sellersLine(insights: Pick<AgencyInsights, 'sellers' | 'totals'>
   const lead = `${name} en tête, ${String(shareOf(top.revenueMinor, total))} %`;
   if (agent === undefined || top.seller.kind === 'agent') return lead;
   return `${lead} · Lyah fait ${String(shareOf(agent.revenueMinor, total))} % des ventes`;
-}
-
-/** One bar of « D'où vient l'argent »: its kind, its share of the money and its length against the largest. */
-export interface KindBar {
-  readonly key: string;
-  readonly label: string;
-  readonly cents: number;
-  readonly share: number;
-  readonly width: number;
-}
-
-/**
- * « D'où vient l'argent » in sorted bars (maquette du 04/12, Design 05/12), the largest first; the shares settled to 100
- * together, never each rounded alone (recette L05-012). Empty without a sale.
- */
-export function kindBars(kinds: AgencyInsights['kinds']): KindBar[] {
-  const slices = kindSlices(kinds).filter((slice) => slice.cents > 0);
-  const total = slices.reduce((sum, slice) => sum + slice.cents, 0);
-  if (total <= 0) return [];
-  const shares = sharesOf(
-    slices.map((slice) => slice.cents),
-    total,
-  );
-  const top = Math.max(...slices.map((slice) => slice.cents));
-  return slices
-    .map((slice, index) => ({
-      key: slice.key,
-      label: slice.label,
-      cents: slice.cents,
-      share: shares[index] ?? 0,
-      width: Math.round((slice.cents / top) * 100),
-    }))
-    .toSorted((a, b) => b.cents - a.cents);
 }
 
 /** « Léa en tête, 70 % »: the creator who brought the most; null with one creator or no sale. */

@@ -6,7 +6,6 @@ import {
   cumulative,
   dependencyLine,
   detailLine,
-  kindBars,
   moneyThirds,
   paceOf,
   refundsLine,
@@ -95,24 +94,5 @@ describe('the answers of « Pour creuser »', () => {
     expect(detailLine(AGENCY_WEEK.totals.current)).toMatch(/^Net 1\s476,80\s€ · 96 ventes$/u);
     // Recette L08-M08: one sale was « 1 ventes ».
     expect(detailLine({ ...AGENCY_WEEK.totals.current, sales: 1 })).toMatch(/ · 1 vente$/u);
-  });
-});
-
-describe('kindBars (recette L05-012, Design 05/12)', () => {
-  it('sorts the kinds, the largest first, their shares settled to 100 together, never each rounded alone', () => {
-    // Invented cents: rounded alone they read 41 + 34 + 26 = 101 %.
-    const kinds: AgencyInsights['kinds'] = [
-      { kind: 'subscriptions', revenueMinor: 405, sales: 1, previousRevenueMinor: 0 },
-      { kind: 'ppv', revenueMinor: 335, sales: 1, previousRevenueMinor: 0 },
-      { kind: 'tips', revenueMinor: 260, sales: 1, previousRevenueMinor: 0 },
-    ];
-    const bars = kindBars(kinds);
-    expect(bars.map((bar) => `${bar.label} ${String(bar.share)} %`)).toEqual([
-      'Abonnements 41 %',
-      'PPV en privé 33 %',
-      'Tips 26 %',
-    ]);
-    expect(bars.map((bar) => bar.width)).toEqual([100, 83, 64]);
-    expect(kindBars([])).toEqual([]);
   });
 });

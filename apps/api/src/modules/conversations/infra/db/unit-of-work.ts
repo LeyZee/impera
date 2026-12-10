@@ -43,7 +43,7 @@ import {
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { ageHoldCleared, cardReadBarred, heldBy } from './holds';
+import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -195,6 +195,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), ageHoldCleared()));
+        return row !== undefined;
+      },
+      async isAgentStopDue(id, due) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), agentStopHoldDue(due)));
         return row !== undefined;
       },
     },
@@ -613,6 +620,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .flatMap(({ body, at }) =>
             body.type === 'fan_signs_seen' ? body.payload.signs.map((sign) => ({ sign, at })) : [],
           );
+      },
+      async timeWasterRecorded(conversationId) {
+        const [last] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'fan_time_waster_changed'),
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        if (last === undefined) return null;
+        const { body } = toStoredEvent(last);
+        return body.type === 'fan_time_waster_changed'
+          ? { level: body.payload.to, group: body.payload.group }
+          : null;
       },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx

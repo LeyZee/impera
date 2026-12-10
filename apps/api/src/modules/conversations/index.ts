@@ -8,6 +8,7 @@ import { recordCopilotGesture } from './application/copilot';
 import { createAfterSaleJob } from './application/jobs/after-sale';
 import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
+import { createMeasureTimeWasterJob } from './application/jobs/measure-time-waster';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
 import { createReleaseAgeClearedJob } from './application/jobs/release-age-cleared';
@@ -15,6 +16,7 @@ import { createReleaseUnavailableJob } from './application/jobs/release-unavaila
 import { createReopenJob } from './application/jobs/reopen';
 import { createRereadCardJob, createRereadCardsJob } from './application/jobs/reread-card';
 import { createRespondJob } from './application/jobs/respond';
+import { createResumeStoppedJob } from './application/jobs/resume-stopped';
 import { createScriptAfterMediaJob } from './application/jobs/script-after-media';
 import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
@@ -40,6 +42,7 @@ import type {
   TypingRhythm,
 } from './domain/ports';
 import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
+import { createDrizzleAgentStopHolds } from './infra/db/agent-stop-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCardRereadScan } from './infra/db/card-reread-scan';
@@ -47,12 +50,14 @@ import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
 import { createDrizzleCreatorSpaceReader } from './infra/db/creator-reader';
 import { readDraftCorrections } from './infra/db/draft-corrections';
 import { createDrizzleConversationReader } from './infra/db/reader';
+import { readTimeWasterMeasure, stopTimeWasterRule } from './infra/db/time-waster-measure';
 import { createDrizzleUnitOfWork, type CustomOrderStorePort } from './infra/db/unit-of-work';
 import { createAlertHistoryRoutes } from './infra/http/alert-history-routes';
 import { createCopilotRoutes, type CopilotRouteDeps } from './infra/http/copilot-routes';
 import { createCreatorSpaceRoutes } from './infra/http/creator-routes';
 import { createDraftCorrectionsRoutes } from './infra/http/draft-corrections-routes';
 import { createConversationRoutes, type RequireRole } from './infra/http/routes';
+import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
@@ -126,6 +131,8 @@ export interface ConversationsModule extends ConversationCommands {
     checkAge(payload: JobPayload<'conversation.check_age'>, logger: JobLogger): Promise<void>;
     /** Once a day: every stored conversation read again by the age watch. */
     sweepAge(logger: JobLogger): Promise<void>;
+    /** Once a day: each time-waster rule measured against its control group, stopped if it loses fans (ADR 0135 § E). */
+    measureTimeWaster(logger: JobLogger): Promise<void>;
     followUp(payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void>;
     /** `conversation.after_sale` (ADR 0156 § 2): a step he bought or a tip wakes his conversation for her word after it. */
     afterSale(payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void>;
@@ -141,6 +148,8 @@ export interface ConversationsModule extends ConversationCommands {
     releaseUnavailable(logger: JobLogger): Promise<void>;
     /** Each minute: a conversation held for his age, his age confirmed since, goes back to the agent (ADR 0178 § 3). */
     releaseAgeCleared(logger: JobLogger): Promise<void>;
+    /** Each minute: a stop of Lyah nobody took goes back to her after the agency's delay (ADR 0195 § 2). */
+    resumeStopped(logger: JobLogger): Promise<void>;
   };
 }
 
@@ -208,6 +217,11 @@ export interface ConversationsDeps {
    */
   readonly customOrders?: CustomOrderStorePort;
   readonly clock?: Clock;
+  /**
+   * The start of the AI budget's current day, on the budget's clock (ADR 0195 § 2): a stop for the cap comes back to
+   * Lyah only once that day is over. Absent, a stop for the cap never comes back on its own.
+   */
+  readonly budgetDayStart?: (now: Date) => Date;
 }
 
 const noAlertNames: AlertNames = { ofCreator: () => Promise.resolve(new Map()) };
@@ -252,6 +266,11 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         createDrizzleAlertHistory(deps.db),
         deps.alertNames ?? noAlertNames,
         deps.requireRole,
+      )(app, options);
+      await createTimeWasterMeasureRoutes(
+        (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
+        deps.requireRole,
+        clock,
       )(app, options);
       await createDraftCorrectionsRoutes(
         (creatorId, since) => readDraftCorrections(deps.db, creatorId, since),
@@ -331,6 +350,15 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         deps.ageWatch === undefined || deps.everyCreator === undefined
           ? () => Promise.resolve()
           : createSweepAgeJob({ uow, clock, watch: deps.ageWatch, everyCreator: deps.everyCreator }),
+      measureTimeWaster:
+        deps.everyCreator === undefined
+          ? () => Promise.resolve()
+          : createMeasureTimeWasterJob({
+              clock,
+              everyCreator: deps.everyCreator,
+              read: (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
+              stop: (creatorId, at) => stopTimeWasterRule(deps.db, creatorId, at),
+            }),
       followUp: createFollowUpJob({
         uow,
         clock,
@@ -364,6 +392,12 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         holds: createDrizzleAgeClearedHolds(deps.adminDb),
+      }),
+      resumeStopped: createResumeStoppedJob({
+        uow,
+        clock,
+        holds: createDrizzleAgentStopHolds(deps.adminDb),
+        budgetDayStart: deps.budgetDayStart ?? (() => new Date(0)),
       }),
     },
   };
