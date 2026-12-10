@@ -165,7 +165,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.reconcile': 'Vérification des envois Reveal',
   'connector.read_conversation': 'Lecture d’une conversation ouverte dans le copilote',
   'connector.vault_sync': 'Synchronisation du coffre Reveal',
-  'fans.refresh_summary': 'Résumé des fans',
+  'fans.refresh_summary': 'Souvenirs des fans écrits par l’IA',
   'fans.read_card': 'Fiche des fans remplie par l’IA',
   'fans.reread_cards': 'Relecture de la semaine des fiches des fans',
   'fans.reread_card': 'Relecture d’une conversation pour la fiche du fan',
@@ -387,6 +387,10 @@ export const JOB_PAYLOADS = {
     platformAccountId: PlatformAccountIdSchema,
     correlationId: z.string().min(1),
   }),
+  /**
+   * Her memory of an evening with him (ADR 0198 § 2): debounced per conversation, each message of his puts it
+   * `FAN_MEMORY.quietHours` later. Replayable: the memory is unique per conversation and last message it covers.
+   */
   'fans.refresh_summary': conversationJob.extend({ fanId: FanIdSchema }),
   /**
    * The AI reads his new messages in a conversation and fills his card (ADR 0085 § 7), whoever answers him: debounced

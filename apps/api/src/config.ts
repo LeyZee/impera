@@ -151,6 +151,12 @@ const configSchema = z
      */
     NATURAL_FORM: z.enum(['on', 'off']).default('off'),
     /**
+     * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
+     * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
+     * nothing is written nor read, so nothing is spent before Charles turns it on.
+     */
+    FAN_MEMORY: z.enum(['on', 'off']).default('off'),
+    /**
      * The age doubt in two levels (Charles 10/12/2026): `on`, a weak signal (a number alone, a class word alone) keeps
      * Lyah writing neutral and the chatters free, and tells the owner once. `off` (default), every sign of a minor cuts
      * everything as before; the false alarms of the bench (an hour, a count, his past, someone else) stay fixed either

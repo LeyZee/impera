@@ -40,6 +40,7 @@ import {
   cardRereadWindow,
   type CardReadRow,
 } from '../../domain/card-read-window';
+import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
@@ -415,6 +416,20 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           messages: await cardMessages(window.ids, window.newIds),
           next: window.next?.id ?? null,
         };
+      },
+      async evening(conversationId, after, window) {
+        const kept = memoryWindow(
+          await cardRows(conversationId),
+          after === null ? null : { id: after },
+          window,
+        );
+        if (kept === null) return null;
+        return (await cardMessages(kept.ids, new Set())).map(({ id, from, text, at }) => ({
+          id,
+          from,
+          text,
+          at,
+        }));
       },
       async markRead(conversationId, through, at) {
         await tx
