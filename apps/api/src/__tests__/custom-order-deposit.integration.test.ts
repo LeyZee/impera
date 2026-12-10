@@ -1,7 +1,9 @@
 import {
+  ConversationIdSchema,
   CreatorIdSchema,
   CustomOrderListSchema,
   CustomOrderViewSchema,
+  EventIdSchema,
   FanIdSchema,
   JOB_PAYLOADS,
   newId,
@@ -13,7 +15,7 @@ import {
   type JobPayload,
   type PlatformAccountId,
 } from '@impera/contracts';
-import { and, eq, schema, withAdmin, withTenant } from '@impera/db';
+import { and, eq, schema, sql, withAdmin, withTenant } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
@@ -120,8 +122,12 @@ describe('custom_orders.deposit', () => {
       readonly currency?: 'EUR' | 'USD';
       readonly event?: 'sale' | 'refund';
       readonly platformSaleId?: string;
+      readonly creatorId?: CreatorId;
+      readonly accountId?: PlatformAccountId;
     },
   ): Promise<JobPayload<'custom_orders.deposit'>> {
+    const creatorId = tip.creatorId ?? nora;
+    const accountId = tip.accountId ?? account;
     counter += 1;
     const saleId = newId(SalesLineIdSchema);
     const at = tip.at ?? new Date();
@@ -131,8 +137,8 @@ describe('custom_orders.deposit', () => {
     await withAdmin(test.admin.db, (tx) =>
       tx.insert(schema.platformSales).values({
         id: saleId,
-        creatorId: nora,
-        platformAccountId: account,
+        creatorId,
+        platformAccountId: accountId,
         platform: 'reveal',
         platformSaleId,
         event,
@@ -152,8 +158,8 @@ describe('custom_orders.deposit', () => {
       }),
     );
     return JOB_PAYLOADS['custom_orders.deposit'].parse({
-      creatorId: nora,
-      platformAccountId: account,
+      creatorId,
+      platformAccountId: accountId,
       platformFanId,
       saleId,
       platformSaleId,
@@ -162,6 +168,41 @@ describe('custom_orders.deposit', () => {
       currency,
       occurredAt: at.toISOString(),
       correlationId: `test-${String(counter)}`,
+    });
+  }
+
+  /** A conversation of his whose journal holds these hand events, in this order (ADR 0178 § 2). */
+  async function handEvents(
+    fan: FanId,
+    events: readonly {
+      readonly type: 'handoff_requested' | 'takeover_started' | 'takeover_ended';
+      readonly cause?: string;
+    }[],
+  ): Promise<void> {
+    counter += 1;
+    const conversationId = newId(ConversationIdSchema);
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx.insert(schema.conversations).values({
+        id: conversationId,
+        creatorId: nora,
+        platformAccountId: account,
+        fanId: fan,
+        platformConversationId: `c-${String(counter)}`,
+      });
+      let seq = 0;
+      for (const event of events) {
+        seq += 1;
+        await tx.insert(schema.conversationEvents).values({
+          id: newId(EventIdSchema),
+          creatorId: nora,
+          conversationId,
+          seq,
+          type: event.type,
+          payload: { conversationId, ...(event.cause === undefined ? {} : { cause: event.cause }) },
+          actor: 'ai',
+          correlationId: 'deposit-test',
+        });
+      }
     });
   }
 
@@ -332,5 +373,94 @@ describe('custom_orders.deposit', () => {
     await call('POST', `custom-orders/${byHand}/advance`, owner, { to: 'deposit_paid' });
     expect((await call('POST', `custom-orders/${byHand}/undo-deposit`, owner)).statusCode).toBe(409);
     expect((await stateOf(byHand)).state).toBe('deposit_paid');
+  });
+  it('moves nothing when his refund was read before his tip (revue Sécurité du 06/12)', async () => {
+    const fan = await aFan();
+    const orderId = await saidYes(fan.id);
+    const tip = await aTip(fan.platformFanId, { grossMinor: 3000 });
+    const refund = await aTip(fan.platformFanId, {
+      grossMinor: 3000,
+      event: 'refund',
+      platformSaleId: tip.platformSaleId,
+    });
+    // The refund's job runs first: the tip paid no order yet.
+    expect(await deposit(refund)).toBe('refund_not_a_deposit');
+    expect(await deposit(tip)).toBe('refunded');
+    expect((await stateOf(orderId)).state).toBe('creator_yes');
+  });
+
+  it('tells a refunded deposit once, however often its job is replayed', async () => {
+    const fan = await aFan();
+    const orderId = await saidYes(fan.id);
+    const tip = await aTip(fan.platformFanId, { grossMinor: 3000 });
+    expect(await deposit(tip)).toBe('recognized');
+    const refund = await aTip(fan.platformFanId, {
+      grossMinor: 3000,
+      event: 'refund',
+      platformSaleId: tip.platformSaleId,
+    });
+    expect(await deposit(refund)).toBe('refund_told');
+    expect(await deposit(refund)).toBe('refund_already_told');
+    const told = (await eventsOf('custom_order_deposit_refunded')).filter(
+      (row) => JSON.stringify(row.payload) === JSON.stringify({ orderId }),
+    );
+    expect(told).toHaveLength(1);
+  });
+
+  it('never moves an order of a fan whose conversation is held for his age, until the hand is taken back', async () => {
+    const held = await aFan();
+    const heldOrder = await saidYes(held.id);
+    await handEvents(held.id, [{ type: 'handoff_requested', cause: 'minor' }]);
+    expect(await deposit(await aTip(held.platformFanId, { grossMinor: 3000 }))).toBe('age_hold');
+    expect((await stateOf(heldOrder)).state).toBe('creator_yes');
+
+    // Another cause of handoff, or a hand a person took then gave back, holds nothing.
+    const other = await aFan();
+    const otherOrder = await saidYes(other.id);
+    await handEvents(other.id, [
+      { type: 'handoff_requested', cause: 'minor' },
+      { type: 'takeover_started' },
+      { type: 'takeover_ended' },
+    ]);
+    await handEvents(other.id, [{ type: 'handoff_requested', cause: 'custom_alert' }]);
+    expect(await deposit(await aTip(other.platformFanId, { grossMinor: 3000 }))).toBe('recognized');
+    expect((await stateOf(otherOrder)).state).toBe('deposit_paid');
+  });
+
+  it('a tip on another creator’s account never touches her orders, even from a fan of the same id', async () => {
+    const fan = await aFan();
+    const orderId = await saidYes(fan.id);
+    const lina = newId(CreatorIdSchema);
+    await test.admin.db
+      .insert(schema.creators)
+      .values({ id: lina, nameKey: lina, displayName: 'Lina', timezone: 'Europe/Paris' });
+    const linaAccount = newId(PlatformAccountIdSchema);
+    await withAdmin(test.admin.db, (tx) =>
+      tx
+        .insert(schema.platformAccounts)
+        .values({ id: linaAccount, creatorId: lina, platform: 'reveal', handle: 'lina-demo' }),
+    );
+    const theirs = await aTip(fan.platformFanId, {
+      grossMinor: 3000,
+      creatorId: lina,
+      accountId: linaAccount,
+    });
+    expect(await deposit(theirs)).toBe('no_fan');
+    // Her job naming a line of the other account finds no line of hers.
+    expect(
+      await deposit(
+        JOB_PAYLOADS['custom_orders.deposit'].parse({
+          ...theirs,
+          creatorId: nora,
+          platformAccountId: account,
+        }),
+      ),
+    ).toBe('no_line');
+    expect((await stateOf(orderId)).state).toBe('creator_yes');
+    const [count] = await test.admin.db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(schema.customOrders)
+      .where(eq(schema.customOrders.creatorId, lina));
+    expect(count?.n).toBe(0);
   });
 });
