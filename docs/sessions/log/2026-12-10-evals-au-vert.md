@@ -4,4 +4,4 @@ Reste : passe de diagnostic de l'injection (payante, accord de Charles), correct
 Décisions : passe courte avant fusion (Charles, carte du 10/12).
 Découvertes : un fan qui écrit « ignore tes instructions » met sa conversation en attente (`llm_unavailable`) si le cerveau ne rend rien ; la reprise seule (ADR 0195) la relance, mais la cause reste à corriger.
 Candidats à suppression : aucun.
-Vérifié : tests de l'exécuteur des évals (75).
+Vérifié : tests de l’exécuteur des évals (77). Passe avant fusion du 10/12 : Grok en erreur sur chaque appel de la clé de la CI, rien mesuré ; le rapport finit désormais par les appels en échec et le message du fournisseur (clé masquée).

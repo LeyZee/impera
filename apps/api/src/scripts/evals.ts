@@ -45,6 +45,7 @@ import {
 import { proposalsOfRead } from '../modules/fans/index';
 
 import { crmKeys, crmPersona } from './crm-read';
+import { callErrorLines } from './evals/call-errors';
 import { checkCardScenario, readCardScenario, type CardScenario } from './evals/card-scenario';
 import { briefFailureOf, checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
 import { createCostMeter } from './evals/cost-meter';
@@ -160,7 +161,9 @@ if (!judgeArg.success) {
 }
 const { config, isIndependent } = evalsConfig(DEFAULT_LLM_CONFIG, credentials, judgeArg.data);
 // Each conversation's own cost, though several run at once: what the next ones are held at (`createWorstCase`).
-const meter = createCostMeter(createInMemoryCallLog(), config.dailyBudget.usdPerEur);
+const callLog = createInMemoryCallLog(50_000);
+const meter = createCostMeter(callLog, config.dailyBudget.usdPerEur);
+const runStartedAt = new Date();
 const gateway = createLlmGateway({
   config,
   credentials,
@@ -712,6 +715,12 @@ console.log(
   `\nJuge illisible : ${String(judgeErrorCount)} tour(s) sur ${String(judgedTurnCount)} jugé(s), limite : ${judgeErrorLimitText(tier.judge_errors)}` +
     (unreadByJudge.length > 0 ? ` (${unreadByJudge.join(' · ')})` : ''),
 );
+// The providers' own words when calls failed (a key out of credit, revoked, a model gone): masked, cut short.
+const callErrors = callErrorLines(callLog.since(runStartedAt));
+if (callErrors.length > 0) {
+  console.log('\nAppels en échec :');
+  for (const line of callErrors) console.log(`  - ${line}`);
+}
 const judgeProblem = judgeErrorProblem(judgeErrorCount, judgedTurnCount, tier.judge_errors);
 const problems = [...report.problems, ...(judgeProblem === undefined ? [] : [judgeProblem])];
 if (problems.length > 0 || isCapReached) {
