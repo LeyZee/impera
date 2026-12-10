@@ -6,7 +6,7 @@ import {
 } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { payPrerequisites, prerequisiteText } from './pay-prerequisite';
+import { isReady, payPrerequisites, prerequisiteText } from './pay-prerequisite';
 
 /** Everything invented (ADR 0010): one account, its rules, Reveal's feed. */
 const feed = (over: Partial<SalesFeedStatus> = {}): SalesFeedStatus => ({
@@ -94,5 +94,11 @@ describe('Paie says its prerequisite (audit of 06/12, point 9)', () => {
     expect(payPrerequisites([feed({ firstLineAt: null })], rules('declared'), 'Europe/Paris')[0]?.from).toBe(
       null,
     );
+  });
+
+  it('is ready only once its day has come (Design, 10/12)', () => {
+    expect(isReady({ platform: 'reveal', from: '2026-12-16' }, '2026-12-10')).toBe(false);
+    expect(isReady({ platform: 'reveal', from: '2026-12-16' }, '2026-12-16')).toBe(true);
+    expect(isReady({ platform: 'reveal', from: null }, '2026-12-16')).toBe(false);
   });
 });

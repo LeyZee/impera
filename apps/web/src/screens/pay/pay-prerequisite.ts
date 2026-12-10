@@ -42,6 +42,10 @@ export function payPrerequisites(
     }));
 }
 
+/** Whether the check can be run today: the gesture is the owner's now (Design, 10/12). */
+export const isReady = (prerequisite: PayPrerequisite, today: string): boolean =>
+  prerequisite.from !== null && prerequisite.from <= today;
+
 /** « JJ/MM » of a `YYYY-MM-DD`. */
 const shortDay = (day: string): string => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 

@@ -1,4 +1,5 @@
 import {
+  MemberDepartureSchema,
   AccountPayRulesListSchema,
   AiSessionSchema,
   CreatorAgencyRateListSchema,
@@ -13,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agencyShareItems,
   aiSessionItems,
+  departureRevealItem,
   reportItems,
   quarantineItems,
   salesFeedItems,
@@ -346,5 +348,50 @@ describe('« À faire »: Lyah’s platform sessions (audit métier 06/12)', () 
 
   it('says nothing of a session that lasts, nor of one whose expiry it cannot read', () => {
     expect(aiSessionItems([session({}), session({ expiresAt: null })], NOW, () => 'Reveal')).toEqual([]);
+  });
+});
+
+describe('« À faire »: a member gone with his Reveal access (ADR 0166 § 8)', () => {
+  const now = new Date('2026-12-10T12:00:00Z');
+  const departure = (memberId: string, appliedAt: string | null, revealRemovedAt: string | null = null) =>
+    MemberDepartureSchema.parse({
+      id: '018f3e5c-0000-7000-8000-000000000009',
+      memberId,
+      state: appliedAt === null ? 'scheduled' : 'applied',
+      endsAt: '2026-12-09T18:00:00.000Z',
+      createdAt: '2026-12-01T18:00:00.000Z',
+      appliedAt,
+      revealRemovedAt,
+      revealRemovedBy: revealRemovedAt === null ? null : '018f3e5c-0000-7000-8000-0000000000f1',
+      late: false,
+    });
+  const KOFI = '018f3e5c-0000-7000-8000-0000000000e1';
+  const AWA = '018f3e5c-0000-7000-8000-0000000000e2';
+  const names = (id: string) => (id === KOFI ? 'Kofi' : 'Awa');
+
+  it('stays as long as the tick is missing, amber, then red after a day', () => {
+    expect(departureRevealItem([departure(KOFI, '2026-12-10T08:00:00.000Z')], names, now)).toMatchObject({
+      tone: 'warn',
+      title: 'Accès Reveal à retirer : 1 membre parti',
+      members: [{ memberId: KOFI, name: 'Kofi' }],
+      to: null,
+    });
+    expect(
+      departureRevealItem(
+        [departure(KOFI, '2026-12-10T08:00:00.000Z'), departure(AWA, '2026-12-08T08:00:00.000Z')],
+        names,
+        now,
+      ),
+    ).toMatchObject({ tone: 'danger', title: 'Accès Reveal à retirer : 2 membres partis' });
+  });
+
+  it('says nothing once ticked, or for a departure still to come', () => {
+    expect(
+      departureRevealItem(
+        [departure(KOFI, '2026-12-08T08:00:00.000Z', '2026-12-08T09:00:00.000Z'), departure(AWA, null)],
+        names,
+        now,
+      ),
+    ).toBeNull();
   });
 });
