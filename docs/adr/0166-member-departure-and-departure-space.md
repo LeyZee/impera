@@ -28,6 +28,8 @@ EQ-14 décrit le parcours complet. Charles a choisi l'espace de départ limité 
 6. **Journal** (`audit_log`) : départ prévu, départ annulé, départ appliqué par le job (avec les sessions révoquées, comme aujourd'hui), coche Reveal. Les connexions sont déjà journalisées.
 7. **Hors de cet ADR** (plus tard, fiche EQ-14) : l'alerte « à pourvoir » envoyée au manager pour chaque créneau libéré, l'effacement de la photo, des abonnements push et des préférences à la fermeture, le retour d'un membre parti, et le départ préparé par un manager.
 
+8. **L'accès Reveal vérifié** (audit métier du 06/12, point 12). Un job horaire (`team.check_departures`) relit chaque départ appliqué depuis `DEPARTURE_REVEAL_ALERT_HOURS` (24 h) ou plus, non annulé, sans la coche « Accès Reveal retiré ». Il regarde les comptes Reveal reliés au membre dans la dernière lecture de la liste d'équipe (ADR 0076 § 5). Si Reveal les montre tous retirés, rien n'est dit. Sinon, une notification « Important » part une seule fois aux propriétaires (`departure_reveal_open`, index unique par départ) : « Reveal le liste toujours » quand un compte relié est encore listé, ou « Impera ne voit pas son compte retiré » quand aucun compte n'est relié ou lu. Elle mène à la fiche du membre, sans son nom. Le job n'écrit rien d'autre : la coche reste celle du propriétaire, datée et signée.
+
 ## Conséquences
 
 - Positives : le chatteur parti accepte sa dernière facture et voit son dernier versement sans demander à personne. Le propriétaire n'oublie plus Reveal. Le départ peut être prévu à l'heure de fin du dernier shift.
