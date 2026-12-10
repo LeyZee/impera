@@ -231,3 +231,34 @@ export class SamplePointNotFound extends DomainError {
     super('sample_point_not_found', 'Point introuvable dans cet échantillon');
   }
 }
+
+/** « Mon bilan » of a period that is not his, or that does not exist: the same answer (ADR 0170 § 45). */
+export class PeriodReviewNotFound extends DomainError {
+  constructor() {
+    super('period_review_not_found', 'Bilan introuvable');
+  }
+}
+
+/** Scores that do not answer each question of the review exactly once. */
+export class PeriodReviewAnswersInvalid extends DomainError {
+  constructor() {
+    super('period_review_answers_invalid', 'Donne une note à chaque question, une seule fois');
+  }
+}
+
+/** Scores already given: the self-assessment is done once, before the review. */
+export class PeriodReviewAnswersConflict extends DomainError {
+  constructor() {
+    super('period_review_answers_conflict', 'Tu as déjà noté cette période');
+  }
+}
+
+/** Sentences before the scores, already written, or not as many as the review asks. */
+export class PeriodReviewTakeawaysInvalid extends DomainError {
+  constructor(count: number) {
+    super(
+      'period_review_takeaways_invalid',
+      `Écris tes ${String(count)} phrases, après avoir noté ta période`,
+    );
+  }
+}

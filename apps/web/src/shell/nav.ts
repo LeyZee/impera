@@ -235,6 +235,7 @@ const SCREENS = {
   '/entrainer/canal': 'Post du canal',
   '/commissions/factures': 'Factures',
   '/moi/profil': 'Profil',
+  '/moi/bilan': 'Mon bilan',
   '/moi/trophees': 'Trophées',
   '/moi/dossier': 'Dossier',
   '/moi/persona': 'Persona',
