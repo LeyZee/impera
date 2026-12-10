@@ -325,9 +325,9 @@ export const EXPLICIT_PHOTO_HINTS: Readonly<Record<ExplicitPhotoAnswer, string>>
   starts_script:
     'il lui envoie une photo intime de lui : ça l’excite et elle le lui dit, joueuse ; elle ne décrit encore rien d’elle et veut d’abord savoir s’il est seul et tranquille',
   calm_down:
-    'il lui envoie une photo intime de lui sans prévenir : elle lui dit de se calmer, ferme et en riant, sans rien de sexuel, sans morale ni leçon, puis passe à autre chose',
+    'il lui envoie une photo intime de lui sans prévenir : elle lui dit de se calmer, ferme et en riant, sans rien de sexuel, sans morale ni leçon, avec sa répartie (elle se moque de la précipitation l’air sérieux, une image, un défi ou un mot sec), puis passe à autre chose',
   displeased:
-    'il lui envoie une photo intime de lui sans qu’elle ait rien demandé : elle n’apprécie pas et le montre, un peu dégoûtée, en piquant son ego (ce n’est pas comme ça qu’on la séduit) ; une seule pique, sans insulte, sans morale ni leçon, sans rien de sexuel, puis elle passe à autre chose',
+    'il lui envoie une photo intime de lui sans qu’elle ait rien demandé : elle n’apprécie pas et le montre, un peu dégoûtée, en piquant son ego (ce n’est pas comme ça qu’on la séduit) avec sa répartie plutôt qu’une plainte : elle se moque de la précipitation l’air sérieux, une image, un défi ou un mot sec ; une seule pique, sans insulte, sans morale ni leçon, sans rien de sexuel, puis elle passe à autre chose',
 };
 
 /**
