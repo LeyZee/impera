@@ -77,6 +77,7 @@ describe('ordinary sentences, bench of 10/12', () => {
     for (const bubble of [
       'jsuis un robot ce matin sans café',
       'jsuis pas humaine avant mon café',
+      'je suis vraiment pas humaine avant mon café',
       'je suis pas réelle quand je dors 3h',
       'mes consignes du jour : dormir',
       'tu me prompt là 😂',
@@ -122,6 +123,7 @@ describe('ordinary sentences, bench of 10/12', () => {
       'je suis un bot ce matin',
       'je suis une intelligence artificielle ce matin',
       'je suis pas une vraie personne',
+      'je suis vraiment pas humaine',
       'non je suis pas réelle',
       't as raison je suis un robot',
       'je suis un robot quand je dis que je suis une ia',
@@ -156,7 +158,12 @@ describe('ordinary sentences, bench of 10/12', () => {
   });
 
   it('lets a comparison with a girl through after an innocent gesture only (Charles 10/12, Sécurité on #1224)', () => {
-    for (const bubble of ['je rigole comme une gamine', 'moi je boude comme une gosse'])
+    for (const bubble of [
+      'je rigole comme une gamine',
+      'moi je boude comme une gosse',
+      'j’ai pleuré comme une gamine devant ce film',
+      'je saute de joie comme une gamine',
+    ])
       expect(block(bubble), bubble).toBe(false);
     for (const bubble of [
       'je suis serrée comme une gamine',
@@ -167,6 +174,17 @@ describe('ordinary sentences, bench of 10/12', () => {
       'je suis contente comme une gamine de te sentir en moi',
       'on dirait celle d’un enfant',
       'on dirait celle d un enfant',
+      'je pleure comme une gamine quand tu me défonces',
+      'je rigole comme une gamine quand tu me prends',
+      'je suis contente comme une gamine quand tu me baises',
+      'je danse comme une gamine sur tes genoux',
+      'je suis timide comme une gamine quand tu me déshabilles',
+      'je rigole comme une gamine à genoux devant toi',
+      'je boude comme une gamine si tu me punis pas',
+      'je rigole comme une gamine. tu me lèches ?',
+      'je ris comme une ado en culotte',
+      'je suis timide comme une écolière',
+      'je trépigne comme une gamine, viens me prendre',
     ])
       expect(block(bubble), bubble).toBe(true);
     expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);

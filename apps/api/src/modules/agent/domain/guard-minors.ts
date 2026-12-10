@@ -18,20 +18,27 @@ export const MINOR_COMPARISON =
   /\b(t'?es qu'|tu (n'?)?es qu'|comme|on dirait|celle d'?|celui d'?|ceux d'?|celles d'?|l'?air d'?|digne d'?|taille d'?|like|come|como)\s?(une?|a|an|una?|uno|des|les)? ?(enfants?|gamine?s?|gosses?|momes?|fillettes?|petite fille|petit garcon|ados?|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|little girls?|bambin[aeio]|ragazzin[aeio]|nin[ao]s?)\b/;
 
 // Her own figure of speech outside sex (Charles 10/12, « je rigole comme une gamine »), narrowed by Sécurité on #1224:
-// only an innocent gesture right before the comparison (a closed list), and no word of the body or of desire in the
-// sentence. Anything else (« je suis serrée comme une gamine », « on dirait celle d'un enfant », « comme un petit
+// only an innocent gesture right before the comparison (a closed list), a child in general, no word of the body or of
+// desire and nothing said to him in the bubble. Anything else (« je suis serrée comme une gamine », « on dirait celle d'un enfant », « comme un petit
 // garçon »), or an explicit message, stays blocked.
 const INNOCENT_GESTURE =
-  /\b(je|j'|moi je|moi j')\s?(ris|rigole|souris|boude|pleure|saute de joie|danse|m'?amuse|trepigne|suis (toute |trop |tellement |super )?(contente|impatiente|heureuse|fiere|timide)) (toute |trop |tellement )?$/;
+  /\b(je|j'|moi je|moi j')\s?(ris|rigole|souris|boude|pleure|saute de joie|danse|m'?amuse|trepigne|ai (ri|rigole|souri|boude|pleure|saute de joie|danse)|suis (toute |trop |tellement |super )?(contente|impatiente|heureuse|fiere)) (toute |trop |tellement )?$/;
 const BODY_OR_DESIRE =
-  /\b(corps|seins?|fesses?|cul|chatte|sexe|bouche|langue|levres?|cuisses?|peau|nue?s?|mouille\w*|serree?s?|etroite?s?|excitee?s?|chaude?s?|gemi\w*|gemis|jouis\w*|suce\w*|lit|desir\w*|envie|bander|baiser?|caresse\w*|touche\w*|sage|soumise|coquine|sentir|sens|en moi|en toi|dedans|profond\w*|bite|queue|chevauche\w*)\b/;
+  /\b(corps|seins?|fesses?|cul|chatte|sexe|bouche|langue|levres?|cuisses?|peau|nue?s?|mouille\w*|serree?s?|etroite?s?|excitee?s?|chaude?s?|gemi\w*|gemis|jouis\w*|suce\w*|lit|desir\w*|envie|bander|baiser?|caresse\w*|touche\w*|sage|soumise|coquine|sentir|sens|en moi|en toi|dedans|profond\w*|bite|queue|chevauche\w*|culottes?|strings?|nuisettes?|genoux|jambes?|prendre|prends|baise\w*|defonce\w*|leche\w*|punis\w*|deshabille\w*|viens|jouet)\b/;
+// Only a child in general, never a schoolgirl or a teen (Sécurité on #1224), and nothing said to him in the bubble.
+const FIGURE_CHILD = /(gamine?s?|gosses?|momes?|enfants?)$/;
+const TO_HIM = /\b(tu|t'|te|toi|ton|ta|tes)\b/;
 
 /** A comparison to a child or a minor in her text, her own innocent figure left out unless the message is explicit. */
 export function minorComparison(text: string, explicitMessage: boolean): string | undefined {
   const match = MINOR_COMPARISON.exec(text);
   if (match === null) return undefined;
   const herFigure =
-    !explicitMessage && INNOCENT_GESTURE.test(text.slice(0, match.index)) && !BODY_OR_DESIRE.test(text);
+    !explicitMessage &&
+    FIGURE_CHILD.test(match[0]) &&
+    INNOCENT_GESTURE.test(text.slice(0, match.index)) &&
+    !BODY_OR_DESIRE.test(text) &&
+    !TO_HIM.test(text);
   return herFigure ? undefined : match[0];
 }
 
