@@ -7,6 +7,8 @@
  * [--no-judge] [--key-from-crm] [--agency-style-from-crm] [--out .scratch/fan-sim]`.
  * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox; without it, the run
  * measures the persona alone.
+ * `--persona-from-crm [--creator <id>]` (série 2, Charles 10/12/2026): she plays her active persona read from the CRM,
+ * on the PC only; its outputs then hold her persona's words and stay on that machine.
  * `--human` (training, fil Manuel des chatteurs, 04/12/2026): a chatter writes her side at the keyboard, the fan
  * answers, and `compte-rendu.md` gives his journal (hidden until the end), the judge's scores and faults. No voice
  * model, no xAI key; the first day only unless `--days` says more.
@@ -35,7 +37,7 @@ import { z } from 'zod';
 import { guardSettingsOf, languagesOf } from '../modules/agent/index';
 import { createPlaygroundSession, readPersonaFile } from '../modules/playground/index';
 
-import { crmAgencyStyle, crmKeys } from './crm-read';
+import { crmAgencyStyle, crmKeys, crmPersona } from './crm-read';
 import { parseSimCatalogue, playgroundScriptsOf } from './fan-sim/catalogue';
 import { parseFanSheet } from './fan-sim/fan-sheet';
 import { createHumanSession, HUMAN_HELP } from './fan-sim/human';
@@ -58,6 +60,8 @@ const { values } = parseArgs({
     'key-from-crm': { type: 'boolean', default: false },
     'agency-style-from-crm': { type: 'boolean', default: false },
     human: { type: 'boolean', default: false },
+    'persona-from-crm': { type: 'boolean', default: false },
+    creator: { type: 'string' },
     out: { type: 'string', default: '.scratch/fan-sim' },
   },
 });
@@ -136,11 +140,9 @@ const judgeGateway = createFanSimulationGateway({
 });
 
 const today = new Date().toISOString().slice(0, 10);
-const persona = readPersonaFile(
-  readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'),
-  'Elena',
-  today,
-);
+const persona = values['persona-from-crm']
+  ? await crmPersona(`${COMMAND} --persona-from-crm`, values.creator, new Date())
+  : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
 const scripts = playgroundScriptsOf(
   parseSimCatalogue(readFileSync(resolve(ROOT, 'evals/fans/catalogue.yaml'), 'utf8')),
 );
