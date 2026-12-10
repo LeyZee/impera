@@ -6,3 +6,4 @@ Réponses de Charles (10/12) : « je t'aime » écrit par elle reste bloquant. U
 Découvertes : un signe de détresse lu par le code pose `noExplicit` sur le fan jusqu'à ce qu'un humain le retire ; à discuter avec la Sécurité. `ToTalkCandidate.noFollowUp` exclut tout fan gelé de la liste « silencieux » des humains (et non des relances de Lyah) : c'est voulu.
 Candidats à suppression : aucun.
 Vérifié : `pnpm --filter @impera/api test` ✓ (5544 tests) ; intégration `fan-limits` ✓ ; `pnpm check` ✓.
+Suite après fusion de #1224 (reste non bloquant de la Sécurité) : la figure « comme une gamine » reste bloquée dès qu'un mot du corps ou du désir est dans n'importe quelle bulle de la réponse, pas seulement dans la sienne.

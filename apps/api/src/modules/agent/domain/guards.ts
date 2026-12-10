@@ -825,7 +825,7 @@ export function checkVoiceOutput(
     if (committed !== undefined)
       violations.push({ code: 'meeting_promise', severity: 'blocking', bubbleIndex, match: committed });
     const compared =
-      minorComparison(withoutBoyName(text), explicitMessage) ??
+      minorComparison(withoutBoyName(text), message, explicitMessage) ??
       CHILD_BODY.exec(text)?.[0] ??
       CHILD_BODY_EN.exec(text)?.[0] ??
       HER_MINOR_AGE.exec(text)?.[0] ??
