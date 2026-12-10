@@ -39,5 +39,6 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0172** · [Un fan joué par une IA teste l'agent sur des semaines fictives](../adr/0172-fan-simule.md) — proposée, pas encore acceptée
 - **0173** · [Style de base de l'agence en base, la fiche le complète](../adr/0173-agency-base-style.md) — acceptée
 - **0178** · [Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal](../adr/0178-strong-suspicion-of-a-minor.md) — proposée, pas encore acceptée
+- **0193** · [Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé](../adr/0193-ordinary-sentences-bench-and-traced-cuts.md) — proposée, pas encore acceptée
 
 Retour au [sommaire des règles](README.md).
