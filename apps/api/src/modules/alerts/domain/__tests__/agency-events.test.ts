@@ -160,6 +160,22 @@ describe('reading the outbox', () => {
     });
     expect(expiring({ ...reminder, kind: 'passport' })).toBeUndefined();
     expect(expiring({ ...reminder, lastDay: '15/12/2026' })).toBeUndefined();
+    // ADR 0166 § 8: the member's id for the link and what Reveal's list showed; the departure's id stays in Impera.
+    const open = (payload: object) =>
+      toScannedEvent({ ...base, type: 'departure_reveal_open', payload })?.signal;
+    const departure = {
+      departureId: '018f3e5c-0000-7000-8000-000000000009',
+      memberId: '018f3e5c-0000-7000-8000-000000000001',
+      appliedAt: '2026-12-01T18:00:00.000Z',
+      reveal: 'listed',
+    };
+    expect(open(departure)).toEqual({
+      kind: 'departure_reveal_open',
+      memberId: '018f3e5c-0000-7000-8000-000000000001',
+      reveal: 'listed',
+    });
+    expect(open({ ...departure, reveal: 'removed' })).toBeUndefined();
+    expect(open({ ...departure, memberName: 'Kofi Inventé' })).toBeUndefined();
     // EQ-06 lot 8: the number, the due date and what blocks the transfer; the total and any name are never read.
     const dueOf = (type: string, payload: object) => toScannedEvent({ ...base, type, payload })?.signal;
     const invoiceDue = {

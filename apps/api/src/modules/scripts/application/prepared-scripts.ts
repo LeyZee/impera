@@ -10,6 +10,7 @@ import type {
 
 import type {
   CreatePreparedOutcome,
+  LightRiseFromOf,
   LimitsOf,
   PreparedScriptStore,
   StoredPreparedScript,
@@ -33,14 +34,19 @@ export interface PreparedScriptView extends Omit<StoredPreparedScript, 'vault' |
 interface Deps {
   readonly store: PreparedScriptStore;
   readonly limitsOf: LimitsOf;
+  readonly lightRiseFromOf: LightRiseFromOf;
 }
 
-function viewOf(script: StoredPreparedScript, limits: Awaited<ReturnType<LimitsOf>>): PreparedScriptView {
+function viewOf(
+  script: StoredPreparedScript,
+  limits: Awaited<ReturnType<LimitsOf>>,
+  lightRiseFromStep: number | null,
+): PreparedScriptView {
   const { vault, natives, ...rest } = script;
   return {
     ...rest,
     gaps: preparedScriptGaps(script.content, vault, limits),
-    warnings: preparedScriptWarnings(script.content),
+    warnings: preparedScriptWarnings(script.content, lightRiseFromStep),
     copyDifferences: natives === null ? null : copyDifferences(script.content, natives),
   };
 }
@@ -54,7 +60,8 @@ export async function listPreparedScripts(
   const scripts = await deps.store.list(creatorId, userId);
   if (scripts === null) return null;
   const limits = await deps.limitsOf(creatorId);
-  return scripts.map((script) => viewOf(script, limits));
+  const lightRiseFromStep = await deps.lightRiseFromOf(creatorId);
+  return scripts.map((script) => viewOf(script, limits, lightRiseFromStep));
 }
 
 export async function preparedScript(
@@ -65,7 +72,7 @@ export async function preparedScript(
 ): Promise<PreparedScriptView | null> {
   const script = await deps.store.one(creatorId, id, userId);
   if (script === null) return null;
-  return viewOf(script, await deps.limitsOf(creatorId));
+  return viewOf(script, await deps.limitsOf(creatorId), await deps.lightRiseFromOf(creatorId));
 }
 
 export function createPreparedScript(

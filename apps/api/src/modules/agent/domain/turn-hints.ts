@@ -121,9 +121,10 @@ export function pacedHints(
   fanText: string,
   history: readonly HistoryTurn[],
   leads: AnswerLeads,
+  natural = false,
 ): string[] {
   return !leads.care && !asking && answered.action === 'reply' && nothingLeads(leads)
-    ? paceHints(fanText, paceTurnsOf(history))
+    ? paceHints(fanText, paceTurnsOf(history), natural)
     : [];
 }
 

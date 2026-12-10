@@ -8,6 +8,7 @@ import { backupBannerOf, useBackupStatus } from './backups';
 import { paperworkLines } from './paperwork';
 import {
   agencyShareItems,
+  departureRevealItem,
   aiSessionItems,
   firstPayoutItem,
   lateItems,
@@ -29,6 +30,7 @@ import { useInvoices } from '@/invoices/api';
 import { usePayRules, useReports } from '@/reports/api';
 import { useOnDuty } from '@/scheduling/api';
 import { useNow } from '@/scheduling/useNow';
+import { useDepartures, useMembers } from '@/screens/team/api';
 import { useWaitingMessages } from '@/screens/today/to-agency/api';
 import { useNotTakenDelay } from '@/settings/alerts/api';
 import { salesFeedsQuery, stoppedFeeds } from '@/settings/sales-feed/api';
@@ -86,6 +88,17 @@ export function TodoCard({
         })),
       )
     : [];
+  // A member gone whose Reveal access is not ticked removed (ADR 0166 § 8): the owner's, who alone ticks it.
+  const departures = useDepartures(forOwner);
+  const team = useMembers(forOwner && (departures.data?.length ?? 0) > 0);
+  const departure =
+    forOwner && departures.data !== undefined
+      ? departureRevealItem(
+          departures.data,
+          (id) => team.data?.find((member) => member.id === id)?.displayName ?? 'Un membre',
+          now,
+        )
+      : null;
   // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
   const [isOpen, setIsOpen] = useState(false);
 
@@ -97,7 +110,11 @@ export function TodoCard({
     reviewsReports && open.data !== undefined ? reportItems(open.data.reports, now) : [],
     firstPayoutItem(firstPayout),
     lateItems(onDuty.data ?? [], now, delay.data?.minutes ?? null),
-    [...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []), ...shares],
+    [
+      ...(departure === null ? [] : [departure]),
+      ...(forOwner ? [...vatGapItems(payRules.data), ...vatSampleItems(payRules.data)] : []),
+      ...shares,
+    ],
     [
       ...(forOwner && aiSessions !== undefined ? aiSessionItems(aiSessions, now, platformName) : []),
       ...(forOwner && feeds !== undefined

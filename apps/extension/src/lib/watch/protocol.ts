@@ -211,5 +211,7 @@ export const FromPopupSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('popup/reveal-cancel') }),
   /** Once per opening of the popup, by the owner on a Reveal tab (ADR 0147 § 1, § 7). */
   z.strictObject({ type: z.literal('popup/reveal-auto'), tabId: z.number().int() }),
+  /** « Prendre mon poste » (Charles 06/12): sent with the link the popup never reads. */
+  z.strictObject({ type: z.literal('popup/check-in'), shiftId: z.uuid() }),
 ]);
 export type FromPopup = z.infer<typeof FromPopupSchema>;

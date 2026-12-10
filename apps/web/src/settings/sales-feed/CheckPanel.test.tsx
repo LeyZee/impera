@@ -33,6 +33,7 @@ function status(patch: Partial<SalesFeedStatus> = {}): SalesFeedStatus {
     lastErrorKind: null,
     message: 'Les ventes et les remboursements de Reveal remontent chaque minute.',
     quarantined: 0,
+    firstLineAt: null,
     webhook: null,
     ...patch,
   };

@@ -131,6 +131,17 @@ export function copilotCard(
     },
     text(COPILOT_TEXT),
     open(true),
+    // The browser's shortcut, set by the extension (open-copilot): the panel opens without the popup (maquette du 06/12).
+    h(
+      'p',
+      { class: 'pp-hint' },
+      'Sans passer par ici : ',
+      h('kbd', { class: 'nv-kbd' }, 'Alt'),
+      '+',
+      h('kbd', { class: 'nv-kbd' }, 'Maj'),
+      '+',
+      h('kbd', { class: 'nv-kbd' }, 'C'),
+    ),
     unlinked
       ? linkForm(
           { draft: view.draft, notice: view.notice, busy: view.busy, revoked: view.link === 'revoked' },

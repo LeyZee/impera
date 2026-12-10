@@ -260,6 +260,16 @@ export type Signal =
       readonly slotStartsAt: string;
       readonly slotEndsAt: string;
       readonly timeZone: string;
+    }
+  | {
+      /**
+       * A departure applied a day ago and more still has no « Accès Reveal retiré », and Reveal's team list does not
+       * show its member removed (ADR 0166 § 8): `listed` when the list still shows him, `unknown` when none of his
+       * accounts is linked or read. The member's id for the link to his file; never a name. For the owners.
+       */
+      readonly kind: 'departure_reveal_open';
+      readonly memberId: string;
+      readonly reveal: 'listed' | 'unknown';
     };
 
 export interface ScannedEvent {

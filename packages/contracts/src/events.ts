@@ -26,6 +26,7 @@ import {
   FanIdSchema,
   InvoiceIdSchema,
   MediaAssetIdSchema,
+  MemberDepartureIdSchema,
   MessageIdSchema,
   PlatformAccountIdSchema,
   SalesLineIdSchema,
@@ -326,6 +327,7 @@ export const EVENT_TYPES = [
   'agency_share_changed',
   'account_uncovered',
   'shift_not_taken',
+  'departure_reveal_open',
   'custom_order_deposit_recognized',
   'custom_order_deposit_refunded',
   'connection_state_changed',
@@ -834,6 +836,19 @@ export const EVENT_PAYLOADS = {
     timeZone: z.string().min(1),
   }),
   /**
+   * ADR 0166 § 8 (audit of 06/12, point 12): a departure applied `DEPARTURE_REVEAL_ALERT_HOURS` ago and more, still
+   * without the owner's « Accès Reveal retiré », whose member Reveal's team list does not show removed. `listed`: the
+   * last reading of that list still shows one of his linked accounts; `unknown`: none of his accounts is linked or
+   * read. Published once per departure (unique index); the member's id for the link to his file, never a name. For the
+   * owners only.
+   */
+  departure_reveal_open: z.strictObject({
+    departureId: MemberDepartureIdSchema,
+    memberId: TeamMemberIdSchema,
+    appliedAt: z.iso.datetime(),
+    reveal: z.enum(['listed', 'unknown']),
+  }),
+  /**
    * ADR 0159 § 5 (Charles 06/12/2026): a tip of his covered what his one order she said yes to asks, and the code moved
    * it to « Acompte reçu » (`custom_orders.deposit`). Neither the fan, nor an amount: the order says the rest to whom
    * may read it. Published once per order and tip, in the move's transaction.
@@ -986,6 +1001,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('agency_share_changed'),
   typedEvent('account_uncovered'),
   typedEvent('shift_not_taken'),
+  typedEvent('departure_reveal_open'),
   typedEvent('custom_order_deposit_recognized'),
   typedEvent('custom_order_deposit_refunded'),
   typedEvent('connection_state_changed'),
