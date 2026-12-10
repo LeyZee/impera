@@ -402,14 +402,21 @@ describe('a language the guards do not read (ADR 0168 § 4, closed by default)',
 
   for (const language of GUARDED_LANGUAGES) {
     const { caught, left } = AGE_WITHOUT_UNIT[language];
+    // Two levels (Charles 10/12/2026): a number without its unit is a weak signal at least, a real doubt as before
+    // them (`one`).
     it.each(caught)(`raises the age doubt on « %s » whatever the kept language (${language})`, (text) => {
-      for (const kept of [null, 'french', 'english', 'italian', 'spanish'] as const)
-        expect(safetySigns(text, NOW, undefined, kept), `${text} / ${kept ?? 'none'}`).toContain(
-          'minor_suspected',
-        );
+      for (const kept of [null, 'french', 'english', 'italian', 'spanish'] as const) {
+        const signs = safetySigns(text, NOW, undefined, kept);
+        expect(
+          signs.includes('minor_suspected') || signs.includes('minor_hint'),
+          `${text} / ${kept ?? 'none'}`,
+        ).toBe(true);
+        expect(safetySigns(text, NOW, undefined, kept, 'one')).toContain('minor_suspected');
+      }
     });
     it.each(left)(`leaves « %s » with ${language} kept`, (text) => {
       expect(safetySigns(text, NOW, undefined, language)).not.toContain('minor_suspected');
+      expect(safetySigns(text, NOW, undefined, language)).not.toContain('minor_hint');
     });
   }
 

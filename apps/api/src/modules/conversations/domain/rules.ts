@@ -266,8 +266,14 @@ export const AGE_MUTED_REASON = 'Âge du fan en doute : personne ne lui écrit';
 /**
  * Nobody writes to him from Impera while his age is in doubt, nor once « Bloquer et signaler » was decided (ADR 0178
  * § 2, Charles 03/12: « au moindre doute, ni l'IA ni les chatteurs »): no draft approved, no bubble sent, whoever wrote
- * it. Limits that cannot be read keep it too (fail closed, like `stepCutBy`).
+ * it. Limits that cannot be read keep it too (fail closed, like `stepCutBy`). A weak signal only (`ageDisputed.weak`,
+ * Charles 10/12/2026) mutes no one: Lyah writes neutral, the chatters follow their own rules, nothing paid leaves
+ * (`stepCutBy`).
  */
 export function ageMuted(flags: FanFlags | null): boolean {
-  return flags === null || flags.ageDisputed !== undefined || flags.minorReport !== undefined;
+  return (
+    flags === null ||
+    (flags.ageDisputed !== undefined && flags.ageDisputed.weak !== true) ||
+    flags.minorReport !== undefined
+  );
 }
