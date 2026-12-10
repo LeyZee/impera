@@ -23,6 +23,7 @@ import {
 import { BurnedFansCard } from './BurnedFans';
 import { CreatorsTable, KindBars, LyahChip } from './CreatorsTable';
 import { Dig, type DigItem } from './Dig';
+import { LyahTodayCard } from './LyahTodayCard';
 import { objectiveEuros } from './Objectives';
 import { ObjectivesCard } from './Objectives';
 import { Card, Figures as FigureTiles, PeriodControls, VerdictTitle } from './Overview';
@@ -30,8 +31,9 @@ import { Split, TotalCurve } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
 import { RevealCutCard } from './RevealCut';
 import { DependencyCard, TrafficCard } from './Steering';
+import { TeamLine } from './TeamLine';
 import { UrgentCard } from './Urgent';
-import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from './api';
+import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans, useLyahToday } from './api';
 import { burnedLine } from './burned';
 import { creatorLinesOf, lyahSummaryOf } from './creator-lines';
 import {
@@ -135,6 +137,7 @@ export function AgencyPage({
   const insights = useAgencyInsights(selection, null);
   const steering = useAgencySteering(null);
   const burned = useBurnedFans(selection);
+  const lyahToday = useLyahToday(forOwner);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   // The objectives' editor, under the creators' table: opened by « Fixer » (maquette du 04/12, Design 05/12).
   const [editing, setEditing] = useState(false);
@@ -231,6 +234,9 @@ export function AgencyPage({
             {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
           </div>
         </section>
+
+        {/* The night of the AI, under what waits (Charles, 06/12): the owner's alone; nothing while it is not read. */}
+        {forOwner && lyahToday.data !== undefined ? <LyahTodayCard today={lyahToday.data} /> : null}
 
         {insights.error instanceof NotYours || down ? null : data === undefined ? (
           <div
@@ -331,6 +337,8 @@ export function AgencyPage({
             </Settled.Provider>
           </Comparable.Provider>
         )}
+        {/* « Équipe » in one line (Charles, 06/12): who is on post, after the figures, before the agent. */}
+        <TeamLine />
         {view.status === 'live' ? (
           <div className="ovw-agent" style={{ gridArea: 'agent' }}>
             <AgencyStrip agency={view.data.agency} opensSettings={forOwner} />

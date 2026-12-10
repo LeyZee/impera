@@ -299,47 +299,32 @@
 .ovw > .nv-page__head {
   margin-bottom: calc(-1 * var(--nv-space-3));
 }
-/* The page's grid: the figures across, the month beside what waits, the creators beside where the money goes and
-   where it comes from (stacked, so no hole opens under the shorter one), the agent across. */
+/* The page's grid: the figures across, the month beside what waits and the night of Lyah under it, the creators beside
+   where the money goes and where it comes from (stacked, so no hole opens under the shorter one), the agent across.
+   The rows that change with the cards present are custom properties, so each case is said once. */
 .ovw-grid {
+  --ovw-top: 'month month todo';
+  --ovw-mid: 'creators creators split' 'kinds kinds split';
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas:
-    'figs figs figs'
-    'month month todo'
-    'creators creators split'
-    'kinds kinds split'
-    'agent agent agent';
-  grid-template-rows: auto auto auto auto auto;
+  grid-template-areas: 'figs figs figs' var(--ovw-top) var(--ovw-mid) 'team team team' 'agent agent agent';
   gap: var(--nv-space-4);
   align-items: start;
 }
-/* A card that stays away leaves no hole (Design 06/12): with nothing waiting, the month takes the whole width; without
-   « Où vont les… », the creators and the kinds take it. */
+/* A card that stays away leaves no hole (Design 06/12): with nothing waiting, the month takes the whole width or sits
+   beside Lyah's night alone; without « Où vont les… », the creators and the kinds take it. */
 @media (min-width: 1025px) {
+  .ovw-grid:has(> [data-area='lyah']) {
+    --ovw-top: 'month month todo' 'month month lyah';
+  }
   .ovw-grid:has(.ovw-todo .own-todo__body:empty) {
-    grid-template-areas:
-      'figs figs figs'
-      'month month month'
-      'creators creators split'
-      'kinds kinds split'
-      'agent agent agent';
+    --ovw-top: 'month month month';
+  }
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty):has(> [data-area='lyah']) {
+    --ovw-top: 'month month lyah';
   }
   .ovw-grid:not(:has(> [data-area='split'])) {
-    grid-template-areas:
-      'figs figs figs'
-      'month month todo'
-      'creators creators creators'
-      'kinds kinds kinds'
-      'agent agent agent';
-  }
-  .ovw-grid:has(.ovw-todo .own-todo__body:empty):not(:has(> [data-area='split'])) {
-    grid-template-areas:
-      'figs figs figs'
-      'month month month'
-      'creators creators creators'
-      'kinds kinds kinds'
-      'agent agent agent';
+    --ovw-mid: 'creators creators creators' 'kinds kinds kinds';
   }
 }
 .ovw-figs {
@@ -656,7 +641,7 @@
   /* A phone reads what waits first, then the figures (Design, maquette du 04/12). */
   .ovw-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'todo' 'figs' 'month' 'creators' 'split' 'kinds' 'agent';
+    grid-template-areas: 'todo' 'lyah' 'figs' 'month' 'creators' 'split' 'kinds' 'team' 'agent';
   }
   .ovw-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -669,4 +654,84 @@
     font-size: var(--nv-text-title-2);
     line-height: var(--nv-text-title-2-leading);
   }
+}
+
+/* « Lyah aujourd'hui » (Charles, 06/12): her face beside the server's sentence, the night's figures, her five lights. */
+.ovw-lyah-today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.ovw-lyah-today__verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.ovw-lyah-today__face {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.ovw-lyah-today__headline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-2);
+  margin: 0;
+  font-weight: 500;
+}
+.ovw-lyah-today__headline .nv-dot {
+  flex: none;
+  margin-top: 0.4em;
+}
+.ovw-lyah-today__figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-space-3);
+  margin: 0;
+}
+.ovw-lyah-today__fig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.ovw-lyah-today__fig dt {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+}
+.ovw-lyah-today__fig dd {
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+}
+.ovw-lyah-today__light {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-2) 0;
+  font-size: var(--nv-text-footnote);
+}
+.ovw-lyah-today__value {
+  color: var(--nv-ink-muted);
+  text-align: right;
+}
+.ovw-lyah-today__light[data-read='no'] .ovw-lyah-today__value {
+  color: var(--nv-ink-faint);
+}
+/* « Équipe » in one line (Charles, 06/12): its name, who is on post, the way to the planning. */
+.ovw-team {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  font-size: var(--nv-text-footnote);
+}
+.ovw-team__title {
+  font-weight: 600;
+}
+.ovw-team__line {
+  flex: 1;
+  min-width: 0;
+  color: var(--nv-ink-muted);
 }

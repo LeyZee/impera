@@ -56,6 +56,8 @@ function serve(
     steering?: { status: number; body: unknown };
     todos?: unknown;
     burned?: { status: number; body: unknown };
+    lyah?: { status: number; body: unknown };
+    onDuty?: unknown;
   } = {},
 ): void {
   serveDashboard((url) => {
@@ -65,6 +67,9 @@ function serve(
     if (url.pathname === '/v1/dashboard/agency/steering')
       return answers.steering ?? { status: 200, body: STEERING };
     if (url.pathname === '/v1/dashboard/todos') return { status: 200, body: answers.todos ?? NO_TODOS };
+    if (url.pathname === '/v1/dashboard/lyah') return answers.lyah ?? { status: 403, body: {} };
+    if (url.pathname === '/v1/scheduling/on-duty')
+      return { status: 200, body: { onDuty: answers.onDuty ?? [] } };
     return { status: 200, body: apiDashboard() };
   }, creators);
 }
@@ -94,6 +99,8 @@ function show(page: () => ReactNode): void {
         '/reglages/modeles-ia',
         '/suivi',
         '/aide/reveal',
+        '/lyah',
+        '/equipe/planning',
       ].map((path) => createRoute({ getParentRoute: () => root, path })),
     ]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
@@ -116,6 +123,84 @@ async function dig(title: string): Promise<HTMLElement> {
   fireEvent(fold, new Event('toggle'));
   return fold;
 }
+
+/** An invented night: no real figure (ADR 0010). */
+const NIGHT = {
+  readAt: '2026-12-06T22:00:00+01:00',
+  window: { from: '2026-12-06T18:00:00+01:00', to: '2026-12-06T22:00:00+01:00' },
+  state: 'warn',
+  headline: 'Lyah tient la nuit, deux fans attendent.',
+  conversations: 12,
+  salesMinor: 4500,
+  aiCostMinor: 150,
+  salesPerAiEuro: 30,
+  pillars: [
+    { key: 'responds', available: true, state: 'warn', value: 2 },
+    { key: 'pleases', available: false },
+    { key: 'sells', available: true, state: 'ok', value: 4500 },
+    { key: 'profitable', available: true, state: 'ok', value: 30 },
+    { key: 'safe', available: false },
+  ],
+};
+
+describe('« Lyah aujourd’hui » on the owner’s Dashboard (Charles, 06/12)', () => {
+  it('says her night under what waits: her sentence, her figures, her five lights, a link to Lyah', async () => {
+    serve([CREATOR], { lyah: { status: 200, body: NIGHT } });
+    show(agencyPage);
+    const card = (await screen.findByRole('heading', { level: 2, name: 'Lyah aujourd’hui' })).closest(
+      'section',
+    );
+    if (card === null) throw new Error('card');
+    const inCard = within(card);
+    expect(inCard.getByText('Lyah tient la nuit, deux fans attendent.')).toBeDefined();
+    expect(card.querySelector('.ovw-lyah-today__figs')?.textContent).toBe(
+      'Conversations12Coût IA1,50\u00a0€',
+    );
+    const lights = inCard.getByRole('list', { name: 'Ses cinq voyants' });
+    expect(
+      within(lights)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      'Répond2 fans attendent',
+      'Plaîtpas encore mesuré',
+      'Vend45\u00a0€',
+      'Rentable30 € pour 1 €',
+      'Sûrepas encore mesuré',
+    ]);
+    expect(card.querySelector('.lyah-mascot')?.getAttribute('data-mood')).toBe('needs_you');
+    expect(inCard.getByRole('link', { name: 'Ouvrir Lyah' }).getAttribute('href')).toBe('/lyah');
+  });
+
+  it('says « Équipe » in one line: who is on post, the way to the planning', async () => {
+    serve([CREATOR], {
+      onDuty: [
+        {
+          creatorId: CREATOR.id,
+          platformAccountId: '60000000-0000-4000-8000-000000000001',
+          member: { id: '10000000-0000-4000-8000-000000000001', displayName: 'Julien Démo', color: null },
+          shiftId: '70000000-0000-4000-8000-000000000001',
+          startsAt: '2026-12-06T18:00:00.000Z',
+          endsAt: '2026-12-07T00:00:00.000Z',
+          checkedInAt: '2026-12-06T18:02:00.000Z',
+        },
+      ],
+    });
+    show(agencyPage);
+    const line = await screen.findByRole('region', { name: 'Équipe' });
+    expect(within(line).getByText('1 en poste : Julien Démo')).toBeDefined();
+    expect(within(line).getByRole('link', { name: 'Planning' }).getAttribute('href')).toBe(
+      '/equipe/planning',
+    );
+  });
+
+  it('shows nothing when the night cannot be read', async () => {
+    serve([CREATOR]);
+    show(agencyPage);
+    await screen.findByRole('heading', { level: 2, name: 'À toi' });
+    expect(screen.queryByRole('heading', { level: 2, name: 'Lyah aujourd’hui' })).toBeNull();
+  });
+});
 
 describe('the agency’s Dashboard (ADR 0078)', () => {
   it('opens on the agency’s figures, the choice of a creator left to the menu’s selector (ADR 0134 § 3)', async () => {
