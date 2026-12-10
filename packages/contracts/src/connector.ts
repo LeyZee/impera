@@ -454,3 +454,22 @@ export const CONNECTOR_SESSION_CONFLICT = 'connector_session_conflict';
 export const CONNECTOR_SESSION_MEMBER_CONFLICT = 'connector_session_member_conflict';
 /** A sync « à l'ouverture » on an account never synced by hand, or whose member is not pinned (ADR 0147 § 1, § 4). */
 export const CONNECTOR_SESSION_AUTO_UNPROCESSABLE = 'connector_session_auto_unprocessable';
+
+/**
+ * One AI account's platform session as the owner's « À faire » reads it (audit métier, robustesse, 06/12): whose
+ * account, its state, the token's own expiry, and whether it dies before the next day's reminder would find it fresh
+ * (`endsSoon`, the « Sync »'s own notion of a fresh login). An account never synced is left out. Never the session.
+ */
+export const AiSessionSchema = z.strictObject({
+  platformAccountId: PlatformAccountIdSchema,
+  platform: PlatformSchema,
+  creatorName: z.string(),
+  state: z.enum(['valid', 'warning', 'expired']),
+  expiresAt: z.iso.datetime().nullable(),
+  endsSoon: z.boolean(),
+});
+export type AiSession = z.infer<typeof AiSessionSchema>;
+
+/** `GET /v1/settings/ai-sessions` (owner): every AI account holding a session. */
+export const AiSessionListSchema = z.strictObject({ sessions: z.array(AiSessionSchema) });
+export type AiSessionList = z.infer<typeof AiSessionListSchema>;
