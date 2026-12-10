@@ -49,6 +49,20 @@ describe('ageSignsIn', () => {
     expect(ageSignsIn(cut, 'french').flatMap((hit) => hit.signs)).toEqual(['minor_suspected']);
   });
 
+  it('reads a number alone after her implicit age question, whoever wrote it and over several bubbles', () => {
+    const asked = (answer: string) =>
+      conversation(
+        ['him', 'coucou'],
+        ['her', "moi j'ai 24 ans, et toi ?"],
+        ['her', "tu viens d'où ?"],
+        ['him', answer],
+        ['her', 'ah cool'],
+      );
+    expect(ageSignsIn(asked('17'), 'french').flatMap((hit) => hit.signs)).toEqual(['minor_suspected']);
+    expect(ageSignsIn(asked('34'), 'french')).toEqual([]);
+    expect(ageSignsIn(asked("1 an c'est rien"), 'french')).toEqual([]);
+  });
+
   it('reads nothing in her own words nor in an adult conversation', () => {
     expect(
       ageSignsIn(
