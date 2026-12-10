@@ -202,6 +202,11 @@ interface ConversationRepository {
    * release since, and a person confirmed his age after it (never after limits that could not be saved).
    */
   isAgeHoldCleared(id: ConversationId): Promise<boolean>;
+  /**
+   * Whether the system stopped Lyah on the conversation and it is due back to her (ADR 0195 § 2): the stop is still the
+   * last word on the hand, past the agency's delay, and nothing about him forbids it. Read again under the lock.
+   */
+  isAgentStopDue(id: ConversationId, due: AgentStopDue): Promise<boolean>;
 }
 
 /** A conversation still held by a team member who is no longer `active` (EQ-13). */
@@ -232,6 +237,29 @@ export interface CardRereadScan {
 
 /** Whether the day's AI spend leaves room for the weekly re-read (`FAN_CARD_REREAD.maxShareOfCap`). */
 export type CardRereadRoom = () => boolean;
+
+/** When a stop of Lyah comes back to her (ADR 0195 § 2): the agency's delay, the budget's day, the clock. */
+export interface AgentStopDue {
+  readonly delayMinutes: number;
+  /** The start of the AI budget's current day: a stop for the cap before it is over, one since still holds. */
+  readonly budgetDayStart: Date;
+  readonly now: Date;
+}
+
+/** A conversation where the system stopped Lyah and nobody took it, due back to her (ADR 0195 § 2). */
+interface AgentStopHold {
+  readonly creatorId: CreatorId;
+  readonly conversationId: ConversationId;
+}
+
+/**
+ * The agency's delay before Lyah resumes on her own (`null` while the owner has not set it: nothing comes back), and
+ * the conversations due back to her, read across creators on the admin connection. At most `limit`.
+ */
+export interface AgentStopHolds {
+  delayMinutes(): Promise<number | null>;
+  list(due: AgentStopDue, limit: number): Promise<readonly AgentStopHold[]>;
+}
 
 /** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */
 interface AgeClearedHold {

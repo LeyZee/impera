@@ -43,7 +43,7 @@ import {
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { ageHoldCleared, cardReadBarred, heldBy } from './holds';
+import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -195,6 +195,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .select({ id: schema.conversations.id })
           .from(schema.conversations)
           .where(and(eq(schema.conversations.id, id), ageHoldCleared()));
+        return row !== undefined;
+      },
+      async isAgentStopDue(id, due) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), agentStopHoldDue(due)));
         return row !== undefined;
       },
     },

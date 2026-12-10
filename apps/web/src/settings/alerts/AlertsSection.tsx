@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
+import { AgentResumeDelay } from './AgentResumeDelay';
 import { NotTakenDelay } from './NotTakenDelay';
 import { SessionReminder } from './SessionReminder';
 import { VatSample } from './VatSample';
@@ -224,8 +225,9 @@ export function AlertsSection(): JSX.Element {
         </p>
         <ul className="al-list">
           <NotTakenDelay index={0} />
-          <SessionReminder index={1} />
-          <VatSample index={2} />
+          <AgentResumeDelay index={1} />
+          <SessionReminder index={2} />
+          <VatSample index={3} />
         </ul>
       </section>
     </section>

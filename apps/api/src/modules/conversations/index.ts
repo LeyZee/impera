@@ -15,6 +15,7 @@ import { createReleaseUnavailableJob } from './application/jobs/release-unavaila
 import { createReopenJob } from './application/jobs/reopen';
 import { createRereadCardJob, createRereadCardsJob } from './application/jobs/reread-card';
 import { createRespondJob } from './application/jobs/respond';
+import { createResumeStoppedJob } from './application/jobs/resume-stopped';
 import { createScriptAfterMediaJob } from './application/jobs/script-after-media';
 import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
@@ -40,6 +41,7 @@ import type {
   TypingRhythm,
 } from './domain/ports';
 import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
+import { createDrizzleAgentStopHolds } from './infra/db/agent-stop-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCardRereadScan } from './infra/db/card-reread-scan';
@@ -141,6 +143,8 @@ export interface ConversationsModule extends ConversationCommands {
     releaseUnavailable(logger: JobLogger): Promise<void>;
     /** Each minute: a conversation held for his age, his age confirmed since, goes back to the agent (ADR 0178 § 3). */
     releaseAgeCleared(logger: JobLogger): Promise<void>;
+    /** Each minute: a stop of Lyah nobody took goes back to her after the agency's delay (ADR 0195 § 2). */
+    resumeStopped(logger: JobLogger): Promise<void>;
   };
 }
 
@@ -208,6 +212,11 @@ export interface ConversationsDeps {
    */
   readonly customOrders?: CustomOrderStorePort;
   readonly clock?: Clock;
+  /**
+   * The start of the AI budget's current day, on the budget's clock (ADR 0195 § 2): a stop for the cap comes back to
+   * Lyah only once that day is over. Absent, a stop for the cap never comes back on its own.
+   */
+  readonly budgetDayStart?: (now: Date) => Date;
 }
 
 const noAlertNames: AlertNames = { ofCreator: () => Promise.resolve(new Map()) };
@@ -364,6 +373,12 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         holds: createDrizzleAgeClearedHolds(deps.adminDb),
+      }),
+      resumeStopped: createResumeStoppedJob({
+        uow,
+        clock,
+        holds: createDrizzleAgentStopHolds(deps.adminDb),
+        budgetDayStart: deps.budgetDayStart ?? (() => new Date(0)),
       }),
     },
   };

@@ -197,3 +197,4 @@ Date : AAAA-MM-JJ
 | 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
 | 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
 | 0193 | Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé | proposed (précise 0021, 0088, 0178) |
+| 0195 | Lyah arrêtée par une garde, une panne ou le plafond, que personne ne reprend : alerte tout de suite, reprise seule après le délai de l'agence | proposed (précise 0150, 0193 § 2) |
