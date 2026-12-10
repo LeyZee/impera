@@ -59,7 +59,8 @@ const REWRITE_REASONS: Partial<Record<GuardViolation['code'], string>> = {
     'elle lui posait une question d’inconnue alors qu’elle le connaît depuis longtemps : ce qu’elle ne sait plus, elle le demande par détour ou rebondit sur ce qu’il dit',
   stranger_age_question:
     'elle lui demandait son âge comme à un inconnu alors qu’elle le connaît depuis longtemps : elle le demande par détour',
-  bubble_too_long: 'une bulle était bien plus longue que les siennes : coupe, garde l’essentiel',
+  bubble_too_long:
+    'une bulle était bien plus longue que les siennes : resserre-la ou fais-en deux, sans rien perdre de ce qu’elle dit',
   ai_tic: 'elle employait une tournure de machine, pas une phrase à elle',
 };
 
