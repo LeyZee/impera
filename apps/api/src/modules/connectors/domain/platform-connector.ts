@@ -65,8 +65,9 @@ export interface PlatformConnector {
   /** `fanNoteRead`: read live, never stored nor logged (ADR 0018 § 1). */
   getFanNote?(fanRef: ExternalRef): Promise<FanNote>;
   /**
-   * `fanNoteWrite`: writes the agency's block of the fan's note (its canvas lines), read again just before and every
-   * other line kept word for word. Idempotent: the same block written twice changes the note once.
+   * `fanNoteWrite`: fills the empty canvas lines of the fan's note with the agency's block, read again just before; a
+   * line that already holds a value and every other line are kept word for word (ADR 0117, lot a en petit). Idempotent:
+   * the same block written twice changes the note once.
    */
   setFanNote?(fanRef: ExternalRef, text: string, idempotencyKey: string): Promise<void>;
   /** `creatorNotes`: empty when the platform has none. */

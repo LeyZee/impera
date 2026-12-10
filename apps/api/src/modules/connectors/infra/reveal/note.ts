@@ -17,11 +17,15 @@ function labelOf(line: string): string | null {
   return LABELS.find((label) => label.toLocaleLowerCase('fr') === name) ?? null;
 }
 
+/** Whether a canvas line holds a value after its label: « Âge : » alone is empty. */
+const filled = (line: string): boolean => line.slice(line.indexOf(':') + 1).trim() !== '';
+
 /**
  * The note once the agency's `block` is written into `current`, the note read just before: each canvas line of the
- * block replaces the line of the same label (the first one), in place; a label the note does not have yet is added
- * after its last canvas line, or at the top when it has none. Every other line stays as it was. `null` when the block
- * holds a line that is not a canvas line, or the same label twice: the adapter writes the agency's lines only.
+ * block fills the line of the same label (the first one) in place when that line is empty, and never touches one that
+ * already holds a value, whoever wrote it (ADR 0117, lot a en petit, 10/12/2026); a label the note does not have yet is
+ * added after its last canvas line, or at the top when it has none. Every other line stays as it was. `null` when the
+ * block holds a line that is not a canvas line, or the same label twice: the adapter writes the agency's lines only.
  */
 export function withAgencyBlock(current: string, block: string): string | null {
   const wanted = new Map<string, string>();
@@ -41,7 +45,7 @@ export function withAgencyBlock(current: string, block: string): string | null {
     const replacement = wanted.get(label);
     if (replacement === undefined || written.has(label)) return line;
     written.add(label);
-    return replacement;
+    return filled(line) ? line : replacement;
   });
   const added = LABELS.flatMap((label) => {
     const line = wanted.get(label);
