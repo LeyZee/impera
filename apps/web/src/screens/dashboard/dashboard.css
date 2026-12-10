@@ -1002,3 +1002,27 @@ div.db-fan {
     animation: none;
   }
 }
+
+/* « À faire » in « À toi » beside the month on the owner's Dashboard (maquette, Design 05/12): one line per subject, its
+   first detail on one line; no plate of its own, the column is the plate. */
+@media (min-width: 1025px) {
+  [data-beside='month'] .db-todo {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  [data-beside='month'] .db-todo__where,
+  [data-beside='month'] .db-todo__who,
+  [data-beside='month'] .db-todo__detail ~ .db-todo__detail {
+    display: none;
+  }
+  [data-beside='month'] .db-todo__row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  [data-beside='month'] .db-todo__detail {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

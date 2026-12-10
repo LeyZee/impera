@@ -69,6 +69,7 @@ import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales
 import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
+import { createAiSessionRoutes } from './infra/http/ai-session-routes';
 import { createAvatarRoutes } from './infra/http/avatar-routes';
 import {
   createCreatorEarningsReader,
@@ -259,6 +260,8 @@ export interface ConnectorsModule {
   readonly avatarRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   /** `/v1/creator-space/earnings` (CR-04), behind the guard given here (creator): her part, read in her account. */
   readonly creatorEarningsRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
+  /** `/v1/settings/ai-sessions` (audit métier 06/12), behind the guard given here (owner): each AI session's expiry. */
+  readonly aiSessionRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   /**
    * Every link of the agency's account at the redirect service (ADR 0120 § 3), read now, for « Détecter ses liens »:
    * for the owner alone, never stored here.
@@ -516,6 +519,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     profileBioOf: (creatorId) => accounts.profileBioOf(creatorId),
     vaultFiles: createVaultFiles({ accounts, resolver, clock }),
     avatarRoutes: (guard) => createAvatarRoutes(avatars, guard),
+    aiSessionRoutes: (guard) => createAiSessionRoutes(sessions, guard, () => clock.now()),
     creatorEarningsRoutes: (guard) =>
       createCreatorEarningsRoutes(createCreatorEarningsReader(deps.db), guard, () => clock.now()),
     linkServiceRoutes: (options) => createLinkServiceRoutes(linkService, options),

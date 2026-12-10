@@ -1499,3 +1499,8 @@
     width: 100%;
   }
 }
+
+/* The owner's Dashboard: the bar starts under the title at every width, never pushed right when it wraps. */
+[data-period-folds] .ins-when {
+  justify-content: flex-start;
+}

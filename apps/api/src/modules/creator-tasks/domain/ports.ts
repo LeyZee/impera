@@ -127,6 +127,20 @@ export interface WeekFrames {
     readonly lines: readonly WeekFrameLine[];
   }[];
   readonly delivery: { readonly id: string; readonly day: string };
+  /**
+   * Her free tasks of the week (onglet « Tournage », lot 2), each a suggestion of the agency like any other: a task of
+   * a day (`day`), or a routine of each day (`weekdays`) suggested once for good, its id drawn from her and its words.
+   */
+  readonly free?: readonly WeekFreeTask[];
+}
+
+/** One free task of her week as it enters her agenda. */
+interface WeekFreeTask {
+  readonly id: string;
+  readonly title: string;
+  readonly purpose: string | null;
+  readonly category: 'shoot' | 'socials';
+  readonly when: { readonly day: string } | { readonly weekdays: readonly number[] };
 }
 
 /** A frame of her week as she reads it: the suggestion, the task she made of it, its day (the task's once moved). */
