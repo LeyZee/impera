@@ -51,8 +51,12 @@ export const isCam = (format: CustomFormat | null): boolean =>
   format === 'video_call_sexual';
 
 /** « cam habillée, 15 min ». */
+/** The kind alone, without its minutes (when the fan's own words already say how long). */
+export const formatWords = (format: CustomFormat | null): string =>
+  format === null ? 'demande à préciser' : HER_FORMAT_WORDS[format];
+
 export function whatOf(order: Pick<CreatorCustomOrder, 'format' | 'minutes'>): string {
-  const what = order.format === null ? 'demande à préciser' : HER_FORMAT_WORDS[order.format];
+  const what = formatWords(order.format);
   return order.minutes === null ? what : `${what}, ${String(order.minutes)} min`;
 }
 

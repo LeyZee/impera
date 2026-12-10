@@ -18,6 +18,7 @@ import {
   STEP_HINTS,
   STEP_LABELS,
   titleOf,
+  formatWords,
   whatOf,
 } from './model';
 import './her-orders.css';
@@ -272,7 +273,9 @@ function OrderDetail({
         <dl className="ho-facts">
           <div>
             <dt>Type</dt>
-            <dd className="ho-cap">{whatOf(order)}</dd>
+            <dd className="ho-cap">
+              {lines.some((line) => line.label === 'Durée') ? formatWords(order.format) : whatOf(order)}
+            </dd>
           </div>
           {lines.map((line) => (
             <div key={line.label}>

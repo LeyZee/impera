@@ -60,6 +60,9 @@
 .ho-pipe__step:hover {
   background: var(--nv-plate-hover);
 }
+.ho-pipe__step:active {
+  background: var(--nv-fill-soft);
+}
 .ho-pipe__step:focus-visible {
   outline: none;
   box-shadow: var(--nv-shadow-focus);
@@ -112,7 +115,7 @@
 }
 .ho-rows {
   margin: 0;
-  padding: 0 var(--nv-space-3);
+  padding: var(--nv-space-1);
   list-style: none;
 }
 .ho-rows > li + li {
@@ -124,8 +127,9 @@
   gap: var(--nv-space-3);
   width: 100%;
   min-height: var(--nv-target-min);
-  padding: var(--nv-space-3) 0;
+  padding: var(--nv-space-3) var(--nv-space-2);
   border: none;
+  border-radius: var(--nv-radius-md);
   background: none;
   color: inherit;
   font: inherit;
@@ -136,8 +140,9 @@
   outline: none;
   box-shadow: var(--nv-shadow-focus);
 }
-.ho-row[aria-current='true'] .ho-row__text b {
-  color: var(--nv-neon-ink);
+.ho-row:hover,
+.ho-row[aria-current='true'] {
+  background: var(--nv-fill-soft);
 }
 .ho-row__text {
   display: flex;
@@ -290,7 +295,7 @@
   }
 }
 
-/* The line from Agenda: amber while an answer waits on her. */
+/* The line from Agenda: only « N à décider » in amber, the rest in quiet ink. */
 .ho-entry {
   display: flex;
   align-items: center;
@@ -314,6 +319,7 @@
   font-size: var(--nv-text-footnote);
   font-variant-numeric: tabular-nums;
 }
-.ho-entry[data-asks='true'] .ho-entry__count {
+.ho-entry__asks {
   color: var(--nv-warning);
+  font-weight: inherit;
 }
