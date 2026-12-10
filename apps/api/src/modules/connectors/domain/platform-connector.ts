@@ -112,9 +112,9 @@ export interface PlatformConnector {
    */
   readVaultPreview?(input: { mediaRef: ExternalRef; folderRef: ExternalRef | null }): Promise<VaultPreview>;
   /**
-   * What the reads since the last call could not take whole (grande recette 04/12, L09-07), then forgotten: whether an
-   * answer carried fields the adapter does not know (left out), and the conversations of the list whose item no longer
-   * fits (passed over, the others read). Absent: the adapter reads strictly.
+   * What the reads since the last call could not take whole (grande recette 04/12, L09-07), then forgotten: the places
+   * of the fields an answer carried that the adapter does not know (left out), and the conversations of the list whose
+   * item no longer fits (passed over, the others read). Absent: the adapter reads strictly.
    */
   takeReadIssues?(): ReadIssues;
 }
@@ -129,7 +129,8 @@ export interface UnreadableConversation {
 
 /** What `takeReadIssues` hands over. */
 export interface ReadIssues {
-  readonly unknownFields: boolean;
+  /** `<route>:<place>` of each field left out, sorted: never a value (Sécurité 06/12, an alert per new place). */
+  readonly unknownFields: readonly string[];
   readonly unreadable: readonly UnreadableConversation[];
 }
 

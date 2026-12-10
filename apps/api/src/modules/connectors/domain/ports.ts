@@ -206,7 +206,8 @@ export type HandOffUnreadable = (input: {
   platformAccountId: PlatformAccountId;
   platformConversationId: string;
   platformFanId: string;
-  fanDisplayName: string;
+  /** `null` when not even his name reads: a fan already known keeps his. */
+  fanDisplayName: string | null;
   correlationId: string;
 }) => Promise<void>;
 

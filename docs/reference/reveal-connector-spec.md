@@ -108,7 +108,7 @@ Dans l'API, un « script » est **une étape** ; une **séquence** les ordonne. 
 |---|---|---|
 | 401/403 soudains | `health`, toute route | session expirée : arrêt total, alerte, re-sync par le bouton (`session-expired.md`) |
 | 429 ou `remaining` qui baisse plus vite que nos appels | en-têtes | ralentir ; si 429 malgré nos marges : un autre client tourne sur le même jeton, alerte |
-| Réponse qui ne passe plus son schéma | client, relève | Champ ajouté : laissé de côté, alerte « Lecture de Reveal » une fois par compte. Conversation illisible (son élément de liste ou ses messages) : passée, confiée à un humain, jamais répondue par Lyah, les autres lues. Enveloppe de la liste cassée ou majorité illisible : `fatal` « shape_changed », coupe-circuit, alerte ; nouvelle capture et diff (P1-01, L09-07) |
+| Réponse qui ne passe plus son schéma | client, relève | Champ ajouté : laissé de côté, alerte « Lecture de Reveal » une fois par compte et par emplacement nouveau. Conversation illisible (son élément de liste ou ses messages) : passée, confiée à un humain, jamais répondue par Lyah, les autres lues. Enveloppe de la liste cassée ou majorité illisible : `fatal` « shape_changed », coupe-circuit, alerte ; nouvelle capture et diff (P1-01, L09-07) |
 | Défi, page HTML, Cloudflare sur `api.reveal.me` | client | arrêt, alerte : c'est le cas où l'ADR C s'écrit |
 | Membre « bot » déconnecté quand Charles ouvre son compte ailleurs | 401 après une connexion | ne jamais ouvrir le membre « bot » sur un autre appareil (runbook) |
 | Message envoyé qui n'apparaît pas dans le fil | `verifySent` | pas de renvoi automatique, alerte |

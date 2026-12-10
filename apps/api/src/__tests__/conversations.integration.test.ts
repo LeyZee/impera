@@ -16,7 +16,7 @@ import {
   type PlatformAccountId,
   type SendResult,
 } from '@impera/contracts';
-import { and, eq, schema, sql } from '@impera/db';
+import { and, eq, inArray, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { runOnce } from 'graphile-worker';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
@@ -934,7 +934,8 @@ describe('conversations module (P0-05)', () => {
       platformAccountId,
       platformConversationId: 'c-unreadable',
       platformFanId: 'fan-c-unreadable',
-      fanDisplayName: 'Julien',
+      // His name did not read: the fan already known keeps his (Sécurité 06/12).
+      fanDisplayName: null,
       correlationId: 'test',
     };
     await conversations.handOffUnreadable(unreadable);
@@ -954,6 +955,14 @@ describe('conversations module (P0-05)', () => {
       .from(schema.conversations)
       .where(eq(schema.conversations.platformConversationId, 'c-new'));
     expect(made).toMatchObject({ state: 'human' });
+    const names = await test.admin.db
+      .select({ platformFanId: schema.fans.platformFanId, displayName: schema.fans.displayName })
+      .from(schema.fans)
+      .where(inArray(schema.fans.platformFanId, ['fan-c-unreadable', 'fan-new']));
+    expect(names.sort((a, b) => a.platformFanId.localeCompare(b.platformFanId))).toEqual([
+      { platformFanId: 'fan-c-unreadable', displayName: 'Julien' },
+      { platformFanId: 'fan-new', displayName: 'fan-new' },
+    ]);
   });
 
   it('lets a human take a conversation a human already holds, as after a handoff', async () => {

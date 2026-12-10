@@ -226,8 +226,8 @@ export class RevealApiConnector implements PlatformConnector {
   private readonly lastSendIn = new Map<string, number>();
   /** Fan → conversation, as `listConversations` read them: Reveal has one conversation per fan and model. */
   private readonly conversationOfFan = new Map<string, string>();
-  /** Fields Reveal added to an answer since the last `takeReadIssues` (L09-07). */
-  private unknownFields = false;
+  /** The places of the fields Reveal added to an answer since the last `takeReadIssues` (L09-07). */
+  private readonly unknownFields = new Set<string>();
   /** The list's items that no longer fit since the last `takeReadIssues`, by conversation (L09-07). */
   private readonly unreadable = new Map<string, UnreadableConversation>();
   /** Her automations as last read (ADR 0110), and when. */
@@ -270,16 +270,19 @@ export class RevealApiConnector implements PlatformConnector {
             now: () => this.now().getTime(),
             sleep: this.sleep,
             log: options.log ?? (() => undefined),
-            onUnknownFields: () => {
-              this.unknownFields = true;
+            onUnknownFields: (route, fields) => {
+              for (const field of fields) this.unknownFields.add(`${route}:${field}`);
             },
           });
   }
 
   /** What the reads since the last call could not take whole, then forgotten (L09-07). */
   takeReadIssues(): ReadIssues {
-    const issues = { unknownFields: this.unknownFields, unreadable: [...this.unreadable.values()] };
-    this.unknownFields = false;
+    const issues = {
+      unknownFields: [...this.unknownFields].sort(),
+      unreadable: [...this.unreadable.values()],
+    };
+    this.unknownFields.clear();
     this.unreadable.clear();
     return issues;
   }
@@ -949,7 +952,7 @@ export class RevealApiConnector implements PlatformConnector {
           this.passOver(raw);
           continue;
         }
-        if (read.unknownFields.length > 0) this.unknownFields = true;
+        for (const field of read.unknownFields) this.unknownFields.add(`conversations.list:data.*.${field}`);
         this.conversationOfFan.set(read.data.member.id, read.data.conversation.id);
         if (!keep(read.data)) return;
       }

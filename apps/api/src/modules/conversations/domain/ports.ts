@@ -619,7 +619,8 @@ export interface FanDirectory {
     creatorId: CreatorId;
     platformAccountId: PlatformAccountId;
     platformFanId: string;
-    displayName: string;
+    /** `null`: his name did not read (L09-07); a known fan keeps his, a new one shows his platform id. */
+    displayName: string | null;
     seenAt: Date;
   }): Promise<{ readonly id: FanId }>;
   /** Writes what is new in these facts (append-only, the `fans` module decides); returns those written, none on a replay. */

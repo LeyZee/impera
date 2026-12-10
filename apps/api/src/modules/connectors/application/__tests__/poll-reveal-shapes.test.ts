@@ -238,6 +238,30 @@ describe('the poll against Reveal, a shape that changed in part (L09-07)', () =>
     expect(drifts()).toHaveLength(1);
   });
 
+  it('tells again a field Reveal adds at another place, never the same one twice (Sécurité 06/12)', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    let extra: Json = { reactions: [] };
+    const fetch = tampered(
+      fake,
+      listPage,
+      eachItem(
+        () => true,
+        (item) => ({ ...item, ...extra }),
+      ),
+    );
+    const { run, drifts } = setup(fake, fetch, lastPoll);
+    await run();
+    await run();
+    expect(drifts()).toHaveLength(1);
+    extra = { reactions: [], pinned: false };
+    await run();
+    expect(drifts()).toHaveLength(2);
+    await run();
+    expect(drifts()).toHaveLength(2);
+  });
+
   it('hands a conversation whose messages no longer fit to a human, never reads them, and reads the others', async () => {
     const fake = createFakeReveal();
     fakes.push(fake);
@@ -283,7 +307,7 @@ describe('the poll against Reveal, a shape that changed in part (L09-07)', () =>
     expect(account().consecutiveErrors).toBe(0);
   });
 
-  it('stops the read when most conversations no longer read, each still handed to a human', async () => {
+  it('stops the read when most conversations no longer read, without handing each over (Sécurité 06/12)', async () => {
     const fake = createFakeReveal();
     fakes.push(fake);
     const lastPoll = await threeWrote(fake);
@@ -298,7 +322,7 @@ describe('the poll against Reveal, a shape that changed in part (L09-07)', () =>
     const { run, handoffs, account } = setup(fake, fetch, lastPoll);
     const before = account().lastPollAt;
     await run();
-    expect(handoffs.map((handoff) => handoff.conversation).sort()).toEqual(['conv_03', 'conv_04']);
+    expect(handoffs).toEqual([]);
     expect(account().consecutiveErrors).toBe(1);
     expect(account().lastPollAt).toEqual(before);
   });

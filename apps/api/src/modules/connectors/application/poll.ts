@@ -143,23 +143,36 @@ async function handOver(
       platformAccountId: account.id,
       platformConversationId: conversation.ref.id,
       platformFanId: conversation.fanRef.id,
-      fanDisplayName: conversation.fanDisplayName ?? conversation.fanRef.id,
+      fanDisplayName: conversation.fanDisplayName,
       correlationId,
     });
   }
 }
 
-/** Tells the owners, once per account in this process, that Reveal changed part of its answers (L09-07). */
-async function tellDriftOnce(
+/** Stands for the conversations that no longer read among the places told (L09-07). */
+const UNREADABLE_PLACE = '(conversation unreadable)';
+
+/**
+ * Tells the owners that Reveal changed part of its answers (L09-07), once per account and place in this process: a field
+ * found weeks later at another place rings again (Sécurité 06/12), the same one never twice.
+ */
+async function tellDrift(
   deps: Pick<AccountJobDeps, 'accounts'>,
   account: ConnectorAccount,
-  told: Set<string>,
+  places: readonly string[],
+  told: Map<string, Set<string>>,
   meta: EventMeta,
   logger: JobLogger,
 ): Promise<void> {
-  if (told.has(account.id)) return;
-  told.add(account.id);
-  logger.warn({ platformAccountId: account.id }, 'poll: part of the answers changed shape, the read goes on');
+  const known = told.get(account.id) ?? new Set<string>();
+  const fresh = places.filter((place) => !known.has(place));
+  if (fresh.length === 0) return;
+  for (const place of fresh) known.add(place);
+  told.set(account.id, known);
+  logger.warn(
+    { platformAccountId: account.id, places: fresh },
+    'poll: part of the answers changed shape, the read goes on',
+  );
   await deps.accounts.publish(
     account.creatorId,
     {
@@ -207,8 +220,8 @@ export async function loadActiveAccount(
  * fetches their new messages and ingests them. Connector errors never escape: they feed the breaker.
  */
 export function createPollJob(deps: AccountJobDeps) {
-  // The accounts whose drift this process already told: the alert rings once per thread anyway (`oncePerThread`).
-  const toldDrift = new Set<string>();
+  // The places of drift this process already told, by account; the alert's thread dedupes again (`oncePerThread`).
+  const toldDrift = new Map<string, Set<string>>();
   return async (payload: JobPayload<'connector.poll'>, logger: JobLogger): Promise<void> => {
     const now = deps.clock.now();
     const account = await loadActiveAccount(deps, payload, now);
@@ -275,16 +288,16 @@ export function createPollJob(deps: AccountJobDeps) {
             seniorityBudget,
           );
       }
-      const issues = connector.takeReadIssues?.() ?? { unknownFields: false, unreadable: [] };
+      const issues = connector.takeReadIssues?.() ?? { unknownFields: [], unreadable: [] };
       const allUnreadable = [...issues.unreadable, ...unreadable];
-      await handOver(deps, account, allUnreadable, payload.correlationId);
-      if (issues.unknownFields || allUnreadable.length > 0) {
-        await tellDriftOnce(deps, account, toldDrift, meta, logger);
-      }
-      // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07).
+      // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07), with no
+      // handing over one by one: nothing is read, nothing answered, and each would stay held after the fix (Sécurité).
       if (allUnreadable.length * 2 > snapshots.length + issues.unreadable.length) {
         throw new ConnectorError('fatal', 'shape_changed: most conversations unreadable');
       }
+      await handOver(deps, account, allUnreadable, payload.correlationId);
+      const places = [...issues.unknownFields, ...(allUnreadable.length > 0 ? [UNREADABLE_PLACE] : [])];
+      await tellDrift(deps, account, places, toldDrift, meta, logger);
       await deps.accounts.recordPoll(account.creatorId, account.id, now);
       logger.info({ platformAccountId: account.id, conversations: snapshots.length, created }, 'poll: done');
     } catch (error) {

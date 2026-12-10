@@ -333,7 +333,8 @@ describe('reading the outbox', () => {
     });
     expect(drift?.signal).toEqual({ kind: 'read_format_drift', platformAccountId });
     const notice = drift === null ? null : classify(drift.signal);
-    expect(notice).toMatchObject({ topic: 'important', oncePerThread: true });
+    expect(notice).toMatchObject({ topic: 'important' });
+    expect(notice?.oncePerThread).toBeUndefined();
     expect(notice?.threadKey).toBe(`read_format_drift:${platformAccountId}`);
     const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
     expect(error({ code: 'connector_fatal', jobName: 'poll', retryable: true })).toBeNull();

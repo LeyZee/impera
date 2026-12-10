@@ -689,12 +689,12 @@ export function classify(signal: Signal): Notice | null {
         body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
       };
-    // Important, once per account (L09-07): Reveal changed part of its answers, the read goes on.
+    // Important (L09-07): Reveal changed part of its answers, the read goes on. Each event rings: the poll publishes one
+    // per account and new place only (Sécurité 06/12), so a field added weeks later is told again.
     case 'read_format_drift':
       return {
         kind: 'notice',
         topic: 'important',
-        oncePerThread: true,
         threadKey: `read_format_drift:${signal.platformAccountId}`,
         title: 'Important',
         body: 'Reveal a changé une partie de ses réponses. Lyah lit toujours les fans ; une conversation qu’Impera ne peut plus lire passe à un humain dans « À répondre ». La lecture doit être adaptée côté Impera.',

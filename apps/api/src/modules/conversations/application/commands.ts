@@ -128,7 +128,12 @@ export interface ConversationCommands {
    * held for a human, so the agent never answers what it could not read. One a human already holds stays his; called
    * again at each poll, it adds nothing.
    */
-  handOffUnreadable(input: Omit<IngestMessage, 'message' | 'catchUp'>): Promise<void>;
+  handOffUnreadable(
+    input: Omit<IngestMessage, 'message' | 'catchUp' | 'fanDisplayName'> & {
+      /** `null` when not even his name reads: a fan already known keeps his, a new one shows his platform id. */
+      readonly fanDisplayName: string | null;
+    },
+  ): Promise<void>;
   approveDraft(input: ConversationCommand & { draftId: DraftId; bubbles?: readonly string[] }): Promise<void>;
   /**
    * `live`: the rejection came from the copilot panel (ADR 0086 § 4), and its `live` calibration rating is written in
