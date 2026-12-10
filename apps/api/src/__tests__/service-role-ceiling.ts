@@ -100,6 +100,7 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * the audit journal (EQ-18), which reads `audit_log`, out of RLS by design, for the owner alone (+3), then 276 with
  * the agency's key of the redirect service (INS-02), a table closed to the app role (+3), and 277 with its
  * re-sealing by the ops command after a rotation of the encryption keys (+1), and 278 with the forecast of the AI
- * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1).
+ * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1), and 279 with each
+ * member's extension version in Équipe (Charles 06/12), versions and dates only, for the owner alone (+1).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 278;
+export const SERVICE_ROLE_TOTAL_AT_START = 279;
