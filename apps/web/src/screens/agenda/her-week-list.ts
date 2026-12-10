@@ -134,6 +134,9 @@ function buildDay(sources: WeekSources, day: string): WeekDay {
         day: shoot,
         minutes: lineMinutes(item, week?.kinds ?? {}),
       });
+  // What the agency asks her to drop that day comes before her tasks: it is what is expected of her (constat M1).
+  for (const request of sources.requests)
+    if (request.dueOn === day) lines.push({ kind: 'request', key: `request:${request.id}`, request });
   const plan = planOf(agenda, day);
   for (const { task, done } of [...plan.todo, ...plan.timed.filter((one) => !one.carried)]) {
     if (held.has(task.id)) continue;
@@ -145,8 +148,6 @@ function buildDay(sources: WeekSources, day: string): WeekDay {
     if (held.has(suggestion.id)) continue;
     lines.push({ kind: 'suggestion', key: `suggestion:${suggestion.id}`, suggestion });
   }
-  for (const request of sources.requests)
-    if (request.dueOn === day) lines.push({ kind: 'request', key: `request:${request.id}`, request });
   const delivery = week?.delivery;
   if (delivery !== null && delivery !== undefined && delivery.state !== 'declined') {
     if (dayOf(delivery.dueAt, agenda.timeZone) === day)

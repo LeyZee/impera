@@ -516,6 +516,9 @@ function Line({
         </button>
       ) : line.kind === 'suggestion' ? (
         <span className="hw-tick hw-tick--none" aria-hidden="true" />
+      ) : line.kind === 'shoot' ? (
+        // A day of her week still to accept: its lines tick once she said « C'est bon pour moi ».
+        <span className="hw-tick hw-tick--later" aria-hidden="true" />
       ) : (
         <span
           className="hw-tick hw-tick--passive"
