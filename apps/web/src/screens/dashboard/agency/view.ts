@@ -19,7 +19,7 @@ export const KINDS = [
   'var(--nv-kind-3)',
   'var(--nv-kind-4)',
 ] as const;
-/** The four categorical series, for what is not money (the AI's providers and uses, Consommation IA). */
+/** The four categorical series, for what is not money (the AI's providers and uses, Lyah › Coût). */
 export const SERIES = [
   'var(--nv-series-1)',
   'var(--nv-series-2)',

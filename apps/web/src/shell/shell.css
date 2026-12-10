@@ -760,6 +760,35 @@
 .is-playing .nav-up {
   animation: nv-nav-shoot var(--_play) linear both;
 }
+/* Lyah: her small sparkle spins in, in its own keyframe (navigation du 06/12). */
+.is-playing .nav-glint {
+  transform-origin: 20px 5px;
+  animation: nv-nav-glint var(--_play) linear both;
+}
+/* Semaine: each tick shoots up and settles, the second after the first. */
+.is-playing .nav-check {
+  animation: nv-nav-shoot var(--_play) linear both;
+}
+.is-playing .nav-check + path + .nav-check {
+  animation-delay: var(--nv-stagger);
+}
+/* Chiffres: the curve shoots up, as a drop's arrow does. */
+.is-playing .nav-rise {
+  animation: nv-nav-shoot var(--_play) linear both;
+}
+@keyframes nv-nav-glint {
+  0% {
+    transform: rotate(-180deg) scale(0);
+    animation-timing-function: var(--_rise);
+  }
+  55% {
+    transform: rotate(20deg) scale(1.35);
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: rotate(-6deg) scale(0.92);
+  }
+}
 @keyframes nv-nav-shoot {
   0% {
     animation-timing-function: ease-out;

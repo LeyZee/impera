@@ -473,7 +473,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Lyah s’arrête d’écrire au plafond du jour que tu as fixé, jusqu’à minuit. Les chatteurs reprennent alors à la main.',
         steps: [
           {
-            do: 'Réglages › Consommation IA.',
+            do: 'Lyah › Coût.',
             see: 'la dépense du jour, la courbe et la prévision du mois.',
           },
           {
@@ -855,14 +855,14 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
       },
       {
         id: 'corriger-l-ia',
-        icon: 'train',
+        icon: 'lyah',
         title: 'Corriger Lyah',
-        summary: 'Entraîner › Playground',
+        summary: 'Lyah › Playground',
         minutes: '10 min',
         why: 'Chaque correction apprend à Lyah. Tu notes et tu corriges ; le propriétaire décide ce qui devient un exemple de voix.',
         steps: [
           {
-            do: 'Entraîner, choisis la créatrice et une situation.',
+            do: 'Lyah › Playground, choisis la créatrice et une situation.',
             see: 'la réponse proposée par Lyah.',
           },
           {

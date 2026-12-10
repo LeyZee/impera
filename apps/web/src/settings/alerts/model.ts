@@ -173,8 +173,8 @@ export function pauseLine(pausesAgent: boolean, notify = true): string {
       : 'Prévient sans mettre Lyah en pause';
   }
   return pausesAgent
-    ? 'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.'
-    : 'Ne prévient personne, Lyah continue. Gardée dans l’historique du Suivi.';
+    ? 'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique des Messages.'
+    : 'Ne prévient personne, Lyah continue. Gardée dans l’historique des Messages.';
 }
 
 /**
@@ -343,5 +343,5 @@ export function testVerdict(sent: AlertTestBody, result: AlertTestResult, pauses
 
 /** What a line says of an alert that rings nobody (`notify` off); `null` when it tells the team. */
 export function quietLine(notify: boolean): string | null {
-  return notify ? null : 'Ne prévient personne. Gardée dans l’historique du Suivi.';
+  return notify ? null : 'Ne prévient personne. Gardée dans l’historique des Messages.';
 }

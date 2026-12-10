@@ -109,7 +109,7 @@ export const saveTelegramChannel = (
   });
 
 /**
- * A post of her channel written as production will, never sent (ADR 0080 § 7, Entraîner › Post du canal). A refusal
+ * A post of her channel written as production will, never sent (ADR 0080 § 7, Diffusion › Essayer un post). A refusal
  * (no persona, a link gone, no model) is a `ChannelRefused` with its sentence.
  */
 export async function tryChannelPost(creatorId: string, body: TryChannelPostBody): Promise<TriedChannelPost> {
