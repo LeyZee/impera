@@ -3,8 +3,6 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { AgencyStrip } from '../AgencyStrip';
 import { NoCreator } from '../DashboardPage';
-import { OwnerDecisions } from '../OwnerDecisions';
-import { TodoCard } from '../TodoCard';
 import { MinorCases } from '../minor/MinorCases';
 import { Section, useFloatingTip } from '../parts';
 import { useDashboard } from '../useDashboard';
@@ -30,7 +28,6 @@ import { Split, TotalCurve } from './OwnerMoney';
 import { PeriodBar } from './PeriodBar';
 import { RevealCutCard } from './RevealCut';
 import { DependencyCard, TrafficCard } from './Steering';
-import { UrgentCard } from './Urgent';
 import { NotYours, useAgencyInsights, useAgencySteering, useBurnedFans } from './api';
 import { burnedLine } from './burned';
 import { creatorLinesOf, lyahSummaryOf } from './creator-lines';
@@ -62,6 +59,7 @@ import './owner.css';
 
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
+import { Inbox } from '@/inbox/Inbox';
 import { useNow } from '@/scheduling/useNow';
 import { todosAcrossQuery } from '@/screens/tracking/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
@@ -226,9 +224,13 @@ export function AgencyPage({
             </div>
           </header>
           <div className="own-todo__body">
-            <UrgentCard opensTracking={opensTracking} quiet={down} />
-            <TodoCard forOwner={forOwner} reviewsReports={reviewsReports} />
-            {forOwner ? <OwnerDecisions creators={creators.data ?? []} showWho at="top" /> : null}
+            <Inbox
+              forOwner={forOwner}
+              reviewsReports={reviewsReports}
+              opensTracking={opensTracking}
+              creators={creators.data ?? []}
+              quiet={down}
+            />
           </div>
         </section>
 

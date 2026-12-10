@@ -467,7 +467,7 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     expect(screen.queryByText('Gros fans')).toBeNull();
   });
 
-  it('opens on the fans who wait, a grave one in red, before any figure (grande recette 21/11, point 2)', async () => {
+  it('opens on the fans who wait, a grave one on its own urgent line, before any figure (ADR 0188)', async () => {
     const todo = {
       id: 'todo-demo-1',
       kind: 'minor',
@@ -483,10 +483,13 @@ describe('the agency’s Dashboard (ADR 0078)', () => {
     };
     serve([CREATOR], { todos: { items: [todo], creators: [] } });
     show(agencyPage);
-    const urgent = await screen.findByRole('region', { name: /Un fan t’attend/u });
-    expect(urgent.getAttribute('data-tone')).toBe('bad');
-    expect(within(urgent).getByText('dont 1 grave')).toBeTruthy();
-    expect(within(urgent).getByText('depuis 14 min')).toBeTruthy();
+    const urgent = await screen.findByRole('region', { name: 'Urgent' });
+    const line = within(urgent).getByRole('button', { name: /fan_demo_doute/u });
+    expect(line.closest('li')?.getAttribute('data-tone')).toBe('danger');
+    expect(within(line).getByText(/depuis 14 min/u)).toBeTruthy();
+    // A grave fan is never summed up with the others, and holds no « Plus tard ».
+    expect(within(urgent).queryByText(/fans? t’attend/u)).toBeNull();
+    expect(within(urgent).queryByRole('button', { name: 'Plus tard' })).toBeNull();
     const figures = await screen.findByRole('group', { name: 'Les chiffres de la période' });
     expect(urgent.compareDocumentPosition(figures) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

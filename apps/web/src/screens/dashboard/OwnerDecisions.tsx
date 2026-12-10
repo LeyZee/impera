@@ -25,21 +25,22 @@ export function OwnerDecisions({
   showWho: boolean;
   /**
    * Where this one stands: on top, shown only while a question ends soon; under « Objectif du jour », shown only while
-   * none does. The page places both, the card shows in one (Design, 26/11).
+   * none does. The page places both, the card shows in one (Design, 26/11). In « À toi » (ADR 0188), opened from its
+   * line: always shown, without a heading of its own, since the line says it.
    */
-  at: 'top' | 'under-day';
+  at: 'top' | 'under-day' | 'inbox';
 }): JSX.Element | null {
   const { decisions } = useOwnerDecisions(creators);
   const client = useQueryClient();
   const now = useNow();
   if (decisions.length === 0) return null;
   const endsSoon = decisions.some((one) => dueOf(one.decision.expiresAt, now).soon);
-  if (endsSoon !== (at === 'top')) return null;
+  if (at !== 'inbox' && endsSoon !== (at === 'top')) return null;
   const byId = new Map(decisions.map((one) => [one.decision.id, one.creator]));
   const creatorOf = (id: CreatorDecisionId): CreatorSummary | undefined => byId.get(id);
   return (
     <section className="db-decisions nv-enter" aria-labelledby="db-decisions-title">
-      <header className="db-decisions__head">
+      <header className="db-decisions__head" hidden={at === 'inbox'}>
         <h2 id="db-decisions-title" className="nv-h2">
           {decisions.length === 1
             ? '1 question sans réponse'
