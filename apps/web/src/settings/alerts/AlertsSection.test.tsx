@@ -179,7 +179,7 @@ describe('her own alerts', () => {
     // Opened, one line says it once, and never « prévient » (Design, 27/11).
     expect(
       within(item).getByText(
-        'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique du Suivi.',
+        'Met Lyah en pause sur ce fan, sans prévenir personne. Gardée dans l’historique des Messages.',
       ),
     ).toBeTruthy();
     expect(within(item).queryByText(/sans notification/)).toBeNull();

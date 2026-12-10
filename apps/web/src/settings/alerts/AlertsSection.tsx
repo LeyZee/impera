@@ -355,7 +355,7 @@ function AlertLine({
           <div className="nv-confirm al-confirm">
             <p className="al-confirm__text">
               Archiver « {alert.name} » ? Elle ne surveille plus rien ; ce qu’elle a déjà repéré reste dans
-              l’historique du Suivi.
+              l’historique des Messages.
             </p>
             <div className="nv-confirm__actions">
               <button
@@ -583,7 +583,7 @@ function AlertEditor({
             detail={
               draft.notify
                 ? 'Une notification Impera, à ceux que sa fiche › Alertes désigne'
-                : 'Gardée dans l’historique du Suivi, sans notification'
+                : 'Gardée dans l’historique des Messages, sans notification'
             }
             checked={draft.notify}
             onChange={(notify) => {

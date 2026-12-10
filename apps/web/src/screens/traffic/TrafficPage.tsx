@@ -5,12 +5,11 @@ import { LinkHours } from '@/creators/links/LinkHours';
 import { LinksSection } from '@/creators/links/LinksSection';
 import '@/creators/persona/persona.css';
 import { Select } from '@/shell/Select';
-import { Page, PageHeader } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 /**
- * Agence › Trafic (ADR 0134 § 5, ADR 0149 § 2, ADR 0121 § 4): what brings fans to a creator, the owner's and an active
- * manager's. Its first screen is her redirect links (INS-03), which sat in her sheet before its seven tabs. One creator
+ * Diffusion › Liens (ex Agence › Trafic, navigation validée le 06/12; ADR 0134 § 5, ADR 0149 § 2): what brings fans to
+ * a creator, the owner's. Its first screen is her redirect links (INS-03), which sat in her sheet before its seven tabs. One creator
  * at a time: the one the menu's selector is set on, or on « Toutes » the one picked here.
  */
 export function TrafficPage({
@@ -33,28 +32,24 @@ export function TrafficPage({
   const id = useId();
 
   return (
-    <Page>
-      <PageHeader
-        title="Trafic"
-        lead={`Ce qui amène des fans à ${creator?.displayName ?? 'une créatrice'}, à commencer par ses liens.`}
-        actions={
-          creators.length > 1 && creatorId !== null && scoped === null && !picksInMenu ? (
-            <>
-              <label className="sr-only" htmlFor={`${id}-creator`}>
-                Créatrice
-              </label>
-              <Select<string>
-                id={`${id}-creator`}
-                value={creatorId}
-                options={creators.map((one) => ({ value: one.id, label: one.displayName }))}
-                onChange={(next) => {
-                  setChosen(next);
-                }}
-              />
-            </>
-          ) : undefined
-        }
-      />
+    <>
+      {/* Diffusion › Liens: her links, under Diffusion's title (navigation validée le 06/12); the creator is chosen here
+          when the menu does not choose her. */}
+      {creators.length > 1 && creatorId !== null && scoped === null && !picksInMenu ? (
+        <div className="ps-pick">
+          <label className="sr-only" htmlFor={`${id}-creator`}>
+            Créatrice
+          </label>
+          <Select<string>
+            id={`${id}-creator`}
+            value={creatorId}
+            options={creators.map((one) => ({ value: one.id, label: one.displayName }))}
+            onChange={(next) => {
+              setChosen(next);
+            }}
+          />
+        </div>
+      ) : null}
       <div className="ps-sheet">
         <section className="ps-page" aria-label="Liens">
           {creatorsQuery.isError ? (
@@ -84,6 +79,6 @@ export function TrafficPage({
           )}
         </section>
       </div>
-    </Page>
+    </>
   );
 }

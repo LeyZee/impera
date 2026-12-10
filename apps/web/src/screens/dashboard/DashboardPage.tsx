@@ -478,7 +478,7 @@ function Loaded({
 
       {/* What the agency runs comes after the figures. On a creator chosen from the agency, the export, the invoices and
           the reports are the agency's, said on its own view, not under each creator (PIL-04). The day's AI budget is
-          never on this screen: on « Toute l'agence » for the owner and an active manager, in Réglages › Consommation IA,
+          never on this screen: on « Toute l'agence » for the owner and an active manager, in Lyah › Coût,
           never to an operator who can set nothing of it (PIL-27). */}
       {/* The export, the invoices and the documents are the owner's to settle (OPS-02, EQ-06 lot 8d), the reports that
           wait are their reviewer's (ADR 0073): one card, « À faire » (W3). */}
