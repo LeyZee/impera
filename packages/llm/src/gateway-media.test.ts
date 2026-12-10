@@ -373,3 +373,68 @@ describe('transcribe', () => {
     expect(!result.ok && result.error.attempts[0]?.outcome).toBe('missing_key');
   });
 });
+
+describe('the vision model the owner saved in Réglages', () => {
+  function withSaved(models: Record<string, MockLanguageModelV4>, saved: string | undefined) {
+    const log = createInMemoryCallLog();
+    const gateway = createLlmGateway({
+      config: DEFAULT_LLM_CONFIG,
+      credentials: { LLM_XAI_API_KEY: 'test-xai', LLM_GOOGLE_API_KEY: 'test-google' },
+      resolveModel: (ref: ModelRef) => models[ref.model],
+      savedModels: (provider) => (provider === 'google' ? saved : undefined),
+      log,
+      canary: CANARY,
+    });
+    return { gateway, log };
+  }
+  const PHOTO: SenseInput = { origin: 'fan', media: { kind: 'image', mediaType: 'image/jpeg', data: JPEG } };
+
+  it('reads a photo with it, counts its cost, and its « Essai réel » tests that same model', async () => {
+    const hydrogen = answering(JSON.stringify(SENSED));
+    const flash = answering(JSON.stringify(SENSED));
+    const { gateway, log } = withSaved(
+      { 'gemini-4-hydrogen': hydrogen, 'gemini-3.8-flash': flash },
+      'gemini-4-hydrogen',
+    );
+
+    const result = await gateway.sense(PHOTO);
+    expect(result.ok && result.value.meta.model).toBe('gemini-4-hydrogen');
+    expect(flash.doGenerateCalls).toHaveLength(0);
+    // 2 000 tokens in, 200 out, at 1.50 $ and 7.50 $ per million.
+    expect(log.since(new Date(0)).at(-1)?.costUsd).toBeCloseTo((2_000 * 1.5 + 200 * 7.5) / 1e6, 9);
+
+    expect(await gateway.testConnection('google')).toMatchObject({
+      isOk: true,
+      model: 'gemini-4-hydrogen',
+      modelLabel: 'Gemini 4 Hydrogen',
+    });
+    expect(hydrogen.doGenerateCalls).toHaveLength(2);
+    expect(gateway.health().roles.find((r) => r.role === 'sense')?.active.model).toBe('gemini-4-hydrogen');
+  });
+
+  it('keeps the config default for a model the catalog does not know, and tests that one', async () => {
+    const flash = answering(JSON.stringify(SENSED));
+    const { gateway } = withSaved({ 'gemini-3.8-flash': flash }, 'gemini-9-unknown');
+
+    const result = await gateway.sense(PHOTO);
+    expect(result.ok && result.value.meta.model).toBe('gemini-3.8-flash');
+    expect(await gateway.testConnection('google')).toMatchObject({ model: 'gemini-3.8-flash' });
+  });
+
+  it('still falls back on Grok when it refuses', async () => {
+    const hydrogen = new MockLanguageModelV4({
+      doGenerate: () =>
+        Promise.resolve({
+          content: [],
+          finishReason: { unified: 'content-filter', raw: 'SAFETY' },
+          usage: USAGE,
+          warnings: [],
+        }),
+    });
+    const grok = answering(JSON.stringify(SENSED));
+    const { gateway } = withSaved({ 'gemini-4-hydrogen': hydrogen, 'grok-4.7': grok }, 'gemini-4-hydrogen');
+
+    const result = await gateway.sense(PHOTO);
+    expect(result.ok && result.value.meta).toMatchObject({ model: 'grok-4.7', isFallback: true });
+  });
+});
