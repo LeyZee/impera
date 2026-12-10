@@ -10,7 +10,7 @@ const CONVERSATION = {
   creatorId: id(1),
   conversationId: id(2),
   fanId: id(3),
-  switches: { fanCard: true, drafts: false },
+  switches: { fanCard: true },
   standing: null,
   cams: [],
 };

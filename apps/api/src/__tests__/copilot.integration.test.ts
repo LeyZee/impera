@@ -233,15 +233,15 @@ describe('copilot panel (ADR 0086)', () => {
     await test.close();
   });
 
-  it('says when Impera has not read the conversation, and shows no draft while her drafts are off', async () => {
+  it('says when Impera has not read the conversation, and that no draft waits, with no switch to hide it', async () => {
     expect((await draftOf('inconnue', ownerCookie)).view).toEqual({ state: 'unknown' });
-    const off = await draftOf('Julien', ownerCookie);
-    expect(off.view).toMatchObject({
-      state: 'off',
-      conversation: { creatorId: nora.creatorId, switches: { fanCard: true, drafts: false } },
+    const none = await draftOf('Julien', ownerCookie);
+    expect(none.view).toMatchObject({
+      state: 'none',
+      conversation: { creatorId: nora.creatorId, switches: { fanCard: true } },
     });
     // The owner finds it among all her creators, or by naming her.
-    expect((await draftOf('Hugo', ownerCookie, `?creatorId=${ines.creatorId}`)).view?.state).toBe('off');
+    expect((await draftOf('Hugo', ownerCookie, `?creatorId=${ines.creatorId}`)).view?.state).toBe('none');
     expect((await draftOf('Hugo', ownerCookie, `?creatorId=${nora.creatorId}`)).view).toEqual({
       state: 'unknown',
     });
@@ -282,18 +282,21 @@ describe('copilot panel (ADR 0086)', () => {
     }
   });
 
-  it('lets the owner turn her switches, one at a time, audited, and nobody else', async () => {
+  it('lets the owner turn her card switch, audited, and nobody else; the old drafts switch is refused', async () => {
     const read = await call('GET', `/v1/creators/${nora.creatorId}/copilot`, ownerCookie);
-    expect(CopilotSwitchesSchema.parse(read.json())).toEqual({ fanCard: true, drafts: false });
+    expect(CopilotSwitchesSchema.parse(read.json())).toEqual({ fanCard: true });
     expect((await setSwitches(nora.creatorId, {})).statusCode).toBe(400);
-    const on = await setSwitches(nora.creatorId, { drafts: true });
-    expect(CopilotSwitchesSchema.parse(on.json())).toEqual({ fanCard: true, drafts: true });
+    expect((await setSwitches(nora.creatorId, { drafts: true })).statusCode).toBe(400);
+    const off = await setSwitches(nora.creatorId, { fanCard: false });
+    expect(CopilotSwitchesSchema.parse(off.json())).toEqual({ fanCard: false });
+    const on = await setSwitches(nora.creatorId, { fanCard: true });
+    expect(CopilotSwitchesSchema.parse(on.json())).toEqual({ fanCard: true });
     // Her other settings stay as stored: only her `copilot` key is written.
     const [stored] = await test.admin.db
       .select({ settings: schema.creators.settings })
       .from(schema.creators)
       .where(eq(schema.creators.id, nora.creatorId));
-    expect(stored?.settings).toEqual({ copilot: { fanCard: true, drafts: true } });
+    expect(stored?.settings).toEqual({ copilot: { fanCard: true } });
     const audits = await test.admin.db
       .select({ details: schema.auditLog.details })
       .from(schema.auditLog)
@@ -303,11 +306,15 @@ describe('copilot panel (ADR 0086)', () => {
           eq(schema.auditLog.entityId, nora.creatorId),
         ),
       );
-    expect(audits.map((row) => row.details)).toEqual([
-      { from: { fanCard: true, drafts: false }, to: { fanCard: true, drafts: true } },
-    ]);
+    expect(audits.map((row) => row.details)).toHaveLength(2);
+    expect(audits.map((row) => row.details)).toEqual(
+      expect.arrayContaining([
+        { from: { fanCard: true }, to: { fanCard: false } },
+        { from: { fanCard: false }, to: { fanCard: true } },
+      ]),
+    );
     const someone = await chatter({ from: -30, to: 60 });
-    expect((await setSwitches(nora.creatorId, { drafts: false }, someone.cookie)).statusCode).toBe(403);
+    expect((await setSwitches(nora.creatorId, { fanCard: false }, someone.cookie)).statusCode).toBe(403);
   });
 
   it('shows the draft with its bubbles to the owner, and to a chatter only on shift, his opening audited once', async () => {

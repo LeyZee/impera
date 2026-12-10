@@ -54,7 +54,6 @@ export function creatorOverview(input: {
       hasActivePersona: facts.hasActivePersona,
       scripts: facts.scripts,
       hoursOpen: facts.hoursNow.open,
-      draftsOn: facts.draftsOn,
     }),
   };
   if (facts.scope === 'self')

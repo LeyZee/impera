@@ -151,16 +151,6 @@ describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)'
     });
   });
 
-  it('says Copilote with the extension’s drafts off, as the Dashboard does: her drafts wait in Suivi (L03-28)', () => {
-    expect(agentStateOf(input({ agentStatus: 'drafts_off' }), PARIS, NOW)).toEqual({
-      kind: 'on',
-      label: 'Lyah active · Copilote',
-      detail: 'ses brouillons attendent dans Suivi, pas dans l’extension',
-      tone: 'ok',
-    });
-    expect(pillStatusLabel('drafts_off')).toBeNull();
-  });
-
   it('follows the server over the fields, and the fields when it says nothing', () => {
     expect(agentStateOf(input({ hasActivePersona: true, agentStatus: 'no_persona' }), PARIS, NOW).kind).toBe(
       'idle',
@@ -172,23 +162,10 @@ describe('what runs, as the server says it (recette 27/11, G18, PRO-03, PRO-15)'
   it('gives every state of the closed set its own words, « Lyah active » only for a mode that runs', () => {
     const kinds = AgentStatusSchema.options.map((status) => {
       const state = agentStateOf(input({ agentStatus: status }), PARIS, NOW);
-      expect(state.label.startsWith('Lyah active')).toBe(
-        status === 'copilot' || status === 'auto' || status === 'drafts_off',
-      );
+      expect(state.label.startsWith('Lyah active')).toBe(status === 'copilot' || status === 'auto');
       return state.kind;
     });
-    expect(kinds).toEqual([
-      'global',
-      'paused',
-      'off',
-      'expired',
-      'idle',
-      'no_scripts',
-      'out',
-      'on',
-      'on',
-      'on',
-    ]);
+    expect(kinds).toEqual(['global', 'paused', 'off', 'expired', 'idle', 'no_scripts', 'out', 'on', 'on']);
   });
 
   it('gives the menu’s pill a word for what holds, none while a mode runs (PRO-15)', () => {

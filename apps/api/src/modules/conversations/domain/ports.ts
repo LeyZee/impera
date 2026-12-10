@@ -1292,7 +1292,7 @@ export interface CopilotRead {
   readonly fanId: FanId;
   /** A fan's message waits for the agent's answer: « L'agent écrit… ». */
   readonly writing: boolean;
-  /** Her two switches, Créatrices › (elle) › Agent (§ 6), read from her settings; unreadable, the defaults. */
+  /** Her switch, Créatrices › (elle) › Agent (§ 6), read from her settings; unreadable, the default. */
   readonly switches: CopilotSwitches;
   /** What he spent, his tier, his last purchase (Charles, 21/11); `null` when the fan is not read. */
   readonly standing: FanStanding | null;

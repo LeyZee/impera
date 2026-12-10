@@ -64,8 +64,11 @@ export const CreatorSettingsSchema = z.object({
       fanMediaDays: z.number().int().min(1).max(365).default(30),
     })
     .prefault({}),
-  /** Her two switches of the extension's copilot panel (ADR 0086 § 6): the fan's card on, the agent's drafts off. */
-  copilot: z.object({ fanCard: z.boolean().default(true), drafts: z.boolean().default(false) }).prefault({}),
+  /**
+   * Her switch of the extension's copilot panel (ADR 0086 § 6): the fan's card, on. The old `drafts` key is dropped on
+   * read (avenant du 10/12/2026): the drafts have no switch any more.
+   */
+  copilot: z.object({ fanCard: z.boolean().default(true) }).prefault({}),
   /** The thresholds of her fans' tiers, in euro cents, set by the owner (Charles, 21/11). */
   fanTiers: FanTiersSettingSchema.prefault({}),
   /** Her time-waster rule (ADR 0135), set by the owner or a manager; absent, nobody is a time-waster. */

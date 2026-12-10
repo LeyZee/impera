@@ -27,19 +27,17 @@ export const CopilotDraftQuerySchema = z.strictObject({
   creatorId: CreatorIdSchema.optional(),
 });
 
-/** Her two switches, Créatrices › (elle) › Agent (ADR 0086 § 6): the fan's card on, the agent's drafts off, by default. */
+/**
+ * Her switch, Créatrices › (elle) › Agent (ADR 0086 § 6): the fan's card in the extension, on by default. The agent's
+ * drafts have no switch any more (avenant du 10/12/2026): in Copilote they wait in the panel for the chatter on shift.
+ */
 export const CopilotSwitchesSchema = z.strictObject({
   /** « Fiche du fan dans l'extension ». */
   fanCard: z.boolean(),
-  /** « Brouillons de l'agent dans l'extension ». */
-  drafts: z.boolean(),
 });
 export type CopilotSwitches = z.infer<typeof CopilotSwitchesSchema>;
 
-/** One switch or both; the other keeps its value. */
-export const SetCopilotSwitchesBodySchema = z
-  .strictObject({ fanCard: z.boolean().exactOptional(), drafts: z.boolean().exactOptional() })
-  .refine((body) => body.fanCard !== undefined || body.drafts !== undefined, { message: 'Rien à changer' });
+export const SetCopilotSwitchesBodySchema = z.strictObject({ fanCard: z.boolean() });
 
 /**
  * A cam he paid in full and she has not given yet (ADR 0159 § 5), for the chatter on shift: when, its kind, and his
@@ -277,7 +275,6 @@ export type CopilotAssist = z.infer<typeof CopilotAssistSchema>;
 /**
  * What the panel reads every 5 s while it is shown (ADR 0086 § 9):
  * - `unknown`: Impera has not read this conversation yet;
- * - `off`: her drafts are off in the extension, the card may still be on;
  * - `none`: no draft is waiting;
  * - `writing`: the agent is writing one;
  * - `ready`: one is waiting, with its bubbles.
@@ -285,7 +282,6 @@ export type CopilotAssist = z.infer<typeof CopilotAssistSchema>;
  */
 export const CopilotDraftViewSchema = z.discriminatedUnion('state', [
   z.strictObject({ state: z.literal('unknown') }),
-  z.strictObject({ state: z.literal('off'), conversation: CopilotConversationSchema }),
   z.strictObject({
     state: z.literal('none'),
     conversation: CopilotConversationSchema,
