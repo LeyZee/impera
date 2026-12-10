@@ -288,12 +288,13 @@ export function kindSlices(kinds: AgencyInsights['kinds']): Slice[] {
 }
 
 /**
- * The ring « D'où vient l'argent » (Design 10/12): its slices by amount, the biggest first, each kind in its fixed
- * colour of the ramp (the month's columns speak the same); « Autres ventes » last whatever its amount.
+ * The ring « D'où vient l'argent » (Graphiques 10/12): its slices in the kinds' fixed order, lightest to darkest, so
+ * that two neighbours always sit a known step apart and each colour stays with its kind; « Autres ventes » last. The
+ * legend sorts itself by amount (`Ring`'s `legendByAmount`).
  */
 export function ringSlices(kinds: AgencyInsights['kinds']): Slice[] {
-  const last = (slice: Slice): number => (KIND_STEP[slice.key] === undefined ? 1 : 0);
-  return kindSlices(kinds).toSorted((a, b) => last(a) - last(b) || b.cents - a.cents);
+  const step = (slice: Slice): number => KIND_STEP[slice.key] ?? Number.MAX_SAFE_INTEGER;
+  return kindSlices(kinds).toSorted((a, b) => step(a) - step(b));
 }
 
 /** The ring's answer under its title: « PPV en privé en tête, 60 % du chiffre »; `undefined` with no sale. */

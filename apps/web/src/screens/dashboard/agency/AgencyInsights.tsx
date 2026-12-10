@@ -124,6 +124,18 @@ export function Delta({
   return <span className={`nv-delta${tone}`}>{deltaText(change)}</span>;
 }
 
+/** The legend's rows as indices into the ring's slices: as they are, or by amount with « Autres » kept last. */
+export function legendOrder(shown: readonly Slice[], byAmount: boolean): number[] {
+  const indices = shown.map((_, i) => i);
+  if (!byAmount) return indices;
+  const rank = (i: number): [number, number] => [shown[i]?.key === 'other' ? 1 : 0, -(shown[i]?.cents ?? 0)];
+  return indices.toSorted((a, b) => {
+    const [ra, ca] = rank(a);
+    const [rb, cb] = rank(b);
+    return ra - rb || ca - cb;
+  });
+}
+
 /** The same change as `Delta`, in the legend's muted text: no tone, no pill. */
 function QuietDelta({ current, previous }: { current: number; previous: number }): JSX.Element | null {
   const compared = useContext(Comparable);
@@ -821,6 +833,7 @@ export function Ring({
   tip,
   bare = false,
   quietDeltas = false,
+  legendByAmount = false,
 }: {
   title: string;
   slices: readonly Slice[];
@@ -833,6 +846,11 @@ export function Ring({
    * the Dashboard's ring), eight warnings would say none.
    */
   quietDeltas?: boolean;
+  /**
+   * The ring keeps the kinds' fixed order, so that two neighbours always sit a known step apart on the ramp; the
+   * legend reads by amount, the biggest first, its last slice last (Design and Graphiques, 10/12).
+   */
+  legendByAmount?: boolean;
 }): JSX.Element {
   const [lit, setLit] = useState<number | null>(null);
   // The pointer that pressed a legend row: its focus and its click are that pointer's, not the keyboard's.
@@ -877,7 +895,9 @@ export function Ring({
             )}
           </Donut>
           <ul className="nv-breakdown">
-            {shown.map((slice, i) => {
+            {legendOrder(shown, legendByAmount).map((i) => {
+              const slice = shown[i];
+              if (slice === undefined) return null;
               const help = slice.key === tipFor ? OTHER_KINDS_NOTE : undefined;
               const told = help === undefined ? null : tip.bind({ title: slice.label, text: help });
               return (

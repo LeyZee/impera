@@ -58,7 +58,7 @@ describe('the agency’s figures as the screen says them (ADR 0078)', () => {
     ]);
   });
 
-  it('lays the ring by amount, « Autres » last, and says which kind leads (Design 10/12)', () => {
+  it('lays the ring in the kinds’ fixed order, « Autres » last, and says which kind leads (Design 10/12)', () => {
     const slices = ringSlices(AGENCY_WEEK.kinds);
     expect(slices.map((slice) => slice.label)).toEqual([
       'PPV en privé',
