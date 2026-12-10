@@ -1,4 +1,10 @@
-import { ConnectorConfigSchema, CreatorIdSchema, PlatformAccountIdSchema } from '@impera/contracts';
+import {
+  CONNECTOR_FORMAT_DRIFT_CODE,
+  ConnectorConfigSchema,
+  CreatorIdSchema,
+  PlatformAccountIdSchema,
+  type EventBody,
+} from '@impera/contracts';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -47,6 +53,8 @@ function tampered(
 }
 
 function setup(fake: FakeReveal, fetch: RevealFetch, lastPollAt: Date) {
+  const published: EventBody[] = [];
+  const handoffs: { conversation: string; fan: string }[] = [];
   const connector = new RevealApiConnector({
     session: {
       v: 1,
@@ -98,7 +106,10 @@ function setup(fake: FakeReveal, fetch: RevealFetch, lastPollAt: Date) {
     },
     storeSession: unused,
     recordRefusedSession: unused,
-    publish: () => Promise.resolve(),
+    publish: (_creator, body) => {
+      published.push(body);
+      return Promise.resolve();
+    },
   };
   const ingested: { conversation: string; text: string }[] = [];
   const job = createPollJob({
@@ -109,13 +120,19 @@ function setup(fake: FakeReveal, fetch: RevealFetch, lastPollAt: Date) {
       return Promise.resolve({ isNew: true });
     },
     clock: { now: () => fake.now() },
+    handOffUnreadable: (input) => {
+      handoffs.push({ conversation: input.platformConversationId, fan: input.platformFanId });
+      return Promise.resolve();
+    },
   });
   const run = () =>
     job(
       { creatorId: hers, platformAccountId: accountId, correlationId: 'probe' },
       { info: () => undefined, warn: () => undefined },
     );
-  return { run, ingested, account: () => held, connector };
+  const drifts = () =>
+    published.filter((body) => body.type === 'error' && body.payload.code === CONNECTOR_FORMAT_DRIFT_CODE);
+  return { run, ingested, handoffs, drifts, account: () => held, connector };
 }
 
 async function scenario(fake: FakeReveal, events: object[]): Promise<void> {
@@ -156,5 +173,169 @@ describe('the poll against Reveal', () => {
     const { run, ingested } = setup(fake, fetch, new Date(t0.getTime() - 60_000));
     await run();
     expect(ingested.map((row) => row.text)).toContain('tu es là ?');
+  });
+});
+
+/** The conversations of the test, each with one new message from its fan after the account's last poll. */
+const THREE = ['conv_03', 'conv_04', 'conv_05'] as const;
+
+async function threeWrote(fake: FakeReveal): Promise<Date> {
+  const t0 = fake.now();
+  await scenario(
+    fake,
+    THREE.map((conversationId) => ({
+      type: 'fan_message',
+      conversationId,
+      text: `coucou ${conversationId}`,
+    })),
+  );
+  await advance(fake, 90_000);
+  return new Date(t0.getTime() - 60_000);
+}
+
+const messagesOf = (conversation: string) => (url: string) =>
+  url.includes(`/conversations/${conversation}/messages`);
+const listPage = (url: string) => url.includes('/conversations/model?');
+
+/** Each item of `body.data` passed through `edit`, the others untouched; `pick` chooses which. */
+function eachItem(pick: (item: z.infer<typeof ItemLike>) => boolean, edit: (item: Json) => Json) {
+  return (body: Json): Json => {
+    const data = z.array(ItemLike).parse(body['data']);
+    return { ...body, data: data.map((item) => (pick(item) ? edit(item) : item)) };
+  };
+}
+const ItemLike = z.looseObject({
+  conversation: z.looseObject({ id: z.string() }).optional(),
+  message: z.looseObject({}).optional(),
+});
+
+describe('the poll against Reveal, a shape that changed in part (L09-07)', () => {
+  it('reads past fields Reveal added, and tells it once', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const added = (item: Json): Json => ({
+      ...item,
+      ...(typeof item['message'] === 'object'
+        ? { message: { ...JsonSchema.parse(item['message']), mood: 'x' } }
+        : {}),
+      reactions: [],
+    });
+    const fetch = tampered(
+      fake,
+      (url) => listPage(url) || url.includes('/messages'),
+      eachItem(() => true, added),
+    );
+    const { run, ingested, handoffs, drifts, account } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested.map((row) => row.text).sort()).toEqual(THREE.map((id) => `coucou ${id}`));
+    expect(handoffs).toEqual([]);
+    expect(account().consecutiveErrors).toBe(0);
+    await scenario(fake, [{ type: 'fan_message', conversationId: 'conv_03', text: 'encore là' }]);
+    await advance(fake, 90_000);
+    await run();
+    expect(ingested.map((row) => row.text)).toContain('encore là');
+    expect(drifts()).toHaveLength(1);
+  });
+
+  it('tells again a field Reveal adds at another place, never the same one twice (Sécurité 06/12)', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    let extra: Json = { reactions: [] };
+    const fetch = tampered(
+      fake,
+      listPage,
+      eachItem(
+        () => true,
+        (item) => ({ ...item, ...extra }),
+      ),
+    );
+    const { run, drifts } = setup(fake, fetch, lastPoll);
+    await run();
+    await run();
+    expect(drifts()).toHaveLength(1);
+    extra = { reactions: [], pinned: false };
+    await run();
+    expect(drifts()).toHaveLength(2);
+    await run();
+    expect(drifts()).toHaveLength(2);
+  });
+
+  it('hands a conversation whose messages no longer fit to a human, never reads them, and reads the others', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const fetch = tampered(
+      fake,
+      messagesOf('conv_04'),
+      eachItem(
+        () => true,
+        (item) => ({ ...item, message: { ...JsonSchema.parse(item['message']), createdAt: 1_700_000_000 } }),
+      ),
+    );
+    const { run, ingested, handoffs, drifts, account } = setup(fake, fetch, lastPoll);
+    const before = account().lastPollAt;
+    await run();
+    expect(ingested.map((row) => row.conversation)).not.toContain('conv_04');
+    expect(ingested.map((row) => row.text).sort()).toEqual(['coucou conv_03', 'coucou conv_05']);
+    expect(handoffs).toEqual([{ conversation: 'conv_04', fan: 'fan_04' }]);
+    expect(account().consecutiveErrors).toBe(0);
+    expect(account().lastPollAt).not.toEqual(before);
+    expect(drifts()).toHaveLength(1);
+  });
+
+  it('hands a conversation whose item in the list no longer fits to a human, by its fan, and reads the others', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const fetch = tampered(
+      fake,
+      listPage,
+      eachItem(
+        (item) => item.conversation?.id === 'conv_04',
+        (item) => ({
+          ...item,
+          conversation: { ...JsonSchema.parse(item['conversation']), lastMessageAt: 'hier' },
+        }),
+      ),
+    );
+    const { run, ingested, handoffs, account } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested.map((row) => row.text).sort()).toEqual(['coucou conv_03', 'coucou conv_05']);
+    expect(handoffs).toEqual([{ conversation: 'conv_04', fan: 'fan_04' }]);
+    expect(account().consecutiveErrors).toBe(0);
+  });
+
+  it('stops the read when most conversations no longer read, without handing each over (Sécurité 06/12)', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const fetch = tampered(
+      fake,
+      (url) => messagesOf('conv_03')(url) || messagesOf('conv_04')(url),
+      eachItem(
+        () => true,
+        (item) => ({ ...item, message: { ...JsonSchema.parse(item['message']), createdAt: null } }),
+      ),
+    );
+    const { run, handoffs, account } = setup(fake, fetch, lastPoll);
+    const before = account().lastPollAt;
+    await run();
+    expect(handoffs).toEqual([]);
+    expect(account().consecutiveErrors).toBe(1);
+    expect(account().lastPollAt).toEqual(before);
+  });
+
+  it('stops the read when the list itself changed shape', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const fetch = tampered(fake, listPage, (body) => ({ data: body['data'], next: null }));
+    const { run, ingested, handoffs, account } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested).toEqual([]);
+    expect(handoffs).toEqual([]);
+    expect(account().consecutiveErrors).toBe(1);
   });
 });
