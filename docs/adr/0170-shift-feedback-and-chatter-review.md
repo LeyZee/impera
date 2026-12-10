@@ -1,6 +1,6 @@
 # 0170. Les retours de shift servent à l'IA, et l'IA relit les shifts des chatteurs pour un bilan de coach
 
-Statut : accepted (« ok relecture des shifts » de Charles, 26/11/2026, après le brainstorm du même jour). Amendée le 26/11/2026 (§§ 20 à 25 : le retour léger, « ok rapport léger » de Charles ; §§ 26 à 32 : la carte de faute et les niveaux, « ok maquette bilan » de Charles)
+Statut : accepted (« ok relecture des shifts » de Charles, 26/11/2026, après le brainstorm du même jour). Amendée le 26/11/2026 (§§ 20 à 25 : le retour léger, « ok rapport léger » de Charles ; §§ 26 à 32 : la carte de faute et les niveaux, « ok maquette bilan » de Charles). Avenants du 04/12/2026 (§§ 33 à 39 : l'échantillon de la semaine) et du 10/12/2026 (§§ 40 à 48 : repères, omissions, couverture, forme du bilan, « ok plan bilan » de Charles)
 Date : 2026-11-26
 Précise : 0050 § 10 (le mini feedback), 0042 § 5 (les remontées lues par le topo de la créatrice), 0102 (la banque d'exemples), 0109 (la fiche du fan écrite depuis l'extension), 0025 (le chatteur chatte dans Reveal). Ne remplace rien.
 
@@ -123,3 +123,35 @@ Décision de Charles (04/12, méthode § 10.18), maquette validée par Design pu
     - **Le feu vert du propriétaire.** Le chatteur ne voit rien avant l'OK du propriétaire, qui valide depuis sa file « à valider » ou retire un point, avec une raison facultative que le chatteur ne voit jamais. Un point retiré peut être remis tant que l'échantillon attend. Une fois validé, plus rien ne change.
     - **Expiration.** Un échantillon non validé ne part jamais seul : il expire quand l'échantillon suivant du même chatteur et de la même créatrice arrive, et seul le plus récent se valide.
     - **Droits.** L'application ne crée jamais un échantillon ni un point ; le worker les écrit et ne les change jamais. Le chatteur ne lit que les siens, validés, sans les points retirés ni les raisons ; un manager n'en lit aucun. Les règles sont dans les politiques de la base (migration 0312, numéro provisoire).
+
+## Avenant du 10/12/2026 : le bilan juge aussi ce qui n'a pas été fait
+
+Décision de Charles (« ok plan bilan », 10/12/2026), après la revue manuelle des conversations d'un chatteur. Une lecture du code a montré deux choses. La grille aurait reconnu la plupart des fautes écrites, mais rien ne tourne : aucune remarque n'est produite, l'échantillon n'a pas de lecteur, et l'auteur Reveal de chaque message est lu puis perdu. Les pertes les plus lourdes étaient d'ailleurs des omissions, qu'aucune relecture message par message ne voit : des fans jamais sollicités, des fans laissés sans réponse, un chiffre concentré sur quelques payeurs. Cet avenant précise les §§ 7, 11, 12, 19, 27, 31 et 36. Ses seuils sont des réglages saisis par le propriétaire, jamais écrits dans le dépôt (règle 8 bis) ; les tests utilisent des valeurs inventées.
+
+40. **L'auteur est gardé à l'entrée.** Le nom du membre Reveal que le connecteur lit déjà sur chaque message côté créatrice est stocké avec le message. Il est relié au chatteur selon le § 7. Le bilan sépare quatre origines : le chatteur, l'agent, les automatisations de la plateforme (champ `origin`) et les messages de masse. Un défaut d'un message automatique devient une proposition de réglage pour le propriétaire, jamais une faute du chatteur.
+41. **Des repères calculés par le code.** Pour chaque chatteur et chaque créatrice, sur la période, le code calcule des repères sans aucun appel au modèle :
+    - la part des fans engagés à qui une offre a été faite ;
+    - le délai de réponse médian par tranche horaire ;
+    - la part des conversations qui finissent sur un message du fan resté sans réponse ;
+    - la part du chiffre faite par ses plus gros payeurs ;
+    - les nouveaux acheteurs ;
+    - les contenus annoncés et jamais envoyés.
+
+    Chaque repère est comparé à la période précédente du même chatteur, jamais à un autre (§ 10).
+42. **Les fautes d'omission.** Certaines fautes de la grille sont calculées par le code sur la période, et non trouvées dans un message. Exemples : un fan laissé sans réponse, un fan engagé jamais sollicité alors que rien ne l'interdisait, une promesse non tenue. Elles suivent les niveaux et le compteur des §§ 28 et 29. Leur code neutre, leur libellé et leur niveau vivent en base, comme le reste de la grille (§ 9).
+43. **Le manque à gagner d'une omission** est montré au chatteur en fourchette marquée « estimé ». Le code le calcule à partir de sa part habituelle d'acheteurs et de son panier moyen. Le modèle ne l'écrit jamais. Ce point précise le § 27, qui ne chiffrait que l'étape suivante d'un script.
+44. **La couverture et l'attente de la synchro.** Le chatteur écrit dans la plateforme, et ses messages arrivent au fil des synchronisations. Chaque bilan dit donc la part des conversations et des ventes de la période dont Impera a les messages. Il ne part qu'une fois la période synchronisée, ou au bout d'un délai réglé par le propriétaire. Sous un seuil réglé, il est marqué « partiel » : il ne compte alors aucune faute de délai ni d'omission. Pendant l'accompagnement, le court bilan suit le shift dès que ce shift est synchronisé, et non à sa fin (précise le § 31).
+45. **La forme du bilan** (précise le § 12), dans cet ordre :
+    - une auto-évaluation courte, remplie par le chatteur avant de voir le bilan, puis comparée au bilan ;
+    - ce qui est bien fait ;
+    - les repères du § 41 ;
+    - les fautes de niveau B et C, à part ;
+    - au plus trois axes de progrès, chacun avec ses cartes de faute (§ 26) et un réflexe « si… alors… » ;
+    - trois objectifs chiffrés tirés des repères ;
+    - « ce que je retiens », en trois phrases écrites par le chatteur ;
+    - les objectifs et les phrases du bilan précédent, avec ce qu'ils sont devenus.
+
+    Le reste des cartes va en annexe. Les extraits restent redessinés depuis la base, sans capture (alternative rejetée inchangée).
+46. **Le feu vert du propriétaire sur tout le bilan au début.** Pendant une période de rodage dont le propriétaire règle la durée, à partir du premier bilan, aucun point n'arrive au chatteur sans l'OK du propriétaire, cartes de faute comprises. Ensuite, la règle du § 36 revient : seul l'échantillon attend son OK. Ce point précise le § 36 et le choix sur carte du 04/12/2026.
+47. **Le coût** de la relecture par le modèle est mesuré sur une conversation inventée, puis annoncé chiffré au propriétaire avant le premier passage réel. Les repères et les fautes d'omission ne coûtent aucun appel au modèle.
+48. **Les écrans** (la nouvelle forme de « Mon bilan », l'auto-évaluation, la file de validation du propriétaire) attendent le feu vert du propriétaire sur maquette.
