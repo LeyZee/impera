@@ -230,6 +230,8 @@ Hors du serveur, pour qu'une panne du VPS se voie (ADR 0152 § 7) :
 
 Charles déclenche le déploiement après la fusion d'une PR dans `main` (Coolify → Deploy ; pas de webhook, § 1.2). Puis vérifier : Coolify → Deployments → dernier statut, et `/ready`.
 
+**La production est-elle à jour ?** (bilan robustesse du 10/12/2026 : la production a tourné six jours derrière `main` sans que personne ne le voie.) `/ready` donne le commit qui tourne : `release` pour l'API, `workerReleases` pour chaque worker vivant. Deux valeurs différentes disent un déploiement à moitié fait. Pour le retard sur `main`, sans jeton GitHub en production : depuis une copie du dépôt à jour (`git fetch origin main`), `git rev-list --count <release>..origin/main` donne le nombre de commits de `main` pas encore en ligne, et `git log --oneline <release>..origin/main` lesquels. Le fil Bilan le fait après chaque fusion et au bilan du matin ; un retard de plus d'un jour ouvré se signale à Charles, qui déclenche le déploiement.
+
 - Les migrations passent avant le nouveau code (`migrate`), en expand/contract (`operations.md`) : l'ancien code tourne encore sur le nouveau schéma pendant la bascule.
 - Un `migrate` en échec arrête le déploiement : l'ancienne version reste en ligne. Lire son journal, corriger par une nouvelle PR. Ne jamais modifier une migration déjà appliquée.
 - L'arrêt du worker est propre : SIGTERM, le job en cours a 25 s pour finir. Le signal est écouté dès la première ligne du processus : reçu pendant le démarrage, il est gardé et l'arrêt suit la fin du démarrage (OPS-03).
