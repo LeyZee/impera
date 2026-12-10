@@ -82,7 +82,7 @@ Charles a validé la carte proposée le 16/11 à 15h37 (heure de Paris).
 
 ### 9. Les icônes
 
-- Suivi : deux bulles de conversation. Entraîner : une cible. Créatrices : une silhouette marquée d'une étoile. Équipe : un casque. Scripts : un clap. Trafic : un maillon.
+- Suivi : deux bulles de conversation. Entraîner : une cible. Créatrices : une silhouette marquée d'une étoile. *(Avenant du 06/12/2026, choix de Charles après l'audit des icônes : Créatrices est le buste du logo d'Impera de profil, au trait comme les autres, son chignon posé sur la tête ; son geste, la tête qui se relève.)* Équipe : un casque. Scripts : un clap. Trafic : un maillon.
 - Dashboard, Paie, Réglages, Aujourd'hui, Planning, Contenu et Moi gardent la leur.
 - Chaque icône nouvelle entre dans `NavIcon` avec son geste joué à l'activation, comme les autres (docs/design/README.md, Mouvement), et respecte le mouvement réduit.
 
