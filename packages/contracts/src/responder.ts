@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ConversationHolder } from './conversations';
 import type { AgentStatus } from './dashboard';
 import type { ConversationMode, ConversationState } from './enums';
+import { FanFlagsSchema } from './fans';
 
 /**
  * Who answers this fan now (audit des workflows, point 8): one word, read the same way by every screen and by the
@@ -13,6 +14,19 @@ import type { ConversationMode, ConversationState } from './enums';
 export const RESPONDERS = ['lyah', 'lyah_proposes', 'chatter', 'nobody'] as const;
 export const ResponderSchema = z.enum(RESPONDERS);
 export type Responder = z.infer<typeof ResponderSchema>;
+
+/**
+ * Nobody writes to him (ADR 0178): his age in doubt or a « Bloquer et signaler » decided. Unreadable flags mute him
+ * (fail closed, relecture Sécurité du 04/12): never listed as one to answer by mistake.
+ */
+export function ageMutedOf(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return (
+    !read.success ||
+    (read.data.ageDisputed !== undefined && read.data.ageDisputed.weak !== true) ||
+    read.data.minorReport !== undefined
+  );
+}
 
 /** What the answer is read from: the conversation, as its summary gives it, and her agent's state. */
 export interface ResponderFacts {

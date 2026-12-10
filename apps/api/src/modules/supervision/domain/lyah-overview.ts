@@ -1,12 +1,16 @@
-import type {
-  CreatorId,
-  HandoffCause,
-  LyahCreatorLine,
-  LyahHour,
-  LyahNight,
-  LyahOverview,
-  LyahPeriod,
-  UserId,
+import {
+  responderOf,
+  type AgentStatus,
+  type ConversationMode,
+  type ConversationState,
+  type CreatorId,
+  type HandoffCause,
+  type LyahCreatorLine,
+  type LyahHour,
+  type LyahNight,
+  type LyahOverview,
+  type LyahPeriod,
+  type UserId,
 } from '@impera/contracts';
 
 import { usdToEurMinor, type UsdRate } from './fan-ranking';
@@ -47,6 +51,17 @@ export interface LyahOverviewFacts {
     readonly failed: number;
     readonly fallback: number;
   }[];
+  /** The conversations whose fan wrote over the period, grouped by what decides who answers them. */
+  readonly talks: readonly LyahTalkFacts[];
+}
+
+/** Conversations alike for `responderOf`: their state, mode, whether a person holds them, whether he is muted. */
+interface LyahTalkFacts {
+  readonly state: ConversationState;
+  readonly mode: ConversationMode;
+  readonly held: boolean;
+  readonly ageMuted: boolean;
+  readonly count: number;
 }
 
 interface LyahSideFacts {
@@ -120,7 +135,11 @@ export function lyahOverview(input: {
   readonly window: { readonly from: Date; readonly to: Date };
   readonly nightStarts: readonly Date[];
   readonly hourStarts: readonly Date[];
-  readonly creators: readonly (LyahOverviewFacts & { readonly creatorId: CreatorId })[];
+  readonly creators: readonly (LyahOverviewFacts & {
+    readonly creatorId: CreatorId;
+    /** Her agent's state now; `null` when it could not be read: Lyah is then taken as running. */
+    readonly agentStatus: AgentStatus | null;
+  })[];
   readonly usdRate: UsdRate | null;
   readonly usdPerEur: number;
   readonly budgetState: 'ok' | 'alert' | 'reached';
@@ -202,6 +221,19 @@ export function lyahOverview(input: {
     };
   });
 
+  const responders = { lyah: 0, lyah_proposes: 0, chatter: 0, nobody: 0 };
+  for (const one of input.creators)
+    for (const talk of one.talks) {
+      const who = responderOf({
+        state: talk.state,
+        mode: talk.mode,
+        heldBy: talk.held ? 'other' : null,
+        ageMuted: talk.ageMuted,
+        agentStatus: one.agentStatus,
+      });
+      responders[who] += talk.count;
+    }
+
   return {
     period: input.period,
     summary,
@@ -210,5 +242,6 @@ export function lyahOverview(input: {
     creators,
     team: { ai: side((one) => one.team.ai), human: side((one) => one.team.human) },
     health,
+    responders,
   };
 }

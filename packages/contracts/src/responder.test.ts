@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { responderOf, type ResponderFacts } from './responder';
+import { ageMutedOf, responderOf, type ResponderFacts } from './responder';
 
 const base: ResponderFacts = {
   state: 'idle',
@@ -42,5 +42,16 @@ describe('responderOf', () => {
 
   it('never lets anyone answer a fan nobody may write to', () => {
     expect(of({ ageMuted: true, heldBy: 'you' })).toBe('nobody');
+  });
+});
+
+describe('ageMutedOf', () => {
+  it('mutes a fan in doubt or reported, and unreadable flags (fail closed)', () => {
+    expect(ageMutedOf({})).toBe(false);
+    expect(ageMutedOf('not flags')).toBe(true);
+    const since = '2026-12-01T20:00:00.000Z';
+    expect(ageMutedOf({ ageDisputed: { since, by: 'policy' } })).toBe(true);
+    // A weak signal only: Lyah stays neutral, the chatters go on writing (Charles 10/12).
+    expect(ageMutedOf({ ageDisputed: { since, by: 'policy', weak: true } })).toBe(false);
   });
 });
