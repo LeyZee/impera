@@ -211,9 +211,9 @@ describe('copilot assist (ADR 0141 lot a)', () => {
       platformDescription: 'Vidéo inventée',
       lastSyncedAt: at,
     });
-    await seed('Léo');
+    await seed('Leo');
 
-    const view = await viewOf('Léo');
+    const view = await viewOf('Leo');
     if (view.state !== 'ready') throw new Error(`no draft ready: ${view.state}`);
     expect(view.assist?.nextMove?.media).toEqual({
       folder: 'Dossier inventé',
