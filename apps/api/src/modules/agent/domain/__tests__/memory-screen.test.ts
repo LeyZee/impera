@@ -31,6 +31,7 @@ describe('what her memory never keeps, by code (ADR 0198 § 3.5)', () => {
       'Son fils a 12 ans et fait du foot',
       'Il prépare l’anniversaire de sa fille de 9 ans',
       'Ses enfants ont 8 ans',
+      'Sa sœur de 16 ans passe le bac',
       'Il a payé 15 € de parking',
       'Il s’appelle Lucas',
       'Il a 34 ans et adore la randonnée',

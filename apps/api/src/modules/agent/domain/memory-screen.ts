@@ -11,7 +11,7 @@ import { NOT_AGE_ANY, UNIT } from './teen-number';
 const AGE_UNDER_18 = new RegExp(
   // The age of a child of his family, in a closed form only (« son fils a 12 ans », « sa fille de 9 ans », Sécurité
   // 10/12): a possessive, a family word, then the age. Never wider.
-  `(?<!\\b(?:son|sa|ses|leur|leurs|his|her)\\s(?:fils|filles?|enfants?|neveux?|nieces?|freres?|soeurs?|filleule?s?|gamine?s?|bebes?|petits?-fils|petites?-filles?|sons?|daughters?|kids?|brothers?|sisters?)\\s(?:(?:qui\\s)?(?:a|ont)\\s|de\\s|is\\s|are\\s)?)` +
+  `(?<!\\b(?:son|sa|ses|leur|leurs|his|her)\\s(?:fils|filles?|enfants?|neveux?|nieces?|freres?|s(?:oe|œ)urs?|filleule?s?|gamine?s?|bebes?|petits?-fils|petites?-filles?|sons?|daughters?|kids?|brothers?|sisters?)\\s(?:(?:qui\\s)?(?:a|ont)\\s|de\\s|is\\s|are\\s)?)` +
     `(?<!\\b(?:depuis|y a|pendant|durant|since|for|ago|avais|avait|avaient|avions|aviez|had|was)\\s)(?<![\\d.,:/+\\-])\\b(?:1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix[ -]?sept|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\s*${UNIT}(?!\\s*(?:${NOT_AGE_ANY}))`,
   'u',
 );
