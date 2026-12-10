@@ -1058,7 +1058,7 @@ function attachPart(media: CopilotStepMedia): HTMLElement {
   return h(
     'div',
     { class: 'cp-attach', role: 'group', 'aria-label': 'À joindre dans Reveal' },
-    h('p', { class: 'cp-attach__title' }, 'À joindre dans Reveal'),
+    h('p', { class: 'nv-eyebrow cp-attach__title' }, 'À joindre dans Reveal'),
     h('p', { class: 'cp-attach__what' }, what),
     h(
       'p',

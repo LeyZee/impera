@@ -1506,35 +1506,36 @@ button.cp-queue__row:hover,
   justify-self: start;
   margin: var(--nv-space-2) 0 0;
 }
-/* « À joindre dans Reveal » (Charles 06/12): her vault's words, the reminder in grey (Design 06/12). */
+/* « À joindre dans Reveal » (Charles 06/12): her vault's words on the block's own ground, under a hairline, the
+   reminder in grey (Design 06/12 and 10/12: no card in a card). */
 .cp-attach {
   display: grid;
   gap: 2px;
   margin: var(--nv-space-2) 0 0;
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-md);
-  background: var(--nv-fill-soft);
+  padding: var(--nv-space-2) 0 0;
+  border-top: 1px solid var(--nv-hairline);
 }
 .cp-attach p {
   margin: 0;
 }
-.cp-attach__title {
-  font-size: var(--nv-text-caption);
-  line-height: var(--nv-text-caption-leading);
-  color: var(--nv-ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 .cp-attach__what {
   font-weight: 600;
+  white-space: nowrap;
 }
 .cp-attach__where,
-.cp-attach__desc {
+.cp-attach__desc,
+.cp-attach__mind {
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
 }
 .cp-attach__mind {
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-muted);
+}
+/* A step to offer now: the sale's colour on its title, on a neutral ground, so the block never reads as the orange of
+   his desire gauge just above (Design 10/12). */
+.cp-move[data-tone='good'][data-move='offer_step'] {
+  background: var(--nv-fill-soft);
+}
+.cp-move[data-tone='good'][data-move='offer_step'] .cp-move__what {
+  color: var(--nv-sale);
 }
