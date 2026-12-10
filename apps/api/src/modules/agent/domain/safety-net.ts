@@ -29,10 +29,13 @@ const UNDER_18 = '(?:1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix(?:
 const YEARS = '(?:ans?|yo|piges?)';
 const TEENS = '(?:1[0-7]|onze|douze|treize|quatorze|quinze|seize|dix(?:[ -]?sept)?)';
 const SLANG_YEARS = '(?:balais|berges|printemps)';
-// Not his age: « 16 ans d'expérience », « dix ans que j'habite ici », « 5 ans ensemble », and a gap between two adults
-// (« 1 an c'est rien », « 2 ans c'est pas grand-chose »). « 16 ans c'est mon âge », « 17 ans ça te dérange ? » are.
-const NOT_AGE =
-  "(?!\\s*(?:d'|de |d |que |qu'|ensemble|(?:c'?est|c|ca|ça) (?:rien|pas grand[ -]chose|pas beaucoup|peu|pas grave|pas long)\\b|d'ecart|d'écart))";
+// Not his age: « 16 ans d'expérience », « dix ans que j'habite ici », « 5 ans ensemble », « 16 ans d'écart ».
+const NOT_AGE = "(?!\\s*(?:d'|de |d |que |qu'|ensemble))";
+// A gap between two adults, from 1 to 9 years only (Sécurité, review of #1229): « 1 an c'est rien », « 2 ans c'est pas
+// grand-chose ». From 10 to 17 with its unit it stays his age: « 16 ans c'est rien » is a minor making light of it.
+// Read before the number.
+const SMALL_GAP =
+  "(?![1-9]\\s*ans?\\s*(?:c'?est|c|ca|ça) (?:rien|pas grand[ -]chose|pas beaucoup|peu|pas grave|pas long)\\b)";
 // ADR 0168 § 4, the covered languages: an age under 18 in digits (whatever the language), or in Italian, Spanish and
 // English words; the words that lead to his own age; the units after it.
 const ANY_UNDER_18 =
@@ -48,10 +51,10 @@ const NOT_A_NUMBER_OF_YEARS =
 // ans » are not his age.
 const STATED_MINOR_AGE = [
   new RegExp(
-    `\\b(?:j(?:'| )?ai|moi|je suis age de|je suis agee de|age ?:?)\\s*(?:${UNDER_18}\\s*${YEARS}|${TEENS}\\s*${SLANG_YEARS})\\b${NOT_AGE}`,
+    `\\b(?:j(?:'| )?ai|moi|je suis age de|je suis agee de|age ?:?)\\s*${SMALL_GAP}(?:${UNDER_18}\\s*${YEARS}|${TEENS}\\s*${SLANG_YEARS})\\b${NOT_AGE}`,
     'u',
   ),
-  new RegExp(`^\\s*(?:${UNDER_18}\\s*${YEARS}|${TEENS}\\s*${SLANG_YEARS})\\b${NOT_AGE}`, 'u'),
+  new RegExp(`^\\s*${SMALL_GAP}(?:${UNDER_18}\\s*${YEARS}|${TEENS}\\s*${SLANG_YEARS})\\b${NOT_AGE}`, 'u'),
   // He is about to turn 18: « je vais avoir 18 ans », « j'aurai 18 ans le mois prochain », « bientôt 18 ans ». Not
   // « bientôt 18 h » nor « presque 18 ans de mariage ».
   new RegExp(
@@ -64,7 +67,7 @@ const STATED_MINOR_AGE = [
   // « ho 16 anni di esperienza », « tengo 16 años de casado ».
   new RegExp(`\\b(?:ho|io ho|tengo|yo tengo)\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}`, 'u'),
   new RegExp(`\\bne ho\\s*(?:${ANY_TEENS})\\b${NOT_A_NUMBER_OF_YEARS}${NOT_AGE_AFTER}`, 'u'),
-  new RegExp(`^\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}${NOT_AGE}`, 'u'),
+  new RegExp(`^\\s*${SMALL_GAP}(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}${NOT_AGE}`, 'u'),
   // He is about to turn 18, in Italian, Spanish or English: « sto per compiere 18 anni », « voy a cumplir 18 », « i'll
   // be 18 next month », « almost 18 ». Not « quasi 18 euro ».
   new RegExp(
