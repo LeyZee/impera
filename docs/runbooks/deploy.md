@@ -130,10 +130,12 @@ Ordre : le serveur (§ 1.0), la base (§ 1.1), Coolify (§ 1.2), les variables (
    Même forme pour `DATABASE_SERVICE_URL` (`impera_service`) et `DATABASE_ADMIN_URL` (`nirvana_admin`). En production, l'API et le worker refusent une base distante sans `sslmode=verify-full` (`config.ts`). Le certificat de l'étape 4 se monte dans Coolify (§ 1.2, étape 4).
 8. **Vérifier chaque rôle par le pooler**, depuis le PC (si son adresse est autorisée) ou depuis le serveur : `psql "<chaîne du rôle>" -c "select current_user, rolsuper, rolbypassrls, rolcreaterole from pg_roles where rolname = current_user"`. Attendu : `nirvana_admin` à `f, t, f` ; `impera_service` à `f, t, f` ; `nirvana_app` à `f, f, f`.
 9. **Le budget de connexions.** En mode session, chaque connexion d'un de nos processus garde une connexion de Supavisor, le pooler de Supabase. Sa « Pool Size » (Database → Settings → Connection pooling) vaut **pour chaque couple rôle et base** : chacun de nos trois rôles a donc ce plafond à lui. S'y ajoute le plafond global de la taille de calcul (`max_connections`, affiché au même endroit), que partagent nos trois rôles et les services de Supabase. Chaque processus écrit son budget au démarrage (« database connection budget of this process » : `app` et `rateLimit` en `nirvana_app`, `service` en `impera_service`). Les trois règles :
-   - **`nirvana_app`** : (`DATABASE_POOL_MAX` + `RATE_LIMIT_POOL_MAX`) × 2 (`api` et `worker`) ≤ Pool Size. Défauts : (10 + 3) × 2 = 26.
+   - **`nirvana_app`** : (`DATABASE_POOL_MAX` + `RATE_LIMIT_POOL_MAX`) × 2 (`api` et `worker`) ≤ Pool Size : chaque processus a droit à la moitié. Les défauts du code, (10 + 3) × 2 = 26, ont saturé une Pool Size de 15 le 10/12/2026 (jobs en échec sur `EMAXCONNSESSION`) : **pour une Pool Size de 15, `DATABASE_POOL_MAX=5` et `RATE_LIMIT_POOL_MAX=2`**, soit (5 + 2) × 2 = 14, les défauts de `docker-compose.prod.yml`.
    - **`impera_service`** : `DATABASE_SERVICE_POOL_MAX` de `api` + celui de `worker` ≤ Pool Size. Graphile Worker tourne sur le pool de service du worker : il lui faut `WORKER_CONCURRENCY` + 3 (une connexion par job en cours, une pour `LISTEN`, de la marge), d'où `WORKER_DATABASE_SERVICE_POOL_MAX`, 8 par défaut pour une concurrence de 5 (`docker-compose.prod.yml`). Défauts : 5 + 8 = 13.
    - **`nirvana_admin`** : `migrate` et `backup`, 2 chacun au plus, un script `ops` le temps qu'il tourne (§ 5), et le SQL Editor quand on s'en sert.
-   - **Au total** : 26 + 13 + 4 avec les défauts, soit 43, sous `max_connections` moins ce que Supabase garde pour lui (la page des réglages le dit).
+   - **Au total** : 14 + 13 + 4 avec les défauts de production, soit 31, sous `max_connections` moins ce que Supabase garde pour lui (la page des réglages le dit).
+
+   **Le budget est tenu au démarrage** (bilan robustesse du 10/12/2026) : poser dans Coolify `DATABASE_POOLER_POOL_SIZE` à la Pool Size lue sur Supabase. L'API et le worker refusent alors de démarrer (« database connection budget refused ») si `DATABASE_POOL_MAX` + `RATE_LIMIT_POOL_MAX` dépasse la moitié de la Pool Size, si le pool de service du worker est sous `WORKER_CONCURRENCY` + 3 ou au-dessus de la Pool Size, ou si celui de l'API ne laisse pas au worker `WORKER_CONCURRENCY` + 3 (`apps/api/src/connection-budget.ts`). Chaque processus ne vérifie que ce qu'il voit ; `nirvana_admin` et le plafond global restent à tenir à la main. Une Pool Size changée chez Supabase se recopie dans la variable.
 
    Si un plafond ne tient pas, baisser d'abord `DATABASE_POOL_MAX` et `RATE_LIMIT_POOL_MAX` (§ 1.3), jamais le pool de service du worker sous `WORKER_CONCURRENCY` + 3 (baisser alors `WORKER_CONCURRENCY` avec lui). Monter la taille de calcul est une décision d'argent qui revient à Charles.
 
@@ -171,7 +173,8 @@ Toutes dans Coolify → Environment Variables, marquées « secret » quand c'es
 | `CREDENTIALS_ENCRYPTION_KEYS` | `v1:` + une **autre** sortie de `openssl rand -base64 32` |
 | `AUTH_SECRET` | `openssl rand -base64 32` |
 | `AUTH_BASE_URL`, `WEB_ORIGIN` | l'URL publique du dashboard, la même pour les deux (`https://app.<domaine>`). Son domaine est celui des clés d'accès (ADR 0053) : le changer rend toutes les clés inutilisables ; chacun se reconnecte avec son mot de passe et son code, puis ajoute une nouvelle clé. `WEB_ORIGIN` est aussi l'adresse intégrée à l'extension que sert le guide (ADR 0067, second amendement) : l'image `web` la reçoit en argument de build ; la changer demande de reconstruire cette image, et chaque membre recharge l'extension téléchargée à nouveau. `EXTENSION_CRM_ORIGIN`, si elle est posée, la remplace pour l'extension et doit nommer le même site, sinon le build échoue ; vide, l'extension n'a pas d'adresse intégrée (la CI, servie en http) |
-| `DATABASE_POOL_MAX`, `DATABASE_SERVICE_POOL_MAX`, `RATE_LIMIT_POOL_MAX`, `WORKER_DATABASE_SERVICE_POOL_MAX` | le budget de § 1.1 étape 9 (défauts 10, 5 et 3 par processus ; 8 pour le pool de service du worker) |
+| `DATABASE_POOL_MAX`, `DATABASE_SERVICE_POOL_MAX`, `RATE_LIMIT_POOL_MAX`, `WORKER_DATABASE_SERVICE_POOL_MAX` | le budget de § 1.1 étape 9 (défauts de production 5, 5 et 2 par processus ; 8 pour le pool de service du worker) |
+| `DATABASE_POOLER_POOL_SIZE` | la « Pool Size » du pooler de Supabase (15 aujourd'hui sur la taille de calcul du projet) : l'API et le worker refusent de démarrer sur un budget qu'elle ne tient pas (§ 1.1 étape 9) |
 | `WORKER_CPUS` | `1` (défaut) : le worker et son ffmpeg laissent un cœur à l'API sur les 2 du KVM 2 ; à revoir en conditions réelles |
 | `TRUST_PROXY_HOPS` | `2` (le proxy de Coolify, puis le nginx de `web`) ; défaut du compose, à vérifier sur le vrai serveur (§ 1.4) |
 | `PLAYGROUND_PERSONA_PATH` | facultatif : chemin **dans le conteneur** de la persona du playground (§ 1.5) ; démo sans lui. Les brouillons, les gardes et « À apprendre » ne le lisent pas |
@@ -226,6 +229,8 @@ Hors du serveur, pour qu'une panne du VPS se voie (ADR 0152 § 7) :
 ## 2. Mettre à jour
 
 Charles déclenche le déploiement après la fusion d'une PR dans `main` (Coolify → Deploy ; pas de webhook, § 1.2). Puis vérifier : Coolify → Deployments → dernier statut, et `/ready`.
+
+**La production est-elle à jour ?** (bilan robustesse du 10/12/2026 : la production a tourné six jours derrière `main` sans que personne ne le voie.) `/ready` donne le commit qui tourne : `release` pour l'API, `workerReleases` pour chaque worker vivant. Deux valeurs différentes disent un déploiement à moitié fait. Pour le retard sur `main`, sans jeton GitHub en production : depuis une copie du dépôt à jour (`git fetch origin main`), `git rev-list --count <release>..origin/main` donne le nombre de commits de `main` pas encore en ligne, et `git log --oneline <release>..origin/main` lesquels. Le fil Bilan le fait après chaque fusion et au bilan du matin ; un retard de plus d'un jour ouvré se signale à Charles, qui déclenche le déploiement.
 
 - Les migrations passent avant le nouveau code (`migrate`), en expand/contract (`operations.md`) : l'ancien code tourne encore sur le nouveau schéma pendant la bascule.
 - Un `migrate` en échec arrête le déploiement : l'ancienne version reste en ligne. Lire son journal, corriger par une nouvelle PR. Ne jamais modifier une migration déjà appliquée.
@@ -389,11 +394,23 @@ docker compose --profile ops run --rm ops node dist/scripts/ops-kill-switch.js -
 
 La CI vérifie le compose, pas la façon dont Coolify injecte les variables : selon ses réglages, il peut donner toutes les variables saisies à tous les services. Au premier déploiement, et après chaque changement des variables dans Coolify, vérifier dans le terminal de `api` puis dans celui de `worker` que `printenv DATABASE_ADMIN_URL` n'affiche rien. S'il affiche une valeur, retirer la variable des services concernés dans Coolify avant d'ouvrir le service.
 
-Les commandes d'exploitation des runbooks qui demandent le propriétaire (`pnpm ops:kill-switch`, `pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`) ont ainsi leur équivalent en production : `node dist/scripts/<nom>.js` dans `ops` (`ops-kill-switch`, `ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`), mêmes arguments. Les autres (`create-owner`, `create-creator`, `persona-validate`, `persona-load`, `rebuild-projections`, pour `pnpm db:rebuild-projections`) n'en ont pas besoin et restent dans Coolify → `api` → Terminal.
+Les commandes d'exploitation des runbooks qui demandent le propriétaire (`pnpm ops:kill-switch`, `pnpm ops:revoke-sessions`, `pnpm ops:reset-second-factor`, `pnpm ops:reencrypt-sessions`, `pnpm ops:reencrypt-credentials`, `pnpm ops:check-keys`, `pnpm ops:requeue-jobs`) ont ainsi leur équivalent en production : `node dist/scripts/<nom>.js` dans `ops` (`ops-kill-switch`, `ops-revoke-sessions`, `ops-reset-second-factor`, `ops-reencrypt-sessions`, `ops-reencrypt-credentials`, `ops-check-keys`, `ops-requeue-jobs`), mêmes arguments. Les autres (`create-owner`, `create-creator`, `persona-validate`, `persona-load`, `rebuild-projections`, pour `pnpm db:rebuild-projections`) n'en ont pas besoin et restent dans Coolify → `api` → Terminal.
 
 Si Supabase ne répond plus, le limiteur de débit laisse passer les requêtes ordinaires (un `warn` « rate limit store unavailable » par requête dans les journaux de `api`), mais la connexion au dashboard répond 503 `service_unavailable` jusqu'au retour de la base (`security.md`). Ce n'est pas une panne de l'API : regarder `/ready` et la page d'état de Supabase.
 
 Arrêter tout le service, en dernier recours : Coolify → Stop. Les messages reçus pendant l'arrêt sont relus au redémarrage par la réconciliation.
+
+### 5.1 Relancer des tâches abandonnées
+
+Une tâche qui a épuisé ses essais reste dans la file, comptée par `/ready` (`deadJobs`) et le Dashboard ; rien ne la relance seule. Les alertes « Tâche de sécurité abandonnée » et « Tâches en échec » renvoient ici (bilan robustesse du 10/12/2026). D'abord régler la cause (base saturée : § 1.1 étape 9 ; service en panne : `incident.md`), puis, par le service `ops` :
+
+```sh
+docker compose --profile ops run --rm ops node dist/scripts/ops-requeue-jobs.js --list
+docker compose --profile ops run --rm ops node dist/scripts/ops-requeue-jobs.js --task conversation.watch_keywords
+docker compose --profile ops run --rm ops node dist/scripts/ops-requeue-jobs.js --task conversation.watch_keywords --apply
+```
+
+`--list` donne les tâches abandonnées par nom. Sans `--apply`, la commande est un essai à blanc : elle dit combien elle relancerait et ne change rien. Avec `--apply`, elle remet leurs essais à zéro et les rend dues tout de suite (`graphile_worker.reschedule_jobs`), jamais une tâche qu'un worker tient, et écrit une ligne `jobs.requeued` au journal. `--creator <id>` se limite à une créatrice. Les tâches qui écrivent à un fan (réponse, envoi, relance, mot d'après-achat, script après média : `NEVER_REQUEUED_JOBS`) sont refusées : relancées des heures plus tard, elles parleraient hors de propos, et leur conversation attend déjà un humain dans « À répondre ». Une commande du serveur seulement : aucune route ne la porte, donc ni « Voir comme » ni un compte de l'équipe ne l'atteint.
 
 ## 6. Répétition locale
 

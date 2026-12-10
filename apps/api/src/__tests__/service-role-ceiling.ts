@@ -88,7 +88,10 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
   // (`view_as_sessions`, `view_as_settings`, SELECT/INSERT/column UPDATE only): opening, leaving, the reader that
   // applies the rule at each request, the job that closes those past their time, the owner's setting, and the reads
   // of the viewer's and the member's accounts that the rule compares, across the agency by nature.
-  root: 63,
+  // +4 on 10/12/2026 (bilan robustesse): the worker tells the owners of a safety job or a burst of jobs given up on, an
+  // `error` event of no tenant or of the job's creator, under a lock read across workers (2); the ops command lists and
+  // puts back the jobs given up on, in Graphile's tables closed to the app role (2).
+  root: 67,
   scripts: 1,
   // -2 on 27/11/2026 (ADR 0176): no sales nor alerts wired to Telegram.
   wiring: 5,
@@ -101,6 +104,8 @@ export const SERVICE_ROLE_CEILING: Readonly<Record<string, number>> = {
  * the agency's key of the redirect service (INS-02), a table closed to the app role (+3), and 277 with its
  * re-sealing by the ops command after a rotation of the encryption keys (+1), and 278 with the forecast of the AI
  * bill (ADR 0091 § 8), the owner's sums of every creator's calls and sales in one read (+1), and 279 with each
- * member's extension version in Équipe (Charles 06/12), versions and dates only, for the owner alone (+1).
+ * member's extension version in Équipe (Charles 06/12), versions and dates only, for the owner alone (+1), and 283
+ * with the bilan robustesse of 10/12/2026: the worker's alerts on jobs given up on and the ops command that puts them
+ * back (+4).
  */
-export const SERVICE_ROLE_TOTAL_AT_START = 279;
+export const SERVICE_ROLE_TOTAL_AT_START = 283;
