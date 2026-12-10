@@ -274,7 +274,7 @@ describe('conversations module (P0-05)', () => {
     expect((await ingest('c-author', { ...outbound, senderLabel: 'Autre Nom' })).isNew).toBe(false);
     expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
 
-    // Stored without a name (before migration 0320, or our own send): the next read gives it once.
+    // Stored without a name (before migration 0318, or our own send): the next read gives it once.
     const unnamed: ExternalMessage = {
       ...fanMessage('c-author', 'coucou encore'),
       direction: 'outbound',

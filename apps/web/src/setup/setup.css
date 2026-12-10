@@ -135,3 +135,10 @@
 .fp-row {
   align-items: start;
 }
+/* A group's name above its steps in the unfolded list (Design, #1213); the step under it takes no rule above. */
+.su-group {
+  padding: var(--nv-space-4) 0 var(--nv-space-1);
+}
+.su-list > .su-group + * {
+  border-top: 0;
+}

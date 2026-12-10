@@ -80,8 +80,9 @@ export function bandBadges(
   ];
   const lively = cut === null ? assist : null;
   const direction = lively?.signals.desireTrend;
+  // His age to check, even weakly: no desire next to it (Design 10/12).
   const shownDesire =
-    cut === 'age_doubt'
+    cut === 'age_doubt' || standing.ageCheck !== null
       ? null
       : desireBadge(standing, direction === 'up' || direction === 'down' ? direction : null);
   // Its tint only while nothing forbids or holds back: next to a stop, a warm badge would read as a second alert.

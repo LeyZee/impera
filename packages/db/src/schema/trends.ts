@@ -285,8 +285,18 @@ export const extensionLinks = pgTable(
     createdAt: createdAt(),
     lastUsedAt: timestampTz('last_used_at'),
     revokedAt: timestampTz('revoked_at'),
+    /**
+     * The extension's version as it said it last, on its link (Charles 06/12: each member's version in Équipe), and
+     * when. Null until it says it once (an extension older than 0.1.3 never does).
+     */
+    extensionVersion: text('extension_version'),
+    versionSeenAt: timestampTz('version_seen_at'),
   },
   (t) => [
+    check(
+      'extension_links_version_check',
+      sql`${t.extensionVersion} is null or ${t.extensionVersion} ~ '^[0-9]{1,4}([.][0-9]{1,4}){0,3}$'`,
+    ),
     check('extension_links_revoked_check', sql`${t.revokedAt} is null or ${t.revokedAt} >= ${t.createdAt}`),
     check('extension_links_label_check', sql`char_length(${t.label}) between 1 and 40`),
     index('extension_links_live_idx')

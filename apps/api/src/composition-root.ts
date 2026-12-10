@@ -2,7 +2,15 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
-import { cardRereadHasRoom, CreatorIdSchema, JOB_PAYLOADS } from '@impera/contracts';
+import {
+  cardRereadHasRoom,
+  CreatorIdSchema,
+  JOB_PAYLOADS,
+  type CreatorId,
+  type FanId,
+  type MessageId,
+  type UserId,
+} from '@impera/contracts';
 import { createDbClient, withAdmin, type Database, type DbClient } from '@impera/db';
 import { createPersistentCallLog, DEFAULT_LLM_CONFIG, type LlmCallStore, type LlmGateway } from '@impera/llm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -410,6 +418,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     log: llmLog,
     caps: aiBudget.module.caps,
     credentials: providers.module.apiKeySource,
+    savedModels: providers.module.savedModelSource,
     reportRefusedKey: (provider, kind) => providers.module.reportRefusedKey(provider, kind),
     publishBudget: (crossing) => publishBudgetThreshold(adminDb.db, crossing),
     logger,
@@ -453,10 +462,18 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
   });
+  // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
+  // (ADR 0025), for the extension's doors of the shift (ADR 0109, amendement du 06/12). Bound late: `trends` comes after.
+  const extensionLinkUser = async (token: string) => {
+    const holder = await trends.module.linkHolder(token);
+    return holder === null ? null : currentUserById(db.db, shiftCreators, holder.userId);
+  };
   const scheduling = wireScheduling(shared, {
     persona: persona.module,
     creatorTasks: creatorTasks.module,
     notifications: notifications.module,
+    // The popup's « Prendre mon poste » (Charles 06/12): the person the extension link names, as a session reads him.
+    linkUser: extensionLinkUser,
   });
   // Late bound: her script drop reads the library's frozen versions, and the library asks her scripts through her content.
   const contentDrops = wireContentDrops(shared, {
@@ -691,6 +708,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...vaultDescriptions.tasks,
     ...scripts.tasks,
     ...creatorTasks.tasks,
+    ...customOrders.tasks,
     ...creatorWeek.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal
@@ -815,6 +833,18 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ),
   };
 
+  // What `conversations` says of a chatter and a fan (ADR 0025): the CRM's sheet and the panel's doubt read it alike.
+  const fanAccess = {
+    holds: (creatorId: CreatorId, fanId: FanId, userId: UserId) =>
+      conversations.module.isFanHeldBy(creatorId, fanId, userId),
+    traceOpening: (
+      creatorId: CreatorId,
+      fanId: FanId,
+      trace: Parameters<typeof conversations.module.traceFanOpening>[2],
+    ) => conversations.module.traceFanOpening(creatorId, fanId, trace),
+    messageTexts: (creatorId: CreatorId, fanId: FanId, messageIds: readonly MessageId[]) =>
+      conversations.module.fanMessageTexts(creatorId, fanId, messageIds),
+  };
   return {
     modules,
     db,
@@ -868,18 +898,14 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...alerts.routes,
       fans.routes(
         agent.kycSlotsOf,
-        {
-          holds: (creatorId, fanId, userId) => conversations.module.isFanHeldBy(creatorId, fanId, userId),
-          traceOpening: (creatorId, fanId, trace) =>
-            conversations.module.traceFanOpening(creatorId, fanId, trace),
-          messageTexts: (creatorId, fanId, messageIds) =>
-            conversations.module.fanMessageTexts(creatorId, fanId, messageIds),
-        },
+        fanAccess,
         // The order of the list of fans in euros: dollars at pay's last ECB rate, as the Dashboard ranks them.
         async (userId) => (await payroll.module.latestRate(userId, 'USD'))?.rateMicros ?? null,
         agent.personaLanguagesOf,
         persona.allCreatorIds,
       ),
+      // « Doute sur son âge » from the copilot panel (Charles 06/12): the same right, by the extension's link.
+      fans.module.extensionRoutes(extensionLinkUser, fanAccess),
       ...team.routes,
       ...scheduling.routes,
       ...scripts.routes,

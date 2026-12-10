@@ -18,7 +18,7 @@ import { createSenderLabelService, type SenderLabelService } from '../../applica
 import { createDrizzleSenderLabelStore } from '../sender-label-store';
 
 /** Invented people, names and words only (ADR 0010). */
-describe('the owner’s links of the names on messages (ADR 0170 § 7, migration 0320)', () => {
+describe('the owner’s links of the names on messages (ADR 0170 § 7, migration 0318)', () => {
   let test: TestDb;
   let service: SenderLabelService;
   const creator = newId(CreatorIdSchema);
@@ -241,7 +241,7 @@ describe('the owner’s links of the names on messages (ADR 0170 § 7, migration
         tx.execute(sql`update messages set sender_label = null where platform_message_id = 'msg-0'`),
       ),
     ).rejects.toThrow();
-    // Inserted without a name, the way messages stored before migration 0320 are: it receives one, once.
+    // Inserted without a name, the way messages stored before migration 0318 are: it receives one, once.
     await withAdmin(test.admin.db, (tx) =>
       tx.execute(
         sql`insert into messages (id, creator_id, platform_account_id, conversation_id, platform_message_id, direction, author, platform_created_at)

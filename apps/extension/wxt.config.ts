@@ -41,6 +41,11 @@ export default defineConfig({
     // Instagram is asked at the first « Veille », never at the install (ADR 0060 § 1); `https://*/*` is a deployed CRM.
     optional_host_permissions: ['https://www.instagram.com/*', 'https://*/*'],
     commands: {
+      // The copilot opened from the keyboard (maquette du 06/12), the name lib/commands.ts gives it.
+      'open-copilot': {
+        suggested_key: { default: 'Alt+Shift+C' },
+        description: 'Ouvrir le copilote à côté de Reveal',
+      },
       'mark-post': {
         suggested_key: { default: 'Alt+Shift+M' },
         description: 'Marquer le post à l’écran pour la dernière créatrice choisie',

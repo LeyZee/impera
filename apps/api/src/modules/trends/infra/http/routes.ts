@@ -12,6 +12,8 @@ import {
   ExtensionLinkIdSchema,
   ExtensionLinkListSchema,
   ExtensionLinkTokenSchema,
+  ExtensionVersionSchema,
+  ExtensionVersionsSchema,
   PastedTrendLinkSchema,
   PasteTrendLinkBodySchema,
   RefuseContentIdeaBodySchema,
@@ -69,7 +71,10 @@ function secondsUntilBudgetDay(now: Date): number {
   return Math.max(1, Math.ceil((tomorrow.getTime() - now.getTime()) / 1_000));
 }
 
-const LinkHeadersSchema = z.looseObject({ 'x-extension-link': z.string().optional() });
+const LinkHeadersSchema = z.looseObject({
+  'x-extension-link': z.string().optional(),
+  'x-extension-version': z.string().max(32).optional(),
+});
 
 function actorOf(request: FastifyRequest): TrendActor {
   if (request.user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
@@ -111,6 +116,13 @@ export function createTrendRoutes(
       async (request) => ({ items: await stores.links.live(actorOf(request).userId) }),
     );
 
+    // Each member's extension version (Charles 06/12): Équipe shows who must update. The owner only.
+    app.get(
+      '/trends/extension-links/versions',
+      { preValidation: requireRole('owner'), schema: { response: { 200: ExtensionVersionsSchema } } },
+      async () => ({ items: await stores.links.versions() }),
+    );
+
     app.post(
       '/trends/extension-links',
       {
@@ -147,7 +159,9 @@ export function createTrendRoutes(
         const token = ExtensionLinkTokenSchema.safeParse(request.headers['x-extension-link']);
         // Only a batch counts as its last use: asking for the creators does not.
         const touch = request.method === 'POST';
-        const holder = token.success ? await stores.links.holder(token.data, { touch }) : null;
+        // Its version, said by the extension beside its link (Charles 06/12): kept for Équipe, never required.
+        const version = ExtensionVersionSchema.safeParse(request.headers['x-extension-version']).data;
+        const holder = token.success ? await stores.links.holder(token.data, { touch, version }) : null;
         if (holder === null) throw new ExtensionLinkUnauthenticated();
         // A chatter's link is for the copilot panel only: the watch stays closed to him (ADR 0060 § 2, ADR 0086 § 8).
         if (watchOnly && !holder.watch) throw new TrendWatchForbidden();

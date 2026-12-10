@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { PlatformConversationIdSchema } from './copilot';
 import { PlatformSchema } from './enums';
+import { PlatformConversationIdSchema } from './ids';
 import {
   CommissionStatementIdSchema,
   ContentDropFileIdSchema,
@@ -23,6 +23,7 @@ import {
   TeamMemberIdSchema,
   UserIdSchema,
 } from './ids';
+import { CurrencySchema } from './money';
 import { PayPeriodSchema } from './pay-periods';
 import { ScriptAfterMediaTriggerSchema } from './script-texts';
 import { TELEGRAM_JOB_PAYLOADS } from './telegram';
@@ -80,6 +81,7 @@ export const JOB_NAMES = [
   'notifications.creator_sale',
   'notifications.creator_notices',
   'creator_tasks.remind',
+  'custom_orders.deposit',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
   'scheduling.make_shifts',
@@ -92,6 +94,7 @@ export const JOB_NAMES = [
   'scheduling.notify_incident',
   'team.apply_roles',
   'team.member_departure',
+  'team.check_departures',
   'owners.watch',
   'payroll.recalculate',
   'payroll.recalculate_open',
@@ -179,6 +182,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'notifications.creator_sale': 'Notification de vente à la créatrice',
   'notifications.creator_notices': 'Demandes, propositions et semaine dites à la créatrice',
   'creator_tasks.remind': 'Rappels de l’agenda',
+  'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
   'scheduling.make_shifts': 'Création des shifts réguliers',
@@ -191,6 +195,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'scheduling.notify_incident': 'Incident de fin de shift signalé à l’agence',
   'team.apply_roles': 'Rôles de l’équipe',
   'team.member_departure': 'Départ d’un membre',
+  'team.check_departures': 'Départs sans accès Reveal retiré',
   'owners.watch': 'Propriétaires : préavis de retrait et alertes',
   'payroll.recalculate': 'Calcul de la paie',
   'payroll.recalculate_open': 'Calcul de la paie en cours',
@@ -239,6 +244,23 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
  * Reveal accounts. Any other job of no creator (pay, Telegram, backups) is the agency's, never her agent's health.
  */
 export const AGENT_SYSTEM_JOBS: readonly JobName[] = ['connector.dispatch'];
+
+/**
+ * The safety jobs (bilan robustesse 10/12): what reads her alert words and a fan's age, and what rings a safety relay
+ * again. A run given up on is never silent: the worker tells the owners (`safety_job_abandoned`, an `error` event read
+ * by the agency's alerts), at most once an hour per job and creator.
+ */
+export const SAFETY_JOBS = [
+  'conversation.watch_keywords',
+  'conversation.check_age',
+  'conversation.sweep_age',
+  'alerts.remind_safety',
+] as const satisfies readonly JobName[];
+export type SafetyJob = (typeof SAFETY_JOBS)[number];
+
+export function isSafetyJob(task: string): task is SafetyJob {
+  return SAFETY_JOBS.some((job) => job === task);
+}
 
 export const JOB_PAYLOADS = {
   /**
@@ -431,6 +453,24 @@ export const JOB_PAYLOADS = {
    */
   'creator_tasks.remind': z.object({ taskId: CreatorTaskIdSchema, startsAt: z.iso.datetime() }),
   /**
+   * A tip of his, or its refund, read by the sales ledger (ADR 0159 § 5, Charles 06/12/2026): enqueued in the
+   * transaction of its line under the key `custom_orders.deposit:<saleId>`. A tip that covers what his one order she
+   * said yes to asks moves it to « Acompte reçu »; a refund of a tip taken so is told to the agency. Amounts stay in
+   * the job, never in a log nor the audit.
+   */
+  'custom_orders.deposit': z.object({
+    creatorId: CreatorIdSchema,
+    platformAccountId: PlatformAccountIdSchema,
+    platformFanId: z.string().min(1),
+    saleId: SalesLineIdSchema,
+    platformSaleId: z.string().min(1),
+    event: z.enum(['sale', 'refund']),
+    grossInclVatMinor: z.number().int(),
+    currency: CurrencySchema,
+    occurredAt: z.iso.datetime(),
+    correlationId: z.string().min(1),
+  }),
+  /**
    * Her gesture on one of the agency's suggestions (VEI-01 d2): enqueued in the transaction of her accept or decline,
    * under the key `creator_tasks.suggestion_decided:<suggestionId>`, once per suggestion. `day` is the day of the task
    * she accepted, in her zone (the day she decided for a routine or a decline). The agenda only announces it; the
@@ -490,6 +530,12 @@ export const JOB_PAYLOADS = {
    * or by an owner in office if he no longer is one; `scheduledBy` is checked against the departure before anything.
    */
   'team.member_departure': z.object({ departureId: MemberDepartureIdSchema, scheduledBy: UserIdSchema }),
+  /**
+   * Hourly (ADR 0166 § 8): each departure applied `DEPARTURE_REVEAL_ALERT_HOURS` ago and more, still without « Accès
+   * Reveal retiré » and whose member Reveal's team list does not show removed, is said once (`departure_reveal_open`).
+   * It writes nothing else.
+   */
+  'team.check_departures': z.object({}),
   /**
    * The owners (ADR 0096): a removal whose 72 hours of notice ended, uncancelled, is applied, and each change among the
    * owners or sign-in of one on a new device is told to the others in the app. Replayable: a removal is applied once, a
@@ -769,10 +815,13 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.script_after_media': 3,
   'conversation.record_facts': 3,
   'conversation.reopen': 3,
-  'conversation.watch_keywords': 3,
-  'conversation.check_age': 3,
-  // Each day: the next run is the retry.
-  'conversation.sweep_age': 1,
+  // Safety jobs (`SAFETY_JOBS`, bilan robustesse 10/12): three attempts let a pooler saturated for a few seconds drop the
+  // read of her alert words. Nine span about 1 h 20 (Graphile waits exp(n) seconds after the n-th failure), and the last
+  // one tells the owners.
+  'conversation.watch_keywords': 9,
+  'conversation.check_age': 9,
+  // Each day: a failed sweep would leave a day without the age watch, so it retries as the two above.
+  'conversation.sweep_age': 9,
   // Each minute: the next run is the retry.
   'conversation.release_unavailable': 1,
   // Each minute: the next run is the retry.
@@ -814,6 +863,8 @@ export const JOB_MAX_ATTEMPTS = {
   'notifications.creator_notices': 1,
   // Replayable: told once per task and start (`notification_deliveries`).
   'creator_tasks.remind': 3,
+  // Replayable: one tip moves one order at most (`custom_orders.deposit_sale_id` unique), a refund is told once.
+  'custom_orders.deposit': 5,
   // Replayable: the request is written under the idea's id, the idea moves only from `suggested`.
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.
@@ -833,6 +884,8 @@ export const JOB_MAX_ATTEMPTS = {
   'scheduling.notify_incident': 3,
   'team.apply_roles': 1,
   'team.member_departure': 5,
+  // Hourly, once per departure: the next run is the retry.
+  'team.check_departures': 1,
   // Every minute: the next run is the retry.
   'owners.watch': 1,
   // A recalculation is replayable and writes nothing when nothing changed; the hourly one catches up anyway.

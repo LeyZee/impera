@@ -19,7 +19,7 @@ function targetOf(row: { readonly kind: string; readonly memberId: string | null
 }
 
 /**
- * The names on messages and the owner's links of them (migration 0320). Her messages are read under her tenant, the
+ * The names on messages and the owner's links of them (migration 0318). Her messages are read under her tenant, the
  * links under the owner's scope: the policies refuse anyone else, the store only asks.
  */
 export function createDrizzleSenderLabelStore(db: Database): SenderLabelStore {

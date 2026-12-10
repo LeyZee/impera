@@ -14,11 +14,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { NextFan } from '../../lib/copilot/next';
 import type { Sold } from '../../lib/copilot/sold';
 import { standingOf, type Standing } from '../../lib/copilot/standing';
+import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
 import {
+  lengthWords,
   moneyWords,
   panelTabs,
   render,
+  type AgeDoubtStep,
   type DraftPart,
   type PanelActions,
   type PanelScreen,
@@ -68,6 +71,9 @@ function draw(screen: PanelScreen): { root: HTMLElement; actions: PanelActions }
     pickReason: vi.fn(),
     sendReject: vi.fn(),
     cancel: vi.fn(),
+    toggleNext: vi.fn(),
+    openFan: vi.fn(),
+    ageDoubt: vi.fn(),
   };
   const root = document.createElement('main');
   render(root, screen, actions);
@@ -89,8 +95,11 @@ const onCard = (
     signalsOpen?: boolean;
     sold?: Sold | null;
     next?: NextFan | null;
+    nextOpen?: boolean;
     cams?: readonly CopilotCam[];
     camsOpen?: boolean;
+    shiftEnd?: ShiftEnd | null;
+    ageDoubt?: AgeDoubtStep;
   } = {},
 ): PanelScreen => ({
   kind: 'conversation',
@@ -108,9 +117,12 @@ const onCard = (
   signalsOpen: patch.signalsOpen ?? false,
   sold: patch.sold ?? null,
   next: patch.next ?? null,
+  nextOpen: patch.nextOpen ?? false,
   cams: patch.cams ?? [],
   camsOpen: patch.camsOpen ?? false,
   now: patch.now ?? now,
+  shiftEnd: patch.shiftEnd ?? null,
+  ageDoubt: patch.ageDoubt ?? 'idle',
 });
 type PanelScreenStanding = Extract<PanelScreen, { kind: 'conversation' }>['standing'];
 
@@ -314,7 +326,8 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     const order = [...(root.querySelector('.cp-scroll')?.children ?? [])].map(
       (node) => node.getAttribute('data-group') ?? node.className,
     );
-    expect(order).toEqual(['cp-brief', 'discover']);
+    // Then, last, the quiet « Doute sur son âge » (Charles 06/12).
+    expect(order).toEqual(['cp-brief', 'discover', 'nv-btn nv-btn--plain nv-btn--sm cp-doubt__ask']);
     const titles = [...(fold?.querySelectorAll('li > .cp-overline') ?? [])].map((n) => n.textContent);
     expect(titles).toEqual(['En bref', 'Lui', 'Elle, vue par lui', 'Intime']);
     expect(fold?.querySelector('li .cp-discover__labels')?.textContent).toMatch(/^son âge, .*\.$/u);
@@ -784,9 +797,9 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(root.querySelector('[data-gesture="place"]')).toBeNull();
     expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
     expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
-    expect(root.querySelector('.cp-draft__stop')?.textContent).toBe(
-      'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
-    );
+    // Said once, in the red band on top (Design 10/12), not again under the draft.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+    expect(root.querySelector('.cp-age')?.textContent).toContain('Refuse ce brouillon');
     expect(root.textContent).not.toContain('un humain doit le lever avant tout');
   });
 
@@ -1470,17 +1483,61 @@ describe('a sale paid (maquette v4, cadre 9; Charles 27/11)', () => {
   });
 });
 
-describe('« Ensuite » at the foot (maquette v4, 27/11)', () => {
-  it('says who waits the longest, in amber, and how many behind him, at the very end of the panel', () => {
-    const root = draw(
-      onCard(card({}), [], { draft: ready(), next: { name: 'Marco_demo', waitingMinutes: 4, more: 1 } }),
-    ).root;
+describe('« Ensuite » at the foot (maquette v4, 27/11; file Ensuite, 06/12)', () => {
+  const queued = (name: string, minutes: number, id: string | null, draftReady = false) => ({
+    name,
+    waitingMinutes: minutes,
+    platformConversationId: id,
+    draftReady,
+  });
+  const marco = queued('Marco_demo', 4, 'conv-marco', true);
+  const next = {
+    ...marco,
+    more: 2,
+    queue: [marco, queued('Leo_demo', 3, 'conv-leo'), queued('Ugo_demo', 2, null)],
+  };
+
+  it('folded, says who waits the longest, in amber, and how many behind him, at the very end of the panel', () => {
+    const root = draw(onCard(card({}), [], { draft: ready(), next })).root;
     const foot = root.lastElementChild;
     expect(foot?.className).toBe('cp-next');
     expect(foot?.querySelector('.cp-next__name')?.textContent).toBe('Marco_demo');
     expect(foot?.querySelector('.cp-next__wait')?.textContent).toBe('attend depuis 4\u00a0min');
-    expect(foot?.querySelector('.cp-next__more')?.textContent).toBe('+1');
-    expect(foot?.getAttribute('aria-label')).toBe('Ensuite : Marco_demo, attend depuis 4\u00a0min');
+    expect(foot?.querySelector('.cp-next__more')?.textContent).toBe('+2');
+    const toggle = foot?.querySelector('[data-action="toggle-next"]');
+    expect(toggle?.getAttribute('aria-label')).toBe('Ensuite : Marco_demo, attend depuis 4\u00a0min');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(foot?.querySelector('.cp-queue')).toBeNull();
+  });
+
+  it('unfolds on a click, and lists three, each opening its conversation in Reveal', () => {
+    const { root, actions } = draw(onCard(card({}), [], { draft: ready(), next }));
+    root.querySelector<HTMLElement>('[data-action="toggle-next"]')?.click();
+    expect(actions.toggleNext).toHaveBeenCalledWith(true);
+    const open = draw(onCard(card({}), [], { draft: ready(), next, nextOpen: true }));
+    const rows = [...open.root.querySelectorAll('.cp-queue > li')];
+    expect(rows.map((row) => row.querySelector('.cp-next__name')?.textContent)).toEqual([
+      'Marco_demo',
+      'Leo_demo',
+      'Ugo_demo',
+    ]);
+    expect(rows[0]?.querySelector('.cp-queue__ready')?.textContent).toBe('brouillon prêt');
+    expect(rows[1]?.querySelector('.cp-queue__ready')).toBeNull();
+    open.root.querySelector<HTMLElement>('[data-open-fan="conv-leo"]')?.click();
+    expect(open.actions.openFan).toHaveBeenCalledWith('conv-leo');
+    // A fan the server does not name on the platform is listed, never clickable.
+    expect(rows[2]?.querySelector('button')).toBeNull();
+  });
+
+  it('while Lyah writes, offers to see the first one in the meantime, with N', () => {
+    const { root, actions } = draw(onCard(card({}), [], { draft: { kind: 'writing' }, next }));
+    const line = root.querySelector<HTMLElement>('.cp-while');
+    expect(line?.textContent).toBe(
+      'En attendant, va voir Marco_demo : il attend depuis 4\u00a0min et son brouillon est prêtN',
+    );
+    line?.click();
+    expect(actions.openFan).toHaveBeenCalledWith('conv-marco');
+    expect(draw(onCard(card({}), [], { draft: ready(), next })).root.querySelector('.cp-while')).toBeNull();
   });
 
   it('draws no foot when nobody waits past two minutes', () => {
@@ -1600,5 +1657,153 @@ describe('« 📹 Cam payée » under the band (« ok maquette » du 03/12)', ()
     const opened = draw(onCard(card({}), [], { draft: ready(), cams: [cam(), cam()], camsOpen: true })).root;
     expect(opened.querySelector<HTMLDetailsElement>('.cp-cam__others')?.open).toBe(true);
     expect(opened.querySelector('.cp-cam__others summary')?.textContent).toBe('+1 autre cam');
+  });
+});
+
+describe('the end of his shift (maquette du 06/12)', () => {
+  it('in its last minutes, an amber band at the top whose link opens the report in the CRM', () => {
+    const { root, actions } = draw(
+      onCard(card({}), [], { draft: ready(), shiftEnd: { kind: 'ending', minutes: 8 } }),
+    );
+    const band = root.querySelector<HTMLElement>('.cp-shift-end');
+    expect(band?.textContent).toBe('Ton shift finit dans 8 minPréparer mon rapport');
+    band?.querySelector<HTMLElement>('[data-action="crm"]')?.click();
+    expect(actions.openCrm).toHaveBeenCalledWith(REPORT_PATH);
+    expect(root.querySelector('.cp-shift-done')).toBeNull();
+  });
+
+  it('once ended, a plate « Shift fini : fais ton rapport », also with no conversation open', () => {
+    const shiftEnd = { kind: 'ended', endsAt: '2026-12-06T20:00:00Z' } as const;
+    const onConversation = draw(onCard(card({}), [], { draft: ready(), shiftEnd }));
+    expect(onConversation.root.querySelector('.cp-shift-done__title')?.textContent).toBe(
+      'Shift fini : fais ton rapport',
+    );
+    expect(onConversation.root.querySelector('.cp-shift-end')).toBeNull();
+    const { root, actions } = draw({ kind: 'no_conversation', shiftEnd });
+    root.querySelector<HTMLElement>('.cp-shift-done [data-action="crm"]')?.click();
+    expect(actions.openCrm).toHaveBeenCalledWith(REPORT_PATH);
+    expect(root.textContent).toContain('Ouvre une conversation dans Reveal');
+  });
+
+  it('says nothing of a shift that is not ending', () => {
+    const { root } = draw(onCard(card({}), [], { draft: ready() }));
+    expect(root.querySelector('.cp-shift-end, .cp-shift-done')).toBeNull();
+  });
+});
+
+describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
+  it('a quiet button at the end of « L’essentiel », then a red confirmation with no neon beside it', () => {
+    const { root, actions } = draw(onCard(card({}), [], { draft: ready() }));
+    const ask = root.querySelector<HTMLElement>('[data-doubt="ask"]');
+    expect(ask?.textContent).toBe('Doute sur son âge');
+    ask?.click();
+    expect(actions.ageDoubt).toHaveBeenCalledWith('ask');
+    const open = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'confirm' }));
+    const dialog = open.root.querySelector('.cp-doubt');
+    expect(dialog?.getAttribute('role')).toBe('alertdialog');
+    expect(dialog?.querySelector('.nv-btn--neon')).toBeNull();
+    open.root.querySelector<HTMLElement>('[data-doubt="confirm"]')?.click();
+    expect(open.actions.ageDoubt).toHaveBeenCalledWith('confirm');
+    open.root.querySelector<HTMLElement>('[data-doubt="cancel"]')?.click();
+    expect(open.actions.ageDoubt).toHaveBeenCalledWith('cancel');
+  });
+
+  it('says why nothing was cut, and says it is cut once sent', () => {
+    const failed = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'unreachable' })).root;
+    expect(failed.querySelector('.cp-doubt__said')?.textContent).toContain('rien n’est coupé');
+    const sent = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'sent' })).root;
+    expect(sent.querySelector('.cp-doubt__done')?.textContent).toBe('Signalé : tout est coupé pour lui.');
+  });
+
+  // « À joindre dans Reveal » (Charles 06/12): her vault's words, never a click in Reveal.
+  it('says what to attach to the step offered, where it is in her vault, and the reminder', () => {
+    const assist = assistOf({
+      nextMove: {
+        kind: 'offer_step',
+        label: 'Proposer «\u00a0Étape 3\u00a0» à 15 €',
+        priceMinor: 1500,
+        block: null,
+        media: { folder: 'Soirée', description: 'Démo inventée', durationSeconds: 80, kind: 'video' },
+      },
+    });
+    const { root } = draw(onCard(card({}), [], { draft: ready(), assist }));
+    const attach = root.querySelector('.cp-attach');
+    expect(attach?.querySelector('.cp-attach__what')?.textContent).toBe('Vidéo · 1\u00a0min\u00a020');
+    expect(attach?.querySelector('.cp-attach__where')?.textContent).toBe('Dossier « Soirée »');
+    expect(attach?.querySelector('.cp-attach__desc')?.textContent).toBe('Démo inventée');
+    expect(attach?.textContent).toContain('Ne promets rien que le média ne montre pas.');
+    // No click into Reveal: words only.
+    expect(attach?.querySelector('button, a')).toBeNull();
+    const root2 = draw(
+      onCard(card({}), [], {
+        draft: ready(),
+        assist: assistOf({
+          nextMove: {
+            kind: 'offer_step',
+            label: 'Proposer «\u00a0Étape 3\u00a0» à 15 €',
+            priceMinor: 1500,
+            block: null,
+            media: { folder: null, description: null, durationSeconds: null, kind: 'bundle' },
+          },
+        }),
+      }),
+    ).root;
+    expect(root2.querySelector('.cp-attach__where')?.textContent).toBe('Dans le coffre, hors dossier');
+    expect(root2.querySelector('.cp-attach__desc')).toBeNull();
+    expect(root.querySelectorAll('.cp-attach')).toHaveLength(1);
+  });
+
+  it('says a length in seconds alone, or whole minutes', () => {
+    expect(lengthWords(45)).toBe('45\u00a0s');
+    expect(lengthWords(120)).toBe('2\u00a0min');
+  });
+
+  // Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): when, never his words; the way to cut in the weak band.
+  it('says a weak signal on top, with the hour of his message and the way to cut everything', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const standing = { ...standingOf({}, 'hot'), ageCheck: { level: 'weak' as const, at } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const band = root.querySelector('.cp-age');
+    expect(band?.classList.contains('nv-note--warn')).toBe(true);
+    expect(band?.textContent).toContain('Âge à vérifier');
+    expect(band?.textContent).toContain('son message de 22\u00a0h\u00a041');
+    expect(band?.querySelector('.nv-btn--soft[data-doubt="ask"]')).not.toBeNull();
+    // No desire next to it, neither gauge nor badge (Design 10/12).
+    expect(root.querySelector('.nv-heat')).toBeNull();
+    expect(root.querySelector('.cp-badges')?.textContent ?? '').not.toContain('chaud');
+    // One way to cut only: the band's.
+    expect(root.querySelectorAll('[data-doubt="ask"]')).toHaveLength(1);
+    // The chatter goes on writing: nothing is withheld.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+  });
+
+  it('says why the panel is cut under a real doubt, in red, without offering to cut again', () => {
+    const at = new Date(2026, 11, 9, 22, 41);
+    const standing = { ...standingOf({}, null), ageDisputed: true, ageCheck: { level: 'real' as const, at } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    const band = root.querySelector('.cp-age');
+    expect(band?.classList.contains('nv-note--danger')).toBe(true);
+    expect(band?.textContent).toContain('Âge contesté : personne ne lui écrit');
+    expect(band?.textContent).toContain('Levé sur son message de 22\u00a0h\u00a041');
+    expect(band?.textContent).toContain('Refuse ce brouillon');
+    expect(root.querySelector('[data-doubt]')).toBeNull();
+    // One red for one thing (Design 10/12): no second line under the draft.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+  });
+
+  it('turns the weak band into the red question once asked, never a card in a card', () => {
+    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at: null } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing, ageDoubt: 'confirm' }));
+    expect(root.querySelector('.cp-age')).toBeNull();
+    const question = root.querySelector('.cp-doubt');
+    expect(question?.classList.contains('nv-note--danger')).toBe(true);
+    expect(question?.querySelector('.nv-note--warn, .nv-note--danger')).toBeNull();
+    expect(root.querySelectorAll('.cp-doubt')).toHaveLength(1);
+  });
+
+  it('offers nothing once his age is already contested', () => {
+    const standing = { ...standingOf({}, null), ageDisputed: true };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
+    expect(root.querySelector('[data-doubt]')).toBeNull();
   });
 });

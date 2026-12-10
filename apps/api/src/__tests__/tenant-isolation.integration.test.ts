@@ -224,6 +224,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'GET /v1/script-structures/:structureId/cards/:segmentKey': 'the agency’s script library',
   'PUT /v1/script-structures/:structureId/starter': 'the agency’s script library',
   'DELETE /v1/trends/extension-links/:id': 'the person’s own extension link',
+  'POST /v1/fans/extension/:id/age-doubt':
+    'a fan, read through the creator in the query as the CRM’s doubt route: extension-age-routes tests',
   'DELETE /v1/settings/mcp-grants/:id': 'an agent access, agency-level and owner only: mcp-grants tests',
   'DELETE /v1/settings/ai-usage/credits/:id': 'the agency’s AI credits ledger, owner only: ai-usage tests',
   'GET /v1/copilot/conversations/:platformConversationId/draft':

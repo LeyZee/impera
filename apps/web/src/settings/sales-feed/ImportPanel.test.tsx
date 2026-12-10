@@ -82,6 +82,7 @@ const overviewAfter = (patch: Partial<SalesFeedOverview>): SalesFeedOverview => 
     lastErrorKind: null,
     message: 'Les ventes remontent.',
     quarantined: 0,
+    firstLineAt: null,
     webhook: null,
   },
   models: [],

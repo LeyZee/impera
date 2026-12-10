@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { salesFeedTimeZone } from '../sale-days';
 import {
   afterSaleOf,
+  isDepositCandidate,
   refundsListed,
   refundsOfDay,
   ringsWhenRecorded,
@@ -169,6 +170,20 @@ describe('the sale that wakes his conversation (ADR 0156 § 2)', () => {
       'other',
     ] as const)
       expect(afterSaleOf({ type })).toBeNull();
+  });
+});
+
+describe('a line read as a possible deposit (ADR 0159 § 5)', () => {
+  const tip = { type: 'tip', event: 'sale', status: 'paid', platformFanId: 'fan-demo' } as const;
+  it('is a paid tip of a known fan, or its refund', () => {
+    expect(isDepositCandidate(tip)).toBe(true);
+    expect(isDepositCandidate({ ...tip, event: 'refund', status: 'refunded' })).toBe(true);
+  });
+  it('is never a tip without an account, unpaid, nor another kind of sale', () => {
+    expect(isDepositCandidate({ ...tip, platformFanId: null })).toBe(false);
+    expect(isDepositCandidate({ ...tip, status: 'refund_asked' })).toBe(false);
+    expect(isDepositCandidate({ ...tip, type: 'ppv' })).toBe(false);
+    expect(isDepositCandidate({ ...tip, type: 'payment_link' })).toBe(false);
   });
 });
 

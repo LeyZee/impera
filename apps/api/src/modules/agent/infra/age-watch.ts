@@ -55,7 +55,9 @@ export function createAgeWatch(fans: AgeWatchFans): AgeWatchAdapter {
         flags.ageConfirmedAt === undefined ? null : await fans.ageConfirmedByHumanAt(creator, fan);
       const reading = unsettledAgeReading(seen, byHuman);
       // In doubt already: only a strong suspicion changes something, and rings.
-      if (flags.ageDisputed !== undefined && reading?.strong !== true) return null;
+      // A weak signal only (Charles 10/12/2026): a sign read in his history makes it a real doubt.
+      if (flags.ageDisputed !== undefined && flags.ageDisputed.weak !== true && reading?.strong !== true)
+        return null;
       return reading;
     },
     async dispute(creatorId, fanId, reading, conversationId, correlationId, now) {
