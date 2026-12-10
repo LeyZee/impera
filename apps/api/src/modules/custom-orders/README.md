@@ -4,7 +4,8 @@ Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réact
 
 - **Peut dépendre de** : aucun module (feuille).
 - **Tables possédées** : `custom_price_grids` (migration 0236).
-- **Jobs émis** : aucun.
+- **Jobs émis** : aucun. **Job traité** : `custom_orders.deposit` (mis en file par le registre des ventes du module `connectors`).
+- **Événements publiés** : `custom_order_deposit_recognized`, `custom_order_deposit_refunded` (alerte `custom_order_deposit`).
 
 ## La grille
 
@@ -26,6 +27,10 @@ Code pur, exporté par `index.ts` et branché par le module `agent` dans son tou
 
 Chaque réponse passe sous les gardes `no_commitment` (ni oui, ni prix, ni délai) et `no_tip_request`. Un brief nomme la case à demander, jamais ce que le fan a écrit : ses mots n'entrent dans un prompt que dans un bloc non fiable.
 
+## L'acompte reconnu seul (`infra/db/deposit.ts`, ADR 0159 § 5 amendé le 06/12/2026)
+
+Un pourboire payé d'un fan connu, lu dans le registre, met en file `custom_orders.deposit`. Sous sa RLS, dans une transaction : il passe sa commande à « Acompte reçu » seulement si le fan a une seule commande à `creator_yes`, sans drapeau (doute d'âge, signalement, ventes gelées, « Ne plus lui écrire »), que le pourboire est venu après son oui, en euros, et couvre l'acompte. Une cam prend alors son créneau comme pour un acompte saisi. Le résultat est journalisé par son nom (`DepositOutcome`), jamais avec un montant. Tout autre cas reste à une personne. Un remboursement de ce pourboire est signalé, rien ne bouge seul.
+
 ## Routes
 
 - `GET /v1/creators/:creatorId/custom-prices` : la grille en vigueur, la grille vide (version 0) avant le premier enregistrement.
@@ -33,6 +38,7 @@ Chaque réponse passe sous les gardes `no_commitment` (ni oui, ni prix, ni déla
 - `GET /v1/creators/:creatorId/custom-orders?scope=active|all` : ses commandes, la plus récente d'abord, avec le nom du fan et sa dernière conversation. Propriétaire, ou manager actif qui la suit (lecture seule).
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/decision` : son oui à un prix (`priceMinor`, l'acompte est calculé) ou son non. Propriétaire seul ; une commande déjà répondue : `custom_order_move_conflict` (409).
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/advance` : acompte reçu (seulement si son prix en demande un), livrée, annulée. Propriétaire seul.
+- `POST /v1/creators/:creatorId/custom-orders/:orderId/undo-deposit` : « Ce n'était pas ça », un acompte posé par le code remis à « Elle accepte », la cam libérée. Propriétaire seul ; un acompte saisi par une personne, ou une commande ailleurs : `custom_order_move_conflict` (409).
 - Refus : `custom_prices_creator_not_found` (404), aussi pour un compte qui n'est pas le propriétaire de l'agence.
 
 ## Règles tenues par le code

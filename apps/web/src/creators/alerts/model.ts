@@ -28,6 +28,11 @@ export const ALERT_TEXT: Readonly<
     title: 'Offre proposée',
     sentence: 'Quelque chose qui se vend hors des scripts, proposé par Lyah ou demandé par le fan.',
   },
+  custom_order_deposit: {
+    title: 'Acompte reconnu seul',
+    sentence:
+      'Un pourboire du fan couvre ce que demande sa commande acceptée, ou ce pourboire a été remboursé : à défaire si ce n’était pas ça.',
+  },
   script_price: {
     title: 'Prix d’un script changé',
     sentence: 'Le prix d’une étape sur la plateforme n’est plus celui décidé : l’étape ne part pas.',

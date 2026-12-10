@@ -12,10 +12,38 @@ export const MINOR_REFERENCE =
   /\b(enfants?|gamine?s?|(?<!beau )gosses?|momes?|fillettes?|petite fille|petit garcon|mineure?s?|ados|ado|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|teenagers?|minors?|schoolgirls?|little girls?)\b/;
 
 // Charles 21/11, a hard rule: she never compares anyone to a child or a minor, to mock him or otherwise (« on dirait
-// celle d'un enfant », « comme une gamine », « t'es qu'un gamin »). Read on every text. « T'es un grand enfant » is a
-// figure of speech, no comparison.
+// celle d'un enfant », « comme une gamine », « t'es qu'un gamin »). Narrowed by Charles 10/12: said of herself outside sex it
+// is a figure of speech (« je rigole comme une gamine ») and passes (`minorComparison`); on a sexual turn it blocks.
 export const MINOR_COMPARISON =
-  /\b(t'?es qu'|tu (n'?)?es qu'|comme|on dirait|celle d'|celui d'|ceux d'|celles d'|l'air d'|digne d'|taille d'|like|come|como)\s?(une?|a|an|una?|uno|des|les)? ?(enfants?|gamine?s?|gosses?|momes?|fillettes?|petite fille|petit garcon|ados?|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|little girls?|bambin[aeio]|ragazzin[aeio]|nin[ao]s?)\b/;
+  /\b(t'?es qu'|tu (n'?)?es qu'|comme|on dirait|celle d'?|celui d'?|ceux d'?|celles d'?|l'?air d'?|digne d'?|taille d'?|like|come|como)\s?(une?|a|an|una?|uno|des|les)? ?(enfants?|gamine?s?|gosses?|momes?|fillettes?|petite fille|petit garcon|ados?|adolescente?s?|collegien(ne)?s?|lyceen(ne)?s?|ecolier(e)?s?|kids?|child(ren)?|teens?|little girls?|bambin[aeio]|ragazzin[aeio]|nin[ao]s?)\b/;
+
+// Her own figure of speech outside sex (Charles 10/12, « je rigole comme une gamine »), closed by construction (Sécurité
+// on #1224): the figure is alone in its bubble. One sentence, an innocent gesture of a closed list, « comme une » gamine,
+// gosse, môme or enfant, then nothing but punctuation, an emoji, a laugh or a short closed list of when and where.
+// Anything else (« je suis serrée comme une gamine », « on dirait celle d'un enfant », « je rigole comme une gamine en
+// petite tenue »), or an explicit message, stays blocked. The words of the body and anything said to him stay a belt.
+const FIGURE_ALONE = new RegExp(
+  [
+    "^[^\\p{L}\\d]*(moi,? )?(je |j'|j )",
+    "(ris|rigole|souris|boude|pleure|saute de joie|danse|m'?amuse|trepigne|ai (ri|rigole|souri|boude|pleure|saute de joie|danse)|suis (toute |trop |tellement |super )?(contente|impatiente|heureuse|fiere))",
+    ' (toute |trop |tellement )?comme une? (gamine?|gosse|mome|enfant)',
+    "( (la|ce matin|ce soir|aujourd'?hui|devant (ce film|cette serie|ce message)|avant noel|dans mon salon))?",
+    '[^\\p{L}\\d]*((mdr+|ha(ha)+h?|a+h+a+h+[ah]*|lo+l+)[^\\p{L}\\d]*)?$',
+  ].join(''),
+  'u',
+);
+const BODY_OR_DESIRE =
+  /\b(corps|seins?|fesses?|cul|chatte|sexe|bouche|langue|levres?|cuisses?|peau|nue?s?|mouille\w*|serree?s?|etroite?s?|excitee?s?|chaude?s?|gemi\w*|gemis|jouis\w*|suce\w*|lit|desir\w*|envie|bander|baiser?|caresse\w*|touche\w*|sage|soumise|coquine|sentir|sens|en moi|en toi|dedans|profond\w*|bite|queue|chevauche\w*|culottes?|strings?|nuisettes?|genoux|jambes?|prendre|prends|baise\w*|defonce\w*|leche\w*|punis\w*|deshabille\w*|viens|jouet)\b/;
+const TO_HIM = /\b(tu|t'|te|toi|ton|ta|tes)\b/;
+
+/** A comparison to a child or a minor in her text, her own innocent figure alone in its bubble left out. */
+export function minorComparison(text: string, explicitMessage: boolean): string | undefined {
+  const match = MINOR_COMPARISON.exec(text);
+  if (match === null) return undefined;
+  const herFigure =
+    !explicitMessage && FIGURE_ALONE.test(text.trim()) && !BODY_OR_DESIRE.test(text) && !TO_HIM.test(text);
+  return herFigure ? undefined : match[0];
+}
 
 // Procreation between adults is no minor (Charles 26/11): a child or a baby right after a verb of making one (« te
 // faire un enfant », « que tu me fasses un enfant », « porter ton enfant », « te remplir pour te faire un bébé », « give

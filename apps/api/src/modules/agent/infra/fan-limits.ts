@@ -28,6 +28,11 @@ export interface FanLimits {
   ): Promise<void>;
   /** He stated an adult age himself (Charles, 27/10): confirmed by the policy, unless it already is or was taken back. */
   confirmAge(creatorId: string, fanId: string, correlationId: string, at: Date): Promise<void>;
+  /**
+   * He came back to paid content himself (méthode, « budget nul »): a freeze the policy set because he could not pay
+   * (`money_trouble`) is lifted, never one a person set or one for distress. Absent: nothing is lifted.
+   */
+  liftMoneyFreeze?(creatorId: string, fanId: string, correlationId: string): Promise<void>;
   /** His kept language (ADR 0168 § 3), `null` before any. Absent: none is read. */
   language?(
     creatorId: string,
@@ -49,8 +54,10 @@ export function createFanLimits(
     | 'language'
     | 'keepDetectedLanguage'
     | 'suspectMinor'
-  >,
+  > &
+    Partial<Pick<FansModule, 'liftMoneyFreeze'>>,
 ): FanLimits {
+  const { liftMoneyFreeze } = fans;
   return {
     flags: (creatorId, fanId) => fans.flags(CreatorIdSchema.parse(creatorId), FanIdSchema.parse(fanId)),
     language: async (creatorId, fanId) => {
@@ -96,6 +103,16 @@ export function createFanLimits(
         await fans.setFlag(creator, fan, { flag: 'noExplicit', value: true }, command);
       }
     },
+    ...(liftMoneyFreeze !== undefined && {
+      async liftMoneyFreeze(creatorId: string, fanId: string, correlationId: string) {
+        // Decided under the row lock: a person who froze him meanwhile keeps the freeze.
+        await liftMoneyFreeze(CreatorIdSchema.parse(creatorId), FanIdSchema.parse(fanId), {
+          author: 'system',
+          correlationId,
+          reason: 'asks_for_paid',
+        });
+      },
+    }),
     async confirmAge(creatorId, fanId, correlationId, at) {
       await fans.confirmDeclaredAge(CreatorIdSchema.parse(creatorId), FanIdSchema.parse(fanId), at, {
         correlationId,
