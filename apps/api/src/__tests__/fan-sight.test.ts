@@ -1,11 +1,12 @@
-import { access, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { access, mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 
 import { err, ok, type MediaDescription } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import type { FanMediaFiles } from '../modules/connectors';
-import { createFanMediaFetch, createFanSight } from '../wiring/fan-sight';
+import { createFanMediaFetch, createFanSight, sweepFanMediaLeftovers } from '../wiring/fan-sight';
 
 // Everything below is invented (ADR 0010).
 const MEDIA = {
@@ -96,5 +97,26 @@ describe('Lyah’s sight of his media (ADR 0199)', () => {
       describer: { describe: () => Promise.resolve(ok(description)) },
     });
     expect(await sight.see(MEDIA)).toEqual(ok(description));
+  });
+});
+
+describe('sweepFanMediaLeftovers', () => {
+  it('removes only our old folders, keeps a fresh one and anything else', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sweep-root-'));
+    try {
+      await mkdir(join(root, 'fan-media-old'));
+      await writeFile(join(root, 'fan-media-old', 'file'), 'x');
+      await mkdir(join(root, 'fan-media-fresh'));
+      await mkdir(join(root, 'other-old'));
+      const old = new Date('2026-10-17T09:00:00Z');
+      await utimes(join(root, 'fan-media-old'), old, old);
+      await utimes(join(root, 'other-old'), old, old);
+      const now = new Date();
+      await utimes(join(root, 'fan-media-fresh'), now, now);
+      expect(await sweepFanMediaLeftovers(now, root)).toBe(1);
+      expect((await readdir(root)).sort()).toEqual(['fan-media-fresh', 'other-old']);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

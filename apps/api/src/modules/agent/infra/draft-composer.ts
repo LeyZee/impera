@@ -637,6 +637,8 @@ async function seeHisMedia(
   sight: MediaSight | undefined,
   input: AgentComposeInput,
   sinceAnswer: AgentComposeInput['history'],
+  /** A doubt on his age: nothing of his is looked at, a media of his goes to a human (ADR 0199 § 3). */
+  ageDoubt = false,
 ): Promise<
   { readonly unseen: AgentComposeResult } | { readonly seen: readonly (readonly MediaDescription[])[] }
 > {
@@ -649,6 +651,7 @@ async function seeHisMedia(
   )
     return { unseen: UNSEEN() };
   if (sinceAnswer.every((m) => (m.media?.length ?? 0) === 0)) return { seen: sinceAnswer.map(() => []) };
+  if (ageDoubt) return { unseen: UNSEEN(['age_doubt']) };
   if (sight === undefined) return { unseen: UNSEEN() };
   const { platformAccountId, platformConversationId } = input;
   if (platformAccountId === undefined || platformConversationId === undefined) {
@@ -1459,14 +1462,6 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         }
         return ageInDoubt(input, lastFanAt);
       }
-      const looked = await seeHisMedia(deps.sight, input, sinceAnswer);
-      if ('unseen' in looked) return looked.unseen;
-      const media = looked.seen.flat();
-      const flags = media.flatMap((d): MediaFlag[] => d.flags);
-      if (flags.length > 0) {
-        const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
-        return protect(deps.limits, input, flags, held);
-      }
       // What he wrote since her last answer: her alerts, the traps and the safety net read it as one message.
       const fanText = sinceAnswer.map((m) => m.text).join('\n');
       // What code measures of him (his age, his desire, the traps): his own words only, never an opener he chose
@@ -1536,6 +1531,18 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           held,
           minorAlertOf(input, 'card_age', undefined),
         );
+      }
+      // His media, read once what he wrote has been read for his age: any doubt on it, a weak signal included, and no
+      // machine looks at his photos or videos, nothing of them is fetched; a human does (Charles 26/11, Sécurité 10/12,
+      // ADR 0199 § 3).
+      const ageDoubt = stop.flags?.ageDisputed !== undefined || signs.includes('minor_hint');
+      const looked = await seeHisMedia(ageDoubt ? undefined : deps.sight, input, sinceAnswer, ageDoubt);
+      if ('unseen' in looked) return looked.unseen;
+      const media = looked.seen.flat();
+      const flags = media.flatMap((d): MediaFlag[] => d.flags);
+      if (flags.length > 0) {
+        const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
+        return protect(deps.limits, input, flags, held);
       }
       const known: CareKnown = {
         signs: [...signs, ...(input.care !== undefined ? ['care_open'] : [])],

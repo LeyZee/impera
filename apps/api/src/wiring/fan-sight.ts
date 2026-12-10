@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -15,6 +15,12 @@ import {
   createMediaDescriber,
   type MediaDescriber,
 } from '../modules/media';
+
+/** The name every folder of his file starts with, in the system's temporary folder. */
+const FOLDER_PREFIX = 'fan-media-';
+
+/** Older than this, a folder of his file is left from a process that died: no read lasts that long. */
+const LEFTOVER_AFTER_MS = 10 * 60 * 1000;
 
 /** How many descriptions of his media this process keeps by content: one media seen twice is paid once. */
 const SEEN_KEPT = 500;
@@ -33,7 +39,7 @@ export function createFanMediaFetch(deps: {
   readonly logger: FanSightLogger;
 }): FetchMedia {
   return async (media) => {
-    const dir = await mkdtemp(join(tmpdir(), 'fan-media-'));
+    const dir = await mkdtemp(join(tmpdir(), FOLDER_PREFIX));
     try {
       const path = join(dir, 'file');
       const outcome = await deps.files.fetch(
@@ -98,4 +104,29 @@ export function createFanDescriber(gateway: Pick<LlmGateway, 'sense' | 'transcri
     tools: createFfmpegMediaTools(),
     senseVersion: `${DEFAULT_LLM_CONFIG.roles.sense.model}:${loadPrompt('sense').hash.slice(0, 12)}`,
   });
+}
+
+/**
+ * At start-up (Sécurité 10/12): the folders of his files a process left when it died between writing and removing
+ * them. Only ours (their prefix), only old ones, so a read in flight in another process on the same machine is kept.
+ * Returns how many were removed; nothing of them is logged.
+ */
+export async function sweepFanMediaLeftovers(now: Date, root: string = tmpdir()): Promise<number> {
+  let removed = 0;
+  for (const name of await readdir(root)) {
+    if (!name.startsWith(FOLDER_PREFIX)) continue;
+    const folder = join(root, name);
+    try {
+      const { isDirectory, mtimeMs } = await stat(folder).then((s) => ({
+        isDirectory: s.isDirectory(),
+        mtimeMs: s.mtimeMs,
+      }));
+      if (!isDirectory || now.getTime() - mtimeMs < LEFTOVER_AFTER_MS) continue;
+      await rm(folder, { recursive: true, force: true });
+      removed += 1;
+    } catch {
+      // Removed meanwhile by its own process: nothing left to do.
+    }
+  }
+  return removed;
 }

@@ -33,7 +33,7 @@ import type { SchedulingModule } from '../modules/scheduling';
 import type { ScriptsModule } from '../modules/scripts';
 
 import { createAgentScriptSource, createLastOfferAt, createLastPurchaseAt } from './agent-scripts';
-import { createFanDescriber, createFanMediaFetch, createFanSight } from './fan-sight';
+import { createFanDescriber, createFanMediaFetch, createFanSight, sweepFanMediaLeftovers } from './fan-sight';
 import type { Shared } from './shared';
 
 export interface WiredAgent {
@@ -141,6 +141,14 @@ export function wireAgent(
         fetchMedia: createFanMediaFetch({ files: deps.connectors.fanMediaFiles, logger }),
         describer: createFanDescriber(deps.llm.gateway),
       }),
+    });
+  // His files a process left on disk when it died mid-read (ADR 0199 § 2): removed at start-up, counted only.
+  sweepFanMediaLeftovers(new Date())
+    .then((removed) => {
+      if (removed > 0) logger.info({ removed }, 'fan media folders left on disk removed');
+    })
+    .catch(() => {
+      logger.warn({}, 'fan media folders left on disk not swept');
     });
   // Her follow-up delays only beside the agent's own composer, the one that writes what `conversation.follow_up`
   // asks for (P3-10).
