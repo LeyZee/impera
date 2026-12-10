@@ -224,12 +224,36 @@ describe('the owner’s links of the names on messages (ADR 0170 § 7, migration
         }),
       ),
     ).rejects.toThrow();
-    // The worker reads them; it writes none.
-    const read = await withAdmin(test.service.db, (tx) => tx.select().from(schema.senderLabelLinks));
-    expect(read.length).toBeGreaterThan(0);
+    // No job reads them yet: the service role has nothing on them.
     await expect(
-      withAdmin(test.service.db, (tx) => tx.execute(sql`delete from sender_label_links`)),
+      withAdmin(test.service.db, (tx) => tx.select().from(schema.senderLabelLinks)),
     ).rejects.toThrow();
+  });
+
+  it('keeps a name once set, whoever writes: only a message without one may receive it', async () => {
+    await expect(
+      withAdmin(test.admin.db, (tx) =>
+        tx.execute(sql`update messages set sender_label = 'Autre Nom' where platform_message_id = 'msg-0'`),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withAdmin(test.admin.db, (tx) =>
+        tx.execute(sql`update messages set sender_label = null where platform_message_id = 'msg-0'`),
+      ),
+    ).rejects.toThrow();
+    // Inserted without a name, the way messages stored before migration 0320 are: it receives one, once.
+    await withAdmin(test.admin.db, (tx) =>
+      tx.execute(
+        sql`insert into messages (id, creator_id, platform_account_id, conversation_id, platform_message_id, direction, author, platform_created_at)
+            select ${newId(MessageIdSchema)}, creator_id, platform_account_id, conversation_id, 'msg-sans-nom', 'outbound', 'human', now()
+            from messages where platform_message_id = 'msg-0'`,
+      ),
+    );
+    await withAdmin(test.admin.db, (tx) =>
+      tx.execute(
+        sql`update messages set sender_label = 'Membre Epsilon' where platform_message_id = 'msg-sans-nom'`,
+      ),
+    );
   });
 
   it('refuses a name on a fan’s message in the base', async () => {

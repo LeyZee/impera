@@ -270,15 +270,20 @@ describe('conversations module (P0-05)', () => {
     };
     expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
 
-    // Stored before the name was kept: the next read gives it once, and a later other name never replaces it.
-    await test.admin.db
-      .update(schema.messages)
-      .set({ senderLabel: null })
-      .where(eq(schema.messages.platformMessageId, outbound.ref.id));
-    expect((await ingest('c-author', outbound)).isNew).toBe(false);
-    expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
+    // A later read with another name never replaces it.
     expect((await ingest('c-author', { ...outbound, senderLabel: 'Autre Nom' })).isNew).toBe(false);
     expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
+
+    // Stored without a name (before migration 0320, or our own send): the next read gives it once.
+    const unnamed: ExternalMessage = {
+      ...fanMessage('c-author', 'coucou encore'),
+      direction: 'outbound',
+      author: 'human',
+    };
+    expect((await ingest('c-author', unnamed)).isNew).toBe(true);
+    expect(await labelOf(unnamed.ref.id)).toEqual([null]);
+    expect((await ingest('c-author', { ...unnamed, senderLabel: 'Membre Inventé' })).isNew).toBe(false);
+    expect(await labelOf(unnamed.ref.id)).toEqual(['Membre Inventé']);
 
     // A fan's message never carries one, whatever the adapter says.
     const inbound: ExternalMessage = { ...fanMessage('c-author'), senderLabel: 'Fan Inventé' };

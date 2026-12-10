@@ -60,7 +60,10 @@ function isAutomation(origin: MessageOrigin | null): origin is AutomationOrigin 
   return origin === 'welcome' || origin === 'expiration_reminder';
 }
 
-/** Who wrote `message`, given the owner's links of its name (empty when it has none). */
+/**
+ * Who wrote `message`, given the owner's links of its name (empty when it has none). Computed at each reading, never
+ * kept: a link removed or changed by the owner re-attributes, or un-attributes, every past message of that name.
+ */
 export function senderOf(message: SenderMessage, links: LabelLinks): MessageSender {
   if (message.direction === 'inbound' || message.author === 'fan') return { kind: 'fan' };
   if (message.author === 'ai') return { kind: 'agent', by: 'impera' };

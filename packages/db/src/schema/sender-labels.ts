@@ -16,7 +16,10 @@ const currentUser: SQL = sql`nullif(current_setting('app.user_id', true), '')`;
  * never counted against anyone. Nothing is ever deduced: only the owner poses a link.
  *
  * Agency-wide for a platform: a member's account shows the same name on every creator. The owner alone reads and
- * writes it (`withMember`); the worker reads it with the service role.
+ * writes it (`withMember`); no job reads it yet, so the service role has nothing on it (migration 0320).
+ *
+ * Attribution is computed when it is read, never stored on a message: removing or changing a link changes, at once,
+ * whom every past message of that name is attributed to, and removing a name's last link un-attributes them all.
  */
 export const senderLabelLinks = pgTable(
   'sender_label_links',
