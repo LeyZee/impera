@@ -477,7 +477,7 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
         <Field
           label="Hausse légère des prix dès l’étape"
           id={`${id}-slr`}
-          hint="Dans l’éditeur de scripts, plus d’avertissement « plus du double » à partir de cette étape : chaque étape payante reste plus chère que celle d’avant. Vide, l’avertissement vaut à chaque étape."
+          hint="À partir de cette étape, l’éditeur de scripts ne signale plus les fortes hausses de prix ; chaque étape payante doit seulement rester plus chère que la précédente. Vide : il les signale à toutes les étapes."
           path="strategies.script_launch.light_rise_from_step"
         >
           <NumberInput
