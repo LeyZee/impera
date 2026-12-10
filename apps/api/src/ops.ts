@@ -7,6 +7,7 @@ import {
   jobKeyFor,
   KillSwitchIdSchema,
   KillSwitchScopeSchema,
+  type JobName,
   newId,
   PlatformAccountIdSchema,
   queueNameFor,
@@ -326,5 +327,92 @@ export function releasePlatformSession(adminDb: Database, platformAccountId: str
       details: { from: row.sessionState, hadSession: row.sealed !== null },
     });
     return true;
+  });
+}
+
+/**
+ * Jobs the command never puts back in the queue (bilan robustesse 10/12): each writes to a fan, and a run hours late
+ * would say something out of time. Their conversation already waits for a human (« À répondre »), who answers it.
+ */
+const NEVER_REQUEUED_JOBS = [
+  'conversation.respond',
+  'conversation.send',
+  'conversation.follow_up',
+  'conversation.after_sale',
+  'conversation.script_after_media',
+] as const satisfies readonly JobName[];
+
+const neverRequeued = (task: JobName): boolean => NEVER_REQUEUED_JOBS.some((job) => job === task);
+
+/** The jobs given up on, by task: what `--list` prints before anything is put back. */
+export async function countDeadJobs(
+  adminDb: Database,
+): Promise<readonly { readonly task: string; readonly count: number }[]> {
+  const result = await adminDb.execute(sql`
+    select task.identifier as task, count(*)::int as count
+      from graphile_worker._private_jobs job
+      join graphile_worker._private_tasks task on task.id = job.task_id
+     where job.attempts >= job.max_attempts and job.locked_at is null
+     group by 1
+     order by 1`);
+  return z.array(z.object({ task: z.string(), count: z.number().int() })).parse(result.rows);
+}
+
+export interface RequeueOutcome {
+  /** The task is one the command never puts back (`NEVER_REQUEUED_JOBS`): nothing was read nor changed. */
+  readonly refused: boolean;
+  /** Its jobs given up on (of the creator, when one is named), held by no worker. */
+  readonly found: number;
+  /** Put back in the queue, attempts from zero: 0 in a dry run. */
+  readonly requeued: number;
+}
+
+/**
+ * Puts the jobs of a task given up on back in the queue (bilan robustesse 10/12, deploy.md § 2): their attempts from
+ * zero, due now, through Graphile's own `reschedule_jobs`. A dry run unless `apply`: it only counts. Never a job a
+ * worker holds, never one of `NEVER_REQUEUED_JOBS`. An applied run writes its `audit_log` line (`jobs.requeued`), in
+ * the same transaction. Owner role: run from the server's `ops` service, never from a route.
+ */
+export function requeueDeadJobs(
+  adminDb: Database,
+  task: JobName,
+  options: { readonly apply: boolean; readonly creatorId?: string },
+): Promise<RequeueOutcome> {
+  if (neverRequeued(task)) return Promise.resolve({ refused: true, found: 0, requeued: 0 });
+  const creatorId = options.creatorId === undefined ? null : CreatorIdSchema.parse(options.creatorId);
+  return withAdmin(adminDb, async (tx) => {
+    const dead = await tx.execute(sql`
+      select job.id::text as id
+        from graphile_worker._private_jobs job
+        join graphile_worker._private_tasks task on task.id = job.task_id
+       where task.identifier = ${task}
+         and job.attempts >= job.max_attempts
+         and job.locked_at is null
+         and (${creatorId}::text is null or job.payload->>'creatorId' = ${creatorId}::text)
+       order by job.id
+       for update of job`);
+    const ids = z
+      .array(z.object({ id: z.string() }))
+      .parse(dead.rows)
+      .map((row) => row.id);
+    if (!options.apply || ids.length === 0) return { refused: false, found: ids.length, requeued: 0 };
+    const moved = await tx.execute(sql`
+      select id from graphile_worker.reschedule_jobs(
+        array[${sql.join(
+          ids.map((id) => sql`${id}::bigint`),
+          sql`, `,
+        )}]::bigint[],
+        run_at => now(),
+        attempts => 0)`);
+    const requeued = moved.rows.length;
+    await tx.insert(schema.auditLog).values({
+      id: newId(AuditEntryIdSchema),
+      userId: null,
+      action: 'jobs.requeued',
+      entity: 'job_task',
+      entityId: task,
+      details: { task, count: requeued, ...(creatorId === null ? {} : { creatorId }) },
+    });
+    return { refused: false, found: ids.length, requeued };
   });
 }

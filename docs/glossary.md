@@ -441,6 +441,9 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Outbox | `domain_events` | Table append-only des événements qu'un autre module consomme (ex. `draft_created` lu par `supervision`). |
 | Racine de composition | `composition root` | `apps/api/src/composition-root.ts` : le seul endroit qui construit les modules et les branche entre eux. |
 | Battement | `heartbeat` | Ligne écrite par le worker toutes les 30 s (`worker_heartbeats`), lue par `/ready`. |
+| Tâche abandonnée | `deadJobs`, `ops:requeue-jobs` | Un job qui a épuisé ses essais (`JOB_MAX_ATTEMPTS`) : Graphile le garde dans la file, `/ready` et le Dashboard le comptent ; il ne repart que par `pnpm ops:requeue-jobs --apply`, jamais pour une tâche qui écrit à un fan (bilan robustesse du 10/12/2026). |
+| Tâche de sécurité | `SAFETY_JOBS` | Les jobs qui lisent ses mots d'alerte et l'âge d'un fan, et qui relancent un relais de sécurité : abandonnés, ils sonnent en urgent chez les propriétaires (`safety_job_abandoned`), jamais en silence (bilan robustesse du 10/12/2026). |
+| Rafale d'échecs | `job_failures_burst` | Plusieurs tâches abandonnées en peu de temps (`JOB_FAILURE_BURST_COUNT` en `JOB_FAILURE_BURST_WINDOW_MINUTES`) : une seule alerte urgente pour la rafale (bilan robustesse du 10/12/2026). |
 | Identifiant de corrélation | `correlationId` | Le `x-request-id` d'une requête, propagé aux jobs, appels LLM et logs qu'elle déclenche. |
 | Playground | `playground` | Bac à sable de conversation : on parle au bot (soi-même, fan simulé ou rejeu) par le même chemin que la production, sans rien envoyer sur une plateforme. Proposé dans `brainstorm/06`. |
 | Vitrine | `showcase` | Page de démonstration des composants du design system (dev seulement). Ne pas confondre avec le playground ni avec la vitrine des trophées. |
