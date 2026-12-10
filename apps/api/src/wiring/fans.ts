@@ -75,13 +75,13 @@ export function fanNoteSourceOf(fans: Pick<FansModule, 'getFan' | 'card' | 'flag
       const fan = await fans.getFan(creatorId, fanId);
       if (fan === null) return null;
       const flags = await fans.flags(creatorId, fanId);
-      if (flags.minorReport !== undefined) return null;
+      // A real doubt on his age: nothing more goes towards him, his note included, until a person lifts it.
+      if (flags.minorReport !== undefined || flags.ageDisputed !== undefined) return null;
       const card = await fans.card(creatorId, fanId);
       const values = card.fields.flatMap((entry): NoteSlotValue[] => {
         const slot = KycSlotSchema.safeParse(entry.field);
         const value = entry.current;
         if (!slot.success || value === null || value.source === 'inferred') return [];
-        if (slot.data === 'age' && flags.ageDisputed !== undefined) return [];
         return [{ slot: slot.data, items: value.items }];
       });
       return { platformAccountId: fan.platformAccountId, platformFanId: fan.platformFanId, values };

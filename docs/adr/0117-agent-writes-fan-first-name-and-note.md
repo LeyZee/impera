@@ -3,7 +3,7 @@
 Statut : accepted (« ok 0117 » de Charles le 16/11/2026, 01 h 03 heure de Paris ; demande de Charles du 15/11/2026 : « que l'IA puisse mettre à jour le prénom du membre dès qu'elle a le nom […] et pouvoir remplir les notes pour aider les chatteurs » ; numéro attribué par le coordinateur le 15/11)
 Date : 2026-11-15
 
-> Avenant du 10/12/2026 (« ok note client » de Charles, fil Fragilités, après le ménage des PR : le lot a de #851 n'était jamais arrivé sur main). Livré **en petit**, sans marque à clé ni table : l'agent ne fait que **remplir une ligne vide ou absente** du canevas (§ 3, première puce, et §§ 4–5). Il ne touche jamais une ligne qui porte déjà une valeur, même la sienne : préciser ou corriger une ligne d'un humain, et tenir à jour les siennes, attendent le lot a complet (marques, § 3). Le prénom du membre (lot b) ne change pas.
+> Avenant du 10/12/2026 (« ok note client » de Charles, fil Fragilités, après le ménage des PR : le lot a de #851 n'était jamais arrivé sur main). Livré **en petit**, sans marque à clé ni table : l'agent ne fait que **remplir une ligne vide ou absente** du canevas (§ 3, première puce, et §§ 4–5). Il ne touche jamais une ligne qui porte déjà une valeur, même la sienne : préciser ou corriger une ligne d'un humain, et tenir à jour les siennes, attendent le lot a complet (marques, § 3). Tant que l’âge du fan est contesté, rien n’est écrit dans sa note, aucune ligne (avis Sécurité du 10/12 : sur un doute réel plus rien ne part vers ce fan) ; la levée du doute relance l’écriture. Le prénom du membre (lot b) ne change pas.
 Précise : ADR 0018 § 1 (la note client reste lue en direct, jamais copiée) et ADR 0085 § 11 (l'écriture dans la note client attendait une ADR à part). Ne remplace rien.
 
 ## Contexte

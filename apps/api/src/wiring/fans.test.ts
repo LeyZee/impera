@@ -59,11 +59,11 @@ describe('fanNoteSourceOf: what his client note may say (ADR 0117 § 4)', () => 
     ]);
   });
 
-  it('leaves his age out while it is disputed', async () => {
+  it('gives nothing while his age is disputed', async () => {
     const read = await fanNoteSourceOf(
       module({ ageDisputed: { since: at.toISOString(), by: 'policy' } }),
     ).read(creatorId, fanId);
-    expect(read?.values.map((one) => one.slot)).toEqual(['first_name']);
+    expect(read).toBeNull();
   });
 
   it('gives nothing of a fan blocked and reported as a minor', async () => {
