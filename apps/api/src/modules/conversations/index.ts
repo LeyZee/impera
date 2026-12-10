@@ -8,6 +8,7 @@ import { recordCopilotGesture } from './application/copilot';
 import { createAfterSaleJob } from './application/jobs/after-sale';
 import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
+import { createMeasureTimeWasterJob } from './application/jobs/measure-time-waster';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
 import { createReleaseAgeClearedJob } from './application/jobs/release-age-cleared';
@@ -51,12 +52,14 @@ import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
 import { createDrizzleCreatorSpaceReader } from './infra/db/creator-reader';
 import { readDraftCorrections } from './infra/db/draft-corrections';
 import { createDrizzleConversationReader } from './infra/db/reader';
+import { readTimeWasterMeasure, stopTimeWasterRule } from './infra/db/time-waster-measure';
 import { createDrizzleUnitOfWork, type CustomOrderStorePort } from './infra/db/unit-of-work';
 import { createAlertHistoryRoutes } from './infra/http/alert-history-routes';
 import { createCopilotRoutes, type CopilotRouteDeps } from './infra/http/copilot-routes';
 import { createCreatorSpaceRoutes } from './infra/http/creator-routes';
 import { createDraftCorrectionsRoutes } from './infra/http/draft-corrections-routes';
 import { createConversationRoutes, type RequireRole } from './infra/http/routes';
+import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
@@ -133,6 +136,8 @@ export interface ConversationsModule extends ConversationCommands {
     checkAge(payload: JobPayload<'conversation.check_age'>, logger: JobLogger): Promise<void>;
     /** Once a day: every stored conversation read again by the age watch. */
     sweepAge(logger: JobLogger): Promise<void>;
+    /** Once a day: each time-waster rule measured against its control group, stopped if it loses fans (ADR 0135 § E). */
+    measureTimeWaster(logger: JobLogger): Promise<void>;
     followUp(payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void>;
     /** `conversation.after_sale` (ADR 0156 § 2): a step he bought or a tip wakes his conversation for her word after it. */
     afterSale(payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void>;
@@ -275,6 +280,11 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         deps.alertNames ?? noAlertNames,
         deps.requireRole,
       )(app, options);
+      await createTimeWasterMeasureRoutes(
+        (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
+        deps.requireRole,
+        clock,
+      )(app, options);
       await createDraftCorrectionsRoutes(
         (creatorId, since) => readDraftCorrections(deps.db, creatorId, since),
         deps.requireRole,
@@ -367,6 +377,15 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         deps.ageWatch === undefined || deps.everyCreator === undefined
           ? () => Promise.resolve()
           : createSweepAgeJob({ uow, clock, watch: deps.ageWatch, everyCreator: deps.everyCreator }),
+      measureTimeWaster:
+        deps.everyCreator === undefined
+          ? () => Promise.resolve()
+          : createMeasureTimeWasterJob({
+              clock,
+              everyCreator: deps.everyCreator,
+              read: (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
+              stop: (creatorId, at) => stopTimeWasterRule(deps.db, creatorId, at),
+            }),
       followUp: createFollowUpJob({
         uow,
         clock,

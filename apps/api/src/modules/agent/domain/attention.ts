@@ -72,6 +72,14 @@ export function slowedReplyAt(facts: SlowedReplyFacts): Date | null {
   return at <= facts.now.getTime() ? null : new Date(at);
 }
 
+/**
+ * Whether he belongs to the control group of her rule (ADR 0135 § E 20, « témoin »): drawn once per fan from his id,
+ * the same every time, so that he never moves between groups; `percent` is the agency's share, never a value here.
+ */
+export function inControlGroup(fanId: string, percent: number): boolean {
+  return hash(`time-waster-control:${fanId}`) % 100 < percent;
+}
+
 /** FNV-1a, 32 bits: the same seed, the same delay. */
 function hash(seed: string): number {
   let h = 0x811c9dc5;

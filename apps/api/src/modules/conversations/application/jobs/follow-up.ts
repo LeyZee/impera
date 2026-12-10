@@ -130,6 +130,7 @@ export function createFollowUpJob({
         now: clock.now(),
         timeZone: DEFAULT_TIME_ZONE,
         conversationId: conversation.id,
+        fanId: conversation.fanId,
         setting: stats.timeWaster,
         flags: await tx.gate.fanFlags(conversation),
         careOpen: conversation.careSince !== null,
@@ -142,7 +143,8 @@ export function createFollowUpJob({
         fanSigns: await tx.events.fanSignsSince(conversation.id, ALL_SIGNS_SINCE),
         history,
       });
-      if (timeWaster !== null) {
+      // His control group keeps her follow-ups (ADR 0135 § E).
+      if (timeWaster?.group === 'treated') {
         await cancel(tx, conversation, 'time_waster');
         return null;
       }

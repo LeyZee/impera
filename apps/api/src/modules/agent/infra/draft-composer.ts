@@ -147,6 +147,8 @@ const proofAsked = (occasion: string | undefined): FanSign[] =>
 export interface AgentComposeInput {
   /** He is a time-waster at this level (ADR 0135), read by code before the AI; absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
+  /** He meets her rule in its control group (ADR 0135 § E): answered as usual, his signs still read. */
+  readonly timeWasterControl?: true;
   /** Where he stands, read by `conversations` with her rule (ADR 0135): one reading for the proof, his photo, her rhythm. */
   readonly standing?: FanStanding;
   /** His proofs asked before this message (method § 10.25.1). */
@@ -1695,13 +1697,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         composed.scripts,
         settings,
       );
-      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135).
+      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135),
+      // in its control group too, so that both groups reach « dormant » alike (§ E).
       const fanSigns: FanSign[] =
         composed.brief === undefined
           ? []
           : [
               ...proofAsked(composed.brief.occasion),
-              ...(input.timeWaster === undefined
+              ...(input.timeWaster === undefined && input.timeWasterControl !== true
                 ? []
                 : fanSignsOf({
                     intent: composed.brief.intent,

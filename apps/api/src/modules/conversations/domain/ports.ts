@@ -3,6 +3,8 @@ import type {
   Actor,
   FanStanding,
   FanSign,
+  TimeWasterGroup,
+  TimeWasterLevel,
   FanTier,
   FanTiersSetting,
   StaircaseSetting,
@@ -390,6 +392,10 @@ interface EventWriter {
     conversationId: ConversationId,
     since: Date,
   ): Promise<readonly { readonly sign: FanSign; readonly at: Date }[]>;
+  /** His level and group as last journaled (`fan_time_waster_changed`, ADR 0135 § E), `null` when never. */
+  timeWasterRecorded(
+    conversationId: ConversationId,
+  ): Promise<{ readonly level: TimeWasterLevel | null; readonly group: TimeWasterGroup } | null>;
   /**
    * Whether the team already knows no script is left for him (ADR 0150 § 9): a `scripts_exhausted` with no
    * `script_started` since. The episode lives in his journal, never in memory.
@@ -884,6 +890,11 @@ export interface ProposedFact {
 export interface ComposeInput {
   /** He is a time-waster at this level (ADR 0135), as code read it before the AI: she writes short, busy, kind. */
   readonly timeWaster?: 'slowed' | 'dormant';
+  /**
+   * He meets her rule but is in its control group (ADR 0135 § E): answered as usual, only his signs are still read so
+   * that his level is the one he would have.
+   */
+  readonly timeWasterControl?: true;
   /** Where he stands (ADR 0135), read once by code with her rule: the proof, his photo and her rhythm agree. */
   readonly standing?: 'payer' | 'new' | 'time_waster' | 'proven_time_waster';
   /** His proofs asked before this message (method § 10.25.1). */

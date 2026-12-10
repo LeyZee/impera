@@ -39,7 +39,14 @@ import { closeAutomaticIfLocked } from '../automatic';
 import { readProposedFacts } from '../facts';
 import { appendEvent } from '../journal';
 import { unsounded } from '../sounded';
-import { ALL_SIGNS_SINCE, DEFAULT_TIME_ZONE, proofAsksOf, standingOf, timeWasterWait } from '../time-waster';
+import {
+  ALL_SIGNS_SINCE,
+  DEFAULT_TIME_ZONE,
+  proofAsksOf,
+  standingOf,
+  timeWasterChange,
+  timeWasterWait,
+} from '../time-waster';
 
 export interface RespondDeps {
   readonly uow: UnitOfWork;
@@ -514,6 +521,7 @@ export function createRespondJob({
         unboughtRuns: await tx.scriptRuns.unbought(conversation.id),
         stalledRuns: await tx.scriptRuns.stalled(conversation.id),
         fanSigns: await tx.events.fanSignsSince(conversation.id, ALL_SIGNS_SINCE),
+        timeWasterRecorded: await tx.events.timeWasterRecorded(conversation.id),
       };
     });
     if (read === null) return;
@@ -522,6 +530,7 @@ export function createRespondJob({
       now: clock.now(),
       timeZone: hours?.timeZone ?? DEFAULT_TIME_ZONE,
       conversationId: read.conversation.id,
+      fanId: read.conversation.fanId,
       setting: read.stats.timeWaster,
       flags: read.flags,
       careOpen: read.conversation.careSince !== null,
@@ -535,12 +544,24 @@ export function createRespondJob({
       history: read.history,
     };
     const wait = timeWasterWait(waitRead);
+    // Where he stands with her rule, journaled when it moves: the measure counts from his entry (ADR 0135 § E).
+    const change = timeWasterChange(read.timeWasterRecorded, wait);
     if (wait?.until != null) {
       const until = wait.until;
       await uow.inTenant(payload.creatorId, async (tx) => {
-        const conversation = await tx.conversations.lock(payload.conversationId);
-        if (conversation === null || !(await stillPending(tx, conversation, logger, waitedFor))) return;
-        await deferForTimeWaster(tx, conversation, until, payload, clock.now());
+        const locked = await tx.conversations.lock(payload.conversationId);
+        if (locked === null || !(await stillPending(tx, locked, logger, waitedFor))) return;
+        const at = clock.now();
+        const conversation =
+          change === null
+            ? locked
+            : await appendEvent(
+                tx,
+                locked,
+                { type: 'fan_time_waster_changed', payload: change },
+                { actor: 'system', correlationId: payload.correlationId, at },
+              );
+        await deferForTimeWaster(tx, conversation, until, payload, at);
       });
       logger.info({ level: wait.level, until: until.toISOString() }, 'respond: time-waster, deferred');
       return;
@@ -566,7 +587,9 @@ export function createRespondJob({
         ...fanNotesOf(notes, read.history),
         ...(memories.length > 0 && { memories }),
       },
-      ...(wait !== null && { timeWaster: wait.level }),
+      // His control group is answered as usual (ADR 0135 § E): only his signs are still read.
+      ...(wait !== null &&
+        (wait.group === 'treated' ? { timeWaster: wait.level } : { timeWasterControl: true })),
       // One reading of where he stands, for her rhythm above and the proof and his photo in the composer.
       standing: standingOf(waitRead),
       proofAsksBefore: proofAsksOf(waitRead),
@@ -618,6 +641,14 @@ export function createRespondJob({
         result,
         meta,
       );
+      if (change !== null) {
+        conversation = await appendEvent(
+          tx,
+          conversation,
+          { type: 'fan_time_waster_changed', payload: change },
+          meta,
+        );
+      }
       // A time-waster's signs (ADR 0135), whatever the answer becomes: codes only, never his words.
       if (result.fanSigns !== undefined && result.fanSigns.length > 0) {
         conversation = await appendEvent(
