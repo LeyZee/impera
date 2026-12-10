@@ -1,6 +1,6 @@
 -- « Plus tard » in « À toi » (ADR 0188 § 4): the lines an account put aside, until when, three days at most (checked by
 -- the route). Each account reads and writes its own rows only (own_rows, forced); the service role reads nothing (no job
--- reads them in lot 1: named in CLOSED). Numbered 0315 after 0314 (Cam, 06/12); Bilan sets it again at the final sync.
+-- reads them in lot 1: named in CLOSED). Provisional 0318 (Bilan, 10/12: 0314 to 0317 are promised); the merge order sets the final number.
 CREATE TABLE "inbox_snoozes" (
 	"user_id" text NOT NULL,
 	"line_key" text NOT NULL,
