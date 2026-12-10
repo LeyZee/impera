@@ -17,6 +17,10 @@
   padding-bottom: var(--nv-space-6);
 }
 /* Créatrices: the switch, the confirmation to leave and the sheet, one child of the page, in reading order. */
+.ps-pick {
+  max-width: 280px;
+  margin-bottom: var(--nv-space-4);
+}
 .ps-sheet {
   min-width: 0;
   display: flex;

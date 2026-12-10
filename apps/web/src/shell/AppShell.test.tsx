@@ -99,19 +99,17 @@ describe('the rail of each role', () => {
     expect(icon?.classList.contains('is-playing')).toBe(true);
   });
 
-  it('gives the owner his tabs in the order of ADR 0024, under Chatting and Agence', async () => {
+  it('gives the owner his tabs in the order of the navigation of 06/12, under Chatting and Agence', async () => {
     renderApp(owner, '/');
     await screen.findByText('Chatting');
-    // Suivi is « À répondre » for the agency (écran des fans, 27/11).
     expect(tabs()).toEqual([
       'Dashboard',
-      'À répondre',
-      'Entraîner',
+      'Lyah',
+      'Messages',
       'Créatrices',
-      'Publications',
+      'Diffusion',
       'Équipe',
       'Paie',
-      'Trafic',
       'Réglages',
     ]);
     expect(screen.getByText('Agence')).toBeDefined();
@@ -159,13 +157,13 @@ describe('the rail of each role', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/aujourdhui');
     });
-    expect(tabs()).toEqual(['Aujourd’hui', 'Suivi', 'Planning', 'Commissions', 'Moi']);
+    expect(tabs()).toEqual(['Aujourd’hui', 'Messages', 'Planning', 'Commissions', 'Moi']);
     expect(screen.getByText('Chatteur')).toBeDefined();
     // No Dashboard in his rail: no agent pill reading it either.
     expect(screen.queryByText('Lyah')).toBeNull();
   });
 
-  it('sends a chatter away from the Dashboard and from Entraîner too', async () => {
+  it('sends a chatter away from the Dashboard and from Lyah too, by her old address', async () => {
     const router = renderApp(chatter, '/entrainer/playground');
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/aujourdhui');
@@ -184,7 +182,7 @@ describe('the rail of each role', () => {
   it('names a manager on leave a manager, though he has the chatter’s rail', async () => {
     renderApp({ ...manager, team: { role: 'manager', status: 'on_leave' }, teamScope: 'self' }, '/suivi');
     expect(await screen.findByText('Manager')).toBeDefined();
-    expect(tabs()).toEqual(['Aujourd’hui', 'Suivi', 'Planning', 'Commissions', 'Moi']);
+    expect(tabs()).toEqual(['Aujourd’hui', 'Messages', 'Planning', 'Commissions', 'Moi']);
   });
 
   it('sends a creator who opens Suivi to her Aujourd’hui: she never sees a conversation', async () => {
@@ -196,29 +194,26 @@ describe('the rail of each role', () => {
       expect(router.state.location.pathname).toBe('/aujourdhui');
     });
     // Her own space (ADR 0042 § 8), and no Réglages: every page of it is the owner's (NAV-18).
-    expect(tabs()).toEqual(['Aujourd’hui', 'Agenda', 'Ventes', 'Contenu', 'Moi']);
+    expect(tabs()).toEqual(['Aujourd’hui', 'Semaine', 'Contenu', 'Chiffres', 'Moi']);
     expect(screen.getByText('Créatrice')).toBeDefined();
   });
 
-  it('keeps a manager out of Réglages, and opens him Entraîner without her channel’s posts (ADR 0092 § 8)', async () => {
+  it('keeps a manager out of Réglages and Diffusion, and opens him Lyah’s Playground alone (ADR 0092 § 8)', async () => {
     const router = renderApp(manager, '/reglages/modeles-ia');
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
     });
-    expect(tabs()).toEqual([
-      'Dashboard',
-      'À répondre',
-      'Entraîner',
-      'Créatrices',
-      'Équipe',
-      'Paie',
-      'Trafic',
-      'Moi',
-    ]);
+    expect(tabs()).toEqual(['Dashboard', 'Messages', 'Lyah', 'Équipe', 'Créatrices', 'Paie', 'Moi']);
     cleanup();
+    // Her channel's posts went to Diffusion, the owner's: their old address leads him home.
     const canal = renderApp(manager, '/entrainer/canal');
     await waitFor(() => {
-      expect(canal.state.location.pathname).toBe('/entrainer/playground');
+      expect(canal.state.location.pathname).toBe('/');
+    });
+    cleanup();
+    const lyah = renderApp(manager, '/lyah');
+    await waitFor(() => {
+      expect(lyah.state.location.pathname).toBe('/lyah/playground');
     });
   });
 });
@@ -245,7 +240,6 @@ describe('Réglages › Sauvegardes', () => {
       'Plateformes',
       'Bots Telegram',
       'Modèles IA',
-      'Consommation IA',
       'Agents connectés',
       'Règles de paie',
       'Facturation',
@@ -426,14 +420,14 @@ describe('« Plus » on the phone', () => {
     kind: 'owner',
     items: [
       item('/suivi', 'Suivi', 'tracking'),
-      item('/entrainer', 'Entraîner', 'train'),
+      item('/lyah', 'Lyah', 'lyah'),
       item('/creatrices', 'Créatrices', 'creators'),
     ],
     settings: item('/reglages', 'Réglages', 'settings'),
     home: '/suivi',
     phoneMenu: true,
     headed: new Set(),
-    more: new Set(['/entrainer', '/creatrices', '/reglages']),
+    more: new Set(['/lyah', '/creatrices', '/reglages']),
   };
 
   function renderRail(path: string): void {
@@ -445,7 +439,7 @@ describe('« Plus » on the phone', () => {
         </>
       ),
     });
-    const routes = ['/suivi', '/entrainer', '/creatrices', '/reglages'].map((to) =>
+    const routes = ['/suivi', '/lyah', '/creatrices', '/reglages'].map((to) =>
       createRoute({ getParentRoute: () => root, path: to }),
     );
     const router = createRouter({
@@ -476,7 +470,7 @@ describe('« Plus » on the phone', () => {
     const sheet = screen.getByRole('dialog', { name: 'Plus' });
     expect(more.getAttribute('aria-expanded')).toBe('true');
     const links = within(sheet).getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual(['Entraîner', 'Créatrices', 'Réglages']);
+    expect(links.map((link) => link.textContent)).toEqual(['Lyah', 'Créatrices', 'Réglages']);
     expect(document.activeElement).toBe(within(sheet).getByRole('link', { current: 'page' }));
 
     links[2]?.focus();
@@ -616,9 +610,9 @@ describe('« Plus » on the phone, signing out (recette 28/10, M14)', () => {
   });
 });
 
-describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
+describe('Messages › Alertes (P4-01, ADR 0134 § 5)', () => {
   const suiviTabs = async (
-    section = 'À répondre',
+    section = 'Messages',
   ): Promise<{ readonly label: string; readonly current: boolean }[]> =>
     within(await screen.findByRole('navigation', { name: section }))
       .getAllByRole('link')
@@ -638,15 +632,15 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     renderApp(owner, '/suivi/alertes');
     expect(await suiviTabs()).toEqual([
       { label: 'À répondre', current: false },
-      { label: 'Conversations', current: false },
+      { label: 'Toutes', current: false },
       { label: 'Alertes', current: true },
     ]);
     cleanup();
-    // A link to a conversation keeps working: it opens under Conversations (écran des fans, 27/11).
+    // A link to a conversation keeps working: it opens under « Toutes » (écran des fans, 27/11).
     const router = renderApp(manager, '/suivi?conversation=0192f3a0-0000-7000-8000-0000000000d1');
     expect(await suiviTabs()).toEqual([
       { label: 'À répondre', current: false },
-      { label: 'Conversations', current: true },
+      { label: 'Toutes', current: true },
       { label: 'Alertes', current: false },
     ]);
     expect(router.state.location.pathname).toBe('/suivi/conversations');
@@ -654,7 +648,7 @@ describe('Suivi › Alertes (P4-01, ADR 0134 § 5)', () => {
     renderApp(owner, '/suivi');
     expect(await suiviTabs()).toEqual([
       { label: 'À répondre', current: true },
-      { label: 'Conversations', current: false },
+      { label: 'Toutes', current: false },
       { label: 'Alertes', current: false },
     ]);
   });
@@ -755,8 +749,8 @@ describe('the tab’s title (recette 28/10, M2)', () => {
   it('names the screen on show', async () => {
     const router = renderApp(owner, '/suivi');
     await waitFor(() => {
-      // The section as its menu says it (L07-05).
-      expect(document.title).toBe('À répondre · Impera');
+      // The section as its menu says it (L07-05, « Messages » since 06/12).
+      expect(document.title).toBe('Messages · Impera');
     });
     await router.navigate({ to: '/creatrices' });
     await waitFor(() => {
@@ -1096,8 +1090,8 @@ describe('the width of each section without tabs', () => {
     ['/aide/extension', 'Installer l’extension', 'narrow', chatter],
     ['/aujourdhui', 'Aujourd’hui', 'narrow', creator],
     ['/contenu', 'Contenu', 'narrow', creator],
-    ['/agenda', 'Agenda', 'wide', creator],
-    ['/ventes', 'Ventes', 'wide', creator],
+    ['/semaine', 'Semaine', 'wide', creator],
+    ['/chiffres', 'Chiffres', 'wide', creator],
     ['/creatrices', 'Créatrices', 'wide', owner],
     ['/creatrices/structures', 'Structures de script', 'wide', owner],
   ] satisfies [string, string, 'wide' | 'narrow', Me][])(
@@ -1110,8 +1104,8 @@ describe('the width of each section without tabs', () => {
   );
 });
 
-// Recette visuelle 16/11 (PIL-17): an address of Entraîner with no screen yet leads to the Playground and says so.
-describe('an address of Entraîner with no screen yet', () => {
+// Navigation validée le 06/12: Entraîner became Lyah, its old addresses lead where each screen went.
+describe('the old addresses of Entraîner, Trafic, Agenda and Ventes', () => {
   beforeEach(() => {
     vi.stubGlobal(
       'ResizeObserver',
@@ -1126,23 +1120,47 @@ describe('an address of Entraîner with no screen yet', () => {
     );
   });
 
-  it.each(['/entrainer/tests'])('leads %s to the Playground, and says why', async (path) => {
-    const router = renderApp(owner, path);
+  it.each([
+    ['/entrainer', '/lyah/a-relire'],
+    ['/entrainer/playground', '/lyah/playground'],
+    ['/entrainer/corrections', '/lyah/a-relire'],
+    ['/entrainer/tests', '/lyah/playground'],
+    ['/entrainer/canal', '/publications/essayer'],
+    ['/reglages/consommation-ia', '/lyah/cout'],
+    ['/trafic', '/publications/liens'],
+    ['/entrainer/constructor', '/lyah/a-relire'],
+    ['/entrainer/toString', '/lyah/a-relire'],
+  ])('leads the owner from %s to %s', async (from, to) => {
+    const router = renderApp(owner, from);
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/entrainer/playground');
+      expect(router.state.location.pathname).toBe(to);
     });
-    expect(
-      await screen.findByText('Cet écran arrive bientôt : tu es sur Entraîner › Playground.'),
-    ).toBeDefined();
   });
 
-  it('says nothing on its own address, which opens the Playground as its first tab', async () => {
-    const router = renderApp(owner, '/entrainer');
+  it.each(['/publications/essayer', '/publications/liens'])(
+    'keeps a manager out of %s, Diffusion being the owner’s alone',
+    async (from) => {
+      const router = renderApp(manager, from);
+      await waitFor(() => {
+        expect(router.state.location.pathname.startsWith('/publications')).toBe(false);
+      });
+    },
+  );
+
+  it('opens Lyah on « À relire » for the owner, under its own title', async () => {
+    renderApp(owner, '/lyah');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lyah' })).toBeDefined();
+  });
+
+  it.each([
+    ['/agenda?vue=semaine', '/semaine', { vue: 'semaine' }],
+    ['/ventes', '/chiffres', {}],
+  ])('leads a creator from %s to %s, its search kept', async (from, to, search) => {
+    const router = renderApp({ ...base, role: 'creator', team: null, teamScope: 'self' }, from);
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/entrainer/playground');
+      expect(router.state.location.pathname).toBe(to);
     });
-    await screen.findByRole('heading', { level: 1, name: 'Entraîner' });
-    expect(screen.queryByText('Cet écran arrive bientôt : tu es sur Entraîner › Playground.')).toBeNull();
+    expect(router.state.location.search).toEqual(search);
   });
 });
 
@@ -1207,7 +1225,7 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     );
     for (const [path, lead] of [
       [
-        '/entrainer/playground',
+        '/lyah/playground',
         'Parle à la persona comme un fan, avant qu’un vrai fan ne la lise : rien n’est envoyé.',
       ],
       ['/reglages/modeles-ia', 'Les réglages de toute l’agence.'],
@@ -1223,10 +1241,10 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   // Recette visuelle 16/11 (T1, T2, T3): the section above the title, the open tab as the title, the tabs on a row of
   // their own (never in the actions), and one width for every tab of a section.
   it.each([
-    ['/suivi/conversations', 'À répondre', 'Conversations', 'wide', owner],
-    ['/suivi/alertes', 'À répondre', 'Alertes', 'wide', owner],
-    ['/entrainer/playground', 'Entraîner', 'Playground', 'wide', owner],
-    ['/entrainer/canal', 'Entraîner', 'Post du canal', 'wide', owner],
+    ['/suivi/conversations', 'Messages', 'Toutes', 'wide', owner],
+    ['/suivi/alertes', 'Messages', 'Alertes', 'wide', owner],
+    ['/lyah/playground', 'Lyah', 'Playground', 'wide', owner],
+    ['/publications/liens', 'Diffusion', 'Liens', 'wide', owner],
     ['/equipe/planning', 'Équipe', 'Planning', 'wide', owner],
     ['/equipe/rapports', 'Équipe', 'Rapports', 'wide', owner],
     ['/equipe/membres', 'Équipe', 'Membres', 'wide', owner],
@@ -1284,7 +1302,6 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
   it.each([
     ['/reglages/modeles-ia', 'Modèles IA'],
     ['/reglages/ventes', 'Plateformes'],
-    ['/reglages/consommation-ia', 'Consommation IA'],
     ['/reglages/alertes', 'Alertes'],
     ['/reglages/telegram', 'Bots Telegram'],
     ['/reglages/regles-de-paie', 'Règles de paie'],

@@ -19,6 +19,7 @@ const READY: Readiness = {
   checks: { database: true, migrations: true, worker: true },
   deadJobs: 0,
   orphanedJobs: 0,
+  workerReleases: ['dev'],
 };
 
 class ConversationNotFound extends DomainError {}
@@ -122,7 +123,14 @@ describe('health and readiness', () => {
   it('answers /ready 200 when every check passes and 503 otherwise, with the checks', async () => {
     const ready = await (await server()).inject({ method: 'GET', url: '/ready' });
     expect(ready.statusCode).toBe(200);
-    expect(ready.json()).toEqual({ status: 'ready', checks: READY.checks, deadJobs: 0, orphanedJobs: 0 });
+    expect(ready.json()).toEqual({
+      status: 'ready',
+      checks: READY.checks,
+      deadJobs: 0,
+      orphanedJobs: 0,
+      release: 'dev',
+      workerReleases: ['dev'],
+    });
 
     const down: Readiness = {
       isReady: false,
@@ -136,6 +144,8 @@ describe('health and readiness', () => {
       checks: down.checks,
       deadJobs: null,
       orphanedJobs: null,
+      release: 'dev',
+      workerReleases: null,
     });
   });
 });

@@ -24,6 +24,11 @@ export interface Readiness {
    * minute, so a number that stays says no worker frees them. `null` when the count could not be read.
    */
   readonly orphanedJobs?: number | null;
+  /**
+   * The releases (`RELEASE`, the commit) the live workers beat with (bilan robustesse 10/12): set against the API's own,
+   * a deployment half done shows. `null` when they could not be read. Optional so that a test stub may leave it out.
+   */
+  readonly workerReleases?: readonly string[] | null;
 }
 
 async function within<T>(promise: Promise<T>, fallback: T): Promise<T> {
@@ -119,7 +124,7 @@ export function readWorkerLateSeconds(adminDb: Database): Promise<number | null>
  * wrote its heartbeat recently. The age is computed by Postgres so that the API's clock does not matter.
  */
 export async function checkReadiness(db: Database, adminDb: Database): Promise<Readiness> {
-  const [database, migrations, worker, deadJobs, orphanedJobs] = await Promise.all([
+  const [database, migrations, worker, deadJobs, orphanedJobs, workerReleases] = await Promise.all([
     within(
       db.execute(sql`select 1`).then(() => true),
       false,
@@ -149,12 +154,23 @@ export async function checkReadiness(db: Database, adminDb: Database): Promise<R
       null,
     ),
     within(countOrphanedJobs(adminDb), null),
+    within(
+      db
+        .execute<{ version: string }>(
+          sql`select distinct version from worker_heartbeats
+              where last_seen_at > now() - make_interval(secs => ${HEARTBEAT_MAX_AGE_SECONDS})
+              order by version`,
+        )
+        .then((result): readonly string[] | null => result.rows.map((row) => row.version)),
+      null,
+    ),
   ]);
   return {
     isReady: database && migrations && worker,
     checks: { database, migrations, worker },
     deadJobs,
     orphanedJobs,
+    workerReleases,
   };
 }
 

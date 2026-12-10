@@ -8,6 +8,12 @@ import type { App } from './composition-root';
 import { parsedCronJobs, type CronJob } from './crontab';
 import { purgeDeadJobs, purgeSupersededJobs } from './dead-jobs';
 import type { HeartbeatPing } from './heartbeat-ping';
+import {
+  alertJobFailureBurst,
+  alertSafetyJobAbandoned,
+  failureBurstWatch,
+  type FailureBurstSettings,
+} from './job-failure-alerts';
 import { workerLoggerFrom, type Logger } from './logger';
 import { releaseIdleLocks, releaseOrphanedLocks } from './orphaned-locks';
 import { useFrenchValidationMessages } from './validation-messages';
@@ -30,6 +36,8 @@ export interface WorkerOptions {
   readonly purgeIntervalMs?: number;
   /** Bound on the graceful stop, under Docker's 30 s before `SIGKILL` (operations.md). */
   readonly shutdownTimeoutMs?: number;
+  /** Jobs given up on that ring the owners as one burst (`JOB_FAILURE_BURST_*`); none watched when absent. */
+  readonly failureBurst?: FailureBurstSettings;
   /** Periodic jobs; tests pass none so that only their own jobs execute. */
   readonly cronJobs?: readonly CronJob[];
 }
@@ -70,12 +78,33 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
   });
   // The last failed attempt goes to Sentry (OPS-18) by its task and its attempt, never its payload: what a person wrote
   // can be in it (`placedJob`, logger.ts).
+  const burstOf = options.failureBurst === undefined ? undefined : failureBurstWatch(options.failureBurst);
   events.on('job:failed', ({ job, error }) => {
     app.errorReporter.captureException(error, {
       service: 'worker',
       task: job.task_identifier,
       attempt: job.attempts,
     });
+    // A safety job given up on is never silent (bilan robustesse 10/12): the owners are told, by its name only.
+    const failed = { task: job.task_identifier, payload: job.payload };
+    alertSafetyJobAbandoned(app.adminDb.db, failed).catch((alertError: unknown) => {
+      options.logger.error(
+        { err: alertError, task: failed.task },
+        'telling the owners of a safety job failed',
+      );
+    });
+    // Many given up on in a short time: one alert for the burst (a saturated database, a service out).
+    const at = new Date();
+    const burst = burstOf?.(at) ?? null;
+    if (burst !== null && options.failureBurst !== undefined) {
+      options.logger.warn(
+        { failed: burst, windowMinutes: options.failureBurst.windowMinutes },
+        'burst of jobs given up on',
+      );
+      alertJobFailureBurst(app.adminDb.db, burst, options.failureBurst, at).catch((alertError: unknown) => {
+        options.logger.error({ err: alertError }, 'telling the owners of a burst of jobs given up on failed');
+      });
+    }
   });
   const runner: Runner = await run({
     // A connection refused for a moment is asked again, never left to stop the process (recette CHAT-03).

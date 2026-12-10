@@ -201,7 +201,7 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
     () => [...rail.items, ...(rail.settings === null ? [] : [rail.settings])],
     [rail.items, rail.settings],
   );
-  const offline = !online && !pathname.startsWith('/agenda');
+  const offline = !online && !pathname.startsWith('/semaine');
 
   // The hold outlives the screens: a report sent on leaving Aujourd'hui says its refusal in Suivi, and « Rouvrir »
   // takes the reader back to it (EQ-03).
@@ -255,9 +255,9 @@ export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void 
                 <span className="nv-dot nv-tone--warn" aria-hidden="true" />
                 {user.role === 'creator' ? (
                   <>
-                    <span>Hors ligne : ton agenda reste consultable.</span>
-                    <Link to="/agenda" className="nv-btn nv-btn--soft nv-btn--sm">
-                      Ouvrir l’agenda
+                    <span>Hors ligne : ta semaine reste consultable.</span>
+                    <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm">
+                      Ouvrir ma semaine
                     </Link>
                   </>
                 ) : (
@@ -434,12 +434,10 @@ export function RailNav({
       key={item.to}
       to={item.to}
       // Créatrices opens on the creator the selector is set on: there the address is the choice (ADR 0134 § 3), on the
-      // tab of her sheet left open last on this device (ADR 0149 § 2). Trafic opens on her too.
+      // tab of her sheet left open last on this device (ADR 0149 § 2).
       {...(item.to === '/creatrices' && scoped !== null
         ? { search: { ...creatorsSearch(creatorSheet, null), creatrice: scoped } }
-        : item.to === '/trafic' && scoped !== null
-          ? { search: { creatrice: scoped } }
-          : {})}
+        : {})}
       data-section={item.to}
       data-phone={rail.more.has(item.to) ? 'more' : 'bar'}
       className="nv-rail__item"
