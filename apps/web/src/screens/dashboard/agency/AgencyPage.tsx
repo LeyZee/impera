@@ -367,7 +367,7 @@ export function AgencyPage({
                 {ready.kinds.length === 0 ? null : (
                   <Card area="kinds" title="D’où vient l’argent" sub={kindLead(ringSlices(ready.kinds))}>
                     {/* A ring in the sales kinds' ramp (Charles 10/12, the same colours as the month's columns, fil
-                        Graphiques), laid lightest to darkest: a slice lit on hover, touch or focus, its amount and share
+                        Graphiques), by amount, each kind in its colour: a slice lit on hover, touch or focus, its amount and share
                         in the legend; the changes in quiet text, the cards above already warn (Design 10/12). */}
                     <Ring
                       title="D’où vient l’argent"
