@@ -31,6 +31,7 @@ export * from './creator-tasks';
 export * from './creator-limits';
 export * from './creator-messages';
 export * from './creator-decisions';
+export * from './engagement';
 export * from './instagram-captions';
 export * from './creator-week';
 export * from './creators';

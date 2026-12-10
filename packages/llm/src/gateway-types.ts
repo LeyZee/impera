@@ -3,6 +3,7 @@ import type {
   CommentOutcome,
   CommentPromptInput,
   DropMediaDescription,
+  EngagementMechanic,
   FanCardRead,
   FanFlags,
   Language,
@@ -257,8 +258,14 @@ export interface VoiceInput extends ConversationInput {
    * what it holds, in a typed block after the brief. Absent, none.
    */
   readonly waitingStep?: VoiceWaitingStep;
-  /** The most bubbles she may write this turn, decided by code (1 to 3). Absent, the prompt's own rule. */
+  /** The most bubbles she may write this turn, decided by code. Absent, the prompt's own rule. */
   readonly maxBubbles?: number;
+  /**
+   * Her form follows what she has to say (`NATURAL_FORM`, Charles 10/12/2026): as many bubbles and questions as the
+   * moment calls for, the repeated pattern avoided rather than a count; `aboutHer`, he asks her to talk about herself,
+   * a longer answer is allowed. Absent: one question at most, the bubbles as told.
+   */
+  readonly naturalForm?: { readonly aboutHer: boolean };
   /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
   readonly bubbleChars?: number;
   /**
@@ -410,6 +417,8 @@ export interface CaptionProposalsInput {
   readonly durationS: number | null;
   /** The sentence she wrote with her drop; null: none. */
   readonly sentence: string | null;
+  /** The engagement mechanic of each caption, chosen by the code (ADR 0190 § 2): one caption per mechanic. */
+  readonly mechanics: readonly EngagementMechanic[];
   /** « D'autres idées »: the hints she touched, in French, and her own line; the captions she already read. */
   readonly otherIdeas?: {
     readonly hints: readonly string[];

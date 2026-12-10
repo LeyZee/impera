@@ -7,6 +7,7 @@ import {
   type RefundedSale,
   type SaleEvent,
   type SaleSeller,
+  type SaleStatus,
   type SaleType,
   type SalesRefunds,
   type SalesRefundsRow,
@@ -233,4 +234,23 @@ export function afterSaleOf(line: { readonly type: SaleType }): AfterSaleType | 
     case 'other':
       return null;
   }
+}
+
+/**
+ * A line the custom orders read as a possible deposit (ADR 0159 § 5, Charles 06/12/2026): a tip of a known fan, paid,
+ * or the refund of one. Anything else is no deposit: a step bought, a subscription, a purchase without an account.
+ */
+export function isDepositCandidate(line: {
+  readonly type: SaleType;
+  readonly event: SaleEvent;
+  readonly status: SaleStatus;
+  readonly platformFanId: string | null;
+}): line is {
+  readonly type: 'tip';
+  readonly event: SaleEvent;
+  readonly status: SaleStatus;
+  readonly platformFanId: string;
+} {
+  if (line.type !== 'tip' || line.platformFanId === null) return false;
+  return line.event === 'refund' || line.status === 'paid';
 }

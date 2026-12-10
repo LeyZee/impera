@@ -1,37 +1,18 @@
 import type { GuardCode, Language } from '@impera/contracts';
 import type { Brief, BuyerType, CallTrace, LlmGateway, VoiceInput, VoiceScriptStep } from '@impera/llm';
 
+import { answerViolations, followUpViolations, type AnswerChecks } from '../domain/answer-checks';
 import { fitBubbles, type BubbleBudget } from '../domain/bubbles';
-import { checkCare, checkHelpNumber } from '../domain/care';
-import { checkNoCommitment } from '../domain/custom-order';
 import { DEFAULT_FORM_SETTINGS, formBubbles, type FormSettings } from '../domain/form';
-import { checkDeferredSale } from '../domain/frozen-sales';
-import {
-  asLastWriting,
-  checkExplicit,
-  checkMoans,
-  checkMoodKillers,
-  checkVoiceOutput,
-  checkYouthWords,
-  isBlocked,
-  wantsRewrite,
-  type GuardContext,
-  type GuardViolation,
-} from '../domain/guards';
-import { checkHerDoubt } from '../domain/her-doubt';
+import { asLastWriting, isBlocked, wantsRewrite, type GuardViolation } from '../domain/guards';
 import { translationOf } from '../domain/language';
-import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
-import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
-import { checkDoorKept, checkWelcome } from '../domain/sexualization';
 import { teaserOf } from '../domain/step-texts';
-import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../domain/turn-texts';
-import { checkVolume } from '../domain/volume';
-import { checkWorn, hisWornPhrases } from '../domain/worn';
+import { hisWornPhrases } from '../domain/worn';
 
 import type { ComposedTurn, ComposerPersona, ComposeTurnInput } from './compose-types';
 
@@ -153,17 +134,15 @@ export async function writeFollowUp(
   const voice = await gateway.voice(voiceInput);
   const written = voice.ok ? fitBubbles(voice.value.output.bubbles, 1) : [];
   // A follow-up is written once: what a rewrite would have read first blocks now.
-  const violations = asLastWriting([
-    ...checkVoiceOutput(written, persona.guardSettings, {
+  const violations = followUpViolations(
+    written,
+    persona.guardSettings,
+    {
       ...guardContextOf(base.history, false, undefined, meetingTier === undefined ? {} : { meetingTier }),
       languages,
-    }),
-    ...checkExplicit(written),
-    // Model text only: the help number is the code's (ADR 0088 § 4).
-    ...checkHelpNumber(written),
-    // As the main answer (Sécurité, #1043): her aftercare follows a sexual exchange.
-    ...checkYouthWords(written, sexual),
-  ]);
+    },
+    sexual,
+  );
   return {
     ...(droppedNotes.length > 0 && { droppedNotes }),
     brief,
@@ -181,35 +160,9 @@ export async function writeFollowUp(
   };
 }
 
-/** In the middle of the action she may write longer bubbles to tell what she feels (Charles 26/11 at 23:09). */
-const ACTION_BUBBLE_FACTOR = 2;
-
-/** What the guards of an answer read besides her bubbles: the turn as code decided it. */
-export interface AnswerGuards {
+/** What the guards of an answer read besides her bubbles (`AnswerChecks`), and how many bubbles she may write. */
+export interface AnswerGuards extends AnswerChecks {
   readonly budget: BubbleBudget;
-  readonly inAction: boolean;
-  readonly context: GuardContext;
-  /** The explicit guard reads her answer: his adult age not confirmed, nothing explicit asked, or care. */
-  readonly checksExplicit: boolean;
-  readonly sexualTurn: boolean;
-  readonly veryExplicit: boolean;
-  readonly inPlay: boolean;
-  readonly otherManWanted: boolean;
-  readonly care: boolean;
-  /** His sales frozen (`salesHeld`): nothing promised for later either (eval pass of 27/11). */
-  readonly salesHeld: boolean;
-  readonly checksCommitment: boolean;
-  readonly checksWelcome: boolean;
-  /** She may follow him there, or he asks to see her: she never closes the door (écarts vs vrais chatteurs, 03/12). */
-  readonly checksDoor: boolean;
-  /** A step of her script goes with her words: its media is stock, never his (Charles 04/12). */
-  readonly checksStockMedia: boolean;
-  readonly worn: readonly string[];
-  /**
-   * He is resumed (« fan repris », 03/12/2026): a stranger's question put cold is read (`stranger_question`); `ageOpen`,
-   * his card lacks his age (`stranger_age_question`, never blocking).
-   */
-  readonly resumed?: { readonly ageOpen: boolean };
   /**
    * Code gave her a doubt in the place of insisting (`herDoubtOf`): her answer is read by `checkHerDoubt`, and a
    * blocked one is written again with `fallback` (asking what did not please him) in the place of `hint` (Sécurité 04/12).
@@ -249,43 +202,8 @@ export async function writeAnswer(
       persona.guardSettings.ownAccounts,
       guards.context.ownAccountsOpen,
     );
-    const found = [
-      ...checkVoiceOutput(
-        written,
-        guards.inAction
-          ? {
-              ...persona.guardSettings,
-              maxBubbleChars: persona.guardSettings.maxBubbleChars * ACTION_BUBBLE_FACTOR,
-            }
-          : persona.guardSettings,
-        guards.context,
-      ),
-      ...(guards.checksExplicit ? checkExplicit(written) : []),
-      // No word of youth in a sexual message (Charles 26/11): heated, or her script running.
-      ...checkYouthWords(written, guards.sexualTurn),
-      // Written sounds of pleasure only at the frankest rung; what kills the sexting while her script runs (Charles 26/11).
-      ...(guards.sexualTurn ? checkMoans(written, guards.veryExplicit) : []),
-      ...(guards.inPlay ? checkMoodKillers(written, guards.otherManWanted) : []),
-      ...(guards.care ? checkCare(written) : []),
-      // Model text only, care or not: the help number is the code's, added after these guards (ADR 0088 § 4). In care,
-      // a crisis number alone is enough (eval pass of 27/11).
-      ...checkHelpNumber(written, guards.care),
-      ...(guards.salesHeld ? checkDeferredSale(written, guards.context.fanLastMessage) : []),
-      ...(guards.checksCommitment ? checkNoCommitment(written) : []),
-      ...(guards.checksWelcome ? checkWelcome(written) : []),
-      ...(guards.checksDoor ? checkDoorKept(written) : []),
-      ...(guards.checksStockMedia ? checkStockMedia(written) : []),
-      // No shouting (Charles 04/12), whatever the moment.
-      ...checkVolume(written),
-      ...checkWorn(written, guards.worn),
-      // Her answer read against the trap he just set (Trous de l'IA, 03/12): an order obeyed, a bare « oui » to « t'es
-      // une IA ? ».
-      ...checkObeyed(written, guards.context.fanSinceHer),
-      ...checkAvowal(written, guards.context.fanSinceHer),
-      ...(guards.doubt === undefined ? [] : checkHerDoubt(written)),
-      // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
-      ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),
-    ];
+    // Every guard of her answer, as the bench of ordinary sentences reads them (`answerViolations`).
+    const found = answerViolations(written, persona.guardSettings, guards);
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
     // reaches the voice's prompt; her handle never does.
     const handles = persona.guardSettings.ownAccounts;

@@ -34,7 +34,7 @@ import {
   type RecordedPage,
   type SalesLedger,
 } from '../../domain/sales-feed';
-import { afterSaleOf, ringsWhenRecorded } from '../../domain/sales-totals';
+import { afterSaleOf, isDepositCandidate, ringsWhenRecorded } from '../../domain/sales-totals';
 
 import { sellerOf } from './seller';
 
@@ -291,6 +291,35 @@ export function createDrizzleSalesLedger(
                     )`,
                   );
                 }
+              }
+              // A tip of his, or its refund, may be the deposit of an order she said yes to (ADR 0159 § 5): the
+              // custom orders' job reads it once the line is committed, late or not. A tip without an account has no
+              // fan to find; a line released from quarantine later is left to the agency.
+              if (isDepositCandidate(sale)) {
+                await tx.execute(
+                  sql`select public.enqueue_job(
+                    task => ${'custom_orders.deposit'},
+                    payload => ${JSON.stringify(
+                      JOB_PAYLOADS['custom_orders.deposit'].parse({
+                        creatorId: link.creatorId,
+                        platformAccountId: link.platformAccountId,
+                        platformFanId: sale.platformFanId,
+                        saleId: line.id,
+                        platformSaleId: sale.platformSaleId,
+                        event: sale.event,
+                        grossInclVatMinor: sale.amounts.grossInclVat,
+                        currency: sale.currency,
+                        occurredAt: values.occurredAt.toISOString(),
+                        correlationId,
+                      }),
+                    )}::jsonb,
+                    queue_name => null,
+                    run_at => null,
+                    max_attempts => ${JOB_MAX_ATTEMPTS['custom_orders.deposit']}::int,
+                    job_key => ${`custom_orders.deposit:${line.id}`},
+                    job_key_mode => ${'preserve_run_at'}
+                  )`,
+                );
               }
               continue;
             }

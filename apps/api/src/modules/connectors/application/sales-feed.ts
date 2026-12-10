@@ -299,11 +299,12 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
 
   async function statusOf(platform: Platform): Promise<SalesFeedStatus> {
     factoryOf(platform);
-    const [stored, cursor, quarantined, webhook] = await Promise.all([
+    const [stored, cursor, quarantined, webhook, firstLineAt] = await Promise.all([
       deps.keys?.find(platform) ?? Promise.resolve(null),
       ledger.cursorOf(platform),
       ledger.quarantined(platform),
       deps.webhooks?.find(platform) ?? Promise.resolve(null),
+      ledger.firstLineAt(platform),
     ]);
     const state = stored?.state ?? 'not_connected';
     const lastErrorKind = stored?.lastErrorKind ?? null;
@@ -316,6 +317,7 @@ export function createSalesFeeds(deps: SalesFeedDeps): SalesFeeds {
       lastErrorKind,
       message: salesFeedMessage(state, lastErrorKind),
       quarantined: [...quarantined.values()].reduce((sum, count) => sum + count, 0),
+      firstLineAt: firstLineAt?.toISOString() ?? null,
       webhook:
         webhook === null
           ? null

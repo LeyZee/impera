@@ -101,6 +101,14 @@ body {
   color: var(--nv-ink-muted);
   text-wrap: pretty;
 }
+/* The shift's hours in ink, when it starts left in grey (maquette du 06/12). */
+.pp-card__text--ink {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-footnote);
+}
+.pp-card__text--ink > span {
+  color: var(--nv-ink-muted);
+}
 .pp-steps {
   margin: 0 0 var(--nv-space-2);
   padding: 0;

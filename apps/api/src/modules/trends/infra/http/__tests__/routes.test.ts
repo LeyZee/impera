@@ -44,6 +44,7 @@ async function serve() {
           live: unused,
           create: unused,
           revoke: unused,
+          versions: unused,
           holder: (token) => Promise.resolve(HOLDERS[token] ?? null),
         },
         readings: {

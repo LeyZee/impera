@@ -61,6 +61,7 @@ export const PERSONA_BOUNDS = {
   scriptCooldownHours: [0, 24],
   scriptAfterPurchaseHours: [24, 72],
   scriptFirstSaleAfterHours: [0, 336],
+  scriptLightRiseFromStep: [2, 50],
   postOfferDelayDays: [1, 60],
   followUpDelayHours: [1, 168],
   nudgeDelayMinutes: [1, 120],
@@ -286,6 +287,12 @@ export const PersonaStrategiesSchema = z.strictObject({
        * what the brain names missing, so only lines of `kyc.collect` hold anything.
        */
       first_sale_kyc: z.array(KycSlotSchema).max(KycSlotSchema.options.length).optional(),
+      /**
+       * The shape of her staircase in a long script (Charles, 10/12/2026): from this step on (its number in the editor),
+       * a paid step rises lightly over the one before it, so the editor's « plus du double » warning stops there; the
+       * blocking rule « strictly dearer » still holds. Entered by Charles; absent, the warning holds at every step.
+       */
+      light_rise_from_step: intIn(PERSONA_BOUNDS.scriptLightRiseFromStep).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   post_offer: z
