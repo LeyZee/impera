@@ -164,32 +164,41 @@ describe('the price warnings of P6-01, never a refusal', () => {
   const at = (platformIndex: number, priceMinor: number) => ({ ...eur(priceMinor), platformIndex });
 
   it('warns a paid step over twice the paid step before it, offered steps skipped', () => {
-    expect(priceWarnings(line(eur(1_000), eur(0), eur(2_000), eur(2_100), eur(0), eur(4_300)))).toEqual([
-      { code: 'price_more_than_double', position: 5 },
-    ]);
+    expect(priceWarnings(line(eur(1_000), eur(0), eur(2_000), eur(2_100), eur(0), eur(4_300)), null)).toEqual(
+      [{ code: 'price_more_than_double', position: 5 }],
+    );
   });
 
   it('warns no price for being high: the advised ceiling is gone (Charles, 27/11/2026)', () => {
-    expect(priceWarnings(line(eur(4_000), eur(7_900)))).toEqual([]);
+    expect(priceWarnings(line(eur(4_000), eur(7_900)), null)).toEqual([]);
   });
 
   it('compares nothing across two currencies, nor the first paid step', () => {
-    expect(priceWarnings(line(eur(500), { priceMinor: 2_000, currency: 'USD' }))).toEqual([]);
-    expect(priceWarnings(line(eur(0), eur(3_000)))).toEqual([]);
+    expect(priceWarnings(line(eur(500), { priceMinor: 2_000, currency: 'USD' }), null)).toEqual([]);
+    expect(priceWarnings(line(eur(0), eur(3_000)), null)).toEqual([]);
   });
 
   it('reads branches path by path, never one branch after its neighbour (ADR 0112 § 14)', () => {
     // Rank 1 has a cheap branch and a premium one: 2 500 follows 1 000 on one path only, still warned.
-    expect(priceWarnings([at(0, 1_000), at(1, 1_200), at(1, 2_500), at(2, 2_400)])).toEqual([
+    expect(priceWarnings([at(0, 1_000), at(1, 1_200), at(1, 2_500), at(2, 2_400)], null)).toEqual([
       { code: 'price_more_than_double', position: 2 },
     ]);
     // Two branches at the same price, side by side: neither follows the other.
-    expect(priceWarnings([at(0, 500), at(1, 900), at(1, 900)])).toEqual([]);
+    expect(priceWarnings([at(0, 500), at(1, 900), at(1, 900)], null)).toEqual([]);
+  });
+
+  it('warns no doubling from the step her staircase rises lightly from, the staircase itself still read', () => {
+    // Invented values: from step 3 (position 2) on, the rise is light by design and nothing warns.
+    const steps = line(eur(1_000), eur(2_500), eur(6_000), eur(13_000));
+    expect(priceWarnings(steps, 3)).toEqual([{ code: 'price_more_than_double', position: 1 }]);
+    expect(priceWarnings(steps, 2)).toEqual([]);
+    expect(priceWarnings(steps, null).map(({ position }) => position)).toEqual([1, 2, 3]);
+    expect(priceNotAbovePrevious(line(eur(1_000), eur(2_000), eur(2_000)))).toEqual([2]);
   });
 
   it('keeps the paid step before an offered branch on its path', () => {
     // An offered branch at rank 1 carries the 1 000 of rank 0 to rank 2: 2 100 is more than double on that path.
-    expect(priceWarnings([at(0, 1_000), at(1, 0), at(1, 1_500), at(2, 2_100)])).toEqual([
+    expect(priceWarnings([at(0, 1_000), at(1, 0), at(1, 1_500), at(2, 2_100)], null)).toEqual([
       { code: 'price_more_than_double', position: 3 },
     ]);
   });
