@@ -11,6 +11,7 @@ import type {
   StaircaseSetting,
   CreatorId,
   MeetingTiersBody,
+  TimeWasterBody,
   ScriptTextsSetting,
   CreatorSummary,
   DayRange,
@@ -111,6 +112,16 @@ export interface CreatorDirectory {
    * does not exist.
    */
   setMeetingTiers(id: CreatorId, body: MeetingTiersBody, userId: string): Promise<MeetingTiersBody | null>;
+  /**
+   * Her time-waster rule with its measure (ADR 0135 § 1 and § E), `{ settings: null }` when never set or no longer
+   * read; `null` when she does not exist.
+   */
+  timeWaster(id: CreatorId): Promise<TimeWasterBody | null>;
+  /**
+   * Sets her rule whole, or removes it with `settings: null`, audited with the owner who did; saved again, a rule the
+   * measure stopped applies again. `null` when she does not exist.
+   */
+  setTimeWaster(id: CreatorId, body: TimeWasterBody, userId: string): Promise<TimeWasterBody | null>;
   /**
    * Whether the agent plays the agency's texts around a step's media, and their delays (ADR 0112 § 9 bis): off and
    * unset when never set; `null` when she does not exist.

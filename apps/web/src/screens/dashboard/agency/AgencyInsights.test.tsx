@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useFloatingTip } from '../parts';
 
-import { AgencyInsightsPanel, readingOf, sparkValues } from './AgencyInsights';
+import { AgencyInsightsPanel, legendOrder, readingOf, sparkValues } from './AgencyInsights';
 import { AGENCY_WEEK, LINA } from './fixture';
 
 const reads: string[] = [];
@@ -749,5 +749,21 @@ describe('the days read and their comparison (ADR 0146)', () => {
     expect(first.querySelectorAll('.nv-delta')).toHaveLength(0);
     // Said once, under the figure: nothing under the curve repeats it.
     expect(screen.queryByText(/registre lu depuis/u)).toBeNull();
+  });
+});
+
+describe('the ring’s legend (Design and Graphiques, 10/12)', () => {
+  const slice = (key: string, cents: number) => ({
+    key,
+    label: key,
+    colour: '',
+    cents,
+    previousCents: 0,
+    sales: 1,
+  });
+  it('reads by amount, « Autres » last, while the ring keeps the kinds’ order', () => {
+    const shown = [slice('ppv', 500), slice('subscriptions', 100), slice('tips', 130), slice('other', 900)];
+    expect(legendOrder(shown, true)).toEqual([0, 2, 1, 3]);
+    expect(legendOrder(shown, false)).toEqual([0, 1, 2, 3]);
   });
 });

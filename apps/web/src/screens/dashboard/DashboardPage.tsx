@@ -328,6 +328,12 @@ function Loaded({
   );
   return (
     <div className="db">
+      {/* A fan presented as a minor heads the page, above its title (maquette du 10/12, ADR 0178). */}
+      <MinorCases
+        creators={[{ id: creatorId, displayName: data.creator.name }]}
+        enabled={agency !== undefined || forOwner}
+        part="banner"
+      />
       {/* The screen's title, as on every other one: the agent's state is a block under it, never the page's title
           (recette visuelle 16/11, COH-07). */}
       <PageHeader title="Dashboard" />
@@ -381,6 +387,7 @@ function Loaded({
       <MinorCases
         creators={[{ id: creatorId, displayName: data.creator.name }]}
         enabled={agency !== undefined || forOwner}
+        part="cards"
       />
       {agentHero}
 

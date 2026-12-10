@@ -1,7 +1,7 @@
 import type { AgeCase, FanFlagsView } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { ageCasesKey, decideLift, reportMinor, useAgeCases, type AgeChange, type CreatorCase } from './api';
 import {
@@ -38,19 +38,119 @@ function Icon({ d }: { d: string }): JSX.Element {
 }
 
 /**
- * « Forte suspicion de mineur » and « Doute sur l'âge » at the top of « À toi » (ADR 0178, maquette du 03/12 validée
- * par Charles): the owner and the managers of each creator, never a chatter. One card per fan, the red first and the
- * latest first; the first open, the others on one line (scene 8). Impera cut everything on its own: the card asks the
- * one thing a person alone can do, and guides it in Reveal, where the code never acts.
+ * « Forte suspicion de mineur » and « Doute sur l'âge » at the top of the Dashboard (ADR 0178; banner asked by Charles
+ * and validated on the maquette of 10/12): the owner and the managers of each creator, never a chatter. The red cases
+ * live in one banner stuck to the top: folded on each visit (red, counted, the case waiting longest named by its
+ * creator and reason, never by the fan), unfolded by a click or by a red case that arrives during the visit. The fold is
+ * never stored, so nobody folds it for anybody, and no state hides it while a case is open. The doubts (amber) stay
+ * cards under it, outside its count.
  */
 export function MinorCases({
   creators,
   enabled,
+  part = 'both',
 }: {
   creators: readonly { id: string; displayName: string }[];
   enabled: boolean;
+  /** The banner heads the page, above its title; the doubts' cards stay with the page's other urgencies. */
+  part?: 'banner' | 'cards' | 'both';
 }): JSX.Element | null {
-  const all = useAgeCases(creators, enabled);
+  const { cases, read } = useAgeCases(creators, enabled);
+  const red = cases.filter((one) => isRed(one.item.flags));
+  const amber = cases.filter((one) => !isRed(one.item.flags));
+  const [open, setOpen] = useState(false);
+  // The red cases known since the first read: one that is not among them arrived during the visit.
+  const known = useRef<ReadonlySet<string> | null>(null);
+  const redKeys = red.map((one) => one.item.fanId).join(' ');
+  useEffect(() => {
+    if (!read) return;
+    const now = new Set(redKeys === '' ? [] : redKeys.split(' '));
+    const before = known.current;
+    known.current = now;
+    if (before !== null && [...now].some((key) => !before.has(key))) setOpen(true);
+  }, [read, redKeys]);
+  if (!enabled) return null;
+  return (
+    <>
+      {part !== 'cards' && (red.length > 0 || open) ? (
+        <MinorBanner
+          red={red}
+          open={open}
+          onToggle={() => {
+            setOpen((now) => !now);
+          }}
+        />
+      ) : null}
+      {part === 'banner' ? null : <CaseList all={amber} />}
+    </>
+  );
+}
+
+/** The banner: one line folded, the red cases as cards unfolded (their gestures and confirmations unchanged). */
+function MinorBanner({
+  red,
+  open,
+  onToggle,
+}: {
+  red: readonly CreatorCase[];
+  open: boolean;
+  onToggle: () => void;
+}): JSX.Element {
+  const oldest = waitingLongest(red);
+  return (
+    <div className="mc-band" data-open={open}>
+      {red.length > 0 ? (
+        <button type="button" className="mc-band__bar" aria-expanded={open} onClick={onToggle}>
+          <span className="nv-orb nv-tone--bad" aria-hidden="true" />
+          <b>Forte suspicion de mineur</b>
+          <span className="nv-count mc-n" data-tone="bad">
+            {red.length}
+          </span>
+          {oldest === undefined ? null : <BandLine oldest={oldest} count={red.length} />}
+          <span className="mc-band__act">{open ? 'Replier' : 'Voir'}</span>
+        </button>
+      ) : null}
+      {open ? <CaseList all={red} inBand /> : null}
+    </div>
+  );
+}
+
+/**
+ * The folded line (Design 10/12): one case says its creator and what was read; several say how many and which waits
+ * longest. Never the fan. The time goes on a narrow phone, creator and reason kept.
+ */
+function BandLine({ oldest, count }: { oldest: CreatorCase; count: number }): JSX.Element {
+  const alert = oldest.item.flags.ageDisputed?.alert;
+  const at = alert?.at ?? oldest.item.flags.ageDisputed?.since;
+  const when = at === undefined ? null : whenOf(at, readerZone());
+  const head =
+    count > 1
+      ? `${String(count)} cas à trancher · le plus ancien : ${oldest.creatorName}`
+      : `${oldest.creatorName} · ${REASON_LINES[alert?.reason ?? 'team'].toLowerCase()}`;
+  return (
+    <small className="mc-band__line">
+      {head}
+      {when === null ? null : <span className="mc-band__when">{`, ${when}`}</span>}
+    </small>
+  );
+}
+
+/** The case that waits longest: the oldest alert still open (Sécurité, 10/12). */
+export function waitingLongest(cases: readonly CreatorCase[]): CreatorCase | undefined {
+  const at = (one: CreatorCase): string =>
+    one.item.flags.ageDisputed?.alert?.at ?? one.item.flags.ageDisputed?.since ?? '';
+  return cases.toSorted((a, b) => at(a).localeCompare(at(b)))[0];
+}
+
+/** One card per fan, the red first and the latest first; the first open, the others on one line (scene 8). */
+function CaseList({
+  all,
+  inBand = false,
+}: {
+  all: readonly CreatorCase[];
+  /** Inside the banner, whose line already counts them: no pile header. */
+  inBand?: boolean;
+}): JSX.Element | null {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [finished, setFinished] = useState<readonly CreatorCase[]>([]);
   const byFan = new Map(all.map((one) => [one.item.fanId, one]));
@@ -58,7 +158,7 @@ export function MinorCases({
     const one = byFan.get(item.fanId);
     return one === undefined ? [] : [one];
   });
-  if (!enabled || (cases.length === 0 && finished.length === 0)) return null;
+  if (cases.length === 0 && finished.length === 0) return null;
   const open = cases.find((one) => one.item.fanId === openKey) ?? cases[0];
   const red = cases.filter((one) => isRed(one.item.flags)).length;
   return (
@@ -73,7 +173,7 @@ export function MinorCases({
           }}
         />
       ))}
-      {cases.length > 1 ? (
+      {cases.length > 1 && !inBand ? (
         <div className="mc-pile">
           <h2 className="nv-h3">
             {red === cases.length
