@@ -475,6 +475,23 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
           />
         </Field>
         <Field
+          label="Vente active : ouvrir un script dès un score de moment de"
+          id={`${id}-smt`}
+          hint="Le score pèse son désir, s’il a sexualisé, s’il est seul et libre, et ce qu’elle sait de lui. Un non qu’il a dit (occupé, pas seul, fatigué, bonne nuit) arrête toujours. Vide : vente active éteinte."
+          path="strategies.script_launch.moment_threshold"
+        >
+          <NumberInput
+            id={`${id}-smt`}
+            unit="sur 100"
+            nullable
+            bounds={PERSONA_BOUNDS.scriptMomentThreshold}
+            value={s.script_launch.moment_threshold ?? null}
+            onChange={(v) => {
+              set('script_launch', { ...s.script_launch, moment_threshold: v ?? undefined });
+            }}
+          />
+        </Field>
+        <Field
           label="Hausse légère des prix dès l’étape"
           id={`${id}-slr`}
           hint="À partir de cette étape, l’éditeur de scripts ne signale plus les fortes hausses de prix ; chaque étape payante doit seulement rester plus chère que la précédente. Vide : il les signale à toutes les étapes."

@@ -4,6 +4,7 @@ import { readAvailability, scriptStartGate, sexualizes, type ScriptStart } from 
 import { freeSextingTurn, type FreeSextingOutcome } from './free-sexting';
 import type { OpeningRecord } from './opening';
 import { NO_SALE_RISKS, offerSignals } from './policy';
+import { saleMoment } from './sale-moment';
 import type { ScriptHistoryView } from './script-run';
 import type { Situation } from './situation';
 import type { StandingFacts } from './standing';
@@ -67,6 +68,8 @@ export interface AvailabilityTurn {
    */
   readonly availabilityKept: FanAvailabilityRecord | undefined;
   readonly scriptStart: ScriptStart | undefined;
+  /** The score of the moment, in active selling only (glossary « Score de moment »). */
+  readonly momentScore: number | undefined;
 }
 
 /**
@@ -89,6 +92,11 @@ export function availabilityTurnOf(facts: {
   readonly sexAllowed: boolean;
   readonly fanTier: FanTier | null | undefined;
   readonly random: () => number;
+  /**
+   * Active selling (glossary « Score de moment »): her setting and the share of his card known. Absent, off: the gate
+   * stays the one of ADR 0103.
+   */
+  readonly active?: { readonly momentThreshold: number; readonly cardShare: number } | undefined;
 }): AvailabilityTurn {
   const { brief, threshold, heat, situation } = facts;
   const availability =
@@ -152,9 +160,20 @@ export function availabilityTurnOf(facts: {
           ...(openingRecord !== null && { opening: openingRecord }),
           ...(doubts.length > 0 && { doubts }),
         };
+  const moment =
+    gateRecord === undefined || threshold === undefined || facts.active === undefined
+      ? undefined
+      : saleMoment({
+          record: gateRecord,
+          desire: heat,
+          desireThreshold: threshold,
+          cardShare: facts.active.cardShare,
+          fanAsksForPaid: brief !== undefined && offerSignals(brief).fanAsksForPaid,
+          threshold: facts.active.momentThreshold,
+        });
   const scriptStart =
     gateRecord === undefined || threshold === undefined
       ? undefined
-      : scriptStartGate(gateRecord, heat, threshold);
-  return { availability, work, free, gateRecord, availabilityKept, scriptStart };
+      : (moment?.start ?? scriptStartGate(gateRecord, heat, threshold));
+  return { availability, work, free, gateRecord, availabilityKept, scriptStart, momentScore: moment?.score };
 }

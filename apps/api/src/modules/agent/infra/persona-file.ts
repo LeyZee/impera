@@ -233,6 +233,10 @@ export function personaForModels(
       afterPurchaseHours: agent.strategies.script_launch.after_purchase_hours ?? DEFAULT_AFTER_PURCHASE_HOURS,
       // The first sale to a new fan (méthode § 10.35): her settings only, absent = no wait.
       ...firstSaleLimits(agent.strategies.script_launch),
+      // Active selling (glossary « Score de moment »): her setting only, absent = off.
+      ...(agent.strategies.script_launch.moment_threshold !== undefined && {
+        momentThreshold: agent.strategies.script_launch.moment_threshold,
+      }),
     },
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,

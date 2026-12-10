@@ -62,6 +62,7 @@ export const PERSONA_BOUNDS = {
   scriptAfterPurchaseHours: [24, 72],
   scriptFirstSaleAfterHours: [0, 336],
   scriptLightRiseFromStep: [2, 50],
+  scriptMomentThreshold: [1, 100],
   postOfferDelayDays: [1, 60],
   followUpDelayHours: [1, 168],
   nudgeDelayMinutes: [1, 120],
@@ -293,6 +294,12 @@ export const PersonaStrategiesSchema = z.strictObject({
        * blocking rule « strictly dearer » still holds. Entered by Charles; absent, the warning holds at every step.
        */
       light_rise_from_step: intIn(PERSONA_BOUNDS.scriptLightRiseFromStep).optional(),
+      /**
+       * Active selling (Charles, 10/12/2026, glossary « Score de moment »): the score of the moment, out of 100, from
+       * which she opens a script; it replaces the desire threshold, the « seul et libre » said and the card complete
+       * before his first script. Entered by Charles; absent, active selling is off and the gates stay as they were.
+       */
+      moment_threshold: intIn(PERSONA_BOUNDS.scriptMomentThreshold).optional(),
     })
     .refine(...instructionsWhenCustom('custom')),
   post_offer: z

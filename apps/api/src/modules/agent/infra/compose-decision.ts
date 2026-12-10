@@ -25,6 +25,7 @@ import {
 } from '../domain/opening';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
+import { cardShareOf } from '../domain/sale-moment';
 import type { SaleTroubleOutcome } from '../domain/sale-trouble';
 import type { ScriptTurn } from '../domain/script-turn';
 import {
@@ -265,6 +266,13 @@ export function decideTurn(
     sexAllowed,
     fanTier: input.fanTier,
     random: input.random ?? Math.random,
+    // Active selling (glossary « Score de moment »): only with her setting entered.
+    ...(input.offer?.limits.momentThreshold !== undefined && {
+      active: {
+        momentThreshold: input.offer.limits.momentThreshold,
+        cardShare: cardShareOf(input.offer.limits.firstSaleKyc ?? [], brief?.kycMissing ?? null),
+      },
+    }),
   });
   const { availability, work, free, gateRecord, scriptStart } = moment;
   // She makes the switch herself, a notch on this message: the cursor free, he does not go there, has not this session
