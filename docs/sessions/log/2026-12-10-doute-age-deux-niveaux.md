@@ -8,6 +8,7 @@
   - Une alerte « Âge à vérifier » part une seule fois, sans le fan.
   - Le banc est devenu un test (`age-bench.test.ts`).
   - Tout est derrière `AGE_TWO_LEVELS=off`.
+  - Correctif valable interrupteur allumé ou éteint : la question d'âge se lit sur tout le dernier tour de la créatrice (plusieurs bulles, quel que soit l'auteur), y compris sous forme implicite (« moi j'ai … ans, et toi ? », « t'es né quand ? ») ; un nombre seul ou une année de naissance qui y répond est un doute réel, en direct comme à la relecture de l'historique. « 1 an c'est rien » n'est plus lu comme un âge.
 - **Pas fait** :
   - Le bandeau chatteur « Âge à vérifier » avec la raison et le guide.
   - Le bloc « Voir le contexte » à déplier sur la carte d'âge (demandé par Charles le 10/12) : il va dans la PR web suivante, captures et OK Design.

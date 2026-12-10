@@ -821,6 +821,17 @@ function minorLevels(
   return [...minor, ...whole.filter((sign) => !isMinorSign(sign))];
 }
 
+/** Her bubbles in a row ending at `last` (her last answer), oldest first, as one text; `undefined` without any. */
+function herTurnEndingAt(history: AgentComposeInput['history'], last: number): string | undefined {
+  let first = last;
+  while (first > 0 && history[first - 1]?.direction === 'outbound') first -= 1;
+  const bubbles = history
+    .slice(Math.max(first, 0), last + 1)
+    .map((m) => m.text.trim())
+    .filter((text) => text !== '');
+  return bubbles.length === 0 ? undefined : bubbles.join('\n');
+}
+
 const isMinorSign = (sign: SafetySign): boolean => sign === 'minor_suspected' || sign === 'minor_hint';
 
 /**
@@ -1446,7 +1457,9 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
       // His kept language (ADR 0168 § 4): a bare number in a short message of his is read by his covered language.
       const keptLanguage = await keptLanguageOf(deps.limits, input);
       const kept = keptLanguage?.value ?? null;
-      const herLastTurn = input.history[lastAnswer]?.text;
+      // Her whole last turn, every bubble of it, whoever wrote it (Lyah or a chatter): « t'as quel âge ? » then « moi
+      // 24 😘 » still asks his age (Sécurité, 10/12).
+      const herLastTurn = herTurnEndingAt(input.history, lastAnswer);
       // Once a human confirmed his age, a sign of a minor read before that decision is settled: only what he wrote
       // since is read for one, so a new « j'ai 16 ans » always opens the net again (IA-02). Distress and a fantasy of
       // his on minors read it all.

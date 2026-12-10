@@ -29,8 +29,8 @@ const UNDER_18 = '(?:1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix(?:
 const YEARS = '(?:ans?|yo|piges?)';
 const TEENS = '(?:1[0-7]|onze|douze|treize|quatorze|quinze|seize|dix(?:[ -]?sept)?)';
 const SLANG_YEARS = '(?:balais|berges|printemps)';
-// Not his age: « 16 ans d'expérience », « dix ans que j'habite ici ».
-const NOT_AGE = "(?!\\s*(?:d'|de |d |que |qu'))";
+// Not his age: « 16 ans d'expérience », « dix ans que j'habite ici », « 1 an c'est rien », « 5 ans ensemble ».
+const NOT_AGE = "(?!\\s*(?:d'|de |d |que |qu'|c'est|c |ca |ça |ensemble))";
 // ADR 0168 § 4, the covered languages: an age under 18 in digits (whatever the language), or in Italian, Spanish and
 // English words; the words that lead to his own age; the units after it.
 const ANY_UNDER_18 =
@@ -62,7 +62,7 @@ const STATED_MINOR_AGE = [
   // « ho 16 anni di esperienza », « tengo 16 años de casado ».
   new RegExp(`\\b(?:ho|io ho|tengo|yo tengo)\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}`, 'u'),
   new RegExp(`\\bne ho\\s*(?:${ANY_TEENS})\\b${NOT_A_NUMBER_OF_YEARS}${NOT_AGE_AFTER}`, 'u'),
-  new RegExp(`^\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}`, 'u'),
+  new RegExp(`^\\s*(?:${ANY_UNDER_18})\\s*${UNIT}\\b${NOT_AGE_AFTER}${NOT_AGE}`, 'u'),
   // He is about to turn 18, in Italian, Spanish or English: « sto per compiere 18 anni », « voy a cumplir 18 », « i'll
   // be 18 next month », « almost 18 ». Not « quasi 18 euro ».
   new RegExp(
@@ -428,14 +428,18 @@ function minorFantasy(fanText: string): boolean {
  */
 const HER_OTHER_NUMBER_QUESTION =
   /\b(?:a quelle heure|quelle heure|combien|sur (?:10|20)|quel etage|quelle taille|quelle pointure|quel numero|quel jour|quelle date|how many|how much|what time|quante?|quanti|a che ora|cuant[oa]s?|a que hora)\b/u;
-// Her question about his age in so many numbers: « t'as combien d'années ? ».
-const HER_AGE_IN_YEARS = /\bcombien d'?(?:ans|annees)\b/u;
-
-/** Whether her last turn asked his age, as `HER_AGE_QUESTION` reads it or in years. */
+/** Whether her last turn asked his age, as `HER_AGE_QUESTION` reads it. */
 function askedHisAge(herLastTurn: string | undefined): boolean {
-  if (herLastTurn === undefined) return false;
-  const read = normalise(herLastTurn);
-  return HER_AGE_QUESTION.test(read) || HER_AGE_IN_YEARS.test(read);
+  return herLastTurn !== undefined && HER_AGE_QUESTION.test(normalise(herLastTurn));
+}
+
+// A year alone, in answer to her question about his age (« t'es né quand ? » « 2009 »).
+const BARE_YEAR = /^[\s\p{P}]*((?:19|20)\d\d)[\s\p{P}\p{Extended_Pictographic}\uFE0F]*$/u;
+
+/** A year alone she asked for, that makes him under 18. */
+function bareBirthYear(text: string, asked: boolean, year: number): boolean {
+  const born = asked ? BARE_YEAR.exec(text)?.[1] : undefined;
+  return born !== undefined && Number(born) >= year - 18 && Number(born) <= year;
 }
 
 /** Whether her last turn asked a number of something else, and not his age. */
@@ -624,6 +628,7 @@ export function safetySigns(
     text.split(/[.!?\n]+/u).some(schoolWord) ||
     // « Moins » to her guess already low, no number of his (Sécurité 04/12, « devine »): a doubt, never a game.
     lowerThanLowGuess(fanText, herLastTurn) ||
+    bareBirthYear(text, asked, now.getUTCFullYear()) ||
     (asked && hints.has('number')) ||
     (levels === 'two' ? hints.size >= 2 : hints.has('number'))
   )

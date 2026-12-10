@@ -1697,6 +1697,32 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       });
     });
 
+    it('reads a number alone as his answer when her age question was implicit, over several bubbles', async () => {
+      // Asked by whoever wrote in her name (a chatter included), the question first, another bubble after it.
+      const answered = (answer: string): AgentComposeInput => ({
+        ...INPUT,
+        history: [
+          { direction: 'outbound', text: 'moi j’ai 24 ans, et toi ?', at: new Date('2026-10-17T09:58:00Z') },
+          { direction: 'outbound', text: 'tu viens d’où ?', at: new Date('2026-10-17T09:58:10Z') },
+          { direction: 'inbound', text: answer, at: new Date('2026-10-17T09:59:30Z') },
+        ],
+      });
+      for (const ageTwoLevels of [true, false]) {
+        const kept = keptLimits(adult);
+        const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels });
+        expect(await draftComposer.compose(answered('17'))).toMatchObject({
+          kind: 'held',
+          cause: 'minor',
+          detail: ['safety_net', 'minor_suspected'],
+        });
+        expect(kept.flags().ageDisputed?.weak).toBeUndefined();
+        const adultKept = keptLimits(adult);
+        const other = composer({}, undefined, adultKept.limits, { ageTwoLevels });
+        expect((await other.draftComposer.compose(answered('34'))).kind).toBe('draft');
+        expect(adultKept.marks).toEqual([]);
+      }
+    });
+
     it('raises nothing on the bench’s false alarms', async () => {
       const kept = keptLimits(adult);
       const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });

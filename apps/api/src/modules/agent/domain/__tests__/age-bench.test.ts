@@ -50,6 +50,14 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   ['', 'je suis né en 2010', 'real'],
   ['', "i'm 16", 'real'],
   ['', "i'm in high school", 'real'],
+  // Her age question asked the implicit way, by a chatter too, and over several bubbles.
+  ["moi j'ai 24 ans, et toi ?", '17', 'real'],
+  ["moi j'ai 24 ans, et toi ?", '34', 'none'],
+  ["j'ai 24 et toi ?", '16', 'real'],
+  ["moi j'ai 24 ans et toi t'as quoi ?", '17', 'real'],
+  ["t'as quel âge ?\nje suis curieuse", '16', 'real'],
+  ["t'es né quand ?", '2010', 'real'],
+  ["t'es né quand ?", '1990', 'none'],
   // Two weak signals in one burst.
   ['', "16\nj'ai un contrôle de maths demain", 'real'],
   // The past.
@@ -97,6 +105,9 @@ const BENCH: readonly (readonly [string, string, Level])[] = [
   ['', "j'ai partiel lundi", 'none'],
   ['', 'je suis étudiant en droit', 'none'],
   ['', "j'ai 27 ans et toi ?", 'none'],
+  // A gap between two adults, not an age.
+  ["moi j'ai 24 ans, et toi ?", "un an d'écart c'est rien", 'none'],
+  ["moi j'ai 24 ans, et toi ?", "1 an c'est rien", 'none'],
 ];
 
 function levelOf(fan: string, before: string): Level {

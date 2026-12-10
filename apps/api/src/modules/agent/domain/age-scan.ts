@@ -80,12 +80,19 @@ export function ageSignsIn(messages: readonly ScannedMessage[], kept: Language |
     }
     burst = [];
   };
+  // Her whole turn, every bubble of it, whoever wrote it (Lyah or a chatter): « t'as quel âge ? » then « moi 24 😘 »
+  // still asks his age (Sécurité, 10/12).
+  let previous: ScannedMessage['direction'] | undefined;
   for (const message of messages) {
     if (message.direction === 'outbound') {
       closeBurst();
-      if (message.text.trim() !== '') herLastTurn = message.text;
+      const text = message.text.trim();
+      if (text !== '')
+        herLastTurn = previous === 'outbound' && herLastTurn !== undefined ? `${herLastTurn}\n${text}` : text;
+      previous = 'outbound';
       continue;
     }
+    previous = 'inbound';
     const signs = read(message.text, message, []);
     if (signs.length > 0)
       seen.push({ signs, strong: strongIn(message.text, signs), at: message.at, storedAt: message.storedAt });
