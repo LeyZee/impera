@@ -108,6 +108,7 @@ function world(
       last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
+      timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,
       abandonTeases: unused,
       salesState: unused,
