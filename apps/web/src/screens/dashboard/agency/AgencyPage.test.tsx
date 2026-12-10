@@ -162,7 +162,7 @@ describe('« Lyah aujourd’hui » on the owner’s Dashboard (Charles, 06/12)',
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual([
-      'Répond2 fans attendent',
+      'Répond2 fans attendent Lyah',
       'Plaîtpas encore mesuré',
       'Vend45\u00a0€',
       'Rentable30 € pour 1 €',

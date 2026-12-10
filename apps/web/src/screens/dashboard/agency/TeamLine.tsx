@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { Chevron } from '../parts';
+
 import { teamLine } from './team-line';
 
 import { useOnDuty } from '@/scheduling/api';
@@ -13,8 +15,9 @@ export function TeamLine(): JSX.Element | null {
     <section className="nv-plate ovw-team" data-area="team" style={{ gridArea: 'team' }} aria-label="Équipe">
       <span className="ovw-team__title">Équipe</span>
       <span className="ovw-team__line">{teamLine(onDuty.data)}</span>
-      <Link to="/equipe/planning" className="nv-btn nv-btn--plain nv-btn--sm">
+      <Link to="/equipe/planning" className="ovw-more nv-tap">
         Planning
+        <Chevron className="db-chev" />
       </Link>
     </section>
   );

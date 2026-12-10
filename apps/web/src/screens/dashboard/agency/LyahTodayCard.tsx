@@ -2,7 +2,10 @@ import type { LyahToday } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { TONE_CLASS, moodOf, nightFigures, pillarLines, sinceLabel } from './lyah-today';
+import { Chevron } from '../parts';
+
+import type { LyahWord } from './creator-lines';
+import { TONE_CLASS, nightFigures, nightVerdict, pillarLines, sinceLabel } from './lyah-today';
 
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
 
@@ -11,7 +14,16 @@ import { LyahMascot } from '@/shell/mascot/LyahMascot';
  * server's sentence first, the night's figures, then her five lights; a light not read yet says so in grey, never a
  * made-up value. The card leads to Lyah, where each light is explained. The owner's alone, as the route is.
  */
-export function LyahTodayCard({ today }: { today: LyahToday }): JSX.Element {
+export function LyahTodayCard({
+  today,
+  running,
+}: {
+  today: LyahToday;
+  /** What the chip at the top of the page says of her: the card never says another state. */
+  running: LyahWord | null;
+}): JSX.Element {
+  const figures = nightFigures(today);
+  const verdict = nightVerdict(today, running);
   return (
     <section
       className="nv-plate ovw-card ovw-lyah-today"
@@ -26,33 +38,34 @@ export function LyahTodayCard({ today }: { today: LyahToday }): JSX.Element {
           </h2>
           <p className="ovw-card__sub">cette nuit, {sinceLabel(today.window.from)}</p>
         </div>
-        <Link to="/lyah" className="nv-btn nv-btn--plain nv-btn--sm">
+        <Link to="/lyah" className="ovw-more nv-tap">
           Ouvrir Lyah
+          <Chevron className="db-chev" />
         </Link>
       </header>
       <div className="ovw-lyah-today__verdict">
         {/* Decoration: the sentence beside her says her state in words. Shown whatever « Visage de Lyah » says (06/12). */}
-        <LyahMascot
-          mood={moodOf(today.state)}
-          calm={today.state === 'ok'}
-          compact
-          className="ovw-lyah-today__face"
-        />
+        <LyahMascot mood={verdict.mood} calm={verdict.calm} compact className="ovw-lyah-today__face" />
         <p className="ovw-lyah-today__headline">
-          <span className={`nv-dot ${TONE_CLASS[today.state]}`} aria-hidden="true" />
-          <span>{today.headline}</span>
+          <span
+            className={`nv-dot${verdict.tone === null ? '' : ` ${TONE_CLASS[verdict.tone]}`}`}
+            aria-hidden="true"
+          />
+          <span>{verdict.text}</span>
         </p>
       </div>
-      <dl className="ovw-lyah-today__figs">
-        {nightFigures(today).map((fig) => (
-          <div key={fig.label} className="ovw-lyah-today__fig">
-            <dt>{fig.label}</dt>
-            <dd className="nv-num">{fig.value}</dd>
-          </div>
-        ))}
-      </dl>
+      {figures.length === 0 ? null : (
+        <dl className="ovw-lyah-today__figs">
+          {figures.map((fig) => (
+            <div key={fig.label} className="ovw-lyah-today__fig">
+              <dt>{fig.label}</dt>
+              <dd className="nv-num">{fig.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <ul className="nv-list ovw-lyah-today__lights" aria-label="Ses cinq voyants">
-        {pillarLines(today.pillars).map((line) => (
+        {pillarLines(today.pillars, today.conversations > 0).map((line) => (
           <li key={line.key} className="ovw-lyah-today__light" data-read={line.tone === null ? 'no' : 'yes'}>
             <span
               className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}

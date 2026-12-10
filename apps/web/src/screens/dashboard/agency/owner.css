@@ -299,32 +299,42 @@
 .ovw > .nv-page__head {
   margin-bottom: calc(-1 * var(--nv-space-3));
 }
-/* The page's grid: the figures across, the month beside what waits and the night of Lyah under it, the creators beside
-   where the money goes and where it comes from (stacked, so no hole opens under the shorter one), the agent across.
-   The rows that change with the cards present are custom properties, so each case is said once. */
+/* The page's grid: the figures across, then two columns that flow apart (Design 10/12): the month at its own height,
+   the creators and where the money comes from under it; what waits, Lyah's night and where the money goes beside. No
+   hole, nothing stretched. Then the team's line and the agent across. */
 .ovw-grid {
-  --ovw-top: 'month month todo';
-  --ovw-mid: 'creators creators split' 'kinds kinds split';
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-areas: 'figs figs figs' var(--ovw-top) var(--ovw-mid) 'team team team' 'agent agent agent';
+  grid-template-areas:
+    'figs figs figs'
+    'main main side'
+    'team team team'
+    'agent agent agent';
   gap: var(--nv-space-4);
   align-items: start;
 }
-/* A card that stays away leaves no hole (Design 06/12): with nothing waiting, the month takes the whole width or sits
-   beside Lyah's night alone; without « Où vont les… », the creators and the kinds take it. */
+.ovw-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
+}
+.ovw-col--main {
+  grid-area: main;
+}
+.ovw-col--side {
+  grid-area: side;
+}
+/* With nothing beside it (nothing waits, no night read, no split), the main column takes the whole width. */
 @media (min-width: 1025px) {
-  .ovw-grid:has(> [data-area='lyah']) {
-    --ovw-top: 'month month todo' 'month month lyah';
-  }
-  .ovw-grid:has(.ovw-todo .own-todo__body:empty) {
-    --ovw-top: 'month month month';
-  }
-  .ovw-grid:has(.ovw-todo .own-todo__body:empty):has(> [data-area='lyah']) {
-    --ovw-top: 'month month lyah';
-  }
-  .ovw-grid:not(:has(> [data-area='split'])) {
-    --ovw-mid: 'creators creators creators' 'kinds kinds kinds';
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty):not(:has(.ovw-col--side > [data-area='lyah'])):not(
+      :has(.ovw-col--side > [data-area='split'])
+    ) {
+    grid-template-areas:
+      'figs figs figs'
+      'main main main'
+      'team team team'
+      'agent agent agent';
   }
 }
 .ovw-figs {
@@ -419,12 +429,6 @@
   gap: var(--nv-space-4);
   min-width: 0;
   padding: var(--nv-plate-pad);
-}
-/* The month fills its row beside « À toi »: the curve grows, never a hole between two cards. */
-@media (min-width: 1025px) {
-  .ovw-card[data-area='month'] {
-    align-self: stretch;
-  }
 }
 /* Lyah's word on the title's line (maquette), under the eyebrow's line. */
 @media (min-width: 821px) {
@@ -643,6 +647,10 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'todo' 'lyah' 'figs' 'month' 'creators' 'split' 'kinds' 'team' 'agent';
   }
+  /* The columns melt away: each card takes its own place in the single column. */
+  .ovw-col {
+    display: contents;
+  }
   .ovw-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--nv-space-3);
@@ -701,8 +709,9 @@
 }
 .ovw-lyah-today__fig dd {
   margin: 0;
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
 }
 .ovw-lyah-today__light {
   display: grid;
@@ -734,4 +743,17 @@
   flex: 1;
   min-width: 0;
   color: var(--nv-ink-muted);
+}
+/* « Ouvrir Lyah », « Planning »: a quiet link with its chevron, as « Tout voir » (Design 10/12). */
+.ovw-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+}
+.ovw-more:hover {
+  color: var(--nv-ink);
 }

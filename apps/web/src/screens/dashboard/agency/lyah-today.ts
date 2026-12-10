@@ -1,5 +1,6 @@
 import type { DashboardTone, LyahPillar, LyahPillarKey, LyahToday } from '@impera/contracts';
 
+import type { LyahWord } from './creator-lines';
 import { euros, frNumber } from './view';
 
 import type { LyahMood } from '@/shell/mascot/mood';
@@ -35,7 +36,10 @@ function valueOf(key: LyahPillarKey, value: number | null): string {
   const n = Math.round(value);
   switch (key) {
     case 'responds':
-      return n === 0 ? 'personne n’attend' : `${frNumber(n)} ${n === 1 ? 'fan attend' : 'fans attendent'}`;
+      // The fans who wait for Lyah herself; those handed to a person are « À toi »'s, not counted (fil moniteur, 10/12).
+      return n === 0
+        ? 'personne n’attend Lyah'
+        : `${frNumber(n)} ${n === 1 ? 'fan attend' : 'fans attendent'} Lyah`;
     case 'sells':
       return euros(n);
     case 'profitable':
@@ -46,13 +50,23 @@ function valueOf(key: LyahPillarKey, value: number | null): string {
   }
 }
 
-export function pillarLines(pillars: readonly LyahPillar[]): PillarLine[] {
+/**
+ * Green says measured and good (Design 10/12): a light with nothing behind it (no sale and no conversation, no AI
+ * spent) stays grey, whatever its state, never a green over an empty night.
+ */
+function measured(pillar: LyahPillar & { available: true }, active: boolean): boolean {
+  if (pillar.value === null) return false;
+  if (pillar.key === 'sells' || pillar.key === 'profitable') return active;
+  return true;
+}
+
+export function pillarLines(pillars: readonly LyahPillar[], active: boolean): PillarLine[] {
   return pillars.map((pillar) =>
     pillar.available
       ? {
           key: pillar.key,
           label: LABELS[pillar.key],
-          tone: pillar.state,
+          tone: measured(pillar, active) ? pillar.state : null,
           value: valueOf(pillar.key, pillar.value),
         }
       : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' },
@@ -74,8 +88,36 @@ export function sinceLabel(from: string): string {
  * they bring back for one euro of AI are the lights « Vend » and « Rentable », not said twice.
  */
 export function nightFigures(today: LyahToday): { readonly label: string; readonly value: string }[] {
+  // An empty night says so in its sentence: two zeros under it say nothing more (Design 10/12).
+  if (today.conversations === 0 && today.aiCostMinor === 0) return [];
   return [
     { label: 'Conversations', value: frNumber(today.conversations) },
     { label: 'Coût IA', value: euros(today.aiCostMinor) },
   ];
+}
+
+export interface NightVerdict {
+  /** `null`: a grey dot (she is paused, nothing to judge). */
+  readonly tone: DashboardTone | null;
+  readonly text: string;
+  readonly mood: LyahMood;
+  readonly calm: boolean;
+}
+
+/**
+ * The card's sentence and dot. One state on the page (Design 10/12): while Lyah does not run (no key, paused, out of
+ * her hours, an outage), the chip at the top of the page says so, and the card says the same in the same colour, in
+ * place of the night's sentence; once she runs for at least one creator, the server's reading of the night.
+ */
+export function nightVerdict(today: LyahToday, running: LyahWord | null): NightVerdict {
+  if (running !== null && running.tone !== 'ok' && !running.text.startsWith('active')) {
+    const tone = running.tone === 'calm' ? null : running.tone;
+    return {
+      tone,
+      text: `Lyah ${running.text.charAt(0).toLowerCase()}${running.text.slice(1)}.`,
+      mood: tone === null ? 'idle' : 'needs_you',
+      calm: tone === null,
+    };
+  }
+  return { tone: today.state, text: today.headline, mood: moodOf(today.state), calm: today.state === 'ok' };
 }
