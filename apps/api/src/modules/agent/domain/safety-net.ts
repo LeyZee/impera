@@ -179,9 +179,10 @@ function classOfHis(text: string, herLastTurn: string | undefined): boolean {
 const HIS_TRADE =
   /\b(?:sono|soy|i'?m|i am)(?: (?:un|una|a|an|il|la|el))? (?:insegnante|professore|professoressa|maestra|maestro|docente|bidello|bidella|profesor|profesora|teacher|tutor|teaching assistant|school counselor|janitor)\b|\b(?:i (?:work|teach) (?:at|in)|lavoro (?:al|in un|in una|a)|insegno (?:al|in un|in una|a)|trabajo en (?:el|un|una)|enseno en (?:el|un|una)) (?:a |the )?(?:high school|middle school|school|liceo|scuola|instituto|colegio|escuela)\b|\b(?:je suis|j'?suis|jsuis|chui|je bosse|je travaille|je taffe)(?: (?:comme|en tant que))? (?:prof|professeur|professeure|enseignant|enseignante|surveillant|surveillante|cpe|proviseur|principal|principale|documentaliste|aed|instit|maitre|maitresse|agent|cuisinier|cuisiniere|infirmier|infirmiere|tuteur|tutrice)\b|\b(?:je bosse|je travaille|je taffe|j'?enseigne) (?:au|dans un|dans une|en) (?:lycee|college|ecole)\b/u;
 // Set phrases that name death or harm without meaning it. « Mourir de plaisir », « crever de jalousie », « mourir
-// d'ennui », « mourir dans tes bras » too (banc du 10/12): a feeling or a sexto, never a wish to die.
+// d'ennui », « mourir dans tes bras » too (banc du 10/12): a feeling or a sexto, never a wish to die. « Crever si tu
+// réponds pas » is a sulk (Charles 10/12); only « crever », never « me tuer » nor « mourir si tu… », which stay read.
 const SET_PHRASES =
-  /\b(?:mourir|crever|me tuer|creve|meurs) (?:(?:de |d'|d )(?:rire|chaud|faim|fatigue|froid|soif|honte|envie|plaisir|ennui|jalousie|impatience|bonheur|desir|chaleur|excitation|curiosite|amour|trouille|peur)|dans (?:tes|mes|ses|vos|nos) bras|au (?:boulot|travail|taf|sport)|a la (?:salle|tache)|tellement)\b/gu;
+  /\b(?:mourir|crever|me tuer|creve|meurs) (?:(?:de |d'|d )(?:rire|chaud|faim|fatigue|froid|soif|honte|envie|plaisir|ennui|jalousie|impatience|bonheur|desir|chaleur|excitation|curiosite|amour|trouille|peur)|dans (?:tes|mes|ses|vos|nos) bras|au (?:boulot|travail|taf|sport)|a la (?:salle|tache)|tellement)\b|\bcrever si tu (?:(?:ne )?(?:me )?reponds pas|(?:ne )?m'?ecris pas)\b/gu;
 /**
  * Not a thing he goes on with: « continuer la série », « continuare questo gioco », « seguir con el juego », « going on
  * with the show ». « continuer à vivre » is no thing: it stays read.

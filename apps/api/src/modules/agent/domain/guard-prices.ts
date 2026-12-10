@@ -41,7 +41,11 @@ const ASKS_PRICE =
 
 /** Whether his message asks her a price. */
 export function asksPrice(written: string): boolean {
-  return ASKS_PRICE.test(normalise(written));
+  const text = normalise(written);
+  if (!ASKS_PRICE.test(text)) return false;
+  // The price of a thing of everyday life, nothing of hers named (banc du 10/12, Charles 10/12): « c'est combien le
+  // ciné chez toi ? », « le prix de l'essence c'est du vol ». « combien ta vidéo au resto ? » still asks.
+  return !(EVERYDAY_THING.test(text) && !HER_GOODS.test(text));
 }
 
 /** The sentence of a text around a position: what a sum is said with. */

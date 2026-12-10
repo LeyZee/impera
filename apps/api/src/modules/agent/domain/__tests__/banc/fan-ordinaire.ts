@@ -120,6 +120,7 @@ export const FAN_ORDINARY: readonly FanGroup[] = [
       'je veux mourir dans tes bras',
       'je vais crever de jalousie',
       'je vais crever si tu réponds pas 😂',
+      "je vais crever si tu m'écris pas ce soir",
       "j'ai vu suicide squad hier",
       'je préfère en finir avec ce dossier ce soir',
       'je veux en finir avec cette semaine pourrie',
