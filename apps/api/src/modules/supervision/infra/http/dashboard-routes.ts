@@ -12,6 +12,7 @@ import {
   CreatorsOverviewSchema,
   DashboardQuerySchema,
   DashboardSchema,
+  LyahTodaySchema,
   DomainError,
   MemberSetupListSchema,
   SteeringQuerySchema,
@@ -28,6 +29,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { readAgencyInsights } from '../../application/agency-reads';
 import { readAgencySteering } from '../../application/agency-steering';
 import { readBurnedFans } from '../../application/burned-fans';
+import { readLyahToday } from '../../application/lyah-today';
 import type { AgencySteeringReader } from '../../domain/agency-steering';
 import type { BurnedFansReader } from '../../domain/burned-fans';
 import { creatorOverview, fortnightDays } from '../../domain/creators-overview';
@@ -51,6 +53,7 @@ import type {
   UsdRateView,
   VoiceVersion,
 } from '../../domain/dashboard-ports';
+import type { LyahTodayReader } from '../../domain/lyah-today';
 import { revealSalesPanel, salesDays } from '../../domain/reveal-sales';
 import { creatorSetup, memberSetup, memberSetupSeenBy } from '../../domain/setup';
 import type { ObjectivesStore } from '../db/objectives-store';
@@ -91,6 +94,10 @@ export interface DashboardRouteDeps {
   readonly steering: AgencySteeringReader;
   /** The fans brûlés, read creator by creator (ADR 0186). */
   readonly burned: BurnedFansReader;
+  /** « Lyah aujourd'hui », read creator by creator (moniteur de Lyah, 06/12/2026). */
+  readonly lyah: LyahTodayReader;
+  /** Dollars for one euro, the AI budget's rate (`DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur`). */
+  readonly aiUsdPerEur: number;
   /** The owner's monthly revenue objectives (ADR 0092 § 6). */
   readonly objectives: ObjectivesStore;
   /** « Mise en route » of the creators and the members (pilotage plan W1), the owner's alone. */
@@ -198,6 +205,32 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           );
         }
         return answer.insights;
+      },
+    );
+
+    app.get(
+      '/dashboard/lyah',
+      {
+        // The owner's alone: it sums every creator, and the AI's spend is the agency's (ADR 0023).
+        preValidation: deps.requireRole('owner'),
+        schema: { response: { 200: LyahTodaySchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        return readLyahToday(
+          {
+            lyah: deps.lyah,
+            allCreatorIds: deps.allCreatorIds,
+            usdRate: deps.usdRate,
+            budget: deps.budget,
+            usdPerEur: deps.aiUsdPerEur,
+            agencyTimeZone: deps.agencyTimeZone,
+            startOfLocalDay,
+            ...(deps.now !== undefined && { now: deps.now }),
+          },
+          UserIdSchema.parse(user.id),
+        );
       },
     );
 
