@@ -1,6 +1,6 @@
 import { ENGAGEMENT_MECHANICS, ENGAGEMENT_PLATFORMS } from '@impera/contracts';
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import { check, index, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { closedToCreator, createdAt, enumCheck, tenantPolicy } from './columns';
 import { creators } from './tenancy';
@@ -28,6 +28,8 @@ export const engagementMechanicsUsed = pgTable(
   },
   (t) => [
     index('engagement_mechanics_used_recent_idx').on(t.creatorId, t.platform, t.createdAt),
+    /** A replayed job records its card once: the rotation never counts the same post twice. */
+    uniqueIndex('engagement_mechanics_used_subject_unique').on(t.creatorId, t.platform, t.subject),
     enumCheck('engagement_mechanics_used', t.platform, ENGAGEMENT_PLATFORMS),
     check(
       'engagement_mechanics_used_mechanics_check',

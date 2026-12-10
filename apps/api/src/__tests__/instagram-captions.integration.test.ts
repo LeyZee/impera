@@ -15,7 +15,7 @@ import {
   type DropMediaDescription,
   type EngagementMechanic,
 } from '@impera/contracts';
-import { eq, schema, sql } from '@impera/db';
+import { and, eq, schema, sql, withTenant } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import type { CaptionProposalsInput, LlmGateway } from '@impera/llm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -413,5 +413,61 @@ describe('the captions proposed for her Reels (ADR 0164 § 9)', () => {
     voice.budget = false;
     const [job] = await waiting(mediaAssetId);
     expect(job?.run_at.toISOString()).toBe('2026-11-21T11:00:00.000Z');
+  });
+  it('remembers the mechanics of each card once, so her next Reel never repeats them; another creator reads none', async () => {
+    const used = (dropId: string) =>
+      test.admin.db
+        .select({ mechanics: schema.engagementMechanicsUsed.mechanics })
+        .from(schema.engagementMechanicsUsed)
+        .where(
+          and(
+            eq(schema.engagementMechanicsUsed.creatorId, nora),
+            eq(schema.engagementMechanicsUsed.subject, `drop:${dropId}`),
+          ),
+        );
+    const first = await drop('instagram_reel');
+    await propose(first.mediaAssetId);
+    await propose(first.mediaAssetId);
+    const given = seen.at(-1)?.mechanics ?? [];
+    expect(given).toHaveLength(3);
+    expect(await used(first.dropId)).toEqual([{ mechanics: given }]);
+
+    // A replayed job writes the same post again: nothing more is counted.
+    await withTenant(app.db.db, nora, (tx) =>
+      tx
+        .insert(schema.engagementMechanicsUsed)
+        .values({
+          creatorId: nora,
+          platform: 'instagram',
+          subject: `drop:${first.dropId}`,
+          mechanics: ['charm'],
+        })
+        .onConflictDoNothing(),
+    );
+    expect(await used(first.dropId)).toEqual([{ mechanics: given }]);
+
+    // Her clock stands still here: the earlier cards are put back in time, this one last.
+    await test.admin.db
+      .update(schema.engagementMechanicsUsed)
+      .set({ createdAt: new Date(NOW.getTime() - 3_600_000) })
+      .where(eq(schema.engagementMechanicsUsed.creatorId, nora));
+    await test.admin.db
+      .update(schema.engagementMechanicsUsed)
+      .set({ createdAt: new Date(NOW.getTime() - 60_000) })
+      .where(eq(schema.engagementMechanicsUsed.subject, `drop:${first.dropId}`));
+
+    const second = await drop('instagram_reel');
+    await propose(second.mediaAssetId);
+    const next = seen.at(-1)?.mechanics ?? [];
+    expect(next).toHaveLength(3);
+    expect(next.filter((mechanic) => given.includes(mechanic))).toEqual([]);
+
+    const other = newId(CreatorIdSchema);
+    await test.admin.db
+      .insert(schema.creators)
+      .values({ id: other, nameKey: other, displayName: 'Autre', timezone: 'Europe/Paris' });
+    expect(
+      await withTenant(app.db.db, other, (tx) => tx.select().from(schema.engagementMechanicsUsed)),
+    ).toEqual([]);
   });
 });
