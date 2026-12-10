@@ -32,7 +32,7 @@ La refonte « Nuit pro » (ADR 0179) a fait sortir un défaut de fond : des entr
 - **Messages** est le nom de Suivi pour tous les rôles : À répondre · Toutes · Alertes. L'adresse `/suivi` est gardée.
 - **Diffusion** est le nom de Publications : À publier · Calendrier · Liens (ex section Trafic) ; « Essayer un post » (ex Entraîner › Post du canal) est un bouton. Les adresses `/publications/…` sont gardées.
 - **Semaine** (`/semaine`, ex Agenda) et **Chiffres** (`/chiffres`, ex Ventes) chez la créatrice.
-- Chaque entrée a son icône : Lyah ses étincelles, Semaine une liste cochée, Chiffres une courbe qui monte, Créatrices une étoile à cinq branches.
+- Chaque entrée a son icône : Lyah ses étincelles, Semaine une liste cochée, Chiffres une courbe qui monte. Créatrices prend le buste au chignon choisi par Charles (PR #1203, qui l'emporte à la fusion) ; le popup de l'extension suivra.
 - Toute ancienne adresse mène à la nouvelle, la recherche gardée (`/entrainer/…`, `/trafic`, `/agenda`, `/ventes`, `/reglages/consommation-ia`) : un lien partagé ou une notification déjà envoyée continue de marcher.
 
 ### 4. Ce qui suit, dans les lots de la refonte

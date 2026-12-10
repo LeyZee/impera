@@ -1128,12 +1128,24 @@ describe('the old addresses of Entraîner, Trafic, Agenda and Ventes', () => {
     ['/entrainer/canal', '/publications/essayer'],
     ['/reglages/consommation-ia', '/lyah/cout'],
     ['/trafic', '/publications/liens'],
+    ['/entrainer/constructor', '/lyah/a-relire'],
+    ['/entrainer/toString', '/lyah/a-relire'],
   ])('leads the owner from %s to %s', async (from, to) => {
     const router = renderApp(owner, from);
     await waitFor(() => {
       expect(router.state.location.pathname).toBe(to);
     });
   });
+
+  it.each(['/publications/essayer', '/publications/liens'])(
+    'keeps a manager out of %s, Diffusion being the owner’s alone',
+    async (from) => {
+      const router = renderApp(manager, from);
+      await waitFor(() => {
+        expect(router.state.location.pathname.startsWith('/publications')).toBe(false);
+      });
+    },
+  );
 
   it('opens Lyah on « À relire » for the owner, under its own title', async () => {
     renderApp(owner, '/lyah');

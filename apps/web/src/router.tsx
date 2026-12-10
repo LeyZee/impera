@@ -1302,8 +1302,10 @@ const trainMovedScreen = createRoute({
   getParentRoute: () => rootRoute,
   path: '/entrainer/$screen',
   beforeLoad: ({ params }) => {
+    // Own keys only: « constructor » or « toString » in the address must not reach Object.prototype (Sécurité, 10/12).
+    const to = Object.hasOwn(TRAIN_MOVED, params.screen) ? TRAIN_MOVED[params.screen] : undefined;
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-    throw redirect({ to: TRAIN_MOVED[params.screen] ?? '/lyah', replace: true });
+    throw redirect({ to: to ?? '/lyah', replace: true });
   },
 });
 
