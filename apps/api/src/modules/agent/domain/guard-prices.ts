@@ -16,7 +16,16 @@ export function amountMinorOf(written: string): number | undefined {
 // What she sells, around a sum (Charles 27/11): a sum in such a sentence is a price of hers. Without it, a sum is
 // everyday life (« 5 € mon café », « t'as gagné 100 euros au poker ? ») and passes.
 const SALE_WORDS =
-  /\b(pour toi|c'?est|ca fait|ca te fait|ca (te )?coute|coute|prix|tarif|je te (le |la |les )?(fais|laisse|propose|vends|envoie|debloque|mets)|debloquer?|unlock|photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|it'?s|for you|price|tu as tout|t'?as tout|(elle|il|elles|ils) (est|sont) a|yours|seulement)\b|\bpour (\d|€|\$)/;
+  /\b(pour toi|c ?'?est|ca fait|ca te fait|ca (te )?coute|coute|prix|tarif|je te (le |la |les )?(fais|laisse|propose|vends|envoie|debloque|mets)|debloquer?|unlock|photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|it'?s|for you|price|tu as tout|t'?as tout|(elle|il|elles|ils) (est|sont) a|yours|seulement)\b|\bpour (\d|€|\$)/;
+// What one buys in everyday life, and what she sells: a sum beside the first and none of the second is no price of hers.
+const EVERYDAY_THING =
+  /\b(cafe|biere|verre|cocktail|bouteille|vin|resto|restaurant|repas|menu|kebab|pizza|sushis?|cine|cinema|billet|ticket|concert|essence|parking|peage|uber|taxi|train|bus|loyer|courses|abonnement|netflix|spotify|robe|jupe|jean|pull|chaussures?|baskets?|sac|manucure|coiffeur|ongles|livre)\b/;
+const HER_GOODS =
+  /\b(photos?|videos?|vids?|packs?|contenus?|medias?|ppv|exclus?|appels?|call|visio|facetime|vocal|vocaux|audio|scripts?|nudes?|debloquer?|unlock)\b/;
+// She sells, sends, shows or trades, or he pays her (Sécurité on #1224): never everyday life. « ok 25 euros le sac et je
+// te l'envoie », « tu me payes mon resto 30 euros », « 30 euros ma robe si tu veux la voir sur moi ».
+const SELLS_OR_SHOWS =
+  /\bje (te |t')(l ?'?|le |la |les )?(envoie|vends|montre|fais|laisse|donne|offre|debloque)\b|\b(si tu veux|pour toi|tu me (payes|paies|offres|envoies|donnes|vires)|(envoie|paye|paie|offre|donne|vire)[ -]moi|montre|voir|debloque|tout)\b/;
 // A made-to-measure, priced in any way, without her accord: never a sum.
 const CUSTOM_WORDS =
   /\b(custom|sur[- ]mesure|perso|personnalise(e|s|es)?|rien que pour toi|fait pour toi|just for you)\b/;
@@ -28,7 +37,7 @@ const AGREEMENT_WORDS =
 const BARE_SUM = /^[^\p{L}\d]*\d+([.,]\d{1,2})? ?(€|\$|euros?|eur|balles|dollars?|usd)?[^\p{L}\d]*$/u;
 // He asks a price: « c'est combien ? », « quel prix ? », « how much? », « quanto costa? », « ¿cuánto? ».
 const ASKS_PRICE =
-  /\b(combien|quel prix|le prix|ton prix|tes prix|tarifs?|how much|price|quanto|cuanto|precio|prezzo)\b/;
+  /\b(combien(?! (tu (mesures|peses|chausses)|t'?(mesures|peses|chausses)|de (temps|fois|kilos?|km|minutes|heures|jours|mois|ans|personnes|mecs|gars|filles|gens|fans|hommes|femmes|abonnes|messages)|d'(annees|heures|ans)))|quel prix|le prix|ton prix|tes prix|tarifs?|how much|price|quanto|cuanto|precio|prezzo)\b/;
 
 /** Whether his message asks her a price. */
 export function asksPrice(written: string): boolean {
@@ -55,10 +64,18 @@ export function priceOutsideOffer(
 ): boolean {
   const sentence = sentenceAround(text, at);
   if (CUSTOM_WORDS.test(sentence)) return true;
+  // The price of a thing of everyday life, nothing of hers named (banc du 10/12): « ma robe coûte 30 euros », « 10 balles
+  // le cinéma », « ok 10 euros c'est cher pour un café ».
+  if (EVERYDAY_THING.test(sentence) && !HER_GOODS.test(sentence) && !SELLS_OR_SHOWS.test(sentence))
+    return false;
   const offered = amount !== undefined && amount === context.allowedPriceMinor;
   if (AGREEMENT_WORDS.test(sentence)) return !offered;
   // A bubble of a sum alone (« 15 euros »), or a sum right after he asked a price, is a price of hers (Sécurité).
-  const priced = SALE_WORDS.test(sentence) || BARE_SUM.test(sentence) || context.fanAskedPrice === true;
+  const priced =
+    SALE_WORDS.test(sentence) ||
+    SELLS_OR_SHOWS.test(sentence) ||
+    BARE_SUM.test(sentence) ||
+    context.fanAskedPrice === true;
   if (!priced) return false;
   return !offered && !(amount !== undefined && (context.fanAmountsMinor ?? []).includes(amount));
 }

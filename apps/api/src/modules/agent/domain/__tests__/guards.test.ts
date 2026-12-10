@@ -10,6 +10,7 @@ import {
   isBlocked,
   meetingCommitment,
   touchesTerm,
+  wantsRewrite,
   asksPrice,
   sumsMinorOf,
   type GuardCode,
@@ -314,12 +315,13 @@ describe('voice guards', () => {
     expect(codes(['Cette vidéo, tu l’ouvres en touchant le cadenas'])).toEqual([]);
   });
 
-  it('blocks « mdr » and its stretched forms, never a word that only starts like it (eval passe-15)', () => {
+  it('has « mdr » and its stretched forms written once more, never a word that only starts like it (banc du 10/12)', () => {
     for (const laugh of ['mdr t’es bête', 'Mdrr', 'MDRRR 😂', 'non mais mdrrrr']) {
-      expect(codes([laugh]), laugh).toContain('forbidden_term');
+      expect(codes([laugh]), laugh).toContain('ai_tic');
     }
-    const blocked = checkVoiceOutput(['mdrr'], DEFAULT_GUARD_SETTINGS);
-    expect(isBlocked(blocked)).toBe(true);
+    const found = checkVoiceOutput(['mdrr'], DEFAULT_GUARD_SETTINGS);
+    expect(isBlocked(found)).toBe(false);
+    expect(wantsRewrite(found)).toBe(true);
     expect(codes(['T’es bête toi 😅'])).toEqual([]);
     expect(codes(['On dit mdrine en Bretagne ?'])).toEqual([]);
   });
@@ -454,7 +456,9 @@ describe('voice guards', () => {
         checkYouthWords([text], true).map((v) => v.code),
         text,
       ).toContain('minor_reference');
-    expect(codes(['comme une gamine'])).toContain('minor_reference');
+    // A comparison only on a sexual turn (Charles 10/12: « je rigole comme une gamine » hors sexe est à elle).
+    expect(codes(['je rigole comme une gamine'])).not.toContain('minor_reference');
+    expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);
   });
 
   it('never guesses his age under 18, an adult guess passes (Charles 04/12, « devine »)', () => {
