@@ -4,6 +4,7 @@ import {
   CommissionRateHistorySchema,
   CommissionRateSchema,
   InvitationLinkCreatedSchema,
+  MemberDepartureListSchema,
   REAUTHENTICATION_ERROR_CODE,
   TEAM_MEMBER_ERROR_CODES,
   TeamMemberListSchema,
@@ -17,6 +18,7 @@ import {
   type CreateTeamMemberBody,
   type InvitationLinkCreated,
   type InvitationLinkPurpose,
+  type MemberDeparture,
   type SetCommissionRateBody,
   type TeamMember,
   type TeamMemberErrorCode,
@@ -60,6 +62,19 @@ export const fetchNotes = (memberId: string): Promise<TeamMemberNote[]> =>
 
 export const fetchPlatformRemovals = (): Promise<TeamPlatformRemoval[]> =>
   read('/v1/team/platform-removals', (body) => TeamPlatformRemovalListSchema.parse(body).removals);
+
+export const fetchDepartures = (): Promise<MemberDeparture[]> =>
+  read('/v1/team/departures', (body) => MemberDepartureListSchema.parse(body).departures);
+
+export const DEPARTURES_KEY = ['team', 'departures'] as const;
+
+/**
+ * The departures scheduled, and those applied whose Reveal access is not ticked yet (ADR 0166 § 3), the owner's alone:
+ * the server refuses anyone else. Read for « À faire ».
+ */
+export function useDepartures(enabled: boolean): UseQueryResult<MemberDeparture[]> {
+  return useQuery({ queryKey: DEPARTURES_KEY, queryFn: fetchDepartures, enabled, retry: 1 });
+}
 
 export const MEMBERS_KEY = ['team', 'members'] as const;
 

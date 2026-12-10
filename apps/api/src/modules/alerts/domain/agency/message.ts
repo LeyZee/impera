@@ -31,6 +31,7 @@ const SUBJECTS: Readonly<Record<Signal['kind'], string>> = {
   agency_share_mismatch: 'Part de l’agence',
   agency_share_changed: 'Part de l’agence',
   account_uncovered: 'Compte sans personne',
+  departure_reveal_open: 'Accès Reveal d’un membre parti',
   minor_case: 'Âge d’un fan',
 };
 
