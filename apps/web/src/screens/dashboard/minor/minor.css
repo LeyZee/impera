@@ -391,3 +391,14 @@
   /* Unfolded, the cards read in the page's flow; folded again, the line sticks. */
   position: static;
 }
+@media (max-width: 520px) {
+  /* A narrow phone keeps creator and reason on two lines at most; the time is in the card (Design 10/12). */
+  .mc-band__when {
+    display: none;
+  }
+  /* Each gesture its own full row, 44 px, « Bloquer et signaler » first. */
+  .mc-acts .nv-btn {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+}

@@ -14,7 +14,9 @@ import {
   euros,
   hourLabel,
   hoursLabel,
+  kindLead,
   kindSlices,
+  ringSlices,
   exactEuros,
   moneyParts,
   moneyShares,
@@ -54,6 +56,19 @@ describe('the agency’s figures as the screen says them (ADR 0078)', () => {
       ['Tips', 28_000, KINDS[2]],
       ['Autres ventes', 2_000, OTHER],
     ]);
+  });
+
+  it('lays the ring in the ramp’s order and says which kind leads (Design 10/12)', () => {
+    const slices = ringSlices(AGENCY_WEEK.kinds);
+    expect(slices.map((slice) => slice.label)).toEqual([
+      'PPV en privé',
+      'Abonnements',
+      'Tips',
+      'Autres ventes',
+    ]);
+    expect(kindLead(slices)).toBe('PPV en privé en tête, 61\u00a0% du chiffre');
+    expect(kindLead(slices.slice(0, 1))).toBe('Tout vient de : PPV en privé');
+    expect(kindLead([])).toBeUndefined();
   });
 
   it('ranks the sellers by revenue, then the sales of no seller, unranked, at the bottom (PIL-03)', () => {

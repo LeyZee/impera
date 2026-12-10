@@ -124,6 +124,14 @@ export function Delta({
   return <span className={`nv-delta${tone}`}>{deltaText(change)}</span>;
 }
 
+/** The same change as `Delta`, in the legend's muted text: no tone, no pill. */
+function QuietDelta({ current, previous }: { current: number; previous: number }): JSX.Element | null {
+  const compared = useContext(Comparable);
+  if (!compared || (current === 0 && previous === 0)) return null;
+  const change = changeOf(current, previous);
+  return change === null ? null : <span className="nv-breakdown__delta">{deltaText(change)}</span>;
+}
+
 /** One point of the curve: its label, its revenue, and the compared day's when the register holds it. */
 interface CurvePoint {
   readonly key: string;
@@ -812,6 +820,7 @@ export function Ring({
   tipFor,
   tip,
   bare = false,
+  quietDeltas = false,
 }: {
   title: string;
   slices: readonly Slice[];
@@ -819,6 +828,11 @@ export function Ring({
   tip: FloatingTip;
   /** Inside another card that already titles it (« Dépendance aux gros fans »): no plate, no title of its own. */
   bare?: boolean;
+  /**
+   * The change of each row in plain quiet text, not a coloured pill: where the cards above already warn (Design 10/12,
+   * the Dashboard's ring), eight warnings would say none.
+   */
+  quietDeltas?: boolean;
 }): JSX.Element {
   const [lit, setLit] = useState<number | null>(null);
   // The pointer that pressed a legend row: its focus and its click are that pointer's, not the keyboard's.
@@ -907,7 +921,11 @@ export function Ring({
                     <span className="nv-breakdown__label">{slice.label}</span>
                     <span className="nv-breakdown__value">{euros(slice.cents)}</span>
                     <span className="nv-breakdown__share">{String(shares[i] ?? 0)}&nbsp;%</span>
-                    <Delta current={slice.cents} previous={slice.previousCents} />
+                    {quietDeltas ? (
+                      <QuietDelta current={slice.cents} previous={slice.previousCents} />
+                    ) : (
+                      <Delta current={slice.cents} previous={slice.previousCents} />
+                    )}
                   </button>
                 </li>
               );

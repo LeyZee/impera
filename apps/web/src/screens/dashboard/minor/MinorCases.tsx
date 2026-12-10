@@ -48,9 +48,12 @@ function Icon({ d }: { d: string }): JSX.Element {
 export function MinorCases({
   creators,
   enabled,
+  part = 'both',
 }: {
   creators: readonly { id: string; displayName: string }[];
   enabled: boolean;
+  /** The banner heads the page, above its title; the doubts' cards stay with the page's other urgencies. */
+  part?: 'banner' | 'cards' | 'both';
 }): JSX.Element | null {
   const { cases, read } = useAgeCases(creators, enabled);
   const red = cases.filter((one) => isRed(one.item.flags));
@@ -69,7 +72,7 @@ export function MinorCases({
   if (!enabled) return null;
   return (
     <>
-      {red.length > 0 || open ? (
+      {part !== 'cards' && (red.length > 0 || open) ? (
         <MinorBanner
           red={red}
           open={open}
@@ -78,7 +81,7 @@ export function MinorCases({
           }}
         />
       ) : null}
-      <CaseList all={amber} />
+      {part === 'banner' ? null : <CaseList all={amber} />}
     </>
   );
 }
@@ -103,14 +106,32 @@ function MinorBanner({
           <span className="nv-count mc-n" data-tone="bad">
             {red.length}
           </span>
-          {oldest === undefined ? null : (
-            <small className="mc-band__line">{`${oldest.creatorName} · ${miniLine(oldest.item)}`}</small>
-          )}
+          {oldest === undefined ? null : <BandLine oldest={oldest} count={red.length} />}
           <span className="mc-band__act">{open ? 'Replier' : 'Voir'}</span>
         </button>
       ) : null}
       {open ? <CaseList all={red} inBand /> : null}
     </div>
+  );
+}
+
+/**
+ * The folded line (Design 10/12): one case says its creator and what was read; several say how many and which waits
+ * longest. Never the fan. The time goes on a narrow phone, creator and reason kept.
+ */
+function BandLine({ oldest, count }: { oldest: CreatorCase; count: number }): JSX.Element {
+  const alert = oldest.item.flags.ageDisputed?.alert;
+  const at = alert?.at ?? oldest.item.flags.ageDisputed?.since;
+  const when = at === undefined ? null : whenOf(at, readerZone());
+  const head =
+    count > 1
+      ? `${String(count)} cas à trancher · le plus ancien : ${oldest.creatorName}`
+      : `${oldest.creatorName} · ${REASON_LINES[alert?.reason ?? 'team'].toLowerCase()}`;
+  return (
+    <small className="mc-band__line">
+      {head}
+      {when === null ? null : <span className="mc-band__when">{`, ${when}`}</span>}
+    </small>
   );
 }
 

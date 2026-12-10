@@ -129,7 +129,7 @@ describe('the minor banner (Sécurité, 10/12)', () => {
     await waitFor(() => {
       expect(bar().textContent).toContain('2');
     });
-    expect(bar().textContent).toContain('Jade Démo');
+    expect(bar().textContent).toContain('2 cas à trancher · le plus ancien : Jade Démo');
     expect(waitingLongest([{ creatorId: A.id, creatorName: A.displayName, item: NEW }])?.item.pseudo).toBe(
       'fan_recent',
     );

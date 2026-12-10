@@ -295,10 +295,6 @@
 .ovw-urgent:empty {
   display: none;
 }
-/* The minor banner sticks to the top of the whole page, not of this block: its children join the page's column. */
-.ovw-urgent:has(.mc-band) {
-  display: contents;
-}
 /* The title block's last line (« Pas à pas ») has its own air: the grid follows closer than a group (Design 05/12). */
 .ovw > .nv-page__head {
   margin-bottom: calc(-1 * var(--nv-space-3));
@@ -790,4 +786,10 @@
 }
 .ovw-more:hover {
   color: var(--nv-ink);
+}
+/* The ring's changes in quiet text (Design 10/12): the cards above carry the warning pills. */
+.nv-breakdown__delta {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--nv-ink-faint);
 }

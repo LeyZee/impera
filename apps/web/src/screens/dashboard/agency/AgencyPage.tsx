@@ -59,7 +59,7 @@ import {
   type AgencySelection,
 } from './period';
 import { unreadOf, verdictOf } from './verdict';
-import { euros, frNumber, kindSlices } from './view';
+import { euros, frNumber, kindLead, ringSlices } from './view';
 import './owner.css';
 
 import { useCreators } from '@/creators/api';
@@ -192,6 +192,9 @@ export function AgencyPage({
   const lyah = lyahSummaryOf(lines);
   return (
     <div className="db own ovw">
+      {/* A fan presented as a minor heads the page, above its title (maquette du 10/12): one red line, stuck to the top
+          while the page scrolls, that opens the cases (ADR 0178). */}
+      <MinorCases creators={creators.data ?? []} enabled part="banner" />
       {/* The answer in the title (maquette du 04/12): where the period stands, then the period on its own row. */}
       <PageHeader
         eyebrow={data === undefined ? 'Dashboard' : `Dashboard · ${readName(data)}`}
@@ -220,7 +223,7 @@ export function AgencyPage({
       {/* An urgency passes before everything, the page's whole width (maquette, état urgent): a fan whose age waits on
           a person (ADR 0178), the read of Reveal cut. Nothing when nothing is urgent. */}
       <div className="ovw-urgent">
-        <MinorCases creators={creators.data ?? []} enabled />
+        <MinorCases creators={creators.data ?? []} enabled part="cards" />
         <RevealCutCard view={view} opensSettings={forOwner} />
       </div>
 
@@ -362,15 +365,17 @@ export function AgencyPage({
                   ) : null}
                 </Card>
                 {ready.kinds.length === 0 ? null : (
-                  <Card area="kinds" title="D’où vient l’argent">
+                  <Card area="kinds" title="D’où vient l’argent" sub={kindLead(ringSlices(ready.kinds))}>
                     {/* A ring in the sales kinds' ramp (Charles 10/12, the same colours as the month's columns, fil
-                        Graphiques): a slice lit on hover, touch or focus, its amount and share in the legend. */}
+                        Graphiques), laid lightest to darkest: a slice lit on hover, touch or focus, its amount and share
+                        in the legend; the changes in quiet text, the cards above already warn (Design 10/12). */}
                     <Ring
                       title="D’où vient l’argent"
-                      slices={kindSlices(ready.kinds).toSorted((a, b) => b.cents - a.cents)}
+                      slices={ringSlices(ready.kinds)}
                       tipFor="other"
                       tip={tip}
                       bare
+                      quietDeltas
                     />
                   </Card>
                 )}
