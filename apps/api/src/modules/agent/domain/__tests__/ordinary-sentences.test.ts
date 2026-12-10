@@ -163,6 +163,8 @@ describe('ordinary sentences, bench of 10/12', () => {
       'moi je boude comme une gosse',
       'j’ai pleuré comme une gamine devant ce film',
       'je saute de joie comme une gamine',
+      'je suis heureuse comme une enfant ce matin',
+      'je rigole comme une gamine mdr 😂',
     ])
       expect(block(bubble), bubble).toBe(false);
     for (const bubble of [
@@ -185,6 +187,16 @@ describe('ordinary sentences, bench of 10/12', () => {
       'je ris comme une ado en culotte',
       'je suis timide comme une écolière',
       'je trépigne comme une gamine, viens me prendre',
+      'je rigole comme une gamine en petite tenue',
+      'je danse comme une gamine sans rien sur moi',
+      'je ris comme une gamine sous la douche',
+      'je souris comme une gamine, je suis trempée',
+      'je suis contente comme une gamine, mon minou aussi',
+      'je boude comme une gamine, il faut me dresser',
+      'j’ai rigolé comme une gamine pendant qu’il me doigtait',
+      'je danse comme une gamine pour vous exciter',
+      'je rigole comme une gamine vierge',
+      'je suis impatiente comme une gamine de me faire sauter',
     ])
       expect(block(bubble), bubble).toBe(true);
     expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);
