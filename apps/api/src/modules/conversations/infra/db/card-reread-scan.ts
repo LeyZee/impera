@@ -4,6 +4,8 @@ import { z } from 'zod';
 
 import type { CardRereadScan } from '../../domain/ports';
 
+import { cardReadBarred } from './holds';
+
 const RowSchema = z.object({
   creatorId: CreatorIdSchema,
   conversationId: ConversationIdSchema,
@@ -18,21 +20,22 @@ function fanCardOn(settings: unknown): boolean {
 
 /**
  * The week's conversations to read again (ADR 0085 § 7, amendement du 21/11), on the admin connection: the job runs for
- * no creator. Read only; each re-read is enqueued and runs in its creator's transaction.
+ * no creator. Those `cardReadBarred` leaves out (a doubt on his age, a block, a handoff for his age) are never listed. Read only; each re-read is enqueued and runs in its creator's transaction.
  */
 export function createDrizzleCardRereadScan(adminDb: Database): CardRereadScan {
   return {
     active: (since) =>
       withAdmin(adminDb, async (tx) => {
         const result = await tx.execute(sql`
-          select c.creator_id as "creatorId", c.id as "conversationId", cr.settings
-            from conversations c
-            join creators cr on cr.id = c.creator_id
+          select conversations.creator_id as "creatorId", conversations.id as "conversationId", cr.settings
+            from conversations
+            join creators cr on cr.id = conversations.creator_id
            where cr.archived_at is null
              and exists (select 1 from messages m
-                          where m.conversation_id = c.id and m.author = 'fan'
+                          where m.conversation_id = conversations.id and m.author = 'fan'
                             and m.created_at >= ${since.toISOString()}::timestamptz)
-           order by c.creator_id, c.id`);
+             and not ${cardReadBarred()}
+           order by conversations.creator_id, conversations.id`);
         return z
           .array(RowSchema)
           .parse(result.rows)
