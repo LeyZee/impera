@@ -4,7 +4,7 @@ import { hasContactInfo } from './guards';
 import { NOT_AGE_ANY, UNIT } from './teen-number';
 
 /**
- * An age under 18 written in figures (« il a 16 ans », « 15yo »), read on normalised text. Years of something else pass
+ * An age under 18 in figures or in words (« il a 16 ans », « 15yo », « il a seize ans »), read on normalised text. Years of something else pass
  * (« 16 ans de boîte », « depuis 15 ans », « il y a 12 ans »), an age he had (« quand il avait 15 ans »), and so do
  * hours and sums (« 17 h », « 15 € »).
  */
@@ -12,7 +12,7 @@ const AGE_UNDER_18 = new RegExp(
   // The age of a child of his family, in a closed form only (« son fils a 12 ans », « sa fille de 9 ans », Sécurité
   // 10/12): a possessive, a family word, then the age. Never wider.
   `(?<!\\b(?:son|sa|ses|leur|leurs|his|her)\\s(?:fils|filles?|enfants?|neveux?|nieces?|freres?|soeurs?|filleule?s?|gamine?s?|bebes?|petits?-fils|petites?-filles?|sons?|daughters?|kids?|brothers?|sisters?)\\s(?:(?:qui\\s)?(?:a|ont)\\s|de\\s|is\\s|are\\s)?)` +
-    `(?<!\\b(?:depuis|y a|pendant|durant|since|for|ago|avais|avait|avaient|avions|aviez|had|was)\\s)(?<![\\d.,:/+\\-])\\b(?:1[0-7]|[1-9])\\s*${UNIT}(?!\\s*(?:${NOT_AGE_ANY}))`,
+    `(?<!\\b(?:depuis|y a|pendant|durant|since|for|ago|avais|avait|avaient|avions|aviez|had|was)\\s)(?<![\\d.,:/+\\-])\\b(?:1[0-7]|[1-9]|onze|douze|treize|quatorze|quinze|seize|dix[ -]?sept|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)\\s*${UNIT}(?!\\s*(?:${NOT_AGE_ANY}))`,
   'u',
 );
 

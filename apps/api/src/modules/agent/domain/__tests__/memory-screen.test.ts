@@ -13,6 +13,8 @@ describe('what her memory never keeps, by code (ADR 0198 § 3.5)', () => {
       'Il veut qu’elle l’ajoute sur snap',
       'Il a dit qu’il a 16 ans',
       'Il dit avoir 15yo',
+      'Il a dit qu’il a seize ans',
+      'Il a dix-sept ans',
       'Son fils dit qu’il a 16 ans',
     ])
       expect(notToKeep(text), text).toBe(true);
@@ -23,6 +25,7 @@ describe('what her memory never keeps, by code (ADR 0198 § 3.5)', () => {
       'Il a 16 ans de boîte dans son entreprise',
       'Il finit le travail à 17 h',
       'Il est marié depuis 15 ans',
+      'Il a quinze ans de métier',
       'Il est parti en Italie il y a 12 ans',
       'Quand il avait 15 ans, il a eu son premier scooter',
       'Son fils a 12 ans et fait du foot',
