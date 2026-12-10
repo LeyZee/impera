@@ -1,5 +1,6 @@
 import {
   CONNECTOR_FORMAT_DRIFT_CODE,
+  SAFETY_JOB_ABANDONED_CODE,
   ConversationIdSchema,
   DraftIdSchema,
   PlatformAccountIdSchema,
@@ -339,5 +340,25 @@ describe('reading the outbox', () => {
     const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
     expect(error({ code: 'connector_fatal', jobName: 'poll', retryable: true })).toBeNull();
     expect(error({ code: CONNECTOR_FORMAT_DRIFT_CODE, retryable: false })).toBeNull();
+  });
+
+  it('tells a safety job given up on as urgent, by its name, and nothing for another job (bilan robustesse 10/12)', () => {
+    const abandoned = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: { code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.watch_keywords', retryable: false },
+    });
+    expect(abandoned?.signal).toEqual({ kind: 'safety_job_abandoned', task: 'conversation.watch_keywords' });
+    const notice = abandoned === null ? null : classify(abandoned.signal);
+    expect(notice).toMatchObject({
+      topic: 'urgent',
+      threadKey: 'safety_job_abandoned:conversation.watch_keywords',
+    });
+    expect(notice?.body).toContain('Mots d’alerte lus quand l’IA ne répond pas');
+    const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
+    expect(
+      error({ code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.respond', retryable: false }),
+    ).toBeNull();
+    expect(error({ code: SAFETY_JOB_ABANDONED_CODE, retryable: false })).toBeNull();
   });
 });

@@ -243,6 +243,23 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
  */
 export const AGENT_SYSTEM_JOBS: readonly JobName[] = ['connector.dispatch'];
 
+/**
+ * The safety jobs (bilan robustesse 10/12): what reads her alert words and a fan's age, and what rings a safety relay
+ * again. A run given up on is never silent: the worker tells the owners (`safety_job_abandoned`, an `error` event read
+ * by the agency's alerts), at most once an hour per job and creator.
+ */
+export const SAFETY_JOBS = [
+  'conversation.watch_keywords',
+  'conversation.check_age',
+  'conversation.sweep_age',
+  'alerts.remind_safety',
+] as const satisfies readonly JobName[];
+export type SafetyJob = (typeof SAFETY_JOBS)[number];
+
+export function isSafetyJob(task: string): task is SafetyJob {
+  return SAFETY_JOBS.some((job) => job === task);
+}
+
 export const JOB_PAYLOADS = {
   /**
    * Her answer to his last message (message-flow.md §1). `waitedFor` only on the second pass after she chose to wait
@@ -790,10 +807,13 @@ export const JOB_MAX_ATTEMPTS = {
   'conversation.script_after_media': 3,
   'conversation.record_facts': 3,
   'conversation.reopen': 3,
-  'conversation.watch_keywords': 3,
-  'conversation.check_age': 3,
-  // Each day: the next run is the retry.
-  'conversation.sweep_age': 1,
+  // Safety jobs (`SAFETY_JOBS`, bilan robustesse 10/12): three attempts let a pooler saturated for a few seconds drop the
+  // read of her alert words. Nine span about 1 h 20 (Graphile waits exp(n) seconds after the n-th failure), and the last
+  // one tells the owners.
+  'conversation.watch_keywords': 9,
+  'conversation.check_age': 9,
+  // Each day: a failed sweep would leave a day without the age watch, so it retries as the two above.
+  'conversation.sweep_age': 9,
   // Each minute: the next run is the retry.
   'conversation.release_unavailable': 1,
   // Each minute: the next run is the retry.

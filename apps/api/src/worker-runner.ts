@@ -8,6 +8,7 @@ import type { App } from './composition-root';
 import { parsedCronJobs, type CronJob } from './crontab';
 import { purgeDeadJobs, purgeSupersededJobs } from './dead-jobs';
 import type { HeartbeatPing } from './heartbeat-ping';
+import { alertSafetyJobAbandoned } from './job-failure-alerts';
 import { workerLoggerFrom, type Logger } from './logger';
 import { releaseIdleLocks, releaseOrphanedLocks } from './orphaned-locks';
 import { useFrenchValidationMessages } from './validation-messages';
@@ -75,6 +76,14 @@ export async function startWorker(app: App, options: WorkerOptions): Promise<Wor
       service: 'worker',
       task: job.task_identifier,
       attempt: job.attempts,
+    });
+    // A safety job given up on is never silent (bilan robustesse 10/12): the owners are told, by its name only.
+    const failed = { task: job.task_identifier, payload: job.payload };
+    alertSafetyJobAbandoned(app.adminDb.db, failed).catch((alertError: unknown) => {
+      options.logger.error(
+        { err: alertError, task: failed.task },
+        'telling the owners of a safety job failed',
+      );
     });
   });
   const runner: Runner = await run({

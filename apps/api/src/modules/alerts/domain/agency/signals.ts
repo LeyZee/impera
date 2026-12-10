@@ -13,6 +13,7 @@ import type {
   PayoutBlock,
   Platform,
   PayPeriod,
+  SafetyJob,
   SecurityAlertPayload,
 } from '@impera/contracts';
 
@@ -206,6 +207,14 @@ export type Signal =
        */
       readonly kind: 'read_format_drift';
       readonly platformAccountId: string;
+    }
+  | {
+      /**
+       * A safety job spent all its attempts (bilan robustesse 10/12): her alert words or a fan's age may not have been
+       * read. Urgent, by the job's name in the owner's words; never its payload nor a fan.
+       */
+      readonly kind: 'safety_job_abandoned';
+      readonly task: SafetyJob;
     }
   | {
       /**

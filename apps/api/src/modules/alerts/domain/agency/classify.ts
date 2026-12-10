@@ -1,4 +1,5 @@
 import {
+  JOB_LABELS,
   payPeriodLastDay,
   OWNER_REMOVAL_NOTICE_HOURS,
   type AutomaticMissing,
@@ -688,6 +689,17 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
+      };
+    // Urgent (bilan robustesse 10/12): a safety read was given up on, nothing else would tell. The worker publishes it
+    // once an hour per job and creator at most, so each event rings.
+    case 'safety_job_abandoned':
+      return {
+        kind: 'notice',
+        topic: 'urgent',
+        threadKey: `safety_job_abandoned:${signal.task}`,
+        title: 'URGENT',
+        body: `Une tâche de sécurité a échoué après tous ses essais : « ${JOB_LABELS[signal.task]} ». Ce qu’elle devait lire ne l’a peut-être pas été. Elle reste dans la file : elle se relance depuis le serveur (runbook « Relancer des tâches abandonnées »).`,
+        link: { label: 'Ouvrir le Dashboard', path: '/' },
       };
     // Important (L09-07): Reveal changed part of its answers, the read goes on. Each event rings: the poll publishes one
     // per account and new place only (Sécurité 06/12), so a field added weeks later is told again.

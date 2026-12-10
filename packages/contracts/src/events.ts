@@ -408,6 +408,12 @@ export const OFFER_PROPOSED_USAGES = ['lives', 'practice', 'personal', 'other'] 
  */
 export const CONNECTOR_FORMAT_DRIFT_CODE = 'connector_format_drift';
 
+/**
+ * The `error` event's code that tells the owners a safety job (`SAFETY_JOBS`) spent all its attempts (bilan robustesse
+ * 10/12): published by the worker with the job's name, rung at once by the agency's alerts. Never its payload.
+ */
+export const SAFETY_JOB_ABANDONED_CODE = 'safety_job_abandoned';
+
 export const EVENT_PAYLOADS = {
   message_received: messagePayload,
   message_sent: messagePayload,
