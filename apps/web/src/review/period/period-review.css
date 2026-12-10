@@ -105,6 +105,13 @@
 .mb-todo a:hover {
   background: var(--nv-fill-soft);
 }
+.mb-todo a:active {
+  background: var(--nv-fill-track);
+}
+/* The empty card keeps the height of its words: the page's grid would stretch it to the screen. */
+.mb-page > .mb-empty {
+  align-self: start;
+}
 .mb-n {
   display: grid;
   place-items: center;

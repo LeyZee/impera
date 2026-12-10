@@ -565,6 +565,10 @@
 .nv-seg__opt:hover:not(:disabled, [aria-disabled='true']) {
   color: var(--nv-ink);
 }
+.nv-seg__opt:active:not(:disabled, [aria-disabled='true']) {
+  color: var(--nv-ink);
+  background: var(--nv-fill-soft);
+}
 /* An option that cannot be picked yet (Automatique under 80 %): visible, quiet, says why on hover.
    Prefer aria-disabled: a disabled button gets no pointer events, so it could not explain itself. */
 .nv-seg__opt:disabled,
@@ -1917,6 +1921,10 @@
 }
 .nv-disclosure > summary:hover {
   background: var(--nv-glass-fill);
+}
+/* Pressed, for a finger that has no hover: the same fill, a step stronger. */
+.nv-disclosure > summary:active {
+  background: var(--nv-glass-fill-strong);
 }
 .nv-disclosure > summary:focus-visible {
   outline: 2px solid var(--nv-focus);

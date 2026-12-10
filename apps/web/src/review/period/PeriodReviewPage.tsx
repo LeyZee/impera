@@ -27,6 +27,7 @@ import '../review.css';
 import './period-review.css';
 
 import { readerZone } from '@/scheduling/time';
+import { Icon } from '@/shell/Icon';
 import { Ring } from '@/shell/figures/figures';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel } from '@/shell/nav';
@@ -791,7 +792,7 @@ export function PeriodReviewPage({ tabs, today }: { tabs: ReactNode; today: stri
     content = read.isError ? <Failure onRetry={() => void read.refetch()} /> : <SkeletonCard lines={4} />;
   } else if (review === undefined) {
     content = (
-      <Empty plate title="Pas encore de bilan.">
+      <Empty plate className="mb-empty" icon={<Icon name="document" />} title="Pas encore de bilan.">
         Il lit tes conversations de la période, une fois qu’elles sont arrivées dans Impera. Rien à faire
         d’ici là.
       </Empty>
