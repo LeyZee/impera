@@ -3,3 +3,4 @@ Fait : décision de Charles du 10/12 (« Les deux ») écrite en ADR 0195. Un pa
 Reste : coupures tracées et bouton « coupure bête » dans le moniteur (ADR 0193 § 2), puis le banc de la carte des envies.
 Découvertes : une garde qui bloque deux fois la même réponse s'arrêtait à vie sans que personne le sache ; elle s'arrête désormais au plus une fois par message après une reprise.
 Vérifié : tests unitaires (alertes, notifications, web), intégration (reprise seule, route du réglage, alertes, conversations).
+- Revue Sécurité du 10/12 sur 20055c7b : jamais de reprise seule après une garde des mineurs ou de la détresse (`NEVER_RESUMED_GUARD_CODES`), test d'intégration ajouté ; main ramenée dans la branche (migration 0321 regénérée idx 246, plafond du rôle de service 280) ; extension en 0.1.4 (les contrats qu'elle embarque ont changé).
