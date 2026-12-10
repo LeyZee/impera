@@ -495,7 +495,7 @@ describe('Lyah’s row of the menu (maquette du 10/12, Design 10/12)', () => {
     expect(row.textContent).toBe('LyahCopilote');
     // Running is « ok »: the menu's CSS keeps it in quiet ink, colour only for what asks for someone.
     expect(state(row)?.dataset['tone']).toBe('ok');
-    // No dot: the words say the state, once.
+    // No dot: the words say the state, once; running, not even the icons-alone menu's dot.
     expect(row.querySelector('.nv-dot')).toBeNull();
   });
 
@@ -516,6 +516,8 @@ describe('Lyah’s row of the menu (maquette du 10/12, Design 10/12)', () => {
       expect(state(row)?.textContent).toBe('Léa : IA en panne');
     });
     expect(state(row)?.dataset['tone']).toBe('bad');
+    // The menu in icons alone shows this dot in place of the words (Design 10/12).
+    expect(row.querySelector('.nv-rail__lyah-dot.nv-tone--bad')).not.toBeNull();
   });
 
   it('says « Indisponible » alone, with one creator', async () => {

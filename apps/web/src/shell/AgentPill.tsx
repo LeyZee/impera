@@ -198,6 +198,11 @@ export function LyahRailState({ label }: { label: JSX.Element }): JSX.Element {
           <LyahMascot mood={restingMood} compact calm />
         </span>
       ) : null}
+      {/* The menu in icons alone hides the words: a dot on her face or icon then says she needs someone, red or amber,
+          nothing while she runs (Design 10/12). Her state stays in the row's accessible name. */}
+      {pill.tone === 'warn' || pill.tone === 'bad' ? (
+        <span className={`nv-dot nv-tone--${pill.tone} nv-rail__lyah-dot`} aria-hidden="true" />
+      ) : null}
       <span className="nv-rail__lyah-text">
         {label}
         <span className="nv-rail__lyah-state" data-tone={pill.tone} title={title}>

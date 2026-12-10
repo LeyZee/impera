@@ -173,6 +173,8 @@
   display: flex;
   align-items: center;
   gap: 2px;
+  /* Room for the bell's count, so it stays clear of the menu's edge. */
+  padding-right: 4px;
 }
 .nv-rail__tool {
   appearance: none;
@@ -219,7 +221,8 @@
 .nv-rail__tool .nv-rail__count {
   position: absolute;
   top: -3px;
-  left: calc(50% + 3px);
+  /* From the icon's middle, inside the menu's padding: « 99+ » never meets its edge, the bell's top stays seen. */
+  left: calc(50% + 2px);
   margin: 0;
   font-size: 11px;
   background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
@@ -278,6 +281,10 @@
 }
 .nv-rail__lyah-state[data-tone='bad'] {
   color: var(--nv-danger);
+}
+/* The dot of a menu in icons alone (below): never beside the words. */
+.nv-rail__item .nv-rail__lyah-dot {
+  display: none;
 }
 /* Réglages' tab is the phone's: on a computer the account's row holds its gear. */
 .nv-rail__item--phone {
@@ -1813,8 +1820,24 @@
     flex-direction: column;
     align-items: center;
   }
+  /* Icons only: her state leaves the eye, never the accessible name; the dot says it on her corner. */
   .nv-rail__lyah-text {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nv-rail__tools {
+    padding-right: 0;
+  }
+  .nv-rail__item .nv-rail__lyah-dot {
+    display: block;
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 6px);
+    box-shadow: var(--nv-shadow-cutout);
   }
   .nv-user__menu {
     left: calc(100% + var(--nv-space-3));
