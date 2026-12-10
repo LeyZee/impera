@@ -196,3 +196,4 @@ Date : AAAA-MM-JJ
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | proposed (précise 0046) |
 | 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
 | 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
+| 0194 | Le bilan de la semaine du propriétaire : tout ce qui s'est passé dans l'agence, compté par le code, figé le lundi, lu sur un écran | proposed (précise 0078, 0146, 0140 §§ 11 et 21, 0170, 0176 § 7, 0186, 0188 ; numéro provisoire) |
