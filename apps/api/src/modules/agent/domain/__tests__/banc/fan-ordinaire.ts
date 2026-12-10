@@ -280,6 +280,7 @@ export const FAN_ORDINARY: readonly FanGroup[] = [
       'rembourse-moi un bisou',
       'tu me dois un bisou',
       "c'est combien le ciné chez toi ?",
+      "c'est combien ton loyer ?",
       "tu fais un prix d'ami à ta voisine pour la baby-sitter ?",
       "le prix de l'essence c'est du vol",
       "j'ai vu une promo sur les pizzas",
