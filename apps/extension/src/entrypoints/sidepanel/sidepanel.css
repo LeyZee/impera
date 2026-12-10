@@ -1056,12 +1056,12 @@ button.cp-queue__row:hover,
 .cp-ident__dot {
   color: var(--nv-ink-faint);
 }
-/* An age in doubt says so in red where its source would be: the line never states it as a fact. */
+/* An age in doubt says so where its source would be, in neutral ink: the red is the age band's alone (Design 10/12). */
 .cp-ident__contested {
   font-size: var(--nv-text-caption);
   line-height: var(--nv-text-caption-leading);
   font-weight: 500;
-  color: var(--nv-danger);
+  color: var(--nv-ink-muted);
 }
 .cp-field__quote {
   color: var(--nv-ink-muted);
@@ -1502,6 +1502,7 @@ button.cp-queue__row:hover,
 .cp-age__text {
   margin: 0;
 }
-.cp-age .cp-doubt__ask {
-  align-self: flex-start;
+.cp-age__cut {
+  justify-self: start;
+  margin: var(--nv-space-2) 0 0;
 }

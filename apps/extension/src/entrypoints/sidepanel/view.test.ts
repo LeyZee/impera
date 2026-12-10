@@ -796,9 +796,9 @@ describe('the copilot side panel (ADR 0086, lot b)', () => {
     expect(root.querySelector('[data-gesture="place"]')).toBeNull();
     expect(root.querySelector('[data-gesture="edit"]')).toBeNull();
     expect(root.querySelector('[data-gesture="reject"]')).not.toBeNull();
-    expect(root.querySelector('.cp-draft__stop')?.textContent).toBe(
-      'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
-    );
+    // Said once, in the red band on top (Design 10/12), not again under the draft.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+    expect(root.querySelector('.cp-age')?.textContent).toContain('Refuse ce brouillon');
     expect(root.textContent).not.toContain('un humain doit le lever avant tout');
   });
 
@@ -1717,13 +1717,16 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
   // Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): when, never his words; the way to cut in the weak band.
   it('says a weak signal on top, with the hour of his message and the way to cut everything', () => {
     const at = new Date(2026, 11, 9, 22, 41);
-    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at } };
+    const standing = { ...standingOf({}, 'hot'), ageCheck: { level: 'weak' as const, at } };
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
     const band = root.querySelector('.cp-age');
     expect(band?.classList.contains('nv-note--warn')).toBe(true);
     expect(band?.textContent).toContain('Âge à vérifier');
     expect(band?.textContent).toContain('son message de 22\u00a0h\u00a041');
-    expect(band?.querySelector('[data-doubt="ask"]')).not.toBeNull();
+    expect(band?.querySelector('.nv-btn--soft[data-doubt="ask"]')).not.toBeNull();
+    // No desire next to it, neither gauge nor badge (Design 10/12).
+    expect(root.querySelector('.nv-heat')).toBeNull();
+    expect(root.querySelector('.cp-badges')?.textContent ?? '').not.toContain('chaud');
     // One way to cut only: the band's.
     expect(root.querySelectorAll('[data-doubt="ask"]')).toHaveLength(1);
     // The chatter goes on writing: nothing is withheld.
@@ -1736,8 +1739,22 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     const { root } = draw(onCard(card({}), [], { draft: ready(), standing }));
     const band = root.querySelector('.cp-age');
     expect(band?.classList.contains('nv-note--danger')).toBe(true);
+    expect(band?.textContent).toContain('Âge contesté : personne ne lui écrit');
     expect(band?.textContent).toContain('Levé sur son message de 22\u00a0h\u00a041');
+    expect(band?.textContent).toContain('Refuse ce brouillon');
     expect(root.querySelector('[data-doubt]')).toBeNull();
+    // One red for one thing (Design 10/12): no second line under the draft.
+    expect(root.querySelector('.cp-draft__stop')).toBeNull();
+  });
+
+  it('turns the weak band into the red question once asked, never a card in a card', () => {
+    const standing = { ...standingOf({}, null), ageCheck: { level: 'weak' as const, at: null } };
+    const { root } = draw(onCard(card({}), [], { draft: ready(), standing, ageDoubt: 'confirm' }));
+    expect(root.querySelector('.cp-age')).toBeNull();
+    const question = root.querySelector('.cp-doubt');
+    expect(question?.classList.contains('nv-note--danger')).toBe(true);
+    expect(question?.querySelector('.nv-note--warn, .nv-note--danger')).toBeNull();
+    expect(root.querySelectorAll('.cp-doubt')).toHaveLength(1);
   });
 
   it('offers nothing once his age is already contested', () => {

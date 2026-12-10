@@ -759,24 +759,24 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
 /**
  * Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): a doubt on his age, said where the chatter writes as soon as
  * the server knows it. When he wrote the message, never his words (Sécurité 10/12): he reads it in Reveal, beside the
- * panel. A weak signal holds the way to cut everything; a real doubt says why the panel is cut.
+ * panel. Only what the server marks: no level is guessed here. A weak signal holds the way to cut everything, and its
+ * confirmation takes the band's place in red (Design 10/12); a real doubt says why the panel is cut, once.
  */
-function ageCheckBand(check: AgeCheck | null, doubt: HTMLElement | null): HTMLElement | null {
+function ageCheckBand(check: AgeCheck | null, step: AgeDoubtStep): HTMLElement | null {
   if (check === null) return null;
   const when = check.at === null ? null : `son message de ${hourOf(check.at)}`;
   if (check.level === 'real')
     return h(
       'section',
       { class: 'nv-note nv-note--danger cp-age', role: 'alert', 'aria-labelledby': 'cp-age-title' },
-      h('p', { class: 'nv-note__title', id: 'cp-age-title' }, 'Doute sur son âge : personne ne lui écrit'),
+      h('p', { class: 'nv-note__title', id: 'cp-age-title' }, 'Âge contesté : personne ne lui écrit'),
       h(
         'p',
         { class: 'cp-age__text' },
-        when === null
-          ? 'Ton responsable décide de la suite.'
-          : `Levé sur ${when}, à lire dans Reveal. Ton responsable décide de la suite.`,
+        `${when === null ? '' : `Levé sur ${when}, à lire dans Reveal. `}Refuse ce brouillon : ton responsable décide de la suite.`,
       ),
     );
+  if (step !== 'idle') return ageDoubtPart(step, false);
   return h(
     'section',
     { class: 'nv-note nv-note--warn cp-age', role: 'alert', 'aria-labelledby': 'cp-age-title' },
@@ -784,9 +784,13 @@ function ageCheckBand(check: AgeCheck | null, doubt: HTMLElement | null): HTMLEl
     h(
       'p',
       { class: 'cp-age__text' },
-      `${when === null ? 'Un signe' : `Dans ${when}, un signe`} peut dire qu’il est mineur. Lis-le dans Reveal : rien de coquin, aucune vente. S’il est mineur, coupe tout.`,
+      `${when === null ? 'Un signe' : `Dans ${when}, un signe`} peut dire qu’il est mineur. Lyah reste neutre avec lui. Vérifie-le dans Reveal : s’il est mineur, coupe tout.`,
     ),
-    doubt,
+    h(
+      'button',
+      { type: 'button', class: 'nv-btn nv-btn--soft nv-btn--sm cp-age__cut', 'data-doubt': 'ask' },
+      'Doute sur son âge',
+    ),
   );
 }
 
@@ -1545,19 +1549,16 @@ const stopsLine = (stops: readonly string[]): HTMLElement =>
  * Why nothing is offered to copy: « Ne plus lui écrire » (EXT-05) in red, the limit forbids; limits not read in amber,
  * they may come back. Only the refusal is left to the chatter.
  */
-const withheldLine = (withheld: Withheld): HTMLElement =>
+const withheldLine = (withheld: Withheld): HTMLElement | null =>
   withheld === 'no_contact'
     ? h(
         'p',
         { class: 'cp-draft__stop', role: 'status' },
         'Ne plus lui écrire : rien ne part vers lui. Refuse ce brouillon.',
       )
-    : withheld === 'age_doubt'
-      ? h(
-          'p',
-          { class: 'cp-draft__stop', role: 'status' },
-          'Âge contesté : personne ne lui écrit tant qu’un humain ne l’a pas levé. Refuse ce brouillon.',
-        )
+    : // Said once, in the age band on top (Design 10/12: one red for one thing).
+      withheld === 'age_doubt'
+      ? null
       : h(
           'p',
           { class: 'cp-draft__warn', role: 'status' },
@@ -1650,9 +1651,11 @@ function draftPart(
     section.append(
       head,
       area,
-      withheld !== null
-        ? withheldLine(withheld)
-        : h('p', { class: 'cp-draft__hint' }, 'Une bulle par ligne. Ctrl+Entrée copie le texte.'),
+      ...[
+        withheld !== null
+          ? withheldLine(withheld)
+          : h('p', { class: 'cp-draft__hint' }, 'Une bulle par ligne. Ctrl+Entrée copie le texte.'),
+      ].filter((line): line is HTMLElement => line !== null),
       h(
         'div',
         { class: 'cp-draft__actions cp-draft__actions--pair' },
@@ -1778,7 +1781,8 @@ function draftPart(
   if (withheld !== null) {
     // The one action left, on the secondary plate across the width: not a grey text that reads as off.
     refuse.className = 'nv-btn nv-btn--soft nv-btn--sm';
-    section.append(withheldLine(withheld), h('div', { class: 'cp-draft__actions' }, refuse));
+    const line = withheldLine(withheld);
+    section.append(...(line === null ? [] : [line]), h('div', { class: 'cp-draft__actions' }, refuse));
     return section;
   }
   const stopped = stops.length > 0 || saidAbove;
@@ -2009,10 +2013,7 @@ export function render(root: HTMLElement, screen: PanelScreen, actions: PanelAct
     const ending = shiftEndBand(screen.shiftEnd);
     const done = shiftEndPlate(screen.shiftEnd);
     const check = screen.standing?.ageCheck ?? null;
-    const age = ageCheckBand(
-      check,
-      check?.level === 'weak' ? ageDoubtPart(screen.ageDoubt ?? 'idle', false) : null,
-    );
+    const age = ageCheckBand(check, screen.ageDoubt ?? 'idle');
     const pinned = [
       ...(age === null ? [] : [age]),
       ...(ending === null ? [] : [ending]),
