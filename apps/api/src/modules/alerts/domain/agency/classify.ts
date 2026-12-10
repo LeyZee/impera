@@ -54,6 +54,7 @@ export const AGENCY_EVENT_TYPES = [
   'agency_share_changed',
   'sales_feed_signal',
   'account_uncovered',
+  'error',
 ] as const;
 
 const CAUSE_TEXT: Readonly<Record<HandoffCause, string>> = {
@@ -688,6 +689,17 @@ export function classify(signal: Signal): Notice | null {
         body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
       };
+    // Important (L09-07): Reveal changed part of its answers, the read goes on. Each event rings: the poll publishes one
+    // per account and new place only (Sécurité 06/12), so a field added weeks later is told again.
+    case 'read_format_drift':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        threadKey: `read_format_drift:${signal.platformAccountId}`,
+        title: 'Important',
+        body: 'Reveal a changé une partie de ses réponses. Lyah lit toujours les fans ; une conversation qu’Impera ne peut plus lire passe à un humain dans « À répondre ». La lecture doit être adaptée côté Impera.',
+        link: { label: 'Ouvrir le Dashboard', path: '/' },
+      };
     // The AI's read of Reveal stopped: it rings even at night, the agent answers all night (Charles, 27/11/2026).
     case 'connection_down':
       if (signal.service === 'reveal_read') {
@@ -753,6 +765,15 @@ function minorCaseNotice(signal: Signal & { kind: 'minor_case' }): Notice {
         threadKey,
         title: 'URGENT',
         body: 'Forte suspicion de mineur : un fan a dit avoir moins de 18 ans. Impera a tout coupé pour lui. Bloquer et signaler, ou fausse alerte : à trancher dans À toi.',
+        link: TO_YOU_LINK,
+      };
+    case 'weak':
+      return {
+        kind: 'notice',
+        topic: 'urgent',
+        threadKey,
+        title: 'Âge à vérifier',
+        body: 'Signal faible sur l’âge d’un fan : un indice qui peut être un âge. Lyah continue en neutre (rien de sexuel, aucune vente), les chatteurs voient le risque. Fausse alerte ou bloquer et signaler : à trancher dans À toi.',
         link: TO_YOU_LINK,
       };
     case 'reported_by_manager':

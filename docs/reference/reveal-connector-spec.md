@@ -43,7 +43,7 @@ Le compte plateforme et la session ne font jamais apparaître le jeton ailleurs 
 - `undici` (déjà dans Node, pas de dépendance nouvelle), base `https://api.reveal.me` configurable (FakeReveal en test et en développement).
 - En-têtes : `authorization`, `content-type: application/json` sur les écritures, `user-agent` de la session, `origin` et `referer` du tableau de bord. Rien d'autre.
 - Lecture des limites à chaque réponse : quand `remaining` d'une fenêtre tombe sous 20 %, le client attend son `reset` avant l'appel suivant. 429 → `rate_limited` avec `Retry-After`.
-- Erreurs : 401/403 → `session_expired`, sauf un 403 en page HTML : `fatal` « challenge » (§ 7) ; 404 → `not_found` ; 429 → `rate_limited` ; 5xx, délai dépassé, réseau → `transient` ; réponse qui ne passe pas son schéma → `fatal` « shape_changed », avec le nom de la route et le chemin Zod, jamais le corps.
+- Erreurs : 401/403 → `session_expired`, sauf un 403 en page HTML : `fatal` « challenge » (§ 7) ; 404 → `not_found` ; 429 → `rate_limited` ; 5xx, délai dépassé, réseau → `transient` ; un champ que Reveal ajoute est laissé de côté et signalé (`onUnknownFields`) ; réponse dont un champ utilisé manque ou change → `fatal` « shape_changed », avec le nom de la route et le chemin Zod, jamais le corps.
 - Un client par compte (résolveur de P0-06), sortie par `connector_config.egress` quand il sera codé (P2-06).
 - Le jeton n'apparaît dans aucun log : le client n'écrit que la route (gabarit, sans identifiant), le statut et la durée.
 
@@ -108,7 +108,7 @@ Dans l'API, un « script » est **une étape** ; une **séquence** les ordonne. 
 |---|---|---|
 | 401/403 soudains | `health`, toute route | session expirée : arrêt total, alerte, re-sync par le bouton (`session-expired.md`) |
 | 429 ou `remaining` qui baisse plus vite que nos appels | en-têtes | ralentir ; si 429 malgré nos marges : un autre client tourne sur le même jeton, alerte |
-| Réponse qui ne passe plus son schéma | client | `fatal` « shape_changed », coupe-circuit, alerte ; nouvelle capture et diff (P1-01) |
+| Réponse qui ne passe plus son schéma | client, relève | Champ ajouté : laissé de côté, alerte « Lecture de Reveal » une fois par compte et par emplacement nouveau. Conversation illisible (son élément de liste ou ses messages) : passée, confiée à un humain, jamais répondue par Lyah, les autres lues. Enveloppe de la liste cassée ou majorité illisible : `fatal` « shape_changed », coupe-circuit, alerte ; nouvelle capture et diff (P1-01, L09-07) |
 | Défi, page HTML, Cloudflare sur `api.reveal.me` | client | arrêt, alerte : c'est le cas où l'ADR C s'écrit |
 | Membre « bot » déconnecté quand Charles ouvre son compte ailleurs | 401 après une connexion | ne jamais ouvrir le membre « bot » sur un autre appareil (runbook) |
 | Message envoyé qui n'apparaît pas dans le fil | `verifySent` | pas de renvoi automatique, alerte |

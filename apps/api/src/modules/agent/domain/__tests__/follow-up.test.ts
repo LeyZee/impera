@@ -39,6 +39,13 @@ describe('followUpDecision', () => {
         flags: { ageDisputed: { since: '2026-10-20T10:00:00.000Z', by: 'policy' } },
       }),
     ).toEqual({ kind: 'skip', reason: 'follow_up_age_disputed' });
+    // A weak signal only (Charles 10/12/2026): she answers him neutral, but never follows up.
+    expect(
+      followUpDecision({
+        ...base,
+        flags: { ageDisputed: { since: '2026-10-20T10:00:00.000Z', by: 'policy', weak: true } },
+      }),
+    ).toEqual({ kind: 'skip', reason: 'follow_up_age_disputed' });
   });
 
   it('stops past her last delay', () => {
