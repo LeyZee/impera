@@ -1048,6 +1048,12 @@
   flex: none;
   white-space: pre;
 }
+/* On a phone the amber pill says what counts; the number stays on the PC, where the line holds it all (Design 10/12). */
+@media (max-width: 520px) {
+  .tm-row__version {
+    display: none;
+  }
+}
 .tm-row__pills {
   display: flex;
   flex-wrap: wrap;
