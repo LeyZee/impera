@@ -30,7 +30,7 @@ import {
   useRhythm,
   useWeekAdjustment,
 } from './api';
-import { CalendarIcon, ChevronIcon, EXTRACT_MARK, LockIcon, NetLogo, PlusIcon, TypeIcon } from './icons';
+import { CalendarIcon, ChevronIcon, EXTRACT_MARK, LockIcon, PlusIcon, TypeIcon } from './icons';
 import {
   CONTENT_FORMATS_OF,
   daysWords,
@@ -65,6 +65,7 @@ import './shoot.css';
 
 import { addDays, dayOf, mondayOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
+import { NetLogo } from '@/shell/NetLogo';
 import { Meter } from '@/shell/figures/figures';
 import { Empty, Failure, SkeletonCard } from '@/shell/states';
 
