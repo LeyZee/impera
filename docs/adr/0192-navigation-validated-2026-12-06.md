@@ -1,4 +1,4 @@
-# 0188. La navigation validée le 06/12 : une entrée par question, un nom par chose
+# 0192. La navigation validée le 06/12 : une entrée par question, un nom par chose
 
 Statut : proposed (arborescence validée par Charles le 06/12/2026 à 12 h 55 UTC, noms à 13 h 08 UTC, OK Design sur la v2)
 Date : 2026-12-06
