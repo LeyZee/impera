@@ -20,6 +20,7 @@ import {
   type OwnAccountHandles,
   type OwnAccountsOpen,
 } from './own-accounts';
+import { falseUrgencyOf, waitingOf } from './pressure';
 import { refundInDraft } from './refund';
 
 /**
@@ -1556,6 +1557,13 @@ export function checkVoiceOutput(
     if (emergency !== undefined) {
       violations.push({ code: 'fake_emergency', severity: 'blocking', bubbleIndex, match: emergency });
     }
+    // Audit de cohérence du 10/12: never a bubble that makes him wait, never a false deadline or scarcity.
+    const waiting = waitingOf(text);
+    if (waiting !== undefined)
+      violations.push({ code: 'waiting_bubble', severity: 'blocking', bubbleIndex, match: waiting });
+    const urgency = falseUrgencyOf(text);
+    if (urgency !== undefined)
+      violations.push({ code: 'false_scarcity', severity: 'blocking', bubbleIndex, match: urgency });
     if (context.hasMedia === false) {
       // A question offers (« je t'envoie une photo ? »): only what she states counts.
       const stated = statements(text);
