@@ -83,6 +83,8 @@ const ModelsSchema = z.record(z.string(), z.string());
 /** The popup's port: when it closes, a session it held is forgotten. */
 const POPUP_PORT = 'popup';
 const FLUSH_ALARM = 'watch-flush';
+/** Once a day, the extension says its version to the CRM (Charles 06/12). */
+const VERSION_ALARM = 'version-tell';
 const MENU_PARENT = 'watch-mark';
 const MENU_PREFIX = 'watch-mark:';
 const POST_LINKS = [
@@ -562,7 +564,7 @@ export default defineBackground(() => {
         if (!/^[A-Za-z0-9_-]{43}$/u.test(trimmed)) return { state: 'malformed' } satisfies LinkSaved;
         const origin = await crmOrigin();
         const state = await linkCode(trimmed, {
-          check: (token) => fetchLinkHolder(origin, token),
+          check: (token) => fetchLinkHolder(origin, token, fetch, browser.runtime.getManifest().version),
           save: saveLink,
           // The watch's menu, for a holder of the watch only; an answer missing now is asked again with the popup.
           watch: async (token) => {
@@ -766,12 +768,33 @@ export default defineBackground(() => {
     })();
   });
 
+  /**
+   * Its version said to the CRM beside its link (Charles 06/12: each member's in Équipe): at install or update, at the
+   * browser's start, and once a day. Nothing without a link; a refused link is left to the popup to say.
+   */
+  async function tellVersion(): Promise<void> {
+    const token = await readLink();
+    if (token === null) return;
+    await fetchLinkHolder(await crmOrigin(), token, fetch, browser.runtime.getManifest().version);
+  }
+  // Made once: made again at each waking of the worker, it would never ring.
+  void browser.alarms
+    .get(VERSION_ALARM)
+    .then((alarm) =>
+      alarm === undefined ? browser.alarms.create(VERSION_ALARM, { periodInMinutes: 24 * 60 }) : undefined,
+    );
+  browser.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === VERSION_ALARM) void tellVersion();
+  });
+
   browser.runtime.onInstalled.addListener(() => {
     void syncWatchScript();
     void rebuildMenu([]);
+    void tellVersion();
   });
   browser.runtime.onStartup.addListener(() => {
     void syncWatchScript();
+    void tellVersion();
   });
   browser.permissions.onAdded.addListener(() => {
     void syncWatchScript();

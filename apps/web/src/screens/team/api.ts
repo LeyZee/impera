@@ -3,6 +3,8 @@ import {
   CommissionPresetListSchema,
   CommissionRateHistorySchema,
   CommissionRateSchema,
+  ExtensionVersionSchema,
+  ExtensionVersionsSchema,
   InvitationLinkCreatedSchema,
   REAUTHENTICATION_ERROR_CODE,
   TEAM_MEMBER_ERROR_CODES,
@@ -15,6 +17,7 @@ import {
   type CommissionPreset,
   type CommissionRate,
   type CreateTeamMemberBody,
+  type ExtensionVersions,
   type InvitationLinkCreated,
   type InvitationLinkPurpose,
   type SetCommissionRateBody,
@@ -33,6 +36,7 @@ import {
   type UseInfiniteQueryResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
+import { z } from 'zod';
 
 import type { TeamRefusalCode } from './model';
 
@@ -199,3 +203,33 @@ export const setCommission = (
   body: SetCommissionRateBody,
 ): Promise<Outcome<CommissionRate>> =>
   send(`/v1/team/members/${memberId}/commission`, body, (json) => CommissionRateSchema.parse(json));
+
+/**
+ * Each member's extension version as his link said it last (Charles 06/12), the owner's alone; and the version the CRM
+ * serves for download next to its zip (`/extension/version.json`, apps/web/Dockerfile), null where none is served.
+ */
+export const fetchExtensionVersions = (): Promise<ExtensionVersions['items']> =>
+  read('/v1/trends/extension-links/versions', (body) => ExtensionVersionsSchema.parse(body).items);
+
+const ServedVersionSchema = z.object({ version: ExtensionVersionSchema });
+
+export async function fetchServedExtensionVersion(): Promise<string | null> {
+  const response = await fetch('/extension/version.json', { cache: 'no-store' }).catch(() => null);
+  if (!response?.ok) return null;
+  return ServedVersionSchema.safeParse(await response.json().catch(() => null)).data?.version ?? null;
+}
+
+export function useExtensionVersions(enabled: boolean): UseQueryResult<{
+  readonly versions: ExtensionVersions['items'];
+  readonly served: string | null;
+}> {
+  return useQuery({
+    queryKey: ['team', 'extension-versions'],
+    queryFn: async () => {
+      const [versions, served] = await Promise.all([fetchExtensionVersions(), fetchServedExtensionVersion()]);
+      return { versions, served };
+    },
+    enabled,
+    retry: 1,
+  });
+}
