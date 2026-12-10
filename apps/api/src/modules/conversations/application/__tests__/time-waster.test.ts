@@ -1,8 +1,15 @@
 import { newId, ScriptRunIdSchema, type TimeWasterSetting } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { inControlGroup } from '../../../agent';
 import type { StoredScriptRun } from '../../domain/ports';
-import { proofAsksOf, standingOf, timeWasterWait, type TimeWasterRead } from '../time-waster';
+import {
+  proofAsksOf,
+  standingOf,
+  timeWasterChange,
+  timeWasterWait,
+  type TimeWasterRead,
+} from '../time-waster';
 
 // Invented values: the agency's own are entered in the CRM, never written in the repository.
 const SETTING: TimeWasterSetting = {
@@ -20,6 +27,7 @@ const base: TimeWasterRead = {
   now: NOW,
   timeZone: 'Europe/Paris',
   conversationId: 'conversation-1',
+  fanId: 'fan-1',
   setting: SETTING,
   flags: { ageConfirmedAt: '2026-11-01T10:00:00Z' },
   careOpen: false,
@@ -64,6 +72,7 @@ describe('timeWasterWait (ADR 0135 § 6)', () => {
     expect(timeWasterWait({ ...base, now: at('2026-11-26T22:01:00Z') })).toEqual({
       level: 'slowed',
       until: null,
+      group: 'treated',
     });
   });
 
@@ -82,7 +91,7 @@ describe('timeWasterWait (ADR 0135 § 6)', () => {
         ...base,
         history: [...base.history, { author: 'ai', at: at('2026-11-26T20:05:00Z') }],
       }),
-    ).toEqual({ level: 'slowed', until: null });
+    ).toEqual({ level: 'slowed', until: null, group: 'treated' });
   });
 
   it('moves to her next day once her answers of the day are spent', () => {
@@ -175,5 +184,72 @@ describe('one reading of where he stands (ADR 0135, method § 10.25.1)', () => {
     expect(timeWasterWait(doubting)?.level).toBe('slowed');
     // Many proofs asked by a fan otherwise tiresome: one kind, never the two signs « endormi » asks.
     expect(timeWasterWait({ ...base, unboughtRuns: 9, fanSigns: asked(6) })?.level).toBe('slowed');
+  });
+});
+
+describe('its control group (ADR 0135 § E, avenant du 10/12/2026)', () => {
+  // Invented values, like the rule's.
+  const MEASURE = { controlPercent: 30, minFansPerGroup: 3, stopPoints: 7, goneAfterDays: 9 };
+  const fans = Array.from({ length: 400 }, (_, index) => `fan-${String(index)}`);
+  const controlFan = fans.find((fan) => inControlGroup(fan, MEASURE.controlPercent)) ?? 'none';
+  const treatedFan = fans.find((fan) => !inControlGroup(fan, MEASURE.controlPercent)) ?? 'none';
+
+  it('draws about the share asked, the same for a fan every time', () => {
+    const share = fans.filter((fan) => inControlGroup(fan, MEASURE.controlPercent)).length / fans.length;
+    expect(share).toBeGreaterThan(0.22);
+    expect(share).toBeLessThan(0.38);
+    expect(fans.every((fan) => inControlGroup(fan, 30) === inControlGroup(fan, 30))).toBe(true);
+    expect(fans.some((fan) => inControlGroup(fan, 0))).toBe(false);
+  });
+
+  it('answers a fan of the control group as usual, his level still read', () => {
+    const setting = { ...SETTING, measure: MEASURE };
+    expect(timeWasterWait({ ...base, setting, fanId: controlFan })).toEqual({
+      level: 'slowed',
+      until: null,
+      group: 'control',
+    });
+    const treated = timeWasterWait({ ...base, setting, fanId: treatedFan });
+    expect(treated?.group).toBe('treated');
+    expect(treated?.until).not.toBeNull();
+  });
+
+  it('leaves everyone in the treated group without a measure set', () => {
+    expect(timeWasterWait({ ...base, fanId: controlFan })?.group).toBe('treated');
+  });
+
+  it('stops the rule for her once its measure stopped it', () => {
+    expect(
+      timeWasterWait({ ...base, setting: { ...SETTING, stoppedAt: '2026-11-25T06:00:00Z' } }),
+    ).toBeNull();
+  });
+});
+
+describe('timeWasterChange (ADR 0135 § 5)', () => {
+  const slowed = { level: 'slowed' as const, until: null, group: 'treated' as const };
+
+  it('journals his entry, a move of level and his way out, never the same twice', () => {
+    expect(timeWasterChange(null, slowed)).toEqual({ from: null, to: 'slowed', group: 'treated' });
+    expect(timeWasterChange({ level: 'slowed', group: 'treated' }, slowed)).toBeNull();
+    expect(timeWasterChange({ level: 'slowed', group: 'treated' }, { ...slowed, level: 'dormant' })).toEqual({
+      from: 'slowed',
+      to: 'dormant',
+      group: 'treated',
+    });
+    expect(timeWasterChange({ level: 'dormant', group: 'control' }, null)).toEqual({
+      from: 'dormant',
+      to: null,
+      group: 'control',
+    });
+    expect(timeWasterChange(null, null)).toBeNull();
+    expect(timeWasterChange({ level: null, group: 'control' }, null)).toBeNull();
+  });
+
+  it('journals a change of group while he meets the rule', () => {
+    expect(timeWasterChange({ level: 'slowed', group: 'treated' }, { ...slowed, group: 'control' })).toEqual({
+      from: 'slowed',
+      to: 'slowed',
+      group: 'control',
+    });
   });
 });

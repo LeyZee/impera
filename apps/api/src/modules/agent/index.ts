@@ -53,6 +53,7 @@ export { fanStanding, type FanStanding } from './domain/standing';
 export {
   slowedReplyAt,
   timeWasterLevel,
+  inControlGroup,
   TIRESOME_WINDOW_DAYS,
   type TimeWasterLevel,
 } from './domain/attention';
