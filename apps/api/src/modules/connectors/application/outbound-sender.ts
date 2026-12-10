@@ -16,7 +16,7 @@ import type { ConnectorResolver } from './resolver';
 type ConversationKey = Parameters<OutboundSender['sendText']>[0];
 
 /** A fan of one account (ADR 0117): his note is his, not a conversation's. */
-export interface FanOfAccount {
+interface FanOfAccount {
   readonly creatorId: ConversationKey['creatorId'];
   readonly platformAccountId: ConversationKey['platformAccountId'];
   /** The fan as the platform names him. */
