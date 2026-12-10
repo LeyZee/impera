@@ -1506,3 +1506,35 @@ button.cp-queue__row:hover,
   justify-self: start;
   margin: var(--nv-space-2) 0 0;
 }
+/* « À joindre dans Reveal » (Charles 06/12): her vault's words, the reminder in grey (Design 06/12). */
+.cp-attach {
+  display: grid;
+  gap: 2px;
+  margin: var(--nv-space-2) 0 0;
+  padding: var(--nv-space-2) var(--nv-space-3);
+  border-radius: var(--nv-radius-md);
+  background: var(--nv-fill-soft);
+}
+.cp-attach p {
+  margin: 0;
+}
+.cp-attach__title {
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  color: var(--nv-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cp-attach__what {
+  font-weight: 600;
+}
+.cp-attach__where,
+.cp-attach__desc {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.cp-attach__mind {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-muted);
+}

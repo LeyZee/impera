@@ -4,6 +4,7 @@ import {
   type CopilotAssist,
   type CopilotCam,
   type CopilotCut,
+  type CopilotStepMedia,
   type DesireBand,
   type FanCardEntry,
   type FanCardField,
@@ -1021,6 +1022,51 @@ function moveBand(
     { class: 'cp-move', 'data-tone': tone, 'data-move': assist.nextMove.kind, 'aria-label': 'Quoi faire' },
     h('p', { class: 'cp-move__what' }, what),
     moment === null ? (why === null ? null : h('p', { class: 'cp-move__why' }, why)) : momentNode(moment),
+    assist.nextMove.kind === 'offer_step' && assist.nextMove.media !== undefined
+      ? attachPart(assist.nextMove.media)
+      : null,
+  );
+}
+
+const KIND_WORDS: Readonly<Record<CopilotStepMedia['kind'], string>> = {
+  photo: 'Photo',
+  video: 'Vidéo',
+  bundle: 'Plusieurs médias',
+};
+
+/** « 1 min 20 », « 45 s »: a video's length as the vault says it. */
+export function lengthWords(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${String(rest)}\u00a0s`;
+  return rest === 0
+    ? `${String(minutes)}\u00a0min`
+    : `${String(minutes)}\u00a0min\u00a0${String(rest).padStart(2, '0')}`;
+}
+
+/**
+ * « À joindre dans Reveal » (Charles 06/12, maquette du parcours de shift): what the chatter attaches to this step,
+ * found in her vault without opening the CRM. Every word is her data, read by the server at the panel's read; the
+ * panel attaches nothing (it never writes in Reveal). The reminder in grey (Design 06/12): never promise more than the
+ * media shows.
+ */
+function attachPart(media: CopilotStepMedia): HTMLElement {
+  const what = [
+    KIND_WORDS[media.kind],
+    ...(media.durationSeconds === null ? [] : [lengthWords(media.durationSeconds)]),
+  ].join(' · ');
+  return h(
+    'div',
+    { class: 'cp-attach', role: 'group', 'aria-label': 'À joindre dans Reveal' },
+    h('p', { class: 'cp-attach__title' }, 'À joindre dans Reveal'),
+    h('p', { class: 'cp-attach__what' }, what),
+    h(
+      'p',
+      { class: 'cp-attach__where' },
+      media.folder === null ? 'Dans le coffre, hors dossier' : `Dossier « ${media.folder} »`,
+    ),
+    media.description === null ? null : h('p', { class: 'cp-attach__desc' }, media.description),
+    h('p', { class: 'cp-attach__mind' }, 'Ne promets rien que le média ne montre pas.'),
   );
 }
 

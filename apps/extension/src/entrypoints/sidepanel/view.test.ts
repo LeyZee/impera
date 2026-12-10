@@ -17,6 +17,7 @@ import { standingOf, type Standing } from '../../lib/copilot/standing';
 import { REPORT_PATH, type ShiftEnd } from '../../lib/shift';
 
 import {
+  lengthWords,
   moneyWords,
   panelTabs,
   render,
@@ -1712,6 +1713,49 @@ describe('« Doute sur son âge » from the panel (Charles 06/12)', () => {
     expect(failed.querySelector('.cp-doubt__said')?.textContent).toContain('rien n’est coupé');
     const sent = draw(onCard(card({}), [], { draft: ready(), ageDoubt: 'sent' })).root;
     expect(sent.querySelector('.cp-doubt__done')?.textContent).toBe('Signalé : tout est coupé pour lui.');
+  });
+
+  // « À joindre dans Reveal » (Charles 06/12): her vault's words, never a click in Reveal.
+  it('says what to attach to the step offered, where it is in her vault, and the reminder', () => {
+    const assist = assistOf({
+      nextMove: {
+        kind: 'offer_step',
+        label: 'Proposer «\u00a0Étape 3\u00a0» à 15 €',
+        priceMinor: 1500,
+        block: null,
+        media: { folder: 'Soirée', description: 'Démo inventée', durationSeconds: 80, kind: 'video' },
+      },
+    });
+    const { root } = draw(onCard(card({}), [], { draft: ready(), assist }));
+    const attach = root.querySelector('.cp-attach');
+    expect(attach?.querySelector('.cp-attach__what')?.textContent).toBe('Vidéo · 1\u00a0min\u00a020');
+    expect(attach?.querySelector('.cp-attach__where')?.textContent).toBe('Dossier « Soirée »');
+    expect(attach?.querySelector('.cp-attach__desc')?.textContent).toBe('Démo inventée');
+    expect(attach?.textContent).toContain('Ne promets rien que le média ne montre pas.');
+    // No click into Reveal: words only.
+    expect(attach?.querySelector('button, a')).toBeNull();
+    const root2 = draw(
+      onCard(card({}), [], {
+        draft: ready(),
+        assist: assistOf({
+          nextMove: {
+            kind: 'offer_step',
+            label: 'Proposer «\u00a0Étape 3\u00a0» à 15 €',
+            priceMinor: 1500,
+            block: null,
+            media: { folder: null, description: null, durationSeconds: null, kind: 'bundle' },
+          },
+        }),
+      }),
+    ).root;
+    expect(root2.querySelector('.cp-attach__where')?.textContent).toBe('Dans le coffre, hors dossier');
+    expect(root2.querySelector('.cp-attach__desc')).toBeNull();
+    expect(root.querySelectorAll('.cp-attach')).toHaveLength(1);
+  });
+
+  it('says a length in seconds alone, or whole minutes', () => {
+    expect(lengthWords(45)).toBe('45\u00a0s');
+    expect(lengthWords(120)).toBe('2\u00a0min');
   });
 
   // Lot 8 du plan bilan (Charles 10/12, « bandeau seul »): when, never his words; the way to cut in the weak band.
