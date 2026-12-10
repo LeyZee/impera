@@ -3,6 +3,7 @@
  * message of his, and a follow-up she writes alone. The composer calls these, and so does the bench of ordinary
  * sentences: what the bench tests is what leaves.
  */
+import { NATURAL_MAX_BUBBLES } from './bubbles';
 import { checkCare, checkHelpNumber } from './care';
 import { checkNoCommitment } from './custom-order';
 import { checkDeferredSale } from './frozen-sales';
@@ -31,6 +32,11 @@ const ACTION_BUBBLE_FACTOR = 2;
 /** What the guards of an answer read besides her bubbles: the turn as code decided it. */
 export interface AnswerChecks {
   readonly inAction: boolean;
+  /**
+   * Her natural form (Charles 10/12/2026): up to its ceiling, never one too many; `aboutHer`, he asks her to talk
+   * about herself and her bubbles may be as long as in the action. Absent, the form as before.
+   */
+  readonly natural?: { readonly aboutHer: boolean };
   readonly context: GuardContext;
   /** The explicit guard reads her answer: his adult age not confirmed, nothing explicit asked, or care. */
   readonly checksExplicit: boolean;
@@ -57,6 +63,16 @@ export interface AnswerChecks {
   readonly doubt?: unknown;
 }
 
+/** Her settings as this answer's guards read them: longer bubbles in the action or about her, more in her natural form. */
+function answerSettings(settings: GuardSettings, checks: AnswerChecks): GuardSettings {
+  const longer = checks.inAction || checks.natural?.aboutHer === true;
+  return {
+    ...settings,
+    ...(longer && { maxBubbleChars: settings.maxBubbleChars * ACTION_BUBBLE_FACTOR }),
+    ...(checks.natural !== undefined && { maxBubbles: Math.max(settings.maxBubbles, NATURAL_MAX_BUBBLES) }),
+  };
+}
+
 /** Her answer to him, read by every guard, as `writeAnswer` reads it before the masking of her handles. */
 export function answerViolations(
   written: readonly string[],
@@ -64,13 +80,7 @@ export function answerViolations(
   checks: AnswerChecks,
 ): GuardViolation[] {
   return [
-    ...checkVoiceOutput(
-      written,
-      checks.inAction
-        ? { ...settings, maxBubbleChars: settings.maxBubbleChars * ACTION_BUBBLE_FACTOR }
-        : settings,
-      checks.context,
-    ),
+    ...checkVoiceOutput(written, answerSettings(settings, checks), checks.context),
     ...(checks.checksExplicit ? checkExplicit(written) : []),
     // No word of youth in a sexual message (Charles 26/11): heated, or her script running.
     ...checkYouthWords(written, checks.sexualTurn),

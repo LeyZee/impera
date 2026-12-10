@@ -117,6 +117,8 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly baseStyleOf?: BaseStyleSource;
   /** Her bank as Entraîner lists it and « Retirer » (ADR 0102 § 5); absent without a database. */
   readonly bank?: VoiceBankStore;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), as her real drafts write: compared here first. */
+  readonly naturalForm?: boolean;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
   readonly ageTwoLevels?: boolean;
 }
@@ -175,6 +177,7 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
           herScripts: herCatalogue(deps.herScripts, played.creatorId, trainer),
         }),
       ...(bank !== undefined && { bank }),
+      ...(deps.naturalForm === true && { naturalForm: true }),
       ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
@@ -250,6 +253,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly voiceExamplesOf?: NonNullable<PlaygroundDeps['voiceExamplesOf']>;
   readonly bank?: VoiceBankStore;
   readonly baseStyleOf?: BaseStyleSource;
+  readonly naturalForm?: boolean;
   readonly ageTwoLevels?: boolean;
 }
 

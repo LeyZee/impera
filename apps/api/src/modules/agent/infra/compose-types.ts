@@ -101,6 +101,11 @@ export interface ComposeTurnInput {
   readonly keptLanguage?: { readonly value: Language; readonly source: 'detected' | 'set' } | null;
   /** His last message(s) since her last answer: what the traps read. */
   readonly fanText: string;
+  /**
+   * Her natural form is on (`NATURAL_FORM`, Charles 10/12/2026): bubbles and questions as the moment calls for, under a
+   * higher ceiling, longer when he asks about her. Absent, the form as before.
+   */
+  readonly naturalForm?: true;
   readonly media: readonly MediaDescription[];
   readonly fanNotes: string;
   /**
