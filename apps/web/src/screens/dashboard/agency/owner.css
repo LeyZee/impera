@@ -373,7 +373,7 @@
 .ovw-fig--opens:has(.ovw-fig__open:focus-visible) {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--nv-ink) 18%, transparent);
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--nv-shadow-lift);
 }
 .ovw-fig--opens:active {
   transform: translateY(0);
