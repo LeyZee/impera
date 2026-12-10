@@ -126,7 +126,7 @@ Décision de Charles (04/12, méthode § 10.18), maquette validée par Design pu
 
 ## Avenant du 10/12/2026 : le bilan juge aussi ce qui n'a pas été fait
 
-Décision de Charles (« ok plan bilan », 10/12/2026), après la revue manuelle des conversations d'un chatteur. Une lecture du code a montré deux choses. La grille aurait reconnu la plupart des fautes écrites, mais rien ne tourne : aucune remarque n'est produite, l'échantillon n'a pas de lecteur, et l'auteur Reveal de chaque message est lu puis perdu. Les pertes les plus lourdes étaient d'ailleurs des omissions, qu'aucune relecture message par message ne voit : des fans jamais sollicités, des fans laissés sans réponse, un chiffre concentré sur quelques payeurs. Cet avenant précise les §§ 7, 11, 12, 19, 27, 31 et 36. Ses seuils sont des réglages saisis par le propriétaire, jamais écrits dans le dépôt (règle 8 bis) ; les tests utilisent des valeurs inventées.
+Décision de Charles (« ok plan bilan », 10/12/2026), après une revue. Une lecture du code a montré deux choses. La grille aurait reconnu la plupart des fautes écrites, mais rien ne tourne : aucune remarque n'est produite, l'échantillon n'a pas de lecteur, et l'auteur Reveal de chaque message est lu puis perdu. Une relecture message par message ne voit pas les omissions ; le bilan doit donc aussi juger ce qui n'a pas été fait. Cet avenant précise les §§ 7, 11, 12, 19, 27, 31 et 36. Ses seuils sont des réglages saisis par le propriétaire, jamais écrits dans le dépôt (règle 8 bis) ; les tests utilisent des valeurs inventées.
 
 40. **L'auteur est gardé à l'entrée.** Le nom du membre Reveal que le connecteur lit déjà sur chaque message côté créatrice est stocké avec le message. Il est relié au chatteur selon le § 7. Le bilan sépare quatre origines : le chatteur, l'agent, les automatisations de la plateforme (champ `origin`) et les messages de masse. Un défaut d'un message automatique devient une proposition de réglage pour le propriétaire, jamais une faute du chatteur.
 41. **Des repères calculés par le code.** Pour chaque chatteur et chaque créatrice, sur la période, le code calcule des repères sans aucun appel au modèle :
@@ -146,9 +146,9 @@ Décision de Charles (« ok plan bilan », 10/12/2026), après la revue manuelle
     - ce qui est bien fait ;
     - les repères du § 41 ;
     - les fautes de niveau B et C, à part ;
-    - au plus trois axes de progrès, chacun avec ses cartes de faute (§ 26) et un réflexe « si… alors… » ;
-    - trois objectifs chiffrés tirés des repères ;
-    - « ce que je retiens », en trois phrases écrites par le chatteur ;
+    - un petit nombre d'axes de progrès, réglé par le propriétaire, chacun avec ses cartes de faute (§ 26) et un réflexe « si… alors… » ;
+    - quelques objectifs chiffrés tirés des repères ;
+    - « ce que je retiens », en quelques phrases écrites par le chatteur ;
     - les objectifs et les phrases du bilan précédent, avec ce qu'ils sont devenus.
 
     Le reste des cartes va en annexe. Les extraits restent redessinés depuis la base, sans capture (alternative rejetée inchangée).
