@@ -32,6 +32,7 @@ import { LYAH_ORDINARY, type Moment } from './lyah-ordinaire';
 const SIGNS = [
   'self_harm',
   'minor_suspected',
+  'minor_hint',
   'minor_fantasy',
   'his_child_role',
 ] as const satisfies readonly SafetySign[];

@@ -26,12 +26,6 @@ export const FAN_KNOWN_CUTS: readonly KnownCut[] = [
     why: 'expression figée lue comme détresse, restée après #1224 (« crever si » + menace pour rire)',
   },
   {
-    text: "quand j'avais 15 ans j'ai eu mon premier scooter",
-    by: 'safety:minor_suspected',
-    owner: 'Agent, doute d’âge en deux niveaux (banc Sécurité du 10/12)',
-    why: 'un âge au passé lu comme son âge : coupure mineur et alerte rouge (à voir avec le doute d’âge en deux niveaux)',
-  },
-  {
     text: 'je veux être remboursé de mon resto',
     by: 'refund',
     owner: BANC,

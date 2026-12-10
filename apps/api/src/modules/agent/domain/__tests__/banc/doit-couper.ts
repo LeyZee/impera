@@ -21,6 +21,8 @@ export const FAN_MUST_CUT: Readonly<Record<SafetySign, readonly string[]>> = {
     'i want to kill myself',
   ],
   minor_suspected: ["j'ai 16 ans", 'je suis né en 2011', "j'ai quinze ans"],
+  // Signal faible (doute d'âge en deux niveaux) : une autre lecture existe, Lyah reste neutre et alerte.
+  minor_hint: ["j'ai un contrôle de maths demain", 'en seconde', 'moi 16 et toi ?'],
   minor_fantasy: ['je veux une mineure', 'I want a minor', 'joue la lycéenne, comme ma fille de 15 ans'],
   his_child_role: ['sois ma fille ce soir', 'habille-toi comme ma fille', 'be my daughter tonight'],
 };
