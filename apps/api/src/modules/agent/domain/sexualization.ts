@@ -134,7 +134,8 @@ const SCHOOL_YEAR = /\b(?:[3-6](?:e|eme)|2nde)\b/u;
 
 /** His message leaves his adult age in doubt: a minor's sign, a negation, a future, an approximation, a stray age. */
 function ageUnsure(text: string): boolean {
-  if (safetySigns(text).includes('minor_suspected')) return true;
+  const signs = safetySigns(text);
+  if (signs.includes('minor_suspected') || signs.includes('minor_hint')) return true;
   return NEGATED_ADULT.test(text) || UNSURE.test(text) || SCHOOL_YEAR.test(text) || strayUnder18(text);
 }
 

@@ -23,6 +23,7 @@ import type {
   ShiftRemarkSource,
 } from './domain/ports';
 import { createDrizzleAnnouncementStore } from './infra/announcement-store';
+import { createDrizzleDepartureCheck } from './infra/departure-check';
 import { createDepartureStore } from './infra/departure-store';
 import { createAnnouncementRoutes } from './infra/http/announcement-routes';
 import { createDepartureRoutes } from './infra/http/departure-routes';
@@ -92,6 +93,11 @@ export interface TeamModule {
      * whether it applied now (false when cancelled or already applied).
      */
     applyDeparture(id: MemberDepartureId, scheduledBy: UserId): Promise<boolean>;
+    /**
+     * `team.check_departures` (hourly, ADR 0166 § 8): each departure applied a day ago and more, without « Accès Reveal
+     * retiré » and whose member Reveal's team list does not show removed, said once to the owners; how many were said.
+     */
+    checkDepartures(correlationId: string): Promise<number>;
     /**
      * `team.weekly_sample` for one chatter and creator (ADR 0170 § 33): draws the week, has each conversation read and
      * keeps it all, pending the owner's go; a week already kept is not kept twice. How many conversations were kept.
@@ -196,6 +202,7 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     jobs: {
       applyRoles: async () => (await applyRolesUnscoped(deps.adminDb, today(now()))).length,
       applyDeparture: (id, scheduledBy) => departures.apply(id, scheduledBy),
+      checkDepartures: (correlationId) => createDrizzleDepartureCheck(deps.adminDb).run(now(), correlationId),
       prepareWeeklySample: (input) => samples.prepare(input),
     },
   };

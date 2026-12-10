@@ -117,6 +117,8 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly baseStyleOf?: BaseStyleSource;
   /** Her bank as Entraîner lists it and « Retirer » (ADR 0102 § 5); absent without a database. */
   readonly bank?: VoiceBankStore;
+  /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
+  readonly ageTwoLevels?: boolean;
 }
 
 /** Her catalogue as a session reads it: hers, or why none of hers can be played. */
@@ -173,6 +175,7 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
           herScripts: herCatalogue(deps.herScripts, played.creatorId, trainer),
         }),
       ...(bank !== undefined && { bank }),
+      ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
       baseStyle,
       ...(deps.creatorId !== undefined && { creatorId: deps.creatorId }),
       ...(deps.timeZone !== undefined && { timeZone: deps.timeZone }),
@@ -247,6 +250,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly voiceExamplesOf?: NonNullable<PlaygroundDeps['voiceExamplesOf']>;
   readonly bank?: VoiceBankStore;
   readonly baseStyleOf?: BaseStyleSource;
+  readonly ageTwoLevels?: boolean;
 }
 
 /** Reads the persona and the ratings kept so far, then builds the module. Throws when the persona is unreadable. */
