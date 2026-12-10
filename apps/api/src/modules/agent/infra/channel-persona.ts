@@ -8,7 +8,7 @@ import {
   type StoredPersona,
 } from '@impera/contracts';
 
-import { checkExplicit, checkVoiceOutput } from '../domain/guards';
+import { checkExplicit, checkVoiceOutput, checkYouthWords } from '../domain/guards';
 import { checkPlaceNames, placeNames } from '../domain/place-names';
 
 import { guardSettingsOf, personaForModels } from './persona-file';
@@ -130,6 +130,8 @@ export function scriptWriterPersona(
       [
         ...checkVoiceOutput(texts, { ...settings, maxBubbles: texts.length }),
         ...checkPlaceNames(texts, places),
+        // A script's text is sexual by nature: no word of youth, no minor named, whatever its own words say.
+        ...checkYouthWords(texts, true),
       ]
         .filter((violation) => violation.severity === 'blocking')
         .map((violation) => violation.code),

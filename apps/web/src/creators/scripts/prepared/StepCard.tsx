@@ -517,7 +517,7 @@ function TextsRow({
         >
           {writing ? (
             <>
-              <span className="se-gen__dot" aria-hidden="true" />
+              <span className="nv-dot nv-dot--live" aria-hidden="true" />
               Écriture…
             </>
           ) : (

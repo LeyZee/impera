@@ -48,7 +48,7 @@ Négatives :
 - **Automatique pour tous dès le départ.** Rien ne se supprime depuis le CRM ; sans mesure, on ne sait pas si la voix tient.
 - **Relecture obligatoire pour toujours.** Ferme la porte au gain de temps que Charles cherche une fois la qualité prouvée.
 
-## Avenant du 10/12/2026 : « Écrire les textes », une branche à la fois, dans l'éditeur (proposé, à valider par Bilan)
+## Avenant du 10/12/2026 : « Écrire les textes », une branche à la fois, dans l’éditeur
 
 Charles, 10/12 : « si je peux générer automatiquement ça serait bien de pouvoir les générer ou de les écrire moi et de les modifier », puis « ok maquette textes ». La première pièce de cet ADR est donc un bouton, pas une création automatique.
 

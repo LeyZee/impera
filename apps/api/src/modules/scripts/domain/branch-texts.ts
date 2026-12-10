@@ -63,8 +63,9 @@ export function branchToWrite(content: PreparedScriptContent, branchKey: string)
   };
 }
 
-/** An amount of money in a text: digits next to a currency, in words or as a sign. */
-const PRICE = /\d[\d\s.,]*\s*(?:€|\$|£|eur(?:os?)?\b|dollars?\b|balles\b)|(?:€|\$|£)\s*\d/iu;
+/** An amount of money in a text: digits next to a currency, in words or as a sign; a currency named, even in letters (« douze euros »). */
+const PRICE =
+  /\d[\d\s.,]*\s*(?:€|\$|£|eur(?:os?)?\b|dollars?\b|balles\b)|(?:€|\$|£)\s*\d|\b(?:euros?|dollars?)\b/iu;
 
 /** What the code refuses in an answer, by rule name; the person never reads a refused text. */
 export type TextsFault = 'price' | 'blocked';

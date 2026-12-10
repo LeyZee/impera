@@ -86,6 +86,7 @@ describe('the branch Lyah writes (« Écrire les textes », ADR 0100)', () => {
     expect(textsFaults(draft({ offerText: 'Seulement 12 € pour toi' }), [])).toEqual(['price']);
     expect(textsFaults(draft({ unread: 'pour 9,90 euros' }), [])).toEqual(['price']);
     expect(textsFaults(draft({ teaser: '$15 ce soir' }), [])).toEqual(['price']);
+    expect(textsFaults(draft({ offerText: 'rien que douze euros pour toi' }), [])).toEqual(['price']);
     expect(textsFaults(draft(), ['never_say'])).toEqual(['blocked']);
     // A number that is not money stays: « 2 photos », « 23 h ».
     expect(textsFaults(draft({ offerText: 'Mes 2 photos de 23 h' }), [])).toEqual([]);

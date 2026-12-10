@@ -500,6 +500,34 @@ describe('the scripts in preparation', () => {
     expect(read.content.steps[1]?.branches[0]?.offerText).toBe('Texte d’offre inventé');
     // A chatter of her list gets the 404 of a script that does not exist.
     expect((await call('chatter', 'POST', url, paid)).statusCode).toBe(404);
+    // The manager of another creator stops at her list, as for any of her scripts; nothing is asked of Lyah.
+    const asked = textsAsked.length;
+    expect([403, 404]).toContain((await call('other', 'POST', url, paid)).statusCode);
+    // A media of another creator's account slipped into the body is not in her vault: refused before any call.
+    await test.admin.db.insert(schema.mediaPlatformRefs).values({
+      id: newId(z.uuid()),
+      creatorId: ines,
+      platform: 'reveal',
+      platformAccountId: inesAccount,
+      platformMediaId: 'media_ines',
+      kind: 'image',
+      folderPosition: 0,
+      platformCreatedAt: new Date('2026-11-01T20:00:00Z'),
+      lastSyncedAt: new Date('2026-11-01T20:00:00Z'),
+    });
+    const foreign = {
+      ...CONTENT,
+      steps: [
+        CONTENT.steps[0],
+        {
+          ...CONTENT.steps[1],
+          branches: [{ ...CONTENT.steps[1]?.branches[0], media: [{ ref: 'media_ines' }] }],
+        },
+      ],
+    };
+    const slipped = await call('owner', 'POST', url, { content: foreign, branchKey: key(2) });
+    expect(codeOf(slipped.body)).toBe('branch_texts_media_unprocessable');
+    expect(textsAsked).toHaveLength(asked);
   });
 
   it('is read by the owner and the managers of her list only; anyone else is refused', async () => {

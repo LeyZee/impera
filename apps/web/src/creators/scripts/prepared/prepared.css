@@ -1766,12 +1766,6 @@ body {
 .se-gen__spark {
   color: var(--nv-agent);
 }
-.se-gen__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--nv-ink-muted);
-}
 .se-gen__src {
   min-width: 0;
   font-size: var(--nv-text-footnote);
