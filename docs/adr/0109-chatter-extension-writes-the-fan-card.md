@@ -67,3 +67,13 @@ Le rapport « trous béants » du 21/11 a montré que le panneau ne laisse rien 
 11. **Une portée à part, `operator_note`**, du nom de la note qu'elle permet d'écrire (`fan_note` est la note client d'une plateforme, autre chose). Elle est donnée aux liaisons créées après ce changement, si la personne peut écrire cette note dans le CRM. Les liaisons existantes ne la gagnent pas en silence (§ 5) : il faut relier l'extension à nouveau.
 12. **Une route sœur de plus** : `POST /v1/copilot/fans/:id/notes`, dans la liste fermée des routes, avec la liaison seule. Elle appelle la commande du CRM par l'`index.ts` de son module et ne rend que la note écrite.
 13. **Qui fait quoi** : Bilan, la portée, la route et le journal, relus par Sécurité ; Agent, la lecture par l'IA (déjà faite pour « Rendre la main ») ; Extension, le champ dans le panneau, avec les captures Nuit et Jour et l'avis de Design avant Charles.
+
+## Amendement du 06/12/2026 : trois gestes du shift depuis l'extension
+
+Le parcours d'une journée de shift (fil « Rendre l'extension utile aux chatteurs », maquette Nuit/Jour) a montré que le chatteur quitte Reveal pour trois gestes du quotidien. Charles a choisi sur carte, le 06/12/2026, « Oui aux trois ». Ce sont les nouvelles règles que demande le § 8.
+
+14. **Prendre son poste depuis la popup.** La popup montre le shift à prendre (en cours et pas encore pris, ou le suivant dès que sa fenêtre d'accès s'ouvre) et « Prendre mon poste ». La route sœur `POST /v1/scheduling/extension/shifts/:shiftId/check-in`, dans la liste fermée (`origin-sweep`), lit la liaison seule et appelle le même service que le CRM (EQ-12), avec les mêmes refus : trop tôt, rapport dû, shift fini. Un rapport dû renvoie au CRM. Le propriétaire et l'opérateur seulement, jamais une créatrice.
+15. **Ouvrir la conversation suivante dans l'onglet Reveal.** La file « Ensuite » et la touche N changent l'adresse de l'onglet Reveal actif vers la conversation du fan, sur le même modèle. C'est une navigation : rien n'est écrit dans la page, rien n'est envoyé, aucune route nouvelle.
+16. **Signaler un doute d'âge depuis le panneau.** Le même geste que dans le CRM, avec la même règle et une confirmation ; tout est coupé pour ce fan comme depuis le CRM. Route sœur de la route du CRM, dans la liste fermée, avec la liaison seule.
+
+Rien d'autre n'est ouvert (§ 4). Avis de Sécurité sur le sha avant la fusion.

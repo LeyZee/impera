@@ -40,6 +40,7 @@ import {
   createDrizzleCreatorShiftsFeed,
   createDrizzleCreatorOnDuty,
 } from './infra/creator-on-duty';
+import { createExtensionCheckInRoutes, type LinkUser } from './infra/extension-routes';
 import { createDrizzleShiftFeedbackStore, type ShiftActivityReader } from './infra/feedback-store';
 import { ownValidatedShiftsForGame, type ValidatedShiftForGame } from './infra/game-reads';
 import { createDrizzleIncidentNoticeReads } from './infra/incident-notice-reads';
@@ -121,6 +122,11 @@ export interface SchedulingModule {
    * `recentLogin` guards the writes of rates (EQ-15).
    */
   routes(requireRole: RequireRole, recentLogin: preValidationAsyncHookHandler): FastifyPluginAsyncZod;
+  /**
+   * The extension's door (Charles 06/12, « Oui aux trois »): `POST /scheduling/extension/shifts/:shiftId/check-in`,
+   * the CRM's « Je prends mon poste » with the person's extension link (ADR 0109 § 8).
+   */
+  extensionRoutes(linkUser: LinkUser): FastifyPluginAsyncZod;
   /**
    * `onShift` (contract `scheduling.ts`): who is on shift on the creator's accounts at `at`, without the margin, read
    * from the database at each call. For the routing of a « sale » handover (EQ-13), which never goes to a chatter who
@@ -418,6 +424,7 @@ export function createSchedulingModule(deps: SchedulingDeps): SchedulingModule {
           }));
       },
     },
+    extensionRoutes: (linkUser) => createExtensionCheckInRoutes(services.scheduling, linkUser),
     routes: (requireRole, recentLogin) => async (app, options) => {
       await createSchedulingRoutes(services, requireRole, recentLogin)(app, options);
       // Her « qui est en poste » (CR-02) and her accounts' shifts in her Agenda (CR-05 c3): the creator's own door,
