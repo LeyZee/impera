@@ -38,7 +38,7 @@ export function wireFans(shared: Shared): WiredFans {
     // His note on the platform follows his facts (ADR 0117 § 5); a failure to queue leaves the facts written.
     onFactsChanged: async (creatorId, fanId) => {
       try {
-        await enqueueFanNoteSync(adminDb, creatorId, fanId, `fan-note:${fanId}`);
+        await enqueueFanNoteSync(db, creatorId, fanId, `fan-note:${fanId}`);
       } catch (error) {
         logger.warn({ err: error, creatorId, fanId }, 'fans: fan note sync not queued');
       }

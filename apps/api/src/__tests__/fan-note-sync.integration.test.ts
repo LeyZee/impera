@@ -61,7 +61,7 @@ describe('fan note sync: queued after his facts change, fed with what he said or
     fans = createFansModule({
       db: test.app.db,
       adminDb: test.service.db,
-      onFactsChanged: (creator, fan) => enqueueFanNoteSync(test.admin.db, creator, fan, `fan-note:${fan}`),
+      onFactsChanged: (creator, fan) => enqueueFanNoteSync(test.app.db, creator, fan, `fan-note:${fan}`),
     });
     ({ id: fanId } = await fans.upsertFanByPlatformId({
       creatorId,
