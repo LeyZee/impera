@@ -125,6 +125,7 @@ describe('unreadOf: the sales the revenue does not count (audit UX P1)', () => {
     lastErrorKind: null,
     message: 'Lecture en cours.',
     quarantined,
+    firstLineAt: null,
     webhook: null,
   });
   const name = () => 'Reveal';

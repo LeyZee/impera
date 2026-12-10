@@ -76,6 +76,8 @@ const HOUR_MS = 3_600_000;
 
 export interface EngineDeps {
   readonly gateway: LlmGateway;
+  /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
+  readonly ageTwoLevels?: true;
   /** The same gateway with another voice model, for a comparison; undefined for an unknown model. */
   readonly gatewayForVoice: (voiceModel: string) => LlmGateway | undefined;
   readonly persona: PersonaForModels;
@@ -258,6 +260,7 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
               guardSettings,
             }),
     offerLimits: deps.persona.offerLimits,
+    ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
     sexualizationLimits: deps.persona.sexualizationLimits,
     followUps: deps.persona.followUps,
     objectionReplies: deps.persona.objectionReplies,
