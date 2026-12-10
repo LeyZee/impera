@@ -1,4 +1,4 @@
-import { KillSwitchScopeSchema } from '@impera/contracts';
+import { KillSwitchScopeSchema, LYAH_CUT_KINDS, LYAH_CUT_VERDICTS } from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import {
   bigint,
@@ -125,5 +125,42 @@ export const creatorRevenueObjectives = pgTable(
       using: sql`${t.creatorId} = ${currentCreator} and ${currentScope} = 'owner'`,
     }),
     closedToCreator(),
+  ],
+);
+
+/**
+ * The owner's verdicts on Lyah's cuts (ADR 0193 § 2): « Coupure bête » or « Coupure juste », append-only, the last
+ * per cut counts. A cut is named by its kind and the row it was read from (an event, or the draft of a `retry`), never
+ * copied. Written and read by the owner alone in the creator's tenant (`owner_only`); her own account never reads it,
+ * the service role not at all.
+ */
+export const cutVerdicts = pgTable(
+  'cut_verdicts',
+  {
+    id: id(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    cutKind: enumText('cut_kind').notNull(),
+    sourceId: uuid('source_id').notNull(),
+    verdict: enumText('verdict').notNull(),
+    decidedBy: text('decided_by')
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('cut_verdicts_cut_idx').on(t.creatorId, t.cutKind, t.sourceId, t.createdAt),
+    enumCheck('cut_verdicts', t.cutKind, LYAH_CUT_KINDS),
+    enumCheck('cut_verdicts', t.verdict, LYAH_CUT_VERDICTS),
+    tenantPolicy(t.creatorId),
+    closedToCreator(),
+    // The owner's judgement: he alone reads and adds a verdict, in his own name (the route checks it before the base).
+    pgPolicy('owner_only', {
+      as: 'restrictive',
+      for: 'all',
+      using: sql`nullif(current_setting('app.team_scope', true), '') = 'owner'`,
+      withCheck: sql`nullif(current_setting('app.team_scope', true), '') = 'owner' and ${t.decidedBy} = nullif(current_setting('app.user_id', true), '')`,
+    }),
   ],
 );
