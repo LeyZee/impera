@@ -1186,8 +1186,14 @@ export interface MemoryWriter {
       readonly at: Date;
     }[];
   }): Promise<
-    | { readonly ok: true; readonly write: FanMemoryWrite; readonly promptHash: string }
-    | { readonly ok: false; readonly reason: 'budget' | 'failed' }
+    | {
+        readonly ok: true;
+        readonly write: FanMemoryWrite;
+        readonly promptHash: string;
+        /** Elements left out by code before it is kept (ADR 0198 § 3.5), counted only. */
+        readonly withheld: number;
+      }
+    | { readonly ok: false; readonly reason: 'budget' | 'failed' | 'withheld' }
   >;
 }
 

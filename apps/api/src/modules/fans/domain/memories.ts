@@ -1,6 +1,7 @@
 import {
   FAN_MEMORY,
   type ConversationId,
+  type FanFlags,
   type FanMemoryWrite,
   type FanThreadKind,
   type MessageId,
@@ -219,6 +220,15 @@ export function memoryLines(
     ...liveThreads(threads, now, FAN_MEMORY.openThreadsInContext).map(threadLine),
     ...recent.map((memory) => memoryLine(memory, now)),
   ];
+}
+
+/**
+ * Her memories of him are not given to her while his age is in doubt, at any level, nor once he is reported a minor
+ * (ADR 0198 § 4.4, revue Sécurité du 10/12): an evening of his would pull her where she must not go. They are kept,
+ * never read, and go with the yearly purge; a lifted doubt gives them back.
+ */
+export function memoryWithheld(flags: FanFlags): boolean {
+  return flags.ageDisputed !== undefined || flags.minorReport !== undefined;
 }
 
 /** Storage of her memories of each fan (ADR 0198), under her tenant. */

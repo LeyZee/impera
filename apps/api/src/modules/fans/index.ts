@@ -79,14 +79,15 @@ export interface FansDeps {
 
 export function createFansModule(deps: FansDeps): FansModule {
   const purge = createDrizzleFactPurge(deps.adminDb);
+  const flags = createDrizzleFlagStore(deps.db);
   const service = createFansService(
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
-    createDrizzleFlagStore(deps.db),
+    flags,
     undefined,
     createAgeCasesReader(deps.db),
   );
-  const memories = createFanMemoryService(createDrizzleMemoryStore(deps.db));
+  const memories = createFanMemoryService(createDrizzleMemoryStore(deps.db), flags);
   return {
     name: 'fans',
     ...service,

@@ -2,6 +2,7 @@ import {
   FAN_MEMORY,
   type ConversationId,
   type CreatorId,
+  type FanFlags,
   type FanId,
   type FanMemoryWrite,
 } from '@impera/contracts';
@@ -11,6 +12,7 @@ import {
   liveThreads,
   memoryLine,
   memoryLines,
+  memoryWithheld,
   threadLine,
   type MemoryForWriter,
   type MemorySource,
@@ -47,11 +49,17 @@ export interface FanMemoryService {
     readonly closed: number;
     readonly dropped: number;
   }>;
-  /** What she reads before answering him (§ 4.1): his open threads, then her last memories; none when neither. */
+  /**
+   * What she reads before answering him (§ 4.1): his open threads, then her last memories; none when neither, and none
+   * while his age is in doubt or he is reported a minor (§ 4.4).
+   */
   memoryLines(creatorId: CreatorId, fanId: FanId, now: Date): Promise<string[]>;
 }
 
-export function createFanMemoryService(store: MemoryStore): FanMemoryService {
+export function createFanMemoryService(
+  store: MemoryStore,
+  flags: { read(creatorId: CreatorId, fanId: FanId): Promise<FanFlags> },
+): FanMemoryService {
   return {
     async memoryForWriter(creatorId, fanId, conversationId, now) {
       const [after, recent, open] = [
@@ -82,6 +90,7 @@ export function createFanMemoryService(store: MemoryStore): FanMemoryService {
     },
 
     async memoryLines(creatorId, fanId, now) {
+      if (memoryWithheld(await flags.read(creatorId, fanId))) return [];
       const [recent, open] = [
         await store.recent(creatorId, fanId, FAN_MEMORY.memoriesInContext),
         await store.openThreads(creatorId, fanId, now),

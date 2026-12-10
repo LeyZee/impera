@@ -71,6 +71,9 @@ export function createWriteMemoryJob({ uow, clock, fans, writer, on }: WriteMemo
       },
       now,
     );
-    logger.info({ messages: messages.length, ...kept }, 'write_memory: her memory of the evening');
+    logger.info(
+      { messages: messages.length, ...kept, withheld: result.withheld },
+      'write_memory: her memory of the evening',
+    );
   };
 }

@@ -4,6 +4,7 @@ import {
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  UserIdSchema,
   type ConversationId,
   type CreatorId,
   type FanId,
@@ -28,6 +29,7 @@ const PASS_GUARD = {
 };
 const NO_LOG = { info: () => undefined, warn: () => undefined };
 const HOUR = 3_600_000;
+const CHATTER = newId(UserIdSchema);
 
 type WriteInput = Parameters<MemoryWriter['write']>[0];
 type WriteResult = Awaited<ReturnType<MemoryWriter['write']>>;
@@ -54,6 +56,7 @@ const memory = (over: Partial<FanMemoryWrite> = {}): WriteResult => ({
     ...over,
   },
   promptHash: 'prompt-hash',
+  withheld: 0,
 });
 
 /** ADR 0198: her memory of each fan, an evening at a time. Invented fans and messages (ADR 0010). */
@@ -306,6 +309,26 @@ describe('fans.refresh_summary, her memory of an evening', () => {
     writer.next = memory();
     await run(id);
     expect(writer.inputs).toHaveLength(calls);
+  });
+
+  it('gives her none of his memories while his age is in doubt, even weak, nor once he is reported a minor', async () => {
+    const since = new Date().toISOString();
+    for (const flags of [
+      { ageDisputed: { since, by: 'policy' as const, weak: true as const } },
+      { minorReport: { decidedAt: since, decidedBy: CHATTER } },
+    ]) {
+      const conversation = `c-doubt-${String(counter)}`;
+      const id = await write(conversation, 'Salut');
+      for (const text of ['Un', 'Deux', 'Trois', 'Quatre', 'Cinq']) await write(conversation, text);
+      writer.next = memory({ threads: [{ kind: 'his_life', text: 'Son voyage', message: 2, dueOn: null }] });
+      await run(id);
+      const fanId = await fanOf(id);
+      expect(await fans.memoryLines(creatorId, fanId, new Date())).toHaveLength(2);
+
+      await test.admin.db.update(schema.fans).set({ flags }).where(eq(schema.fans.id, fanId));
+
+      expect(await fans.memoryLines(creatorId, fanId, new Date())).toEqual([]);
+    }
   });
 
   it('drops her memories of a fan with his facts, a year after he was last seen', async () => {

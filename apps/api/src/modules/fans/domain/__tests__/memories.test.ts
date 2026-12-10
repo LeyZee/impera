@@ -3,6 +3,7 @@ import {
   FAN_MEMORY,
   MessageIdSchema,
   newId,
+  UserIdSchema,
   type FanMemoryWrite,
   type MessageId,
 } from '@impera/contracts';
@@ -12,6 +13,7 @@ import {
   checkedMemory,
   daysAgo,
   memoryLines,
+  memoryWithheld,
   threadExpiry,
   type MemorySource,
   type OpenThread,
@@ -191,5 +193,18 @@ describe('what she reads of him before answering (ADR 0198 § 4.1)', () => {
   it('never gives more threads than she can take', () => {
     const many = Array.from({ length: FAN_MEMORY.openThreadsInContext + 3 }, (_, n) => thread(n));
     expect(memoryLines([], many, NOW)).toHaveLength(FAN_MEMORY.openThreadsInContext);
+  });
+});
+
+describe('her memories withheld (ADR 0198 § 4.4, revue Sécurité du 10/12)', () => {
+  const since = '2026-12-10T20:00:00.000Z';
+
+  it('while his age is in doubt, at any level, and once he is reported a minor', () => {
+    expect(memoryWithheld({})).toBe(false);
+    expect(memoryWithheld({ ageConfirmedAt: since })).toBe(false);
+    expect(memoryWithheld({ ageDisputed: { since, by: 'policy', weak: true } })).toBe(true);
+    expect(memoryWithheld({ ageDisputed: { since, by: 'human' } })).toBe(true);
+    expect(memoryWithheld({ ageDisputed: { since, by: 'policy', strong: true } })).toBe(true);
+    expect(memoryWithheld({ minorReport: { decidedAt: since, decidedBy: newId(UserIdSchema) } })).toBe(true);
   });
 });

@@ -54,7 +54,7 @@ describe('her memory of an evening, written by the agent (ADR 0198 § 2)', () =>
 
     const result = await writer.write(INPUT);
 
-    expect(result).toEqual({ ok: true, write: WRITE, promptHash: 'prompt-hash' });
+    expect(result).toEqual({ ok: true, write: WRITE, promptHash: 'prompt-hash', withheld: 0 });
     expect(inputs[0]).toEqual({
       card: ['age : 34 (dit par lui)'],
       earlier: INPUT.earlier,
@@ -77,6 +77,24 @@ describe('her memory of an evening, written by the agent (ADR 0198 § 2)', () =>
     expect(inputs[0]?.messages).toEqual([
       { number: 2, from: 'fan', text: 'j’adore la lingerie noire', at: AT },
     ]);
+  });
+
+  it('takes out what a memory never keeps, and keeps none when nothing of its summary is left', async () => {
+    const leaked = { ...WRITE, keywords: ['faux.fan@exemple.test'] };
+    const kept = gatewayAnswering(ok({ output: leaked, meta: META }));
+    expect(await createMemoryWriter({ gateway: kept.gateway }).write(INPUT)).toEqual({
+      ok: true,
+      write: WRITE,
+      promptHash: 'prompt-hash',
+      withheld: 1,
+    });
+    const minor = gatewayAnswering(
+      ok({ output: { ...WRITE, summary: 'Il a dit qu’il a 16 ans.' }, meta: META }),
+    );
+    expect(await createMemoryWriter({ gateway: minor.gateway }).write(INPUT)).toEqual({
+      ok: false,
+      reason: 'withheld',
+    });
   });
 
   it('writes nothing at the budget’s alert, nor when no model answered', async () => {

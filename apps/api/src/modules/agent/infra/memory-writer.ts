@@ -2,6 +2,7 @@ import type { FanMemoryWrite } from '@impera/contracts';
 import type { LlmGateway } from '@impera/llm';
 
 import { screenNotes } from '../domain/injection';
+import { screenedMemory } from '../domain/memory-screen';
 import { safetySigns } from '../domain/safety-net';
 
 /** The evening a memory is written from: `conversations`' `MemoryWriter` input, matched by shape. */
@@ -20,8 +21,14 @@ interface MemoryWriteInput {
 }
 
 type MemoryWriteResult =
-  | { readonly ok: true; readonly write: FanMemoryWrite; readonly promptHash: string }
-  | { readonly ok: false; readonly reason: 'budget' | 'failed' };
+  | {
+      readonly ok: true;
+      readonly write: FanMemoryWrite;
+      readonly promptHash: string;
+      /** Elements of the memory left out by code (§ 3.5), counted only. */
+      readonly withheld: number;
+    }
+  | { readonly ok: false; readonly reason: 'budget' | 'failed' | 'withheld' };
 
 /** Her memory of an evening with him (ADR 0198 § 2): `conversations`' `MemoryWriter` port, matched by shape. */
 export interface AgentMemoryWriter {
@@ -38,7 +45,8 @@ function screened(lines: readonly string[]): { readonly kept: string[]; readonly
  * The memory on the gateway's `brain` (prompt `brain/fan-memory`): a line of his card, of her memories or of his
  * threads shaped like an order is kept out of the prompt, as his notes are for a draft; his messages go as data. A
  * message of his carrying a fantasy on minors is never read (Charles 26/11 at 23:45). Budget at its alert or no model:
- * not written.
+ * not written. What the memory never keeps (a way to reach him elsewhere, an age under 18) is taken out by code before
+ * it is kept (§ 3.5); nothing left of its summary, no memory.
  */
 export function createMemoryWriter(deps: {
   readonly gateway: Pick<LlmGateway, 'writeMemory'>;
@@ -61,8 +69,16 @@ export function createMemoryWriter(deps: {
         ),
         trace: { creatorId: input.creatorId, conversationId: input.conversationId },
       });
-      if (result.ok)
-        return { ok: true, write: result.value.output, promptHash: result.value.meta.promptHash };
+      if (result.ok) {
+        const screened = screenedMemory(result.value.output);
+        if (screened === null) return { ok: false, reason: 'withheld' };
+        return {
+          ok: true,
+          write: screened.write,
+          promptHash: result.value.meta.promptHash,
+          withheld: screened.withheld,
+        };
+      }
       return { ok: false, reason: result.error.code === 'all_models_failed' ? 'failed' : 'budget' };
     },
   };

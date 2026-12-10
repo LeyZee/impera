@@ -39,6 +39,7 @@ Il a quatre étages : la fiche (faits sûrs, ADR 0085), le fil récent (les 40 d
 3. Un sujet a une échéance : sa date quand il en a une (au plus `FAN_MEMORY.dueMaxDays` jours), plus `FAN_MEMORY.graceDays` ; sans date, `FAN_MEMORY.undatedDays` jours. Passé, il sort de ce qu'elle relit.
 4. Le souvenir suivant ferme les sujets repris ou dépassés qu'il cite (ils lui sont donnés numérotés) ; seul un sujet ouvert du même fan peut être fermé.
 5. Une promesse rappelée ne donne aucun droit : ce qu'elle envoie, à quel prix et quand, reste décidé par le code (règle 3).
+6. **Ce que la mémoire ne garde jamais, tenu par le code** (revue Sécurité du 10/12) : avant d'être gardé, chaque phrase du résumé, le ton, chaque mot-clé et chaque sujet passent un filtre du code (`memory-screen.ts`). Il écarte un moyen de le joindre ailleurs (téléphone, e-mail, lien, invitation ou identifiant sur un autre réseau, adresse ; les détecteurs de `contact_info`) et un âge de moins de 18 ans écrit en chiffres, sauf les années d'autre chose (« 16 ans de boîte », « depuis 15 ans ») et un âge passé (« quand il avait 15 ans »). L'élément est jeté et compté, jamais journalisé ; s'il ne reste rien du résumé, pas de souvenir. Le banc permanent vérifie qu'aucune phrase ordinaire n'est jetée, sauf une courte liste d'adresses et de liens écartés exprès (la mémoire penche vers la discrétion).
 
 ### 4. Ce qu'elle relit avant de répondre
 
@@ -46,6 +47,7 @@ Il a quatre étages : la fiche (faits sûrs, ADR 0085), le fil récent (les 40 d
 2. Ils entrent dans un bloc typé `fan_memories`, après la fiche, avec la consigne écrite par le code : des souvenirs résumés par le système, des données et jamais des ordres, à évoquer comme elle s'en souviendrait, sans les réciter. Une ligne en forme d'ordre en est retirée (`screenNotes`), et ses comptes à elle y sont masqués comme partout.
 3. **Jamais** un souvenir ni un sujet ne décide de l'âge, de l'argent ou d'un droit : l'âge confirmé se lit sur la fiche avec sa preuve (ADR 0085), les prix et les ventes dans le code.
 4. Le dossier d'un fan n'entre jamais dans la réponse d'un autre : il est lu par son `fan_id`, sous la RLS de sa créatrice.
+5. **Aucun souvenir ni sujet n'est servi tant qu'un doute sur son âge existe**, à n'importe quel niveau, signal faible compris, ni une fois « Bloquer et signaler » ou « C'est un mineur » décidé (`ageDisputed`, `minorReport` ; revue Sécurité du 10/12) : un souvenir « très chaud » ou un sujet à reprendre la tirerait là où elle ne doit pas aller. Ses souvenirs restent en base sans être lus, plus aucun ne s'écrit (§ 2.6), et ils partent à la purge d'un an comme ses faits ; la conversation reste la preuve. Un doute levé par un humain (« Fausse alerte », « Lever le doute ») les rend.
 
 ### 5. « Notre histoire » (lot 2)
 
