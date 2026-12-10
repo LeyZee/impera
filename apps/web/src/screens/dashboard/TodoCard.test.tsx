@@ -85,6 +85,7 @@ const NOTHING = {
   '/v1/scheduling/on-duty': { onDuty: [] },
   '/v1/scheduling/not-taken-delay': { minutes: 10 },
   '/v1/settings/sales-feeds': { feeds: [] },
+  '/v1/settings/ai-sessions': { sessions: [] },
   '/v1/team/pay-rules': { currentPeriod: '2026-11-01', accounts: [] },
   '/v1/creators': { creators: [] },
 };
@@ -154,7 +155,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(13);
+      expect(reads).toHaveLength(14);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();
@@ -228,6 +229,32 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     expect(line.getAttribute('href')).toBe('/reglages/ventes');
     expect(line.textContent).toContain('La lecture des ventes est arrêtée : reconnecte la clé.');
     expect(within(card).getAllByRole('listitem')[0]?.dataset['tone']).toBe('danger');
+  });
+
+  it('says in red that Lyah’s session of an account is dead, leading to « Reconnecter Reveal » (audit 06/12)', async () => {
+    serve({
+      ...NOTHING,
+      '/v1/settings/ai-sessions': {
+        sessions: [
+          {
+            platformAccountId: '00000000-0000-4000-8000-0000000000a1',
+            platform: 'reveal',
+            creatorName: 'Démo',
+            state: 'expired',
+            expiresAt: null,
+            endsSoon: false,
+          },
+        ],
+      },
+    });
+    renderCard(true);
+    const card = (await screen.findByRole('heading', { name: 'À faire' })).closest('section');
+    if (card === null) throw new Error('No card');
+    const line = await within(card).findByRole('link', {
+      name: /^Session Reveal de Lyah pour Démo : expirée/u,
+    });
+    expect(line.getAttribute('href')).toBe('/aide/reveal');
+    expect(line.closest('li')?.dataset['tone']).toBe('danger');
   });
 
   it('gives the reviewer of the reports their lines only, without reading the owner’s lists (ADR 0073)', async () => {

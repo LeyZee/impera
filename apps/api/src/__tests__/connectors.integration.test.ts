@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import {
+  AiSessionListSchema,
   ConnectorAccountsSchema,
   ConversationIdSchema,
   CreatorIdSchema,
@@ -50,6 +51,8 @@ describe('connectors module (P0-06)', () => {
   let ownerId: string;
   let ownerLink: string;
   let chatterLink: string;
+  let ownerCookie: string;
+  let chatterCookie: string;
   /** How long ago the fakes' fans write: ten hours makes a message the poll catches up (P2-02), 0 a fresh one. */
   let fakeLagMs = 0;
 
@@ -135,7 +138,8 @@ describe('connectors module (P0-06)', () => {
     };
     const owner = { email: 'owner@example.test', name: 'Owner', password: PASSWORD };
     ownerId = (await createOwner(app.auth, app.db.db, owner)).userId;
-    ownerLink = await linkOf(await signIn(server, owner.email, PASSWORD));
+    ownerCookie = await signIn(server, owner.email, PASSWORD);
+    ownerLink = await linkOf(ownerCookie);
     const chatter = { email: 'chatter@example.test', name: 'Chatter', password: PASSWORD };
     const { userId: chatterId } = await createOwner(app.auth, app.db.db, chatter);
     await test.admin.db
@@ -153,7 +157,8 @@ describe('connectors module (P0-06)', () => {
       timeZone: 'Africa/Porto-Novo',
       joinedOn: '2026-10-01',
     });
-    chatterLink = await linkOf(await signIn(server, chatter.email, PASSWORD));
+    chatterCookie = await signIn(server, chatter.email, PASSWORD);
+    chatterLink = await linkOf(chatterCookie);
   });
 
   afterAll(async () => {
@@ -782,5 +787,36 @@ describe('connectors module (P0-06)', () => {
           sql`type = 'session_state_changed' and payload->>'platformAccountId' = ${id} and payload->>'to' = ${to}`,
         ),
       ).toBe(1);
+  });
+
+  it("tells the owner's « À faire » when each AI session dies, never the session, and nobody else (audit 06/12)", async () => {
+    const id = await account('ends-soon', 'none');
+    // An invented JWT-shaped bearer: only its `exp` is read, never a real token (CLAUDE.md).
+    const bearer = [
+      'eyJhbGciOiJIUzI1NiJ9',
+      Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1_000 + 5 * 3_600), tag: 's' })).toString(
+        'base64url',
+      ),
+      'invented-signature',
+    ].join('.');
+    expect((await sync(id, revealSession(bearer, 'model-test-ends-soon'))).statusCode).toBe(200);
+    const never = await account('never-synced', 'none');
+
+    const read = (cookie: string) =>
+      server.inject({
+        method: 'GET',
+        url: '/v1/settings/ai-sessions',
+        headers: { cookie, origin: DASHBOARD_ORIGIN },
+      });
+    const answer = await read(ownerCookie);
+    expect(answer.statusCode, answer.body).toBe(200);
+    const { sessions } = AiSessionListSchema.parse(answer.json());
+    const mine = sessions.find((session) => session.platformAccountId === id);
+    expect(mine).toMatchObject({ platform: 'reveal', creatorName: 'Test', state: 'valid', endsSoon: true });
+    expect(Date.parse(mine?.expiresAt ?? '') - Date.now()).toBeLessThan(5 * 3_600_000 + 60_000);
+    // An account never synced holds no session: nothing to say of it.
+    expect(sessions.some((session) => session.platformAccountId === never)).toBe(false);
+    expect(answer.body).not.toContain('invented-signature');
+    expect((await read(chatterCookie)).statusCode).toBe(403);
   });
 });

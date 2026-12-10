@@ -23,6 +23,15 @@ export interface SessionLife {
   readonly reconnectFirst: boolean;
 }
 
+/**
+ * A stored token that dies within `SESSION_FRESH_MIN_MS` (the owner's « À faire », audit métier 06/12): the same
+ * notion as the « Sync »'s `reconnectFirst`, so the line and the extension say the same thing. Never of an unreadable
+ * expiry.
+ */
+export function sessionEndsSoon(expiresAt: Date | null, now: Date): boolean {
+  return expiresAt !== null && expiresAt.getTime() - now.getTime() < SESSION_FRESH_MIN_MS;
+}
+
 export function sessionLife(expiresAt: Date | null, now: Date): SessionLife {
   if (expiresAt === null) return { state: 'valid', expiresAt: null, reconnectFirst: false };
   const left = expiresAt.getTime() - now.getTime();
