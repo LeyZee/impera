@@ -341,6 +341,10 @@ body {
   white-space: nowrap;
   color: var(--nv-warning);
 }
+/* Unfolded, only the first says it in amber: all amber, amber no longer says who presses (Design 10/12). */
+.cp-next__wait--quiet {
+  color: var(--nv-ink-muted);
+}
 .cp-next__more {
   color: var(--nv-ink-muted);
 }
@@ -402,11 +406,7 @@ button.cp-queue__row:hover,
 }
 .cp-queue__ready {
   flex: none;
-  padding: 2px var(--nv-space-2);
-  border-radius: var(--nv-radius-full);
-  background: color-mix(in srgb, var(--nv-success) 14%, transparent);
-  color: var(--nv-success);
-  font-size: var(--nv-text-caption);
+  --_c: var(--nv-success);
 }
 /* While Lyah writes (maquette du 06/12): who to see meanwhile, on a soft plate, the same key as « Ensuite ». */
 .cp-while {
@@ -1436,15 +1436,12 @@ button.cp-queue__row:hover,
   justify-content: space-between;
   gap: var(--nv-space-3);
   margin: var(--nv-space-2) var(--cp-gutter) 0;
-  padding: var(--nv-space-2) var(--nv-space-3);
-  border-radius: var(--nv-radius-sm);
-  background: color-mix(in srgb, var(--nv-warning) 16%, transparent);
-  color: var(--nv-ink);
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
 }
 .cp-shift-end__text {
   font-weight: 600;
+}
+.cp-wide {
+  width: 100%;
 }
 .cp-shift-end__link {
   border: 0;
@@ -1483,25 +1480,11 @@ button.cp-queue__row:hover,
   color: var(--nv-ink-muted);
 }
 .cp-doubt {
-  display: flex;
-  flex-direction: column;
-  gap: var(--nv-space-2);
   margin: var(--nv-space-3) 0 0;
-  padding: var(--nv-space-3);
-  border-radius: var(--nv-radius-card);
-  background: color-mix(in srgb, var(--nv-danger) 14%, transparent);
-}
-.cp-doubt__title {
-  margin: 0;
-  color: var(--nv-danger);
-  font-size: var(--nv-text-callout);
-  font-weight: 600;
 }
 .cp-doubt__text,
 .cp-doubt__said {
   margin: 0;
-  font-size: var(--nv-text-footnote);
-  line-height: var(--nv-text-footnote-leading);
 }
 .cp-doubt__said {
   color: var(--nv-warning);

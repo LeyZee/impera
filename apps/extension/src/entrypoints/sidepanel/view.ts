@@ -667,9 +667,13 @@ function queueRow(fan: QueuedFan, first: boolean): HTMLElement {
       'span',
       { class: 'cp-queue__who' },
       h('span', { class: 'cp-next__name' }, fan.name),
-      h('span', { class: 'cp-next__wait' }, waitWords(fan.waitingMinutes)),
+      h(
+        'span',
+        { class: first ? 'cp-next__wait' : 'cp-next__wait cp-next__wait--quiet' },
+        waitWords(fan.waitingMinutes),
+      ),
     ),
-    fan.draftReady ? h('span', { class: 'cp-queue__ready' }, 'brouillon prêt') : null,
+    fan.draftReady ? h('span', { class: 'nv-tag nv-tag--tint cp-queue__ready' }, 'brouillon prêt') : null,
     first && fan.platformConversationId !== null
       ? h('span', { class: 'nv-kbd', 'aria-hidden': 'true' }, 'N')
       : null,
@@ -735,7 +739,7 @@ function shiftEndBand(end: ShiftEnd | null | undefined): HTMLElement | null {
   if (end?.kind !== 'ending') return null;
   return h(
     'div',
-    { class: 'cp-shift-end', role: 'status' },
+    { class: 'nv-note nv-note--warn cp-shift-end', role: 'status' },
     h('span', { class: 'cp-shift-end__text' }, `Ton shift finit dans ${String(end.minutes)} min`),
     h(
       'button',
@@ -754,7 +758,12 @@ function shiftEndPlate(end: ShiftEnd | null | undefined): HTMLElement | null {
     h('p', { class: 'cp-shift-done__text' }, 'Il se fait dans le CRM, pendant que ton shift est frais.'),
     h(
       'button',
-      { type: 'button', class: 'nv-btn', 'data-action': 'crm', 'data-path': REPORT_PATH },
+      {
+        type: 'button',
+        class: 'nv-btn nv-btn--soft cp-wide',
+        'data-action': 'crm',
+        'data-path': REPORT_PATH,
+      },
       'Ouvrir mon rapport',
     ),
   );
@@ -1322,8 +1331,8 @@ function ageDoubtPart(step: AgeDoubtStep, disputed: boolean): HTMLElement | null
   const sending = step === 'sending';
   return h(
     'section',
-    { class: 'cp-doubt', role: 'alertdialog', 'aria-labelledby': 'cp-doubt-title' },
-    h('p', { class: 'cp-doubt__title', id: 'cp-doubt-title' }, 'Doute sur son âge ?'),
+    { class: 'nv-note nv-note--danger cp-doubt', role: 'alertdialog', 'aria-labelledby': 'cp-doubt-title' },
+    h('p', { class: 'nv-note__title', id: 'cp-doubt-title' }, 'Doute sur son âge ?'),
     h(
       'p',
       { class: 'cp-doubt__text' },
@@ -1339,7 +1348,7 @@ function ageDoubtPart(step: AgeDoubtStep, disputed: boolean): HTMLElement | null
         'button',
         {
           type: 'button',
-          class: 'nv-btn nv-btn--destructive nv-btn--sm',
+          class: 'nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm',
           'data-doubt': 'confirm',
           disabled: sending,
           'aria-busy': sending ? 'true' : undefined,
