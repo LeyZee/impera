@@ -11,6 +11,7 @@ export * from './creator-tasks';
 export * from './creator-decisions';
 export * from './creator-week';
 export * from './credentials';
+export * from './engagement';
 export * from './events';
 export * from './fans';
 export * from './instagram';
