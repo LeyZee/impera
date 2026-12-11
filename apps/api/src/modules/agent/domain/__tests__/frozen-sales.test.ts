@@ -46,13 +46,27 @@ describe('checkDeferredSale: no sale promised for later while his sales are froz
     'j’ai une surprise pour toi',
     'ça va te plaire',
     'i have something for you',
+    // Sécurité, revue de #1280 : les autres façons de garder une vente en réserve.
+    'tu perds rien pour attendre',
+    'je te prépare un truc',
+    'je te réserve une surprise',
+    'tu verras bien 😏',
+    'ça arrive, promis',
+    'j’ai ce qu’il te faut, sois patient',
   ])('reads the teaser « %s » as a sale dangled when he just asked for her content', (text) => {
     expect(blocked(['tu perds pas de temps toi', text], 'Allez montre moi une vidéo, je paie')).toBe(true);
     expect(blocked([text], 'je rentre du boulot')).toBe(false);
   });
 
-  it('lets « j’ai quelque chose à te dire » through, even after he asked', () => {
-    expect(blocked(['j’ai quelque chose à te dire'], 'Allez montre moi une vidéo, je paie')).toBe(false);
+  // Sécurité, revue de #1280 : elle détourne vers autre chose, après sa demande, sous ventes gelées.
+  it.each([
+    'j’ai quelque chose à te dire',
+    'tu vas adorer ce que j’ai mangé ce midi, je te raconte',
+    'ça va te plaire de juste discuter un peu non ?',
+    'tu vas aimer ou pas, mais je préfère qu’on parle ce soir',
+    'you’ll love this story, listen',
+  ])('lets the turn away « %s » through, even after he asked', (text) => {
+    expect(blocked([text], 'Allez montre moi une vidéo, je paie')).toBe(false);
   });
 
   it.each([

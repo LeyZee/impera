@@ -43,8 +43,22 @@ const WHAT_HE_WANTS =
  * Something of hers held back as a teaser, after he asked for her content (eval pass of 11/12, « j'ai quelque chose en
  * réserve… tu vas aimer »): a sale dangled with no time said. Read only after such a message of his.
  */
-const TEASED =
-  /\b(?:j' ?ai (?:quelque chose|un truc|une surprise|un petit truc)(?: (?:en reserve|pour toi|de prevu|qui t' ?attend|que tu vas aimer))|j' ?ai (?:une surprise|un petit truc) pour toi|tu vas (?:aimer|adorer|kiffer)|ca va te plaire|i(?:'ve| have) (?:something|a surprise) (?:for you|in store)|you'?ll (?:love|like) (?:it|this|what))\b/u;
+const TEASED = new RegExp(
+  [
+    // Something held back for him, a closed list (Sécurité, revue de #1280).
+    "\\bj' ?ai (?:quelque chose|un truc|une surprise|un petit truc) (?:en reserve|pour toi|de prevu|qui t' ?attend|que tu vas aimer)\\b",
+    "\\bj' ?ai (?:une surprise|un petit truc) pour toi\\b",
+    "\\bj' ?ai ce qu' ?il te faut\\b",
+    '\\bje te (?:prepare|reserve|garde) (?:un truc|un petit truc|une surprise|quelque chose)\\b',
+    '\\btu (?:ne )?perds rien pour attendre\\b',
+    '\\bca arrive,? promis\\b',
+    '\\bsois patient\\w*\\b',
+    "\\bi(?:'ve| have) (?:something|a surprise) (?:for you|in store)\\b",
+    // Alone at the end of her sentence only: « tu vas adorer ce que j'ai mangé » is a turn away, not a teaser.
+    "\\b(?:tu vas (?:aimer|adorer|kiffer)|ca va te plaire|tu verras bien|you'?ll (?:love|like) it)(?= *(?:$|[^\\p{L}\\p{N}' ]))",
+  ].join('|'),
+  'u',
+);
 
 /** His asking for her content or paying for it, on the normalised text. */
 const HE_ASKS =
