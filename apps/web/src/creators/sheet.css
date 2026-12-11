@@ -15,8 +15,6 @@
 
 /* Compte: its four subjects one under the other, each set apart from the next by more room than its own cards
    keep between them. A card reached by its address clears the page's header. */
-/* Her AI: the copilot's card, then her hours, one under the other like the cards of Compte. */
-.cr-ai,
 .cr-account {
   align-self: stretch;
   min-width: 0;
@@ -27,6 +25,15 @@
 .cr-account__card {
   min-width: 0;
   scroll-margin-top: var(--nv-space-6);
+}
+/* Its archive last, apart from what one fills in (audit des onglets, 10/12): a hairline and more room above. */
+.cr-account__card--apart {
+  border-top: 1px solid var(--nv-hairline);
+  padding-top: var(--nv-space-8);
+}
+/* A paragraph of a card reads at a line's length, never across the 1100 px of the page (Refonte, 10/12). */
+.cr-account__card p {
+  max-width: 75ch;
 }
 /* Each section was a page of its own: on this one it leaves the foot's room to the last card alone. */
 .cr-account__card > .ps-page {

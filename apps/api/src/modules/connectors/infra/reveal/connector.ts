@@ -117,6 +117,8 @@ const FILE_FAILURES: Record<VaultFileFailure, ConnectorError['code']> = {
 };
 /** A cursor that never ends is a bug or a changed API: stop rather than loop. */
 const MAX_PAGES = 500;
+/** How far back a fan's file is looked for (ADR 0199): the messages since her last answer, never his whole history. */
+const FAN_MEDIA_PAGES = 5;
 /** Her automations are read again past this age (ADR 0110): two calls, not one per conversation read. */
 const AUTOMATIONS_TTL_MS = 15 * 60_000;
 /** After a failed read, none are marked for this long: Reveal's window is not spent on a route that answers badly. */
@@ -701,6 +703,64 @@ export class RevealApiConnector implements PlatformConnector {
         });
       }
     }
+  }
+
+  /**
+   * One file the fan sent (ADR 0199): its link read from the recent pages of the conversation, then downloaded without
+   * anything of the session. Only a media his message carries as his (`incomingMessageMemberId`); a link Reveal no
+   * longer signs is read again once.
+   */
+  async fetchFanMedia(
+    conversationRef: ExternalRef,
+    messageRef: ExternalRef,
+    mediaRef: ExternalRef,
+    opts: { path: string },
+  ): Promise<FetchedMedia> {
+    for (let attempt = 0; ; attempt++) {
+      const media = await this.fanMediaOf(conversationRef.id, messageRef.id, mediaRef.id);
+      try {
+        return await downloadVaultFile(
+          this.fileTransport,
+          { url: media.url, isHls: media.isHls ?? false },
+          opts.path,
+          this.fileBounds,
+        );
+      } catch (error) {
+        if (!(error instanceof VaultFileError)) throw error;
+        if (error.reason === 'expired' && attempt === 0) continue;
+        throw new ConnectorError(FILE_FAILURES[error.reason], `fan file: ${error.reason}`, { cause: error });
+      }
+    }
+  }
+
+  private async fanMediaOf(
+    conversationId: string,
+    messageId: string,
+    mediaId: string,
+  ): Promise<{ readonly url: string; readonly isHls?: boolean | undefined }> {
+    const client = this.session();
+    let cursor: string | null = null;
+    for (let pages = 0; pages < FAN_MEDIA_PAGES; pages++) {
+      const page: RevealAnswer<'messages.list'> = await client.get(
+        'messages.list',
+        REVEAL_ENDPOINTS['messages.list'].shape,
+        conversationId,
+        [['take', String(TAKE.messages)], ...(cursor === null ? [] : [['cursor', cursor] as const])],
+      );
+      const item = page.data.find((candidate) => candidate.message.id === messageId);
+      if (item !== undefined) {
+        const media = item.medias.find(
+          (candidate) => candidate.id === mediaId && candidate.incomingMessageMemberId !== undefined,
+        );
+        if (media === undefined || item.authorMessage.memberId === undefined) {
+          throw new ConnectorError('not_found', 'messages.list: no file of the fan with this id');
+        }
+        return media;
+      }
+      if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor === null) break;
+      cursor = page.pageInfo.endCursor;
+    }
+    throw new ConnectorError('not_found', 'messages.list: no such message in the recent pages');
   }
 
   /**

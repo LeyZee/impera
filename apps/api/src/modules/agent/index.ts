@@ -18,6 +18,7 @@ import {
   type ScriptSource,
 } from './infra/draft-composer';
 import { createFanLimits } from './infra/fan-limits';
+import { createMemoryWriter, type AgentMemoryWriter } from './infra/memory-writer';
 import { guardSettingsOf, languagesOf, type PersonaForModels } from './infra/persona-file';
 
 /** Public entry point of the `agent` module (ADR 0002). Other modules import this file only. */
@@ -53,6 +54,7 @@ export { fanStanding, type FanStanding } from './domain/standing';
 export {
   slowedReplyAt,
   timeWasterLevel,
+  inControlGroup,
   TIRESOME_WINDOW_DAYS,
   type TimeWasterLevel,
 } from './domain/attention';
@@ -147,7 +149,7 @@ export { channelWriterPersona } from './infra/channel-persona';
 /** @public Her public panels and guards for a reply to an Instagram comment (ADR 0122 § 2), the `instagram-comments` port. */
 export { commentWriterPersona } from './infra/channel-persona';
 /** @public Her public panels and guards for the caption of a Reel (ADR 0164 § 9), the `instagram-captions` port. */
-export { captionWriterPersona } from './infra/channel-persona';
+export { captionWriterPersona, scriptWriterPersona } from './infra/channel-persona';
 /** @public Réglages › Alertes tries an alert on an example message (`POST /v1/alerts/test`, P4-01). */
 export { createAlertTester, type AlertTester } from './infra/alert-test';
 /** @public The persona module refuses a version whose sample replies a hard guard would block (P5-01). */
@@ -156,7 +158,7 @@ export type { AgentDraftComposer } from './infra/draft-composer';
 /** @public Wired by the composition root with the connector's `FetchMedia` (P3-04). */
 export type { MediaSight } from './infra/draft-composer';
 /** @public Wired by the composition root with the connector's `FetchMedia` (P3-04). */
-export { createMediaSight, type FetchMedia } from './infra/media-sight';
+export { createMediaSight, MEDIA_MAX_BYTES, type FetchMedia } from './infra/media-sight';
 /** @public The `BubbleGuard` port of `conversations`, matched by shape. */
 export type { AgentBubbleGuard } from './infra/bubble-guard';
 
@@ -220,6 +222,10 @@ export interface DraftComposerStartOptions {
    * form under hers. `null`: none. A failed read writes without it, never stops the draft.
    */
   readonly baseStyleOf?: BaseStyleSource;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent or false, the form as before. */
+  readonly naturalForm?: boolean;
+  /** The guards in two stages (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR 0193); absent or false, off. */
+  readonly guardConfirm?: boolean;
 }
 
 /** Reads the agency's active base style (ADR 0173); `null` without one. */
@@ -332,6 +338,8 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     ...(options.lastOfferAt !== undefined && { lastOfferAt: options.lastOfferAt }),
     ...(options.lastPurchaseAt !== undefined && { lastPurchaseAt: options.lastPurchaseAt }),
     ...(options.gridOf !== undefined && { gridOf: options.gridOf }),
+    ...(options.naturalForm === true && { naturalForm: true }),
+    ...(options.guardConfirm === true && { guardConfirm: true }),
     ...(options.ageTwoLevels === true && { ageTwoLevels: true }),
   });
 }
@@ -345,6 +353,17 @@ export function startCardReader(options: {
   readonly onDroppedNotes?: (event: { readonly conversationId: string; readonly dropped: number }) => void;
 }): AgentCardReader {
   return createCardReader(options);
+}
+
+/**
+ * Her memory of an evening with him (ADR 0198 § 2), on the app's gateway. A line shaped like an order is counted here,
+ * never logged.
+ */
+export function startMemoryWriter(options: {
+  readonly gateway: LlmGateway;
+  readonly onDroppedNotes?: (event: { readonly conversationId: string; readonly dropped: number }) => void;
+}): AgentMemoryWriter {
+  return createMemoryWriter(options);
 }
 
 /** Her follow-up delays: `conversations`' `FollowUpPlan` port, matched by shape. */

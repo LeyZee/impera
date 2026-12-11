@@ -17,7 +17,18 @@ describe('CreatorSettings', () => {
         unreadSeconds: null,
         readNotBoughtSeconds: null,
       },
+      fanMediaSight: { enabled: false },
     });
+  });
+
+  it('keeps Lyah blind to his media until the owner turns it on, and takes nothing else (ADR 0199)', () => {
+    expect(CreatorSettingsSchema.parse({ fanMediaSight: {} }).fanMediaSight).toEqual({ enabled: false });
+    expect(CreatorSettingsSchema.parse({ fanMediaSight: { enabled: true } }).fanMediaSight.enabled).toBe(
+      true,
+    );
+    expect(CreatorSettingsSchema.safeParse({ fanMediaSight: { enabled: true, perDay: 3 } }).success).toBe(
+      false,
+    );
   });
 
   it('keeps the agency’s start cap as set, no value of its own, and refuses a multiple not above one', () => {

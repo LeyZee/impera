@@ -1,0 +1,12 @@
+# 2026-12-11 — Le bilan de la semaine : l'écran « Ta semaine » et sa carte de l'Aperçu (lot f) — review
+Fait : écran `/la-semaine` (propriétaire seul, `apps/web/src/weekly-review/`) : verdict face à l'objectif, 8 semaines figées en colonnes par créatrice avec le trait de l'objectif, ce que l'agence gagne (marge, chatteurs estimés, IA), la semaine qui vient, ventes et abonnés avec les tranches de panier, Lyah face à l'équipe, chatteurs (€/h vendu et coûté, retards, shifts pas pris ; jamais classés), créatrices (livraison et taux à l'heure), priorités (fait / pas fait, celles de la semaine), réglages du bilan repliés en bas (heure du lundi, nombre de priorités, bornes des tranches). Carte « Ta semaine est prête » en tête de l'Aperçu du Dashboard. Une partie non lue dit « pas encore mesuré », jamais 0.
+Pas fait : « À toi de jouer », fans brûlés, coupures de Lyah, lignes rouges, manque à gagner, dates de la semaine (non mesurés par le serveur, dits tels quels).
+Découvertes : le préfixe CSS `wk-` était déjà pris par l'agenda (`week-card.css`) : l'écran prend `lsw-`.
+Candidats à suppression : aucun.
+Vérifié : tests (`view.test.ts`, `WeeklyReviewPage.test.tsx`) et suite web complète ; typecheck, eslint, prettier ; captures Nuit/Jour PC/tél dans `recette/2026-12-11/la-semaine/` (données inventées).
+
+**Retouches Design (11/12)** : baisse en ambre (pas en rouge) sur cet écran ; au téléphone, chaque ligne des tableaux devient une fiche clé/valeur ; créatrices sans teinte aux deux bouts de la rampe (kind-1 puis kind-4) ; « Fait / Pas fait » en nv-seg ; tranche de panier visée en plein, les autres atténuées, d'après un nouveau réglage `basketTargetBand` (contrat, audit par nom, champ dans « Réglages du bilan », extension 0.1.13) ; « Objectif » dans la légende et semaine lue marquée sur le graphique (`Column.chosen`, brique partagée). Espacements ramenés sur la grille de 4 (design:drift).
+
+**Réserve Sécurité et 4 points Design (11/12)** : bornes de tranche des données de test web remplacées par des valeurs sans rapport (700 et 2 300, tranche visée 0) ; résumé des réglages sous le titre au téléphone ; heure et nombre de priorités en NumberInput ; une ligne par créatrice dans la bulle du graphique ; icône calendrier sur l'état vide.
+
+**Colonnes des premières semaines (11/12, Design)** : une colonne de « face à l'objectif » ne dépasse jamais un huitième du graphique et les semaines déjà figées se calent à droite ; avec une ou deux semaines, plus de bloc plein écran. Captures 1, 2 et 8 semaines : recette/2026-12-11/la-semaine-colonnes/.

@@ -58,11 +58,8 @@ const GROUPS: readonly SettingsGroup[] = [
   { title: 'Connexions', items: [item('/reglages/ventes'), item('/reglages/telegram')] },
   {
     title: 'IA',
-    items: [
-      item('/reglages/modeles-ia'),
-      item('/reglages/consommation-ia'),
-      item('/reglages/agents-connectes'),
-    ],
+    // What the AI costs moved to Lyah › Coût (navigation validée le 06/12): it is read, not set.
+    items: [item('/reglages/modeles-ia'), item('/reglages/agents-connectes')],
   },
   { title: 'Argent', items: [item('/reglages/regles-de-paie'), item('/reglages/facturation')] },
   {
@@ -255,7 +252,7 @@ export function AiModelsPage(): JSX.Element {
   );
 }
 
-/** Réglages › Consommation IA (ADR 0091): what the AI costs, live, and when to recharge its credits. */
+/** Lyah › Coût (ADR 0091): what the AI costs, live, and when to recharge its credits. */
 export function AiUsagePage(): JSX.Element {
   return <AiUsageSection />;
 }

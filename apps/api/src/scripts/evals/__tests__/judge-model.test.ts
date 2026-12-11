@@ -27,8 +27,27 @@ describe('evalsConfig', () => {
     const mistral = evalsConfig(DEFAULT_LLM_CONFIG, keys, 'mistral');
     expect(mistral.config.roles.judge.provider).toBe('mistral');
     expect(mistral.isIndependent).toBe(false);
-    // Unnamed, the judge stays the first other provider, as before.
-    expect(evalsConfig(DEFAULT_LLM_CONFIG, keys).config.roles.judge.provider).toBe('mistral');
+    // Unnamed, Gemini first (10/12/2026): out of the family of the voice and of its fallback, and the cheapest.
+    const unnamed = evalsConfig(DEFAULT_LLM_CONFIG, keys);
+    expect(unnamed.config.roles.judge.provider).toBe('google');
+    expect(unnamed.isIndependent).toBe(true);
+    // Without Gemini's key, Mistral as before.
+    const withoutGoogle = { LLM_XAI_API_KEY: 'x', LLM_MISTRAL_API_KEY: 'm' };
+    expect(evalsConfig(DEFAULT_LLM_CONFIG, withoutGoogle).config.roles.judge.provider).toBe('mistral');
+  });
+
+  it('falls back on the other independent judge when the first is busy (Gemini 429, 11/12/2026)', () => {
+    const keys = { LLM_XAI_API_KEY: 'x', LLM_MISTRAL_API_KEY: 'm', LLM_GOOGLE_API_KEY: 'g' };
+    const judge = evalsConfig(DEFAULT_LLM_CONFIG, keys).config.roles.judge;
+    expect(judge.provider).toBe('google');
+    expect(judge.fallback).toMatchObject({ provider: 'mistral' });
+    // Named Mistral, Gemini behind it; never the voice's own provider.
+    expect(evalsConfig(DEFAULT_LLM_CONFIG, keys, 'mistral').config.roles.judge.fallback).toMatchObject({
+      provider: 'google',
+    });
+    // One independent key only: no fallback, rather than Grok judging its own words.
+    const alone = evalsConfig(DEFAULT_LLM_CONFIG, { LLM_XAI_API_KEY: 'x', LLM_GOOGLE_API_KEY: 'g' });
+    expect(alone.config.roles.judge.fallback).toBeUndefined();
   });
 
   it('refuses a named judge without its key rather than falling back on another', () => {

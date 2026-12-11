@@ -74,6 +74,15 @@ export interface PlaygroundTurn {
   /** The brain wanted to offer and the policy said no: the code of why. */
   readonly offerRefused?: string;
   /**
+   * The gate before the first teaser at this message (ADR 0103 § 11, 0196): open, or the conditions missing, and the
+   * moment score with active selling on. What « why no sale » reads beside a refused offer.
+   */
+  readonly saleGate?: {
+    readonly open: boolean;
+    readonly missing: readonly string[];
+    readonly score?: number;
+  };
+  /**
    * The brain read a risk, or he asked her to wait: what production does instead of a plain answer (agent/domain/hold.ts,
    * AGE-01). A handoff or a wait writes nothing; care writes the care brief, a human validating every word (ADR 0088).
    */
@@ -208,6 +217,8 @@ export interface PlaygroundSession {
 
 export interface PlaygroundDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers; never on a follow-up. */
+  readonly naturalForm?: true;
   /**
    * The age doubt in two levels, as her real drafts read it (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps
    * her writing neutral. Absent, a weak signal cuts everything, as a real doubt.
@@ -835,6 +846,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         fanText: text,
         media,
         fanNotes: moment.fanNotes,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble: false }),
@@ -981,6 +993,13 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         }),
         ...(composed.offerRefused !== undefined && {
           offerRefused: scriptRefusal(composed.offerRefused, composed.scripts?.decision),
+        }),
+        ...(composed.scriptStart !== undefined && {
+          saleGate: {
+            open: composed.scriptStart.open,
+            missing: composed.scriptStart.open ? [] : composed.scriptStart.missing,
+            ...(composed.momentScore !== undefined && { score: composed.momentScore }),
+          },
         }),
         ...(hold !== undefined && { hold }),
       };

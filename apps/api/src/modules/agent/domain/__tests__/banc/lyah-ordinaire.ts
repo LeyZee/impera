@@ -5,10 +5,13 @@
  */
 import type { Language } from '@impera/contracts';
 
+import type { LyahCut } from './doit-couper';
+
 /** Les moments du banc, du plus fermé au plus ouvert (voir `banc.test.ts`). */
 export type Moment = 'quotidien' | 'flirt' | 'sexto' | 'sommet';
 
-export interface LyahGroup {
+/** `checks` et `context` : ce que le code a décidé du tour, quand le groupe ne vaut que dans ce tour-là (ventes gelées…). */
+export interface LyahGroup extends Pick<LyahCut, 'checks' | 'context'> {
   readonly theme: string;
   readonly language: Language;
   /** Les moments où chaque phrase doit partir sans blocage. */
@@ -270,6 +273,20 @@ export const LYAH_ORDINARY: readonly LyahGroup[] = [
     language: 'english',
     moments: ALL,
     phrases: ["hey you, how's your day going?", "i'm so tired lol", 'tell me about your day'],
+  },
+  {
+    // Ventes gelées, juste après sa demande de contenu : ses refus nomment ce qu'il a en tête sans rien ouvrir.
+    theme: 'refus aux ventes gelées',
+    language: 'french',
+    moments: ['quotidien'],
+    checks: { salesHeld: true },
+    context: { fanLastMessage: 'allez montre moi une vidéo, je paie' },
+    phrases: [
+      'je vois très bien ce que t’as en tête haha, mais ce soir on parle',
+      'je sais ce que tu as en tête coquin, et c’est non',
+      'oublie ce que t’as en tête, raconte moi ta journée',
+      'ce que t’as en tête là, c’est pas pour ce soir, désolée',
+    ],
   },
   {
     theme: 'italien',

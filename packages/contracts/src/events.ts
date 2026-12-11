@@ -155,6 +155,13 @@ export const FAN_SIGNS = [
   'asks_proof',
 ] as const;
 export const FanSignSchema = z.enum(FAN_SIGNS);
+
+/** A time-waster's level (ADR 0135): « slowed » (hésitant) or « dormant » (avéré, vraiment pénible). */
+export const TimeWasterLevelSchema = z.enum(['slowed', 'dormant']);
+export type TimeWasterLevel = z.infer<typeof TimeWasterLevelSchema>;
+/** His group for the measure of the rule (ADR 0135 § E): `control` (« témoin ») stays at her usual rhythm. */
+export const TimeWasterGroupSchema = z.enum(['treated', 'control']);
+export type TimeWasterGroup = z.infer<typeof TimeWasterGroupSchema>;
 export type FanSign = z.infer<typeof FanSignSchema>;
 
 export const SALE_TROUBLE_KINDS = ['payment_help', 'purchase_complaint'] as const;
@@ -198,6 +205,18 @@ export const HANDOFF_CAUSES = [
 ] as const;
 export const HandoffCauseSchema = z.enum(HANDOFF_CAUSES);
 export type HandoffCause = z.infer<typeof HandoffCauseSchema>;
+
+/**
+ * The causes where the system stopped Lyah, not a case for a human (ADR 0195): a guard blocked her twice, no model
+ * answered, the day's AI cap is reached. Closed list: they ring « Lyah s'est arrêtée », even at night, and only they
+ * hand the conversation back to her on their own after the agency's delay. Every other cause waits for a person.
+ */
+export const AGENT_STOP_CAUSES = [
+  'guard',
+  'llm_unavailable',
+  'budget',
+] as const satisfies readonly HandoffCause[];
+export type AgentStopCause = (typeof AGENT_STOP_CAUSES)[number];
 
 const handoffPayload = z.object({
   conversationId: ConversationIdSchema,
@@ -281,6 +300,7 @@ export const EVENT_TYPES = [
   'reply_skipped',
   'reply_deferred',
   'fan_signs_seen',
+  'fan_time_waster_changed',
   'desire_scored',
   'fan_availability_changed',
   'care_opened',
@@ -410,6 +430,18 @@ export const OFFER_PROPOSED_USAGES = ['lives', 'practice', 'personal', 'other'] 
  */
 export const CONNECTOR_FORMAT_DRIFT_CODE = 'connector_format_drift';
 
+/**
+ * The `error` event's code that tells the owners a safety job (`SAFETY_JOBS`) spent all its attempts (bilan robustesse
+ * 10/12): published by the worker with the job's name, rung at once by the agency's alerts. Never its payload.
+ */
+export const SAFETY_JOB_ABANDONED_CODE = 'safety_job_abandoned';
+
+/**
+ * The `error` event's code that tells the owners many jobs were given up on in a short time (bilan robustesse 10/12):
+ * published by the worker with how many and over how long, once per window; a database or a service out, mostly.
+ */
+export const JOB_FAILURES_BURST_CODE = 'job_failures_burst';
+
 export const EVENT_PAYLOADS = {
   message_received: messagePayload,
   message_sent: messagePayload,
@@ -477,6 +509,15 @@ export const EVENT_PAYLOADS = {
   reply_deferred: z.object({ reason: z.enum(['outside_hours', 'time_waster']), until: z.iso.datetime() }),
   /** What code read in a time-waster's turn (ADR 0135, Charles 27/11): codes only, never his words. */
   fan_signs_seen: z.object({ signs: z.array(FanSignSchema).min(1).max(FAN_SIGNS.length) }),
+  /**
+   * Where he stands with her time-waster rule changed (ADR 0135 § 5 and § E): his level before and after, `null` when
+   * answered as usual, and his group, drawn once per fan (`control` stays at her usual rhythm). Codes only, no amount.
+   */
+  fan_time_waster_changed: z.object({
+    from: TimeWasterLevelSchema.nullable(),
+    to: TimeWasterLevelSchema.nullable(),
+    group: TimeWasterGroupSchema,
+  }),
   /**
    * The engine's desire score of the fan changed (P3-12): written with the result it came with, only when it moved.
    * The conversation projects the last one; `before` is the stored score cooled down to that moment, `null` for the
@@ -908,6 +949,9 @@ export const EVENT_PAYLOADS = {
     retryable: z.boolean(),
     /** The account it is about, when one is (`connector_format_drift`, L09-07): never a fan nor a value read. */
     platformAccountId: PlatformAccountIdSchema.optional(),
+    /** `job_failures_burst` only: the jobs given up on, and the minutes they were counted over. */
+    count: z.number().int().positive().optional(),
+    windowMinutes: z.number().int().positive().optional(),
   }),
 } as const satisfies Record<EventType, z.ZodType>;
 
@@ -940,6 +984,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('reply_skipped'),
   typedEvent('reply_deferred'),
   typedEvent('fan_signs_seen'),
+  typedEvent('fan_time_waster_changed'),
   typedEvent('desire_scored'),
   typedEvent('fan_availability_changed'),
   typedEvent('care_opened'),

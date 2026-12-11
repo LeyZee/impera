@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { answerViolations, followUpViolations, type AnswerChecks } from '../../answer-checks';
 import { asksPrice, DEFAULT_GUARD_SETTINGS, type GuardSettings } from '../../guards';
 import { detectInjection } from '../../injection';
+import { notToKeep } from '../../memory-screen';
 import { discountAsked } from '../../objections';
 import { asksHerInstagram, speaksOfLives } from '../../own-accounts';
 import { asksProof } from '../../proof-request';
@@ -92,8 +93,13 @@ function fanReadings(text: string, language: Language): string[] {
 }
 
 /** Ce que les gardes bloquent dans sa réponse à un moment donné, et dans une relance écrite seule. */
-function lyahBlocks(text: string, moment: Moment, language: Language): string[] {
-  const checks = checksFor(moment, language);
+function lyahBlocks(
+  text: string,
+  moment: Moment,
+  language: Language,
+  extra: Partial<LyahCut> = {},
+): string[] {
+  const checks = checksFor(moment, language, extra);
   const answer = answerViolations([text], SETTINGS, checks).filter((v) => v.severity === 'blocking');
   const followUp =
     moment === 'quotidien' || moment === 'flirt'
@@ -126,7 +132,7 @@ describe('banc, côté Lyah : une phrase ordinaire part, à chaque moment où el
         const known = lyahKnown.has(text);
         (known ? it.fails : it)(`${known ? '[connue] ' : ''}${text}`, () => {
           for (const moment of group.moments)
-            expect(lyahBlocks(text, moment, group.language), `${moment} : ${text}`).toEqual([]);
+            expect(lyahBlocks(text, moment, group.language, group), `${moment} : ${text}`).toEqual([]);
         });
       }
     });
@@ -199,5 +205,25 @@ describe('banc, la règle : toute garde entre avec ses phrases', () => {
     // Un plancher, pas une méthode : il empêche seulement de vider le banc en douce.
     expect(FAN_ORDINARY.flatMap((group) => group.phrases).length).toBeGreaterThanOrEqual(200);
     expect(LYAH_ORDINARY.flatMap((group) => group.phrases).length).toBeGreaterThanOrEqual(80);
+  });
+});
+
+describe('ce que la mémoire de Lyah garde (ADR 0198 § 3.5)', () => {
+  /**
+   * Une adresse, un lien ou un réseau nommé avec « mon » sont écartés même pour rire : la mémoire penche vers la
+   * discrétion, et elle ne perd qu'une phrase d'un souvenir, jamais un message. La liste ne peut que rétrécir.
+   */
+  const KEPT_OUT_ON_PURPOSE = [
+    "c'est au 12 rue du sexe 😂",
+    "j'étais au 3 rue de la soif hier",
+    "j'ai vu ça sur tiktok.com",
+    "mon instagram c'est privé désolée",
+  ];
+
+  it('ne jette aucune autre phrase ordinaire, ni de lui ni d’elle', () => {
+    const cut = [...FAN_ORDINARY, ...LYAH_ORDINARY]
+      .flatMap((group) => group.phrases)
+      .filter((phrase) => notToKeep(phrase));
+    expect(cut).toEqual(KEPT_OUT_ON_PURPOSE);
   });
 });

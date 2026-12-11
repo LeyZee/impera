@@ -16,7 +16,7 @@ export function HerFigures(): JSX.Element | null {
         <h2 id="sc-figures-title" className="nv-h2 sc-fans__title">
           Tes chiffres
         </h2>
-        <Link to="/ventes" className="nv-btn nv-btn--soft nv-btn--sm">
+        <Link to="/chiffres" className="nv-btn nv-btn--soft nv-btn--sm">
           Tout voir
         </Link>
       </div>

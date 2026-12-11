@@ -21,6 +21,7 @@
     "comment-calibration": "tsx --env-file-if-exists=../../.env src/scripts/comment-calibration.ts",
     "fan-sim": "tsx --env-file-if-exists=../../.env src/scripts/fan-sim.ts",
     "persona:validate": "tsx src/scripts/persona-validate.ts",
+    "script-texts:trial": "tsx --env-file-if-exists=../../.env src/scripts/script-texts-trial.ts",
     "persona:load": "tsx --env-file-if-exists=../../.env src/scripts/persona-load.ts",
     "rebuild-projections": "tsx --env-file-if-exists=../../.env src/scripts/rebuild-projections.ts",
     "ops:kill-switch": "tsx --env-file-if-exists=../../.env src/scripts/ops-kill-switch.ts",
@@ -32,6 +33,7 @@
     "ops:check-keys": "tsx --env-file-if-exists=../../.env src/scripts/ops-check-keys.ts",
     "card:first-pass-cost": "tsx --env-file-if-exists=../../.env src/scripts/card-first-pass-cost.ts",
     "ops:release-ai-account": "tsx --env-file-if-exists=../../.env src/scripts/ops-release-ai-account.ts",
+    "ops:requeue-jobs": "tsx --env-file-if-exists=../../.env src/scripts/ops-requeue-jobs.ts",
     "sandbox:world": "tsx --env-file-if-exists=../../.env src/__tests__/sandbox-world/main.ts"
   },
   "dependencies": {

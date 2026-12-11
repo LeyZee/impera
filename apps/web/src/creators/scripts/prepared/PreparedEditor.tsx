@@ -8,7 +8,7 @@ import type {
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { StepCard } from './StepCard';
-import { changePreparedState, savePrepared } from './api';
+import { changePreparedState, savePrepared, writeBranchTexts } from './api';
 import { ConditionDialog, MediaPicker } from './dialogs';
 import type { EditorMedia, PickerFolder } from './media';
 import {
@@ -29,6 +29,7 @@ import {
   withoutStep,
 } from './model';
 import { MomentChoice } from './parts';
+import { freshFields, textsOf, withTexts, type BranchTextsControl, type WrittenTexts } from './texts';
 
 /** How long the editor waits after the last keystroke before it saves. */
 export const SAVE_AFTER_MS = 900;
@@ -82,6 +83,11 @@ export function PreparedEditor({
   const [busy, setBusy] = useState(false);
   // The branches whose price as typed is refused: the last good one is kept, never said « Enregistré » (PRO1-08).
   const [refusedPrices, setRefusedPrices] = useState<ReadonlySet<string>>(new Set());
+  // « Écrire les textes » (ADR 0100): the branches Lyah is writing, those she wrote with their texts from before, kept
+  // until the editor is left, and what kept her from writing.
+  const [writing, setWriting] = useState<ReadonlySet<string>>(new Set());
+  const [written, setWritten] = useState<ReadonlyMap<string, WrittenTexts>>(new Map());
+  const [textsErrors, setTextsErrors] = useState<ReadonlyMap<string, string>>(new Map());
   const sent = useRef(initial.content);
   const latest = useRef(initial.content);
   latest.current = content;
@@ -151,6 +157,58 @@ export function PreparedEditor({
     });
   };
 
+  const texts: BranchTextsControl | null = closed
+    ? null
+    : {
+        writing,
+        written,
+        errors: textsErrors,
+        onWrite: (key) => {
+          const sending = latest.current;
+          setWriting((before) => new Set([...before, key]));
+          setTextsErrors((before) => without(before, key));
+          void writeBranchTexts(creatorId, view.id, sending, key).then((outcome) => {
+            setWriting((before) => new Set([...before].filter((one) => one !== key)));
+            if (outcome.kind === 'refused') {
+              setTextsErrors((before) => new Map([...before, [key, outcome.message]]));
+              return;
+            }
+            const was = branchAt(latest.current, key);
+            if (was === null) return;
+            // The texts from before the first writing stay: « Reprendre mes textes » goes back to the person's own.
+            setWritten(
+              (before) =>
+                new Map([
+                  ...before,
+                  [
+                    key,
+                    {
+                      before: before.get(key)?.before ?? textsOf(was.branch),
+                      fresh: freshFields(outcome.texts),
+                    },
+                  ],
+                ]),
+            );
+            change((before) => withBranch(before, key, (branch) => withTexts(branch, outcome.texts)));
+          });
+        },
+        onUndo: (key) => {
+          const was = written.get(key);
+          if (was === undefined) return;
+          change((before) => withBranch(before, key, (branch) => withTexts(branch, was.before)));
+          setWritten((before) => without(before, key));
+        },
+        onEdited: (key, field) => {
+          setWritten((before) => {
+            const was = before.get(key);
+            if (was === undefined) return before;
+            return new Map([
+              ...before,
+              [key, { ...was, fresh: new Set([...was.fresh].filter((one) => one !== field)) }],
+            ]);
+          });
+        },
+      };
   const picked = picking === null ? null : branchAt(content, picking);
   const conditioned = conditioning === null ? null : branchAt(content, conditioning);
   const paths = scriptPaths(content);
@@ -293,6 +351,7 @@ export function PreparedEditor({
                   open={open.has(index)}
                   gaps={gaps.filter((gap) => gap.step === index)}
                   media={media}
+                  texts={texts}
                   onToggle={() => {
                     setOpen((before) => {
                       const next = new Set(before);
@@ -481,4 +540,8 @@ export function PreparedEditor({
       )}
     </div>
   );
+}
+
+function without<V>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<string, V> {
+  return new Map([...map].filter(([one]) => one !== key));
 }

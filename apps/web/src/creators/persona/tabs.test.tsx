@@ -9,7 +9,14 @@ import demoYaml from '../../../../../personas/demo/v0.3.0.yaml?raw';
 import { scoped, validate } from './model';
 import { ageLine } from './sheet';
 import { parsePersonaYaml } from './source';
-import { FollowUpsTab, NotificationsTab, ObjectionRepliesTab, orNull, RulesTab, StrategiesTab } from './tabs';
+import {
+  AlertKeywordsBlock,
+  FollowUpsTab,
+  ObjectionRepliesTab,
+  orNull,
+  RulesTab,
+  StrategiesTab,
+} from './tabs';
 
 afterEach(() => {
   cleanup();
@@ -51,6 +58,41 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(step).toHaveProperty('value', '');
     fireEvent.change(step, { target: { value: '5' } });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { light_rise_from_step: 5 } });
+  });
+
+  it('lets the agency enter her first sale and her active selling (ADR 0196)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    fireEvent.change(screen.getByLabelText('Première vente, après au moins'), { target: { value: '30' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { first_sale_after_hours: 30 } });
+    fireEvent.change(screen.getByLabelText('Poids de ce qu’elle sait de lui'), { target: { value: '7' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { moment_weight_card: 7 } });
+  });
+
+  it('folds active selling while it is off and says when its settings are partly entered', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const { rerender } = render(<StrategiesTab value={agent.strategies} onChange={vi.fn()} issues={[]} />);
+    expect(screen.getByText('éteinte')).toBeTruthy();
+    expect(screen.queryByText(/la vente active reste éteinte/u)).toBeNull();
+    const partial = {
+      ...agent.strategies,
+      script_launch: { ...agent.strategies.script_launch, moment_threshold: 40, moment_weight_card: 3 },
+    };
+    rerender(<StrategiesTab value={partial} onChange={vi.fn()} issues={[]} />);
+    expect(screen.getByText('Il manque 4 réglages : la vente active reste éteinte.')).toBeTruthy();
+    const whole = {
+      ...partial,
+      script_launch: {
+        ...partial.script_launch,
+        moment_weight_desire: 1,
+        moment_weight_sexting: 1,
+        moment_weight_availability: 1,
+        moment_unknown_percent: 10,
+      },
+    };
+    rerender(<StrategiesTab value={whole} onChange={vi.fn()} issues={[]} />);
+    expect(screen.getByText('dès 40 sur 100')).toBeTruthy();
   });
 
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
@@ -151,11 +193,12 @@ describe('recette 28/10', () => {
   });
 });
 
-describe('Notifications and Règles strictes, their words (CREA-25, CREA-29)', () => {
-  it('names where the alerts are routed, without a link to a page that is the owner’s', async () => {
+describe('Mots-clés d’alerte and Règles strictes, their words (CREA-25, CREA-29)', () => {
+  it('keeps only the alert keywords, the switches « Te prévenir quand » being read by no code (audit 10/12)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
-    render(<NotificationsTab value={agent.notifications} onChange={vi.fn()} issues={[]} />);
-    expect(screen.getByText(/réglés dans Réglages › Alertes par le propriétaire/u)).toBeDefined();
+    render(<AlertKeywordsBlock value={agent.notifications} onChange={vi.fn()} issues={[]} />);
+    expect(screen.queryByText('Te prévenir quand')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
 

@@ -262,3 +262,16 @@ export class PeriodReviewTakeawaysInvalid extends DomainError {
     );
   }
 }
+
+/** The owner's links of the names on messages (ADR 0170 § 7): his alone. */
+export class SenderLabelsForbidden extends DomainError {
+  constructor() {
+    super('role_forbidden', 'Réservé au propriétaire');
+  }
+}
+
+export class SenderLabelLinkNotFound extends DomainError {
+  constructor() {
+    super('sender_label_link_not_found', 'Lien introuvable');
+  }
+}

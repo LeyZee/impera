@@ -1,6 +1,6 @@
 import type { AgendaView } from './AgendaPage';
 
-/** `/agenda?jour=YYYY-MM-DD&vue=semaine|mois`: the day shown (today without it) and the view (Jour without it). */
+/** `/semaine?jour=YYYY-MM-DD&vue=semaine|mois`: the day shown (today without it) and the view (Jour without it). */
 export interface AgendaSearch {
   readonly jour?: string;
   readonly vue?: 'semaine' | 'mois';

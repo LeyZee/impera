@@ -4,7 +4,9 @@
  * Nothing is sent to any platform: the playground has no connector. The demo persona by default (« Fiche de démo
  * d'abord », Charles 26/11): its outputs may be read off the PC. Everything goes under `.scratch/`, which git ignores.
  * Usage: `pnpm fan-sim --fan evals/fans/julien.yaml [--days 7] [--cap-eur 5] [--rubric <barème hors dépôt>]
- * [--no-judge] [--key-from-crm] [--agency-style-from-crm] [--age-two-levels] [--out .scratch/fan-sim]`.
+ * [--no-judge] [--key-from-crm] [--agency-style-from-crm] [--natural-form] [--age-two-levels] [--out .scratch/fan-sim]`.
+ * `--natural-form`: her natural form (bubbles and questions as the moment calls for), as `NATURAL_FORM=on` gives
+ * her real drafts.
  * `--age-two-levels`: the age doubt in two levels, as `AGE_TWO_LEVELS=on` gives her real drafts.
  * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox; without it, the run
  * measures the persona alone.
@@ -38,14 +40,22 @@ import {
 import { z } from 'zod';
 
 import { guardSettingsOf, languagesOf } from '../modules/agent/index';
-import { createPlaygroundSession, readPersonaFile } from '../modules/playground/index';
+import {
+  createPlaygroundSession,
+  debriefOf,
+  measuresOf,
+  parseFanSheet,
+  parseSimCatalogue,
+  playgroundScriptsOf,
+  readPersonaFile,
+  runSimulation,
+  sessionTime,
+  transcriptOf,
+  type SimEvent,
+} from '../modules/playground/index';
 
 import { crmAgencyStyle, crmKeys, crmPersona } from './crm-read';
-import { parseSimCatalogue, playgroundScriptsOf } from './fan-sim/catalogue';
-import { parseFanSheet } from './fan-sim/fan-sheet';
 import { createHumanSession, HUMAN_HELP } from './fan-sim/human';
-import { debriefOf, measuresOf, transcriptOf } from './fan-sim/report';
-import { runSimulation, sessionTime, type SimEvent } from './fan-sim/run';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const COMMAND = 'fan-sim';
@@ -63,6 +73,7 @@ const { values } = parseArgs({
     'key-from-crm': { type: 'boolean', default: false },
     'agency-style-from-crm': { type: 'boolean', default: false },
     human: { type: 'boolean', default: false },
+    'natural-form': { type: 'boolean', default: false },
     'age-two-levels': { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
     catalogue: { type: 'string' },
@@ -205,6 +216,8 @@ const session =
     // Her scripts are the simulated fans' catalogue, one theme each: does she pick the one closest to his fantasy?
     herScripts: () => Promise.resolve({ source: 'trial', scripts, unavailable: null }),
     ...(agencyStyle !== undefined && { agencyStyle }),
+    // Her natural form, as `NATURAL_FORM=on` gives her real drafts (Charles 10/12/2026).
+    ...(values['natural-form'] && { naturalForm: true }),
     // The age doubt in two levels, as `AGE_TWO_LEVELS=on` gives her real drafts (Charles 10/12/2026).
     ...(values['age-two-levels'] && { ageTwoLevels: true }),
   });

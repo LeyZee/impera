@@ -543,6 +543,57 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
     expect(names).not.toContain('Doute ouvert');
   });
 
+  it('counts for the owner alone the conversations where Lyah has no script left now (ADR 0194 § 2, item 9)', async () => {
+    const conversation = async (platformFanId: string) => {
+      const fanId = newId(FanIdSchema);
+      await test.admin.db.insert(schema.fans).values({
+        id: fanId,
+        creatorId,
+        platformAccountId: accountId,
+        platformFanId,
+        displayName: 'Inventé',
+      });
+      const id = newId(ConversationIdSchema);
+      await test.admin.db.insert(schema.conversations).values({
+        id,
+        creatorId,
+        platformAccountId: accountId,
+        fanId,
+        platformConversationId: `conv_${platformFanId}`,
+      });
+      return id;
+    };
+    const event = (conversationId: string, seq: number, type: string) =>
+      test.admin.db.insert(schema.conversationEvents).values({
+        id: newId(EventIdSchema),
+        creatorId,
+        conversationId,
+        seq,
+        type,
+        payload: { conversationId },
+        actor: 'ai',
+        correlationId: 'scripts-exhausted',
+      });
+    // Still without a script; one that started again since; one exhausted twice, counted once.
+    const dry = await conversation('fan_test_30');
+    await event(dry, 1, 'scripts_exhausted');
+    const again = await conversation('fan_test_31');
+    await event(again, 1, 'scripts_exhausted');
+    await event(again, 2, 'script_started');
+    const twice = await conversation('fan_test_32');
+    await event(twice, 1, 'scripts_exhausted');
+    await event(twice, 2, 'script_started');
+    await event(twice, 3, 'scripts_exhausted');
+    const reads = app.modules.supervision.reads;
+    const owner = await reads.scriptsExhausted(UserIdSchema.parse(users.get('owner')));
+    expect(owner?.creators.find((line) => line.creatorId === creatorId)).toEqual({
+      creatorId,
+      conversations: 2,
+    });
+    expect(await reads.scriptsExhausted(UserIdSchema.parse(users.get('manager')))).toBeNull();
+    expect(await reads.scriptsExhausted(UserIdSchema.parse(users.get('chatter')))).toBeNull();
+  });
+
   it('gives the MCP the same figures by the same rule, a manager his list alone (supervision.reads, ADR 0026 § 1)', async () => {
     const reads = app.modules.supervision.reads;
     const reader = (who: Who, role: 'owner' | 'operator' | 'creator', creatorIds: readonly CreatorId[]) => ({
@@ -608,5 +659,33 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
     expect(await reads.agencyInsights(reader('chatter', 'operator', [creatorId]), 'day')).toBeNull();
     expect(await reads.agencyInsights(reader('operator', 'operator', [creatorId]), 'day')).toBeNull();
     expect(await reads.agencyInsights(reader('creator', 'creator', [creatorId]), 'day')).toBeNull();
+  });
+  it('gives the owner alone the week’s buyers by basket band, from his own bounds (ADR 0194 § 2, item 5)', async () => {
+    const reads = app.modules.supervision.reads;
+    const reader = (who: Who, role: 'owner' | 'operator') => ({
+      userId: UserIdSchema.parse(users.get(who)),
+      role,
+      creatorIds: [creatorId, unlinkedCreatorId],
+    });
+    const today = calendarDayAt(new Date(), 'Europe/Paris');
+    const monday = shiftDayBy(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+    // Invented bounds: the real ones are his setting.
+    const week = await reads.weekBuyers(reader('owner', 'owner'), monday, [700, 2_300]);
+    // Today's sales of the fan, less the refund; his first purchase was ten days ago, not a new buyer.
+    expect(week?.creators.find((line) => line.creatorId === creatorId)?.buyers).toEqual({
+      buyers: 1,
+      newBuyers: 0,
+      revenueMinor: 6000,
+      topTenMinor: 6000,
+      bands: [
+        { upToMinor: 700, buyers: 0, revenueMinor: 0 },
+        { upToMinor: 2_300, buyers: 0, revenueMinor: 0 },
+        { upToMinor: null, buyers: 1, revenueMinor: 6000 },
+      ],
+    });
+    expect(JSON.stringify(week)).not.toContain('fan_test_');
+    // A manager reads the steering, not the owner's weekly review.
+    expect(await reads.weekBuyers(reader('manager', 'operator'), monday, [700])).toBeNull();
+    expect(await reads.weekBuyers(reader('chatter', 'operator'), monday, [700])).toBeNull();
   });
 });

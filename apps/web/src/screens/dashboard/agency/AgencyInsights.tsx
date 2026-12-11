@@ -13,7 +13,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import { CountUp, Section, type FloatingTip } from '../parts';
+import { CountUp, Section } from '../parts';
 
 import { ObjectivesCard, objectivesSub } from './Objectives';
 import { PeriodBar } from './PeriodBar';
@@ -76,6 +76,7 @@ import './agency.css';
 import { initialOf } from '@/lib/utils';
 import { Select, type SelectOption } from '@/shell/Select';
 import { Columns, Donut, Spark } from '@/shell/figures/figures';
+import { type FloatingTip, type TipContent } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /*
@@ -122,6 +123,26 @@ export function Delta({
   const tone =
     change === 0 || !settled ? ' ins-delta-flat' : better ? ' nv-delta--better' : ' nv-delta--worse';
   return <span className={`nv-delta${tone}`}>{deltaText(change)}</span>;
+}
+
+/** The legend's rows as indices into the ring's slices: as they are, or by amount with « Autres » kept last. */
+export function legendOrder(shown: readonly Slice[], byAmount: boolean): number[] {
+  const indices = shown.map((_, i) => i);
+  if (!byAmount) return indices;
+  const rank = (i: number): [number, number] => [shown[i]?.key === 'other' ? 1 : 0, -(shown[i]?.cents ?? 0)];
+  return indices.toSorted((a, b) => {
+    const [ra, ca] = rank(a);
+    const [rb, cb] = rank(b);
+    return ra - rb || ca - cb;
+  });
+}
+
+/** The same change as `Delta`, in the legend's muted text: no tone, no pill. */
+function QuietDelta({ current, previous }: { current: number; previous: number }): JSX.Element | null {
+  const compared = useContext(Comparable);
+  if (!compared || (current === 0 && previous === 0)) return null;
+  const change = changeOf(current, previous);
+  return change === null ? null : <span className="nv-breakdown__delta">{deltaText(change)}</span>;
 }
 
 /** One point of the curve: its label, its revenue, and the compared day's when the register holds it. */
@@ -812,6 +833,8 @@ export function Ring({
   tipFor,
   tip,
   bare = false,
+  quietDeltas = false,
+  legendByAmount = false,
 }: {
   title: string;
   slices: readonly Slice[];
@@ -819,6 +842,16 @@ export function Ring({
   tip: FloatingTip;
   /** Inside another card that already titles it (« Dépendance aux gros fans »): no plate, no title of its own. */
   bare?: boolean;
+  /**
+   * The change of each row in plain quiet text, not a coloured pill: where the cards above already warn (Design 10/12,
+   * the Dashboard's ring), eight warnings would say none.
+   */
+  quietDeltas?: boolean;
+  /**
+   * The ring keeps the kinds' fixed order, so that two neighbours always sit a known step apart on the ramp; the
+   * legend reads by amount, the biggest first, its last slice last (Design and Graphiques, 10/12).
+   */
+  legendByAmount?: boolean;
 }): JSX.Element {
   const [lit, setLit] = useState<number | null>(null);
   // The pointer that pressed a legend row: its focus and its click are that pointer's, not the keyboard's.
@@ -847,6 +880,8 @@ export function Ring({
             slices={shown.map((slice) => ({ key: slice.key, colour: slice.colour, value: slice.cents }))}
             lit={lit}
             onLit={setLit}
+            tip={tip}
+            tipOf={(i) => sliceTip(shown[i], shares[i] ?? 0)}
           >
             {litSlice === null || litSlice === undefined ? (
               <>
@@ -863,7 +898,9 @@ export function Ring({
             )}
           </Donut>
           <ul className="nv-breakdown">
-            {shown.map((slice, i) => {
+            {legendOrder(shown, legendByAmount).map((i) => {
+              const slice = shown[i];
+              if (slice === undefined) return null;
               const help = slice.key === tipFor ? OTHER_KINDS_NOTE : undefined;
               const told = help === undefined ? null : tip.bind({ title: slice.label, text: help });
               return (
@@ -907,7 +944,11 @@ export function Ring({
                     <span className="nv-breakdown__label">{slice.label}</span>
                     <span className="nv-breakdown__value">{euros(slice.cents)}</span>
                     <span className="nv-breakdown__share">{String(shares[i] ?? 0)}&nbsp;%</span>
-                    <Delta current={slice.cents} previous={slice.previousCents} />
+                    {quietDeltas ? (
+                      <QuietDelta current={slice.cents} previous={slice.previousCents} />
+                    ) : (
+                      <Delta current={slice.cents} previous={slice.previousCents} />
+                    )}
                   </button>
                 </li>
               );
@@ -917,6 +958,18 @@ export function Ring({
       )}
     </article>
   );
+}
+
+/** What a slice says in the floating tip: its amount, its share and how it moved against the period before. */
+function sliceTip(slice: Slice | undefined, share: number): TipContent {
+  if (slice === undefined) return { title: '' };
+  const rows: [string, string][] = [
+    ['Montant', euros(slice.cents)],
+    ['Part', `${String(share)}\u00a0%`],
+  ];
+  if (slice.sales > 0) rows.push(['Ventes', String(slice.sales)]);
+  rows.push(['Période d’avant', euros(slice.previousCents)]);
+  return { title: slice.label, rows };
 }
 
 const SELLER_MARK: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {

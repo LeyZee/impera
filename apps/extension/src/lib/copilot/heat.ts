@@ -54,7 +54,9 @@ const recentPurchase = (money: FanStanding | null, now: Date): boolean =>
 
 export function heatOf({ standing, money, assist, cut, now }: HeatInput): Heat | null {
   // What forbids the sale (a stop in red) takes the fire's place: nothing of his desire next to it (maquette v4, cadre 6).
-  if (cut !== null || standing === null || standing.ageDisputed || standing.stops.length > 0) return null;
+  // His age to check (a weak signal, Design 10/12): no desire gauge next to it either.
+  if (cut !== null || standing === null || standing.ageDisputed || standing.ageCheck !== null) return null;
+  if (standing.stops.length > 0) return null;
   const verdict = assist?.saleMoment?.verdict ?? null;
   const offering = assist?.nextMove?.kind === 'offer_step';
   // A step bought tonight with the next one offered: the script goes on, no pause yet.

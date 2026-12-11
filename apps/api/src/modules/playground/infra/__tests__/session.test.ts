@@ -46,9 +46,12 @@ function fakeGateway(
     channelPost: () => Promise.reject(new Error('not used')),
     instagramComment: () => Promise.reject(new Error('not used')),
     proposeCaptions: () => Promise.reject(new Error('not used')),
+    writeScriptTexts: () => Promise.reject(new Error('not used')),
     summarizeScript: () => Promise.reject(new Error('not used')),
     identifyScript: () => Promise.reject(new Error('not used')),
     readCard: () => Promise.reject(new Error('not used')),
+    confirmGuards: () => Promise.reject(new Error('not used')),
+    writeMemory: () => Promise.reject(new Error('not used')),
     promptHashes: { creatorDrop: 'drop-v1', scriptSummary: 'summary-v1', scriptIdentity: 'identity-v1' },
     brain: (input) => {
       brainInputs.push(input);
@@ -779,6 +782,10 @@ describe('playground session, the offer policy and the cursor', () => {
     const second = await playground.handleFanMessage('Encore');
     expect(second.desire?.score).toBeLessThan(70);
     expect(second.offerRefused).toBe('desire_below_threshold');
+    // The gate before the first teaser says the same, without a moment score while active selling is off (ADR 0196).
+    expect(second.saleGate?.open).toBe(false);
+    expect(second.saleGate?.missing).toContain('desire_below_threshold');
+    expect(second.saleGate).not.toHaveProperty('score');
   });
 
   it('offers nothing without her pace of scripts', async () => {

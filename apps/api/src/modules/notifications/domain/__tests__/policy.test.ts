@@ -111,6 +111,9 @@ describe('decideNotification', () => {
     const own = { startMinute: 13 * 60, endMinute: 17 * 60 };
     expect(decideNotification({ ...base, kind: 'safety_alert', quiet: own })).toEqual({ action: 'ring' });
     expect(isCapped('safety_alert')).toBe(false);
+    // Lyah stopped with nobody on the conversation rings at night too: a fan waits (ADR 0195 § 1).
+    expect(decideNotification({ ...base, kind: 'agent_stopped', at: night })).toEqual({ action: 'ring' });
+    expect(isCapped('agent_stopped')).toBe(false);
     // Any other alert of her tab waits for the recap at night, and rings all day past the cap (Charles, 19/11).
     expect(decideNotification({ ...base, kind: 'creator_alert', at: night }).action).toBe('hold');
     expect(

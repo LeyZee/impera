@@ -1,6 +1,6 @@
 # 0187. « Aller à… » et « Voir comme » : chercher, et voir comme un membre, en lecture seule
 
-Statut : proposed (maquette validée par Charles et Design le 04/12/2026, constat L07-19 de la grande recette)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; maquette validée par Charles et Design le 04/12/2026, constat L07-19 de la grande recette)
 Date : 2026-12-04
 Précise : l'ADR 0046 (accès au dashboard : confirmation d'identité, journal), l'ADR 0179 (Nuit pro).
 Numéro donné par Bilan le 04/12 ; migration 0308 (numéro définitif de Bilan).
