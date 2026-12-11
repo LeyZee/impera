@@ -171,6 +171,24 @@ describe('agency alerts (ADR 0020 §2, kept for the owners)', () => {
     });
   });
 
+  it("tells the owners of a departure whose Reveal access was not seen removed, by the member's file (ADR 0166 § 8)", () => {
+    const memberId = '018f3e5c-0000-7000-8000-000000000001';
+    const link = { label: 'Ouvrir sa fiche', path: `/equipe/membres?membre=${memberId}` };
+    expect(classify({ kind: 'departure_reveal_open', memberId, reveal: 'listed' })).toEqual({
+      kind: 'notice',
+      topic: 'important',
+      threadKey: null,
+      title: 'Important',
+      body: 'Un membre parti depuis plus de 24 h a encore son compte membre Reveal : la liste de l’équipe sur Reveal le montre toujours. Retire-le dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.',
+      link,
+    });
+    expect(classify({ kind: 'departure_reveal_open', memberId, reveal: 'unknown' })).toMatchObject({
+      topic: 'important',
+      body: 'Un membre parti depuis plus de 24 h n’a pas la coche « Accès Reveal retiré », et Impera ne voit pas son compte Reveal retiré. Vérifie dans Reveal qu’il n’a plus accès, puis coche-le sur sa fiche.',
+      link,
+    });
+  });
+
   it('tells an outage per service and reason, never the key, and nothing when it is back', () => {
     expect(classify({ kind: 'connection_down', service: 'xai', reason: 'refused' })).toEqual({
       kind: 'notice',

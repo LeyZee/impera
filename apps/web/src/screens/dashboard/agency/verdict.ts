@@ -140,7 +140,7 @@ export function figuresOf(
       previous: previous.agencyMinor,
       sub: `${String(shareOf(current.agencyMinor, current.netMinor))} % du net`,
       spark: null,
-      meter: partMeter(current.agencyMinor, current.netMinor, 'var(--nv-series-2)'),
+      meter: partMeter(current.agencyMinor, current.netMinor, 'var(--nv-mean-agency)'),
       part: 'agency',
     },
     {
@@ -151,7 +151,7 @@ export function figuresOf(
       previous: previous.creatorMinor,
       sub: `${String(shareOf(current.creatorMinor, current.netMinor))} % du net`,
       spark: null,
-      meter: partMeter(current.creatorMinor, current.netMinor, 'var(--nv-series-3)'),
+      meter: partMeter(current.creatorMinor, current.netMinor, 'var(--nv-mean-creator)'),
       part: 'creator',
     },
     {

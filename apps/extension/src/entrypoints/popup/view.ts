@@ -27,6 +27,7 @@ import {
   type SyncActions,
   type SyncView,
 } from './reveal-view';
+import { shiftCard, type ShiftActions, type ShiftView } from './shift-view';
 import { watchCard, type WatchActions, type WatchView } from './watch-view';
 
 /** One screen of the popup (ADR 0066 § 6). Pure: the same state draws the same nodes; main.ts does the browser side. */
@@ -55,6 +56,8 @@ export type Screen =
       readonly watch: WatchView | null;
       /** The Reveal session on a Reveal tab, for the owner alone (P2-01); null elsewhere. */
       readonly sync: SyncView | null;
+      /** The shift to take (maquette du 06/12), wherever the tab is; null when none is to take, or from an older caller. */
+      readonly shift?: ShiftView | null;
     }
   /** No address was ever saved, and the open tab offers none: the way to the CRM's page (ADR 0067, amendement). */
   | { readonly kind: 'welcome' }
@@ -102,6 +105,7 @@ export interface Actions {
   readonly copilot: CopilotActions;
   readonly watch: WatchActions;
   readonly sync: SyncActions;
+  readonly shift: ShiftActions;
 }
 
 export interface Frame {
@@ -306,18 +310,21 @@ function cardsOf(screen: Extract<Screen, { kind: 'signed_in' }>, actions: Action
       ),
     ];
   }
+  // The post to take comes first, wherever he is: one neon per screen, the copilot steps back (maquette du 06/12).
+  const shift = screen.shift == null ? [] : [shiftCard(screen.shift, actions.shift, 3)];
   if (screen.place === 'instagram' && screen.watch !== null)
-    return [watchCard(screen.watch, actions.watch, 3)];
-  if (screen.place !== 'reveal' || screen.copilot === null) return [];
-  const session = screen.sync === null ? null : syncCard(screen.sync, actions.sync, 4);
+    return [...shift, watchCard(screen.watch, actions.watch, 4)];
+  if (screen.place !== 'reveal' || screen.copilot === null) return shift;
+  const session = screen.sync === null ? null : syncCard(screen.sync, actions.sync, 5);
   return [
+    ...shift,
     copilotCard(
       screen.copilot,
       // One neon per screen: a session to send is the owner's action, the copilot steps back.
       {
-        compact: session !== null,
-        neon: !syncWanted(screen.sync),
-        index: 3,
+        compact: session !== null || shift.length > 0,
+        neon: !syncWanted(screen.sync) && shift.length === 0,
+        index: 4,
         owner: kindOf(screen.me) === 'owner',
       },
       actions.openPanel,

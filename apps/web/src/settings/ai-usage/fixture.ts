@@ -1,7 +1,7 @@
 import { AiForecastSchema, AiUsageSchema, type AiForecast, type AiUsage } from '@impera/contracts';
 
 /**
- * An invented month of AI spend (ADR 0010: no real figure), for the tests of Réglages › Consommation IA. Parsed with
+ * An invented month of AI spend (ADR 0010: no real figure), for the tests of Lyah › Coût. Parsed with
  * the contract: a field it no longer has fails here first.
  */
 export function usageFixture(overrides: Partial<AiUsage> = {}): AiUsage {

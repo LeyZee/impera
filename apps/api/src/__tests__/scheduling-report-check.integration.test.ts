@@ -301,6 +301,25 @@ describe('Rapports de fin de shift comparés à Reveal (ADR 0073)', () => {
     expect((await call('PUT', path, owner, { minutes: null })).json()).toEqual({ minutes: null });
   });
 
+  it('gives the agency the delay before Lyah resumes alone, none until set, and only the owner sets it (ADR 0195 § 2)', async () => {
+    const path = '/scheduling/agent-resume-delay';
+    expect((await call('GET', path, noraCookie)).json()).toEqual({ minutes: null });
+    expect(codeOf(await call('GET', path, theoCookie))).toBe('shift_report_forbidden');
+    expect((await call('PUT', path, noraCookie, { minutes: 20 })).statusCode).toBe(403);
+    expect((await call('PUT', path, owner, { minutes: 2 })).statusCode).toBe(400);
+    const saved = await call('PUT', path, owner, { minutes: 20 });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect((await call('GET', path, noraCookie)).json()).toEqual({ minutes: 20 });
+    // The « chatteur pas là » delay set before stays as it was: one setting changes at a time.
+    expect((await call('GET', '/scheduling/not-taken-delay', owner)).json()).toEqual({ minutes: null });
+    const [audit] = await test.admin.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'scheduling_settings.agent_resume_delay'));
+    expect(audit).toMatchObject({ details: { minutes: 20 } });
+    expect((await call('PUT', path, owner, { minutes: null })).json()).toEqual({ minutes: null });
+  });
+
   it('gives the agency the hour of the reminder to reconnect, 18 h by default, and only the owner sets it (27/11)', async () => {
     const path = '/scheduling/session-reminder';
     expect((await call('GET', path, noraCookie)).json()).toEqual({ minute: 1080 });

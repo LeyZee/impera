@@ -41,7 +41,7 @@ export const CREATOR_GONE =
 
 /**
  * The tabs of a creator's sheet, in their order (ADR 0149 § 1): her fans first since the écran des fans (maquette
- * validée le 27/11), her to-do of content (« Tournage », maquette validée le 03/12), then the seven. Her links are Trafic's (`/trafic`).
+ * validée le 27/11), her to-do of content (« Tournage », maquette validée le 03/12), then the seven. Her links are in Diffusion › Liens (`/publications/liens`).
  */
 export const CREATOR_TABS = [
   'fans',

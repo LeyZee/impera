@@ -1,6 +1,6 @@
 # 0106. Le Dashboard de l'agence sépare le chiffre d'affaires, le net, la part de la créatrice et celle de l'agence, et estime la TVA des virements
 
-Statut : accepted (« ok 0106 » de Charles le 13/11/2026, 0 h 52, fil « Afficher parts modèle, agence et TVA » ; numéro attribué par le coordinateur). Amendée : § 10 à § 14 (« ok phrases 0106 », 13/11/2026, 1 h 11, même fil), qui remplacent « une encre en quatre pas » du § 5. Avenant du 17/11/2026 au § 10 (part de l'agence au bleu du logo, courbes selon la tendance, barres des sortes de vente en cyan : décisions de Charles des 17 et 19/11/2026).
+Statut : accepted (« ok 0106 » de Charles le 13/11/2026, 0 h 52, fil « Afficher parts modèle, agence et TVA » ; numéro attribué par le coordinateur). Amendée : § 10 à § 14 (« ok phrases 0106 », 13/11/2026, 1 h 11, même fil), qui remplacent « une encre en quatre pas » du § 5. Avenant du 17/11/2026 au § 10 (part de l'agence au bleu du logo, courbes selon la tendance, barres des sortes de vente en cyan : décisions de Charles des 17 et 19/11/2026). Avenant du 11/12/2026 (couleurs de sens : courbes en encre, une vraie couleur par source, bleu de l'agence en Jour).
 Date : 2026-11-13
 Précise : l'ADR 0078 (insights de l'agence lus dans le registre des ventes) et l'ADR 0054 § 2 (sur Reveal, la part de la créatrice est le chiffre de Reveal). Ne remplace rien.
 
@@ -48,6 +48,26 @@ Le 17/11/2026 vers 13 h (heure de Paris), à la recette des périodes du Dashboa
 2. **La courbe du chiffre d'affaires prend la couleur de sa tendance** : verte (`--nv-trend-up`) au-dessus de la période comparée ou quand rien n'est comparable (ADR 0146 § 4), ambre (`--nv-trend-down`, la couleur des avertissements) en dessous ; jamais rouge, réservé aux urgences. Elle dit toujours la même chose que le pourcentage écrit à côté.
 3. **Une petite courbe au pied de la tuile Net**, jour par jour depuis le premier jour du registre : 1,5 px, sans axe ni point, cachée aux lecteurs d'écran (le chiffre et son pourcentage la disent), dans la couleur de sa tendance. Aucune pour un jour lu heure par heure. Les deux parts en avaient une aussi à la recette ; Charles a choisi le 19/11/2026 de n'en garder qu'une, sous Net, car les parts redessinaient la même forme. Les deux parts par jour viennent du serveur, aux mêmes droits que leurs totaux, jamais au MCP (ADR 0144).
 4. **Les barres et l'anneau des sortes de vente passent en une rampe cyan** (`--nv-kind-1..4`, une seule teinte du clair au foncé), distincte du rose et du bleu de l'argent et du vert de la tendance. Deux variantes ont été montrées à Charles à la recette du lot (rampe neutre ou cyan) : il a choisi le cyan le 19/11/2026.
+
+## Avenant du 11/12/2026 : une couleur par sens
+
+Audit des graphiques (06/12/2026) puis planche « couleurs de sens et survol unique », relue par le fil Design et validée par Charles le 11/12/2026 (« ok maquette graphiques »). Elle remplace les points 2 à 4 de l'avenant du 17/11 et précise le point 1.
+
+1. **Les courbes de l'argent sont à l'encre** (`--nv-mean-revenue`, l'encre des données), quelle que soit leur tendance : la courbe du chiffre d'affaires et la petite courbe des tuiles. La tendance se lit dans la pastille « +n % » posée à côté, en vert ou en ambre. Choix de Charles du 06/12/2026 : une courbe qui change de couleur selon la période comparée se lisait comme une alerte.
+2. **Chaque source d'argent a sa vraie couleur**, au lieu des quatre crans d'un même cyan, que le fil Design trouvait trop proches la nuit :
+   - PPV en cuivre ;
+   - abonnements en bleu ciel, la même couleur que les fans et abonnés partout ailleurs ;
+   - tips en rose ;
+   - Mass DM en indigo ;
+   - « Autres » en gris.
+
+   Les jetons restent `--nv-kind-1..4` et `--nv-series-other`, dans un ordre fixe qui suit la source, jamais son rang. Leurs écarts sont mesurés au validateur dataviz et gardés par les tests de contraste du design-system :
+   - 15 au moins entre deux sources, Nuit et Jour ;
+   - 15 au moins face à l'ambre, au vert, à l'interrupteur, au rouge, au néon et à l'encre.
+
+   Trois paires restent proches et ne vont jamais dans un même graphique : tips et part de la créatrice, tips et Lyah, Mass DM et part de l'agence.
+3. **La part de l'agence en Jour passe du marine du logo (#001A33) à un vrai bleu.** Le marine se lisait comme l'encre du chiffre d'affaires (écart 11). La Nuit garde son bleu.
+4. **Un sens, une couleur, sur tous les graphiques** : alias `--nv-mean-*` (chiffre d'affaires, part de la créatrice, part de l'agence, Lyah, équipe en gris, fans et abonnés, autres). Un graphique neuf choisit un sens, jamais « la série 3 ». Les statuts ne servent jamais de série, et le néon ne se pose jamais sur une donnée. La carte des heures passe à l'encre : son violet se lisait comme Lyah.
 
 ## Conséquences
 

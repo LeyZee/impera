@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  reliabilityCheckFrom,
   calendarDayAt,
   collectiveGoalLastDay,
   collectiveGoalWindow,
@@ -87,5 +88,15 @@ describe('when a pay rule of the team may start (PAIE-22)', () => {
     expect(collectiveGoalWindow(period('2026-11-16'), '2026-11-18')).toBe('started');
     expect(collectiveGoalWindow(period('2026-11-16'), '2026-11-19')).toBe('closed');
     expect(collectiveGoalWindow(period('2026-12-16'), '2027-01-02')).toBe('closed');
+  });
+});
+
+describe('reliabilityCheckFrom (audit of 06/12, point 9)', () => {
+  it("waits for the first whole fortnight read from the register's oldest day", () => {
+    expect(reliabilityCheckFrom('2026-12-01')).toBe('2026-12-16');
+    expect(reliabilityCheckFrom('2026-12-02')).toBe('2027-01-01');
+    expect(reliabilityCheckFrom('2026-12-16')).toBe('2027-01-01');
+    expect(reliabilityCheckFrom('2026-12-20')).toBe('2027-01-16');
+    expect(reliabilityCheckFrom('2026-02-28')).toBe('2026-03-16');
   });
 });

@@ -1,6 +1,6 @@
 # 0165. « Où te verser » : le membre écrit où il est payé, scellé, et seul le propriétaire le lit
 
-Statut : proposed
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc »)
 Date : 2026-11-21
 Complète : l'ADR 0023 § Factures (les coordonnées de paiement y étaient hors périmètre, EQ-06 et EQ-14), l'ADR 0016 § 3 (le scellement des secrets).
 

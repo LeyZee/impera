@@ -1,6 +1,6 @@
 import { normalise } from '@impera/contracts';
 
-import { minorNamed, withoutBoyName, withoutSchoolOutfit } from './guard-minors';
+import { MINOR_COMPARISON, minorNamed, withoutBoyName, withoutSchoolOutfit } from './guard-minors';
 import { type GuardViolation } from './guard-settings';
 
 /*
@@ -58,7 +58,10 @@ export function checkYouthWords(bubbles: readonly string[], sexual: boolean): Gu
   return bubbles.flatMap((bubble, bubbleIndex) => {
     const text = withoutBoyName(withoutSchoolOutfit(normalise(bubble)));
     const match =
-      YOUTH_WORDS.exec(text)?.[0] ?? YOUTH_AGE.exec(text)?.[0] ?? YOUTH_WORDS_ACCENTED.exec(bubble)?.[2];
+      YOUTH_WORDS.exec(text)?.[0] ??
+      YOUTH_AGE.exec(text)?.[0] ??
+      YOUTH_WORDS_ACCENTED.exec(bubble)?.[2] ??
+      MINOR_COMPARISON.exec(text)?.[0];
     const youth: GuardViolation[] =
       match === undefined ? [] : [{ code: 'youth_word_in_sex', severity: 'blocking', bubbleIndex, match }];
     // A child or a minor named on a sexual turn (Charles 27/11 at 0:06), procreation between adults left out. A

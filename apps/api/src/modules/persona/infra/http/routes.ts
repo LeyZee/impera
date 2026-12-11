@@ -9,7 +9,10 @@ import {
   StaircaseSettingSchema,
   FanWishesSettingSchema,
   MeetingTiersBodySchema,
+  TimeWasterBodySchema,
+  TimeWasterInputBodySchema,
   ScriptTextsBodySchema,
+  FanMediaSightBodySchema,
   CreatorIdSchema,
   CreatorListSchema,
   CreatorSummarySchema,
@@ -357,6 +360,41 @@ export function createCreatorRoutes(
       },
     );
 
+    // Créatrices › (elle) › Compte › Time waster (ADR 0135 § 1 and § E): her rule and its measure against a control
+    // group, the agency's method, the owner's alone; `null` removes it. Saved again, a rule the measure stopped
+    // applies again (§ E 22).
+    app.get(
+      '/creators/:id/time-waster',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: TimeWasterBodySchema } },
+      },
+      async (request) => {
+        const rule = await directory.timeWaster(request.params.id);
+        if (rule === null) throw new CreatorNotFound();
+        return rule;
+      },
+    );
+
+    app.put(
+      '/creators/:id/time-waster',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: TimeWasterInputBodySchema,
+          response: { 200: TimeWasterBodySchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const rule = await directory.setTimeWaster(request.params.id, request.body, user.id);
+        if (rule === null) throw new CreatorNotFound();
+        return rule;
+      },
+    );
+
     // Créatrices › (elle) › Compte: whether Lyah plays the agency's texts around a step's media, and after how many
     // seconds each message after it leaves (ADR 0112 § 9 bis). The owner's alone; off and unset by default.
     app.get(
@@ -386,6 +424,40 @@ export function createCreatorRoutes(
         const { user } = request;
         if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
         const setting = await directory.setScriptTexts(request.params.id, request.body, user.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    // Créatrices › (elle) › Compte: whether Lyah looks at the photos and videos he sends (ADR 0199). The owner's alone;
+    // off by default: his media then goes to a human.
+    app.get(
+      '/creators/:id/fan-media-sight',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: CreatorParamsSchema, response: { 200: FanMediaSightBodySchema } },
+      },
+      async (request) => {
+        const setting = await directory.fanMediaSight(request.params.id);
+        if (setting === null) throw new CreatorNotFound();
+        return setting;
+      },
+    );
+
+    app.put(
+      '/creators/:id/fan-media-sight',
+      {
+        preValidation: requireRole('owner'),
+        schema: {
+          params: CreatorParamsSchema,
+          body: FanMediaSightBodySchema,
+          response: { 200: FanMediaSightBodySchema },
+        },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const setting = await directory.setFanMediaSight(request.params.id, request.body, user.id);
         if (setting === null) throw new CreatorNotFound();
         return setting;
       },

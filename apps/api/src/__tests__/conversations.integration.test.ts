@@ -246,6 +246,51 @@ describe('conversations module (P0-05)', () => {
     });
   });
 
+  it('keeps the author name of an outbound message, once, and fills it on a re-read of a message stored without it (ADR 0170 § 7)', async () => {
+    const outbound: ExternalMessage = {
+      ...fanMessage('c-author', 'coucou toi'),
+      direction: 'outbound',
+      author: 'human',
+      senderLabel: 'Membre Inventé',
+    };
+    const results = [];
+    for (let i = 0; i < 2; i += 1) results.push(await ingest('c-author', outbound));
+    expect(results.map((result) => result.isNew)).toEqual([true, false]);
+    const labelOf = async (id: string) => {
+      const rows = await test.admin.db
+        .select({ label: schema.messages.senderLabel })
+        .from(schema.messages)
+        .where(
+          and(
+            eq(schema.messages.platformAccountId, platformAccountId),
+            eq(schema.messages.platformMessageId, id),
+          ),
+        );
+      return rows.map((row) => row.label);
+    };
+    expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
+
+    // A later read with another name never replaces it.
+    expect((await ingest('c-author', { ...outbound, senderLabel: 'Autre Nom' })).isNew).toBe(false);
+    expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
+
+    // Stored without a name (before migration 0320, or our own send): the next read gives it once.
+    const unnamed: ExternalMessage = {
+      ...fanMessage('c-author', 'coucou encore'),
+      direction: 'outbound',
+      author: 'human',
+    };
+    expect((await ingest('c-author', unnamed)).isNew).toBe(true);
+    expect(await labelOf(unnamed.ref.id)).toEqual([null]);
+    expect((await ingest('c-author', { ...unnamed, senderLabel: 'Membre Inventé' })).isNew).toBe(false);
+    expect(await labelOf(unnamed.ref.id)).toEqual(['Membre Inventé']);
+
+    // A fan's message never carries one, whatever the adapter says.
+    const inbound: ExternalMessage = { ...fanMessage('c-author'), senderLabel: 'Fan Inventé' };
+    await ingest('c-author', inbound);
+    expect(await labelOf(inbound.ref.id)).toEqual([null]);
+  });
+
   it('ingests the same platform message once, however often it arrives', async () => {
     const message = fanMessage('c-idem');
     const results = [];

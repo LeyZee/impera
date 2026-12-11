@@ -11,6 +11,7 @@ import { publicBaseStyleOf, startDraftComposer, type BaseStyleSource } from '../
 // Invented texts (CLAUDE.md: no real style, fan or creator in a test).
 const STYLE: AgencyStyleContent = {
   publicStyle: 'Phrase de style publique inventée',
+  scriptStyle: '',
   privateStyle: 'Phrase de style inventée',
   form: { capitalization: 'capital', mark_spacing: 'space', emoji_streak_max: 5 },
 };

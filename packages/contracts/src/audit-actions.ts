@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CREATOR_TINT_NAMES, CreatorTintSchema } from './creators';
+import { JOB_LABELS, JobNameSchema } from './jobs';
 import { payPeriodLastDay, PayPeriodSchema } from './pay-periods';
 
 /**
@@ -652,10 +653,20 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     none,
     (_d, c) => `a changé les paliers de rencontre de ${c.creator(c.entityId)}`,
   ),
+  'creator.time_waster': action(
+    'agent',
+    none,
+    (_d, c) => `a changé la règle des time wasters de ${c.creator(c.entityId)}`,
+  ),
   'creator.script_texts': action(
     'agent',
     none,
     (_d, c) => `a changé les textes de scripts joués par Lyah pour ${c.creator(c.entityId)}`,
+  ),
+  'creator.fan_media_sight': action(
+    'agent',
+    none,
+    (_d, c) => `a changé la lecture des photos et vidéos des fans par Lyah pour ${c.creator(c.entityId)}`,
   ),
   'automatic.on': agent('a allumé l’Automatique'),
   'conversation.takeover': agent('a pris la main sur une conversation'),
@@ -675,6 +686,14 @@ export const AUDIT_ACTIONS: Readonly<Record<string, AuditActionDefinition>> = {
     'agent',
     z.object({ ratePerMille: count }),
     (d) => `a enregistré un test à l’aveugle (${frenchPercent(d.ratePerMille * 10)})`,
+  ),
+  // An ops command put jobs given up on back in the queue (bilan robustesse 10/12): the task, never a payload.
+  'jobs.requeued': action(
+    'agent',
+    z.object({ task: JobNameSchema, count, creatorId: id.optional() }),
+    (d, c) =>
+      `a relancé ${plural(d.count, 'tâche abandonnée', 'tâches abandonnées')} « ${JOB_LABELS[d.task]} »${d.creatorId === undefined ? '' : ` pour ${c.creator(d.creatorId)}`}`,
+    (d) => creatorLink(d.creatorId),
   ),
   'kill_switch.on': action(
     'agent',

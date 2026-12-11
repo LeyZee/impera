@@ -20,6 +20,8 @@ function fan(over: Partial<ToTalkCandidate> = {}): ToTalkCandidate {
   const hex = n.toString(16).padStart(12, '0');
   return {
     conversationId: ConversationIdSchema.parse(`00000000-0000-4000-8000-${hex}`),
+    platformConversationId: `conv-${hex}`,
+    draftReady: false,
     fanId: FanIdSchema.parse(`00000000-0000-4000-9000-${hex}`),
     fanDisplayName: `Fan ${String(n)}`,
     fanSince: hoursAgo(24 * 60),
@@ -133,5 +135,12 @@ describe('« À qui parler maintenant »', () => {
   it('keeps five fans a group', () => {
     const many = Array.from({ length: 8 }, () => fan({ spentMinor: 1_000, lastInboundAt: hoursAgo(1) }));
     expect(toTalkOf(CREATOR, many, TIERS, NOW).waiting).toHaveLength(5);
+  });
+
+  it('names his conversation as the platform does and says a draft waits (« Ensuite » of the extension, 06/12)', () => {
+    const ready = fan({ spentMinor: 1_000, lastInboundAt: hoursAgo(1), draftReady: true });
+    const [first] = toTalkOf(CREATOR, [ready], TIERS, NOW).waiting;
+    expect(first?.platformConversationId).toBe(ready.platformConversationId);
+    expect(first?.draftReady).toBe(true);
   });
 });

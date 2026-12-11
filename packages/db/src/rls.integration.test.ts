@@ -139,6 +139,32 @@ async function seedCreator(admin: Database, label: string) {
       content: 'Résumé inventé',
       basedOnMessageId: messageId,
     });
+    const memoryId = newId(MessageIdSchema);
+    await tx.insert(s.fanMemories).values({
+      id: memoryId,
+      creatorId,
+      fanId,
+      conversationId,
+      fromMessageId: messageId,
+      throughMessageId: messageId,
+      startedAt: at,
+      endedAt: at,
+      summary: 'Souvenir inventé',
+      tone: 'tendre',
+      keywords: ['moto'],
+      promptHash: 'h',
+    });
+    await tx.insert(s.fanThreads).values({
+      id: newId(MessageIdSchema),
+      creatorId,
+      fanId,
+      memoryId,
+      sourceMessageId: messageId,
+      kind: 'his_life',
+      text: 'Son entretien inventé',
+      dueOn: '2099-01-02',
+      expiresAt: new Date('2099-01-04T00:00:00Z'),
+    });
     await tx.insert(s.mediaAssets).values({
       id: mediaId,
       creatorId,
@@ -246,6 +272,8 @@ const TENANT_TABLES = {
   fans: s.fans,
   fan_facts: s.fanFacts,
   fan_summaries: s.fanSummaries,
+  fan_memories: s.fanMemories,
+  fan_threads: s.fanThreads,
   conversations: s.conversations,
   messages: s.messages,
   conversation_events: s.conversationEvents,
