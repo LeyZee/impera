@@ -25,7 +25,7 @@ Mesurer si l'agent lit un fan, trouve son fantasme et vend au bon moment sur des
 - [x] Cas demandés par Charles le 03/12 : `luc.yaml` (photo intime non demandée, achat coupé puis repris, « je paie demain », déçu et remboursement, preuve d'être réelle), demande de cam privée chez Thierry, média envoyé par le fan (`sends`), style de base de l'agence lu dans le CRM (`--agency-style-from-crm`). Le fan de longue date est Gérard sur 30 jours.
 - [x] Mode entraînement `--human` (fil Manuel des chatteurs, choix de Charles du 04/12) : un chatteur écrit à la place de la créatrice de démo, le fan répond, `compte-rendu.md` révèle le journal du fan et la note du juge.
 - [x] `--persona-from-crm` (Charles, 10/12) : sa persona active lue dans le CRM, sur le PC seulement.
-- [x] Sur le serveur (Charles, carte du 10/12 « Oui, sur le serveur » ; conditions de Sécurité du 10/12) : outils MCP `fan_sim_start` et `fan_sim_get`, capacité « Fans simulés » (`run:fan_sim`, migration 0325 provisoire), réserve et nombre par jour en réglages du serveur, avenant de l'ADR 0172.
+- [x] Sur le serveur (Charles, carte du 10/12 « Oui, sur le serveur » ; conditions de Sécurité du 10/12) : outils MCP `fan_sim_start` et `fan_sim_get`, capacité « Fans simulés » (`run:fan_sim`, migration 0321), réserve et nombre par jour en réglages du serveur, avenant de l'ADR 0172.
 - [ ] Après déploiement : Charles saisit `FAN_SIM_RESERVE_EUR` et `FAN_SIM_PER_DAY`, crée un accès « Fans simulés » lié à la créatrice, puis la phase 1 (12 fans × 3 jours) passe par cet accès.
 - [ ] Semaine 1 des 9 fans sur le PC, sur le mot de Charles dans le fil Bilan ; puis 30 jours pour 2 ou 3.
 
