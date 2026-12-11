@@ -42,8 +42,8 @@ function runOf(entry: FanSimRunEntry): NonNullable<McpFanSimRun['run']> {
 
 /**
  * `fan_sim_start` and `fan_sim_get` (ADR 0172, avenant du 10/12/2026): a simulated fan against her active persona, on
- * the server's keys, the owner's alone (`run:fan_sim`). Nothing reaches a fan nor a platform; nothing is written but
- * the calls' journal. Without the playground (the worker, a persona file unreadable), every start is `unavailable`.
+ * the server's keys, the owner's alone (`run:fan_sim`). Nothing reaches a fan nor a platform. Only the calls and the
+ * daily count are persisted. Without the playground, every start is `unavailable`.
  */
 export function fanSimTools(runner: FanSimRunnerPort | null): Readonly<Record<string, ServedTool>> {
   return {
@@ -57,6 +57,7 @@ export function fanSimTools(runner: FanSimRunnerPort | null): Readonly<Record<st
         if (runner === null) return { runId: null, refusal: 'unavailable' };
         const started = await runner.start({
           creatorId: creatorOf(context),
+          userId: context.grant.userId,
           grantId: context.grant.id,
           fanSheet: parsed.fanSheet,
           catalogue: parsed.catalogue,

@@ -363,7 +363,7 @@ function EightWeeks({
   const mark = rows.at(-1)?.objective ?? null;
   const seen = [...new Set(rows.flatMap((row) => row.sales?.byCreator.map((one) => one.creatorId) ?? []))];
   return (
-    <section className="nv-plate nv-plate--pad lsw-card" aria-labelledby="lsw-weeks-title">
+    <section className="nv-plate nv-plate--pad lsw-card lsw-chart" aria-labelledby="lsw-weeks-title">
       <header className="lsw-card__head">
         <h2 className="nv-h3" id="lsw-weeks-title">
           {span.length} semaine{span.length > 1 ? 's' : ''} face à l’objectif
