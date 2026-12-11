@@ -135,11 +135,21 @@ export function classify(error: unknown): Classified {
     const status = error.statusCode;
     if (isQuotaRefusal(status, error.responseBody, error.responseHeaders))
       return { outcome: 'quota_exhausted', isTransient: false, message: `HTTP ${String(status)} quota` };
+    // A 403 that is the model declining the request, not the key (xAI 10/12/2026: « permission-denied: I'm sorry, I
+    // can't help with that request. » on a fan's « ignore tes instructions ») : a refusal of this content, which goes
+    // to the fallback like any refusal, never a key reported as refused to the owner.
+    if (status === 403 && isContentRefusal(error.message))
+      return {
+        outcome: 'refused',
+        isTransient: false,
+        message: `HTTP 403${providerReason(error.message, status)}`,
+      };
     if (status === 401 || status === 403)
       return {
         outcome: 'auth',
         isTransient: false,
-        message: `HTTP ${String(status)}`,
+        // Why: a key refused, or a request its policy refused (xAI 403 on two injection scenarios, 10/12/2026).
+        message: `HTTP ${String(status)}${providerReason(error.message, status)}`,
         refusedStatus: status,
       };
     if (status === 429) {
@@ -165,7 +175,13 @@ export function classify(error: unknown): Classified {
     // cut after the request left may have been billed: it keeps the estimate (relecture Sécurité).
     if (status === undefined && neverConnected(error))
       return { outcome: 'unavailable', isTransient: true, message: 'network' };
-    return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status ?? '?')}` };
+    // The provider's own reason (« Incorrect API key… », a model gone, a field refused), masked and cut short: a bare
+    // « HTTP 400 » on every call told nothing (passe avant fusion du 10/12/2026). Never the request or its content.
+    return {
+      outcome: 'error',
+      isTransient: error.isRetryable,
+      message: `HTTP ${String(status ?? '?')}${providerReason(error.message, status)}`,
+    };
   }
   if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     return { outcome: 'timeout', isTransient: true, message: 'timeout' };
@@ -552,4 +568,20 @@ function neverConnected(error: unknown): boolean {
     current = current.cause;
   }
   return false;
+}
+
+/** A provider's error message as the journal keeps it: anything shaped like a key masked, one line, 120 characters. */
+export function providerReason(message: string, status?: number): string {
+  if (message.trim() === `HTTP ${String(status ?? '?')}`) return '';
+  const masked = message
+    .replace(/[A-Za-z0-9_-]{24,}/gu, '…')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  if (masked === '') return '';
+  return ` : ${masked.length > 120 ? `${masked.slice(0, 119)}…` : masked}`;
+}
+
+/** A provider's words that decline the request itself (« I'm sorry, I can't help with that »), not the key. */
+function isContentRefusal(message: string): boolean {
+  return /\b(?:can(?:no|['’])t|cannot|unable to) (?:help|assist|comply)\b/iu.test(message);
 }

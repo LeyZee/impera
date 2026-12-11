@@ -19,10 +19,12 @@ export const EVALS_JUDGE_TIMEOUT_MS = 180_000;
  */
 export const EVALS_JUDGE_MAX_OUTPUT_TOKENS = 8_000;
 
-// Another family than the voice's: a model scoring its own words is too kind to them.
+// Another family than the voice's: a model scoring its own words is too kind to them. Gemini first (10/12/2026): it is
+// out of the family of the voice and of its Mistral fallback, and cheaper than Mistral or Grok, whose judging alone
+// left the suite at its cap after 41 scenarios on 07/12.
 const INDEPENDENT_JUDGES: readonly (readonly [keyof ProviderCredentials, ModelRef])[] = [
-  ['LLM_MISTRAL_API_KEY', { provider: 'mistral', model: MISTRAL_FALLBACK_MODEL }],
   ['LLM_GOOGLE_API_KEY', { provider: 'google', model: 'gemini-3.8-flash' }],
+  ['LLM_MISTRAL_API_KEY', { provider: 'mistral', model: MISTRAL_FALLBACK_MODEL }],
 ];
 
 /** The judges a run may name with `--judge`. */
