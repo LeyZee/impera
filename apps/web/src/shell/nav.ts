@@ -234,6 +234,7 @@ const SCREENS = {
   '/paie/factures': 'Factures',
   '/paie/exports': 'Exports',
   // « Playground », the team's word: « Chatting » names only the menu's family (Charles, 04/12, L07-07).
+  '/lyah/apercu': 'Aperçu',
   '/lyah/a-relire': 'À relire',
   '/lyah/playground': 'Playground',
   '/lyah/cout': 'Coût',

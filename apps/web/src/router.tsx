@@ -29,6 +29,7 @@ import {
   sheetsFor,
 } from './creators/search';
 import { HelpContent, HelpPage } from './help/HelpPage';
+import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
 import { parsePaySearch } from './payroll/model';
 import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
 import { ExtensionPage } from './pwa/ExtensionPage';
@@ -1232,8 +1233,8 @@ const accountSecurity = createRoute({
 
 /**
  * Lyah (navigation validée le 06/12): what the agent does and costs, ex Entraîner and Réglages › Consommation IA. À
- * relire and Coût are the owner's; a manager trains her in the Playground alone (ADR 0092 § 8). Aperçu comes with its
- * maquette (moniteur de Lyah); until then the section opens on its first screen.
+ * relire and Coût are the owner's; a manager trains her in the Playground alone (ADR 0092 § 8). The owner opens it on
+ * Aperçu (« ok maquette moniteur », 06/12), a manager on the Playground.
  */
 const train = createRoute({ getParentRoute: () => rootRoute, path: '/lyah', component: TrainLayout });
 const trainIndex = createRoute({
@@ -1242,10 +1243,22 @@ const trainIndex = createRoute({
   beforeLoad: ({ context }) => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({
-      to: context.user.role === 'owner' ? '/lyah/a-relire' : '/lyah/playground',
+      to: context.user.role === 'owner' ? '/lyah/apercu' : '/lyah/playground',
       replace: true,
     });
   },
+});
+/** Lyah › Aperçu: the owner's alone, as the server serves it. */
+const lyahOverview = createRoute({
+  getParentRoute: () => train,
+  path: '/apercu',
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/lyah/playground', replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: LyahOverviewPage,
 });
 const playground = createRoute({
   getParentRoute: () => train,
@@ -1556,7 +1569,7 @@ const routeTree = rootRoute.addChildren([
   dashboard,
   creators,
   scriptStructures,
-  train.addChildren([trainIndex, playground, corrections, aiUsage]),
+  train.addChildren([trainIndex, lyahOverview, playground, corrections, aiUsage]),
   trainMoved,
   trainMovedScreen,
   tracking,

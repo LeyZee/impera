@@ -1,0 +1,386 @@
+/* Lyah › Aperçu (maquette « moniteur de Lyah », validée le 06/12). Nuit pro: plates, no bar on a side, 4-pt. */
+.lyo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.lyo-quiet {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+
+/* Her face, the verdict, who answers, the period. */
+.lyo-verdict {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: var(--nv-space-3);
+}
+.lyo-verdict__face {
+  width: 64px;
+  height: 64px;
+}
+.lyo-verdict__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  min-width: 0;
+}
+.lyo-verdict__headline {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  text-wrap: pretty;
+}
+.lyo-verdict__figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px var(--nv-space-4);
+  margin: 0;
+}
+.lyo-verdict__figs dt {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.lyo-verdict__figs dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lyo-period {
+  min-width: 260px;
+}
+
+.lyo-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: var(--nv-text-footnote);
+}
+.lyo-who__title {
+  color: var(--nv-ink-muted);
+}
+.lyo-who__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lyo-who__item {
+  display: inline-flex;
+  gap: 6px;
+}
+.lyo-who__label {
+  color: var(--nv-ink-muted);
+}
+.lyo-who__item[data-who='lyah'] .lyo-who__label,
+.lyo-who__item[data-who='lyah_proposes'] .lyo-who__label {
+  color: var(--nv-agent);
+}
+/* Nobody is the one to act on: amber, the warning, never the urgencies' red. */
+.lyo-who__item[data-who='nobody'] {
+  color: var(--nv-warning);
+}
+.lyo-who__item[data-who='nobody'] .lyo-who__label {
+  color: inherit;
+}
+
+/* Five lights in a row on a computer, two by two on a phone. */
+.lyo-lights {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lyo-light {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 112px;
+}
+.lyo-light__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lyo-light__value {
+  font-weight: 600;
+}
+.lyo-light[data-read='no'] .lyo-light__value {
+  color: var(--nv-ink-faint);
+  font-weight: 400;
+}
+.lyo-light > .nv-spark {
+  margin-top: auto;
+}
+
+.lyo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  min-width: 0;
+}
+.lyo-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px var(--nv-space-3);
+}
+.lyo-legend {
+  margin: 0;
+}
+.lyo-key--hatched {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--_c) 0 1.5px,
+    color-mix(in oklab, var(--_c) 28%, transparent) 1.5px 4.5px
+  );
+}
+
+/* The nights' chart, and under each night where the cap cut her, an amber dot. */
+.lyo-nights {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lyo-caps {
+  display: grid;
+  grid-template-columns: repeat(var(--_n), minmax(0, 1fr));
+  margin: 0 0 0 var(--nv-cols-axis, 40px);
+  padding: 0;
+  list-style: none;
+}
+.lyo-caps li {
+  display: flex;
+  justify-content: center;
+  min-height: 8px;
+}
+.lyo-cap {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-warning);
+}
+
+.lyo-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-space-3);
+}
+
+/* Handoff causes: bars against the most frequent, growing in from the left. */
+.lyo-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lyo-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.lyo-bar__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lyo-bar__track {
+  height: 8px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-track);
+  overflow: hidden;
+}
+.lyo-bar__fill {
+  display: block;
+  width: var(--_w);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--nv-agent);
+  transform-origin: left;
+  animation: lyo-grow 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--nv-i, 0) * 60ms);
+}
+
+/* Lyah against the chatters: one split bar per measure, Lyah's violet against the team's grey. */
+.lyo-team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lyo-team__row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lyo-team__label {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lyo-team__split {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: var(--nv-radius-full);
+  background: var(--nv-fill-track);
+  overflow: hidden;
+}
+.lyo-team__lyah,
+.lyo-team__team {
+  width: var(--_w);
+  transform-origin: left;
+  animation: lyo-grow 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.lyo-team__lyah {
+  background: var(--nv-agent);
+}
+.lyo-team__team {
+  background: var(--nv-ink-faint);
+}
+.lyo-team__figs {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.lyo-team__fig--lyah {
+  color: var(--nv-agent);
+}
+.lyo-team__fig b {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+
+/* Creators: one line each, the figures in columns on a computer, wrapped under the name on a phone. */
+.lyo-creators {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lyo-creator {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) repeat(4, minmax(0, 8rem)) minmax(0, 11rem);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.lyo-creator + .lyo-creator {
+  border-top: 1px solid var(--nv-hairline, var(--nv-fill-track));
+}
+.lyo-creator__name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lyo-creator__fig {
+  display: flex;
+  flex-direction: column;
+}
+.lyo-creator__k {
+  font-size: var(--nv-text-caption, var(--nv-text-footnote));
+  color: var(--nv-ink-faint);
+}
+.lyo-creator__fig b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.lyo-creator__wait {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.lyo-creator__wait[data-waiting='yes'] {
+  color: var(--nv-warning);
+}
+
+/* The technical health folds: a sentence when closed, the hours when open. */
+.lyo-health__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.lyo-health__summary::-webkit-details-marker {
+  display: none;
+}
+.lyo-health[open] .lyo-health__summary {
+  margin-bottom: var(--nv-space-2);
+}
+
+@keyframes lyo-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyo-bar__fill,
+  .lyo-team__lyah,
+  .lyo-team__team {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .lyo-lights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lyo-pair {
+    grid-template-columns: 1fr;
+  }
+  /* Her name beside her avatar, then her figures two by two under it, her waiting fans last. */
+  .lyo-creator {
+    grid-template-columns: 32px repeat(2, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+  .lyo-creator__name,
+  .lyo-creator__wait {
+    grid-column: 2 / -1;
+  }
+  .lyo-creator > :nth-child(3),
+  .lyo-creator > :nth-child(5) {
+    grid-column: 2;
+  }
+  .lyo-creator > :nth-child(4),
+  .lyo-creator > :nth-child(6) {
+    grid-column: 3;
+  }
+}
+@media (max-width: 560px) {
+  .lyo-verdict {
+    grid-template-columns: auto 1fr;
+  }
+  .lyo-verdict__face {
+    width: 44px;
+    height: 44px;
+  }
+  .lyo-period {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .lyo-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lyo-bar__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

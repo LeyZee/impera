@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe('Lyah header (navigation du 06/12, ex Entraîner)', () => {
-  it('shows À relire, the Playground and Coût as tabs, and no tab for screens to come (ADR 0024)', async () => {
+  it('shows Aperçu, À relire, the Playground and Coût as tabs, and no tab for screens to come (ADR 0024)', async () => {
     const router = createAppRouter(
       { user: owner, onSignOut: () => undefined },
       createMemoryHistory({ initialEntries: ['/lyah/playground'] }),
@@ -68,7 +68,7 @@ describe('Lyah header (navigation du 06/12, ex Entraîner)', () => {
       within(tabs)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['À relire', 'Playground', 'Coût']);
+    ).toEqual(['Aperçu', 'À relire', 'Playground', 'Coût']);
     expect(screen.queryByRole('link', { name: 'Tests' })).toBeNull();
   });
 
