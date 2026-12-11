@@ -49,6 +49,11 @@ function serve() {
       aside.push(snooze);
       return Promise.resolve(json(snooze));
     }
+    if (url.startsWith('/v1/inbox/snoozes/') && init?.method === 'DELETE') {
+      const key = decodeURIComponent(url.slice('/v1/inbox/snoozes/'.length));
+      aside.splice(0, aside.length, ...aside.filter((one) => one.key !== key));
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
     return Promise.resolve(new Response('{}', { status: 500 }));
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -85,4 +90,17 @@ it('puts a line aside with « Plus tard », kept by the server, and it leaves th
   });
   const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT');
   expect(put?.[0]).toBe('/v1/inbox/snoozes/creator-messages');
+});
+
+it('keeps the foot alone once the last line is aside, and brings it back (Design, 11/12)', async () => {
+  serve();
+  show();
+  await screen.findByRole('button', { name: /Une créatrice t’a écrit/u });
+  fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Demain 8 h' }));
+  expect(await screen.findByText(/1 mise de côté/u)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Une créatrice t’a écrit/u })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Les remettre' }));
+  expect(await screen.findByRole('button', { name: /Une créatrice t’a écrit/u })).toBeTruthy();
+  expect(screen.queryByText(/mise de côté/u)).toBeNull();
 });

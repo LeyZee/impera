@@ -52,8 +52,9 @@ export function Inbox({
   });
   const shown = shownLines(lines, snoozes, now);
   const unread = waiting.unread && !quiet;
-  if (shown.length === 0 && !unread) return null;
   const aside = lines.filter((line) => !shown.includes(line));
+  // While a line is aside, its foot stays, alone if need be: « Les remettre » before its time (Design, 11/12).
+  if (shown.length === 0 && aside.length === 0 && !unread) return null;
   // The one neon of the screen: the first urgent line (Design).
   const neonKey = shown.find((line) => line.level === 'urgent')?.key;
 
@@ -81,7 +82,7 @@ export function Inbox({
           </ul>
         </section>
       ))}
-      {aside.length === 0 || shown.length === 0 ? null : <Aside lines={aside} snoozes={snoozes} />}
+      {aside.length === 0 ? null : <Aside lines={aside} snoozes={snoozes} />}
     </div>
   );
 }

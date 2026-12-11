@@ -78,10 +78,18 @@
   gap: var(--nv-space-1);
 }
 .inb__fail {
-  color: var(--nv-danger);
+  color: var(--nv-warning);
 }
 .inb__inside {
+  min-width: 0;
   padding: 0 0 var(--nv-space-3) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+}
+/* On a phone what opens takes the line's whole width: the indent would push it past the plate. */
+@media (max-width: 720px) {
+  .inb__inside,
+  .inb__menu {
+    padding-left: 0;
+  }
 }
 .inb__aside {
   display: flex;

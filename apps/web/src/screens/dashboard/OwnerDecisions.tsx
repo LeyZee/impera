@@ -51,6 +51,7 @@ export function OwnerDecisions({
         </p>
       </header>
       <DecisionStack
+        bare={at === 'inbox'}
         decisions={decisions.map((one) => one.decision)}
         onAnswer={async (decision, key) => {
           const creator = creatorOf(decision.id);
