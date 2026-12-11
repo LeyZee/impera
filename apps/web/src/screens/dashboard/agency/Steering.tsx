@@ -36,6 +36,9 @@ const formatCount = (value: number): string => frNumber(Math.round(value));
 
 /** « Ça casse ici » needs enough fans in both windows to mean something (ADR 0092 § 5). */
 const FUNNEL_MIN_FIRST = 30;
+/** The weight of the biggest fans is money: its ink, full then faded; the others fold into « Autres » (11/12). */
+const TOP_ONE = 'var(--nv-mean-revenue)';
+const NEXT_FOUR = 'color-mix(in oklab, var(--nv-mean-revenue) 55%, transparent)';
 
 /**
  * The gauge of the day, the design system's donut against the day's target: today's revenue in the tone of the day,
@@ -51,9 +54,9 @@ function DayGauge({ daily }: { daily: SteeringDaily }): JSX.Element {
     daily.targetMinor !== null && (daily.projectedMinor ?? daily.todayMinor) >= daily.targetMinor;
   const colour =
     daily.targetMinor === null
-      ? 'var(--nv-series-2)'
+      ? 'var(--nv-mean-revenue)'
       : onTrack
-        ? 'var(--nv-series-1)'
+        ? 'var(--nv-trend-up)'
         : 'var(--nv-trend-down)';
   return (
     <div className="stg-gauge">
@@ -135,7 +138,7 @@ function DayBars({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JS
             parts: [
               {
                 key: 'revenue',
-                colour: held === false ? 'var(--nv-series-3)' : 'var(--nv-series-1)',
+                colour: held === false ? 'var(--nv-mean-other)' : 'var(--nv-mean-revenue)',
                 value: day.revenueMinor,
                 // Today is still under way: hatched, like its key.
                 ...(today ? { hatched: true } : {}),
@@ -198,11 +201,11 @@ function DayCard({ daily, tip }: { daily: SteeringDaily; tip: FloatingTip }): JS
       {daily.targetMinor === null ? null : (
         <ul className="nv-keys stg-bars__keys" aria-label="Légende">
           <li>
-            <span className="nv-key" style={{ '--_c': 'var(--nv-series-1)' }} aria-hidden="true" />
+            <span className="nv-key" style={{ '--_c': 'var(--nv-mean-revenue)' }} aria-hidden="true" />
             Jour tenu
           </li>
           <li>
-            <span className="nv-key" style={{ '--_c': 'var(--nv-series-3)' }} aria-hidden="true" />
+            <span className="nv-key" style={{ '--_c': 'var(--nv-mean-other)' }} aria-hidden="true" />
             Jour manqué
           </li>
           <li>
@@ -237,7 +240,7 @@ function trafficSteps(traffic: SteeringTraffic): {
       },
       now: traffic.newSubscribers,
       then: traffic.previous.newSubscribers,
-      colour: 'var(--nv-series-2)',
+      colour: 'var(--nv-mean-fans)',
     });
   if (traffic.wrote !== null)
     steps.push({
@@ -249,7 +252,7 @@ function trafficSteps(traffic: SteeringTraffic): {
       },
       now: traffic.wrote,
       then: traffic.previous.wrote,
-      colour: 'var(--nv-kind-3)',
+      colour: 'var(--nv-mean-fans)',
     });
   steps.push(
     {
@@ -261,7 +264,7 @@ function trafficSteps(traffic: SteeringTraffic): {
       },
       now: traffic.firstPurchase,
       then: traffic.previous.firstPurchase,
-      colour: 'var(--nv-kind-1)',
+      colour: 'var(--nv-mean-fans)',
     },
     {
       label: {
@@ -271,7 +274,7 @@ function trafficSteps(traffic: SteeringTraffic): {
       },
       now: traffic.regular,
       then: traffic.previous.regular,
-      colour: 'var(--nv-series-1)',
+      colour: 'var(--nv-mean-fans)',
     },
   );
   return {
@@ -375,8 +378,8 @@ export function DependencyCard({
   const names = new Map(steering.creators.map((one) => [one.creatorId, one.name] as const));
   const several = steering.creators.length >= 2;
   const slices: Slice[] = [
-    { key: 'one', label: 'Le plus gros fan', colour: 'var(--nv-kind-2)', cents: dependency.topOneMinor },
-    { key: 'four', label: 'Les 4 suivants', colour: 'var(--nv-series-2)', cents: dependency.nextFourMinor },
+    { key: 'one', label: 'Le plus gros fan', colour: TOP_ONE, cents: dependency.topOneMinor },
+    { key: 'four', label: 'Les 4 suivants', colour: NEXT_FOUR, cents: dependency.nextFourMinor },
     { key: 'rest', label: 'Tous les autres', colour: 'var(--nv-series-other)', cents: dependency.restMinor },
   ].map((slice) => ({ ...slice, previousCents: slice.cents, sales: 0 }));
   const pending = dependency.sales < STEERING_PROFILE_MIN_SALES;
@@ -444,9 +447,7 @@ export function DependencyCard({
                     {/* What he spent against the biggest of them, in the colour of his rank's slice. */}
                     <Meter
                       percent={(fan.spentMinor / biggest) * 100}
-                      colour={
-                        i === 0 ? 'var(--nv-kind-2)' : i < 5 ? 'var(--nv-series-2)' : 'var(--nv-series-other)'
-                      }
+                      colour={i === 0 ? TOP_ONE : i < 5 ? NEXT_FOUR : 'var(--nv-series-other)'}
                     />
                   </span>
                   <span className="stg-lapsed__spent">{wholeEuros(fan.spentMinor)}</span>

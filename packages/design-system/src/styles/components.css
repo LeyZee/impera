@@ -2720,9 +2720,10 @@
 }
 
 /* Spark: the small curve at a tile's foot. 1.5px, no axis nor point, a 12 % fill at most, drawn left to right by a
-   clip (a dash is counted on screen under a non-scaling stroke). The trend's colour: `--up`, `--down`. */
+   clip (a dash is counted on screen under a non-scaling stroke). In the data's ink whatever its trend, which the pill
+   beside the figure says (« ok maquette graphiques », 11/12); `--up` and `--down` stay for the reader's sake. */
 .nv-spark {
-  --_c: var(--nv-trend-up);
+  --_c: var(--nv-data-1);
   display: block;
   width: 100%;
   height: 28px;
@@ -2731,7 +2732,7 @@
   animation: nv-spark var(--nv-dur-progress) var(--nv-ease-out) 260ms forwards;
 }
 .nv-spark--down {
-  --_c: var(--nv-trend-down);
+  --_c: var(--nv-data-1);
 }
 .nv-spark__line {
   fill: none;

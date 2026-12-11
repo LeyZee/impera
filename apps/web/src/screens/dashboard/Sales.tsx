@@ -150,7 +150,7 @@ export function SalesPanel({
                 Lyah <b>{eur(sales.agent)}</b>
               </span>
               <span className="nv-legend__item">
-                <i className="nv-legend__key" style={{ '--_c': 'var(--nv-sale)' }} />
+                <i className="nv-legend__key" style={{ '--_c': 'var(--nv-mean-revenue)' }} />
                 Chatteurs <b>{eur(sales.chatters)}</b>
               </span>
               <span className="nv-legend__item" hidden={sales.series.past === undefined}>
@@ -270,7 +270,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
             <path className="nv-chart__area" d={areaPath(agent, base)} />
             <path
               className="nv-chart__line"
-              style={{ '--_c': 'var(--nv-sale)' }}
+              style={{ '--_c': 'var(--nv-mean-revenue)' }}
               pathLength={1}
               d={linePath(chatters)}
             />
@@ -286,7 +286,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
                 <line className="nv-chart__cursor" x1={at.a.x} x2={at.a.x} y1={CHART.top} y2={base} />
                 <circle
                   className="nv-chart__dot"
-                  style={{ '--_c': 'var(--nv-sale)' }}
+                  style={{ '--_c': 'var(--nv-mean-revenue)' }}
                   cx={at.c.x}
                   cy={at.c.y}
                   r={4}
@@ -308,7 +308,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
           <span className="nv-chart__tip-l">{at.tip.title}</span>
           <span className="nv-chart__tip-k">Lyah</span>
           <b className="nv-chart__tip-n">{at.tip.agent}</b>
-          <span className="nv-chart__tip-k" style={{ '--_c': 'var(--nv-sale)' }}>
+          <span className="nv-chart__tip-k" style={{ '--_c': 'var(--nv-mean-revenue)' }}>
             Chatteurs
           </span>
           <b className="nv-chart__tip-n">{at.tip.chatters}</b>

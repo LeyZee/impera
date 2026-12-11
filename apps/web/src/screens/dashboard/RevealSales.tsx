@@ -89,7 +89,7 @@ export function RevealSalesPanel({
                   className="nv-split__part"
                   style={{
                     '--nv-w': `${String(best <= 0 ? 0 : (Math.max(0, seller.revenue) / best) * 100)}%`,
-                    '--_c': seller.kind === 'agent' ? 'var(--nv-data-1)' : 'var(--nv-data-2)',
+                    '--_c': seller.kind === 'agent' ? 'var(--nv-mean-lyah)' : 'var(--nv-mean-team)',
                   }}
                 />
               </span>

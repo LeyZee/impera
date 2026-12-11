@@ -62,12 +62,15 @@ export function TopFans({
                   ],
                 })}
               >
-                <i className="nv-split__part" style={{ '--nv-w': `${String((fan.byAgent / max) * 100)}%` }} />
+                <i
+                  className="nv-split__part"
+                  style={{ '--nv-w': `${String((fan.byAgent / max) * 100)}%`, '--_c': 'var(--nv-mean-lyah)' }}
+                />
                 <i
                   className="nv-split__part"
                   style={{
                     '--nv-w': `${String(((fan.spent - fan.byAgent) / max) * 100)}%`,
-                    '--_c': 'var(--nv-data-2)',
+                    '--_c': 'var(--nv-mean-team)',
                   }}
                 />
               </span>

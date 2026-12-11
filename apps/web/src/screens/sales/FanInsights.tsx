@@ -232,7 +232,7 @@ function SpendingCard({
         <div className="fi-spend__lead">
           <Donut
             label={`${percent(spending.payingShare)} de tes fans ont déjà débloqué un message`}
-            slices={[{ key: 'paying', colour: 'var(--nv-sale)', value: spending.payingShare }]}
+            slices={[{ key: 'paying', colour: 'var(--nv-mean-fans)', value: spending.payingShare }]}
             of={100}
           >
             <b className="nv-donut__value">
@@ -278,7 +278,7 @@ function BarsInline({
             type="button"
             className={lit === i ? 'fi-bar is-on' : 'fi-bar'}
             style={{
-              '--_c': c.key === 'none' ? 'var(--nv-ink-faint)' : 'var(--nv-sale)',
+              '--_c': c.key === 'none' ? 'var(--nv-ink-faint)' : 'var(--nv-mean-fans)',
               '--_w': `${String((c.share / top) * 100)}%`,
               '--_i': i,
             }}
