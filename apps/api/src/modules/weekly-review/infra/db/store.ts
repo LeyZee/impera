@@ -1,4 +1,6 @@
 import {
+  AuditEntryIdSchema,
+  newId,
   OwnerPriorityIdSchema,
   OwnerPriorityOutcomeSchema,
   OwnerReviewSettingsSchema,
@@ -12,8 +14,9 @@ import { and, eq, schema, sql, withMember, type Database, type Transaction } fro
 
 import { OwnerPrioritiesTooMany, OwnerPriorityNotFound, OwnerReviewWeekInvalid } from '../../domain/errors';
 import { isMonday, planPriorities } from '../../domain/priorities';
+import { settingsChanged } from '../../domain/settings';
 
-const { ownerWeeklyPriorities: priorities, ownerWeeklyReviewSettings: settingsTable } = schema;
+const { auditLog, ownerWeeklyPriorities: priorities, ownerWeeklyReviewSettings: settingsTable } = schema;
 
 /** A transaction lock on the week's list: two saves of the same week never cross (replay, double tap). */
 const lockWeek = (tx: Transaction, week: string) =>
@@ -25,7 +28,12 @@ const lockWeek = (tx: Transaction, week: string) =>
  */
 export interface WeeklyReviewStore {
   settings(userId: string): Promise<OwnerReviewSettings | null>;
-  saveSettings(userId: string, settings: OwnerReviewSettings): Promise<OwnerReviewSettings>;
+  /** Writes his settings and a line of the audit naming the fields he changed, never their values. */
+  saveSettings(
+    userId: string,
+    settings: OwnerReviewSettings,
+    ip: string | null,
+  ): Promise<OwnerReviewSettings>;
   priorities(userId: string, week: string): Promise<OwnerPriorities>;
   savePriorities(userId: string, week: string, body: PutOwnerPrioritiesBody): Promise<OwnerPriorities>;
   answer(
@@ -66,8 +74,11 @@ export function createWeeklyReviewStore(db: Database, now: () => Date = () => ne
   return {
     settings: (userId) => withMember(db, userId, settingsIn),
 
-    saveSettings: (userId, settings) =>
+    saveSettings: (userId, settings, ip) =>
       withMember(db, userId, async (tx) => {
+        const before = await settingsIn(tx);
+        const changed = settingsChanged(before, settings);
+        if (changed.length === 0 && before !== null) return before;
         await tx
           .insert(settingsTable)
           .values({ settings, updatedBy: userId })
@@ -75,6 +86,16 @@ export function createWeeklyReviewStore(db: Database, now: () => Date = () => ne
             target: settingsTable.singleton,
             set: { settings, updatedBy: userId, updatedAt: now() },
           });
+        // The audit says which settings he changed, never their values (the agency's numbers) nor a priority.
+        await tx.insert(auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'weekly_review.settings',
+          entity: 'owner_weekly_review_settings',
+          entityId: null,
+          ip,
+          details: { changed },
+        });
         return OwnerReviewSettingsSchema.parse((await settingsIn(tx)) ?? settings);
       }),
 

@@ -47,7 +47,7 @@ export function createWeeklyReviewRoutes(
         preValidation: owner,
         schema: { body: OwnerReviewSettingsSchema, response: { 200: OwnerReviewSettingsSchema } },
       },
-      async (request) => store.saveSettings(ownerOf(request), request.body),
+      async (request) => store.saveSettings(ownerOf(request), request.body, request.ip),
     );
 
     app.get(

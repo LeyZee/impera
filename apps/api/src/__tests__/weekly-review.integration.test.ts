@@ -110,6 +110,15 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     expect((await call('owner', 'PUT', '/v1/weekly-review/settings', settings)).statusCode).toBe(200);
     const read = await call('owner', 'GET', '/v1/weekly-review/settings');
     expect(OwnerReviewSettingsReadSchema.parse(read.json()).settings).toEqual(settings);
+    // The audit names what he changed, never a value; a replay writes nothing.
+    expect((await call('owner', 'PUT', '/v1/weekly-review/settings', settings)).statusCode).toBe(200);
+    const audit = await test.admin.db
+      .select({ details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'weekly_review.settings'));
+    expect(audit).toEqual([
+      { details: { changed: ['basketBoundsMinor', 'prioritiesMax', 'actionLinesMax'] } },
+    ]);
 
     expect(
       (
