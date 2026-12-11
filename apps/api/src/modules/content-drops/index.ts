@@ -1,6 +1,7 @@
 /** Public entry point of the `content-drops` module (CR-06, ADR 0044, ADR 0055). Other modules import this file only. */
 import { tmpdir } from 'node:os';
 
+import type { StockCategory } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { LlmGateway } from '@impera/llm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -17,6 +18,7 @@ import {
   type ScriptSteps,
 } from './application/reads';
 import { eraseOriginals, type RetentionRun } from './application/retention';
+import { contentStockOf } from './application/stock';
 import { summarizeScript, type SummarizeOutcome } from './application/summarize';
 import { makeThumbnail, pictureOf, type PictureAsk, type ThumbnailOutcome } from './application/thumbnail';
 import { NO_STORAGE, receiveFile } from './application/uploads';
@@ -140,6 +142,11 @@ export interface ContentDropsModule {
     scripts(creatorId: string, reader: ContentReader): Promise<readonly ScriptDigest[]>;
     /** The steps of a script of hers, the agency's words; `null` for a drop that is not a script of hers. */
     scriptSteps(creatorId: string, reader: ContentReader, dropId: string): Promise<ScriptSteps | null>;
+    /**
+     * Her coffre's categories against her rhythm (ADR 0163 § 3), as `GET /v1/creators/:creatorId/stock` counts them,
+     * without the media: for the owner's weekly review (ADR 0194 § 2, item 9), the owner alone, `null` for anyone else.
+     */
+    stockCategories(creatorId: string, reader: ContentReader): Promise<readonly StockCategory[] | null>;
   };
   /**
    * Her Telegram channel's visuals (ADR 0162 § 5.2), for the Telegram module's jobs through the composition root: the
@@ -219,6 +226,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
   const thumbnails = createDrizzleThumbnailQueue(deps.db, deps.adminDb);
   const agency = createDrizzleAgencyContentStore(deps.db, deps.readyVideos);
   const scriptReads = { store: agency, versions: deps.scriptVersions };
+  const stockStore = createDrizzleStockStore(deps.db, deps.readyVideos, deps.rhythmIn);
   return {
     name: 'content-drops',
     channelVisuals: createChannelVisualsReader(deps.db, storage, scratchDir),
@@ -237,7 +245,7 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
       // Coffre Impera (ADR 0163): her stock by use, and her own review of her media.
       await app.register(
         createStockRoutes(
-          createDrizzleStockStore(deps.db, deps.readyVideos, deps.rhythmIn),
+          stockStore,
           createDrizzleCreatorDescriptionReview(deps.db),
           storage,
           deps.requireRole,
@@ -315,6 +323,11 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
       drops: (creatorId, reader, page) => creatorDrops(agency, reader, creatorId, page),
       scripts: (creatorId, reader) => creatorScripts(scriptReads, reader, creatorId),
       scriptSteps: (creatorId, reader, dropId) => creatorScriptSteps(scriptReads, reader, creatorId, dropId),
+      stockCategories: async (creatorId, reader) => {
+        if (reader.role !== 'owner') return null;
+        const read = await stockStore.forTeam(creatorId, reader.userId);
+        return contentStockOf(read.rows, read.rhythm, clock()).categories;
+      },
     },
     // No storage set (`S3_*` unset, as on a PC without one): the vault's media are kept described, without a picture.
     picture: (ask) =>
