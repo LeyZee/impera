@@ -112,6 +112,28 @@ describe('what the code decided with a draft, for the copilot (ADR 0141 lot a)',
     expect(CopilotTraceSchema.parse(trace)).toEqual(trace);
   });
 
+  it('keeps the references of the media the next step sells, never more (Sécurité 10/12/2026)', () => {
+    const withMedia: PlatformScriptView = {
+      ...NIGHT,
+      steps: NIGHT.steps.map((step, index) =>
+        index === 1 ? { ...step, mediaRefs: ['vault-demo-1', 'vault-demo-2'] } : step,
+      ),
+    };
+    const scripts = scriptTurn({
+      ...turnInput,
+      catalogue: [withMedia],
+      latest: teased,
+      history: history([0]),
+    });
+    const trace = copilotTrace({ ...plain, catalogue: [withMedia], scripts, latest: teased });
+    expect(trace.sale?.nextStep).toEqual({
+      stepIndex: 1,
+      priceMinor: 1_500,
+      mediaRefs: ['vault-demo-1', 'vault-demo-2'],
+    });
+    expect(CopilotTraceSchema.parse(trace)).toEqual(trace);
+  });
+
   it('after his no, shows the step he refused and offers nothing more of that script', () => {
     const scripts = scriptTurn({ ...turnInput, latest: offered, history: history([0, 1]), reply: 'refused' });
     const trace = copilotTrace({ ...plain, scripts, latest: offered });
@@ -145,6 +167,14 @@ describe('what the code decided with a draft, for the copilot (ADR 0141 lot a)',
       'availability_unconfirmed',
       'cooldown',
     ]);
+  });
+
+  it('carries the moment score beside the conditions with active selling on, never without (ADR 0196)', () => {
+    const closed = { open: false as const, missing: ['not_sexualizing' as const] };
+    const scored = copilotTrace({ ...plain, scriptStart: closed, momentScore: 42 });
+    expect(scored.saleMoment).toMatchObject({ verdict: 'soon', score: 42 });
+    expect(CopilotTraceSchema.parse(scored)).toEqual(scored);
+    expect(copilotTrace({ ...plain, scriptStart: closed }).saleMoment).not.toHaveProperty('score');
   });
 
   it('gives no moment to sell under a block that forbids any sale', () => {

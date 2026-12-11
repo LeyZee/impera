@@ -270,6 +270,12 @@ export const SalesFeedStatusSchema = z.object({
   /** Lines waiting for a model the owner has not linked yet. */
   quarantined: z.number().int().min(0),
   /**
+   * The oldest line of the register, linked or waiting for its model: where the reading reaches back to, `null` before
+   * the first one. A reliability check holds only on days from it on (`register_starts_after`): Paie says from when
+   * one is possible (`reliabilityCheckFrom`, audit of 06/12, point 9).
+   */
+  firstLineAt: z.iso.datetime().nullable().default(null),
+  /**
    * The platform's webhook for Impera, `null` when none is registered: a sale then shows within a minute (the
    * cursor), within seconds with it. `lastDeliveryAt` is the last delivery that passed its signature check;
    * `lastRejectedAt` the last one refused since the webhook was registered (an old secret, a forged one): the one case

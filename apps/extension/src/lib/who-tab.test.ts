@@ -98,23 +98,28 @@ describe('who is signed in', () => {
     expect(awayLabel('on_leave')).toBe('En congé');
   });
 
-  it('offers four shortcuts at most, read in the CRM menus (ADR 0066 § 6), the creator her Agenda', () => {
+  it('offers four shortcuts at most, read in the CRM menus (ADR 0066 § 6), the creator her Semaine', () => {
     expect(shortcutsFor('chatter').map((s) => s.path)).toEqual([
       '/aujourdhui',
       '/suivi',
       '/planning',
       '/commissions',
     ]);
-    expect(shortcutsFor('creator').map((s) => s.path)).toEqual(['/aujourdhui', '/agenda', '/ventes', '/moi']);
-    expect(shortcutsFor('creator')[1]).toEqual({ path: '/agenda', label: 'Agenda', icon: 'planning' });
+    expect(shortcutsFor('creator').map((s) => s.path)).toEqual([
+      '/aujourdhui',
+      '/semaine',
+      '/contenu',
+      '/chiffres',
+    ]);
+    expect(shortcutsFor('creator')[1]).toEqual({ path: '/semaine', label: 'Semaine', icon: 'week' });
     for (const kind of ['owner', 'manager', 'chatter', 'creator'] as const) {
       expect(shortcutsFor(kind).length).toBeLessThanOrEqual(4);
     }
   });
 
-  // Avis Design du 19/11 sur #872: Entraîner wore Suivi's icon and Réglages Moi's.
-  it('draws Entraîner and Réglages with their own icons, as the CRM menu does', () => {
-    expect(shortcutIconOf('/entrainer')).toBe('train');
+  // Avis Design du 19/11 sur #872, navigation du 06/12: each section its own icon, as the CRM menu draws it.
+  it('draws Lyah and Réglages with their own icons, as the CRM menu does', () => {
+    expect(shortcutIconOf('/lyah')).toBe('lyah');
     expect(shortcutIconOf('/reglages')).toBe('settings');
     expect(shortcutIconOf('/suivi')).toBe('tracking');
     expect(shortcutIconOf('/moi')).toBe('me');

@@ -6,6 +6,7 @@ import {
   FanFlagsSchema,
   FanIdSchema,
   type BankedObjectionKind,
+  type CopilotStepMedia,
   type FanFlags,
 } from '@impera/contracts';
 import {
@@ -90,6 +91,55 @@ async function journalOf(
   return { customOrderOpen, usedObjections, followUpDue };
 }
 
+/** A label of hers as the panel takes it: trimmed, cut to its length, `null` when empty. */
+function labelOf(text: string | null): string | null {
+  const trimmed = text?.trim() ?? '';
+  return trimmed === '' ? null : trimmed.slice(0, 120);
+}
+
+/**
+ * The media her step sells (carte « À joindre dans Reveal », fil Extension 06/12), from the references the trace kept
+ * (Sécurité 10/12/2026, choice A): joined now to her vault, under her tenant, for the folder, the label and the length.
+ * One media gives its own; several are a bundle, named by the first one's folder. `undefined` when the trace names none,
+ * or a media is no longer in her vault: the card then shows nothing.
+ */
+async function stepMediaOf(
+  tx: DbTransaction,
+  platformAccountId: string,
+  refs: readonly string[],
+): Promise<CopilotStepMedia | undefined> {
+  const [first] = refs;
+  if (first === undefined) return undefined;
+  const rows = await tx
+    .select({
+      ref: schema.mediaPlatformRefs.platformMediaId,
+      kind: schema.mediaPlatformRefs.kind,
+      folder: schema.mediaPlatformRefs.folderName,
+      description: schema.mediaPlatformRefs.platformDescription,
+      durationSeconds: schema.mediaPlatformRefs.durationSeconds,
+    })
+    .from(schema.mediaPlatformRefs)
+    .where(
+      and(
+        eq(schema.mediaPlatformRefs.platformAccountId, platformAccountId),
+        inArray(schema.mediaPlatformRefs.platformMediaId, [...refs]),
+      ),
+    );
+  const byRef = new Map(rows.map((row) => [row.ref, row]));
+  if (refs.some((ref) => !byRef.has(ref))) return undefined;
+  const vault = byRef.get(first);
+  if (vault === undefined) return undefined;
+  const folder = labelOf(vault.folder);
+  if (refs.length > 1) return { folder, description: null, durationSeconds: null, kind: 'bundle' };
+  const video = vault.kind === 'video';
+  return {
+    folder,
+    description: labelOf(vault.description),
+    durationSeconds: video ? vault.durationSeconds : null,
+    kind: video ? 'video' : 'photo',
+  };
+}
+
 /** The copilot panel's read (ADR 0086), in one tenant transaction: RLS scopes every statement to the creator. */
 export function createDrizzleCopilotReader(
   db: Database,
@@ -103,6 +153,7 @@ export function createDrizzleCopilotReader(
           .select({
             id: schema.conversations.id,
             fanId: schema.conversations.fanId,
+            platformAccountId: schema.conversations.platformAccountId,
             state: schema.conversations.state,
             careSince: schema.conversations.careSince,
             careClosedAt: schema.conversations.careClosedAt,
@@ -161,8 +212,15 @@ export function createDrizzleCopilotReader(
             : [draft];
         const state = ConversationStateSchema.parse(conversation.state);
         const at = now();
+        const copilotTrace = readCopilotTrace(traced?.policyTrace);
+        const next = copilotTrace?.sale?.nextStep ?? null;
+        const nextStepMedia =
+          next?.mediaRefs === undefined
+            ? undefined
+            : await stepMediaOf(tx, conversation.platformAccountId, next.mediaRefs);
         const live: CopilotLive = {
-          trace: readCopilotTrace(traced?.policyTrace),
+          trace: copilotTrace,
+          ...(nextStepMedia !== undefined && { nextStepMedia }),
           flags: await flagsOf(tx, conversation.fanId),
           careSince: conversation.careSince,
           careClosedAt: conversation.careClosedAt,

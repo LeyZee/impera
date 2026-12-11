@@ -1,4 +1,5 @@
 import type {
+  AgencySetupStep,
   AgentMode,
   CreatorSetupStep,
   InvoiceNotIssuedReason,
@@ -34,10 +35,27 @@ export interface CreatorSetupFacts {
   readonly accountsWithPayRules: number;
   readonly hasActivePersona: boolean;
   /**
+   * The agent's platform session on her Reveal accounts, the best of them: synced from the extension's popup by an
+   * owner; without a live one the agent reads and writes nothing for her (audit des workflows du 06/12, A2).
+   */
+  readonly agentSession: 'valid' | 'warning' | 'expired' | 'none';
+  /** An alert of hers in force (Alertes) or keywords in her active persona: what hands a fan to a human. */
+  readonly hasAlertKeywords: boolean;
+  /** A folder or a media of her vault ticked into the CRM (ADR 0145 § 5). */
+  readonly hasVaultImported: boolean;
+  /** Her media in the CRM (not a fan's), and of those, how many have no validated description yet. */
+  readonly media: { readonly total: number; readonly waiting: number };
+  /** Her rhythm entered (audit du 03/12): without it her week and her day ask nothing of her. */
+  readonly hasRhythm: boolean;
+  /** The four numbers of « Fans brûlés » entered (ADR 0186): nothing is counted while they are not. */
+  readonly hasBurnedFans: boolean;
+  /**
    * Her scripts the agent may offer (ADR 0161): ours, recognised in Reveal and active there, that play by day and by
    * night (« jour et nuit » on both sides).
    */
-  readonly scripts: { readonly day: number; readonly night: number };
+  readonly scripts: { readonly day: number; readonly night: number; readonly total: number };
+  /** Her rhythm's scripts in stock, the owner's number (rule 8 bis); `null` without a rhythm. */
+  readonly scriptsWanted: number | null;
   /** Her grid of custom prices saved (ADR 0159 § C): the agent quotes nothing without it. */
   readonly hasCustomPrices: boolean;
   /** An agency percentage in force today or earlier. */
@@ -78,13 +96,32 @@ export function creatorSetup(facts: CreatorSetupFacts): CreatorSetupStep[] {
   const { accounts, accountsWithPayRules } = facts;
   return [
     step('platform_account', doneIf(accounts > 0)),
+    // A session that ends soon is still live: done, and said, so the owner syncs it before it stops.
+    step(
+      'agent_session',
+      doneIf(facts.agentSession === 'valid' || facts.agentSession === 'warning'),
+      facts.agentSession === 'warning' || facts.agentSession === 'expired'
+        ? { kind: 'agent_session', session: facts.agentSession }
+        : null,
+    ),
     step('persona', doneIf(facts.hasActivePersona)),
-    // At least one by day and one by night, or the agent has nothing to offer half the time (trous du 21/11).
-    step('scripts', doneIf(facts.scripts.day > 0 && facts.scripts.night > 0), {
+    step('alert_keywords', doneIf(facts.hasAlertKeywords)),
+    step('vault', doneIf(facts.hasVaultImported)),
+    // Every media of hers described and validated: the agent sends nothing it cannot describe.
+    step(
+      'media_described',
+      doneIf(facts.media.total > 0 && facts.media.waiting === 0),
+      facts.media.total > 0 ? { kind: 'media', ...facts.media } : null,
+    ),
+    // As many as her rhythm wants in stock, a « jour et nuit » one counted once (Charles, 10/12: polyvalent scripts,
+    // enough to last); one at least without a rhythm. The number is the owner's, never the code's (rule 8 bis).
+    step('scripts', doneIf(facts.scripts.total >= Math.max(1, facts.scriptsWanted ?? 1)), {
       kind: 'scripts',
       ...facts.scripts,
+      wanted: facts.scriptsWanted,
     }),
     step('custom_prices', doneIf(facts.hasCustomPrices)),
+    step('rhythm', doneIf(facts.hasRhythm)),
     // Done by a percentage, or by her share read at Reveal: the percentage is then optional (ADR 0054 § 7).
     step(
       'agency_rate',
@@ -100,13 +137,15 @@ export function creatorSetup(facts: CreatorSetupFacts): CreatorSetupStep[] {
         ? { kind: 'accounts', done: Math.min(accountsWithPayRules, accounts), total: accounts }
         : null,
     ),
+    step('burned_fans', doneIf(facts.hasBurnedFans)),
     step(
       'night_alerts',
       doneIf(facts.nightAlertsReach === true),
       facts.nightAlertsReach === null ? { kind: 'push_off' } : null,
     ),
-    // The defaults are a choice the agency may keep: done, and said so, never a step that cannot be ticked.
-    step('agent_hours', 'done', facts.hasOwnHours ? null : { kind: 'default_hours' }),
+    // Honest (audit des workflows du 06/12): left on the defaults, nobody chose them for her; saving them, even the
+    // same, ticks it.
+    step('agent_hours', doneIf(facts.hasOwnHours), facts.hasOwnHours ? null : { kind: 'default_hours' }),
     step('shifts', doneIf(facts.hasShifts)),
     // Stopped is a state to put right before she runs; Copilote and Automatique are both set up.
     step('agent_mode', doneIf(facts.mode !== 'stop'), { kind: 'agent_mode', mode: facts.mode }),
@@ -116,6 +155,55 @@ export function creatorSetup(facts: CreatorSetupFacts): CreatorSetupStep[] {
       facts.check === 'not_clean' ? { kind: 'check_not_clean' } : null,
     ),
   ];
+}
+
+/** What the base holds of the agency itself (audit des workflows du 06/12, A1). */
+export interface AgencySetupFacts {
+  /** A key of the AI provider the agent speaks with, checked and working. */
+  readonly aiKey: boolean;
+  /** The platform's CRM key connected (Réglages › Plateformes). */
+  readonly platformKey: boolean;
+  /** The platform's sales webhook registered. */
+  readonly salesWebhook: boolean;
+  /** Creators not archived. */
+  readonly creators: number;
+  /** Chatter accounts of the platform's team read (Équipe › Reveal). */
+  readonly platformTeam: number;
+  /** A starting structure of scripts marked by the owner, not archived (ADR 0064 § 4). */
+  readonly starterStructure: boolean;
+  /** Every owner has a second factor. */
+  readonly ownersSecondFactor: boolean;
+  /** An owner's device accepted the notifications; `null` when this server sends none. */
+  readonly ownerDevice: boolean | null;
+  /** Owners of the agency. */
+  readonly owners: number;
+}
+
+/** What stops everything while it is left: no message, no sale, nobody to pay (Design, #1213). */
+const AGENCY_BLOCKING: ReadonlySet<AgencySetupStep['key']> = new Set([
+  'ai_key',
+  'platform_key',
+  'creators',
+  'platform_team',
+]);
+
+export function agencySetup(facts: AgencySetupFacts): AgencySetupStep[] {
+  return [
+    step('ai_key', doneIf(facts.aiKey)),
+    step('platform_key', doneIf(facts.platformKey)),
+    step('sales_webhook', doneIf(facts.salesWebhook)),
+    step('creators', doneIf(facts.creators > 0)),
+    step('platform_team', doneIf(facts.platformTeam > 0)),
+    step('starter_structure', doneIf(facts.starterStructure)),
+    step('owner_second_factor', doneIf(facts.ownersSecondFactor)),
+    step(
+      'owner_device',
+      doneIf(facts.ownerDevice === true),
+      facts.ownerDevice === null ? { kind: 'push_off' } : null,
+    ),
+    // A second owner: the agency is never locked out when one phone is lost.
+    step('second_owner', doneIf(facts.owners > 1)),
+  ].map((one) => ({ ...one, blocking: AGENCY_BLOCKING.has(one.key) }));
 }
 
 /** What the base holds of a team member. */

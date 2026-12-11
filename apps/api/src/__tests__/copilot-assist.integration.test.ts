@@ -1,11 +1,14 @@
 import {
   CopilotDraftViewSchema,
   CreatorIdSchema,
+  MediaPlatformRefIdSchema,
   newId,
   PlatformAccountIdSchema,
   type ConversationId,
   type CopilotDraftView,
   type CopilotTrace,
+  type CreatorId,
+  type PlatformAccountId,
 } from '@impera/contracts';
 import { eq, schema } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
@@ -34,7 +37,7 @@ const TRACE: CopilotTrace = {
     scriptName: 'Soirée de démonstration',
     stepIndex: 1,
     stepCount: 3,
-    nextStep: { stepIndex: 1, priceMinor: 1_500 },
+    nextStep: { stepIndex: 1, priceMinor: 1_500, mediaRefs: ['vault-demo-1'] },
     refusedStepIndexes: [],
     offerPending: false,
   },
@@ -157,6 +160,61 @@ describe('copilot assist (ADR 0141 lot a)', () => {
       saleMoment: { verdict: 'good', conditions: [] },
       cuts: [],
       buttons: [],
+    });
+  });
+
+  it('says the media to attach for the step offered, from the references kept with the draft (carte « À joindre dans Reveal »)', async () => {
+    // Not in her vault yet: the card shows nothing.
+    await seed('Lina');
+    const missing = await viewOf('Lina');
+    if (missing.state !== 'ready') throw new Error(`no draft ready: ${missing.state}`);
+    expect(missing.assist?.nextMove?.kind).toBe('offer_step');
+    expect(missing.assist?.nextMove?.media).toBeUndefined();
+
+    // The same media in another creator's vault is never read for hers (tenant isolation).
+    const other = { creatorId: newId(CreatorIdSchema), accountId: newId(PlatformAccountIdSchema) };
+    await test.admin.db.insert(schema.creators).values({
+      id: other.creatorId,
+      nameKey: other.creatorId,
+      displayName: 'autre',
+      timezone: 'Europe/Paris',
+    });
+    const at = new Date();
+    const vaultRow = (creatorId: CreatorId, platformAccountId: PlatformAccountId) => ({
+      id: newId(MediaPlatformRefIdSchema),
+      creatorId,
+      platform: 'reveal' as const,
+      platformAccountId,
+      platformMediaId: 'vault-demo-1',
+      kind: 'video' as const,
+      folderRef: 'folder-demo',
+      folderName: 'Dossier inventé',
+      folderPosition: 0,
+      platformCreatedAt: at,
+      durationSeconds: 42,
+      platformDescription: 'Vidéo inventée',
+      lastSyncedAt: at,
+    });
+    await test.admin.db.insert(schema.platformAccounts).values({
+      id: other.accountId,
+      creatorId: other.creatorId,
+      platform: 'reveal',
+      handle: 'autre-reveal',
+    });
+    await test.admin.db.insert(schema.mediaPlatformRefs).values(vaultRow(other.creatorId, other.accountId));
+    const elsewhere = await viewOf('Lina');
+    expect(elsewhere.state === 'ready' ? elsewhere.assist?.nextMove?.media : null).toBeUndefined();
+
+    // In her vault: its folder, label and length, read now.
+    await test.admin.db.insert(schema.mediaPlatformRefs).values(vaultRow(nora.creatorId, nora.accountId));
+    await seed('Leo');
+    const view = await viewOf('Leo');
+    if (view.state !== 'ready') throw new Error(`no draft ready: ${view.state}`);
+    expect(view.assist?.nextMove?.media).toEqual({
+      folder: 'Dossier inventé',
+      description: 'Vidéo inventée',
+      durationSeconds: 42,
+      kind: 'video',
     });
   });
 

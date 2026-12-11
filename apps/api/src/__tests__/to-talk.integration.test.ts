@@ -194,6 +194,11 @@ describe('GET /v1/conversations/to-talk and PUT /v1/creators/:id/fan-tiers', () 
     expect(result.newcomers.map((f) => f.fanDisplayName)).toEqual(['Côme']);
     expect(result.silent.map((f) => [f.fanDisplayName, f.tier])).toEqual([['Damien', 'very_good']]);
     expect(result.ageHeld).toBe(1);
+    // The extension's « Ensuite » opens each one on the platform; no draft waits in any (06/12).
+    expect(result.waiting.map((f) => [f.platformConversationId?.startsWith('conv_'), f.draftReady])).toEqual([
+      [true, false],
+      [true, false],
+    ]);
   });
 
   it('lets the owner alone move the thresholds, and reads them at once', async () => {
