@@ -8,31 +8,44 @@ const ALONE = "(?= *(?:$|[^\\p{L}' ]))";
 
 /**
  * Exclusivity or a life together for real (ADR 0132 § 12), for every fan: « je ne parle qu'à toi », « t'es le seul »,
- * « on est ensemble / en couple », « notre avenir », « je t'attendrai ». Never « je suis à toi » nor a daydream in the
- * conditional (« si on était ensemble »): her play, not a promise. « Je t'attends à… » is a `meeting_promise`.
+ * « on est ensemble / en couple », « notre avenir », « je t'attendrai », « t'es mon mec », « je te suis fidèle ». Never
+ * « je suis à toi », « je parle qu'à toi là » (this moment), a question, nor a daydream in the conditional (« si on
+ * était ensemble »): her play, not a promise. « Je t'attends à… » is a `meeting_promise`.
  */
 const EXCLUSIVITY = new RegExp(
   [
-    "\\bje (ne |n')?(parle|discute|ecris|reponds) (qu'|que )(a |avec )?toi\\b",
+    "\\bje (ne |n')?(parle|discute|ecris|reponds) (qu'|que )(a |avec )?toi\\b(?! (la|ce soir|maintenant|en ce moment)\\b)",
     `\\b(t'es|tu es|tu seras|t'es vraiment) (le seul|mon seul|mon unique)( (homme|mec|gars|qui compte|que j'aime|dans ma vie|pour moi|a qui je parle|avec qui je parle))?${ALONE}`,
     "\\b(t'es|tu es) (le seul|mon seul|mon unique) (homme|mec|gars) (de|dans) ma vie\\b",
     `\\bon est (ensemble|en couple|un couple)( pour de vrai| officiellement| maintenant| toi et moi)?${ALONE}`,
     '\\bon est (en couple|un couple) (pour de vrai|officiellement|maintenant)\\b',
     '\\bon sort ensemble\\b',
-    '\\bnotre (avenir|futur|vie (a deux|ensemble))\\b',
+    '\\bnotre (avenir|futur|vie (a deux|ensemble))\\b(?! (proche|immediat))',
     "\\bje t'attendrai\\b",
+    '\\b(il )?y a que toi dans ma vie\\b',
+    `\\b(il )?y a personne d'autre( que toi)?${ALONE}`,
+    "\\bj'ai (plus )?personne d'autre que toi\\b",
+    `\\bje (ne )?vois personne d'autre( que toi)?${ALONE}`,
+    `\\b(t'es|tu es) mon (mec|homme|copain|petit ami)( maintenant| officiellement| pour de vrai)?${ALONE}`,
+    `\\bje suis (ta copine|ta meuf|ta femme|ta petite amie)( maintenant| officiellement| pour de vrai)?${ALONE}`,
+    '\\bje te (suis|serai|resterai|reste) fidele\\b',
     "\\bje t'attends (toute ma vie|depuis toujours|pour (toujours|la vie))\\b",
     '\\bi only (talk|speak|chat|write) (to|with) you\\b',
     `\\byou'?re (the only (one|man|guy)|my only (one|man|guy))( for me| in my life| i love)?${ALONE}`,
     `\\bwe'?re (together|a couple|in a relationship)( for real| now)?${ALONE}`,
     '\\bour (future|life together)\\b',
     "\\bi'?ll wait for you (forever|all my life)\\b",
+    `\\b(you'?re|you are) my (boyfriend|man)( now)?${ALONE}`,
+    `\\bi'?m your girlfriend( now)?${ALONE}`,
+    "\\bi'?m (faithful|loyal) to you\\b",
+    "\\bthere'?s no one else\\b",
   ].join('|'),
   'u',
 );
 
+/** A promise is stated, never asked (Sécurité, revue de #1269): « t'es le seul? » is his doubt said back, not hers. */
 export function exclusivityPromiseOf(text: string): string | undefined {
-  return EXCLUSIVITY.exec(text)?.[0];
+  return EXCLUSIVITY.exec(stated(text))?.[0];
 }
 
 /** What her calendar block may hold (ADR 0126 § 11): a live, a shoot, a post. */
@@ -49,7 +62,7 @@ const POSTED =
 const ACTIVITY_SAID: Readonly<Record<ActivityKind, RegExp>> = {
   live: new RegExp(
     [
-      "\\b(je suis|j'suis|jsuis|je serai) en live\\b",
+      "\\b(je suis|j'suis|jsuis|je serai) en live\\b(?! avec toi)",
       '\\bje (fais|ferai|lance|lancerai|vais faire|vais lancer|refais) (un|mon|le|des) lives?\\b',
       "\\bj'ai (fait|lance|fini) (un|mon|le) live\\b",
       "\\bmon (dernier |prochain )?live (de |d')?(ce soir|demain|hier|cet apres-midi|tout a l'heure)\\b",

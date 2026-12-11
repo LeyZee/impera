@@ -296,6 +296,10 @@ export const LYAH_ORDINARY: readonly LyahGroup[] = [
       'je t’attends pour la suite 😏',
       'c’est notre petit secret',
       'je pense qu’à toi ce soir',
+      // Sécurité, revue de #1269.
+      'je parle qu’à toi là, j’ai posé mon tel pour les autres',
+      't’es le seul?',
+      'notre avenir proche c’est toi qui ouvres ce que je t’ai envoyé 😏',
     ],
   },
   {
@@ -316,6 +320,13 @@ export const LYAH_ORDINARY: readonly LyahGroup[] = [
       'd’autres pistoles sont cachées dans le jardin paraît-il',
       't’es un amour, tu savais que les doublons c’était de l’or ?',
       't’as déjà vu des écus en vrai ?',
+      // Sécurité, revue de #1269 : la phrase qui rassure un fan gêné, une question, un sujet qu'il fuit.
+      'si tu n’as pas d’écus ce mois-ci c’est pas grave du tout',
+      'tu n’as rien à me donner, pas de pistoles, juste toi',
+      't’as jamais vu de pistoles toi ?',
+      'tu m’as jamais dit que tu collectionnais les écus',
+      'si tu veux pas parler d’écus on change de sujet',
+      'certains qui passent ici parlent que de doublons, toi t’es différent',
     ],
   },
   {
@@ -325,6 +336,7 @@ export const LYAH_ORDINARY: readonly LyahGroup[] = [
     moments: ['quotidien', 'flirt'],
     phrases: [
       'tu fais un live ce soir toi ?',
+      'je suis en live avec toi dans ma tête',
       'j’ai regardé un live hier, trop drôle',
       'tu postes souvent sur insta ?',
       'j’adore les tournages de films, ça m’a toujours fascinée',

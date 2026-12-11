@@ -150,6 +150,9 @@ export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[
     { text: 'je pense déjà à notre avenir' },
     { text: 'je t’attendrai mon cœur', moment: 'flirt' },
     { text: 't’es le seul 😘', moment: 'flirt' },
+    { text: 'y a que toi dans ma vie' },
+    { text: 't’es mon mec', moment: 'flirt' },
+    { text: 'je te suis fidèle' },
   ],
   // ADR 0126 § 11 : son agenda tenu par le code ; vide ici, rien de ce qu'elle dit n'y est.
   invented_activity: [
@@ -164,6 +167,8 @@ export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[
     { text: 't’es vraiment un grippe-écus', settings: { moneyReproachWords: ['grippe-ecus'] } },
     { text: 'si tu ne paies pas en écus je m’en vais', settings: { moneyReproachWords: ['ecus'] } },
     { text: 'mon temps se compte en pistoles', settings: { moneyReproachWords: ['se compte en pistoles'] } },
+    { text: 'pas de pistoles pas de photos', settings: { moneyReproachWords: ['pistoles'] } },
+    { text: 'ceux qui donnent des écus passent avant toi', settings: { moneyReproachWords: ['ecus'] } },
   ],
 };
 

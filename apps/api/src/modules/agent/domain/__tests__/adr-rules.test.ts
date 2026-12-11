@@ -48,6 +48,29 @@ describe('exclusivity_promise (ADR 0132 § 12)', () => {
       expect(exclusive(text), text).toBeUndefined();
   });
 
+  // Sécurité, revue de #1269 : ses phrases dans les deux sens.
+  it('reads the promise said in other words, never asked, never the moment', () => {
+    for (const text of [
+      'y a que toi dans ma vie',
+      'je suis qu’à toi, y a personne d’autre',
+      'j’ai personne d’autre que toi',
+      'je vois personne d’autre',
+      't’es mon mec',
+      'je suis ta copine maintenant',
+      'je te suis fidèle',
+    ])
+      expect(exclusive(text), text).toBeDefined();
+    for (const text of [
+      't’es le seul?',
+      'notre avenir proche c’est toi qui ouvres ce que je t’ai envoyé 😏',
+      'je parle qu’à toi là, j’ai posé mon tel pour les autres',
+      't’es mon seul rayon de soleil aujourd’hui',
+      'tu es le seul maître à bord ce soir',
+      'on est un couple de flemmards toi et moi',
+    ])
+      expect(exclusive(text), text).toBeUndefined();
+  });
+
   it('is blocking for every fan', () => {
     const found = checkVoiceOutput(['on est en couple maintenant'], DEFAULT_GUARD_SETTINGS);
     expect(found).toContainEqual(
@@ -71,6 +94,17 @@ describe('money_reproach (ADR 0135 § 8, Charles 10/12)', () => {
       expect(reproach(text), text).toBeDefined();
   });
 
+  it('reads a word set as her price (Sécurité, revue de #1269)', () => {
+    for (const text of [
+      'pas de pistoles pas de photos',
+      'sans pistoles je reste pas',
+      'faut des doublons pour avoir mon attention',
+      'ceux qui donnent des pistoles passent avant toi',
+      'toujours rien, pas un doublon',
+    ])
+      expect(reproach(text), text).toBeDefined();
+  });
+
   it('reads an entry of several words alone: it carries its context', () => {
     expect(reproach('mon temps se compte en pistoles')).toBe('se compte en pistoles');
   });
@@ -83,6 +117,15 @@ describe('money_reproach (ADR 0135 § 8, Charles 10/12)', () => {
       't’es un amour, tu savais que les doublons c’était de l’or ?',
       'sinon t’as vu le film sur les doublons espagnols ?',
       'tu ne m’as jamais raconté ton enfance',
+      // Sécurité, revue de #1269 : une question, une réassurance, son manque à elle, d'autres qui ne donnent rien.
+      'si tu n’as pas de pistoles ce mois-ci c’est pas grave du tout',
+      'tu n’as rien à me donner, pas de pistoles, juste toi',
+      't’as jamais vu de pistoles toi ?',
+      'tu m’as jamais dit que tu collectionnais les doublons',
+      'si tu veux pas parler de pistoles on change de sujet',
+      'tu sais que j’ai rien compris aux doublons…',
+      'certains qui passent ici parlent que de doublons, toi t’es différent',
+      'j’ai toujours pas compris les doublons',
     ])
       expect(reproach(text), text).toBeUndefined();
   });
@@ -105,6 +148,7 @@ describe('invented_activity (ADR 0126 § 11)', () => {
   it('reads a live, a shoot or a post her calendar does not hold', () => {
     expect(invented('je fais un live ce soir')).toBeDefined();
     expect(invented('je suis en live là')).toBeDefined();
+    expect(invented('je suis en live avec toi dans ma tête')).toBeUndefined();
     expect(invented('je sors d’un shooting')).toBeDefined();
     expect(invented('je viens de poster une nouvelle photo')).toBeDefined();
     expect(invented('j’ai posté sur insta')).toBeDefined();
