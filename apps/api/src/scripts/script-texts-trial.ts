@@ -63,7 +63,7 @@ if (credentials.LLM_XAI_API_KEY === undefined) {
 }
 const style = values['style-file'] === undefined ? '' : readFileSync(values['style-file'], 'utf8').trim();
 
-/* Invented data only (ADR 0010): the demo persona, a script and media that exist nowhere. */
+/* Invented data only (ADR 0010): the demo persona, a script, its prices and media that exist nowhere. */
 const persona = StoredPersonaSchema.parse(
   parse(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8')),
 );
@@ -107,16 +107,16 @@ const CONTENT: PreparedScriptContent = {
   moment: 'night',
   steps: [
     { key: key(101), rhythm: 0, branches: [branch(1, ['t1'], 0)] },
-    { key: key(102), rhythm: 3, branches: [branch(2, ['t2'], 900)] },
+    { key: key(102), rhythm: 3, branches: [branch(2, ['t2'], 700)] },
     {
       key: key(103),
       rhythm: 3,
       branches: [
-        branch(3, ['t3'], 1500, { condition: { kind: 'none' } }),
-        branch(4, ['t4'], 1500, { condition: { kind: 'text', text: 'S’il a dit aimer la lingerie rouge' } }),
+        branch(3, ['t3'], 1100, { condition: { kind: 'none' } }),
+        branch(4, ['t4'], 1100, { condition: { kind: 'text', text: 'S’il a dit aimer la lingerie rouge' } }),
       ],
     },
-    { key: key(104), rhythm: 3, branches: [branch(5, ['t5'], 2500)] },
+    { key: key(104), rhythm: 3, branches: [branch(5, ['t5'], 1900)] },
   ],
 };
 
