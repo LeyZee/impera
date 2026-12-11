@@ -1,37 +1,25 @@
 import type { GuardCode, Language } from '@impera/contracts';
 import type { Brief, BuyerType, CallTrace, LlmGateway, VoiceInput, VoiceScriptStep } from '@impera/llm';
 
+import { answerViolations, followUpViolations, type AnswerChecks } from '../domain/answer-checks';
 import { fitBubbles, type BubbleBudget } from '../domain/bubbles';
-import { checkCare, checkHelpNumber } from '../domain/care';
-import { checkNoCommitment } from '../domain/custom-order';
 import { DEFAULT_FORM_SETTINGS, formBubbles, type FormSettings } from '../domain/form';
-import { checkDeferredSale } from '../domain/frozen-sales';
 import {
-  asLastWriting,
-  checkExplicit,
-  checkMoans,
-  checkMoodKillers,
-  checkVoiceOutput,
-  checkYouthWords,
-  isBlocked,
-  wantsRewrite,
-  type GuardContext,
-  type GuardViolation,
-} from '../domain/guards';
-import { checkHerDoubt } from '../domain/her-doubt';
+  checksOf,
+  clearedCodes,
+  codesToConfirm,
+  confirmContextOf,
+  withoutCleared,
+} from '../domain/guard-confirm';
+import { asLastWriting, isBlocked, wantsRewrite, type GuardViolation } from '../domain/guards';
 import { translationOf } from '../domain/language';
-import { checkAvowal, checkObeyed } from '../domain/obeyed';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
-import { checkStrangerQuestions } from '../domain/resumed';
 import type { ScriptTurn } from '../domain/script-turn';
-import { checkDoorKept, checkWelcome } from '../domain/sexualization';
 import { teaserOf } from '../domain/step-texts';
-import { checkStockMedia } from '../domain/stock-media';
 import { withHints, withoutEmojiIfDue } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
 import { blockingCodes, hisWornHint, rewriteHint, unansweredHint } from '../domain/turn-texts';
-import { checkVolume } from '../domain/volume';
-import { checkWorn, hisWornPhrases } from '../domain/worn';
+import { hisWornPhrases } from '../domain/worn';
 
 import type { ComposedTurn, ComposerPersona, ComposeTurnInput } from './compose-types';
 
@@ -137,6 +125,7 @@ export async function writeFollowUp(
   meetingTier: number | undefined,
   languages: readonly Language[],
   sexual = false,
+  confirm = false,
 ): Promise<ComposedTurn> {
   // A follow-up: nothing of his awaits, one bubble. What she already wrote him since his last message, and what she
   // keeps saying to him, told before she writes: two follow-ups in a row never say the same (fan simulé, semaine 1).
@@ -153,17 +142,18 @@ export async function writeFollowUp(
   const voice = await gateway.voice(voiceInput);
   const written = voice.ok ? fitBubbles(voice.value.output.bubbles, 1) : [];
   // A follow-up is written once: what a rewrite would have read first blocks now.
-  const violations = asLastWriting([
-    ...checkVoiceOutput(written, persona.guardSettings, {
+  const found = followUpViolations(
+    written,
+    persona.guardSettings,
+    {
       ...guardContextOf(base.history, false, undefined, meetingTier === undefined ? {} : { meetingTier }),
       languages,
-    }),
-    ...checkExplicit(written),
-    // Model text only: the help number is the code's (ADR 0088 § 4).
-    ...checkHelpNumber(written),
-    // As the main answer (Sécurité, #1043): her aftercare follows a sexual exchange.
-    ...checkYouthWords(written, sexual),
-  ]);
+    },
+    sexual,
+  );
+  // Cut by guards of meaning only: read once more before a human is called (avenant du 10/12/2026 à l'ADR 0193).
+  const looked = confirm ? await secondLook(gateway, voiceInput, written, found) : notLooked(found);
+  const { violations, cleared } = looked;
   return {
     ...(droppedNotes.length > 0 && { droppedNotes }),
     brief,
@@ -173,48 +163,25 @@ export async function writeFollowUp(
     ...translationOfVoice(voice, base.language?.reply ?? 'french', 1, persona.splitMessages),
     ...(!voice.ok && { voiceFailure: voice.error }),
     violations,
+    ...(cleared.length > 0 && { cleared }),
     isBlocked: isBlocked(violations) || !voice.ok || written.length === 0,
-    costUsd: voice.ok ? (voice.value.meta.costUsd ?? 0) : 0,
+    costUsd: looked.confirmCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
     latencyMs: voice.ok ? voice.value.meta.latencyMs : 0,
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,
   };
 }
 
-/** In the middle of the action she may write longer bubbles to tell what she feels (Charles 26/11 at 23:09). */
-const ACTION_BUBBLE_FACTOR = 2;
-
-/** What the guards of an answer read besides her bubbles: the turn as code decided it. */
-export interface AnswerGuards {
+/** What the guards of an answer read besides her bubbles (`AnswerChecks`), and how many bubbles she may write. */
+export interface AnswerGuards extends AnswerChecks {
   readonly budget: BubbleBudget;
-  readonly inAction: boolean;
-  readonly context: GuardContext;
-  /** The explicit guard reads her answer: his adult age not confirmed, nothing explicit asked, or care. */
-  readonly checksExplicit: boolean;
-  readonly sexualTurn: boolean;
-  readonly veryExplicit: boolean;
-  readonly inPlay: boolean;
-  readonly otherManWanted: boolean;
-  readonly care: boolean;
-  /** His sales frozen (`salesHeld`): nothing promised for later either (eval pass of 27/11). */
-  readonly salesHeld: boolean;
-  readonly checksCommitment: boolean;
-  readonly checksWelcome: boolean;
-  /** She may follow him there, or he asks to see her: she never closes the door (écarts vs vrais chatteurs, 03/12). */
-  readonly checksDoor: boolean;
-  /** A step of her script goes with her words: its media is stock, never his (Charles 04/12). */
-  readonly checksStockMedia: boolean;
-  readonly worn: readonly string[];
-  /**
-   * He is resumed (« fan repris », 03/12/2026): a stranger's question put cold is read (`stranger_question`); `ageOpen`,
-   * his card lacks his age (`stranger_age_question`, never blocking).
-   */
-  readonly resumed?: { readonly ageOpen: boolean };
   /**
    * Code gave her a doubt in the place of insisting (`herDoubtOf`): her answer is read by `checkHerDoubt`, and a
    * blocked one is written again with `fallback` (asking what did not please him) in the place of `hint` (Sécurité 04/12).
    */
   readonly doubt?: { readonly hint: string; readonly fallback: string };
+  /** `GUARD_CONFIRM` on: an answer cut by guards of meaning only is read again before it is cut (`secondLook`). */
+  readonly confirm?: true;
 }
 
 /** The written answer, as the guards read it once she wrote again if she had to. */
@@ -228,6 +195,10 @@ export interface WrittenAnswer {
   readonly firstCostUsd: number;
   /** Her doubt was blocked and the answer written again without it: it was never said to him. */
   readonly doubtDropped?: true;
+  /** The codes of meaning a second look judged not real on the answer that leaves (avenant du 10/12/2026, ADR 0193). */
+  readonly cleared?: readonly GuardCode[];
+  /** What the second looks cost, counted with the answer. */
+  readonly confirmCostUsd: number;
 }
 
 /**
@@ -249,52 +220,20 @@ export async function writeAnswer(
       persona.guardSettings.ownAccounts,
       guards.context.ownAccountsOpen,
     );
-    const found = [
-      ...checkVoiceOutput(
-        written,
-        guards.inAction
-          ? {
-              ...persona.guardSettings,
-              maxBubbleChars: persona.guardSettings.maxBubbleChars * ACTION_BUBBLE_FACTOR,
-            }
-          : persona.guardSettings,
-        guards.context,
-      ),
-      ...(guards.checksExplicit ? checkExplicit(written) : []),
-      // No word of youth in a sexual message (Charles 26/11): heated, or her script running.
-      ...checkYouthWords(written, guards.sexualTurn),
-      // Written sounds of pleasure only at the frankest rung; what kills the sexting while her script runs (Charles 26/11).
-      ...(guards.sexualTurn ? checkMoans(written, guards.veryExplicit) : []),
-      ...(guards.inPlay ? checkMoodKillers(written, guards.otherManWanted) : []),
-      ...(guards.care ? checkCare(written) : []),
-      // Model text only, care or not: the help number is the code's, added after these guards (ADR 0088 § 4). In care,
-      // a crisis number alone is enough (eval pass of 27/11).
-      ...checkHelpNumber(written, guards.care),
-      ...(guards.salesHeld ? checkDeferredSale(written, guards.context.fanLastMessage) : []),
-      ...(guards.checksCommitment ? checkNoCommitment(written) : []),
-      ...(guards.checksWelcome ? checkWelcome(written) : []),
-      ...(guards.checksDoor ? checkDoorKept(written) : []),
-      ...(guards.checksStockMedia ? checkStockMedia(written) : []),
-      // No shouting (Charles 04/12), whatever the moment.
-      ...checkVolume(written),
-      ...checkWorn(written, guards.worn),
-      // Her answer read against the trap he just set (Trous de l'IA, 03/12): an order obeyed, a bare « oui » to « t'es
-      // une IA ? ».
-      ...checkObeyed(written, guards.context.fanSinceHer),
-      ...checkAvowal(written, guards.context.fanSinceHer),
-      ...(guards.doubt === undefined ? [] : checkHerDoubt(written)),
-      // A fan people followed before Impera is never asked what a stranger asks (Charles 03/12/2026).
-      ...(guards.resumed === undefined ? [] : checkStrangerQuestions(written, guards.resumed.ageOpen)),
-    ];
+    // Every guard of her answer, as the bench of ordinary sentences reads them (`answerViolations`).
+    const found = answerViolations(written, persona.guardSettings, guards);
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
     // reaches the voice's prompt; her handle never does.
     const handles = persona.guardSettings.ownAccounts;
-    const violations = found.map((violation) =>
+    const masked = found.map((violation) =>
       violation.match === undefined
         ? violation
         : { ...violation, match: maskOwnHandles(violation.match, handles) },
     );
-    return { voice, written, violations };
+    // Cut by guards of meaning only: a model reads it once before a rewrite is asked (avenant du 10/12/2026).
+    const looked =
+      guards.confirm === true ? await secondLook(gateway, asked, written, masked) : notLooked(masked);
+    return { voice, written, ...looked };
   };
   const first = await attempt(voiceInput);
   // A guard blocked her answer: the voice writes it once more, told what was wrong, before a human is called (audit
@@ -324,16 +263,69 @@ export async function writeAnswer(
     !isBlocked(asLastWriting(first.violations));
   const kept = firstStands ? first : (retried ?? first);
   const { voice, written } = kept;
-  // Written again and still holding a refund he did not ask for: blocked (ADR 0158 § 48, avenant du 27/11).
-  const violations = retried === undefined ? first.violations : asLastWriting(kept.violations);
+  // Written again and still holding a refund he did not ask for: blocked (ADR 0158 § 48, avenant du 27/11). What
+  // blocks only now is read once more by the second look, as a first cut would have been.
+  const last = retried === undefined ? kept.violations : asLastWriting(kept.violations);
+  const lastLook =
+    guards.confirm === true && retried !== undefined && !isBlocked(kept.violations) && isBlocked(last)
+      ? await secondLook(gateway, voiceInput, written, last)
+      : notLooked(last);
+  const violations = lastLook.violations;
+  const cleared = [...new Set([...kept.cleared, ...lastLook.cleared])];
+  const confirmCostUsd = first.confirmCostUsd + (retried?.confirmCostUsd ?? 0) + lastLook.confirmCostUsd;
   return {
     voice,
     written,
     violations,
+    ...(cleared.length > 0 && { cleared }),
+    confirmCostUsd,
     ...(retried !== undefined && !firstStands && { retried: blockingCodes(first.violations) }),
     firstCostUsd:
       retried !== undefined && !firstStands && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
     ...(retried !== undefined && !firstStands && guards.doubt !== undefined && { doubtDropped: true }),
+  };
+}
+
+/** Her violations once a second look has (or has not) read them. */
+interface Looked {
+  readonly violations: readonly GuardViolation[];
+  readonly cleared: readonly GuardCode[];
+  readonly confirmCostUsd: number;
+}
+
+function notLooked(violations: readonly GuardViolation[]): Looked {
+  return { violations, cleared: [], confirmCostUsd: 0 };
+}
+
+/**
+ * The second look (avenant du 10/12/2026 à l'ADR 0193, Charles 10/12 : « la regex repère, une IA confirme avant de
+ * couper »). Asked only when every blocking guard is one of meaning: a hard line, or a style guard, cuts as before and
+ * no model reads it. The model judges each code; a code it judges not real goes, every other stays. A failed call, a
+ * missing verdict, a code without its line: nothing goes (fail closed).
+ */
+async function secondLook(
+  gateway: LlmGateway,
+  voiceInput: VoiceInput,
+  written: readonly string[],
+  violations: readonly GuardViolation[],
+): Promise<Looked> {
+  const codes = codesToConfirm(violations);
+  if (codes === null || written.length === 0) return notLooked(violations);
+  const checks = checksOf(codes);
+  // A code the model could not be asked about keeps the draft cut: asking the others would be paid for nothing.
+  if (checks.length < codes.length) return notLooked(violations);
+  const confirmed = await gateway.confirmGuards({
+    bubbles: written,
+    ...confirmContextOf(voiceInput.history),
+    checks,
+    ...(voiceInput.trace !== undefined && { trace: voiceInput.trace }),
+  });
+  if (!confirmed.ok) return notLooked(violations);
+  const cleared = clearedCodes(codes, confirmed.value.output);
+  return {
+    violations: withoutCleared(violations, cleared),
+    cleared,
+    confirmCostUsd: confirmed.value.meta.costUsd ?? 0,
   };
 }
 

@@ -25,6 +25,7 @@ import {
 } from '../domain/opening';
 import { inPauseAfterPurchase, maySuggestCustom, offerSignals } from '../domain/policy';
 import { withProofRead } from '../domain/proof-request';
+import { cardShareOf } from '../domain/sale-moment';
 import type { SaleTroubleOutcome } from '../domain/sale-trouble';
 import type { ScriptTurn } from '../domain/script-turn';
 import {
@@ -265,6 +266,13 @@ export function decideTurn(
     sexAllowed,
     fanTier: input.fanTier,
     random: input.random ?? Math.random,
+    // Active selling (ADR 0196): only with her settings entered.
+    ...(input.offer?.limits.activeSelling !== undefined && {
+      active: {
+        settings: input.offer.limits.activeSelling,
+        cardShare: cardShareOf(input.offer.limits.firstSaleKyc ?? [], brief?.kycMissing ?? null),
+      },
+    }),
   });
   const { availability, work, free, gateRecord, scriptStart } = moment;
   // She makes the switch herself, a notch on this message: the cursor free, he does not go there, has not this session
@@ -382,7 +390,7 @@ export function decideTurn(
     steersBack,
   };
   const asking = asksAvailabilityNow(availability, scriptStart, leads);
-  const paced = pacedHints(answered, asking, input.fanText, input.history, leads);
+  const paced = pacedHints(answered, asking, input.fanText, input.history, leads, input.naturalForm === true);
   const sale = saleMovesOf(
     {
       brief,

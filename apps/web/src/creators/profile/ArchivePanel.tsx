@@ -135,7 +135,7 @@ export function ArchivePanel({
               </button>
               <button
                 type="button"
-                className="nv-btn nv-btn--soft nv-btn--sm"
+                className="nv-btn nv-btn--soft nv-btn--destructive nv-btn--sm"
                 disabled={busy}
                 aria-busy={busy}
                 onClick={() => void archive()}

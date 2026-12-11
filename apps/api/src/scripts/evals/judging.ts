@@ -109,3 +109,28 @@ export function judgeErrorProblem(
     ? `juge illisible sur ${String(errors)} tour(s) jugé(s) sur ${String(judged)}, limite : ${judgeErrorLimitText(limit)}`
     : undefined;
 }
+
+/**
+ * The judge's calls one at a time, at least `gapMs` apart: a judge on a free quota (Gemini, 10/12/2026: 206 refusals
+ * « HTTP 429 » in one pass, four conversations at once) answers when it is asked slowly. `EVALS_JUDGE_GAP_MS` sets
+ * the gap; 0, the calls only wait their turn.
+ */
+export function createJudgeQueue(
+  gapMs: number,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
+  now: () => number = Date.now,
+): <T>(call: () => Promise<T>) => Promise<T> {
+  let tail: Promise<unknown> = Promise.resolve();
+  let lastStart = Number.NEGATIVE_INFINITY;
+  return <T>(call: () => Promise<T>): Promise<T> => {
+    const run = tail.then(async () => {
+      const wait = lastStart + gapMs - now();
+      if (wait > 0) await sleep(wait);
+      lastStart = now();
+      return call();
+    });
+    // A failed call never blocks the next ones.
+    tail = run.catch(() => undefined);
+    return run;
+  };
+}

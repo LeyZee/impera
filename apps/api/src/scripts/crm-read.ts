@@ -2,12 +2,13 @@
  * What a script run on the PC reads of the CRM's own database (OPS-11): the admin database named in `.env`, on a
  * connection that cannot write. Shared by `pnpm evals` and the calibration of her replies to comments.
  */
-import { AiProviderSchema } from '@impera/contracts';
+import { AiProviderSchema, CreatorIdSchema, StoredPersonaSchema } from '@impera/contracts';
 import { createDbClient, eq, parseEncryptionKeys, schema } from '@impera/db';
 import { PROVIDERS, type AgencyStyleText } from '@impera/llm';
 import { z } from 'zod';
 
 import { READ_ONLY_POOL_OPTIONS } from '../key-check';
+import { activePersonaForModels, type PersonaForModels } from '../modules/agent/index';
 import { readSavedProviderKeys } from '../modules/providers/index';
 
 /** The admin database on a read-only connection; `command` names the script and flag in the error. */
@@ -66,6 +67,53 @@ export async function crmAgencyStyle(command: string): Promise<AgencyStyleText |
       row === undefined ? 'Style de base : aucun actif' : `Style de base : version ${String(row.version)}`,
     );
     return row === undefined ? undefined : { publicStyle: row.publicStyle, privateStyle: row.privateStyle };
+  } finally {
+    await admin.close();
+  }
+}
+
+/**
+ * Her active persona version, as the agent reads it at each draft (OPS-11): the only creator with one, or the one
+ * `creator` names. Read on a connection that cannot write; only her name and version number are printed.
+ */
+export async function crmPersona(
+  command: string,
+  creator: string | undefined,
+  at: Date,
+): Promise<PersonaForModels> {
+  const admin = readOnlyAdminDb(command, false);
+  try {
+    const rows = await admin.db
+      .select({
+        id: schema.personaVersions.id,
+        creatorId: schema.personaVersions.creatorId,
+        version: schema.personaVersions.version,
+        content: schema.personaVersions.content,
+        creatorName: schema.creators.displayName,
+      })
+      .from(schema.personaVersions)
+      .innerJoin(schema.creators, eq(schema.creators.id, schema.personaVersions.creatorId))
+      .where(eq(schema.personaVersions.isActive, true));
+    const wanted = creator === undefined ? undefined : CreatorIdSchema.parse(creator);
+    const among = wanted === undefined ? rows : rows.filter((row) => row.creatorId === wanted);
+    const [row, other] = among;
+    if (row === undefined || (wanted === undefined && other !== undefined)) {
+      console.error(
+        row === undefined
+          ? `${command} : aucune persona active pour cette créatrice.`
+          : `${command} : précise --creator parmi ${among.map((r) => `${r.creatorName} (${r.creatorId})`).join(', ')}.`,
+      );
+      process.exit(1);
+    }
+    const stored = {
+      id: row.id,
+      creatorName: row.creatorName,
+      persona: StoredPersonaSchema.parse(row.content),
+    };
+    const persona = await activePersonaForModels(() => Promise.resolve(stored), row.creatorId, at);
+    if (persona === null) throw new Error('active persona read as none');
+    console.log(`Persona : ${row.creatorName}, version ${row.version} (en vigueur dans le CRM)`);
+    return persona;
   } finally {
     await admin.close();
   }

@@ -13,6 +13,7 @@ import { useEffect, useId, useState, type JSX, type ReactNode } from 'react';
 import { CloseDialog } from './CloseDialog';
 import { HeldSalesPanel } from './HeldSalesPanel';
 import { PayNav } from './PayNav';
+import { PayPrerequisiteNote } from './PayPrerequisiteNote';
 import { SaleClaimsPanel } from './SaleClaimsPanel';
 import { SalesToGivePanel } from './SalesToGivePanel';
 import { StatementDialog } from './StatementDialog';
@@ -488,6 +489,7 @@ function PeriodView({
       {head}
       <div className="py-board">
         {firstPayout === null ? null : <FirstPayoutCard gaps={firstPayout} />}
+        <PayPrerequisiteNote owner={owner} today={today} when="ready" />
         <Summary
           data={data}
           stale={computing !== null}
@@ -497,6 +499,7 @@ function PeriodView({
           now={now}
           rate={block?.kind === 'rate_missing'}
         />
+        <PayPrerequisiteNote owner={owner} today={today} when="waiting" />
         <Panel
           className="py-statements nv-enter"
           // A title, not an eyebrow alone, as every card of Paie (recette visuelle 16/11, GES-07).

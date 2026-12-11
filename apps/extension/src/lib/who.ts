@@ -111,15 +111,16 @@ type ShortcutIcon =
   | 'dashboard'
   | 'today'
   | 'tracking'
-  | 'train'
+  | 'lyah'
+  | 'week'
+  | 'figures'
   | 'team'
   | 'creators'
   | 'planning'
   | 'pay'
   | 'me'
   | 'settings'
-  | 'content'
-  | 'traffic';
+  | 'content';
 
 export interface Shortcut {
   readonly path: string;
@@ -127,23 +128,22 @@ export interface Shortcut {
   readonly icon: ShortcutIcon;
 }
 
-/** The icon of each section, so that a shortcut added to the table has one; Entraîner and Réglages are no role's shortcut. */
+/** The icon of each section, so that a shortcut added to the table has one; Réglages is no role's shortcut. */
 const ICONS: Readonly<Record<CrmSection, ShortcutIcon>> = {
   '/': 'dashboard',
   '/aujourdhui': 'today',
-  '/agenda': 'planning',
+  '/semaine': 'week',
+  '/lyah': 'lyah',
   '/suivi': 'tracking',
-  '/entrainer': 'train',
   '/planning': 'planning',
   '/commissions': 'pay',
-  '/ventes': 'pay',
+  '/chiffres': 'figures',
   // The CRM menu's own icons (apps/web/src/shell/nav.ts), even for a section no role has as a shortcut (L11-21).
   '/contenu': 'content',
   '/equipe': 'team',
   '/paie': 'pay',
-  '/trafic': 'traffic',
   '/creatrices': 'creators',
-  // Publications is no role's shortcut today.
+  // Diffusion is no role's shortcut today.
   '/publications': 'creators',
   '/moi': 'me',
   '/reglages': 'settings',

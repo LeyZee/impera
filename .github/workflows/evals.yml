@@ -51,10 +51,16 @@ jobs:
         env:
           LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
           LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}
+      # The judge is Gemini as soon as its key is set (`judge-model.ts`, 10/12/2026): another family than Grok's voice.
       - run: pnpm evals
         if: env.HAS_XAI_KEY == 'true'
         env:
+          # Two draws a night, not three (Charles, 10/12/2026): the 57 scenarios under the 6 € cap, about 5 €.
+          EVALS_DRAWS: '2'
           # Four conversations at once (`--concurrency`), reported in their files' order; the cap holds (evals/README.md).
           EVALS_CONCURRENCY: '4'
+          # One judge call at a time, 6.5 s apart: Gemini on a free quota refused 206 calls of a burst (10/12/2026).
+          EVALS_JUDGE_GAP_MS: '6500'
           LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
           LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}
+          LLM_GOOGLE_API_KEY: ${{ secrets.LLM_GOOGLE_API_KEY }}

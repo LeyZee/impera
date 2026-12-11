@@ -17,15 +17,18 @@
   padding-bottom: var(--nv-space-6);
 }
 /* Créatrices: the switch, the confirmation to leave and the sheet, one child of the page, in reading order. */
+.ps-pick {
+  max-width: 280px;
+  margin-bottom: var(--nv-space-4);
+}
+/* Every tab of her sheet takes the page's whole width (Charles 10/12: Fans, Tournage and Scripts sat narrow on the
+   left while Persona, IA and the others filled it). */
 .ps-sheet {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: var(--nv-space-4);
-}
-.ps-sheet > .ps-page {
-  align-self: stretch;
 }
 /* Bounded by the sheet and set right above its head, not across the page (CREA-07). */
 .ps-leave {

@@ -40,6 +40,7 @@ const NOW = new Date('2026-10-17T10:00:00Z');
 const BASE_STYLE: AgencyStyleContent = {
   privateStyle: 'Phrases courtes, jamais de majuscule en début de bulle.',
   publicStyle: 'Sobre.',
+  scriptStyle: '',
   form: { capitalization: 'lowercase', strip_final_period: true },
 };
 

@@ -101,8 +101,23 @@ export interface ComposeTurnInput {
   readonly keptLanguage?: { readonly value: Language; readonly source: 'detected' | 'set' } | null;
   /** His last message(s) since her last answer: what the traps read. */
   readonly fanText: string;
+  /**
+   * Her natural form is on (`NATURAL_FORM`, Charles 10/12/2026): bubbles and questions as the moment calls for, under a
+   * higher ceiling, longer when he asks about her. Absent, the form as before.
+   */
+  readonly naturalForm?: true;
+  /**
+   * A draft cut by guards of meaning only is read a second time by a model before it is cut (`GUARD_CONFIRM`, avenant du
+   * 10/12/2026 à l'ADR 0193). Absent, cut as before.
+   */
+  readonly guardConfirm?: true;
   readonly media: readonly MediaDescription[];
   readonly fanNotes: string;
+  /**
+   * Her memory of him (ADR 0198 § 4): his open threads and her last memories, one line each. Screened like his notes,
+   * read by the brain and the voice in their own block. Absent or empty: none.
+   */
+  readonly fanMemories?: string;
   /**
    * Her notes the brain reads alone (ADR 0085 § 9: when he has money, his attachment, his moods): added to its notes,
    * never to the voice's, whatever a prompt says.
@@ -286,6 +301,8 @@ export interface ComposedTurn {
   readonly availability?: { readonly record: FanAvailabilityRecord; readonly changed: boolean };
   /** The gate before the first teaser at this message: open, or the conditions missing (ADR 0103 § 11). */
   readonly scriptStart?: ScriptStart;
+  /** The moment score (0-100) the gate read, with active selling on only (ADR 0196); absent otherwise. */
+  readonly momentScore?: number;
   /** A sale gone wrong at this message: she answers it, or the same trouble again goes to a human (ADR 0156). */
   readonly saleTrouble?: SaleTroubleOutcome;
   /** She teased him about the run he left (Charles 20/11): one `script_abandon_teased`, counted against what is due. */
@@ -305,6 +322,11 @@ export interface ComposedTurn {
    * the second one. Absent when the first answer went through.
    */
   readonly retried?: readonly GuardCode[];
+  /**
+   * Codes of meaning that cut her draft and that the second look judged not real (`GUARD_CONFIRM`, avenant du
+   * 10/12/2026 à l'ADR 0193). Kept in the draft's trace, never his words; approval does not cut her same bubbles again.
+   */
+  readonly cleared?: readonly GuardCode[];
   readonly isBlocked: boolean;
   readonly costUsd: number;
   readonly latencyMs: number;

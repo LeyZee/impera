@@ -91,6 +91,12 @@ export const schedulingSettings = pgTable(
      */
     notTakenDelayMinutes: integer('not_taken_delay_minutes'),
     /**
+     * « Lyah reprend seule après » (ADR 0195 § 2): how long after a guard, an outage or the day's AI cap stopped Lyah on a
+     * conversation nobody took, it is handed back to her. The agency's own setting, never written in the code: `null`,
+     * nothing comes back on its own and only the alert goes.
+     */
+    agentResumeDelayMinutes: integer('agent_resume_delay_minutes'),
+    /**
      * The sample under which the VAT a platform read on a fortnight is said to rest on too few sales (Charles, 04/12,
      * L01-16): pay keeps it, « À faire » tells the owner. `null`: nothing said until the owner sets it.
      */
@@ -115,6 +121,10 @@ export const schedulingSettings = pgTable(
     check(
       'scheduling_settings_not_taken_delay_check',
       sql`${t.notTakenDelayMinutes} is null or ${t.notTakenDelayMinutes} between 5 and 240`,
+    ),
+    check(
+      'scheduling_settings_agent_resume_delay_check',
+      sql`${t.agentResumeDelayMinutes} is null or ${t.agentResumeDelayMinutes} between 5 and 720`,
     ),
     check(
       'scheduling_settings_vat_min_sales_check',

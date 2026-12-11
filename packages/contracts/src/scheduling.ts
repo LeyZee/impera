@@ -186,6 +186,24 @@ export const NotTakenDelaySchema = z.strictObject({
 export type NotTakenDelay = z.infer<typeof NotTakenDelaySchema>;
 
 /**
+ * « Lyah reprend seule après » (ADR 0195 § 2), an agency setting (`GET` for the owner and an active manager, `PUT
+ * /v1/scheduling/agent-resume-delay` for the owner, Réglages › Alertes): how many minutes after a guard, an outage or the
+ * day's AI cap stopped Lyah on a conversation nobody took, it is handed back to her. `null`: nothing comes back on its
+ * own, only the alert goes. Never written in the code.
+ */
+export const AGENT_RESUME_DELAY_MINUTES_MIN = 5;
+export const AGENT_RESUME_DELAY_MINUTES_MAX = 720;
+export const AgentResumeDelaySchema = z.strictObject({
+  minutes: z
+    .number()
+    .int()
+    .min(AGENT_RESUME_DELAY_MINUTES_MIN)
+    .max(AGENT_RESUME_DELAY_MINUTES_MAX)
+    .nullable(),
+});
+export type AgentResumeDelay = z.infer<typeof AgentResumeDelaySchema>;
+
+/**
  * The daily reminder to reconnect the AI's platform session (décision de Charles du 27/11/2026, audit de robustesse
  * R3), an agency setting (`GET` for the owner and an active manager, `PUT /v1/scheduling/session-reminder` for the
  * owner, Réglages › Alertes): the minute of the agency's day when every owner is told to reconnect the accounts whose

@@ -10,7 +10,7 @@ import { startCapOf, startCapTextOf } from './model';
 import { MONEY_LEAD, useConfirmAgain } from '@/settings/services/ConfirmAgain';
 
 /**
- * Créatrices › Compte › Paliers de ses fans › Plafond au lancement (ADR 0098, avenant du 27/11/2026), the owner's
+ * Créatrices › Lyah › Selon le fan › Paliers de ses fans › Plafond au lancement (ADR 0098, avenant du 27/11/2026), the owner's
  * alone: at a script's start, its first paid step costs at most this multiple of the biggest purchase the fan made.
  * Empty, no cap. Money: the server asks for the password and the code again, and the change waits for them.
  */

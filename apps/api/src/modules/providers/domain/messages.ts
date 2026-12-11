@@ -124,3 +124,10 @@ export function describeVoiceAccount(
     ],
   };
 }
+
+/**
+ * The line of a service whose key passes its check but which did not answer its last real call (bilan robustesse
+ * 10/12): never « connected » in calm words while it is silent.
+ */
+export const NOT_ANSWERING_LINE =
+  'La clé est valide, mais le service n’a pas répondu à son dernier appel réel. Refais l’essai réel dans un instant.';

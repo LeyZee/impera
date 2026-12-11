@@ -1,8 +1,11 @@
+import { JOB_PAYLOADS } from '@impera/contracts';
+
+import { defineTask } from '../jobs';
 import type { CreatorLimitsModule } from '../modules/creator-limits';
 import type { CreatorTasksModule } from '../modules/creator-tasks';
 import { createCustomOrdersModule, type CustomOrdersModule } from '../modules/custom-orders';
 
-import type { Routes, Shared } from './shared';
+import type { Routes, Shared, TasksNamed } from './shared';
 
 /**
  * Her custom orders (ADR 0159): her grid of custom prices, the owner's alone, and the orders. A cam's slot is looked
@@ -14,6 +17,7 @@ export function wireCustomOrders(
 ): {
   readonly module: CustomOrdersModule;
   readonly routes: readonly Routes[];
+  readonly tasks: TasksNamed<'custom_orders.deposit'>;
 } {
   const module = createCustomOrdersModule({
     db: shared.db,
@@ -24,5 +28,20 @@ export function wireCustomOrders(
       absence: (creatorId, at) => deps.creatorLimits.reads.creatorAbsence(creatorId, at),
     },
   });
-  return { module, routes: [module.routes] };
+  return {
+    module,
+    routes: [module.routes],
+    tasks: {
+      'custom_orders.deposit': defineTask(
+        'custom_orders.deposit',
+        JOB_PAYLOADS['custom_orders.deposit'],
+        shared.logger,
+        async (payload, context) => {
+          const outcome = await module.deposit(payload, new Date());
+          // The outcome by its name, the event, never an amount nor the fan (methods of the agency).
+          context.logger.info({ outcome, event: payload.event }, 'custom-orders: tip read');
+        },
+      ),
+    },
+  };
 }

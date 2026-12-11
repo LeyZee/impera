@@ -107,6 +107,8 @@ export type RhythmIn = (tx: Transaction, creatorId: string) => Promise<CreatorRh
 export interface StockStore {
   forCreator(userId: string): Promise<StockRead>;
   forTeam(creatorId: string, userId: string): Promise<StockRead>;
+  /** Her stock for the owner alone, his scope read by the database: `null` for anyone else (ADR 0194, Sécurité). */
+  forOwner(creatorId: string, userId: string): Promise<StockRead | null>;
   /** The types a video to sell may take (ADR 0163 § 7), for her drop: the owner's lines still offered, names only. */
   readyTypesForCreator(userId: string): Promise<ReadyVideoTypes>;
   /** The same for the team that drops for her, under the same door as her stock. */
@@ -145,6 +147,10 @@ export function createDrizzleStockStore(
       return typesOf(readyVideos, creatorId);
     },
     forCreator: (userId) => withCreatorAccount(db, userId, readIn),
+    forOwner: (creatorId, userId) =>
+      withTenantMember(db, creatorId, userId, async (tx, scope) =>
+        scope === 'owner' ? readIn(tx, creatorId) : null,
+      ),
     forTeam: (creatorId, userId) =>
       withTenantMember(db, creatorId, userId, async (tx, scope) => {
         if (!readsTeam(scope)) throw new ContentDropForbidden();

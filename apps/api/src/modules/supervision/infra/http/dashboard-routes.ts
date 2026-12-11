@@ -8,10 +8,16 @@ import {
   AgencyObjectiveSchema,
   AgencySteeringSchema,
   CreatorIdSchema,
+  AgencySetupSchema,
   CreatorSetupListSchema,
   CreatorsOverviewSchema,
   DashboardQuerySchema,
   DashboardSchema,
+  LyahCutParamsSchema,
+  LyahCutsSchema,
+  LyahCutVerdictInputSchema,
+  LyahOverviewQuerySchema,
+  LyahOverviewSchema,
   LyahTodaySchema,
   DomainError,
   MemberSetupListSchema,
@@ -29,7 +35,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { readAgencyInsights } from '../../application/agency-reads';
 import { readAgencySteering } from '../../application/agency-steering';
 import { readBurnedFans } from '../../application/burned-fans';
-import { readLyahToday } from '../../application/lyah-today';
+import { readLyahCuts, recordCutVerdict } from '../../application/lyah-cuts';
+import { readLyahOverview, readLyahToday } from '../../application/lyah-today';
 import type { AgencySteeringReader } from '../../domain/agency-steering';
 import type { BurnedFansReader } from '../../domain/burned-fans';
 import { creatorOverview, fortnightDays } from '../../domain/creators-overview';
@@ -53,9 +60,11 @@ import type {
   UsdRateView,
   VoiceVersion,
 } from '../../domain/dashboard-ports';
+import type { CutVerdictStore, LyahCutsReader } from '../../domain/lyah-cuts';
+import { lyahNightStarts, lyahPeriodWindow, type LyahOverviewReader } from '../../domain/lyah-overview';
 import type { LyahTodayReader } from '../../domain/lyah-today';
 import { revealSalesPanel, salesDays } from '../../domain/reveal-sales';
-import { creatorSetup, memberSetup, memberSetupSeenBy } from '../../domain/setup';
+import { agencySetup, creatorSetup, memberSetup, memberSetupSeenBy } from '../../domain/setup';
 import type { ObjectivesStore } from '../db/objectives-store';
 import type { AgencyInsightsReader } from '../views/agency-insights-reader';
 import type { SetupReader } from '../views/setup-reader';
@@ -96,6 +105,10 @@ export interface DashboardRouteDeps {
   readonly burned: BurnedFansReader;
   /** « Lyah aujourd'hui », read creator by creator (moniteur de Lyah, 06/12/2026). */
   readonly lyah: LyahTodayReader;
+  readonly lyahOverview: LyahOverviewReader;
+  /** Lyah's cuts traced in production and the owner's verdicts on them (ADR 0193 § 2). */
+  readonly lyahCuts: LyahCutsReader;
+  readonly cutVerdicts: CutVerdictStore;
   /** Dollars for one euro, the AI budget's rate (`DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur`). */
   readonly aiUsdPerEur: number;
   /** The owner's monthly revenue objectives (ADR 0092 § 6). */
@@ -205,6 +218,82 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           );
         }
         return answer.insights;
+      },
+    );
+
+    app.get(
+      '/lyah/overview',
+      {
+        // Lyah › Aperçu, the owner's alone, as the card (« ok maquette moniteur », 06/12/2026).
+        preValidation: deps.requireRole('owner'),
+        schema: { querystring: LyahOverviewQuerySchema, response: { 200: LyahOverviewSchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const { period } = LyahOverviewQuerySchema.parse(request.query);
+        return readLyahOverview(
+          {
+            overview: deps.lyahOverview,
+            agent: deps.overview,
+            allCreatorIds: deps.allCreatorIds,
+            usdRate: deps.usdRate,
+            budget: deps.budget,
+            usdPerEur: deps.aiUsdPerEur,
+            agencyTimeZone: deps.agencyTimeZone,
+            startOfLocalDay,
+            ...(deps.now !== undefined && { now: deps.now }),
+          },
+          UserIdSchema.parse(user.id),
+          period,
+        );
+      },
+    );
+
+    app.get(
+      '/lyah/cuts',
+      {
+        // Lyah › À relire and Aperçu (ADR 0193 § 2): every creator's cuts, the owner's alone, the overview's periods.
+        preValidation: deps.requireRole('owner'),
+        schema: { querystring: LyahOverviewQuerySchema, response: { 200: LyahCutsSchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const { period } = LyahOverviewQuerySchema.parse(request.query);
+        const now = (deps.now ?? (() => new Date()))();
+        const nights = lyahNightStarts(now, period, deps.agencyTimeZone, startOfLocalDay);
+        return readLyahCuts(
+          { cuts: deps.lyahCuts, allCreatorIds: deps.allCreatorIds },
+          UserIdSchema.parse(user.id),
+          lyahPeriodWindow(nights, period, now),
+        );
+      },
+    );
+
+    app.put(
+      '/lyah/cuts/:kind/:id/verdict',
+      {
+        // « Coupure bête » / « Coupure juste »: added, never replaced; the last one counts (ADR 0193 § 2).
+        preValidation: deps.requireRole('owner'),
+        schema: { params: LyahCutParamsSchema, body: LyahCutVerdictInputSchema },
+      },
+      async (request, reply) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const { kind, id } = request.params;
+        const { creatorId, verdict } = request.body;
+        const outcome = await recordCutVerdict(deps.cutVerdicts, {
+          creatorId,
+          userId: UserIdSchema.parse(user.id),
+          kind,
+          id,
+          verdict,
+        });
+        if (outcome === 'not_found') {
+          throw new DomainError('reference_not_found', 'Cette coupure n’existe pas chez cette créatrice');
+        }
+        return reply.code(204).send();
       },
     );
 
@@ -425,6 +514,12 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           steps: creatorSetup(facts),
         })),
       }),
+    );
+    // The agency's own (audit des workflows du 06/12, A1): its keys and its owners are the owner's alone.
+    app.get(
+      '/dashboard/setup/agency',
+      { preValidation: deps.requireRole('owner'), schema: { response: { 200: AgencySetupSchema } } },
+      async () => ({ steps: agencySetup(await deps.setup.agency()) }),
     );
     // The team's: the owner's, and an active manager's for the chatters, without their invoicing.
     app.get(

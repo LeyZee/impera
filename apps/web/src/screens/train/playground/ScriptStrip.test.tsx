@@ -33,15 +33,15 @@ async function show(scripts: PlaygroundState['scripts'], creatorId: CreatorId | 
       </>
     ),
   });
-  const pages = ['/entrainer', '/creatrices'].map((at) =>
+  const pages = ['/lyah', '/creatrices'].map((at) =>
     createRoute({ getParentRoute: () => root, path: at, component: () => <h1>{at}</h1> }),
   );
   const router = createRouter({
     routeTree: root.addChildren(pages),
-    history: createMemoryHistory({ initialEntries: ['/entrainer'] }),
+    history: createMemoryHistory({ initialEntries: ['/lyah'] }),
   });
   render(<RouterProvider router={router} />);
-  await screen.findByRole('heading', { name: '/entrainer' });
+  await screen.findByRole('heading', { name: '/lyah' });
 }
 
 beforeEach(() => {
