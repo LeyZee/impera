@@ -36,10 +36,16 @@ export type InboxLine =
       readonly count: number;
     };
 
-export const LEVEL_WORDS: Readonly<Record<InboxLevel, { readonly name: string; readonly hint: string }>> = {
-  urgent: { name: 'Urgent', hint: 'sonne au téléphone' },
+/**
+ * Each level's name, and only what is true today beside it: the ringing by level and the morning summary come with
+ * lot 2, and a line never promises what the code does not do (Design, 11/12).
+ */
+export const LEVEL_WORDS: Readonly<
+  Record<InboxLevel, { readonly name: string; readonly hint: string | null }>
+> = {
+  urgent: { name: 'Urgent', hint: null },
   today: { name: 'Aujourd’hui', hint: 'avant ce soir' },
-  later: { name: 'Quand tu peux', hint: 'dans le résumé du matin' },
+  later: { name: 'Quand tu peux', hint: null },
 };
 
 /** Red is urgent, amber is before tonight, plain waits for the morning (ADR 0188 § 2). */

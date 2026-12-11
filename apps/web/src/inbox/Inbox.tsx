@@ -66,7 +66,9 @@ export function Inbox({
           <h3 className="nv-eyebrow inb__level" data-level={group.level}>
             <span className="inb__level-dot" aria-hidden="true" />
             {LEVEL_WORDS[group.level].name}
-            <span className="inb__hint">{LEVEL_WORDS[group.level].hint}</span>
+            {LEVEL_WORDS[group.level].hint === null ? null : (
+              <span className="inb__hint">{LEVEL_WORDS[group.level].hint}</span>
+            )}
           </h3>
           <ul className="db-todo__list inb__list">
             {group.lines.map((line) => (
