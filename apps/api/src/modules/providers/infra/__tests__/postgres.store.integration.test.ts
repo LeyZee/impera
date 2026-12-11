@@ -4,6 +4,7 @@ import { eq, parseEncryptionKeys, schema, withAdmin } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
+import { createKeyCache } from '../../application/key-cache';
 import type { NewCredential } from '../../domain/credential';
 import { readSavedProviderKeys } from '../../index';
 import { createPostgresCredentialStore, keyFingerprint, resealProviderCredentials } from '../postgres.store';
@@ -131,6 +132,33 @@ describe('Postgres credential store (ADR 0016)', () => {
     await store.remove('elevenlabs');
     expect(await store.update(read)).toBe(false);
     expect(await store.find('elevenlabs')).toBeNull();
+  });
+
+  it('keeps the vision model saved with Google key, which the key cache hands to the gateway', async () => {
+    const store = createPostgresCredentialStore({ adminDb: test.service.db, keys: newKey('v1') });
+    await store.save({
+      ...elevenlabs,
+      provider: 'google',
+      summary: 'Gemini 3.8 Flash regarde les médias',
+      facts: [],
+      settings: { visionModel: 'gemini-3.8-flash' },
+      voices: [],
+      charactersLeft: null,
+    });
+    const cache = createKeyCache(store, null);
+    await cache.reload();
+    expect(cache.savedModel('google')).toBe('gemini-3.8-flash');
+
+    const read = await store.find('google');
+    if (read === null) throw new Error('saved row not found');
+    expect(await store.update({ ...read, settings: { visionModel: 'gemini-4-hydrogen' } })).toBe(true);
+    await cache.reload();
+    expect(cache.savedModel('google')).toBe('gemini-4-hydrogen');
+    expect(cache.savedModel('elevenlabs')).toBeUndefined();
+
+    await store.remove('google');
+    await cache.reload();
+    expect(cache.savedModel('google')).toBeUndefined();
   });
 
   it('reads a key it can no longer open as one to replace, and leaves its seal intact', async () => {

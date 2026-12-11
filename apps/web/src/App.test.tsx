@@ -150,11 +150,11 @@ describe('App without a network (CREA-04)', () => {
     render(<App />);
     expect(await screen.findByRole('button', { name: /Nora/u })).toBeDefined();
     expect(screen.queryByText('ne répond pas')).toBeNull();
-    // Out of her agenda, a pill says it and takes her there: what stays readable.
-    const pill = await screen.findByText('Hors ligne : ton agenda reste consultable.');
+    // Out of her week, a pill says it and takes her there: what stays readable.
+    const pill = await screen.findByText('Hors ligne : ta semaine reste consultable.');
     // Said in a region that was there before it: a screen reader announces it.
     expect(pill.closest('[role="status"]')?.className).toBe('nv-offline-region');
-    expect(screen.getByRole('link', { name: 'Ouvrir l’agenda' }).getAttribute('href')).toBe('/agenda');
+    expect(screen.getByRole('link', { name: 'Ouvrir ma semaine' }).getAttribute('href')).toBe('/semaine');
   });
 
   it('says there is no network, not that the server is silent, with nothing kept', async () => {

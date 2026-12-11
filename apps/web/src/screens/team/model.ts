@@ -419,3 +419,32 @@ export function openStart(
   const rounded = Math.ceil(start / QUARTER) * QUARTER;
   return rounded < (endMinute === 0 ? 24 * 60 : endMinute) ? rounded : start;
 }
+
+/** A member's extension as Équipe says it (Charles 06/12): its version, and whether the CRM serves a newer one. */
+export interface ExtensionLine {
+  readonly version: string;
+  readonly outdated: boolean;
+}
+
+/** Whether `served` comes after `installed`, part by part (« 0.1.10 » after « 0.1.9 »). */
+export function isNewerVersion(served: string, installed: string): boolean {
+  const a = served.split('.').map(Number);
+  const b = installed.split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const left = a[i] ?? 0;
+    const right = b[i] ?? 0;
+    if (left !== right) return left > right;
+  }
+  return false;
+}
+
+/** His line, or null when his extension never said its version (not linked, or older than 0.1.3). */
+export function extensionLineOf(
+  userId: string,
+  versions: readonly { readonly userId: string; readonly version: string }[],
+  served: string | null,
+): ExtensionLine | null {
+  const his = versions.find((item) => item.userId === userId);
+  if (his === undefined) return null;
+  return { version: his.version, outdated: served !== null && isNewerVersion(served, his.version) };
+}

@@ -16,10 +16,16 @@ x-api-env: &api-env
   # Coolify's proxy, then the web container's nginx.
   TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
   WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-5}
-  # Connections per process (ADR 0152 § 2): their sum over api and worker stays under the pooler's pool size.
-  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+  # Connections per process (ADR 0152 § 2): their sum over api and worker stays under the pooler's pool size. The
+  # defaults hold a pool size of 15 (deploy.md § 1.1, step 9): (5 + 2) × 2 = 14 for the application role.
+  DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-5}
   DATABASE_SERVICE_POOL_MAX: ${DATABASE_SERVICE_POOL_MAX:-5}
-  RATE_LIMIT_POOL_MAX: ${RATE_LIMIT_POOL_MAX:-3}
+  RATE_LIMIT_POOL_MAX: ${RATE_LIMIT_POOL_MAX:-2}
+  # The pooler's « Pool Size »: set, api and worker refuse to start on pools it would not hold (connection-budget.ts).
+  DATABASE_POOLER_POOL_SIZE: ${DATABASE_POOLER_POOL_SIZE:-}
+  # A burst of jobs given up on rings the owners once (operations.md); empty: the defaults of config.ts.
+  JOB_FAILURE_BURST_COUNT: ${JOB_FAILURE_BURST_COUNT:-}
+  JOB_FAILURE_BURST_WINDOW_MINUTES: ${JOB_FAILURE_BURST_WINDOW_MINUTES:-}
   DATABASE_URL: ${DATABASE_URL:?}
   # The role the API and the worker cross creators with (ADR 0087): rows only, it owns nothing.
   DATABASE_SERVICE_URL: ${DATABASE_SERVICE_URL:?}

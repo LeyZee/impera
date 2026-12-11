@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 import type { CallOutcome, HedgeRole, LlmCallLog } from './call-log';
 import { costUsd } from './catalog';
-import type { LlmConfig, LlmRole, ModelRef, ProviderId } from './config';
+import type { LlmConfig, LlmRole, LlmRoleConfig, ModelRef, ProviderId } from './config';
 import type { CallTrace, LlmFailure, LlmSuccess } from './gateway-types';
 import type { PromptTemplate } from './prompts';
 import type { ModelResolver } from './providers';
@@ -210,6 +210,11 @@ export interface CallRunnerDeps {
    * own. Aborted, it never resolves.
    */
   readonly hedgeTimer?: HedgeTimer;
+  /**
+   * The role as it is called now, read before each call: `sense` on the vision model the owner saved
+   * (`effectiveRoleConfig`). The config's role when absent.
+   */
+  readonly roleConfig?: (role: LlmRole) => LlmRoleConfig;
 }
 
 /** Waits before the n-th transient retry: 0.5 s, 1 s, 2 s, at most 4 s. */
@@ -280,7 +285,7 @@ export function createCallRunner(deps: CallRunnerDeps): CallRunner {
     schema: z.ZodType<T>,
     trace: CallTrace = {},
   ): Promise<Result<LlmSuccess<T>, LlmFailure>> {
-    const roleConfig = deps.config.roles[role];
+    const roleConfig = deps.roleConfig?.(role) ?? deps.config.roles[role];
     const { fallback } = roleConfig;
     const targets: { ref: ModelRef; isFallback: boolean; maxOutputTokens: number; timeoutMs: number }[] = [
       {

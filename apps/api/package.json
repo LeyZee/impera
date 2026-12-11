@@ -33,6 +33,7 @@
     "ops:check-keys": "tsx --env-file-if-exists=../../.env src/scripts/ops-check-keys.ts",
     "card:first-pass-cost": "tsx --env-file-if-exists=../../.env src/scripts/card-first-pass-cost.ts",
     "ops:release-ai-account": "tsx --env-file-if-exists=../../.env src/scripts/ops-release-ai-account.ts",
+    "ops:requeue-jobs": "tsx --env-file-if-exists=../../.env src/scripts/ops-requeue-jobs.ts",
     "sandbox:world": "tsx --env-file-if-exists=../../.env src/__tests__/sandbox-world/main.ts"
   },
   "dependencies": {

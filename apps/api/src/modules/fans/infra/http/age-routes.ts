@@ -10,6 +10,8 @@ import {
   MinorReportBodySchema,
   UserIdSchema,
   type CreatorId,
+  type FanFlagsView,
+  type FanId,
   type UserId,
 } from '@impera/contracts';
 import type { FastifyRequest } from 'fastify';
@@ -39,6 +41,34 @@ function deciderFor(request: FastifyRequest, creatorId: CreatorId): UserId {
   if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
   if (user.role !== 'owner' && !user.creatorIds.includes(creatorId)) throw new CreatorForbidden();
   return UserIdSchema.parse(user.id);
+}
+
+/**
+ * A member's doubt on a fan's age (scene 14): it cuts at once, the same from the CRM and from the extension's panel
+ * (ADR 0109, amendement du 06/12). Returns his limits as they now stand.
+ */
+export async function signalAgeDoubt(
+  fans: Pick<FansService, 'suspectMinor' | 'flagsFor'>,
+  ask: {
+    readonly creatorId: CreatorId;
+    readonly fanId: FanId;
+    readonly userId: UserId;
+    readonly correlationId: string;
+    readonly reason?: string | undefined;
+  },
+): Promise<FanFlagsView> {
+  const { creatorId, fanId, userId } = ask;
+  await fans.suspectMinor(
+    creatorId,
+    fanId,
+    { by: 'human', strong: false, alert: { reason: 'team' } },
+    {
+      author: `human:${userId}`,
+      correlationId: ask.correlationId,
+      ...(ask.reason !== undefined && { reason: ask.reason }),
+    },
+  );
+  return { fanId, ...(await fans.flagsFor(creatorId, fanId, userId)) };
 }
 
 /**
@@ -107,16 +137,7 @@ export function createAgeRoutes(
         const { creatorId } = request.query;
         const fanId = request.params.id;
         const userId = await readerFor(request, creatorId, fanId, access, 'flags');
-        await fans.suspectMinor(
-          creatorId,
-          fanId,
-          { by: 'human', strong: false, alert: { reason: 'team' } },
-          {
-            ...person(userId, request),
-            ...(request.body.reason !== undefined && { reason: request.body.reason }),
-          },
-        );
-        return { fanId, ...(await fans.flagsFor(creatorId, fanId, userId)) };
+        return signalAgeDoubt(fans, { creatorId, fanId, userId, correlationId: request.id, ...request.body });
       },
     );
 

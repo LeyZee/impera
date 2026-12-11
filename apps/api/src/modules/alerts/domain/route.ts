@@ -65,6 +65,7 @@ const TITLES: Readonly<Record<CreatorAlertCode, string>> = {
   script_price: 'Prix d’un script changé',
   scripts_exhausted: 'Plus de script pour ce fan',
   her_alerts: 'Alerte',
+  agent_stopped: 'Lyah s’est arrêtée',
   ai_budget: 'Budget IA',
   session_expired: 'Session Reveal expirée',
   uncovered_account: 'Compte sans personne',
@@ -81,6 +82,8 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
+  agent_stopped:
+    'Une garde, une panne ou le plafond du jour l’a arrêtée sur une conversation : reprends-la, ou Lyah reprendra seule après le délai réglé.',
   ai_budget: 'La dépense IA du jour franchit un seuil.',
   session_expired: 'Reconnecte la session pour que Lyah reprenne.',
   uncovered_account:

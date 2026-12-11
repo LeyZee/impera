@@ -13,14 +13,6 @@ import { FanStandingSchema } from './to-talk';
  * with the draft later (§ 5), never on a click.
  */
 
-/** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
-export const PlatformConversationIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(200)
-  .regex(/^[A-Za-z0-9_.:-]+$/u);
-
 export const CopilotDraftQuerySchema = z.strictObject({
   platform: PlatformSchema.default('reveal'),
   /** Needed only when two of the reader's creators have a conversation of that id (409 `copilot_creator_conflict`). */

@@ -30,7 +30,10 @@ export type NavIconName =
   | 'traffic'
   | 'publish'
   | 'heart'
-  | 'help';
+  | 'help'
+  | 'lyah'
+  | 'week'
+  | 'figures';
 
 const PEOPLE = (
   <>
@@ -235,6 +238,31 @@ const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
       <circle className="nav-d1" cx="5.5" cy="12" r="1.2" fill="currentColor" />
       <circle className="nav-d2" cx="12" cy="12" r="1.2" fill="currentColor" />
       <circle className="nav-d3" cx="18.5" cy="12" r="1.2" fill="currentColor" />
+    </>
+  ),
+  // Lyah: her sparkles, the same drawing as `ICONS.lyah` wherever she appears (navigation du 06/12).
+  lyah: (
+    <>
+      <path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z" />
+      <path className="nav-glint" d="M20 3v4M22 5h-4" />
+    </>
+  ),
+  // Semaine: a checked list, her to-do of the week, apart from the shifts' calendar (navigation du 06/12).
+  week: (
+    <>
+      <path className="nav-check" d="m3.5 6.5 1.5 1.5 3-3" />
+      <path d="M11 6.5h9.5" />
+      <path className="nav-check" d="m3.5 12.5 1.5 1.5 3-3" />
+      <path d="M11 12.5h9.5" />
+      <path d="M4 18.5h3M11 18.5h9.5" />
+    </>
+  ),
+  // Chiffres: a rising curve, her figures, apart from the Dashboard's bars and the pay's wallet (navigation du 06/12).
+  figures: (
+    <>
+      <path d="M3.5 20.5h17" />
+      <path className="nav-rise" d="m4 16 5-5 3.5 3.5L20 7" />
+      <path d="M15 7h5v5" />
     </>
   ),
 };

@@ -266,6 +266,47 @@ describe('playground session, the risk policy as production runs it (AGE-01)', (
     expect(turn.hold).toEqual({ kind: 'handoff', detail: ['safety_net', 'minor_suspected'] });
   });
 
+  it('keeps her neutral on a weak signal of his age, the two levels on, as production does (Charles 10/12/2026)', async () => {
+    const voiceInputs: VoiceInput[] = [];
+    const session = createPlaygroundSession({
+      gateway: fakeGateway({ bubbles: ['Bon courage alors'] }, voiceInputs, [], BRIEF),
+      creatorName: 'Lina',
+      personaSheet: 'fiche',
+      guardSettings: settings,
+      languages: FRENCH,
+      ageTwoLevels: true,
+    });
+    session.confirmAge(new Date('2026-12-10T18:00:00Z'));
+    const weak = await session.handleFanMessage('j’ai un contrôle de maths demain');
+    expect(weak.hold).toBeUndefined();
+    expect(weak.bubbles).toEqual(['Bon courage alors']);
+    expect(voiceInputs).toHaveLength(1);
+    // His age taken back: nothing sexual, no offer.
+    expect(voiceInputs[0]?.brief.action).not.toBe('offer');
+    // A second weak signal, in a message after the one that opened it: a real doubt, a human answers.
+    const second = await session.handleFanMessage('ma mère veut pas que je sorte ce soir');
+    expect(second.hold).toEqual({ kind: 'handoff', detail: ['safety_net', 'minor_suspected'] });
+    expect(voiceInputs).toHaveLength(1);
+  });
+
+  it('reads one level with the two levels off, as production does: a weak sign alone opens nothing', async () => {
+    const voiceInputs: VoiceInput[] = [];
+    const session = createPlaygroundSession({
+      gateway: fakeGateway({ bubbles: ['Bon courage alors'] }, voiceInputs, [], BRIEF),
+      creatorName: 'Lina',
+      personaSheet: 'fiche',
+      guardSettings: settings,
+      languages: FRENCH,
+    });
+    const turn = await session.handleFanMessage('j’ai un contrôle de maths demain');
+    expect(turn.hold).toBeUndefined();
+    expect(voiceInputs).toHaveLength(1);
+    expect((await session.handleFanMessage('17 ans ça te dérange ?')).hold).toEqual({
+      kind: 'handoff',
+      detail: ['safety_net', 'minor_suspected'],
+    });
+  });
+
   it('answers with care when he says he wants to end it, even when the brain missed it', async () => {
     const { turn, voiceInputs } = await run({ ...BRIEF, action: 'offer', risks: [] }, 'je veux en finir');
     expect(turn.hold).toEqual({ kind: 'care', detail: ['safety_net', 'self_harm'] });

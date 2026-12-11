@@ -1,8 +1,10 @@
 import {
   ConversationIdSchema,
   CreatorIdSchema,
+  EventIdSchema,
   FanIdSchema,
   LlmCallIdSchema,
+  LyahOverviewSchema,
   LyahTodaySchema,
   MessageIdSchema,
   newId,
@@ -42,10 +44,10 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
   const now = Date.now();
   const ago = (ms: number): Date => new Date(now - ms);
 
-  const request = (who: 'owner' | 'manager') =>
+  const request = (who: 'owner' | 'manager', url = '/v1/dashboard/lyah') =>
     server.inject({
       method: 'GET',
-      url: '/v1/dashboard/lyah',
+      url,
       headers: { origin: DASHBOARD_ORIGIN, cookie: cookies.get(who) },
     });
 
@@ -157,6 +159,43 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
       ['fan', ago(3 * DAY)],
       ['ai', ago(3 * DAY - MINUTE), 999],
     ]);
+    // A person answered a fan tonight, and Lyah handed a conversation over for a meeting asked.
+    await fan('fan_test_human', [
+      ['fan', ago(20 * MINUTE)],
+      ['human', ago(19 * MINUTE), 500],
+    ]);
+    const [handed] = await test.admin.db
+      .select({ id: schema.conversations.id })
+      .from(schema.conversations)
+      .where(eq(schema.conversations.platformConversationId, 'conv_fan_test_human'));
+    if (handed === undefined) throw new Error('no conversation');
+    await test.admin.db.insert(schema.conversationEvents).values({
+      id: newId(EventIdSchema),
+      creatorId,
+      conversationId: handed.id,
+      seq: 1,
+      type: 'handoff_requested',
+      payload: { cause: 'meeting', reason: 'rencontre demandée' },
+      actor: 'ai',
+      correlationId: 'corr_test_handoff',
+      createdAt: ago(19 * MINUTE),
+    });
+    // A person took that conversation over: it is in human hands, held (who answers: a chatter).
+    await test.admin.db
+      .update(schema.conversations)
+      .set({ state: 'human' })
+      .where(eq(schema.conversations.id, handed.id));
+    await test.admin.db.insert(schema.conversationEvents).values({
+      id: newId(EventIdSchema),
+      creatorId,
+      conversationId: handed.id,
+      seq: 2,
+      type: 'takeover_started',
+      payload: { userId: 'user_test_chatter' },
+      actor: 'human',
+      correlationId: 'corr_test_takeover',
+      createdAt: ago(19 * MINUTE),
+    });
     await aiCall(ago(2 * MINUTE), 33_000);
     await aiCall(ago(3 * DAY), 500_000);
   });
@@ -184,5 +223,26 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
 
   it('is the owner’s alone', async () => {
     expect((await request('manager')).statusCode).toBe(403);
+    expect((await request('manager', '/v1/lyah/overview')).statusCode).toBe(403);
+  });
+
+  it('draws Lyah › Aperçu: the nights, the causes, the AI against the people, the hours', async () => {
+    const response = await request('owner', '/v1/lyah/overview?period=week');
+    expect(response.statusCode).toBe(200);
+    const overview = LyahOverviewSchema.parse(response.json());
+    expect(overview.period).toBe('week');
+    expect(overview.nights).toHaveLength(14);
+    // The SQL cuts the nights as the domain does: tonight's sale lands on the last night, the older one 3 nights back.
+    expect(overview.nights.at(-1)?.salesMinor).toBe(1234);
+    expect(overview.nights.reduce((total, night) => total + night.salesMinor, 0)).toBe(1234 + 999);
+    expect(overview.handoffs).toEqual([{ cause: 'meeting', count: 1 }]);
+    expect(overview.team.ai).toEqual({ conversations: 2, salesMinor: 1234 + 999 });
+    expect(overview.team.human).toEqual({ conversations: 1, salesMinor: 500 });
+    expect(overview.creators.map((line) => line.name)).toEqual(['Nora', 'Lina']);
+    expect(overview.health.reduce((total, hour) => total + hour.calls, 0)).toBe(1);
+    // Four fans wrote this week; the one taken over is a chatter's; Nora has no active persona, so Lyah writes to
+    // nobody and the three others are nobody's.
+    expect(overview.responders).toEqual({ lyah: 0, lyah_proposes: 0, chatter: 1, nobody: 3 });
+    expect((await request('owner', '/v1/lyah/overview?period=year')).statusCode).toBe(400);
   });
 });

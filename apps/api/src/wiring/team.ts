@@ -63,6 +63,15 @@ export function wireTeam(
           context.logger.info({ departureId: payload.departureId, applied }, 'team: departure at its hour');
         },
       ),
+      'team.check_departures': defineTask(
+        'team.check_departures',
+        JOB_PAYLOADS['team.check_departures'],
+        logger,
+        async (_payload, context) => {
+          const said = await module.jobs.checkDepartures(`job:${context.jobId}`);
+          context.logger.info({ said }, 'team: departures without their Reveal access removed');
+        },
+      ),
     },
     routes: [
       module.routes(requireRole, shared.recentLogin),

@@ -48,11 +48,33 @@ const formatCount = (count: number): string => frNumber(Math.round(count));
  * One figure: its label (its key's colour when it is a part of the split), its value, its change, its curve. Sales not
  * counted take the curve's place on the revenue (audit UX P1): the figure says less than the platform, and why.
  */
-function FigureTile({ figure, unread }: { figure: Figure; unread: Unread | null }): JSX.Element {
+function FigureTile({
+  figure,
+  unread,
+  onOpen,
+}: {
+  figure: Figure;
+  unread: Unread | null;
+  onOpen?: () => void;
+}): JSX.Element {
   const value = figure.cents ?? figure.count ?? 0;
   const tone = value >= figure.previous ? 'up' : 'down';
   return (
-    <div className="nv-plate ovw-fig" data-figure={figure.key}>
+    <div
+      className={onOpen === undefined ? 'nv-plate ovw-fig' : 'nv-plate ovw-fig ovw-fig--opens'}
+      data-figure={figure.key}
+    >
+      {/* The whole tile opens the money's detail: one button laid over it, under the tile's own link (the sales the
+          revenue does not count), so that no control sits inside another (Design 10/12: only a card that leads
+          somewhere answers the pointer). */}
+      {onOpen === undefined ? null : (
+        <button
+          type="button"
+          className="ovw-fig__open"
+          aria-label={`${figure.label} : ouvrir le détail de l’argent`}
+          onClick={onOpen}
+        />
+      )}
       <span className="ovw-fig__label">
         {figure.part === null ? null : <span className="nv-key" data-part={figure.part} aria-hidden="true" />}
         {figure.label}
@@ -101,16 +123,24 @@ export function Figures({
   insights,
   pace,
   unread,
+  onOpen,
 }: {
   insights: AgencyInsights;
   pace: Pace | null;
+  /** Opens « Le détail de l'argent » under the figures: each tile leads there (Charles 10/12, cards that answer a hover). */
+  onOpen?: () => void;
   /** Sales the revenue does not count yet, the owner's to mend; null when all is counted or for anyone else. */
   unread: Unread | null;
 }): JSX.Element {
   return (
     <div className="ovw-figs" role="group" aria-label="Les chiffres de la période">
       {figuresOf(insights, pace).map((figure) => (
-        <FigureTile key={figure.key} figure={figure} unread={figure.key === 'revenue' ? unread : null} />
+        <FigureTile
+          key={figure.key}
+          figure={figure}
+          unread={figure.key === 'revenue' ? unread : null}
+          {...(onOpen === undefined ? {} : { onOpen })}
+        />
       ))}
     </div>
   );

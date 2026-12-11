@@ -13,7 +13,7 @@ import type {
 import { OTHER, SERIES, dayLabel, shortDay } from '@/screens/dashboard/agency/view';
 
 /*
- * Réglages › Consommation IA (ADR 0091): what the screen says of the server's figures. Pure, tested. Colours follow
+ * Lyah › Coût (ADR 0091): what the screen says of the server's figures. Pure, tested. Colours follow
  * the provider or the use, never its rank (the dataviz series of the Dashboard, validated Nuit and Jour).
  */
 

@@ -147,6 +147,8 @@ const proofAsked = (occasion: string | undefined): FanSign[] =>
 export interface AgentComposeInput {
   /** He is a time-waster at this level (ADR 0135), read by code before the AI; absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
+  /** He meets her rule in its control group (ADR 0135 § E): answered as usual, his signs still read. */
+  readonly timeWasterControl?: true;
   /** Where he stands, read by `conversations` with her rule (ADR 0135): one reading for the proof, his photo, her rhythm. */
   readonly standing?: FanStanding;
   /** His proofs asked before this message (method § 10.25.1). */
@@ -429,6 +431,8 @@ export interface ComposerPersonaFields {
 
 export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
+  readonly naturalForm?: true;
   /**
    * The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps her writing neutral. Absent,
    * off: a weak signal cuts everything, as a real doubt.
@@ -633,6 +637,8 @@ async function seeHisMedia(
   sight: MediaSight | undefined,
   input: AgentComposeInput,
   sinceAnswer: AgentComposeInput['history'],
+  /** A doubt on his age: nothing of his is looked at, a media of his goes to a human (ADR 0199 § 3). */
+  ageDoubt = false,
 ): Promise<
   { readonly unseen: AgentComposeResult } | { readonly seen: readonly (readonly MediaDescription[])[] }
 > {
@@ -645,6 +651,7 @@ async function seeHisMedia(
   )
     return { unseen: UNSEEN() };
   if (sinceAnswer.every((m) => (m.media?.length ?? 0) === 0)) return { seen: sinceAnswer.map(() => []) };
+  if (ageDoubt) return { unseen: UNSEEN(['age_doubt']) };
   if (sight === undefined) return { unseen: UNSEEN() };
   const { platformAccountId, platformConversationId } = input;
   if (platformAccountId === undefined || platformConversationId === undefined) {
@@ -1455,14 +1462,6 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         }
         return ageInDoubt(input, lastFanAt);
       }
-      const looked = await seeHisMedia(deps.sight, input, sinceAnswer);
-      if ('unseen' in looked) return looked.unseen;
-      const media = looked.seen.flat();
-      const flags = media.flatMap((d): MediaFlag[] => d.flags);
-      if (flags.length > 0) {
-        const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
-        return protect(deps.limits, input, flags, held);
-      }
       // What he wrote since her last answer: her alerts, the traps and the safety net read it as one message.
       const fanText = sinceAnswer.map((m) => m.text).join('\n');
       // What code measures of him (his age, his desire, the traps): his own words only, never an opener he chose
@@ -1533,6 +1532,18 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           minorAlertOf(input, 'card_age', undefined),
         );
       }
+      // His media, read once what he wrote has been read for his age: any doubt on it, a weak signal included, and no
+      // machine looks at his photos or videos, nothing of them is fetched; a human does (Charles 26/11, Sécurité 10/12,
+      // ADR 0199 § 3).
+      const ageDoubt = stop.flags?.ageDisputed !== undefined || signs.includes('minor_hint');
+      const looked = await seeHisMedia(ageDoubt ? undefined : deps.sight, input, sinceAnswer, ageDoubt);
+      if ('unseen' in looked) return looked.unseen;
+      const media = looked.seen.flat();
+      const flags = media.flatMap((d): MediaFlag[] => d.flags);
+      if (flags.length > 0) {
+        const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
+        return protect(deps.limits, input, flags, held);
+      }
       const known: CareKnown = {
         signs: [...signs, ...(input.care !== undefined ? ['care_open'] : [])],
         helpGiven: input.care?.helpGiven === true,
@@ -1582,6 +1593,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
         ...(input.fan.brainNotes !== undefined &&
@@ -1682,13 +1694,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         composed.scripts,
         settings,
       );
-      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135).
+      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135),
+      // in its control group too, so that both groups reach « dormant » alike (§ E).
       const fanSigns: FanSign[] =
         composed.brief === undefined
           ? []
           : [
               ...proofAsked(composed.brief.occasion),
-              ...(input.timeWaster === undefined
+              ...(input.timeWaster === undefined && input.timeWasterControl !== true
                 ? []
                 : fanSignsOf({
                     intent: composed.brief.intent,

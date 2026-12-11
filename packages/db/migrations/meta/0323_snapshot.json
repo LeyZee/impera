@@ -1,6 +1,6 @@
 {
-  "id": "d6cdbcf2-a9d7-46a6-89b9-95a5046f8d93",
-  "prevId": "7773ddc1-d5d7-4bb0-96a1-27fb31e12569",
+  "id": "9e7fd28d-f930-4c0b-bf46-b61a56dff7c0",
+  "prevId": "f8e820af-8cc3-4b93-92bf-f0977918035d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -495,7 +495,7 @@
       "checkConstraints": {
         "creator_alert_routes_alert_code_check": {
           "name": "creator_alert_routes_alert_code_check",
-          "value": "\"creator_alert_routes\".\"alert_code\" in ('safety_handoff', 'identity_doubt', 'sale', 'offer_proposed', 'custom_order_deposit', 'script_price', 'scripts_exhausted', 'her_alerts', 'ai_budget', 'session_expired', 'uncovered_account', 'shift_not_taken')"
+          "value": "\"creator_alert_routes\".\"alert_code\" in ('safety_handoff', 'identity_doubt', 'sale', 'offer_proposed', 'custom_order_deposit', 'script_price', 'scripts_exhausted', 'her_alerts', 'agent_stopped', 'ai_budget', 'session_expired', 'uncovered_account', 'shift_not_taken')"
         },
         "creator_alert_routes_role_check": {
           "name": "creator_alert_routes_role_check",
@@ -3152,7 +3152,7 @@
       "checkConstraints": {
         "conversation_events_type_check": {
           "name": "conversation_events_type_check",
-          "value": "\"conversation_events\".\"type\" in ('message_received', 'message_sent', 'send_attempted', 'send_failed', 'send_verified', 'media_described', 'draft_created', 'draft_approved', 'draft_edited', 'draft_rejected', 'draft_expired', 'fact_proposed', 'fact_confirmed', 'fact_rejected', 'summary_refreshed', 'handoff_requested', 'alert_triggered', 'custom_order_opened', 'objection_reply_used', 'reply_skipped', 'reply_deferred', 'fan_signs_seen', 'desire_scored', 'fan_availability_changed', 'care_opened', 'care_closed', 'takeover_started', 'takeover_ended', 'mode_changed', 'kill_switch_toggled', 'follow_up_scheduled', 'follow_up_cancelled', 'offer_made', 'sale_detected', 'script_started', 'script_step_sent', 'script_step_opened', 'script_step_refused', 'script_ended', 'script_branch_taken', 'scripts_exhausted', 'sale_trouble', 'script_abandon_teased', 'meeting_answered', 'offer_proposed', 'session_state_changed', 'budget_threshold_crossed', 'ai_credits_low', 'ai_quota_exhausted', 'backup_overdue', 'exchange_rate_overdue', 'invoice_not_issued', 'invoice_pdf_conflict', 'invoice_pdf_missing', 'invoice_contested', 'invoice_due_soon', 'invoice_overdue', 'contractor_document_expiring', 'automatic_closed', 'fan_flag_set', 'fan_flag_cleared', 'fan_fragile_dismissed', 'sales_feed_signal', 'sales_feed_mismatch', 'agency_share_mismatch', 'agency_share_changed', 'account_uncovered', 'shift_not_taken', 'custom_order_deposit_recognized', 'custom_order_deposit_refunded', 'connection_state_changed', 'security_alert', 'content_drop_received', 'content_media_expiring', 'content_media_erased', 'content_media_erase_failed', 'error')"
+          "value": "\"conversation_events\".\"type\" in ('message_received', 'message_sent', 'send_attempted', 'send_failed', 'send_verified', 'media_described', 'draft_created', 'draft_approved', 'draft_edited', 'draft_rejected', 'draft_expired', 'fact_proposed', 'fact_confirmed', 'fact_rejected', 'summary_refreshed', 'handoff_requested', 'alert_triggered', 'custom_order_opened', 'objection_reply_used', 'reply_skipped', 'reply_deferred', 'fan_signs_seen', 'fan_time_waster_changed', 'desire_scored', 'fan_availability_changed', 'care_opened', 'care_closed', 'takeover_started', 'takeover_ended', 'mode_changed', 'kill_switch_toggled', 'follow_up_scheduled', 'follow_up_cancelled', 'offer_made', 'sale_detected', 'script_started', 'script_step_sent', 'script_step_opened', 'script_step_refused', 'script_ended', 'script_branch_taken', 'scripts_exhausted', 'sale_trouble', 'script_abandon_teased', 'meeting_answered', 'offer_proposed', 'session_state_changed', 'budget_threshold_crossed', 'ai_credits_low', 'ai_quota_exhausted', 'backup_overdue', 'exchange_rate_overdue', 'invoice_not_issued', 'invoice_pdf_conflict', 'invoice_pdf_missing', 'invoice_contested', 'invoice_due_soon', 'invoice_overdue', 'contractor_document_expiring', 'automatic_closed', 'fan_flag_set', 'fan_flag_cleared', 'fan_fragile_dismissed', 'sales_feed_signal', 'sales_feed_mismatch', 'agency_share_mismatch', 'agency_share_changed', 'account_uncovered', 'shift_not_taken', 'departure_reveal_open', 'custom_order_deposit_recognized', 'custom_order_deposit_refunded', 'connection_state_changed', 'security_alert', 'content_drop_received', 'content_media_expiring', 'content_media_erased', 'content_media_erase_failed', 'error')"
         }
       },
       "isRLSEnabled": false
@@ -3787,6 +3787,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sender_label": {
+          "name": "sender_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "price_minor": {
           "name": "price_minor",
           "type": "integer",
@@ -3866,6 +3872,28 @@
           ],
           "isUnique": false,
           "where": "\"messages\".\"direction\" = 'inbound'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "messages_creator_sender_label_idx": {
+          "name": "messages_creator_sender_label_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sender_label",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"messages\".\"sender_label\" is not null and \"messages\".\"author\" = 'human'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3986,6 +4014,10 @@
         "messages_currency_check": {
           "name": "messages_currency_check",
           "value": "\"messages\".\"currency\" in ('EUR', 'USD')"
+        },
+        "messages_sender_label_check": {
+          "name": "messages_sender_label_check",
+          "value": "\"messages\".\"sender_label\" is null or (\"messages\".\"direction\" = 'outbound' and char_length(\"messages\".\"sender_label\") between 1 and 200)"
         },
         "messages_price_minor_check": {
           "name": "messages_price_minor_check",
@@ -7050,6 +7082,22 @@
           "method": "btree",
           "with": {}
         },
+        "domain_events_departure_reveal_open_unique": {
+          "name": "domain_events_departure_reveal_open_unique",
+          "columns": [
+            {
+              "expression": "(\"payload\"->>'departureId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"domain_events\".\"type\" = 'departure_reveal_open'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "domain_events_connection_state_idx": {
           "name": "domain_events_connection_state_idx",
           "columns": [
@@ -7128,7 +7176,7 @@
       "checkConstraints": {
         "domain_events_type_check": {
           "name": "domain_events_type_check",
-          "value": "\"domain_events\".\"type\" in ('message_received', 'message_sent', 'send_attempted', 'send_failed', 'send_verified', 'media_described', 'draft_created', 'draft_approved', 'draft_edited', 'draft_rejected', 'draft_expired', 'fact_proposed', 'fact_confirmed', 'fact_rejected', 'summary_refreshed', 'handoff_requested', 'alert_triggered', 'custom_order_opened', 'objection_reply_used', 'reply_skipped', 'reply_deferred', 'fan_signs_seen', 'desire_scored', 'fan_availability_changed', 'care_opened', 'care_closed', 'takeover_started', 'takeover_ended', 'mode_changed', 'kill_switch_toggled', 'follow_up_scheduled', 'follow_up_cancelled', 'offer_made', 'sale_detected', 'script_started', 'script_step_sent', 'script_step_opened', 'script_step_refused', 'script_ended', 'script_branch_taken', 'scripts_exhausted', 'sale_trouble', 'script_abandon_teased', 'meeting_answered', 'offer_proposed', 'session_state_changed', 'budget_threshold_crossed', 'ai_credits_low', 'ai_quota_exhausted', 'backup_overdue', 'exchange_rate_overdue', 'invoice_not_issued', 'invoice_pdf_conflict', 'invoice_pdf_missing', 'invoice_contested', 'invoice_due_soon', 'invoice_overdue', 'contractor_document_expiring', 'automatic_closed', 'fan_flag_set', 'fan_flag_cleared', 'fan_fragile_dismissed', 'sales_feed_signal', 'sales_feed_mismatch', 'agency_share_mismatch', 'agency_share_changed', 'account_uncovered', 'shift_not_taken', 'custom_order_deposit_recognized', 'custom_order_deposit_refunded', 'connection_state_changed', 'security_alert', 'content_drop_received', 'content_media_expiring', 'content_media_erased', 'content_media_erase_failed', 'error')"
+          "value": "\"domain_events\".\"type\" in ('message_received', 'message_sent', 'send_attempted', 'send_failed', 'send_verified', 'media_described', 'draft_created', 'draft_approved', 'draft_edited', 'draft_rejected', 'draft_expired', 'fact_proposed', 'fact_confirmed', 'fact_rejected', 'summary_refreshed', 'handoff_requested', 'alert_triggered', 'custom_order_opened', 'objection_reply_used', 'reply_skipped', 'reply_deferred', 'fan_signs_seen', 'fan_time_waster_changed', 'desire_scored', 'fan_availability_changed', 'care_opened', 'care_closed', 'takeover_started', 'takeover_ended', 'mode_changed', 'kill_switch_toggled', 'follow_up_scheduled', 'follow_up_cancelled', 'offer_made', 'sale_detected', 'script_started', 'script_step_sent', 'script_step_opened', 'script_step_refused', 'script_ended', 'script_branch_taken', 'scripts_exhausted', 'sale_trouble', 'script_abandon_teased', 'meeting_answered', 'offer_proposed', 'session_state_changed', 'budget_threshold_crossed', 'ai_credits_low', 'ai_quota_exhausted', 'backup_overdue', 'exchange_rate_overdue', 'invoice_not_issued', 'invoice_pdf_conflict', 'invoice_pdf_missing', 'invoice_contested', 'invoice_due_soon', 'invoice_overdue', 'contractor_document_expiring', 'automatic_closed', 'fan_flag_set', 'fan_flag_cleared', 'fan_fragile_dismissed', 'sales_feed_signal', 'sales_feed_mismatch', 'agency_share_mismatch', 'agency_share_changed', 'account_uncovered', 'shift_not_taken', 'departure_reveal_open', 'custom_order_deposit_recognized', 'custom_order_deposit_refunded', 'connection_state_changed', 'security_alert', 'content_drop_received', 'content_media_expiring', 'content_media_erased', 'content_media_erase_failed', 'error')"
         }
       },
       "isRLSEnabled": false
@@ -12240,7 +12288,7 @@
         },
         "notification_deliveries_reason_check": {
           "name": "notification_deliveries_reason_check",
-          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent')"
+          "value": "\"notification_deliveries\".\"reason\" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped')"
         }
       },
       "isRLSEnabled": false
@@ -20237,6 +20285,127 @@
       },
       "isRLSEnabled": false
     },
+    "public.sender_label_links": {
+      "name": "sender_label_links",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sender_label": {
+          "name": "sender_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linked_by": {
+          "name": "linked_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linked_at": {
+          "name": "linked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sender_label_links_member_id_team_members_id_fk": {
+          "name": "sender_label_links_member_id_team_members_id_fk",
+          "tableFrom": "sender_label_links",
+          "tableTo": "team_members",
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sender_label_links_linked_by_user_id_fk": {
+          "name": "sender_label_links_linked_by_user_id_fk",
+          "tableFrom": "sender_label_links",
+          "tableTo": "user",
+          "columnsFrom": ["linked_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sender_label_links_unique": {
+          "name": "sender_label_links_unique",
+          "nullsNotDistinct": true,
+          "columns": ["platform", "sender_label", "kind", "member_id"]
+        }
+      },
+      "policies": {
+        "owner_reads": {
+          "name": "owner_reads",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "owner_links": {
+          "name": "owner_links",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"sender_label_links\".\"linked_by\" = nullif(current_setting('app.user_id', true), '')"
+        },
+        "owner_unlinks": {
+          "name": "owner_unlinks",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "sender_label_links_platform_check": {
+          "name": "sender_label_links_platform_check",
+          "value": "\"sender_label_links\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "sender_label_links_kind_check": {
+          "name": "sender_label_links_kind_check",
+          "value": "\"sender_label_links\".\"kind\" in ('member', 'agent')"
+        },
+        "sender_label_links_member_check": {
+          "name": "sender_label_links_member_check",
+          "value": "(\"sender_label_links\".\"kind\" = 'member') = (\"sender_label_links\".\"member_id\" is not null)"
+        },
+        "sender_label_links_label_check": {
+          "name": "sender_label_links_label_check",
+          "value": "char_length(\"sender_label_links\".\"sender_label\") between 1 and 200"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.calendar_links": {
       "name": "calendar_links",
       "schema": "",
@@ -20723,6 +20892,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "agent_resume_delay_minutes": {
+          "name": "agent_resume_delay_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "vat_min_sales": {
           "name": "vat_min_sales",
           "type": "integer",
@@ -20804,6 +20979,10 @@
         "scheduling_settings_not_taken_delay_check": {
           "name": "scheduling_settings_not_taken_delay_check",
           "value": "\"scheduling_settings\".\"not_taken_delay_minutes\" is null or \"scheduling_settings\".\"not_taken_delay_minutes\" between 5 and 240"
+        },
+        "scheduling_settings_agent_resume_delay_check": {
+          "name": "scheduling_settings_agent_resume_delay_check",
+          "value": "\"scheduling_settings\".\"agent_resume_delay_minutes\" is null or \"scheduling_settings\".\"agent_resume_delay_minutes\" between 5 and 720"
         },
         "scheduling_settings_vat_min_sales_check": {
           "name": "scheduling_settings_vat_min_sales_check",
@@ -29447,6 +29626,18 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "extension_version": {
+          "name": "extension_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "version_seen_at": {
+          "name": "version_seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -29488,6 +29679,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "extension_links_version_check": {
+          "name": "extension_links_version_check",
+          "value": "\"extension_links\".\"extension_version\" is null or \"extension_links\".\"extension_version\" ~ '^[0-9]{1,4}([.][0-9]{1,4}){0,3}$'"
+        },
         "extension_links_revoked_check": {
           "name": "extension_links_revoked_check",
           "value": "\"extension_links\".\"revoked_at\" is null or \"extension_links\".\"revoked_at\" >= \"extension_links\".\"created_at\""

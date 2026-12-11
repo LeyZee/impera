@@ -3,6 +3,8 @@ import type {
   Actor,
   FanStanding,
   FanSign,
+  TimeWasterGroup,
+  TimeWasterLevel,
   FanTier,
   FanTiersSetting,
   StaircaseSetting,
@@ -117,6 +119,11 @@ interface NewMessage {
   readonly platformMedia: readonly ExternalMedia[];
   /** Which automation of the platform wrote it, or a fan's reply to a story (ADR 0110); absent otherwise. */
   readonly origin?: MessageOrigin;
+  /**
+   * The name the platform shows for who wrote an outbound message (ADR 0170 § 7), as `senderLabelOf` keeps it; absent
+   * for a fan's message or when the platform gave none.
+   */
+  readonly senderLabel?: string;
 }
 
 export interface Draft {
@@ -202,6 +209,11 @@ interface ConversationRepository {
    * release since, and a person confirmed his age after it (never after limits that could not be saved).
    */
   isAgeHoldCleared(id: ConversationId): Promise<boolean>;
+  /**
+   * Whether the system stopped Lyah on the conversation and it is due back to her (ADR 0195 § 2): the stop is still the
+   * last word on the hand, past the agency's delay, and nothing about him forbids it. Read again under the lock.
+   */
+  isAgentStopDue(id: ConversationId, due: AgentStopDue): Promise<boolean>;
 }
 
 /** A conversation still held by a team member who is no longer `active` (EQ-13). */
@@ -232,6 +244,32 @@ export interface CardRereadScan {
 
 /** Whether the day's AI spend leaves room for the weekly re-read (`FAN_CARD_REREAD.maxShareOfCap`). */
 export type CardRereadRoom = () => boolean;
+
+/** When a stop of Lyah comes back to her (ADR 0195 § 2): the agency's delay, the budget's day, the clock. */
+export interface AgentStopDue {
+  readonly delayMinutes: number;
+  /** The start of the AI budget's current day: a stop for the cap before it is over, one since still holds. */
+  readonly budgetDayStart: Date;
+  readonly now: Date;
+}
+
+/** A conversation where the system stopped Lyah and nobody took it, due back to her (ADR 0195 § 2). */
+interface AgentStopHold {
+  readonly creatorId: CreatorId;
+  readonly conversationId: ConversationId;
+}
+
+/**
+ * The conversations due back to Lyah now, read across creators on the admin connection in one read with the agency's
+ * delay: `null` while the owner has set no delay (nothing comes back on its own). At most `limit`.
+ */
+export interface AgentStopHolds {
+  due(
+    now: Date,
+    budgetDayStart: Date,
+    limit: number,
+  ): Promise<{ readonly due: AgentStopDue; readonly holds: readonly AgentStopHold[] } | null>;
+}
 
 /** A conversation the agent handed over for his age, whose age a person confirmed since (ADR 0178 § 3). */
 interface AgeClearedHold {
@@ -358,6 +396,10 @@ interface EventWriter {
     conversationId: ConversationId,
     since: Date,
   ): Promise<readonly { readonly sign: FanSign; readonly at: Date }[]>;
+  /** His level and group as last journaled (`fan_time_waster_changed`, ADR 0135 § E), `null` when never. */
+  timeWasterRecorded(
+    conversationId: ConversationId,
+  ): Promise<{ readonly level: TimeWasterLevel | null; readonly group: TimeWasterGroup } | null>;
   /**
    * Whether the team already knows no script is left for him (ADR 0150 § 9): a `scripts_exhausted` with no
    * `script_started` since. The episode lives in his journal, never in memory.
@@ -802,6 +844,11 @@ export interface ProposedFact {
 export interface ComposeInput {
   /** He is a time-waster at this level (ADR 0135), as code read it before the AI: she writes short, busy, kind. */
   readonly timeWaster?: 'slowed' | 'dormant';
+  /**
+   * He meets her rule but is in its control group (ADR 0135 § E): answered as usual, only his signs are still read so
+   * that his level is the one he would have.
+   */
+  readonly timeWasterControl?: true;
   /** Where he stands (ADR 0135), read once by code with her rule: the proof, his photo and her rhythm agree. */
   readonly standing?: 'payer' | 'new' | 'time_waster' | 'proven_time_waster';
   /** His proofs asked before this message (method § 10.25.1). */

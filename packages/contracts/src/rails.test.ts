@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { CRM_RAILS, CRM_SECTIONS, POPUP_SHORTCUTS_MAX, railKindOf, type RailKind } from './rails';
+import {
+  CRM_RAILS,
+  CRM_SECTIONS,
+  crmSectionLabel,
+  POPUP_SHORTCUTS_MAX,
+  railKindOf,
+  type RailKind,
+} from './rails';
 
 const KINDS = Object.keys(CRM_RAILS);
 
@@ -26,12 +33,36 @@ describe('the table of the CRM menus (ADR 0024, ADR 0066 § 6)', () => {
       expect(plan.sections.some(([section]) => section === '/reglages')).toBe(false);
   });
 
-  it('offers the creator her Agenda (CR-05), the shortcuts of the other roles unchanged', () => {
+  it('follows the navigation of 06/12: Lyah for the owner, Semaine and Chiffres for the creator', () => {
     const shortcuts = (kind: RailKind): readonly string[] => CRM_RAILS[kind].shortcuts;
-    expect(shortcuts('creator')).toEqual(['/aujourdhui', '/agenda', '/ventes', '/moi']);
-    expect(shortcuts('owner')).toEqual(['/', '/suivi', '/equipe', '/creatrices']);
-    expect(shortcuts('manager')).toEqual(['/', '/suivi', '/equipe', '/paie']);
+    expect(shortcuts('creator')).toEqual(['/aujourdhui', '/semaine', '/contenu', '/chiffres']);
+    expect(shortcuts('owner')).toEqual(['/', '/lyah', '/suivi', '/creatrices']);
+    expect(shortcuts('manager')).toEqual(['/', '/suivi', '/equipe', '/creatrices']);
     expect(shortcuts('chatter')).toEqual(['/aujourdhui', '/suivi', '/planning', '/commissions']);
+    expect(CRM_RAILS.owner.sections.map(([section]) => section)).toEqual([
+      '/',
+      '/lyah',
+      '/suivi',
+      '/creatrices',
+      '/publications',
+      '/equipe',
+      '/paie',
+    ]);
+    expect(CRM_RAILS.manager.sections.map(([section]) => section)).toEqual([
+      '/',
+      '/suivi',
+      '/lyah',
+      '/equipe',
+      '/creatrices',
+      '/paie',
+      '/moi',
+    ]);
+  });
+
+  it('calls Suivi « Messages » and Publications « Diffusion », for every role', () => {
+    for (const kind of ['owner', 'manager', 'chatter', 'creator'] as const)
+      expect(crmSectionLabel(kind, '/suivi')).toBe('Messages');
+    expect(crmSectionLabel('owner', '/publications')).toBe('Diffusion');
   });
 
   it.each([

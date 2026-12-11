@@ -131,6 +131,12 @@ export const ProviderStatusSchema = z.object({
   voices: z.array(ProviderVoiceSchema),
   /** The last « Essai réel », null before the first one or once the key changed. */
   probe: ProviderProbeSchema.nullable(),
+  /**
+   * The service did not answer its last real call (bilan robustesse 10/12): the last « Essai réel », or else the agent's
+   * last call, ended without an answer (`not_answering`, `timeout`) and no call succeeded since. Its key may still pass
+   * its check (`state` stays `connected`): the line is then not healthy, and `message` says so.
+   */
+  isNotAnswering: z.boolean(),
   /** Its calls over 24 hours; null for a service the journal does not see (ElevenLabs) or not connected. */
   activity: ProviderActivitySchema.nullable(),
   /** ElevenLabs only: the month's characters. */
