@@ -106,6 +106,11 @@ export interface ComposeTurnInput {
    * higher ceiling, longer when he asks about her. Absent, the form as before.
    */
   readonly naturalForm?: true;
+  /**
+   * A draft cut by guards of meaning only is read a second time by a model before it is cut (`GUARD_CONFIRM`, avenant du
+   * 10/12/2026 à l'ADR 0193). Absent, cut as before.
+   */
+  readonly guardConfirm?: true;
   readonly media: readonly MediaDescription[];
   readonly fanNotes: string;
   /**
@@ -315,6 +320,11 @@ export interface ComposedTurn {
    * the second one. Absent when the first answer went through.
    */
   readonly retried?: readonly GuardCode[];
+  /**
+   * Codes of meaning that cut her draft and that the second look judged not real (`GUARD_CONFIRM`, avenant du
+   * 10/12/2026 à l'ADR 0193). Kept in the draft's trace, never his words; approval does not cut her same bubbles again.
+   */
+  readonly cleared?: readonly GuardCode[];
   readonly isBlocked: boolean;
   readonly costUsd: number;
   readonly latencyMs: number;

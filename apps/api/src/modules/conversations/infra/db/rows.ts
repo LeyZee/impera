@@ -13,6 +13,7 @@ import {
   FanAvailabilityRecordSchema,
   FactKindSchema,
   FanIdSchema,
+  GuardCodeSchema,
   MessageIdSchema,
   PlatformAccountIdSchema,
   UserIdSchema,
@@ -20,6 +21,7 @@ import {
   DraftTranslationSchema,
   type CopilotTrace,
   type DraftTranslation,
+  type GuardCode,
 } from '@impera/contracts';
 import { sql, type schema } from '@impera/db';
 import { z } from 'zod';
@@ -140,7 +142,21 @@ function readScriptStep(trace: unknown): DraftScriptStep | null {
   return parsed.success ? (parsed.data.scriptStep ?? null) : null;
 }
 
+/** What `guard_trace` keeps of a second look (avenant du 10/12/2026 à l'ADR 0193): the codes it cleared, nothing else. */
+const ClearedTraceSchema = z.object({ cleared: z.array(z.unknown()) });
+
+/** The codes a second look cleared on this draft; none for a trace without them or unreadable (fail closed). */
+export function clearedOf(guardTrace: unknown): readonly GuardCode[] {
+  const trace = ClearedTraceSchema.safeParse(guardTrace);
+  if (!trace.success) return [];
+  return trace.data.cleared.flatMap((code) => {
+    const known = GuardCodeSchema.safeParse(code);
+    return known.success ? [known.data] : [];
+  });
+}
+
 export function toDraft(row: typeof schema.drafts.$inferSelect): Draft {
+  const cleared = clearedOf(row.guardTrace);
   return {
     id: DraftIdSchema.parse(row.id),
     conversationId: ConversationIdSchema.parse(row.conversationId),
@@ -152,6 +168,7 @@ export function toDraft(row: typeof schema.drafts.$inferSelect): Draft {
     placedBy: row.placedBy === null ? null : UserIdSchema.parse(row.placedBy),
     facts: readFacts(row.brief),
     scriptStep: readScriptStep(row.policyTrace),
+    ...(cleared.length > 0 && { cleared }),
   };
 }
 

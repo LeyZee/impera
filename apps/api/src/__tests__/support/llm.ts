@@ -1,6 +1,7 @@
 import type {
   BrainInput,
   Brief,
+  GuardConfirmInput,
   HealthReport,
   LlmFailure,
   LlmGateway,
@@ -28,6 +29,9 @@ export const META = {
   costUsd: 0.002,
   promptHash: 'h',
 } as const;
+
+/** A second look's call: the brain's model, a small call. */
+export const CONFIRM_META = { ...META, costUsd: 0.0004 } as const;
 
 /** The gateway's health: its voice has a key or not; the budget is never what stops it here. */
 export function fakeHealth(hasKey: boolean): HealthReport {
@@ -61,6 +65,11 @@ export interface GatewayScript {
   readonly hasKey?: boolean;
   /** What the voice writes from its second call on: her answer written once more after a guard refused it. */
   readonly voiceAfter?: VoiceOutput;
+  /**
+   * What the second look at a cut draft answers (avenant du 10/12/2026 à l'ADR 0193): every code asked a false alarm,
+   * every code a real fault, or its failure. Absent, it is never expected: a call fails the test.
+   */
+  readonly confirm?: 'false_alarm' | 'real' | LlmFailure;
 }
 
 /** What the fake models were asked. */
@@ -70,6 +79,7 @@ export interface GatewaySeen {
   brainInputs?: BrainInput[];
   dropped?: { conversationId: string; count: number }[];
   voiceInputs?: VoiceInput[];
+  confirmInputs?: GuardConfirmInput[];
 }
 
 /**
@@ -90,6 +100,14 @@ export function fakeGateway(script: GatewayScript | (() => GatewayScript), seen:
     summarizeScript: () => Promise.reject(new Error('not used')),
     identifyScript: () => Promise.reject(new Error('not used')),
     readCard: () => Promise.reject(new Error('not used')),
+    confirmGuards: (input) => {
+      const { confirm } = now();
+      seen.confirmInputs?.push(input);
+      if (confirm === undefined) return Promise.reject(new Error('not used'));
+      if (typeof confirm !== 'string') return Promise.resolve({ ok: false, error: confirm });
+      const verdicts = input.checks.map((check) => ({ code: check.code, real: confirm === 'real' }));
+      return Promise.resolve({ ok: true, value: { output: { verdicts }, meta: CONFIRM_META } });
+    },
     writeMemory: () => Promise.reject(new Error('not used')),
     promptHashes: { creatorDrop: 'drop-v1', scriptSummary: 'summary-v1', scriptIdentity: 'identity-v1' },
     brain: (input) => {

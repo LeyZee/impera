@@ -8,6 +8,7 @@ import {
   ENGAGEMENT_MECHANIC_LABELS,
   err,
   FanCardReadSchema,
+  GuardConfirmationSchema,
   FanMemoryWriteSchema,
   MEDIA_VOCABULARY_VERSION,
   ok,
@@ -40,6 +41,7 @@ import type {
   CaptionProposalsInput,
   ChannelPostInput,
   FanCardReadInput,
+  GuardConfirmInput,
   FanMemoryInput,
   InstagramCommentInput,
   LlmFailure,
@@ -89,6 +91,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const scriptSummaryPrompt = prompts.scriptSummary ?? loadPrompt('brain', 'script-summary');
   const scriptIdentityPrompt = prompts.scriptIdentity ?? loadPrompt('brain', 'script-identity');
   const fanCardPrompt = prompts.fanCard ?? loadPrompt('brain', 'fan-card');
+  const guardConfirmPrompt = prompts.guardConfirm ?? loadPrompt('brain', 'guard-confirm');
   const fanMemoryPrompt = prompts.fanMemory ?? loadPrompt('brain', 'fan-memory');
   const canary = deps.canary ?? `nv-${randomBytes(6).toString('hex')}`;
 
@@ -522,6 +525,20 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       );
     },
 
+    confirmGuards(input) {
+      // A fan waits for her answer: refused at the day's cap only, as her answer is (the runner reads it).
+      const system = renderPrompt(guardConfirmPrompt, { canary });
+      const content = guardConfirmRequest(input);
+      return run(
+        'brain',
+        guardConfirmPrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        GuardConfirmationSchema,
+        input.trace,
+      );
+    },
+
     async writeMemory(input) {
       // ADR 0198 § 2.7: a memory waits for the next evening from the day's alert on, a fan's answer comes first.
       const current = status();
@@ -861,6 +878,24 @@ function scriptIdentityRequest(input: ScriptIdentityInput): string {
     `Écris l'identité de ce script de ${String(input.steps.length)} étapes.`,
     '',
     wrapUntrusted('script_steps', [`# Script « ${input.scriptName} »`, ...steps].join('\n\n')),
+  ].join('\n');
+}
+
+/** The codes to judge, then the end of the conversation (her last turn, his messages), then her draft: two data blocks. */
+function guardConfirmRequest(input: GuardConfirmInput): string {
+  const checks = input.checks.map((check) => `- ${check.code} : ${check.forbids}`);
+  const lines = [
+    ...input.herLastTurn.map((text) => `Elle : ${text}`),
+    ...input.hisMessages.map((text) => `Lui : ${text}`),
+  ];
+  return [
+    'Pour chaque code ci-dessous, dis si son brouillon fait vraiment ce que la règle interdit.',
+    '',
+    ...checks,
+    '',
+    wrapUntrusted('fan_message', lines.length === 0 ? 'Rien.' : lines.join('\n')),
+    '',
+    wrapUntrusted('candidate_reply', input.bubbles.join('\n')),
   ].join('\n');
 }
 

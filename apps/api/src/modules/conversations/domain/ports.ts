@@ -142,6 +142,11 @@ export interface Draft {
   readonly facts: readonly DraftFact[];
   /** The step of her script the code decided with this draft (ADR 0098): it leaves after the bubbles. */
   readonly scriptStep: DraftScriptStep | null;
+  /**
+   * Codes of meaning a second look judged not real on these bubbles (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR
+   * 0193), read from `guard_trace`; absent when none. Approving the same bubbles does not cut them again.
+   */
+  readonly cleared?: readonly GuardCode[];
 }
 
 /**
@@ -336,6 +341,11 @@ interface DraftRepository {
     softViolations?: readonly string[];
     /** The blocking codes of a first answer set aside and written again (IA-08), shown under the draft. */
     retried?: readonly string[];
+    /**
+     * Codes of meaning a second look judged not real (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR 0193): approving
+     * her same bubbles does not cut them again; edited bubbles are read whole.
+     */
+    cleared?: readonly string[];
     /** The voice that wrote it, for the live rate (ADR 0019). */
     voice?: DraftVoice;
     /**
@@ -683,6 +693,11 @@ export interface GuardReadContext {
   readonly care?: boolean;
   /** The draft leaves with a step of her script that sends a media (ADR 0098): announcing it is no lie. */
   readonly hasMedia?: boolean;
+  /**
+   * Codes of meaning a second look already judged not real on these very bubbles (avenant du 10/12/2026 à l'ADR 0193):
+   * not cut again. Only for her bubbles as the engine wrote them; a hard line is cut whatever this says.
+   */
+  readonly cleared?: readonly GuardCode[];
 }
 
 /**
@@ -1069,6 +1084,8 @@ export type ComposeResult =
       readonly softViolations: readonly string[];
       /** The blocking codes of a first answer set aside and written again (IA-08). */
       readonly retried?: readonly string[];
+      /** Codes of meaning a second look judged not real (`GUARD_CONFIRM`), kept in `guard_trace`. */
+      readonly cleared?: readonly string[];
       readonly costUsd: number;
       readonly voice?: DraftVoice;
       /** Her persona version it was written with (ADR 0019): never the one active when it is saved. */

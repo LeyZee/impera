@@ -49,6 +49,7 @@ import { copilotTrace } from '../domain/copilot-trace';
 import { herDayEndsSoon } from '../domain/day-end';
 import { desireMoved, desireScore, measureDesire, type DesireReading } from '../domain/desire';
 import { followUpDecision } from '../domain/follow-up';
+import { secondLookAllowed } from '../domain/guard-confirm';
 import {
   holdDecision,
   riskCauseOf,
@@ -331,6 +332,8 @@ type AgentComposeResult = (
       readonly softViolations: readonly string[];
       /** The blocking codes of a first answer set aside and written again (IA-08): kept in `guard_trace`. */
       readonly retried?: readonly string[];
+      /** Codes of meaning a second look judged not real (`GUARD_CONFIRM`): kept in `guard_trace`, never his words. */
+      readonly cleared?: readonly string[];
       readonly costUsd: number;
       /** Absent when no model is known: no voice is better than a false one on the live rate (ADR 0019). */
       readonly voice?: { readonly voicePrompt: string; readonly voiceModel: string };
@@ -435,6 +438,8 @@ export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
   readonly naturalForm?: true;
+  /** `GUARD_CONFIRM` (avenant du 10/12/2026 à l'ADR 0193): a draft cut by guards of meaning only is read again. */
+  readonly guardConfirm?: true;
   /**
    * The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps her writing neutral. Absent,
    * off: a weak signal cuts everything, as a real doubt.
@@ -1074,6 +1079,13 @@ async function quietTurn(
       ...withOriginNote(m.origin),
     })),
     fanText: '',
+    // Never under an age doubt, a weak signal included, nor in care (Sécurité, revue de #1263).
+    ...(deps.guardConfirm === true &&
+      secondLookAllowed({
+        ageDisputed: flags.ageDisputed !== undefined,
+        signs: [],
+        care: input.care !== undefined,
+      }) && { guardConfirm: true }),
     media: [],
     fanNotes: input.fan.notes.join('\n'),
     ...memoriesOf(input),
@@ -1124,6 +1136,7 @@ async function quietTurn(
     ...translationFor(composed),
     softViolations: composed.violations.map((v) => v.code),
     ...(composed.retried !== undefined && { retried: composed.retried }),
+    ...(composed.cleared !== undefined && { cleared: composed.cleared }),
     costUsd,
     factsProposed: [],
     ...(composed.model !== undefined && {
@@ -1318,6 +1331,7 @@ async function settleCare(
     ...translationFor(composed, help ? helpBubble('french') : undefined),
     softViolations: composed.violations.map((v) => v.code),
     ...(composed.retried !== undefined && { retried: composed.retried }),
+    ...(composed.cleared !== undefined && { cleared: composed.cleared }),
     costUsd,
     factsProposed: composed.brief === undefined ? [] : withoutOrders(composed.brief.factsProposed),
     ...(composed.model !== undefined && {
@@ -1421,6 +1435,7 @@ async function settle(
     ...translationFor(composed),
     softViolations: composed.violations.map((v) => v.code),
     ...(composed.retried !== undefined && { retried: composed.retried }),
+    ...(composed.cleared !== undefined && { cleared: composed.cleared }),
     costUsd,
     factsProposed: withoutOrders(composed.brief.factsProposed),
     ...(composed.model !== undefined && {
@@ -1603,6 +1618,9 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         keptLanguage,
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
+        // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
+        ...(deps.guardConfirm === true &&
+          secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
         ...memoriesOf(input),
