@@ -640,6 +640,20 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     creatorWeek: creatorWeek.module,
     contentDrops: contentDrops.module,
     agencyTimeZone,
+    // ADR 0194 § 1: the owners hear that their week is ready, by an Impera notification; nothing while push is off.
+    announce: (() => {
+      const notify = notifications.module.notify;
+      return notify === null
+        ? null
+        : createOwnersNotify({
+            adminDb: adminDb.db,
+            agencyTimeZone,
+            notify,
+            onFailure: (step, error) => {
+              logger.error({ err: error, step }, 'weekly-review: the week was not told to an owner');
+            },
+          });
+    })(),
   });
   const mcp = wireMcp(
     shared,

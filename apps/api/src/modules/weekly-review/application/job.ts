@@ -12,11 +12,17 @@ export type WeeklyReviewRun =
   | { readonly kind: 'no_hour' }
   | { readonly kind: 'not_yet' }
   | { readonly kind: 'already'; readonly week: string }
-  | { readonly kind: 'frozen'; readonly week: string; readonly failed: readonly string[] };
+  | {
+      readonly kind: 'frozen';
+      readonly week: string;
+      readonly failed: readonly string[];
+      /** The owners asked to hear « Ta semaine est prête »; 0 while push is off. */
+      readonly announced: number;
+    };
 
 /**
  * `weekly_review.compute`, each hour (ADR 0194 § 1): once Monday's hour has come, the week just over is computed as
- * the oldest owner reads it, and frozen; a week already frozen is left as it was. Replayable.
+ * the oldest owner reads it, frozen, then told to the owners; a week already frozen is left as it was. Replayable.
  */
 export async function runWeeklyReview(
   deps: {
@@ -24,6 +30,8 @@ export async function runWeeklyReview(
     readonly settingsOf: (userId: UserId) => Promise<OwnerReviewSettings | null>;
     readonly sources: WeeklyReviewSources;
     readonly agencyTimeZone: () => Promise<string>;
+    /** Tells every owner, by a push without figure nor name, that the week `monday` is ready; `null` while push is off. */
+    readonly announce: ((monday: string, at: Date) => Promise<number>) | null;
   },
   now: Date,
   log: (part: string, error: unknown) => void,
@@ -52,5 +60,14 @@ export async function runWeeklyReview(
     },
   );
   await deps.archive.freeze(owner, review);
-  return { kind: 'frozen', week: monday, failed };
+  // Frozen first: a notice that fails never undoes the week, it is logged and the screen's card still says it.
+  let announced = 0;
+  if (deps.announce !== null) {
+    try {
+      announced = await deps.announce(monday, now);
+    } catch (error) {
+      log('announce', error);
+    }
+  }
+  return { kind: 'frozen', week: monday, failed, announced };
 }
