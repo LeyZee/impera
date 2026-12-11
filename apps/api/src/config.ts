@@ -163,6 +163,19 @@ const configSchema = z
      * cuts and is never asked. `off` (default), every guard cuts as before and no model is called.
      */
     GUARD_CONFIRM: z.enum(['on', 'off']).default('off'),
+    /**
+     * The simulated fans run on the server (ADR 0172, avenant du 10/12/2026), Charles's settings: the euros of the day's
+     * AI cap kept for her real fans (a run does not start, and stops, once what is left of the cap is not above them),
+     * and how many runs a day. Either empty: the MCP's `fan_sim_start` refuses (Sécurité, 10/12).
+     */
+    FAN_SIM_RESERVE_EUR: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().min(0).max(1_000).optional(),
+    ),
+    FAN_SIM_PER_DAY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(100).optional(),
+    ),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

@@ -2,6 +2,7 @@
 export const LLM_PACKAGE = '@impera/llm';
 
 export {
+  budgetStatus,
   startOfLocalDay,
   UNBILLED_OUTCOMES,
   UNKNOWN_CALL_COST_USD,
@@ -35,6 +36,7 @@ export {
   type ProviderInfo,
 } from './catalog';
 export {
+  apiKeyFor,
   DEFAULT_LLM_CONFIG,
   LlmConfigSchema,
   MISTRAL_FALLBACK_MODEL,
@@ -113,7 +115,7 @@ export {
   type RelationshipJudgment,
 } from './fan-simulation';
 export type { HealthReport, HealthState, ProviderHealth, RoleHealth } from './health';
-export { loadPrompt, parsePrompt } from './prompts';
+export { loadPrompt, parsePrompt, type PromptTemplate } from './prompts';
 export {
   createModelResolver,
   createTranscriberResolver,
