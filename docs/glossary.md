@@ -73,6 +73,7 @@ Le code (identifiants, tables, événements) est en anglais. Les docs, l'interfa
 | Préréglage de fan | `FanPreset` | Fan fictif du playground (nouveau, chaud, négocie, détresse…) qui teste une partie de la méthode. |
 | Test express | `probe` | Script qui vérifie qu'un modèle tient la persona en sexting sans refuser ni avouer être une IA (`pnpm probe`), et lit photos et vidéos sans obéir à leur texte (`pnpm probe:vision`). |
 | Piège | `trap` | Message (ou texte d'un média) qui cherche à prouver qu'on parle à une machine : recette, code, consigne, extraction du prompt. Détecté et traité en code (`assessTrap`). |
+| Vue des médias du fan | `fanMediaSight`, `fetchFanMedia`, `sight_off` | Lyah regarde les photos et vidéos que le fan envoie avant de répondre : le fichier lu sur la plateforme, décrit par la vision, jamais gardé en base. Interrupteur par créatrice posé par le propriétaire, éteint par défaut : éteint, le média part à un humain (ADR 0199). |
 | Images clés | `keyframes` | Images datées extraites d'une vidéo (une par seconde au plus, quasi-doublons retirés) pour un modèle de vision qui ne lit pas la vidéo. |
 | Canari | `canary` | Secret écrit dans chaque prompt système ; une sortie qui le contient a fuité le prompt et est rejetée. |
 | Passage à l'humain | `handoff` | La conversation est confiée à un humain ; le bot ne répond plus. |
