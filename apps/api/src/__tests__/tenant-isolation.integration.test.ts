@@ -188,6 +188,7 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
   field: 'a field of the fan’s card, a closed code (ADR 0085)',
   day: 'a calendar day; the route reads the session’s own creator (her day, ADR 0140)',
   item: 'a line of her own day, a closed code (ADR 0140)',
+  key: 'a line the person put aside in « À toi », their own rows only (ADR 0188 § 4)',
 };
 
 /**
