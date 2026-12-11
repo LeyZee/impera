@@ -71,6 +71,7 @@ import { platformName } from '@/settings/sales-feed/shown';
 import { AgencySetupBlock } from '@/setup/SetupBlocks';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
+import { WeekReadyCard } from '@/weekly-review/WeekReadyCard';
 
 /** Small line icons of the folded cards, drawn in the menu's stroke. */
 function Icon({ d }: { d: string }): JSX.Element {
@@ -230,6 +231,9 @@ export function AgencyPage({
 
       {/* The agency's own setup, the owner's alone: here while a step that stops everything is left (Design, #1213). */}
       {forOwner ? <AgencySetupBlock place="top" /> : null}
+
+      {/* His week, frozen on Monday (ADR 0194 § 5): the way into « Ta semaine », the Dashboard's head unchanged. */}
+      {forOwner ? <WeekReadyCard /> : null}
 
       <div className="ovw-grid ins-body" aria-busy={insights.isPlaceholderData}>
         {/* What waits first in the reading order, as on a phone: the column beside the month comes before the figures. */}

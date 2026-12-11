@@ -167,6 +167,9 @@ export function sectionOf(pathname: string): Section | null {
   return SECTIONS.find((section) => section === first) ?? null;
 }
 
+/** « Ta semaine », the owner's weekly review (ADR 0194): no entry of its own in the rail, a card of the Aperçu. */
+export const WEEKLY_REVIEW_PATH = '/la-semaine';
+
 /** Pages outside the rail that Moi › Préférences leads to (recette 11/11, CHA-26, CRE-28). */
 const OFF_RAIL_OF_MOI: ReadonlySet<string> = new Set([
   '/notifications',
@@ -192,6 +195,8 @@ export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
   const path = pathname.replace(/\/+$/u, '');
   if (OFF_RAIL_OF_MOI.has(path) && canOpen(rail, '/moi')) return '/moi';
   if (GUIDES.has(path) && !canOpen(rail, '/moi') && canOpen(rail, '/reglages')) return '/reglages';
+  // « Ta semaine » is entered from the Dashboard's Aperçu (ADR 0194 § 5): the Dashboard stays lit.
+  if (path === WEEKLY_REVIEW_PATH) return '/';
   return null;
 }
 
@@ -234,6 +239,7 @@ const SCREENS = {
   '/paie/factures': 'Factures',
   '/paie/exports': 'Exports',
   // « Playground », the team's word: « Chatting » names only the menu's family (Charles, 04/12, L07-07).
+  '/lyah/apercu': 'Aperçu',
   '/lyah/a-relire': 'À relire',
   '/lyah/playground': 'Playground',
   '/lyah/cout': 'Coût',
@@ -288,6 +294,7 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
   ['/extension/lier', 'Relier l’extension'],
   ['/aide/reveal', 'Reconnecter Reveal'],
   ['/notifications', 'Notifications'],
+  [WEEKLY_REVIEW_PATH, 'Ta semaine'],
   [ACCOUNT_SECURITY, 'Sécurité'],
 ]);
 

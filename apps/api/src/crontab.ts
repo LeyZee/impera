@@ -92,6 +92,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '20 10 * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.sweep_age'] },
   },
+  // Each creator's time-waster rule measured against its control group, by day (ADR 0135 § E): stopped if the
+  // treated lose more fans than the control. No backfill: the next run reads everything anyway.
+  {
+    task: 'conversation.measure_time_waster',
+    match: '35 6 * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.measure_time_waster'] },
+  },
   // Re-checks the saved AI service keys (ADR 0016): credit, revoked keys, recovery after a refusal. No backfill:
   // the next run checks everything anyway.
   {
@@ -174,6 +181,13 @@ const CRON_JOBS: readonly CronJob[] = [
     task: 'creator_week.plan',
     match: '50 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['creator_week.plan'] },
+  },
+  // The owner's weekly review (ADR 0194 § 1): each hour, the week just over computed and frozen once his hour of
+  // Monday has come in the agency's zone; a week already frozen is left as it was. No backfill: the next hour catches up.
+  {
+    task: 'weekly_review.compute',
+    match: '40 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['weekly_review.compute'] },
   },
   {
     task: 'scripts.ask_scripts',

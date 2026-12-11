@@ -20,9 +20,12 @@ import type { Routes, Shared, TasksNamed, TasksOf } from './shared';
 
 export interface WiredConversations {
   readonly module: ConversationsModule;
-  /** `fans.read_card` too: the conversation holds his messages and how far they were read (ADR 0085 § 7). */
+  /**
+   * `fans.read_card` too: the conversation holds his messages and how far they were read (ADR 0085 § 7); and
+   * `fans.refresh_summary`, her memory of an evening read in the same messages (ADR 0198 § 2).
+   */
   readonly tasks: TasksOf<'conversation'> &
-    TasksNamed<'fans.read_card' | 'fans.reread_cards' | 'fans.reread_card'>;
+    TasksNamed<'fans.read_card' | 'fans.reread_cards' | 'fans.reread_card' | 'fans.refresh_summary'>;
   readonly routes: readonly Routes[];
 }
 
@@ -58,6 +61,8 @@ export function wireConversations(
     cardReader: agent.cardReader,
     cardRereadRoom: deps.cardRereadRoom,
     fanCardFullRead: shared.config.FAN_CARD_FULL_READ === 'on',
+    memoryWriter: agent.memoryWriter,
+    fanMemory: shared.config.FAN_MEMORY === 'on',
     budgetDayStart: (now) => startOfLocalDay(now, DEFAULT_LLM_CONFIG.dailyBudget.timeZone),
     keywordWatch: agent.keywordWatch,
     ageWatch: agent.ageWatch,
@@ -145,6 +150,12 @@ export function wireConversations(
         logger,
         (payload, context) => module.jobs.rereadCard(payload, context.logger),
       ),
+      'fans.refresh_summary': defineTask(
+        'fans.refresh_summary',
+        JOB_PAYLOADS['fans.refresh_summary'],
+        logger,
+        (payload, context) => module.jobs.writeMemory(payload, context.logger),
+      ),
       'conversation.watch_keywords': defineTask(
         'conversation.watch_keywords',
         JOB_PAYLOADS['conversation.watch_keywords'],
@@ -162,6 +173,12 @@ export function wireConversations(
         JOB_PAYLOADS['conversation.sweep_age'],
         logger,
         (_payload, context) => module.jobs.sweepAge(context.logger),
+      ),
+      'conversation.measure_time_waster': defineTask(
+        'conversation.measure_time_waster',
+        JOB_PAYLOADS['conversation.measure_time_waster'],
+        logger,
+        (_payload, context) => module.jobs.measureTimeWaster(context.logger),
       ),
       'conversation.reopen': defineTask(
         'conversation.reopen',

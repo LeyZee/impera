@@ -87,7 +87,14 @@ function world(
       herRecent: unused,
       fanStats: () => Promise.resolve({ spentMinor: 0, firstMessageAt: stepSentAt }),
     },
-    cardReads: { pace: unused, toRead: unused, markRead: unused, reread: unused, barred: unused },
+    cardReads: {
+      pace: unused,
+      toRead: unused,
+      markRead: unused,
+      reread: unused,
+      barred: unused,
+      evening: unused,
+    },
     drafts: {
       lock: unused,
       openFor: unused,
@@ -108,6 +115,7 @@ function world(
       last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
+      timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,
       abandonTeases: unused,
       salesState: unused,

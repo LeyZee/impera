@@ -116,7 +116,11 @@ services:
 
   api:
     <<: *api-image
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # The owner-only simulator stays off when either setting is unset (ADR 0172).
+      FAN_SIM_RESERVE_EUR: ${FAN_SIM_RESERVE_EUR:-}
+      FAN_SIM_PER_DAY: ${FAN_SIM_PER_DAY:-}
     volumes:
       - training:/data/training
       - *supabase-ca

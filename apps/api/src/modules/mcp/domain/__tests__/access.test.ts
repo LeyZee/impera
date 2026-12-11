@@ -203,6 +203,20 @@ describe('decideCall (ADR 0026 § 4, ADR 0105 § 1)', () => {
       creatorId: null,
     });
   });
+
+  it('gives the simulated fans to the owner alone, on an access bound to one creator (avenant du 10/12/2026)', () => {
+    for (const name of ['fan_sim_start', 'fan_sim_get']) {
+      expect(decideCall(tool(name), grant(['run:fan_sim']), owner)).toEqual({ ok: true, creatorId: A });
+      expect(
+        decideCall(tool(name), grant(['read:status', 'read:conversation_content']), owner),
+      ).toMatchObject({
+        ok: false,
+      });
+      expect(decideCall(tool(name), grant(['run:fan_sim']), manager)).toMatchObject({ ok: false });
+      expect(decideCall(tool(name), grant(['run:fan_sim'], null), owner)).toMatchObject({ ok: false });
+      expect(decideCall(tool(name), grant(['run:fan_sim'], A), creator)).toMatchObject({ ok: false });
+    }
+  });
 });
 
 describe('grantProblems', () => {
@@ -212,6 +226,7 @@ describe('grantProblems', () => {
 
   it("refuses them in anyone else's name, and a capability asked twice", () => {
     expect(grantProblems(['read:script_content'], manager)).toEqual(['owner_only']);
+    expect(grantProblems(['run:fan_sim'], manager)).toEqual(['owner_only']);
     expect(grantProblems(['read:fans', 'read:fans'], owner)).toEqual(['capability_repeated']);
   });
 

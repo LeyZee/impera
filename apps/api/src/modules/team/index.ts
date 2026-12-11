@@ -5,6 +5,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createAnnouncementService } from './application/announcements';
 import { createReviewService } from './application/review';
+import { createSenderLabelService } from './application/sender-labels';
 import { createTeamService, type InviteFromPlatform } from './application/team';
 import { createWeeklySampleService, type WeeklySampleReader } from './application/weekly-sample';
 import { calendarDayIn } from './domain/members';
@@ -24,10 +25,12 @@ import { createAnnouncementRoutes } from './infra/http/announcement-routes';
 import { createDepartureRoutes } from './infra/http/departure-routes';
 import { createReviewRoutes } from './infra/http/review-routes';
 import { createTeamRoutes, type RequireRole } from './infra/http/routes';
+import { createSenderLabelRoutes } from './infra/http/sender-label-routes';
 import { createWeeklySampleRoutes } from './infra/http/weekly-sample-routes';
 import { membersForPay, type MemberForPay } from './infra/pay-reads';
 import { createDrizzleReviewStore } from './infra/review-store';
 import { applyRolesUnscoped } from './infra/role-jobs';
+import { createDrizzleSenderLabelStore } from './infra/sender-label-store';
 import {
   createDrizzleTeamInvites,
   createDrizzleTeamStore,
@@ -58,7 +61,8 @@ export interface TeamModule {
   announcementRoutes(requireRole: RequireRole): FastifyPluginAsyncZod;
   /**
    * Mounted under `/v1` by the server: `/team/review` (ADR 0170 §§ 12 to 14, 26 to 30), « Mon bilan » and contests;
-   * `/team/samples` (§ 33), the week's sample, its owner's queue and go.
+   * `/team/samples` (§ 33), the week's sample, its owner's queue and go; `/team/sender-labels` (§ 7), the owner's
+   * links of the names on messages.
    */
   reviewRoutes(requireRole: RequireRole): FastifyPluginAsyncZod;
   /**
@@ -154,6 +158,7 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     ...(deps.weeklySampleReader === undefined ? {} : { reader: deps.weeklySampleReader }),
     now,
   });
+  const senderLabels = createSenderLabelService(createDrizzleSenderLabelStore(deps.db));
   const today = (at: Date): string => calendarDayIn(at, DEFAULT_AGENCY_TIME_ZONE);
   const departures = createDepartureStore(deps.db, deps.adminDb, now, today);
   const announcements = createAnnouncementService(
@@ -166,9 +171,11 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     reviewRoutes: (requireRole) => {
       const shifts = createReviewRoutes(reviews, requireRole);
       const weekly = createWeeklySampleRoutes(samples, requireRole);
+      const names = createSenderLabelRoutes(senderLabels, requireRole);
       return async (app) => {
         await app.register(shifts);
         await app.register(weekly);
+        await app.register(names);
       };
     },
     routes: (requireRole, recentLogin) => {
