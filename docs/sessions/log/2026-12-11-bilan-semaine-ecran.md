@@ -1,0 +1,6 @@
+# 2026-12-11 — Le bilan de la semaine : l'écran « Ta semaine » et sa carte de l'Aperçu (lot f) — review
+Fait : écran `/la-semaine` (propriétaire seul, `apps/web/src/weekly-review/`) : verdict face à l'objectif, 8 semaines figées en colonnes par créatrice avec le trait de l'objectif, ce que l'agence gagne (marge, chatteurs estimés, IA), la semaine qui vient, ventes et abonnés avec les tranches de panier, Lyah face à l'équipe, chatteurs (€/h vendu et coûté, retards, shifts pas pris ; jamais classés), créatrices (livraison et taux à l'heure), priorités (fait / pas fait, celles de la semaine), réglages du bilan repliés en bas (heure du lundi, nombre de priorités, bornes des tranches). Carte « Ta semaine est prête » en tête de l'Aperçu du Dashboard. Une partie non lue dit « pas encore mesuré », jamais 0.
+Pas fait : « À toi de jouer », fans brûlés, coupures de Lyah, lignes rouges, manque à gagner, dates de la semaine (non mesurés par le serveur, dits tels quels).
+Découvertes : le préfixe CSS `wk-` était déjà pris par l'agenda (`week-card.css`) : l'écran prend `lsw-`.
+Candidats à suppression : aucun.
+Vérifié : tests (`view.test.ts`, `WeeklyReviewPage.test.tsx`) et suite web complète ; typecheck, eslint, prettier ; captures Nuit/Jour PC/tél dans `recette/2026-12-11/la-semaine/` (données inventées).
