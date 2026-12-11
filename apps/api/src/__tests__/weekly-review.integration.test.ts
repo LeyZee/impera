@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 import {
   CreatorIdSchema,
   newId,
@@ -45,7 +47,12 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
 
   beforeAll(async () => {
     test = await createTestDb(inject('pgSuperuserUrl'));
-    const config = testConfig({ DATABASE_URL: test.appUrl, DATABASE_SERVICE_URL: test.serviceUrl });
+    const config = testConfig({
+      DATABASE_URL: test.appUrl,
+      DATABASE_SERVICE_URL: test.serviceUrl,
+      // Push on, so that the Monday notice is asked (ADR 0194 § 1); no device: it is only kept in his inbox.
+      CREDENTIALS_ENCRYPTION_KEYS: `v1:${randomBytes(32).toString('base64')}`,
+    });
     app = await createApp(config, createLogger(config));
     server = await buildServer({
       config,
@@ -199,7 +206,12 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     };
     expect((await call('owner', 'PUT', '/v1/weekly-review/settings', settings)).statusCode).toBe(200);
     expect(await run('2026-11-16T06:30:00Z')).toEqual({ kind: 'not_yet' });
-    expect(await run('2026-11-16T10:30:00Z')).toEqual({ kind: 'frozen', week: MONDAY, failed: [] });
+    expect(await run('2026-11-16T10:30:00Z')).toEqual({
+      kind: 'frozen',
+      week: MONDAY,
+      failed: [],
+      announced: 1,
+    });
     expect(runs).toEqual([]);
     const weeks = await call('owner', 'GET', '/v1/weekly-review/weeks');
     expect(OwnerWeeklyReviewWeeksSchema.parse(weeks.json())).toEqual({ weeks: [MONDAY] });
@@ -208,6 +220,23 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     const review = OwnerWeeklyReviewSchema.parse(first.json());
     expect(review.week).toBe(MONDAY);
     expect(review.unmeasured).toContain('red_lines');
+    // He is told, its title alone: no figure, no name (his inbox reads the last days of the real clock: the row here).
+    const told = await test.admin.db
+      .select({
+        reason: schema.notificationDeliveries.reason,
+        objectKey: schema.notificationDeliveries.objectKey,
+        title: schema.notificationDeliveries.title,
+        url: schema.notificationDeliveries.url,
+      })
+      .from(schema.notificationDeliveries);
+    expect(told).toEqual([
+      {
+        reason: 'agency_alert',
+        objectKey: `weekly_review:${MONDAY}`,
+        title: 'Ta semaine est prête',
+        url: '/',
+      },
+    ]);
     // A replay an hour later leaves the frozen week as it was.
     expect(await run('2026-11-16T11:30:00Z')).toEqual({ kind: 'already', week: MONDAY });
     const again = await call('owner', 'GET', `/v1/weekly-review/weeks/${MONDAY}`);

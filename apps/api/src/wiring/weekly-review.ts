@@ -6,7 +6,11 @@ import type { CreatorWeekModule } from '../modules/creator-week';
 import type { PayrollModule } from '../modules/payroll';
 import type { SchedulingModule } from '../modules/scheduling';
 import type { SupervisionModule } from '../modules/supervision';
-import { createWeeklyReviewModule, type WeeklyReviewModule } from '../modules/weekly-review';
+import {
+  createWeeklyReviewModule,
+  type WeeklyReviewDeps,
+  type WeeklyReviewModule,
+} from '../modules/weekly-review';
 
 import type { Shared, TasksOf } from './shared';
 
@@ -29,6 +33,8 @@ export function wireWeeklyReview(
     readonly creatorWeek: CreatorWeekModule;
     readonly contentDrops: ContentDropsModule;
     readonly agencyTimeZone: () => Promise<string>;
+    /** Every owner told « Ta semaine est prête » (`alerts.createOwnersNotify`); `null` while push is off. */
+    readonly announce: WeeklyReviewDeps['announce'];
   },
 ): WiredWeeklyReview {
   const supervision = deps.supervision.reads;
@@ -37,6 +43,7 @@ export function wireWeeklyReview(
     adminDb: shared.adminDb,
     requireRole: shared.requireRole,
     agencyTimeZone: deps.agencyTimeZone,
+    announce: deps.announce,
     sources: {
       creatorIds: deps.allCreatorIds,
       sales: (reader, monday) => supervision.weekSales(reader, monday),
