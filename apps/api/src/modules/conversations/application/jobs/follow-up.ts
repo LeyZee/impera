@@ -205,6 +205,7 @@ export function createFollowUpJob({
           bubbles: result.bubbles,
           softViolations: result.softViolations,
           ...(result.retried !== undefined && { retried: result.retried }),
+          ...(result.cleared !== undefined && { cleared: result.cleared }),
           ...(result.voice !== undefined && { voice: result.voice }),
           ...(result.personaVersionId !== undefined && { personaVersionId: result.personaVersionId }),
           facts: readProposedFacts(result.factsProposed ?? [], source, now),

@@ -153,6 +153,7 @@ export function createScriptAfterMediaJob({ uow, clock, fans, composer, replyHou
         bubbles: draft.bubbles,
         softViolations: draft.softViolations,
         ...(draft.retried !== undefined && { retried: draft.retried }),
+        ...(draft.cleared !== undefined && { cleared: draft.cleared }),
         ...(draft.voice !== undefined && { voice: draft.voice }),
         ...(draft.personaVersionId !== undefined && { personaVersionId: draft.personaVersionId }),
         facts: [],

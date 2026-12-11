@@ -29,6 +29,7 @@ import {
 
 import { safetySigns } from '../../agent';
 import { cardReadPlan, type CardReadPlan } from '../domain/card-read-window';
+import { clearedAtApproval } from '../domain/cleared-guards';
 import {
   AgeInDoubtConflict,
   AgentPauseConflict,
@@ -624,6 +625,7 @@ export function createConversationCommands({
         // Without her active persona, her guards cannot be read: nothing leaves (fail closed).
         if (herGuard === null) throw new PersonaInactive();
         const history = await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES);
+        const cleared = clearedAtApproval(draft, bubbles, history);
         const verdict = herGuard.check(bubbles, {
           history: history.map((message) => ({
             from: message.direction === 'inbound' ? 'fan' : 'creator',
@@ -631,6 +633,9 @@ export function createConversationCommands({
           })),
           care: conversation.careSince !== null,
           hasMedia: draft.scriptStep?.hasMedia === true,
+          // What a second look cleared holds only for her bubbles as written: a changed word is read whole (avenant
+          // du 10/12/2026 à l'ADR 0193).
+          ...(cleared !== undefined && { cleared }),
         });
         if (verdict.isBlocked) throw new DraftGuarded(verdict.codes);
         // A paid step leaves only if his limits, read now, still let it (relecture Sécurité de #812).
