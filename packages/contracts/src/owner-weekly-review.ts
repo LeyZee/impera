@@ -47,6 +47,11 @@ export const OwnerReviewSettingsSchema = z.strictObject({
     .refine((bounds) => bounds.every((bound, index) => index === 0 || bound > (bounds[index - 1] ?? 0)), {
       message: 'Des bornes croissantes',
     }),
+  /**
+   * The basket band he aims at, by its place from 0 (the band under the first bound); the screen draws it in full and
+   * the others muted. `null`, or absent from a setting saved before it, aims at none.
+   */
+  basketTargetBand: z.number().int().min(0).max(OWNER_REVIEW_BOUNDS_MAX).nullable().default(null),
   /** How many priorities he may write for a week; `null` asks none. */
   prioritiesMax: z.number().int().min(1).max(OWNER_PRIORITIES_CEILING).nullable(),
   /** How many « À toi de jouer » lines show; `null` shows them all. */

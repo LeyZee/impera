@@ -2,6 +2,7 @@ import type { OwnerReviewSettings } from '@impera/contracts';
 
 const KEYS = [
   'basketBoundsMinor',
+  'basketTargetBand',
   'prioritiesMax',
   'actionLinesMax',
   'reviewHour',

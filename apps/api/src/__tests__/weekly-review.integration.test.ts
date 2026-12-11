@@ -117,6 +117,7 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     ]);
     const settings = {
       basketBoundsMinor: [700, 2_300],
+      basketTargetBand: 1,
       prioritiesMax: 2,
       actionLinesMax: null,
       reviewHour: null,
@@ -131,7 +132,11 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
       .from(schema.auditLog)
       .where(eq(schema.auditLog.action, 'weekly_review.settings'));
     expect(audit).toEqual([
-      { details: { changed: ['basketBoundsMinor', 'prioritiesMax', 'actionLinesMax', 'reviewHour'] } },
+      {
+        details: {
+          changed: ['basketBoundsMinor', 'basketTargetBand', 'prioritiesMax', 'actionLinesMax', 'reviewHour'],
+        },
+      },
     ]);
 
     expect(
@@ -200,6 +205,7 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     expect(await run('2026-11-16T10:30:00Z')).toEqual({ kind: 'no_hour' });
     const settings = {
       basketBoundsMinor: [700, 2_300],
+      basketTargetBand: 1,
       prioritiesMax: 2,
       actionLinesMax: null,
       reviewHour: 9,

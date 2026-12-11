@@ -123,6 +123,7 @@ import { Vitrine } from './shell/Vitrine';
 import { ACCOUNT_SECURITY, canOpen, railOf, sectionOf, securityPathOf } from './shell/nav';
 import { MyStockPage } from './stock/MyStockPage';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
+import { WeeklyReviewPage } from './weekly-review/WeeklyReviewPage';
 
 /** What every screen can read: who is signed in, and how to sign out. Given by `App` once the session is known. */
 export interface RouterContext {
@@ -1552,6 +1553,35 @@ const notifications = createRoute({
   },
 });
 
+/**
+ * « Ta semaine » (ADR 0194, « ok maquette la-semaine », Charles 11/12): the owner's alone, as the server serves it;
+ * `?semaine=` names the Monday read, the latest frozen without it.
+ */
+const weeklyReview = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/la-semaine',
+  validateSearch: (search: Record<string, unknown>): { semaine?: string } => {
+    const week = search['semaine'];
+    return typeof week === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(week) ? { semaine: week } : {};
+  },
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/', replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: function WeeklyReview() {
+    const search = weeklyReview.useSearch();
+    const navigate = weeklyReview.useNavigate();
+    return (
+      <WeeklyReviewPage
+        week={search.semaine}
+        onWeek={(week) => void navigate({ search: { semaine: week }, replace: true })}
+      />
+    );
+  },
+});
+
 // The design system's showcase (Nuit pro, ADR 0179): in development only, the page says « introuvable » elsewhere.
 const vitrine = createRoute({
   getParentRoute: () => rootRoute,
@@ -1561,6 +1591,7 @@ const vitrine = createRoute({
 
 const routeTree = rootRoute.addChildren([
   vitrine,
+  weeklyReview,
   installHelp,
   extensionHelp,
   extensionLink,
