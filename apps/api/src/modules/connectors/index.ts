@@ -15,6 +15,7 @@ import type { OutboundSender } from '../conversations';
 
 import { createConnectorReads, type ConnectorReads } from './application/connector-reads';
 import { createDispatchJob } from './application/dispatch';
+import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media-files';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
@@ -130,6 +131,7 @@ export { FakeConnector } from './infra/fake/FakeConnector';
 export { revealApiConnectors } from './infra/reveal/connector';
 export type { RevealFetch } from './infra/reveal/client';
 export type { FileTransport } from './infra/download/vault-file';
+export type { FanMediaFiles } from './application/fan-media-files';
 export type { VaultFiles } from './application/vault-files';
 /** @public The errors `platformReads` throws, for the adapter that reads through it (`reason` says why a read is refused). */
 export { PlatformAccountNotFound, PlatformReadUnavailable } from './domain/errors';
@@ -256,6 +258,11 @@ export interface ConnectorsModule {
    * `mediaDownload`, never a write. What became of it, typed; the file is the caller's to remove.
    */
   readonly vaultFiles: VaultFiles;
+  /**
+   * One file a fan sent read to a path of the caller's (ADR 0199), for the agent's sight: through the resolver, behind
+   * `mediaDownload`, never a write. What became of it, typed; the file is the caller's to remove.
+   */
+  readonly fanMediaFiles: FanMediaFiles;
   /** `/v1/creators/:creatorId/avatar`, behind the guard given here (owner, operator, creator). */
   readonly avatarRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   /** `/v1/creator-space/earnings` (CR-04), behind the guard given here (creator): her part, read in her account. */
@@ -518,6 +525,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     platformReads: createPlatformReads({ accounts, resolver, clock }),
     profileBioOf: (creatorId) => accounts.profileBioOf(creatorId),
     vaultFiles: createVaultFiles({ accounts, resolver, clock }),
+    fanMediaFiles: createFanMediaFiles({ accounts, resolver, clock }),
     avatarRoutes: (guard) => createAvatarRoutes(avatars, guard),
     aiSessionRoutes: (guard) => createAiSessionRoutes(sessions, guard, () => clock.now()),
     creatorEarningsRoutes: (guard) =>

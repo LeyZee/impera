@@ -86,6 +86,7 @@ export const JOB_NAMES = [
   'custom_orders.deposit',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
+  'weekly_review.compute',
   'scheduling.make_shifts',
   'scheduling.lapse_swaps',
   'scheduling.check_agency_shares',
@@ -167,7 +168,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'connector.reconcile': 'Vérification des envois Reveal',
   'connector.read_conversation': 'Lecture d’une conversation ouverte dans le copilote',
   'connector.vault_sync': 'Synchronisation du coffre Reveal',
-  'fans.refresh_summary': 'Résumé des fans',
+  'fans.refresh_summary': 'Souvenirs des fans écrits par l’IA',
   'fans.read_card': 'Fiche des fans remplie par l’IA',
   'fans.reread_cards': 'Relecture de la semaine des fiches des fans',
   'fans.reread_card': 'Relecture d’une conversation pour la fiche du fan',
@@ -189,6 +190,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
+  'weekly_review.compute': 'Bilan de la semaine du propriétaire',
   'scheduling.make_shifts': 'Création des shifts réguliers',
   'scheduling.lapse_swaps': 'Échanges de shift expirés',
   'scheduling.check_agency_shares': 'Contrôle des pourcentages de l’agence',
@@ -391,6 +393,10 @@ export const JOB_PAYLOADS = {
     platformAccountId: PlatformAccountIdSchema,
     correlationId: z.string().min(1),
   }),
+  /**
+   * Her memory of an evening with him (ADR 0198 § 2): debounced per conversation, each message of his puts it
+   * `FAN_MEMORY.quietHours` later. Replayable: the memory is unique per conversation and last message it covers.
+   */
   'fans.refresh_summary': conversationJob.extend({ fanId: FanIdSchema }),
   /**
    * The AI reads his new messages in a conversation and fills his card (ADR 0085 § 7), whoever answers him: debounced
@@ -495,6 +501,11 @@ export const JOB_PAYLOADS = {
    * draft for the owner. Replayable: one week per creator, a draft already there is kept.
    */
   'creator_week.plan': z.object({}),
+  /**
+   * The owner's weekly review (ADR 0194 § 1): each hour, the week just over computed once his hour of Monday has come,
+   * and frozen. Replayable: one snapshot per week, a snapshot already there is kept.
+   */
+  'weekly_review.compute': z.object({}),
   'scheduling.make_shifts': z.object({}),
   'scheduling.lapse_swaps': z.object({}),
   /**
@@ -880,6 +891,8 @@ export const JOB_MAX_ATTEMPTS = {
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.
   'creator_week.plan': 1,
+  // Each hour: the next run is the retry, and a week is frozen once.
+  'weekly_review.compute': 1,
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.

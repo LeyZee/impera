@@ -1595,3 +1595,27 @@ export const PAYROLL_ERROR_CODES = [
   'payroll_forbidden',
 ] as const;
 export type PayrollErrorCode = (typeof PAYROLL_ERROR_CODES)[number];
+
+/**
+ * What the chatters cost over a week, for the owner's weekly review (ADR 0194 § 2, items 4 and 7): each member's
+ * commission on the week's share of his statements, in euro cents. An estimate, always marked so: a statement is a
+ * fortnight's, and its commission is shared out by the net of the week's sales (by the week's days for a line of
+ * reports, which has no hour of sale); only pay pays. Bonuses, penalties, a manager's team share and carry-overs are
+ * left out.
+ */
+export const WeekCommissionSchema = z.strictObject({
+  memberId: TeamMemberIdSchema,
+  /** The net of his sales of the week, after the platform's fee, in euro cents. */
+  netEurMinor: MinorSchema,
+  commissionMinor: MinorSchema,
+});
+export type WeekCommission = z.infer<typeof WeekCommissionSchema>;
+
+export const WeekCommissionsSchema = z.strictObject({
+  members: z.array(WeekCommissionSchema),
+  /** A statement of the week still a draft: pay may still change it. */
+  drafts: z.boolean(),
+  /** Sales without an hour on a statement of the week, left out of the share. */
+  undatedSales: z.number().int().min(0),
+});
+export type WeekCommissions = z.infer<typeof WeekCommissionsSchema>;

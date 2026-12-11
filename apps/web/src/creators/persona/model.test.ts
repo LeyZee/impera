@@ -19,7 +19,6 @@ import {
   importedDraft,
   isPlaceholder,
   issueCountByPanel,
-  issueCountByTab,
   issuesOf,
   localDay,
   localTime,
@@ -39,7 +38,7 @@ import {
   scoped,
   stillRefused,
   strategySummaries,
-  TABS,
+  SHEET_ON_SCREEN,
   tabOfField,
   togglePick,
   TYPICAL_RESPONSES,
@@ -65,8 +64,7 @@ const answer = (draft: Draft, panel: PanelKey, key: string, value: Answer): Draf
 });
 
 describe('The screen of ADR 0079', () => {
-  it('has two tabs, her sheet then the agent’s settings, and Desirali’s seven panels', () => {
-    expect(TABS.map((t) => t.label)).toEqual(['Sa fiche', 'Réglages de Lyah']);
+  it('keeps Desirali’s seven panels in the file', () => {
     expect(PERSONA_SHEET.map((s) => panelTitle(s.key))).toEqual([
       'Identité et informations de base',
       'Mode de vie',
@@ -77,6 +75,24 @@ describe('The screen of ADR 0079', () => {
       // The last panel has no title at Desirali: its one question names it.
       'Zones interdites',
     ]);
+  });
+
+  it('shows identity first, her way of talking second, and every question of the file once (audit 10/12)', () => {
+    expect(SHEET_ON_SCREEN.map((s) => s.key)).toEqual([
+      'identity',
+      'conversation',
+      'intimacy',
+      'boundaries',
+      'relationships',
+      'lifestyle',
+      'preferences',
+    ]);
+    const identity = SHEET_ON_SCREEN[0]?.questions.map((q) => q.key) ?? [];
+    expect(identity.slice(0, 3)).toEqual(['nickname', 'spoken_languages', 'birth_date']);
+    for (const section of PERSONA_SHEET) {
+      const shown = SHEET_ON_SCREEN.find((s) => s.key === section.key);
+      expect(shown?.questions.map((q) => q.key).sort()).toEqual(section.questions.map((q) => q.key).sort());
+    }
   });
 
   it('puts a field in its panel and its tab', () => {
@@ -137,14 +153,14 @@ describe('Validation, in French', () => {
     ).toBe('Nombre attendu');
   });
 
-  it('counts the issues of each tab and each panel, and gives the agent’s blocks their own paths', async () => {
+  it('counts the issues of each panel, and gives the agent’s blocks their own paths', async () => {
     const persona = await demo();
     const broken: Draft = {
       ...answer(persona, 'identity', 'nickname', ''),
       agent: { ...persona.agent, behavior: { ...persona.agent.behavior, response_delay_minutes: 9999 } },
     };
     const issues = validate(broken);
-    expect(issueCountByTab(issues)).toEqual({ sheet: 1, agent: 1 });
+    expect(issues.map((i) => tabOfField(i.field)).sort()).toEqual(['agent', 'sheet']);
     expect(issueCountByPanel(issues)).toEqual({ identity: 1 });
     expect(scoped(issues, 'agent').map((i) => i.field)).toEqual(['behavior.response_delay_minutes']);
   });
@@ -259,9 +275,7 @@ describe('Importing a file', () => {
     expect(fileRefusal(schemaIssues(broken))).toBe(
       'Ce fichier ne passe pas la vérification de la persona : 2 problèmes ; le premier, dans « Identité et informations de base » (sheet.identity.nickname) : À remplir. Rien n’a changé.',
     );
-    expect(fileRefusal([{ field: 'agent.behavior.pet_names', message: 'x' }])).toMatch(
-      /dans « Réglages de Lyah »/u,
-    );
+    expect(fileRefusal([{ field: 'agent.behavior.pet_names', message: 'x' }])).toMatch(/dans l’onglet Lyah/u);
     expect(fileRefusal([{ field: 'details.first_name', message: 'À remplir' }], 1)).toBe(
       'Ce fichier ne passe pas la vérification de la persona : un problème, (details.first_name) : À remplir. Rien n’a changé.',
     );

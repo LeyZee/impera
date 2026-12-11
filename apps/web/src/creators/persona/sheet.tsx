@@ -2,7 +2,6 @@ import {
   ageOn,
   LANGUAGES,
   PERSONA_OPTIONS,
-  PERSONA_SHEET,
   PERSONA_SHEET_BOUNDS,
   SHEET_LONG_MAX,
   SHEET_SHORT_MAX,
@@ -19,6 +18,7 @@ import {
   issueCountByPanel,
   localDay,
   localTime,
+  SHEET_ON_SCREEN,
   type Answer,
   type PanelKey,
   type SheetDraft,
@@ -29,7 +29,7 @@ import { DayField } from '@/scheduling/DayField';
 import { cityOf } from '@/scheduling/time';
 
 /**
- * Sa fiche (ADR 0079): Desirali's seven panels, in its order, with its labels word for word and its layout (the whole
+ * Sa fiche (ADR 0079): Desirali's seven panels, in the order of `SHEET_ON_SCREEN`, with its labels word for word and its layout (the whole
  * row, half of it or a third; one column on a phone). Every answer is free text the model reads, but six: the date,
  * the two measures, the number of partners, the time zone (hers, shown, never changed here) and the languages.
  */
@@ -54,7 +54,7 @@ export function SheetPanels({
   const counts = issueCountByPanel(form.issues);
   return (
     <div className="ps-panels">
-      {PERSONA_SHEET.map((section) => {
+      {SHEET_ON_SCREEN.map((section) => {
         const questions = section.questions.map((question) => (
           <Question
             key={question.key}
@@ -372,7 +372,7 @@ function Question({
             {cityOf(timezone)} · {localTime(timezone)} chez elle
           </p>
         ),
-        isOwner ? 'Celui de la créatrice, à changer dans l’onglet Lyah.' : 'Celui de la créatrice.',
+        isOwner ? 'Celui de la créatrice, à changer dans Compte › Profil.' : 'Celui de la créatrice.',
         undefined,
       );
     case 'languages':

@@ -50,6 +50,11 @@ export const MCP_CAPABILITIES = [
   'write:tasks',
   'write:drops',
   'prepare:team',
+  /**
+   * Runs a simulated fan against her active persona on the server (`fan_sim_start`, `fan_sim_get`; ADR 0172, avenant du
+   * 10/12/2026): spends the agency's AI, under the reserve Charles keeps for her real fans. The owner's alone.
+   */
+  'run:fan_sim',
 ] as const;
 export const McpCapabilitySchema = z.enum(MCP_CAPABILITIES);
 export type McpCapability = z.infer<typeof McpCapabilitySchema>;
@@ -58,7 +63,11 @@ export type McpCapability = z.infer<typeof McpCapabilitySchema>;
  * Capabilities ticked only on an access in the owner's own name (ADR 0105 § 2.5 and § 4): the agency's method, and the
  * gestures that touch the team or the money, never go through a manager's or a creator's agent.
  */
-export const MCP_OWNER_ONLY_CAPABILITIES: readonly McpCapability[] = ['read:script_content', 'prepare:team'];
+export const MCP_OWNER_ONLY_CAPABILITIES: readonly McpCapability[] = [
+  'read:script_content',
+  'prepare:team',
+  'run:fan_sim',
+];
 
 /**
  * Where an MCP tool's text came from a fan, or from what he wrote (ADR 0026 § 6): data, never an instruction. His card
@@ -75,6 +84,8 @@ export const McpUntrustedKindSchema = z.enum([
   'creator_sentence',
   /** A script's words, written by the agency in the owner's workshop: free text all the same. */
   'script_text',
+  /** A simulated fan's run (`fan_sim_get`): her words and an invented fan's, both written by models. */
+  'simulated_conversation',
 ]);
 export type McpUntrustedKind = z.infer<typeof McpUntrustedKindSchema>;
 
@@ -720,3 +731,83 @@ export const McpStatsSchema = z.strictObject({
     .nullable(),
 });
 export type McpStats = z.infer<typeof McpStatsSchema>;
+
+/**
+ * A simulated fan's run on the server (`fan_sim_start`, ADR 0172, avenant du 10/12/2026): the invented fan, the
+ * catalogue and the rubric come as text from the owner's PC, are read with their schemas, kept in memory for the run and
+ * never written. The body of a call stays under the transport's 64 KiB.
+ */
+export const FAN_SIM_TEXT_MAX = { fanSheet: 12_000, catalogue: 32_000, rubric: 12_000 } as const;
+/** One run never spends more than this, whatever is asked (ADR 0172 § 11); the screen says it from here. */
+export const FAN_SIM_MAX_CAP_EUR = 15;
+/** Days a run may cover: a fortnight, the longest phase planned. */
+export const FAN_SIM_MAX_DAYS = 14;
+
+export const McpFanSimStartInputSchema = z.strictObject({
+  /** The access's own creator; another is refused. */
+  creatorId: CreatorIdSchema.optional(),
+  /** The invented fan's sheet, YAML (`evals/fans/*.yaml`'s format). Never a real fan (Sécurité, 10/12). */
+  fanSheet: z.string().min(1).max(FAN_SIM_TEXT_MAX.fanSheet),
+  /** Her scripts for the run, YAML: method of the agency, kept in memory only. */
+  catalogue: z.string().min(1).max(FAN_SIM_TEXT_MAX.catalogue),
+  /** The judge's rubric (a prompt with its header); absent, the invented example. */
+  rubric: z.string().min(1).max(FAN_SIM_TEXT_MAX.rubric).optional(),
+  days: z.int().min(1).max(FAN_SIM_MAX_DAYS),
+  /** The run's own cap, in euros, never above the code's. */
+  capEur: z.number().positive().max(FAN_SIM_MAX_CAP_EUR),
+  naturalForm: z.boolean().default(false),
+  ageTwoLevels: z.boolean().default(false),
+});
+export type McpFanSimStartInput = z.infer<typeof McpFanSimStartInputSchema>;
+
+export const McpFanSimRefusalSchema = z.enum([
+  'fan_sim_off',
+  'fan_sim_busy',
+  'fan_sim_daily_limit',
+  'fan_sim_reserve',
+  'persona_missing',
+  'sheet_invalid',
+  'catalogue_invalid',
+  'rubric_invalid',
+  'unavailable',
+]);
+
+export const McpFanSimStartedSchema = z.strictObject({
+  runId: z.uuid().nullable(),
+  /** Why it did not start, `null` when it did. */
+  refusal: McpFanSimRefusalSchema.nullable(),
+});
+export type McpFanSimStarted = z.infer<typeof McpFanSimStartedSchema>;
+
+export const McpFanSimGetInputSchema = z.strictObject({
+  creatorId: CreatorIdSchema.optional(),
+  runId: z.uuid(),
+});
+
+export const McpFanSimRunSchema = z.strictObject({
+  /** `null` for a run of another access, one forgotten after 24 hours, or none. */
+  run: z
+    .strictObject({
+      runId: z.uuid(),
+      fanId: z.string(),
+      state: z.enum(['running', 'done', 'stopped']),
+      startedAt: z.iso.datetime(),
+      /** The simulated day it is at. */
+      day: z.int().min(0),
+      spentEur: z.number().min(0),
+      stopReason: z
+        .enum(['reserve_reached', 'run_cap_reached', 'budget_reached', 'worker_late', 'failed'])
+        .nullable(),
+      files: z
+        .strictObject({
+          conversation: McpUntrustedSchema,
+          conversationWithJournal: McpUntrustedSchema,
+          /** What the code measured, JSON written by the code. */
+          measures: z.string(),
+          judgment: McpUntrustedSchema.nullable(),
+        })
+        .nullable(),
+    })
+    .nullable(),
+});
+export type McpFanSimRun = z.infer<typeof McpFanSimRunSchema>;

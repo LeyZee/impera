@@ -10,23 +10,19 @@ import { AgendaSection } from './agenda/AgendaSection';
 import { AlertsTab } from './alerts/AlertsTab';
 import { useCreators } from './api';
 import { BurnedFansSection } from './burned-fans/BurnedFansSection';
-import { CopilotSection } from './copilot/CopilotSection';
 import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
 import { CustomPricesSection } from './custom-prices/CustomPricesSection';
 import { DropsSection } from './drops/DropsSection';
-import { FanTiersSection } from './fan-tiers/FanTiersSection';
-import { HoursSection } from './hours/HoursSection';
 import { IdeasSection } from './ideas/IdeasSection';
-import { MeetingTiersSection } from './meeting-tiers/MeetingTiersSection';
+import { LyahTab } from './lyah/LyahTab';
 import { CreatorsList } from './overview/CreatorsList';
 import { useCreatorsOverview } from './overview/api';
 import { hasActivePersonaOf } from './overview/model';
 import { PersonaSection } from './persona/PersonaSection';
 import { Segment } from './persona/fields';
-import { ProfileSection } from './profile/ProfileSection';
+import { ArchiveSection, ProfileSection } from './profile/ProfileSection';
 import { AgencyRateSection } from './rate/AgencyRateSection';
 import { RequestsSection } from './requests/RequestsSection';
-import { ScriptTextsSection } from './script-texts/ScriptTextsSection';
 import { ScriptsSection } from './scripts/ScriptsSection';
 import { PreparedScriptsView } from './scripts/prepared/PreparedScriptsView';
 import { ScriptsToCopyView } from './scripts/prepared/ScriptsToCopyView';
@@ -48,7 +44,6 @@ import { ShootSection } from './shoot/ShootSection';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
 import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
-import { FanWishesSettingSection } from './wishes/FanWishesSettingSection';
 import { WishesView } from './wishes/WishesView';
 import './sheet.css';
 
@@ -171,6 +166,12 @@ export function CreatorsPage({
   const setTelegramDirty = useCallback(
     (now: boolean): void => {
       mark('telegram', now);
+    },
+    [mark],
+  );
+  const setLyahDirty = useCallback(
+    (now: boolean): void => {
+      mark('lyah', now);
     },
     [mark],
   );
@@ -454,10 +455,20 @@ export function CreatorsPage({
       );
     }
     if (shownTab === 'account' && current !== undefined) {
-      // One page, a card per subject (ADR 0149 § 1): an address of before lands on its card (`#part`). The short
-      // ones first; her Telegram channel, the longest with its own cards, closes the page.
+      // One page, a card per subject (ADR 0149 § 1): an address of before lands on its card (`#part`). Since the audit
+      // des onglets (10/12, maquette validée): her profile (her time zone with it), her access, the agency's part, how a
+      // lost fan is counted, her Telegram channel; her archiving alone at the bottom. What sets Lyah went to Lyah, the
+      // setting of her fans' envies beside them (Scripts › Envies).
       return (
         <div className="cr-account" key={current.id}>
+          <div id={accountCardId('profile')} className="cr-account__card">
+            <ProfileSection
+              creatorId={current.id}
+              creatorName={current.displayName}
+              tint={current.tint ?? null}
+              timeZone={current.timezone}
+            />
+          </div>
           <div id={accountCardId('access')} className="cr-account__card">
             <AccessSection creatorId={current.id} creatorName={current.displayName} />
           </div>
@@ -469,41 +480,19 @@ export function CreatorsPage({
             />
           </div>
           {isOwner ? (
-            <div id="paliers" className="cr-account__card">
-              <FanTiersSection creatorId={current.id} />
-            </div>
-          ) : null}
-          {isOwner ? (
             <div id="fans-brules" className="cr-account__card">
               <BurnedFansSection creatorId={current.id} />
             </div>
           ) : null}
-          {isOwner ? (
-            <div id="rencontre" className="cr-account__card">
-              <MeetingTiersSection creatorId={current.id} />
-            </div>
-          ) : null}
-          {isOwner ? (
-            <div id="envies" className="cr-account__card">
-              <FanWishesSettingSection creatorId={current.id} />
-            </div>
-          ) : null}
-          {isOwner ? (
-            <div id="textes-scripts" className="cr-account__card">
-              <ScriptTextsSection creatorId={current.id} />
-            </div>
-          ) : null}
-          <div id={accountCardId('profile')} className="cr-account__card">
-            <ProfileSection
-              creatorId={current.id}
-              creatorName={current.displayName}
-              tint={current.tint ?? null}
-            />
-          </div>
           <div id={accountCardId('telegram')} className="cr-account__card">
             <TelegramChannelSection creatorId={current.id} onDirty={setTelegramDirty} />
             <ChannelWeekSection creatorId={current.id} timeZone={current.timezone} />
           </div>
+          {isOwner ? (
+            <div id="archiver" className="cr-account__card cr-account__card--apart">
+              <ArchiveSection creatorId={current.id} creatorName={current.displayName} />
+            </div>
+          ) : null}
         </div>
       );
     }
@@ -511,15 +500,26 @@ export function CreatorsPage({
       return <AlertsTab key={current.id} creatorId={current.id} creatorName={current.displayName} />;
     }
     return shown === 'hours' && current !== undefined ? (
-      // Her AI: the copilot of the extension first, its switches decide what her chatters get beside Reveal; then her
-      // hours (trous béants, 21/11: the switches had no screen, the drafts were off for every creator).
-      <div className="cr-ai" key={current.id}>
-        <CopilotSection creatorId={current.id} creatorName={current.displayName} />
-        <HoursSection creatorId={current.id} creatorName={current.displayName} onDirty={setDirty} />
-      </div>
+      // Everything Lyah applies for her, in seven groups (audit des onglets, maquette validée le 10/12).
+      <LyahTab
+        key={current.id}
+        creatorId={current.id}
+        creatorName={current.displayName}
+        timezone={current.timezone}
+        onDirty={setLyahDirty}
+        onElsewhere={() => {
+          void navigate({ to: '/creatrices', search: creatorsSearch('persona', current.id) });
+        }}
+      />
     ) : (
       <PersonaSection
         key={selected ?? 'none'}
+        part="sheet"
+        onElsewhere={() => {
+          // A versioned field of the onglet Lyah to fix: the owner finds it in Lyah; the others read it, nothing to open.
+          if (isOwner && current !== undefined)
+            void navigate({ to: '/creatrices', search: creatorsSearch('hours', current.id) });
+        }}
         creatorId={selected}
         canSave={isOwner}
         isOwner={isOwner}

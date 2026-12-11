@@ -9,7 +9,14 @@ import demoYaml from '../../../../../personas/demo/v0.3.0.yaml?raw';
 import { scoped, validate } from './model';
 import { ageLine } from './sheet';
 import { parsePersonaYaml } from './source';
-import { FollowUpsTab, NotificationsTab, ObjectionRepliesTab, orNull, RulesTab, StrategiesTab } from './tabs';
+import {
+  AlertKeywordsBlock,
+  FollowUpsTab,
+  ObjectionRepliesTab,
+  orNull,
+  RulesTab,
+  StrategiesTab,
+} from './tabs';
 
 afterEach(() => {
   cleanup();
@@ -186,11 +193,12 @@ describe('recette 28/10', () => {
   });
 });
 
-describe('Notifications and Règles strictes, their words (CREA-25, CREA-29)', () => {
-  it('names where the alerts are routed, without a link to a page that is the owner’s', async () => {
+describe('Mots-clés d’alerte and Règles strictes, their words (CREA-25, CREA-29)', () => {
+  it('keeps only the alert keywords, the switches « Te prévenir quand » being read by no code (audit 10/12)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
-    render(<NotificationsTab value={agent.notifications} onChange={vi.fn()} issues={[]} />);
-    expect(screen.getByText(/réglés dans Réglages › Alertes par le propriétaire/u)).toBeDefined();
+    render(<AlertKeywordsBlock value={agent.notifications} onChange={vi.fn()} issues={[]} />);
+    expect(screen.queryByText('Te prévenir quand')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
