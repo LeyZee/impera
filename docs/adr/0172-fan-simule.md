@@ -42,3 +42,9 @@ Contexte : les clés d'IA du CRM local sont refusées et Charles ne veut plus du
 6. **Sa fiche active**, ses exemples de voix et le style de l'agence sont lus sur le serveur et partent aux trois modèles (accord de Charles du 10/12 pour le modèle du fan et le juge). `natural-form` et `age-two-levels` ne valent que pour la simulation demandée, jamais pour la configuration du serveur.
 7. **Limites assumées** (Sécurité, 10/12). Le compte des simulations du jour vit en mémoire : un redémarrage de l'API le remet à zéro ; la réserve protège quand même les vrais fans, car elle se lit sur `llm_calls`. La réserve et le plafond du passage sont relus avant chaque message du fan : un tour (sa réponse, le message du fan) peut les dépasser d'un échange. Un retard du worker illisible compte comme un retard : la simulation attend, puis s'arrête. Une erreur d'un passage n'est journalisée que par son nom, jamais par son texte. Enfin, `run:fan_sim` donne de fait à lire sa fiche et le style de l'agence à travers ses réponses et la note du juge : la case le dit.
 8. La commande `pnpm fan-sim` ne change pas ; le moteur est déplacé dans le module Playground (`modules/playground/infra/fan-sim/`) pour servir aux deux.
+
+## Avenant du 11/12/2026 : le quota quotidien survit au redémarrage
+
+Charles demande de conserver la limite quotidienne quand l’API redémarre. PostgreSQL conserve uniquement la date civile à Paris et le nombre de lancements acceptés pour l’agence dans `fan_sim_daily_usage`, accessible au propriétaire. Chaque lancement valide réserve sa place dans une seule écriture conditionnelle, partagée par toutes les instances de l’API. Une place prise reste comptée si l’API s’arrête pendant le passage. Le jour suivant dispose de son propre quota.
+
+Le résultat reste en mémoire. La réserve des vrais fans continue à se lire dans `llm_calls`. Si le compteur est indisponible, le lancement est refusé avant tout appel à un modèle.

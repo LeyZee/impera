@@ -3,10 +3,12 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  date,
   doublePrecision,
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgTable,
   text,
   uuid,
@@ -169,4 +171,23 @@ export const desireMarks = pgTable(
     tenantPolicy(t.creatorId),
     closedToCreator(),
   ],
+);
+
+/** The agency's count of accepted simulations, by Paris calendar day (ADR 0172). Holds no run or user data. */
+export const fanSimDailyUsage = pgTable(
+  'fan_sim_daily_usage',
+  {
+    day: date('day', { mode: 'string' }).primaryKey(),
+    starts: integer('starts').notNull(),
+  },
+  (t) => {
+    const isOwner = sql`nullif(current_setting('app.team_scope', true), '') = 'owner'`;
+    return [
+      check('fan_sim_daily_usage_starts_check', sql`${t.starts} > 0`),
+      pgPolicy('owner_read', { for: 'select', to: 'nirvana_app', using: isOwner }),
+      pgPolicy('owner_insert', { for: 'insert', to: 'nirvana_app', withCheck: isOwner }),
+      pgPolicy('owner_update', { for: 'update', to: 'nirvana_app', using: isOwner, withCheck: isOwner }),
+      closedToCreator(),
+    ];
+  },
 );
