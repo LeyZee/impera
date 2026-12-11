@@ -125,12 +125,14 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * gesture, read by no job. The owner's links of the names on messages (ADR 0170 § 7, migration 0318) are read by no job
  * yet: the lot that attributes messages in a job opens them, with its reason. The owner's verdicts on Lyah's cuts
  * (ADR 0193 § 2) are read by him alone, in her tenant. His review's settings, priorities and frozen weeks (ADR 0194) are his alone.
+ * The daily simulated fan quota (ADR 0172) is only read and changed by the owner through the API.
  */
 const CLOSED: readonly string[] = [
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
   'creator_revenue_objectives',
   'cut_verdicts',
+  'fan_sim_daily_usage',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
   'owner_weekly_reviews',
