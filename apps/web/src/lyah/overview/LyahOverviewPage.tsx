@@ -408,7 +408,7 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   return (
     <details className="nv-plate nv-disclosure lyo-health">
       <summary>
-        <h2 className="nv-disclosure__title">Santé technique, 24 heures</h2>
+        <span className="nv-disclosure__title">Santé technique, 24 heures</span>
         <span className="nv-disclosure__sum">{healthLine(data.health)}</span>
       </summary>
       <div className="lyo-health__body">
