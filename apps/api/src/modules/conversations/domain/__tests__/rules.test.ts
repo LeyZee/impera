@@ -1,4 +1,4 @@
-import type { FanAvailabilityRecord } from '@impera/contracts';
+import { UserIdSchema, type FanAvailabilityRecord } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -19,6 +19,7 @@ import {
   nextFollowUp,
   respondAt,
   stepCutBy,
+  ageMuted,
 } from '../rules';
 
 const AT = new Date('2026-10-17T20:00:00Z');
@@ -140,6 +141,20 @@ describe('fanAwaitsAnswer', () => {
   });
 });
 
+describe('ageMuted (ADR 0178 § 2, two levels of 10/12/2026)', () => {
+  const since = '2026-12-10T15:00:00.000Z';
+
+  it('mutes everyone on a real doubt or a report, and no one on a weak signal', () => {
+    expect(ageMuted({ ageDisputed: { since, by: 'policy' } })).toBe(true);
+    expect(ageMuted({ ageDisputed: { since, by: 'policy', strong: true } })).toBe(true);
+    const decidedBy = UserIdSchema.parse('0199f2a0-0000-7000-8000-0000000000a1');
+    expect(ageMuted({ minorReport: { decidedAt: since, decidedBy } })).toBe(true);
+    expect(ageMuted(null)).toBe(true);
+    expect(ageMuted({ ageDisputed: { since, by: 'policy', weak: true } })).toBe(false);
+    expect(ageMuted({})).toBe(false);
+  });
+});
+
 describe('stepCutBy (relecture Sécurité de #812)', () => {
   const since = '2026-11-16T20:00:00.000Z';
 
@@ -148,6 +163,8 @@ describe('stepCutBy (relecture Sécurité de #812)', () => {
     expect(stepCutBy({ doNotContact: true }, null)).toBe('do_not_contact');
     expect(stepCutBy({ salesFrozen: { reason: 'distress', since } }, null)).toBe('sales_frozen');
     expect(stepCutBy({ ageDisputed: { since, by: 'policy' } }, null)).toBe('age_disputed');
+    // A weak signal only (Charles 10/12/2026): nothing paid leaves either.
+    expect(stepCutBy({ ageDisputed: { since, by: 'policy', weak: true } }, null)).toBe('age_disputed');
     expect(stepCutBy(null, null)).toBe('limits_unreadable');
   });
 

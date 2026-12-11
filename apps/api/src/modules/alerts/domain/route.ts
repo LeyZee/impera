@@ -61,9 +61,11 @@ const TITLES: Readonly<Record<CreatorAlertCode, string>> = {
   identity_doubt: 'Doute sur la personne',
   sale: 'Vente détectée',
   offer_proposed: 'Offre proposée',
+  custom_order_deposit: 'Acompte reconnu seul',
   script_price: 'Prix d’un script changé',
   scripts_exhausted: 'Plus de script pour ce fan',
   her_alerts: 'Alerte',
+  agent_stopped: 'Lyah s’est arrêtée',
   ai_budget: 'Budget IA',
   session_expired: 'Session Reveal expirée',
   uncovered_account: 'Compte sans personne',
@@ -75,15 +77,25 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   identity_doubt: 'Le fan doute que ce soit elle : à reprendre par le chatteur en shift.',
   sale: 'Une vente vient d’être lue sur la plateforme.',
   offer_proposed: 'Une offre hors des scripts est en cours : à suivre.',
+  custom_order_deposit:
+    'Un pourboire du fan couvre ce que demande sa commande : « Acompte reçu ». À défaire si ce n’était pas ça.',
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
+  agent_stopped:
+    'Une garde, une panne ou le plafond du jour l’a arrêtée sur une conversation : reprends-la, ou Lyah reprendra seule après le délai réglé.',
   ai_budget: 'La dépense IA du jour franchit un seuil.',
   session_expired: 'Reconnecte la session pour que Lyah reprenne.',
   uncovered_account:
     'Un créneau commence sans chatteur et Lyah n’est pas en Automatique : des fans attendent.',
   shift_not_taken: 'Un shift a commencé et son chatteur n’a pas pris son poste : à joindre ou à remplacer.',
 };
+
+/** A tip taken as a deposit, then refunded: the order stays where it is, a person decides (ADR 0159 § 5). */
+const DEPOSIT_REFUNDED = {
+  title: 'Acompte remboursé',
+  body: 'Le pourboire pris pour l’acompte d’une commande a été remboursé : la commande reste où elle est, à revoir.',
+} as const;
 
 /**
  * A relay for his age (ADR 0178 § 2): the opposite of « take the conversation ». Nobody writes to him, here or in
@@ -127,6 +139,7 @@ export function herWordsNotice(): PushMessage {
 /** Where the notification opens: the planning for a créneau or a shift nobody holds, the conversation otherwise. */
 function urlOf(code: CreatorAlertCode, conversationId: string | null): string {
   if (code === 'uncovered_account' || code === 'shift_not_taken') return '/equipe/planning';
+  if (code === 'custom_order_deposit') return '/creatrices';
   return conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`;
 }
 
@@ -140,7 +153,19 @@ export function alertMessage(
   sellerName: string | null = null,
   /** A safety relay for his age: its own words, never « reprendre » (recette L08). */
   minor = false,
+  /** A tip taken as a deposit and refunded since: its own words (ADR 0159 § 5). */
+  depositRefunded = false,
 ): PushMessage {
+  if (code === 'custom_order_deposit' && depositRefunded)
+    return {
+      title: (creatorName === null
+        ? DEPOSIT_REFUNDED.title
+        : `${creatorName} · ${DEPOSIT_REFUNDED.title}`
+      ).slice(0, PUSH_TITLE_MAX),
+      body: DEPOSIT_REFUNDED.body,
+      url: urlOf(code, conversationId),
+      ...(silent && { silent: true }),
+    };
   if (code === 'safety_handoff' && minor)
     return {
       title: (creatorName === null ? MINOR_RELAY.title : `${creatorName} · ${MINOR_RELAY.title}`).slice(

@@ -17,7 +17,7 @@ import '../fan-tiers/fan-tiers.css';
 import './meeting-tiers.css';
 
 /**
- * Créatrices › Compte › Paliers de rencontre (guide 26/11), the owner's alone, beside the tiers of her fans: after how
+ * Créatrices › Lyah › Selon le fan › Paliers de rencontre (guide 26/11), the owner's alone, beside the tiers of her fans: after how
  * long a fan who asks to see her is no longer new, then, if he paid, close and very close. Typed in days, weeks or
  * months (Charles, 27/11), stored in hours. The agent picks its reason from that tier; without these durations no fan
  * goes past the second. No value is suggested: he types them.

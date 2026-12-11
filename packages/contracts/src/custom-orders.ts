@@ -214,6 +214,11 @@ export const CustomOrderViewSchema = z.object({
    * before, for anything else, or when none of her dispos cam had room (the hour is then set with her).
    */
   cam: CustomOrderCamSchema.nullable().default(null),
+  /**
+   * « Reconnu seul » (ADR 0159 § 5, Charles 06/12/2026): the code read his tip as the deposit, no person did. Only such
+   * a deposit may be undone (`POST …/undo-deposit`).
+   */
+  depositByTip: z.boolean().default(false),
 });
 export type CustomOrderView = z.infer<typeof CustomOrderViewSchema>;
 

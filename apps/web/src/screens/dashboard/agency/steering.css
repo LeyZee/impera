@@ -72,12 +72,12 @@
   height: 9px;
   margin-inline-end: 8px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--_k, var(--nv-series-2)) 35%, transparent);
+  background: color-mix(in oklab, var(--_k, var(--nv-mean-revenue)) 35%, transparent);
   vertical-align: 1px;
 }
 /* The ghost arc's own colour: the dot in front of the line it draws. */
 .stg-key[data-tone='up'] {
-  --_k: var(--nv-series-1);
+  --_k: var(--nv-trend-up);
 }
 .stg-key[data-tone='down'] {
   --_k: var(--nv-trend-down);
@@ -290,8 +290,8 @@
 .nv-keys .nv-key.stg-bars__key-today {
   background: repeating-linear-gradient(
     135deg,
-    var(--nv-series-3) 0 2px,
-    color-mix(in oklab, var(--nv-series-3) 45%, transparent) 2px 4px
+    var(--nv-mean-revenue) 0 2px,
+    color-mix(in oklab, var(--nv-mean-revenue) 45%, transparent) 2px 4px
   );
 }
 .stg-bars__key-target {

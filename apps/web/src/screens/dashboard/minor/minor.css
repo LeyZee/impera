@@ -331,3 +331,73 @@
     flex: 1 1 auto;
   }
 }
+
+/* The banner (maquette du 10/12, Sécurité 10/12): red, counted, stuck to the top of the page, phone included; folded
+   on each visit, the cards of the red cases under its line when unfolded. */
+.mc-band {
+  position: sticky;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  z-index: 5;
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.mc-band:empty {
+  display: none;
+}
+.mc-band__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--nv-space-2) var(--nv-space-4);
+  border: 1px solid color-mix(in srgb, var(--nv-danger) 55%, var(--nv-plate-edge));
+  border-radius: var(--nv-radius-lg);
+  /* Opaque: the page scrolls under it (the plate alone is a veil). */
+  background: color-mix(in srgb, var(--nv-danger) 14%, var(--nv-abyss));
+  color: var(--nv-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--nv-dur-fast) var(--nv-ease-out);
+}
+.mc-band__bar:hover {
+  background: color-mix(in srgb, var(--nv-danger) 20%, var(--nv-abyss));
+}
+.mc-band__bar:focus-visible {
+  outline: 2px solid var(--nv-danger);
+  outline-offset: 2px;
+}
+.mc-band__bar b {
+  font-size: var(--nv-text-callout);
+  font-weight: 600;
+  color: var(--nv-danger);
+}
+.mc-band__line {
+  flex: 1 1 16rem;
+  min-width: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.mc-band__act {
+  margin-left: auto;
+  font-size: var(--nv-text-footnote);
+  font-weight: 500;
+  color: var(--nv-ink);
+}
+.mc-band[data-open='true'] {
+  /* Unfolded, the cards read in the page's flow; folded again, the line sticks. */
+  position: static;
+}
+@media (max-width: 520px) {
+  /* A narrow phone keeps creator and reason on two lines at most; the time is in the card (Design 10/12). */
+  .mc-band__when {
+    display: none;
+  }
+  /* Each gesture its own full row, 44 px, « Bloquer et signaler » first. */
+  .mc-acts .nv-btn {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+}

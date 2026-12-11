@@ -1,6 +1,6 @@
 # 0166. Le départ d'un membre : une heure de fin, la coche Reveal, un espace de départ fermé
 
-Statut : proposed (Charles, 21/11/2026 : « Fais ce que tu me recommandes là aussi pour le 10 », la recommandation étant l'espace de départ limité ; précisions de Sécurité du 21/11 intégrées)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; Charles, 21/11/2026 : « Fais ce que tu me recommandes là aussi pour le 10 », la recommandation étant l'espace de départ limité ; précisions de Sécurité du 21/11 intégrées)
 Date : 2026-11-21
 
 ## Contexte
@@ -27,6 +27,8 @@ EQ-14 décrit le parcours complet. Charles a choisi l'espace de départ limité 
 5. **Fermeture.** L'espace se ferme quand trois conditions sont réunies : le relevé de la quinzaine du départ existe et est payé ou soldé, chaque facture et avoir du membre est réglé, et aucune acceptation ni contestation n'attend. Ce n'est pas un job : la règle est relue à chaque connexion et à chaque requête. Une fois l'espace fermé, aucune session n'est possible, même par un lien déjà envoyé : la connexion est refusée avec le même refus qu'aujourd'hui, et une session encore ouverte est refusée à sa requête suivante.
 6. **Journal** (`audit_log`) : départ prévu, départ annulé, départ appliqué par le job (avec les sessions révoquées, comme aujourd'hui), coche Reveal. Les connexions sont déjà journalisées.
 7. **Hors de cet ADR** (plus tard, fiche EQ-14) : l'alerte « à pourvoir » envoyée au manager pour chaque créneau libéré, l'effacement de la photo, des abonnements push et des préférences à la fermeture, le retour d'un membre parti, et le départ préparé par un manager.
+
+8. **L'accès Reveal vérifié** (audit métier du 06/12, point 12). Un job horaire (`team.check_departures`) relit chaque départ appliqué depuis `DEPARTURE_REVEAL_ALERT_HOURS` (24 h) ou plus, non annulé, sans la coche « Accès Reveal retiré ». Il regarde les comptes Reveal reliés au membre dans la dernière lecture de la liste d'équipe (ADR 0076 § 5). Si Reveal les montre tous retirés, rien n'est dit. Sinon, une notification « Important » part une seule fois aux propriétaires (`departure_reveal_open`, index unique par départ) : « Reveal le liste toujours » quand un compte relié est encore listé, ou « Impera ne voit pas son compte retiré » quand aucun compte n'est relié ou lu. Elle mène à la fiche du membre, sans son nom. Le job n'écrit rien d'autre : la coche reste celle du propriétaire, datée et signée.
 
 ## Conséquences
 

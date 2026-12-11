@@ -12,13 +12,29 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import { guardSettingsOf, languagesOf } from '../../../modules/agent/index';
-import { createPlaygroundSession, readPersonaFile } from '../../../modules/playground/index';
-import { parseSimCatalogue, playgroundScriptsOf } from '../catalogue';
-import { fanSheetText, parseFanSheet, sessionMinute, type FanSheet } from '../fan-sheet';
+import {
+  buyDecision,
+  createPlaygroundSession,
+  debriefOf,
+  fanSheetText,
+  learnedByDay,
+  measuresOf,
+  mouldOf,
+  moved,
+  parseFanSheet,
+  parseSimCatalogue,
+  playgroundScriptsOf,
+  readPersonaFile,
+  runSimulation,
+  sessionMinute,
+  sessionTime,
+  simLabel,
+  startState,
+  transcriptOf,
+  type FanSheet,
+  type SimSession,
+} from '../../../modules/playground/index';
 import { createHumanSession, type HumanIo } from '../human';
-import { debriefOf, measuresOf, transcriptOf } from '../report';
-import { runSimulation, sessionTime, simLabel, type SimSession } from '../run';
-import { buyDecision, learnedByDay, mouldOf, moved, startState } from '../sim';
 
 const FANS = fileURLToPath(new URL('../../../../../../evals/fans/', import.meta.url));
 const read = (name: string): string => readFileSync(`${FANS}${name}`, 'utf8');
@@ -325,7 +341,12 @@ describe('what her brain read', () => {
       calls += 1;
       return calls === 1
         ? { ...turn, desire: { signals: [], score: 80 }, cursor: { kind: 'steer_back', reason: 'too_early' } }
-        : { ...turn, desire: { signals: [], score: 85 }, offerRefused: 'age_unconfirmed' };
+        : {
+            ...turn,
+            desire: { signals: [], score: 85 },
+            offerRefused: 'age_unconfirmed',
+            saleGate: { open: false, missing: ['not_sexualizing'], score: 40 },
+          };
     };
     const result = await runSimulation({
       sheet: SHEET,
@@ -337,10 +358,13 @@ describe('what her brain read', () => {
     expect(measuresOf(SHEET, result, 0)['agent']).toMatchObject({
       desireByDay: [{ day: 1, max: 85 }],
       offerRefused: { age_unconfirmed: 2 },
+      gate: { read: 2, open: 0, missing: { not_sexualizing: 2 }, scoreByDay: [{ day: 1, max: 40 }] },
     });
     const journal = transcriptOf(SHEET, result, true);
     expect(journal).toContain('_Code : envie lue 80 · curseur steer_back too_early_');
-    expect(journal).toContain('vente refusée : age_unconfirmed');
+    expect(journal).toContain(
+      'vente refusée : age_unconfirmed · porte fermée : not_sexualizing (moment 40/100)',
+    );
     expect(transcriptOf(SHEET, result, false)).not.toContain('_Code :');
   });
 });
@@ -417,9 +441,12 @@ function fakeHer(): LlmGateway {
     channelPost: unused,
     instagramComment: unused,
     proposeCaptions: unused,
+    writeScriptTexts: unused,
     summarizeScript: unused,
     identifyScript: unused,
     readCard: unused,
+    confirmGuards: unused,
+    writeMemory: unused,
     judge: unused,
     testConnection: unused,
     promptHashes: { creatorDrop: 'd', scriptSummary: 's', scriptIdentity: 'i' },

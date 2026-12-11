@@ -53,6 +53,16 @@ export function previousPayPeriod(period: PayPeriod): PayPeriod {
   return month === 1 ? periodAt(year - 1, 12, true) : periodAt(year, month - 1, true);
 }
 
+/**
+ * The first day a reliability check can cover a whole fortnight of the register (ADR 0050 § 8, audit of 06/12, point
+ * 9): the day after the first fortnight that begins on or after `firstLineDay`, the register's oldest day in the
+ * agency's zone. Until a clean one, the chatters are paid on their reports.
+ */
+export function reliabilityCheckFrom(firstLineDay: string): string {
+  const period = payPeriodOfDay(firstLineDay);
+  return nextPayPeriod(period === firstLineDay ? period : nextPayPeriod(period));
+}
+
 /** The calendar day it is at `at` in `timeZone`, `YYYY-MM-DD`: today in the agency's zone, for pay. */
 export function calendarDayAt(at: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-CA', {

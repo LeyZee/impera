@@ -18,7 +18,7 @@ import type { AgencySelection } from './agency/period';
 import { agentRuns, litParts } from './logic';
 import { MinorCases } from './minor/MinorCases';
 import type { Fan, Period, Todo, Tone } from './model';
-import { Section, TONE_COLOR, useFloatingTip } from './parts';
+import { Section, TONE_COLOR } from './parts';
 import { useDashboard, type DashboardView } from './useDashboard';
 import './dashboard.css';
 
@@ -26,6 +26,7 @@ import { useAgentModeWriter } from '@/agent/write';
 import { CreatorFace } from '@/creators/CreatorFace';
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
@@ -328,6 +329,12 @@ function Loaded({
   );
   return (
     <div className="db">
+      {/* A fan presented as a minor heads the page, above its title (maquette du 10/12, ADR 0178). */}
+      <MinorCases
+        creators={[{ id: creatorId, displayName: data.creator.name }]}
+        enabled={agency !== undefined || forOwner}
+        part="banner"
+      />
       {/* The screen's title, as on every other one: the agent's state is a block under it, never the page's title
           (recette visuelle 16/11, COH-07). */}
       <PageHeader title="Dashboard" />
@@ -381,6 +388,7 @@ function Loaded({
       <MinorCases
         creators={[{ id: creatorId, displayName: data.creator.name }]}
         enabled={agency !== undefined || forOwner}
+        part="cards"
       />
       {agentHero}
 
@@ -478,7 +486,7 @@ function Loaded({
 
       {/* What the agency runs comes after the figures. On a creator chosen from the agency, the export, the invoices and
           the reports are the agency's, said on its own view, not under each creator (PIL-04). The day's AI budget is
-          never on this screen: on « Toute l'agence » for the owner and an active manager, in Réglages › Consommation IA,
+          never on this screen: on « Toute l'agence » for the owner and an active manager, in Lyah › Coût,
           never to an operator who can set nothing of it (PIL-27). */}
       {/* The export, the invoices and the documents are the owner's to settle (OPS-02, EQ-06 lot 8d), the reports that
           wait are their reviewer's (ADR 0073): one card, « À faire » (W3). */}

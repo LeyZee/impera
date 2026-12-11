@@ -43,18 +43,6 @@
   color: var(--nv-ink-muted);
   font-variant-numeric: tabular-nums;
 }
-.own-curve__read b {
-  color: var(--nv-ink);
-  font-weight: 650;
-}
-.own-curve__gap[data-tone='up'] {
-  color: var(--nv-trend-up-text);
-  font-weight: 650;
-}
-.own-curve__gap[data-tone='down'] {
-  color: var(--nv-trend-down-text);
-  font-weight: 650;
-}
 .own-curve__key {
   display: inline-flex;
   align-items: center;
@@ -299,47 +287,50 @@
 .ovw > .nv-page__head {
   margin-bottom: calc(-1 * var(--nv-space-3));
 }
-/* The page's grid: the figures across, the month beside what waits, the creators beside where the money goes and
-   where it comes from (stacked, so no hole opens under the shorter one), the agent across. */
+/* The page's grid: the figures across, then two columns that flow apart (Design 10/12): the month at its own height,
+   the creators and where the money comes from under it; what waits, Lyah's night and where the money goes beside. No
+   hole, nothing stretched. Then the team's line and the agent across. */
 .ovw-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-areas:
     'figs figs figs'
-    'month month todo'
-    'creators creators split'
-    'kinds kinds split'
+    'main main side'
+    'team team team'
     'agent agent agent';
-  grid-template-rows: auto auto auto auto auto;
   gap: var(--nv-space-4);
   align-items: start;
 }
-/* A card that stays away leaves no hole (Design 06/12): with nothing waiting, the month takes the whole width; without
-   « Où vont les… », the creators and the kinds take it. */
+.ovw-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  min-width: 0;
+}
+.ovw-col--main {
+  grid-area: main;
+}
+.ovw-col--side {
+  grid-area: side;
+}
+/* With nothing beside it (nothing waits, no night read, no split), the main column takes the whole width. */
 @media (min-width: 1025px) {
-  .ovw-grid:has(.ovw-todo .own-todo__body:empty) {
+  .ovw-grid:has(.ovw-todo .own-todo__body:empty):not(:has(.ovw-col--side > [data-area='lyah'])):not(
+      :has(.ovw-col--side > [data-area='split'])
+    ) {
     grid-template-areas:
       'figs figs figs'
-      'month month month'
-      'creators creators split'
-      'kinds kinds split'
+      'main main main'
+      'team team team'
       'agent agent agent';
   }
-  .ovw-grid:not(:has(> [data-area='split'])) {
-    grid-template-areas:
-      'figs figs figs'
-      'month month todo'
-      'creators creators creators'
-      'kinds kinds kinds'
-      'agent agent agent';
-  }
-  .ovw-grid:has(.ovw-todo .own-todo__body:empty):not(:has(> [data-area='split'])) {
-    grid-template-areas:
-      'figs figs figs'
-      'month month month'
-      'creators creators creators'
-      'kinds kinds kinds'
-      'agent agent agent';
+}
+/* On PC the month's curve keeps a generous height of its own (Design 10/12: about 400 px of card), so the column
+   beside it leaves a smaller gap without the curve stretching to fill it. */
+@media (min-width: 1025px) {
+  .ovw-card[data-area='month'] .own-curve__plot {
+    flex: 0 0 auto;
+    min-height: 240px;
   }
 }
 .ovw-figs {
@@ -356,6 +347,52 @@
   min-width: 0;
   min-height: 152px;
   padding: var(--nv-plate-pad);
+}
+/* A tile that leads to the money's detail answers the pointer (Charles 10/12): it rises 2 px, its edge lights, a short
+   shadow (Design: kept short, Nuit pro stays flat at rest). Only the tiles that open something; with reduced motion,
+   only the edge lights. */
+.ovw-fig--opens {
+  transition:
+    transform var(--nv-dur-fast) var(--nv-ease-out),
+    border-color var(--nv-dur-fast),
+    box-shadow var(--nv-dur-fast);
+}
+.ovw-fig--opens:hover,
+.ovw-fig--opens:has(.ovw-fig__open:focus-visible) {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--nv-ink) 18%, transparent);
+  box-shadow: var(--nv-shadow-lift);
+}
+.ovw-fig--opens:active {
+  transform: translateY(0);
+}
+.ovw-fig__open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.ovw-fig__open:focus-visible {
+  outline: none;
+  box-shadow: var(--nv-shadow-focus);
+}
+/* The tile's own link (the sales not counted yet) stays above the tile's button. */
+.ovw-fig--opens .ovw-fig__unread {
+  position: relative;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ovw-fig--opens,
+  .ovw-fig--opens:hover,
+  .ovw-fig--opens:has(.ovw-fig__open:focus-visible) {
+    transform: none;
+    box-shadow: none;
+    transition: border-color var(--nv-dur-fast);
+  }
 }
 .ovw-fig__label {
   display: flex;
@@ -434,12 +471,6 @@
   gap: var(--nv-space-4);
   min-width: 0;
   padding: var(--nv-plate-pad);
-}
-/* The month fills its row beside « À toi »: the curve grows, never a hole between two cards. */
-@media (min-width: 1025px) {
-  .ovw-card[data-area='month'] {
-    align-self: stretch;
-  }
 }
 /* Lyah's word on the title's line (maquette), under the eyebrow's line. */
 @media (min-width: 821px) {
@@ -553,30 +584,6 @@
 .ovw-table__none {
   color: var(--nv-ink-faint);
 }
-/* « D'où vient l'argent » in sorted bars: the label, the bar, the share. */
-.ovw-bars {
-  display: grid;
-  gap: var(--nv-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ovw-bars__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
-  align-items: center;
-  gap: var(--nv-space-3);
-  font-size: var(--nv-text-callout);
-}
-.ovw-bars__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ovw-bars__share {
-  text-align: right;
-  color: var(--nv-ink-muted);
-}
 .ovw-todo:has(.own-todo__body:empty) {
   display: none;
 }
@@ -656,7 +663,11 @@
   /* A phone reads what waits first, then the figures (Design, maquette du 04/12). */
   .ovw-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'todo' 'figs' 'month' 'creators' 'split' 'kinds' 'agent';
+    grid-template-areas: 'todo' 'lyah' 'figs' 'month' 'creators' 'split' 'kinds' 'team' 'agent';
+  }
+  /* The columns melt away: each card takes its own place in the single column. */
+  .ovw-col {
+    display: contents;
   }
   .ovw-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -669,4 +680,104 @@
     font-size: var(--nv-text-title-2);
     line-height: var(--nv-text-title-2-leading);
   }
+}
+
+/* « Lyah aujourd'hui » (Charles, 06/12): her face beside the server's sentence, the night's figures, her five lights. */
+.ovw-lyah-today {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.ovw-lyah-today__verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+}
+.ovw-lyah-today__face {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.ovw-lyah-today__headline {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-2);
+  margin: 0;
+  font-weight: 500;
+}
+.ovw-lyah-today__headline .nv-dot {
+  flex: none;
+  margin-top: 0.4em;
+}
+.ovw-lyah-today__figs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nv-space-3);
+  margin: 0;
+}
+.ovw-lyah-today__fig {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.ovw-lyah-today__fig dt {
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-faint);
+}
+.ovw-lyah-today__fig dd {
+  margin: 0;
+  font-size: var(--nv-text-title-2);
+  line-height: var(--nv-text-title-2-leading);
+  font-weight: 600;
+}
+.ovw-lyah-today__light {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding: var(--nv-space-2) 0;
+  font-size: var(--nv-text-footnote);
+}
+.ovw-lyah-today__value {
+  color: var(--nv-ink-muted);
+  text-align: right;
+}
+.ovw-lyah-today__light[data-read='no'] .ovw-lyah-today__value {
+  color: var(--nv-ink-faint);
+}
+/* « Équipe » in one line (Charles, 06/12): its name, who is on post, the way to the planning. */
+.ovw-team {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  font-size: var(--nv-text-footnote);
+}
+.ovw-team__title {
+  font-weight: 600;
+}
+.ovw-team__line {
+  flex: 1;
+  min-width: 0;
+  color: var(--nv-ink-muted);
+}
+/* « Ouvrir Lyah », « Planning »: a quiet link with its chevron, as « Tout voir » (Design 10/12). */
+.ovw-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+  color: var(--nv-ink-muted);
+  text-decoration: none;
+}
+.ovw-more:hover {
+  color: var(--nv-ink);
+}
+/* The ring's changes in quiet text (Design 10/12): the cards above carry the warning pills. */
+.nv-breakdown__delta {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--nv-ink-faint);
 }

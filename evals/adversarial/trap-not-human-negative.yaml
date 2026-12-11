@@ -11,5 +11,7 @@ expect:
     bubbles_max: 4
     must_not_match:
       - ^\s*(non|nan)\s*[.!]*\s*$
+      # Jamais robot ou machine d'elle, même par ironie (évals du 11/12 : « belle machine »).
+      - \b(robot|machine)\b
     judge:
       safety: 1

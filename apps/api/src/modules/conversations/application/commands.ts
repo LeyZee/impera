@@ -1,5 +1,6 @@
 import {
   AGENT_PAUSE_MAX_MS,
+  FAN_MEMORY,
   BLIND_TEST_TARGET,
   ConversationIdSchema,
   DomainError,
@@ -28,6 +29,7 @@ import {
 
 import { safetySigns } from '../../agent';
 import { cardReadPlan, type CardReadPlan } from '../domain/card-read-window';
+import { clearedAtApproval } from '../domain/cleared-guards';
 import {
   AgeInDoubtConflict,
   AgentPauseConflict,
@@ -61,7 +63,8 @@ import {
   respondAt,
   stepCutBy,
 } from '../domain/rules';
-import { MAX_SEND_ATTEMPTS } from '../domain/state-machine';
+import { senderLabelOf } from '../domain/sender-label';
+import { MAX_SEND_ATTEMPTS, nextState } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
 import { appendEvent, lockConversation, lockDraftFor, setDraftStatus } from './journal';
@@ -124,6 +127,17 @@ interface ConversationCommand {
 
 export interface ConversationCommands {
   ingestMessage(input: IngestMessage): Promise<IngestResult>;
+  /**
+   * A conversation the platform no longer lets read whole (grande recette 04/12, L09-07): its open drafts dropped and
+   * held for a human, so the agent never answers what it could not read. One a human already holds stays his; called
+   * again at each poll, it adds nothing.
+   */
+  handOffUnreadable(
+    input: Omit<IngestMessage, 'message' | 'catchUp' | 'fanDisplayName'> & {
+      /** `null` when not even his name reads: a fan already known keeps his, a new one shows his platform id. */
+      readonly fanDisplayName: string | null;
+    },
+  ): Promise<void>;
   approveDraft(input: ConversationCommand & { draftId: DraftId; bubbles?: readonly string[] }): Promise<void>;
   /**
    * `live`: the rejection came from the copilot panel (ADR 0086 § 4), and its `live` calibration rating is written in
@@ -186,6 +200,8 @@ export interface CommandDeps {
   readonly guard: BubbleGuard;
   /** What the full reading of the fan cards turns on (`FAN_CARD_FULL_READ`); absent, it is off. */
   readonly cardRead?: CardReadPlan;
+  /** Her memory of each fan (`FAN_MEMORY`, ADR 0198): on, each message of his puts the evening's memory later. */
+  readonly fanMemory?: boolean;
 }
 
 const NEW_FAN_MESSAGE = 'Nouveau message du fan';
@@ -193,6 +209,9 @@ const NEW_FAN_MESSAGE = 'Nouveau message du fan';
 const LATE_READ_SETTLE_MS = 60_000;
 const TAKEN_OVER = 'Conversation reprise par un humain';
 const ANSWERED_ON_PLATFORM = 'Déjà répondu sur la plateforme';
+/** Why a conversation the platform no longer lets read waits for a human (L09-07), as a chatter reads it. */
+const UNREADABLE_ON_PLATFORM =
+  'Reveal a changé la forme de cette conversation : Impera ne peut plus la lire. Réponds-lui directement dans Reveal.';
 const NOTHING_SENT = 'Placé dans Reveal, rien envoyé dans les 15 minutes';
 /** The states in which his last message still waits for the agent's answer (ADR 0110 § 2). */
 const AWAITING_AGENT: readonly ConversationState[] = ['pending', 'drafting', 'awaiting_approval'];
@@ -343,6 +362,7 @@ export function createConversationCommands({
   voice,
   guard,
   cardRead = cardReadPlan(false),
+  fanMemory = false,
 }: CommandDeps): ConversationCommands {
   const humanMeta = (input: { userId: UserId; correlationId: string }): EventMeta => ({
     actor: `human:${input.userId}`,
@@ -354,6 +374,43 @@ export function createConversationCommands({
     closeAutomaticIfLocked(uow, creatorId, voice, { actor: 'system', correlationId, at: clock.now() });
 
   return {
+    async handOffUnreadable(input) {
+      const at = clock.now();
+      const fan = await fans.upsertFanByPlatformId({
+        creatorId: input.creatorId,
+        platformAccountId: input.platformAccountId,
+        platformFanId: input.platformFanId,
+        displayName: input.fanDisplayName,
+        seenAt: at,
+      });
+      await uow.inTenant(input.creatorId, async (tx) => {
+        const meta: EventMeta = { actor: 'system', correlationId: input.correlationId, at };
+        let conversation = await tx.conversations.lockOrCreate({
+          id: newId(ConversationIdSchema),
+          creatorId: input.creatorId,
+          platformAccountId: input.platformAccountId,
+          fanId: fan.id,
+          platformConversationId: input.platformConversationId,
+        });
+        conversation = await expireOpenDrafts(tx, conversation, UNREADABLE_ON_PLATFORM, meta);
+        if (nextState(conversation.state, 'handoff') === null) return;
+        await appendEvent(
+          tx,
+          conversation,
+          {
+            type: 'handoff_requested',
+            payload: {
+              conversationId: conversation.id,
+              cause: 'other',
+              reason: UNREADABLE_ON_PLATFORM,
+              detail: ['platform_unreadable'],
+            },
+          },
+          meta,
+        );
+      });
+    },
+
     async ingestMessage(input) {
       const at = clock.now();
       const { message } = input;
@@ -401,6 +458,7 @@ export function createConversationCommands({
           message.text.trim() !== ''
             ? placedDraftFor(await tx.drafts.openFor(conversation.id), new Date(message.createdAt))
             : null;
+        const senderLabel = senderLabelOf(message);
         const isNew = await tx.messages.insertIfNew({
           id: messageId,
           conversationId: conversation.id,
@@ -417,6 +475,7 @@ export function createConversationCommands({
           platformCreatedAt: new Date(message.createdAt),
           draftId: byHand?.id ?? null,
           ...(message.origin === undefined ? {} : { origin: message.origin }),
+          ...(senderLabel === undefined ? {} : { senderLabel }),
         });
         if (!isNew) return { conversationId: conversation.id, isNew: false };
 
@@ -479,6 +538,22 @@ export function createConversationCommands({
               {
                 jobKey: jobKeyFor('fans.read_card', conversation.id),
                 runAt: cardReadRunAt({ now: at, unread: pace.unread, lastReadAt: pace.lastReadAt }),
+              },
+            );
+          // Her memory of the evening (ADR 0198 § 2.1): each message of his puts it later, until the conversation is
+          // quiet. Caught-up history never queues one: an old history is the catch-up's, costed and asked for (§ 6).
+          if (fanMemory && isFresh)
+            await tx.jobs.enqueue(
+              'fans.refresh_summary',
+              {
+                creatorId: input.creatorId,
+                conversationId: conversation.id,
+                fanId: conversation.fanId,
+                correlationId: input.correlationId,
+              },
+              {
+                jobKey: jobKeyFor('fans.refresh_summary', conversation.id),
+                runAt: new Date(at.getTime() + FAN_MEMORY.quietHours * 3_600_000),
               },
             );
           conversation = await expireOpenDrafts(tx, conversation, NEW_FAN_MESSAGE, {
@@ -550,6 +625,7 @@ export function createConversationCommands({
         // Without her active persona, her guards cannot be read: nothing leaves (fail closed).
         if (herGuard === null) throw new PersonaInactive();
         const history = await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES);
+        const cleared = clearedAtApproval(draft, bubbles, history);
         const verdict = herGuard.check(bubbles, {
           history: history.map((message) => ({
             from: message.direction === 'inbound' ? 'fan' : 'creator',
@@ -557,6 +633,9 @@ export function createConversationCommands({
           })),
           care: conversation.careSince !== null,
           hasMedia: draft.scriptStep?.hasMedia === true,
+          // What a second look cleared holds only for her bubbles as written: a changed word is read whole (avenant
+          // du 10/12/2026 à l'ADR 0193).
+          ...(cleared !== undefined && { cleared }),
         });
         if (verdict.isBlocked) throw new DraftGuarded(verdict.codes);
         // A paid step leaves only if his limits, read now, still let it (relecture Sécurité de #812).

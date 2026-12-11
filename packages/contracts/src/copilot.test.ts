@@ -5,9 +5,9 @@ import {
   CopilotDraftQuerySchema,
   CopilotDraftViewSchema,
   CopilotVerdictBodySchema,
-  PlatformConversationIdSchema,
   SetCopilotSwitchesBodySchema,
 } from './copilot';
+import { PlatformConversationIdSchema } from './ids';
 import { CreatorSettingsSchema } from './settings';
 
 const CREATOR = '0b3f9a52-6c1e-4f4e-9b1a-3d2c1e0f9a8b';

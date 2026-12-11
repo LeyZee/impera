@@ -16,6 +16,7 @@
 - Aucune fonction publique ne renvoie une clé, sauf `apiKeySource`, lue en mémoire par la passerelle et le client vocal.
 - Une seule table de textes (`domain/messages.ts`) : la feuille, la ligne, le bandeau et le journal disent la même chose pour le même problème. Jamais de code HTTP à l'écran.
 - Un fournisseur injoignable ne dit rien de la clé : l'état ne change pas.
+- Mais un service qui n'a pas répondu à son dernier vrai appel (essai réel, ou à défaut dernier appel de l'agent, en `not_answering` ou `timeout`, sans succès depuis) n'est jamais montré sain : sa ligne porte `isNotAnswering` et sa phrase le dit (`NOT_ANSWERING_LINE`), même si `state` reste `connected` (bilan robustesse du 10/12/2026).
 - Un refus sur un vrai appel (401, 403) passe le service à « à reconnecter » tout de suite (`reportRefusedKey`).
 - Alerte « connexion en panne » (Telegram P3-12, `domain/connection-signal.ts`) : après chaque écriture d'une ligne, le module dit `down` (`refused`, ou `low_credit` pour un crédit bas ou épuisé) ou `back` ; un fournisseur injoignable ne passe `down` (`unreachable`) qu'après 45 minutes sans réponse, soit trois vérifications, et jamais sur un quota (429). La composition branche `publishConnectionState` (`src/connection-state.ts`), qui n'écrit `connection_state_changed` qu'à la bascule. Venice, en secours, n'est pas surveillé.
 

@@ -120,6 +120,27 @@ describe('fan limits set by the policy, through the fans module', () => {
     expect((await limits.flags(creatorId, frozenFanId)).salesFrozen?.reason).toBe('operator');
   });
 
+  it('lifts only a freeze for money when he comes back to paid content, once, as the system (banc du 10/12)', async () => {
+    await limits.liftMoneyFreeze?.(creatorId, brokeFanId, 'correlation-lift');
+    await limits.liftMoneyFreeze?.(creatorId, brokeFanId, 'correlation-lift');
+    expect(await limits.flags(creatorId, brokeFanId)).toEqual({ ageConfirmedAt: '2026-10-01T09:00:00.000Z' });
+    const events = await test.admin.db
+      .select()
+      .from(schema.domainEvents)
+      .where(
+        and(
+          eq(schema.domainEvents.creatorId, creatorId),
+          eq(schema.domainEvents.correlationId, 'correlation-lift'),
+        ),
+      );
+    expect(events.map((event) => [event.type, event.actor])).toEqual([['fan_flag_cleared', 'system']]);
+    // A freeze a person set, or one for distress, stays.
+    await limits.liftMoneyFreeze?.(creatorId, frozenFanId, 'correlation-lift-2');
+    await limits.liftMoneyFreeze?.(creatorId, sadFanId, 'correlation-lift-3');
+    expect((await limits.flags(creatorId, frozenFanId)).salesFrozen?.reason).toBe('operator');
+    expect((await limits.flags(creatorId, sadFanId)).salesFrozen?.reason).toBe('distress');
+  });
+
   it('confirms his age when he stated it, once, and keeps a confirmation already there', async () => {
     await limits.confirmAge(creatorId, frozenFanId, 'correlation-6', AT);
     await limits.confirmAge(creatorId, frozenFanId, 'correlation-6', new Date('2026-10-18T08:00:00.000Z'));

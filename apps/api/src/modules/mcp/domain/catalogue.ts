@@ -6,8 +6,11 @@ import type { McpCapability } from '@impera/contracts';
  * in the PR (ADR 0026 § 9).
  */
 
-/** What a tool does: lot a only reads (ADR 0105 § 6). */
-type McpToolKind = 'read';
+/**
+ * What a tool does: lot a only reads (ADR 0105 § 6); `simulate` runs a simulated fan on the server, which spends the
+ * agency's AI and writes nothing but the calls' journal (ADR 0172, avenant du 10/12/2026).
+ */
+type McpToolKind = 'read' | 'simulate';
 
 /**
  * What the tool reaches: one creator (the access's, which it must have), the agency (within the person's team scope),
@@ -35,7 +38,7 @@ export interface McpToolSpec {
 }
 
 /** Semver of the catalogue, announced in `serverInfo` (`impera-mcp`). */
-export const MCP_CATALOGUE_VERSION = '0.1.0';
+export const MCP_CATALOGUE_VERSION = '0.2.0';
 
 export const MCP_CATALOGUE: readonly McpToolSpec[] = [
   { name: 'whoami', capability: null, kind: 'read', scope: 'access' },
@@ -75,6 +78,9 @@ export const MCP_CATALOGUE: readonly McpToolSpec[] = [
   { name: 'drops_list', capability: 'read:media', kind: 'read', scope: 'creator' },
   { name: 'scripts_list', capability: 'read:media', kind: 'read', scope: 'creator' },
   { name: 'script_steps_get', capability: 'read:script_content', kind: 'read', scope: 'creator' },
+  // A simulated fan against her active persona, on the server's keys (ADR 0172, avenant du 10/12/2026), the owner's.
+  { name: 'fan_sim_start', capability: 'run:fan_sim', kind: 'simulate', scope: 'creator' },
+  { name: 'fan_sim_get', capability: 'run:fan_sim', kind: 'simulate', scope: 'creator' },
 ];
 
 /** The tool of that name, or `undefined`: an unknown name is refused, never guessed. */

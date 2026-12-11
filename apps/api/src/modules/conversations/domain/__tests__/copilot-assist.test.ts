@@ -84,6 +84,29 @@ describe('the copilot’s lines beside the draft (ADR 0141 lot a)', () => {
     expect(copilotAssist(LIVE, NOW, true).stepPrice).toBeUndefined();
   });
 
+  it('says the media to attach with the step offered, and only with it (carte « À joindre dans Reveal »)', () => {
+    const media = {
+      folder: 'Dossier inventé',
+      description: null,
+      durationSeconds: null,
+      kind: 'bundle',
+    } as const;
+    const offered = copilotAssist({ ...LIVE, nextStepMedia: media }, NOW, true);
+    expect(offered.nextMove?.media).toEqual(media);
+    expect(CopilotAssistSchema.parse(offered)).toEqual(offered);
+    const waiting = copilotAssist(
+      {
+        ...LIVE,
+        nextStepMedia: media,
+        trace: { ...TRACE, move: { kind: 'wait', priceMinor: null, block: null } },
+      },
+      NOW,
+      true,
+    );
+    expect(waiting.nextMove).not.toHaveProperty('media');
+    expect(copilotAssist(LIVE, NOW, true).nextMove).not.toHaveProperty('media');
+  });
+
   it('says why nothing is sold with the code’s own label', () => {
     const trace: CopilotTrace = { ...TRACE, move: { kind: 'no_sale', priceMinor: null, block: 'cooldown' } };
     expect(copilotAssist({ ...LIVE, trace }, NOW, true).nextMove).toEqual({

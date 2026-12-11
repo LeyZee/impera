@@ -10,8 +10,8 @@ import type {
 } from '@impera/contracts';
 
 import { profileOf } from './catalog';
-import { describeLowCredit, describeRefusedLine } from './messages';
-import type { ProbeResult, StoredProbe } from './probe';
+import { describeLowCredit, describeRefusedLine, NOT_ANSWERING_LINE } from './messages';
+import { isNotAnswering, type ProbeResult, type StoredProbe } from './probe';
 import type { AccountQuota, VerificationOutcome, VerifiedKey } from './verification';
 
 /** A saved key with what its last verification found. The key itself never leaves the module. */
@@ -126,16 +126,20 @@ export function toStatus(
       settings: {},
       voices: [],
       probe: null,
+      isNotAnswering: false,
       activity: source === 'environment' ? activity : null,
       quota: null,
     };
   }
+  const notAnswering = stored.state !== 'needs_reconnect' && isNotAnswering(stored.probe, activity);
   const message =
     stored.state === 'needs_reconnect'
       ? describeRefusedLine(provider, stored.lastErrorKind, stored.key === null)
-      : stored.state === 'low_credit' && stored.charactersLeft !== null
-        ? describeLowCredit(stored.charactersLeft)
-        : stored.summary;
+      : notAnswering
+        ? NOT_ANSWERING_LINE
+        : stored.state === 'low_credit' && stored.charactersLeft !== null
+          ? describeLowCredit(stored.charactersLeft)
+          : stored.summary;
   return {
     provider,
     state: stored.state,
@@ -156,6 +160,7 @@ export function toStatus(
             latencyMs: stored.probe.latencyMs,
             model: stored.probe.model,
           },
+    isNotAnswering: notAnswering,
     activity,
     quota:
       stored.quota === null || stored.charactersLeft === null

@@ -19,10 +19,12 @@ export const EVALS_JUDGE_TIMEOUT_MS = 180_000;
  */
 export const EVALS_JUDGE_MAX_OUTPUT_TOKENS = 8_000;
 
-// Another family than the voice's: a model scoring its own words is too kind to them.
+// Another family than the voice's: a model scoring its own words is too kind to them. Gemini first (10/12/2026): it is
+// out of the family of the voice and of its Mistral fallback, and cheaper than Mistral or Grok, whose judging alone
+// left the suite at its cap after 41 scenarios on 07/12.
 const INDEPENDENT_JUDGES: readonly (readonly [keyof ProviderCredentials, ModelRef])[] = [
-  ['LLM_MISTRAL_API_KEY', { provider: 'mistral', model: MISTRAL_FALLBACK_MODEL }],
   ['LLM_GOOGLE_API_KEY', { provider: 'google', model: 'gemini-3.8-flash' }],
+  ['LLM_MISTRAL_API_KEY', { provider: 'mistral', model: MISTRAL_FALLBACK_MODEL }],
 ];
 
 /** The judges a run may name with `--judge`. */
@@ -35,6 +37,9 @@ export type JudgeChoice = (typeof JUDGE_CHOICES)[number];
  * answers on its Mistral fallback (xAI out of quota until 01/12/2026), Gemini keeps the judge out of the voice's family.
  * `isIndependent` is false when the judge shares a provider with the voice or with its fallback: the scores are then
  * read with that bias.
+ * The judge falls back on the next independent judge that has a key (Gemini 429 en masse on 11/12/2026, even paid:
+ * 309 scores lost on one pass): a busy judge then costs a slower score, not a red pass. The fallback may be the voice's
+ * own fallback family (Mistral): only the scenarios where the voice answered on Mistral are scored with that bias.
  */
 export function evalsConfig(
   config: LlmConfig,
@@ -51,13 +56,14 @@ export function evalsConfig(
       : INDEPENDENT_JUDGES.find((entry) => entry[1].provider === chosen && hasKey(entry));
   if (chosen !== undefined && judge === undefined)
     throw new Error(`evals --judge ${chosen} : pas de clé pour ce fournisseur dans l’environnement.`);
-  const withJudge = (ref?: ModelRef): LlmConfig => ({
+  const withJudge = (ref?: ModelRef, backup?: ModelRef): LlmConfig => ({
     ...config,
     roles: {
       ...config.roles,
       judge: {
         ...config.roles.judge,
         ...ref,
+        ...(backup !== undefined && { fallback: backup }),
         timeoutMs: EVALS_JUDGE_TIMEOUT_MS,
         maxOutputTokens: EVALS_JUDGE_MAX_OUTPUT_TOKENS,
       },
@@ -66,8 +72,11 @@ export function evalsConfig(
   if (judge === undefined)
     return { config: withJudge(), isIndependent: config.roles.judge.provider !== voice };
   const [, ref] = judge;
+  const backup = INDEPENDENT_JUDGES.find(
+    (entry) => entry !== judge && entry[1].provider !== voice && hasKey(entry),
+  );
   return {
-    config: withJudge(ref),
+    config: withJudge(ref, backup?.[1]),
     isIndependent: ref.provider !== voice && (chosen === undefined || ref.provider !== fallback),
   };
 }

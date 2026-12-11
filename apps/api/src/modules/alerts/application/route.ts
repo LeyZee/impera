@@ -158,6 +158,9 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
       }
       // An alert of no creator has no shift: the chatters are never told of the agency's budget by this road.
       if (event.creatorId === null) return [];
+      // A relay for his age is for who decides only (ADR 0178 § 2, Charles 10/12/2026), as its reminders are
+      // (`remindSafety`): the chatter on shift is never told, whatever her tab says.
+      if (alert.minor === true) return [];
       const onShift = await deps.onShift(event.creatorId, now).catch(failed('on_shift'));
       return onShift.length === 0
         ? []
@@ -180,13 +183,16 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
     // A safety relay rings through the quiet hours and outside the daily cap (ADR 0150 § 6: « partent toujours »), and
     // so does a word of her persona: her name or her places written by a fan wait for nobody's morning (27/11/2026).
     // A sale is money, not an alert (recette 04/12, L03-25): its own reason files it under « Argent » and groups a
-    // burst of them as her own sales are.
+    // burst of them as her own sales are. Lyah stopped with nobody on the conversation rings at night too: a fan waits
+    // (ADR 0195 § 1).
     const reason =
       isCreatorAlertLocked(alert.code) || alert.herWords === true
         ? 'safety_alert'
         : alert.code === 'sale'
           ? 'sale'
-          : 'creator_alert';
+          : alert.code === 'agent_stopped'
+            ? 'agent_stopped'
+            : 'creator_alert';
     for (const { recipient, silent } of loudest.values()) {
       try {
         await deps.notify(
@@ -203,6 +209,7 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
               alert.sale,
               sellerName,
               alert.minor === true,
+              alert.depositRefunded === true,
             ),
           },
           now,

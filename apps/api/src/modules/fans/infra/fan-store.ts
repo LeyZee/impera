@@ -87,14 +87,14 @@ export function createDrizzleFanStore(db: Database): FanStore {
             creatorId: sighting.creatorId,
             platformAccountId: sighting.platformAccountId,
             platformFanId: sighting.platformFanId,
-            displayName: sighting.displayName,
+            displayName: sighting.displayName ?? sighting.platformFanId,
             firstSeenAt: sighting.seenAt,
             lastSeenAt: sighting.seenAt,
           })
           .onConflictDoUpdate({
             target: [schema.fans.platformAccountId, schema.fans.platformFanId],
             set: {
-              displayName: sighting.displayName,
+              displayName: sighting.displayName ?? sql`${schema.fans.displayName}`,
               lastSeenAt: sql`greatest(${schema.fans.lastSeenAt}, ${sighting.seenAt.toISOString()}::timestamptz)`,
             },
           })
