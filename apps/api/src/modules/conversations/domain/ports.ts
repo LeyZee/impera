@@ -49,6 +49,7 @@ import type {
   FactCategory,
   FactKind,
   FanCardRead,
+  FanMemoryWrite,
   FanFlags,
   FanId,
   GuardCode,
@@ -141,6 +142,11 @@ export interface Draft {
   readonly facts: readonly DraftFact[];
   /** The step of her script the code decided with this draft (ADR 0098): it leaves after the bubbles. */
   readonly scriptStep: DraftScriptStep | null;
+  /**
+   * Codes of meaning a second look judged not real on these bubbles (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR
+   * 0193), read from `guard_trace`; absent when none. Approving the same bubbles does not cut them again.
+   */
+  readonly cleared?: readonly GuardCode[];
 }
 
 /**
@@ -335,6 +341,11 @@ interface DraftRepository {
     softViolations?: readonly string[];
     /** The blocking codes of a first answer set aside and written again (IA-08), shown under the draft. */
     retried?: readonly string[];
+    /**
+     * Codes of meaning a second look judged not real (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR 0193): approving
+     * her same bubbles does not cut them again; edited bubbles are read whole.
+     */
+    cleared?: readonly string[];
     /** The voice that wrote it, for the live rate (ADR 0019). */
     voice?: DraftVoice;
     /**
@@ -548,6 +559,15 @@ interface CardReads {
   /** His messages in up to `through` are read, at `at`. */
   markRead(conversationId: ConversationId, through: Date, at: Date): Promise<void>;
   /**
+   * The evening her next memory reads (ADR 0198 § 2.2, `memoryWindow`): the messages after `after`, at most the newest
+   * `window`, in the platform's order. Null when none of them is his.
+   */
+  evening(
+    conversationId: ConversationId,
+    after: MessageId | null,
+    window: number,
+  ): Promise<readonly Omit<CardReadMessage, 'isNew'>[] | null>;
+  /**
    * Whether the full reading and the weekly re-read leave this conversation out: a doubt on his age, « Bloquer et
    * signaler », nothing to be written to him, or a handoff for his age still holding it (revue Sécurité du 06/12).
    */
@@ -673,6 +693,11 @@ export interface GuardReadContext {
   readonly care?: boolean;
   /** The draft leaves with a step of her script that sends a media (ADR 0098): announcing it is no lie. */
   readonly hasMedia?: boolean;
+  /**
+   * Codes of meaning a second look already judged not real on these very bubbles (avenant du 10/12/2026 à l'ADR 0193):
+   * not cut again. Only for her bubbles as the engine wrote them; a hard line is cut whatever this says.
+   */
+  readonly cleared?: readonly GuardCode[];
 }
 
 /**
@@ -716,6 +741,42 @@ export interface FanDirectory {
   ): Promise<readonly { readonly id: string; readonly key: string }[]>;
   /** His limits (`fans.flags`): a hand is never given back to the agent while his age is in doubt. */
   flags(creatorId: CreatorId, fanId: FanId): Promise<{ readonly ageDisputed?: unknown }>;
+  /** What her next memory of a conversation reads of the ones before, and where it starts after (ADR 0198 § 2). */
+  memoryForWriter(
+    creatorId: CreatorId,
+    fanId: FanId,
+    conversationId: ConversationId,
+    now: Date,
+  ): Promise<{
+    readonly after: MessageId | null;
+    readonly earlier: readonly string[];
+    readonly openThreads: readonly { readonly id: string; readonly text: string }[];
+  }>;
+  /** The brain's memory of an evening, checked and written by the `fans` module; `kept` false on a replay. */
+  keepMemory(
+    creatorId: CreatorId,
+    fanId: FanId,
+    write: FanMemoryWrite,
+    evening: {
+      readonly conversationId: ConversationId;
+      readonly sources: readonly {
+        readonly number: number;
+        readonly messageId: MessageId;
+        readonly from: 'fan' | 'creator';
+        readonly at: Date;
+      }[];
+      readonly openThreadIds: readonly string[];
+      readonly promptHash: string;
+    },
+    at: Date,
+  ): Promise<{
+    readonly kept: boolean;
+    readonly threads: number;
+    readonly closed: number;
+    readonly dropped: number;
+  }>;
+  /** What she reads of her memory before answering him (ADR 0198 § 4.1), one line each; none when there is none. */
+  memoryLines(creatorId: CreatorId, fanId: FanId, now: Date): Promise<readonly string[]>;
   /** Her active facts about this fan, as the engine reads them (sorted, 40 at most). */
   activeFacts(
     creatorId: CreatorId,
@@ -823,6 +884,11 @@ interface FanContext extends FanStats {
   readonly notes: readonly string[];
   /** Those the brain reads alone (ADR 0085 § 9: when he has money, his attachment, his moods); never the voice. */
   readonly brainNotes?: readonly string[];
+  /**
+   * Her memory of him (ADR 0198 § 4): his open threads and her last memories, one line each, read as data in their own
+   * block. Absent or empty: none, or `FAN_MEMORY` off.
+   */
+  readonly memories?: readonly string[];
   /** The age his card gives, a whole number; under 18, a human answers him (recette AGE-13). */
   readonly cardAge?: number;
   /** His card's age was stated by him or noted by a human, not only guessed: an adult one confirms his age. */
@@ -1018,6 +1084,8 @@ export type ComposeResult =
       readonly softViolations: readonly string[];
       /** The blocking codes of a first answer set aside and written again (IA-08). */
       readonly retried?: readonly string[];
+      /** Codes of meaning a second look judged not real (`GUARD_CONFIRM`), kept in `guard_trace`. */
+      readonly cleared?: readonly string[];
       readonly costUsd: number;
       readonly voice?: DraftVoice;
       /** Her persona version it was written with (ADR 0019): never the one active when it is saved. */
@@ -1118,6 +1186,35 @@ export interface CardReader {
     }[];
   }): Promise<
     | { readonly ok: true; readonly read: FanCardRead }
+    | { readonly ok: false; readonly reason: 'budget' | 'failed' }
+  >;
+}
+
+/**
+ * Her memory of an evening with him (ADR 0198 § 2), implemented by the agent's adapter on the gateway's `brain`. Budget
+ * at its alert or no model: not written, nothing moves.
+ */
+export interface MemoryWriter {
+  write(input: {
+    readonly creatorId: CreatorId;
+    readonly conversationId: ConversationId;
+    readonly card: readonly string[];
+    readonly earlier: readonly string[];
+    readonly openThreads: readonly { readonly number: number; readonly text: string }[];
+    readonly messages: readonly {
+      readonly number: number;
+      readonly from: 'fan' | 'creator';
+      readonly text: string;
+      readonly at: Date;
+    }[];
+  }): Promise<
+    | {
+        readonly ok: true;
+        readonly write: FanMemoryWrite;
+        readonly promptHash: string;
+        /** Elements left out by code before it is kept (ADR 0198 § 3.5), counted only. */
+        readonly withheld: number;
+      }
     | { readonly ok: false; readonly reason: 'budget' | 'failed' }
   >;
 }

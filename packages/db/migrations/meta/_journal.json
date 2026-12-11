@@ -1755,7 +1755,21 @@
     {
       "idx": 250,
       "version": "7",
-      "when": 1796952897541,
+      "when": 1796950589527,
+      "tag": "0322_cut_verdicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1796952786544,
+      "tag": "0323_fan_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1796956114532,
       "tag": "0330_money_reproach_tier_changed",
       "breakpoints": true
     }

@@ -1,5 +1,6 @@
 import {
   AGENT_PAUSE_MAX_MS,
+  FAN_MEMORY,
   BLIND_TEST_TARGET,
   ConversationIdSchema,
   DomainError,
@@ -28,6 +29,7 @@ import {
 
 import { safetySigns } from '../../agent';
 import { cardReadPlan, type CardReadPlan } from '../domain/card-read-window';
+import { clearedAtApproval } from '../domain/cleared-guards';
 import {
   AgeInDoubtConflict,
   AgentPauseConflict,
@@ -198,6 +200,8 @@ export interface CommandDeps {
   readonly guard: BubbleGuard;
   /** What the full reading of the fan cards turns on (`FAN_CARD_FULL_READ`); absent, it is off. */
   readonly cardRead?: CardReadPlan;
+  /** Her memory of each fan (`FAN_MEMORY`, ADR 0198): on, each message of his puts the evening's memory later. */
+  readonly fanMemory?: boolean;
 }
 
 const NEW_FAN_MESSAGE = 'Nouveau message du fan';
@@ -358,6 +362,7 @@ export function createConversationCommands({
   voice,
   guard,
   cardRead = cardReadPlan(false),
+  fanMemory = false,
 }: CommandDeps): ConversationCommands {
   const humanMeta = (input: { userId: UserId; correlationId: string }): EventMeta => ({
     actor: `human:${input.userId}`,
@@ -535,6 +540,22 @@ export function createConversationCommands({
                 runAt: cardReadRunAt({ now: at, unread: pace.unread, lastReadAt: pace.lastReadAt }),
               },
             );
+          // Her memory of the evening (ADR 0198 § 2.1): each message of his puts it later, until the conversation is
+          // quiet. Caught-up history never queues one: an old history is the catch-up's, costed and asked for (§ 6).
+          if (fanMemory && isFresh)
+            await tx.jobs.enqueue(
+              'fans.refresh_summary',
+              {
+                creatorId: input.creatorId,
+                conversationId: conversation.id,
+                fanId: conversation.fanId,
+                correlationId: input.correlationId,
+              },
+              {
+                jobKey: jobKeyFor('fans.refresh_summary', conversation.id),
+                runAt: new Date(at.getTime() + FAN_MEMORY.quietHours * 3_600_000),
+              },
+            );
           conversation = await expireOpenDrafts(tx, conversation, NEW_FAN_MESSAGE, {
             ...meta,
             actor: 'system',
@@ -604,6 +625,7 @@ export function createConversationCommands({
         // Without her active persona, her guards cannot be read: nothing leaves (fail closed).
         if (herGuard === null) throw new PersonaInactive();
         const history = await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES);
+        const cleared = clearedAtApproval(draft, bubbles, history);
         const verdict = herGuard.check(bubbles, {
           history: history.map((message) => ({
             from: message.direction === 'inbound' ? 'fan' : 'creator',
@@ -611,6 +633,9 @@ export function createConversationCommands({
           })),
           care: conversation.careSince !== null,
           hasMedia: draft.scriptStep?.hasMedia === true,
+          // What a second look cleared holds only for her bubbles as written: a changed word is read whole (avenant
+          // du 10/12/2026 à l'ADR 0193).
+          ...(cleared !== undefined && { cleared }),
         });
         if (verdict.isBlocked) throw new DraftGuarded(verdict.codes);
         // A paid step leaves only if his limits, read now, still let it (relecture Sécurité de #812).

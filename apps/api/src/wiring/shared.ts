@@ -14,10 +14,7 @@ import type { Logger } from '../logger';
  * task forgotten for a job added to `JOB_NAMES` does not compile, and `__tests__/architecture.test.ts` finds each other
  * job's task written once, in one wiring file.
  */
-export const JOBS_WITHOUT_TASK = [
-  'fans.refresh_summary',
-  'media.describe',
-] as const satisfies readonly JobName[];
+export const JOBS_WITHOUT_TASK = ['media.describe'] as const satisfies readonly JobName[];
 type JobWithoutTask = (typeof JOBS_WITHOUT_TASK)[number];
 export type JobWithTask = Exclude<JobName, JobWithoutTask>;
 

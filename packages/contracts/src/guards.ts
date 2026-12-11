@@ -136,3 +136,13 @@ export const NEVER_RESUMED_GUARD_CODES = [
   'explicit_before_age',
   'care_breach',
 ] as const satisfies readonly GuardCode[];
+
+/**
+ * The second look at a draft cut by a guard of meaning (confirmation des gardes, avenant du 10/12/2026 à l'ADR 0193):
+ * for each code the regex raised, whether her bubbles really do what it forbids. Read by the `brain` role (prompt
+ * `brain/guard-confirm`); the code decides what a verdict changes, and only for the codes it asked about.
+ */
+export const GuardConfirmationSchema = z.strictObject({
+  verdicts: z.array(z.strictObject({ code: GuardCodeSchema, real: z.boolean() })).max(GUARD_CODES.length),
+});
+export type GuardConfirmation = z.infer<typeof GuardConfirmationSchema>;

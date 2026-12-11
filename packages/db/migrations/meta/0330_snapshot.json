@@ -1,6 +1,6 @@
 {
-  "id": "8175d582-586f-486c-881b-edb263c743ed",
-  "prevId": "41ecd492-2cf7-4feb-8aee-1f09e3c7e33e",
+  "id": "e0a1dc4a-07d2-44c8-ae11-f18723f1f048",
+  "prevId": "9e300cf7-4538-45dc-a990-5021d90abb06",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -12043,6 +12043,219 @@
       },
       "isRLSEnabled": false
     },
+    "public.fan_memories": {
+      "name": "fan_memories",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fan_id": {
+          "name": "fan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conversation_id": {
+          "name": "conversation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_message_id": {
+          "name": "from_message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "through_message_id": {
+          "name": "through_message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "summary": {
+          "name": "summary",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tone": {
+          "name": "tone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "keywords": {
+          "name": "keywords",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prompt_hash": {
+          "name": "prompt_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "fan_memories_fan_idx": {
+          "name": "fan_memories_fan_idx",
+          "columns": [
+            {
+              "expression": "fan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "ended_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fan_memories_creator_id_creators_id_fk": {
+          "name": "fan_memories_creator_id_creators_id_fk",
+          "tableFrom": "fan_memories",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_memories_fan_id_fans_id_fk": {
+          "name": "fan_memories_fan_id_fans_id_fk",
+          "tableFrom": "fan_memories",
+          "tableTo": "fans",
+          "columnsFrom": ["fan_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_memories_conversation_id_conversations_id_fk": {
+          "name": "fan_memories_conversation_id_conversations_id_fk",
+          "tableFrom": "fan_memories",
+          "tableTo": "conversations",
+          "columnsFrom": ["conversation_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_memories_from_message_id_messages_id_fk": {
+          "name": "fan_memories_from_message_id_messages_id_fk",
+          "tableFrom": "fan_memories",
+          "tableTo": "messages",
+          "columnsFrom": ["from_message_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_memories_through_message_id_messages_id_fk": {
+          "name": "fan_memories_through_message_id_messages_id_fk",
+          "tableFrom": "fan_memories",
+          "tableTo": "messages",
+          "columnsFrom": ["through_message_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "fan_memories_conversation_through_unique": {
+          "name": "fan_memories_conversation_through_unique",
+          "nullsNotDistinct": false,
+          "columns": ["conversation_id", "through_message_id"]
+        }
+      },
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"fan_memories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "\"fan_memories\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_no_insert": {
+          "name": "creator_no_insert",
+          "as": "RESTRICTIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "creator_no_update": {
+          "name": "creator_no_update",
+          "as": "RESTRICTIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "creator_no_delete": {
+          "name": "creator_no_delete",
+          "as": "RESTRICTIVE",
+          "for": "DELETE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "fan_memories_summary_check": {
+          "name": "fan_memories_summary_check",
+          "value": "char_length(\"fan_memories\".\"summary\") between 1 and 600"
+        },
+        "fan_memories_tone_check": {
+          "name": "fan_memories_tone_check",
+          "value": "char_length(\"fan_memories\".\"tone\") <= 120"
+        },
+        "fan_memories_keywords_check": {
+          "name": "fan_memories_keywords_check",
+          "value": "cardinality(\"fan_memories\".\"keywords\") <= 8"
+        },
+        "fan_memories_span_check": {
+          "name": "fan_memories_span_check",
+          "value": "\"fan_memories\".\"started_at\" <= \"fan_memories\".\"ended_at\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.fan_summaries": {
       "name": "fan_summaries",
       "schema": "",
@@ -12161,6 +12374,198 @@
         }
       },
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.fan_threads": {
+      "name": "fan_threads",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fan_id": {
+          "name": "fan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "memory_id": {
+          "name": "memory_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_message_id": {
+          "name": "source_message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "due_on": {
+          "name": "due_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_by_memory_id": {
+          "name": "closed_by_memory_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "fan_threads_open_idx": {
+          "name": "fan_threads_open_idx",
+          "columns": [
+            {
+              "expression": "fan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"fan_threads\".\"closed_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "fan_threads_creator_id_creators_id_fk": {
+          "name": "fan_threads_creator_id_creators_id_fk",
+          "tableFrom": "fan_threads",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_threads_fan_id_fans_id_fk": {
+          "name": "fan_threads_fan_id_fans_id_fk",
+          "tableFrom": "fan_threads",
+          "tableTo": "fans",
+          "columnsFrom": ["fan_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_threads_memory_id_fan_memories_id_fk": {
+          "name": "fan_threads_memory_id_fan_memories_id_fk",
+          "tableFrom": "fan_threads",
+          "tableTo": "fan_memories",
+          "columnsFrom": ["memory_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_threads_source_message_id_messages_id_fk": {
+          "name": "fan_threads_source_message_id_messages_id_fk",
+          "tableFrom": "fan_threads",
+          "tableTo": "messages",
+          "columnsFrom": ["source_message_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fan_threads_closed_by_memory_id_fan_memories_id_fk": {
+          "name": "fan_threads_closed_by_memory_id_fan_memories_id_fk",
+          "tableFrom": "fan_threads",
+          "tableTo": "fan_memories",
+          "columnsFrom": ["closed_by_memory_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"fan_threads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "\"fan_threads\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_no_insert": {
+          "name": "creator_no_insert",
+          "as": "RESTRICTIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "creator_no_update": {
+          "name": "creator_no_update",
+          "as": "RESTRICTIVE",
+          "for": "UPDATE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "creator_no_delete": {
+          "name": "creator_no_delete",
+          "as": "RESTRICTIVE",
+          "for": "DELETE",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        }
+      },
+      "checkConstraints": {
+        "fan_threads_kind_check": {
+          "name": "fan_threads_kind_check",
+          "value": "\"fan_threads\".\"kind\" in ('his_life', 'her_promise')"
+        },
+        "fan_threads_text_check": {
+          "name": "fan_threads_text_check",
+          "value": "char_length(\"fan_threads\".\"text\") between 1 and 200"
+        },
+        "fan_threads_closed_check": {
+          "name": "fan_threads_closed_check",
+          "value": "(\"fan_threads\".\"closed_at\" is null) = (\"fan_threads\".\"closed_by_memory_id\" is null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.notification_deliveries": {
@@ -25610,6 +26015,148 @@
         "creator_revenue_objectives_amount_check": {
           "name": "creator_revenue_objectives_amount_check",
           "value": "\"creator_revenue_objectives\".\"amount_minor\" between 1 and 100000000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.cut_verdicts": {
+      "name": "cut_verdicts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "creator_id": {
+          "name": "creator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cut_kind": {
+          "name": "cut_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "verdict": {
+          "name": "verdict",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cut_verdicts_cut_idx": {
+          "name": "cut_verdicts_cut_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cut_kind",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cut_verdicts_creator_id_creators_id_fk": {
+          "name": "cut_verdicts_creator_id_creators_id_fk",
+          "tableFrom": "cut_verdicts",
+          "tableTo": "creators",
+          "columnsFrom": ["creator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "cut_verdicts_decided_by_user_id_fk": {
+          "name": "cut_verdicts_decided_by_user_id_fk",
+          "tableFrom": "cut_verdicts",
+          "tableTo": "user",
+          "columnsFrom": ["decided_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_isolation": {
+          "name": "tenant_isolation",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "\"cut_verdicts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
+          "withCheck": "\"cut_verdicts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
+        },
+        "creator_closed": {
+          "name": "creator_closed",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
+        },
+        "owner_only": {
+          "name": "owner_only",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'",
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"cut_verdicts\".\"decided_by\" = nullif(current_setting('app.user_id', true), '')"
+        }
+      },
+      "checkConstraints": {
+        "cut_verdicts_cut_kind_check": {
+          "name": "cut_verdicts_cut_kind_check",
+          "value": "\"cut_verdicts\".\"cut_kind\" in ('handoff', 'care', 'flag', 'retry')"
+        },
+        "cut_verdicts_verdict_check": {
+          "name": "cut_verdicts_verdict_check",
+          "value": "\"cut_verdicts\".\"verdict\" in ('dumb', 'right')"
         }
       },
       "isRLSEnabled": false

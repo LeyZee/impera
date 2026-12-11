@@ -6,6 +6,9 @@ import type {
   EngagementMechanic,
   FanCardRead,
   FanFlags,
+  GuardConfirmation,
+  GuardCode,
+  FanMemoryWrite,
   Language,
   LlmPurpose,
   MediaDescription,
@@ -143,6 +146,11 @@ export interface ConversationInput {
   readonly personaSheet: string;
   /** What she knows about this fan; derived from the fan, so treated as untrusted. */
   readonly fanNotes: string;
+  /**
+   * Her memories of him and his open threads (ADR 0198 § 4), one line each: written by a model from his messages, so
+   * read as data, in their own block after his notes. Absent or empty: no block.
+   */
+  readonly fanMemories?: string;
   /** Her bio on her platform profile, as last read (ADR 0154); none or empty: no section. */
   readonly profileBio?: string | null;
   /** Her local time, day or night, how long they have known each other: written by code, trusted. */
@@ -503,6 +511,51 @@ export interface FanCardReadInput {
   readonly trace?: CallTrace;
 }
 
+/** One guard of meaning that cut her draft, with what it forbids, as the code words it (never a fan's text). */
+export interface GuardToConfirm {
+  readonly code: GuardCode;
+  /** One neutral line: what the guard forbids her to write. */
+  readonly forbids: string;
+}
+
+/**
+ * Her draft cut by guards of meaning only, read a second time before it is cut (avenant du 10/12/2026 à l'ADR 0193,
+ * role `brain`, prompt `brain/guard-confirm`): her bubbles, her last turn and his last messages as data, then the codes
+ * to judge. The call counts in the « chatting » budget, under the day's cap like her answer.
+ */
+export interface GuardConfirmInput {
+  readonly bubbles: readonly string[];
+  /** Her messages before his last ones, the latest last; empty at the start of a conversation. */
+  readonly herLastTurn: readonly string[];
+  /** His messages since her last turn, the latest last. */
+  readonly hisMessages: readonly string[];
+  readonly checks: readonly GuardToConfirm[];
+  readonly trace?: CallTrace;
+}
+
+/** A message of the evening a memory is written from (ADR 0198 § 2), numbered and dated. */
+export interface FanMemoryMessage {
+  readonly number: number;
+  readonly from: 'fan' | 'creator';
+  readonly text: string;
+  readonly at: Date;
+}
+
+/**
+ * Her memory of an evening with him (ADR 0198 § 2, role `brain`, prompt `brain/fan-memory`): his card, her memories
+ * before and his open threads numbered, then the evening. All of it comes from him or from a model, read as data. The
+ * call counts in the « chatting » budget and is refused from the alert on: a fan's answer always comes first.
+ */
+export interface FanMemoryInput {
+  readonly card: readonly string[];
+  /** Her last memories of him, oldest first, one line each. */
+  readonly earlier: readonly string[];
+  /** His open threads, numbered as `closed` names them. */
+  readonly openThreads: readonly { readonly number: number; readonly text: string }[];
+  readonly messages: readonly FanMemoryMessage[];
+  readonly trace?: CallTrace;
+}
+
 export type ChannelPostResult =
   ({ readonly kind: 'post' } & ChannelPostOutput) | ({ readonly kind: 'poll' } & ChannelPollOutput);
 
@@ -583,6 +636,13 @@ export interface LlmGateway {
    * spend is at its alert, so the card never takes what a fan's answer needs.
    */
   readCard(input: FanCardReadInput): Promise<Result<LlmSuccess<FanCardRead>, LlmFailure>>;
+  /** Her memory of an evening with him (ADR 0198 § 2); refused from the day's alert on, like his card. */
+  writeMemory(input: FanMemoryInput): Promise<Result<LlmSuccess<FanMemoryWrite>, LlmFailure>>;
+  /**
+   * Whether the guards of meaning that cut her draft read it right (avenant du 10/12/2026 à l'ADR 0193): a verdict per
+   * code asked. Any failure (budget, model, schema) is the caller's to read as « cut as before ».
+   */
+  confirmGuards(input: GuardConfirmInput): Promise<Result<LlmSuccess<GuardConfirmation>, LlmFailure>>;
   /**
    * The version of the prompts whose outputs are kept and redone when they change (ADR 0083 § 2): a drop's description
    * and a script's synthesis, as `meta.promptHash` gives them.
@@ -633,6 +693,8 @@ export interface LlmGatewayDeps {
     readonly scriptSummary?: PromptTemplate;
     readonly scriptIdentity?: PromptTemplate;
     readonly fanCard?: PromptTemplate;
+    readonly guardConfirm?: PromptTemplate;
+    readonly fanMemory?: PromptTemplate;
   };
   /** Secret written in every system prompt: an output that contains it has leaked the prompt. */
   readonly canary?: string;

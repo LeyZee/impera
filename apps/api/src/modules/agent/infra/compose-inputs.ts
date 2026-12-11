@@ -79,6 +79,7 @@ export interface PreparedTurn {
     | 'profileBio'
     | 'agencyStyle'
     | 'fanNotes'
+    | 'fanMemories'
     | 'situation'
     | 'history'
     | 'trace'
@@ -88,7 +89,10 @@ export interface PreparedTurn {
 }
 
 export function prepareTurn(persona: ComposerPersona, input: ComposeTurnInput): PreparedTurn {
-  const notes = screenNotes(input.fanNotes);
+  const fanNotes = screenNotes(input.fanNotes);
+  // Her memory of him is written by a model from his messages: screened as his notes are (ADR 0198 § 4.2).
+  const memories = screenNotes(input.fanMemories ?? '');
+  const notes = { kept: fanNotes.kept, dropped: [...fanNotes.dropped, ...memories.dropped] };
   // Her bio is the platform's text: a line of it shaped like an order never reaches a prompt (ADR 0154 § 3).
   const bio = screenNotes(persona.profileBio ?? '');
   // Her examples for this fan, as his age allows (ADR 0102): a follow-up carries no age, so nothing explicit.
@@ -113,6 +117,7 @@ export function prepareTurn(persona: ComposerPersona, input: ComposeTurnInput): 
     ...(bio.kept.trim() !== '' && { profileBio: masked(bio.kept) }),
     ...(persona.agencyStyle !== undefined && { agencyStyle: persona.agencyStyle }),
     fanNotes: masked(notes.kept),
+    ...(memories.kept.trim() !== '' && { fanMemories: masked(memories.kept) }),
     situation: describeMoment(input.situation, input.history),
     history: withTimeNotes(input.history, input.situation.timeZone).map((turn) => ({
       ...turn,

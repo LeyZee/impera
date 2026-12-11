@@ -1,7 +1,8 @@
-import { FactCategorySchema, StoredFactKindSchema } from '@impera/contracts';
+import { FAN_MEMORY, FactCategorySchema, FanThreadKindSchema, StoredFactKindSchema } from '@impera/contracts';
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   index,
   integer,
   pgTable,
@@ -14,7 +15,7 @@ import {
 
 import { user } from './auth';
 import { createdAt, creatorReadsOnly, enumCheck, enumText, id, tenantPolicy, timestampTz } from './columns';
-import { messages } from './conversations';
+import { conversations, messages } from './conversations';
 import { fans } from './fans';
 import { creators } from './tenancy';
 
@@ -75,6 +76,101 @@ export const fanSummaries = pgTable(
   },
   (t) => [
     unique('fan_summaries_fan_version_unique').on(t.fanId, t.version),
+    tenantPolicy(t.creatorId),
+    ...creatorReadsOnly(),
+  ],
+);
+
+/**
+ * Her memory of an evening with a fan (ADR 0198 § 2): written by the brain when the conversation goes quiet, from the
+ * messages after the last memory of the conversation. Never changed; unique per conversation and last message covered,
+ * so a replayed job writes nothing twice. Purged with his facts (`fans.purge_facts`).
+ */
+export const fanMemories = pgTable(
+  'fan_memories',
+  {
+    id: id(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    fanId: uuid('fan_id')
+      .notNull()
+      .references(() => fans.id),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => conversations.id),
+    fromMessageId: uuid('from_message_id')
+      .notNull()
+      .references((): AnyPgColumn => messages.id),
+    throughMessageId: uuid('through_message_id')
+      .notNull()
+      .references((): AnyPgColumn => messages.id),
+    startedAt: timestampTz('started_at').notNull(),
+    endedAt: timestampTz('ended_at').notNull(),
+    summary: text('summary').notNull(),
+    tone: text('tone').notNull(),
+    keywords: text('keywords').array().notNull(),
+    /** The prompt that wrote it (`brain/fan-memory`): a memory of an older prompt is known as such. */
+    promptHash: text('prompt_hash').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('fan_memories_conversation_through_unique').on(t.conversationId, t.throughMessageId),
+    index('fan_memories_fan_idx').on(t.fanId, t.endedAt),
+    check(
+      'fan_memories_summary_check',
+      sql`char_length(${t.summary}) between 1 and ${sql.raw(String(FAN_MEMORY.summaryMax))}`,
+    ),
+    check('fan_memories_tone_check', sql`char_length(${t.tone}) <= ${sql.raw(String(FAN_MEMORY.toneMax))}`),
+    check(
+      'fan_memories_keywords_check',
+      sql`cardinality(${t.keywords}) <= ${sql.raw(String(FAN_MEMORY.keywordsMax))}`,
+    ),
+    check('fan_memories_span_check', sql`${t.startedAt} <= ${t.endedAt}`),
+    tenantPolicy(t.creatorId),
+    ...creatorReadsOnly(),
+  ],
+);
+
+/**
+ * A thread to take up again (ADR 0198 § 3): his life (`his_life`, cited on a message of his) or what she said she
+ * would do (`her_promise`, cited on a message of hers). Kept until `expires_at`, or closed by a later memory.
+ */
+export const fanThreads = pgTable(
+  'fan_threads',
+  {
+    id: id(),
+    creatorId: uuid('creator_id')
+      .notNull()
+      .references(() => creators.id),
+    fanId: uuid('fan_id')
+      .notNull()
+      .references(() => fans.id),
+    memoryId: uuid('memory_id')
+      .notNull()
+      .references(() => fanMemories.id),
+    sourceMessageId: uuid('source_message_id')
+      .notNull()
+      .references((): AnyPgColumn => messages.id),
+    kind: enumText('kind').notNull(),
+    text: text('text').notNull(),
+    dueOn: date('due_on', { mode: 'string' }),
+    expiresAt: timestampTz('expires_at').notNull(),
+    closedAt: timestampTz('closed_at'),
+    closedByMemoryId: uuid('closed_by_memory_id').references((): AnyPgColumn => fanMemories.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    enumCheck('fan_threads', t.kind, FanThreadKindSchema.options),
+    check(
+      'fan_threads_text_check',
+      sql`char_length(${t.text}) between 1 and ${sql.raw(String(FAN_MEMORY.threadMax))}`,
+    ),
+    // Closed by a memory, at a time, or open: never half.
+    check('fan_threads_closed_check', sql`(${t.closedAt} is null) = (${t.closedByMemoryId} is null)`),
+    index('fan_threads_open_idx')
+      .on(t.fanId)
+      .where(sql`${t.closedAt} is null`),
     tenantPolicy(t.creatorId),
     ...creatorReadsOnly(),
   ],
