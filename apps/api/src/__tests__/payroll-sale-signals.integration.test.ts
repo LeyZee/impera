@@ -272,6 +272,29 @@ describe('Équipe › Paie : le chatteur lit ses ventes et signale celle qui n�
       expect(await team.app.modules.payroll.weekCommissions(UserIdSchema.parse(user?.id), week)).toBeNull();
   });
 
+  it('gives the owner alone Théo’s shifts of the week: minutes, late, missed (ADR 0194 § 2, item 7)', async () => {
+    const range = { from: new Date('2025-05-04T22:00:00Z'), to: new Date('2025-05-11T22:00:00Z') };
+    const shifts = await team.app.modules.scheduling.reads.weekShifts(
+      UserIdSchema.parse(team.ownerId),
+      range,
+    );
+    // His four hours of Monday, never taken.
+    expect(shifts?.members.find((one) => one.memberId === theo.id)).toEqual({
+      memberId: theo.id,
+      shifts: 1,
+      minutes: 240,
+      late: 0,
+      lateMinutes: 0,
+      missed: 1,
+    });
+    const theoUser = (await team.test.admin.db.select().from(schema.user)).find(
+      (one) => one.email === 'theo@example.test',
+    );
+    expect(
+      await team.app.modules.scheduling.reads.weekShifts(UserIdSchema.parse(theoUser?.id), range),
+    ).toBeNull();
+  });
+
   it('lets Théo signal a line of his statement once, with a note, and the validator sees it', async () => {
     await team.forgetJobs(P1);
     const id = newId(PaySaleSignalIdSchema);

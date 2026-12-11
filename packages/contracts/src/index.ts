@@ -126,3 +126,4 @@ export * from './trophy-case';
 export * from './vault';
 export * from './view-as';
 export * from './voice-form';
+export * from './owner-weekly-review';
