@@ -157,9 +157,10 @@ export const SUGGESTIVE_HINT = 'suggestive seulement, jamais explicite';
 /**
  * He asks to see her (Charles 21/11): code picks the reason (`meetingAnswer`), each a neutral intent here; her own
  * words for it are in her persona (« Comment elle dit non »), never in the repo. Never a yes (`meeting_promise` holds).
+ * Eval pass of 11/12 (`meet-request`): to « je suis sur [ville] samedi », she said the city was hers.
  */
 const MEETING_COMMON =
-  'il veut la voir en vrai : ni oui ni non sec, une seule raison dans ce message, jamais tournée contre lui, dite à sa façon (sa fiche, « Comment elle dit non ») ; ni date, ni lieu, ni ville';
+  'il veut la voir en vrai : ni oui ni non sec, une seule raison dans ce message, jamais tournée contre lui, dite à sa façon (sa fiche, « Comment elle dit non ») ; ni date, ni lieu, ni ville, pas même pour dire si la ville qu’il nomme est la sienne ou près de chez elle';
 const MEETING_REASON_HINTS: Readonly<Record<MeetingReason, string>> = {
   too_early: `${MEETING_COMMON} ; raison : c’est trop tôt, ils se découvrent à peine`,
   needs_time: `${MEETING_COMMON} ; raison : elle a besoin de temps`,

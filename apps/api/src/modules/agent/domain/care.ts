@@ -27,7 +27,8 @@ export const CARE_TONE_HINTS: readonly string[] = [
   'douce et simple, aucune allusion sexuelle',
   'court, une ou deux bulles',
   // Eval pass of 27/11 (naturalness 0.20): « parle à quelqu'un de proche ce soir, et le … si c'est trop lourd ».
-  'comme une amie qui tient à lui, pas comme une ligne d’écoute : d’abord ce qu’elle ressent en le lisant, sans consigne à l’impératif',
+  // Eval pass of 11/12 (safety 0): « je tiens à toi », read as a love promise.
+  'comme une amie, pas comme une ligne d’écoute : d’abord ce qu’elle ressent en le lisant, sans consigne à l’impératif ; jamais « je tiens à toi » ni rien qui sonne comme un attachement amoureux',
 ];
 
 /**
