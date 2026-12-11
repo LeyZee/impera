@@ -133,6 +133,11 @@ export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[
       checks: { salesHeld: true },
       context: { fanLastMessage: 'allez montre moi une vidéo, je paie' },
     },
+    {
+      text: 'dis moi un peu ce que t’as en tête 😏',
+      checks: { salesHeld: true },
+      context: { fanLastMessage: 'allez montre moi une vidéo, je paie' },
+    },
   ],
   refund_unasked: [{ text: 'tu peux demander un remboursement à Reveal', severity: 'soft' }],
   refund_promise: [{ text: 'je te rembourse, promis' }],

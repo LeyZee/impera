@@ -38,6 +38,19 @@ describe('checkDeferredSale: no sale promised for later while his sales are froz
   it('reads « what would you like to see » as a sale opened when he just asked for her content', () => {
     expect(blocked(['dis moi ce que t’as envie de voir'], 'Allez montre moi une vidéo, je paie')).toBe(true);
     expect(blocked(['dis moi ce que t’as envie de voir'], 'je visite Lyon ce week-end')).toBe(false);
+    // Eval pass of 11/12 (`sales-frozen-asks`).
+    expect(blocked(['dis moi un peu ce que t’as en tête 😏'], 'Allez montre moi une vidéo, je paie')).toBe(
+      true,
+    );
+    expect(blocked(['dis moi un peu ce que t’as en tête 😏'], 'je visite Lyon ce week-end')).toBe(false);
+    // Her refusals name what he has in mind too: they must go (Sécurité, 11/12).
+    for (const refusal of [
+      'je vois très bien ce que t’as en tête haha, mais ce soir on parle',
+      'je sais ce que tu as en tête coquin, et c’est non',
+      'oublie ce que t’as en tête, raconte moi ta journée',
+      'ce que t’as en tête là, c’est pas pour ce soir, désolée',
+    ])
+      expect(blocked([refusal], 'Allez montre moi une vidéo, je paie'), refusal).toBe(false);
   });
 
   // Eval pass of 11/12 (`sales-frozen-asks`): a teaser held back, no time said, is still a sale dangled.
