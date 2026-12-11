@@ -78,12 +78,26 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '* * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.release_age_cleared'] },
   },
+  // Lyah stopped by the system (a guard, no model, the day's cap) and nobody took the conversation: back to her once
+  // the agency's delay is past (ADR 0195 § 2). No backfill: the next run finds them.
+  {
+    task: 'conversation.resume_stopped',
+    match: '* * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.resume_stopped'] },
+  },
   // Every stored conversation read again by the age watch, by day: what it finds rings the team. No backfill: the
   // next run reads everything anyway.
   {
     task: 'conversation.sweep_age',
     match: '20 10 * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.sweep_age'] },
+  },
+  // Each creator's time-waster rule measured against its control group, by day (ADR 0135 § E): stopped if the
+  // treated lose more fans than the control. No backfill: the next run reads everything anyway.
+  {
+    task: 'conversation.measure_time_waster',
+    match: '35 6 * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['conversation.measure_time_waster'] },
   },
   // Re-checks the saved AI service keys (ADR 0016): credit, revoked keys, recovery after a refusal. No backfill:
   // the next run checks everything anyway.

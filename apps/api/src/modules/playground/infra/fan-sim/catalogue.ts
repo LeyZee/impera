@@ -1,8 +1,8 @@
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-import type { AgentScriptView } from '../../modules/agent/index';
-import type { PlaygroundScript, ShownMedia } from '../../modules/playground/index';
+import type { AgentScriptView } from '../../../agent/index';
+import type { PlaygroundScript, ShownMedia } from '../catalogue';
 
 /**
  * The simulated fans' catalogue (Charles 26/11: « l'IA choisit le script le plus proche du fantasme »): invented

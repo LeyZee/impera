@@ -45,6 +45,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
   let ownerId = '';
   let noraUserId = '';
   let managerUserId = '';
+  let chatterUserId = '';
   const cookies: Record<'nora' | 'ines' | 'owner' | 'manager' | 'chatter', string> = {
     nora: '',
     ines: '',
@@ -129,6 +130,7 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
       });
       cookies[teamRole] = member.cookie;
       if (teamRole === 'manager') managerUserId = member.userId;
+      if (teamRole === 'chatter') chatterUserId = member.userId;
     }
     const noraAccount = await account('nora@example.test', { role: 'creator', creatorIds: [nora] });
     noraUserId = noraAccount.userId;
@@ -484,6 +486,29 @@ describe('her week: computed, validated by the owner, accepted and ticked by her
     expect(after?.lines.find((line) => line.need === 'reveal_story')).toBeUndefined();
     expect(after?.delivered).toBe(false);
   });
+  it('reads her delivery for the owner’s weekly review: late when the last of it came after Sunday 23 h (ADR 0194)', async () => {
+    await validated();
+    const due = wallClockToInstant(addDays(week, 6), 23 * 60, PARIS);
+    const monday = wallClockToInstant(addDays(week, 7), 8 * 60, PARIS);
+    const read = async () =>
+      (await app.modules.creatorWeek.reads.deliveries(nora, ownerId, week, 1, monday))[0];
+    const before = await read();
+    expect(before?.outcome).toBe('missing');
+    // Every line short by her deadline but one Mass DM, which comes on Monday morning.
+    const inWeek = wallClockToInstant(addDays(week, 4), 10 * 60, PARIS);
+    for (const [need, short] of Object.entries(before?.missing ?? {})) {
+      expect(['script', 'idea']).not.toContain(need);
+      for (let n = need === 'mass_dm' ? 1 : 0; n < short; n += 1) await drop(nora, need, 'received', inWeek);
+    }
+    expect(await read()).toMatchObject({ outcome: 'missing', missing: { mass_dm: 1 } });
+    await drop(nora, 'mass_dm', 'received', new Date(due.getTime() + 60_000));
+    expect(await read()).toEqual({ week, outcome: 'late', missing: {} });
+    // Her team's door: a chatter reads nothing of it.
+    await expect(
+      app.modules.creatorWeek.reads.deliveries(nora, chatterUserId, week, 1, monday),
+    ).rejects.toThrow();
+  });
+
   it('gives her her day to tick, today and yesterday only, kept to her own account', async () => {
     // Her day as the server reads it now, not when the file was loaded (a run across midnight in Paris).
     const today = calendarDayIn(new Date(), PARIS);

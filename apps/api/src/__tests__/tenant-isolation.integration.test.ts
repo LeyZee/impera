@@ -207,6 +207,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
   'POST /v1/team/samples/:sampleId/approval':
     'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'DELETE /v1/team/sender-labels/links/:linkId':
+    'the owner’s link of an author name, agency-wide, no creator: sender-label store tests',
   'POST /v1/team/departures/:departureId/cancel':
     'a member’s departure, the owner’s only: team-departures tests',
   'POST /v1/team/departures/:departureId/reveal-removed':
@@ -279,6 +281,12 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/payroll/invoices/:invoiceId/contest': 'invoices: invoicing tests',
   'POST /v1/payroll/invoices/:invoiceId/contest/refuse': 'invoices: invoicing tests',
   'POST /v1/payroll/invoices/:invoiceId/contest/uphold': 'invoices: invoicing tests',
+  'PUT /v1/lyah/cuts/:kind/:id/verdict':
+    'the owner’s verdict on a cut, her creator in the body, the cut checked under her RLS: lyah-cuts tests (another creator’s cut gets 404)',
+  'PUT /v1/weekly-review/priorities/:week':
+    'the owner’s own priorities of a week, of no creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
+  'PUT /v1/weekly-review/priorities/:week/:id/outcome':
+    'the owner’s own priorities of a week, of no creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
 };
 
 /**

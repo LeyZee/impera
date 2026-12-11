@@ -58,6 +58,8 @@ export const EventIdSchema = uuid.brand<'EventId'>();
 export type EventId = z.infer<typeof EventIdSchema>;
 
 export const AuditEntryIdSchema = uuid.brand<'AuditEntryId'>();
+/** A row of `cut_verdicts`: the owner's verdict on one of Lyah's cuts (ADR 0193 § 2). */
+export const CutVerdictIdSchema = uuid.brand<'CutVerdictId'>();
 export type AuditEntryId = z.infer<typeof AuditEntryIdSchema>;
 
 /** A row of `llm_calls`, the journal of every model call. */
@@ -289,6 +291,10 @@ export type CustomOrderId = z.infer<typeof CustomOrderIdSchema>;
 /** A member's departure (`team_member_departures`, ADR 0166). */
 export const MemberDepartureIdSchema = uuid.brand<'MemberDepartureId'>();
 export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;
+
+/** One of the owner's priorities of a week (ADR 0194 § 2, item 3). */
+export const OwnerPriorityIdSchema = uuid.brand<'OwnerPriorityId'>();
+export type OwnerPriorityId = z.infer<typeof OwnerPriorityIdSchema>;
 
 /** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
 export const PlatformConversationIdSchema = z

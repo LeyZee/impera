@@ -675,7 +675,7 @@ function LabelField({
 }): JSX.Element {
   const id = useId();
   return (
-    <div className="nv-field ps-field" data-invalid={issue === null ? undefined : 'true'}>
+    <div className="nv-field ps-field tc-link-text" data-invalid={issue === null ? undefined : 'true'}>
       <label className="tc-field-label" htmlFor={id}>
         Texte du lien
       </label>

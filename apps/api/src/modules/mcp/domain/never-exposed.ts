@@ -62,7 +62,7 @@ export const NEVER_EXPOSED: readonly NeverExposed[] = [
   { pattern: /note/, why: "a chatter's notes on a fan never come from a model" },
   {
     pattern: /playground|generate|describe|summari[sz]e|sync/,
-    why: "nothing spends the agency's AI budget nor drives a connector",
+    why: "nothing spends the agency's AI budget nor drives a connector, but `fan_sim_start` (ADR 0172, avenant du 10/12/2026: Charles's word, under the reserve he keeps for her real fans)",
   },
 ];
 

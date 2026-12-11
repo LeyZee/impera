@@ -1,9 +1,11 @@
 /** Public entry point of the `supervision` module (ADR 0002). Other modules import this file only. */
-import type { AgencyInsights, AgencyPeriod, CreatorId, Platform } from '@impera/contracts';
+import type { AgencyInsights, AgencyPeriod, CreatorId, LyahRange, Platform, UserId } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights, type AgencyReader } from './application/agency-reads';
+import { readLyahRange } from './application/lyah-today';
+import { createCutVerdictStore } from './infra/db/cut-verdicts-store';
 import { createObjectivesStore } from './infra/db/objectives-store';
 import { createDashboardRoutes, type DashboardRouteDeps } from './infra/http/dashboard-routes';
 import {
@@ -15,13 +17,16 @@ import { createAgencySteeringReader } from './infra/views/agency-steering-reader
 import { createBurnedFansReader } from './infra/views/burned-fans-reader';
 import { createCreatorsOverviewReader } from './infra/views/creators-overview-reader';
 import { createDashboardReader } from './infra/views/dashboard-reader';
+import { createLyahCutsReader } from './infra/views/lyah-cuts-reader';
+import { createLyahOverviewReader } from './infra/views/lyah-overview-reader';
+import { createLyahRangeReader } from './infra/views/lyah-range-reader';
 import { createLyahTodayReader } from './infra/views/lyah-today-reader';
 import { createRevealSalesReader, type SalesTotalsOf } from './infra/views/reveal-sales-reader';
 import { createSetupReader, type BillingReadiness, type PushOn } from './infra/views/setup-reader';
 
 export interface SupervisionModule {
   readonly name: 'supervision';
-  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans`, `/dashboard/lyah` and `/dashboard/setup/*`, mounted under `/v1` by the server. */
+  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans`, `/dashboard/lyah`, `/lyah/overview`, `/lyah/cuts` (and its verdicts) and `/dashboard/setup/*`, mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** What another module reads, as the person reading (ADR 0026 § 1). */
   readonly reads: {
@@ -35,6 +40,11 @@ export interface SupervisionModule {
       period: AgencyPeriod,
       creatorId?: CreatorId,
     ): Promise<AgencyInsights | null>;
+    /**
+     * Lyah face à l'équipe from `from` to `to` (ADR 0194 § 2, item 6): every creator the person's team scope reads,
+     * by side, in euro cents. The owner-only reading is the caller's.
+     */
+    lyahRange(userId: UserId, window: { readonly from: Date; readonly to: Date }): Promise<LyahRange>;
   };
 }
 
@@ -50,6 +60,9 @@ export interface SupervisionDeps extends Omit<
   | 'steering'
   | 'burned'
   | 'lyah'
+  | 'lyahOverview'
+  | 'lyahCuts'
+  | 'cutVerdicts'
 > {
   /** Application role: the Dashboard reads in tenant transactions (RLS). */
   readonly db: Database;
@@ -89,6 +102,9 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
       steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
       burned: createBurnedFansReader(deps.db),
       lyah: createLyahTodayReader(deps.db),
+      lyahOverview: createLyahOverviewReader(deps.db),
+      lyahCuts: createLyahCutsReader(deps.db),
+      cutVerdicts: createCutVerdictStore(deps.db),
       objectives: createObjectivesStore(deps.db),
       setup: createSetupReader(deps.adminDb, deps.pushOn, deps.billingReadiness, agencyTimeZone),
       overview: createCreatorsOverviewReader(deps.db),
@@ -103,6 +119,17 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
         );
         return answer.kind === 'read' ? answer.insights : null;
       },
+      lyahRange: (userId, window) =>
+        readLyahRange(
+          {
+            range: createLyahRangeReader(deps.db),
+            allCreatorIds: deps.allCreatorIds,
+            usdRate: deps.usdRate,
+            usdPerEur: deps.aiUsdPerEur,
+          },
+          userId,
+          window,
+        ),
     },
   };
 }

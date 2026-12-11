@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { AgentPill } from './AgentPill';
+import { AgentPill, LyahRailState } from './AgentPill';
 import { AppearanceChoice } from './AppearanceChoice';
 import { Avatar, type AvatarKind } from './Avatar';
 import { CreatorScope, scopesCreators } from './CreatorScope';
@@ -334,6 +334,12 @@ function RailBrand({ to, label }: { to: Rail['home']; label: string }): JSX.Elem
   );
 }
 
+/** The row the lens lights for a section: the one shown, else the first (the gear of Réglages has no `data-section`). */
+function litItem(nav: HTMLElement, section: string): HTMLElement | null {
+  const rows = nav.querySelectorAll<HTMLElement>(`[data-section="${section}"]`);
+  return [...rows].find((row) => row.offsetParent !== null) ?? rows[0] ?? null;
+}
+
 /**
  * The rail of one role: its tabs, the family headings, the agent's mode when the rail has the Dashboard, Réglages at
  * the foot. On the phone it becomes the tab bar, and what does not fit goes under « Plus ».
@@ -379,11 +385,13 @@ export function RailNav({
     const nav = railRef.current;
     const lens = lensRef.current;
     if (lens === null) return;
-    const item = current === null ? null : nav?.querySelector<HTMLElement>(`[data-section="${current}"]`);
+    const item = current === null || nav === null ? null : litItem(nav, current);
     // No tab to light: the lens goes, and comes back on the next one.
-    lens.style.opacity = item === null || item === undefined ? '0' : '';
-    if (nav === null || item === null || item === undefined) return;
+    // A row not shown here (Réglages' phone tab, on a computer where the gear says it) has no height: no lens either.
+    lens.style.opacity = item === null || item.offsetHeight === 0 ? '0' : '';
+    if (nav === null || item === null) return;
     lens.style.transform = `translateY(${String(item.offsetTop)}px)`;
+    lens.style.height = `${String(item.offsetHeight)}px`;
     if (first.current) {
       first.current = false;
       return;
@@ -408,10 +416,11 @@ export function RailNav({
         placing = false;
         return;
       }
-      const item = nav.querySelector<HTMLElement>(`[data-section="${current}"]`);
+      const item = litItem(nav, current);
       if (item === null) return;
       lens.style.setProperty('transition', 'none');
       lens.style.transform = `translateY(${String(item.offsetTop)}px)`;
+      lens.style.height = `${String(item.offsetHeight)}px`;
       lens.getBoundingClientRect();
       lens.style.removeProperty('transition');
     });
@@ -429,7 +438,12 @@ export function RailNav({
     if (icon !== null) playOnce(icon, 'is-playing');
   };
 
-  const link = (item: NavItem): JSX.Element => (
+  // Lyah's row says her state under her name on a computer (maquette du 10/12): only on a rail that reads her mode.
+  const readsLyah = rail.items.some(({ to }) => to === '/');
+  const hasLyah = readsLyah && rail.items.some(({ to }) => to === '/lyah');
+  // Réglages is the gear of the account's row on a computer; its tab stays for the phone's bar or « Plus ».
+  const gear = children === undefined ? null : rail.settings;
+  const link = (item: NavItem, phoneOnly = false): JSX.Element => (
     <Link
       key={item.to}
       to={item.to}
@@ -440,7 +454,7 @@ export function RailNav({
         : {})}
       data-section={item.to}
       data-phone={rail.more.has(item.to) ? 'more' : 'bar'}
-      className="nv-rail__item"
+      className={`nv-rail__item${phoneOnly ? ' nv-rail__item--phone' : ''}${item.to === '/lyah' && hasLyah ? ' nv-rail__item--lyah' : ''}`}
       aria-current={item.to === current ? 'page' : undefined}
       // The router lights any link the address starts with, and its aria-current wins: outside the tab's own section
       // only the exact address counts, so that /equipe/nexiste-pas lights nothing (NAV-01).
@@ -450,7 +464,11 @@ export function RailNav({
       onClick={playIcon}
     >
       <NavIcon name={item.icon} />
-      <span className="nv-rail__label">{item.label}</span>
+      {item.to === '/lyah' && hasLyah ? (
+        <LyahRailState label={<span className="nv-rail__label">{item.label}</span>} />
+      ) : (
+        <span className="nv-rail__label">{item.label}</span>
+      )}
       <RailCount section={item.to} kind={rail.kind} />
       {item.to === '/' ? <RevealCutMark /> : null}
     </Link>
@@ -470,7 +488,14 @@ export function RailNav({
       aria-label="Navigation"
       data-tabs={rail.items.length + (rail.settings === null ? 0 : 1)}
     >
-      <RailBrand to={rail.home} label={`Impera, ${home?.label ?? 'accueil'}`} />
+      {/* The brand and, beside it, the two tools of every screen: the media's blur and the bell (maquette du 10/12). */}
+      <div className="nv-rail__top">
+        <RailBrand to={rail.home} label={`Impera, ${home?.label ?? 'accueil'}`} />
+        <span className="nv-rail__tools">
+          {account?.media === true ? <MediaBlurToggle variant="icon" /> : null}
+          {account === undefined ? null : <NotificationBell open={current === '/notifications'} />}
+        </span>
+      </div>
       {/* Always there, even empty: the lens is placed again when the selector comes in or goes (its creators read). */}
       <div className="nv-rail__head">{head}</div>
       <span className="nv-rail__lens" ref={lensRef} aria-hidden="true" />
@@ -496,11 +521,10 @@ export function RailNav({
         );
       })}
       <span className="nv-rail__sp" />
-      {/* On the Dashboard the mode's own control is on screen: the pill would say it twice (NAV-07). */}
-      {rail.items.some(({ to }) => to === '/') && current !== '/' ? <AgentPill /> : null}
-      {account?.media === true ? <MediaBlurToggle variant="rail" /> : null}
-      {account === undefined ? null : <NotificationBell open={current === '/notifications'} />}
-      {rail.settings === null ? null : link(rail.settings)}
+      {/* Lyah's row already says her state; a rail without it keeps the pill. On the Dashboard the mode's own control is
+          on screen: the pill would say it twice (NAV-07). */}
+      {readsLyah && !hasLyah && current !== '/' ? <AgentPill /> : null}
+      {rail.settings === null ? null : link(rail.settings, gear !== null)}
       {/* No « Plus » when the tabs fit and Moi › Préférences holds the rest (D-03). */}
       {more.length === 0 && (onSignOut === undefined || !rail.phoneMenu) ? null : (
         <button
@@ -526,7 +550,25 @@ export function RailNav({
           </span>
         </button>
       )}
-      {children}
+      {children === undefined ? null : (
+        <div className="nv-rail__foot">
+          {children}
+          {gear === null ? null : (
+            <Link
+              to={gear.to}
+              className="nv-rail__tool nv-rail__gear"
+              aria-current={current === gear.to ? 'page' : undefined}
+              activeOptions={{ exact: current !== gear.to }}
+              title={gear.label}
+              aria-label={gear.label}
+              onClick={playIcon}
+            >
+              <NavIcon name={gear.icon} />
+              <RailCount section={gear.to} kind={rail.kind} />
+            </Link>
+          )}
+        </div>
+      )}
       {isMoreOpen ? (
         <MoreSheet
           items={more}

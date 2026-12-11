@@ -205,6 +205,38 @@ export const PreparedScriptStateBodySchema = z.strictObject({
   basedOnRevision: z.number().int().min(1),
 });
 
+/**
+ * `POST …/prepared-scripts/:scriptId/branch-texts` (« Écrire les textes », ADR 0100): the texts of one branch, written
+ * by Lyah from the script as the editor holds it now (saved or not), never saved by this call. The editor puts them in
+ * its fields; the person reads, corrects and saves as for any text.
+ */
+export const WriteBranchTextsBodySchema = z.strictObject({
+  content: PreparedScriptContentSchema,
+  branchKey: PreparedKeySchema,
+});
+export type WriteBranchTextsBody = z.infer<typeof WriteBranchTextsBodySchema>;
+
+/** The texts of a branch, as its fields hold them: an offered branch has its « juste après » only. */
+export const BranchTextsSchema = z.strictObject({
+  teaser: text(PLATFORM_SCRIPT_STEP_TEXT_MAX),
+  offerText: text(PLATFORM_SCRIPT_STEP_TEXT_MAX).min(1),
+  afterMedia: AfterMediaSchema,
+});
+export type BranchTexts = z.infer<typeof BranchTextsSchema>;
+
+/**
+ * What Lyah answers for a branch (prompt `voice/script-texts`): its five texts, flat. An empty string is a text she
+ * leaves out; the code keeps only what the branch holds (an offered branch, its « juste après »).
+ */
+export const BranchTextsDraftSchema = z.strictObject({
+  teaser: z.string().trim().max(PLATFORM_SCRIPT_STEP_TEXT_MAX),
+  offerText: z.string().trim().min(1).max(PLATFORM_SCRIPT_STEP_TEXT_MAX),
+  justAfter: z.string().trim().max(PREPARED_AFTER_MEDIA_MAX),
+  unread: z.string().trim().max(PREPARED_AFTER_MEDIA_MAX),
+  readNotBought: z.string().trim().max(PREPARED_AFTER_MEDIA_MAX),
+});
+export type BranchTextsDraft = z.infer<typeof BranchTextsDraftSchema>;
+
 export const PREPARED_SCRIPT_ERROR_CODES = [
   'prepared_script_not_found',
   /** The id is taken by another script, or the same with another content. */
@@ -217,5 +249,15 @@ export const PREPARED_SCRIPT_ERROR_CODES = [
   'prepared_script_gaps_unprocessable',
   /** The account is not one of hers. */
   'prepared_script_account_invalid',
+  /** « Écrire les textes »: the branch has no media, or one without a description a human validated. */
+  'branch_texts_media_unprocessable',
+  /** « Écrire les textes »: no active persona to write in her voice. */
+  'branch_texts_persona_unprocessable',
+  /** « Écrire les textes »: the AI is down or the day's budget is reached; nothing written. */
+  'branch_texts_unavailable',
+  /** « Écrire les textes »: what came back broke a rule of the code twice; nothing written. */
+  'branch_texts_refused_unprocessable',
+  /** « Écrire les textes »: this person asked too often within the hour; the AI budget is not one person's. */
+  'branch_texts_limited',
 ] as const;
 export type PreparedScriptErrorCode = (typeof PREPARED_SCRIPT_ERROR_CODES)[number];

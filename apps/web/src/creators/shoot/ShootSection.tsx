@@ -65,6 +65,7 @@ import './shoot.css';
 
 import { addDays, dayOf, mondayOf } from '@/scheduling/time';
 import { Dialog } from '@/shell/Dialog';
+import { NavIcon } from '@/shell/NavIcon';
 import { NetLogo } from '@/shell/NetLogo';
 import { Meter } from '@/shell/figures/figures';
 import { Empty, Failure, SkeletonCard } from '@/shell/states';
@@ -153,6 +154,8 @@ export function ShootSection({
       <>
         <Empty
           plate
+          // Her clapperboard in the usual round, as Scripts beside it has its picture (Design 10/12).
+          icon={<NavIcon name="clapper" />}
           title={`Rien n’est encore demandé à ${creatorName}.`}
           action={
             <button

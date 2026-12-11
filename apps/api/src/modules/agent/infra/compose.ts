@@ -72,6 +72,7 @@ export async function composeTurn(
       guardLanguages(persona),
       // Her aftercare and a message after the media follow a sexual exchange (Sécurité, #1043); a follow-up does not.
       input.followUp === undefined && (input.aftercare !== undefined || afterMedia !== undefined),
+      input.guardConfirm === true,
     );
     return { ...written, language: prepared.language };
   }
@@ -139,6 +140,8 @@ export async function composeTurn(
   );
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
+    // Care read on the brain's risks too: no second look in care (Sécurité, revue de #1263).
+    ...(input.guardConfirm === true && !care && { confirm: true }),
     inAction: sexting.inAction,
     ...(natural && { natural: { aboutHer } }),
     context: {
@@ -290,7 +293,16 @@ function answeredTurn(
 ): ComposedTurn {
   const { customOrder, customOrderKept, objectionReply, scripts, care, teases, meeting, offerRefused } =
     decided;
-  const { voice, written: kept, violations, retried, firstCostUsd, doubtDropped } = written.answer;
+  const {
+    voice,
+    written: kept,
+    violations,
+    retried,
+    firstCostUsd,
+    doubtDropped,
+    cleared,
+    confirmCostUsd,
+  } = written.answer;
   // Her switch's notch counts only if the voice wrote it: one never written is still to come.
   const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
   // Her doubt counts as said only if the voice wrote it: never twice the same to him.
@@ -334,9 +346,11 @@ function answeredTurn(
     violations,
     sexualTurn: decided.sexting.sexualTurn,
     ...(retried !== undefined && { retried }),
+    ...(cleared !== undefined && { cleared }),
     // Still nothing to send after the second try: a human answers.
     isBlocked: isBlocked(violations) || !voice.ok || kept.length === 0,
-    costUsd: brainCost.costUsd + firstCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
+    costUsd:
+      brainCost.costUsd + firstCostUsd + confirmCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
     latencyMs: brainCost.latencyMs + (voice.ok ? voice.value.meta.latencyMs : 0),
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,

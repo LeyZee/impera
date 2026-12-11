@@ -111,4 +111,19 @@ describe('ops:requeue-jobs', () => {
     });
     expect((await jobs()).find((job) => job.key === 'send-a')).toMatchObject({ attempts: 3 });
   });
+
+  it('never puts back a job that hands a conversation to Lyah or posts in public', async () => {
+    for (const task of [
+      'conversation.resume_stopped',
+      'conversation.release_age_cleared',
+      'conversation.reopen',
+      'telegram.channel_send',
+    ] as const) {
+      expect(await requeueDeadJobs(test.admin.db, task, { apply: true })).toEqual({
+        refused: true,
+        found: 0,
+        requeued: 0,
+      });
+    }
+  });
 });

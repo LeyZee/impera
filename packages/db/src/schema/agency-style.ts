@@ -1,4 +1,8 @@
-import { AGENCY_PRIVATE_STYLE_MAX, AGENCY_PUBLIC_STYLE_MAX } from '@impera/contracts';
+import {
+  AGENCY_PRIVATE_STYLE_MAX,
+  AGENCY_PUBLIC_STYLE_MAX,
+  AGENCY_SCRIPT_STYLE_MAX,
+} from '@impera/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import { boolean, check, integer, jsonb, pgPolicy, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 
@@ -21,6 +25,8 @@ export const agencyStyles = pgTable(
     version: integer('version').notNull(),
     privateStyle: text('private_style').notNull(),
     publicStyle: text('public_style').notNull(),
+    /** How a script's texts are written (« Écrire les textes », ADR 0100); empty: none. */
+    scriptStyle: text('script_style').notNull().default(''),
     /** `VoiceFormSettings`, read through its schema: absent rules are the code's. */
     form: jsonb('form').notNull().default({}),
     isActive: boolean('is_active').notNull().default(false),
@@ -44,6 +50,10 @@ export const agencyStyles = pgTable(
     check(
       'agency_styles_public_style_check',
       sql`char_length(${t.publicStyle}) <= ${sql.raw(String(AGENCY_PUBLIC_STYLE_MAX))}`,
+    ),
+    check(
+      'agency_styles_script_style_check',
+      sql`char_length(${t.scriptStyle}) <= ${sql.raw(String(AGENCY_SCRIPT_STYLE_MAX))}`,
     ),
     check('agency_styles_form_check', sql`jsonb_typeof(${t.form}) = 'object'`),
     check(

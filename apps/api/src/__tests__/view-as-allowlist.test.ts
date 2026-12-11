@@ -19,6 +19,9 @@ describe('« Voir comme » : la liste blanche des lectures (EQ-19)', () => {
   it('refuses every write, even in a section it shows', () => {
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE'])
       expect(isShownInAView(method, '/v1/conversations/:conversationId'), method).toBe(false);
+    // The owner's links of the author names (ADR 0170 § 7): never posed nor removed from a view.
+    expect(isShownInAView('PUT', '/v1/team/sender-labels/links')).toBe(false);
+    expect(isShownInAView('DELETE', '/v1/team/sender-labels/links/:linkId')).toBe(false);
   });
 
   it('refuses a section it does not name: a section added tomorrow stays closed until it is named', () => {

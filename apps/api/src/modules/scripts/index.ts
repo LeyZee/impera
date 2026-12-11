@@ -30,6 +30,8 @@ import type {
   DiscountedPlatformScript,
   LightRiseFromOf,
   LimitsOf,
+  ScriptTextsPersonaOf,
+  ScriptTextsWriter,
   StockOf,
   PlatformScriptSource,
   RasterizeCard,
@@ -203,9 +205,25 @@ export interface ScriptsDeps {
   readonly cardFontsDir: string;
   /** Tests only: another rasteriser than ffmpeg's. */
   readonly rasterizeCard?: RasterizeCard;
+  /**
+   * « Écrire les textes » (ADR 0100, wired by the composition root): her voice from her active persona, the agency's
+   * way of writing a script, and the gateway's voice. Absent, Lyah writes nothing (« indisponible »).
+   */
+  readonly scriptTexts?: {
+    readonly personaOf: ScriptTextsPersonaOf;
+    readonly scriptStyle: () => Promise<string>;
+    readonly write: ScriptTextsWriter;
+  };
   /** The platform's scripts; absent, the import reads nothing (see `NO_PLATFORM_SCRIPTS`). */
   readonly platformScripts?: PlatformScriptPorts;
 }
+
+/** Without a writer wired: no persona, so the editor says Lyah cannot write yet, and nothing is called. */
+const NO_SCRIPT_TEXTS: NonNullable<ScriptsDeps['scriptTexts']> = {
+  personaOf: () => Promise.resolve(null),
+  scriptStyle: () => Promise.resolve(''),
+  write: () => Promise.resolve('failed'),
+};
 
 export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
   const structures = createDrizzleScriptStructureStore(deps.db);
@@ -271,6 +289,7 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
       deps.limitsOf,
       deps.requireRole,
       lightRiseFromOf,
+      deps.scriptTexts ?? NO_SCRIPT_TEXTS,
     ),
     jobs: {
       askScripts: (now, onFailure) =>
@@ -299,3 +318,6 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
     },
   };
 }
+
+export { createGatewayTextsWriter } from './infra/gateway-texts-writer';
+export { writeBranchTexts } from './application/branch-texts';

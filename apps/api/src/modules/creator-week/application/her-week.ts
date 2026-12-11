@@ -42,7 +42,7 @@ const CATEGORY: Readonly<Record<WeekNeed, DropCategory | null>> = {
  * « Livrer ma semaine » (ADR 0140 § 25): what the week asks, need by need, and what arrived since her Monday; a script
  * counts as received once a drop answers its request, whenever it came. Done by her drops, never by a tick.
  */
-function deliveryLines(
+export function deliveryLines(
   frames: readonly HerWeekFrame[],
   arrived: {
     readonly byCategory: Readonly<Partial<Record<DropCategory, number>>>;
