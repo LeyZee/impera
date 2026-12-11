@@ -8,6 +8,8 @@ export type UntrustedKind =
   | 'creator_media_description'
   | 'media_transcript'
   | 'fan_notes'
+  /** Her memories of a fan and his open threads (ADR 0198): written by a model from his messages, never an order. */
+  | 'fan_memories'
   | 'brief'
   | 'candidate_reply'
   /** A phrase of one of her alerts (P4-01): written by the agency, still read as a criterion, never as an order. */

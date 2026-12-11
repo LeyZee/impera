@@ -53,8 +53,10 @@ export interface RespondDeps {
   readonly clock: Clock;
   /** The voice version the server writes with now: an answer in automatic needs its lock open (ADR 0019). */
   readonly voice: DraftVoice;
-  /** Her facts about the fan, read for the engine (P3-02). */
-  readonly fans: Pick<FanDirectory, 'activeFacts'>;
+  /** Her facts about the fan, read for the engine (P3-02), and her memory of him (ADR 0198 § 4). */
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'memoryLines'>;
+  /** `FAN_MEMORY` (ADR 0198 § 8): on, her memory of him is read before she answers. */
+  readonly fanMemory?: boolean;
   /** The engine; without it the draft stays empty and the operator writes it (P0-05 behaviour). */
   readonly composer?: DraftComposer;
   /** Her hours (P3-14); without them she is always open, as before. */
@@ -474,7 +476,15 @@ async function scriptAbandonOf(
  * unless the fan wrote again meanwhile (the next debounce answers) or a gate closed. Never sends anything: the
  * draft waits for an operator (copilot). Replayed after a crash, it finds the conversation past `pending`.
  */
-export function createRespondJob({ uow, clock, voice, fans, composer, replyHours }: RespondDeps) {
+export function createRespondJob({
+  uow,
+  clock,
+  voice,
+  fans,
+  composer,
+  replyHours,
+  fanMemory = false,
+}: RespondDeps) {
   return async (payload: JobPayload<'conversation.respond'>, logger: JobLogger): Promise<void> => {
     const waitedFor = payload.waitedFor === undefined ? null : new Date(payload.waitedFor);
     // Before the engine: if the lock closed (the live rate fell, the voice changed), automatic is over for her.
@@ -559,6 +569,9 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
     // Her facts come from the `fans` module, which reads them in its own transaction: outside the lock above.
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
     const now = clock.now();
+    const memories = fanMemory
+      ? await fans.memoryLines(read.conversation.creatorId, read.conversation.fanId, now)
+      : [];
     const input: ComposeInput = {
       creatorId: read.conversation.creatorId,
       conversationId: read.conversation.id,
@@ -569,7 +582,11 @@ export function createRespondJob({ uow, clock, voice, fans, composer, replyHours
       platformAccountId: read.conversation.platformAccountId,
       platformConversationId: read.conversation.platformConversationId,
       history: read.history,
-      fan: { ...read.stats, ...fanNotesOf(notes, read.history) },
+      fan: {
+        ...read.stats,
+        ...fanNotesOf(notes, read.history),
+        ...(memories.length > 0 && { memories }),
+      },
       // His control group is answered as usual (ADR 0135 § E): only his signs are still read.
       ...(wait !== null &&
         (wait.group === 'treated' ? { timeWaster: wait.level } : { timeWasterControl: true })),

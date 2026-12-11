@@ -18,6 +18,7 @@ import {
   type ScriptSource,
 } from './infra/draft-composer';
 import { createFanLimits } from './infra/fan-limits';
+import { createMemoryWriter, type AgentMemoryWriter } from './infra/memory-writer';
 import { guardSettingsOf, languagesOf, type PersonaForModels } from './infra/persona-file';
 
 /** Public entry point of the `agent` module (ADR 0002). Other modules import this file only. */
@@ -349,6 +350,17 @@ export function startCardReader(options: {
   readonly onDroppedNotes?: (event: { readonly conversationId: string; readonly dropped: number }) => void;
 }): AgentCardReader {
   return createCardReader(options);
+}
+
+/**
+ * Her memory of an evening with him (ADR 0198 § 2), on the app's gateway. A line shaped like an order is counted here,
+ * never logged.
+ */
+export function startMemoryWriter(options: {
+  readonly gateway: LlmGateway;
+  readonly onDroppedNotes?: (event: { readonly conversationId: string; readonly dropped: number }) => void;
+}): AgentMemoryWriter {
+  return createMemoryWriter(options);
 }
 
 /** Her follow-up delays: `conversations`' `FollowUpPlan` port, matched by shape. */

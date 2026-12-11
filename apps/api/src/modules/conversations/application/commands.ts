@@ -1,5 +1,6 @@
 import {
   AGENT_PAUSE_MAX_MS,
+  FAN_MEMORY,
   BLIND_TEST_TARGET,
   ConversationIdSchema,
   DomainError,
@@ -198,6 +199,8 @@ export interface CommandDeps {
   readonly guard: BubbleGuard;
   /** What the full reading of the fan cards turns on (`FAN_CARD_FULL_READ`); absent, it is off. */
   readonly cardRead?: CardReadPlan;
+  /** Her memory of each fan (`FAN_MEMORY`, ADR 0198): on, each message of his puts the evening's memory later. */
+  readonly fanMemory?: boolean;
 }
 
 const NEW_FAN_MESSAGE = 'Nouveau message du fan';
@@ -358,6 +361,7 @@ export function createConversationCommands({
   voice,
   guard,
   cardRead = cardReadPlan(false),
+  fanMemory = false,
 }: CommandDeps): ConversationCommands {
   const humanMeta = (input: { userId: UserId; correlationId: string }): EventMeta => ({
     actor: `human:${input.userId}`,
@@ -533,6 +537,22 @@ export function createConversationCommands({
               {
                 jobKey: jobKeyFor('fans.read_card', conversation.id),
                 runAt: cardReadRunAt({ now: at, unread: pace.unread, lastReadAt: pace.lastReadAt }),
+              },
+            );
+          // Her memory of the evening (ADR 0198 § 2.1): each message of his puts it later, until the conversation is
+          // quiet. Caught-up history never queues one: an old history is the catch-up's, costed and asked for (§ 6).
+          if (fanMemory && isFresh)
+            await tx.jobs.enqueue(
+              'fans.refresh_summary',
+              {
+                creatorId: input.creatorId,
+                conversationId: conversation.id,
+                fanId: conversation.fanId,
+                correlationId: input.correlationId,
+              },
+              {
+                jobKey: jobKeyFor('fans.refresh_summary', conversation.id),
+                runAt: new Date(at.getTime() + FAN_MEMORY.quietHours * 3_600_000),
               },
             );
           conversation = await expireOpenDrafts(tx, conversation, NEW_FAN_MESSAGE, {

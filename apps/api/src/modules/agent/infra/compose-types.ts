@@ -109,6 +109,11 @@ export interface ComposeTurnInput {
   readonly media: readonly MediaDescription[];
   readonly fanNotes: string;
   /**
+   * Her memory of him (ADR 0198 § 4): his open threads and her last memories, one line each. Screened like his notes,
+   * read by the brain and the voice in their own block. Absent or empty: none.
+   */
+  readonly fanMemories?: string;
+  /**
    * Her notes the brain reads alone (ADR 0085 § 9: when he has money, his attachment, his moods): added to its notes,
    * never to the voice's, whatever a prompt says.
    */
