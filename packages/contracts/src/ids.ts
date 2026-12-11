@@ -292,6 +292,10 @@ export type CustomOrderId = z.infer<typeof CustomOrderIdSchema>;
 export const MemberDepartureIdSchema = uuid.brand<'MemberDepartureId'>();
 export type MemberDepartureId = z.infer<typeof MemberDepartureIdSchema>;
 
+/** One of the owner's priorities of a week (ADR 0194 § 2, item 3). */
+export const OwnerPriorityIdSchema = uuid.brand<'OwnerPriorityId'>();
+export type OwnerPriorityId = z.infer<typeof OwnerPriorityIdSchema>;
+
 /** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
 export const PlatformConversationIdSchema = z
   .string()

@@ -76,6 +76,7 @@ import type { SupervisionModule } from './modules/supervision';
 import type { TeamModule } from './modules/team';
 import type { TelegramModule } from './modules/telegram';
 import type { TrendsModule } from './modules/trends';
+import { createWeeklyReviewModule, type WeeklyReviewModule } from './modules/weekly-review';
 import { createClientErrorRoutes } from './observability/client-errors';
 import { INERT_ERROR_REPORTER, type ErrorReporter } from './observability/error-reporter';
 import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscoped } from './owners';
@@ -146,6 +147,8 @@ interface Modules {
   /** The captions proposed for her Reels (ADR 0164 § 9): its job, called by the tests. */
   readonly instagramCaptions: InstagramCaptionsModule;
   readonly supervision: SupervisionModule;
+  /** The owner's weekly review (ADR 0194): his settings and priorities. */
+  readonly weeklyReview: WeeklyReviewModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -442,6 +445,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
+  const weeklyReview = createWeeklyReviewModule({ db: shared.db, requireRole: shared.requireRole });
   const creatorLimits = wireCreatorLimits(shared);
   const customOrders = wireCustomOrders(shared, {
     creatorTasks: creatorTasks.module,
@@ -668,6 +672,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
+    weeklyReview,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -920,6 +925,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
+      weeklyReview.routes,
       creatorDecisions.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
