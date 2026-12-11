@@ -340,6 +340,9 @@ describe('the hints of a turn', () => {
       EXPLICIT_PHOTO_HINTS.calm_down,
     ]);
     expect(occasionHintsOf(photo, { ...facts, inSexting: true })).toEqual([EXPLICIT_PHOTO_HINTS.welcomes]);
+    // Cold, she answers with her repartee, never a complaint (Charles 10/12).
+    expect(EXPLICIT_PHOTO_HINTS.displeased).toContain('avec sa répartie');
+    expect(EXPLICIT_PHOTO_HINTS.calm_down).toContain('avec sa répartie');
   });
 
   it('tells him the fantasy he asks for, in his words, only when sex may be offered him', () => {

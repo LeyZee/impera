@@ -1702,6 +1702,48 @@
       "when": 1796915012780,
       "tag": "0314_engagement_mechanics_used",
       "breakpoints": true
+    },
+    {
+      "idx": 243,
+      "version": "7",
+      "when": 1796919694639,
+      "tag": "0315_custom_order_deposit_sale",
+      "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796924043561,
+      "tag": "0316_departure_reveal_open",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1796929235653,
+      "tag": "0317_extension_link_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1796935119716,
+      "tag": "0318_agent_resume_delay",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1796940737898,
+      "tag": "0319_time_waster_changed",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1796942386831,
+      "tag": "0320_sender_label",
+      "breakpoints": true
     }
   ]
 }

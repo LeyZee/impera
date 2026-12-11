@@ -122,7 +122,8 @@ const OrderParams = z.object({ creatorId: CreatorIdSchema, orderId: CustomOrderI
 /**
  * `/v1/creators/:creatorId/custom-orders` (ADR 0159 § A.3): `GET` her orders (the owner, or an active manager who
  * follows her), `POST …/:orderId/decision` her answer (yes at a price, or no) and `POST …/:orderId/advance` the next
- * step (deposit received, delivered, cancelled), the owner's alone. A refusal reads the same for an order of another
+ * step (deposit received, delivered, cancelled) and `POST …/:orderId/undo-deposit` a deposit the code read on his tip, the
+ * owner's alone. A refusal reads the same for an order of another
  * creator and for none.
  */
 export function createCustomOrderRoutes(
@@ -186,6 +187,20 @@ export function createCustomOrderRoutes(
             request.body,
             actorOf(request),
           ),
+        ),
+    );
+
+    // « Ce n'était pas ça » (ADR 0159 § 5, Charles 06/12/2026): a deposit the code read on his tip, set back to « Elle
+    // accepte », its cam's slot freed. A deposit a person entered is never undone here.
+    app.post(
+      '/creators/:creatorId/custom-orders/:orderId/undo-deposit',
+      {
+        preValidation: requireRole('owner'),
+        schema: { params: OrderParams, response: { 200: CustomOrderViewSchema } },
+      },
+      async (request) =>
+        movedOrThrow(
+          await store.undoDeposit(request.params.creatorId, request.params.orderId, actorOf(request)),
         ),
     );
     return Promise.resolve();

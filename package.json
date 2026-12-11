@@ -44,6 +44,7 @@
     "ops:check-keys": "pnpm --filter @impera/api ops:check-keys",
     "card:first-pass-cost": "pnpm --filter @impera/api card:first-pass-cost",
     "ops:release-ai-account": "pnpm --filter @impera/api ops:release-ai-account",
+    "ops:requeue-jobs": "pnpm --filter @impera/api ops:requeue-jobs",
     "evals": "pnpm --filter @impera/evals run evals",
     "clean": "turbo run clean && rm -rf node_modules/.cache .turbo",
     "probe": "pnpm --filter @impera/evals run probe",

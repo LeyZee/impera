@@ -1,5 +1,5 @@
 /** Public entry point of the `custom-orders` module (ADR 0159). Other modules import this file only. */
-import type { CreatorId, CustomPriceGrid, FanId } from '@impera/contracts';
+import type { CreatorId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
 import { withTenant, type Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
@@ -21,6 +21,7 @@ import {
   createDrizzleCustomOrderAgencyStore,
   type CamAgenda,
 } from './infra/db/agency-store';
+import { readDeposit, type DepositOutcome } from './infra/db/deposit';
 import { createCustomPriceGridReader, createDrizzleCustomPriceGridStore } from './infra/db/grid-store';
 import {
   agreedCamOf,
@@ -30,6 +31,8 @@ import {
 } from './infra/db/order-store';
 import { createCustomOrderRoutes, createCustomPriceRoutes, type RequireRole } from './infra/http/routes';
 
+/** @public What one tip of his did to his orders, for the job's log. */
+export type { DepositOutcome } from './infra/db/deposit';
 /** @public A cam's slot as the code proposes it. */
 export type { CamSlot } from './domain/cam';
 /** @public His orders for the agent's turn: read and written in the turn's own transaction, under her RLS. */
@@ -59,6 +62,11 @@ export interface CustomOrdersModule {
     from: Date,
     to: Date,
   ) => Promise<readonly { readonly startsAt: Date; readonly endsAt: Date; readonly fanName: string }[]>;
+  /**
+   * `custom_orders.deposit` (ADR 0159 § 5, Charles 06/12/2026): his tip read in the register moves his one order she
+   * said yes to to « Acompte reçu » when it covers it; its refund is told to the agency. Under her RLS.
+   */
+  readonly deposit: (payload: JobPayload<'custom_orders.deposit'>, now: Date) => Promise<DepositOutcome>;
 }
 
 export interface CustomOrdersDeps {
@@ -89,6 +97,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     orders: createDrizzleCustomOrderStore(),
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
+    deposit: (payload, now) => readDeposit(deps.db, deps.camAgenda, payload, now),
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;

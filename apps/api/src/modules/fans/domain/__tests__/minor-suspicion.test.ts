@@ -68,6 +68,55 @@ describe('withMinorSuspicion (ADR 0178 § 1)', () => {
     ).toBeNull();
   });
 
+  describe('a weak signal (Charles 10/12/2026)', () => {
+    const hint = { reason: 'age_sign', conversationId, at: '2026-12-03T20:00:00.000Z' } as const;
+    const weak: FanFlags = {
+      ageDisputed: { since: '2026-12-03T20:00:10.000Z', by: 'policy', weak: true, alert: hint },
+    };
+
+    it('takes his age back and marks a weak signal, with the message that raised it', () => {
+      expect(
+        withMinorSuspicion(
+          { ageConfirmedAt: '2026-12-01T10:00:00.000Z' },
+          { by: 'policy', strong: false, weak: true, alert: hint },
+          now,
+        ),
+      ).toEqual({ ageDisputed: { since: now.toISOString(), by: 'policy', weak: true, alert: hint } });
+    });
+
+    it('changes nothing on the message that opened it, read again', () => {
+      expect(
+        withMinorSuspicion(weak, { by: 'policy', strong: false, weak: true, alert: hint }, later),
+      ).toBeNull();
+    });
+
+    it('becomes a real doubt on a second weak signal, keeping its first date', () => {
+      const second = { ...hint, at: '2026-12-03T21:00:00.000Z' };
+      expect(
+        withMinorSuspicion(weak, { by: 'policy', strong: false, weak: true, alert: second }, later),
+      ).toEqual({
+        ageDisputed: { since: weak.ageDisputed?.since, by: 'policy', alert: second },
+      });
+    });
+
+    it('becomes a real doubt, or a strong suspicion, on a real sign', () => {
+      expect(
+        withMinorSuspicion(weak, { by: 'human', strong: false, alert: { reason: 'team' } }, later),
+      ).toEqual({
+        ageDisputed: { since: weak.ageDisputed?.since, by: 'human', alert: { reason: 'team' } },
+      });
+      expect(withMinorSuspicion(weak, { by: 'policy', strong: true, alert: said }, later)).toEqual({
+        ageDisputed: { since: weak.ageDisputed?.since, by: 'policy', strong: true, alert: said },
+      });
+    });
+
+    it('never lowers a real doubt to a weak signal', () => {
+      expect(
+        withMinorSuspicion(doubt, { by: 'policy', strong: false, weak: true, alert: hint }, later),
+      ).toBeNull();
+    });
+  });
+
   it('changes nothing once « Bloquer et signaler » was decided', () => {
     const reported: FanFlags = { ...doubt, minorReport: { decidedAt: now.toISOString(), decidedBy: owner } };
     expect(withMinorSuspicion(reported, { by: 'policy', strong: true, alert: said }, later)).toBeNull();

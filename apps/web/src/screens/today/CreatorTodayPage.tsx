@@ -170,8 +170,8 @@ function HerDay({
         owes={owes}
         quietWhenEssentialOnly
       >
-        <Link to="/agenda" className="nv-btn nv-btn--soft nv-btn--sm sc-day__open">
-          Ouvrir l’agenda
+        <Link to="/semaine" className="nv-btn nv-btn--soft nv-btn--sm sc-day__open">
+          Ouvrir ma semaine
         </Link>
       </Glance>
       {waiting === 0 ? null : (
@@ -189,7 +189,7 @@ function HerDay({
                   : `, dont ${String(ofToday)} pour aujourd’hui.`}
             </p>
           </div>
-          <Link to="/agenda" search={{ vue: 'semaine' }} className="nv-btn nv-btn--soft nv-btn--sm">
+          <Link to="/semaine" search={{ vue: 'semaine' }} className="nv-btn nv-btn--soft nv-btn--sm">
             Voir
           </Link>
         </section>

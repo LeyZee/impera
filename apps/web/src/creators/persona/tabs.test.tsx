@@ -43,6 +43,16 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { pause_days_after_dodges: 4 } });
   });
 
+  it('sets the step her prices rise lightly from, empty by default (Charles, 10/12)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    const step = screen.getByLabelText('Hausse légère des prix dès l’étape');
+    expect(step).toHaveProperty('value', '');
+    fireEvent.change(step, { target: { value: '5' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { light_rise_from_step: 5 } });
+  });
+
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
     const strategies = {

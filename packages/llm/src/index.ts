@@ -48,6 +48,7 @@ export {
   type ProviderCredentials,
   type ProviderId,
 } from './config';
+export type { SavedModelSource } from './role-models';
 export {
   createLlmGateway,
   type BrainAlert,

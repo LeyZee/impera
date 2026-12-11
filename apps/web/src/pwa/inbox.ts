@@ -37,6 +37,7 @@ export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   team: 'team',
   creator_alert: 'alert',
   safety_alert: 'safety',
+  agent_stopped: 'alert',
   owner_change: 'safety',
   decision: 'day',
   agency_alert: 'alert',

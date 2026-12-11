@@ -86,6 +86,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       idOfFan: unused,
       isHeldBy: unused,
       isAgeHoldCleared: unused,
+      isAgentStopDue: unused,
     },
     messages: {
       insertIfNew: () => Promise.resolve(true),
@@ -122,6 +123,7 @@ function world(send: OutboundSender['sendText'], flags: FanFlags | null = {}, op
       last: unused,
       alertsSince: unused,
       fanSignsSince: unused,
+      timeWasterRecorded: unused,
       scriptsExhaustedSaid: unused,
       abandonTeases: unused,
       salesState: unused,

@@ -24,6 +24,7 @@ import type { ApiKeys, LlmConfig, ProviderId } from './config';
 import type { HealthReport } from './health';
 import type { PromptTemplate } from './prompts';
 import type { ModelResolver } from './providers';
+import type { SavedModelSource } from './role-models';
 import type {
   Brief,
   ChannelPollOutput,
@@ -258,8 +259,14 @@ export interface VoiceInput extends ConversationInput {
    * what it holds, in a typed block after the brief. Absent, none.
    */
   readonly waitingStep?: VoiceWaitingStep;
-  /** The most bubbles she may write this turn, decided by code (1 to 3). Absent, the prompt's own rule. */
+  /** The most bubbles she may write this turn, decided by code. Absent, the prompt's own rule. */
   readonly maxBubbles?: number;
+  /**
+   * Her form follows what she has to say (`NATURAL_FORM`, Charles 10/12/2026): as many bubbles and questions as the
+   * moment calls for, the repeated pattern avoided rather than a count; `aboutHer`, he asks her to talk about herself,
+   * a longer answer is allowed. Absent: one question at most, the bubbles as told.
+   */
+  readonly naturalForm?: { readonly aboutHer: boolean };
   /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
   readonly bubbleChars?: number;
   /**
@@ -606,6 +613,11 @@ export interface LlmGatewayDeps {
   /** The environment's keys, or a source reading the keys saved in the CRM. */
   readonly credentials: ApiKeys;
   readonly resolveModel: ModelResolver;
+  /**
+   * The model the owner saved per provider in Réglages › Modèles IA, read before each call: `sense` calls Google's
+   * vision model when the catalog knows it and it reads images (`role-models.ts`). The config's models when absent.
+   */
+  readonly savedModels?: SavedModelSource;
   readonly log: LlmCallLog;
   readonly now?: () => Date;
   readonly prompts?: {

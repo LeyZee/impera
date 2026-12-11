@@ -19,7 +19,7 @@ export const KINDS = [
   'var(--nv-kind-3)',
   'var(--nv-kind-4)',
 ] as const;
-/** The four categorical series, for what is not money (the AI's providers and uses, Consommation IA). */
+/** The four categorical series, for what is not money (the AI's providers and uses, Lyah › Coût). */
 export const SERIES = [
   'var(--nv-series-1)',
   'var(--nv-series-2)',
@@ -285,6 +285,32 @@ export function kindSlices(kinds: AgencyInsights['kinds']): Slice[] {
       sales: mine.reduce((sum, one) => sum + one.sales, 0),
     };
   }).filter((slice) => slice.cents > 0 || slice.previousCents > 0);
+}
+
+/**
+ * The ring « D'où vient l'argent » (Graphiques 10/12): its slices in the kinds' fixed order, lightest to darkest, so
+ * that two neighbours always sit a known step apart and each colour stays with its kind; « Autres ventes » last. The
+ * legend sorts itself by amount (`Ring`'s `legendByAmount`).
+ */
+export function ringSlices(kinds: AgencyInsights['kinds']): Slice[] {
+  const step = (slice: Slice): number => KIND_STEP[slice.key] ?? Number.MAX_SAFE_INTEGER;
+  return kindSlices(kinds).toSorted((a, b) => step(a) - step(b));
+}
+
+/** The ring's answer under its title: « PPV en privé en tête, 60 % du chiffre »; `undefined` with no sale. */
+export function kindLead(slices: readonly Slice[]): string | undefined {
+  const shown = slices.filter((slice) => slice.cents > 0);
+  const total = shown.reduce((sum, slice) => sum + slice.cents, 0);
+  if (total <= 0) return undefined;
+  const shares = sharesOf(
+    shown.map((slice) => slice.cents),
+    total,
+  );
+  const top = shown.reduce((best, slice) => (slice.cents > best.cents ? slice : best));
+  const share = shares[shown.indexOf(top)] ?? 0;
+  return shown.length === 1
+    ? `Tout vient de : ${top.label}`
+    : `${top.label} en tête, ${String(share)}\u00a0% du chiffre`;
 }
 
 /** What a line of « Qui a vendu » that is not a member stands for, in its tip. */
