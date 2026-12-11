@@ -196,6 +196,8 @@
   --nv-shadow-focus: 0 0 0 2px var(--nv-focus);
   /* Nuit pro: the one-pixel edge of a flat surface or control, drawn inside it (ADR 0179). */
   --nv-ring-hairline: inset 0 0 0 1px var(--nv-hairline);
+  /* A text Lyah wrote and nobody has changed yet: the same edge, in the agent's colour (ADR 0100). */
+  --nv-ring-agent: inset 0 0 0 1px var(--nv-agent);
   /* A badge on an icon's corner: a ring of the raised surface cuts it out of the drawing under it. */
   --nv-shadow-cutout: 0 0 0 2px var(--nv-surface-raised);
   /* A floating card raised under the pointer (.nv-lift). */

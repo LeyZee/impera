@@ -159,10 +159,7 @@
   color: var(--nv-ink-faint);
 }
 .ew-setting {
-  padding: var(--nv-plate-pad);
-}
-.ew-setting__title {
-  margin: 0 0 var(--nv-space-1);
+  padding: 0;
 }
 .ew-setting__lead {
   margin: 0;
@@ -225,4 +222,9 @@
     grid-column: 1 / -1;
     grid-row: 3;
   }
+}
+
+/* The setting of the envies, folded under them (audit des onglets, 10/12). */
+.ew-settings {
+  margin-top: var(--nv-space-4);
 }

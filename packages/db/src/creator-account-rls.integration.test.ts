@@ -176,6 +176,8 @@ const CREATOR_DECISIONS: Readonly<
   fans: 'readsOnly',
   fan_facts: 'readsOnly',
   fan_summaries: 'readsOnly',
+  fan_memories: 'readsOnly',
+  fan_threads: 'readsOnly',
   media_descriptions: {
     exception:
       'she validates and corrects the description of a medium of her own drops (ADR 0162 § 4): restrictive policies carved for it',
@@ -202,6 +204,10 @@ const CREATOR_DECISIONS: Readonly<
   alert_seen: 'closed',
   system_alert_settings: 'closed',
   creator_alert_routes: 'closed',
+  // The rotation of her captions' mechanics (ADR 0190): agency settings, never shown to her.
+  engagement_mechanics_used: 'closed',
+  // The owner's verdicts on Lyah's cuts (ADR 0193 § 2): his judgement of her conversations, never shown to her.
+  cut_verdicts: 'closed',
   persona_versions: {
     exception:
       'elle écrit sa persona (Moi › Persona, ADR 0042 § 8) par la porte de l’agence : son enregistrement et son activation écrivent aussi le journal d’audit et les événements',

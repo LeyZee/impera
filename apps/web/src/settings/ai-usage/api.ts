@@ -9,7 +9,7 @@ import {
 import { keepPreviousData, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 /**
- * `/v1/settings/ai-usage` as Réglages › Consommation IA reads and writes it (ADR 0091), parsed with the strict
+ * `/v1/settings/ai-usage` as Lyah › Coût reads and writes it (ADR 0091), parsed with the strict
  * contract. Read every 30 seconds: the gateway's own count of the day reloads at that pace (`refreshEveryMs`).
  */
 export const AI_USAGE_REFRESH_MS = 30_000;

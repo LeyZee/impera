@@ -216,6 +216,7 @@ describe('voice guards (P3-13)', () => {
       ...read(['Envoie-moi des nudes', 'sale radin', 'rien à payer', 'je te fais un petit prix']),
       ...read(['tu me déçois', '*sourit*', 'j’ai besoin d’argent']),
       ...read(['T’es qu’un gamin toi']),
+      ...read(['Attends 2 secondes', 'Dernière chance ce soir']),
       ...read(['vilain garçon va', 'mon adresse ? non']),
       ...read(['paye moi sur paypal', 'elle est à 5 €']),
       ...read(['Je t’envoie une photo'], { hasMedia: false }),

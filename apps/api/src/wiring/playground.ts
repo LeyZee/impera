@@ -13,6 +13,7 @@ import {
   type PlaygroundModule,
 } from '../modules/playground';
 import type { ScriptsModule } from '../modules/scripts';
+import { readWorkerLateSeconds } from '../readiness';
 
 import { createPlaygroundScripts } from './playground-scripts';
 import type { Routes, Shared } from './shared';
@@ -63,6 +64,25 @@ export async function wirePlayground(
         // The agency's base style, as her drafts read it (ADR 0173, audit du 27/11).
         baseStyleOf: () => deps.persona.agencyStyle.activeUnscoped(),
         bank: createDbVoiceBankStore(shared.db),
+        // Her natural form, to compare before her real fans (Charles 10/12/2026).
+        naturalForm: shared.config.NATURAL_FORM === 'on',
+        // The age doubt as her real drafts read it (Charles 10/12/2026): fan-sim and the evals test the same levels.
+        ageTwoLevels: shared.config.AGE_TWO_LEVELS === 'on',
+        // The simulated fans on the server (ADR 0172, avenant du 10/12/2026): Charles's settings, the real fans first.
+        fanSim: {
+          settings: () => ({
+            reserveEur: shared.config.FAN_SIM_RESERVE_EUR ?? null,
+            perDay: shared.config.FAN_SIM_PER_DAY ?? null,
+          }),
+          workerLateSeconds: () => readWorkerLateSeconds(shared.adminDb),
+          // Its name only: a schema's or a model's error may quote the texts of the run (Sécurité, 10/12, point 4).
+          onError: (error) => {
+            logger.error(
+              { errorName: error instanceof Error ? error.name : typeof error },
+              'simulated fan run failed',
+            );
+          },
+        },
         // Her ratings live in the database with its backups (AGE-06); the old JSON lines are imported once, then renamed.
         ratings: createDbCalibrationStore(shared.db, async () =>
           (await deps.persona.creators.list('all')).map((creator) => creator.id),

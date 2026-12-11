@@ -1,9 +1,23 @@
 /** Public entry point of the `supervision` module (ADR 0002). Other modules import this file only. */
-import type { AgencyInsights, AgencyPeriod, CreatorId, Platform } from '@impera/contracts';
+import type {
+  AgencyInsights,
+  AgencyPeriod,
+  CreatorId,
+  LyahRange,
+  Platform,
+  OwnerWeekSales,
+  ScriptsExhausted,
+  UserId,
+  WeekBuyers,
+  WeekObjective,
+} from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights, type AgencyReader } from './application/agency-reads';
+import { readWeekBuyers, readWeekObjective, readWeekSales } from './application/agency-steering';
+import { readLyahRange } from './application/lyah-today';
+import { createCutVerdictStore } from './infra/db/cut-verdicts-store';
 import { createObjectivesStore } from './infra/db/objectives-store';
 import { createDashboardRoutes, type DashboardRouteDeps } from './infra/http/dashboard-routes';
 import {
@@ -15,12 +29,17 @@ import { createAgencySteeringReader } from './infra/views/agency-steering-reader
 import { createBurnedFansReader } from './infra/views/burned-fans-reader';
 import { createCreatorsOverviewReader } from './infra/views/creators-overview-reader';
 import { createDashboardReader } from './infra/views/dashboard-reader';
+import { createLyahCutsReader } from './infra/views/lyah-cuts-reader';
+import { createLyahOverviewReader } from './infra/views/lyah-overview-reader';
+import { createLyahRangeReader } from './infra/views/lyah-range-reader';
+import { createLyahTodayReader } from './infra/views/lyah-today-reader';
 import { createRevealSalesReader, type SalesTotalsOf } from './infra/views/reveal-sales-reader';
+import { createScriptsExhaustedReader } from './infra/views/scripts-exhausted-reader';
 import { createSetupReader, type BillingReadiness, type PushOn } from './infra/views/setup-reader';
 
 export interface SupervisionModule {
   readonly name: 'supervision';
-  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans` and `/dashboard/setup/*`, mounted under `/v1` by the server. */
+  /** `GET /v1/dashboard`, `/dashboard/todos`, `/dashboard/creators`, `/dashboard/agency`, `/dashboard/agency/steering`, `/dashboard/agency/burned-fans`, `/dashboard/lyah`, `/lyah/overview`, `/lyah/cuts` (and its verdicts) and `/dashboard/setup/*`, mounted under `/v1` by the server. */
   readonly routes: FastifyPluginAsyncZod;
   /** What another module reads, as the person reading (ADR 0026 § 1). */
   readonly reads: {
@@ -34,6 +53,25 @@ export interface SupervisionModule {
       period: AgencyPeriod,
       creatorId?: CreatorId,
     ): Promise<AgencyInsights | null>;
+    /**
+     * Lyah face à l'équipe from `from` to `to` (ADR 0194 § 2, item 6): every creator the person's team scope reads,
+     * by side, in euro cents. The owner's alone: anyone else reads `null`.
+     */
+    lyahRange(userId: UserId, window: { readonly from: Date; readonly to: Date }): Promise<LyahRange | null>;
+    /**
+     * The week's buyers by basket band from Monday `monday` (ADR 0194 § 2, item 5), `bounds` the owner's setting: the
+     * owner alone, `null` for anyone else.
+     */
+    weekBuyers(reader: AgencyReader, monday: string, bounds: readonly number[]): Promise<WeekBuyers | null>;
+    /**
+     * By creator, her conversations where Lyah has no script left to open now (ADR 0194 § 2, item 9): the owner's
+     * alone, `null` for anyone else.
+     */
+    scriptsExhausted(userId: UserId): Promise<ScriptsExhausted | null>;
+    /** The week from `monday` as the Dashboard reads a calendar week (ADR 0194 § 2, item 5): the owner alone. */
+    weekSales(reader: AgencyReader, monday: string): Promise<OwnerWeekSales | null>;
+    /** The objective of the week from `monday` (ADR 0194 § 2, item 1): the owner alone. */
+    weekObjective(reader: AgencyReader, monday: string): Promise<WeekObjective | null>;
   };
 }
 
@@ -48,6 +86,10 @@ export interface SupervisionDeps extends Omit<
   | 'objectives'
   | 'steering'
   | 'burned'
+  | 'lyah'
+  | 'lyahOverview'
+  | 'lyahCuts'
+  | 'cutVerdicts'
 > {
   /** Application role: the Dashboard reads in tenant transactions (RLS). */
   readonly db: Database;
@@ -86,6 +128,10 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
       agencyTimeZone,
       steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
       burned: createBurnedFansReader(deps.db),
+      lyah: createLyahTodayReader(deps.db),
+      lyahOverview: createLyahOverviewReader(deps.db),
+      lyahCuts: createLyahCutsReader(deps.db),
+      cutVerdicts: createCutVerdictStore(deps.db),
       objectives: createObjectivesStore(deps.db),
       setup: createSetupReader(deps.adminDb, deps.pushOn, deps.billingReadiness, agencyTimeZone),
       overview: createCreatorsOverviewReader(deps.db),
@@ -100,6 +146,48 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
         );
         return answer.kind === 'read' ? answer.insights : null;
       },
+      scriptsExhausted: async (userId) => {
+        const reader = createScriptsExhaustedReader(deps.db);
+        const creators: ScriptsExhausted['creators'] = [];
+        for (const creatorId of await deps.allCreatorIds()) {
+          const conversations = await reader.read(creatorId, userId);
+          if (conversations === undefined) return null;
+          if (conversations > 0) creators.push({ creatorId, conversations });
+        }
+        return { creators };
+      },
+      lyahRange: (userId, window) =>
+        readLyahRange(
+          {
+            range: createLyahRangeReader(deps.db),
+            allCreatorIds: deps.allCreatorIds,
+            usdRate: deps.usdRate,
+            usdPerEur: deps.aiUsdPerEur,
+          },
+          userId,
+          window,
+        ),
+      weekSales: (reader, monday) => readWeekSales({ ...deps, agency, agencyTimeZone }, reader, monday),
+      weekObjective: (reader, monday) =>
+        readWeekObjective(
+          {
+            steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
+            allCreatorIds: deps.allCreatorIds,
+          },
+          reader,
+          monday,
+        ),
+      weekBuyers: (reader, monday, bounds) =>
+        readWeekBuyers(
+          {
+            steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
+            usdRate: deps.usdRate,
+            allCreatorIds: deps.allCreatorIds,
+          },
+          reader,
+          monday,
+          bounds,
+        ),
     },
   };
 }

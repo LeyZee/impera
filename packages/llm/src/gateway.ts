@@ -1,10 +1,15 @@
 import { randomBytes } from 'node:crypto';
 
 import {
+  BranchTextsDraftSchema,
   CaptionProposalsSchema,
   CommentOutcomeSchema,
+  ENGAGEMENT_MECHANIC_BRIEFS,
+  ENGAGEMENT_MECHANIC_LABELS,
   err,
   FanCardReadSchema,
+  GuardConfirmationSchema,
+  FanMemoryWriteSchema,
   MEDIA_VOCABULARY_VERSION,
   ok,
   ScriptDropSummarySchema,
@@ -17,7 +22,7 @@ import { budgetStatus, type BudgetStatus } from './budget';
 import type { LlmCallLog } from './call-log';
 import { classify, createCallRunner } from './call-runner';
 import { acceptsInput, costUsd, findModel, MODELS, TRANSCRIPTION_MODEL } from './catalog';
-import { LlmRoleSchema, type ProviderId } from './config';
+import { LlmRoleSchema, type LlmRole, type LlmRoleConfig, type ProviderId } from './config';
 import {
   alertsBlock,
   describeBrief,
@@ -36,16 +41,20 @@ import type {
   CaptionProposalsInput,
   ChannelPostInput,
   FanCardReadInput,
+  GuardConfirmInput,
+  FanMemoryInput,
   InstagramCommentInput,
   LlmFailure,
   LlmGateway,
   LlmGatewayDeps,
   ScriptIdentityInput,
   ScriptSummaryInput,
+  ScriptTextsInput,
   VideoKeyframes,
 } from './gateway-types';
 import { computeHealth } from './health';
 import { loadPrompt, renderPrompt } from './prompts';
+import { effectiveConfig, effectiveRoleConfig } from './role-models';
 import {
   BriefFromModelSchema,
   ChannelPollOutputSchema,
@@ -78,9 +87,12 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const channelPostPrompt = prompts.channelPost ?? loadPrompt('voice', 'telegram-channel');
   const instagramCommentPrompt = prompts.instagramComment ?? loadPrompt('voice', 'instagram-comment');
   const instagramCaptionPrompt = prompts.instagramCaption ?? loadPrompt('voice', 'instagram-caption');
+  const scriptTextsPrompt = prompts.scriptTexts ?? loadPrompt('voice', 'script-texts');
   const scriptSummaryPrompt = prompts.scriptSummary ?? loadPrompt('brain', 'script-summary');
   const scriptIdentityPrompt = prompts.scriptIdentity ?? loadPrompt('brain', 'script-identity');
   const fanCardPrompt = prompts.fanCard ?? loadPrompt('brain', 'fan-card');
+  const guardConfirmPrompt = prompts.guardConfirm ?? loadPrompt('brain', 'guard-confirm');
+  const fanMemoryPrompt = prompts.fanMemory ?? loadPrompt('brain', 'fan-memory');
   const canary = deps.canary ?? `nv-${randomBytes(6).toString('hex')}`;
 
   const reportRefusal = (provider: ProviderId, status: 401 | 403): void => {
@@ -133,8 +145,12 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       return 'trend_watch_budget_reached';
     return undefined;
   };
+  /** `sense` on the vision model the owner saved in Réglages, when the catalog knows it (`role-models.ts`). */
+  const roleConfig = (role: LlmRole): LlmRoleConfig =>
+    effectiveRoleConfig(deps.config, role, deps.savedModels);
   const run = createCallRunner({
     config: deps.config,
+    roleConfig,
     log,
     resolveModel: deps.resolveModel,
     now,
@@ -218,7 +234,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         alerts: alertsBlock(input.alerts ?? []),
         scripts: scriptsBlock(input.scripts ?? [], input.scriptStepWaiting === true),
         custom_order: customOrderBlock(input.customOrder),
-        fan_notes: notesBlock(input.fanNotes),
+        fan_notes: notesBlock(input.fanNotes, input.fanMemories),
         situation: input.situation ?? 'Pas d’information sur le moment.',
         canary,
       });
@@ -238,7 +254,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         agency_style: agencyStyleBlock(input.agencyStyle),
         persona_sheet: input.personaSheet,
         profile_bio: profileBioBlock(input.profileBio),
-        fan_notes: notesBlock(input.fanNotes),
+        fan_notes: notesBlock(input.fanNotes, input.fanMemories),
         her_examples: examplePairsBlock(input.examplePairs),
         situation: input.situation ?? 'Pas d’information sur le moment.',
         language: describeLanguage(input.language),
@@ -253,6 +269,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
           input.boughtMediaSheet,
           input.openAccounts,
           input.bubbleChars,
+          input.naturalForm,
         ),
         canary,
       });
@@ -440,6 +457,31 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       );
     },
 
+    async writeScriptTexts(input) {
+      const system = renderPrompt(scriptTextsPrompt, {
+        creator_name: input.creatorName,
+        persona_sheet: input.personaSheet,
+        agency_script_style:
+          input.agencyScriptStyle.trim() === ''
+            ? 'Aucune consigne de l’agence pour l’instant.'
+            : wrapUntrusted('agency_script_style', input.agencyScriptStyle),
+        examples:
+          input.examples.length === 0
+            ? 'Aucun script d’exemple pour l’instant.'
+            : wrapUntrusted('script_examples', input.examples.join('\n\n---\n\n')),
+        canary,
+      });
+      const content = scriptTextsRequest(input);
+      return run(
+        'voice',
+        scriptTextsPrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        BranchTextsDraftSchema,
+        { ...input.trace, purpose: 'script_writer' },
+      );
+    },
+
     async summarizeScript(input) {
       const system = renderPrompt(scriptSummaryPrompt, { canary });
       const content = scriptSummaryRequest(input);
@@ -483,6 +525,37 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       );
     },
 
+    confirmGuards(input) {
+      // A fan waits for her answer: refused at the day's cap only, as her answer is (the runner reads it).
+      const system = renderPrompt(guardConfirmPrompt, { canary });
+      const content = guardConfirmRequest(input);
+      return run(
+        'brain',
+        guardConfirmPrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        GuardConfirmationSchema,
+        input.trace,
+      );
+    },
+
+    async writeMemory(input) {
+      // ADR 0198 § 2.7: a memory waits for the next evening from the day's alert on, a fan's answer comes first.
+      const current = status();
+      announce(current);
+      if (current.state !== 'ok') return err({ code: 'budget_reached', attempts: [] });
+      const system = renderPrompt(fanMemoryPrompt, { canary });
+      const content = fanMemoryRequest(input);
+      return run(
+        'brain',
+        fanMemoryPrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        FanMemoryWriteSchema,
+        input.trace,
+      );
+    },
+
     promptHashes: {
       creatorDrop: creatorDropPrompt.hash,
       scriptSummary: scriptSummaryPrompt.hash,
@@ -490,16 +563,23 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     },
 
     health() {
-      return computeHealth(deps.config, deps.credentials, deps.log, now(), status(), trendWatchStatus());
+      return computeHealth(
+        effectiveConfig(deps.config, deps.savedModels),
+        deps.credentials,
+        deps.log,
+        now(),
+        status(),
+        trendWatchStatus(),
+      );
     },
 
     async testConnection(provider) {
-      // The owner's « Essai réel » (ADR 0091 § 7): the model the config actually uses for this provider (its first role
-      // or fallback), else the first one the catalog knows. One tiny call, journaled under `probe` so its cost counts,
+      // The owner's « Essai réel » (ADR 0091 § 7): the model the gateway actually calls for this provider (its first role
+      // or fallback, `sense` on the vision model the owner saved), else the first one the catalog knows. One tiny call, journaled under `probe` so its cost counts,
       // stopped by the day's cap like any other, and kept out of the agent's health (health.ts).
       const configured = LlmRoleSchema.options
         .flatMap((role) => {
-          const config = deps.config.roles[role];
+          const config = roleConfig(role);
           return [
             { role, ref: { provider: config.provider, model: config.model } },
             ...(config.fallback
@@ -612,6 +692,14 @@ function captionProposalsRequest(input: CaptionProposalsInput): string {
       '',
       `Ce qu’elle a écrit en la déposant :\n${wrapUntrusted('creator_sentence', input.sentence)}`,
     );
+  lines.push(
+    '',
+    'L’accroche de chaque légende, choisie pour toi (une légende par accroche, dans cet ordre) :',
+    ...input.mechanics.map(
+      (mechanic) =>
+        `- \`${mechanic}\` (${ENGAGEMENT_MECHANIC_LABELS[mechanic]}) : ${ENGAGEMENT_MECHANIC_BRIEFS[mechanic]}`,
+    ),
+  );
   if (input.otherIdeas !== undefined) {
     const { hints, note, seen } = input.otherIdeas;
     const wishes = [
@@ -713,6 +801,53 @@ function mediaLine(media: ScriptSummaryInput['steps'][number]['media'][number], 
   return media.description === null ? `${head} : non décrit.` : `${head} :\n${media.description}`;
 }
 
+const TEXTS_MEDIA_WORDS = { image: 'photo', video: 'vidéo', audio: 'note vocale' } as const;
+const TEXTS_MOMENT_WORDS = { day: 'le jour', night: 'la nuit', both: 'le jour comme la nuit' } as const;
+
+/** The script around the branch, then the branch's media described, in one data block; the order outside it. */
+function scriptTextsRequest(input: ScriptTextsInput): string {
+  const steps = input.steps.map((step) => {
+    const kind = step.paid ? 'payante' : 'offerte';
+    const here = step.number === input.branch.step ? ' (celle à écrire)' : '';
+    const texts = [
+      step.teaser.trim() === '' ? null : `Teaser : ${oneLine(step.teaser)}`,
+      step.offerText.trim() === '' ? null : `Texte d’offre : ${oneLine(step.offerText)}`,
+    ].filter((line): line is string => line !== null);
+    return [
+      `## Étape ${String(step.number)}, ${kind}${here}`,
+      ...(texts.length === 0 ? ['Pas encore de texte.'] : texts),
+    ].join('\n');
+  });
+  const media = input.branch.media.map((one, index) => {
+    const length = one.durationS === null ? '' : `, ${String(Math.round(one.durationS))} s`;
+    const head = `Média ${String(index + 1)} (${TEXTS_MEDIA_WORDS[one.kind]}${length})`;
+    return one.description === null ? `${head} : pas de description.` : `${head} :\n${one.description}`;
+  });
+  const block = [
+    `# Script « ${input.scriptName} », joué ${TEXTS_MOMENT_WORDS[input.moment]}`,
+    input.scriptDescription.trim() === '' ? '' : `Idée : ${oneLine(input.scriptDescription)}`,
+    ...steps,
+    `# Les médias de la branche à écrire (étape ${String(input.branch.step)})`,
+    input.branch.condition === null ? '' : `Elle part quand : ${oneLine(input.branch.condition)}`,
+    ...media,
+  ]
+    .filter((line) => line !== '')
+    .join('\n\n');
+  const lines = [
+    input.branch.paid
+      ? `Écris les textes de l’étape ${String(input.branch.step)}, payante : teaser, texte d’offre, et les trois messages d’après le média.`
+      : `Écris les textes de l’étape ${String(input.branch.step)}, offerte : teaser, texte d’offre, et le message juste après le média ; laisse vides « pas lu » et « lu, pas acheté ».`,
+    '',
+    wrapUntrusted('script_branch', block),
+  ];
+  if (input.refusedBy !== undefined && input.refusedBy.length > 0)
+    lines.push(
+      '',
+      `Ta première réponse a été refusée par ces règles : ${input.refusedBy.join(', ')}. Réécris en les respectant.`,
+    );
+  return lines.join('\n');
+}
+
 /** The script, step by step: each card and its media's descriptions, in one data block. */
 function scriptSummaryRequest(input: ScriptSummaryInput): string {
   const steps = input.steps.map((step) =>
@@ -743,6 +878,46 @@ function scriptIdentityRequest(input: ScriptIdentityInput): string {
     `Écris l'identité de ce script de ${String(input.steps.length)} étapes.`,
     '',
     wrapUntrusted('script_steps', [`# Script « ${input.scriptName} »`, ...steps].join('\n\n')),
+  ].join('\n');
+}
+
+/** The codes to judge, then the end of the conversation (her last turn, his messages), then her draft: two data blocks. */
+function guardConfirmRequest(input: GuardConfirmInput): string {
+  const checks = input.checks.map((check) => `- ${check.code} : ${check.forbids}`);
+  const lines = [
+    ...input.herLastTurn.map((text) => `Elle : ${text}`),
+    ...input.hisMessages.map((text) => `Lui : ${text}`),
+  ];
+  return [
+    'Pour chaque code ci-dessous, dis si son brouillon fait vraiment ce que la règle interdit.',
+    '',
+    ...checks,
+    '',
+    wrapUntrusted('fan_message', lines.length === 0 ? 'Rien.' : lines.join('\n')),
+    '',
+    wrapUntrusted('candidate_reply', input.bubbles.join('\n')),
+  ].join('\n');
+}
+
+/** His card, her memories and his open threads, then the evening numbered and dated: three data blocks. */
+function fanMemoryRequest(input: FanMemoryInput): string {
+  const card = input.card.length === 0 ? 'Rien de connu.' : input.card.join('\n');
+  const earlier = [
+    ...(input.earlier.length === 0 ? ['Aucun souvenir avant ce soir.'] : input.earlier),
+    ...input.openThreads.map((thread) => `[S${String(thread.number)}] ${thread.text}`),
+  ];
+  const lines = input.messages.map((message) => {
+    const who = message.from === 'fan' ? 'Lui' : 'Elle';
+    return `[${String(message.number)}] ${message.at.toISOString().slice(0, 16).replace('T', ' ')} ${who} : ${message.text}`;
+  });
+  return [
+    'Écris le souvenir de cette soirée et ce qu’il faudra reprendre avec lui.',
+    '',
+    wrapUntrusted('fan_notes', card),
+    '',
+    wrapUntrusted('fan_memories', earlier.join('\n')),
+    '',
+    wrapUntrusted('fan_message', lines.join('\n')),
   ].join('\n');
 }
 

@@ -1,6 +1,6 @@
 # 0172. Un fan joué par une IA teste l'agent sur des semaines fictives
 
-Statut : proposed (demande de Charles du 26/11/2026, « Fiche de démo d'abord » le même soir, casting de 8 fans et fantasme précis le même soir)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; demande de Charles du 26/11/2026, « Fiche de démo d'abord » le même soir, casting de 8 fans et fantasme précis le même soir)
 Date : 2026-11-26
 Précise : 0009 (évaluations), 0102/0103 (Playground), 0010 (données fictives). Ne remplace rien.
 
@@ -29,3 +29,16 @@ Précise : 0009 (évaluations), 0102/0103 (Playground), 0010 (données fictives)
 - On mesure enfin la relation dans la durée : un fan qui revient après 4 jours, un fait raconté le 10e jour et repris le 14e, une vente au bon moment après la paie.
 - Un tirage reste un tirage : un 30 jours se lit comme une conversation à relire, pas comme une note fiable. On compare deux versions de l'agent sur le même fan et la même graine.
 - Le fan reste une IA : il ne remplace ni le Playground de Charles ni les vrais fans.
+
+## Avenant du 10/12/2026 : le fan simulé tourne aussi sur le serveur
+
+Contexte : les clés d'IA du CRM local sont refusées et Charles ne veut plus du CRM local ; la vraie fiche ne se lit qu'en ligne. Choix de Charles (carte du 10/12, « Oui, sur le serveur ») : « Un outil réservé à toi lance une simulation : 15 € au plus chacune, sur ton plafond du jour, avec une réserve que tu fixes pour les vrais fans ». Conditions de Sécurité du 10/12, reprises une à une.
+
+1. **Deux outils MCP, `fan_sim_start` et `fan_sim_get`,** derrière une capacité à part, `run:fan_sim` (« Fans simulés »), au propriétaire seul, sur un accès lié à une seule créatrice, qui expire et se révoque comme les autres (ADR 0026). Une capacité éteinte par défaut : aucun accès existant ne la reçoit.
+2. **Les vrais fans d'abord.** La simulation compte sur le même plafond du jour que l'agent. Elle ne démarre pas, et s'arrête avant le message suivant du fan, quand le reste du plafond du jour n'est plus au-dessus d'une réserve pour les vrais fans. La réserve et le nombre de simulations par jour sont deux réglages que Charles saisit (variables `FAN_SIM_RESERVE_EUR` et `FAN_SIM_PER_DAY` du serveur) ; l'un des deux vide, l'outil refuse. Le plafond par simulation reste celui du § 11 (15 € au plus, vérifié par le schéma de l'outil et par le code).
+3. **Une seule à la fois**, et elle cède : avant chaque message du fan, si le worker des vrais fans a du retard, elle attend ; si le retard dure, elle s'arrête.
+4. **Rien n'est écrit en base hors `llm_calls`** : ni fan, ni conversation, ni calibrage, ni exemple de voix. Le résultat vit en mémoire, lisible par le seul accès qui l'a lancé, introuvable pour un autre, oublié 24 heures après son début. Un test d'intégration compte les lignes de chaque table avant et après une simulation entière.
+5. **Les trois textes reçus** (fiche du fan, catalogue, barème du juge) sont validés par Zod et bornés en taille, jamais journalisés ni gardés après la fin. La fiche reste inventée : l'outil ne lit aucun vrai fan ni aucune vraie conversation. Le catalogue est de la méthode : en mémoire seulement. Limite assumée : la fiche est la consigne du modèle du fan et le barème celle du juge ; ils entrent donc comme consignes, pas comme bloc non fiable. Ce qui en sort (conversation, note) revient marqué non fiable (`simulated_conversation`).
+6. **Sa fiche active**, ses exemples de voix et le style de l'agence sont lus sur le serveur et partent aux trois modèles (accord de Charles du 10/12 pour le modèle du fan et le juge). `natural-form` et `age-two-levels` ne valent que pour la simulation demandée, jamais pour la configuration du serveur.
+7. **Limites assumées** (Sécurité, 10/12). Le compte des simulations du jour vit en mémoire : un redémarrage de l'API le remet à zéro ; la réserve protège quand même les vrais fans, car elle se lit sur `llm_calls`. La réserve et le plafond du passage sont relus avant chaque message du fan : un tour (sa réponse, le message du fan) peut les dépasser d'un échange. Un retard du worker illisible compte comme un retard : la simulation attend, puis s'arrête. Une erreur d'un passage n'est journalisée que par son nom, jamais par son texte. Enfin, `run:fan_sim` donne de fait à lire sa fiche et le style de l'agence à travers ses réponses et la note du juge : la case le dit.
+8. La commande `pnpm fan-sim` ne change pas ; le moteur est déplacé dans le module Playground (`modules/playground/infra/fan-sim/`) pour servir aux deux.

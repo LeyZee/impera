@@ -1,6 +1,15 @@
-import { ConversationIdSchema, DraftIdSchema, newId } from '@impera/contracts';
+import {
+  CONNECTOR_FORMAT_DRIFT_CODE,
+  JOB_FAILURES_BURST_CODE,
+  SAFETY_JOB_ABANDONED_CODE,
+  ConversationIdSchema,
+  DraftIdSchema,
+  PlatformAccountIdSchema,
+  newId,
+} from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
+import { classify } from '../agency/classify';
 import { toScannedEvent } from '../agency/events';
 
 describe('reading the outbox', () => {
@@ -151,6 +160,22 @@ describe('reading the outbox', () => {
     });
     expect(expiring({ ...reminder, kind: 'passport' })).toBeUndefined();
     expect(expiring({ ...reminder, lastDay: '15/12/2026' })).toBeUndefined();
+    // ADR 0166 § 8: the member's id for the link and what Reveal's list showed; the departure's id stays in Impera.
+    const open = (payload: object) =>
+      toScannedEvent({ ...base, type: 'departure_reveal_open', payload })?.signal;
+    const departure = {
+      departureId: '018f3e5c-0000-7000-8000-000000000009',
+      memberId: '018f3e5c-0000-7000-8000-000000000001',
+      appliedAt: '2026-12-01T18:00:00.000Z',
+      reveal: 'listed',
+    };
+    expect(open(departure)).toEqual({
+      kind: 'departure_reveal_open',
+      memberId: '018f3e5c-0000-7000-8000-000000000001',
+      reveal: 'listed',
+    });
+    expect(open({ ...departure, reveal: 'removed' })).toBeUndefined();
+    expect(open({ ...departure, memberName: 'Kofi Inventé' })).toBeUndefined();
     // EQ-06 lot 8: the number, the due date and what blocks the transfer; the total and any name are never read.
     const dueOf = (type: string, payload: object) => toScannedEvent({ ...base, type, payload })?.signal;
     const invoiceDue = {
@@ -310,5 +335,67 @@ describe('reading the outbox', () => {
     expect(toScannedEvent({ ...base, type: 'automatic_closed', payload: { missing: [] } })).toBeNull();
     expect(toScannedEvent({ ...base, type: 'sale_detected', payload: {} })).toBeNull();
     expect(toScannedEvent({ ...base, type: 'kill_switch_toggled', payload: { nonsense: 1 } })).toBeNull();
+  });
+
+  it('tells Reveal changing part of its answers once per account, and no other error (L09-07)', () => {
+    const platformAccountId = newId(PlatformAccountIdSchema);
+    const drift = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: {
+        code: CONNECTOR_FORMAT_DRIFT_CODE,
+        jobName: 'poll_format',
+        retryable: false,
+        platformAccountId,
+      },
+    });
+    expect(drift?.signal).toEqual({ kind: 'read_format_drift', platformAccountId });
+    const notice = drift === null ? null : classify(drift.signal);
+    expect(notice).toMatchObject({ topic: 'important' });
+    expect(notice?.oncePerThread).toBeUndefined();
+    expect(notice?.threadKey).toBe(`read_format_drift:${platformAccountId}`);
+    const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
+    expect(error({ code: 'connector_fatal', jobName: 'poll', retryable: true })).toBeNull();
+    expect(error({ code: CONNECTOR_FORMAT_DRIFT_CODE, retryable: false })).toBeNull();
+  });
+
+  it('tells a safety job given up on as urgent, by its name, and nothing for another job (bilan robustesse 10/12)', () => {
+    const abandoned = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: { code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.watch_keywords', retryable: false },
+    });
+    expect(abandoned?.signal).toEqual({ kind: 'safety_job_abandoned', task: 'conversation.watch_keywords' });
+    const notice = abandoned === null ? null : classify(abandoned.signal);
+    expect(notice).toMatchObject({
+      topic: 'urgent',
+      threadKey: 'safety_job_abandoned:conversation.watch_keywords',
+    });
+    expect(notice?.body).toContain('Mots d’alerte lus quand l’IA ne répond pas');
+    const error = (payload: object) => toScannedEvent({ ...base, type: 'error', payload });
+    expect(
+      error({ code: SAFETY_JOB_ABANDONED_CODE, jobName: 'conversation.respond', retryable: false }),
+    ).toBeNull();
+    expect(error({ code: SAFETY_JOB_ABANDONED_CODE, retryable: false })).toBeNull();
+  });
+
+  it('tells a burst of jobs given up on as urgent, with how many and over how long (bilan robustesse 10/12)', () => {
+    const burst = toScannedEvent({
+      ...base,
+      type: 'error',
+      payload: { code: JOB_FAILURES_BURST_CODE, retryable: false, count: 7, windowMinutes: 12 },
+    });
+    expect(burst?.signal).toEqual({ kind: 'job_failures_burst', count: 7, windowMinutes: 12 });
+    const notice = burst === null ? null : classify(burst.signal);
+    expect(notice).toMatchObject({ topic: 'urgent', threadKey: 'job_failures_burst' });
+    expect(notice?.body).toContain('7 tâches ont échoué');
+    expect(notice?.body).toContain('12 min');
+    expect(
+      toScannedEvent({
+        ...base,
+        type: 'error',
+        payload: { code: JOB_FAILURES_BURST_CODE, retryable: false },
+      }),
+    ).toBeNull();
   });
 });

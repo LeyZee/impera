@@ -1,4 +1,8 @@
+import { AGENT_STOP_CAUSES, NEVER_RESUMED_GUARD_CODES } from '@impera/contracts';
 import { schema, sql } from '@impera/db';
+
+import type { AgentStopDue } from '../../domain/ports';
+import { AGENT_RESUME_REASON } from '../../domain/rules';
 
 const { conversationEvents, conversations, fans } = schema;
 
@@ -65,4 +69,77 @@ export function ageHoldCleared(): SQL {
     order by e.seq desc
     limit 1
   ), false)`;
+}
+
+/**
+ * Whether the reading of his card leaves the row of `conversations` in scope out (revue Sécurité du 06/12, before the
+ * full reading is turned on): a doubt on his age (`ageDisputed`), « Bloquer et signaler » decided (`minorReport`),
+ * nothing to be written to him (`doNotContact`), or a handoff for his age (`handoff_requested` of cause `minor`) still
+ * the last word on the hand. Nothing of a fan who may be a minor is read into a card. One condition for the admin's
+ * weekly scan and the tenant's check before each read.
+ */
+export function cardReadBarred(): SQL {
+  return sql`(exists (
+    select 1 from ${fans} f
+    where f.id = ${conversations.fanId}
+      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
+  ) or coalesce((
+    select e.type = 'handoff_requested' and e.payload->>'cause' = 'minor'
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false))`;
+}
+
+/**
+ * Whether the row of `conversations` in scope was stopped by the system and is due back to Lyah (ADR 0195 § 2): a
+ * `handoff_requested` of a cause of `AGENT_STOP_CAUSES` is the last word on the hand (nobody took it nor gave it back
+ * since), at least the agency's delay ago, and for the cap, on a budget's day that is over. Never twice for the same
+ * message of his: once Lyah was handed back on her own after his last message, a stop again waits for a person. Never
+ * for a fan in doubt on his age (the weak signal included), reported, or not to be written to, nor after a guard of
+ * `NEVER_RESUMED_GUARD_CODES` (minors, distress) in the handoff's detail. One condition for the
+ * admin's read across creators and the tenant's check under the lock.
+ */
+export function agentStopHoldDue(due: AgentStopDue): SQL {
+  const causes = sql.join(
+    AGENT_STOP_CAUSES.map((cause) => sql`${cause}`),
+    sql`, `,
+  );
+  const neverResumed = sql.join(
+    NEVER_RESUMED_GUARD_CODES.map((code) => sql`${code}`),
+    sql`, `,
+  );
+  const before = new Date(due.now.getTime() - due.delayMinutes * 60_000);
+  return sql`(coalesce((
+    select e.type = 'handoff_requested'
+      and e.payload->>'cause' in (${causes})
+      and e.created_at <= ${before}
+      and (e.payload->>'cause' <> 'budget' or e.created_at < ${due.budgetDayStart})
+      and not exists (
+        select 1 from jsonb_array_elements_text(coalesce(e.payload->'detail', '[]'::jsonb)) d(code)
+        where d.code in (${neverResumed})
+      )
+    from ${conversationEvents} e
+    where e.conversation_id = ${conversations.id}
+      and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+    order by e.seq desc
+    limit 1
+  ), false)
+  and not exists (
+    select 1 from ${conversationEvents} r
+    where r.conversation_id = ${conversations.id}
+      and r.type = 'takeover_ended'
+      and r.payload->>'reason' = ${AGENT_RESUME_REASON}
+      and r.seq > coalesce((
+        select max(m.seq) from ${conversationEvents} m
+        where m.conversation_id = ${conversations.id} and m.type = 'message_received'
+      ), 0)
+  )
+  and not exists (
+    select 1 from ${fans} f
+    where f.id = ${conversations.fanId}
+      and (f.flags ? 'ageDisputed' or f.flags ? 'minorReport' or f.flags ? 'doNotContact')
+  ))`;
 }

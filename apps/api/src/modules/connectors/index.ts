@@ -15,6 +15,7 @@ import type { OutboundSender } from '../conversations';
 
 import { createConnectorReads, type ConnectorReads } from './application/connector-reads';
 import { createDispatchJob } from './application/dispatch';
+import { createFanMediaFiles, type FanMediaFiles } from './application/fan-media-files';
 import { createReadLinkHoursJob } from './application/link-hours';
 import { createLinkServiceSettings, type DetectedLinks } from './application/link-service';
 import { createOutboundSender, type ConnectorWrites } from './application/outbound-sender';
@@ -43,7 +44,14 @@ import { createVaultFiles, type VaultFiles } from './application/vault-files';
 import type { AvatarPorts } from './domain/avatar';
 import { connectionServiceOf } from './domain/connection-outage';
 import type { LinkServiceReader } from './domain/link-service';
-import type { Clock, ConnectorRegistry, FanSeniorityStore, IngestMessage, JobLogger } from './domain/ports';
+import type {
+  Clock,
+  ConnectorRegistry,
+  FanSeniorityStore,
+  HandOffUnreadable,
+  IngestMessage,
+  JobLogger,
+} from './domain/ports';
 import { readServiceOf, type ReadHealth } from './domain/read-health';
 import type { SalesFeedFactory, SalesFeedRegistry } from './domain/sales-feed';
 import { createAvatarRecords } from './infra/avatar/avatar-records';
@@ -123,6 +131,7 @@ export { FakeConnector } from './infra/fake/FakeConnector';
 export { revealApiConnectors } from './infra/reveal/connector';
 export type { RevealFetch } from './infra/reveal/client';
 export type { FileTransport } from './infra/download/vault-file';
+export type { FanMediaFiles } from './application/fan-media-files';
 export type { VaultFiles } from './application/vault-files';
 /** @public The errors `platformReads` throws, for the adapter that reads through it (`reason` says why a read is refused). */
 export { PlatformAccountNotFound, PlatformReadUnavailable } from './domain/errors';
@@ -249,6 +258,11 @@ export interface ConnectorsModule {
    * `mediaDownload`, never a write. What became of it, typed; the file is the caller's to remove.
    */
   readonly vaultFiles: VaultFiles;
+  /**
+   * One file a fan sent read to a path of the caller's (ADR 0199), for the agent's sight: through the resolver, behind
+   * `mediaDownload`, never a write. What became of it, typed; the file is the caller's to remove.
+   */
+  readonly fanMediaFiles: FanMediaFiles;
   /** `/v1/creators/:creatorId/avatar`, behind the guard given here (owner, operator, creator). */
   readonly avatarRoutes: (guard: preValidationAsyncHookHandler) => FastifyPluginAsyncZod;
   /** `/v1/creator-space/earnings` (CR-04), behind the guard given here (creator): her part, read in her account. */
@@ -299,6 +313,8 @@ export interface ConnectorsDeps {
   readonly ingest: IngestMessage;
   /** `fans`' keeping of each fan's seniority (« fan repris », 03/12/2026); absent, the poll never reads it. */
   readonly seniority?: FanSeniorityStore;
+  /** `conversations`' hand-off of a conversation Reveal no longer lets read (L09-07); absent, only the owners told. */
+  readonly handOffUnreadable?: HandOffUnreadable;
   /** One factory per platform with an adapter; empty until Reveal's (phase 1). */
   readonly registry: ConnectorRegistry;
   /** `SESSION_ENCRYPTION_KEYS`; without them sessions can be neither stored nor read. */
@@ -406,7 +422,11 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
   });
   const accountJobs = { accounts, resolver, ingest: deps.ingest, clock };
   // Each fan's seniority read once by the poll (« fan repris »), kept by `fans`; without the port, never read.
-  const polled = deps.seniority === undefined ? accountJobs : { ...accountJobs, seniority: deps.seniority };
+  const polled = {
+    ...accountJobs,
+    ...(deps.seniority === undefined ? {} : { seniority: deps.seniority }),
+    ...(deps.handOffUnreadable === undefined ? {} : { handOffUnreadable: deps.handOffUnreadable }),
+  };
   const pollJobs = readHealth === undefined ? polled : { ...polled, readHealth };
   const avatars: AvatarPorts | null =
     deps.avatars == null ? null : { ...deps.avatars, records: createAvatarRecords(deps.adminDb) };
@@ -505,6 +525,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     platformReads: createPlatformReads({ accounts, resolver, clock }),
     profileBioOf: (creatorId) => accounts.profileBioOf(creatorId),
     vaultFiles: createVaultFiles({ accounts, resolver, clock }),
+    fanMediaFiles: createFanMediaFiles({ accounts, resolver, clock }),
     avatarRoutes: (guard) => createAvatarRoutes(avatars, guard),
     aiSessionRoutes: (guard) => createAiSessionRoutes(sessions, guard, () => clock.now()),
     creatorEarningsRoutes: (guard) =>

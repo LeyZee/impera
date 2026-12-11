@@ -959,6 +959,44 @@ export function createDrizzleShiftReportStore(
         return delay;
       }),
 
+    agentResumeDelay: (actor) =>
+      withMember(db, actor, async (tx) => {
+        const [row] = await tx
+          .select({ minutes: schedulingSettings.agentResumeDelayMinutes })
+          .from(schedulingSettings);
+        return { minutes: row?.minutes ?? null };
+      }),
+
+    saveAgentResumeDelay: (actor, delay) =>
+      withMember(db, actor.userId, async (tx, scope) => {
+        if (scope !== 'owner') throw new OwnerOnly();
+        const values = {
+          agentResumeDelayMinutes: delay.minutes,
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
+        };
+        // A first save keeps the module's defaults for the rest of the settings, as `saveSettings` does.
+        await tx
+          .insert(schedulingSettings)
+          .values({
+            id: 1,
+            timeZone: DEFAULT_SCHEDULING_SETTINGS.timeZone,
+            accessMarginMinutes: DEFAULT_SCHEDULING_SETTINGS.accessMarginMinutes,
+            slotStartMinute: 0,
+            slotLengthMinutes: 360,
+            ...values,
+          })
+          .onConflictDoUpdate({ target: schedulingSettings.id, set: values });
+        await audit(
+          tx,
+          actor,
+          'scheduling_settings.agent_resume_delay',
+          { kind: 'scheduling_settings', id: '1' },
+          { ...delay },
+        );
+        return delay;
+      }),
+
     sessionReminder: (actor) =>
       withMember(db, actor, async (tx) => ({ minute: (await sessionReminderClock(tx)).minute })),
 

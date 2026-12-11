@@ -59,6 +59,8 @@ export function withAgeDisputed(flags: FanFlags, by: 'policy' | 'human', now: Da
 export interface MinorSuspicion {
   readonly by: 'policy' | 'human';
   readonly strong: boolean;
+  /** A weak signal only (Charles 10/12/2026): Lyah neutral, the chatters free. Ignored with `strong`. */
+  readonly weak?: boolean;
   readonly alert?: AgeAlert;
 }
 
@@ -74,6 +76,25 @@ const without = (flags: FanFlags, ...names: readonly FanFlagName[]): Record<stri
 export function withMinorSuspicion(flags: FanFlags, suspicion: MinorSuspicion, now: Date): FanFlags | null {
   if (flags.minorReport !== undefined) return null;
   const current = flags.ageDisputed;
+  const weak = suspicion.weak === true && !suspicion.strong;
+  if (current?.weak === true) {
+    // The same message read again (a turn composed twice): nothing new.
+    if (weak && suspicion.alert?.at !== undefined && suspicion.alert.at === current.alert?.at)
+      return flags.ageConfirmedAt === undefined
+        ? null
+        : FanFlagsSchema.parse(without(flags, 'ageConfirmedAt'));
+    // A second weak signal, or a real sign: a real doubt (Charles 10/12/2026), on the message that made it one.
+    const alert = suspicion.alert ?? current.alert;
+    return FanFlagsSchema.parse({
+      ...without(flags, 'ageConfirmedAt', 'ageLiftRequest'),
+      ageDisputed: {
+        since: current.since,
+        by: suspicion.by,
+        ...(suspicion.strong && { strong: true }),
+        ...(alert !== undefined && { alert }),
+      },
+    });
+  }
   if (current !== undefined) {
     const raised = suspicion.strong && current.strong !== true;
     if (!raised && flags.ageConfirmedAt === undefined) return null;
@@ -96,6 +117,7 @@ export function withMinorSuspicion(flags: FanFlags, suspicion: MinorSuspicion, n
       since: now.toISOString(),
       by: suspicion.by,
       ...(suspicion.strong && { strong: true }),
+      ...(weak && { weak: true }),
       ...(suspicion.alert !== undefined && { alert: suspicion.alert }),
     },
   });

@@ -18,8 +18,23 @@ export interface Standing {
    * The other stops forbid an offer, not a word: their draft stays his to read and to send.
    */
   readonly noContact: boolean;
-  /** « Âge contesté »: the panel cuts the sale and masks what is intimate by itself, closed by default (ADR 0141 § 9). */
+  /**
+   * « Âge contesté », a real doubt: the panel cuts the sale and masks what is intimate by itself, closed by default
+   * (ADR 0141 § 9). Never for a weak signal, under which the chatter goes on writing (Charles 10/12).
+   */
   readonly ageDisputed: boolean;
+  /** What raised a doubt on his age, and when he wrote it (lot 8 du plan bilan, 10/12): never his words. */
+  readonly ageCheck: AgeCheck | null;
+}
+
+/**
+ * A doubt on his age as the panel says it (Charles 10/12, two levels): `weak` is « Âge à vérifier », the chatter goes on
+ * and may cut; `real` is the cut. `at` is when he wrote the message that raised it, to find it in Reveal; null when
+ * no message did (a person, his card).
+ */
+export interface AgeCheck {
+  readonly level: 'weak' | 'real';
+  readonly at: Date | null;
 }
 
 /**
@@ -49,12 +64,15 @@ const euros = (minor: number): string =>
 
 export function standingOf(flags: FanFlags | 'unread', band: DesireBand | null): Standing {
   if (flags === 'unread')
-    return { stops: [], cares: [], band, unread: true, noContact: false, ageDisputed: false };
+    return { stops: [], cares: [], band, unread: true, noContact: false, ageDisputed: false, ageCheck: null };
   const stops: string[] = [];
   const cares: string[] = [];
   if (flags.doNotContact !== undefined) stops.push('Ne plus lui écrire');
   if (flags.salesFrozen !== undefined) stops.push('Ventes gelées');
-  if (flags.ageDisputed !== undefined) stops.push('Âge contesté');
+  const age = flags.ageDisputed;
+  // A weak signal forbids nothing to the chatter (Charles 10/12): its band says it, never a red stop.
+  const disputed = age !== undefined && age.weak !== true;
+  if (disputed) stops.push('Âge contesté');
   if (flags.fragile !== undefined) cares.push('Fan fragile');
   if (flags.noExplicit !== undefined) cares.push('Rien d’explicite');
   if (flags.spendingLimitMinor !== undefined) cares.push(`Plafond ${euros(flags.spendingLimitMinor)}\u00a0€`);
@@ -64,7 +82,14 @@ export function standingOf(flags: FanFlags | 'unread', band: DesireBand | null):
     band,
     unread: false,
     noContact: flags.doNotContact !== undefined,
-    ageDisputed: flags.ageDisputed !== undefined,
+    ageDisputed: disputed,
+    ageCheck:
+      age === undefined
+        ? null
+        : {
+            level: disputed ? 'real' : 'weak',
+            at: age.alert?.at === undefined ? null : new Date(age.alert.at),
+          },
   };
 }
 

@@ -18,12 +18,22 @@ export const CREATOR_ALERT_CODES = [
   'sale',
   /** Something sold outside the scripts, put forward by the agent or asked by the fan (ADR 0150 § D). */
   'offer_proposed',
+  /**
+   * A tip of the fan read as the deposit of an order she said yes to, or the refund of such a tip (ADR 0159 § 5,
+   * Charles 06/12/2026): « Reconnu seul », to undo when it was not that.
+   */
+  'custom_order_deposit',
   /** A script step's price on the platform is no longer the one decided (system alert `script_price`). */
   'script_price',
   /** The agent would open a script and none is playable for this fan (ADR 0150 § C). */
   'scripts_exhausted',
   /** A word of her persona, or one of her own alerts (P4-01). */
   'her_alerts',
+  /**
+   * Lyah stopped on a conversation and nobody took it yet (ADR 0195 § 1): a guard blocked her twice, no model answered,
+   * or the day's AI cap is reached. It rings even in the quiet hours: a fan waits.
+   */
+  'agent_stopped',
   /** The agency's AI budget: threshold, cap reached, credits low. One per day and role, not one per creator. */
   'ai_budget',
   /** The platform session expired. */
@@ -51,9 +61,11 @@ export const CREATOR_ALERT_FAMILY: Readonly<Record<CreatorAlertCode, CreatorAler
   identity_doubt: 'safety',
   sale: 'sales',
   offer_proposed: 'sales',
+  custom_order_deposit: 'sales',
   script_price: 'sales',
   scripts_exhausted: 'conversation',
   her_alerts: 'conversation',
+  agent_stopped: 'conversation',
   ai_budget: 'system',
   session_expired: 'system',
   uncovered_account: 'steering',
@@ -89,9 +101,11 @@ export const CREATOR_ALERT_DEFAULTS: Readonly<Record<CreatorAlertCode, CreatorAl
   identity_doubt: routing('deliver', 'muted', 'deliver'),
   sale: routing('deliver', 'muted', 'muted'),
   offer_proposed: routing('deliver', 'deliver', 'deliver'),
+  custom_order_deposit: routing('deliver', 'muted', 'off'),
   script_price: routing('deliver', 'deliver', 'off'),
   scripts_exhausted: routing('deliver', 'deliver', 'muted'),
   her_alerts: routing('deliver', 'muted', 'deliver'),
+  agent_stopped: routing('deliver', 'deliver', 'deliver'),
   ai_budget: routing('deliver', 'deliver', 'off'),
   session_expired: routing('deliver', 'deliver', 'muted'),
   uncovered_account: routing('deliver', 'deliver', 'off'),

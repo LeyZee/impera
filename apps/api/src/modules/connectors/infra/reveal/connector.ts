@@ -20,6 +20,7 @@ import type {
   VaultMedia,
   VerifyResult,
 } from '@impera/contracts';
+import type { z } from 'zod';
 
 import {
   ConnectorError,
@@ -27,6 +28,8 @@ import {
   ScriptStepDiscounted,
   ScriptStepPriceChanged,
   type PlatformConnector,
+  type ReadIssues,
+  type UnreadableConversation,
   type VaultPreview,
 } from '../../domain/platform-connector';
 import type { ConnectorRegistry, ConnectorSend, SendJournal } from '../../domain/ports';
@@ -42,6 +45,7 @@ import {
 
 import {
   createRevealClient,
+  readTolerant,
   REVEAL_API_BASE_URL,
   type RevealCallLog,
   type RevealClient,
@@ -66,7 +70,12 @@ import { withAgencyBlock } from './note';
 import { previewBounds, previewLinkOf, readPreviewFile } from './preview';
 import { fingerprintOf, isSendOf, type SendContent } from './sends';
 import { parseRevealSession, revealTokenExpiry, type RevealSession } from './session';
-import { REVEAL_ENDPOINTS, type RevealAnswer } from './wire';
+import {
+  REVEAL_ENDPOINTS,
+  RevealConversationIdsSchema,
+  RevealConversationListEnvelopeSchema,
+  type RevealAnswer,
+} from './wire';
 
 /** Page sizes of the official client (reveal-api-observed.md § Pagination): no heavier than a chatter. */
 const TAKE = { conversations: 20, messages: 10, ppv: 10, scripts: 20, vault: 10, transactions: 10 } as const;
@@ -108,6 +117,8 @@ const FILE_FAILURES: Record<VaultFileFailure, ConnectorError['code']> = {
 };
 /** A cursor that never ends is a bug or a changed API: stop rather than loop. */
 const MAX_PAGES = 500;
+/** How far back a fan's file is looked for (ADR 0199): the messages since her last answer, never his whole history. */
+const FAN_MEDIA_PAGES = 5;
 /** Her automations are read again past this age (ADR 0110): two calls, not one per conversation read. */
 const AUTOMATIONS_TTL_MS = 15 * 60_000;
 /** After a failed read, none are marked for this long: Reveal's window is not spent on a route that answers badly. */
@@ -217,6 +228,10 @@ export class RevealApiConnector implements PlatformConnector {
   private readonly lastSendIn = new Map<string, number>();
   /** Fan → conversation, as `listConversations` read them: Reveal has one conversation per fan and model. */
   private readonly conversationOfFan = new Map<string, string>();
+  /** The places of the fields Reveal added to an answer since the last `takeReadIssues` (L09-07). */
+  private readonly unknownFields = new Set<string>();
+  /** The list's items that no longer fit since the last `takeReadIssues`, by conversation (L09-07). */
+  private readonly unreadable = new Map<string, UnreadableConversation>();
   /** Her automations as last read (ADR 0110), and when. */
   private automationsRead: { readonly until: number; readonly value: Automations } | null = null;
   /**
@@ -257,7 +272,21 @@ export class RevealApiConnector implements PlatformConnector {
             now: () => this.now().getTime(),
             sleep: this.sleep,
             log: options.log ?? (() => undefined),
+            onUnknownFields: (route, fields) => {
+              for (const field of fields) this.unknownFields.add(`${route}:${field}`);
+            },
           });
+  }
+
+  /** What the reads since the last call could not take whole, then forgotten (L09-07). */
+  takeReadIssues(): ReadIssues {
+    const issues = {
+      unknownFields: [...this.unknownFields].sort(),
+      unreadable: [...this.unreadable.values()],
+    };
+    this.unknownFields.clear();
+    this.unreadable.clear();
+    return issues;
   }
 
   /** `GET /models/:modelId` (spec § 2): refused → `expired`; a readable expiry less than 2 h away → `warning`. */
@@ -677,6 +706,64 @@ export class RevealApiConnector implements PlatformConnector {
   }
 
   /**
+   * One file the fan sent (ADR 0199): its link read from the recent pages of the conversation, then downloaded without
+   * anything of the session. Only a media his message carries as his (`incomingMessageMemberId`); a link Reveal no
+   * longer signs is read again once.
+   */
+  async fetchFanMedia(
+    conversationRef: ExternalRef,
+    messageRef: ExternalRef,
+    mediaRef: ExternalRef,
+    opts: { path: string },
+  ): Promise<FetchedMedia> {
+    for (let attempt = 0; ; attempt++) {
+      const media = await this.fanMediaOf(conversationRef.id, messageRef.id, mediaRef.id);
+      try {
+        return await downloadVaultFile(
+          this.fileTransport,
+          { url: media.url, isHls: media.isHls ?? false },
+          opts.path,
+          this.fileBounds,
+        );
+      } catch (error) {
+        if (!(error instanceof VaultFileError)) throw error;
+        if (error.reason === 'expired' && attempt === 0) continue;
+        throw new ConnectorError(FILE_FAILURES[error.reason], `fan file: ${error.reason}`, { cause: error });
+      }
+    }
+  }
+
+  private async fanMediaOf(
+    conversationId: string,
+    messageId: string,
+    mediaId: string,
+  ): Promise<{ readonly url: string; readonly isHls?: boolean | undefined }> {
+    const client = this.session();
+    let cursor: string | null = null;
+    for (let pages = 0; pages < FAN_MEDIA_PAGES; pages++) {
+      const page: RevealAnswer<'messages.list'> = await client.get(
+        'messages.list',
+        REVEAL_ENDPOINTS['messages.list'].shape,
+        conversationId,
+        [['take', String(TAKE.messages)], ...(cursor === null ? [] : [['cursor', cursor] as const])],
+      );
+      const item = page.data.find((candidate) => candidate.message.id === messageId);
+      if (item !== undefined) {
+        const media = item.medias.find(
+          (candidate) => candidate.id === mediaId && candidate.incomingMessageMemberId !== undefined,
+        );
+        if (media === undefined || item.authorMessage.memberId === undefined) {
+          throw new ConnectorError('not_found', 'messages.list: no file of the fan with this id');
+        }
+        return media;
+      }
+      if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor === null) break;
+      cursor = page.pageInfo.endCursor;
+    }
+    throw new ConnectorError('not_found', 'messages.list: no such message in the recent pages');
+  }
+
+  /**
    * ADR 0138: one small picture, by a link fresh from its folder's listing (shared by the pictures asked within a few
    * minutes). A link the platform refuses is listed again once; then `not_found`.
    */
@@ -891,16 +978,22 @@ export class RevealApiConnector implements PlatformConnector {
   }
 
   /** Walks the conversation list, most recent first, while `keep` says so; remembers each fan's conversation. */
+  /**
+   * The list read page by page, each item on its own (L09-07): an item that no longer fits is passed over and kept for
+   * `takeReadIssues`, the others read. A page where most items no longer fit is `shape_changed`: then the shape of the
+   * list itself changed, and the breaker stops the read.
+   */
   private async conversationPages(
     keep: (item: RevealAnswer<'conversations.list'>['data'][number]) => boolean,
   ): Promise<void> {
     const client = this.session();
+    const itemShape = REVEAL_ENDPOINTS['conversations.get'].shape;
     let cursor: string | null = null;
     for (let pages = 0; ; pages++) {
       if (pages === MAX_PAGES) throw runaway('conversations.list');
-      const page: RevealAnswer<'conversations.list'> = await client.get(
+      const page: z.output<typeof RevealConversationListEnvelopeSchema> = await client.get(
         'conversations.list',
-        REVEAL_ENDPOINTS['conversations.list'].shape,
+        RevealConversationListEnvelopeSchema,
         '',
         [
           ['take', String(TAKE.conversations)],
@@ -909,13 +1002,43 @@ export class RevealApiConnector implements PlatformConnector {
           ...(cursor === null ? [] : [['cursor', cursor] as const]),
         ],
       );
-      for (const item of page.data) {
-        this.conversationOfFan.set(item.member.id, item.conversation.id);
-        if (!keep(item)) return;
+      const items = page.data.map((raw) => ({ raw, read: readTolerant(itemShape, raw) }));
+      const unfit = items.filter((item) => !item.read.ok);
+      if (unfit.length * 2 > items.length) {
+        throw new ConnectorError('fatal', 'shape_changed: conversations.list (most items)');
+      }
+      for (const { raw, read } of items) {
+        if (!read.ok) {
+          this.passOver(raw);
+          continue;
+        }
+        for (const field of read.unknownFields) this.unknownFields.add(`conversations.list:data.*.${field}`);
+        this.conversationOfFan.set(read.data.member.id, read.data.conversation.id);
+        if (!keep(read.data)) return;
       }
       if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor === null) return;
       cursor = page.pageInfo.endCursor;
     }
+  }
+
+  /** An item of the list that no longer fits: whose conversation it is, when that much reads, for a human (L09-07). */
+  private passOver(raw: unknown): void {
+    const ids = RevealConversationIdsSchema.safeParse(raw);
+    if (!ids.success) {
+      this.unreadable.set(`unknown:${String(this.unreadable.size)}`, {
+        ref: null,
+        fanRef: null,
+        fanDisplayName: null,
+      });
+      return;
+    }
+    const { conversation, member } = ids.data;
+    this.unreadable.set(conversation.id, {
+      ref: { platform: 'reveal', id: conversation.id },
+      fanRef: member === undefined ? null : { platform: 'reveal', id: member.id },
+      fanDisplayName:
+        [conversation.memberFirstname, member?.userName].find((name) => typeof name === 'string') ?? null,
+    });
   }
 
   /** The fan's conversation: from the last listing, else the whole list read again, else `not_found` (spec § 4). */

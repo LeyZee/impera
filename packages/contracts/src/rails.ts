@@ -11,16 +11,15 @@ import type { Me } from './team';
 export const CRM_SECTIONS = [
   '/',
   '/aujourdhui',
-  '/agenda',
+  '/semaine',
+  '/lyah',
   '/suivi',
-  '/entrainer',
   '/planning',
   '/commissions',
-  '/ventes',
+  '/chiffres',
   '/contenu',
   '/equipe',
   '/paie',
-  '/trafic',
   '/creatrices',
   '/publications',
   '/moi',
@@ -32,18 +31,19 @@ export type CrmSection = (typeof CRM_SECTIONS)[number];
 export const CRM_SECTION_LABELS: Readonly<Record<CrmSection, string>> = {
   '/': 'Dashboard',
   '/aujourdhui': 'Aujourd’hui',
-  '/agenda': 'Agenda',
-  '/suivi': 'Suivi',
-  '/entrainer': 'Entraîner',
+  '/semaine': 'Semaine',
+  '/lyah': 'Lyah',
+  // One name for every role (navigation validée le 06/12): the fans who wait, every conversation, the alerts.
+  '/suivi': 'Messages',
   '/planning': 'Planning',
   '/commissions': 'Commissions',
-  '/ventes': 'Ventes',
+  '/chiffres': 'Chiffres',
   '/contenu': 'Contenu',
   '/equipe': 'Équipe',
   '/paie': 'Paie',
-  '/trafic': 'Trafic',
   '/creatrices': 'Créatrices',
-  '/publications': 'Publications',
+  // Everything that goes out in public and the links that bring fans back (navigation validée le 06/12).
+  '/publications': 'Diffusion',
   '/moi': 'Moi',
   '/reglages': 'Réglages',
 };
@@ -65,56 +65,46 @@ export interface RailPlan {
   readonly phone: readonly CrmSection[];
   /** What the extension's popup offers, four at most, each in this menu (ADR 0066 § 6). */
   readonly shortcuts: readonly CrmSection[];
-  /** A section this menu calls by another name than `CRM_SECTION_LABELS` (Suivi is « À répondre » for the agency). */
+  /** A section this menu calls by another name than `CRM_SECTION_LABELS`; none since the names of 06/12. */
   readonly labels?: Readonly<Partial<Record<CrmSection, string>>>;
 }
 
-/**
- * Suivi for the owner and an active manager (écran des fans, maquette validée le 27/11): its first screen is « À
- * répondre », the fans who wait or have no agent across every creator they follow. A chatter keeps « Suivi ».
- */
-const AGENCY_LABELS = { '/suivi': 'À répondre' } as const;
-
 export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
   owner: {
+    // Navigation validée par Charles le 06/12: each entry answers one question, what is read daily first.
     sections: [
       ['/', null],
-      // Every fan of a creator (ADR 0124 § 4) is a sub-tab of Suivi, no section of its own (ADR 0134 § 5).
+      // What the agent does, sells and costs: her review, her Playground, her cost (ex Entraîner, ex Consommation IA).
+      ['/lyah', 'chatting'],
+      // The fans who wait, every conversation, the alerts (ADR 0124 § 4, ADR 0134 § 5).
       ['/suivi', 'chatting'],
-      ['/entrainer', 'chatting'],
-      // Créatrices first: her sheet holds her scripts and her vault, two clicks away (ADR 0149 § 2).
+      // Her sheet holds her fans, her content and her week (ADR 0149 § 2).
       ['/creatrices', 'agency'],
-      // Everything that goes out in public, every network on one screen (ADR 0181): beside her sheet, before the team.
+      // Everything that goes out in public and her links (ADR 0181; ex Trafic).
       ['/publications', 'agency'],
       ['/equipe', 'agency'],
       ['/paie', 'agency'],
-      // What brings fans: her redirect links first (ADR 0134 § 5, ADR 0149 § 2), out of her sheet's seven tabs.
-      ['/trafic', 'agency'],
     ],
     settings: true,
-    // Publications stays under « Plus » on the phone; whether it takes a place on the bar is Charles's choice.
-    phone: ['/', '/suivi', '/creatrices', '/equipe'],
-    shortcuts: ['/', '/suivi', '/equipe', '/creatrices'],
-    labels: AGENCY_LABELS,
+    phone: ['/', '/lyah', '/suivi', '/creatrices'],
+    shortcuts: ['/', '/lyah', '/suivi', '/creatrices'],
   },
   manager: {
+    // His trade first: the shift, the fans who wait, his team (navigation validée le 06/12).
     sections: [
       ['/', null],
       ['/suivi', 'chatting'],
       // The Playground, on the creators of his list: he notes and corrects, the owner files (ADR 0092 § 8).
-      ['/entrainer', 'chatting'],
+      ['/lyah', 'chatting'],
+      ['/equipe', 'agency'],
       // The tabs of her sheet a manager may open (ADR 0149 § 1); the others stay the owner's.
       ['/creatrices', 'agency'],
-      ['/equipe', 'agency'],
       ['/paie', 'agency'],
-      // The agency's screen, the owner's and the manager's (ADR 0121 § 4): a manager reads her links there.
-      ['/trafic', 'agency'],
       ['/moi', null],
     ],
     settings: false,
-    phone: ['/', '/suivi', '/creatrices', '/equipe'],
-    shortcuts: ['/', '/suivi', '/equipe', '/paie'],
-    labels: AGENCY_LABELS,
+    phone: ['/', '/suivi', '/equipe', '/creatrices'],
+    shortcuts: ['/', '/suivi', '/equipe', '/creatrices'],
   },
   chatter: {
     sections: [
@@ -128,19 +118,20 @@ export const CRM_RAILS: Readonly<Record<RailKind, RailPlan>> = {
     phone: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
     shortcuts: ['/aujourdhui', '/suivi', '/planning', '/commissions'],
   },
-  // Agenda holds her tasks and dispos (CR-05); Ventes her fans first, then her earnings and her sales (CR-04); Contenu
-  // what she is asked for and what she drops (CR-06 d, ADR 0055 § 8); her persona lives in Moi. Five: all on the bar.
+  // Her three questions, in Charles's order (navigation validée le 06/12): what is expected of her (Aujourd'hui, Semaine),
+  // what she drops (Contenu, CR-06 d, ADR 0055 § 8), what she makes (Chiffres, ex Ventes); her persona lives in Moi.
+  // Five: all on the bar.
   creator: {
     sections: [
       ['/aujourdhui', null],
-      ['/agenda', null],
-      ['/ventes', null],
+      ['/semaine', null],
       ['/contenu', null],
+      ['/chiffres', null],
       ['/moi', null],
     ],
     settings: false,
-    phone: ['/aujourdhui', '/agenda', '/ventes', '/contenu', '/moi'],
-    shortcuts: ['/aujourdhui', '/agenda', '/ventes', '/moi'],
+    phone: ['/aujourdhui', '/semaine', '/contenu', '/chiffres', '/moi'],
+    shortcuts: ['/aujourdhui', '/semaine', '/contenu', '/chiffres'],
   },
 };
 

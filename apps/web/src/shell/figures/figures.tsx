@@ -347,6 +347,8 @@ export interface Column {
   readonly says: string;
   /** Bottom to top, in the legend's order. */
   readonly parts: readonly ColumnPart[];
+  /** The step the screen reads (a chosen week): its label in bold, its figure written above it. */
+  readonly chosen?: { readonly figure: string };
   /** What the column does under the pointer: a tip's handlers most often. */
   readonly handlers?: Pick<
     ButtonHTMLAttributes<HTMLButtonElement>,
@@ -425,9 +427,24 @@ export function Columns({
             style={{ '--_i': i }}
             tabIndex={i === current ? 0 : -1}
             aria-label={column.says}
+            aria-current={column.chosen === undefined ? undefined : 'true'}
             data-i={i}
             {...column.handlers}
           >
+            {column.chosen === undefined ? null : (
+              <span
+                className="nv-col__figure"
+                aria-hidden="true"
+                style={{
+                  '--_t': Math.min(
+                    1,
+                    column.parts.reduce((sum, part) => sum + Math.max(0, part.value), 0) / scale,
+                  ),
+                }}
+              >
+                {column.chosen.figure}
+              </span>
+            )}
             <span className="nv-col__stack">
               {column.parts.map((part) =>
                 part.value <= 0 ? null : (

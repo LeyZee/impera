@@ -24,6 +24,11 @@ export interface Readiness {
    * minute, so a number that stays says no worker frees them. `null` when the count could not be read.
    */
   readonly orphanedJobs?: number | null;
+  /**
+   * The releases (`RELEASE`, the commit) the live workers beat with (bilan robustesse 10/12): set against the API's own,
+   * a deployment half done shows. `null` when they could not be read. Optional so that a test stub may leave it out.
+   */
+  readonly workerReleases?: readonly string[] | null;
 }
 
 async function within<T>(promise: Promise<T>, fallback: T): Promise<T> {
@@ -97,11 +102,29 @@ export function readStuckJobs(
 }
 
 /**
+ * How late the worker of her real fans is, in seconds (ADR 0172, avenant du 10/12/2026): the age of the oldest job due
+ * that no worker holds yet and that may still run. `0` with none; `null` when it cannot be read in time. A simulated
+ * fan's run waits while it is late: her real fans come first (Sécurité, 10/12).
+ */
+export function readWorkerLateSeconds(adminDb: Database): Promise<number | null> {
+  return within(
+    adminDb
+      .execute<{ late: number | null }>(
+        sql`select extract(epoch from (now() - min(run_at)))::float8 as late
+            from graphile_worker._private_jobs
+            where locked_at is null and run_at <= now() and attempts < max_attempts`,
+      )
+      .then((result) => Math.max(0, result.rows[0]?.late ?? 0)),
+    null,
+  );
+}
+
+/**
  * `/ready` (operations.md § Santé): the database answers, the shipped migrations are applied, and some worker
  * wrote its heartbeat recently. The age is computed by Postgres so that the API's clock does not matter.
  */
 export async function checkReadiness(db: Database, adminDb: Database): Promise<Readiness> {
-  const [database, migrations, worker, deadJobs, orphanedJobs] = await Promise.all([
+  const [database, migrations, worker, deadJobs, orphanedJobs, workerReleases] = await Promise.all([
     within(
       db.execute(sql`select 1`).then(() => true),
       false,
@@ -131,12 +154,23 @@ export async function checkReadiness(db: Database, adminDb: Database): Promise<R
       null,
     ),
     within(countOrphanedJobs(adminDb), null),
+    within(
+      db
+        .execute<{ version: string }>(
+          sql`select distinct version from worker_heartbeats
+              where last_seen_at > now() - make_interval(secs => ${HEARTBEAT_MAX_AGE_SECONDS})
+              order by version`,
+        )
+        .then((result): readonly string[] | null => result.rows.map((row) => row.version)),
+      null,
+    ),
   ]);
   return {
     isReady: database && migrations && worker,
     checks: { database, migrations, worker },
     deadJobs,
     orphanedJobs,
+    workerReleases,
   };
 }
 

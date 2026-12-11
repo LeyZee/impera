@@ -25,7 +25,7 @@ import './links.css';
 const formatCount = (value: number): string => Math.round(value).toLocaleString('fr-FR');
 
 /**
- * Trafic › « Ses clics, heure par heure » (INS-02 lot e3): the answer first (her clicks over the last 24 hours against
+ * Diffusion › Liens › « Ses clics, heure par heure » (INS-02 lot e3): the answer first (her clicks over the last 24 hours against
  * the day before), then the hours stacked by place, then her linked links ranked. Only a linked link is read; robots
  * are counted apart and never in the clicks.
  */

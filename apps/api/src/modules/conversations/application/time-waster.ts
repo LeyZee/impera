@@ -1,4 +1,4 @@
-import type { FanFlags, FanSign, TimeWasterSetting } from '@impera/contracts';
+import type { FanFlags, FanSign, TimeWasterGroup, TimeWasterSetting } from '@impera/contracts';
 
 import {
   fanStanding,
@@ -6,6 +6,7 @@ import {
   relationshipStartOf,
   type ResumedFacts,
   type FanStanding,
+  inControlGroup,
   nextLocalTime,
   slowedReplyAt,
   timeWasterLevel,
@@ -23,6 +24,8 @@ export interface TimeWasterRead {
   readonly now: Date;
   readonly timeZone: string;
   readonly conversationId: string;
+  /** His group for the measure of the rule is drawn from him, the same in each of his conversations (§ E 20). */
+  readonly fanId: string;
   readonly setting: TimeWasterSetting | undefined;
   readonly flags: FanFlags | null;
   readonly careOpen: boolean;
@@ -44,6 +47,11 @@ export interface TimeWasterWait {
   readonly level: TimeWasterLevel;
   /** When she may answer him; `null`, now. */
   readonly until: Date | null;
+  /**
+   * His group for the measure (ADR 0135 § E): `control` (« témoin ») meets the rule but is answered as usual, at her
+   * rhythm, with her follow-ups and offers; only his level is journaled, to compare.
+   */
+  readonly group: TimeWasterGroup;
 }
 
 /** Her clock when her hours are not set: her day, for a time-waster's answers of the day. */
@@ -84,10 +92,13 @@ export function standingOf(read: Omit<TimeWasterRead, 'flags' | 'careOpen' | 'hi
   );
 }
 
-/** `null` when he is answered as usual: no rule, not a time-waster, or protected. */
+/**
+ * `null` when he is answered as usual: no rule, her rule stopped by its measure (§ E 22), not a time-waster, or
+ * protected.
+ */
 export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
   const { setting, flags } = read;
-  if (setting === undefined || flags === null) return null;
+  if (setting === undefined || setting.stoppedAt !== undefined || flags === null) return null;
   const standing = standingOf(read);
   const level = timeWasterLevel({
     standing,
@@ -102,9 +113,14 @@ export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
       flags.ageDisputed !== undefined,
   });
   if (level === null) return null;
+  const group: TimeWasterGroup =
+    setting.measure !== undefined && inControlGroup(read.fanId, setting.measure.controlPercent)
+      ? 'control'
+      : 'treated';
+  if (group === 'control') return { level, until: null, group };
   const lastHers = read.history.findLastIndex((message) => message.author !== 'fan');
   const waitingSince = read.history.slice(lastHers + 1).find((message) => message.author === 'fan')?.at;
-  if (waitingSince === undefined) return { level, until: null };
+  if (waitingSince === undefined) return { level, until: null, group };
   const nextDayStart = nextLocalTime(read.now, read.timeZone, 0, 0);
   const until = slowedReplyAt({
     now: read.now,
@@ -115,7 +131,7 @@ export function timeWasterWait(read: TimeWasterRead): TimeWasterWait | null {
     seed: `${read.conversationId}:${waitingSince.toISOString()}`,
     setting,
   });
-  return { level, until };
+  return { level, until, group };
 }
 
 /** From when the signs count (ADR 0135, 14 days). */
@@ -176,4 +192,29 @@ function herTurnsSince(history: TimeWasterRead['history'], since: Date): number 
     inHers = hers;
   }
   return turns;
+}
+
+/** His level and group as last journaled (`fan_time_waster_changed`), `null` when never. */
+export interface TimeWasterRecorded {
+  readonly level: TimeWasterLevel | null;
+  readonly group: TimeWasterGroup;
+}
+
+/**
+ * The change to journal (ADR 0135 § 5 and § E), or `null` when nothing moved: his level, or his group while he meets the
+ * rule. His first entry is what the measure counts from.
+ */
+export function timeWasterChange(
+  recorded: TimeWasterRecorded | null,
+  wait: TimeWasterWait | null,
+): {
+  readonly from: TimeWasterLevel | null;
+  readonly to: TimeWasterLevel | null;
+  readonly group: TimeWasterGroup;
+} | null {
+  const from = recorded?.level ?? null;
+  const to = wait?.level ?? null;
+  const group = wait?.group ?? recorded?.group ?? 'treated';
+  if (from === to && (to === null || recorded?.group === group)) return null;
+  return { from, to, group };
 }

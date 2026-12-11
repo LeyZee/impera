@@ -76,6 +76,10 @@ const HOUR_MS = 3_600_000;
 
 export interface EngineDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent, the form as before. */
+  readonly naturalForm?: true;
+  /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026); absent, off. */
+  readonly ageTwoLevels?: true;
   /** The same gateway with another voice model, for a comparison; undefined for an unknown model. */
   readonly gatewayForVoice: (voiceModel: string) => LlmGateway | undefined;
   readonly persona: PersonaForModels;
@@ -258,6 +262,8 @@ export function createPlaygroundEngine(deps: EngineDeps): PlaygroundEngine {
               guardSettings,
             }),
     offerLimits: deps.persona.offerLimits,
+    ...(deps.naturalForm === true && { naturalForm: true }),
+    ...(deps.ageTwoLevels === true && { ageTwoLevels: true }),
     sexualizationLimits: deps.persona.sexualizationLimits,
     followUps: deps.persona.followUps,
     objectionReplies: deps.persona.objectionReplies,

@@ -9,7 +9,14 @@ import demoYaml from '../../../../../personas/demo/v0.3.0.yaml?raw';
 import { scoped, validate } from './model';
 import { ageLine } from './sheet';
 import { parsePersonaYaml } from './source';
-import { FollowUpsTab, NotificationsTab, ObjectionRepliesTab, orNull, RulesTab, StrategiesTab } from './tabs';
+import {
+  AlertKeywordsBlock,
+  FollowUpsTab,
+  ObjectionRepliesTab,
+  orNull,
+  RulesTab,
+  StrategiesTab,
+} from './tabs';
 
 afterEach(() => {
   cleanup();
@@ -41,6 +48,16 @@ describe('Stratégies › the desire thresholds (P3-12)', () => {
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { dodges_before_pause: 3 } });
     fireEvent.change(screen.getByLabelText('Elle retente après'), { target: { value: '4' } });
     expect(onChange.mock.lastCall?.[0]).toMatchObject({ sexualization: { pause_days_after_dodges: 4 } });
+  });
+
+  it('sets the step her prices rise lightly from, empty by default (Charles, 10/12)', async () => {
+    const { agent } = await parsePersonaYaml(demoYaml);
+    const onChange = vi.fn<(value: PersonaV2['agent']['strategies']) => void>();
+    render(<StrategiesTab value={agent.strategies} onChange={onChange} issues={[]} />);
+    const step = screen.getByLabelText('Hausse légère des prix dès l’étape');
+    expect(step).toHaveProperty('value', '');
+    fireEvent.change(step, { target: { value: '5' } });
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ script_launch: { light_rise_from_step: 5 } });
   });
 
   it('says in plain words when scripts go out under 70, without a warning (CREA-10)', async () => {
@@ -141,11 +158,12 @@ describe('recette 28/10', () => {
   });
 });
 
-describe('Notifications and Règles strictes, their words (CREA-25, CREA-29)', () => {
-  it('names where the alerts are routed, without a link to a page that is the owner’s', async () => {
+describe('Mots-clés d’alerte and Règles strictes, their words (CREA-25, CREA-29)', () => {
+  it('keeps only the alert keywords, the switches « Te prévenir quand » being read by no code (audit 10/12)', async () => {
     const { agent } = await parsePersonaYaml(demoYaml);
-    render(<NotificationsTab value={agent.notifications} onChange={vi.fn()} issues={[]} />);
-    expect(screen.getByText(/réglés dans Réglages › Alertes par le propriétaire/u)).toBeDefined();
+    render(<AlertKeywordsBlock value={agent.notifications} onChange={vi.fn()} issues={[]} />);
+    expect(screen.queryByText('Te prévenir quand')).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
   });
 

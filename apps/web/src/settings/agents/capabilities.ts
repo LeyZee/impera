@@ -1,9 +1,10 @@
-import type { McpCapability } from '@impera/contracts';
+import { FAN_SIM_MAX_CAP_EUR, type McpCapability } from '@impera/contracts';
 
 /**
  * What the owner may tick on an agent access (ADR 0026 § 5, ADR 0105 § 4, ADR 0144): the reads the MCP server serves
- * today, never one by default. The gestures (`write:*`, `prepare:team`) have no served tool yet, so they are not
- * offered: a box that opens nothing would lie.
+ * today, and the simulated fans on the server (`run:fan_sim`, ADR 0172, avenant du 10/12/2026), never one by default.
+ * The gestures (`write:*`, `prepare:team`) have no served tool yet, so they are not offered: a box that opens nothing
+ * would lie.
  */
 export interface CapabilityChoice {
   readonly capability: McpCapability;
@@ -66,6 +67,13 @@ export const CAPABILITY_CHOICES: readonly CapabilityChoice[] = [
     detail: 'Les mots de chaque étape d’un script.',
     warning: 'La méthode de l’agence part chez le fournisseur du modèle de cet agent.',
   },
+  {
+    capability: 'run:fan_sim',
+    label: 'Fans simulés',
+    detail:
+      'Fait écrire un fan inventé à sa persona active, avec les clés IA du serveur. La part du budget gardée pour ses vrais fans n’est jamais entamée.',
+    warning: `Chaque passage dépense l’IA de l’agence, jusqu’à ${String(FAN_SIM_MAX_CAP_EUR)} €. Les réponses écrites depuis sa persona partent chez le fournisseur du modèle de cet agent : elles laissent lire sa fiche et le style de l’agence.`,
+  },
 ];
 
 /** The name of a capability on the screen; one not offered (a gesture of later) shows as its code. */
@@ -91,6 +99,7 @@ export const CAPABILITY_GROUPS: readonly {
     capabilities: ['read:conversations', 'read:conversation_content', 'read:fans'],
   },
   { title: 'Contenu', capabilities: ['read:media', 'read:script_content'] },
+  { title: 'Tests', sensitive: true, capabilities: ['run:fan_sim'] },
 ];
 
 /** A ready set of reads for a common agent: one tap ticks them, the owner can still change each. */

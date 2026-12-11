@@ -135,6 +135,11 @@ export const NOTIFICATION_REASONS = [
    */
   'safety_alert',
   /**
+   * Lyah stopped on a conversation (guard, no model, the day's cap) and nobody took it (ADR 0195 § 1): it rings even in
+   * the quiet hours, outside the daily cap, because a fan waits.
+   */
+  'agent_stopped',
+  /**
    * A change among the owners (ADR 0096 §§ 2 and 5): an owner added, a removal asked, cancelled or applied. It rings
    * even in the quiet hours and outside the daily cap: the notice only protects an owner who hears of it.
    */
