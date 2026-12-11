@@ -323,10 +323,11 @@ export function createContentDropsModule(deps: ContentDropsDeps): ContentDropsMo
       drops: (creatorId, reader, page) => creatorDrops(agency, reader, creatorId, page),
       scripts: (creatorId, reader) => creatorScripts(scriptReads, reader, creatorId),
       scriptSteps: (creatorId, reader, dropId) => creatorScriptSteps(scriptReads, reader, creatorId, dropId),
+      // The owner's scope is read by the database, never taken from the role the caller declares (Sécurité, 11/12).
       stockCategories: async (creatorId, reader) => {
         if (reader.role !== 'owner') return null;
-        const read = await stockStore.forTeam(creatorId, reader.userId);
-        return contentStockOf(read.rows, read.rhythm, clock()).categories;
+        const read = await stockStore.forOwner(creatorId, reader.userId);
+        return read === null ? null : contentStockOf(read.rows, read.rhythm, clock()).categories;
       },
     },
     // No storage set (`S3_*` unset, as on a PC without one): the vault's media are kept described, without a picture.

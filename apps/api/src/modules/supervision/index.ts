@@ -5,15 +5,17 @@ import type {
   CreatorId,
   LyahRange,
   Platform,
+  OwnerWeekSales,
   ScriptsExhausted,
   UserId,
   WeekBuyers,
+  WeekObjective,
 } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights, type AgencyReader } from './application/agency-reads';
-import { readWeekBuyers } from './application/agency-steering';
+import { readWeekBuyers, readWeekObjective, readWeekSales } from './application/agency-steering';
 import { readLyahRange } from './application/lyah-today';
 import { createCutVerdictStore } from './infra/db/cut-verdicts-store';
 import { createObjectivesStore } from './infra/db/objectives-store';
@@ -53,9 +55,9 @@ export interface SupervisionModule {
     ): Promise<AgencyInsights | null>;
     /**
      * Lyah face à l'équipe from `from` to `to` (ADR 0194 § 2, item 6): every creator the person's team scope reads,
-     * by side, in euro cents. The owner-only reading is the caller's.
+     * by side, in euro cents. The owner's alone: anyone else reads `null`.
      */
-    lyahRange(userId: UserId, window: { readonly from: Date; readonly to: Date }): Promise<LyahRange>;
+    lyahRange(userId: UserId, window: { readonly from: Date; readonly to: Date }): Promise<LyahRange | null>;
     /**
      * The week's buyers by basket band from Monday `monday` (ADR 0194 § 2, item 5), `bounds` the owner's setting: the
      * owner alone, `null` for anyone else.
@@ -66,6 +68,10 @@ export interface SupervisionModule {
      * alone, `null` for anyone else.
      */
     scriptsExhausted(userId: UserId): Promise<ScriptsExhausted | null>;
+    /** The week from `monday` as the Dashboard reads a calendar week (ADR 0194 § 2, item 5): the owner alone. */
+    weekSales(reader: AgencyReader, monday: string): Promise<OwnerWeekSales | null>;
+    /** The objective of the week from `monday` (ADR 0194 § 2, item 1): the owner alone. */
+    weekObjective(reader: AgencyReader, monday: string): Promise<WeekObjective | null>;
   };
 }
 
@@ -160,6 +166,16 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
           },
           userId,
           window,
+        ),
+      weekSales: (reader, monday) => readWeekSales({ ...deps, agency, agencyTimeZone }, reader, monday),
+      weekObjective: (reader, monday) =>
+        readWeekObjective(
+          {
+            steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
+            allCreatorIds: deps.allCreatorIds,
+          },
+          reader,
+          monday,
         ),
       weekBuyers: (reader, monday, bounds) =>
         readWeekBuyers(

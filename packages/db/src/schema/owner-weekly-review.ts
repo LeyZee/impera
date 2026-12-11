@@ -109,3 +109,32 @@ export const ownerWeeklyPriorities = pgTable(
     closedToCreator(),
   ],
 );
+
+/**
+ * His weekly review, frozen once computed (ADR 0194 § 1, item 3): one row per week, `OwnerWeeklyReviewSchema`,
+ * parsed on write and on read. Written by the Monday job under an owner's member context, never updated nor deleted:
+ * the weeks after compare to what was written.
+ */
+export const ownerWeeklyReviews = pgTable(
+  'owner_weekly_reviews',
+  {
+    /** The Monday of the week reviewed. */
+    week: date('week', { mode: 'string' }).primaryKey(),
+    snapshot: jsonb('snapshot').notNull(),
+    computedBy: text('computed_by')
+      .notNull()
+      .references(() => user.id),
+    computedAt: timestampTz('computed_at').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('owner_weekly_reviews_monday_check', sql`extract(isodow from ${t.week}) = 1`),
+    check('owner_weekly_reviews_snapshot_check', sql`jsonb_typeof(${t.snapshot}) = 'object'`),
+    pgPolicy('owner_read', { for: 'select', using: isOwner }),
+    pgPolicy('owner_insert', {
+      for: 'insert',
+      withCheck: sql`${isOwner} and ${t.computedBy} = ${currentUser}`,
+    }),
+    closedToCreator(),
+  ],
+);

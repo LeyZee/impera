@@ -27,7 +27,8 @@ export function createLyahRangeReader(db: Database): LyahRangeReader {
   return {
     read: ({ creatorId, userId, from, to }) =>
       withTenantMember(db, creatorId, userId, async (tx, scope): Promise<LyahRangeFacts | undefined> => {
-        if (scope === 'self') return undefined;
+        // The owner's weekly review alone (ADR 0194 § 1, Sécurité): a manager reads Lyah on the screens that exist.
+        if (scope !== 'owner') return undefined;
         await tx.execute(sql.raw(`set local statement_timeout = '${STATEMENT_TIMEOUT}'`));
         const fromAt = from.toISOString();
         const toAt = to.toISOString();

@@ -116,11 +116,13 @@ export async function readLyahRange(
   deps: Pick<LyahTodayDeps, 'allCreatorIds' | 'usdRate' | 'usdPerEur'> & { readonly range: LyahRangeReader },
   userId: UserId,
   window: { readonly from: Date; readonly to: Date },
-): Promise<LyahRange> {
+): Promise<LyahRange | null> {
   const creators: (LyahRangeFacts & { readonly creatorId: CreatorId })[] = [];
   for (const creatorId of await deps.allCreatorIds()) {
     const facts = await deps.range.read({ creatorId, userId, from: window.from, to: window.to });
-    if (facts !== undefined) creators.push({ ...facts, creatorId });
+    // Read by the owner alone, on every creator: anyone else reads nothing (ADR 0194 § 1, Sécurité).
+    if (facts === undefined) return null;
+    creators.push({ ...facts, creatorId });
   }
   return lyahRange({
     ...window,

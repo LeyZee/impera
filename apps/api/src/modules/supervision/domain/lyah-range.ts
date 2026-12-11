@@ -24,7 +24,7 @@ export interface LyahRangeFacts {
 }
 
 export interface LyahRangeReader {
-  /** `undefined` when the reader's team scope does not read her. */
+  /** `undefined` for anyone but the owner (ADR 0194 § 1, Sécurité). */
   read(input: {
     readonly creatorId: CreatorId;
     readonly userId: UserId;

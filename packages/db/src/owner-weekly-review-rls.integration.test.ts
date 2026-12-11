@@ -24,7 +24,7 @@ async function failure(promise: Promise<unknown>): Promise<string> {
 }
 
 /**
- * The owner's weekly review (ADR 0194): his settings and his priorities, his alone; never deleted; closed to a manager,
+ * The owner's weekly review (ADR 0194): his settings, his priorities and his frozen weeks, his alone; never deleted; closed to a manager,
  * a chatter, a creator's account and the service role. Invented people and texts only (ADR 0010).
  */
 describe('the owner’s weekly review (ADR 0194): his settings and priorities, his alone', () => {
@@ -177,5 +177,46 @@ describe('the owner’s weekly review (ADR 0194): his settings and priorities, h
     expect(await failure(service)).toMatch(/permission denied/u);
     const serviceSettings = withAdmin(test.service.db, (tx) => tx.select().from(s.ownerWeeklyReviewSettings));
     expect(await failure(serviceSettings)).toMatch(/permission denied/u);
+  });
+
+  it('a frozen week: the owner alone writes it, under his name, on a Monday; nobody changes or deletes it', async () => {
+    const freeze = (by: string, values: Partial<typeof s.ownerWeeklyReviews.$inferInsert> = {}) =>
+      withMember(test.app.db, by, (tx) =>
+        tx.insert(s.ownerWeeklyReviews).values({
+          week: MONDAY,
+          snapshot: { week: MONDAY },
+          computedBy: by,
+          computedAt: new Date('2026-11-16T09:40:00Z'),
+          ...values,
+        }),
+      );
+    expect(await failure(freeze(manager))).toMatch(/row-level security/u);
+    expect(await failure(freeze(chatter))).toMatch(/row-level security/u);
+    expect(await failure(freeze(owner, { computedBy: manager }))).toMatch(/row-level security/u);
+    expect(await failure(freeze(owner, { week: '2026-11-10' }))).toMatch(
+      /owner_weekly_reviews_monday_check/u,
+    );
+    expect(await failure(freeze(owner, { snapshot: [] }))).toMatch(/owner_weekly_reviews_snapshot_check/u);
+    await freeze(owner);
+    expect(await failure(freeze(owner))).toMatch(/owner_weekly_reviews_pkey/u);
+    const weeks = (by: string) =>
+      withMember(test.app.db, by, (tx) =>
+        tx.select({ week: s.ownerWeeklyReviews.week }).from(s.ownerWeeklyReviews),
+      );
+    expect(await weeks(owner)).toEqual([{ week: MONDAY }]);
+    expect(await weeks(manager)).toEqual([]);
+    expect(await weeks(chatter)).toEqual([]);
+    const hers = await withCreatorAccount(test.app.db, creatorUser, (tx) =>
+      tx.select({ week: s.ownerWeeklyReviews.week }).from(s.ownerWeeklyReviews),
+    );
+    expect(hers).toEqual([]);
+    const changed = withMember(test.app.db, owner, (tx) =>
+      tx.update(s.ownerWeeklyReviews).set({ snapshot: { week: '2026-11-16' } }),
+    );
+    expect(await failure(changed)).toMatch(/permission denied/u);
+    const removed = withMember(test.app.db, owner, (tx) => tx.delete(s.ownerWeeklyReviews));
+    expect(await failure(removed)).toMatch(/permission denied/u);
+    const service = withAdmin(test.service.db, (tx) => tx.select().from(s.ownerWeeklyReviews));
+    expect(await failure(service)).toMatch(/permission denied/u);
   });
 });

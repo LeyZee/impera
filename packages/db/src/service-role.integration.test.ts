@@ -124,7 +124,7 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * 21/11) is read by him and the owner alone. The removals of a week's sample and the owner's reasons (ADR 0170 § 33) are his
  * gesture, read by no job. The owner's links of the names on messages (ADR 0170 § 7, migration 0318) are read by no job
  * yet: the lot that attributes messages in a job opens them, with its reason. The owner's verdicts on Lyah's cuts
- * (ADR 0193 § 2) are read by him alone, in her tenant. His review's settings and priorities (ADR 0194) are his alone.
+ * (ADR 0193 § 2) are read by him alone, in her tenant. His review's settings, priorities and frozen weeks (ADR 0194) are his alone.
  */
 const CLOSED: readonly string[] = [
   'chatter_sample_removal_reasons',
@@ -133,6 +133,7 @@ const CLOSED: readonly string[] = [
   'cut_verdicts',
   'owner_weekly_priorities',
   'owner_weekly_review_settings',
+  'owner_weekly_reviews',
   'payout_destinations',
   'sender_label_links',
   'team_member_departures',
