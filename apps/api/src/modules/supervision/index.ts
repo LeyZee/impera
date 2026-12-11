@@ -1,9 +1,10 @@
 /** Public entry point of the `supervision` module (ADR 0002). Other modules import this file only. */
-import type { AgencyInsights, AgencyPeriod, CreatorId, Platform } from '@impera/contracts';
+import type { AgencyInsights, AgencyPeriod, CreatorId, LyahRange, Platform, UserId } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights, type AgencyReader } from './application/agency-reads';
+import { readLyahRange } from './application/lyah-today';
 import { createObjectivesStore } from './infra/db/objectives-store';
 import { createDashboardRoutes, type DashboardRouteDeps } from './infra/http/dashboard-routes';
 import {
@@ -16,6 +17,7 @@ import { createBurnedFansReader } from './infra/views/burned-fans-reader';
 import { createCreatorsOverviewReader } from './infra/views/creators-overview-reader';
 import { createDashboardReader } from './infra/views/dashboard-reader';
 import { createLyahOverviewReader } from './infra/views/lyah-overview-reader';
+import { createLyahRangeReader } from './infra/views/lyah-range-reader';
 import { createLyahTodayReader } from './infra/views/lyah-today-reader';
 import { createRevealSalesReader, type SalesTotalsOf } from './infra/views/reveal-sales-reader';
 import { createSetupReader, type BillingReadiness, type PushOn } from './infra/views/setup-reader';
@@ -36,6 +38,11 @@ export interface SupervisionModule {
       period: AgencyPeriod,
       creatorId?: CreatorId,
     ): Promise<AgencyInsights | null>;
+    /**
+     * Lyah face à l'équipe from `from` to `to` (ADR 0194 § 2, item 6): every creator the person's team scope reads,
+     * by side, in euro cents. The owner-only reading is the caller's.
+     */
+    lyahRange(userId: UserId, window: { readonly from: Date; readonly to: Date }): Promise<LyahRange>;
   };
 }
 
@@ -106,6 +113,17 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
         );
         return answer.kind === 'read' ? answer.insights : null;
       },
+      lyahRange: (userId, window) =>
+        readLyahRange(
+          {
+            range: createLyahRangeReader(deps.db),
+            allCreatorIds: deps.allCreatorIds,
+            usdRate: deps.usdRate,
+            usdPerEur: deps.aiUsdPerEur,
+          },
+          userId,
+          window,
+        ),
     },
   };
 }

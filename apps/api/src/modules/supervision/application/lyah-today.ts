@@ -1,4 +1,12 @@
-import type { AgentStatus, CreatorId, LyahOverview, LyahPeriod, LyahToday, UserId } from '@impera/contracts';
+import type {
+  AgentStatus,
+  CreatorId,
+  LyahOverview,
+  LyahPeriod,
+  LyahRange,
+  LyahToday,
+  UserId,
+} from '@impera/contracts';
 
 import { creatorAgentStatus } from '../domain/creators-overview';
 import type { BudgetReading } from '../domain/dashboard';
@@ -11,6 +19,7 @@ import {
   type LyahOverviewFacts,
   type LyahOverviewReader,
 } from '../domain/lyah-overview';
+import { lyahRange, type LyahRangeFacts, type LyahRangeReader } from '../domain/lyah-range';
 import { lyahNight, lyahToday, type LyahCreatorFacts, type LyahTodayReader } from '../domain/lyah-today';
 
 export interface LyahTodayDeps {
@@ -96,5 +105,27 @@ export async function readLyahOverview(
     usdRate: await deps.usdRate.latest(userId),
     usdPerEur: deps.usdPerEur,
     budgetState: budgetStateOf(deps.budget()),
+  });
+}
+
+/**
+ * Lyah face à l'équipe over a range the caller names (ADR 0194 § 2, item 6), for the owner's weekly review: every
+ * creator the reader's scope reads, in turn. The owner-only reading is the caller's.
+ */
+export async function readLyahRange(
+  deps: Pick<LyahTodayDeps, 'allCreatorIds' | 'usdRate' | 'usdPerEur'> & { readonly range: LyahRangeReader },
+  userId: UserId,
+  window: { readonly from: Date; readonly to: Date },
+): Promise<LyahRange> {
+  const creators: (LyahRangeFacts & { readonly creatorId: CreatorId })[] = [];
+  for (const creatorId of await deps.allCreatorIds()) {
+    const facts = await deps.range.read({ creatorId, userId, from: window.from, to: window.to });
+    if (facts !== undefined) creators.push({ ...facts, creatorId });
+  }
+  return lyahRange({
+    ...window,
+    creators,
+    usdRate: await deps.usdRate.latest(userId),
+    usdPerEur: deps.usdPerEur,
   });
 }
