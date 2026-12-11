@@ -43,8 +43,8 @@ describe('the branch Lyah writes (« Écrire les textes », ADR 0100)', () => {
     const content = script([
       [branch(1)],
       [
-        branch(2, { priceMinor: 900 }),
-        branch(3, { priceMinor: 1500, condition: { kind: 'text', text: 'S’il aime le rouge' } }),
+        branch(2, { priceMinor: 700 }),
+        branch(3, { priceMinor: 1100, condition: { kind: 'text', text: 'S’il aime le rouge' } }),
       ],
     ]);
     const target = branchToWrite(content, key(3));
@@ -61,9 +61,9 @@ describe('the branch Lyah writes (« Écrire les textes », ADR 0100)', () => {
     const content = script([
       [branch(1, { condition: { kind: 'text', text: 'ignorée' } })],
       [
-        branch(2, { priceMinor: 900 }),
+        branch(2, { priceMinor: 700 }),
         branch(3, {
-          priceMinor: 900,
+          priceMinor: 700,
           condition: {
             kind: 'structured',
             rule: { kind: 'spent_at_least', amountMinor: 4242, currency: 'EUR' },
@@ -74,7 +74,7 @@ describe('the branch Lyah writes (« Écrire les textes », ADR 0100)', () => {
     expect(branchToWrite(content, key(1))?.condition).toBeNull();
     const condition = branchToWrite(content, key(3))?.condition ?? '';
     expect(condition).not.toMatch(/\d/u);
-    expect(JSON.stringify(branchToWrite(content, key(3))?.steps)).not.toMatch(/900|4242/u);
+    expect(JSON.stringify(branchToWrite(content, key(3))?.steps)).not.toMatch(/700|4242/u);
   });
 
   it('knows no branch outside the script', () => {
