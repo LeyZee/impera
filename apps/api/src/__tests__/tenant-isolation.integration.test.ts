@@ -281,6 +281,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/payroll/invoices/:invoiceId/contest': 'invoices: invoicing tests',
   'POST /v1/payroll/invoices/:invoiceId/contest/refuse': 'invoices: invoicing tests',
   'POST /v1/payroll/invoices/:invoiceId/contest/uphold': 'invoices: invoicing tests',
+  'PUT /v1/lyah/cuts/:kind/:id/verdict':
+    'the owner’s verdict on a cut, her creator in the body, the cut checked under her RLS: lyah-cuts tests (another creator’s cut gets 404)',
 };
 
 /**

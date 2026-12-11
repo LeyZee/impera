@@ -58,6 +58,8 @@ export const EventIdSchema = uuid.brand<'EventId'>();
 export type EventId = z.infer<typeof EventIdSchema>;
 
 export const AuditEntryIdSchema = uuid.brand<'AuditEntryId'>();
+/** A row of `cut_verdicts`: the owner's verdict on one of Lyah's cuts (ADR 0193 § 2). */
+export const CutVerdictIdSchema = uuid.brand<'CutVerdictId'>();
 export type AuditEntryId = z.infer<typeof AuditEntryIdSchema>;
 
 /** A row of `llm_calls`, the journal of every model call. */
