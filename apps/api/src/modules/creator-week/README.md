@@ -21,6 +21,10 @@ Chaque dimanche à 18 h dans son fuseau, le code calcule sa **semaine** suivante
 - **La validation** écrit d'abord ses « Jour de tournage » et « Livrer ma semaine » (suggestions d'un jour, `week_role`) et leurs lignes (`creator_shoot_items`), sous des identifiants tirés de (elle, la semaine, le rôle, le jour) : rejouée, elle n'ajoute rien ; puis elle marque la semaine validée. Rejouée avec le même plan, elle répond la semaine ; un autre plan répond 409.
 - **Elle** coche une ligne (son droit `UPDATE` limité à `done_at`, `done_by`) une fois le jour accepté, jusqu'à deux jours après lui ; la tâche du jour se coche quand toutes ses lignes le sont, et se décoche avec une ligne. « Livrer ma semaine » se fait par ses dépôts arrivés depuis lundi (et, pour un script, par le dépôt qui répond à sa demande), jamais par une coche.
 
+## Sa livraison pour le bilan de la semaine (ADR 0194 § 2, point 8)
+
+`reads.deliveries` (par `index.ts`) lit, pour le bilan du propriétaire, comment « Livrer ma semaine » a fini sur ses dernières semaines : **à l'heure** (tout arrivé avant son dimanche 23 h), **en retard** (complété après, jusqu'à la fin de la semaine d'après), **pas livré** (encore court à la lecture, avec ce qui manque par besoin), **ouverte** avant l'échéance, rien quand aucune semaine validée ne lui demandait quelque chose. Même porte que « Où elle en est » (`teamWeek`, `teamArrivals`) : un chatteur est refusé ; réserver la lecture au propriétaire revient à l'appelant. `onTimeShare` (domaine, exporté par `index.ts` avec son premier appelant) rend deux comptes (à l'heure, semaines comptées), jamais un taux arrondi par le code. Rien de cela n'est montré à la créatrice. Un script compte s'il répond à sa demande avant la fin de la fenêtre lue.
+
 ## Routes
 
 - `GET /v1/creators/:creatorId/weeks/:week` (propriétaire, manager actif) : le brouillon ou la semaine validée ; 204 avant le calcul.

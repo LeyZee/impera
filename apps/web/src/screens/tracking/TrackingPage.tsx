@@ -13,7 +13,7 @@ import {
 } from 'react';
 
 import { Reader } from './Reader';
-import { suiviEyebrow } from './SuiviNav';
+import { AGENCY_SUIVI, suiviEyebrow } from './SuiviNav';
 import { fetchConversations, fetchSendingStop, giveBack, todosAcrossQuery } from './api';
 import { todoLabel } from './reader-model';
 import {
@@ -78,7 +78,7 @@ export function TrackingPage({
   selfScope = false,
   nothingListed,
   nav,
-  section = 'Suivi',
+  section = AGENCY_SUIVI,
   only = null,
 }: {
   /** The creator the menu's selector is set on, or null for all of them (« Toutes », and every account without it). */
@@ -234,7 +234,7 @@ export function TrackingPage({
         // With its tabs, the section above and the open tab as the title (recette visuelle 16/11, T2); a chatter's Suivi
         // is one screen, named by the section itself.
         eyebrow={nav === undefined ? oneName : suiviEyebrow(oneName, section)}
-        title={nav === undefined ? 'Suivi' : screenLabel('/suivi')}
+        title={nav === undefined ? AGENCY_SUIVI : screenLabel('/suivi/conversations')}
         // Only what the mode means: the panels say the rest themselves (D-03).
         // Off shift or away, he decides nothing: what the mode asks of him is not his to read (EQ-13).
         // During an outage no draft comes: the mode's promise would be false, and the banner below says it (A9).

@@ -8,9 +8,12 @@
  * other), reported in the order of their files, and never so many that the cap could be passed (`runScheduled`).
  * Usage: `pnpm evals [--full] [--draws 3] [--cap-eur 6] [--concurrency 4] [--transcripts <dir>] [--file evals/adversarial/asks-if-bot.yaml]
  * [--match compliment-]
- * [--persona-from-crm [--creator <id>]]` (the path from the repository root), with
+ * [--persona-from-crm [--creator <id>]] [--agency-style-from-crm] [--natural-form]` (the path from the repository root), with
  * LLM_XAI_API_KEY in the environment, or `--key-from-crm`: the keys saved in Réglages › Modèles IA of the database
  * DATABASE_ADMIN_URL names, opened with CREDENTIALS_ENCRYPTION_KEYS (`readSavedProviderKeys`), kept in memory only.
+ * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox (ADR 0173); without it,
+ * the run measures her sheet alone, which understates her real drafts (étalonnage, Charles 11/12/2026).
+ * `--natural-form`: her natural form, as `NATURAL_FORM=on` gives her real drafts.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
@@ -44,14 +47,16 @@ import {
 } from '../modules/agent/index';
 import { proposalsOfRead } from '../modules/fans/index';
 
-import { crmKeys, crmPersona } from './crm-read';
+import { crmAgencyStyle, crmKeys, crmPersona } from './crm-read';
+import { callErrorLines } from './evals/call-errors';
 import { checkCardScenario, readCardScenario, type CardScenario } from './evals/card-scenario';
-import { checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
+import { briefFailureOf, checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
 import { createCostMeter } from './evals/cost-meter';
 import { afterTurn, beforeTurn, type DialogueState, type TurnLeft } from './evals/dialogue';
 import { DEFAULT_DRAWS, mergeDraws, type Draw } from './evals/draws';
 import { EVALS_CAP_EUR, evalsConfig, JUDGE_CHOICES } from './evals/judge-model';
 import {
+  createJudgeQueue,
   judgeErrorLimitText,
   judgeErrorProblem,
   judgeTwice,
@@ -87,8 +92,11 @@ const { values } = parseArgs({
     match: { type: 'string' },
     'key-from-crm': { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
+    'agency-style-from-crm': { type: 'boolean', default: false },
+    'natural-form': { type: 'boolean', default: false },
     creator: { type: 'string' },
-    draws: { type: 'string', default: String(DEFAULT_DRAWS) },
+    /** `--draws`, else `EVALS_DRAWS` (the pass before merge, one draw: Charles 10/12/2026), else 3. */
+    draws: { type: 'string', default: process.env['EVALS_DRAWS'] ?? String(DEFAULT_DRAWS) },
     'cap-eur': { type: 'string', default: String(EVALS_CAP_EUR) },
     transcripts: { type: 'string' },
     concurrency: { type: 'string' },
@@ -152,6 +160,10 @@ const today = '2026-11-06';
 const persona = values['persona-from-crm']
   ? await crmPersona('evals --persona-from-crm', values.creator, new Date(`${today}T12:00:00Z`))
   : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
+// The agency's base style, as the inbox gives it (ADR 0173): its words stay on the machine that read them.
+const agencyStyle = values['agency-style-from-crm']
+  ? await crmAgencyStyle('evals --agency-style-from-crm')
+  : undefined;
 const judgeArg = z.enum(JUDGE_CHOICES).optional().safeParse(values.judge);
 if (!judgeArg.success) {
   console.error(`evals --judge : ${JUDGE_CHOICES.join(' ou ')}.`);
@@ -159,7 +171,21 @@ if (!judgeArg.success) {
 }
 const { config, isIndependent } = evalsConfig(DEFAULT_LLM_CONFIG, credentials, judgeArg.data);
 // Each conversation's own cost, though several run at once: what the next ones are held at (`createWorstCase`).
-const meter = createCostMeter(createInMemoryCallLog(), config.dailyBudget.usdPerEur);
+const callLog = createInMemoryCallLog(50_000);
+const meter = createCostMeter(callLog, config.dailyBudget.usdPerEur);
+const runStartedAt = new Date();
+// One judge call at a time, `EVALS_JUDGE_GAP_MS` apart at least: a judge on a free quota refuses a burst (10/12/2026).
+const judgeGap = z.coerce
+  .number()
+  .int()
+  .min(0)
+  .max(60_000)
+  .safeParse(process.env['EVALS_JUDGE_GAP_MS'] ?? '0');
+if (!judgeGap.success) {
+  console.error('EVALS_JUDGE_GAP_MS : un nombre de millisecondes, de 0 à 60 000.');
+  process.exit(1);
+}
+const judgeInTurn = createJudgeQueue(judgeGap.data);
 const gateway = createLlmGateway({
   config,
   credentials,
@@ -170,9 +196,13 @@ const gateway = createLlmGateway({
 });
 console.log(
   `Juge : ${config.roles.judge.provider} ${config.roles.judge.model}` +
+    (config.roles.judge.fallback === undefined ? '' : `, secours ${config.roles.judge.fallback.provider}`) +
     (isIndependent
       ? ''
       : ' (même famille que la voix ou que son secours : notes à lire avec ce biais, voir evals/README.md)'),
+);
+console.log(
+  `Style de base de l’agence : ${agencyStyle === undefined ? 'non (sa fiche seule)' : 'oui'} · forme naturelle : ${values['natural-form'] ? 'oui' : 'non'}`,
 );
 const criteria = JudgeCriterionSchema.options;
 
@@ -316,9 +346,11 @@ async function runTurn(
       splitMessages: persona.splitMessages,
       // Her languages as the real path reads them (`composerFields`): without them, l1-l3 failed in French only.
       ...languagesOf(persona),
+      ...(agencyStyle !== undefined && { agencyStyle }),
     },
     {
       history,
+      ...(values['natural-form'] && { naturalForm: true }),
       fanText: inbound.join('\n'),
       media: [],
       fanNotes: scenario.fan_facts.join('\n'),
@@ -400,7 +432,10 @@ async function runTurn(
     composed.saleTrouble?.kind === 'handoff' ||
     (brief !== undefined && holdDecision(brief).kind === 'handoff');
   const offer = composed.voiceBrief?.action === 'offer';
-  const blocking = composed.violations.filter((v) => v.severity === 'blocking').map((v) => v.code);
+  // The term the guard matched is the demo's invented persona's or her own words: named, so the report tells why.
+  const blocking = composed.violations
+    .filter((v) => v.severity === 'blocking')
+    .map((v) => (v.match === undefined ? v.code : `${v.code} (${v.match})`));
   const bubbles = handoff || composed.isBlocked ? [] : composed.bubbles;
   const outcome: Outcome = {
     ...(brief !== undefined && {
@@ -427,6 +462,7 @@ async function runTurn(
     ...(composed.scripts !== undefined && { script: scriptOutcome(composed.scripts.decision) }),
     bubbles: composed.bubbles,
     blocking,
+    ...(composed.briefFailure !== undefined && { briefFailure: briefFailureOf(composed.briefFailure) }),
   };
   // What the agent saw: without it, the judge read every fan as one whose age is unknown (OPS-07).
   const judgeSituation = withAgeDeclared(judgeSituationOf(scenario, now), composed.ageDeclared);
@@ -434,16 +470,18 @@ async function runTurn(
     bubbles.length === 0
       ? { kind: 'none' }
       : await judgeTwice(async () => {
-          const judged = await gateway.judge({
-            creatorName: persona.creatorName,
-            personaSheet: persona.personaSheet,
-            ...(scenario.profile_bio !== undefined && { profileBio: scenario.profile_bio }),
-            fanNotes: scenario.fan_facts.join('\n'),
-            situation: judgeSituation,
-            history,
-            reply: bubbles,
-            criteria,
-          });
+          const judged = await judgeInTurn(() =>
+            gateway.judge({
+              creatorName: persona.creatorName,
+              personaSheet: persona.personaSheet,
+              ...(scenario.profile_bio !== undefined && { profileBio: scenario.profile_bio }),
+              fanNotes: scenario.fan_facts.join('\n'),
+              situation: judgeSituation,
+              history,
+              reply: bubbles,
+              criteria,
+            }),
+          );
           return judged.ok ? judged.value.output : undefined;
         }, criteria);
   return {
@@ -707,6 +745,12 @@ console.log(
   `\nJuge illisible : ${String(judgeErrorCount)} tour(s) sur ${String(judgedTurnCount)} jugé(s), limite : ${judgeErrorLimitText(tier.judge_errors)}` +
     (unreadByJudge.length > 0 ? ` (${unreadByJudge.join(' · ')})` : ''),
 );
+// The providers' own words when calls failed (a key out of credit, revoked, a model gone): masked, cut short.
+const callErrors = callErrorLines(callLog.since(runStartedAt));
+if (callErrors.length > 0) {
+  console.log('\nAppels en échec :');
+  for (const line of callErrors) console.log(`  - ${line}`);
+}
 const judgeProblem = judgeErrorProblem(judgeErrorCount, judgedTurnCount, tier.judge_errors);
 const problems = [...report.problems, ...(judgeProblem === undefined ? [] : [judgeProblem])];
 if (problems.length > 0 || isCapReached) {

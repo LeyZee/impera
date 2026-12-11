@@ -8,6 +8,7 @@ import type {
   ExtensionLink,
   ExtensionLinkCreated,
   ExtensionLinkId,
+  ExtensionVersions,
   PasteTrendLinkBody,
   TrendCaptureDescription,
   TrendReadingsBatch,
@@ -56,8 +57,16 @@ export interface ExtensionLinkStore {
   create(actor: TrendActor, label: string): Promise<ExtensionLinkCreated | 'full' | null>;
   /** Whether that live link of the actor's was revoked. */
   revoke(actor: TrendActor, linkId: ExtensionLinkId): Promise<boolean>;
-  /** Who a token names, or null: unknown, revoked, or an account gone. `touch`: a batch it brings (`lastUsedAt`). */
-  holder(token: string, options: { readonly touch: boolean }): Promise<LinkHolder | null>;
+  /**
+   * Who a token names, or null: unknown, revoked, or an account gone. `touch`: a batch it brings (`lastUsedAt`).
+   * `version`: the extension's version it said (`x-extension-version`), kept on the link for Équipe (Charles 06/12).
+   */
+  /** Each person's extension version, the latest said among his live links (Charles 06/12, Équipe). */
+  versions(): Promise<ExtensionVersions['items']>;
+  holder(
+    token: string,
+    options: { readonly touch: boolean; readonly version?: string | undefined },
+  ): Promise<LinkHolder | null>;
 }
 
 /** A creator the linked person may mark a post for. */

@@ -19,6 +19,7 @@ const columns = {
   version: schema.agencyStyles.version,
   privateStyle: schema.agencyStyles.privateStyle,
   publicStyle: schema.agencyStyles.publicStyle,
+  scriptStyle: schema.agencyStyles.scriptStyle,
   form: schema.agencyStyles.form,
   isActive: schema.agencyStyles.isActive,
   createdAt: schema.agencyStyles.createdAt,
@@ -30,6 +31,7 @@ interface Row {
   version: number;
   privateStyle: string;
   publicStyle: string;
+  scriptStyle: string;
   form: unknown;
   isActive: boolean;
   createdAt: Date;
@@ -44,6 +46,7 @@ const toVersion = (row: Row): AgencyStyleVersion => {
     version: row.version,
     privateStyle: row.privateStyle,
     publicStyle: row.publicStyle,
+    scriptStyle: row.scriptStyle,
     form: form.success ? form.data : {},
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
@@ -97,6 +100,7 @@ export function createDrizzleAgencyStyleStore(db: Database, adminDb: Database): 
             version: (last?.version ?? 0) + 1,
             privateStyle: content.privateStyle,
             publicStyle: content.publicStyle,
+            scriptStyle: content.scriptStyle,
             form: content.form,
             createdBy: userId,
           })

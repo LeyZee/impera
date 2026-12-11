@@ -501,6 +501,102 @@ describe('copilot panel (ADR 0086)', () => {
     expect((await gesture(draft.draftId, placed, token)).statusCode).toBe(200);
   });
 
+  /** « Doute sur son âge » from the panel, with a real link (Charles 06/12, ADR 0109 amendement du 06/12). */
+  describe('the chatter’s age doubt from the extension', () => {
+    const FlagsViewSchema = z.object({ flags: z.object({ ageDisputed: z.unknown().optional() }).loose() });
+    const fanOf = async (conversationId: ConversationId): Promise<string> => {
+      const [row] = await test.admin.db
+        .select({ fanId: schema.conversations.fanId })
+        .from(schema.conversations)
+        .where(eq(schema.conversations.id, conversationId));
+      if (row === undefined) throw new Error('no conversation');
+      return row.fanId;
+    };
+    const flagsRow = async (fanId: string) => {
+      const [row] = await test.admin.db
+        .select({ flags: schema.fans.flags })
+        .from(schema.fans)
+        .where(eq(schema.fans.id, fanId));
+      return row?.flags;
+    };
+    const doubt = (fanId: string, creatorId: CreatorId, token: string) =>
+      server.inject({
+        method: 'POST',
+        url: `/v1/fans/extension/${fanId}/age-doubt?creatorId=${creatorId}`,
+        headers: { 'x-extension-link': token },
+        payload: { reason: 'Vu dans Reveal' },
+      });
+    const auditsOf = (fanId: string) =>
+      test.admin.db
+        .select({ action: schema.auditLog.action })
+        .from(schema.auditLog)
+        .where(eq(schema.auditLog.entityId, fanId));
+
+    it('turns a weak signal into a real doubt in his name: nobody writes to him any more', async () => {
+      const conversationId = await seed(nora, 'Basile');
+      const fanId = await fanOf(conversationId);
+      const onShift = await chatter({ from: -30, to: 60 });
+      const token = await linkOf(onShift.cookie);
+      const { draft } = await readyDraft('Basile', onShift.cookie);
+      const weak = {
+        since: '2026-12-10T10:00:00.000Z',
+        by: 'policy',
+        weak: true,
+        alert: { reason: 'age_sign', conversationId, at: '2026-12-10T09:59:00.000Z' },
+      };
+      await test.admin.db
+        .update(schema.fans)
+        .set({ flags: { ageDisputed: weak } })
+        .where(eq(schema.fans.id, fanId));
+      const placed = { kind: 'placed', creatorId: nora.creatorId, edited: false };
+
+      const answer = await doubt(fanId, nora.creatorId, token);
+      expect(answer.statusCode).toBe(200);
+      const row = await flagsRow(fanId);
+      const after = z
+        .object({
+          ageDisputed: z.object({
+            weak: z.literal(true).optional(),
+            alert: z.object({ reason: z.string() }),
+          }),
+        })
+        .parse(row);
+      expect(after.ageDisputed.weak).toBeUndefined();
+      expect(after.ageDisputed.alert.reason).toBe('team');
+      expect(FlagsViewSchema.parse(answer.json()).flags.ageDisputed).toEqual(
+        z.object({ ageDisputed: z.unknown() }).parse(row).ageDisputed,
+      );
+
+      // A real doubt: the panel's draft is refused, as the CRM's doubt does.
+      const refused = await gesture(draft.draftId, placed, token);
+      expect([refused.statusCode, codeOf(refused)]).toEqual([409, 'age_in_doubt_conflict']);
+      expect(await draftRow(draft.draftId)).toMatchObject({ status: 'pending', placedAt: null });
+    });
+
+    it('refuses a fan of another creator passed as hers, and writes nothing', async () => {
+      const [hugoRow] = await test.admin.db
+        .select({ fanId: schema.conversations.fanId })
+        .from(schema.conversations)
+        .where(eq(schema.conversations.platformConversationId, 'c-Hugo'));
+      if (hugoRow === undefined) throw new Error('no conversation for Hugo');
+      const hugo = hugoRow.fanId;
+      const before = await flagsRow(hugo);
+      const auditsBefore = (await auditsOf(hugo)).length;
+      const onShift = await chatter({ from: -30, to: 60 });
+      const token = await linkOf(onShift.cookie);
+
+      // On shift on Nora, a fan of Ines passed as Nora's; then the same fan under Ines, where he has no shift.
+      const asNora = await doubt(hugo, nora.creatorId, token);
+      const asInes = await doubt(hugo, ines.creatorId, token);
+      expect(asNora.statusCode).toBeGreaterThanOrEqual(400);
+      expect(asNora.statusCode).toBeLessThan(500);
+      expect(asInes.statusCode).toBeGreaterThanOrEqual(400);
+      expect(asInes.statusCode).toBeLessThan(500);
+      expect(await flagsRow(hugo)).toEqual(before);
+      expect(await auditsOf(hugo)).toHaveLength(auditsBefore);
+    });
+  });
+
   it('rejects with a reason, writes one live rating without his words, and replays without writing again', async () => {
     const onShift = await chatter({ from: -30, to: 60 });
     const token = await linkOf(onShift.cookie);

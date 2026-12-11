@@ -104,13 +104,13 @@ export function slotLabel(slot: number): string {
 }
 
 /**
- * The colour of each case, in its order: violet, gold, blue, pale ink and a paler blue. Never the neon, amber nor the
+ * The colour of each case, in its order: green, olive, blue, pale ink and a paler blue (never the agent's violet, which says Lyah alone, audit des graphiques 11/12). Never the neon, amber nor the
  * green of « ok » (Nuit pro, lot 1): in Impera red says an emergency, amber a warning and green that all is well, and a
  * share of her fans is none of them. « Autres » is always the faint ink, so it never looks like a case of its own.
  */
 const PALETTE = [
-  'var(--nv-agent)',
-  'var(--nv-sale)',
+  'var(--nv-series-1)',
+  'var(--nv-series-4)',
   'var(--nv-series-2)',
   'var(--nv-data-1)',
   'color-mix(in srgb, var(--nv-series-2) 45%, var(--nv-data-1))',

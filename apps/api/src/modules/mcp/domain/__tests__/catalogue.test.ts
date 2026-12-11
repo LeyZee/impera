@@ -36,11 +36,16 @@ describe('MCP catalogue (ADR 0026 § 5 and § 9, ADR 0105 § 4)', () => {
     expect(offending).toEqual([]);
   });
 
-  it('only reads in lot a, and needs a known capability for every tool but whoami', () => {
+  it('only reads, but for the simulated fans, and needs a known capability for every tool but whoami', () => {
     for (const tool of MCP_CATALOGUE) {
-      expect(tool.kind).toBe('read');
       if (tool.name === 'whoami') expect(tool.capability).toBeNull();
       else expect(MCP_CAPABILITIES).toContain(tool.capability);
+      if (tool.name.startsWith('fan_sim_')) {
+        // Avenant du 10/12/2026: they write nothing but the calls' journal, behind their own capability.
+        expect(tool).toMatchObject({ kind: 'simulate', capability: 'run:fan_sim', scope: 'creator' });
+        continue;
+      }
+      expect(tool.kind).toBe('read');
       expect(tool.capability?.startsWith('read:') ?? true).toBe(true);
     }
   });

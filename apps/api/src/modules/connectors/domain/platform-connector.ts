@@ -106,6 +106,18 @@ export interface PlatformConnector {
     opts: { folderRef: ExternalRef | null; path: string },
   ): Promise<FetchedMedia>;
   /**
+   * `mediaDownload` (ADR 0199): reads to `path` one file the fan sent in one of his messages, named by the conversation,
+   * the message and the media as `fetchMessages` gave them. A media of the creator's side, or one the recent pages no
+   * longer show, is `not_found`: never one of her files through this path. The file at `path` is the caller's to
+   * remove, failed or not. Never writes to the platform.
+   */
+  fetchFanMedia?(
+    conversationRef: ExternalRef,
+    messageRef: ExternalRef,
+    mediaRef: ExternalRef,
+    opts: { path: string },
+  ): Promise<FetchedMedia>;
+  /**
    * `vaultPreview` (ADR 0138): the small picture of one media of the vault (a photo's reduced size, a video's poster),
    * read now with links fresh from its folder (`null`: the vault's root), and handed back, never kept. `not_found`
    * for a media the folder no longer lists, or one with no picture (a voice note).

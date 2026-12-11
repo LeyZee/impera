@@ -10,20 +10,30 @@ import {
 } from '@impera/contracts';
 import { browser } from 'wxt/browser';
 
+import { AgeDoubtSentSchema, type AgeDoubtFromPanel } from '../../lib/copilot/age-doubt';
 import { readDraftView, readFanCard, readStanding, readToTalk, type CardRead } from '../../lib/copilot/api';
 import { newestOf } from '../../lib/copilot/card';
 import { nextFanOf, type NextFan } from '../../lib/copilot/next';
-import { openConversationOf } from '../../lib/copilot/open-conversation';
+import { conversationUrlOf, openConversationOf } from '../../lib/copilot/open-conversation';
 import { SOLD_SHOWN_MS, soldBetween, type MoneySeen, type Sold } from '../../lib/copilot/sold';
 import { standingOf, withheldOf, type Standing } from '../../lib/copilot/standing';
 import { VerdictSentSchema, type FromPanel } from '../../lib/copilot/verdict';
 import { changedOrigin, DEFAULT_CRM_ADDRESS } from '../../lib/crm-address';
 import { ADDRESS_KEY, BUILT_IN_CRM, storedOrigin } from '../../lib/crm-origin-store';
 import { readCrmSession } from '../../lib/session';
+import { readMyShifts, shiftEndOf, type ShiftEnd } from '../../lib/shift';
 import { kindOf } from '../../lib/who';
 
 import { drawnKey, keepsDone } from './redraw';
-import { panelTabs, render, type DraftPart, type GestureDone, type PanelScreen, type PanelTab } from './view';
+import {
+  panelTabs,
+  render,
+  type AgeDoubtStep,
+  type DraftPart,
+  type GestureDone,
+  type PanelScreen,
+  type PanelTab,
+} from './view';
 
 /**
  * The copilot side panel's browser side (ADR 0086, lot b): it follows the conversation open in Reveal in this window,
@@ -38,6 +48,8 @@ const CARD_EVERY_MS = 30_000;
 const STANDING_EVERY_MS = 30_000;
 /** Who waits next (« Ensuite »): as often as where things stand with him. */
 const NEXT_EVERY_MS = 30_000;
+/** The end of his shift: once a minute is enough for « dans N min ». */
+const SHIFT_EVERY_MS = 60_000;
 const LIGHT = window.matchMedia('(prefers-color-scheme: light)');
 
 function applyTheme(): void {
@@ -92,7 +104,14 @@ let moneySeen: MoneySeen | null = null;
 let sold: Sold | null = null;
 /** « Ensuite » (maquette v4): who of hers waits the longest past two minutes, read every 30 s. */
 let nextFan: NextFan | null = null;
+/** « Ensuite » unfolded (maquette du 06/12): folded by default, kept as he left it for the shift. */
+let nextOpen = false;
 let nextReadAt = 0;
+/** The end of his shift (maquette du 06/12), read once a minute: ending soon, or ended with its report to do. */
+let shiftEnd: ShiftEnd | null = null;
+let shiftReadAt = 0;
+/** « Doute sur son âge » (Charles 06/12): closed, asked, on its way, or its answer; reset with the conversation. */
+let ageDoubt: AgeDoubtStep = 'idle';
 let screen: PanelScreen = { kind: 'loading' };
 let drawn = '';
 /** Each read carries the turn it started on: a late answer for a conversation left since is dropped. */
@@ -109,6 +128,22 @@ async function count(draftId: DraftId, body: CopilotVerdictBody): Promise<void> 
   const sent = VerdictSentSchema.safeParse(answer);
   if (gesture?.draftId !== draftId || gesture.done === null) return;
   setGesture({ ...gesture, done: { ...gesture.done, sent: sent.success ? sent.data : 'unreachable' } });
+}
+
+/** The doubt confirmed: sent by the service worker with the link; the next read shows him cut (« Âge contesté »). */
+async function sendDoubt(): Promise<void> {
+  if (view === null || ageDoubt === 'sending') return;
+  const { creatorId, fanId } = view.conversation;
+  ageDoubt = 'sending';
+  redraw();
+  const message: AgeDoubtFromPanel = { type: 'panel/age-doubt', creatorId, fanId };
+  const answer: unknown = await browser.runtime.sendMessage(message).catch(() => 'unreachable');
+  const sent = AgeDoubtSentSchema.safeParse(answer);
+  if (fan?.fanId !== fanId) return;
+  ageDoubt = sent.success ? sent.data : 'unreachable';
+  // Cut on the server: read him again now, not in 30 s.
+  if (ageDoubt === 'sent') standingReadAt = 0;
+  redraw();
 }
 
 /** « Compter ce geste »: the gesture that did not count, sent again while its draft waits (EXT-06). */
@@ -166,8 +201,30 @@ async function copyNext(): Promise<void> {
   setGesture({ ...gesture, done: { ...done, copied: done.copied + 1, copyFailed }, doneAt: Date.now() });
 }
 
+/**
+ * His conversation in the Reveal tab of this window (Charles 06/12, « Oui aux trois »): only that tab's address moves,
+ * on the same model, and only while it is on Reveal. Nothing is written in Reveal's page, nothing is sent.
+ */
+async function openFan(platformConversationId: string): Promise<void> {
+  const [active] = await browser.tabs.query({ active: true, windowId }).catch(() => []);
+  const url = conversationUrlOf(active?.url, platformConversationId);
+  if (active?.id === undefined || url === null) return;
+  await browser.tabs.update(active.id, { url }).catch(() => undefined);
+}
+
 const actions = {
   openCrm: (path = '/') => void browser.tabs.create({ url: `${origin}${path}` }),
+  toggleNext: (open: boolean) => {
+    nextOpen = open;
+    redraw();
+  },
+  openFan: (platformConversationId: string) => void openFan(platformConversationId),
+  ageDoubt: (step: 'ask' | 'confirm' | 'cancel') => {
+    if (step === 'cancel') ageDoubt = 'idle';
+    else if (step === 'ask') ageDoubt = 'confirm';
+    else void sendDoubt();
+    redraw();
+  },
   pickTab: (next: PanelTab) => {
     if (next === tab) return;
     tab = next;
@@ -286,6 +343,14 @@ document.addEventListener('keydown', (event) => {
     clearTimeout(waiting);
     return;
   }
+  // N: the first fan of « Ensuite », unless a retouch or a refusal is under way (maquette du 06/12).
+  if (event.key.toLowerCase() === 'n' && (gesture === null || gesture.mode === 'idle')) {
+    const id = nextFan?.platformConversationId ?? null;
+    if (id === null) return;
+    event.preventDefault();
+    actions.openFan(id);
+    return;
+  }
   if (gesture?.mode !== 'idle') return;
   const run = {
     a: () => {
@@ -381,6 +446,9 @@ function cardScreen(cardOn: boolean): PanelScreen {
     signalsOpen,
     sold: sold !== null && Date.now() - sold.seenAt < SOLD_SHOWN_MS ? sold : null,
     next: nextFan,
+    nextOpen,
+    shiftEnd,
+    ageDoubt,
     now: new Date(),
   };
 }
@@ -413,9 +481,16 @@ async function refresh(): Promise<void> {
     signalsOpen = false;
     moneySeen = null;
     sold = null;
+    ageDoubt = 'idle';
+  }
+  if (Date.now() - shiftReadAt >= SHIFT_EVERY_MS) {
+    shiftReadAt = Date.now();
+    const shifts = await readMyShifts(origin);
+    if (mine !== turn) return;
+    shiftEnd = shiftEndOf(shifts, new Date());
   }
   if (conversationId === null) {
-    show({ kind: 'no_conversation' });
+    show({ kind: 'no_conversation', shiftEnd });
     return;
   }
   const read = await readDraftView(origin, conversationId, null);
@@ -526,6 +601,7 @@ async function start(): Promise<void> {
     origin = next;
     conversationId = null;
     opensCreators = null;
+    shiftReadAt = 0;
     void refresh();
   });
   document.addEventListener('visibilitychange', schedule);

@@ -629,6 +629,42 @@ export function createDrizzleCreatorDirectory(
       });
     },
 
+    async fanMediaSight(id) {
+      const [row] = await db
+        .select({ settings: schema.creators.settings })
+        .from(schema.creators)
+        .where(eq(schema.creators.id, id));
+      return row === undefined ? null : { enabled: settingsOf(row.settings).fanMediaSight.enabled };
+    },
+
+    setFanMediaSight(id, body, userId) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ settings: schema.creators.settings })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (row === undefined) return null;
+        const before = settingsOf(row.settings).fanMediaSight;
+        // Only her `fanMediaSight` key is written: the rest of her settings stays as stored.
+        await tx
+          .update(schema.creators)
+          .set({
+            settings: sql`${schema.creators.settings} || jsonb_build_object('fanMediaSight', ${JSON.stringify(body)}::jsonb)`,
+          })
+          .where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.fan_media_sight',
+          entity: 'creator',
+          entityId: id,
+          details: { from: before, to: body },
+        });
+        return body;
+      });
+    },
+
     async meetingTiers(id) {
       const [row] = await db
         .select({ settings: schema.creators.settings })
@@ -660,6 +696,45 @@ export function createDrizzleCreatorDirectory(
           id: newId(AuditEntryIdSchema),
           userId,
           action: 'creator.meeting_tiers',
+          entity: 'creator',
+          entityId: id,
+          details: { from: before, to: body.settings },
+        });
+        return body;
+      });
+    },
+
+    async timeWaster(id) {
+      const [row] = await db
+        .select({ settings: schema.creators.settings })
+        .from(schema.creators)
+        .where(eq(schema.creators.id, id));
+      return row === undefined ? null : { settings: settingsOf(row.settings).timeWaster ?? null };
+    },
+
+    setTimeWaster(id, body, userId) {
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .select({ settings: schema.creators.settings })
+          .from(schema.creators)
+          .where(eq(schema.creators.id, id))
+          .for('update');
+        if (row === undefined) return null;
+        const before = settingsOf(row.settings).timeWaster ?? null;
+        // Only her `timeWaster` key is written, or removed: the rest of her settings stays as stored.
+        await tx
+          .update(schema.creators)
+          .set({
+            settings:
+              body.settings === null
+                ? sql`${schema.creators.settings} - 'timeWaster'`
+                : sql`${schema.creators.settings} || jsonb_build_object('timeWaster', ${JSON.stringify(body.settings)}::jsonb)`,
+          })
+          .where(eq(schema.creators.id, id));
+        await tx.insert(schema.auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId,
+          action: 'creator.time_waster',
           entity: 'creator',
           entityId: id,
           details: { from: before, to: body.settings },

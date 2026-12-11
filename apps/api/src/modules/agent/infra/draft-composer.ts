@@ -49,6 +49,7 @@ import { copilotTrace } from '../domain/copilot-trace';
 import { herDayEndsSoon } from '../domain/day-end';
 import { desireMoved, desireScore, measureDesire, type DesireReading } from '../domain/desire';
 import { followUpDecision } from '../domain/follow-up';
+import { secondLookAllowed } from '../domain/guard-confirm';
 import {
   holdDecision,
   riskCauseOf,
@@ -147,6 +148,8 @@ const proofAsked = (occasion: string | undefined): FanSign[] =>
 export interface AgentComposeInput {
   /** He is a time-waster at this level (ADR 0135), read by code before the AI; absent, he is not. */
   readonly timeWaster?: TimeWasterLevel;
+  /** He meets her rule in its control group (ADR 0135 § E): answered as usual, his signs still read. */
+  readonly timeWasterControl?: true;
   /** Where he stands, read by `conversations` with her rule (ADR 0135): one reading for the proof, his photo, her rhythm. */
   readonly standing?: FanStanding;
   /** His proofs asked before this message (method § 10.25.1). */
@@ -183,6 +186,8 @@ export interface AgentComposeInput {
     readonly cardAgeStated?: boolean;
     /** Read by the brain alone (ADR 0085 § 9): when he has money, his attachment, his moods. */
     readonly brainNotes?: readonly string[];
+    /** Her memory of him (ADR 0198 § 4), one line each; absent or empty: none. */
+    readonly memories?: readonly string[];
     readonly spentMinor: number;
     readonly firstMessageAt: Date | null;
     /**
@@ -327,6 +332,8 @@ type AgentComposeResult = (
       readonly softViolations: readonly string[];
       /** The blocking codes of a first answer set aside and written again (IA-08): kept in `guard_trace`. */
       readonly retried?: readonly string[];
+      /** Codes of meaning a second look judged not real (`GUARD_CONFIRM`): kept in `guard_trace`, never his words. */
+      readonly cleared?: readonly string[];
       readonly costUsd: number;
       /** Absent when no model is known: no voice is better than a false one on the live rate (ADR 0019). */
       readonly voice?: { readonly voicePrompt: string; readonly voiceModel: string };
@@ -429,6 +436,10 @@ export interface ComposerPersonaFields {
 
 export interface DraftComposerDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers to him; absent, the form as before. */
+  readonly naturalForm?: true;
+  /** `GUARD_CONFIRM` (avenant du 10/12/2026 à l'ADR 0193): a draft cut by guards of meaning only is read again. */
+  readonly guardConfirm?: true;
   /**
    * The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps her writing neutral. Absent,
    * off: a weak signal cuts everything, as a real doubt.
@@ -633,6 +644,8 @@ async function seeHisMedia(
   sight: MediaSight | undefined,
   input: AgentComposeInput,
   sinceAnswer: AgentComposeInput['history'],
+  /** A doubt on his age: nothing of his is looked at, a media of his goes to a human (ADR 0199 § 3). */
+  ageDoubt = false,
 ): Promise<
   { readonly unseen: AgentComposeResult } | { readonly seen: readonly (readonly MediaDescription[])[] }
 > {
@@ -645,6 +658,7 @@ async function seeHisMedia(
   )
     return { unseen: UNSEEN() };
   if (sinceAnswer.every((m) => (m.media?.length ?? 0) === 0)) return { seen: sinceAnswer.map(() => []) };
+  if (ageDoubt) return { unseen: UNSEEN(['age_doubt']) };
   if (sight === undefined) return { unseen: UNSEEN() };
   const { platformAccountId, platformConversationId } = input;
   if (platformAccountId === undefined || platformConversationId === undefined) {
@@ -1065,8 +1079,16 @@ async function quietTurn(
       ...withOriginNote(m.origin),
     })),
     fanText: '',
+    // Never under an age doubt, a weak signal included, nor in care (Sécurité, revue de #1263).
+    ...(deps.guardConfirm === true &&
+      secondLookAllowed({
+        ageDisputed: flags.ageDisputed !== undefined,
+        signs: [],
+        care: input.care !== undefined,
+      }) && { guardConfirm: true }),
     media: [],
     fanNotes: input.fan.notes.join('\n'),
+    ...memoriesOf(input),
     ...meetingTiersOf(input),
     situation: {
       now: input.now,
@@ -1114,6 +1136,7 @@ async function quietTurn(
     ...translationFor(composed),
     softViolations: composed.violations.map((v) => v.code),
     ...(composed.retried !== undefined && { retried: composed.retried }),
+    ...(composed.cleared !== undefined && { cleared: composed.cleared }),
     costUsd,
     factsProposed: [],
     ...(composed.model !== undefined && {
@@ -1198,6 +1221,7 @@ const copilotOf = (
     catalogue: scripts.catalogue,
     latest: scripts.latest,
     ...(composed.scriptStart !== undefined && { scriptStart: composed.scriptStart }),
+    ...(composed.momentScore !== undefined && { momentScore: composed.momentScore }),
     ...(composed.desireRead !== undefined && { desireRead: composed.desireRead }),
     care: composed.care === true,
     rewritten: composed.rewritten === true,
@@ -1308,6 +1332,7 @@ async function settleCare(
     ...translationFor(composed, help ? helpBubble('french') : undefined),
     softViolations: composed.violations.map((v) => v.code),
     ...(composed.retried !== undefined && { retried: composed.retried }),
+    ...(composed.cleared !== undefined && { cleared: composed.cleared }),
     costUsd,
     factsProposed: composed.brief === undefined ? [] : withoutOrders(composed.brief.factsProposed),
     ...(composed.model !== undefined && {
@@ -1411,6 +1436,7 @@ async function settle(
     ...translationFor(composed),
     softViolations: composed.violations.map((v) => v.code),
     ...(composed.retried !== undefined && { retried: composed.retried }),
+    ...(composed.cleared !== undefined && { cleared: composed.cleared }),
     costUsd,
     factsProposed: withoutOrders(composed.brief.factsProposed),
     ...(composed.model !== undefined && {
@@ -1418,6 +1444,12 @@ async function settle(
     }),
     ...(deps.personaVersionId !== undefined && { personaVersionId: deps.personaVersionId }),
   };
+}
+
+/** Her memory of him for the turn (ADR 0198 § 4), one block of lines; nothing when she has none. */
+function memoriesOf(input: AgentComposeInput): { readonly fanMemories?: string } {
+  const lines = input.fan.memories ?? [];
+  return lines.length === 0 ? {} : { fanMemories: lines.join('\n') };
 }
 
 export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer {
@@ -1454,14 +1486,6 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           if (raised.detail.includes('limits_not_saved')) return raised;
         }
         return ageInDoubt(input, lastFanAt);
-      }
-      const looked = await seeHisMedia(deps.sight, input, sinceAnswer);
-      if ('unseen' in looked) return looked.unseen;
-      const media = looked.seen.flat();
-      const flags = media.flatMap((d): MediaFlag[] => d.flags);
-      if (flags.length > 0) {
-        const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
-        return protect(deps.limits, input, flags, held);
       }
       // What he wrote since her last answer: her alerts, the traps and the safety net read it as one message.
       const fanText = sinceAnswer.map((m) => m.text).join('\n');
@@ -1533,6 +1557,18 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           minorAlertOf(input, 'card_age', undefined),
         );
       }
+      // His media, read once what he wrote has been read for his age: any doubt on it, a weak signal included, and no
+      // machine looks at his photos or videos, nothing of them is fetched; a human does (Charles 26/11, Sécurité 10/12,
+      // ADR 0199 § 3).
+      const ageDoubt = stop.flags?.ageDisputed !== undefined || signs.includes('minor_hint');
+      const looked = await seeHisMedia(ageDoubt ? undefined : deps.sight, input, sinceAnswer, ageDoubt);
+      if ('unseen' in looked) return looked.unseen;
+      const media = looked.seen.flat();
+      const flags = media.flatMap((d): MediaFlag[] => d.flags);
+      if (flags.length > 0) {
+        const held: Held = { ...HANDOFF, cause: handoffCauseOf(flags), detail: flags };
+        return protect(deps.limits, input, flags, held);
+      }
       const known: CareKnown = {
         signs: [...signs, ...(input.care !== undefined ? ['care_open'] : [])],
         helpGiven: input.care?.helpGiven === true,
@@ -1582,8 +1618,13 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         history,
         keptLanguage,
         fanText: ownText,
+        ...(deps.naturalForm === true && { naturalForm: true }),
+        // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
+        ...(deps.guardConfirm === true &&
+          secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
+        ...memoriesOf(input),
         ...(input.fan.brainNotes !== undefined &&
           input.fan.brainNotes.length > 0 && { brainNotes: input.fan.brainNotes.join('\n') }),
         ...(offer !== undefined && { offer }),
@@ -1682,13 +1723,14 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         composed.scripts,
         settings,
       );
-      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135).
+      // A proof asked is counted for everyone (§ 10.25.1); the other signs only once he is a time-waster (ADR 0135),
+      // in its control group too, so that both groups reach « dormant » alike (§ E).
       const fanSigns: FanSign[] =
         composed.brief === undefined
           ? []
           : [
               ...proofAsked(composed.brief.occasion),
-              ...(input.timeWaster === undefined
+              ...(input.timeWaster === undefined && input.timeWasterControl !== true
                 ? []
                 : fanSignsOf({
                     intent: composed.brief.intent,

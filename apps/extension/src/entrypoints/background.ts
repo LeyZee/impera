@@ -10,6 +10,9 @@ import {
 import { browser, type Browser } from 'wxt/browser';
 import { z } from 'zod';
 
+import { sendCheckIn, type CheckInSent } from '../lib/check-in';
+import { OPEN_COPILOT_COMMAND } from '../lib/commands';
+import { AgeDoubtFromPanelSchema, sendAgeDoubt, type AgeDoubtSent } from '../lib/copilot/age-doubt';
 import { FromPanelSchema, sendVerdict, type VerdictSent } from '../lib/copilot/verdict';
 import { storedOrigin } from '../lib/crm-origin-store';
 import { fetchSyncableAccounts, sendSession } from '../lib/reveal/api';
@@ -80,6 +83,8 @@ const ModelsSchema = z.record(z.string(), z.string());
 /** The popup's port: when it closes, a session it held is forgotten. */
 const POPUP_PORT = 'popup';
 const FLUSH_ALARM = 'watch-flush';
+/** Once a day, the extension says its version to the CRM (Charles 06/12). */
+const VERSION_ALARM = 'version-tell';
 const MENU_PARENT = 'watch-mark';
 const MENU_PREFIX = 'watch-mark:';
 const POST_LINKS = [
@@ -559,7 +564,7 @@ export default defineBackground(() => {
         if (!/^[A-Za-z0-9_-]{43}$/u.test(trimmed)) return { state: 'malformed' } satisfies LinkSaved;
         const origin = await crmOrigin();
         const state = await linkCode(trimmed, {
-          check: (token) => fetchLinkHolder(origin, token),
+          check: (token) => fetchLinkHolder(origin, token, fetch, browser.runtime.getManifest().version),
           save: saveLink,
           // The watch's menu, for a holder of the watch only; an answer missing now is asked again with the popup.
           watch: async (token) => {
@@ -627,6 +632,12 @@ export default defineBackground(() => {
         return { ok: true };
       case 'popup/reveal-auto':
         return syncAtOpeningOf(message.tabId);
+      case 'popup/check-in': {
+        const token = await readLink();
+        const sent = await sendCheckIn(await crmOrigin(), token, message.shiftId);
+        if (sent === 'unlinked' && token !== null) await markRevoked();
+        return { sent } satisfies { sent: CheckInSent };
+      }
     }
   }
 
@@ -644,6 +655,20 @@ export default defineBackground(() => {
           return sent;
         })().then(respond, () => {
           respond('unreachable' satisfies VerdictSent);
+        });
+        return true;
+      }
+      // « Doute sur son âge » (Charles 06/12): the same path as a verdict, from the panel's page only.
+      const doubt = AgeDoubtFromPanelSchema.safeParse(raw);
+      if (doubt.success && sender.url?.startsWith(browser.runtime.getURL('/sidepanel.html')) === true) {
+        void (async (): Promise<AgeDoubtSent> => {
+          const token = await readLink();
+          const { creatorId, fanId } = doubt.data;
+          const sent = await sendAgeDoubt(await crmOrigin(), token, { creatorId, fanId });
+          if (sent === 'unlinked' && token !== null) await markRevoked();
+          return sent;
+        })().then(respond, () => {
+          respond('unreachable' satisfies AgeDoubtSent);
         });
         return true;
       }
@@ -723,6 +748,13 @@ export default defineBackground(() => {
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
+    // Alt+Maj+C (maquette du 06/12): the copilot again after Chrome restarted, opened in the shortcut itself, before
+    // any await, as the browser asks of `sidePanel.open`.
+    if (command === OPEN_COPILOT_COMMAND) {
+      if (tab?.windowId !== undefined)
+        void browser.sidePanel.open({ windowId: tab.windowId }).catch(() => undefined);
+      return;
+    }
     if (command !== 'mark-post' || tab?.id === undefined) return;
     const tabId = tab.id;
     void (async () => {
@@ -736,12 +768,33 @@ export default defineBackground(() => {
     })();
   });
 
+  /**
+   * Its version said to the CRM beside its link (Charles 06/12: each member's in Équipe): at install or update, at the
+   * browser's start, and once a day. Nothing without a link; a refused link is left to the popup to say.
+   */
+  async function tellVersion(): Promise<void> {
+    const token = await readLink();
+    if (token === null) return;
+    await fetchLinkHolder(await crmOrigin(), token, fetch, browser.runtime.getManifest().version);
+  }
+  // Made once: made again at each waking of the worker, it would never ring.
+  void browser.alarms
+    .get(VERSION_ALARM)
+    .then((alarm) =>
+      alarm === undefined ? browser.alarms.create(VERSION_ALARM, { periodInMinutes: 24 * 60 }) : undefined,
+    );
+  browser.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === VERSION_ALARM) void tellVersion();
+  });
+
   browser.runtime.onInstalled.addListener(() => {
     void syncWatchScript();
     void rebuildMenu([]);
+    void tellVersion();
   });
   browser.runtime.onStartup.addListener(() => {
     void syncWatchScript();
+    void tellVersion();
   });
   browser.permissions.onAdded.addListener(() => {
     void syncWatchScript();

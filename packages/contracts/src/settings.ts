@@ -13,6 +13,17 @@ import { FanTiersSettingSchema } from './to-talk';
  * persona (`persona.follow_ups`, P0-08). Every field has a default, so `{}` parses to a complete object.
  */
 
+/**
+ * Whether Lyah looks at the photos and videos he sends before answering (ADR 0199), set by the owner per creator; off
+ * by default: his media then goes to a human, as before. Each look is a paid call of the vision model.
+ */
+export const FanMediaSightSettingSchema = z.strictObject({ enabled: z.boolean().default(false) });
+export type FanMediaSightSetting = z.infer<typeof FanMediaSightSettingSchema>;
+
+/** `GET` and `PUT /v1/creators/:id/fan-media-sight` (the owner's alone): the switch, whole. */
+export const FanMediaSightBodySchema = z.strictObject({ enabled: z.boolean() });
+export type FanMediaSightBody = z.infer<typeof FanMediaSightBodySchema>;
+
 /** Brief intents the auto mode may approve on its own (phase 5); empty means everything stays copilot. */
 export const AutoApproveCategorySchema = z.enum(['small_talk', 'kyc_answer', 'media_reaction', 'flirt']);
 export type AutoApproveCategory = z.infer<typeof AutoApproveCategorySchema>;
@@ -26,6 +37,22 @@ const MinuteRangeSchema = (max: number) =>
   z
     .object({ min: z.number().int().min(1).max(max), max: z.number().int().min(1).max(max) })
     .refine((range) => range.min <= range.max, { message: 'Le minimum dépasse le maximum' });
+
+/**
+ * The control group of her time-waster rule and its automatic stop (ADR 0135 § E, avenant du 10/12/2026), set by the
+ * owner: no value in the repository.
+ */
+export const TimeWasterMeasureSettingSchema = z.object({
+  /** The share of the fans who meet the rule left at her usual rhythm, drawn once per fan (« témoin »). */
+  controlPercent: z.number().int().min(0).max(50),
+  /** Under this many fans in either group, no comparison is read and nothing stops. */
+  minFansPerGroup: z.number().int().min(1).max(100_000),
+  /** The points by which the fans gone of the treated group may pass those of the control group before it stops. */
+  stopPoints: z.number().int().min(1).max(100),
+  /** He is counted gone when he has not written in the last this many days of his month after entering. */
+  goneAfterDays: z.number().int().min(1).max(30),
+});
+export type TimeWasterMeasureSetting = z.infer<typeof TimeWasterMeasureSettingSchema>;
 
 /**
  * A time-waster and his scarce attention (ADR 0135), per creator: no value in the repository, the agency enters them.
@@ -45,8 +72,23 @@ export const TimeWasterSettingSchema = z.object({
   /** Her answers to him a day, at most (§ 6: two moments « slowed », one « dormant » at the start). */
   slowedRepliesPerDay: z.number().int().min(1).max(10),
   dormantRepliesPerDay: z.number().int().min(1).max(10),
+  /** How the rule is measured against a control group (ADR 0135 § E); absent, no control group and no automatic stop. */
+  measure: TimeWasterMeasureSettingSchema.optional(),
+  /**
+   * When the automatic stop of § E 22 halted the rule for her: from then on nobody is a time-waster until the owner
+   * saves her rule again without it. Written by the job, never typed.
+   */
+  stoppedAt: z.iso.datetime().optional(),
 });
 export type TimeWasterSetting = z.infer<typeof TimeWasterSettingSchema>;
+
+/** Créatrices › (elle) › Compte › Time waster: her rule, `null` to remove it (ADR 0135 § 1). */
+export const TimeWasterBodySchema = z.strictObject({ settings: TimeWasterSettingSchema.nullable() });
+export type TimeWasterBody = z.infer<typeof TimeWasterBodySchema>;
+/** What the owner saves: her rule without `stoppedAt`, which only the measure writes (saving clears it). */
+export const TimeWasterInputBodySchema = z.strictObject({
+  settings: TimeWasterSettingSchema.omit({ stoppedAt: true }).nullable(),
+});
 
 export const CreatorSettingsSchema = z.object({
   llm: z
@@ -86,5 +128,7 @@ export const CreatorSettingsSchema = z.object({
    * set by the owner; off by default, each delay unset.
    */
   scriptTexts: ScriptTextsSettingSchema.prefault({}),
+  /** Lyah looks at his photos and videos (ADR 0199), set by the owner; off by default. */
+  fanMediaSight: FanMediaSightSettingSchema.prefault({}),
 });
 export type CreatorSettings = z.infer<typeof CreatorSettingsSchema>;

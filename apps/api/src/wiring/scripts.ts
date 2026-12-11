@@ -6,6 +6,7 @@ import {
   asPersonaV2,
   type CreatorId,
 } from '@impera/contracts';
+import type { LlmGateway } from '@impera/llm';
 
 import { defineTask } from '../jobs';
 import {
@@ -13,6 +14,7 @@ import {
   playableFamiliesIn,
   playableScripts,
   scriptMeetsWish,
+  scriptWriterPersona,
   touchesTerm,
   wishItemsKept,
   wishKeyOf,
@@ -24,6 +26,7 @@ import { scriptBuyersForJob, scriptRunsForTeam, wishFansForTeam } from '../modul
 import type { PersonaModule } from '../modules/persona';
 import {
   createFanWishRoutes,
+  createGatewayTextsWriter,
   createScriptsModule,
   fanWishesBoard,
   type ScriptsModule,
@@ -52,6 +55,8 @@ export function wireScripts(
     /** The platform's scripts of an account (fiche vault-sync, `platformReads`), for the import (ADR 0099 § 1 time 2). */
     readonly connectors: Pick<ConnectorsModule, 'platformReads'>;
     readonly cardFontsDir: string;
+    /** The voice that writes a branch's texts (« Écrire les textes », ADR 0100). */
+    readonly textsVoice: Pick<LlmGateway, 'writeScriptTexts'>;
     /** Tests only: another clock than the server's. */
     readonly now?: () => Date;
   },
@@ -107,10 +112,24 @@ export function wireScripts(
     adminDb: shared.adminDb,
     requireRole: shared.requireRole,
     cardFontsDir: deps.cardFontsDir,
+    scriptTexts: {
+      personaOf: async (creatorId) => {
+        const active = await deps.persona.versions.active(creatorId);
+        return active === null ? null : scriptWriterPersona(active, (deps.now ?? (() => new Date()))());
+      },
+      scriptStyle: async () => (await deps.persona.agencyStyle.activeUnscoped())?.scriptStyle ?? '',
+      write: createGatewayTextsWriter(deps.textsVoice),
+    },
     limitsOf: async (creatorId) => {
       const active = await deps.persona.versions.active(creatorId);
       // Her strict rules, wherever the format keeps them (ADR 0079 § 4).
       return active === null ? null : asPersonaV2(active.persona).agent.rules;
+    },
+    lightRiseFromOf: async (creatorId) => {
+      const active = await deps.persona.versions.active(creatorId);
+      return active === null
+        ? null
+        : (asPersonaV2(active.persona).agent.strategies.script_launch.light_rise_from_step ?? null);
     },
     stockOf,
     requests: {

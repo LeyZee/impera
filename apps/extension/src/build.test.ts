@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { build, type Logger } from 'wxt';
 import { z } from 'zod';
 
+import { builtFilesOf, fingerprintOf } from './lib/fingerprint';
+import { isNewer } from './lib/version';
 import { WATCH_SCRIPT } from './lib/watch/watch-script';
 
 /*
@@ -20,16 +22,25 @@ let out = '';
 let manifest: Record<string, unknown> = {};
 let reader = '';
 let assets: readonly string[] = [];
+let fingerprint = '';
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'impera-extension-'));
-  await build({ root: ROOT, outDir: out, logger: silent() });
+  // As the image builds it: under Vitest, NODE_ENV is « test », and Vite would build a development popup.
+  const env = process.env['NODE_ENV'];
+  process.env['NODE_ENV'] = 'production';
+  try {
+    await build({ root: ROOT, outDir: out, logger: silent() });
+  } finally {
+    process.env['NODE_ENV'] = env;
+  }
   const dir = join(out, 'chrome-mv3');
   manifest = z
     .record(z.string(), z.unknown())
     .parse(JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')));
   reader = readFileSync(join(dir, 'watch.js'), 'utf8');
   assets = readdirSync(join(dir, 'assets'));
+  fingerprint = fingerprintOf(builtFilesOf(dir));
 }, 120_000);
 
 afterAll(() => {
@@ -71,6 +82,12 @@ describe('the built manifest', () => {
     expect(manifest['permissions']).toContain('sidePanel');
     expect(JSON.stringify(manifest['content_scripts'] ?? [])).not.toContain('reveal');
     expect(JSON.stringify(manifest['web_accessible_resources'] ?? [])).not.toContain('reveal');
+  });
+
+  it('opens the copilot from the keyboard, Alt+Maj+C (maquette du 06/12)', () => {
+    expect(JSON.stringify(manifest['commands'])).toContain(
+      '"open-copilot":{"suggested_key":{"default":"Alt+Shift+C"}',
+    );
   });
 
   it('reads Reveal’s requests for the « Sync », and no other site’s (P2-01)', () => {
@@ -129,5 +146,31 @@ describe('the reader’s bundle', () => {
     ['storage', /chrome\.storage|\.storage\.local|\.storage\.session/u],
   ])('holds no %s', (_name, pattern) => {
     expect(reader).not.toMatch(pattern);
+  });
+});
+
+/*
+ * The number moves with the extension (audit des workflows du 06/12, point 6; recette du 04/12, L11-02): the popup's
+ * « Nouvelle version » is the team's only warning, and it only fires on a new number.
+ */
+describe('the version', () => {
+  const Lock = z.strictObject({ version: z.string(), fingerprint: z.string() });
+  const read = (file: string): unknown => JSON.parse(readFileSync(join(ROOT, file), 'utf8'));
+
+  it('changes each time the built extension does', () => {
+    const lock = Lock.parse(read('version-lock.json'));
+    const { version } = z.object({ version: z.string() }).parse(read('package.json'));
+    const advice =
+      'Lance « pnpm --filter @impera/extension version:bump » et commite package.json et version-lock.json.';
+    expect(manifest['version'], advice).toBe(version);
+    if (lock.version !== version) {
+      expect(isNewer(version, lock.version), `${version} doit dépasser ${lock.version}. ${advice}`).toBe(
+        true,
+      );
+    }
+    expect(
+      { version: lock.version, fingerprint: lock.fingerprint },
+      `L'extension a changé : il lui faut un nouveau numéro. ${advice}`,
+    ).toEqual({ version, fingerprint });
   });
 });

@@ -115,3 +115,26 @@ export const OBSOLETE_GUARD_CODES: readonly GuardCode[] = ['platform_meeting_wor
  * the audit of 10/12: a false urgency is blocked in her answers too (`false_scarcity`).
  */
 export const CHANNEL_ONLY_GUARD_CODES: readonly GuardCode[] = [];
+
+/**
+ * The guards whose double block never hands the conversation back to Lyah on her own (ADR 0195 § 2, revue Sécurité du
+ * 10/12): a guard of the line of minors or of his distress that blocked her twice means the conversation pulls her onto
+ * that ground without the fan-side net having seen it; a person looks, she does not try again. The alert still rings.
+ * Closed list, read from the handoff's `detail`.
+ */
+export const NEVER_RESUMED_GUARD_CODES = [
+  'minor_reference',
+  'youth_word_in_sex',
+  'explicit_before_age',
+  'care_breach',
+] as const satisfies readonly GuardCode[];
+
+/**
+ * The second look at a draft cut by a guard of meaning (confirmation des gardes, avenant du 10/12/2026 à l'ADR 0193):
+ * for each code the regex raised, whether her bubbles really do what it forbids. Read by the `brain` role (prompt
+ * `brain/guard-confirm`); the code decides what a verdict changes, and only for the codes it asked about.
+ */
+export const GuardConfirmationSchema = z.strictObject({
+  verdicts: z.array(z.strictObject({ code: GuardCodeSchema, real: z.boolean() })).max(GUARD_CODES.length),
+});
+export type GuardConfirmation = z.infer<typeof GuardConfirmationSchema>;

@@ -29,7 +29,10 @@ const FOLLOW_UP_HANDOFFS: readonly HoldReason[] = ['guard_blocked', 'handoff'];
 export interface FollowUpDeps {
   readonly uow: UnitOfWork;
   readonly clock: Clock;
-  readonly fans: Pick<FanDirectory, 'activeFacts'>;
+  /** Her facts about the fan, and her memory of him (ADR 0198 § 4). */
+  readonly fans: Pick<FanDirectory, 'activeFacts' | 'memoryLines'>;
+  /** `FAN_MEMORY` (ADR 0198 § 8): on, her memory of him is read before a follow-up. */
+  readonly fanMemory?: boolean;
   readonly composer?: DraftComposer;
   readonly followUps?: FollowUpPlan;
   /** Her hours (P3-14): when a follow-up may go out; without them, the defaults. */
@@ -73,7 +76,15 @@ async function staleReason(
  * The engine decides whether a follow-up goes out and writes it; it becomes a draft a human approves, never a send.
  * A follow-up that no longer applies is cancelled with `follow_up_cancelled`; a replay finds its draft written.
  */
-export function createFollowUpJob({ uow, clock, fans, composer, followUps, replyHours }: FollowUpDeps) {
+export function createFollowUpJob({
+  uow,
+  clock,
+  fans,
+  composer,
+  followUps,
+  replyHours,
+  fanMemory = false,
+}: FollowUpDeps) {
   return async (payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void> => {
     const anchor = new Date(payload.anchorAt);
     const jobKey = followUpJobKey(payload.conversationId);
@@ -119,6 +130,7 @@ export function createFollowUpJob({ uow, clock, fans, composer, followUps, reply
         now: clock.now(),
         timeZone: DEFAULT_TIME_ZONE,
         conversationId: conversation.id,
+        fanId: conversation.fanId,
         setting: stats.timeWaster,
         flags: await tx.gate.fanFlags(conversation),
         careOpen: conversation.careSince !== null,
@@ -131,7 +143,8 @@ export function createFollowUpJob({ uow, clock, fans, composer, followUps, reply
         fanSigns: await tx.events.fanSignsSince(conversation.id, ALL_SIGNS_SINCE),
         history,
       });
-      if (timeWaster !== null) {
+      // His control group keeps her follow-ups (ADR 0135 § E).
+      if (timeWaster?.group === 'treated') {
         await cancel(tx, conversation, 'time_waster');
         return null;
       }
@@ -142,6 +155,10 @@ export function createFollowUpJob({ uow, clock, fans, composer, followUps, reply
     const notes = await fans.activeFacts(read.conversation.creatorId, read.conversation.fanId);
     const hours = replyHours === undefined ? null : await replyHours.of(read.conversation.creatorId);
     const now = clock.now();
+    // A thread of his life to take up is what a follow-up says best (ADR 0198 § 4.1).
+    const memories = fanMemory
+      ? await fans.memoryLines(read.conversation.creatorId, read.conversation.fanId, now)
+      : [];
     const input: ComposeInput = {
       creatorId: read.conversation.creatorId,
       conversationId: read.conversation.id,
@@ -152,7 +169,11 @@ export function createFollowUpJob({ uow, clock, fans, composer, followUps, reply
       platformAccountId: read.conversation.platformAccountId,
       platformConversationId: read.conversation.platformConversationId,
       history: read.history,
-      fan: { ...read.stats, ...fanNotesOf(notes, read.history) },
+      fan: {
+        ...read.stats,
+        ...fanNotesOf(notes, read.history),
+        ...(memories.length > 0 && { memories }),
+      },
       followUp: { step: payload.step, steps, silentSince: anchor },
       ...(hours !== null && { hours: hours.hours, exceptions: hours.exceptions }),
     };
@@ -184,6 +205,7 @@ export function createFollowUpJob({ uow, clock, fans, composer, followUps, reply
           bubbles: result.bubbles,
           softViolations: result.softViolations,
           ...(result.retried !== undefined && { retried: result.retried }),
+          ...(result.cleared !== undefined && { cleared: result.cleared }),
           ...(result.voice !== undefined && { voice: result.voice }),
           ...(result.personaVersionId !== undefined && { personaVersionId: result.personaVersionId }),
           facts: readProposedFacts(result.factsProposed ?? [], source, now),
