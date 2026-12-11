@@ -16,8 +16,6 @@ import { createWeekRoutes, type RequireRole } from './infra/http/routes';
 export type { WeekFactsReader } from './domain/ports';
 /** Her rhythm in a transaction of the caller (audit du 03/12): her coffre and her week read the same one. */
 export { adjustmentIn, rhythmIn } from './infra/db/rhythm-store';
-/** Her on-time share over the weeks read (ADR 0140 § 21): two counts, for the owner's weekly review. */
-export { onTimeShare } from './domain/delivery';
 
 export interface CreatorWeekModule {
   readonly name: 'creator-week';
