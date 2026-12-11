@@ -637,6 +637,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     connectors.module,
     payroll.module,
     supervision.module,
+    playground.module?.fanSim ?? null,
   );
 
   const modules: Modules = {

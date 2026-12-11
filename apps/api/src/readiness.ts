@@ -102,6 +102,24 @@ export function readStuckJobs(
 }
 
 /**
+ * How late the worker of her real fans is, in seconds (ADR 0172, avenant du 10/12/2026): the age of the oldest job due
+ * that no worker holds yet and that may still run. `0` with none; `null` when it cannot be read in time. A simulated
+ * fan's run waits while it is late: her real fans come first (Sécurité, 10/12).
+ */
+export function readWorkerLateSeconds(adminDb: Database): Promise<number | null> {
+  return within(
+    adminDb
+      .execute<{ late: number | null }>(
+        sql`select extract(epoch from (now() - min(run_at)))::float8 as late
+            from graphile_worker._private_jobs
+            where locked_at is null and run_at <= now() and attempts < max_attempts`,
+      )
+      .then((result) => Math.max(0, result.rows[0]?.late ?? 0)),
+    null,
+  );
+}
+
+/**
  * `/ready` (operations.md § Santé): the database answers, the shipped migrations are applied, and some worker
  * wrote its heartbeat recently. The age is computed by Postgres so that the API's clock does not matter.
  */
