@@ -25,7 +25,7 @@ import {
 } from '@impera/db';
 import { z } from 'zod';
 
-import type { PreparedScriptStore, StoredPreparedScript } from '../../domain/ports';
+import type { DescribedMedia, PreparedScriptStore, StoredPreparedScript } from '../../domain/ports';
 import type { PreparedVaultMedia } from '../../domain/prepared-scripts';
 
 import { nativesOf } from './natives';
@@ -41,6 +41,48 @@ const VaultRowSchema = z.object({
   described: z.boolean(),
   offered: z.boolean(),
 });
+
+const DescribedRowSchema = z.object({
+  platform_media_id: z.string(),
+  kind: MediaSlotKindSchema,
+  duration_seconds: z.number().int().nullable(),
+  detailed: z.string().nullable(),
+});
+
+/**
+ * What these media show (« Écrire les textes »): the `detailed` text of the latest description a human validated, as
+ * `vaultOf` counts a media described; a link the platform no longer lists is not in it.
+ */
+async function describedOf(
+  tx: Transaction,
+  platformAccountId: string,
+  refs: readonly string[],
+): Promise<Map<string, DescribedMedia>> {
+  if (refs.length === 0) return new Map();
+  const list = sql.join(
+    refs.map((ref) => sql`${ref}`),
+    sql`, `,
+  );
+  const result = await tx.execute(sql`
+    select l.platform_media_id, l.kind, l.duration_seconds,
+      (select md.content ->> 'detailed' from ${mediaDescriptions} md
+        where md.media_asset_id = l.media_asset_id and md.validated_at is not null and md.content ? 'detailed'
+        order by md.validated_at desc, md.created_at desc, md.id desc
+        limit 1) as detailed
+    from ${mediaPlatformRefs} l
+    where l.platform_account_id = ${platformAccountId}::uuid
+      and l.platform_media_id in (${list})
+      and l.removed_at is null`);
+  return new Map(
+    z
+      .array(DescribedRowSchema)
+      .parse(result.rows)
+      .map((row) => [
+        row.platform_media_id,
+        { kind: row.kind, durationS: row.duration_seconds, description: row.detailed },
+      ]),
+  );
+}
 
 /** The Postgres code behind a failed query (Drizzle wraps it as `cause`). */
 function pgCodeOf(error: unknown): string | null {
@@ -163,6 +205,12 @@ export function createDrizzlePreparedScriptStore(db: Database): PreparedScriptSt
           .from(preparedScripts)
           .where(and(eq(preparedScripts.id, id), eq(preparedScripts.creatorId, creatorId)));
         return row === undefined ? null : storedOf(tx, row);
+      }),
+
+    describedMedia: (creatorId, platformAccountId, refs, userId) =>
+      withTenantMember(db, creatorId, userId, async (tx, scope) => {
+        if (!(await mayRead(tx, scope, userId, creatorId))) return null;
+        return describedOf(tx, platformAccountId, refs);
       }),
 
     create: (creatorId, input, userId) =>

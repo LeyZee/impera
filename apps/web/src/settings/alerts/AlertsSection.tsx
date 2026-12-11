@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, type JSX } from 'react';
 
+import { AgentResumeDelay } from './AgentResumeDelay';
 import { NotTakenDelay } from './NotTakenDelay';
 import { SessionReminder } from './SessionReminder';
 import { VatSample } from './VatSample';
@@ -224,8 +225,9 @@ export function AlertsSection(): JSX.Element {
         </p>
         <ul className="al-list">
           <NotTakenDelay index={0} />
-          <SessionReminder index={1} />
-          <VatSample index={2} />
+          <AgentResumeDelay index={1} />
+          <SessionReminder index={2} />
+          <VatSample index={3} />
         </ul>
       </section>
     </section>
@@ -353,7 +355,7 @@ function AlertLine({
           <div className="nv-confirm al-confirm">
             <p className="al-confirm__text">
               Archiver « {alert.name} » ? Elle ne surveille plus rien ; ce qu’elle a déjà repéré reste dans
-              l’historique du Suivi.
+              l’historique des Messages.
             </p>
             <div className="nv-confirm__actions">
               <button
@@ -581,7 +583,7 @@ function AlertEditor({
             detail={
               draft.notify
                 ? 'Une notification Impera, à ceux que sa fiche › Alertes désigne'
-                : 'Gardée dans l’historique du Suivi, sans notification'
+                : 'Gardée dans l’historique des Messages, sans notification'
             }
             checked={draft.notify}
             onChange={(notify) => {

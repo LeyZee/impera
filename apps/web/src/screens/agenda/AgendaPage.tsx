@@ -3,7 +3,6 @@ import {
   type CreatorAgenda,
   type CreatorSuggestion,
   type CreatorTask,
-  type CreatorTaskWhen,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState, type JSX } from 'react';
@@ -12,18 +11,19 @@ import { AddDialog, type AddPreset } from './AddDialog';
 import { DayCard } from './DayCard';
 import { DayView } from './DayView';
 import { FreshnessNote } from './FreshnessNote';
+import { HerWeekList } from './HerWeekList';
 import { MonthView } from './MonthView';
 import { PhoneDialog } from './PhoneDialog';
 import { SuggestionDialog, UndatedSuggestions } from './SuggestionCard';
 import { DeclineDialog, PlaceDialog } from './SuggestionDialogs';
 import { TaskDialog } from './TaskDialog';
 import { WeekCard } from './WeekCard';
-import { WeekGrid } from './WeekGrid';
-import { WeekList } from './WeekList';
-import { moveTask, tickTask, useAgenda, useFlushOnReconnect, useWithPending, type Flushed } from './api';
+import { tickTask, useAgenda, useFlushOnReconnect, useWithPending, type Flushed } from './api';
 import { monthLabel, monthOf, monthRange } from './grid';
+import { listMonday } from './her-week-list';
 import { shiftRangeOf, useRepliesShown } from './replies';
 import { useWide } from './useWide';
+import { useCreatorWeek } from './week-api';
 import './agenda.css';
 
 import { lookAgainAtHerCase } from '@/rewards/api';
@@ -91,11 +91,15 @@ export function AgendaPage({
   const [notice, setNotice] = useState<string | null>(null);
   const today = dayOf(new Date(), readerZone());
   const shown = day ?? today;
-  const monday = mondayOf(shown);
   // Mois is a computer's: on her phone, the same link shows her week.
   const seen: AgendaView = view === 'month' && !wide ? 'week' : view;
+  // Her week, on her Sunday, is the one that comes (constat M2 du 06/12), today on top of it.
+  const monday = seen === 'week' ? listMonday(shown, today, day !== null) : mondayOf(shown);
   const views = wide ? WIDE_VIEWS : PHONE_VIEWS;
-  const range = seen === 'month' ? monthRange(shown) : { from: monday, to: addDays(monday, 6) };
+  const range =
+    seen === 'month'
+      ? monthRange(shown)
+      : { from: today < monday && addDays(today, 1) === monday ? today : monday, to: addDays(monday, 6) };
   const read = useAgenda(range.from, range.to);
   const { agenda, waiting } = useWithPending(read.data);
   // « Qui répond à tes fans » (CR-05 c3): the shifts of her accounts, a layer she can hide on this device.
@@ -125,34 +129,29 @@ export function AgendaPage({
     });
   };
 
-  const move = (task: CreatorTask, when: CreatorTaskWhen): void => {
-    void moveTask(client, task, when).then((moved) => {
-      if (!moved)
-        setNotice(
-          'Le déplacement n’a pas pu se faire : pas de réseau, ou la tâche a changé. Ton agenda est relu.',
-        );
-    });
-  };
-
   const step = (forward: boolean): void => {
     const sign = forward ? 1 : -1;
     if (seen === 'month') onDay(monthOf(shown, sign));
-    else onDay(addDays(shown, seen === 'day' ? sign : 7 * sign));
+    else if (seen === 'week') onDay(addDays(monday, 7 * sign));
+    else onDay(addDays(shown, sign));
   };
 
   const herToday = agenda?.today ?? today;
+  // While her week waits for « C'est bon pour moi », that is the screen's one neon (Design, 10/12).
+  const weekRead = useCreatorWeek(monday);
+  const weekAsks = seen === 'week' && weekRead.data?.toAccept === true;
 
   return (
     <Page className="ag-page">
       <PageHeader
         eyebrow={seen === 'day' ? longDay(shown) : seen === 'month' ? monthLabel(shown) : weekLabel(monday)}
-        title="Agenda"
+        title="Semaine"
         actions={
           // Unread (loading or the server silent), « Ajouter » cannot work: off, and not the screen's neon, so that the
           // eye goes to « Réessayer » (ETA-23).
           <button
             type="button"
-            className={agenda === undefined ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon'}
+            className={agenda === undefined || weekAsks ? 'nv-btn nv-btn--soft' : 'nv-btn nv-btn--neon'}
             disabled={agenda === undefined}
             onClick={() => {
               setOpen({ kind: 'add', preset: { day: shown } });
@@ -261,10 +260,40 @@ export function AgendaPage({
             <SkeletonCard lines={5} height={320} />
           </Skeleton>
         )
+      ) : seen === 'week' ? (
+        // « Ta semaine »: one list of everything asked of her, by day (maquette « Sa semaine », 06/12).
+        <>
+          <UndatedSuggestions
+            agenda={agenda}
+            onDecline={(suggestion) => {
+              setOpen({ kind: 'decline', suggestion });
+            }}
+            onPlace={(suggestion) => {
+              setOpen({ kind: 'place', suggestion });
+            }}
+          />
+          <HerWeekList
+            agenda={agenda}
+            monday={monday}
+            today={herToday}
+            wide={wide}
+            onTick={tick}
+            onTask={(task, onDayOf) => {
+              setOpen({ kind: 'task', task, day: onDayOf });
+            }}
+            onSuggestion={(suggestion) => {
+              setOpen({ kind: 'suggestion', suggestion });
+            }}
+            onBonus={() => {
+              onDay(null);
+              onView('day');
+            }}
+          />
+        </>
       ) : (
         <>
           {/* Her day first, what she posts today; then her week of shooting, once the agency sent it: above the
-              views, on every one of them (ADR 0140). */}
+              day and the month (ADR 0140). */}
           <DayCard />
           <WeekCard monday={monday} zone={agenda.timeZone} today={herToday} />
           <Views
@@ -276,7 +305,6 @@ export function AgendaPage({
             onDay={onDay}
             onView={onView}
             onTick={tick}
-            onMove={move}
             onOpen={setOpen}
             shifts={shifts}
           />
@@ -337,7 +365,6 @@ function Views({
   onDay,
   onView,
   onTick,
-  onMove,
   onOpen,
   shifts,
 }: {
@@ -349,7 +376,6 @@ function Views({
   onDay: (day: string | null) => void;
   onView: (view: AgendaView) => void;
   onTick: (task: CreatorTask, on: boolean, day: string) => void;
-  onMove: (task: CreatorTask, when: CreatorTaskWhen) => void;
   onOpen: (open: Open) => void;
   /** Her accounts' shifts, empty while the layer is hidden. */
   shifts: readonly CreatorAccountShift[];
@@ -388,26 +414,7 @@ function Views({
         {...actions}
       />
     );
-  if (view === 'month') return <MonthView agenda={agenda} day={day} shifts={shifts} onOpenDay={openDay} />;
-  return wide ? (
-    // « Sans date » above the grid too: a suggestion with no room has no column of its own (recette des dates).
-    <div className="ag-week">
-      <UndatedSuggestions agenda={agenda} onDecline={actions.onDecline} onPlace={actions.onPlace} />
-      <WeekGrid
-        agenda={agenda}
-        monday={monday}
-        shifts={shifts}
-        onOpenDay={openDay}
-        onMove={onMove}
-        onSuggestion={(suggestion) => {
-          onOpen({ kind: 'suggestion', suggestion });
-        }}
-        {...actions}
-      />
-    </div>
-  ) : (
-    <WeekList agenda={agenda} monday={monday} shifts={shifts} onOpenDay={openDay} {...actions} />
-  );
+  return <MonthView agenda={agenda} day={day} shifts={shifts} onOpenDay={openDay} />;
 }
 
 function Dialogs({

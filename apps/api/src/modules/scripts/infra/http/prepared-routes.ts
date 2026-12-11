@@ -7,6 +7,9 @@ import {
   PreparedScriptStateBodySchema,
   PreparedScriptViewSchema,
   SavePreparedScriptBodySchema,
+  BranchTextsSchema,
+  WriteBranchTextsBodySchema,
+  limitKeyOf,
   type CreatorId,
   type PreparedScriptErrorCode,
   type PreparedScriptId,
@@ -15,6 +18,7 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
+import { writeBranchTexts, type BranchTextsDeps } from '../../application/branch-texts';
 import {
   changePreparedState,
   createPreparedScript,
@@ -24,7 +28,7 @@ import {
   type ChangePreparedOutcome,
   type PreparedScriptView,
 } from '../../application/prepared-scripts';
-import type { LimitsOf, PreparedScriptStore } from '../../domain/ports';
+import type { LightRiseFromOf, LimitsOf, PreparedScriptStore } from '../../domain/ports';
 
 import type { RequireRole } from './routes';
 
@@ -35,6 +39,13 @@ const ScriptParamsSchema = z.object({ creatorId: CreatorIdSchema, scriptId: Prep
 const refusal = (code: PreparedScriptErrorCode, message: string) => new DomainError(code, message);
 
 const notFound = () => refusal('prepared_script_not_found', 'Script introuvable');
+
+/**
+ * « Écrire les textes » per person: far above a person writing a script branch by branch, low enough that clicks in a
+ * loop never empty the day's AI budget (Sécurité, Charles « ok 5 » 11/12). A bound of the API, not of the method.
+ */
+const TEXTS_PER_PERSON = 40;
+const TEXTS_WINDOW = '1 hour';
 
 function refusalOf(outcome: Exclude<ChangePreparedOutcome, 'updated'>): DomainError {
   switch (outcome) {
@@ -92,8 +103,10 @@ export function createPreparedScriptRoutes(
   store: PreparedScriptStore,
   limitsOf: LimitsOf,
   requireRole: RequireRole,
+  lightRiseFromOf: LightRiseFromOf,
+  texts: Omit<BranchTextsDeps, 'store'>,
 ): FastifyPluginAsyncZod {
-  const deps = { store, limitsOf };
+  const deps = { store, limitsOf, lightRiseFromOf };
   const one = async (userId: string, creatorId: CreatorId, id: PreparedScriptId) => {
     const view = await preparedScript(deps, userId, creatorId, id);
     if (view === null) throw notFound();
@@ -203,6 +216,74 @@ export function createPreparedScriptRoutes(
           return one(userId, creatorId, scriptId);
         },
       );
+    // « Écrire les textes » (ADR 0100): the texts of one branch, written by Lyah and never saved here.
+    const textsPerPerson = app.createRateLimit({
+      max: TEXTS_PER_PERSON,
+      timeWindow: TEXTS_WINDOW,
+      keyGenerator: (request) => `branch-texts:${request.user?.id ?? limitKeyOf(request.ip)}`,
+      // Fail-closed: when the counter cannot be read, no paid call goes out.
+      skipOnError: false,
+    });
+    app.post(
+      '/creators/:creatorId/prepared-scripts/:scriptId/branch-texts',
+      {
+        preValidation: [
+          requireRole('owner', 'operator'),
+          async (request, reply) => {
+            const attempt = await textsPerPerson(request);
+            if (attempt.isAllowed || !attempt.isExceeded) return;
+            void reply.header('retry-after', attempt.ttlInSeconds);
+            throw refusal(
+              'branch_texts_limited',
+              'Beaucoup de textes demandés cette heure-ci : Lyah reprend dans un moment',
+            );
+          },
+        ],
+        schema: {
+          params: ScriptParamsSchema,
+          body: WriteBranchTextsBodySchema,
+          response: { 200: BranchTextsSchema },
+        },
+      },
+      async (request) => {
+        const { creatorId, scriptId } = request.params;
+        const outcome = await writeBranchTexts(
+          { store, ...texts },
+          userIdOf(request.user),
+          creatorId,
+          scriptId,
+          request.body,
+        );
+        switch (outcome.kind) {
+          case 'written':
+            return outcome.texts;
+          case 'not_found':
+            throw notFound();
+          case 'closed':
+            throw refusalOf('closed');
+          case 'media':
+            throw refusal(
+              'branch_texts_media_unprocessable',
+              'Décris d’abord ses médias dans le coffre : Lyah n’écrit que ce qu’ils montrent',
+            );
+          case 'persona':
+            throw refusal(
+              'branch_texts_persona_unprocessable',
+              'Sa fiche n’a pas de version active : Lyah ne connaît pas encore sa voix',
+            );
+          case 'unavailable':
+            throw refusal(
+              'branch_texts_unavailable',
+              'Lyah n’a pas pu écrire maintenant (IA indisponible ou plafond du jour atteint) : réessaie plus tard',
+            );
+          case 'refused':
+            throw refusal(
+              'branch_texts_refused_unprocessable',
+              'Les textes proposés enfreignaient une règle : réessaie, ou écris-les toi-même',
+            );
+        }
+      },
+    );
     return Promise.resolve();
   };
 }

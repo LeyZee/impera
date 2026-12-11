@@ -325,6 +325,23 @@ export const CreatorProgressSchema = z.strictObject({
 export type CreatorProgress = z.infer<typeof CreatorProgressSchema>;
 
 /*
+ * Her delivery as the owner's weekly review reads it (ADR 0194 § 2, item 8; ADR 0140 § 11, § 21): whether « Livrer ma
+ * semaine » arrived by its deadline, after it, or not at all. Counts only, never a note shown to her.
+ */
+export const DELIVERY_OUTCOMES = ['on_time', 'late', 'missing', 'open'] as const;
+export const DeliveryOutcomeSchema = z.enum(DELIVERY_OUTCOMES);
+export type DeliveryOutcome = z.infer<typeof DeliveryOutcomeSchema>;
+
+/** One week of her delivery: `outcome` `null` when no validated week asked her anything. */
+export const DeliveryRecordSchema = z.strictObject({
+  week: CalendarDaySchema,
+  outcome: DeliveryOutcomeSchema.nullable(),
+  /** What is still missing when read, need by need; empty once delivered. */
+  missing: z.partialRecord(WeekNeedSchema, z.number().int().min(1)),
+});
+export type DeliveryRecord = z.infer<typeof DeliveryRecordSchema>;
+
+/*
  * Her rhythm (audit du 03/12/2026): what the agency asks of her each week and each day, and the advance her coffre
  * should hold, as ONE setting per creator that the owner enters, read by her coffre, her week, her day and, later, the
  * publication. Never written in the code (CLAUDE.md, rule 8 bis: the repository is public and the rhythm is the

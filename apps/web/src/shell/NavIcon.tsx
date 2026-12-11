@@ -30,7 +30,10 @@ export type NavIconName =
   | 'traffic'
   | 'publish'
   | 'heart'
-  | 'help';
+  | 'help'
+  | 'lyah'
+  | 'week'
+  | 'figures';
 
 const PEOPLE = (
   <>
@@ -74,12 +77,14 @@ const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
       <path className="nav-b3" d="M18 17v-8" />
     </>
   ),
-  // Créatrices: one silhouette marked with a star (ADR 0134 § 9).
+  // Créatrices: the bust of the Impera mark, in profile, her bun set on her head (ADR 0134 § 9, amended 06/12).
   creators: (
     <>
-      <circle cx="9" cy="8" r="3.4" />
-      <path d="M2.5 19.5v-.6c0-3 2.5-5.4 6.5-5.4 1.3 0 2.5.3 3.5.7" />
-      <path className="nav-star" d="m18 11.6 1.3 3.1 3.1 1.3-3.1 1.3-1.3 3.1-1.3-3.1-3.1-1.3 3.1-1.3z" />
+      <circle className="nav-bun" cx="6.3" cy="6" r="2.7" />
+      <g className="nav-bust">
+        <path d="M9 3.9c1.2-.8 2.7-1.2 4.2-1.2 3.3 0 5.8 2.3 6.1 5.4l1.2 2.4-1.2.4c.1 1.9-.8 3-2.6 3.1h-.6v2.6c2.8.2 4.6 1.3 5.5 3.2" />
+        <path d="M8.6 8.6c.3 1.6 1 3 2.2 4.1v3.7c-3.3.2-5.8 1.3-7.2 3.4" />
+      </g>
     </>
   ),
   // Entraîner: a dumbbell, lifted (the target read as « objectifs »; Charles, 21/11).
@@ -233,6 +238,31 @@ const PATHS: Readonly<Record<NavIconName, JSX.Element>> = {
       <circle className="nav-d1" cx="5.5" cy="12" r="1.2" fill="currentColor" />
       <circle className="nav-d2" cx="12" cy="12" r="1.2" fill="currentColor" />
       <circle className="nav-d3" cx="18.5" cy="12" r="1.2" fill="currentColor" />
+    </>
+  ),
+  // Lyah: her sparkles, the same drawing as `ICONS.lyah` wherever she appears (navigation du 06/12).
+  lyah: (
+    <>
+      <path d="M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z" />
+      <path className="nav-glint" d="M20 3v4M22 5h-4" />
+    </>
+  ),
+  // Semaine: a checked list, her to-do of the week, apart from the shifts' calendar (navigation du 06/12).
+  week: (
+    <>
+      <path className="nav-check" d="m3.5 6.5 1.5 1.5 3-3" />
+      <path d="M11 6.5h9.5" />
+      <path className="nav-check" d="m3.5 12.5 1.5 1.5 3-3" />
+      <path d="M11 12.5h9.5" />
+      <path d="M4 18.5h3M11 18.5h9.5" />
+    </>
+  ),
+  // Chiffres: a rising curve, her figures, apart from the Dashboard's bars and the pay's wallet (navigation du 06/12).
+  figures: (
+    <>
+      <path d="M3.5 20.5h17" />
+      <path className="nav-rise" d="m4 16 5-5 3.5 3.5L20 7" />
+      <path d="M15 7h5v5" />
     </>
   ),
 };

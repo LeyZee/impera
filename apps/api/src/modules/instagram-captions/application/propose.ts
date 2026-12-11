@@ -1,7 +1,21 @@
-import { CAPTION_PROPOSALS, CreatorIdSchema, DECISION_ANSWERS_MIN } from '@impera/contracts';
+import {
+  CAPTION_PROPOSALS,
+  CHARM_EVERY_BOUNDS,
+  CreatorIdSchema,
+  DECISION_ANSWERS_MIN,
+  pickMechanics,
+  type CreatorId,
+  type EngagementMechanic,
+} from '@impera/contracts';
 
 import { CaptionWritingFailed } from '../domain/errors';
-import type { CaptionPersona, CaptionRequest, DescribedReel, ProposeDeps } from '../domain/ports';
+import type {
+  CaptionPersona,
+  CaptionRequest,
+  DescribedReel,
+  MechanicsChoice,
+  ProposeDeps,
+} from '../domain/ports';
 import { captionDecision, captionSubject, keepCaptions, type WrittenCaption } from '../domain/proposals';
 
 /** How long the question of a caption makes sense: a Reel dropped is published within the week. */
@@ -18,10 +32,28 @@ export type ProposeOutcome =
 
 const isReel = (drop: DescribedReel): boolean => drop.category === 'instagram_reel';
 
-/** What passes the caption guard and the guards of her voice, each style and each text once. */
+/** The posts the rotation reads back: enough for the widest charm setting. */
+const RECENT_POSTS = CHARM_EVERY_BOUNDS.max;
+
+/** The mechanics of her next Reel's captions (ADR 0190 § 2), from what her last Reels were proposed. */
+export async function nextMechanics(
+  choice: MechanicsChoice,
+  creatorId: CreatorId,
+): Promise<EngagementMechanic[]> {
+  const recent = await choice.memory.recent(creatorId, RECENT_POSTS);
+  return pickMechanics({
+    count: CAPTION_PROPOSALS,
+    recent,
+    charmEvery: choice.charmEvery,
+    random: choice.random,
+  });
+}
+
+/** What passes the caption guards, the mechanics' and the guards of her voice, each style, mechanic and text once. */
 function kept(
   written: readonly WrittenCaption[],
   persona: CaptionPersona,
+  given: readonly EngagementMechanic[],
 ): { readonly captions: readonly WrittenCaption[]; readonly refusedBy: readonly string[] } {
   const voice = new Set<string>();
   const inHerVoice = written.filter((caption) => {
@@ -29,7 +61,7 @@ function kept(
     for (const code of codes) voice.add(code);
     return codes.length === 0;
   });
-  const read = keepCaptions(inHerVoice);
+  const read = keepCaptions(inHerVoice, given);
   return { captions: read.kept, refusedBy: [...read.refusedBy, ...voice] };
 }
 
@@ -44,14 +76,17 @@ export async function captionsFor(
     if (answer === 'failed') throw new CaptionWritingFailed(`creator ${ask.creatorId}: every model failed`);
     return answer;
   };
+  const given = request.mechanics;
   const first = await write(request);
   if (first === 'budget') return 'budget';
-  const read = kept(first, persona);
+  const read = kept(first, persona, given);
   if (read.captions.length === CAPTION_PROPOSALS) return read.captions;
-  const second = await write({ ...request, refusedBy: read.refusedBy });
+  // The rewrite is asked only the mechanics still without a caption.
+  const missing = given.filter((mechanic) => !read.captions.some((caption) => caption.mechanic === mechanic));
+  const second = await write({ ...request, mechanics: missing, refusedBy: read.refusedBy });
   // The first answer's captions that passed stay ahead: the rewrite only fills what the guards left empty.
   if (second === 'budget') return read.captions.length >= DECISION_ANSWERS_MIN ? read.captions : 'budget';
-  return kept([...read.captions, ...second], persona).captions;
+  return kept([...read.captions, ...second], persona, given).captions;
 }
 
 /**
@@ -81,6 +116,7 @@ export async function proposeCaptions(
     persona ??= await deps.persona(creatorId);
     if (persona === null) return 'off';
     examples ??= await deps.examples(creatorId);
+    const mechanics = await nextMechanics(deps.mechanics, creator);
     const captions = await captionsFor(deps, persona, {
       creatorId,
       creatorName: persona.creatorName,
@@ -89,6 +125,7 @@ export async function proposeCaptions(
       mediaDescription: reel.description,
       durationS: reel.durationS,
       sentence: reel.sentence,
+      mechanics,
     });
     if (captions === 'budget') return 'budget';
     if (captions.length < DECISION_ANSWERS_MIN) {
@@ -97,6 +134,12 @@ export async function proposeCaptions(
     }
     const expiresAt = new Date(now.getTime() + ASKED_FOR_MS);
     await deps.asking.ask(creator, captionDecision(reel.dropId, captions, expiresAt));
+    await deps.mechanics.memory.record(
+      creator,
+      captionSubject(reel.dropId),
+      captions.map((caption) => caption.mechanic),
+      now,
+    );
     counts.asked += 1;
   }
   return counts;

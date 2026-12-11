@@ -40,10 +40,11 @@ import {
   cardRereadWindow,
   type CardReadRow,
 } from '../../domain/card-read-window';
+import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
-import { heldBy, ageHoldCleared } from './holds';
+import { agentStopHoldDue, ageHoldCleared, cardReadBarred, heldBy } from './holds';
 import { toConversation, toDraft, toStoredBrief, toStoredEvent, toStoredPolicyTrace } from './rows';
 import { bindScriptRuns } from './script-runs';
 
@@ -197,6 +198,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .where(and(eq(schema.conversations.id, id), ageHoldCleared()));
         return row !== undefined;
       },
+      async isAgentStopDue(id, due) {
+        const [row] = await tx
+          .select({ id: schema.conversations.id })
+          .from(schema.conversations)
+          .where(and(eq(schema.conversations.id, id), agentStopHoldDue(due)));
+        return row !== undefined;
+      },
     },
 
     messages: {
@@ -221,6 +229,20 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
                 eq(schema.messages.direction, 'outbound'),
                 eq(schema.messages.text, ''),
                 sql`${schema.messages.platformMedia} = '[]'::jsonb`,
+              ),
+            );
+        // A message stored before its author's name was kept, or by our own send (ADR 0170 § 7): the synced copy
+        // gives the name once. Never changed afterwards, so a re-read stays idempotent.
+        if (message.senderLabel !== undefined)
+          await tx
+            .update(schema.messages)
+            .set({ senderLabel: message.senderLabel })
+            .where(
+              and(
+                eq(schema.messages.platformAccountId, message.platformAccountId),
+                eq(schema.messages.platformMessageId, message.platformMessageId),
+                eq(schema.messages.direction, 'outbound'),
+                sql`${schema.messages.senderLabel} is null`,
               ),
             );
         // A paid step he bought since (ADR 0156 § 2): the synced copy says it is paid, so it is, with its media as
@@ -409,6 +431,20 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           next: window.next?.id ?? null,
         };
       },
+      async evening(conversationId, after, window) {
+        const kept = memoryWindow(
+          await cardRows(conversationId),
+          after === null ? null : { id: after },
+          window,
+        );
+        if (kept === null) return null;
+        return (await cardMessages(kept.ids, new Set())).map(({ id, from, text, at }) => ({
+          id,
+          from,
+          text,
+          at,
+        }));
+      },
       async markRead(conversationId, through, at) {
         await tx
           .update(schema.conversations)
@@ -417,6 +453,13 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
             cardReadThrough: sql`greatest(${schema.conversations.cardReadThrough}, ${through.toISOString()}::timestamptz)`,
           })
           .where(eq(schema.conversations.id, conversationId));
+      },
+      async barred(conversationId) {
+        const [row] = await tx
+          .select({ barred: sql<boolean>`${cardReadBarred()}` })
+          .from(schema.conversations)
+          .where(eq(schema.conversations.id, conversationId));
+        return row?.barred ?? false;
       },
     },
 
@@ -466,6 +509,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         bubbles,
         softViolations,
         retried,
+        cleared,
         voice,
         personaVersionId,
         facts,
@@ -485,6 +529,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           guardTrace: {
             softViolations: [...(softViolations ?? [])],
             ...(retried !== undefined && retried.length > 0 && { retried: [...retried] }),
+            ...(cleared !== undefined && cleared.length > 0 && { cleared: [...cleared] }),
           },
           ...(voice !== undefined && {
             promptHashes: { ...voice },
@@ -606,6 +651,24 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           .flatMap(({ body, at }) =>
             body.type === 'fan_signs_seen' ? body.payload.signs.map((sign) => ({ sign, at })) : [],
           );
+      },
+      async timeWasterRecorded(conversationId) {
+        const [last] = await tx
+          .select()
+          .from(schema.conversationEvents)
+          .where(
+            and(
+              eq(schema.conversationEvents.conversationId, conversationId),
+              eq(schema.conversationEvents.type, 'fan_time_waster_changed'),
+            ),
+          )
+          .orderBy(sql`${schema.conversationEvents.seq} desc`)
+          .limit(1);
+        if (last === undefined) return null;
+        const { body } = toStoredEvent(last);
+        return body.type === 'fan_time_waster_changed'
+          ? { level: body.payload.to, group: body.payload.group }
+          : null;
       },
       async scriptsExhaustedSaid(conversationId) {
         const [last] = await tx

@@ -1,7 +1,9 @@
 import {
   ApiErrorSchema,
+  BranchTextsSchema,
   PreparedScriptListSchema,
   PreparedScriptViewSchema,
+  type BranchTexts,
   type CreatorId,
   type PlatformAccountId,
   type PreparedScriptContent,
@@ -96,3 +98,38 @@ export const changePreparedState = (
   basedOnRevision: number,
   to: 'ready' | 'editing',
 ): Promise<WriteOutcome> => write(`${base(creatorId)}/${id}/${to}`, 'POST', { basedOnRevision });
+
+export type TextsOutcome =
+  | { readonly kind: 'ok'; readonly texts: BranchTexts }
+  | { readonly kind: 'refused'; readonly message: string };
+
+/** « Écrire les textes » of one branch (ADR 0100): nothing is saved, the texts go in the fields to be read. */
+export async function writeBranchTexts(
+  creatorId: CreatorId,
+  id: PreparedScriptId,
+  content: PreparedScriptContent,
+  branchKey: string,
+): Promise<TextsOutcome> {
+  let response: Response;
+  try {
+    response = await fetch(`${base(creatorId)}/${id}/branch-texts`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ content, branchKey }),
+    });
+  } catch {
+    return { kind: 'refused', message: WRITE_ERRORS.failed };
+  }
+  if (response.ok) {
+    const texts = BranchTextsSchema.safeParse(await response.json().catch(() => null));
+    return texts.success
+      ? { kind: 'ok', texts: texts.data }
+      : { kind: 'refused', message: WRITE_ERRORS.failed };
+  }
+  const refusal = ApiErrorSchema.safeParse(await response.json().catch(() => null));
+  if (refusal.success && /^(branch_texts_|prepared_script_)/u.test(refusal.data.error.code))
+    return { kind: 'refused', message: `${refusal.data.error.message}.` };
+  if (response.status === 403) return { kind: 'refused', message: WRITE_ERRORS.forbidden };
+  return { kind: 'refused', message: WRITE_ERRORS.failed };
+}

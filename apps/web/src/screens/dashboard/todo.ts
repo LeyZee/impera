@@ -1,9 +1,11 @@
 import {
+  DEPARTURE_REVEAL_ALERT_HOURS,
   payRulesFor,
   type AccountPayRulesList,
   type AiSession,
   type CreatorAgencyRateList,
   type CreatorId,
+  type MemberDeparture,
   type OnDuty,
   type PreparedScriptView,
   type SalesFeedStatus,
@@ -402,6 +404,37 @@ export function copyWaitItems(
       },
     ];
   });
+}
+
+/**
+ * A member gone whose Reveal access is not ticked removed (ADR 0166 § 3 and § 8, audit of 06/12): one line as long as
+ * the tick is missing, each member's file one tap away, where the owner ticks it once he removed the account in Reveal.
+ * Amber, red once the departure is `DEPARTURE_REVEAL_ALERT_HOURS` old: the notification has rung by then.
+ */
+export function departureRevealItem(
+  departures: readonly MemberDeparture[],
+  nameOf: (memberId: string) => string,
+  now: Date,
+): TodoItem | null {
+  const open = departures.filter(
+    (one) => one.state === 'applied' && one.appliedAt !== null && one.revealRemovedAt === null,
+  );
+  if (open.length === 0) return null;
+  const old = open.some(
+    (one) =>
+      one.appliedAt !== null &&
+      now.getTime() - Date.parse(one.appliedAt) >= DEPARTURE_REVEAL_ALERT_HOURS * 3_600_000,
+  );
+  return {
+    key: 'departure-reveal',
+    tone: old ? 'danger' : 'warn',
+    title: `Accès Reveal à retirer : ${plural(open.length, 'membre parti', 'membres partis')}`,
+    detail: ['Retire son compte membre dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.'],
+    to: null,
+    where: 'Équipe',
+    members: open.slice(0, 3).map((one) => ({ memberId: one.memberId, name: nameOf(one.memberId) })),
+    more: open.length > 3,
+  };
 }
 
 /** How many lines the card shows before « Et N autres »: the figures stay close under it on a busy day. */

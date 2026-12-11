@@ -131,6 +131,27 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
       .parse(result.rows);
   }
 
+  /** Every `custom_orders.deposit` waiting (ADR 0159 § 5): a tip of a known fan, or its refund, by its line. */
+  async function deposits() {
+    const result = await test.admin.db.execute(sql`
+      select l.platform_sale_id, l.id as line_id, j.key, j.payload
+        from graphile_worker._private_jobs j
+        join graphile_worker._private_tasks t on t.id = j.task_id
+        join platform_sales l on l.id = (j.payload->>'saleId')::uuid
+       where t.identifier = 'custom_orders.deposit'
+       order by l.platform_sale_id, l.event`);
+    return z
+      .array(
+        z.object({
+          platform_sale_id: z.string(),
+          line_id: z.string(),
+          key: z.string(),
+          payload: JOB_PAYLOADS['custom_orders.deposit'],
+        }),
+      )
+      .parse(result.rows);
+  }
+
   const api = (method: 'PUT', url: string, payload: object) =>
     server.inject({ method, url, headers: { cookie: owner, origin: DASHBOARD_ORIGIN }, payload });
 
@@ -297,9 +318,21 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
       });
     }
     expect(firstWoken.find((one) => one.platform_sale_id === 'sale_agent')?.payload.saleType).toBe('tip');
+    // The one tip is read by the custom orders as a possible deposit, once per line; a step he bought is not.
+    const firstDeposits = await deposits();
+    expect(firstDeposits.map((one) => [one.platform_sale_id, one.payload.event])).toEqual([
+      ['sale_agent', 'sale'],
+    ]);
+    expect(firstDeposits[0]?.key).toBe(`custom_orders.deposit:${firstDeposits[0]?.line_id ?? ''}`);
+    expect(firstDeposits[0]?.payload).toMatchObject({
+      creatorId,
+      platformAccountId: accountId,
+      currency: 'EUR',
+    });
 
-    // The register read again from its start, a refund: nothing rings again.
+    // The register read again from its start, two refunds: nothing rings again; the tip's refund is read too.
     crm.refund('sale_member', new Date().toISOString());
+    crm.refund('sale_agent', new Date().toISOString());
     await test.admin.db
       .update(schema.salesFeedCursors)
       .set({ position: null })
@@ -308,6 +341,10 @@ describe('sales rung and totals (CRM-04 lot a)', () => {
     expect(await rung()).toEqual(first);
     expect(await told()).toEqual(firstTold);
     expect(await woken()).toEqual(firstWoken);
+    expect((await deposits()).map((one) => [one.platform_sale_id, one.payload.event])).toEqual([
+      ['sale_agent', 'refund'],
+      ['sale_agent', 'sale'],
+    ]);
 
     // The quarantined sale joins the register when its model is linked: late, it rings nothing.
     const linked = await api('PUT', '/v1/settings/sales-feeds/reveal/models/model_test_02', {

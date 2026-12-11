@@ -65,6 +65,11 @@ export const customOrders = pgTable(
     /** A call's or a video call's slot in her dispos cam, booked by the code with his full payment (ADR 0159 § 5). */
     camStartsAt: timestampTz('cam_starts_at'),
     camEndsAt: timestampTz('cam_ends_at'),
+    /**
+     * The register's line of his tip that was read as this order's deposit (ADR 0159 § 5, Charles 06/12/2026): set by
+     * the code alone, never by a person; `null` when nobody or a person said « Acompte reçu ». One tip, one order.
+     */
+    depositSaleId: uuid('deposit_sale_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -87,6 +92,9 @@ export const customOrders = pgTable(
     uniqueIndex('custom_orders_open_per_fan')
       .on(t.creatorId, t.fanId)
       .where(sql`${t.state} in ('gathering', 'awaiting_creator')`),
+    uniqueIndex('custom_orders_deposit_sale_unique')
+      .on(t.depositSaleId)
+      .where(sql`${t.depositSaleId} is not null`),
     index('custom_orders_fan_message').on(t.creatorId, t.fanId, t.lastInboundMessageId),
     // His creator's own fan, never another's: the RLS checks `creator_id`, this ties the fan to it.
     foreignKey({

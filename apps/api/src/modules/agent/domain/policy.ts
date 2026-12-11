@@ -1,5 +1,7 @@
 import { normalise, type FanFlags } from '@impera/contracts';
 
+import type { ActiveSellingSettings } from './sale-moment';
+
 /**
  * When she may offer a script (docs/sessions/tasks/PROPOSED-sales-policy.md, Charles 17/10 22h00): one script per
  * cooldown, only when he is hot (his desire score, P3-12), and none once he says he has no money. Pure code: the
@@ -26,6 +28,12 @@ export interface OfferLimits {
    * `strategies.script_launch.first_sale_kyc`). Absent or empty, none.
    */
   readonly firstSaleKyc?: readonly string[];
+  /**
+   * Active selling (ADR 0196, glossary « Score de moment »): her settings of the weighted score. Set, the score replaces
+   * here his desire threshold and her card complete before his first script (`saleMoment` weighs both); his age and
+   * every other stop hold. Absent, off.
+   */
+  readonly activeSelling?: ActiveSellingSettings;
 }
 
 /** Where a fan who never bought stands before his first script (`firstSaleHold`). */
@@ -151,12 +159,20 @@ export function offerDecision(context: OfferContext): OfferDecision {
     return { allowed: false, reason: 'after_purchase' };
   // A new fan (méthode § 10.35): days of relation and his card known before she sells to him first, unless he takes
   // her to the sexting himself.
-  if (context.fanSexualizes !== true && firstSaleHold(context) !== null)
+  // Active selling: her card only weighs in the score of the moment; the days of relation still hold.
+  const hold = context.fanSexualizes === true ? null : firstSaleHold(context);
+  if (hold === 'too_early' || (hold === 'card_incomplete' && !activeSelling(limits)))
     return { allowed: false, reason: 'first_sale' };
-  // His heat replaces « he sexualizes now » (P3-12): a single flirty line is not a hot fan.
-  if (context.desire < limits.minDesire) return { allowed: false, reason: 'low_desire' };
+  // His heat replaces « he sexualizes now » (P3-12): a single flirty line is not a hot fan. In active selling, the
+  // score of the moment weighs it with the rest, at the gate before her script (`saleMoment`).
+  if (!activeSelling(limits) && context.desire < limits.minDesire)
+    return { allowed: false, reason: 'low_desire' };
   return { allowed: true };
 }
+
+/** Active selling is on for her (all its persona settings entered). */
+export const activeSelling = (limits: Pick<OfferLimits, 'activeSelling'>): boolean =>
+  limits.activeSelling !== undefined;
 
 /**
  * Why his first script still waits (méthode § 10.35, Charles 03/12): too early in their relation, or lines of her card

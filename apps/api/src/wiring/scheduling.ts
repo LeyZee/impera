@@ -23,6 +23,8 @@ export function wireScheduling(
     readonly persona: PersonaModule;
     readonly creatorTasks: CreatorTasksModule;
     readonly notifications: NotificationsModule;
+    /** The person an extension link names, as a session reads him: the popup's « Prendre mon poste » (06/12). */
+    readonly linkUser: Parameters<SchedulingModule['extensionRoutes']>[0];
   },
 ): WiredScheduling {
   const { db, adminDb, logger, requireRole } = shared;
@@ -157,6 +159,6 @@ export function wireScheduling(
         },
       ),
     },
-    routes: [module.routes(requireRole, shared.recentLogin)],
+    routes: [module.routes(requireRole, shared.recentLogin), module.extensionRoutes(deps.linkUser)],
   };
 }

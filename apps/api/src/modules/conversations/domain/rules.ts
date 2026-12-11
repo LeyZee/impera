@@ -260,14 +260,27 @@ export function stepCutBy(flags: FanFlags | null, careSince: Date | null): StepC
 /** Why the system gave the hand back to the agent once his age was confirmed (ADR 0178 § 3): said in « Suivi ». */
 export const AGE_CLEARED_RELEASE_REASON = 'Rendue automatiquement : son âge est confirmé, Lyah reprend.';
 
+/**
+ * Why the system gave the hand back to Lyah after she stopped and nobody took the conversation (ADR 0195 § 2): said in
+ * « Suivi », and read back to allow one such resume per message of his, never two.
+ */
+export const AGENT_RESUME_REASON =
+  'Rendue automatiquement : Lyah s’était arrêtée et personne n’a repris la conversation.';
+
 /** Why a draft expired at the send while his age is in doubt (ADR 0178 § 2): said in « Suivi ». */
 export const AGE_MUTED_REASON = 'Âge du fan en doute : personne ne lui écrit';
 
 /**
  * Nobody writes to him from Impera while his age is in doubt, nor once « Bloquer et signaler » was decided (ADR 0178
  * § 2, Charles 03/12: « au moindre doute, ni l'IA ni les chatteurs »): no draft approved, no bubble sent, whoever wrote
- * it. Limits that cannot be read keep it too (fail closed, like `stepCutBy`).
+ * it. Limits that cannot be read keep it too (fail closed, like `stepCutBy`). A weak signal only (`ageDisputed.weak`,
+ * Charles 10/12/2026) mutes no one: Lyah writes neutral, the chatters follow their own rules, nothing paid leaves
+ * (`stepCutBy`).
  */
 export function ageMuted(flags: FanFlags | null): boolean {
-  return flags === null || flags.ageDisputed !== undefined || flags.minorReport !== undefined;
+  return (
+    flags === null ||
+    (flags.ageDisputed !== undefined && flags.ageDisputed.weak !== true) ||
+    flags.minorReport !== undefined
+  );
 }

@@ -277,6 +277,16 @@ describe('Coffre Impera: /v1/creators/:id/stock and /v1/creator-space/stock', ()
     expect(own.media.map((one) => one.fileId).sort()).toEqual(team.media.map((one) => one.fileId).sort());
   });
 
+  it('gives the owner’s weekly review her categories as the screen counts them, and nothing to anyone else (ADR 0194)', async () => {
+    const reads = app.modules.contentDrops.reads;
+    const screen = await stockOf(`/v1/creators/${nora}/stock`, 'owner');
+    expect(await reads.stockCategories(nora, { userId: users.owner, role: 'owner' })).toEqual(
+      screen.categories,
+    );
+    expect(await reads.stockCategories(nora, { userId: users.owner, role: 'operator' })).toBeNull();
+    expect(await reads.stockCategories(nora, { userId: users.nora, role: 'creator' })).toBeNull();
+  });
+
   it('counts what is alive by use, a too explicit gift apart, and never another creator’s media', async () => {
     const stock = await stockOf(`/v1/creators/${nora}/stock`, 'owner');
     const category = (name: DropCategory) => stock.categories.find((one) => one.category === name);

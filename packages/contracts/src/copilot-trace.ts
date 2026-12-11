@@ -37,7 +37,16 @@ export const CopilotTraceSchema = z.strictObject({
       stepCount: z.int().positive(),
       /** The next paid step and its price on her catalogue. */
       nextStep: z
-        .strictObject({ stepIndex: z.int().nonnegative(), priceMinor: z.int().positive() })
+        .strictObject({
+          stepIndex: z.int().nonnegative(),
+          priceMinor: z.int().positive(),
+          /**
+           * The media it sells, as her vault's platform media ids, in the platform's order (fil Extension, carte « À
+           * joindre dans Reveal »; Sécurité 10/12/2026): never a URL nor a storage path. The panel joins them to her
+           * vault when it reads; absent when the step sells none.
+           */
+          mediaRefs: z.array(z.string().min(1).max(200)).max(20).exactOptional(),
+        })
         .nullable(),
       refusedStepIndexes: z.array(z.int().nonnegative()).max(20),
       /** A paid step sent, neither bought nor refused yet. */

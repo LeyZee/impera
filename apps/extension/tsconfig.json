@@ -10,7 +10,8 @@
     "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
     "verbatimModuleSyntax": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", ".wxt/wxt.d.ts"]
+  "include": ["src", "scripts", ".wxt/wxt.d.ts"]
 }

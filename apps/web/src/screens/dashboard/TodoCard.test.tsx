@@ -89,6 +89,7 @@ const NOTHING = {
   '/v1/settings/ai-sessions': { sessions: [] },
   '/v1/team/pay-rules': { currentPeriod: '2026-11-01', accounts: [] },
   '/v1/creators': { creators: [] },
+  '/v1/team/departures': { departures: [] },
 };
 
 describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
@@ -156,7 +157,7 @@ describe('« À faire » on the Dashboard (pilotage 12/11, W3)', () => {
     renderCard(true);
     await screen.findByText('Dashboard');
     await vi.waitFor(() => {
-      expect(reads).toHaveLength(14);
+      expect(reads).toHaveLength(15);
     });
     expect(screen.queryByRole('heading', { name: 'À faire' })).toBeNull();
     cleanup();

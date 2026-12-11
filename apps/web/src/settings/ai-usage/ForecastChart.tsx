@@ -115,12 +115,18 @@ export function ForecastChart({
     <div
       className={`nv-chart cia-curve${at === null ? '' : ' is-hovering'}`}
       ref={box}
+      // The mouse reads the day it passes over; a finger reads the one it touches or slides to, and the reading stays
+      // once it lifts (audit des graphiques, 06/12: a tap alone showed nothing).
       onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setHover(nearestIndex(event.clientX - rect.left - PAD.left, count, plotWidth));
       }}
-      onPointerLeave={() => {
-        setHover(null);
+      onPointerDown={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        setHover(nearestIndex(event.clientX - rect.left - PAD.left, count, plotWidth));
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setHover(null);
       }}
       tabIndex={0}
       aria-label="Dépense par jour : flèches pour passer d’un jour à l’autre"

@@ -1,4 +1,5 @@
 import {
+  ACTIVE_SELLING_FIELDS,
   BANKED_OBJECTION_KINDS,
   desireBandOf,
   KycSlotSchema,
@@ -16,6 +17,7 @@ import {
   type KycSlot,
   type ObjectionReplies,
   type SheetQuestion,
+  type SheetSection,
 } from '@impera/contracts';
 import type { z } from 'zod';
 
@@ -55,13 +57,74 @@ export const nicknameOf = (draft: Draft): string => {
   return isPlaceholder(name) ? '' : name;
 };
 
-/** The two tabs of the screen: her sheet, as Desirali asks it, and the agent's settings beside it. */
+/**
+ * The two parts of her persona: her sheet, as Desirali asks it (onglet Persona), and the agent's settings (onglet
+ * Lyah since the audit des onglets, 10/12).
+ */
 export type TabId = 'sheet' | 'agent';
 
-export const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
-  { id: 'sheet', label: 'Sa fiche' },
-  { id: 'agent', label: 'Réglages de Lyah' },
-];
+/**
+ * The order her sheet shows in (audit des onglets, maquette validée le 10/12): who she is, then her voice, then her
+ * intimacy and its limits, the rest after; in « Identité », what is required first, her body last, each row still
+ * filled (a half beside a half, three thirds). Only the screen's order: Desirali's format and its import are unchanged.
+ */
+const SHEET_ORDER: Readonly<Partial<Record<PanelKey, readonly string[]>>> & {
+  readonly panels: readonly PanelKey[];
+} = {
+  panels: ['identity', 'conversation', 'intimacy', 'boundaries', 'relationships', 'lifestyle', 'preferences'],
+  identity: [
+    'nickname',
+    'spoken_languages',
+    'birth_date',
+    'country',
+    'city',
+    'place_of_life',
+    'timezone',
+    'job',
+    'eye_color',
+    'hair_color',
+    'breast_size',
+    'physical_description',
+    'height_m',
+    'weight_kg',
+    'shoe_size',
+  ],
+  conversation: [
+    'conversation_description',
+    'common_expressions',
+    'typical_responses',
+    'flirt_description',
+    'compliment_description',
+    'limit_setting_description',
+    'sounds_wrong_description',
+    'spelling_description',
+    'favourite_emojis',
+    'roleplaying_description',
+  ],
+};
+
+const ordered = <T>(
+  items: readonly T[],
+  keyOf: (item: T) => string,
+  order: readonly string[] | undefined,
+): T[] => {
+  if (order === undefined) return [...items];
+  const rank = (item: T): number => {
+    const at = order.indexOf(keyOf(item));
+    return at === -1 ? order.length : at;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+};
+
+/** Her sheet's panels and questions in the order the screen shows them; any one not named keeps its place at the end. */
+export const SHEET_ON_SCREEN: readonly SheetSection[] = ordered(
+  PERSONA_SHEET,
+  (section) => section.key,
+  SHEET_ORDER.panels,
+).map((section) => ({
+  ...section,
+  questions: ordered(section.questions, (question) => question.key, SHEET_ORDER[section.key]),
+}));
 
 /** The title a panel goes by on this screen; the last one has none at Desirali, its one question names it. */
 export const panelTitle = (key: PanelKey): string => {
@@ -159,13 +222,6 @@ export function issuesOf(issues: readonly FieldIssue[], field: string): FieldIss
   return issues.filter((issue) => issue.field === field || issue.field.startsWith(`${field}.`));
 }
 
-/** How many issues each tab holds, for the counts of the tab bar. */
-export function issueCountByTab(issues: readonly FieldIssue[]): Record<TabId, number> {
-  const counts: Record<TabId, number> = { sheet: 0, agent: 0 };
-  for (const issue of issues) counts[tabOfField(issue.field)] += 1;
-  return counts;
-}
-
 /** How many issues each panel holds, for the count on its title. */
 export function issueCountByPanel(issues: readonly FieldIssue[]): Partial<Record<PanelKey, number>> {
   const counts: Partial<Record<PanelKey, number>> = {};
@@ -205,6 +261,14 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.sexualization.pause_days_after_dodges': 'jours',
   'agent.strategies.script_launch.cooldown_hours': 'h',
   'agent.strategies.script_launch.min_desire': 'sur 100',
+  'agent.strategies.script_launch.light_rise_from_step': 'de l’éditeur',
+  'agent.strategies.script_launch.moment_threshold': 'sur 100',
+  'agent.strategies.script_launch.first_sale_after_hours': 'h',
+  'agent.strategies.script_launch.moment_weight_desire': 'points',
+  'agent.strategies.script_launch.moment_weight_sexting': 'points',
+  'agent.strategies.script_launch.moment_weight_availability': 'points',
+  'agent.strategies.script_launch.moment_weight_card': 'points',
+  'agent.strategies.script_launch.moment_unknown_percent': '% de son poids',
   'agent.strategies.post_offer.delay_days': 'jours',
   'agent.follow_ups.delays_hours': 'h',
   'agent.follow_ups.nudges.delay_minutes': 'min',
@@ -474,11 +538,11 @@ export function versionOnSave(draftVersion: string, stored: readonly string[], i
   return nextVersion([...stored, draftVersion]);
 }
 
-/** Where a field sits, in words: its panel, « Réglages de l’agent », or the head of the file. */
+/** Where a field sits, in words: its panel, the onglet Lyah, or the head of the file. */
 function placeOf(field: string): string {
   const panel = panelOf(field);
   if (panel !== undefined) return `« ${panelTitle(panel)} »`;
-  return field.startsWith('agent.') ? '« Réglages de Lyah »' : 'l’en-tête du fichier';
+  return field.startsWith('agent.') ? 'l’onglet Lyah' : 'l’en-tête du fichier';
 }
 
 /**
@@ -676,4 +740,27 @@ export function stillRefused(refused: RefusedLines, draft: Draft): FieldIssue[] 
   return replies?.bank === JSON.stringify(draft.agent.objection_replies)
     ? [...lines, ...replies.issues]
     : lines;
+}
+
+type ScriptLaunch = PersonaStrategies['script_launch'];
+
+/** How many of the six settings of active selling (ADR 0196) are entered. */
+export function activeSellingSet(launch: ScriptLaunch): number {
+  return ACTIVE_SELLING_FIELDS.filter((field) => launch[field] !== undefined).length;
+}
+
+/** The fold's summary: off, missing settings, or the score she opens a script from. */
+export function activeSellingSummary(launch: ScriptLaunch): string {
+  const set = activeSellingSet(launch);
+  if (set === 0) return 'éteinte';
+  if (set < ACTIVE_SELLING_FIELDS.length || launch.moment_threshold === undefined)
+    return 'incomplète, éteinte';
+  return `dès ${String(launch.moment_threshold)} sur 100`;
+}
+
+/** Some settings entered, not all: active selling stays off, and the screen says how many are missing. */
+export function activeSellingMissingLabel(missing: number): string {
+  return missing === 1
+    ? 'Il manque 1 réglage : la vente active reste éteinte.'
+    : `Il manque ${String(missing)} réglages : la vente active reste éteinte.`;
 }

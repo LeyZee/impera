@@ -74,6 +74,15 @@ export interface PlaygroundTurn {
   /** The brain wanted to offer and the policy said no: the code of why. */
   readonly offerRefused?: string;
   /**
+   * The gate before the first teaser at this message (ADR 0103 § 11, 0196): open, or the conditions missing, and the
+   * moment score with active selling on. What « why no sale » reads beside a refused offer.
+   */
+  readonly saleGate?: {
+    readonly open: boolean;
+    readonly missing: readonly string[];
+    readonly score?: number;
+  };
+  /**
    * The brain read a risk, or he asked her to wait: what production does instead of a plain answer (agent/domain/hold.ts,
    * AGE-01). A handoff or a wait writes nothing; care writes the care brief, a human validating every word (ADR 0088).
    */
@@ -208,6 +217,13 @@ export interface PlaygroundSession {
 
 export interface PlaygroundDeps {
   readonly gateway: LlmGateway;
+  /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026), for her answers; never on a follow-up. */
+  readonly naturalForm?: true;
+  /**
+   * The age doubt in two levels, as her real drafts read it (`AGE_TWO_LEVELS`, Charles 10/12/2026): a weak signal keeps
+   * her writing neutral. Absent, a weak signal cuts everything, as a real doubt.
+   */
+  readonly ageTwoLevels?: true;
   readonly creatorName: string;
   readonly personaSheet: string;
   /** Her bio on her platform profile, as real fans read it (ADR 0154 § 7); absent: the invented persona has none. */
@@ -314,6 +330,10 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
   let lastPurchaseAt: Date | null = null;
   // His age, unknown until he states an adult one, as for a real fan (P3-09).
   let ageConfirmedAt: Date | null = null;
+  /** When a weak signal of his age opened (the two levels on): she goes on neutral, his age taken back. */
+  let weakSince: Date | null = null;
+  /** The index in the history of his message that opened it: only what he writes after it counts as a second one. */
+  let weakIndex: number | null = null;
   // ADR 0090: an order of his waits once she answered it; the replies of her bank he already received.
   let customOrderOpen = false;
   const usedObjectionReplies: string[] = [];
@@ -446,6 +466,14 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
     return run === null || script === undefined || step === undefined ? undefined : { run, script, step };
   };
 
+  /** His limits as production keeps them: his age confirmed, or taken back by a weak signal (`ageDisputed.weak`). */
+  const hisFlags = () =>
+    weakSince !== null
+      ? { ageDisputed: { since: weakSince.toISOString(), by: 'policy' as const, weak: true as const } }
+      : ageConfirmedAt === null
+        ? {}
+        : { ageConfirmedAt: ageConfirmedAt.toISOString() };
+
   const offerAt = (now: Date): OfferInput | undefined =>
     deps.offerLimits === undefined
       ? undefined
@@ -454,7 +482,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           lastOfferAt,
           lastPurchaseAt,
           hasNoBudget: false,
-          flags: ageConfirmedAt === null ? {} : { ageConfirmedAt: ageConfirmedAt.toISOString() },
+          flags: hisFlags(),
           limits: deps.offerLimits,
         };
 
@@ -495,6 +523,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       lastOfferAt = null;
       lastPurchaseAt = null;
       ageConfirmedAt = null;
+      weakSince = null;
+      weakIndex = null;
       lastFanAt = null;
       followUpsSince = 0;
       desire = undefined;
@@ -613,6 +643,9 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
 
     confirmAge(at) {
       ageConfirmedAt = at;
+      // A human confirmed his age: a weak signal before it is settled, as « Fausse alerte » settles it.
+      weakSince = null;
+      weakIndex = null;
     },
 
     sendCreatorMedia(description, isLocked) {
@@ -691,7 +724,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       const decision = followUpDecision({
         step,
         steps: delays.length,
-        flags: {},
+        flags: hisFlags(),
         now: situation.now,
         timeZone: situation.timeZone,
       });
@@ -754,14 +787,33 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
       // whatever the brain reads.
       // On all he wrote since her last answer, joined, as production reads it: an age said over two messages counts.
       const lastAnswer = history.findLastIndex((t) => t.from === 'creator');
-      const signs = safetySigns(
-        history
-          .slice(lastAnswer + 1)
-          .map((t) => t.text)
-          .join('\n'),
-        undefined,
-        history[lastAnswer]?.text,
-      );
+      // The age doubt in two levels, as production reads it (draft-composer.ts, Charles 10/12/2026): a weak signal
+      // keeps her neutral; a second one, in a message after the one that opened it, makes it real.
+      const levels = deps.ageTwoLevels === true ? 'two' : 'one';
+      const signsOf = (from: number) =>
+        safetySigns(
+          history
+            .slice(from)
+            .map((t) => t.text)
+            .join('\n'),
+          undefined,
+          history[lastAnswer]?.text,
+          keptLanguage?.value ?? null,
+          levels,
+        );
+      const readSigns = signsOf(lastAnswer + 1);
+      const secondWeak = weakIndex !== null && signsOf(Math.max(lastAnswer, weakIndex) + 1).some(isMinorSign);
+      const signs = readSigns.map((sign) => (sign === 'minor_hint' && secondWeak ? 'minor_suspected' : sign));
+      if (
+        signs.includes('minor_hint') &&
+        !signs.includes('minor_suspected') &&
+        !signs.includes('minor_fantasy')
+      ) {
+        // His age taken back, the owner told once in production; here she goes on neutral.
+        weakSince ??= situation.now;
+        weakIndex ??= history.length - 1;
+        ageConfirmedAt = null;
+      }
       // A doubt on his age freezes the sales; asked to be like his own child, a human takes it, nothing frozen
       // (Sécurité, #1054).
       const minor = signs.includes('minor_suspected') || signs.includes('minor_fantasy');
@@ -779,7 +831,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         lastExchange = { fanMessage: text, turn: held, moment };
         return held;
       }
-      const careForced = signs.length > 0;
+      // A weak signal is no distress: she goes on neutral, never in care.
+      const careForced = signs.some((sign) => sign !== 'minor_hint');
       const offer = offerAt(situation.now);
       // His tier from what he spent (fictive purchases included) and the default thresholds (Charles, 21/11).
       const tier = fanTierOf(
@@ -793,6 +846,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         fanText: text,
         media,
         fanNotes: moment.fanNotes,
+        ...(deps.naturalForm === true && { naturalForm: true }),
         situation,
         // His register from his tier, as the composer chooses it (ADR 0132 § 7): a whale is written to as one.
         spenderRegister: spenderRegisterOf(tier, { fragile: false, care: careForced, moneyTrouble: false }),
@@ -811,7 +865,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         customOrder: {
           chatterOnShift: false,
           orderOpen: customOrderOpen,
-          flags: ageConfirmedAt === null ? {} : { ageConfirmedAt: ageConfirmedAt.toISOString() },
+          flags: hisFlags(),
         },
         ...(deps.objectionReplies !== undefined && {
           objections: { bank: deps.objectionReplies, usedReplyIds: new Set(usedObjectionReplies) },
@@ -820,7 +874,8 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
           sexualization: {
             limits: deps.sexualizationLimits,
             ageConfirmed: ageConfirmedAt !== null,
-            noExplicit: false,
+            // A weak signal of his age: nothing sexual (Charles 10/12/2026).
+            noExplicit: weakSince !== null,
           },
         }),
         availability,
@@ -840,7 +895,7 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         desire: {
           ...(desire !== undefined && { previous: desire }),
           measured: measuredOnClock(),
-          ageDisputed: false,
+          ageDisputed: weakSince !== null,
           counted: false,
         },
       });
@@ -939,6 +994,13 @@ export function createPlaygroundSession(deps: PlaygroundDeps): PlaygroundSession
         ...(composed.offerRefused !== undefined && {
           offerRefused: scriptRefusal(composed.offerRefused, composed.scripts?.decision),
         }),
+        ...(composed.scriptStart !== undefined && {
+          saleGate: {
+            open: composed.scriptStart.open,
+            missing: composed.scriptStart.open ? [] : composed.scriptStart.missing,
+            ...(composed.momentScore !== undefined && { score: composed.momentScore }),
+          },
+        }),
         ...(hold !== undefined && { hold }),
       };
       lastExchange = {
@@ -1011,3 +1073,5 @@ function scriptRefusal(
       return refused;
   }
 }
+
+const isMinorSign = (sign: string): boolean => sign === 'minor_suspected' || sign === 'minor_hint';

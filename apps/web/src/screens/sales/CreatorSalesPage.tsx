@@ -46,7 +46,7 @@ export function CreatorSalesPage({
   return (
     <Page className={selected === null ? 'vt-page' : 'vt-page vt-page--reading'}>
       <PageHeader
-        title="Ventes"
+        title="Chiffres"
         lead="Tes fans et ce qu’ils ont débloqué. Leur conversation s’ouvre ici, en lecture seule."
       />
       {silent ? (

@@ -79,15 +79,45 @@ const safety: RoutedEventRow = {
   payload: { conversationId: CONVERSATION, cause: 'minor' },
 };
 
+/** A safety relay that the chatter on shift hears too: his distress, not his age. */
+const distress: RoutedEventRow = {
+  ...safety,
+  payload: { conversationId: CONVERSATION, cause: 'distress' },
+};
+
 describe('alerts.route (ADR 0150 lot 2)', () => {
   it('tells each role of her tab once, keyed by the event, in each account’s own zone', async () => {
-    const h = harness({ events: [safety], onShift: ['member-1'] });
+    const h = harness({ events: [distress], onShift: ['member-1'] });
     expect(await h.run()).toBe(3);
     expect(h.asked.map((r) => [r.userId, r.reason, r.objectKey, r.timeZone, r.message.silent])).toEqual([
       ['owner', 'safety_alert', 'event-1', 'Europe/Paris', undefined],
       ['manager', 'safety_alert', 'event-1', 'Europe/Paris', undefined],
       ['user-of-member-1', 'safety_alert', 'event-1', 'Africa/Porto-Novo', undefined],
     ]);
+    expect(h.asked[0]?.message.url).toBe(`/suivi?conversation=${CONVERSATION}`);
+  });
+
+  it('tells a relay for his age to who decides only, never to the chatter on shift (ADR 0178 § 2)', async () => {
+    const h = harness({ events: [safety], onShift: ['member-1'] });
+    expect(await h.run()).toBe(2);
+    expect(h.asked.map((r) => r.userId)).toEqual(['owner', 'manager']);
+  });
+
+  it('rings « Lyah s’est arrêtée » to every role at night, without the fan (ADR 0195 § 1)', async () => {
+    const stopped: RoutedEventRow = {
+      id: 'event-2',
+      creatorId: NORA,
+      type: 'handoff_requested',
+      payload: { conversationId: CONVERSATION, cause: 'llm_unavailable' },
+    };
+    const h = harness({ events: [stopped], onShift: ['member-1'] });
+    expect(await h.run()).toBe(3);
+    expect(h.asked.map((r) => [r.userId, r.reason])).toEqual([
+      ['owner', 'agent_stopped'],
+      ['manager', 'agent_stopped'],
+      ['user-of-member-1', 'agent_stopped'],
+    ]);
+    expect(h.asked[0]?.message.title).toBe('Nora · Lyah s’est arrêtée');
     expect(h.asked[0]?.message.url).toBe(`/suivi?conversation=${CONVERSATION}`);
   });
 
@@ -155,16 +185,16 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
   });
 
   it('tells the owner and the manager when the shift, its members or the managers cannot be read', async () => {
-    const onShift = harness({ events: [safety], onShift: ['member-1'], failing: ['on_shift'] });
+    const onShift = harness({ events: [distress], onShift: ['member-1'], failing: ['on_shift'] });
     await onShift.run();
     expect(onShift.asked.map((r) => r.userId)).toEqual(['owner', 'manager']);
     expect(onShift.failures).toEqual(['on_shift']);
 
-    const members = harness({ events: [safety], onShift: ['member-1'], failing: ['members'] });
+    const members = harness({ events: [distress], onShift: ['member-1'], failing: ['members'] });
     await members.run();
     expect(members.asked.map((r) => r.userId)).toEqual(['owner', 'manager']);
 
-    const managers = harness({ events: [safety], onShift: ['member-1'], failing: ['managers'] });
+    const managers = harness({ events: [distress], onShift: ['member-1'], failing: ['managers'] });
     await managers.run();
     expect(managers.asked.map((r) => r.userId)).toEqual(['owner', 'user-of-member-1']);
   });
@@ -181,14 +211,14 @@ describe('alerts.route (ADR 0150 lot 2)', () => {
       },
     ];
     // A reader that would hand the raw row back, without `creatorAlertLines`: the router still reads the lock.
-    const h = harness({ events: [safety], lines: () => Promise.resolve(forced), onShift: ['member-1'] });
+    const h = harness({ events: [distress], lines: () => Promise.resolve(forced), onShift: ['member-1'] });
     await h.run();
     expect(h.asked.map((r) => r.userId)).toEqual(['owner', 'manager', 'user-of-member-1']);
   });
 
   it('delivers a safety relay when her choices cannot be read: the defaults, never « nobody »', async () => {
     const h = harness({
-      events: [safety],
+      events: [distress],
       lines: () => Promise.reject(new Error('down')),
       onShift: ['member-1'],
     });

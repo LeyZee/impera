@@ -5,6 +5,7 @@ import {
   type CreatorId,
   type RejectShiftReportBody,
   type NotTakenDelay,
+  type AgentResumeDelay,
   type SessionReminder,
   type ReportGapThreshold,
   type ShiftId,
@@ -54,6 +55,8 @@ export interface ShiftReportService {
   saveReportGap(actor: Actor, threshold: ReportGapThreshold): Promise<ReportGapThreshold>;
   notTakenDelay(actor: UserId): Promise<NotTakenDelay>;
   saveNotTakenDelay(actor: Actor, delay: NotTakenDelay): Promise<NotTakenDelay>;
+  agentResumeDelay(actor: UserId): Promise<AgentResumeDelay>;
+  saveAgentResumeDelay(actor: Actor, delay: AgentResumeDelay): Promise<AgentResumeDelay>;
   sessionReminder(actor: UserId): Promise<SessionReminder>;
   saveSessionReminder(actor: Actor, reminder: SessionReminder): Promise<SessionReminder>;
   /**
@@ -162,6 +165,13 @@ export function createShiftReportService(
     },
 
     saveNotTakenDelay: (actor, delay) => store.saveNotTakenDelay(actor, delay),
+
+    agentResumeDelay: async (actor) => {
+      if (!isAgency(await store.reader(actor))) throw new ShiftReportForbidden();
+      return store.agentResumeDelay(actor);
+    },
+
+    saveAgentResumeDelay: (actor, delay) => store.saveAgentResumeDelay(actor, delay),
 
     sessionReminder: async (actor) => {
       if (!isAgency(await store.reader(actor))) throw new ShiftReportForbidden();

@@ -13,14 +13,6 @@ import { FanStandingSchema } from './to-talk';
  * with the draft later (§ 5), never on a click.
  */
 
-/** A conversation id as the platform writes it in its address or its page: opaque, never parsed. */
-export const PlatformConversationIdSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(200)
-  .regex(/^[A-Za-z0-9_.:-]+$/u);
-
 export const CopilotDraftQuerySchema = z.strictObject({
   platform: PlatformSchema.default('reveal'),
   /** Needed only when two of the reader's creators have a conversation of that id (409 `copilot_creator_conflict`). */
@@ -137,6 +129,21 @@ export type CopilotDraftReason = z.infer<typeof CopilotDraftReasonSchema>;
 
 const CopilotLabelSchema = z.string().trim().min(1).max(120);
 
+/**
+ * `offer_step` only (fil Extension, carte « À joindre dans Reveal », Charles 06/12): the media the chatter attaches,
+ * read live from her catalogue at the panel's read, every word from her data. `bundle` when the step sells more than one.
+ */
+export const CopilotStepMediaSchema = z.strictObject({
+  /** The vault folder as the platform names it; `null` at the vault's root. */
+  folder: CopilotLabelSchema.nullable(),
+  /** The media's short label as the platform gives it; `null` when it has none. */
+  description: CopilotLabelSchema.nullable(),
+  /** A video's length; `null` for a photo, a bundle or a length not given. */
+  durationSeconds: z.number().int().nonnegative().nullable(),
+  kind: z.enum(['photo', 'video', 'bundle']),
+});
+export type CopilotStepMedia = z.infer<typeof CopilotStepMediaSchema>;
+
 export const CopilotNextMoveSchema = z.strictObject({
   kind: CopilotNextMoveKindSchema,
   label: CopilotLabelSchema,
@@ -146,6 +153,8 @@ export const CopilotNextMoveSchema = z.strictObject({
   block: CopilotSaleBlockSchema.nullable(),
   /** `no_sale` only: the block's French label, rendered by the server from one list in contracts. */
   blockLabel: CopilotLabelSchema.nullable().optional(),
+  /** `offer_step` only: what to attach; absent when the step is not found or sells no media. */
+  media: CopilotStepMediaSchema.optional(),
 });
 export type CopilotNextMove = z.infer<typeof CopilotNextMoveSchema>;
 
@@ -227,6 +236,11 @@ export const SaleMomentSchema = z.strictObject({
       }),
     )
     .max(3),
+  /**
+   * The moment score the gate read, out of 100, with active selling on for her only (ADR 0196): what the panel and the
+   * « why no sale » reading show beside the conditions. Absent with active selling off, and on older drafts.
+   */
+  score: z.int().min(0).max(100).exactOptional(),
 });
 export type SaleMoment = z.infer<typeof SaleMomentSchema>;
 

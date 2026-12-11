@@ -1,5 +1,5 @@
 import type { PersonaVersionSummary } from '@impera/contracts';
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 const WHEN = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -8,6 +8,9 @@ const WHEN = new Intl.DateTimeFormat('fr-FR', {
   hour: '2-digit',
   minute: '2-digit',
 });
+
+/** How many of the newest versions the list shows before « Voir les N plus anciennes ». */
+const KEPT_IN_VIEW = 3;
 
 /** « 3 versions · active : 0.1.0 »: what the fold holds, without opening it. */
 function versionsSum(versions: readonly PersonaVersionSummary[]): string {
@@ -35,8 +38,15 @@ export function Versions({
   busy: boolean;
   onActivate: (version: PersonaVersionSummary) => void;
 }): JSX.Element | null {
+  const [all, setAll] = useState(false);
   if (versions.length < 2) return null;
   const newest = versions[0]?.id;
+  // The three newest and the active one in view; the older ones folded, never deleted: each draft of Lyah, each test
+  // and each rating keeps the version it was written with (Charles, 10/12: « ça cumule »).
+  const shown = all
+    ? versions
+    : versions.filter((version, index) => index < KEPT_IN_VIEW || version.isActive);
+  const older = versions.length - shown.length;
   return (
     <details className="nv-plate nv-disclosure ps-versions">
       <summary>
@@ -50,7 +60,7 @@ export function Versions({
             : 'Seul le propriétaire choisit la version avec laquelle Lyah écrit.'}
         </p>
         <ul className="ps-versions__list">
-          {versions.map((version) => (
+          {shown.map((version) => (
             <li key={version.id} className="ps-versions__item">
               <span className="ps-versions__name">Version {version.version}</span>
               <span className="ps-versions__when">{WHEN.format(new Date(version.createdAt))}</span>
@@ -74,6 +84,17 @@ export function Versions({
             </li>
           ))}
         </ul>
+        {older > 0 ? (
+          <button
+            type="button"
+            className="nv-btn nv-btn--plain nv-btn--sm ps-versions__more"
+            onClick={() => {
+              setAll(true);
+            }}
+          >
+            {older > 1 ? `Voir les ${String(older)} plus anciennes` : 'Voir la plus ancienne'}
+          </button>
+        ) : null}
       </div>
     </details>
   );

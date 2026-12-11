@@ -235,6 +235,79 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
     expect(screen.getByText('Modifications en cours')).toBeDefined();
   });
 
+  it('lets Lyah write a branch’s texts, marks them until changed, and gives the person’s back (ADR 0100)', async () => {
+    const calls = serve({
+      ...vaultRoutes,
+      [`GET ${BASE}`]: () => ({ status: 200, body: [viewOf()] }),
+      [`POST ${BASE}/${SCRIPT}/branch-texts`]: () => ({
+        status: 200,
+        body: {
+          teaser: '',
+          offerText: 'Une offre écrite par Lyah',
+          afterMedia: { justAfter: 'Un après inventé', unread: '', readNotBought: '' },
+        },
+      }),
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Soirée inventée/u }));
+    expect(screen.getByText('d’après son média décrit')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Réécrire les textes/u }));
+    const offer = await screen.findByDisplayValue('Une offre écrite par Lyah');
+    expect(offer.className).toContain('se-text--fresh');
+    expect(screen.getByText('Écrit par Lyah dans sa voix, à relire.')).toBeDefined();
+    const sent = calls.find((call) => call.path.endsWith('/branch-texts'));
+    expect(sent?.body).toMatchObject({
+      branchKey: CONTENT.steps[0]?.branches[0]?.key,
+      content: { name: 'Soirée inventée' },
+    });
+    // Changed by the person, a field is hers again: no more mark.
+    fireEvent.change(offer, { target: { value: 'Une offre retouchée' } });
+    expect(screen.getByDisplayValue('Une offre retouchée').className).not.toContain('se-text--fresh');
+    expect(screen.getByDisplayValue('Un après inventé').className).toContain('se-text--fresh');
+    fireEvent.click(screen.getByRole('button', { name: 'Reprendre mes textes' }));
+    expect(screen.getByDisplayValue('Un texte d’offre inventé')).toBeDefined();
+    expect(screen.queryByText('Écrit par Lyah dans sa voix, à relire.')).toBeNull();
+  });
+
+  it('never lets Lyah write about a media the vault does not describe, and says why she could not', async () => {
+    const content = {
+      ...CONTENT,
+      steps: [
+        {
+          key: CONTENT.steps[0]!.key,
+          rhythm: 0,
+          branches: [{ ...CONTENT.steps[0]!.branches[0]!, media: [{ ref: 'm5' }] }],
+        },
+        CONTENT.steps[1]!,
+      ],
+    };
+    serve({
+      ...vaultRoutes,
+      [`GET ${BASE}`]: () => ({ status: 200, body: [viewOf({ content })] }),
+      [`POST ${BASE}/${SCRIPT}/branch-texts`]: () => ({
+        status: 503,
+        body: {
+          error: {
+            code: 'branch_texts_unavailable',
+            message: 'Lyah n’a pas pu écrire maintenant',
+            details: {},
+            requestId: 'r1',
+          },
+        },
+      }),
+    });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: /Soirée inventée/u }));
+    expect(
+      screen.getByText('Décris d’abord son média dans le coffre : Lyah n’écrit que ce qu’il montre.'),
+    ).toBeDefined();
+    expect(screen.getByRole('button', { name: /Réécrire les textes/u }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Étape 2/u }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Réécrire les textes/u })[1]!);
+    expect(await screen.findByText('Lyah n’a pas pu écrire maintenant.')).toBeDefined();
+    expect(screen.queryByText('Écrit par Lyah dans sa voix, à relire.')).toBeNull();
+  });
+
   it('shows what a fan pays on each path', async () => {
     serve({ ...vaultRoutes, [`GET ${BASE}`]: () => ({ status: 200, body: [viewOf()] }) });
     show();
