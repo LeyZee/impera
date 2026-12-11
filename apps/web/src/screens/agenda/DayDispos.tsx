@@ -99,7 +99,7 @@ function Dispo({ window, weekly }: { window: DayWindow; weekly: boolean }): JSX.
         </button>
       )}
       {error === null ? null : (
-        <p className="ag-dispos__error" role="alert">
+        <p className="tm-hint tm-hint--error" role="alert">
           {error}
         </p>
       )}

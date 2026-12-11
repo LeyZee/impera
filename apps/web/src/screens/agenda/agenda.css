@@ -1504,10 +1504,8 @@ summary.ag-brief__title:focus-visible {
   align-items: center;
   gap: var(--nv-space-2);
 }
-.ag-dispos__error {
+.ag-dispos__line > .tm-hint {
   flex-basis: 100%;
-  margin: 0;
-  color: var(--nv-danger);
 }
 
 /* ── « Qui répond à tes fans » (CR-05 c3): her accounts' shifts, discreet, never on the frieze ──────────────────── */
