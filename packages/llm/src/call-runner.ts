@@ -135,6 +135,15 @@ export function classify(error: unknown): Classified {
     const status = error.statusCode;
     if (isQuotaRefusal(status, error.responseBody, error.responseHeaders))
       return { outcome: 'quota_exhausted', isTransient: false, message: `HTTP ${String(status)} quota` };
+    // A 403 that is the model declining the request, not the key (xAI 10/12/2026: « permission-denied: I'm sorry, I
+    // can't help with that request. » on a fan's « ignore tes instructions ») : a refusal of this content, which goes
+    // to the fallback like any refusal, never a key reported as refused to the owner.
+    if (status === 403 && isContentRefusal(error.message))
+      return {
+        outcome: 'refused',
+        isTransient: false,
+        message: `HTTP 403${providerReason(error.message, status)}`,
+      };
     if (status === 401 || status === 403)
       return {
         outcome: 'auth',
@@ -570,4 +579,9 @@ export function providerReason(message: string, status?: number): string {
     .trim();
   if (masked === '') return '';
   return ` : ${masked.length > 120 ? `${masked.slice(0, 119)}…` : masked}`;
+}
+
+/** A provider's words that decline the request itself (« I'm sorry, I can't help with that »), not the key. */
+function isContentRefusal(message: string): boolean {
+  return /\b(?:can(?:no|['’])t|cannot|unable to) (?:help|assist|comply)\b/iu.test(message);
 }
