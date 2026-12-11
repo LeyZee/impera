@@ -23,7 +23,7 @@ const lockWeek = (tx: Transaction, week: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext('owner_weekly_priorities'), hashtext(${week}))`);
 
 /**
- * His settings and his priorities (ADR 0194, migration 0323), under his member context (`withMember`): the policies
+ * His settings and his priorities (ADR 0194, migration 0325), under his member context (`withMember`): the policies
  * open them to the owner alone, and the routes ask `requireRole('owner')` before.
  */
 export interface WeeklyReviewStore {

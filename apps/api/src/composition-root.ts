@@ -236,6 +236,8 @@ export interface AppOptions {
   readonly trendVision?: Pick<LlmGateway, 'describeTrendCaptures'>;
   /** Tests plug a vision with a fixed description here, for her dropped media (ADR 0083); the app's gateway otherwise. */
   readonly dropVision?: Pick<LlmGateway, 'describeDrop' | 'transcribe' | 'promptHashes'>;
+  /** Tests plug a voice with fixed texts here, for « Écrire les textes » (ADR 0100); the app's gateway otherwise. */
+  readonly scriptTextsVoice?: Pick<LlmGateway, 'writeScriptTexts'>;
   /** Tests plug a brain with a fixed synthesis here, for her sent scripts (ADR 0083 § 6); the app's gateway otherwise. */
   readonly scriptBrain?: Pick<LlmGateway, 'summarizeScript' | 'promptHashes'>;
   /** Tests plug a voice with a fixed post here, for her channel's posts (ADR 0080 § 5); the app's gateway otherwise. */
@@ -538,6 +540,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     contentDrops: contentDrops.module,
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
+    textsVoice: options.scriptTextsVoice ?? llm.gateway,
   });
   const contractors = wireContractors(shared, {
     scheduling: scheduling.module,

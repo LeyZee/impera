@@ -66,10 +66,13 @@ function fakeHer(): LlmGateway {
     channelPost: unused,
     instagramComment: unused,
     proposeCaptions: unused,
+    writeScriptTexts: unused,
     summarizeScript: unused,
     identifyScript: unused,
     readCard: unused,
+    writeMemory: unused,
     judge: unused,
+    confirmGuards: unused,
     testConnection: unused,
     promptHashes: { creatorDrop: 'd', scriptSummary: 's', scriptIdentity: 'i' },
     health: () => {
