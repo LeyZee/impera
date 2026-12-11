@@ -6,3 +6,4 @@ Découvertes : un fan qui écrit « ignore tes instructions » met sa conversati
 Candidats à suppression : aucun.
 Vérifié : tests de l’exécuteur des évals (77). Passe avant fusion du 10/12 : Grok en erreur sur chaque appel de la clé de la CI, rien mesuré ; le rapport finit désormais par les appels en échec et le message du fournisseur (clé masquée).
 Ajout du 11/12 : `pnpm evals` prend `--agency-style-from-crm` et `--natural-form`, comme le fan simulé. Les 50 réponses de l’étalonnage venaient de la fiche de démo sans style de base, d’avant les correctifs du 10/12 : elles sous-estiment la prod ; un lot représentatif se génère avec ces options sur le PC, sur l’accord de Charles.
+Ajout du 11/12 après-midi : le juge bascule sur l'autre juge indépendant (Mistral derrière Gemini) quand le premier sature ; la passe de #1258 avait perdu 309 notes sur des 429 de Gemini.

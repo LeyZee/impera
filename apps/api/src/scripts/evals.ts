@@ -196,6 +196,7 @@ const gateway = createLlmGateway({
 });
 console.log(
   `Juge : ${config.roles.judge.provider} ${config.roles.judge.model}` +
+    (config.roles.judge.fallback === undefined ? '' : `, secours ${config.roles.judge.fallback.provider}`) +
     (isIndependent
       ? ''
       : ' (même famille que la voix ou que son secours : notes à lire avec ce biais, voir evals/README.md)'),
