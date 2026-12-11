@@ -46,7 +46,7 @@ import './ai-usage.css';
 import { OTHER } from '@/screens/dashboard/agency/view';
 import { CountUp, Section } from '@/screens/dashboard/parts';
 import { Columns, Donut } from '@/shell/figures/figures';
-import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
+import { useFloatingTip, type FloatingTip, type TipContent } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /*
@@ -505,6 +505,18 @@ function Ring({
   const [lit, setLit] = useState<number | null>(null);
   const total = slices.reduce((sum, slice) => sum + slice.eur, 0);
   const litSlice = lit === null ? undefined : slices[lit];
+  // One content for the slice and its legend row: the same tip under the mouse, the finger or the keyboard.
+  const sliceTip = (slice: Slice | undefined, whole: number): TipContent =>
+    slice === undefined
+      ? { title: '' }
+      : {
+          title: slice.label,
+          rows: [
+            ['Coût', eurText(slice.eur)],
+            ['Part', `${String(shareOf(slice.eur, whole))} %`],
+          ],
+          note: slice.note,
+        };
   return (
     <article className="nv-plate ins-ring-card">
       <h3 className="nv-h3 ins-card__title">
@@ -520,6 +532,8 @@ function Ring({
             slices={slices.map((slice) => ({ key: slice.key, colour: slice.colour, value: slice.eur }))}
             lit={lit}
             onLit={setLit}
+            tip={tip}
+            tipOf={(i) => sliceTip(slices[i], total)}
           >
             {litSlice === undefined ? (
               <>
@@ -535,14 +549,7 @@ function Ring({
           </Donut>
           <ul className="nv-breakdown cia-legend">
             {slices.map((slice, i) => {
-              const bound = tip.bind({
-                title: slice.label,
-                rows: [
-                  ['Coût', eurText(slice.eur)],
-                  ['Part', `${String(shareOf(slice.eur, total))} %`],
-                ],
-                note: slice.note,
-              });
+              const bound = tip.bind(sliceTip(slice, total));
               return (
                 <li key={slice.key}>
                   <button

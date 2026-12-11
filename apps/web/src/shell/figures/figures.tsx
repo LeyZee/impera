@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useFloatingTip, type FloatingTip, type TipContent } from './tip';
+
 /*
  * The figures every screen draws the same way (Charles, 21/11): the donut, its legend's lighting, the meter, the
  * ring, the small curve and the columns. Their look and their motion are the design system's (`nv-donut`, `nv-breakdown`,
@@ -34,7 +36,9 @@ export interface DonutSlice {
  * The middle is the caller's (`nv-donut__value`, `nv-donut__sub`): the total at rest, the lit slice otherwise.
  * A donut always answers the pointer (Charles, 21/11): with `lit` and `onLit` the screen holds which slice is lit, to
  * light its legend and its middle too; without them the ring lights its own arcs. `of` is the whole when the slices
- * do not add up to it (one share alone against its track).
+ * do not add up to it (one share alone against its track). With `tip` and `tipOf`, the slice under the mouse or the
+ * finger also says itself in the one floating tip, its amount and share beside it (Charles, 11/12: « ça doit grossir,
+ * avec des informations en plus »).
  */
 export function Donut({
   label,
@@ -42,6 +46,8 @@ export function Donut({
   lit: held,
   onLit: hold,
   of,
+  tip,
+  tipOf,
   children,
 }: {
   /** What the ring says to a screen reader: its title and each share. */
@@ -50,9 +56,15 @@ export function Donut({
   lit?: number | null;
   onLit?: (index: number | null) => void;
   of?: number;
+  /** The screen's floating tip, and what each slice says in it. */
+  tip?: FloatingTip;
+  tipOf?: (index: number) => TipContent;
   children?: ReactNode;
 }): JSX.Element {
   const [own, setOwn] = useState<number | null>(null);
+  // The screen's tip when it has one, the ring's own otherwise.
+  const ownTip = useFloatingTip();
+  const said = tipOf === undefined ? undefined : (tip ?? ownTip);
   // The screen's when it holds the lit slice, the ring's own otherwise.
   const lit = held === undefined ? own : held;
   const onLit = hold ?? setOwn;
@@ -73,6 +85,7 @@ export function Donut({
         {slices.map((slice, i) => {
           const arc = geometry[i];
           if (arc === undefined || slice.value <= 0) return null;
+          const told = said === undefined || tipOf === undefined ? null : said.bind(tipOf(i));
           return (
             <circle
               key={slice.key}
@@ -86,7 +99,12 @@ export function Donut({
                 // A mouse lights on entering; a finger's touch lights, and puts out the slice it lit.
                 onLit(event.pointerType !== 'mouse' && lit === i ? null : i);
               }}
+              onPointerMove={(event) => {
+                if (event.pointerType === 'mouse') told?.onPointerMove(event);
+              }}
+              onPointerDown={told?.onPointerDown}
               onPointerLeave={(event) => {
+                told?.onPointerLeave(event);
                 if (event.pointerType === 'mouse') onLit(null);
               }}
             />
@@ -98,6 +116,7 @@ export function Donut({
           {children}
         </span>
       )}
+      {tip === undefined && tipOf !== undefined ? ownTip.element : null}
     </div>
   );
 }

@@ -497,6 +497,19 @@ function Money({ figures, currency }: { figures: MyFigures; currency: Currency }
               slices={slices.map((slice) => ({ key: slice.key, colour: slice.colour, value: slice.cents }))}
               lit={lit}
               onLit={setLit}
+              tipOf={(i) => {
+                const slice = slices[i];
+                return slice === undefined
+                  ? { title: '' }
+                  : {
+                      title: slice.label,
+                      rows: [
+                        ['Net', roundAmountText(slice.cents, currency)],
+                        ['Part', `${String(shares[i] ?? 0)}\u00a0%`],
+                        ['Ventes', String(slice.sales)],
+                      ],
+                    };
+              }}
             >
               {litSlice === undefined ? (
                 <>

@@ -143,6 +143,28 @@ describe('Donut on its own', () => {
   });
 });
 
+describe('Donut with its tip (Charles 11/12)', () => {
+  it('says the slice under the mouse in the floating tip, and a finger opens it too', () => {
+    render(
+      <Donut
+        label="x"
+        slices={SLICES}
+        tipOf={(i) => ({ title: `Part ${String(i)}`, rows: [['Montant', `${String(SLICES[i]?.value)} €`]] })}
+      />,
+    );
+    const arcs = [...screen.getByRole('img', { name: 'x' }).querySelectorAll('.nv-donut__arc')];
+    const [first, second] = arcs;
+    if (first === undefined || second === undefined) throw new Error('no arcs');
+    fireEvent.pointerMove(first, { pointerType: 'mouse', clientX: 10, clientY: 10 });
+    expect(screen.getByText('Part 0')).toBeTruthy();
+    expect(screen.getByText('30 €')).toBeTruthy();
+    fireEvent.pointerLeave(first, { pointerType: 'mouse' });
+    expect(screen.queryByText('Part 0')).toBeNull();
+    fireEvent.pointerDown(second, { pointerType: 'touch' });
+    expect(screen.getByText('Part 2')).toBeTruthy();
+  });
+});
+
 describe('Columns', () => {
   const columns = [
     {

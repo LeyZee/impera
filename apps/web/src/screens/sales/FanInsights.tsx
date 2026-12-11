@@ -87,6 +87,12 @@ function RingCard({
           slices={cases.map((c, i) => ({ key: c.key, colour: caseColour(c.key, i), value: c.share }))}
           lit={lit}
           onLit={setLit}
+          tipOf={(i) => {
+            const one = cases[i];
+            return one === undefined
+              ? { title: '' }
+              : { title: label(one.key), rows: [['Part de tes fans', percent(one.share)]] };
+          }}
         >
           {shown !== null && shown !== undefined ? (
             <>
