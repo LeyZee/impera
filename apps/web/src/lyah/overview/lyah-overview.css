@@ -314,6 +314,20 @@
   }
 }
 @media (max-width: 560px) {
+  /* The health sentence stands for the folded figures: under its title and whole, never cut (as ps-fold). */
+  .lyo-health > summary {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .lyo-health > summary > .nv-disclosure__title {
+    margin-right: auto;
+  }
+  .lyo-health > summary > .nv-disclosure__sum {
+    order: 1;
+    flex: 1 1 100%;
+    text-align: left;
+    white-space: normal;
+  }
   .lyo-verdict {
     grid-template-columns: auto 1fr;
   }
