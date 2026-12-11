@@ -441,6 +441,50 @@ describe('a creator’s own account (CR-02): one creator, her rows read-only, th
     expect(rows).toBe(0);
   });
 
+  it('keeps the fan simulation quota closed to managers, chatters and creator accounts', async () => {
+    const owner = newId(UserIdSchema);
+    const manager = newId(UserIdSchema);
+    const day = '2026-10-17';
+    const quota = s.fanSimDailyUsage;
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx.insert(s.user).values([
+        { id: owner, name: 'Owner', email: 'quota-owner@example.test', role: 'owner' },
+        { id: manager, name: 'Manager', email: 'quota-manager@example.test', role: 'operator' },
+      ]);
+      await tx.insert(s.teamMembers).values({
+        id: newId(TeamMemberIdSchema),
+        userId: manager,
+        teamRole: 'manager',
+        firstName: 'Manager',
+        lastName: 'Inventé',
+        displayName: 'Manager',
+        country: 'BJ',
+        timeZone: 'Africa/Porto-Novo',
+        joinedOn: '2026-09-01',
+      });
+    });
+    const insert = (tx: Transaction, date: string) => tx.insert(quota).values({ day: date, starts: 1 });
+    const read = (tx: Transaction) => tx.select().from(quota).where(eq(quota.day, day));
+    await withMember(test.app.db, owner, (tx) => insert(tx, day));
+    expect(await withMember(test.app.db, owner, read)).toEqual([{ day, starts: 1 }]);
+
+    type RunAs = (fn: (tx: Transaction) => Promise<unknown>) => Promise<unknown>;
+    const contexts: [string, RunAs][] = [
+      ['manager', (fn) => withMember(test.app.db, manager, fn)],
+      ['chatter', (fn) => withMember(test.app.db, chatter, fn)],
+      ['creator', (fn) => withCreatorAccount(test.app.db, creatorUser, fn)],
+    ];
+    for (const [name, runAs] of contexts) {
+      expect(await runAs(read), name).toEqual([]);
+      expect(
+        await runAs((tx) => tx.update(quota).set({ starts: 2 }).where(eq(quota.day, day)).returning()),
+        name,
+      ).toEqual([]);
+      expect(await failure(runAs((tx) => insert(tx, '2026-10-18'))), name).toMatch(/row-level security/u);
+    }
+    expect(await withMember(test.app.db, owner, read)).toEqual([{ day, starts: 1 }]);
+  });
+
   it('keeps a creator a creator when she comes through withMember or withTenantMember by mistake', async () => {
     const role = (tx: Transaction) =>
       tx

@@ -6,7 +6,7 @@ import { NoCreator } from '../DashboardPage';
 import { OwnerDecisions } from '../OwnerDecisions';
 import { TodoCard } from '../TodoCard';
 import { MinorCases } from '../minor/MinorCases';
-import { Section, useFloatingTip } from '../parts';
+import { Section } from '../parts';
 import { useDashboard } from '../useDashboard';
 import '../dashboard.css';
 
@@ -69,6 +69,7 @@ import { todosAcrossQuery } from '@/screens/tracking/api';
 import { salesFeedsQuery } from '@/settings/sales-feed/api';
 import { platformName } from '@/settings/sales-feed/shown';
 import { AgencySetupBlock } from '@/setup/SetupBlocks';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 import { WeekReadyCard } from '@/weekly-review/WeekReadyCard';

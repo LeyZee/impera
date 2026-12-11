@@ -99,8 +99,8 @@ describe('the four figures at the top', () => {
   it('gives each part of the net its gauge in its colour, never a curve that repeats the revenue’s (Design 05/12)', () => {
     const [, agency, creator] = figuresOf(AGENCY_WEEK, null);
     expect(agency?.spark).toBeNull();
-    expect(agency?.meter).toMatchObject({ percent: 40, colour: 'var(--nv-series-2)', caption: null });
-    expect(creator?.meter).toMatchObject({ percent: 60, colour: 'var(--nv-series-3)' });
+    expect(agency?.meter).toMatchObject({ percent: 40, colour: 'var(--nv-mean-agency)', caption: null });
+    expect(creator?.meter).toMatchObject({ percent: 60, colour: 'var(--nv-mean-creator)' });
   });
 
   it('sets the sales against the days compared on a gauge, the longer filling it', () => {

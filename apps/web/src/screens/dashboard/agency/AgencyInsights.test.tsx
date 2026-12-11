@@ -10,10 +10,10 @@ import {
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useFloatingTip } from '../parts';
-
 import { AgencyInsightsPanel, legendOrder, readingOf, sparkValues } from './AgencyInsights';
 import { AGENCY_WEEK, LINA } from './fixture';
+
+import { useFloatingTip } from '@/shell/figures/tip';
 
 const reads: string[] = [];
 

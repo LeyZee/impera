@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { FAN_SIM_MAX_CAP_EUR, FAN_SIM_MAX_DAYS } from '@impera/contracts';
+import { calendarDayAt, FAN_SIM_MAX_CAP_EUR, FAN_SIM_MAX_DAYS } from '@impera/contracts';
 import {
   budgetStatus,
   createInMemoryCallLog,
@@ -32,8 +32,8 @@ import { runSimulation, sessionTime, type SimResult, type SimSession } from './r
 /**
  * The simulated fans run on the server (ADR 0172, avenant du 10/12/2026, Charles « Oui, sur le serveur »): her active
  * persona, the server's keys and the agency's base style, nothing on the PC but the invented fan, the catalogue and the
- * rubric, sent as text by the owner's MCP access. In memory only: nothing is written to the database but the calls'
- * journal (`llm_calls`), and a result lives 24 hours for the access that started it, then is forgotten.
+ * rubric, sent as text by the owner's MCP access. Only the calls' journal and the daily counter are written to the
+ * database. A result stays in memory for the access that started it, then is forgotten.
  */
 
 /** How long a result stays readable, then is forgotten with its texts. */
@@ -49,6 +49,7 @@ type FanSimRefusal =
   | 'fan_sim_off'
   | 'fan_sim_busy'
   | 'fan_sim_daily_limit'
+  | 'unavailable'
   /** What is left of today's cap is not above the reserve for her real fans. */
   | 'fan_sim_reserve'
   | 'persona_missing'
@@ -60,6 +61,7 @@ type FanSimStopReason = 'reserve_reached' | 'run_cap_reached' | 'budget_reached'
 
 export interface FanSimStart {
   readonly creatorId: string;
+  readonly userId: string;
   /** The MCP access that starts it: the only one that may read the result. */
   readonly grantId: string;
   readonly fanSheet: string;
@@ -131,6 +133,8 @@ export interface FanSimRunnerDeps {
   readonly settings: () => { readonly reserveEur: number | null; readonly perDay: number | null };
   /** How late the real fans' worker is, in seconds; `null` when it cannot be read (then the run waits, as if late). */
   readonly workerLateSeconds: () => Promise<number | null>;
+  /** Takes a place for the whole agency before starting any model. */
+  readonly reserveDailySlot: (userId: string, day: string, limit: number) => Promise<boolean>;
   readonly onError: (error: unknown) => void;
   readonly now?: () => Date;
   readonly sleep?: (ms: number) => Promise<void>;
@@ -161,8 +165,8 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
   const now = deps.now ?? (() => new Date());
   const sleep = deps.sleep ?? sleepFor;
   const runs = new Map<string, Run>();
-  /** The day (Paris) and how many runs started on it. */
-  let started = { day: '', count: 0 };
+  let reserving = false;
+  const busy = (): boolean => reserving || [...runs.values()].some((run) => run.state === 'running');
 
   const dailyCap = (): number => deps.dailyCapEur?.() ?? DEFAULT_LLM_CONFIG.dailyBudget.capEur;
   /** What is left of today's cap, all the agency's calls counted. */
@@ -172,7 +176,6 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
     for (const [id, run] of runs)
       if (run.state !== 'running' && run.startedAt.getTime() < limit) runs.delete(id);
   };
-  const today = (): string => budgetStatus(DEFAULT_LLM_CONFIG.dailyBudget, 1, deps.serverLog, now()).day;
 
   const view = (run: Run): FanSimView => ({
     runId: run.runId,
@@ -320,11 +323,7 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
       };
       const { reserveEur, perDay } = deps.settings();
       if (reserveEur === null || perDay === null) return { ok: false, refusal: 'fan_sim_off' };
-      if ([...runs.values()].some((run) => run.state === 'running'))
-        return { ok: false, refusal: 'fan_sim_busy' };
-      const day = today();
-      if (started.day === day && started.count >= perDay)
-        return { ok: false, refusal: 'fan_sim_daily_limit' };
+      if (busy()) return { ok: false, refusal: 'fan_sim_busy' };
       if (leftToday() <= reserveEur) return { ok: false, refusal: 'fan_sim_reserve' };
       let sheet: FanSheet;
       try {
@@ -348,7 +347,9 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
       const persona = await deps.personaOf(input.creatorId, now());
       if (persona === null) return { ok: false, refusal: 'persona_missing' };
 
-      started = { day, count: started.day === day ? started.count + 1 : 1 };
+      // Persona lookup can overlap another request. Hold the local gate through the database reservation.
+      if (busy()) return { ok: false, refusal: 'fan_sim_busy' };
+      if (leftToday() <= reserveEur) return { ok: false, refusal: 'fan_sim_reserve' };
       const run: Run = {
         runId: randomUUID(),
         grantId: input.grantId,
@@ -360,7 +361,19 @@ export function createFanSimRunner(deps: FanSimRunnerDeps): FanSimRunner {
         stopReason: null,
         files: null,
       };
-      runs.set(run.runId, run);
+      const day = calendarDayAt(run.startedAt, DEFAULT_LLM_CONFIG.dailyBudget.timeZone);
+      reserving = true;
+      try {
+        if (!(await deps.reserveDailySlot(input.userId, day, perDay))) {
+          return { ok: false, refusal: 'fan_sim_daily_limit' };
+        }
+        runs.set(run.runId, run);
+      } catch (error) {
+        deps.onError(error);
+        return { ok: false, refusal: 'unavailable' };
+      } finally {
+        reserving = false;
+      }
       // Detached: the call answers at once, the access reads the run with `get`.
       void play(run, input, sheet, persona, rubric).catch((error: unknown) => {
         run.stopReason ??= 'failed';
