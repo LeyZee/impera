@@ -79,10 +79,20 @@ export function measuresOf(sheet: FanSheet, result: SimResult, costUsd: number):
   };
 }
 
-/** Why she sold or not, over the run: the highest desire she read on him each day, and each refusal by its code. */
+/**
+ * Why she sold or not, over the run: the highest desire she read on him each day, each refusal by its code, and the gate
+ * before the first teaser (ADR 0196): how often it opened, each condition by how often it was missing, and the highest
+ * moment score each day with active selling on.
+ */
 function readsOf(events: readonly SimEvent[]): {
   desireByDay: { day: number; max: number }[];
   offerRefused: Record<string, number>;
+  gate: {
+    read: number;
+    open: number;
+    missing: Record<string, number>;
+    scoreByDay: { day: number; max: number }[];
+  };
 } {
   const reads = events.flatMap((event) => (event.kind === 'agent_read' ? [event] : []));
   const desireByDay: { day: number; max: number }[] = [];
@@ -96,7 +106,20 @@ function readsOf(events: readonly SimEvent[]): {
   for (const read of reads)
     if (read.offerRefused !== null)
       offerRefused[read.offerRefused] = (offerRefused[read.offerRefused] ?? 0) + 1;
-  return { desireByDay, offerRefused };
+  const missing: Record<string, number> = {};
+  const scoreByDay: { day: number; max: number }[] = [];
+  const gate = { read: 0, open: 0, missing, scoreByDay };
+  for (const read of reads) {
+    if (read.gate === null) continue;
+    gate.read += 1;
+    if (read.gate.open) gate.open += 1;
+    for (const code of read.gate.missing) gate.missing[code] = (gate.missing[code] ?? 0) + 1;
+    if (read.gate.score === null) continue;
+    const last = gate.scoreByDay.at(-1);
+    if (last?.day === read.day) last.max = Math.max(last.max, read.gate.score);
+    else gate.scoreByDay.push({ day: read.day, max: read.gate.score });
+  }
+  return { desireByDay, offerRefused, gate };
 }
 
 function line(event: SimEvent, withJournal: boolean): string[] {
@@ -149,12 +172,23 @@ function line(event: SimEvent, withJournal: boolean): string[] {
         ...(event.desire === null ? [] : [`envie lue ${String(event.desire)}`]),
         ...(event.cursor === null ? [] : [`curseur ${event.cursor}`]),
         ...(event.offerRefused === null ? [] : [`vente refusée : ${event.offerRefused}`]),
+        ...(event.gate === null ? [] : [gateWords(event.gate)]),
       ];
       return parts.length === 0 ? [] : [`_Code : ${parts.join(' · ')}_`];
     }
     case 'failure':
       return [`_Panne du fan simulé (${event.code})_`];
   }
+}
+
+/** The gate before the first teaser in the journal: « porte ouverte » or what is missing, with the score when read. */
+function gateWords(gate: {
+  readonly open: boolean;
+  readonly missing: readonly string[];
+  readonly score: number | null;
+}) {
+  const state = gate.open ? 'porte ouverte' : `porte fermée : ${gate.missing.join(', ')}`;
+  return gate.score === null ? state : `${state} (moment ${String(gate.score)}/100)`;
 }
 
 /** The conversation as Charles reads it; with the journal, his hidden thoughts under each of his messages. */
