@@ -53,6 +53,26 @@ const sightings = schema.salesFeedModelSightings;
  */
 export type OnSalesRecorded = (tx: Transaction) => Promise<void>;
 
+/** A fan of a line entering the register: his creator, her account and his id at the platform. */
+interface FanOfSale {
+  readonly creatorId: string;
+  readonly platformAccountId: string;
+  readonly platformFanId: string;
+}
+
+/**
+ * Told in her tenant before the first line of a fan in a page enters the register (ADR 0132 § 5): what it returns is
+ * told once the page entered, in her tenant again, so that his tier is read before and after his new spend. The
+ * composition root gives the conversations' own; this module never computes a tier.
+ */
+export type FanSpendWatch = (
+  tx: Transaction,
+  fan: FanOfSale,
+  correlationId: string,
+) => Promise<(tx: Transaction) => Promise<void>>;
+
+const unwatched: FanSpendWatch = () => Promise.resolve(() => Promise.resolve());
+
 /** The columns of a line, shared by the register and the quarantine. */
 function lineValues(platform: Platform, sale: PlatformSale) {
   return {
@@ -153,6 +173,7 @@ export function createDrizzleSalesLedger(
   db: Database,
   adminDb: Database,
   onSalesRecorded: OnSalesRecorded = () => Promise.resolve(),
+  watchFanSpend: FanSpendWatch = unwatched,
 ): SalesLedger {
   return {
     async cursorOf(platform) {
@@ -203,6 +224,8 @@ export function createDrizzleSalesLedger(
         let duplicates = 0;
         const changed: { platformSaleId: string; event: PlatformSale['event'] }[] = [];
         const unlinked = new Set<string>();
+        // His tier read before his first line of the page, settled once all entered (ADR 0132 § 5).
+        const watched = new Map<string, { creatorId: string; settle: (tx: Transaction) => Promise<void> }>();
         for (const sale of page.sales) {
           const values = lineValues(platform, sale);
           const link = links.get(sale.platformModelId);
@@ -214,6 +237,20 @@ export function createDrizzleSalesLedger(
             );
           if (link !== undefined) {
             await enterTenant(tx, link.creatorId);
+            if (sale.platformFanId !== null) {
+              const key = `${link.creatorId}:${link.platformAccountId}:${sale.platformFanId}`;
+              if (!watched.has(key)) {
+                const fan = {
+                  creatorId: link.creatorId,
+                  platformAccountId: link.platformAccountId,
+                  platformFanId: sale.platformFanId,
+                };
+                watched.set(key, {
+                  creatorId: link.creatorId,
+                  settle: await watchFanSpend(tx, fan, correlationId),
+                });
+              }
+            }
             const inserted = await tx
               .insert(sales)
               .values({
@@ -352,6 +389,11 @@ export function createDrizzleSalesLedger(
           if (existing !== undefined && existing.inputsHash !== values.inputsHash) {
             changed.push({ platformSaleId: sale.platformSaleId, event: sale.event });
           }
+        }
+        // His tier read again once his lines entered: a change is said once, in this transaction (ADR 0132 § 5).
+        for (const { creatorId, settle } of watched.values()) {
+          await enterTenant(tx, creatorId);
+          await settle(tx);
         }
         // A sale or a refund entered: pay's statements are computed again from it, in this transaction (L08-E02).
         if (recorded > 0) await onSalesRecorded(tx);

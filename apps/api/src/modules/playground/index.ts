@@ -246,7 +246,9 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
             );
             if (stored === undefined || stored === null) return null;
             const persona = await activePersonaForModels(() => Promise.resolve(stored), creatorId, now());
-            return persona === null ? null : guardSettingsOf(persona, (await readBaseStyle())?.form);
+            if (persona === null) return null;
+            const baseStyle = await readBaseStyle();
+            return guardSettingsOf(persona, baseStyle?.form, baseStyle?.moneyReproachWords);
           },
           now,
         });

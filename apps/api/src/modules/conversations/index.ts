@@ -62,6 +62,8 @@ import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
 export { MAX_SEND_ATTEMPTS } from './domain/state-machine';
+// Wired by the composition root on the sales ledger of `connectors` (ADR 0132 § 5).
+export { createFanTierWatch } from './infra/db/fan-tier-watch';
 export { scriptBuyersForJob, scriptRunsForTeam } from './infra/db/script-runs';
 export { wishFansForTeam } from './infra/db/wish-fans';
 export { conversationReadsForShifts } from './infra/db/shift-activity-reads';

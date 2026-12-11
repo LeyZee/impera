@@ -23,6 +23,8 @@ export const agencyStyles = pgTable(
     publicStyle: text('public_style').notNull(),
     /** `VoiceFormSettings`, read through its schema: absent rules are the code's. */
     form: jsonb('form').notNull().default({}),
+    /** The words of the `money_reproach` guard (ADR 0135 § 8), read through their schema; empty, the guard is off. */
+    moneyReproachWords: jsonb('money_reproach_words').notNull().default([]),
     isActive: boolean('is_active').notNull().default(false),
     createdBy: text('created_by')
       .notNull()
@@ -46,6 +48,7 @@ export const agencyStyles = pgTable(
       sql`char_length(${t.publicStyle}) <= ${sql.raw(String(AGENCY_PUBLIC_STYLE_MAX))}`,
     ),
     check('agency_styles_form_check', sql`jsonb_typeof(${t.form}) = 'object'`),
+    check('agency_styles_money_reproach_words_check', sql`jsonb_typeof(${t.moneyReproachWords}) = 'array'`),
     check(
       'agency_styles_activated_check',
       sql`not ${t.isActive} or (${t.activatedAt} is not null and ${t.activatedBy} is not null)`,

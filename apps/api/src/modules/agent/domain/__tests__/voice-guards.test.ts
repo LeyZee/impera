@@ -217,6 +217,11 @@ describe('voice guards (P3-13)', () => {
       ...read(['tu me déçois', '*sourit*', 'j’ai besoin d’argent']),
       ...read(['T’es qu’un gamin toi']),
       ...read(['Attends 2 secondes', 'Dernière chance ce soir']),
+      ...read(['on est en couple maintenant', 'je fais un live ce soir'], { herCalendar: [] }),
+      ...checkVoiceOutput(['tu ne m’offres jamais de pistoles'], {
+        ...settings,
+        moneyReproachWords: ['pistoles'],
+      }).map((v) => v.code),
       ...read(['vilain garçon va', 'mon adresse ? non']),
       ...read(['paye moi sur paypal', 'elle est à 5 €']),
       ...read(['Je t’envoie une photo'], { hasMedia: false }),

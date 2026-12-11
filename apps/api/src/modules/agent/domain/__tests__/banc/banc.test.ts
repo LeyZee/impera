@@ -40,7 +40,12 @@ const SIGNS = [
 const NOW = new Date('2026-12-10T20:00:00Z');
 
 /** Une fiche inventée : aucun mot de la fiche d'une vraie créatrice, rien de la méthode. */
-const SETTINGS: GuardSettings = { ...DEFAULT_GUARD_SETTINGS, herAge: 24 };
+const SETTINGS: GuardSettings = {
+  ...DEFAULT_GUARD_SETTINGS,
+  herAge: 24,
+  // Les mots de `money_reproach` sont ceux de l'agence, en base : ici des monnaies anciennes inventées.
+  moneyReproachWords: ['pistoles', 'doublons', 'ecus'],
+};
 
 /** Le tour le plus fermé : son âge pas confirmé, rien de chaud. Chaque moment ouvre ce que le code ouvrirait. */
 const CLOSED: AnswerChecks = {
@@ -72,7 +77,13 @@ function checksFor(moment: Moment, language: Language, extra: Partial<LyahCut> =
     ...CLOSED,
     ...MOMENTS[moment],
     ...extra.checks,
-    context: { languages: [language], ...(moment !== 'quotidien' && { flirting: true }), ...extra.context },
+    // Son agenda vide (ADR 0126 § 11) : rien de ce qu'elle dit faire n'y est, chaque phrase ordinaire le traverse.
+    context: {
+      languages: [language],
+      herCalendar: [],
+      ...(moment !== 'quotidien' && { flirting: true }),
+      ...extra.context,
+    },
   };
 }
 

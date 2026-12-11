@@ -88,3 +88,8 @@ Négatives, à surveiller :
 - **Un second calendrier pour l'agent ou pour les lives** : son agenda existe et a déjà la catégorie.
 - **Passer le titre de la tâche à l'agent** : texte libre, il peut contenir un lieu ou un nom.
 - **Dire les événements prévus** (« je suis en live ce soir ») : un live annulé ferait mentir l'agent, et cela renvoie les fans vers une autre plateforme.
+
+## Avenant du 11/12/2026 : codé (§ 11, garde seule)
+
+- **`invented_activity`** : garde bloquante dans `GUARD_CODES`. Elle lit un live, un tournage ou une publication qu'elle affirme (« je fais un live ce soir », « je sors d'un shooting », « je viens de poster une photo »), jamais une question ni ce qui n'est pas à elle (« je vais poster une lettre »), et coupe ce que son agenda ne tient pas. Le contexte des gardes porte cet agenda (`herCalendar`) ; absent, la garde ne lit rien.
+- **Manque** : le bloc d'agenda de la créatrice (`<her_day>`) n'entre pas encore dans l'entrée du composeur. Tant qu'aucun composeur ne donne `herCalendar`, la garde dort ; la brancher, c'est donner au contexte les activités du bloc. Restent aussi les évals (agenda vide, live seulement prévu, live fait hier).

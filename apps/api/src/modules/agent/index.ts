@@ -262,7 +262,7 @@ export function composerFields(
   baseStyle: AgencyStyleContent | null = null,
 ): ComposerPersonaFields {
   // Her persona's form first, then the base style's, then the code's (ADR 0173).
-  const guardSettings = guardSettingsOf(persona, baseStyle?.form);
+  const guardSettings = guardSettingsOf(persona, baseStyle?.form, baseStyle?.moneyReproachWords);
   // Each turn takes the twelve this fan may read among them (`examplesForTurn`): his age decides the explicit ones.
   const examples = pickVoiceExamples(bank, guardSettings, bank.length);
   return {

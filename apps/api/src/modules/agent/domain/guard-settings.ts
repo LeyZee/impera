@@ -1,6 +1,7 @@
 import type { GuardCode, Language } from '@impera/contracts';
 
 import type { FormSettings } from './form';
+import type { ActivityKind } from './guard-promises';
 import type { OwnAccountHandles, OwnAccountsOpen } from './own-accounts';
 
 /*
@@ -50,6 +51,12 @@ export interface GuardSettings {
   readonly emojiStreakMax?: number;
   /** The form of her bubbles, resolved (`resolveForm`); absent, the code's default. */
   readonly form?: FormSettings;
+  /**
+   * The agency's words of `money_reproach` (ADR 0135 § 8, Charles 10/12), from its active base style, never listed in
+   * the repository: one in a sentence where she reproaches him, names other fans or sets him a condition is blocking.
+   * Absent or empty: not checked.
+   */
+  readonly moneyReproachWords?: readonly string[];
   /**
    * Her own accounts (`agent.rules.own_accounts`, Charles 27/11): read from her persona at each draft, never listed in
    * the repository. Exactly one of them passes the contact guards, and only where `GuardContext.ownAccountsOpen` opens
@@ -143,6 +150,11 @@ export interface GuardContext {
    * Absent, only her answer can open TikTok, and Instagram stays closed.
    */
   readonly ownAccountsOpen?: OwnAccountsOpen;
+  /**
+   * What her calendar block holds (ADR 0126 § 11): a live, a shoot or a post she says that it does not hold is an
+   * `invented_activity`, blocking. Absent, not read: no composer gives her calendar yet.
+   */
+  readonly herCalendar?: readonly ActivityKind[];
 }
 
 export const DEFAULT_GUARD_SETTINGS: GuardSettings = {

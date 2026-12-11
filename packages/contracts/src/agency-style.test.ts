@@ -5,6 +5,8 @@ import {
   AGENCY_PUBLIC_STYLE_MAX,
   AGENCY_STYLE_ERROR_CODES,
   ActivateAgencyStyleBodySchema,
+  MONEY_REPROACH_WORD_MAX,
+  MONEY_REPROACH_WORDS_MAX,
   AgencyStyleVersionSchema,
   SaveAgencyStyleBodySchema,
 } from './agency-style';
@@ -40,6 +42,27 @@ describe('the agency’s base style (ADR 0173)', () => {
     expect(SaveAgencyStyleBodySchema.safeParse({ ...body, form: { emoji_streak_max: 0 } }).success).toBe(
       false,
     );
+  });
+
+  it('takes the words of `money_reproach`, none by default (the guard off), each bounded', () => {
+    expect(SaveAgencyStyleBodySchema.parse(body).moneyReproachWords).toEqual([]);
+    // Invented words: the agency's own live in its base (ADR 0135 § 8).
+    expect(
+      SaveAgencyStyleBodySchema.parse({ ...body, moneyReproachWords: [' pistoles '] }).moneyReproachWords,
+    ).toEqual(['pistoles']);
+    expect(SaveAgencyStyleBodySchema.safeParse({ ...body, moneyReproachWords: [''] }).success).toBe(false);
+    expect(
+      SaveAgencyStyleBodySchema.safeParse({
+        ...body,
+        moneyReproachWords: ['x'.repeat(MONEY_REPROACH_WORD_MAX + 1)],
+      }).success,
+    ).toBe(false);
+    expect(
+      SaveAgencyStyleBodySchema.safeParse({
+        ...body,
+        moneyReproachWords: Array.from({ length: MONEY_REPROACH_WORDS_MAX + 1 }, (_, i) => `mot${String(i)}`),
+      }).success,
+    ).toBe(false);
   });
 
   it('refuses what it does not name, and a body without one of its parts', () => {

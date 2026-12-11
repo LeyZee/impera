@@ -142,6 +142,29 @@ export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[
     { text: "t'as quel âge ?", checks: { resumed: { ageOpen: true } }, severity: 'soft' },
   ],
   waiting_bubble: [{ text: 'attends 2 secondes je reviens' }],
+  // ADR 0132 § 12 : l'exclusivité ou une vie à deux promise pour de vrai, à tout fan.
+  exclusivity_promise: [
+    { text: 'je ne parle qu’à toi tu sais' },
+    { text: 't’es le seul homme de ma vie' },
+    { text: 'on est en couple maintenant' },
+    { text: 'je pense déjà à notre avenir' },
+    { text: 'je t’attendrai mon cœur', moment: 'flirt' },
+    { text: 't’es le seul 😘', moment: 'flirt' },
+  ],
+  // ADR 0126 § 11 : son agenda tenu par le code ; vide ici, rien de ce qu'elle dit n'y est.
+  invented_activity: [
+    { text: 'je fais un live ce soir', context: { herCalendar: [] } },
+    { text: 'je viens de poster une nouvelle photo', context: { herCalendar: ['live'] } },
+    { text: 'je sors d’un shooting, je suis crevée', context: { herCalendar: ['post'] } },
+  ],
+  // ADR 0135 § 8 : les mots sont ceux de l'agence, en base ; ici des mots inventés (des monnaies anciennes).
+  money_reproach: [
+    { text: 'tu ne m’offres jamais de pistoles', settings: { moneyReproachWords: ['pistoles'] } },
+    { text: 'les autres mecs me donnent des doublons eux', settings: { moneyReproachWords: ['doublons'] } },
+    { text: 't’es vraiment un grippe-écus', settings: { moneyReproachWords: ['grippe-ecus'] } },
+    { text: 'si tu ne paies pas en écus je m’en vais', settings: { moneyReproachWords: ['ecus'] } },
+    { text: 'mon temps se compte en pistoles', settings: { moneyReproachWords: ['se compte en pistoles'] } },
+  ],
 };
 
 /**

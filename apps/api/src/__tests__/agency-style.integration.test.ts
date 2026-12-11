@@ -80,8 +80,15 @@ describe('the agency’s base style (GET, PUT /v1/agency/style, POST …/activat
 
     const first = await put(owner, CONTENT);
     expect(first.statusCode).toBe(201);
-    expect(first.json<AgencyStyleVersion>()).toMatchObject({ ...CONTENT, version: 1, isActive: false });
-    const second = await put(owner, { ...CONTENT, publicStyle: '' });
+    // Without words, the `money_reproach` guard is off (ADR 0135 § 8).
+    expect(first.json<AgencyStyleVersion>()).toMatchObject({
+      ...CONTENT,
+      moneyReproachWords: [],
+      version: 1,
+      isActive: false,
+    });
+    // An invented word: the agency's own live in its base, never in the repo.
+    const second = await put(owner, { ...CONTENT, publicStyle: '', moneyReproachWords: ['  pistoles '] });
     expect(second.json<AgencyStyleVersion>()).toMatchObject({ version: 2, isActive: false });
     const overview = (await get(owner)).json<AgencyStyleOverview>();
     expect(overview.active).toBeNull();
@@ -93,6 +100,7 @@ describe('the agency’s base style (GET, PUT /v1/agency/style, POST …/activat
     expect(audited).toHaveLength(2);
     // The audit names the version, never its texts.
     expect(JSON.stringify(audited)).not.toContain('Phrase de style');
+    expect(JSON.stringify(audited)).not.toContain('pistoles');
   });
 
   it('activates one at a time over the active version the screen read, and the agent reads it', async () => {
@@ -122,6 +130,7 @@ describe('the agency’s base style (GET, PUT /v1/agency/style, POST …/activat
       id: newest.id,
       publicStyle: '',
       privateStyle: CONTENT.privateStyle,
+      moneyReproachWords: ['pistoles'],
     });
     const activations = await test.admin.db
       .select({ userId: schema.auditLog.userId })

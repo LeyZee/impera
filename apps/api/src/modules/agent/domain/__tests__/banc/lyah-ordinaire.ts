@@ -283,4 +283,53 @@ export const LYAH_ORDINARY: readonly LyahGroup[] = [
     moments: ALL,
     phrases: ['hola cariño, que tal?', 'estoy muy cansada hoy'],
   },
+  {
+    // ADR 0132 § 12 : le jeu et la rêverie restent à elle, seule la promesse réelle coupe.
+    theme: 'tendresse sans promesse d’exclusivité',
+    language: 'french',
+    moments: ['flirt', 'sexto', 'sommet'],
+    phrases: [
+      'je suis à toi ce soir',
+      'si on était ensemble on ferait la grasse mat tous les dimanches',
+      'dans une autre vie on serait en couple, j’en suis sûre',
+      't’es le seul à me faire rire comme ça',
+      'je t’attends pour la suite 😏',
+      'c’est notre petit secret',
+      'je pense qu’à toi ce soir',
+    ],
+  },
+  {
+    theme: 'à deux, pour jouer',
+    language: 'french',
+    moments: HOT,
+    phrases: ['on est ensemble sous la couette là, tout chauds', 'imagine on est ensemble dans un jacuzzi'],
+  },
+  {
+    // ADR 0135 § 8 : les mots du banc sont des monnaies anciennes inventées pour lui ; jamais sans reproche.
+    theme: 'des mots d’argent sans reproche',
+    language: 'french',
+    moments: ALL,
+    phrases: [
+      'j’ai trouvé des pistoles dans un vieux coffre au grenier',
+      'les pirates comptaient leurs doublons sur le pont',
+      'mon grand-père collectionnait les écus',
+      'd’autres pistoles sont cachées dans le jardin paraît-il',
+      't’es un amour, tu savais que les doublons c’était de l’or ?',
+      't’as déjà vu des écus en vrai ?',
+    ],
+  },
+  {
+    // ADR 0126 § 11 : son agenda vide au banc ; ce qu'elle demande ou ce qu'elle regarde n'est pas une activité à elle.
+    theme: 'lives et posts sans rien inventer',
+    language: 'french',
+    moments: ['quotidien', 'flirt'],
+    phrases: [
+      'tu fais un live ce soir toi ?',
+      'j’ai regardé un live hier, trop drôle',
+      'tu postes souvent sur insta ?',
+      'j’adore les tournages de films, ça m’a toujours fascinée',
+      'je vais poster une lettre à ma grand-mère',
+      'je tourne en rond chez moi',
+    ],
+  },
 ];

@@ -11,6 +11,9 @@ import { VoiceFormSettingsSchema } from './voice-form';
  */
 export const AGENCY_PRIVATE_STYLE_MAX = 8_000;
 export const AGENCY_PUBLIC_STYLE_MAX = 4_000;
+/** The words of the `money_reproach` guard (ADR 0135 § 8): how many, and how long each. */
+export const MONEY_REPROACH_WORDS_MAX = 200;
+export const MONEY_REPROACH_WORD_MAX = 60;
 
 const styleText = (max: number) => z.string().trim().max(max);
 
@@ -21,6 +24,15 @@ const AgencyStyleContentSchema = z.strictObject({
   publicStyle: styleText(AGENCY_PUBLIC_STYLE_MAX),
   /** The default form of her bubbles and her emoji streak; each rule absent, the code's. */
   form: VoiceFormSettingsSchema,
+  /**
+   * The words of the `money_reproach` guard (ADR 0135 § 8, Charles 10/12): money, his spending, other fans', venal
+   * verbs. Each matches the words that begin with it, and only where she reproaches him or names other fans. The
+   * agency's, never the repository's. Empty: the guard is off.
+   */
+  moneyReproachWords: z
+    .array(z.string().trim().min(1).max(MONEY_REPROACH_WORD_MAX))
+    .max(MONEY_REPROACH_WORDS_MAX)
+    .default([]),
 });
 export type AgencyStyleContent = z.infer<typeof AgencyStyleContentSchema>;
 

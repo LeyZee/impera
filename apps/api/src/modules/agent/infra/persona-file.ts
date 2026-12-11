@@ -328,7 +328,12 @@ function formOf(behavior: VoiceFormSettings): VoiceFormSettings {
  * The guards with her disgusts, her forbidden words and emojis, her pet names, and her form: her persona's settings
  * first, then her agency's base style's (ADR 0173), then the code's.
  */
-export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormSettings = {}): GuardSettings {
+export function guardSettingsOf(
+  persona: PersonaForModels,
+  baseStyle: VoiceFormSettings = {},
+  /** The agency's words of `money_reproach`, from its active base style (ADR 0135 § 8); none, the guard is off. */
+  moneyReproachWords: readonly string[] = [],
+): GuardSettings {
   const { form, emojiStreakMax, bubbleCharsTarget, bubbleCharsMax } = resolveForm([
     persona.form ?? {},
     baseStyle,
@@ -349,6 +354,7 @@ export function guardSettingsOf(persona: PersonaForModels, baseStyle: VoiceFormS
     ...(persona.closeOnlyWords !== undefined && { closeOnlyWords: persona.closeOnlyWords }),
     ...(persona.ageGame === true && { ageGame: true }),
     ...(persona.herAge !== undefined && { herAge: persona.herAge }),
+    ...(moneyReproachWords.length > 0 && { moneyReproachWords }),
     form,
     ...(emojiStreakMax !== undefined && { emojiStreakMax }),
   };

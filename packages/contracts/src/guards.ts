@@ -99,6 +99,14 @@ export const GUARD_CODES = [
   'stranger_age_question',
   // Audit de cohérence du 10/12: a bubble that makes him wait (« attends 2 secondes », « je reviens dans 5 min »).
   'waiting_bubble',
+  // ADR 0132 § 12: she promises him exclusivity or a life together for real (« je ne parle qu'à toi », « notre
+  // avenir »), for every fan. « Je suis à toi » in an intimate exchange stays hers.
+  'exclusivity_promise',
+  // ADR 0126 § 11: a bubble says a live, a shoot or a post her calendar block does not hold.
+  'invented_activity',
+  // ADR 0135 § 8 (Charles 10/12): she reproaches him what he does not spend, or speaks of other fans' spending. Its
+  // words are the agency's, in the base (`agency_styles.money_reproach_words`), never in the repository.
+  'money_reproach',
 ] as const;
 export const GuardCodeSchema = z.enum(GUARD_CODES);
 export type GuardCode = z.infer<typeof GuardCodeSchema>;

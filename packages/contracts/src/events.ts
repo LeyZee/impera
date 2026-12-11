@@ -49,6 +49,7 @@ import { BankedObjectionKindSchema, ObjectionReplyIdSchema } from './objections'
 import { PayPeriodSchema } from './pay-periods';
 import { SaleSellerSchema, SaleTypeSchema, SalesFeedSignalSchema } from './sales-feed';
 import { SecurityAlertPayloadSchema } from './security';
+import { FanTierSchema } from './to-talk';
 
 /**
  * The closed list of event types (data-model.md) and their payloads (camelCase, never media content, never a
@@ -301,6 +302,7 @@ export const EVENT_TYPES = [
   'reply_deferred',
   'fan_signs_seen',
   'fan_time_waster_changed',
+  'fan_tier_changed',
   'desire_scored',
   'fan_availability_changed',
   'care_opened',
@@ -517,6 +519,15 @@ export const EVENT_PAYLOADS = {
     from: TimeWasterLevelSchema.nullable(),
     to: TimeWasterLevelSchema.nullable(),
     group: TimeWasterGroupSchema,
+  }),
+  /**
+   * His tier in « Fans » changed at a spend read (ADR 0132 § 5): the tier before and after, `null` for none. Codes
+   * only, never an amount.
+   */
+  fan_tier_changed: z.object({
+    fanId: FanIdSchema,
+    from: FanTierSchema.nullable(),
+    to: FanTierSchema.nullable(),
   }),
   /**
    * The engine's desire score of the fan changed (P3-12): written with the result it came with, only when it moved.
@@ -985,6 +996,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('reply_deferred'),
   typedEvent('fan_signs_seen'),
   typedEvent('fan_time_waster_changed'),
+  typedEvent('fan_tier_changed'),
   typedEvent('desire_scored'),
   typedEvent('fan_availability_changed'),
   typedEvent('care_opened'),

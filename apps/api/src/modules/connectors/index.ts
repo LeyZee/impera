@@ -66,7 +66,7 @@ import {
   createSalesFeedWebhookStore,
   resealSalesFeedWebhookSecrets,
 } from './infra/db/sales-feed-webhooks';
-import { createDrizzleSalesLedger, type OnSalesRecorded } from './infra/db/sales-ledger';
+import { createDrizzleSalesLedger, type FanSpendWatch, type OnSalesRecorded } from './infra/db/sales-ledger';
 import { createSendJournal } from './infra/db/send-journal';
 import { createDrizzleTeamImportStore, invitationChatterLinks } from './infra/db/team-import-store';
 import { createDrizzleVaultStore } from './infra/db/vault-store';
@@ -383,6 +383,11 @@ export interface ConnectorsDeps {
    * periods again (`payroll.recalculate_open`), wired by the composition root. Absent, only the hour's run does.
    */
   readonly onSalesRecorded?: OnSalesRecorded;
+  /**
+   * His tier read before and after the lines of a page enter the register (ADR 0132 § 5), wired by the composition
+   * root on the conversations' own. Absent, no `fan_tier_changed` is written.
+   */
+  readonly watchFanSpend?: FanSpendWatch;
 }
 
 const systemClock: Clock = { now: () => new Date() };
@@ -406,7 +411,7 @@ export function createConnectorsModule(deps: ConnectorsDeps): ConnectorsModule {
     registry: deps.registry,
     sends: (account) => createSendJournal(deps.db, account),
   });
-  const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb, deps.onSalesRecorded);
+  const ledger = createDrizzleSalesLedger(deps.db, deps.adminDb, deps.onSalesRecorded, deps.watchFanSpend);
   const sessions = createConnectorSessions({
     accounts,
     vault,

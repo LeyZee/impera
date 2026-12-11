@@ -19,6 +19,7 @@ import {
   type LinkServiceReader,
   type SalesFeedRegistry,
 } from '../modules/connectors';
+import { createFanTierWatch } from '../modules/conversations';
 import { createFfmpegMediaTools, sniffMediaType } from '../modules/media';
 import { enqueuePayRecalculationOfSales } from '../modules/payroll';
 import { salesCheckReads } from '../modules/scheduling';
@@ -128,6 +129,8 @@ export function wireConnectors(
     ...(deps.onVaultSynced !== undefined && { onVaultSynced: deps.onVaultSynced }),
     // A sale or a refund read recomputes pay's open periods (recette L08-E02), through pay's own enqueue.
     onSalesRecorded: enqueuePayRecalculationOfSales,
+    // His tier read before and after his new spend: a change is said once (ADR 0132 § 5).
+    watchFanSpend: createFanTierWatch(deps.now),
   });
   return {
     module,

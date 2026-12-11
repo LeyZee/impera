@@ -2,6 +2,7 @@ import {
   AgencyStyleIdSchema,
   AuditEntryIdSchema,
   newId,
+  SaveAgencyStyleBodySchema,
   VoiceFormSettingsSchema,
   type AgencyStyleVersion,
 } from '@impera/contracts';
@@ -20,6 +21,7 @@ const columns = {
   privateStyle: schema.agencyStyles.privateStyle,
   publicStyle: schema.agencyStyles.publicStyle,
   form: schema.agencyStyles.form,
+  moneyReproachWords: schema.agencyStyles.moneyReproachWords,
   isActive: schema.agencyStyles.isActive,
   createdAt: schema.agencyStyles.createdAt,
   activatedAt: schema.agencyStyles.activatedAt,
@@ -31,20 +33,26 @@ interface Row {
   privateStyle: string;
   publicStyle: string;
   form: unknown;
+  moneyReproachWords: unknown;
   isActive: boolean;
   createdAt: Date;
   activatedAt: Date | null;
 }
 
-/** A stored row, its form read through its schema: one that no longer reads counts as no rule set. */
+/** Her money words as stored: a list that no longer reads counts as none (the guard off, never a wrong word). */
+const MoneyWordsSchema = SaveAgencyStyleBodySchema.shape.moneyReproachWords;
+
+/** A stored row, its form and words read through their schemas: one that no longer reads counts as no rule set. */
 const toVersion = (row: Row): AgencyStyleVersion => {
   const form = VoiceFormSettingsSchema.safeParse(row.form);
+  const words = MoneyWordsSchema.safeParse(row.moneyReproachWords);
   return {
     id: AgencyStyleIdSchema.parse(row.id),
     version: row.version,
     privateStyle: row.privateStyle,
     publicStyle: row.publicStyle,
     form: form.success ? form.data : {},
+    moneyReproachWords: words.success ? words.data : [],
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
@@ -98,6 +106,7 @@ export function createDrizzleAgencyStyleStore(db: Database, adminDb: Database): 
             privateStyle: content.privateStyle,
             publicStyle: content.publicStyle,
             form: content.form,
+            moneyReproachWords: content.moneyReproachWords,
             createdBy: userId,
           })
           .returning(columns);

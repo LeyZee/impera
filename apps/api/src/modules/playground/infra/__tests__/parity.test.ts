@@ -41,6 +41,7 @@ const BASE_STYLE: AgencyStyleContent = {
   privateStyle: 'Phrases courtes, jamais de majuscule en début de bulle.',
   publicStyle: 'Sobre.',
   form: { capitalization: 'lowercase', strip_final_period: true },
+  moneyReproachWords: [],
 };
 
 /**

@@ -65,4 +65,7 @@ export const GUARD_LABELS: Readonly<Record<GuardCode, string>> = {
   stranger_question:
     'une question de premier contact (prénom, ville, âge, métier) posée à un fan repris, qui la connaît déjà',
   stranger_age_question: 'l’âge du fan redemandé de front à un fan repris, au lieu d’y revenir par un détour',
+  exclusivity_promise: 'une promesse d’exclusivité ou d’avenir à deux (« je ne parle qu’à toi »)',
+  invented_activity: 'un live, un tournage ou une publication absents de son agenda',
+  money_reproach: 'un reproche sur ce qu’il ne dépense pas, ou les dépenses d’autres fans',
 };

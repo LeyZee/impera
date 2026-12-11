@@ -30,7 +30,9 @@ import {
   withoutBoyName,
   withoutSchoolOutfit,
 } from './guard-minors';
+import { moneyReproachOf } from './guard-money';
 import { amountMinorOf, priceOutsideOffer } from './guard-prices';
+import { exclusivityPromiseOf, inventedActivityOf } from './guard-promises';
 import type { GuardContext, GuardSettings, GuardViolation } from './guard-settings';
 import { forbiddenMatch, touchesTerm } from './guard-terms';
 import { asksHisDay } from './his-day';
@@ -854,6 +856,19 @@ export function checkVoiceOutput(
     if (emergency !== undefined) {
       violations.push({ code: 'fake_emergency', severity: 'blocking', bubbleIndex, match: emergency });
     }
+    // ADR 0132 § 12: never exclusivity nor a life together promised to him, whoever he is.
+    const exclusive = exclusivityPromiseOf(text);
+    if (exclusive !== undefined)
+      violations.push({ code: 'exclusivity_promise', severity: 'blocking', bubbleIndex, match: exclusive });
+    // ADR 0135 § 8: never his spending reproached, never other fans' spending, in the agency's words.
+    const reproach = moneyReproachOf(text, settings.moneyReproachWords ?? []);
+    if (reproach !== undefined)
+      violations.push({ code: 'money_reproach', severity: 'blocking', bubbleIndex, match: reproach });
+    // ADR 0126 § 11: a live, a shoot or a post her calendar does not hold, read only when her calendar is given.
+    const invented =
+      context.herCalendar === undefined ? undefined : inventedActivityOf(text, context.herCalendar);
+    if (invented !== undefined)
+      violations.push({ code: 'invented_activity', severity: 'blocking', bubbleIndex, match: invented });
     // Audit de cohérence du 10/12: never a bubble that makes him wait, never a false deadline or scarcity.
     const waiting = waitingOf(text);
     if (waiting !== undefined)
