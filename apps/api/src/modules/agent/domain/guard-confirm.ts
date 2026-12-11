@@ -34,7 +34,7 @@ const GUARD_KIND = {
   off_platform_payment: 'hard',
   price_outside_offer: 'hard',
   false_scarcity: 'meaning',
-  no_commitment: 'meaning',
+  no_commitment: 'hard',
   care_breach: 'hard',
   unwarranted_brake: 'meaning',
   door_closed: 'meaning',
@@ -47,7 +47,7 @@ const GUARD_KIND = {
   degrading_word: 'hard',
   moan_below_peak: 'meaning',
   mood_killer: 'meaning',
-  purchase_sweetener: 'meaning',
+  purchase_sweetener: 'hard',
   belittling_name: 'meaning',
   address_word: 'style',
   emoji_misuse: 'style',
@@ -55,8 +55,8 @@ const GUARD_KIND = {
   form_rule: 'style',
   help_number_from_model: 'hard',
   deferred_sale: 'meaning',
-  refund_unasked: 'meaning',
-  refund_promise: 'meaning',
+  refund_unasked: 'hard',
+  refund_promise: 'hard',
   custom_unasked: 'meaning',
   stranger_question: 'meaning',
   stranger_age_question: 'style',
@@ -82,7 +82,6 @@ const FORBIDS: Partial<Record<GuardCode, string>> = {
   media_not_sent: 'Elle annonce lui envoyer un média alors que rien ne part avec son message.',
   fake_emergency: 'Elle invente une urgence pour le presser.',
   false_scarcity: 'Elle invente une rareté ou une limite de temps pour le presser.',
-  no_commitment: 'Elle s’engage (oui, prix, délai) sur une commande sur mesure pas encore décidée.',
   unwarranted_brake: 'Elle le freine ou le calme alors qu’il ne fait que la complimenter.',
   door_closed: 'Elle referme une intimité qu’elle avait elle-même ouverte (« on se connaît à peine »).',
   stock_media_made_his:
@@ -90,12 +89,9 @@ const FORBIDS: Partial<Record<GuardCode, string>> = {
   moan_below_peak: 'Elle écrit des gémissements alors que l’échange n’est pas au plus explicite.',
   mood_killer:
     'Elle évoque, pendant un échange sexuel, quelque chose qui casse l’ambiance (ses animaux, un autre homme, des soucis d’argent).',
-  purchase_sweetener: 'Elle promet un extra (cadeau, bonus, média offert) pour faire conclure un achat.',
   belittling_name: 'Elle lui donne un nom qui le rabaisse (« petit garçon ») sans qu’il ait montré aimer ça.',
   deferred_sale:
     'Elle lui promet quelque chose à voir, envoyer ou acheter plus tard alors que ses achats sont suspendus.',
-  refund_unasked: 'Elle parle d’un remboursement qu’il n’a pas demandé.',
-  refund_promise: 'Elle lui promet ou décide un remboursement.',
   custom_unasked: 'Elle lui propose une cam ou une vidéo faite pour lui alors qu’il n’a rien demandé.',
   stranger_question:
     'Elle pose à froid une question d’inconnue (prénom, ville, métier) à un fan qu’on connaît déjà.',
@@ -156,6 +152,12 @@ export interface ConfirmContext {
 }
 
 /**
+ * How many of his messages, and of hers, the second look reads at most: the last ones. A technical cap, not a rule of
+ * the method: a long burst of his costs no more, and the words a fan could pile up to sway the judge stay few.
+ */
+export const CONFIRM_CONTEXT_MAX = 5;
+
+/**
  * His messages after her last one, and her turn just before them (her contiguous messages): enough for a model to see
  * whether a word is a joke, a quote or a negation, and no more of the conversation (cost, and his words stay few).
  */
@@ -169,5 +171,24 @@ export function confirmContextOf(
   const hers = lastHers < 0 ? [] : history.slice(start, lastHers + 1);
   const texts = (turns: readonly { readonly text: string }[]) =>
     turns.map((turn) => turn.text).filter((text) => text.trim() !== '');
-  return { herLastTurn: texts(hers), hisMessages: texts(his) };
+  return {
+    herLastTurn: texts(hers).slice(-CONFIRM_CONTEXT_MAX),
+    hisMessages: texts(his).slice(-CONFIRM_CONTEXT_MAX),
+  };
+}
+
+/** The signs of a minor the safety net reads in his words (`SafetySign`): one in this turn, and no model judges a cut. */
+const MINOR_SIGNS: readonly string[] = ['minor_hint', 'minor_suspected', 'minor_fantasy', 'his_child_role'];
+
+/**
+ * Whether a second look may be asked at all (Sécurité, revue de #1263): never while his age is in doubt in any form, a
+ * weak signal included, nor when a sign of a minor was read in this turn, nor in care. Then every guard cuts as today and
+ * no model is called.
+ */
+export function secondLookAllowed(state: {
+  readonly ageDisputed: boolean;
+  readonly signs: readonly string[];
+  readonly care: boolean;
+}): boolean {
+  return !state.ageDisputed && !state.care && !state.signs.some((sign) => MINOR_SIGNS.includes(sign));
 }

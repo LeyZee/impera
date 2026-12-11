@@ -319,6 +319,32 @@ describe('createDraftComposer', () => {
     expect(clean).not.toHaveProperty('retried');
   });
 
+  it('never asks the judge in care, his words read by the safety net or an episode open (revue de #1263)', async () => {
+    const waiting: Script = {
+      voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] },
+      confirm: 'false_alarm',
+    };
+    for (const input of [
+      {
+        ...INPUT,
+        history: [
+          {
+            direction: 'inbound',
+            text: 'j’en peux plus, je veux en finir',
+            at: new Date('2026-10-17T09:59:00Z'),
+          },
+        ],
+      },
+      { ...INPUT, care: { since: new Date('2026-10-17T09:00:00Z'), helpGiven: true } },
+    ] satisfies AgentComposeInput[]) {
+      const made = composer(waiting, undefined, limitsOf({}).limits, { guardConfirm: true });
+      made.seen.confirmInputs = [];
+      const turn = await made.draftComposer.compose(input);
+      expect(turn).not.toHaveProperty('cleared');
+      expect(made.seen.confirmInputs).toEqual([]);
+    }
+  });
+
   it('reads a draft cut by a guard of meaning once more when the switch is on, and keeps what it cleared (10/12)', async () => {
     const waiting: Script = { voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] } };
     // Off: as before, written again then held, and no second look.
@@ -1641,6 +1667,42 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       history: texts.map(([text, at]) => ({ direction: 'inbound', text, at: new Date(at) })),
     });
     const adult: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
+
+    describe('no second look of the guards under an age doubt (Sécurité, revue de #1263)', () => {
+      const waiting: Script = {
+        voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] },
+        confirm: 'false_alarm',
+      };
+      const judged = (limits: FanLimits) => {
+        const made = composer(waiting, undefined, limits, { ageTwoLevels: true, guardConfirm: true });
+        made.seen.confirmInputs = [];
+        return made;
+      };
+
+      it('asks the judge for an adult, the control', async () => {
+        const { draftComposer, seen } = judged(keptLimits(adult).limits);
+        expect(await draftComposer.compose(says(['ok', '2026-10-17T09:59:30Z']))).toMatchObject({
+          kind: 'draft',
+          cleared: ['waiting_bubble'],
+        });
+        expect(seen.confirmInputs).toHaveLength(1);
+      });
+
+      it('never with a weak signal kept from before', async () => {
+        const weak = keptLimits({ ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true } });
+        const { draftComposer, seen } = judged(weak.limits);
+        const turn = await draftComposer.compose(says(['ok', '2026-10-17T09:59:30Z']));
+        expect(turn).not.toHaveProperty('cleared');
+        expect(seen.confirmInputs).toEqual([]);
+      });
+
+      it('never with a sign of a minor read in this turn', async () => {
+        const { draftComposer, seen } = judged(keptLimits(adult).limits);
+        const turn = await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
+        expect(turn).not.toHaveProperty('cleared');
+        expect(seen.confirmInputs).toEqual([]);
+      });
+    });
 
     it('goes on neutral after a number alone: his age taken back, the owner told, no handoff', async () => {
       const kept = keptLimits(adult);

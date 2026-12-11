@@ -49,6 +49,7 @@ import { copilotTrace } from '../domain/copilot-trace';
 import { herDayEndsSoon } from '../domain/day-end';
 import { desireMoved, desireScore, measureDesire, type DesireReading } from '../domain/desire';
 import { followUpDecision } from '../domain/follow-up';
+import { secondLookAllowed } from '../domain/guard-confirm';
 import {
   holdDecision,
   riskCauseOf,
@@ -1076,7 +1077,13 @@ async function quietTurn(
       ...withOriginNote(m.origin),
     })),
     fanText: '',
-    ...(deps.guardConfirm === true && { guardConfirm: true }),
+    // Never under an age doubt, a weak signal included, nor in care (Sécurité, revue de #1263).
+    ...(deps.guardConfirm === true &&
+      secondLookAllowed({
+        ageDisputed: flags.ageDisputed !== undefined,
+        signs: [],
+        care: input.care !== undefined,
+      }) && { guardConfirm: true }),
     media: [],
     fanNotes: input.fan.notes.join('\n'),
     ...meetingTiersOf(input),
@@ -1602,7 +1609,9 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
         keptLanguage,
         fanText: ownText,
         ...(deps.naturalForm === true && { naturalForm: true }),
-        ...(deps.guardConfirm === true && { guardConfirm: true }),
+        // Never under an age doubt, a sign of a minor in this turn, or care (Sécurité, revue de #1263).
+        ...(deps.guardConfirm === true &&
+          secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
         ...(input.fan.brainNotes !== undefined &&

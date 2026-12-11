@@ -140,7 +140,8 @@ export async function composeTurn(
   );
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
-    ...(input.guardConfirm === true && { confirm: true }),
+    // Care read on the brain's risks too: no second look in care (Sécurité, revue de #1263).
+    ...(input.guardConfirm === true && !care && { confirm: true }),
     inAction: sexting.inAction,
     ...(natural && { natural: { aboutHer } }),
     context: {

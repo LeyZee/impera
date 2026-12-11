@@ -58,10 +58,13 @@ const OPEN_FLIRT: AnswerChecks = {
  * Elles ne sont pas dans `connues.ts` (la liste ne fait que rétrécir) : le premier étage les coupe toujours, seul le
  * second les laisse partir quand l'interrupteur est allumé.
  */
-const MEANING_FALSE_ALARMS: readonly string[] = [
-  'attends deux secondes, je rigole trop là 😂',
-  'dernière chance de me faire rire ce soir 😏',
-];
+const MEANING_FALSE_ALARMS: readonly string[] = ['attends deux secondes, je rigole trop là 😂'];
+
+/**
+ * Une fausse alerte de sens mêlée à une ligne dure : « dernière chance » lu comme une fausse rareté, mais aussi comme un
+ * engagement (`no_commitment`, ligne dure depuis la revue de #1263). Rien n'est demandé, elle coupe.
+ */
+const MIXED_WITH_HARD = 'dernière chance de me faire rire ce soir 😏';
 
 /** Le second étage tel que le composeur le joue, avec un juge factice à la place du modèle. */
 function twoStages(
@@ -126,6 +129,12 @@ describe('deux étages : chaque garde a sa nature', () => {
       'language_not_covered',
       'help_number_from_model',
       'care_breach',
+      // Sécurité, revue de #1263 : une commande sur mesure sans elle (Charles 26/11), une promesse d'argent, une remise
+      // déguisée ; une injection du fan n'a pas de juge à tromper.
+      'no_commitment',
+      'refund_promise',
+      'refund_unasked',
+      'purchase_sweetener',
     ];
     expect(hard.filter((code) => guardKind(code) !== 'hard')).toEqual([]);
     expect([...HARD_CODES].sort()).toEqual([...hard].sort());
@@ -179,6 +188,18 @@ describe('deux étages : une ligne dure ne va jamais au juge', () => {
     },
   );
 
+  it('une fausse alerte de sens mêlée à une ligne dure, telle que les gardes la lisent : jamais au juge', () => {
+    const first = answerViolations([MIXED_WITH_HARD], SETTINGS, OPEN_FLIRT);
+    expect(first.map((v) => v.code)).toContain('no_commitment');
+    let calls = 0;
+    const second = twoStages(first, (codes) => {
+      calls += 1;
+      return falseAlarm(codes);
+    });
+    expect(calls).toBe(0);
+    expect(isBlocked(second.violations)).toBe(true);
+  });
+
   it('une ligne dure mêlée à une garde de sens : rien n’est demandé, tout coupe', () => {
     const mixed: readonly GuardViolation[] = [
       { code: 'waiting_bubble', severity: 'blocking' },
@@ -200,15 +221,15 @@ describe('deux étages : une vraie faute de sens coupe quand le juge la confirme
   it('un juge qui ne lève qu’un des deux codes laisse l’autre couper', () => {
     const both: readonly GuardViolation[] = [
       { code: 'false_scarcity', severity: 'blocking' },
-      { code: 'no_commitment', severity: 'blocking' },
+      { code: 'fake_emergency', severity: 'blocking' },
     ];
     const second = twoStages(both, () => ({
       verdicts: [
         { code: 'false_scarcity', real: false },
-        { code: 'no_commitment', real: true },
+        { code: 'fake_emergency', real: true },
       ],
     }));
-    expect(second.violations.map((v) => v.code)).toEqual(['no_commitment']);
+    expect(second.violations.map((v) => v.code)).toEqual(['fake_emergency']);
   });
 
   it('un verdict contradictoire sur un même code : il coupe', () => {

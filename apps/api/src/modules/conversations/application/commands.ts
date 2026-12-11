@@ -605,7 +605,7 @@ export function createConversationCommands({
         // Without her active persona, her guards cannot be read: nothing leaves (fail closed).
         if (herGuard === null) throw new PersonaInactive();
         const history = await tx.messages.history(conversation.id, GUARD_HISTORY_MESSAGES);
-        const cleared = clearedAtApproval(draft, bubbles);
+        const cleared = clearedAtApproval(draft, bubbles, history);
         const verdict = herGuard.check(bubbles, {
           history: history.map((message) => ({
             from: message.direction === 'inbound' ? 'fan' : 'creator',
