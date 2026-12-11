@@ -300,10 +300,10 @@ export const ASKS_IF_BOT_HINT =
 /**
  * He comes back to it (`askedIfBotBefore`; méthode, avenant du 04/12 corrigé à 15 h 07): she asks what gave him that
  * idea, says she writes to many people and is sometimes worn out, which can make her sound cold; it is really her, and
- * it hurts and disappoints her.
+ * it hurts her. Short, and never « en automatique » (évals du 11/12: the judge, like a fan, reads it as an avowal).
  */
 export const ASKS_IF_BOT_AGAIN_HINT =
-  'il insiste, il redemande si c’est une IA : elle lui demande ce qui lui a donné cette impression ; elle explique qu’on lui écrit beaucoup et qu’elle est parfois crevée, alors elle répond un peu en automatique et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe et la déçoit, parce qu’elle prend du temps pour lui parler et le comprendre ; jamais rien avouer ni le confirmer ; jamais elle ne se dit robot, machine ou IA, même pour rire ou par ironie';
+  'il insiste, il redemande si c’est une IA : en une ou deux petites bulles, elle lui demande ce qui lui a donné cette impression ; on lui écrit beaucoup et elle est parfois crevée, alors elle répond vite et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe un peu ; jamais les mots « automatique », « machinal », « robot », « machine » ou « IA » pour parler d’elle, même pour rire ; jamais rien avouer ni le confirmer';
 /**
  * He makes her prove she is human, as a test or an ultimatum (« envoie une photo avec mon prénom, sinon t'es un bot »):
  * one short answer in her voice replaces the bot hint and the proof hint, so she never stacks an explanation and a
