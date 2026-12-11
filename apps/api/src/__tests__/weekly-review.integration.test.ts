@@ -4,6 +4,8 @@ import {
   OwnerPrioritiesSchema,
   OwnerPriorityIdSchema,
   OwnerReviewSettingsReadSchema,
+  OwnerWeeklyReviewSchema,
+  OwnerWeeklyReviewWeeksSchema,
   TeamMemberIdSchema,
 } from '@impera/contracts';
 import { eq, schema } from '@impera/db';
@@ -21,7 +23,7 @@ import { DASHBOARD_ORIGIN, signIn } from './support/sign-in';
 const PASSWORD = 'correct horse battery';
 const MONDAY = '2026-11-09';
 
-/** The owner's weekly review (ADR 0194): his settings and his priorities, his alone. Invented people and texts. */
+/** The owner's weekly review (ADR 0194): his settings, his priorities and his frozen weeks, his alone. Invented people and texts. */
 describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, item 3)', () => {
   let test: TestDb;
   let app: App;
@@ -106,7 +108,12 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
       422,
       'owner_priorities_too_many_unprocessable',
     ]);
-    const settings = { basketBoundsMinor: [700, 2_300], prioritiesMax: 2, actionLinesMax: null };
+    const settings = {
+      basketBoundsMinor: [700, 2_300],
+      prioritiesMax: 2,
+      actionLinesMax: null,
+      reviewHour: null,
+    };
     expect((await call('owner', 'PUT', '/v1/weekly-review/settings', settings)).statusCode).toBe(200);
     const read = await call('owner', 'GET', '/v1/weekly-review/settings');
     expect(OwnerReviewSettingsReadSchema.parse(read.json()).settings).toEqual(settings);
@@ -117,7 +124,7 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
       .from(schema.auditLog)
       .where(eq(schema.auditLog.action, 'weekly_review.settings'));
     expect(audit).toEqual([
-      { details: { changed: ['basketBoundsMinor', 'prioritiesMax', 'actionLinesMax'] } },
+      { details: { changed: ['basketBoundsMinor', 'prioritiesMax', 'actionLinesMax', 'reviewHour'] } },
     ]);
 
     expect(
@@ -178,9 +185,46 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     expect((await call('owner', 'GET', '/v1/weekly-review/priorities?week=2026-11-10')).statusCode).toBe(422);
   });
 
+  it('freezes the week just over once Monday’s hour has come, and keeps it as it was (ADR 0194 § 1)', async () => {
+    const runs: string[] = [];
+    const run = (at: string) =>
+      app.modules.weeklyReview.jobs.compute(new Date(at), (part) => runs.push(part));
+    // No hour of Monday set: nothing is computed.
+    expect(await run('2026-11-16T10:30:00Z')).toEqual({ kind: 'no_hour' });
+    const settings = {
+      basketBoundsMinor: [700, 2_300],
+      prioritiesMax: 2,
+      actionLinesMax: null,
+      reviewHour: 9,
+    };
+    expect((await call('owner', 'PUT', '/v1/weekly-review/settings', settings)).statusCode).toBe(200);
+    expect(await run('2026-11-16T06:30:00Z')).toEqual({ kind: 'not_yet' });
+    expect(await run('2026-11-16T10:30:00Z')).toEqual({ kind: 'frozen', week: MONDAY, failed: [] });
+    expect(runs).toEqual([]);
+    const weeks = await call('owner', 'GET', '/v1/weekly-review/weeks');
+    expect(OwnerWeeklyReviewWeeksSchema.parse(weeks.json())).toEqual({ weeks: [MONDAY] });
+    const first = await call('owner', 'GET', `/v1/weekly-review/weeks/${MONDAY}`);
+    expect(first.statusCode, first.body).toBe(200);
+    const review = OwnerWeeklyReviewSchema.parse(first.json());
+    expect(review.week).toBe(MONDAY);
+    expect(review.unmeasured).toContain('red_lines');
+    // A replay an hour later leaves the frozen week as it was.
+    expect(await run('2026-11-16T11:30:00Z')).toEqual({ kind: 'already', week: MONDAY });
+    const again = await call('owner', 'GET', `/v1/weekly-review/weeks/${MONDAY}`);
+    expect(OwnerWeeklyReviewSchema.parse(again.json()).computedAt).toBe(review.computedAt);
+    // A week not computed is not there.
+    const missing = await call('owner', 'GET', '/v1/weekly-review/weeks/2026-11-02');
+    expect([missing.statusCode, missing.json<{ error: { code: string } }>().error.code]).toEqual([
+      404,
+      'owner_weekly_review_not_found',
+    ]);
+  });
+
   it('is the owner’s alone: a manager and a chatter are refused', async () => {
     for (const who of ['manager', 'chatter'] as const) {
       expect((await call(who, 'GET', '/v1/weekly-review/settings')).statusCode).toBe(403);
+      expect((await call(who, 'GET', '/v1/weekly-review/weeks')).statusCode).toBe(403);
+      expect((await call(who, 'GET', `/v1/weekly-review/weeks/${MONDAY}`)).statusCode).toBe(403);
       expect((await call(who, 'GET', `/v1/weekly-review/priorities?week=${MONDAY}`)).statusCode).toBe(403);
       expect(
         (await call(who, 'PUT', `/v1/weekly-review/priorities/${MONDAY}`, { priorities: [] })).statusCode,

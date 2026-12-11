@@ -6,6 +6,9 @@ import {
   OwnerPriorityOutcomeParamsSchema,
   OwnerReviewSettingsReadSchema,
   OwnerReviewSettingsSchema,
+  OwnerWeeklyReviewParamsSchema,
+  OwnerWeeklyReviewSchema,
+  OwnerWeeklyReviewWeeksSchema,
   PutOwnerPrioritiesBodySchema,
   PutOwnerPriorityOutcomeBodySchema,
   type UserRole,
@@ -13,6 +16,7 @@ import {
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
+import type { WeeklyReviewArchive } from '../db/reviews';
 import type { WeeklyReviewStore } from '../db/store';
 
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -30,10 +34,31 @@ function ownerOf(request: FastifyRequest): string {
  */
 export function createWeeklyReviewRoutes(
   store: WeeklyReviewStore,
+  archive: WeeklyReviewArchive,
   requireRole: RequireRole,
 ): FastifyPluginAsyncZod {
   return (app) => {
     const owner = requireRole('owner');
+
+    app.get(
+      '/weekly-review/weeks',
+      { preValidation: owner, schema: { response: { 200: OwnerWeeklyReviewWeeksSchema } } },
+      async (request) => ({ weeks: await archive.weeks(ownerOf(request)) }),
+    );
+
+    app.get(
+      '/weekly-review/weeks/:week',
+      {
+        preValidation: owner,
+        schema: { params: OwnerWeeklyReviewParamsSchema, response: { 200: OwnerWeeklyReviewSchema } },
+      },
+      async (request) => {
+        const review = await archive.week(ownerOf(request), request.params.week);
+        if (review === null)
+          throw new DomainError('owner_weekly_review_not_found', 'Cette semaine n’est pas encore calculée');
+        return review;
+      },
+    );
 
     app.get(
       '/weekly-review/settings',

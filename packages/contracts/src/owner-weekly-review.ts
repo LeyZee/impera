@@ -51,6 +51,11 @@ export const OwnerReviewSettingsSchema = z.strictObject({
   prioritiesMax: z.number().int().min(1).max(OWNER_PRIORITIES_CEILING).nullable(),
   /** How many « À toi de jouer » lines show; `null` shows them all. */
   actionLinesMax: z.number().int().min(1).max(OWNER_ACTION_LINES_CEILING).nullable(),
+  /**
+   * The hour of Monday, in the agency's zone, from which the week just over is computed (ADR 0194 § 1, item 2);
+   * `null`, or absent from a setting saved before it, computes none.
+   */
+  reviewHour: z.number().int().min(0).max(23).nullable().default(null),
 });
 export type OwnerReviewSettings = z.infer<typeof OwnerReviewSettingsSchema>;
 
@@ -139,3 +144,42 @@ export const WeekBuyersSchema = z.strictObject({
   dollarsUnconverted: z.boolean(),
 });
 export type WeekBuyers = z.infer<typeof WeekBuyersSchema>;
+
+/** One chatter's week (ADR 0194 § 2, item 7): his shifts, and what he cost, an estimate; `null` where not read. */
+export const WeekChatterSchema = WeekMemberShiftsSchema.extend({
+  netEurMinor: z.number().int().nonnegative().nullable(),
+  commissionMinor: z.number().int().nonnegative().nullable(),
+}).strict();
+export type WeekChatter = z.infer<typeof WeekChatterSchema>;
+
+/**
+ * What the agency kept over the week (ADR 0194 § 2, item 4): its part of the net, less the chatters' commissions
+ * (an estimate while the fortnight is open) and the AI's cost. In euro cents; the margin may be negative.
+ */
+export const WeekMarginSchema = z.strictObject({
+  agencyMinor: z.number().int(),
+  chattersMinor: z.number().int().nonnegative(),
+  aiMinor: z.number().int().nonnegative(),
+  marginMinor: z.number().int(),
+  /** The chatters' cost is the fortnight's draft shared out, not a closed statement. */
+  estimated: z.boolean(),
+});
+export type WeekMargin = z.infer<typeof WeekMarginSchema>;
+
+/** The objective of the week (ADR 0194 § 2, item 1): each day's share of its month's objectives, summed. */
+export const WeekObjectiveSchema = z.strictObject({
+  /** `null` while no objective of those months is set. */
+  objectiveMinor: z.number().int().nonnegative().nullable(),
+});
+export type WeekObjective = z.infer<typeof WeekObjectiveSchema>;
+
+/** What the review measures that the code does not count yet: shown « pas encore mesurée », never zero. */
+export const OWNER_REVIEW_UNMEASURED = [
+  'actions',
+  'burned_fans',
+  'red_lines',
+  'missed_revenue',
+  'lyah_cuts',
+  'week_dates',
+] as const;
+export const OwnerReviewUnmeasuredSchema = z.enum(OWNER_REVIEW_UNMEASURED);

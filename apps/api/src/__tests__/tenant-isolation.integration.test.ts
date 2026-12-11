@@ -283,6 +283,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/payroll/invoices/:invoiceId/contest/uphold': 'invoices: invoicing tests',
   'PUT /v1/lyah/cuts/:kind/:id/verdict':
     'the owner’s verdict on a cut, her creator in the body, the cut checked under her RLS: lyah-cuts tests (another creator’s cut gets 404)',
+  'GET /v1/weekly-review/weeks/:week':
+    'the owner’s own frozen review of a week, read as he reads every creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
   'PUT /v1/weekly-review/priorities/:week':
     'the owner’s own priorities of a week, of no creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
   'PUT /v1/weekly-review/priorities/:week/:id/outcome':

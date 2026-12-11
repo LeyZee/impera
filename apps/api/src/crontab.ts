@@ -182,6 +182,13 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '50 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['creator_week.plan'] },
   },
+  // The owner's weekly review (ADR 0194 § 1): each hour, the week just over computed and frozen once his hour of
+  // Monday has come in the agency's zone; a week already frozen is left as it was. No backfill: the next hour catches up.
+  {
+    task: 'weekly_review.compute',
+    match: '40 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['weekly_review.compute'] },
+  },
   {
     task: 'scripts.ask_scripts',
     match: '25 * * * *',

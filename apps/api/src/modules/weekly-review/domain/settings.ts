@@ -4,6 +4,7 @@ const KEYS = [
   'basketBoundsMinor',
   'prioritiesMax',
   'actionLinesMax',
+  'reviewHour',
 ] as const satisfies readonly (keyof OwnerReviewSettings)[];
 
 /**

@@ -256,12 +256,23 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
       from: ago(DAY),
       to: new Date(now),
     });
-    const nora = range.creators.find((line) => line.creatorId === creatorId);
+    const nora = range?.creators.find((line) => line.creatorId === creatorId);
     // The sale of three days ago and its AI call are out of the range.
     expect(nora?.ai).toEqual({ conversations: 1, sales: 1, salesEurMinor: 1234 });
     expect(nora?.human).toEqual({ conversations: 1, sales: 1, salesEurMinor: 500 });
     expect(nora?.aiCostEurMinor).toBeLessThan(4);
-    expect(range.creators.find((line) => line.creatorId === otherId)?.ai.sales).toBe(0);
-    expect(range.dollarsUnconverted).toBe(false);
+    expect(range?.creators.find((line) => line.creatorId === otherId)?.ai.sales).toBe(0);
+    expect(range?.dollarsUnconverted).toBe(false);
+    // The owner's weekly review alone: a manager reads Lyah on the screens that exist, never this range (Sécurité).
+    const [manager] = await test.admin.db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, 'manager@example.test'));
+    expect(
+      await app.modules.supervision.reads.lyahRange(UserIdSchema.parse(manager?.id), {
+        from: ago(DAY),
+        to: new Date(now),
+      }),
+    ).toBeNull();
   });
 });

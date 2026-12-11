@@ -86,6 +86,7 @@ export const JOB_NAMES = [
   'custom_orders.deposit',
   'creator_tasks.suggestion_decided',
   'creator_week.plan',
+  'weekly_review.compute',
   'scheduling.make_shifts',
   'scheduling.lapse_swaps',
   'scheduling.check_agency_shares',
@@ -189,6 +190,7 @@ export const JOB_LABELS: Readonly<Record<JobName, string>> = {
   'custom_orders.deposit': 'Acompte des commandes reconnu au pourboire du fan',
   'creator_tasks.suggestion_decided': 'Réponse à une suggestion d’agenda',
   'creator_week.plan': 'Semaine de la créatrice',
+  'weekly_review.compute': 'Bilan de la semaine du propriétaire',
   'scheduling.make_shifts': 'Création des shifts réguliers',
   'scheduling.lapse_swaps': 'Échanges de shift expirés',
   'scheduling.check_agency_shares': 'Contrôle des pourcentages de l’agence',
@@ -499,6 +501,11 @@ export const JOB_PAYLOADS = {
    * draft for the owner. Replayable: one week per creator, a draft already there is kept.
    */
   'creator_week.plan': z.object({}),
+  /**
+   * The owner's weekly review (ADR 0194 § 1): each hour, the week just over computed once his hour of Monday has come,
+   * and frozen. Replayable: one snapshot per week, a snapshot already there is kept.
+   */
+  'weekly_review.compute': z.object({}),
   'scheduling.make_shifts': z.object({}),
   'scheduling.lapse_swaps': z.object({}),
   /**
@@ -884,6 +891,8 @@ export const JOB_MAX_ATTEMPTS = {
   'creator_tasks.suggestion_decided': 5,
   // Each hour: the next run is the retry, and a week is written once.
   'creator_week.plan': 1,
+  // Each hour: the next run is the retry, and a week is frozen once.
+  'weekly_review.compute': 1,
   'scheduling.make_shifts': 1,
   'scheduling.lapse_swaps': 1,
   // Twice a month, reading the register only: a failure is worth a retry, and the event is published once anyway.

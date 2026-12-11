@@ -76,7 +76,7 @@ import type { SupervisionModule } from './modules/supervision';
 import type { TeamModule } from './modules/team';
 import type { TelegramModule } from './modules/telegram';
 import type { TrendsModule } from './modules/trends';
-import { createWeeklyReviewModule, type WeeklyReviewModule } from './modules/weekly-review';
+import type { WeeklyReviewModule } from './modules/weekly-review';
 import { createClientErrorRoutes } from './observability/client-errors';
 import { INERT_ERROR_REPORTER, type ErrorReporter } from './observability/error-reporter';
 import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscoped } from './owners';
@@ -124,6 +124,7 @@ import { wireSupervision } from './wiring/supervision';
 import { wireTeam } from './wiring/team';
 import { wireTelegram } from './wiring/telegram';
 import { wireTrends } from './wiring/trends';
+import { wireWeeklyReview } from './wiring/weekly-review';
 
 /** Every business module, wired. */
 interface Modules {
@@ -447,7 +448,6 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     bookedCams: (creatorId, from, to) => customOrders.module.bookedCamsOf(creatorId, from, to),
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
-  const weeklyReview = createWeeklyReviewModule({ db: shared.db, requireRole: shared.requireRole });
   const creatorLimits = wireCreatorLimits(shared);
   const customOrders = wireCustomOrders(shared, {
     creatorTasks: creatorTasks.module,
@@ -632,6 +632,15 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
   });
+  const weeklyReview = wireWeeklyReview(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    supervision: supervision.module,
+    scheduling: scheduling.module,
+    payroll: payroll.module,
+    creatorWeek: creatorWeek.module,
+    contentDrops: contentDrops.module,
+    agencyTimeZone,
+  });
   const mcp = wireMcp(
     shared,
     shiftCreators,
@@ -675,7 +684,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
-    weeklyReview,
+    weeklyReview: weeklyReview.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -722,6 +731,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...creatorTasks.tasks,
     ...customOrders.tasks,
     ...creatorWeek.tasks,
+    ...weeklyReview.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal
     // never waits for push: with push off the alerts reach the history only.
@@ -928,7 +938,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
-      weeklyReview.routes,
+      weeklyReview.module.routes,
       creatorDecisions.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,
