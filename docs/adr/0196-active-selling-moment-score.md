@@ -24,3 +24,9 @@ Il y a aussi un bug : un fan qui réclame lui-même du payant passe la politique
 - Rien de la méthode dans le dépôt (règle 8 bis) : réglages saisis par Charles, valeurs inventées dans les tests.
 - Selon les réglages, un teaser peut partir à un fan qui n'a pas encore lancé la conversation sur le sexe : à régler sur les fans simulés avant d'allumer sur une fiche réelle.
 - Suite dans le même fil : elle mène vers le moment, score dans la trace « pourquoi pas d'offre », entonnoir et critère d'éval.
+
+## Avenant du 11/12/2026 : lot 2, la trace et la fiche
+
+7. **Le score dans la trace** : allumée, la trace du copilote (`saleMoment.score`, sur 100) et le banc des fans simulés (journal et mesures `agent.gate`) donnent le score lu à chaque message, à côté de la porte ouverte ou des conditions qui manquent. Le banc compte combien de fois la porte a été lue, combien de fois elle s'est ouverte, et chaque condition manquante. Éteinte, aucun score : la trace est celle d'avant.
+8. **Ce qui tient la première vente s'apprend d'abord** : allumée, les lignes de fiche à connaître avant la première vente passent en tête de `kyc_collect`, dans l'ordre de la créatrice, puis les autres. Le cerveau nomme déjà ce qu'il reste à apprendre dans cet ordre. Aucune case n'est ajoutée ni retirée, et faire connaissance reste une conversation, jamais un questionnaire.
+9. Restent pour la suite : le pont du switch vers le teaser, le critère d'éval dans les deux sens (une persona d'éval allumée) et l'entonnoir sur une série de fans simulés, qui est payante et demande l'accord de Charles.

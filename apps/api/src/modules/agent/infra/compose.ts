@@ -220,12 +220,13 @@ function availabilityOut(
   decided: DecidedTurn,
   record: FanAvailabilityRecord | undefined,
 ) {
-  const { scriptStart } = decided.moment;
+  const { scriptStart, momentScore } = decided.moment;
   return record === undefined
     ? {}
     : {
         availability: { record, changed: availabilityChanged(input.availability ?? null, record) },
         ...(scriptStart !== undefined && { scriptStart }),
+        ...(momentScore !== undefined && { momentScore }),
       };
 }
 
