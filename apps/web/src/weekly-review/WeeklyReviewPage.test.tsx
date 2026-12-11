@@ -29,7 +29,13 @@ beforeEach(() => {
   asked = [];
   weeks = WEEKS;
   partial = false;
-  settings = { basketBoundsMinor: [2_900, 4_900], prioritiesMax: 2, actionLinesMax: null, reviewHour: 9 };
+  settings = {
+    basketBoundsMinor: [2_900, 4_900],
+    basketTargetBand: 1,
+    prioritiesMax: 2,
+    actionLinesMax: null,
+    reviewHour: 9,
+  };
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
@@ -105,6 +111,19 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     renderPage();
     const chart = await screen.findByRole('group', { name: /Chiffre de 2 semaines par créatrice/u });
     expect(within(chart).getAllByRole('button')).toHaveLength(2);
+    // The week read is marked, its figure written above it.
+    const read = within(chart)
+      .getAllByRole('button')
+      .filter((one) => one.getAttribute('aria-current') === 'true');
+    expect(read).toHaveLength(1);
+    expect(plain(read[0]?.textContent ?? null)).toContain('6,2 k€');
+  });
+
+  it('draws the basket band he aims at in full, the others muted', async () => {
+    renderPage();
+    const sales = await screen.findByRole('region', { name: /Ventes/u });
+    const bands = [...sales.querySelectorAll('.lsw-bar')].map((one) => one.getAttribute('data-aimed'));
+    expect(bands).toEqual(['no', 'yes', 'no']);
   });
 
   it('names the chatters by their hour, never ranked, and the creators’ delivery', async () => {

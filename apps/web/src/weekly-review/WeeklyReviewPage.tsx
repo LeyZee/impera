@@ -56,12 +56,15 @@ const GREY = 'var(--nv-ink-faint)';
 /** How many weeks the columns show, the one read last. */
 const COLUMN_WEEKS = 8;
 
+/** The kinds a creator without a tint takes, in the agency's order: the two ends of the ramp first (Design, 11/12). */
+const KIND_ORDER = [1, 4, 2, 3] as const;
+
 /** A creator's series colour: her tint once chosen, else one of the four kinds in the agency's order. */
 function creatorColour(creators: readonly CreatorSummary[], creatorId: string): string {
   const at = creators.findIndex((one) => one.id === creatorId);
   const tint = creators[at]?.tint ?? null;
   return tint === null
-    ? `var(--nv-kind-${String((Math.max(0, at) % 4) + 1)})`
+    ? `var(--nv-kind-${String(KIND_ORDER[Math.max(0, at) % KIND_ORDER.length] ?? 1)})`
     : `var(--nv-identity-${String(tint)})`;
 }
 
@@ -152,7 +155,12 @@ export function WeeklyReviewPage({
         <Ahead data={data} nameOf={nameOf} />
       </div>
       <div className="lsw-pair">
-        <Sales data={data} creators={creators} nameOf={nameOf} />
+        <Sales
+          data={data}
+          creators={creators}
+          nameOf={nameOf}
+          aimed={settings.data?.basketTargetBand ?? null}
+        />
         <Lyah data={data} />
       </div>
       <Chatters data={data} members={members} />
@@ -360,6 +368,12 @@ function EightWeeks({
               {creators.find((one) => one.id === creatorId)?.displayName ?? 'Une créatrice'}
             </li>
           ))}
+          {mark === null ? null : (
+            <li>
+              <span className="lsw-key-mark" />
+              Objectif
+            </li>
+          )}
         </ul>
       </header>
       <Columns
@@ -370,6 +384,9 @@ function EightWeeks({
         columns={rows.map((row) => ({
           key: row.week,
           label: shortDay(row.week),
+          ...(row.week === shown && row.sales !== null
+            ? { chosen: { figure: shortEuros(row.sales.totals.current.revenueMinor) } }
+            : {}),
           says: `Semaine du ${weekSpan(row.week)} : ${row.sales === null ? NOT_MEASURED : euros(row.sales.totals.current.revenueMinor)}${row.objective === null ? '' : ` sur ${euros(row.objective)} visés`}`,
           parts:
             row.sales?.byCreator.map((one) => ({
@@ -516,10 +533,13 @@ function Sales({
   data,
   creators,
   nameOf,
+  aimed,
 }: {
   data: OwnerWeeklyReview;
   creators: readonly CreatorSummary[];
   nameOf: (id: string) => string;
+  /** The band he aims at, his setting: drawn in full, the others muted; `null` draws them all alike. */
+  aimed: number | null;
 }): JSX.Element {
   const sales = data.sales.state === 'read' ? data.sales.data : null;
   const buyers = data.buyers.state === 'read' ? data.buyers.data.agency : null;
@@ -560,7 +580,11 @@ function Sales({
         <>
           <ul className="lsw-bars">
             {buyers.bands.map((band, i) => (
-              <li key={labels[i]} className="lsw-bar">
+              <li
+                key={labels[i]}
+                className="lsw-bar"
+                data-aimed={aimed === null ? undefined : i === aimed ? 'yes' : 'no'}
+              >
                 <span className="lsw-bar__label">{labels[i]}</span>
                 <Meter percent={(band.buyers / most) * 100} colour={INK} />
                 <span className="lsw-bar__value nv-num">{frNumber(band.buyers)}</span>
@@ -578,7 +602,7 @@ function Sales({
       )}
       {sales === null ? null : (
         <div className="lsw-scroll">
-          <table className="lsw-table">
+          <table className="lsw-table lsw-cards">
             <thead>
               <tr>
                 <th scope="col">Créatrice</th>
@@ -596,7 +620,7 @@ function Sales({
                     />
                     {nameOf(one.creatorId)}
                   </th>
-                  <td className="nv-num">
+                  <td className="nv-num" data-label="Chiffre">
                     {euros(one.revenueMinor)}{' '}
                     <Delta value={change(one.revenueMinor, one.previousRevenueMinor)} />
                   </td>
@@ -672,7 +696,7 @@ function Chatters({
         <p className="lsw-quiet">Aucun shift ni vente de chatteur cette semaine.</p>
       ) : (
         <div className="lsw-scroll">
-          <table className="lsw-table">
+          <table className="lsw-table lsw-cards">
             <thead>
               <tr>
                 <th scope="col">Chatteur</th>
@@ -689,13 +713,19 @@ function Chatters({
                 return (
                   <tr key={member.memberId}>
                     <th scope="row">{nameOf(member.memberId)}</th>
-                    <td className="nv-num">{hour.soldMinor === null ? '—' : perHourText(hour.soldMinor)}</td>
-                    <td className="nv-num">{hour.costMinor === null ? '—' : perHourText(hour.costMinor)}</td>
-                    <td className="nv-num">{frNumber(member.shifts)}</td>
-                    <td className="nv-num" data-warn={member.late > 0 ? 'yes' : 'no'}>
+                    <td className="nv-num" data-label="Vendu par heure">
+                      {hour.soldMinor === null ? '—' : perHourText(hour.soldMinor)}
+                    </td>
+                    <td className="nv-num" data-label="Coûte par heure">
+                      {hour.costMinor === null ? '—' : perHourText(hour.costMinor)}
+                    </td>
+                    <td className="nv-num" data-label="Shifts">
+                      {frNumber(member.shifts)}
+                    </td>
+                    <td className="nv-num" data-label="En retard" data-warn={member.late > 0 ? 'yes' : 'no'}>
                       {frNumber(member.late)}
                     </td>
-                    <td className="nv-num" data-warn={member.missed > 0 ? 'yes' : 'no'}>
+                    <td className="nv-num" data-label="Pas pris" data-warn={member.missed > 0 ? 'yes' : 'no'}>
                       {frNumber(member.missed)}
                     </td>
                   </tr>
@@ -731,7 +761,7 @@ function Creators({
         <Unmeasured />
       ) : (
         <div className="lsw-scroll">
-          <table className="lsw-table">
+          <table className="lsw-table lsw-cards">
             <thead>
               <tr>
                 <th scope="col">Créatrice</th>
@@ -753,10 +783,13 @@ function Creators({
                       />
                       {nameOf(one.creatorId)}
                     </th>
-                    <td data-warn={outcome === 'late' || outcome === 'missing' ? 'yes' : 'no'}>
+                    <td
+                      data-label="Contenu de la semaine"
+                      data-warn={outcome === 'late' || outcome === 'missing' ? 'yes' : 'no'}
+                    >
                       {outcome === null ? 'Rien demandé' : DELIVERY_LABELS[outcome]}
                     </td>
-                    <td className="nv-num">
+                    <td className="nv-num" data-label="À l’heure">
                       {delivery.onTimePercent === null
                         ? '—'
                         : `${String(delivery.onTimePercent)} % sur ${String(delivery.counted)} sem.`}
@@ -812,12 +845,21 @@ function LastWeek({ week }: { week: string }): JSX.Element | null {
         {list.data.map((one) => (
           <li key={one.id} className="lsw-last__item">
             <span>{one.text}</span>
-            <span className="lsw-answer" role="group" aria-label={`« ${one.text} » : fait ou pas fait`}>
+            <span
+              className="nv-seg lsw-answer"
+              role="group"
+              aria-label={`« ${one.text} » : fait ou pas fait`}
+              style={{
+                '--nv-seg-count': 2,
+                '--nv-seg-index': one.outcome === 'not_done' ? 1 : 0,
+              }}
+            >
+              {one.outcome === null ? null : <span className="nv-seg__thumb" aria-hidden="true" />}
               {(['done', 'not_done'] as const).map((outcome) => (
                 <button
                   key={outcome}
                   type="button"
-                  className="nv-btn nv-btn--plain nv-btn--sm"
+                  className="nv-seg__opt"
                   aria-pressed={one.outcome === outcome}
                   disabled={answer.isPending}
                   onClick={() => {
@@ -927,6 +969,9 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
       ? ''
       : settings.basketBoundsMinor.map((one) => (one / 100).toString().replace('.', ',')).join(' ; '),
   );
+  const [target, setTarget] = useState(
+    settings?.basketTargetBand == null ? '' : String(settings.basketTargetBand + 1),
+  );
   const [problem, setProblem] = useState<string | null>(null);
   const whole = (text: string, low: number, high: number): number | null | 'bad' => {
     if (text.trim() === '') return null;
@@ -962,9 +1007,15 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
           setProblem('Des bornes croissantes, de la plus petite à la plus grande.');
           return;
         }
+        const aimed = whole(target, 1, basketBoundsMinor.length + 1);
+        if (aimed === 'bad') {
+          setProblem(`La tranche visée va de 1 à ${String(basketBoundsMinor.length + 1)}.`);
+          return;
+        }
         setProblem(null);
         save.mutate({
           basketBoundsMinor,
+          basketTargetBand: aimed === null ? null : aimed - 1,
           prioritiesMax,
           reviewHour,
           actionLinesMax: settings?.actionLinesMax ?? null,
@@ -1002,6 +1053,19 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
           value={bounds}
           onChange={(e) => {
             setBounds(e.target.value);
+          }}
+        />
+      </label>
+      <label className="nv-field">
+        <span className="nv-field__label">
+          Tranche visée, comptée depuis la plus petite (vide pour aucune)
+        </span>
+        <input
+          className="nv-field__control nv-num"
+          inputMode="numeric"
+          value={target}
+          onChange={(e) => {
+            setTarget(e.target.value);
           }}
         />
       </label>

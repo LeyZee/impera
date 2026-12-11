@@ -37,7 +37,13 @@ function archive(): WeeklyReviewArchive & { readonly frozen: Map<string, OwnerWe
   };
 }
 
-const settings = { basketBoundsMinor: [], prioritiesMax: null, actionLinesMax: null, reviewHour: 9 };
+const settings = {
+  basketBoundsMinor: [],
+  basketTargetBand: null,
+  prioritiesMax: null,
+  actionLinesMax: null,
+  reviewHour: 9,
+};
 // Monday 16 November 2026, 11:30 in Paris: the week of the 9th is over and his hour has come.
 const MONDAY_LATE = new Date('2026-11-16T10:30:00Z');
 

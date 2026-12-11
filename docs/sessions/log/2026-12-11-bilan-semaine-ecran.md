@@ -4,3 +4,5 @@ Pas fait : « À toi de jouer », fans brûlés, coupures de Lyah, lignes rouges
 Découvertes : le préfixe CSS `wk-` était déjà pris par l'agenda (`week-card.css`) : l'écran prend `lsw-`.
 Candidats à suppression : aucun.
 Vérifié : tests (`view.test.ts`, `WeeklyReviewPage.test.tsx`) et suite web complète ; typecheck, eslint, prettier ; captures Nuit/Jour PC/tél dans `recette/2026-12-11/la-semaine/` (données inventées).
+
+**Retouches Design (11/12)** : baisse en ambre (pas en rouge) sur cet écran ; au téléphone, chaque ligne des tableaux devient une fiche clé/valeur ; créatrices sans teinte aux deux bouts de la rampe (kind-1 puis kind-4) ; « Fait / Pas fait » en nv-seg ; tranche de panier visée en plein, les autres atténuées, d'après un nouveau réglage `basketTargetBand` (contrat, audit par nom, champ dans « Réglages du bilan », extension 0.1.13) ; « Objectif » dans la légende et semaine lue marquée sur le graphique (`Column.chosen`, brique partagée). Espacements ramenés sur la grille de 4 (design:drift).
