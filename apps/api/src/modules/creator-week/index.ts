@@ -1,9 +1,11 @@
 /** Public entry point of the `creator-week` module (ADR 0140, her week). Other modules import this file only. */
+import type { DeliveryRecord } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import type { WeekAgendaStore } from '../creator-tasks';
 
+import { deliveryRecords } from './application/deliveries';
 import { planWeeks, type PlanWeeksRun } from './application/plan-weeks';
 import type { AcceptSuggestion, WeekFactsReader } from './domain/ports';
 import { createDrizzleDayTickStore } from './infra/db/day-store';
@@ -14,6 +16,8 @@ import { createWeekRoutes, type RequireRole } from './infra/http/routes';
 export type { WeekFactsReader } from './domain/ports';
 /** Her rhythm in a transaction of the caller (audit du 03/12): her coffre and her week read the same one. */
 export { adjustmentIn, rhythmIn } from './infra/db/rhythm-store';
+/** Her on-time share over the weeks read (ADR 0140 § 21): two counts, for the owner's weekly review. */
+export { onTimeShare } from './domain/delivery';
 
 export interface CreatorWeekModule {
   readonly name: 'creator-week';
@@ -22,6 +26,19 @@ export interface CreatorWeekModule {
   readonly jobs: {
     /** `creator_week.plan`, each hour: the week after computed as a draft for each creator whose Sunday 18 h passed. */
     plan(now: Date): Promise<PlanWeeksRun>;
+  };
+  readonly reads: {
+    /**
+     * Her delivery over her last `count` weeks up to `lastWeek`, oldest first (ADR 0194 § 2, item 8), read under
+     * `userId` on her team's doors: anyone outside her team is refused. The owner-only reading is the caller's.
+     */
+    deliveries(
+      creatorId: string,
+      userId: string,
+      lastWeek: string,
+      count: number,
+      now: Date,
+    ): Promise<DeliveryRecord[]>;
   };
 }
 
@@ -56,5 +73,9 @@ export function createCreatorWeekModule(deps: CreatorWeekDeps): CreatorWeekModul
       ...(deps.clock !== undefined && { clock: deps.clock }),
     }),
     jobs: { plan: (now) => planWeeks({ drafts, facts: deps.facts }, now) },
+    reads: {
+      deliveries: (creatorId, userId, lastWeek, count, now) =>
+        deliveryRecords({ agenda: deps.agenda, facts: deps.facts }, creatorId, userId, lastWeek, count, now),
+    },
   };
 }
