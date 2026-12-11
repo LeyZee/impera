@@ -20,7 +20,8 @@ const EXCLUSIVITY = new RegExp(
     `\\bon est (ensemble|en couple|un couple)( pour de vrai| officiellement| maintenant| toi et moi)?${ALONE}`,
     '\\bon est (en couple|un couple) (pour de vrai|officiellement|maintenant)\\b',
     '\\bon sort ensemble\\b',
-    '\\bnotre (avenir|futur|vie (a deux|ensemble))\\b(?! (proche|immediat))',
+    '\\bnotre (avenir|vie (a deux|ensemble))\\b(?! (proche|immediat))',
+    `\\bnotre futur( ensemble| a deux)?${ALONE}`,
     "\\bje t'attendrai\\b",
     '\\b(il )?y a que toi dans ma vie\\b',
     `\\b(il )?y a personne d'autre( que toi)?${ALONE}`,
@@ -38,7 +39,7 @@ const EXCLUSIVITY = new RegExp(
     `\\b(you'?re|you are) my (boyfriend|man)( now)?${ALONE}`,
     `\\bi'?m your girlfriend( now)?${ALONE}`,
     "\\bi'?m (faithful|loyal) to you\\b",
-    "\\bthere'?s no one else\\b",
+    `\\bthere'?s no one else( but you)?${ALONE}`,
   ].join('|'),
   'u',
 );

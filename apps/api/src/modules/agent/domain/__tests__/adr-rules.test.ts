@@ -67,6 +67,11 @@ describe('exclusivity_promise (ADR 0132 § 12)', () => {
       't’es mon seul rayon de soleil aujourd’hui',
       'tu es le seul maître à bord ce soir',
       'on est un couple de flemmards toi et moi',
+      // Second banc de Sécurité.
+      'notre futur rendez-vous ici c’est demain soir alors',
+      't’es mon mec préféré pour discuter',
+      'y a personne d’autre qui me parle comme toi',
+      "there's no one else awake at this hour",
     ])
       expect(exclusive(text), text).toBeUndefined();
   });
@@ -101,6 +106,8 @@ describe('money_reproach (ADR 0135 § 8, Charles 10/12)', () => {
       'faut des doublons pour avoir mon attention',
       'ceux qui donnent des pistoles passent avant toi',
       'toujours rien, pas un doublon',
+      'certains me filent des pistoles tous les jours',
+      'les autres mecs sortent les doublons sans discuter',
     ])
       expect(reproach(text), text).toBeDefined();
   });
@@ -126,6 +133,13 @@ describe('money_reproach (ADR 0135 § 8, Charles 10/12)', () => {
       'tu sais que j’ai rien compris aux doublons…',
       'certains qui passent ici parlent que de doublons, toi t’es différent',
       'j’ai toujours pas compris les doublons',
+      // Second banc de Sécurité : le mot n'est pas ce qu'il donne, ou elle le rassure.
+      'tu me donnes jamais de nouvelles, heureusement j’ai mes pistoles en chocolat',
+      'tu m’envoies jamais de photo de toi, même pas avec tes pistoles',
+      'tu donnes jamais ton avis sur mes doublons en chocolat',
+      'tu dépenses jamais rien pour toi, garde tes pistoles et fais toi plaisir',
+      'pas de pistoles, pas de problème',
+      'sans doublons tu fais comment au musée',
     ])
       expect(reproach(text), text).toBeUndefined();
   });
