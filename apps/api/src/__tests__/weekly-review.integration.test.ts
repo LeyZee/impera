@@ -102,7 +102,7 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     const save = (priorities: { id: string; text: string }[]) =>
       call('owner', 'PUT', `/v1/weekly-review/priorities/${MONDAY}`, { priorities });
     const unset = await save([{ id: a, text: 'Relancer le tournage' }]);
-    expect([unset.statusCode, unset.json<{ code: string }>().code]).toEqual([
+    expect([unset.statusCode, unset.json<{ error: { code: string } }>().error.code]).toEqual([
       422,
       'owner_priorities_too_many_unprocessable',
     ]);
