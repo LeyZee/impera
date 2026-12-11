@@ -13,6 +13,7 @@ import type {
   MeetingTiersBody,
   TimeWasterBody,
   ScriptTextsSetting,
+  FanMediaSightBody,
   CreatorSummary,
   DayRange,
   LocalDate,
@@ -133,6 +134,10 @@ export interface CreatorDirectory {
     setting: ScriptTextsSetting,
     userId: string,
   ): Promise<ScriptTextsSetting | null>;
+  /** Whether Lyah looks at his photos and videos (ADR 0199): off when never set; `null` when she does not exist. */
+  fanMediaSight(id: CreatorId): Promise<FanMediaSightBody | null>;
+  /** Turns it on or off, audited with the owner who did; `null` when she does not exist. */
+  setFanMediaSight(id: CreatorId, body: FanMediaSightBody, userId: string): Promise<FanMediaSightBody | null>;
 }
 
 /**
