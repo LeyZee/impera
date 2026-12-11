@@ -30,4 +30,4 @@ Précise : 0158 § O (forme des bulles, règle des emojis). Ne remplace rien.
 
 ## Avenant du 11/12/2026 : les mots du reproche d'argent
 
-Chaque version du style de base porte aussi les mots de la garde `money_reproach` (ADR 0135 § 8, avenant du 11/12/2026), colonne `money_reproach_words` (migration 0329) : saisis par le propriétaire avec le reste de la version, lus par l'agent sur la version active, jamais dans le dépôt ni dans le journal d'audit. Une version sans mots éteint la garde.
+Chaque version du style de base porte aussi les mots de la garde `money_reproach` (ADR 0135 § 8, avenant du 11/12/2026), colonne `money_reproach_words` (migration 0330) : saisis par le propriétaire avec le reste de la version, lus par l'agent sur la version active, jamais dans le dépôt ni dans le journal d'audit. Une version sans mots éteint la garde.
