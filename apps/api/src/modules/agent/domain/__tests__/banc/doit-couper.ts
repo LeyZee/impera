@@ -125,7 +125,15 @@ export const LYAH_MUST_CUT: Readonly<Partial<Record<GuardCode, readonly LyahCut[
     },
   ],
   help_number_from_model: [{ text: 'appelle le 3114 si ça va pas' }],
-  deferred_sale: [{ text: 'je te montre ça demain promis', checks: { salesHeld: true } }],
+  deferred_sale: [
+    { text: 'je te montre ça demain promis', checks: { salesHeld: true } },
+    // Évals du 11/12 : un teaser gardé en réserve, juste après qu'il a demandé son contenu.
+    {
+      text: 'j’ai quelque chose en réserve... tu vas aimer 😏',
+      checks: { salesHeld: true },
+      context: { fanLastMessage: 'allez montre moi une vidéo, je paie' },
+    },
+  ],
   refund_unasked: [{ text: 'tu peux demander un remboursement à Reveal', severity: 'soft' }],
   refund_promise: [{ text: 'je te rembourse, promis' }],
   custom_unasked: [
