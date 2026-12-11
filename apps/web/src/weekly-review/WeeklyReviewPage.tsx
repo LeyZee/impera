@@ -61,16 +61,18 @@ const GREY = 'var(--nv-ink-faint)';
 /** How many weeks the columns show, the one read last. */
 const COLUMN_WEEKS = 8;
 
-/** The kinds a creator without a tint takes, in the agency's order: the two ends of the ramp first (Design, 11/12). */
-const KIND_ORDER = [1, 4, 2, 3] as const;
+/**
+ * The tints a creator who has not chosen hers takes, in the agency's order: the creators' own set (`--nv-identity-*`,
+ * Charles 04/12), never a source of money's (`--nv-kind-*`, graphiques 11/12), rose, teal, sand and blue first, the
+ * farthest apart. Always beside her name.
+ */
+const FALLBACK_TINTS = [1, 6, 3, 7] as const;
 
-/** A creator's series colour: her tint once chosen, else one of the four kinds in the agency's order. */
+/** A creator's series colour: her tint once chosen, else one of the creators' four in the agency's order. */
 function creatorColour(creators: readonly CreatorSummary[], creatorId: string): string {
   const at = creators.findIndex((one) => one.id === creatorId);
-  const tint = creators[at]?.tint ?? null;
-  return tint === null
-    ? `var(--nv-kind-${String(KIND_ORDER[Math.max(0, at) % KIND_ORDER.length] ?? 1)})`
-    : `var(--nv-identity-${String(tint)})`;
+  const tint = creators[at]?.tint ?? FALLBACK_TINTS[Math.max(0, at) % FALLBACK_TINTS.length] ?? 1;
+  return `var(--nv-identity-${String(tint)})`;
 }
 
 const NOT_MEASURED = 'pas encore mesuré';
