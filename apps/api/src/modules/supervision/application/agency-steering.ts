@@ -1,4 +1,4 @@
-import { calendarDayAt, type AgencySteering, type CreatorId } from '@impera/contracts';
+import { calendarDayAt, type AgencySteering, type CreatorId, type WeekBuyers } from '@impera/contracts';
 
 import {
   agencySteering,
@@ -7,6 +7,7 @@ import {
   type SteeringCreatorRead,
 } from '../domain/agency-steering';
 import type { UsdRateView } from '../domain/dashboard-ports';
+import { weekBuyers, weekRange } from '../domain/week-buyers';
 
 import type { AgencyReader } from './agency-reads';
 
@@ -75,4 +76,24 @@ export async function readAgencySteering(
       nowHour: hourAt(now, deps.agencyTimeZone),
     }),
   };
+}
+
+/**
+ * The week's buyers by basket band (ADR 0194 § 2, item 5), for the owner's weekly review: the owner alone reads them,
+ * on every creator, `null` for anyone else. `bounds` is his setting.
+ */
+export async function readWeekBuyers(
+  deps: Omit<AgencySteeringDeps, 'agencyTimeZone' | 'now'>,
+  reader: AgencyReader,
+  monday: string,
+  bounds: readonly number[],
+): Promise<WeekBuyers | null> {
+  if (reader.role !== 'owner') return null;
+  const range = weekRange(monday);
+  const reads: SteeringCreatorRead[] = [];
+  for (const id of await deps.allCreatorIds()) {
+    const answer = await deps.steering.read(id, reader.userId, range);
+    if (answer.kind === 'read') reads.push(answer.read);
+  }
+  return weekBuyers(reads, range, await deps.usdRate.latest(reader.userId), bounds);
 }

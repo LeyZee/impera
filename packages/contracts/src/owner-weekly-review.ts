@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { OwnerPriorityIdSchema, TeamMemberIdSchema } from './ids';
+import { CreatorIdSchema, OwnerPriorityIdSchema, TeamMemberIdSchema } from './ids';
 import { CalendarDaySchema } from './team-members';
 
 /*
@@ -107,3 +107,35 @@ export const PutOwnerPriorityOutcomeBodySchema = z.strictObject({ outcome: Owner
 export const OWNER_PRIORITIES_TOO_MANY = 'owner_priorities_too_many_unprocessable';
 /** A day that is not a Monday. */
 export const OWNER_REVIEW_WEEK_UNPROCESSABLE = 'owner_review_week_unprocessable';
+
+/**
+ * One basket band of the week (ADR 0194 § 2, item 5): the fans who bought that week for a total in the band, and that
+ * total. `upToMinor` is the band's upper bound in euro cents, the owner's setting; `null` for the band above the last.
+ */
+export const WeekBuyerBandSchema = z.strictObject({
+  upToMinor: z.number().int().positive().nullable(),
+  buyers: z.number().int().nonnegative(),
+  revenueMinor: z.number().int().nonnegative(),
+});
+export type WeekBuyerBand = z.infer<typeof WeekBuyerBandSchema>;
+
+/**
+ * The buyers of a scope (one creator or the agency) over the week: how many bought, how many for the first time, by
+ * band, and how much the ten first fans weigh (`topTenMinor` of `revenueMinor`; the screen makes the share).
+ */
+export const WeekBuyersScopeSchema = z.strictObject({
+  buyers: z.number().int().nonnegative(),
+  newBuyers: z.number().int().nonnegative(),
+  revenueMinor: z.number().int().nonnegative(),
+  topTenMinor: z.number().int().nonnegative(),
+  bands: z.array(WeekBuyerBandSchema),
+});
+export type WeekBuyersScope = z.infer<typeof WeekBuyersScopeSchema>;
+
+export const WeekBuyersSchema = z.strictObject({
+  agency: WeekBuyersScopeSchema,
+  creators: z.array(z.strictObject({ creatorId: CreatorIdSchema, buyers: WeekBuyersScopeSchema })),
+  /** Fans paid in dollars left out, with no rate to bring them to euros. */
+  dollarsUnconverted: z.boolean(),
+});
+export type WeekBuyers = z.infer<typeof WeekBuyersSchema>;
