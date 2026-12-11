@@ -327,3 +327,23 @@
   height: 16px;
   color: var(--nv-ink-muted);
 }
+/* His numbers take the steppers of the persona's fields, as narrow as a number. */
+.lsw-number > :last-child {
+  max-width: 260px;
+}
+@media (max-width: 720px) {
+  /* The settings' summary passes under its title, whole, never cut (as ps-fold). */
+  .lsw-settings > summary {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .lsw-settings > summary > .nv-disclosure__title {
+    margin-right: auto;
+  }
+  .lsw-settings > summary > .nv-disclosure__sum {
+    order: 1;
+    flex: 1 1 100%;
+    text-align: left;
+    white-space: normal;
+  }
+}

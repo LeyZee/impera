@@ -7,7 +7,7 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WeeklyReviewPage } from './WeeklyReviewPage';
@@ -30,8 +30,8 @@ beforeEach(() => {
   weeks = WEEKS;
   partial = false;
   settings = {
-    basketBoundsMinor: [2_900, 4_900],
-    basketTargetBand: 1,
+    basketBoundsMinor: [700, 2_300],
+    basketTargetBand: 0,
     prioritiesMax: 2,
     actionLinesMax: null,
     reviewHour: 9,
@@ -123,7 +123,7 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     renderPage();
     const sales = await screen.findByRole('region', { name: /Ventes/u });
     const bands = [...sales.querySelectorAll('.lsw-bar')].map((one) => one.getAttribute('data-aimed'));
-    expect(bands).toEqual(['no', 'yes', 'no']);
+    expect(bands).toEqual(['yes', 'no', 'no']);
   });
 
   it('names the chatters by their hour, never ranked, and the creators’ delivery', async () => {
@@ -171,5 +171,26 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     renderPage();
     expect(await screen.findByText('Ta première semaine arrive lundi')).toBeTruthy();
     expect(plain(screen.getByText(/aucune heure choisie/u).textContent)).toContain('rien ne se calcule');
+  });
+
+  it('saves his settings: the hour with its stepper, the bounds and the band he aims at', async () => {
+    weeks = [];
+    settings = null;
+    renderPage();
+    fireEvent.change(await screen.findByLabelText(/Heure du lundi/u), { target: { value: '7' } });
+    fireEvent.change(screen.getByLabelText(/Bornes des tranches/u), { target: { value: '7 ; 23' } });
+    fireEvent.change(screen.getByLabelText(/Tranche visée/u), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }));
+    await waitFor(() => {
+      expect(
+        asked.find((one) => one.method === 'PUT' && one.url === '/v1/weekly-review/settings')?.body,
+      ).toEqual({
+        basketBoundsMinor: [700, 2_300],
+        basketTargetBand: 2,
+        prioritiesMax: null,
+        reviewHour: 7,
+        actionLinesMax: null,
+      });
+    });
   });
 });

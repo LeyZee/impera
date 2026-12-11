@@ -99,8 +99,8 @@ export function demoWeek(
           revenueMinor: 617_000,
           topTenMinor: 283_800,
           bands: [
-            { upToMinor: 2_900, buyers: 31, revenueMinor: 51_700 },
-            { upToMinor: 4_900, buyers: 18, revenueMinor: 71_300 },
+            { upToMinor: 700, buyers: 31, revenueMinor: 51_700 },
+            { upToMinor: 2_300, buyers: 18, revenueMinor: 71_300 },
             { upToMinor: null, buyers: 9, revenueMinor: 494_000 },
           ],
         },

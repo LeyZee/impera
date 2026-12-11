@@ -1,5 +1,6 @@
 import {
   newId,
+  OWNER_PRIORITIES_CEILING,
   OwnerPriorityIdSchema,
   type CreatorSummary,
   type OwnerPriority,
@@ -40,13 +41,16 @@ import {
 } from './view';
 
 import { useCreators } from '@/creators/api';
+import { NumberInput } from '@/creators/persona/fields';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
 import { Chevron, useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
 import { useMembers } from '@/screens/team/api';
+import { Icon } from '@/shell/Icon';
 import { Columns, Meter } from '@/shell/figures/figures';
 import { PageHeader } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
+import '@/creators/persona/persona.css';
 import './weekly-review.css';
 
 /** Money in ink, Lyah in her violet, the chatters in grey (Design and Graphiques, 11/12). */
@@ -134,7 +138,7 @@ export function WeeklyReviewPage({
     return (
       <div className="wk">
         {header}
-        <Empty title="Ta première semaine arrive lundi" plate>
+        <Empty title="Ta première semaine arrive lundi" icon={<Icon name="calendar" size={20} />} plate>
           {settings.data?.reviewHour === null || settings.data === null
             ? 'Choisis l’heure du lundi où ta semaine se fige, dans les réglages du bilan, en bas de cette page.'
             : 'Le code la calcule seul, sans IA, et te prévient quand elle est prête. Tu peux déjà écrire tes priorités.'}
@@ -399,11 +403,20 @@ function EightWeeks({
               {
                 title: `Semaine du ${weekSpan(row.week)}`,
                 rows: [
+                  ...seen.map((creatorId): readonly [string, string] => [
+                    creators.find((one) => one.id === creatorId)?.displayName ?? 'Une créatrice',
+                    euros(row.sales?.byCreator.find((one) => one.creatorId === creatorId)?.revenueMinor ?? 0),
+                  ]),
                   [
                     'Chiffre',
                     row.sales === null ? NOT_MEASURED : euros(row.sales.totals.current.revenueMinor),
                   ],
                   ['Objectif', row.objective === null ? 'pas saisi' : euros(row.objective)],
+                ],
+                rowColours: [
+                  ...seen.map((creatorId) => creatorColour(creators, creatorId)),
+                  undefined,
+                  undefined,
                 ],
               },
               { beside: true },
@@ -962,8 +975,8 @@ function SettingsBlock({ settings }: { settings: OwnerReviewSettings | null }): 
 
 function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): JSX.Element {
   const save = useSaveSettings();
-  const [hour, setHour] = useState(settings?.reviewHour == null ? '' : String(settings.reviewHour));
-  const [max, setMax] = useState(settings?.prioritiesMax == null ? '' : String(settings.prioritiesMax));
+  const [hour, setHour] = useState<number | null>(settings?.reviewHour ?? null);
+  const [max, setMax] = useState<number | null>(settings?.prioritiesMax ?? null);
   const [bounds, setBounds] = useState(
     settings === null
       ? ''
@@ -983,8 +996,8 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
       className="lsw-settings__form"
       onSubmit={(event) => {
         event.preventDefault();
-        const reviewHour = whole(hour, 0, 23);
-        const prioritiesMax = whole(max, 1, 10);
+        const reviewHour = whole(hour === null ? '' : String(hour), 0, 23);
+        const prioritiesMax = whole(max === null ? '' : String(max), 1, 10);
         const parts = bounds
           .split(/[;\n]/u)
           .map((one) => one.trim())
@@ -1022,30 +1035,25 @@ function SettingsForm({ settings }: { settings: OwnerReviewSettings | null }): J
         });
       }}
     >
-      <label className="nv-field">
-        <span className="nv-field__label">
-          Heure du lundi où ta semaine se fige (0 à 23, heure de l’agence)
-        </span>
-        <input
-          className="nv-field__control nv-num"
-          inputMode="numeric"
-          value={hour}
-          onChange={(e) => {
-            setHour(e.target.value);
-          }}
-        />
-      </label>
-      <label className="nv-field">
-        <span className="nv-field__label">Nombre de priorités par semaine</span>
-        <input
-          className="nv-field__control nv-num"
-          inputMode="numeric"
+      <div className="nv-field lsw-number">
+        <label className="nv-field__label" htmlFor="lsw-hour">
+          Heure du lundi où ta semaine se fige (heure de l’agence)
+        </label>
+        <NumberInput id="lsw-hour" value={hour} onChange={setHour} bounds={[0, 23]} unit="h" nullable />
+      </div>
+      <div className="nv-field lsw-number">
+        <label className="nv-field__label" htmlFor="lsw-priorities">
+          Nombre de priorités par semaine
+        </label>
+        <NumberInput
+          id="lsw-priorities"
           value={max}
-          onChange={(e) => {
-            setMax(e.target.value);
-          }}
+          onChange={setMax}
+          bounds={[1, OWNER_PRIORITIES_CEILING]}
+          unit="priorités"
+          nullable
         />
-      </label>
+      </div>
       <label className="nv-field">
         <span className="nv-field__label">Bornes des tranches de panier, en euros, séparées par « ; »</span>
         <input
