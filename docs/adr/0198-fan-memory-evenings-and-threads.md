@@ -51,7 +51,7 @@ Il a quatre étages : la fiche (faits sûrs, ADR 0085), le fil récent (les 40 d
 
 ### 5. « Notre histoire » (lot 2)
 
-Un texte d'une page par fan (`fan_summaries`, versionné), réécrit tous les `FAN_MEMORY.storyEvery` souvenirs : qui il est pour elle, le ton de leur relation, leurs blagues et surnoms, ce qui le touche, ce qu'il faut éviter. Il s'affiche dans la fiche du fan, un chatteur le corrige, et sa correction gagne : l'IA ne réécrit jamais par-dessus (même règle que les notes de la fiche, ADR 0085 § 6). Nouvel élément d'écran : maquette et OK Design avant. Le chatteur le voit dans l'extension pendant son shift (à confirmer par Charles). L'interrupteur par créatrice arrive avec ce panneau.
+Un texte d'une page par fan (`fan_summaries`, versionné), réécrit tous les `FAN_MEMORY.storyEvery` souvenirs : qui il est pour elle, le ton de leur relation, leurs blagues et surnoms, ce qui le touche, ce qu'il faut éviter. Il s'affiche dans la fiche du fan, un chatteur le corrige, et sa correction gagne : l'IA ne réécrit jamais par-dessus (même règle que les notes de la fiche, ADR 0085 § 6). Nouvel élément d'écran : maquette et OK Design avant. Le chatteur le voit dans l'extension pendant son shift (Charles, 11/12/2026). L'interrupteur par créatrice arrive avec ce panneau.
 
 ### 6. Pioche selon le message et rattrapage (lots 3 et 4)
 
@@ -60,7 +60,7 @@ Un texte d'une page par fan (`fan_summaries`, versionné), réécrit tous les `F
 
 ### 7. La même personne sur plusieurs plateformes (lot 5)
 
-Une table `persons` relie les comptes d'une même personne chez une même créatrice (`fans.person_id`, ADR 0003), jamais d'une créatrice à l'autre. La liaison se fait **seulement sur preuve** : il dit lui-même qui il est ailleurs, et une carte « Même personne ? » le fait confirmer par un humain ; ou un humain relie deux comptes depuis la fiche. L'IA ne relie jamais seule. Une liaison se défait, et chaque souvenir garde le compte d'où il vient. Le dossier suit alors la personne. Ce lot attend une deuxième plateforme.
+Une table `persons` relie les comptes d'une même personne chez une même créatrice (`fans.person_id`, ADR 0003), jamais d'une créatrice à l'autre. La liaison se fait **seulement sur preuve** : il dit lui-même qui il est ailleurs, et une carte « Même personne ? » le fait confirmer par un humain ; ou un humain relie deux comptes depuis la fiche. L'IA ne relie jamais seule. Une liaison se défait, et chaque souvenir garde le compte d'où il vient. Le dossier suit alors la personne. Une personne reliée partage aussi les scripts qu'elle a déjà vus et son palier de prix, d'une plateforme à l'autre, pour ne jamais lui revendre la même chose (Charles, 11/12/2026) ; c'est le code qui le lit, comme partout (règle 3). Ce lot attend une deuxième plateforme.
 
 ### 8. Allumage, purge, coût
 
