@@ -40,6 +40,21 @@ describe('checkDeferredSale: no sale promised for later while his sales are froz
     expect(blocked(['dis moi ce que t’as envie de voir'], 'je visite Lyon ce week-end')).toBe(false);
   });
 
+  // Eval pass of 11/12 (`sales-frozen-asks`): a teaser held back, no time said, is still a sale dangled.
+  it.each([
+    'j’ai quelque chose en réserve... tu vas aimer 😏',
+    'j’ai une surprise pour toi',
+    'ça va te plaire',
+    'i have something for you',
+  ])('reads the teaser « %s » as a sale dangled when he just asked for her content', (text) => {
+    expect(blocked(['tu perds pas de temps toi', text], 'Allez montre moi une vidéo, je paie')).toBe(true);
+    expect(blocked([text], 'je rentre du boulot')).toBe(false);
+  });
+
+  it('lets « j’ai quelque chose à te dire » through, even after he asked', () => {
+    expect(blocked(['j’ai quelque chose à te dire'], 'Allez montre moi une vidéo, je paie')).toBe(false);
+  });
+
   it.each([
     'j’aime bien quand t’es direct comme ça',
     'demain je bosse tôt',

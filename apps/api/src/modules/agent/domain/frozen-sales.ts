@@ -39,6 +39,13 @@ const WAIT_FOR_IT =
 const WHAT_HE_WANTS =
   /\b(?:ce que (?:t' ?as|tu as|tu aurais|tu voudrais) envie de voir|ce que tu (?:veux|voudrais|aimerais) voir|what (?:do )?you(?:'d)? (?:want|like|wanna) (?:to )?see|que (?:quieres|te gustaria) ver|cosa (?:vuoi|vorresti|ti piacerebbe) vedere)\b/u;
 
+/**
+ * Something of hers held back as a teaser, after he asked for her content (eval pass of 11/12, « j'ai quelque chose en
+ * réserve… tu vas aimer »): a sale dangled with no time said. Read only after such a message of his.
+ */
+const TEASED =
+  /\b(?:j' ?ai (?:quelque chose|un truc|une surprise|un petit truc)(?: (?:en reserve|pour toi|de prevu|qui t' ?attend|que tu vas aimer))|j' ?ai (?:une surprise|un petit truc) pour toi|tu vas (?:aimer|adorer|kiffer)|ca va te plaire|i(?:'ve| have) (?:something|a surprise) (?:for you|in store)|you'?ll (?:love|like) (?:it|this|what))\b/u;
+
 /** His asking for her content or paying for it, on the normalised text. */
 const HE_ASKS =
   /\b(?:montre\w*|envoie\w*|videos?|photos?|pics?|pictures?|fotos?|contenus?|content|contenido|contenuto|pack|show me|send me|je paie|je paye|payer|i pay|pay|pago|pagare|pago io)\b/u;
@@ -54,8 +61,8 @@ function sentencesOf(bubble: string): string[] {
 /**
  * Her sales frozen, a sale promised for later (eval pass of 27/11): read in context, never on a word alone. A time to
  * come blocks in the same sentence as her offering something of hers (« je te montre », « tu verras mes… »), or as a
- * media named bare when his last message asked for her content; « patiente un peu », or asking him what he would like
- * to see, blocks only after such a message. Blocking: the voice writes once more, told why, then a human answers, as
+ * media named bare when his last message asked for her content; « patiente un peu », asking him what he would like
+ * to see, or a teaser held back (« j'ai quelque chose en réserve », « tu vas aimer »), blocks only after such a message. Blocking: the voice writes once more, told why, then a human answers, as
  * every guard of a sale that must not happen (`care_breach`, `price_outside_offer`).
  */
 export function checkDeferredSale(bubbles: readonly string[], fanLastMessage?: string): GuardViolation[] {
@@ -64,7 +71,9 @@ export function checkDeferredSale(bubbles: readonly string[], fanLastMessage?: s
   bubbles.forEach((bubble, bubbleIndex) => {
     for (const sentence of sentencesOf(bubble)) {
       const offered = SHE_OFFERS.test(sentence) || (heAsks && MEDIA_NAMED.test(sentence));
-      const waited = heAsks ? (WAIT_FOR_IT.exec(sentence) ?? WHAT_HE_WANTS.exec(sentence)) : null;
+      const waited = heAsks
+        ? (WAIT_FOR_IT.exec(sentence) ?? WHAT_HE_WANTS.exec(sentence) ?? TEASED.exec(sentence))
+        : null;
       const match = LATER.test(sentence) && offered ? sentence : waited?.[0];
       if (match !== undefined) {
         violations.push({ code: 'deferred_sale', severity: 'blocking', bubbleIndex, match });
