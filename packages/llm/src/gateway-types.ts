@@ -1,4 +1,5 @@
 import type {
+  BranchTextsDraft,
   CaptionProposals,
   CommentOutcome,
   CommentPromptInput,
@@ -416,6 +417,50 @@ export interface InstagramCommentInput {
 }
 
 /** What three captions are written from (ADR 0164 § 9). Every text of hers or of a media is read as data. */
+/** A media of the branch Lyah writes, as its validated description says it (ADR 0083). */
+interface ScriptTextsMedia {
+  readonly kind: 'image' | 'video' | 'audio';
+  readonly durationS: number | null;
+  /** The `detailed` text a human validated; `null` for a voice note, which has none. */
+  readonly description: string | null;
+}
+
+/** One step of the script around the branch, as the editor holds it: what Lyah reads to keep the line. */
+interface ScriptTextsStep {
+  /** Its number in the editor, from 1. */
+  readonly number: number;
+  readonly paid: boolean;
+  readonly teaser: string;
+  readonly offerText: string;
+}
+
+/** « Écrire les textes » (ADR 0100): the texts of one branch of a script in preparation, in her voice. */
+export interface ScriptTextsInput {
+  readonly creatorName: string;
+  readonly personaSheet: string;
+  /** The agency's way of writing a script's texts (its base style, ADR 0173); empty: none. */
+  readonly agencyScriptStyle: string;
+  /** Texts of her scripts the agency wrote, as examples; empty: none. */
+  readonly examples: readonly string[];
+  readonly scriptName: string;
+  readonly scriptDescription: string;
+  readonly moment: 'day' | 'night' | 'both';
+  /** The steps of the script, in order, the branch's own step included. */
+  readonly steps: readonly ScriptTextsStep[];
+  readonly branch: {
+    /** Its step's number in the editor, from 1. */
+    readonly step: number;
+    readonly paid: boolean;
+    /** Its condition in words, when its step has several branches; `null`: the only or the default one. */
+    readonly condition: string | null;
+    readonly media: readonly ScriptTextsMedia[];
+  };
+  /** What the code refused in a first answer: this call is the one rewrite. Rule names only, never a text. */
+  readonly refusedBy?: readonly string[];
+  /** Always a script writer call: its purpose is set by the gateway. */
+  readonly trace?: Omit<CallTrace, 'purpose'>;
+}
+
 export interface CaptionProposalsInput {
   readonly creatorName: string;
   readonly personaSheet: string;
@@ -627,6 +672,8 @@ export interface LlmGateway {
    * under the purpose `instagram_caption` and stopped by the daily cap. The guard runs after, in the code.
    */
   proposeCaptions(input: CaptionProposalsInput): Promise<Result<LlmSuccess<CaptionProposals>, LlmFailure>>;
+  /** The texts of one branch of a script in preparation (ADR 0100, prompt `voice/script-texts`), under the daily cap. */
+  writeScriptTexts(input: ScriptTextsInput): Promise<Result<LlmSuccess<BranchTextsDraft>, LlmFailure>>;
   /** A sent script's steps and synthesis (ADR 0083 § 6, prompt `brain/script-summary`), under the daily cap. */
   summarizeScript(input: ScriptSummaryInput): Promise<Result<LlmSuccess<ScriptDropSummary>, LlmFailure>>;
   /** A native script's identity (SC-04 lot c8, prompt `brain/script-identity`), under the daily cap. */
@@ -690,6 +737,7 @@ export interface LlmGatewayDeps {
     readonly channelPost?: PromptTemplate;
     readonly instagramComment?: PromptTemplate;
     readonly instagramCaption?: PromptTemplate;
+    readonly scriptTexts?: PromptTemplate;
     readonly scriptSummary?: PromptTemplate;
     readonly scriptIdentity?: PromptTemplate;
     readonly fanCard?: PromptTemplate;

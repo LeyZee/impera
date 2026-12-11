@@ -108,6 +108,7 @@ const GATEWAY: LlmGateway = {
   channelPost: () => Promise.reject(new Error('not used')),
   instagramComment: () => Promise.reject(new Error('not used')),
   proposeCaptions: () => Promise.reject(new Error('not used')),
+  writeScriptTexts: () => Promise.reject(new Error('not used')),
   summarizeScript: () => Promise.reject(new Error('not used')),
   identifyScript: () => Promise.reject(new Error('not used')),
   readCard: () => Promise.reject(new Error('not used')),

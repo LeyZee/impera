@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 import {
+  BranchTextsDraftSchema,
   CaptionProposalsSchema,
   CommentOutcomeSchema,
   ENGAGEMENT_MECHANIC_BRIEFS,
@@ -48,6 +49,7 @@ import type {
   LlmGatewayDeps,
   ScriptIdentityInput,
   ScriptSummaryInput,
+  ScriptTextsInput,
   VideoKeyframes,
 } from './gateway-types';
 import { computeHealth } from './health';
@@ -85,6 +87,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const channelPostPrompt = prompts.channelPost ?? loadPrompt('voice', 'telegram-channel');
   const instagramCommentPrompt = prompts.instagramComment ?? loadPrompt('voice', 'instagram-comment');
   const instagramCaptionPrompt = prompts.instagramCaption ?? loadPrompt('voice', 'instagram-caption');
+  const scriptTextsPrompt = prompts.scriptTexts ?? loadPrompt('voice', 'script-texts');
   const scriptSummaryPrompt = prompts.scriptSummary ?? loadPrompt('brain', 'script-summary');
   const scriptIdentityPrompt = prompts.scriptIdentity ?? loadPrompt('brain', 'script-identity');
   const fanCardPrompt = prompts.fanCard ?? loadPrompt('brain', 'fan-card');
@@ -454,6 +457,31 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
       );
     },
 
+    async writeScriptTexts(input) {
+      const system = renderPrompt(scriptTextsPrompt, {
+        creator_name: input.creatorName,
+        persona_sheet: input.personaSheet,
+        agency_script_style:
+          input.agencyScriptStyle.trim() === ''
+            ? 'Aucune consigne de l’agence pour l’instant.'
+            : wrapUntrusted('agency_script_style', input.agencyScriptStyle),
+        examples:
+          input.examples.length === 0
+            ? 'Aucun script d’exemple pour l’instant.'
+            : wrapUntrusted('script_examples', input.examples.join('\n\n---\n\n')),
+        canary,
+      });
+      const content = scriptTextsRequest(input);
+      return run(
+        'voice',
+        scriptTextsPrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        BranchTextsDraftSchema,
+        { ...input.trace, purpose: 'script_writer' },
+      );
+    },
+
     async summarizeScript(input) {
       const system = renderPrompt(scriptSummaryPrompt, { canary });
       const content = scriptSummaryRequest(input);
@@ -771,6 +799,53 @@ function mediaLine(media: ScriptSummaryInput['steps'][number]['media'][number], 
   const length = media.durationS === null ? '' : `, ${String(Math.round(media.durationS))} s`;
   const head = `Média ${String(index + 1)} (${{ image: 'photo', video: 'vidéo', audio: 'note vocale' }[media.kind]}${length})`;
   return media.description === null ? `${head} : non décrit.` : `${head} :\n${media.description}`;
+}
+
+const TEXTS_MEDIA_WORDS = { image: 'photo', video: 'vidéo', audio: 'note vocale' } as const;
+const TEXTS_MOMENT_WORDS = { day: 'le jour', night: 'la nuit', both: 'le jour comme la nuit' } as const;
+
+/** The script around the branch, then the branch's media described, in one data block; the order outside it. */
+function scriptTextsRequest(input: ScriptTextsInput): string {
+  const steps = input.steps.map((step) => {
+    const kind = step.paid ? 'payante' : 'offerte';
+    const here = step.number === input.branch.step ? ' (celle à écrire)' : '';
+    const texts = [
+      step.teaser.trim() === '' ? null : `Teaser : ${oneLine(step.teaser)}`,
+      step.offerText.trim() === '' ? null : `Texte d’offre : ${oneLine(step.offerText)}`,
+    ].filter((line): line is string => line !== null);
+    return [
+      `## Étape ${String(step.number)}, ${kind}${here}`,
+      ...(texts.length === 0 ? ['Pas encore de texte.'] : texts),
+    ].join('\n');
+  });
+  const media = input.branch.media.map((one, index) => {
+    const length = one.durationS === null ? '' : `, ${String(Math.round(one.durationS))} s`;
+    const head = `Média ${String(index + 1)} (${TEXTS_MEDIA_WORDS[one.kind]}${length})`;
+    return one.description === null ? `${head} : pas de description.` : `${head} :\n${one.description}`;
+  });
+  const block = [
+    `# Script « ${input.scriptName} », joué ${TEXTS_MOMENT_WORDS[input.moment]}`,
+    input.scriptDescription.trim() === '' ? '' : `Idée : ${oneLine(input.scriptDescription)}`,
+    ...steps,
+    `# Les médias de la branche à écrire (étape ${String(input.branch.step)})`,
+    input.branch.condition === null ? '' : `Elle part quand : ${oneLine(input.branch.condition)}`,
+    ...media,
+  ]
+    .filter((line) => line !== '')
+    .join('\n\n');
+  const lines = [
+    input.branch.paid
+      ? `Écris les textes de l’étape ${String(input.branch.step)}, payante : teaser, texte d’offre, et les trois messages d’après le média.`
+      : `Écris les textes de l’étape ${String(input.branch.step)}, offerte : teaser, texte d’offre, et le message juste après le média ; laisse vides « pas lu » et « lu, pas acheté ».`,
+    '',
+    wrapUntrusted('script_branch', block),
+  ];
+  if (input.refusedBy !== undefined && input.refusedBy.length > 0)
+    lines.push(
+      '',
+      `Ta première réponse a été refusée par ces règles : ${input.refusedBy.join(', ')}. Réécris en les respectant.`,
+    );
+  return lines.join('\n');
 }
 
 /** The script, step by step: each card and its media's descriptions, in one data block. */

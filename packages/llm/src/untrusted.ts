@@ -58,6 +58,12 @@ export type UntrustedKind =
   /** The agency's base style (ADR 0173): the owner's text on how she writes in public and in private, data. */
   | 'agency_public_style'
   | 'agency_private_style'
+  /** The agency's way of writing a script's texts (ADR 0100), the owner's text, data. */
+  | 'agency_script_style'
+  /** A script in preparation and the media of the branch to write (ADR 0100): the agency's texts and descriptions. */
+  | 'script_branch'
+  /** Her scripts the agency wrote, as examples of the texts (ADR 0100). */
+  | 'script_examples'
   /** Her real replies to comments close to the one at hand (Charles, 26/11): imported by the owner, read as data. */
   | 'her_replies'
   /** Her recent replies to comments: written by the model from comments that may have steered it, read as data. */
