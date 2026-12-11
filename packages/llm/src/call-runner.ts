@@ -165,7 +165,13 @@ export function classify(error: unknown): Classified {
     // cut after the request left may have been billed: it keeps the estimate (relecture Sécurité).
     if (status === undefined && neverConnected(error))
       return { outcome: 'unavailable', isTransient: true, message: 'network' };
-    return { outcome: 'error', isTransient: error.isRetryable, message: `HTTP ${String(status ?? '?')}` };
+    // The provider's own reason (« Incorrect API key… », a model gone, a field refused), masked and cut short: a bare
+    // « HTTP 400 » on every call told nothing (passe avant fusion du 10/12/2026). Never the request or its content.
+    return {
+      outcome: 'error',
+      isTransient: error.isRetryable,
+      message: `HTTP ${String(status ?? '?')}${providerReason(error.message, status)}`,
+    };
   }
   if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
     return { outcome: 'timeout', isTransient: true, message: 'timeout' };
@@ -552,4 +558,15 @@ function neverConnected(error: unknown): boolean {
     current = current.cause;
   }
   return false;
+}
+
+/** A provider's error message as the journal keeps it: anything shaped like a key masked, one line, 120 characters. */
+export function providerReason(message: string, status?: number): string {
+  if (message.trim() === `HTTP ${String(status ?? '?')}`) return '';
+  const masked = message
+    .replace(/[A-Za-z0-9_-]{24,}/gu, '…')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  if (masked === '') return '';
+  return ` : ${masked.length > 120 ? `${masked.slice(0, 119)}…` : masked}`;
 }
