@@ -1666,6 +1666,30 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       expect(kept.flags().ageDisputed?.weak).toBe(true);
     });
 
+    it('never looks at his media under a weak signal, kept or read in the same message (ADR 0199 § 3)', async () => {
+      const photo = [{ kind: 'image' as const, platformMediaId: 'm-1', isLocked: false }];
+      // A weak signal kept from an earlier message.
+      const weak = keptLimits({ ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true } });
+      const before = sightOf({ 'm-1': PHOTO });
+      const kept = composer({}, before.sight, weak.limits, { ageTwoLevels: true });
+      expect(await kept.draftComposer.compose(withMedia('regarde', photo))).toMatchObject({
+        kind: 'held',
+        reason: 'handoff',
+        detail: ['media_unscreened', 'age_doubt'],
+      });
+      expect(before.asked).toEqual([]);
+      // The weak signal in the very message that carries the photo: marked, and the photo still not looked at.
+      const fresh = keptLimits(adult);
+      const now = sightOf({ 'm-1': PHOTO });
+      const same = composer({}, now.sight, fresh.limits, { ageTwoLevels: true });
+      expect(await same.draftComposer.compose(withMedia('17', photo))).toMatchObject({
+        kind: 'held',
+        detail: ['media_unscreened', 'age_doubt'],
+      });
+      expect(now.asked).toEqual([]);
+      expect(fresh.flags().ageDisputed?.weak).toBe(true);
+    });
+
     it('makes a second weak signal, in a later message, a real doubt that cuts everything', async () => {
       const kept = keptLimits(adult);
       const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
