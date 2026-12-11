@@ -22,6 +22,7 @@ export * from './mcp';
 export * from './media';
 export * from './memory';
 export * from './notifications';
+export * from './owner-weekly-review';
 export * from './payroll';
 export * from './persona';
 export * from './rewards';
