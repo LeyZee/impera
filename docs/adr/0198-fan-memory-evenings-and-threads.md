@@ -1,6 +1,6 @@
 # 0198. La mémoire par fan de Lyah : un souvenir par soirée, les sujets à reprendre, puis « Notre histoire » et la même personne sur plusieurs plateformes
 
-Statut : proposed (numéro provisoire, donné par Bilan au tour de fusion ; décision de Charles le 10/12/2026, carte « Lancer la mémoire par fan de Lyah selon ce plan ? », option « Go, plan complet »)
+Statut : proposed (décision de Charles le 10/12/2026, carte « Lancer la mémoire par fan de Lyah selon ce plan ? », option « Go, plan complet »)
 Date : 2026-12-10
 Précise : 0003 (`person_id` réservé), 0085 (fiche du fan). Ne remplace aucune ADR.
 

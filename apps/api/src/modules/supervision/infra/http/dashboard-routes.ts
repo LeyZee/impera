@@ -13,6 +13,9 @@ import {
   CreatorsOverviewSchema,
   DashboardQuerySchema,
   DashboardSchema,
+  LyahCutParamsSchema,
+  LyahCutsSchema,
+  LyahCutVerdictInputSchema,
   LyahOverviewQuerySchema,
   LyahOverviewSchema,
   LyahTodaySchema,
@@ -32,6 +35,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { readAgencyInsights } from '../../application/agency-reads';
 import { readAgencySteering } from '../../application/agency-steering';
 import { readBurnedFans } from '../../application/burned-fans';
+import { readLyahCuts, recordCutVerdict } from '../../application/lyah-cuts';
 import { readLyahOverview, readLyahToday } from '../../application/lyah-today';
 import type { AgencySteeringReader } from '../../domain/agency-steering';
 import type { BurnedFansReader } from '../../domain/burned-fans';
@@ -56,7 +60,8 @@ import type {
   UsdRateView,
   VoiceVersion,
 } from '../../domain/dashboard-ports';
-import type { LyahOverviewReader } from '../../domain/lyah-overview';
+import type { CutVerdictStore, LyahCutsReader } from '../../domain/lyah-cuts';
+import { lyahNightStarts, lyahPeriodWindow, type LyahOverviewReader } from '../../domain/lyah-overview';
 import type { LyahTodayReader } from '../../domain/lyah-today';
 import { revealSalesPanel, salesDays } from '../../domain/reveal-sales';
 import { agencySetup, creatorSetup, memberSetup, memberSetupSeenBy } from '../../domain/setup';
@@ -101,6 +106,9 @@ export interface DashboardRouteDeps {
   /** « Lyah aujourd'hui », read creator by creator (moniteur de Lyah, 06/12/2026). */
   readonly lyah: LyahTodayReader;
   readonly lyahOverview: LyahOverviewReader;
+  /** Lyah's cuts traced in production and the owner's verdicts on them (ADR 0193 § 2). */
+  readonly lyahCuts: LyahCutsReader;
+  readonly cutVerdicts: CutVerdictStore;
   /** Dollars for one euro, the AI budget's rate (`DEFAULT_LLM_CONFIG.dailyBudget.usdPerEur`). */
   readonly aiUsdPerEur: number;
   /** The owner's monthly revenue objectives (ADR 0092 § 6). */
@@ -227,6 +235,7 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
         return readLyahOverview(
           {
             overview: deps.lyahOverview,
+            agent: deps.overview,
             allCreatorIds: deps.allCreatorIds,
             usdRate: deps.usdRate,
             budget: deps.budget,
@@ -238,6 +247,53 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
           UserIdSchema.parse(user.id),
           period,
         );
+      },
+    );
+
+    app.get(
+      '/lyah/cuts',
+      {
+        // Lyah › À relire and Aperçu (ADR 0193 § 2): every creator's cuts, the owner's alone, the overview's periods.
+        preValidation: deps.requireRole('owner'),
+        schema: { querystring: LyahOverviewQuerySchema, response: { 200: LyahCutsSchema } },
+      },
+      async (request) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const { period } = LyahOverviewQuerySchema.parse(request.query);
+        const now = (deps.now ?? (() => new Date()))();
+        const nights = lyahNightStarts(now, period, deps.agencyTimeZone, startOfLocalDay);
+        return readLyahCuts(
+          { cuts: deps.lyahCuts, allCreatorIds: deps.allCreatorIds },
+          UserIdSchema.parse(user.id),
+          lyahPeriodWindow(nights, period, now),
+        );
+      },
+    );
+
+    app.put(
+      '/lyah/cuts/:kind/:id/verdict',
+      {
+        // « Coupure bête » / « Coupure juste »: added, never replaced; the last one counts (ADR 0193 § 2).
+        preValidation: deps.requireRole('owner'),
+        schema: { params: LyahCutParamsSchema, body: LyahCutVerdictInputSchema },
+      },
+      async (request, reply) => {
+        const { user } = request;
+        if (user === null) throw new DomainError('session_unauthenticated', 'Connexion requise');
+        const { kind, id } = request.params;
+        const { creatorId, verdict } = request.body;
+        const outcome = await recordCutVerdict(deps.cutVerdicts, {
+          creatorId,
+          userId: UserIdSchema.parse(user.id),
+          kind,
+          id,
+          verdict,
+        });
+        if (outcome === 'not_found') {
+          throw new DomainError('reference_not_found', 'Cette coupure n’existe pas chez cette créatrice');
+        }
+        return reply.code(204).send();
       },
     );
 

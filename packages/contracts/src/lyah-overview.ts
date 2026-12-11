@@ -58,7 +58,44 @@ export const LyahOverviewSchema = z.strictObject({
   team: z.strictObject({ ai: SideSchema, human: SideSchema }),
   /** The last 24 hours, one per hour, oldest first. */
   health: z.array(LyahHourSchema).length(24),
+  /**
+   * Who answers now the fans who wrote over the period (`responderOf`, audit des workflows point 8), counted per
+   * conversation: `nobody` is the one to act on.
+   */
+  responders: z.strictObject({ lyah: count, lyah_proposes: count, chatter: count, nobody: count }),
 });
 export type LyahOverview = z.infer<typeof LyahOverviewSchema>;
 
 export const LyahOverviewQuerySchema = z.strictObject({ period: LyahPeriodSchema.default('night') });
+
+/**
+ * Lyah face à l'équipe over a range the caller names (ADR 0194 § 2, item 6): the owner's weekly review reads its
+ * Monday-to-Monday week, never the card's rolling nights. Counts and euro cents only; the dollars are converted at
+ * the latest rate, the AI's cost at the budget's own rate, as the card counts them.
+ */
+export const LyahSideSchema = z.strictObject({
+  /** Conversations where this side wrote at least once over the range: the fans it was active with. */
+  conversations: count,
+  /** Paid messages of this side bought over the range, dated by their sending. */
+  sales: count,
+  salesEurMinor: count,
+});
+export type LyahSide = z.infer<typeof LyahSideSchema>;
+
+export const LyahRangeCreatorSchema = z.strictObject({
+  creatorId: CreatorIdSchema,
+  ai: LyahSideSchema,
+  human: LyahSideSchema,
+  /** Her AI calls' exact cost over the range, every purpose. */
+  aiCostEurMinor: count,
+});
+export type LyahRangeCreator = z.infer<typeof LyahRangeCreatorSchema>;
+
+export const LyahRangeSchema = z.strictObject({
+  from: at,
+  to: at,
+  creators: z.array(LyahRangeCreatorSchema),
+  /** Some dollars could not be converted (no rate yet): the euros are short of them. */
+  dollarsUnconverted: z.boolean(),
+});
+export type LyahRange = z.infer<typeof LyahRangeSchema>;

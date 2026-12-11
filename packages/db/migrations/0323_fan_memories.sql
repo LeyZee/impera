@@ -1,4 +1,4 @@
--- ADR 0198 (Charles 10/12/2026, « Go, plan complet »): her memory of each fan, a memory per evening and the threads to take up again. Additive: two new tables under her tenant, read by the creator's account, written by the app, purged by the service role with his facts. Number provisional, given by Bilan at merge.
+-- ADR 0198 (Charles 10/12/2026, « Go, plan complet »): her memory of each fan, a memory per evening and the threads to take up again. Additive: two new tables under her tenant, read by the creator's account, written by the app, purged by the service role with his facts. Number 0323 given by Bilan (11/12).
 CREATE TABLE "fan_memories" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"creator_id" uuid NOT NULL,

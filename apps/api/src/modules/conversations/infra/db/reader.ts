@@ -1,5 +1,6 @@
 import {
   ConnectorConfigSchema,
+  ageMutedOf,
   type AgeState,
   ConversationHolderSchema,
   ConversationIdSchema,
@@ -173,10 +174,6 @@ async function summaries(
 }
 
 /**
- * Nobody writes to him (ADR 0178): his age in doubt or a « Bloquer et signaler » decided. Limits that no longer read
- * hold him the same, as the server's gestures do (relecture Sécurité, 04/12): never listed as one to answer by mistake.
- */
-/**
  * Where his age stands for his line and the reader's badge (Design, 04/12): unreadable flags read as a doubt, as they
  * mute him (fail closed); a strong suspicion or a decided report as disputed; a report made as reported.
  */
@@ -187,15 +184,6 @@ function ageStateOf(flags: unknown): AgeState | null {
   if (minorReport?.reportedAt !== undefined) return 'reported';
   if (minorReport !== undefined || ageDisputed?.strong === true) return 'disputed';
   return ageDisputed === undefined ? null : 'doubt';
-}
-
-function ageMutedOf(flags: unknown): boolean {
-  const read = FanFlagsSchema.safeParse(flags);
-  return (
-    !read.success ||
-    (read.data.ageDisputed !== undefined && read.data.ageDisputed.weak !== true) ||
-    read.data.minorReport !== undefined
-  );
 }
 
 /** What `guard_trace` keeps of a first answer set aside (IA-08): its codes still known, nothing else. */

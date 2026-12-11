@@ -1,7 +1,16 @@
-import type { CreatorId, LyahOverview, LyahPeriod, LyahToday, UserId } from '@impera/contracts';
+import type {
+  AgentStatus,
+  CreatorId,
+  LyahOverview,
+  LyahPeriod,
+  LyahRange,
+  LyahToday,
+  UserId,
+} from '@impera/contracts';
 
+import { creatorAgentStatus } from '../domain/creators-overview';
 import type { BudgetReading } from '../domain/dashboard';
-import type { UsdRateView } from '../domain/dashboard-ports';
+import type { CreatorOverviewView, UsdRateView } from '../domain/dashboard-ports';
 import {
   lyahHourStarts,
   lyahNightStarts,
@@ -10,6 +19,7 @@ import {
   type LyahOverviewFacts,
   type LyahOverviewReader,
 } from '../domain/lyah-overview';
+import { lyahRange, type LyahRangeFacts, type LyahRangeReader } from '../domain/lyah-range';
 import { lyahNight, lyahToday, type LyahCreatorFacts, type LyahTodayReader } from '../domain/lyah-today';
 
 export interface LyahTodayDeps {
@@ -55,7 +65,11 @@ export async function readLyahToday(deps: LyahTodayDeps, userId: UserId): Promis
 
 /** Lyah › Aperçu, the owner's alone (the route checks the role): every creator in turn, summed by the domain. */
 export async function readLyahOverview(
-  deps: Omit<LyahTodayDeps, 'lyah'> & { readonly overview: LyahOverviewReader },
+  deps: Omit<LyahTodayDeps, 'lyah'> & {
+    readonly overview: LyahOverviewReader;
+    /** Her card's facts, for what her agent does now (who answers her fans). */
+    readonly agent: CreatorOverviewView;
+  },
   userId: UserId,
   period: LyahPeriod,
 ): Promise<LyahOverview> {
@@ -63,7 +77,10 @@ export async function readLyahOverview(
   const nightStarts = lyahNightStarts(now, period, deps.agencyTimeZone, deps.startOfLocalDay);
   const window = lyahPeriodWindow(nightStarts, period, now);
   const hourStarts = lyahHourStarts(now);
-  const creators: (LyahOverviewFacts & { readonly creatorId: CreatorId })[] = [];
+  const creators: (LyahOverviewFacts & {
+    readonly creatorId: CreatorId;
+    readonly agentStatus: AgentStatus | null;
+  })[] = [];
   for (const creatorId of await deps.allCreatorIds()) {
     const facts = await deps.overview.read({
       creatorId,
@@ -74,7 +91,9 @@ export async function readLyahOverview(
       timeZone: deps.agencyTimeZone,
       hoursFrom: hourStarts[0] ?? window.from,
     });
-    if (facts !== undefined) creators.push({ ...facts, creatorId });
+    if (facts === undefined) continue;
+    const card = await deps.agent.read(creatorId, userId);
+    creators.push({ ...facts, creatorId, agentStatus: card === undefined ? null : creatorAgentStatus(card) });
   }
   return lyahOverview({
     now,
@@ -86,5 +105,27 @@ export async function readLyahOverview(
     usdRate: await deps.usdRate.latest(userId),
     usdPerEur: deps.usdPerEur,
     budgetState: budgetStateOf(deps.budget()),
+  });
+}
+
+/**
+ * Lyah face à l'équipe over a range the caller names (ADR 0194 § 2, item 6), for the owner's weekly review: every
+ * creator the reader's scope reads, in turn. The owner-only reading is the caller's.
+ */
+export async function readLyahRange(
+  deps: Pick<LyahTodayDeps, 'allCreatorIds' | 'usdRate' | 'usdPerEur'> & { readonly range: LyahRangeReader },
+  userId: UserId,
+  window: { readonly from: Date; readonly to: Date },
+): Promise<LyahRange> {
+  const creators: (LyahRangeFacts & { readonly creatorId: CreatorId })[] = [];
+  for (const creatorId of await deps.allCreatorIds()) {
+    const facts = await deps.range.read({ creatorId, userId, from: window.from, to: window.to });
+    if (facts !== undefined) creators.push({ ...facts, creatorId });
+  }
+  return lyahRange({
+    ...window,
+    creators,
+    usdRate: await deps.usdRate.latest(userId),
+    usdPerEur: deps.usdPerEur,
   });
 }

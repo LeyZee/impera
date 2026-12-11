@@ -1,4 +1,9 @@
-import { HandoffCauseSchema } from '@impera/contracts';
+import {
+  ageMutedOf,
+  ConversationModeSchema,
+  ConversationStateSchema,
+  HandoffCauseSchema,
+} from '@impera/contracts';
 import { sql, withTenantMember, type Database, type Transaction } from '@impera/db';
 import { z } from 'zod';
 
@@ -106,6 +111,29 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
                  and l.created_at >= ${hoursFrom.toISOString()}::timestamptz and l.created_at < ${toAt}::timestamptz
                group by 1`,
         );
+        // Who answers the fans who wrote over the period: held by a person as `holderFor` reads it (routed to them, or
+        // their takeover the last word on the hand), his flags read once per kind of row by `ageMutedOf`.
+        const talks = await rows(
+          tx,
+          z.object({
+            state: ConversationStateSchema,
+            mode: ConversationModeSchema,
+            held: z.boolean(),
+            flags: z.unknown(),
+            count,
+          }),
+          sql`select c.state, c.mode,
+                     (c.routed_to_user_id is not null or (c.state = 'human' and coalesce((
+                        select e.type = 'takeover_started' from conversation_events e
+                         where e.conversation_id = c.id
+                           and e.type in ('takeover_started', 'takeover_ended', 'handoff_requested')
+                         order by e.seq desc limit 1), false))) as held,
+                     f.flags, count(*) as count
+                from conversations c join fans f on f.id = c.fan_id
+               where c.creator_id = ${creatorId}::uuid
+                 and c.last_inbound_at >= ${fromAt}::timestamptz and c.last_inbound_at < ${toAt}::timestamptz
+               group by 1, 2, 3, 4`,
+        );
 
         const nights = new Map<
           number,
@@ -142,6 +170,13 @@ export function createLyahOverviewReader(db: Database): LyahOverviewReader {
             calls: row.calls,
             failed: row.failed,
             fallback: row.fallback,
+          })),
+          talks: talks.map((row) => ({
+            state: row.state,
+            mode: row.mode,
+            held: row.held,
+            ageMuted: ageMutedOf(row.flags),
+            count: row.count,
           })),
         };
       }),

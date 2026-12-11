@@ -206,6 +206,8 @@ const CREATOR_DECISIONS: Readonly<
   creator_alert_routes: 'closed',
   // The rotation of her captions' mechanics (ADR 0190): agency settings, never shown to her.
   engagement_mechanics_used: 'closed',
+  // The owner's verdicts on Lyah's cuts (ADR 0193 § 2): his judgement of her conversations, never shown to her.
+  cut_verdicts: 'closed',
   persona_versions: {
     exception:
       'elle écrit sa persona (Moi › Persona, ADR 0042 § 8) par la porte de l’agence : son enregistrement et son activation écrivent aussi le journal d’audit et les événements',
