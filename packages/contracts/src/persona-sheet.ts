@@ -82,13 +82,17 @@ export const PERSONA_SHEET: readonly SheetSection[] = [
       q('height_m', 'Taille (m)', 'decimal', 'third'),
       q('weight_kg', 'Poids (kg)', 'decimal', 'third'),
       q('country', 'Pays', 'short', 'third'),
-      q('city', 'Ville', 'short', 'third'),
+      q('city', 'Ville', 'short', 'third', {
+        help: 'Celle qu’elle donne aux fans quand ils demandent. Jamais une adresse.',
+      }),
       q('nickname', 'Surnom', 'short', 'half', { required: true }),
       q('job', 'Profession', 'short', 'half'),
       q('eye_color', 'Couleur des yeux', 'short', 'half'),
       q('hair_color', 'Couleur des cheveux', 'short', 'half'),
       q('breast_size', 'Taille de poitrine', 'short', 'half'),
-      q('place_of_life', 'Lieu de vie', 'short', 'half'),
+      q('place_of_life', 'Lieu de vie', 'short', 'half', {
+        help: 'Plus vague que la ville : la région ou les alentours, quand elle ne veut pas la nommer.',
+      }),
       q('timezone', 'Fuseau horaire', 'timezone', 'half'),
       q('spoken_languages', 'Langues parlées', 'languages', 'half', {
         help: 'Les langues qu’elle parle couramment.',

@@ -17,7 +17,6 @@ import {
   type ObjectionReplies,
   type ObjectionReply,
 } from '@impera/contracts';
-import { Link } from '@tanstack/react-router';
 import { useId, useState, type JSX, type ReactNode } from 'react';
 
 import {
@@ -56,6 +55,11 @@ export interface TabProps<T> {
   readonly value: T;
   readonly onChange: (value: T) => void;
   readonly issues: readonly FieldIssue[];
+}
+
+/** Placed under a heading of the onglet Lyah, that already names the block and says « Règle stricte ». */
+interface BareProps {
+  readonly bare?: boolean;
 }
 
 /** Empty text, or only spaces, is « not given » (null) for the optional fields of the schema. */
@@ -105,14 +109,22 @@ export function Block({
   );
 }
 
-/** How she writes, as the code applies it when sending: split messages, her pet names, the delay before answering. */
-export function AgentBehaviorTab({ value: b, onChange }: TabProps<AgentBehavior>): JSX.Element {
+/**
+ * How she writes, as the code applies it when sending: split messages, jealousy, stage directions, her pet names.
+ * « Délai avant de répondre » is no longer shown (audit des onglets, 10/12): no code reads it, the rhythm of her
+ * answers is the code's; its value stays in her versions untouched.
+ */
+export function AgentBehaviorTab({
+  value: b,
+  onChange,
+  bare = false,
+}: TabProps<AgentBehavior> & BareProps): JSX.Element {
   const id = useId();
   const set = <F extends keyof AgentBehavior>(field: F, v: AgentBehavior[F]): void => {
     onChange({ ...b, [field]: v });
   };
   return (
-    <Block title="Comportement" code>
+    <Block {...(bare ? {} : { title: 'Comportement', code: true })}>
       <SwitchRow
         label="Découper ses messages"
         path="behavior.split_messages"
@@ -153,22 +165,6 @@ export function AgentBehaviorTab({ value: b, onChange }: TabProps<AgentBehavior>
           placeholder="Ajouter un surnom"
           onChange={(v) => {
             set('pet_names', v);
-          }}
-        />
-      </Field>
-      <Field
-        label="Délai avant de répondre"
-        id={`${id}-delay`}
-        hint="Attendu avant chaque envoi, pour répondre comme une personne."
-        path="behavior.response_delay_minutes"
-      >
-        <NumberInput
-          id={`${id}-delay`}
-          unit="min"
-          bounds={PERSONA_BOUNDS.responseDelayMinutes}
-          value={b.response_delay_minutes}
-          onChange={(v) => {
-            set('response_delay_minutes', v ?? Number.NaN);
           }}
         />
       </Field>
@@ -231,7 +227,40 @@ function StyleFields<S extends Strategy>({
   );
 }
 
-export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaStrategies>): JSX.Element {
+/** The four strategies, in the order of a conversation, each one a fold that names what it holds. */
+export const STRATEGY_KEYS = ['kyc', 'sexualization', 'script_launch', 'post_offer'] as const;
+export type StrategyKey = (typeof STRATEGY_KEYS)[number];
+
+/** What the four strategies mean, said once above them (CREA-09). */
+export const STRATEGIES_LEAD = (
+  <>
+    Comment elle mène la conversation jusqu’à la vente, étape par étape. Les prix ne se négocient jamais : ce
+    n’est pas un réglage. Pour chaque étape, le style par défaut suit la méthode de l’agence ; Personnalisé :
+    tu écris comment elle doit faire.
+  </>
+);
+
+export function StrategiesTab(props: TabProps<PersonaStrategies>): JSX.Element {
+  return (
+    <Block title="Stratégies" lead={STRATEGIES_LEAD}>
+      {STRATEGY_KEYS.map((which) => (
+        <StrategyFold key={which} which={which} {...props} />
+      ))}
+    </Block>
+  );
+}
+
+/**
+ * One strategy, folded: the onglet Lyah places each where it falls in a conversation, the texts of the scripts
+ * between the launch of a script and what follows an offer.
+ */
+export function StrategyFold({
+  which,
+  value: s,
+  onChange,
+  issues,
+  bare = false,
+}: TabProps<PersonaStrategies> & BareProps & { readonly which: StrategyKey }): JSX.Element | null {
   const id = useId();
   const summaries = strategySummaries(s);
   const set = <F extends keyof PersonaStrategies>(field: F, v: PersonaStrategies[F]): void => {
@@ -239,283 +268,286 @@ export function StrategiesTab({ value: s, onChange, issues }: TabProps<PersonaSt
   };
   const at = (field: string): FieldIssue[] => issuesOf(issues, `strategies.${field}`);
   const openIf = (field: string): boolean | undefined => (at(field).length > 0 ? true : undefined);
-  return (
-    <Block
-      title="Stratégies"
-      lead={
-        <>
-          Comment elle mène la conversation jusqu’à la vente, étape par étape. Les prix ne se négocient jamais
-          : ce n’est pas un réglage. Pour chaque étape, le style par défaut suit la méthode de l’agence ;
-          Personnalisé : tu écris comment elle doit faire.
-        </>
-      }
-    >
-      <Fold title="Faire connaissance" summary={summaries.kyc} open={openIf('kyc')}>
-        <StyleFields
-          path="strategies.kyc"
-          value={s.kyc}
-          options={PERSONA_OPTIONS.strategyStyle}
-          onChange={(v) => {
-            set('kyc', v);
-          }}
-        />
-        {/* CREA-11, accepted by Charles on 29/10: the list the code applies first, OnlyChat's free text after. */}
-        <Field
-          label="Infos à collecter"
-          id={`${id}-c`}
-          hint="Toutes par défaut, dans cet ordre. Une info ajoutée passe en dernier ; celles retirées ne sont jamais demandées au fan."
-          path="strategies.kyc.collect"
-        >
-          <Picker
-            id={`${id}-c`}
+  switch (which) {
+    case 'kyc':
+      return (
+        <Fold title="Faire connaissance" summary={summaries.kyc} open={openIf('kyc')}>
+          <StyleFields
+            path="strategies.kyc"
+            value={s.kyc}
+            options={PERSONA_OPTIONS.strategyStyle}
+            onChange={(v) => {
+              set('kyc', v);
+            }}
+          />
+          {/* CREA-11, accepted by Charles on 29/10: the list the code applies first, OnlyChat's free text after. */}
+          <Field
             label="Infos à collecter"
-            options={PERSONA_OPTIONS.kycSlots}
-            values={s.kyc.collect ?? KycSlotSchema.options}
-            placeholder="Ajouter une info"
-            empty="Aucune info de ce nom"
-            keepOrder
-            onChange={(v) => {
-              set('kyc', { ...s.kyc, collect: collectOrAll(v) });
-            }}
-          />
-        </Field>
-        <Field
-          label="Autre chose à savoir (facultatif)"
-          id={`${id}-t`}
-          hint="Ce que la liste ne dit pas, en quelques mots."
-          path="strategies.kyc.targets"
-        >
-          <TextArea
+            id={`${id}-c`}
+            hint="Toutes par défaut, dans cet ordre. Une info ajoutée passe en dernier ; celles retirées ne sont jamais demandées au fan."
+            path="strategies.kyc.collect"
+          >
+            <Picker
+              id={`${id}-c`}
+              label="Infos à collecter"
+              options={PERSONA_OPTIONS.kycSlots}
+              values={s.kyc.collect ?? KycSlotSchema.options}
+              placeholder="Ajouter une info"
+              empty="Aucune info de ce nom"
+              keepOrder
+              onChange={(v) => {
+                set('kyc', { ...s.kyc, collect: collectOrAll(v) });
+              }}
+            />
+          </Field>
+          <Field
+            label="Autre chose à savoir (facultatif)"
             id={`${id}-t`}
-            rows={2}
-            value={s.kyc.targets ?? ''}
-            maxLength={500}
-            onChange={(v) => {
-              set('kyc', { ...s.kyc, targets: orNull(v) });
-            }}
-          />
-        </Field>
-        <Coded title="Limites de temps">
-          <div className="ps-grid ps-grid--3">
-            <Field label="Au plus, en messages" id={`${id}-m`} path="strategies.kyc.max_messages">
-              <NumberInput
-                id={`${id}-m`}
-                unit="messages"
-                bounds={PERSONA_BOUNDS.kycMaxMessages}
-                value={s.kyc.max_messages}
-                onChange={(v) => {
-                  set('kyc', { ...s.kyc, max_messages: v ?? Number.NaN });
-                }}
-              />
-            </Field>
-            <Field
-              label="Au plus, en temps"
-              id={`${id}-d`}
-              hint={
-                Number.isFinite(s.kyc.max_duration_minutes)
-                  ? minutesLabel(s.kyc.max_duration_minutes)
-                  : undefined
-              }
-              path="strategies.kyc.max_duration_minutes"
-            >
-              <NumberInput
+            hint="Ce que la liste ne dit pas, en quelques mots."
+            path="strategies.kyc.targets"
+          >
+            <TextArea
+              id={`${id}-t`}
+              rows={2}
+              value={s.kyc.targets ?? ''}
+              maxLength={500}
+              onChange={(v) => {
+                set('kyc', { ...s.kyc, targets: orNull(v) });
+              }}
+            />
+          </Field>
+          <Coded title="Limites de temps">
+            <div className="ps-grid ps-grid--3">
+              <Field label="Au plus, en messages" id={`${id}-m`} path="strategies.kyc.max_messages">
+                <NumberInput
+                  id={`${id}-m`}
+                  unit="messages"
+                  bounds={PERSONA_BOUNDS.kycMaxMessages}
+                  value={s.kyc.max_messages}
+                  onChange={(v) => {
+                    set('kyc', { ...s.kyc, max_messages: v ?? Number.NaN });
+                  }}
+                />
+              </Field>
+              <Field
+                label="Au plus, en temps"
                 id={`${id}-d`}
-                unit="min"
-                bounds={PERSONA_BOUNDS.kycMaxDurationMinutes}
-                value={s.kyc.max_duration_minutes}
-                onChange={(v) => {
-                  set('kyc', { ...s.kyc, max_duration_minutes: v ?? Number.NaN });
-                }}
-              />
-            </Field>
-            <Field
-              label="S’il chauffe, le suivre après"
-              id={`${id}-f`}
-              hint="Avant, elle ramène doucement la conversation."
-              path="strategies.kyc.min_hours_before_following"
-            >
-              <NumberInput
+                hint={
+                  Number.isFinite(s.kyc.max_duration_minutes)
+                    ? minutesLabel(s.kyc.max_duration_minutes)
+                    : undefined
+                }
+                path="strategies.kyc.max_duration_minutes"
+              >
+                <NumberInput
+                  id={`${id}-d`}
+                  unit="min"
+                  bounds={PERSONA_BOUNDS.kycMaxDurationMinutes}
+                  value={s.kyc.max_duration_minutes}
+                  onChange={(v) => {
+                    set('kyc', { ...s.kyc, max_duration_minutes: v ?? Number.NaN });
+                  }}
+                />
+              </Field>
+              <Field
+                label="S’il chauffe, le suivre après"
                 id={`${id}-f`}
-                unit="h"
-                bounds={PERSONA_BOUNDS.kycMinHoursBeforeFollowing}
-                value={s.kyc.min_hours_before_following}
-                onChange={(v) => {
-                  set('kyc', { ...s.kyc, min_hours_before_following: v ?? Number.NaN });
-                }}
-              />
-            </Field>
-          </div>
-        </Coded>
-      </Fold>
-
-      <Fold title="Sexualisation" code summary={summaries.sexualization} open={openIf('sexualization')}>
-        <StyleFields
-          path="strategies.sexualization"
-          value={s.sexualization}
-          options={PERSONA_OPTIONS.strategyStyle}
-          onChange={(v) => {
-            set('sexualization', v);
-          }}
-        />
-        <Field
-          label="Elle lance le sujet après"
-          id={`${id}-sx`}
-          hint="Temps de relation avec le fan. S’il le lance avant, c’est la règle de « Faire connaissance » qui joue."
-          path="strategies.sexualization.initiate_after_hours"
+                hint="Avant, elle ramène doucement la conversation."
+                path="strategies.kyc.min_hours_before_following"
+              >
+                <NumberInput
+                  id={`${id}-f`}
+                  unit="h"
+                  bounds={PERSONA_BOUNDS.kycMinHoursBeforeFollowing}
+                  value={s.kyc.min_hours_before_following}
+                  onChange={(v) => {
+                    set('kyc', { ...s.kyc, min_hours_before_following: v ?? Number.NaN });
+                  }}
+                />
+              </Field>
+            </div>
+          </Coded>
+        </Fold>
+      );
+    case 'sexualization':
+      return (
+        <Fold
+          title="Sexualisation"
+          code={!bare}
+          summary={summaries.sexualization}
+          open={openIf('sexualization')}
         >
-          <NumberInput
+          <StyleFields
+            path="strategies.sexualization"
+            value={s.sexualization}
+            options={PERSONA_OPTIONS.strategyStyle}
+            onChange={(v) => {
+              set('sexualization', v);
+            }}
+          />
+          <Field
+            label="Elle lance le sujet après"
             id={`${id}-sx`}
-            unit="h"
-            bounds={PERSONA_BOUNDS.sexualizationInitiateAfterHours}
-            value={s.sexualization.initiate_after_hours}
-            onChange={(v) => {
-              set('sexualization', { ...s.sexualization, initiate_after_hours: v ?? Number.NaN });
-            }}
-          />
-        </Field>
-        <Field
-          label="Elle ne l’ouvre qu’à partir d’une note de désir de"
-          id={`${id}-sd`}
-          hint={desireHint(s.sexualization.min_desire_to_open, DESIRE_BAND_FLOORS.playful)}
-          path="strategies.sexualization.min_desire_to_open"
-        >
-          <NumberInput
+            hint="Temps de relation avec le fan. S’il le lance avant, c’est la règle de « Faire connaissance » qui joue."
+            path="strategies.sexualization.initiate_after_hours"
+          >
+            <NumberInput
+              id={`${id}-sx`}
+              unit="h"
+              bounds={PERSONA_BOUNDS.sexualizationInitiateAfterHours}
+              value={s.sexualization.initiate_after_hours}
+              onChange={(v) => {
+                set('sexualization', { ...s.sexualization, initiate_after_hours: v ?? Number.NaN });
+              }}
+            />
+          </Field>
+          <Field
+            label="Elle ne l’ouvre qu’à partir d’une note de désir de"
             id={`${id}-sd`}
-            unit="sur 100"
-            nullable
-            bounds={PERSONA_BOUNDS.sexualizationMinDesireToOpen}
-            value={s.sexualization.min_desire_to_open ?? null}
-            onChange={(v) => {
-              // Emptied, the default applies: an absent key, which the saved version leaves out.
-              set('sexualization', { ...s.sexualization, min_desire_to_open: v ?? undefined });
-            }}
-          />
-        </Field>
-        <Field
-          label="Elle fait une pause après"
-          id={`${id}-sp`}
-          hint="Il esquive le sujet ce nombre de jours de suite, elle laisse reposer. Vide, elle retente chaque jour."
-          path="strategies.sexualization.dodges_before_pause"
-        >
-          <NumberInput
+            hint={desireHint(s.sexualization.min_desire_to_open, DESIRE_BAND_FLOORS.playful)}
+            path="strategies.sexualization.min_desire_to_open"
+          >
+            <NumberInput
+              id={`${id}-sd`}
+              unit="sur 100"
+              nullable
+              bounds={PERSONA_BOUNDS.sexualizationMinDesireToOpen}
+              value={s.sexualization.min_desire_to_open ?? null}
+              onChange={(v) => {
+                // Emptied, the default applies: an absent key, which the saved version leaves out.
+                set('sexualization', { ...s.sexualization, min_desire_to_open: v ?? undefined });
+              }}
+            />
+          </Field>
+          <Field
+            label="Elle fait une pause après"
             id={`${id}-sp`}
-            unit="jours d’esquive de suite"
-            nullable
-            bounds={PERSONA_BOUNDS.sexualizationDodgesBeforePause}
-            value={s.sexualization.dodges_before_pause ?? null}
-            onChange={(v) => {
-              set('sexualization', { ...s.sexualization, dodges_before_pause: v ?? undefined });
-            }}
-          />
-        </Field>
-        <Field
-          label="Elle retente après"
-          id={`${id}-spd`}
-          hint="Jours sans relancer le sujet après ces esquives. S’il y vient lui-même, la pause s’arrête."
-          path="strategies.sexualization.pause_days_after_dodges"
-        >
-          <NumberInput
+            hint="Il esquive le sujet ce nombre de jours de suite, elle laisse reposer. Vide, elle retente chaque jour."
+            path="strategies.sexualization.dodges_before_pause"
+          >
+            <NumberInput
+              id={`${id}-sp`}
+              unit="jours d’esquive de suite"
+              nullable
+              bounds={PERSONA_BOUNDS.sexualizationDodgesBeforePause}
+              value={s.sexualization.dodges_before_pause ?? null}
+              onChange={(v) => {
+                set('sexualization', { ...s.sexualization, dodges_before_pause: v ?? undefined });
+              }}
+            />
+          </Field>
+          <Field
+            label="Elle retente après"
             id={`${id}-spd`}
-            unit="jours"
-            nullable
-            bounds={PERSONA_BOUNDS.sexualizationPauseDaysAfterDodges}
-            value={s.sexualization.pause_days_after_dodges ?? null}
+            hint="Jours sans relancer le sujet après ces esquives. S’il y vient lui-même, la pause s’arrête."
+            path="strategies.sexualization.pause_days_after_dodges"
+          >
+            <NumberInput
+              id={`${id}-spd`}
+              unit="jours"
+              nullable
+              bounds={PERSONA_BOUNDS.sexualizationPauseDaysAfterDodges}
+              value={s.sexualization.pause_days_after_dodges ?? null}
+              onChange={(v) => {
+                set('sexualization', { ...s.sexualization, pause_days_after_dodges: v ?? undefined });
+              }}
+            />
+          </Field>
+        </Fold>
+      );
+    case 'script_launch':
+      return (
+        <Fold
+          title="Lancement des scripts"
+          code={!bare}
+          summary={summaries.script_launch}
+          open={openIf('script_launch')}
+        >
+          <StyleFields
+            path="strategies.script_launch"
+            value={s.script_launch}
+            options={PERSONA_OPTIONS.scriptLaunchStyle}
             onChange={(v) => {
-              set('sexualization', { ...s.sexualization, pause_days_after_dodges: v ?? undefined });
+              set('script_launch', v);
             }}
           />
-        </Field>
-      </Fold>
-
-      <Fold
-        title="Lancement des scripts"
-        code
-        summary={summaries.script_launch}
-        open={openIf('script_launch')}
-      >
-        <StyleFields
-          path="strategies.script_launch"
-          value={s.script_launch}
-          options={PERSONA_OPTIONS.scriptLaunchStyle}
-          onChange={(v) => {
-            set('script_launch', v);
-          }}
-        />
-        <Field
-          label="Attendre au moins, avant un nouveau script"
-          hint="Pour un même fan."
-          id={`${id}-sc`}
-          path="strategies.script_launch.cooldown_hours"
-        >
-          <NumberInput
+          <Field
+            label="Attendre au moins, avant un nouveau script"
+            hint="Pour un même fan."
             id={`${id}-sc`}
-            unit="h"
-            bounds={PERSONA_BOUNDS.scriptCooldownHours}
-            value={s.script_launch.cooldown_hours}
-            onChange={(v) => {
-              set('script_launch', { ...s.script_launch, cooldown_hours: v ?? Number.NaN });
-            }}
-          />
-        </Field>
-        <Field
-          label="Un script ne part qu’à partir d’une note de désir de"
-          id={`${id}-sm`}
-          hint={desireHint(s.script_launch.min_desire, DESIRE_BAND_FLOORS.hot)}
-          path="strategies.script_launch.min_desire"
-        >
-          <NumberInput
+            path="strategies.script_launch.cooldown_hours"
+          >
+            <NumberInput
+              id={`${id}-sc`}
+              unit="h"
+              bounds={PERSONA_BOUNDS.scriptCooldownHours}
+              value={s.script_launch.cooldown_hours}
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, cooldown_hours: v ?? Number.NaN });
+              }}
+            />
+          </Field>
+          <Field
+            label="Un script ne part qu’à partir d’une note de désir de"
             id={`${id}-sm`}
-            unit="sur 100"
-            nullable
-            bounds={PERSONA_BOUNDS.scriptMinDesire}
-            value={s.script_launch.min_desire ?? null}
-            onChange={(v) => {
-              set('script_launch', { ...s.script_launch, min_desire: v ?? undefined });
-            }}
-          />
-        </Field>
-        <Field
-          label="Hausse légère des prix dès l’étape"
-          id={`${id}-slr`}
-          hint="À partir de cette étape, l’éditeur de scripts ne signale plus les fortes hausses de prix ; chaque étape payante doit seulement rester plus chère que la précédente. Vide : il les signale à toutes les étapes."
-          path="strategies.script_launch.light_rise_from_step"
-        >
-          <NumberInput
+            hint={desireHint(s.script_launch.min_desire, DESIRE_BAND_FLOORS.hot)}
+            path="strategies.script_launch.min_desire"
+          >
+            <NumberInput
+              id={`${id}-sm`}
+              unit="sur 100"
+              nullable
+              bounds={PERSONA_BOUNDS.scriptMinDesire}
+              value={s.script_launch.min_desire ?? null}
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, min_desire: v ?? undefined });
+              }}
+            />
+          </Field>
+          <Field
+            label="Hausse légère des prix dès l’étape"
             id={`${id}-slr`}
-            unit="de l’éditeur"
-            nullable
-            bounds={PERSONA_BOUNDS.scriptLightRiseFromStep}
-            value={s.script_launch.light_rise_from_step ?? null}
+            hint="À partir de cette étape, l’éditeur de scripts ne signale plus les fortes hausses de prix ; chaque étape payante doit seulement rester plus chère que la précédente. Vide : il les signale à toutes les étapes."
+            path="strategies.script_launch.light_rise_from_step"
+          >
+            <NumberInput
+              id={`${id}-slr`}
+              unit="de l’éditeur"
+              nullable
+              bounds={PERSONA_BOUNDS.scriptLightRiseFromStep}
+              value={s.script_launch.light_rise_from_step ?? null}
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, light_rise_from_step: v ?? undefined });
+              }}
+            />
+          </Field>
+        </Fold>
+      );
+    case 'post_offer':
+      return (
+        <Fold title="Suivi d’offre" code={!bare} summary={summaries.post_offer} open={openIf('post_offer')}>
+          <StyleFields
+            path="strategies.post_offer"
+            value={s.post_offer}
+            options={PERSONA_OPTIONS.strategyStyle}
             onChange={(v) => {
-              set('script_launch', { ...s.script_launch, light_rise_from_step: v ?? undefined });
+              set('post_offer', v);
             }}
           />
-        </Field>
-      </Fold>
-
-      <Fold title="Suivi d’offre" code summary={summaries.post_offer} open={openIf('post_offer')}>
-        <StyleFields
-          path="strategies.post_offer"
-          value={s.post_offer}
-          options={PERSONA_OPTIONS.strategyStyle}
-          onChange={(v) => {
-            set('post_offer', v);
-          }}
-        />
-        <Field label="Reproposer après un refus" id={`${id}-po`} path="strategies.post_offer.delay_days">
-          <NumberInput
-            id={`${id}-po`}
-            unit="jours"
-            bounds={PERSONA_BOUNDS.postOfferDelayDays}
-            value={s.post_offer.delay_days}
-            onChange={(v) => {
-              set('post_offer', { ...s.post_offer, delay_days: v ?? Number.NaN });
-            }}
-          />
-        </Field>
-      </Fold>
-    </Block>
-  );
+          <Field label="Reproposer après un refus" id={`${id}-po`} path="strategies.post_offer.delay_days">
+            <NumberInput
+              id={`${id}-po`}
+              unit="jours"
+              bounds={PERSONA_BOUNDS.postOfferDelayDays}
+              value={s.post_offer.delay_days}
+              onChange={(v) => {
+                set('post_offer', { ...s.post_offer, delay_days: v ?? Number.NaN });
+              }}
+            />
+          </Field>
+        </Fold>
+      );
+  }
 }
 
 /** Up to five delays, in hours after the fan's last message; kept sorted, so they are always increasing. */
@@ -583,7 +615,12 @@ function Delays({
   );
 }
 
-export function FollowUpsTab({ value: f, onChange, issues }: TabProps<PersonaFollowUps>): JSX.Element {
+export function FollowUpsTab({
+  value: f,
+  onChange,
+  issues,
+  bare = false,
+}: TabProps<PersonaFollowUps> & BareProps): JSX.Element {
   const id = useId();
   const set = <F extends keyof PersonaFollowUps>(field: F, v: PersonaFollowUps[F]): void => {
     onChange({ ...f, [field]: v });
@@ -595,7 +632,7 @@ export function FollowUpsTab({ value: f, onChange, issues }: TabProps<PersonaFol
   const at = (field: string): FieldIssue[] => issuesOf(issues, `follow_ups.${field}`);
   return (
     <>
-      <Block title="Relances" code>
+      <Block {...(bare ? {} : { title: 'Relances', code: true })}>
         <SwitchRow
           label="Relancer un fan qui ne répond plus"
           path="follow_ups.enabled"
@@ -657,7 +694,7 @@ export function FollowUpsTab({ value: f, onChange, issues }: TabProps<PersonaFol
       <Fold
         title="Petits rappels"
         summary={nudgesSummary(n)}
-        code
+        code={!bare}
         open={at('nudges').length > 0 ? true : undefined}
       >
         <SwitchRow
@@ -722,88 +759,37 @@ export function FollowUpsTab({ value: f, onChange, issues }: TabProps<PersonaFol
   );
 }
 
-const NOTIFICATIONS: readonly {
-  readonly field: 'sales' | 'agent_disabled' | 'no_script_left' | 'rate_limited';
-  readonly label: string;
-  readonly detail: string;
-}[] = [
-  { field: 'sales', label: 'Ventes', detail: 'Chaque achat d’un fan.' },
-  {
-    field: 'agent_disabled',
-    label: 'Lyah arrêtée',
-    detail: 'Quand Lyah s’arrête, pour elle ou pour un fan.',
-  },
-  {
-    field: 'no_script_left',
-    label: 'Plus de script à proposer',
-    detail: 'Un fan a vu tout ce qu’il y a à vendre.',
-  },
-  { field: 'rate_limited', label: 'Envois freinés', detail: 'La plateforme ralentit les envois du compte.' },
-];
-
-export function NotificationsTab({
+/**
+ * « Mots-clés d’alerte », the one part of `notifications` the code reads (persona-file: `alertKeywords`). The four
+ * switches « Te prévenir quand » are no longer shown (audit des onglets, 10/12): since the alerts of each creator
+ * (ADR 0150) no code reads them, her tab Alertes says who is told; their values stay in her versions untouched.
+ */
+export function AlertKeywordsBlock({
   value: v,
   onChange,
-  isOwner = false,
-}: TabProps<PersonaNotifications> & {
-  /** Réglages › Alertes is the owner's: a link for the owner, its name alone for the others. */
-  isOwner?: boolean;
-}): JSX.Element {
+  bare = false,
+}: TabProps<PersonaNotifications> & BareProps): JSX.Element {
   const id = useId();
   return (
-    <>
-      <Block
-        title="Te prévenir quand"
-        lead={
-          <>
-            Sur les canaux d’alerte, réglés dans{' '}
-            {isOwner ? (
-              // A route link: it keeps the app, and the « leave without saving? » question, instead of reloading.
-              <Link className="ps-link" to="/reglages/alertes">
-                Réglages › Alertes
-              </Link>
-            ) : (
-              'Réglages › Alertes par le propriétaire'
-            )}
-            .
-          </>
-        }
+    <Block {...(bare ? {} : { title: 'Mots-clés d’alerte', code: true })}>
+      <Field
+        label="Mots-clés d’alerte"
+        labelHidden={!bare}
+        id={`${id}-kw`}
+        hint="Toujours actifs. Un fan qui en écrit un met Lyah en pause pour lui ; l’équipe et la créatrice sont prévenues, même la nuit. Pour un mot long, une faute de frappe ou le pluriel comptent aussi."
+        path="notifications.alert_keywords"
       >
-        <div className="ps-switches">
-          {NOTIFICATIONS.map((item) => (
-            <SwitchRow
-              key={item.field}
-              label={item.label}
-              detail={item.detail}
-              path={`notifications.${item.field}`}
-              checked={v[item.field]}
-              onChange={(checked) => {
-                onChange({ ...v, [item.field]: checked });
-              }}
-            />
-          ))}
-        </div>
-      </Block>
-      <Block title="Mots-clés d’alerte" code>
-        <Field
-          label="Mots-clés d’alerte"
-          labelHidden
+        <Entries
           id={`${id}-kw`}
-          hint="Toujours actifs. Un fan qui en écrit un met Lyah en pause pour lui ; l’équipe et la créatrice sont prévenues, même la nuit. Pour un mot long, une faute de frappe ou le pluriel comptent aussi."
-          path="notifications.alert_keywords"
-        >
-          <Entries
-            id={`${id}-kw`}
-            values={v.alert_keywords}
-            maxLength={40}
-            placeholder="Ajouter un mot-clé"
-            onChange={(alert_keywords) => {
-              onChange({ ...v, alert_keywords });
-            }}
-          />
-        </Field>
-      </Block>
-    </>
+          values={v.alert_keywords}
+          maxLength={40}
+          placeholder="Ajouter un mot-clé"
+          onChange={(alert_keywords) => {
+            onChange({ ...v, alert_keywords });
+          }}
+        />
+      </Field>
+    </Block>
   );
 }
 
@@ -869,11 +855,15 @@ const OWN_ACCOUNTS: readonly {
  * The guards' lists (ADR 0079 § 4): only these are applied word for word. « Zones interdites » of her sheet is free
  * text the model reads, never a guard: a guard does not apply to a sentence.
  */
-export function RulesTab({ value: r, onChange }: TabProps<PersonaAgentRules>): JSX.Element {
+export function RulesTab({
+  value: r,
+  onChange,
+  bare = false,
+}: TabProps<PersonaAgentRules> & BareProps): JSX.Element {
   const id = useId();
   return (
     <Block
-      title="Règles strictes"
+      {...(bare ? {} : { title: 'Règles strictes' })}
       lead="Lyah n’envoie jamais un message qui en franchit une, quoi qu’on lui demande. Seules ces listes sont appliquées à la lettre : « Zones interdites » de sa fiche est lu par le modèle, sans garde."
     >
       {RULES.map((item) => (
@@ -1003,12 +993,15 @@ function ObjectionList({
  * one when a fan discusses a price, never the same twice to one fan, and says it in her words; it never lowers a price.
  * Only the owner reads it: the others never receive it.
  */
-export function ObjectionRepliesTab({ value, onChange }: TabProps<ObjectionReplies>): JSX.Element {
+export function ObjectionRepliesTab({
+  value,
+  onChange,
+  bare = false,
+}: TabProps<ObjectionReplies> & BareProps): JSX.Element {
   const id = useId();
   return (
     <Block
-      title="Réponses aux objections de prix"
-      code
+      {...(bare ? {} : { title: 'Réponses aux objections de prix', code: true })}
       lead="Quand un fan discute un prix, Lyah prend la première réplique de son cas qu’il n’a jamais reçue et la dit avec ses mots. Elle ne baisse jamais un prix. Seul le propriétaire voit ces répliques."
     >
       {BANKED_OBJECTION_KINDS.map((kind) => (
