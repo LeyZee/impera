@@ -619,7 +619,7 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
     const today = calendarDayAt(new Date(), 'Europe/Paris');
     const monday = shiftDayBy(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
     // Invented bounds: the real ones are his setting.
-    const week = await reads.weekBuyers(reader('owner', 'owner'), monday, [1_000, 5_000]);
+    const week = await reads.weekBuyers(reader('owner', 'owner'), monday, [700, 2_300]);
     // Today's sales of the fan, less the refund; his first purchase was ten days ago, not a new buyer.
     expect(week?.creators.find((line) => line.creatorId === creatorId)?.buyers).toEqual({
       buyers: 1,
@@ -627,14 +627,14 @@ describe('GET /v1/dashboard/agency, the agency’s insights (ADR 0078)', () => {
       revenueMinor: 6000,
       topTenMinor: 6000,
       bands: [
-        { upToMinor: 1_000, buyers: 0, revenueMinor: 0 },
-        { upToMinor: 5_000, buyers: 0, revenueMinor: 0 },
+        { upToMinor: 700, buyers: 0, revenueMinor: 0 },
+        { upToMinor: 2_300, buyers: 0, revenueMinor: 0 },
         { upToMinor: null, buyers: 1, revenueMinor: 6000 },
       ],
     });
     expect(JSON.stringify(week)).not.toContain('fan_test_');
     // A manager reads the steering, not the owner's weekly review.
-    expect(await reads.weekBuyers(reader('manager', 'operator'), monday, [1_000])).toBeNull();
-    expect(await reads.weekBuyers(reader('chatter', 'operator'), monday, [1_000])).toBeNull();
+    expect(await reads.weekBuyers(reader('manager', 'operator'), monday, [700])).toBeNull();
+    expect(await reads.weekBuyers(reader('chatter', 'operator'), monday, [700])).toBeNull();
   });
 });

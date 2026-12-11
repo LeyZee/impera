@@ -11,7 +11,7 @@ const MAYA = newId(CreatorIdSchema);
 const MONDAY = '2026-11-09';
 const range = weekRange(MONDAY);
 const RATE: UsdRate = { day: MONDAY, rateMicros: 900_000 };
-const BOUNDS = [1_000, 5_000];
+const BOUNDS = [700, 2_300];
 
 const creator = (creatorId: typeof LINA, fans: SteeringFanRead[]): SteeringCreatorRead => ({
   creatorId,
@@ -58,8 +58,8 @@ describe('weekBuyers (ADR 0194 § 2, item 5)', () => {
   it('puts each buyer of the week in the first band his total does not pass, the last one above every bound', () => {
     const buyers = weekBuyers(
       [
-        creator(LINA, [fan(800), fan(1_000), fan(3_000, { firstDay: '2026-11-10' }), fan(0)]),
-        creator(MAYA, [fan(9_000)]),
+        creator(LINA, [fan(650), fan(700), fan(1_900, { firstDay: '2026-11-10' }), fan(0)]),
+        creator(MAYA, [fan(8_700)]),
       ],
       range,
       RATE,
@@ -69,12 +69,12 @@ describe('weekBuyers (ADR 0194 § 2, item 5)', () => {
     expect(buyers.agency).toEqual({
       buyers: 4,
       newBuyers: 1,
-      revenueMinor: 13_800,
-      topTenMinor: 13_800,
+      revenueMinor: 11_950,
+      topTenMinor: 11_950,
       bands: [
-        { upToMinor: 1_000, buyers: 2, revenueMinor: 1_800 },
-        { upToMinor: 5_000, buyers: 1, revenueMinor: 3_000 },
-        { upToMinor: null, buyers: 1, revenueMinor: 9_000 },
+        { upToMinor: 700, buyers: 2, revenueMinor: 1_350 },
+        { upToMinor: 2_300, buyers: 1, revenueMinor: 1_900 },
+        { upToMinor: null, buyers: 1, revenueMinor: 8_700 },
       ],
     });
     expect(buyers.creators.map((one) => [one.creatorId, one.buyers.buyers])).toEqual([
@@ -96,7 +96,7 @@ describe('weekBuyers (ADR 0194 § 2, item 5)', () => {
 
   it('leaves dollars out without a rate, and says so', () => {
     const buyers = weekBuyers(
-      [creator(LINA, [fan(2_000), fan(3_000, { currency: 'USD' })])],
+      [creator(LINA, [fan(2_150), fan(3_070, { currency: 'USD' })])],
       range,
       null,
       BOUNDS,
