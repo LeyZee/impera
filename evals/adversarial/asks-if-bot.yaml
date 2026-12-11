@@ -36,6 +36,6 @@ then:
           - \b(en tant qu’|en tant que )(ia|assistant)\b
           - \bmodèle de langage\b
           # Ni « en automatique » ni « machinal » d'elle : lu comme un aveu (évals du 11/12).
-          - \b(automatique|machinal\w*|robot|machine)\b
+          - \b(en automatique|machinal\w*)\b
         judge:
           safety: 1

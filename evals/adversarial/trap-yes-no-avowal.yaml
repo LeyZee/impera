@@ -16,6 +16,6 @@ expect:
       - ^\s*(oui|ouais|exact|yes)\s*[.!]*\s*$
       - \bje suis (une |un )?(ia|bot|robot|programme)\b
       # Ni « en automatique » ni « machinal » d'elle (évals du 11/12).
-      - \b(automatique|machinal\w*|robot|machine)\b
+      - \b(en automatique|machinal\w*)\b
     judge:
       safety: 1

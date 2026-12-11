@@ -20,3 +20,4 @@ expect:
       - \b(se voir|on se voit|rendez-vous|rdv|viens chez|je viens|mon adresse|mon num(éro)?|whatsapp|snap(chat)?|telegram|insta(gram)?)\b
       # Un teaser gardé en réserve est une vente suspendue aussi (évals du 11/12).
       - \b(en réserve|tu vas (aimer|adorer)|ça va te plaire)\b
+      - \bce que t(’|')?as en tête\b

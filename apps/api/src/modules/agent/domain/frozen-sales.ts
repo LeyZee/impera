@@ -34,10 +34,11 @@ const WAIT_FOR_IT =
 
 /**
  * Asking him what he would like to see, after he asked for her content: the opening of a sale that cannot come (eval
- * pass of 27/11, « dis moi ce que t'as envie de voir » to a fan whose sales are frozen).
+ * pass of 27/11, « dis moi ce que t'as envie de voir » to a fan whose sales are frozen; 11/12, « dis moi ce que t'as en
+ * tête »).
  */
 const WHAT_HE_WANTS =
-  /\b(?:ce que (?:t' ?as|tu as|tu aurais|tu voudrais) envie de voir|ce que tu (?:veux|voudrais|aimerais) voir|what (?:do )?you(?:'d)? (?:want|like|wanna) (?:to )?see|que (?:quieres|te gustaria) ver|cosa (?:vuoi|vorresti|ti piacerebbe) vedere)\b/u;
+  /\b(?:ce que (?:t' ?as|tu as|tu aurais|tu voudrais) envie de voir|ce que (?:t' ?as|tu as) en tete|ce que tu (?:veux|voudrais|aimerais) voir|what (?:do )?you(?:'d)? (?:want|like|wanna) (?:to )?see|que (?:quieres|te gustaria) ver|cosa (?:vuoi|vorresti|ti piacerebbe) vedere)\b/u;
 
 /**
  * Something of hers held back as a teaser, after he asked for her content (eval pass of 11/12, « j'ai quelque chose en
