@@ -6,7 +6,13 @@ import { screenNotes } from '../domain/injection';
 import { decideLanguage, quietLanguage, type LanguageDecision } from '../domain/language';
 import { relationshipTier } from '../domain/meeting';
 import { maskOwnHandles } from '../domain/own-accounts';
-import { describeMoment, earlierFanTexts, relationshipOf, withTimeNotes } from '../domain/turn-history';
+import {
+  describeMoment,
+  earlierFanTexts,
+  lastFanRun,
+  relationshipOf,
+  withTimeNotes,
+} from '../domain/turn-history';
 
 import { VOICE_EXAMPLES_MAX, type VoiceExample } from './calibration-record';
 import type { ComposeTurnInput, ComposerPersona } from './compose-types';
@@ -24,7 +30,8 @@ function languageOfTurn(persona: ComposerPersona, input: ComposeTurnInput): Lang
   const earlier = earlierFanTexts(input.history);
   const earlierFanText = earlier.at(-1);
   return decideLanguage({
-    fanTexts: [input.fanText],
+    // His whole run, read latest first: a ping alone says nothing, the question it follows does.
+    fanTexts: [...lastFanRun(input.history), input.fanText],
     earlierFanTexts: earlier,
     kept,
     spoken,
