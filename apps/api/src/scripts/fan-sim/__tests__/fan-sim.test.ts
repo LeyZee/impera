@@ -341,7 +341,12 @@ describe('what her brain read', () => {
       calls += 1;
       return calls === 1
         ? { ...turn, desire: { signals: [], score: 80 }, cursor: { kind: 'steer_back', reason: 'too_early' } }
-        : { ...turn, desire: { signals: [], score: 85 }, offerRefused: 'age_unconfirmed' };
+        : {
+            ...turn,
+            desire: { signals: [], score: 85 },
+            offerRefused: 'age_unconfirmed',
+            saleGate: { open: false, missing: ['not_sexualizing'], score: 40 },
+          };
     };
     const result = await runSimulation({
       sheet: SHEET,
@@ -353,10 +358,13 @@ describe('what her brain read', () => {
     expect(measuresOf(SHEET, result, 0)['agent']).toMatchObject({
       desireByDay: [{ day: 1, max: 85 }],
       offerRefused: { age_unconfirmed: 2 },
+      gate: { read: 2, open: 0, missing: { not_sexualizing: 2 }, scoreByDay: [{ day: 1, max: 40 }] },
     });
     const journal = transcriptOf(SHEET, result, true);
     expect(journal).toContain('_Code : envie lue 80 · curseur steer_back too_early_');
-    expect(journal).toContain('vente refusée : age_unconfirmed');
+    expect(journal).toContain(
+      'vente refusée : age_unconfirmed · porte fermée : not_sexualizing (moment 40/100)',
+    );
     expect(transcriptOf(SHEET, result, false)).not.toContain('_Code :');
   });
 });

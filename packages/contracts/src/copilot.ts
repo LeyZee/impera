@@ -236,6 +236,11 @@ export const SaleMomentSchema = z.strictObject({
       }),
     )
     .max(3),
+  /**
+   * The moment score the gate read, out of 100, with active selling on for her only (ADR 0196): what the panel and the
+   * « why no sale » reading show beside the conditions. Absent with active selling off, and on older drafts.
+   */
+  score: z.int().min(0).max(100).exactOptional(),
 });
 export type SaleMoment = z.infer<typeof SaleMomentSchema>;
 
