@@ -200,3 +200,4 @@ Date : AAAA-MM-JJ
 | 0193 | Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé | proposed (précise 0021, 0088, 0178) |
 | 0198 | La mémoire par fan de Lyah : un souvenir par soirée, les sujets à reprendre, puis « Notre histoire » et la même personne sur plusieurs plateformes | proposed (numéro provisoire ; précise 0003, 0085) |
 | 0195 | Lyah arrêtée par une garde, une panne ou le plafond, que personne ne reprend : alerte tout de suite, reprise seule après le délai de l'agence | proposed (précise 0150, 0193 § 2) |
+| 0199 | Les médias du fan vus par Lyah : lus sur la plateforme, décrits par la vision, derrière un interrupteur par créatrice | proposed (précise 0113) |

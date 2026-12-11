@@ -1,6 +1,6 @@
 {
-  "id": "b90270c2-75cd-4f03-941d-4fecdc95d2a2",
-  "prevId": "1a54162c-e7b8-48c7-83cc-9a7b0a7c33a8",
+  "id": "3bda7e4c-753d-4e42-afa6-d146d2adff63",
+  "prevId": "f8e820af-8cc3-4b93-92bf-f0977918035d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3776,6 +3776,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "sender_label": {
+          "name": "sender_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "price_minor": {
           "name": "price_minor",
           "type": "integer",
@@ -3855,6 +3861,28 @@
           ],
           "isUnique": false,
           "where": "\"messages\".\"direction\" = 'inbound'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "messages_creator_sender_label_idx": {
+          "name": "messages_creator_sender_label_idx",
+          "columns": [
+            {
+              "expression": "creator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "sender_label",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"messages\".\"sender_label\" is not null and \"messages\".\"author\" = 'human'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3975,6 +4003,10 @@
         "messages_currency_check": {
           "name": "messages_currency_check",
           "value": "\"messages\".\"currency\" in ('EUR', 'USD')"
+        },
+        "messages_sender_label_check": {
+          "name": "messages_sender_label_check",
+          "value": "\"messages\".\"sender_label\" is null or (\"messages\".\"direction\" = 'outbound' and char_length(\"messages\".\"sender_label\") between 1 and 200)"
         },
         "messages_price_minor_check": {
           "name": "messages_price_minor_check",
@@ -20643,6 +20675,127 @@
         "chatter_weekly_samples_seed_check": {
           "name": "chatter_weekly_samples_seed_check",
           "value": "char_length(\"chatter_weekly_samples\".\"seed\") between 1 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sender_label_links": {
+      "name": "sender_label_links",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sender_label": {
+          "name": "sender_label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "linked_by": {
+          "name": "linked_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "linked_at": {
+          "name": "linked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "sender_label_links_member_id_team_members_id_fk": {
+          "name": "sender_label_links_member_id_team_members_id_fk",
+          "tableFrom": "sender_label_links",
+          "tableTo": "team_members",
+          "columnsFrom": ["member_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sender_label_links_linked_by_user_id_fk": {
+          "name": "sender_label_links_linked_by_user_id_fk",
+          "tableFrom": "sender_label_links",
+          "tableTo": "user",
+          "columnsFrom": ["linked_by"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "sender_label_links_unique": {
+          "name": "sender_label_links_unique",
+          "nullsNotDistinct": true,
+          "columns": ["platform", "sender_label", "kind", "member_id"]
+        }
+      },
+      "policies": {
+        "owner_reads": {
+          "name": "owner_reads",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        },
+        "owner_links": {
+          "name": "owner_links",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": ["public"],
+          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"sender_label_links\".\"linked_by\" = nullif(current_setting('app.user_id', true), '')"
+        },
+        "owner_unlinks": {
+          "name": "owner_unlinks",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": ["public"],
+          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'"
+        }
+      },
+      "checkConstraints": {
+        "sender_label_links_platform_check": {
+          "name": "sender_label_links_platform_check",
+          "value": "\"sender_label_links\".\"platform\" in ('reveal', 'onlyfans', 'instagram', 'impera')"
+        },
+        "sender_label_links_kind_check": {
+          "name": "sender_label_links_kind_check",
+          "value": "\"sender_label_links\".\"kind\" in ('member', 'agent')"
+        },
+        "sender_label_links_member_check": {
+          "name": "sender_label_links_member_check",
+          "value": "(\"sender_label_links\".\"kind\" = 'member') = (\"sender_label_links\".\"member_id\" is not null)"
+        },
+        "sender_label_links_label_check": {
+          "name": "sender_label_links_label_check",
+          "value": "char_length(\"sender_label_links\".\"sender_label\") between 1 and 200"
         }
       },
       "isRLSEnabled": false

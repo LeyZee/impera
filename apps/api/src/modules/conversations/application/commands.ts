@@ -62,6 +62,7 @@ import {
   respondAt,
   stepCutBy,
 } from '../domain/rules';
+import { senderLabelOf } from '../domain/sender-label';
 import { MAX_SEND_ATTEMPTS, nextState } from '../domain/state-machine';
 
 import { closeAutomaticIfLocked, readAutomaticGate, readAutomaticLock } from './automatic';
@@ -456,6 +457,7 @@ export function createConversationCommands({
           message.text.trim() !== ''
             ? placedDraftFor(await tx.drafts.openFor(conversation.id), new Date(message.createdAt))
             : null;
+        const senderLabel = senderLabelOf(message);
         const isNew = await tx.messages.insertIfNew({
           id: messageId,
           conversationId: conversation.id,
@@ -472,6 +474,7 @@ export function createConversationCommands({
           platformCreatedAt: new Date(message.createdAt),
           draftId: byHand?.id ?? null,
           ...(message.origin === undefined ? {} : { origin: message.origin }),
+          ...(senderLabel === undefined ? {} : { senderLabel }),
         });
         if (!isNew) return { conversationId: conversation.id, isNew: false };
 
