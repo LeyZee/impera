@@ -40,6 +40,12 @@ export interface DonutSlice {
  * finger also says itself in the one floating tip, its amount and share beside it (Charles, 11/12: « ça doit grossir,
  * avec des informations en plus »).
  */
+/**
+ * Where a slice's tip sits (Design 11/12): under the ring with the mouse, never on the legend beside it; over the ring
+ * on a phone (`data-readout`), never under the finger.
+ */
+const DONUT_TIP = { around: true, still: true } as const;
+
 export function Donut({
   label,
   slices,
@@ -77,6 +83,7 @@ export function Donut({
   return (
     <div
       className={`nv-donut${solo ? ' nv-donut--solo' : ''}${lit === null ? '' : ' is-lit'}`}
+      data-readout={tipOf === undefined ? undefined : ''}
       role="img"
       aria-label={label}
     >
@@ -85,7 +92,7 @@ export function Donut({
         {slices.map((slice, i) => {
           const arc = geometry[i];
           if (arc === undefined || slice.value <= 0) return null;
-          const told = said === undefined || tipOf === undefined ? null : said.bind(tipOf(i));
+          const told = said === undefined || tipOf === undefined ? null : said.bind(tipOf(i), DONUT_TIP);
           return (
             <circle
               key={slice.key}

@@ -16,7 +16,7 @@ import { comparable, shortDate } from './period';
 import { dayLabel, euros, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
 
 import { readoutNext, readoutStep, useReadoutRelease } from '@/shell/figures/readout';
-import type { FloatingTip } from '@/shell/figures/tip';
+import { useFloatingTip, type FloatingTip, type TipContent } from '@/shell/figures/tip';
 
 /*
  * « L'argent » on the owner's Dashboard (maquette du 27/11, D1 and D2 of the audit): one figure, the period's revenue,
@@ -65,7 +65,8 @@ function comparedTotals(insights: AgencyInsights, length: number): number[] | nu
 
 /**
  * The running total of the period, drawn in; the objective's pace dashed from zero to the objective at the month's
- * end; the period compared dotted behind. The pointer, the finger or the arrows read a day in the line above it.
+ * end; the period compared dotted behind. The pointer, the finger or the arrows read a day in the one floating tip,
+ * beside the day's marker and inside the chart (« un seul survol », Charles 11/12, Design 11/12).
  */
 export function TotalCurve({
   insights,
@@ -80,6 +81,7 @@ export function TotalCurve({
   const [at, setAt] = useState<number | null>(null);
   const fill = useId();
   const plot = useRef<HTMLDivElement>(null);
+  const tip = useFloatingTip();
   const points = pointsOf(insights);
   if (points.length < 2 || points.every((one) => one.cents === 0)) return null;
   const span = Math.max(points.length, monthDays ?? 0);
@@ -108,56 +110,64 @@ export function TotalCurve({
       : `${linePath(line)} L${String(last.x)},${String(frame.height)} L${String(first.x)},${String(frame.height)} Z`;
   const lit = at === null ? undefined : line[at];
   const dot = lit ?? last;
-  const read = at === null ? undefined : points[at];
   const tone = pace?.tone ?? 'up';
+  // The day read says itself in the floating tip, beside its marker and inside the chart; nothing read, no tip.
+  const read = (index: number | null): void => {
+    setAt(index);
+    const element = plot.current;
+    const point = index === null ? undefined : line[index];
+    const day = index === null ? undefined : points[index];
+    if (index === null || element === null || point === undefined || day === undefined) {
+      tip.hide();
+      return;
+    }
+    const box = element.getBoundingClientRect();
+    tip.show(reading(index, day), element, { marker: box.left + (point.x / frame.width) * box.width });
+  };
   const pick = (event: ReactPointerEvent<HTMLDivElement>): void => {
     const box = event.currentTarget.getBoundingClientRect();
     const share = (event.clientX - box.left) / Math.max(1, box.width);
     const index = Math.round(share * (span - 1));
-    setAt(Math.min(points.length - 1, Math.max(0, Number.isFinite(index) ? index : 0)));
+    read(Math.min(points.length - 1, Math.max(0, Number.isFinite(index) ? index : 0)));
   };
   const onKey = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
     const step = readoutStep(event.key, points.length);
     if (step === null) return;
     event.preventDefault();
-    setAt((now) => readoutNext(now, step, points.length));
+    read(readoutNext(at, step, points.length));
   };
   useReadoutRelease(plot, at !== null, () => {
-    setAt(null);
+    read(null);
   });
   const paceAt = (i: number): number | null =>
     pace === null || monthDays === null ? null : Math.round((pace.goalMinor * (i + 1)) / span);
-  const reading = (index: number, one: Point): JSX.Element => {
+  const reading = (index: number, one: Point): TipContent => {
     const expected = paceAt(index);
     const gap = expected === null ? null : one.total - expected;
-    return (
-      <>
-        <b>{one.title}</b> · {euros(one.total)} cumulés · {euros(one.cents)} ce jour-là
-        {gap === null ? null : (
-          <span className="own-curve__gap" data-tone={gap >= 0 ? 'up' : 'down'}>
-            {' '}
-            · {gap >= 0 ? '+' : '−'}
-            {wholeEuros(Math.abs(gap))} face au rythme
-          </span>
-        )}
-      </>
-    );
+    const was = behind === null ? undefined : compared?.[index];
+    const keyed: [string, string][] = [['Cumul', euros(one.total)]];
+    const keys: ('solid' | 'dashed')[] = ['solid'];
+    if (expected !== null) {
+      keyed.push(['Rythme de l’objectif', wholeEuros(expected)]);
+      keys.push('dashed');
+    }
+    if (was !== undefined) {
+      keyed.push(['Période comparée', euros(was)]);
+      keys.push('dashed');
+    }
+    const plain: [string, string][] = [['Ce jour-là', euros(one.cents)]];
+    if (gap !== null) plain.push(['Face au rythme', `${gap >= 0 ? '+' : '−'}${wholeEuros(Math.abs(gap))}`]);
+    return { title: one.title, rows: [...keyed, ...plain], rowKeys: keys };
   };
   return (
     <div className={`own-curve ins-curve ins-curve--${tone}`}>
-      <p className="own-curve__read" aria-live="polite">
-        {read === undefined || at === null ? (
-          <>
-            <span className="own-curve__key own-curve__key--line">Cumul</span>
-            {goal === null ? null : (
-              <span className="own-curve__key own-curve__key--pace">Rythme de l’objectif</span>
-            )}
-            {behind === null ? null : (
-              <span className="own-curve__key own-curve__key--before">Période comparée</span>
-            )}
-          </>
-        ) : (
-          reading(at, read)
+      <p className="own-curve__read">
+        <span className="own-curve__key own-curve__key--line">Cumul</span>
+        {goal === null ? null : (
+          <span className="own-curve__key own-curve__key--pace">Rythme de l’objectif</span>
+        )}
+        {behind === null ? null : (
+          <span className="own-curve__key own-curve__key--before">Période comparée</span>
         )}
       </p>
       <div
@@ -167,7 +177,7 @@ export function TotalCurve({
         tabIndex={0}
         onKeyDown={onKey}
         onBlur={() => {
-          setAt(null);
+          read(null);
         }}
         aria-label={`Chiffre d’affaires cumulé, de ${points[0]?.title ?? ''} à ${points.at(-1)?.title ?? ''} : ${euros(points.at(-1)?.total ?? 0)}${pace === null ? '' : `, objectif ${objectiveEuros(pace.goalMinor)}`}`}
       >
@@ -252,10 +262,11 @@ export function TotalCurve({
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') setAt(null);
+            if (event.pointerType === 'mouse') read(null);
           }}
         />
       </div>
+      {tip.element}
       <div className="own-curve__axis" aria-hidden="true">
         <span>{points[0]?.brief}</span>
         <span>{monthDays === null ? points.at(-1)?.brief : shortDate(lastDayOf(insights.from, span))}</span>
@@ -318,14 +329,14 @@ export function Split({
               className="own-split__part"
               data-part={third.key}
               style={{ flexGrow: third.cents }}
-              {...tip.bind(tipOf(third), { above: true })}
+              {...tip.bind(tipOf(third), { inside: true, still: true })}
             />
           ),
         )}
       </div>
       <ul className="nv-keys own-split__keys">
         {thirds.map((third) => (
-          <li key={third.key} tabIndex={0} {...tip.bind(tipOf(third), { around: true })}>
+          <li key={third.key} tabIndex={0} {...tip.bind(tipOf(third), { inside: true, still: true })}>
             <span className="nv-key" data-part={third.key} aria-hidden="true" />
             {third.label} <b>{euros(third.cents)}</b> {String(third.share)}&nbsp;%
           </li>

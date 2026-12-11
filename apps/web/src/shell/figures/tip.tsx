@@ -37,6 +37,13 @@ export interface TipOptions {
    * side near the edge, so it never covers the figures over the chart (recette DSH-04).
    */
   readonly marker?: number;
+  /**
+   * Inside the card the element sits in (its closest `nv-plate`, `article` or `section`): under the element, over it
+   * when the card has no room under, centred on the pointer, never out of the card (Design 11/12, « Où vont les € »).
+   */
+  readonly inside?: boolean;
+  /** The mouse places it as a tap does, where `around` or `inside` say, instead of following the pointer. */
+  readonly still?: boolean;
 }
 
 export interface FloatingTip {
@@ -55,6 +62,8 @@ export interface FloatingTip {
     onFocus: (event: React.FocusEvent) => void;
     onBlur: () => void;
   };
+  /** Shows a tip on an element without a pointer event: a chart read by the keyboard or its own pointer handler. */
+  readonly show: (content: TipContent, element: Element, options?: TipOptions) => void;
   readonly hide: () => void;
   readonly element: JSX.Element;
 }
@@ -79,6 +88,8 @@ interface PlacedTip {
   marker?: { readonly box: Beside; readonly x: number };
   /** Over a phone's chart, at this x: never under the finger that reads it (« ok maquette graphiques », 11/12). */
   over?: { readonly box: Beside; readonly x: number };
+  /** Inside this card, near this element, centred on this x. */
+  inside?: { readonly card: Beside; readonly element: Beside; readonly x: number };
 }
 
 /** A phone's width: under it, a chart's tip opened by a tap or a slide sits over the whole chart. */
@@ -93,7 +104,12 @@ function readoutOf(element: Element): Element | null {
  * Where a tap or the keyboard puts the tip: under the element, or beside it with `above`. A phone has no room over a
  * chart's column: there the tip covered the chart's title, under it the next card's (recette du 07/11).
  */
-function placedOn(content: TipContent, element: Element, options: TipOptions | undefined): PlacedTip {
+function placedOn(
+  content: TipContent,
+  element: Element,
+  options: TipOptions | undefined,
+  pointerX?: number,
+): PlacedTip {
   const box = element.getBoundingClientRect();
   const sides = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
   const chart = readoutOf(element);
@@ -106,6 +122,19 @@ function placedOn(content: TipContent, element: Element, options: TipOptions | u
       over: {
         box: { left: whole.left, right: whole.right, top: whole.top, bottom: whole.bottom },
         x: (box.left + box.right) / 2,
+      },
+    };
+  }
+  if (options?.inside === true) {
+    const card = (element.closest('.nv-plate, article, section') ?? element).getBoundingClientRect();
+    return {
+      content,
+      x: box.left,
+      y: box.bottom,
+      inside: {
+        card: { left: card.left, right: card.right, top: card.top, bottom: card.bottom },
+        element: sides,
+        x: pointerX ?? (box.left + box.right) / 2,
       },
     };
   }
@@ -182,6 +211,29 @@ export function markerPlacement(
 }
 
 /**
+ * Inside a card: under the element, over it when the card has no room under, as far down as the card allows otherwise;
+ * centred on x, kept inside the card and the window. Exported for its tests.
+ */
+export function insidePlacement(
+  card: Beside,
+  element: Beside,
+  x: number,
+  tip: { readonly width: number; readonly height: number },
+  view: { readonly width: number; readonly height: number },
+): { left: number; top: number } {
+  const floor = Math.min(card.bottom, view.height - TIP_MARGIN);
+  const ceiling = Math.max(card.top, TIP_MARGIN);
+  const below = element.bottom + TIP_GAP;
+  const over = element.top - TIP_GAP - tip.height;
+  const top =
+    below + tip.height <= floor ? below : over >= ceiling ? over : Math.max(ceiling, floor - tip.height);
+  const leftmost = Math.max(card.left, TIP_MARGIN);
+  const rightmost = Math.min(card.right, view.width - TIP_MARGIN) - tip.width;
+  const left = Math.max(leftmost, Math.min(rightmost, x - tip.width / 2));
+  return { left, top };
+}
+
+/**
  * Over a chart, centred on the column or point it reads, kept inside the window; under the chart only when the window
  * has no room over it. A phone's tip: the finger sits on the chart, so over it is the one place it is read
  * (« ok maquette graphiques », 11/12). Exported for its tests.
@@ -206,6 +258,18 @@ export function useFloatingTip(): FloatingTip {
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null || tip === null) return;
+    if (tip.inside !== undefined) {
+      const placed = insidePlacement(
+        tip.inside.card,
+        tip.inside.element,
+        tip.inside.x,
+        { width: element.offsetWidth, height: element.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      element.style.left = `${String(placed.left)}px`;
+      element.style.top = `${String(placed.top)}px`;
+      return;
+    }
     if (tip.over !== undefined) {
       const placed = overPlacement(
         tip.over.box,
@@ -294,8 +358,8 @@ export function useFloatingTip(): FloatingTip {
   const bind = useCallback(
     (content: TipContent, options?: TipOptions) => ({
       onPointerMove: (event: React.PointerEvent) => {
-        if (options?.beside === true || options?.marker !== undefined) {
-          setTip(placedOn(content, event.currentTarget, options));
+        if (options?.beside === true || options?.marker !== undefined || options?.still === true) {
+          setTip(placedOn(content, event.currentTarget, options, event.clientX));
           return;
         }
         if (options?.above === true) {
@@ -316,7 +380,7 @@ export function useFloatingTip(): FloatingTip {
         const again = closedByTap.current === content.title;
         closedByTap.current = null;
         if (again) return;
-        setTip(placedOn(content, event.currentTarget, options));
+        setTip(placedOn(content, event.currentTarget, options, event.clientX));
       },
       onPointerLeave: (event: React.PointerEvent) => {
         if (event.pointerType === 'mouse') hide();
@@ -366,5 +430,8 @@ export function useFloatingTip(): FloatingTip {
     </div>,
     document.body,
   );
-  return { bind, hide, element };
+  const show = useCallback((content: TipContent, element: Element, options?: TipOptions) => {
+    setTip(placedOn(content, element, options));
+  }, []);
+  return { bind, show, hide, element };
 }
