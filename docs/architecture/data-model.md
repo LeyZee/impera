@@ -45,7 +45,13 @@ fans            id, creator_id, platform_account_id, platform_fan_id, display_na
 fan_facts       id, creator_id, fan_id, category (identity|life|interests|preferences|commercial|intimate|events|operator_note),
                 key, value, kind (declared|inferred), confidence (0..1), source_message_id,
                 observed_at, expires_at, superseded_by (nullable), created_at   (append-only : on remplace, on ne modifie pas)
-fan_summaries   id, creator_id, fan_id, version, content text, based_on_message_id, created_at
+fan_summaries   id, creator_id, fan_id, version, content text, based_on_message_id, created_at   (rien ne l'écrit encore)
+fan_memories    id, creator_id, fan_id, conversation_id, from_message_id, through_message_id, started_at, ended_at,
+                summary, tone, keywords text[], prompt_hash, created_at
+                (un souvenir par soirée ; UNIQUE (conversation_id, through_message_id) : un rejeu n'écrit rien ; ADR 0198)
+fan_threads     id, creator_id, fan_id, memory_id, source_message_id, kind (his_life|her_promise), text, due_on date,
+                expires_at, closed_at, closed_by_memory_id, created_at
+                (un sujet à reprendre ; fermé par un souvenir suivant ou expiré, jamais modifié autrement ; ADR 0198)
 ```
 
 `fans.flags` suit `FanFlagsSchema` (contracts, clés fermées ; chaque changement est un événement `fan_flag_set` ou `fan_flag_cleared` qui porte tout le jeu de drapeaux après le changement, son auteur étant l'acteur de l'événement, un humain ou la politique) : `ageConfirmedAt`, `salesFrozen` (`reason` : `money_trouble`, `spending_limit`, `distress`, `operator` ; `since`), `spendingLimitMinor`, `fragile`, `noExplicit`, `doNotContact`. Les slots KYC sont les clés `KycSlotSchema` (lignes du canevas de notes de Reveal) ; un slot est rempli par un fait actif de même clé.
@@ -688,6 +694,7 @@ Une commande enfile dans sa propre transaction (outbox, ADR 0006) par `public.en
 - `messages (conversation_id, platform_created_at desc)` ; `UNIQUE (platform_account_id, platform_message_id)`
 - `conversation_events (conversation_id, seq)`, `(type, created_at)` pour les vues
 - `fan_facts (fan_id) where superseded_by is null` (l'expiration se filtre à la requête : `now()` est interdit dans un prédicat d'index)
+- `fan_memories (fan_id, ended_at)` ; `fan_threads (fan_id, created_at) where closed_at is null`
 - `conversations (platform_account_id, state)`, `(creator_id, last_inbound_at desc)`
 - `llm_calls (creator_id, created_at)`
 - `calibration_ratings (creator_id, rated_at desc)`, `(creator_id, voice_prompt, voice_model, rated_at desc)`

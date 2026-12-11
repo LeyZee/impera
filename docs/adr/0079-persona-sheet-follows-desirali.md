@@ -86,3 +86,12 @@ La structure exacte, sans contenu, est relevée dans `/mnt/project-files/persona
 - `PersonaSchema` devient l'union des formats 1 et 2 (zone Bilan pour la relecture). L'agent, la fiche de la créatrice, le playground et les évals lisent le format 2. Le format 1 n'est plus que lu, puis converti.
 - Plus rien de la fiche n'est en liste fermée : une couleur d'yeux mal écrite n'est plus refusée, et le modèle la lit comme elle est écrite.
 - Le statut par champ (public, intime, interne, à confirmer) reste hors de cette ADR.
+
+## Avenant du 10/12/2026 : les réglages de l'agent passent dans l'onglet Lyah, la fiche s'affiche dans un autre ordre
+
+Audit de l'intérieur des onglets de la fiche créatrice, maquette validée par Charles (« ok maquette onglets », 10/12, 21 h 44 heure de Paris) après l'avis favorable de Design.
+
+- **§ 4.** Les réglages de l'agent quittent Persona pour l'onglet Lyah de la fiche, rangés en groupes avec ce qui s'enregistre tout de suite (heures, paliers, textes des scripts, copilote). Ils restent versionnés avec la persona : rien ne change au fichier, à l'enregistrement ni à l'activation. Persona ne montre plus que sa fiche.
+- **§ 4.** « Te prévenir quand » (`notifications` hors `alert_keywords`) et « Délai avant de répondre » (`behavior.response_delay_minutes`) ne s'affichent plus : aucun code ne les lit (ADR 0150 pour le premier). Les champs restent dans le schéma, les versions enregistrées ne changent pas.
+- **§ 1 à § 3.** L'écran affiche les panneaux dans l'ordre du travail : Identité (obligatoires d'abord), Style de conversation, Intimité, Zones interdites, Relations, Mode de vie, Préférences. L'ordre du fichier, les questions et leurs libellés de Desirali ne changent pas.
+- « Ses versions » montre les trois plus récentes et l'active ; les plus anciennes se déplient. Aucune n'est effacée : un brouillon de Lyah, un test à l'aveugle, une note de calibrage et un cas du playground gardent la version avec laquelle ils ont été écrits.

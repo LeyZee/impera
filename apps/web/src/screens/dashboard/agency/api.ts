@@ -2,9 +2,11 @@ import {
   AgencyBurnedFansSchema,
   AgencyInsightsSchema,
   AgencySteeringSchema,
+  LyahTodaySchema,
   type AgencyBurnedFans,
   type AgencyInsights,
   type AgencySteering,
+  type LyahToday,
 } from '@impera/contracts';
 import {
   keepPreviousData,
@@ -112,6 +114,25 @@ export function useBurnedFans(selection: AgencySelection): UseQueryResult<Agency
       return AgencyBurnedFansSchema.parse(await response.json());
     },
     placeholderData: keepPreviousData,
+    retry: (count, error) => !(error instanceof NotYours) && count < 1,
+  });
+}
+
+/**
+ * `GET /v1/dashboard/lyah` (« Lyah aujourd'hui », the owner's alone): how the AI did over the night in progress, read
+ * every minute. Asked only for the owner; another account would get a 403, never retried.
+ */
+export function useLyahToday(enabled: boolean): UseQueryResult<LyahToday> {
+  return useQuery({
+    queryKey: ['dashboard', 'lyah'],
+    queryFn: async () => {
+      const response = await fetch('/v1/dashboard/lyah', { credentials: 'include' });
+      if (response.status === 403) throw new NotYours('GET /v1/dashboard/lyah: 403');
+      if (!response.ok) throw new Error(`GET /v1/dashboard/lyah: ${String(response.status)}`);
+      return LyahTodaySchema.parse(await response.json());
+    },
+    enabled,
+    refetchInterval: 60_000,
     retry: (count, error) => !(error instanceof NotYours) && count < 1,
   });
 }

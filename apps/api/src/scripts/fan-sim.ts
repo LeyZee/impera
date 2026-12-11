@@ -40,14 +40,22 @@ import {
 import { z } from 'zod';
 
 import { guardSettingsOf, languagesOf } from '../modules/agent/index';
-import { createPlaygroundSession, readPersonaFile } from '../modules/playground/index';
+import {
+  createPlaygroundSession,
+  debriefOf,
+  measuresOf,
+  parseFanSheet,
+  parseSimCatalogue,
+  playgroundScriptsOf,
+  readPersonaFile,
+  runSimulation,
+  sessionTime,
+  transcriptOf,
+  type SimEvent,
+} from '../modules/playground/index';
 
 import { crmAgencyStyle, crmKeys, crmPersona } from './crm-read';
-import { parseSimCatalogue, playgroundScriptsOf } from './fan-sim/catalogue';
-import { parseFanSheet } from './fan-sim/fan-sheet';
 import { createHumanSession, HUMAN_HELP } from './fan-sim/human';
-import { debriefOf, measuresOf, transcriptOf } from './fan-sim/report';
-import { runSimulation, sessionTime, type SimEvent } from './fan-sim/run';
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const COMMAND = 'fan-sim';

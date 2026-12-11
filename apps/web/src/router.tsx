@@ -29,6 +29,7 @@ import {
   sheetsFor,
 } from './creators/search';
 import { HelpContent, HelpPage } from './help/HelpPage';
+import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
 import { parsePaySearch } from './payroll/model';
 import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
 import { ExtensionPage } from './pwa/ExtensionPage';
@@ -122,6 +123,7 @@ import { Vitrine } from './shell/Vitrine';
 import { ACCOUNT_SECURITY, canOpen, railOf, sectionOf, securityPathOf } from './shell/nav';
 import { MyStockPage } from './stock/MyStockPage';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
+import { WeeklyReviewPage } from './weekly-review/WeeklyReviewPage';
 
 /** What every screen can read: who is signed in, and how to sign out. Given by `App` once the session is known. */
 export interface RouterContext {
@@ -1232,8 +1234,8 @@ const accountSecurity = createRoute({
 
 /**
  * Lyah (navigation validée le 06/12): what the agent does and costs, ex Entraîner and Réglages › Consommation IA. À
- * relire and Coût are the owner's; a manager trains her in the Playground alone (ADR 0092 § 8). Aperçu comes with its
- * maquette (moniteur de Lyah); until then the section opens on its first screen.
+ * relire and Coût are the owner's; a manager trains her in the Playground alone (ADR 0092 § 8). The owner opens it on
+ * Aperçu (« ok maquette moniteur », 06/12), a manager on the Playground.
  */
 const train = createRoute({ getParentRoute: () => rootRoute, path: '/lyah', component: TrainLayout });
 const trainIndex = createRoute({
@@ -1242,10 +1244,22 @@ const trainIndex = createRoute({
   beforeLoad: ({ context }) => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({
-      to: context.user.role === 'owner' ? '/lyah/a-relire' : '/lyah/playground',
+      to: context.user.role === 'owner' ? '/lyah/apercu' : '/lyah/playground',
       replace: true,
     });
   },
+});
+/** Lyah › Aperçu: the owner's alone, as the server serves it. */
+const lyahOverview = createRoute({
+  getParentRoute: () => train,
+  path: '/apercu',
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/lyah/playground', replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: LyahOverviewPage,
 });
 const playground = createRoute({
   getParentRoute: () => train,
@@ -1539,6 +1553,35 @@ const notifications = createRoute({
   },
 });
 
+/**
+ * « Ta semaine » (ADR 0194, « ok maquette la-semaine », Charles 11/12): the owner's alone, as the server serves it;
+ * `?semaine=` names the Monday read, the latest frozen without it.
+ */
+const weeklyReview = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/la-semaine',
+  validateSearch: (search: Record<string, unknown>): { semaine?: string } => {
+    const week = search['semaine'];
+    return typeof week === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(week) ? { semaine: week } : {};
+  },
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'owner') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/', replace: true, state: { notice: NOT_YOURS } });
+    }
+  },
+  component: function WeeklyReview() {
+    const search = weeklyReview.useSearch();
+    const navigate = weeklyReview.useNavigate();
+    return (
+      <WeeklyReviewPage
+        week={search.semaine}
+        onWeek={(week) => void navigate({ search: { semaine: week }, replace: true })}
+      />
+    );
+  },
+});
+
 // The design system's showcase (Nuit pro, ADR 0179): in development only, the page says « introuvable » elsewhere.
 const vitrine = createRoute({
   getParentRoute: () => rootRoute,
@@ -1548,6 +1591,7 @@ const vitrine = createRoute({
 
 const routeTree = rootRoute.addChildren([
   vitrine,
+  weeklyReview,
   installHelp,
   extensionHelp,
   extensionLink,
@@ -1556,7 +1600,7 @@ const routeTree = rootRoute.addChildren([
   dashboard,
   creators,
   scriptStructures,
-  train.addChildren([trainIndex, playground, corrections, aiUsage]),
+  train.addChildren([trainIndex, lyahOverview, playground, corrections, aiUsage]),
   trainMoved,
   trainMovedScreen,
   tracking,

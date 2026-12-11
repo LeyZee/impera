@@ -2898,6 +2898,26 @@
   color: var(--nv-ink-faint);
   text-align: left;
 }
+/* The step the screen reads (a chosen week): its label in bold ink, its figure written just above its stack.
+   `--_t` is the stack's height over the plot's, so the figure follows the column whatever its parts. */
+.nv-col[aria-current='true'] .nv-col__label {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.nv-col__figure {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(22px + (100% - 22px) * var(--_t, 0) + 4px);
+  transform: translateX(-50%);
+  font-size: var(--nv-text-caption);
+  line-height: var(--nv-text-caption-leading);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--nv-ink);
+  pointer-events: none;
+}
 /* The last column's label ends at its column's right edge: left-aligned, it ran past the card on a phone. */
 .nv-col:last-child .nv-col__label {
   display: flex;

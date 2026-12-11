@@ -12,13 +12,29 @@ import type {
 import { describe, expect, it } from 'vitest';
 
 import { guardSettingsOf, languagesOf } from '../../../modules/agent/index';
-import { createPlaygroundSession, readPersonaFile } from '../../../modules/playground/index';
-import { parseSimCatalogue, playgroundScriptsOf } from '../catalogue';
-import { fanSheetText, parseFanSheet, sessionMinute, type FanSheet } from '../fan-sheet';
+import {
+  buyDecision,
+  createPlaygroundSession,
+  debriefOf,
+  fanSheetText,
+  learnedByDay,
+  measuresOf,
+  mouldOf,
+  moved,
+  parseFanSheet,
+  parseSimCatalogue,
+  playgroundScriptsOf,
+  readPersonaFile,
+  runSimulation,
+  sessionMinute,
+  sessionTime,
+  simLabel,
+  startState,
+  transcriptOf,
+  type FanSheet,
+  type SimSession,
+} from '../../../modules/playground/index';
 import { createHumanSession, type HumanIo } from '../human';
-import { debriefOf, measuresOf, transcriptOf } from '../report';
-import { runSimulation, sessionTime, simLabel, type SimSession } from '../run';
-import { buyDecision, learnedByDay, mouldOf, moved, startState } from '../sim';
 
 const FANS = fileURLToPath(new URL('../../../../../../evals/fans/', import.meta.url));
 const read = (name: string): string => readFileSync(`${FANS}${name}`, 'utf8');
@@ -417,9 +433,12 @@ function fakeHer(): LlmGateway {
     channelPost: unused,
     instagramComment: unused,
     proposeCaptions: unused,
+    writeScriptTexts: unused,
     summarizeScript: unused,
     identifyScript: unused,
     readCard: unused,
+    confirmGuards: unused,
+    writeMemory: unused,
     judge: unused,
     testConnection: unused,
     promptHashes: { creatorDrop: 'd', scriptSummary: 's', scriptIdentity: 'i' },
