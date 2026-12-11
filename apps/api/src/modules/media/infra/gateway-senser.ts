@@ -37,12 +37,21 @@ export function createGatewayTranscriber(gateway: Pick<LlmGateway, 'transcribe'>
   };
 }
 
-export function createInMemoryDescriptionStore(): MediaDescriptionStore {
+/** Descriptions kept by content in this process only; `capacity`: at most that many, the oldest forgotten first. */
+export function createInMemoryDescriptionStore(capacity?: number): MediaDescriptionStore {
   const descriptions = new Map<string, MediaDescription>();
   return {
     find: (key) => Promise.resolve(descriptions.get(key)),
     save: (key, description) => {
+      descriptions.delete(key);
       descriptions.set(key, description);
+      // Bounded (ADR 0199): a long-running worker forgets the oldest first, never grows without end.
+      if (capacity !== undefined) {
+        for (const oldest of descriptions.keys()) {
+          if (descriptions.size <= capacity) break;
+          descriptions.delete(oldest);
+        }
+      }
       return Promise.resolve();
     },
   };
