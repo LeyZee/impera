@@ -29,6 +29,7 @@ const facts = (over: Partial<LyahOverviewFacts> = {}): LyahOverviewFacts => ({
     human: { conversations: 2, salesEurMinor: 500, salesUsdMinor: 0 },
   },
   hours: [],
+  talks: [],
   ...over,
 });
 
@@ -90,8 +91,8 @@ describe('lyahOverview', () => {
       hours: [{ from: hour, calls: 2, failed: 0, fallback: 2 }],
     });
     const answer = overview('night', [
-      { ...nora, creatorId: newId(CreatorIdSchema) },
-      { ...lina, creatorId: newId(CreatorIdSchema) },
+      { ...nora, creatorId: newId(CreatorIdSchema), agentStatus: 'auto' },
+      { ...lina, creatorId: newId(CreatorIdSchema), agentStatus: 'auto' },
     ]);
     expect(LyahOverviewSchema.parse(answer)).toEqual(answer);
     expect(answer.nights.at(-1)).toEqual({
@@ -121,10 +122,28 @@ describe('lyahOverview', () => {
   });
 
   it('speaks of the period in its sentence', () => {
-    const answer = overview('week', [{ ...facts(), creatorId: newId(CreatorIdSchema) }]);
+    const answer = overview('week', [{ ...facts(), creatorId: newId(CreatorIdSchema), agentStatus: null }]);
     expect(answer.summary.headline.replace(/[\u00a0\u202f]/gu, ' ')).toBe(
       'Lyah va bien : 20 € vendus ces 7 nuits pour 1,00 € d’IA.',
     );
     expect(answer.nights).toHaveLength(14);
+  });
+
+  it('counts who answers the fans of the period, her agent stopped making them nobody’s', () => {
+    const talks = [
+      { state: 'idle', mode: 'auto', held: false, ageMuted: false, count: 3 },
+      { state: 'awaiting_approval', mode: 'copilot', held: false, ageMuted: false, count: 2 },
+      { state: 'human', mode: 'auto', held: true, ageMuted: false, count: 1 },
+      { state: 'human', mode: 'auto', held: false, ageMuted: false, count: 4 },
+      { state: 'idle', mode: 'auto', held: false, ageMuted: true, count: 1 },
+    ] as const;
+    const running = overview('night', [
+      { ...facts({ talks }), creatorId: newId(CreatorIdSchema), agentStatus: 'auto' },
+    ]);
+    expect(running.responders).toEqual({ lyah: 3, lyah_proposes: 2, chatter: 1, nobody: 5 });
+    const stopped = overview('night', [
+      { ...facts({ talks }), creatorId: newId(CreatorIdSchema), agentStatus: 'stopped' },
+    ]);
+    expect(stopped.responders).toEqual({ lyah: 0, lyah_proposes: 0, chatter: 1, nobody: 10 });
   });
 });

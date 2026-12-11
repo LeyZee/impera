@@ -227,6 +227,7 @@ export function createDashboardRoutes(deps: DashboardRouteDeps): FastifyPluginAs
         return readLyahOverview(
           {
             overview: deps.lyahOverview,
+            agent: deps.overview,
             allCreatorIds: deps.allCreatorIds,
             usdRate: deps.usdRate,
             budget: deps.budget,
