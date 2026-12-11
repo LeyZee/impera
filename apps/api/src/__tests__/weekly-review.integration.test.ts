@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto';
 import {
   CreatorIdSchema,
   newId,
-  NotificationInboxSchema,
   OwnerPrioritiesSchema,
   OwnerPriorityIdSchema,
   OwnerReviewSettingsReadSchema,
@@ -221,10 +220,22 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
     const review = OwnerWeeklyReviewSchema.parse(first.json());
     expect(review.week).toBe(MONDAY);
     expect(review.unmeasured).toContain('red_lines');
-    // He is told, its title alone: no figure, no name.
-    const inbox = await call('owner', 'GET', '/v1/notifications/inbox');
-    expect(NotificationInboxSchema.parse(inbox.json()).items.map((item) => [item.title, item.url])).toEqual([
-      ['Ta semaine est prête', '/'],
+    // He is told, its title alone: no figure, no name (his inbox reads the last days of the real clock: the row here).
+    const told = await test.admin.db
+      .select({
+        reason: schema.notificationDeliveries.reason,
+        objectKey: schema.notificationDeliveries.objectKey,
+        title: schema.notificationDeliveries.title,
+        url: schema.notificationDeliveries.url,
+      })
+      .from(schema.notificationDeliveries);
+    expect(told).toEqual([
+      {
+        reason: 'agency_alert',
+        objectKey: `weekly_review:${MONDAY}`,
+        title: 'Ta semaine est prête',
+        url: '/',
+      },
     ]);
     // A replay an hour later leaves the frozen week as it was.
     expect(await run('2026-11-16T11:30:00Z')).toEqual({ kind: 'already', week: MONDAY });
