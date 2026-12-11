@@ -75,7 +75,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The view in the app's router, at Créatrices: its « Réglages » is a link to her Compte. */
+/** The view in the app's router, at Créatrices. */
 async function show(isOwner: boolean): Promise<void> {
   const root = createRootRoute();
   const page = createRoute({
@@ -131,12 +131,15 @@ describe('WishesView', () => {
     expect(screen.queryByText('Ce qu’ils demandent')).toBeNull();
   });
 
-  it('sends the owner to Compte for the setting, and shows no setting here', async () => {
+  it('folds the owner’s setting under the envies, where they are read (audit des onglets, 10/12)', async () => {
     board = { ...ON, setting: { enabled: false, windowDays: null, fromTier: null, minFans: null } };
     await show(true);
     expect(await screen.findByText('Les envies des fans sont éteintes pour Nora.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Réglages' }).getAttribute('href')).toContain('#envies');
-    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Réglages' })).toBeNull();
+    const fold = screen.getByText('Réglages des envies').closest('details');
+    expect(fold?.open).toBe(false);
+    expect(fold?.id).toBe('envies');
+    expect(await screen.findByRole('switch', { hidden: true })).toBeTruthy();
   });
 });
 

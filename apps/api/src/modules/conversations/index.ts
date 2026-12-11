@@ -8,6 +8,7 @@ import { recordCopilotGesture } from './application/copilot';
 import { createAfterSaleJob } from './application/jobs/after-sale';
 import { createCheckAgeJob, createSweepAgeJob } from './application/jobs/check-age';
 import { createFollowUpJob } from './application/jobs/follow-up';
+import { createMeasureTimeWasterJob } from './application/jobs/measure-time-waster';
 import { createReadCardJob } from './application/jobs/read-card';
 import { createRecordFactsJob } from './application/jobs/record-facts';
 import { createReleaseAgeClearedJob } from './application/jobs/release-age-cleared';
@@ -15,9 +16,11 @@ import { createReleaseUnavailableJob } from './application/jobs/release-unavaila
 import { createReopenJob } from './application/jobs/reopen';
 import { createRereadCardJob, createRereadCardsJob } from './application/jobs/reread-card';
 import { createRespondJob } from './application/jobs/respond';
+import { createResumeStoppedJob } from './application/jobs/resume-stopped';
 import { createScriptAfterMediaJob } from './application/jobs/script-after-media';
 import { createSendJob } from './application/jobs/send';
 import { createWatchKeywordsJob } from './application/jobs/watch-keywords';
+import { createWriteMemoryJob } from './application/jobs/write-memory';
 import { createConversationReads, type ConversationReads } from './application/reads';
 import { cardReadPlan } from './domain/card-read-window';
 import type {
@@ -34,12 +37,14 @@ import type {
   JobLogger,
   KeywordWatch,
   MediaDescriptions,
+  MemoryWriter,
   OutboundSender,
   ReplyHours,
   ScriptTextsPlan,
   TypingRhythm,
 } from './domain/ports';
 import { createDrizzleAgeClearedHolds } from './infra/db/age-cleared-holds';
+import { createDrizzleAgentStopHolds } from './infra/db/agent-stop-holds';
 import { createDrizzleAlertHistory } from './infra/db/alert-history';
 import { createDrizzleAwayHolds } from './infra/db/away-holds';
 import { createDrizzleCardRereadScan } from './infra/db/card-reread-scan';
@@ -47,12 +52,14 @@ import { createDrizzleCopilotReader } from './infra/db/copilot-reader';
 import { createDrizzleCreatorSpaceReader } from './infra/db/creator-reader';
 import { readDraftCorrections } from './infra/db/draft-corrections';
 import { createDrizzleConversationReader } from './infra/db/reader';
+import { readTimeWasterMeasure, stopTimeWasterRule } from './infra/db/time-waster-measure';
 import { createDrizzleUnitOfWork, type CustomOrderStorePort } from './infra/db/unit-of-work';
 import { createAlertHistoryRoutes } from './infra/http/alert-history-routes';
 import { createCopilotRoutes, type CopilotRouteDeps } from './infra/http/copilot-routes';
 import { createCreatorSpaceRoutes } from './infra/http/creator-routes';
 import { createDraftCorrectionsRoutes } from './infra/http/draft-corrections-routes';
 import { createConversationRoutes, type RequireRole } from './infra/http/routes';
+import { createTimeWasterMeasureRoutes } from './infra/http/time-waster-routes';
 
 export { SendRefused } from './domain/errors';
 export { cardReadBatches, type CardReadRow } from './domain/card-read-window';
@@ -72,6 +79,7 @@ export type {
   FollowUpPlan,
   GuardReadContext,
   KeywordWatch,
+  MemoryWriter,
   OutboundSender,
 } from './domain/ports';
 
@@ -120,12 +128,16 @@ export interface ConversationsModule extends ConversationCommands {
     rereadCards(payload: JobPayload<'fans.reread_cards'>, logger: JobLogger): Promise<void>;
     /** `fans.reread_card`: a batch of one conversation's weekly re-read, within the day's room. */
     rereadCard(payload: JobPayload<'fans.reread_card'>, logger: JobLogger): Promise<void>;
+    /** `fans.refresh_summary` (ADR 0198 § 2): her memory of an evening with him, once the conversation is quiet. */
+    writeMemory(payload: JobPayload<'fans.refresh_summary'>, logger: JobLogger): Promise<void>;
     /** `conversation.watch_keywords`: her alert words read in what he wrote while the agent does not answer him. */
     watchKeywords(payload: JobPayload<'conversation.watch_keywords'>, logger: JobLogger): Promise<void>;
     /** `conversation.check_age`: the safety net read over his stored messages, whoever answers him. */
     checkAge(payload: JobPayload<'conversation.check_age'>, logger: JobLogger): Promise<void>;
     /** Once a day: every stored conversation read again by the age watch. */
     sweepAge(logger: JobLogger): Promise<void>;
+    /** Once a day: each time-waster rule measured against its control group, stopped if it loses fans (ADR 0135 § E). */
+    measureTimeWaster(logger: JobLogger): Promise<void>;
     followUp(payload: JobPayload<'conversation.follow_up'>, logger: JobLogger): Promise<void>;
     /** `conversation.after_sale` (ADR 0156 § 2): a step he bought or a tip wakes his conversation for her word after it. */
     afterSale(payload: JobPayload<'conversation.after_sale'>, logger: JobLogger): Promise<void>;
@@ -141,6 +153,8 @@ export interface ConversationsModule extends ConversationCommands {
     releaseUnavailable(logger: JobLogger): Promise<void>;
     /** Each minute: a conversation held for his age, his age confirmed since, goes back to the agent (ADR 0178 § 3). */
     releaseAgeCleared(logger: JobLogger): Promise<void>;
+    /** Each minute: a stop of Lyah nobody took goes back to her after the agency's delay (ADR 0195 § 2). */
+    resumeStopped(logger: JobLogger): Promise<void>;
   };
 }
 
@@ -173,6 +187,13 @@ export interface ConversationsDeps {
    * reads, caught-up history, Monday re-read. Absent or false, the reading runs as before and spends nothing more.
    */
   readonly fanCardFullRead?: boolean;
+  /** Her memory of an evening with him (ADR 0198 § 2, agent module's adapter); without it, nothing is remembered. */
+  readonly memoryWriter?: MemoryWriter;
+  /**
+   * Her memory of each fan (`FAN_MEMORY`, ADR 0198 § 8): his evenings remembered, and what she remembers read before
+   * she answers. Absent or false, nothing is written and nothing is read.
+   */
+  readonly fanMemory?: boolean;
   /**
    * Her alert words read while the agent does not answer him (agent module's adapter); without it, they are read only
    * in the agent's own turn.
@@ -208,6 +229,11 @@ export interface ConversationsDeps {
    */
   readonly customOrders?: CustomOrderStorePort;
   readonly clock?: Clock;
+  /**
+   * The start of the AI budget's current day, on the budget's clock (ADR 0195 § 2): a stop for the cap comes back to
+   * Lyah only once that day is over. Absent, a stop for the cap never comes back on its own.
+   */
+  readonly budgetDayStart?: (now: Date) => Date;
 }
 
 const noAlertNames: AlertNames = { ofCreator: () => Promise.resolve(new Map()) };
@@ -229,6 +255,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
     voice: deps.voice,
     guard: deps.guard,
     cardRead,
+    fanMemory: deps.fanMemory === true,
   });
   const reader = createDrizzleConversationReader(
     deps.db,
@@ -252,6 +279,11 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         createDrizzleAlertHistory(deps.db),
         deps.alertNames ?? noAlertNames,
         deps.requireRole,
+      )(app, options);
+      await createTimeWasterMeasureRoutes(
+        (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
+        deps.requireRole,
+        clock,
       )(app, options);
       await createDraftCorrectionsRoutes(
         (creatorId, since) => readDraftCorrections(deps.db, creatorId, since),
@@ -277,6 +309,7 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         clock,
         voice: deps.voice,
         fans: deps.fans,
+        fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
       }),
@@ -316,6 +349,19 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
               room: deps.cardRereadRoom ?? (() => false),
               weekly: cardRead.weekly,
             }),
+      writeMemory:
+        deps.memoryWriter === undefined
+          ? (_payload, logger) => {
+              logger.info({}, 'write_memory: no writer, nothing is remembered');
+              return Promise.resolve();
+            }
+          : createWriteMemoryJob({
+              uow,
+              clock,
+              fans: deps.fans,
+              writer: deps.memoryWriter,
+              on: deps.fanMemory === true,
+            }),
       watchKeywords:
         deps.keywordWatch === undefined
           ? (_payload, logger) => {
@@ -331,10 +377,20 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         deps.ageWatch === undefined || deps.everyCreator === undefined
           ? () => Promise.resolve()
           : createSweepAgeJob({ uow, clock, watch: deps.ageWatch, everyCreator: deps.everyCreator }),
+      measureTimeWaster:
+        deps.everyCreator === undefined
+          ? () => Promise.resolve()
+          : createMeasureTimeWasterJob({
+              clock,
+              everyCreator: deps.everyCreator,
+              read: (creatorId) => readTimeWasterMeasure(deps.db, creatorId),
+              stop: (creatorId, at) => stopTimeWasterRule(deps.db, creatorId, at),
+            }),
       followUp: createFollowUpJob({
         uow,
         clock,
         fans: deps.fans,
+        fanMemory: deps.fanMemory === true,
         ...(deps.composer === undefined ? {} : { composer: deps.composer }),
         ...(deps.followUps === undefined ? {} : { followUps: deps.followUps }),
         ...(deps.replyHours === undefined ? {} : { replyHours: deps.replyHours }),
@@ -364,6 +420,12 @@ export function createConversationsModule(deps: ConversationsDeps): Conversation
         uow,
         clock,
         holds: createDrizzleAgeClearedHolds(deps.adminDb),
+      }),
+      resumeStopped: createResumeStoppedJob({
+        uow,
+        clock,
+        holds: createDrizzleAgentStopHolds(deps.adminDb),
+        budgetDayStart: deps.budgetDayStart ?? (() => new Date(0)),
       }),
     },
   };

@@ -4,9 +4,9 @@ import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ModeControl } from './ModeControl';
-import { useFloatingTip } from './parts';
 
 import type { AgentMode, AutomaticGate } from '@/agent/mode';
+import { useFloatingTip } from '@/shell/figures/tip';
 
 const CLOSED: AutomaticGate = {
   open: false,

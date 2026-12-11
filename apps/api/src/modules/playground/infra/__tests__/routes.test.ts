@@ -95,9 +95,12 @@ function gateway(voice: VoiceOutput, control: GatewayControl = { hasKey: true })
     channelPost: () => Promise.reject(new Error('not used')),
     instagramComment: () => Promise.reject(new Error('not used')),
     proposeCaptions: () => Promise.reject(new Error('not used')),
+    writeScriptTexts: () => Promise.reject(new Error('not used')),
     summarizeScript: () => Promise.reject(new Error('not used')),
     identifyScript: () => Promise.reject(new Error('not used')),
     readCard: () => Promise.reject(new Error('not used')),
+    confirmGuards: () => Promise.reject(new Error('not used')),
+    writeMemory: () => Promise.reject(new Error('not used')),
     promptHashes: { creatorDrop: 'drop-v1', scriptSummary: 'summary-v1', scriptIdentity: 'identity-v1' },
     brain: () => Promise.resolve({ ok: true, value: { output: BRIEF, meta: META } }),
     voice: async (input) => {

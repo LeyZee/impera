@@ -150,3 +150,17 @@ describe('linkCode (EXT-01)', () => {
     for (const one of [unknown, down, busy]) expect(one.save).not.toHaveBeenCalled();
   });
 });
+
+describe('fetchLinkHolder with its version (Charles 06/12)', () => {
+  it('says the extension’s version beside its link, and nothing more without one', async () => {
+    const said = answer(200, { watch: false });
+    await fetchLinkHolder(ORIGIN, TOKEN, said, '0.1.3');
+    expect(vi.mocked(said).mock.calls[0]?.[1]?.headers).toMatchObject({
+      'x-extension-link': TOKEN,
+      'x-extension-version': '0.1.3',
+    });
+    const silent = answer(200, { watch: false });
+    await fetchLinkHolder(ORIGIN, TOKEN, silent);
+    expect(vi.mocked(silent).mock.calls[0]?.[1]?.headers).not.toHaveProperty('x-extension-version');
+  });
+});

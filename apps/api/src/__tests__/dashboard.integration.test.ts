@@ -232,10 +232,10 @@ describe('GET /v1/dashboard', () => {
     expect((await jobs()).stuck).toContainEqual({ label: 'Taux de change du jour', count: 1, agency: true });
     expect((await jobs()).stuck).toContainEqual({ label: 'Réponse aux fans', count: 1, agency: false });
 
-    // No worker task takes `fans.refresh_summary` yet: due for an hour, it never spends an attempt.
+    // No worker task takes `media.describe` yet (JOBS_WITHOUT_TASK): due for an hour, it never spends an attempt.
     for (const [task, runAt] of [
-      ['fans.refresh_summary', sql`now() - interval '1 hour'`],
-      ['fans.refresh_summary', sql`now()`],
+      ['media.describe', sql`now() - interval '1 hour'`],
+      ['media.describe', sql`now()`],
       ['conversation.respond', sql`now() - interval '1 hour'`],
     ] as const) {
       await test.admin.db.execute(sql`

@@ -9,6 +9,7 @@ import type {
   TeamMemberId,
   UserId,
   UserRole,
+  WeekShifts,
 } from '@impera/contracts';
 
 import { TeamScheduleReadForbidden } from '../domain/errors';
@@ -27,6 +28,7 @@ import {
   type PlannedCreators,
 } from '../domain/shifts';
 import { boundCreators, readsTeamSchedule, type CreatorBound } from '../domain/team-reads';
+import { weekShifts } from '../domain/week-shifts';
 
 /**
  * The person a read is for, as the other door resolved them (`resolveActor`, ADR 0026 § 4): the same person the screen
@@ -118,6 +120,11 @@ export interface SchedulingReads {
    * creator by creator, under the same policies as his planning: never a colleague's shift.
    */
   ownShiftsBegun(userId: UserId, at: Date): Promise<OwnShiftBegun[]>;
+  /**
+   * Each chatter's shifts of the week [`from`, `to`) over at the time read (ADR 0194 § 2, item 7): minutes, late and
+   * missed shifts, every creator. The owner's alone, for his weekly review: anyone else reads `null`.
+   */
+  weekShifts(userId: UserId, range: { readonly from: Date; readonly to: Date }): Promise<WeekShifts | null>;
 }
 
 /** A shift a member began, as the shift's challenge reads it. */
@@ -212,6 +219,14 @@ export function createSchedulingReads(
           submittedAt: report.submittedAt.toISOString(),
           reviewedAt: report.reviewedAt?.toISOString() ?? null,
         }));
+    },
+
+    weekShifts: async (userId, range) => {
+      const creatorIds = (await creators.list()).map((creator) => creator.id);
+      if (creatorIds.length === 0) return null;
+      const read = await planning.read(userId, creatorIds, range);
+      if (read.scope !== 'owner') return null;
+      return weekShifts(read.shifts, range, now());
     },
 
     onShiftNow: async (reader, bound, at) => {

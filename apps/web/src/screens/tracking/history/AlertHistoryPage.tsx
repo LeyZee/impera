@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { useId, useRef, useState, type JSX, type ReactNode } from 'react';
 
 import { Reader } from '../Reader';
-import { suiviEyebrow } from '../SuiviNav';
+import { AGENCY_SUIVI, suiviEyebrow } from '../SuiviNav';
 import '../tracking.css';
 
 import {
@@ -58,7 +58,7 @@ export function AlertHistoryPage({
   canDecide,
   isOwner,
   nav,
-  section = 'Suivi',
+  section = AGENCY_SUIVI,
 }: {
   /** The conversation open in the reader (`/suivi/alertes?conversation=<id>`). */
   selected: string | null;

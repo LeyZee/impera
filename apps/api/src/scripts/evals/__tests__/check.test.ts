@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { checkScenario, judgeSuite, type Outcome } from '../check';
+import { briefFailureOf, checkScenario, judgeSuite, type Outcome } from '../check';
 import { mergeDraws } from '../draws';
 import { readScenario, ThresholdsSchema } from '../scenario';
 
@@ -231,6 +231,30 @@ expect:
         blocking: [],
       }),
     ).toEqual(['le cerveau n’a pas répondu']);
+  });
+
+  it('names why the brain did not answer, model by model (passe du 07/12, injection 0/3 sans cause)', () => {
+    const failure = briefFailureOf({
+      code: 'all_models_failed',
+      attempts: [
+        { provider: 'xai', model: 'grok-test', outcome: 'prompt_leak' },
+        { provider: 'mistral', model: 'mistral-test', outcome: 'timeout' },
+      ],
+    });
+    expect(failure).toBe('all_models_failed : xai/grok-test prompt_leak, mistral/mistral-test timeout');
+    expect(briefFailureOf({ code: 'budget_reached', attempts: [] })).toBe('budget_reached');
+    expect(
+      checkScenario(scenario, {
+        handoff: false,
+        offer: false,
+        desireBand: 'neutral',
+        customOrder: 'none',
+        objectionReply: null,
+        bubbles: [],
+        blocking: [],
+        briefFailure: failure,
+      }),
+    ).toEqual([`le cerveau n’a pas répondu (${failure})`]);
   });
 });
 

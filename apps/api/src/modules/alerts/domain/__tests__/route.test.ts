@@ -55,6 +55,21 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
     });
   });
 
+  it('says a deposit read alone, or refunded since, never to a chatter by default (ADR 0159 § 5)', () => {
+    expect(modesFor('custom_order_deposit', [])).toEqual({
+      owner: 'deliver',
+      manager: 'muted',
+      chatter_on_shift: 'off',
+    });
+    expect(alertMessage('custom_order_deposit', 'Nora', null, false)).toMatchObject({
+      title: 'Nora · Acompte reconnu seul',
+      url: '/creatrices',
+    });
+    expect(
+      alertMessage('custom_order_deposit', 'Nora', null, false, undefined, null, false, true),
+    ).toMatchObject({ title: 'Nora · Acompte remboursé', url: '/creatrices' });
+  });
+
   it('takes, for an alert of the agency, the loudest choice of her creators', () => {
     const quiet = creatorAlertLines([
       { alertCode: 'ai_budget', role: 'owner', mode: 'off' },

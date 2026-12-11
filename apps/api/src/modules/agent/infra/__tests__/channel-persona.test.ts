@@ -5,7 +5,12 @@ import { asPersonaV2, StoredPersonaSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
-import { captionWriterPersona, channelWriterPersona, commentWriterPersona } from '../channel-persona';
+import {
+  captionWriterPersona,
+  channelWriterPersona,
+  commentWriterPersona,
+  scriptWriterPersona,
+} from '../channel-persona';
 
 /** The fictional demo persona of the repository (ADR 0010: never a real one in a test). */
 const DEMO = StoredPersonaSchema.parse(
@@ -118,5 +123,24 @@ describe('her persona for a caption of her Reels (ADR 0164 § 9)', () => {
 
   it('lets a caption pass that names no place of hers', () => {
     expect(placesOf(captionWriterPersona(stored, NOW))).toEqual([]);
+  });
+});
+
+describe('her persona for the texts of a script (« Écrire les textes », ADR 0100)', () => {
+  const stored = { version: '0.3.0', creatorName: 'Nora', persona: DEMO };
+  const persona = scriptWriterPersona(stored, NOW);
+
+  it('refuses a word of youth in a script’s text even without an explicit word, a script being sexual by nature', () => {
+    expect(persona.blocking(['regarde-moi en petite écolière ce soir'])).toContain('youth_word_in_sex');
+  });
+
+  it('lets an ordinary adult sentence pass', () => {
+    expect(persona.blocking(['je sors de la douche et je pense à toi'])).toEqual([]);
+  });
+
+  it('refuses a text naming where she lives', () => {
+    expect(
+      scriptWriterPersona({ ...stored, persona: ELSEWHERE }, NOW).blocking(['un soir à Valbrume']),
+    ).toContain('place_named');
   });
 });

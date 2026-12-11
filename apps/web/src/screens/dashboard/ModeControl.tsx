@@ -9,9 +9,8 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import type { FloatingTip } from './parts';
-
 import { MODES, missingRows, nextMode, type AgentMode, type AutomaticGate } from '@/agent/mode';
+import type { FloatingTip } from '@/shell/figures/tip';
 import { keepTabInside } from '@/shell/focus';
 
 /**

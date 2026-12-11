@@ -136,10 +136,16 @@ export function preparedScriptGaps(
   return gaps;
 }
 
-/** The price warnings of § 14, path by path, on the branch they concern; `step_without_default` on its step. */
-export function preparedScriptWarnings(content: PreparedScriptContent): PreparedScriptWarning[] {
+/**
+ * The price warnings of § 14, path by path, on the branch they concern, none from `lightRiseFromStep` on (see
+ * `priceWarnings`); `step_without_default` on its step.
+ */
+export function preparedScriptWarnings(
+  content: PreparedScriptContent,
+  lightRiseFromStep: number | null,
+): PreparedScriptWarning[] {
   const flat = asPlatformSteps(content);
-  const warnings: PreparedScriptWarning[] = priceWarnings(flat).map((warning) => {
+  const warnings: PreparedScriptWarning[] = priceWarnings(flat, lightRiseFromStep).map((warning) => {
     const branch = flat[warning.position];
     return { code: warning.code, step: branch?.platformIndex ?? 0, branch: branch?.ref ?? null };
   });

@@ -110,7 +110,7 @@ afterEach(() => {
 function open(): void {
   const router = createAppRouter(
     { user: owner, onSignOut: () => undefined },
-    createMemoryHistory({ initialEntries: ['/entrainer/playground'] }),
+    createMemoryHistory({ initialEntries: ['/lyah/playground'] }),
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -137,7 +137,7 @@ describe('Playground', () => {
     expect(await screen.findByText('Le serveur ne répond pas')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Essayer avec des réponses écrites à l’avance' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Entraîner' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lyah' })).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByText('Fan fictif')).toBeTruthy();
     });

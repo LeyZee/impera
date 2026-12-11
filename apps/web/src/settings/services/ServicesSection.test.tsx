@@ -31,6 +31,7 @@ function status(provider: ProviderStatus['provider'], patch: Partial<ProviderSta
     settings: {},
     voices: [],
     probe: null,
+    isNotAnswering: false,
     activity: null,
     quota: null,
     ...patch,

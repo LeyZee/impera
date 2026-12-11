@@ -5,15 +5,14 @@ import {
   type PersonaV2,
   type PersonaVersionSummary,
 } from '@impera/contracts';
-import { placeTabBarLens } from '@impera/design-system';
 import {
   Fragment,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type JSX,
+  type ReactNode,
   type RefObject,
 } from 'react';
 
@@ -27,9 +26,7 @@ import {
   draftCompletion,
   fileRefusal,
   foreignFileQuestion,
-  hasChange,
   importedDraft,
-  issueCountByTab,
   localDay,
   moveLabel,
   nicknameOf,
@@ -42,7 +39,6 @@ import {
   scoped,
   scopedPaths,
   stillRefused,
-  TABS,
   tabOfField,
   UNREADABLE_FILE,
   validate,
@@ -61,11 +57,12 @@ import { SheetPanels } from './sheet';
 import { activateVersion, readPersonaFile, saveVersion, usePersona, type PersonaReady } from './source';
 import {
   AgentBehaviorTab,
+  AlertKeywordsBlock,
   FollowUpsTab,
-  NotificationsTab,
   ObjectionRepliesTab,
   RulesTab,
-  StrategiesTab,
+  StrategyFold,
+  type StrategyKey,
 } from './tabs';
 
 import { fullDay } from '@/scheduling/time';
@@ -75,11 +72,28 @@ import { Empty, Failure } from '@/shell/states';
 import './persona.css';
 
 /**
- * Créatrices › Persona (ADR 0079): her sheet as Desirali asks it, seven panels that fold, then « Réglages de
- * l'agent », what the code applies, versioned with it. What dominates is the state of the draft and its one action,
- * saving a new version; a version stored at format 1 opens converted, and says what it moved.
+ * The versioned blocks of the persona (agent settings), each in its own form context, for the onglet Lyah to place among its
+ * groups (audit des onglets, maquette validée le 10/12). `objections` is null for anyone but the owner.
+ */
+export interface AgentBlocks {
+  readonly strategy: (which: StrategyKey) => ReactNode;
+  readonly objections: ReactNode;
+  readonly followUps: ReactNode;
+  readonly behavior: ReactNode;
+  readonly rules: ReactNode;
+  readonly keywords: ReactNode;
+}
+
+/**
+ * Her persona (ADR 0079), one part at a time since the audit des onglets (10/12): `sheet`, her sheet as Desirali asks
+ * it, seven panels that fold, in the onglet Persona; `agent`, what the code applies, versioned with it, in the onglet
+ * Lyah, which places its blocks (`agentLayout`). Both save the same versions. What dominates is the state of the draft
+ * and its one action, saving a new version; a version stored at format 1 opens converted, and says what it moved.
  */
 export function PersonaSection({
+  part = 'sheet',
+  agentLayout,
+  onElsewhere = ignore,
   creatorId,
   canSave,
   isOwner = false,
@@ -88,6 +102,12 @@ export function PersonaSection({
   creatorName = null,
   onDirty = ignore,
 }: {
+  /** Which part of her persona this tab edits. */
+  part?: TabId;
+  /** Where the onglet Lyah places the versioned blocks; without it they follow one another. */
+  agentLayout?: (blocks: AgentBlocks) => ReactNode;
+  /** A field to fix lives in the other part: the page opens that tab. */
+  onElsewhere?: (part: TabId) => void;
   /** Null while no creator is known: the example shows, nothing can be saved. */
   creatorId: string | null;
   /** The owner and the creator herself save versions; chatters read. */
@@ -105,8 +125,6 @@ export function PersonaSection({
   const { load, reload } = usePersona(creatorId, creatorName);
   /** Said once a save went through, until the next edit. */
   const [notice, setNotice] = useState<string | null>(null);
-  /** Kept here, so that a save, which starts the editor again from the new version, stays on the same tab. */
-  const [tab, setTab] = useState<TabId>('sheet');
   /** The panels unfolded, kept across a save for the same reason; her identity first, as at Desirali. */
   const [open, setOpen] = useState<ReadonlySet<PanelKey>>(() => new Set<PanelKey>(['identity']));
 
@@ -139,8 +157,9 @@ export function PersonaSection({
       creatorName={creatorName}
       timezone={timezone}
       notice={notice}
-      tab={tab}
-      onTab={setTab}
+      tab={part}
+      agentLayout={agentLayout}
+      onElsewhere={onElsewhere}
       open={open}
       onOpen={setOpen}
       onDirty={onDirty}
@@ -193,7 +212,8 @@ function Editor({
   timezone,
   notice,
   tab,
-  onTab,
+  agentLayout,
+  onElsewhere,
   open,
   onOpen,
   onDirty,
@@ -211,7 +231,8 @@ function Editor({
   timezone: string | null;
   notice: string | null;
   tab: TabId;
-  onTab: (tab: TabId) => void;
+  agentLayout: ((blocks: AgentBlocks) => ReactNode) | undefined;
+  onElsewhere: (part: TabId) => void;
   open: ReadonlySet<PanelKey>;
   onOpen: (open: ReadonlySet<PanelKey>) => void;
   onDirty: (dirty: boolean) => void;
@@ -233,8 +254,6 @@ function Editor({
   } | null>(null);
   /** Why the last save did not go through, and whether reloading is the way out. */
   const [problem, setProblem] = useState<{ text: string; reload: boolean } | null>(null);
-  /** Which way the panel slides in: towards the tab picked, like a page turning. */
-  const [direction, setDirection] = useState<'left' | 'right' | 'none'>('none');
   /** A field to bring into view once its tab and its panel are on screen (« Voir »). */
   const [focusField, setFocusField] = useState<string | null>(null);
   /** The lines of « Réponses typiques » the server refused at the last save (422), until that text changes. */
@@ -292,12 +311,6 @@ function Editor({
     [onDirty],
   );
 
-  const select = (next: TabId): void => {
-    if (next === tab) return;
-    const at = (id: TabId): number => TABS.findIndex((t) => t.id === id);
-    setDirection(at(next) > at(tab) ? 'right' : 'left');
-    onTab(next);
-  };
   const openPanel = (panel: PanelKey): void => {
     if (!open.has(panel)) onOpen(new Set([...open, panel]));
   };
@@ -327,7 +340,7 @@ function Editor({
       control?.focus({ preventScroll: true });
     }
     setFocusField(null);
-  }, [focusField, tab, open]);
+  }, [focusField, open]);
 
   const change = (next: (current: Draft) => Draft): void => {
     setDraft(next);
@@ -477,17 +490,39 @@ function Editor({
   };
   /** A field: its tab, its panel unfolded, then the field brought into view and focused. */
   const show = (field: string): void => {
-    select(tabOfField(field));
+    const where = tabOfField(field);
+    if (where !== tab) {
+      onElsewhere(where);
+      return;
+    }
     const panel = panelOf(field);
     if (panel !== undefined) openPanel(panel);
     setFocusField(field);
   };
   const headOnScreen = useOnScreen(headRef);
+  /** Each versioned block in the agent's form, so that what the onglet Lyah puts between them stays outside it. */
+  const inForm = (node: ReactNode): ReactNode => (
+    <FormContext.Provider value={agentForm}>
+      <fieldset className="ps-fieldset" disabled={!canSave}>
+        {node}
+      </fieldset>
+    </FormContext.Provider>
+  );
+  const blocks: AgentBlocks = {
+    strategy: (which) => inForm(<StrategyFold which={which} bare {...agentProps('strategies')} />),
+    // An agency method (ADR 0090 § B): the owner's alone, the others never receive it.
+    objections: isOwner ? inForm(<ObjectionRepliesTab bare {...agentProps('objection_replies')} />) : null,
+    followUps: inForm(<FollowUpsTab bare {...agentProps('follow_ups')} />),
+    behavior: inForm(<AgentBehaviorTab bare {...agentProps('behavior')} />),
+    rules: inForm(<RulesTab bare {...agentProps('rules')} />),
+    keywords: inForm(<AlertKeywordsBlock bare {...agentProps('notifications')} />),
+  };
 
   return (
     <FormContext.Provider value={form}>
       <section className="ps-page">
         <Head
+          part={tab}
           headRef={headRef}
           draft={draft}
           ready={ready}
@@ -567,7 +602,7 @@ function Editor({
             }}
           />
         )}
-        {creatorId !== null && readsCorrections ? (
+        {tab === 'sheet' && creatorId !== null && readsCorrections ? (
           <CorrectionsPanel
             creatorId={creatorId}
             creatorName={creatorName}
@@ -578,25 +613,10 @@ function Editor({
           />
         ) : null}
 
-        <Tabs
-          active={tab}
-          errors={issueCountByTab(flagged)}
-          edited={(id) => hasChange(changed, id)}
-          onSelect={select}
-        />
-
-        <div
-          className="ps-tabpanel"
-          role="tabpanel"
-          id={`ps-panel-${tab}`}
-          aria-labelledby={`ps-tab-${tab}`}
-          data-direction={direction}
-          ref={panelRef}
-          key={tab}
-        >
-          {/* A chatter reads her persona: every field shows, none takes a change. */}
-          <fieldset className="ps-fieldset" disabled={!canSave}>
-            {tab === 'sheet' ? (
+        <div className="ps-tabpanel" id={`ps-panel-${tab}`} ref={panelRef}>
+          {tab === 'sheet' ? (
+            // A chatter reads her persona: every field shows, none takes a change.
+            <fieldset className="ps-fieldset" disabled={!canSave}>
               <SheetPanels
                 sheet={draft.sheet}
                 onAnswer={(panel, key, value) => {
@@ -607,24 +627,12 @@ function Editor({
                 timezone={timezone}
                 isOwner={isOwner}
               />
-            ) : (
-              <FormContext.Provider value={agentForm}>
-                <div className="nv-plate ps-panel">
-                  <p className="ps-lead ps-agent-lead">
-                    Ce que le code applique pour elle, versionné avec sa fiche : Lyah le respecte à la lettre,
-                    quoi qu’elle écrive.
-                  </p>
-                  <StrategiesTab {...agentProps('strategies')} />
-                  <FollowUpsTab {...agentProps('follow_ups')} />
-                  <NotificationsTab {...agentProps('notifications')} isOwner={isOwner} />
-                  <AgentBehaviorTab {...agentProps('behavior')} />
-                  <RulesTab {...agentProps('rules')} />
-                  {/* An agency method (ADR 0090 § B): the owner's alone, the others never receive it. */}
-                  {isOwner ? <ObjectionRepliesTab {...agentProps('objection_replies')} /> : null}
-                </div>
-              </FormContext.Provider>
-            )}
-          </fieldset>
+            </fieldset>
+          ) : agentLayout === undefined ? (
+            <div className="nv-plate ps-panel">{agentForms(blocks)}</div>
+          ) : (
+            agentLayout(blocks)
+          )}
         </div>
         <SaveBar
           show={canSave && changed.length > 0 && !headOnScreen}
@@ -644,6 +652,23 @@ function Editor({
         />
       </section>
     </FormContext.Provider>
+  );
+}
+
+/** The versioned blocks one after the other, in the order of the onglet Lyah, when no layout places them. */
+function agentForms(blocks: AgentBlocks): ReactNode {
+  return (
+    <>
+      {blocks.strategy('kyc')}
+      {blocks.strategy('sexualization')}
+      {blocks.strategy('script_launch')}
+      {blocks.strategy('post_offer')}
+      {blocks.objections}
+      {blocks.followUps}
+      {blocks.behavior}
+      {blocks.rules}
+      {blocks.keywords}
+    </>
   );
 }
 
@@ -737,6 +762,7 @@ function noteOf(ready: PersonaReady, known: boolean, upcoming: string): string {
  * state only when it has something to say (CREA-05): changes, fields to fix, a save done, a problem.
  */
 function Head({
+  part,
   headRef,
   draft,
   ready,
@@ -764,6 +790,8 @@ function Head({
   onShow,
   onShowPanel,
 }: {
+  /** The agent's part leaves out what is about her sheet: its completion, its moves, the import of a file. */
+  part: TabId;
   headRef: RefObject<HTMLDivElement | null>;
   draft: Draft;
   ready: PersonaReady;
@@ -834,9 +862,14 @@ function Head({
     <div className="nv-plate ps-head" ref={headRef}>
       <div className="ps-head__top">
         <div className="ps-head__who">
-          <h2 className="nv-h2 ps-title" data-placeholder={name === '' ? 'true' : undefined}>
-            {name === '' ? 'Surnom à remplir' : name}
-          </h2>
+          {/* In the onglet Lyah, the head is that of what is versioned with her persona, not of her sheet. */}
+          {part === 'agent' ? (
+            <h2 className="nv-h2 ps-title">Réglages versionnés avec sa persona</h2>
+          ) : (
+            <h2 className="nv-h2 ps-title" data-placeholder={name === '' ? 'true' : undefined}>
+              {name === '' ? 'Surnom à remplir' : name}
+            </h2>
+          )}
           <p className="ps-head__meta">
             {/* The example's own number and date are not hers: nothing is stored yet. */}
             {ready.source === 'example' ? (
@@ -858,7 +891,7 @@ function Head({
           </p>
         </div>
         <div className="ps-head__actions">
-          {canImport && !saving ? (
+          {part === 'sheet' && canImport && !saving ? (
             <>
               <input
                 ref={fileRef}
@@ -948,8 +981,8 @@ function Head({
           inactive jusqu’à ce que tu l’actives.
         </p>
       )}
-      {showMoves ? <Moves moved={moved} upcoming={upcoming} onShow={onShow} /> : null}
-      <Completion completion={completion} onShowPanel={onShowPanel} />
+      {part === 'sheet' && showMoves ? <Moves moved={moved} upcoming={upcoming} onShow={onShow} /> : null}
+      {part === 'sheet' ? <Completion completion={completion} onShowPanel={onShowPanel} /> : null}
       {readOnly ? null : (
         <p className="ps-muted" id="ps-save-note">
           {noteOf(ready, known, upcoming)}
@@ -1072,66 +1105,6 @@ function Completion({
           ))}
         </p>
       )}
-    </div>
-  );
-}
-
-/**
- * Two tabs: her sheet and the agent's settings (ADR 0079 § 4). Each counts in amber what is left to fix in it, and a
- * dot says it holds changes.
- */
-function Tabs({
-  active,
-  errors,
-  edited,
-  onSelect,
-}: {
-  active: TabId;
-  errors: Record<TabId, number>;
-  edited: (tab: TabId) => boolean;
-  onSelect: (tab: TabId) => void;
-}): JSX.Element {
-  const navRef = useRef<HTMLDivElement>(null);
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  const placed = useRef(false);
-
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    const item = nav?.querySelector('[aria-selected="true"]');
-    if (nav === null || !(item instanceof HTMLElement)) return;
-    placeTabBarLens(nav, item, placed.current ? (thumbRef.current ?? undefined) : undefined);
-    placed.current = true;
-  }, [active]);
-
-  return (
-    <div className="ps-tabs">
-      <div className="nv-subnav ps-tabs__bar" role="tablist" aria-label="Sections de la persona" ref={navRef}>
-        <span className="nv-subnav__thumb" ref={thumbRef} aria-hidden="true" />
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`ps-tab-${tab.id}`}
-            data-tab={tab.id}
-            aria-controls={`ps-panel-${tab.id}`}
-            aria-selected={tab.id === active}
-            className="nv-subnav__item ps-tabs__item"
-            onClick={() => {
-              onSelect(tab.id);
-            }}
-          >
-            {tab.label}
-            {errors[tab.id] > 0 ? (
-              <span className="nv-count nv-subnav__count" aria-label={`${String(errors[tab.id])} à corriger`}>
-                {errors[tab.id]}
-              </span>
-            ) : edited(tab.id) ? (
-              <span className="ps-changed ps-changed--on" aria-label="modifié" />
-            ) : null}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

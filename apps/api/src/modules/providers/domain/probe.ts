@@ -60,3 +60,24 @@ export function probeOutcomeOf(outcome: string): ProviderProbeOutcome {
   if (outcome === 'missing_key') return 'key_refused';
   return troubleOf(outcome) ?? 'answers';
 }
+
+/** What says the service gave no answer at all, as opposed to a refusal or a setting. */
+const UNANSWERED: ReadonlySet<ProviderProbeOutcome> = new Set(['not_answering', 'timeout']);
+
+/**
+ * The service did not answer its last real call (bilan robustesse 10/12): the last « Essai réel » without an answer and
+ * no success of the agent's calls after it, or else the agent's latest trouble without an answer (the journal keeps a
+ * trouble only while no success came since). A provider whose probe went unanswered is never shown as healthy.
+ */
+export function isNotAnswering(probe: StoredProbe | null, activity: ProviderActivity | null): boolean {
+  const lastSuccessAt = activity?.lastSuccessAt ?? null;
+  const trouble = activity?.lastTrouble ?? null;
+  const probeAt = probe?.at.getTime() ?? null;
+  const troubleAt = trouble === null ? null : Date.parse(trouble.at);
+  // The fresher of the two words decides.
+  if (probe !== null && probeAt !== null && (troubleAt === null || probeAt >= troubleAt)) {
+    if (!UNANSWERED.has(probe.outcome)) return false;
+    return lastSuccessAt === null || Date.parse(lastSuccessAt) <= probeAt;
+  }
+  return trouble !== null && UNANSWERED.has(trouble.kind);
+}
