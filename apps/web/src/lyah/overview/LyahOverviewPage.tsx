@@ -22,9 +22,10 @@ import {
 import { CAUSE_LABELS } from '@/agent/causes';
 import { moodOf, pillarLines, TONE_CLASS } from '@/screens/dashboard/agency/lyah-today';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
-import { Chevron, useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
+import { Chevron } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
 import { Columns, Meter, Spark } from '@/shell/figures/figures';
+import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 

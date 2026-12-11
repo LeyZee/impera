@@ -43,18 +43,6 @@
   color: var(--nv-ink-muted);
   font-variant-numeric: tabular-nums;
 }
-.own-curve__read b {
-  color: var(--nv-ink);
-  font-weight: 650;
-}
-.own-curve__gap[data-tone='up'] {
-  color: var(--nv-trend-up-text);
-  font-weight: 650;
-}
-.own-curve__gap[data-tone='down'] {
-  color: var(--nv-trend-down-text);
-  font-weight: 650;
-}
 .own-curve__key {
   display: inline-flex;
   align-items: center;
