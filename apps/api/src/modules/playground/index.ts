@@ -51,6 +51,7 @@ export { createPlaygroundGateway, createVoiceVariant } from './infra/gateways';
 export { readPersonaFile, withExamples } from '../agent/index';
 export { createPlaygroundSession, type PlaygroundFollowUp, type PlaygroundTurn } from './infra/session';
 export { createDbDesireMarkStore } from './infra/db/desire-mark-store';
+export { createDbFanSimQuota } from './infra/fan-sim/quota.repository';
 export { createFanSimRunner } from './infra/fan-sim/remote';
 // The simulated fans (ADR 0172): the engine `pnpm fan-sim` and the MCP's `fan_sim_*` run.
 export { parseSimCatalogue, playgroundScriptsOf } from './infra/fan-sim/catalogue';
@@ -95,7 +96,10 @@ export interface PlaygroundModule {
 }
 
 /** What a simulated fan's run on the server needs beyond the playground's own: Charles's settings, the worker's delay. */
-type PlaygroundFanSimOptions = Pick<FanSimRunnerDeps, 'settings' | 'workerLateSeconds' | 'onError'>;
+type PlaygroundFanSimOptions = Pick<
+  FanSimRunnerDeps,
+  'settings' | 'reserveDailySlot' | 'workerLateSeconds' | 'onError'
+>;
 
 export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly persona: PersonaForModels;
