@@ -1472,6 +1472,44 @@ summary.ag-brief__title:focus-visible {
   border-top: 1px solid var(--nv-hairline);
 }
 
+/* ── Her dispos of a day, under the Programme, each taken back with a confirmation (avenant du 10/12/2026) ──────── */
+.ag-dispos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  margin: var(--nv-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.ag-dispos__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  min-height: 44px;
+}
+.ag-dispos__what {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--nv-ink);
+}
+.ag-dispos__every {
+  color: var(--nv-ink-muted);
+}
+.ag-dispos__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.ag-dispos__error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--nv-danger);
+}
+
 /* ── « Qui répond à tes fans » (CR-05 c3): her accounts' shifts, discreet, never on the frieze ──────────────────── */
 .ag-replies {
   display: flex;
@@ -1490,7 +1528,6 @@ summary.ag-brief__title:focus-visible {
 .ag-replies__one {
   white-space: nowrap;
 }
-/* The hours first, whole; the name after them, cut first (recette visuelle 16/11, CRE-04). */
 /*
  * Someone answers her fans that day: a discreet dot by the day's number, said once under the month, never a name in
  * every cell (recette visuelle 16/11, CRE-04).
