@@ -530,6 +530,25 @@ describe('the scripts in preparation', () => {
     expect(textsAsked).toHaveLength(asked);
   });
 
+  it('bounds « Écrire les textes » per person within the hour, before any call to Lyah', async () => {
+    const id = newId(PreparedScriptIdSchema);
+    await call('owner', 'POST', base(nora), { id, platformAccountId: noraAccount, content: CONTENT });
+    const url = `${base(nora)}/${id}/branch-texts`;
+    const asked = textsAsked.length;
+    // A branch the script does not hold: each call is cheap and counts the same.
+    let last = await call('owner', 'POST', url, { content: CONTENT, branchKey: key(99) });
+    for (let at = 0; at < 60 && last.statusCode !== 429; at += 1)
+      last = await call('owner', 'POST', url, { content: CONTENT, branchKey: key(99) });
+    expect(last.statusCode).toBe(429);
+    expect(codeOf(last.body)).toBe('branch_texts_limited');
+    expect(last.headers['retry-after']).toBeDefined();
+    expect(textsAsked).toHaveLength(asked);
+    // Another person keeps her own count.
+    expect((await call('manager', 'POST', url, { content: CONTENT, branchKey: key(99) })).statusCode).toBe(
+      404,
+    );
+  });
+
   it('is read by the owner and the managers of her list only; anyone else is refused', async () => {
     const listed = await call('manager', 'GET', base(nora));
     expect(listed.statusCode).toBe(200);

@@ -257,5 +257,7 @@ export const PREPARED_SCRIPT_ERROR_CODES = [
   'branch_texts_unavailable',
   /** « Écrire les textes »: what came back broke a rule of the code twice; nothing written. */
   'branch_texts_refused_unprocessable',
+  /** « Écrire les textes »: this person asked too often within the hour; the AI budget is not one person's. */
+  'branch_texts_limited',
 ] as const;
 export type PreparedScriptErrorCode = (typeof PREPARED_SCRIPT_ERROR_CODES)[number];

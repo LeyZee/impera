@@ -320,3 +320,4 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
 }
 
 export { createGatewayTextsWriter } from './infra/gateway-texts-writer';
+export { writeBranchTexts } from './application/branch-texts';

@@ -9,6 +9,7 @@ import {
   SavePreparedScriptBodySchema,
   BranchTextsSchema,
   WriteBranchTextsBodySchema,
+  limitKeyOf,
   type CreatorId,
   type PreparedScriptErrorCode,
   type PreparedScriptId,
@@ -38,6 +39,13 @@ const ScriptParamsSchema = z.object({ creatorId: CreatorIdSchema, scriptId: Prep
 const refusal = (code: PreparedScriptErrorCode, message: string) => new DomainError(code, message);
 
 const notFound = () => refusal('prepared_script_not_found', 'Script introuvable');
+
+/**
+ * « Écrire les textes » per person: far above a person writing a script branch by branch, low enough that clicks in a
+ * loop never empty the day's AI budget (Sécurité, Charles « ok 5 » 11/12). A bound of the API, not of the method.
+ */
+const TEXTS_PER_PERSON = 40;
+const TEXTS_WINDOW = '1 hour';
 
 function refusalOf(outcome: Exclude<ChangePreparedOutcome, 'updated'>): DomainError {
   switch (outcome) {
@@ -207,10 +215,28 @@ export function createPreparedScriptRoutes(
         },
       );
     // « Écrire les textes » (ADR 0100): the texts of one branch, written by Lyah and never saved here.
+    const textsPerPerson = app.createRateLimit({
+      max: TEXTS_PER_PERSON,
+      timeWindow: TEXTS_WINDOW,
+      keyGenerator: (request) => `branch-texts:${request.user?.id ?? limitKeyOf(request.ip)}`,
+      // Fail-closed: when the counter cannot be read, no paid call goes out.
+      skipOnError: false,
+    });
     app.post(
       '/creators/:creatorId/prepared-scripts/:scriptId/branch-texts',
       {
-        preValidation: requireRole('owner', 'operator'),
+        preValidation: [
+          requireRole('owner', 'operator'),
+          async (request, reply) => {
+            const attempt = await textsPerPerson(request);
+            if (attempt.isAllowed || !attempt.isExceeded) return;
+            void reply.header('retry-after', attempt.ttlInSeconds);
+            throw refusal(
+              'branch_texts_limited',
+              'Beaucoup de textes demandés cette heure-ci : Lyah reprend dans un moment',
+            );
+          },
+        ],
         schema: {
           params: ScriptParamsSchema,
           body: WriteBranchTextsBodySchema,
