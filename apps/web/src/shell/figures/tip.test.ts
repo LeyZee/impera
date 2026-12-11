@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aroundPlacement, besidePlacement, markerPlacement } from './tip';
+import { aroundPlacement, besidePlacement, markerPlacement, overPlacement } from './tip';
 
 const phone = { width: 390, height: 844 };
 const tip = { width: 180, height: 110 };
@@ -55,5 +55,25 @@ describe('markerPlacement', () => {
     const place = markerPlacement(plot, 300, tip, phone);
     expect(place.left).toBe(300 - 8 - 180);
     expect(place.top).toBeGreaterThanOrEqual(plot.top);
+  });
+});
+
+describe('overPlacement (a phone’s chart, « ok maquette graphiques » 11/12)', () => {
+  const chart = { left: 16, right: 374, top: 300, bottom: 480 };
+
+  it('sits over the whole chart, centred on the column it reads, never under the finger', () => {
+    const place = overPlacement(chart, 200, tip, phone);
+    expect(place.top + tip.height).toBeLessThanOrEqual(chart.top);
+    expect(place.left).toBe(110);
+  });
+
+  it('stays inside the window beside the first and the last column', () => {
+    expect(overPlacement(chart, 20, tip, phone).left).toBe(12);
+    expect(overPlacement(chart, 370, tip, phone).left).toBe(phone.width - tip.width - 12);
+  });
+
+  it('goes under the chart only when the window has no room over it', () => {
+    const high = { ...chart, top: 40, bottom: 220 };
+    expect(overPlacement(high, 200, tip, phone).top).toBe(high.bottom + 8);
   });
 });

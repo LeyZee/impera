@@ -2276,9 +2276,10 @@
 
 /* A chart is drawn, never just shown: the line draws in (pathLength="1"), the area fades in after it,
    bars grow from their base one --nv-stagger apart (--nv-i). Under the pointer: a cursor, a dot on the line and a
-   glass tip with the value; bars not hovered step back. Colors: --_c, default the neon (README). */
+   glass tip with the value; bars not hovered step back. Colors: --_c, default the money's ink (never the neon on a
+   figure, graphiques 11/12). */
 .nv-chart {
-  --_c: var(--nv-neon);
+  --_c: var(--nv-mean-revenue);
   position: relative;
   min-width: 0;
   touch-action: pan-y;
@@ -2373,11 +2374,10 @@
   flex-direction: column;
   gap: 1px;
   padding: 7px 11px;
-  border-radius: var(--nv-radius-sm);
-  background: var(--nv-glass-thick);
-  -webkit-backdrop-filter: blur(var(--nv-blur-regular)) saturate(180%);
-  backdrop-filter: blur(var(--nv-blur-regular)) saturate(180%);
-  box-shadow: var(--nv-shadow-glass);
+  /* The floating tip's plate, shadow and radius (.nv-tip): one tip on every chart (graphiques, 11/12). */
+  border-radius: var(--nv-radius-md);
+  background: linear-gradient(180deg, var(--nv-glass-fill) 0%, transparent 40%), var(--nv-surface-raised);
+  box-shadow: var(--nv-shadow-lift);
   pointer-events: none;
   white-space: nowrap;
   opacity: 0;
@@ -2796,6 +2796,8 @@
 }
 .nv-cols__bars {
   position: relative;
+  /* A finger slid sideways reads the days one after the other; the page still scrolls up and down (graphiques). */
+  touch-action: pan-y;
   display: grid;
   grid-template-columns: repeat(var(--_n), minmax(0, 1fr));
   /* A gap that shrinks with the columns: a bar keeps three quarters of its slot, whatever the width. */
@@ -3997,9 +3999,35 @@ button.nv-tile:focus-visible {
   opacity: 1;
   transform: none;
 }
-/* A tip sits over text (a chart's neighbour, a figure's line): its glass is opaque, so nothing reads through it. */
+/* A tip sits over text (a chart's neighbour, a figure's line): its glass is opaque, so nothing reads through it. The
+   one tip of every chart (audit des graphiques, « ok maquette graphiques » 11/12): same plate, shadow and radius. */
 .nv-tip.nv-glass {
   background: linear-gradient(180deg, var(--nv-glass-fill) 0%, transparent 40%), var(--nv-surface-raised);
+  box-shadow: var(--nv-shadow-lift);
+}
+/* A note under the figures that asks for a gesture. */
+.nv-tip__note {
+  margin: 6px 0 0;
+  color: var(--nv-warning);
+}
+/* A line chart's tip keys each row with a short stroke of its series: plain for the period, dashed for the one
+   compared (dataviz: line keys, never a box). */
+.nv-tip__key {
+  display: inline-block;
+  width: 12px;
+  height: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-radius: 1px;
+  background: var(--nv-data-1);
+}
+.nv-tip__key[data-key='dashed'] {
+  background: repeating-linear-gradient(90deg, var(--nv-ink-muted) 0 3px, transparent 3px 6px);
+}
+/* A phone's curve tip: as narrow as its amounts, so the curve it reads stays in sight. */
+.nv-tip.nv-tip--compact {
+  min-width: 0;
+  padding: 8px 10px;
 }
 .nv-tip__title {
   margin: 0 0 4px;

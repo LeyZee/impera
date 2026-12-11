@@ -13,6 +13,7 @@ import { PERIODS, type Lever, type Period, type Sales, type SalesSeries } from '
 import { CountUp } from './parts';
 
 import { Ring } from '@/shell/figures/figures';
+import { readoutNext, readoutStep, useReadoutRelease } from '@/shell/figures/readout';
 import { type FloatingTip } from '@/shell/figures/tip';
 
 /** Lyah's colour on every chart (audit des graphiques, 06/12): her violet, never the neon of an action. */
@@ -150,7 +151,7 @@ export function SalesPanel({
                 Lyah <b>{eur(sales.agent)}</b>
               </span>
               <span className="nv-legend__item">
-                <i className="nv-legend__key" style={{ '--_c': 'var(--nv-mean-revenue)' }} />
+                <i className="nv-legend__key" style={{ '--_c': 'var(--nv-mean-team)' }} />
                 Chatteurs <b>{eur(sales.chatters)}</b>
               </span>
               <span className="nv-legend__item" hidden={sales.series.past === undefined}>
@@ -177,7 +178,7 @@ export function salesSub(period: Period): string {
 
 const CHART = { left: 46, bottom: 24, top: 10 } as const;
 
-/** The `nv-chart` of the sales: agent in neon, chatters in `sale`, yesterday dotted; a table tip on hover. */
+/** The `nv-chart` of the sales: Lyah in her violet, the chatters in the team's grey, yesterday dotted; a table tip. */
 function SalesChart({ period, series }: { period: Period; series: SalesSeries }): JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 240 });
@@ -217,12 +218,30 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
   const end = agent[count - 1];
   const at =
     hover === null ? null : { a: agent[hover], c: chatters[hover], tip: chartTip(period, series, hover) };
+  useReadoutRelease(box, hover !== null, () => {
+    setHover(null);
+  });
 
   return (
     <div
       className={`nv-chart db-chart${at === null ? '' : ' is-hovering'}`}
       style={{ '--_c': LYAH }}
       ref={box}
+      tabIndex={0}
+      aria-label="Ventes de Lyah et des chatteurs : les flèches passent d’un moment à l’autre"
+      onKeyDown={(event) => {
+        const step = readoutStep(event.key, count);
+        if (step === null) return;
+        event.preventDefault();
+        setHover((current) => readoutNext(current, step, count));
+      }}
+      onFocus={() => {
+        // A tap focuses after its pointerdown: keep the moment it touched.
+        setHover((current) => current ?? count - 1);
+      }}
+      onBlur={() => {
+        setHover(null);
+      }}
       // The mouse reads the day it passes over; a finger reads the one it touches or slides to, and the reading stays
       // once it lifts (audit des graphiques, 06/12: a tap alone showed nothing).
       onPointerMove={(event) => {
@@ -270,7 +289,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
             <path className="nv-chart__area" d={areaPath(agent, base)} />
             <path
               className="nv-chart__line"
-              style={{ '--_c': 'var(--nv-mean-revenue)' }}
+              style={{ '--_c': 'var(--nv-mean-team)' }}
               pathLength={1}
               d={linePath(chatters)}
             />
@@ -286,7 +305,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
                 <line className="nv-chart__cursor" x1={at.a.x} x2={at.a.x} y1={CHART.top} y2={base} />
                 <circle
                   className="nv-chart__dot"
-                  style={{ '--_c': 'var(--nv-mean-revenue)' }}
+                  style={{ '--_c': 'var(--nv-mean-team)' }}
                   cx={at.c.x}
                   cy={at.c.y}
                   r={4}
@@ -308,7 +327,7 @@ function SalesChart({ period, series }: { period: Period; series: SalesSeries })
           <span className="nv-chart__tip-l">{at.tip.title}</span>
           <span className="nv-chart__tip-k">Lyah</span>
           <b className="nv-chart__tip-n">{at.tip.agent}</b>
-          <span className="nv-chart__tip-k" style={{ '--_c': 'var(--nv-mean-revenue)' }}>
+          <span className="nv-chart__tip-k" style={{ '--_c': 'var(--nv-mean-team)' }}>
             Chatteurs
           </span>
           <b className="nv-chart__tip-n">{at.tip.chatters}</b>

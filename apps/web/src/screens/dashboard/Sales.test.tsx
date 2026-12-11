@@ -79,4 +79,35 @@ describe('SalesPanel', () => {
     expect(lever?.querySelector('svg')).toBeNull();
     expect(lever?.textContent).toContain('avant : 34 %');
   });
+  it('lets go of a finger’s reading at a touch outside the chart, and at Escape', () => {
+    render(<Harness />);
+    fireEvent.pointerDown(chart(), { pointerType: 'touch', clientX: 10 });
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(document.querySelector('.nv-chart__tip')).toBeNull();
+    fireEvent.pointerDown(chart(), { pointerType: 'touch', clientX: 10 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.querySelector('.nv-chart__tip')).toBeNull();
+  });
+
+  it('is read at the keyboard: the arrows, Home and End move between the days', () => {
+    render(<Harness />);
+    const label = (): string | null | undefined =>
+      document.querySelector('.nv-chart__tip .nv-chart__tip-l')?.textContent;
+    fireEvent.focus(chart());
+    const last = label();
+    expect(last).toBeTruthy();
+    fireEvent.keyDown(chart(), { key: 'Home' });
+    const first = label();
+    expect(first).not.toBe(last);
+    fireEvent.keyDown(chart(), { key: 'ArrowRight' });
+    expect(label()).not.toBe(first);
+    fireEvent.keyDown(chart(), { key: 'End' });
+    expect(label()).toBe(last);
+  });
+
+  it('draws the chatters in the team’s grey, so that Lyah stands out', () => {
+    render(<Harness />);
+    const key = screen.getByText(/^Chatteurs/u, { selector: '.nv-legend__item' }).querySelector('i');
+    expect(key?.style.getPropertyValue('--_c')).toBe('var(--nv-mean-team)');
+  });
 });

@@ -2,8 +2,6 @@ import { tipPlacement } from '@impera/design-system';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type JSX } from 'react';
 import { createPortal } from 'react-dom';
 
-import './tip.css';
-
 /*
  * The one floating tip of every chart and figure (audit des graphiques, 06/12): it lived in the Dashboard's parts and
  * seven screens borrowed it from there, with its look in the Dashboard's sheet. A screen binds it to whatever explains
@@ -79,14 +77,38 @@ interface PlacedTip {
   around?: Beside;
   /** Inside the box, beside the marker at this x. */
   marker?: { readonly box: Beside; readonly x: number };
+  /** Over a phone's chart, at this x: never under the finger that reads it (« ok maquette graphiques », 11/12). */
+  over?: { readonly box: Beside; readonly x: number };
+}
+
+/** A phone's width: under it, a chart's tip opened by a tap or a slide sits over the whole chart. */
+const NARROW = '(max-width: 640px)';
+
+/** The chart an element reads in, when it is one (`data-readout` on the chart's root). */
+function readoutOf(element: Element): Element | null {
+  return element.closest('[data-readout]');
 }
 
 /**
  * Where a tap or the keyboard puts the tip: under the element, or beside it with `above`. A phone has no room over a
  * chart's column: there the tip covered the chart's title, under it the next card's (recette du 07/11).
  */
-function placedOn(content: TipContent, box: DOMRect, options: TipOptions | undefined): PlacedTip {
+function placedOn(content: TipContent, element: Element, options: TipOptions | undefined): PlacedTip {
+  const box = element.getBoundingClientRect();
   const sides = { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+  const chart = readoutOf(element);
+  if (chart !== null && typeof matchMedia === 'function' && matchMedia(NARROW).matches) {
+    const whole = chart.getBoundingClientRect();
+    return {
+      content,
+      x: (box.left + box.right) / 2,
+      y: whole.top,
+      over: {
+        box: { left: whole.left, right: whole.right, top: whole.top, bottom: whole.bottom },
+        x: (box.left + box.right) / 2,
+      },
+    };
+  }
   if (options?.marker !== undefined) {
     return { content, x: options.marker, y: box.top, marker: { box: sides, x: options.marker } };
   }
@@ -159,6 +181,23 @@ export function markerPlacement(
   return { left, top };
 }
 
+/**
+ * Over a chart, centred on the column or point it reads, kept inside the window; under the chart only when the window
+ * has no room over it. A phone's tip: the finger sits on the chart, so over it is the one place it is read
+ * (« ok maquette graphiques », 11/12). Exported for its tests.
+ */
+export function overPlacement(
+  box: Beside,
+  x: number,
+  tip: { readonly width: number; readonly height: number },
+  view: { readonly width: number; readonly height: number },
+): { left: number; top: number } {
+  const over = box.top - TIP_GAP - tip.height;
+  const top = over >= TIP_MARGIN ? over : box.bottom + TIP_GAP;
+  const left = Math.min(Math.max(TIP_MARGIN, x - tip.width / 2), view.width - tip.width - TIP_MARGIN);
+  return { left: Math.max(TIP_MARGIN, left), top };
+}
+
 /** One floating `nv-tip` for the whole screen, placed under the pointer by `tipPlacement`. */
 export function useFloatingTip(): FloatingTip {
   const [tip, setTip] = useState<PlacedTip | null>(null);
@@ -167,6 +206,17 @@ export function useFloatingTip(): FloatingTip {
   useLayoutEffect(() => {
     const element = ref.current;
     if (element === null || tip === null) return;
+    if (tip.over !== undefined) {
+      const placed = overPlacement(
+        tip.over.box,
+        tip.over.x,
+        { width: element.offsetWidth, height: element.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      element.style.left = `${String(placed.left)}px`;
+      element.style.top = `${String(placed.top)}px`;
+      return;
+    }
     if (tip.marker !== undefined) {
       const placed = markerPlacement(
         tip.marker.box,
@@ -245,7 +295,7 @@ export function useFloatingTip(): FloatingTip {
     (content: TipContent, options?: TipOptions) => ({
       onPointerMove: (event: React.PointerEvent) => {
         if (options?.beside === true || options?.marker !== undefined) {
-          setTip(placedOn(content, event.currentTarget.getBoundingClientRect(), options));
+          setTip(placedOn(content, event.currentTarget, options));
           return;
         }
         if (options?.above === true) {
@@ -266,13 +316,13 @@ export function useFloatingTip(): FloatingTip {
         const again = closedByTap.current === content.title;
         closedByTap.current = null;
         if (again) return;
-        setTip(placedOn(content, event.currentTarget.getBoundingClientRect(), options));
+        setTip(placedOn(content, event.currentTarget, options));
       },
       onPointerLeave: (event: React.PointerEvent) => {
         if (event.pointerType === 'mouse') hide();
       },
       onFocus: (event: React.FocusEvent) => {
-        setTip(placedOn(content, event.currentTarget.getBoundingClientRect(), options));
+        setTip(placedOn(content, event.currentTarget, options));
       },
       onBlur: hide,
     }),
@@ -283,7 +333,7 @@ export function useFloatingTip(): FloatingTip {
   // On the body: `tipPlacement` works in viewport coordinates, a transformed ancestor would shift it.
   const element = createPortal(
     <div
-      className={`nv-tip nv-glass nv-glass--thick${content?.compact === true ? ' fig-tip--compact' : ''}${tip === null ? '' : ' is-on'}`}
+      className={`nv-tip nv-glass nv-glass--thick${content?.compact === true ? ' nv-tip--compact' : ''}${tip === null ? '' : ' is-on'}`}
       ref={ref}
       role="tooltip"
     >
@@ -295,7 +345,7 @@ export function useFloatingTip(): FloatingTip {
             <div className="nv-tip__row" key={label}>
               <span>
                 {content.rowKeys?.[i] === undefined ? null : (
-                  <i className="fig-tip-key" data-key={content.rowKeys[i]} aria-hidden="true" />
+                  <i className="nv-tip__key" data-key={content.rowKeys[i]} aria-hidden="true" />
                 )}
                 {content.rowColours?.[i] === undefined ? null : (
                   <i
@@ -309,7 +359,7 @@ export function useFloatingTip(): FloatingTip {
               <b>{value}</b>
             </div>
           ))}
-          {content.note === undefined ? null : <p className="fig-tip-note">{content.note}</p>}
+          {content.note === undefined ? null : <p className="nv-tip__note">{content.note}</p>}
           {content.aside === undefined ? null : <p className="nv-tip__aside">{content.aside}</p>}
         </>
       )}

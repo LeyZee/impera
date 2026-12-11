@@ -7,6 +7,7 @@ import { fetchDesireCurve } from './api';
 
 import { DESIRE_BAND_LABELS, movementOf, signalsLine } from '@/agent/desire';
 import { clockAt, dayOf, shortDay } from '@/scheduling/time';
+import { readoutNext, readoutStep } from '@/shell/figures/readout';
 
 /** The curve follows the reader's pace: a new message of his moves it. */
 const REFRESH_MS = 10_000;
@@ -90,8 +91,6 @@ const CHART = { left: 30, right: 44, top: 10, bottom: 8, height: 132 } as const;
 const TIP_ROOM = 72;
 
 /** Arrow keys walk the points, as the pointer does. */
-const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
-
 /** What the tip says of a point: when, what moved, and why. */
 interface Reading {
   readonly when: string;
@@ -160,10 +159,10 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
   const reading = hover === null ? undefined : readingOf(hover);
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const step = STEPS[event.key];
-    if (step === undefined) return;
+    const step = readoutStep(event.key, last + 1);
+    if (step === null) return;
     event.preventDefault();
-    setHover((current) => Math.min(last, Math.max(0, (current ?? last) + step)));
+    setHover((current) => readoutNext(current, step, last + 1));
   };
 
   return (

@@ -174,6 +174,29 @@ describe('Columns', () => {
     return screen.getByRole('group', { name: 'Ventes jour par jour' });
   };
 
+  it('reads the column under a finger slid sideways, one day after the other (« ok maquette graphiques »)', () => {
+    const group = draw();
+    const bars = group.querySelectorAll<HTMLButtonElement>('.nv-col');
+    const third = bars[2];
+    if (third === undefined) throw new Error('no third column');
+    const slide = (pointerType: string): void => {
+      // jsdom lays nothing out: the column under the finger is told.
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => third });
+      try {
+        fireEvent.pointerMove(group, { pointerType, clientX: 300, clientY: 40 });
+      } finally {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      }
+    };
+    slide('touch');
+    expect(document.activeElement).toBe(third);
+    // A mouse reads by its own hover: the slide is the finger's alone.
+    third.blur();
+    slide('mouse');
+    expect(document.activeElement).not.toBe(third);
+    expect(group.closest('[data-readout]')).not.toBeNull();
+  });
+
   it('stacks the parts that count on the plot’s scale, hatches the one of another nature and draws the mark', () => {
     const plot = draw();
     const first = screen.getByRole('button', { name: 'Lundi : 30 €' });

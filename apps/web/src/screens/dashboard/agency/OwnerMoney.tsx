@@ -15,6 +15,7 @@ import { cumulative, type MoneyThird, type Pace } from './owner';
 import { comparable, shortDate } from './period';
 import { dayLabel, euros, hoursLabel, moneyTip, shortDay, shortEuros } from './view';
 
+import { readoutNext, readoutStep, useReadoutRelease } from '@/shell/figures/readout';
 import type { FloatingTip } from '@/shell/figures/tip';
 
 /*
@@ -116,11 +117,14 @@ export function TotalCurve({
     setAt(Math.min(points.length - 1, Math.max(0, Number.isFinite(index) ? index : 0)));
   };
   const onKey = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (step === 0) return;
+    const step = readoutStep(event.key, points.length);
+    if (step === null) return;
     event.preventDefault();
-    setAt((now) => Math.min(points.length - 1, Math.max(0, (now ?? points.length - 1) + step)));
+    setAt((now) => readoutNext(now, step, points.length));
   };
+  useReadoutRelease(plot, at !== null, () => {
+    setAt(null);
+  });
   const paceAt = (i: number): number | null =>
     pace === null || monthDays === null ? null : Math.round((pace.goalMinor * (i + 1)) / span);
   const reading = (index: number, one: Point): JSX.Element => {

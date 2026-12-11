@@ -397,8 +397,16 @@ export function Columns({
     setFocus(next);
     bars.current?.querySelectorAll<HTMLButtonElement>('.nv-col')[next]?.focus();
   };
+  // A finger slid sideways reads the column under it, one day after the other: the finger keeps the column it first
+  // touched (pointer capture), so the one under it is found by its position and given the focus, which opens its tip.
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
+    if (event.pointerType === 'mouse' || typeof document.elementFromPoint !== 'function') return;
+    const under = document.elementFromPoint(event.clientX, event.clientY)?.closest('.nv-col');
+    if (!(under instanceof HTMLButtonElement) || !event.currentTarget.contains(under)) return;
+    if (document.activeElement !== under) under.focus({ preventScroll: true });
+  };
   return (
-    <div className="nv-cols">
+    <div className="nv-cols" data-readout="">
       <div className="nv-cols__grid" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick.value} style={{ '--_y': share(tick.value) }}>
@@ -414,6 +422,7 @@ export function Columns({
         aria-label={label}
         ref={bars}
         onKeyDown={onKeyDown}
+        onPointerMove={onPointerMove}
         onFocus={(event) => {
           const at = Number(event.target.getAttribute('data-i'));
           if (Number.isInteger(at)) setFocus(at);
