@@ -30,7 +30,7 @@
 .lyo-verdict__headline {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   text-wrap: pretty;
 }
@@ -66,14 +66,14 @@
 .lyo-who__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .lyo-who__item {
   display: inline-flex;
-  gap: 6px;
+  gap: 8px;
 }
 .lyo-who__label {
   color: var(--nv-ink-muted);
@@ -102,7 +102,7 @@
 .lyo-light {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-height: 112px;
 }
 .lyo-light__label {
@@ -183,7 +183,7 @@
 .lyo-bars {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -228,7 +228,7 @@
 .lyo-team__row {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .lyo-team__label {
   color: var(--nv-ink-muted);
@@ -236,7 +236,7 @@
 }
 .lyo-team__split {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   height: 10px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-fill-track);
@@ -280,7 +280,7 @@
   grid-template-columns: 32px minmax(0, 1fr) repeat(4, minmax(0, 8rem)) minmax(0, 11rem);
   align-items: center;
   gap: 12px;
-  padding: 10px 0;
+  padding: 12px 0;
 }
 .lyo-creator + .lyo-creator {
   border-top: 1px solid var(--nv-hairline, var(--nv-fill-track));
