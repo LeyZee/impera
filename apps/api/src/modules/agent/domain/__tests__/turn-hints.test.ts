@@ -23,6 +23,7 @@ import {
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
+  BOT_PROOF_HINT,
   CUSTOM_INSTEAD_HINT,
   CUSTOM_MID_SCRIPT_HINT,
   EXPLICIT_PHOTO_HINTS,
@@ -323,6 +324,14 @@ describe('the hints of a turn', () => {
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, facts)).toEqual([PROOF_HINTS.relay]);
     expect(occasionHintsOf({ ...READ, occasion: 'asks_proof' }, { ...facts, customOrder: true })).toEqual([]);
     expect(occasionHintsOf({ ...READ, intent: 'asks_if_bot' }, { ...facts, care: true })).toEqual([]);
+    // A proof demanded as a bot test: one short refusal, never the bot hint and the proof hint stacked (évals 11/12).
+    for (const botAskedBefore of [false, true])
+      expect(
+        occasionHintsOf(
+          { ...READ, intent: 'asks_if_bot', occasion: 'asks_proof' },
+          { ...facts, botAskedBefore },
+        ),
+      ).toEqual([BOT_PROOF_HINT]);
     // Asked again after a proof: she sulks, even with an order of his open, and nothing is passed on.
     expect(
       occasionHintsOf(
