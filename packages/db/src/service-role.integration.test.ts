@@ -120,12 +120,14 @@ const WRITES: Readonly<Record<string, readonly Write[]>> = {
  * (ADR 0092 § 6) are read by no job and never reach the MCP; where a member is paid (ADR 0165 § 4, Sécurité's call of
  * 21/11) is read by him and the owner alone. The removals of a week's sample and the owner's reasons (ADR 0170 § 33) are his
  * gesture, read by no job. The owner's links of the names on messages (ADR 0170 § 7, migration 0318) are read by no job
- * yet: the lot that attributes messages in a job opens them, with its reason.
+ * yet: the lot that attributes messages in a job opens them, with its reason. The owner's verdicts on Lyah's cuts
+ * (ADR 0193 § 2) are read by him alone, in her tenant.
  */
 const CLOSED: readonly string[] = [
   'chatter_sample_removal_reasons',
   'chatter_sample_removals',
   'creator_revenue_objectives',
+  'cut_verdicts',
   'payout_destinations',
   'sender_label_links',
   'team_member_departures',
