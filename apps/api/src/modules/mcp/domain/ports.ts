@@ -350,3 +350,43 @@ export interface PayrollReader {
     period: PayPeriod,
   ): Promise<PeriodStateEntry>;
 }
+
+/** A simulated fan's run as the playground keeps it (`playground.fanSim`), what `fan_sim_get` gives back. */
+export interface FanSimRunEntry {
+  readonly runId: string;
+  readonly fanId: string;
+  readonly state: 'running' | 'done' | 'stopped';
+  readonly startedAt: string;
+  readonly day: number;
+  readonly spentEur: number;
+  readonly stopReason:
+    'reserve_reached' | 'run_cap_reached' | 'budget_reached' | 'worker_late' | 'failed' | null;
+  readonly files: {
+    readonly conversation: string;
+    readonly conversationWithJournal: string;
+    readonly measures: string;
+    readonly judgment: string | null;
+  } | null;
+}
+
+/**
+ * The simulated fans on the server (`playground.fanSim`, ADR 0172, avenant du 10/12/2026): starts a run on her active
+ * persona and reads it back, for the access that started it only. The calls and the daily count are persisted.
+ */
+export interface FanSimRunnerPort {
+  start(input: {
+    readonly creatorId: string;
+    readonly userId: string;
+    readonly grantId: string;
+    readonly fanSheet: string;
+    readonly catalogue: string;
+    readonly rubric: string | null;
+    readonly days: number;
+    readonly capEur: number;
+    readonly naturalForm: boolean;
+    readonly ageTwoLevels: boolean;
+  }): Promise<
+    { readonly ok: true; readonly runId: string } | { readonly ok: false; readonly refusal: string }
+  >;
+  get(runId: string, grantId: string): FanSimRunEntry | null;
+}

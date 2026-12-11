@@ -207,6 +207,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
     'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
   'POST /v1/team/samples/:sampleId/approval':
     'a week’s sample, the owner’s only while pending: weekly-sample RLS and store tests',
+  'DELETE /v1/team/sender-labels/links/:linkId':
+    'the owner’s link of an author name, agency-wide, no creator: sender-label store tests',
   'POST /v1/team/departures/:departureId/cancel':
     'a member’s departure, the owner’s only: team-departures tests',
   'POST /v1/team/departures/:departureId/reveal-removed':
@@ -222,6 +224,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'GET /v1/script-structures/:structureId/cards/:segmentKey': 'the agency’s script library',
   'PUT /v1/script-structures/:structureId/starter': 'the agency’s script library',
   'DELETE /v1/trends/extension-links/:id': 'the person’s own extension link',
+  'POST /v1/fans/extension/:id/age-doubt':
+    'a fan, read through the creator in the query as the CRM’s doubt route: extension-age-routes tests',
   'DELETE /v1/settings/mcp-grants/:id': 'an agent access, agency-level and owner only: mcp-grants tests',
   'DELETE /v1/settings/ai-usage/credits/:id': 'the agency’s AI credits ledger, owner only: ai-usage tests',
   'GET /v1/copilot/conversations/:platformConversationId/draft':
@@ -277,6 +281,14 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/payroll/invoices/:invoiceId/contest': 'invoices: invoicing tests',
   'POST /v1/payroll/invoices/:invoiceId/contest/refuse': 'invoices: invoicing tests',
   'POST /v1/payroll/invoices/:invoiceId/contest/uphold': 'invoices: invoicing tests',
+  'PUT /v1/lyah/cuts/:kind/:id/verdict':
+    'the owner’s verdict on a cut, her creator in the body, the cut checked under her RLS: lyah-cuts tests (another creator’s cut gets 404)',
+  'GET /v1/weekly-review/weeks/:week':
+    'the owner’s own frozen review of a week, read as he reads every creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
+  'PUT /v1/weekly-review/priorities/:week':
+    'the owner’s own priorities of a week, of no creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
+  'PUT /v1/weekly-review/priorities/:week/:id/outcome':
+    'the owner’s own priorities of a week, of no creator, owner only: weekly-review tests and owner-weekly-review RLS tests',
 };
 
 /**

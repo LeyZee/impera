@@ -72,7 +72,7 @@ describe('the creator selector (ADR 0134 § 3)', () => {
 
   it('applies to the Dashboard, Suivi’s conversations, Fans and Créatrices, never to « À répondre »', () => {
     expect(
-      ['/', '/suivi/conversations', '/suivi/fans', '/creatrices', '/entrainer/corrections'].every(isScoped),
+      ['/', '/suivi/conversations', '/suivi/fans', '/creatrices', '/lyah/a-relire'].every(isScoped),
     ).toBe(true);
     // « À répondre » gathers every creator (écran des fans, 27/11).
     expect(isScoped('/suivi')).toBe(false);
@@ -166,9 +166,9 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     expect(at.navigate).toHaveBeenCalledWith({ to: '/', search: { semaine: 'x' }, replace: true });
   });
 
-  it('names on Trafic the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
+  it('names on Diffusion › Liens the creator the page shows, the first one on « Toutes » (recette L05-030)', () => {
     at.creators = [LEA, ANA];
-    at.pathname = '/trafic';
+    at.pathname = '/publications/liens';
     show(<CreatorScope place="rail" />);
     expect(field().textContent).toContain('Léa');
   });

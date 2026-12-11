@@ -102,6 +102,8 @@ function serve(
     removals?: readonly unknown[];
     setups?: readonly unknown[];
     presets?: readonly unknown[];
+    /** Each member's extension version, the CRM serving 0.1.3. */
+    versions?: readonly unknown[];
     /** The trace of Théo's zone: the newest page, then the one before `before`. */
     zones?: readonly { readonly changes: readonly unknown[]; readonly nextBefore: string | null }[];
   } = {},
@@ -125,6 +127,10 @@ function serve(
       else if (path === '/v1/team/platform-removals')
         reply = { status: 200, body: { removals: routes.removals ?? [] } };
       else if (path === '/v1/scheduling/settings') reply = { status: 200, body: SETTINGS };
+      else if (path === '/v1/trends/extension-links/versions' && routes.versions !== undefined)
+        reply = { status: 200, body: { items: routes.versions } };
+      else if (path === '/extension/version.json' && routes.versions !== undefined)
+        reply = { status: 200, body: { version: '0.1.3' } };
       else if (path.endsWith('/commission')) reply = { status: 200, body: { rates: routes.rates ?? [] } };
       else if (path === '/v1/scheduling/planning')
         reply =
@@ -238,6 +244,21 @@ describe('Équipe › Membres', () => {
     expect(within(screen.getByRole('radio', { name: /Managers/u })).getByText('1')).toBeDefined();
     expect(names('Partis')).toEqual(['Jules']);
     expect(screen.getAllByText(/Confirmé · 15\s%/u).length).toBeGreaterThan(0);
+  });
+
+  it('keeps each member’s extension version whole, and says the one that is behind', async () => {
+    serve({
+      versions: [
+        { userId: THEO.userId, version: '0.1.3', seenAt: '2026-12-10T09:00:00.000Z' },
+        { userId: BASILE.userId, version: '0.1.2', seenAt: '2026-12-09T22:00:00.000Z' },
+      ],
+    });
+    renderPage();
+    const theo = await screen.findByText('· Extension\u00a00.1.3', { normalizer: (value) => value.trim() });
+    // Its own span, outside the facts that take the ellipsis (Design 10/12).
+    expect(theo.className).toBe('tm-row__version');
+    expect(await screen.findByText('Extension à mettre à jour')).toBeDefined();
+    expect(screen.getAllByText('Extension à mettre à jour')).toHaveLength(1);
   });
 
   it('keeps the managers tab in the address', async () => {
@@ -1056,7 +1077,7 @@ describe('a link from the sheet', () => {
     expect([...(main?.children ?? [])].map((one) => one.className)).toEqual([
       'nv-convo__name tm-name',
       'tm-row__pills',
-      'nv-convo__preview',
+      'nv-convo__preview tm-row__preview',
     ]);
     expect(basile?.querySelector('.nv-convo__side')).toBeNull();
     expect(list.textContent).not.toMatch(/\p{Regional_Indicator}/u);

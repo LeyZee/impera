@@ -40,11 +40,10 @@ export interface CreatorCase {
   readonly item: AgeCase;
 }
 
-/** The cases of every creator the reader decides for, in one list. */
 export function useAgeCases(
   creators: readonly { id: string; displayName: string }[],
   enabled: boolean,
-): readonly CreatorCase[] {
+): { readonly cases: readonly CreatorCase[]; readonly read: boolean } {
   const queries = useQueries({
     queries: creators.map((creator) => ({
       queryKey: ageCasesKey(creator.id),
@@ -53,7 +52,7 @@ export function useAgeCases(
       enabled,
     })),
   });
-  return queries.flatMap((query, i) => {
+  const cases = queries.flatMap((query, i) => {
     const creator = creators[i];
     if (creator === undefined) return [];
     return (query.data ?? []).map((item) => ({
@@ -62,6 +61,8 @@ export function useAgeCases(
       item,
     }));
   });
+  // No creator yet (her list still loading): nothing was read, so nothing can be told apart as new.
+  return { cases, read: queries.length > 0 && queries.every((query) => query.isFetched) };
 }
 
 /** His limits after the gesture, or what the screen says when it was refused (nothing changed). */

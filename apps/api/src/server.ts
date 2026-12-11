@@ -335,6 +335,10 @@ export async function buildServer(deps: ServerDeps): Promise<Server> {
       checks: readiness.checks,
       deadJobs: readiness.deadJobs ?? null,
       orphanedJobs: readiness.orphanedJobs ?? null,
+      // Which code runs (bilan robustesse 10/12): the API's commit and the live workers'. `/ready` is reached from the
+      // server only (no public route), and the runbook sets the commit against `main` (deploy.md § 4).
+      release: config.RELEASE,
+      workerReleases: readiness.workerReleases ?? null,
     });
   });
 

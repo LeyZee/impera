@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bubbleBudget, bubbleDelays, fitBubbles, saysSomething } from '../bubbles';
+import { bubbleBudget, bubbleDelays, fitBubbles, NATURAL_MAX_BUBBLES, saysSomething } from '../bubbles';
 
 const fan = (text: string) => ({ from: 'fan' as const, text });
 const her = (text: string) => ({ from: 'creator' as const, text });
@@ -62,5 +62,27 @@ describe('bubbleDelays', () => {
 
   it('counts an emoji as one character', () => {
     expect(bubbleDelays(['😘'])).toEqual([1_650]);
+  });
+});
+
+describe('bubbleBudget in her natural form (Charles 10/12/2026: as many as she has to say, never a pavé)', () => {
+  it('gives the ceiling whatever his length, the voice writing as many as the moment calls for', () => {
+    expect(bubbleBudget([her('Coucou'), fan('ok')], 3, true)).toBe(NATURAL_MAX_BUBBLES);
+    expect(bubbleBudget([fan('a'.repeat(70)), fan('b'.repeat(70))], 3, true)).toBe(NATURAL_MAX_BUBBLES);
+  });
+
+  it('still gives one to a follow-up, and to a persona that writes one', () => {
+    expect(bubbleBudget([fan('salut'), her('Coucou toi')], 3, true)).toBe(1);
+    expect(bubbleBudget([fan('salut')], 1, true)).toBe(1);
+  });
+
+  it('keeps more bubbles than before, past the ceiling left out', () => {
+    expect(fitBubbles(['a', 'b', 'c', 'd', 'e', 'f'], NATURAL_MAX_BUBBLES)).toEqual([
+      'a',
+      'b',
+      'c',
+      'd',
+      'e',
+    ]);
   });
 });

@@ -1,4 +1,5 @@
 import type {
+  BranchTextsDraft,
   CaptionProposals,
   CommentOutcome,
   CommentPromptInput,
@@ -6,6 +7,9 @@ import type {
   EngagementMechanic,
   FanCardRead,
   FanFlags,
+  GuardConfirmation,
+  GuardCode,
+  FanMemoryWrite,
   Language,
   LlmPurpose,
   MediaDescription,
@@ -24,6 +28,7 @@ import type { ApiKeys, LlmConfig, ProviderId } from './config';
 import type { HealthReport } from './health';
 import type { PromptTemplate } from './prompts';
 import type { ModelResolver } from './providers';
+import type { SavedModelSource } from './role-models';
 import type {
   Brief,
   ChannelPollOutput,
@@ -142,6 +147,11 @@ export interface ConversationInput {
   readonly personaSheet: string;
   /** What she knows about this fan; derived from the fan, so treated as untrusted. */
   readonly fanNotes: string;
+  /**
+   * Her memories of him and his open threads (ADR 0198 § 4), one line each: written by a model from his messages, so
+   * read as data, in their own block after his notes. Absent or empty: no block.
+   */
+  readonly fanMemories?: string;
   /** Her bio on her platform profile, as last read (ADR 0154); none or empty: no section. */
   readonly profileBio?: string | null;
   /** Her local time, day or night, how long they have known each other: written by code, trusted. */
@@ -258,8 +268,14 @@ export interface VoiceInput extends ConversationInput {
    * what it holds, in a typed block after the brief. Absent, none.
    */
   readonly waitingStep?: VoiceWaitingStep;
-  /** The most bubbles she may write this turn, decided by code (1 to 3). Absent, the prompt's own rule. */
+  /** The most bubbles she may write this turn, decided by code. Absent, the prompt's own rule. */
   readonly maxBubbles?: number;
+  /**
+   * Her form follows what she has to say (`NATURAL_FORM`, Charles 10/12/2026): as many bubbles and questions as the
+   * moment calls for, the repeated pattern avoided rather than a count; `aboutHer`, he asks her to talk about herself,
+   * a longer answer is allowed. Absent: one question at most, the bubbles as told.
+   */
+  readonly naturalForm?: { readonly aboutHer: boolean };
   /** Her usual bubble in characters (`bubble_chars_target`, audit du 03/12), told after the brief. Absent, not told. */
   readonly bubbleChars?: number;
   /**
@@ -401,6 +417,50 @@ export interface InstagramCommentInput {
 }
 
 /** What three captions are written from (ADR 0164 § 9). Every text of hers or of a media is read as data. */
+/** A media of the branch Lyah writes, as its validated description says it (ADR 0083). */
+interface ScriptTextsMedia {
+  readonly kind: 'image' | 'video' | 'audio';
+  readonly durationS: number | null;
+  /** The `detailed` text a human validated; `null` for a voice note, which has none. */
+  readonly description: string | null;
+}
+
+/** One step of the script around the branch, as the editor holds it: what Lyah reads to keep the line. */
+interface ScriptTextsStep {
+  /** Its number in the editor, from 1. */
+  readonly number: number;
+  readonly paid: boolean;
+  readonly teaser: string;
+  readonly offerText: string;
+}
+
+/** « Écrire les textes » (ADR 0100): the texts of one branch of a script in preparation, in her voice. */
+export interface ScriptTextsInput {
+  readonly creatorName: string;
+  readonly personaSheet: string;
+  /** The agency's way of writing a script's texts (its base style, ADR 0173); empty: none. */
+  readonly agencyScriptStyle: string;
+  /** Texts of her scripts the agency wrote, as examples; empty: none. */
+  readonly examples: readonly string[];
+  readonly scriptName: string;
+  readonly scriptDescription: string;
+  readonly moment: 'day' | 'night' | 'both';
+  /** The steps of the script, in order, the branch's own step included. */
+  readonly steps: readonly ScriptTextsStep[];
+  readonly branch: {
+    /** Its step's number in the editor, from 1. */
+    readonly step: number;
+    readonly paid: boolean;
+    /** Its condition in words, when its step has several branches; `null`: the only or the default one. */
+    readonly condition: string | null;
+    readonly media: readonly ScriptTextsMedia[];
+  };
+  /** What the code refused in a first answer: this call is the one rewrite. Rule names only, never a text. */
+  readonly refusedBy?: readonly string[];
+  /** Always a script writer call: its purpose is set by the gateway. */
+  readonly trace?: Omit<CallTrace, 'purpose'>;
+}
+
 export interface CaptionProposalsInput {
   readonly creatorName: string;
   readonly personaSheet: string;
@@ -496,6 +556,51 @@ export interface FanCardReadInput {
   readonly trace?: CallTrace;
 }
 
+/** One guard of meaning that cut her draft, with what it forbids, as the code words it (never a fan's text). */
+export interface GuardToConfirm {
+  readonly code: GuardCode;
+  /** One neutral line: what the guard forbids her to write. */
+  readonly forbids: string;
+}
+
+/**
+ * Her draft cut by guards of meaning only, read a second time before it is cut (avenant du 10/12/2026 à l'ADR 0193,
+ * role `brain`, prompt `brain/guard-confirm`): her bubbles, her last turn and his last messages as data, then the codes
+ * to judge. The call counts in the « chatting » budget, under the day's cap like her answer.
+ */
+export interface GuardConfirmInput {
+  readonly bubbles: readonly string[];
+  /** Her messages before his last ones, the latest last; empty at the start of a conversation. */
+  readonly herLastTurn: readonly string[];
+  /** His messages since her last turn, the latest last. */
+  readonly hisMessages: readonly string[];
+  readonly checks: readonly GuardToConfirm[];
+  readonly trace?: CallTrace;
+}
+
+/** A message of the evening a memory is written from (ADR 0198 § 2), numbered and dated. */
+export interface FanMemoryMessage {
+  readonly number: number;
+  readonly from: 'fan' | 'creator';
+  readonly text: string;
+  readonly at: Date;
+}
+
+/**
+ * Her memory of an evening with him (ADR 0198 § 2, role `brain`, prompt `brain/fan-memory`): his card, her memories
+ * before and his open threads numbered, then the evening. All of it comes from him or from a model, read as data. The
+ * call counts in the « chatting » budget and is refused from the alert on: a fan's answer always comes first.
+ */
+export interface FanMemoryInput {
+  readonly card: readonly string[];
+  /** Her last memories of him, oldest first, one line each. */
+  readonly earlier: readonly string[];
+  /** His open threads, numbered as `closed` names them. */
+  readonly openThreads: readonly { readonly number: number; readonly text: string }[];
+  readonly messages: readonly FanMemoryMessage[];
+  readonly trace?: CallTrace;
+}
+
 export type ChannelPostResult =
   ({ readonly kind: 'post' } & ChannelPostOutput) | ({ readonly kind: 'poll' } & ChannelPollOutput);
 
@@ -567,6 +672,8 @@ export interface LlmGateway {
    * under the purpose `instagram_caption` and stopped by the daily cap. The guard runs after, in the code.
    */
   proposeCaptions(input: CaptionProposalsInput): Promise<Result<LlmSuccess<CaptionProposals>, LlmFailure>>;
+  /** The texts of one branch of a script in preparation (ADR 0100, prompt `voice/script-texts`), under the daily cap. */
+  writeScriptTexts(input: ScriptTextsInput): Promise<Result<LlmSuccess<BranchTextsDraft>, LlmFailure>>;
   /** A sent script's steps and synthesis (ADR 0083 § 6, prompt `brain/script-summary`), under the daily cap. */
   summarizeScript(input: ScriptSummaryInput): Promise<Result<LlmSuccess<ScriptDropSummary>, LlmFailure>>;
   /** A native script's identity (SC-04 lot c8, prompt `brain/script-identity`), under the daily cap. */
@@ -576,6 +683,13 @@ export interface LlmGateway {
    * spend is at its alert, so the card never takes what a fan's answer needs.
    */
   readCard(input: FanCardReadInput): Promise<Result<LlmSuccess<FanCardRead>, LlmFailure>>;
+  /** Her memory of an evening with him (ADR 0198 § 2); refused from the day's alert on, like his card. */
+  writeMemory(input: FanMemoryInput): Promise<Result<LlmSuccess<FanMemoryWrite>, LlmFailure>>;
+  /**
+   * Whether the guards of meaning that cut her draft read it right (avenant du 10/12/2026 à l'ADR 0193): a verdict per
+   * code asked. Any failure (budget, model, schema) is the caller's to read as « cut as before ».
+   */
+  confirmGuards(input: GuardConfirmInput): Promise<Result<LlmSuccess<GuardConfirmation>, LlmFailure>>;
   /**
    * The version of the prompts whose outputs are kept and redone when they change (ADR 0083 § 2): a drop's description
    * and a script's synthesis, as `meta.promptHash` gives them.
@@ -606,6 +720,11 @@ export interface LlmGatewayDeps {
   /** The environment's keys, or a source reading the keys saved in the CRM. */
   readonly credentials: ApiKeys;
   readonly resolveModel: ModelResolver;
+  /**
+   * The model the owner saved per provider in Réglages › Modèles IA, read before each call: `sense` calls Google's
+   * vision model when the catalog knows it and it reads images (`role-models.ts`). The config's models when absent.
+   */
+  readonly savedModels?: SavedModelSource;
   readonly log: LlmCallLog;
   readonly now?: () => Date;
   readonly prompts?: {
@@ -618,9 +737,12 @@ export interface LlmGatewayDeps {
     readonly channelPost?: PromptTemplate;
     readonly instagramComment?: PromptTemplate;
     readonly instagramCaption?: PromptTemplate;
+    readonly scriptTexts?: PromptTemplate;
     readonly scriptSummary?: PromptTemplate;
     readonly scriptIdentity?: PromptTemplate;
     readonly fanCard?: PromptTemplate;
+    readonly guardConfirm?: PromptTemplate;
+    readonly fanMemory?: PromptTemplate;
   };
   /** Secret written in every system prompt: an output that contains it has leaked the prompt. */
   readonly canary?: string;

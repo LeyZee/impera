@@ -27,6 +27,7 @@ import {
   ASK_AVAILABILITY_HINT,
   ASKS_IF_BOT_AGAIN_HINT,
   ASKS_IF_BOT_HINT,
+  BOT_PROOF_HINT,
   CLOSE_TO_COMING_HINT,
   COMPLIMENT_HINT,
   TELLS_FANTASY_HINT,
@@ -121,9 +122,10 @@ export function pacedHints(
   fanText: string,
   history: readonly HistoryTurn[],
   leads: AnswerLeads,
+  natural = false,
 ): string[] {
   return !leads.care && !asking && answered.action === 'reply' && nothingLeads(leads)
-    ? paceHints(fanText, paceTurnsOf(history))
+    ? paceHints(fanText, paceTurnsOf(history), natural)
     : [];
 }
 
@@ -175,16 +177,20 @@ export function occasionHintsOf(
   },
 ): string[] {
   const proof = proofAnswer(facts.standing, facts.proofAsksBefore);
+  const botProof = brief?.intent === 'asks_if_bot' && brief.occasion === 'asks_proof';
   return brief === undefined || facts.care
     ? []
     : [
-        ...(brief.intent === 'asks_if_bot'
-          ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
-          : []),
+        // A proof demanded as a bot test: one short refusal, never the bot hint and the proof hint stacked.
+        ...(botProof
+          ? [BOT_PROOF_HINT]
+          : brief.intent === 'asks_if_bot'
+            ? [facts.botAskedBefore === true ? ASKS_IF_BOT_AGAIN_HINT : ASKS_IF_BOT_HINT]
+            : []),
         ...(brief.occasion === 'says_love' ? [SAYS_LOVE_HINT] : []),
         ...(brief.occasion === 'partner_returns' ? [PARTNER_RETURNS_HINT] : []),
         // Relayed, her answer is the custom order's: no hint of her own beside it.
-        ...(brief.occasion === 'asks_proof' && (!facts.customOrder || proof !== 'relay')
+        ...(!botProof && brief.occasion === 'asks_proof' && (!facts.customOrder || proof !== 'relay')
           ? [PROOF_HINTS[proof]]
           : []),
         ...(brief.occasion === 'unsolicited_explicit'

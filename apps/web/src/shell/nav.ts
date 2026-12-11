@@ -26,16 +26,15 @@ export type Section = CrmSection;
 export const READY_SECTIONS = [
   '/',
   '/aujourdhui',
-  '/agenda',
+  '/semaine',
+  '/lyah',
   '/suivi',
-  '/entrainer',
   '/planning',
   '/commissions',
-  '/ventes',
+  '/chiffres',
   '/contenu',
   '/equipe',
   '/paie',
-  '/trafic',
   '/creatrices',
   '/publications',
   '/moi',
@@ -57,16 +56,17 @@ export interface NavItem {
 const ICONS: Readonly<Record<Section, NavIconName>> = {
   '/': 'dashboard',
   '/aujourdhui': 'today',
-  '/agenda': 'planning',
+  // Each entry its own icon (navigation validée le 06/12): her week is a checked list, not the shifts' calendar.
+  '/semaine': 'week',
+  '/lyah': 'lyah',
   '/suivi': 'tracking',
-  '/entrainer': 'train',
   '/planning': 'planning',
   '/commissions': 'pay',
-  '/ventes': 'pay',
+  // Her figures are no pay: a rising curve, not the Dashboard's bars.
+  '/chiffres': 'figures',
   '/contenu': 'content',
   '/equipe': 'team',
   '/paie': 'pay',
-  '/trafic': 'traffic',
   '/creatrices': 'creators',
   '/publications': 'publish',
   '/moi': 'me',
@@ -167,6 +167,9 @@ export function sectionOf(pathname: string): Section | null {
   return SECTIONS.find((section) => section === first) ?? null;
 }
 
+/** « Ta semaine », the owner's weekly review (ADR 0194): no entry of its own in the rail, a card of the Aperçu. */
+export const WEEKLY_REVIEW_PATH = '/la-semaine';
+
 /** Pages outside the rail that Moi › Préférences leads to (recette 11/11, CHA-26, CRE-28). */
 const OFF_RAIL_OF_MOI: ReadonlySet<string> = new Set([
   '/notifications',
@@ -192,6 +195,8 @@ export function offRailSectionOf(pathname: string, rail: Rail): Section | null {
   const path = pathname.replace(/\/+$/u, '');
   if (OFF_RAIL_OF_MOI.has(path) && canOpen(rail, '/moi')) return '/moi';
   if (GUIDES.has(path) && !canOpen(rail, '/moi') && canOpen(rail, '/reglages')) return '/reglages';
+  // « Ta semaine » is entered from the Dashboard's Aperçu (ADR 0194 § 5): the Dashboard stays lit.
+  if (path === WEEKLY_REVIEW_PATH) return '/';
   return null;
 }
 
@@ -211,11 +216,15 @@ export function railLabel(rail: Rail, section: Section): string {
  */
 const SCREENS = {
   '/contenu/coffre': 'Mon coffre',
-  '/publications/a-faire': 'À faire',
-  '/publications/semaine': 'Semaine',
+  '/publications/a-faire': 'À publier',
+  '/publications/semaine': 'Calendrier',
+  '/publications/liens': 'Liens',
+  '/publications/essayer': 'Essayer un post',
   '/creatrices/structures': 'Structures',
-  '/suivi': 'Conversations',
-  '/suivi/conversations': 'Conversations',
+  // The agency's Messages open on « À répondre »; its conversations are « Toutes » (noms validés le 06/12). A chatter's
+  // Messages open on his conversations, « À répondre » for him too.
+  '/suivi': 'À répondre',
+  '/suivi/conversations': 'Toutes',
   '/suivi/fans': 'Fans',
   '/suivi/alertes': 'Alertes',
   '/equipe/planning': 'Planning',
@@ -230,9 +239,10 @@ const SCREENS = {
   '/paie/factures': 'Factures',
   '/paie/exports': 'Exports',
   // « Playground », the team's word: « Chatting » names only the menu's family (Charles, 04/12, L07-07).
-  '/entrainer/playground': 'Playground',
-  '/entrainer/corrections': 'Corrections',
-  '/entrainer/canal': 'Post du canal',
+  '/lyah/apercu': 'Aperçu',
+  '/lyah/a-relire': 'À relire',
+  '/lyah/playground': 'Playground',
+  '/lyah/cout': 'Coût',
   '/commissions/factures': 'Factures',
   '/moi/profil': 'Profil',
   '/moi/trophees': 'Trophées',
@@ -246,7 +256,6 @@ const SCREENS = {
   '/moi/preferences': 'Préférences',
   '/reglages/modeles-ia': 'Modèles IA',
   '/reglages/ventes': 'Plateformes',
-  '/reglages/consommation-ia': 'Consommation IA',
   '/reglages/agents-connectes': 'Agents connectés',
   '/reglages/alertes': 'Alertes',
   '/reglages/telegram': 'Bots Telegram',
@@ -285,6 +294,7 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
   ['/extension/lier', 'Relier l’extension'],
   ['/aide/reveal', 'Reconnecter Reveal'],
   ['/notifications', 'Notifications'],
+  [WEEKLY_REVIEW_PATH, 'Ta semaine'],
   [ACCOUNT_SECURITY, 'Sécurité'],
 ]);
 

@@ -10,6 +10,7 @@ import {
   PlatformAccountIdSchema,
   ShiftIdSchema,
   TeamMemberSchema,
+  UserIdSchema,
   type CreatorId,
   type PlatformAccountId,
   type TeamMember,
@@ -237,6 +238,33 @@ describe('Équipe › Calendrier (GET /v1/scheduling/calendar, CR-12)', () => {
         expect(coverage.agentAlone).toBe(0);
       }
     }
+  });
+
+  it('gives the owner’s weekly review the créneaux to fill by creator, the calendar’s count, and nothing to a manager (ADR 0194)', async () => {
+    const userOf = async (email: string) => {
+      const [row] = await test.admin.db
+        .select({ id: schema.user.id })
+        .from(schema.user)
+        .where(eq(schema.user.email, email));
+      return UserIdSchema.parse(row?.id);
+    };
+    const reads = app.modules.scheduling.reads;
+    const week = await reads.weekToFill(await userOf(OWNER.email), { from, to });
+    // Anna: 6–10 and 14–18 open around Théo, and the two créneaux untouched; Inès: Basile's 20–23 leaves 18–20, 23–24.
+    expect(week?.creators.find((line) => line.creatorId === anna)).toEqual({
+      creatorId: anna,
+      slots: 4,
+      places: 4,
+      openMinutes: 360 + 240 + 240 + 360,
+    });
+    expect(week?.creators.find((line) => line.creatorId === ines)).toEqual({
+      creatorId: ines,
+      slots: 4,
+      places: 4,
+      openMinutes: 360 + 360 + 360 + 120 + 60,
+    });
+    expect(await reads.weekToFill(await userOf('nora@example.test'), { from, to })).toBeNull();
+    expect(await reads.weekToFill(await userOf('theo@example.test'), { from, to })).toBeNull();
   });
 
   it('gives an active chatter the whole team and the agent, in reading, without the agency’s figures', async () => {

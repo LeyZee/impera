@@ -11,6 +11,7 @@ import {
   MessageOriginSchema,
   MessageDirectionSchema,
   SCRIPT_RUN_STATUSES,
+  SENDER_LABEL_MAX,
   type ExternalMedia,
 } from '@impera/contracts';
 import { sql } from 'drizzle-orm';
@@ -250,6 +251,12 @@ export const messages = pgTable(
     platformMedia: jsonb('platform_media').$type<ExternalMedia[]>().notNull().default([]),
     /** Which automation of the platform wrote it, or which kind of fan message it is (ADR 0110); null otherwise. */
     origin: enumText('origin'),
+    /**
+     * The name the platform shows for who wrote an outbound message (Reveal's team member, ADR 0170 §§ 7 and 40), as
+     * read; null for a fan's message, or when the platform gave none. Written by ingestion only, once (a trigger keeps
+     * it); read by the owner's `/v1/team/sender-labels` only: no view of a message, prompt, event or log carries it.
+     */
+    senderLabel: text('sender_label'),
     priceMinor: integer('price_minor'),
     currency: char('currency', { length: 3 }),
     isPaid: boolean('is_paid').notNull().default(false),
@@ -262,6 +269,10 @@ export const messages = pgTable(
     enumCheck('messages', t.author, MessageAuthorSchema.options),
     enumCheck('messages', t.origin, MessageOriginSchema.options),
     enumCheck('messages', t.currency, CurrencySchema.options),
+    check(
+      'messages_sender_label_check',
+      sql`${t.senderLabel} is null or (${t.direction} = 'outbound' and char_length(${t.senderLabel}) between 1 and ${sql.raw(String(SENDER_LABEL_MAX))})`,
+    ),
     // A price is what a fan pays, never a credit (the connectors' contracts already refuse one below zero).
     check('messages_price_minor_check', sql`${t.priceMinor} is null or ${t.priceMinor} >= 0`),
     unique('messages_platform_message_unique').on(t.platformAccountId, t.platformMessageId),
@@ -270,6 +281,10 @@ export const messages = pgTable(
     index('messages_account_fan_recent_idx')
       .on(t.platformAccountId, t.platformCreatedAt.desc())
       .where(sql`${t.direction} = 'inbound'`),
+    // The names seen on her side, for the owner's links (ADR 0170 § 7): her human messages only.
+    index('messages_creator_sender_label_idx')
+      .on(t.creatorId, t.senderLabel)
+      .where(sql`${t.senderLabel} is not null and ${t.author} = 'human'`),
     // Her last messages to all her fans, newest first: her worn phrases (passe 2 du 26/11, `herRecent`).
     index('messages_creator_outbound_recent_idx')
       .on(t.creatorId, t.platformCreatedAt.desc())

@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import {
+  AgencySetupSchema,
   BillingRegimeIdSchema,
   ContractAcceptanceIdSchema,
   ContractorRegimeIdSchema,
@@ -132,13 +133,14 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
   });
 
   it('gives the creators’ to the owner alone, the team’s to the owner and an active manager', async () => {
-    for (const path of ['creators', 'members']) {
+    for (const path of ['creators', 'members', 'agency']) {
       expect((await get(null, path)).statusCode).toBe(401);
       for (const who of ['chatter', 'creator'] as const) {
         expect((await get(who, path)).statusCode, `${who} ${path}`).toBe(403);
       }
     }
     expect((await get('manager', 'creators')).statusCode).toBe(403);
+    expect((await get('manager', 'agency')).statusCode).toBe(403);
     expect((await get('manager', 'members')).statusCode).toBe(200);
   });
 
@@ -152,7 +154,14 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
       access: 'todo',
       pay_rules: 'todo',
       shifts: 'todo',
-      agent_hours: 'done',
+      agent_session: 'todo',
+      alert_keywords: 'todo',
+      vault: 'todo',
+      media_described: 'todo',
+      rhythm: 'todo',
+      burned_fans: 'todo',
+      // Left on the agency's defaults, nobody chose them for her (audit des workflows du 06/12).
+      agent_hours: 'todo',
       agent_mode: 'done',
       reliability_check: 'todo',
     });
@@ -170,7 +179,7 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
     expect(await scriptsOf()).toEqual({
       key: 'scripts',
       state: 'todo',
-      note: { kind: 'scripts', day: 0, night: 0 },
+      note: { kind: 'scripts', day: 0, night: 0, total: 0, wanted: null },
     });
     /** One of ours, « jour et nuit », recognised in Reveal: `active` says whether its copy is still there. */
     const recognised = async (ref: string, moment: string, active: boolean) => {
@@ -203,17 +212,28 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
     };
     await recognised('sequence_gone', 'night', false);
     await recognised('sequence_day', 'day', true);
+    // Without a rhythm, one script is enough (Charles, 10/12: the number is her rhythm's, entered by the owner).
     expect(await scriptsOf()).toEqual({
       key: 'scripts',
-      state: 'todo',
-      note: { kind: 'scripts', day: 1, night: 0 },
+      state: 'done',
+      note: { kind: 'scripts', day: 1, night: 0, total: 1, wanted: null },
     });
     await recognised('sequence_both', 'both', true);
     expect(await scriptsOf()).toEqual({
       key: 'scripts',
       state: 'done',
-      note: { kind: 'scripts', day: 2, night: 1 },
+      note: { kind: 'scripts', day: 2, night: 1, total: 2, wanted: null },
     });
+    // Her rhythm wants more in stock than she has: to do again.
+    await test.admin.db
+      .insert(schema.creatorRhythms)
+      .values({ creatorId: nora, rhythm: { scriptsInStock: 4 }, updatedBy: ownerId });
+    expect(await scriptsOf()).toEqual({
+      key: 'scripts',
+      state: 'todo',
+      note: { kind: 'scripts', day: 2, night: 1, total: 2, wanted: 4 },
+    });
+    await test.admin.db.delete(schema.creatorRhythms).where(eq(schema.creatorRhythms.creatorId, nora));
     expect((await stepsOf(nora))['custom_prices']).toBe('todo');
     await test.admin.db.insert(schema.customPriceGrids).values({ creatorId: nora, version: 1, grid: {} });
     expect((await stepsOf(nora))['custom_prices']).toBe('done');
@@ -302,6 +322,51 @@ describe('GET /v1/dashboard/setup/creators and /members, « Mise en route »', (
       .find((c) => c.creatorId === nora)
       ?.steps.find((s) => s.key === 'reliability_check');
     expect(check).toEqual({ key: 'reliability_check', state: 'todo', note: { kind: 'check_not_clean' } });
+  });
+
+  it('ticks her agent session, her rhythm and her burned-fans numbers from the base', async () => {
+    await test.admin.db
+      .update(schema.platformAccounts)
+      .set({ sessionState: 'warning' })
+      .where(eq(schema.platformAccounts.id, account));
+    await test.admin.db.insert(schema.creatorRhythms).values({
+      creatorId: nora,
+      rhythm: { sessionsPerWeek: 1 },
+      updatedBy: ownerId,
+    });
+    await test.admin.db
+      .update(schema.creators)
+      .set({ settings: { burnedFans: { a: 1 } } })
+      .where(eq(schema.creators.id, nora));
+    const steps = (await creators()).find((c) => c.creatorId === nora)?.steps ?? [];
+    expect(steps.find((s) => s.key === 'agent_session')).toEqual({
+      key: 'agent_session',
+      state: 'done',
+      note: { kind: 'agent_session', session: 'warning' },
+    });
+    expect(steps.find((s) => s.key === 'rhythm')?.state).toBe('done');
+    expect(steps.find((s) => s.key === 'burned_fans')?.state).toBe('done');
+    expect(await stepsOf(bare)).toMatchObject({ agent_session: 'todo', rhythm: 'todo', burned_fans: 'todo' });
+  });
+
+  it('reads the agency’s own steps for the owner', async () => {
+    const answer = await get('owner', 'agency');
+    expect(answer.statusCode, answer.body).toBe(200);
+    const steps = Object.fromEntries(
+      AgencySetupSchema.parse(answer.json()).steps.map((s) => [s.key, s.state]),
+    );
+    expect(steps).toEqual({
+      ai_key: 'todo',
+      platform_key: 'todo',
+      sales_webhook: 'todo',
+      creators: 'done',
+      platform_team: 'done',
+      starter_structure: 'todo',
+      // An owner is made with his second factor (createOwner).
+      owner_second_factor: 'done',
+      owner_device: 'todo',
+      second_owner: 'todo',
+    });
   });
 
   it('reads each member’s arrival', async () => {

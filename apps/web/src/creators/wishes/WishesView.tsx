@@ -1,9 +1,7 @@
 import type { CreatorId, FanWish, FanWishCoverage } from '@impera/contracts';
-import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { creatorsSearch } from '../search';
-
+import { FanWishesSettingSection } from './FanWishesSettingSection';
 import { useFanWishes } from './api';
 import {
   countedText,
@@ -21,8 +19,8 @@ import { Failure, SkeletonCard } from '@/shell/states';
 /**
  * Créatrices › Scripts › Envies (ADR 0184, maquette validée le 04/12/2026): what her paying fans say they want to see
  * her wear or do, put together by the code, and what no script of hers can still offer them. Read by the owner and the
- * active managers of her list. Its setting lives in Compte, the owner's alone (`FanWishesSettingSection`): here, one
- * line says what is counted and sends there. No fan is ever named here.
+ * active managers of her list. Its setting, the owner's alone (`FanWishesSettingSection`), folds under it since the
+ * audit des onglets (10/12); one line says what is counted. No fan is ever named here.
  */
 export function WishesView({
   creatorId,
@@ -112,17 +110,21 @@ export function WishesView({
       ) : null}
       <div className="ew-counted">
         <span>{countedText(board.setting)}</span>
-        {isOwner ? (
-          <Link
-            to="/creatrices"
-            search={creatorsSearch('profile', creatorId)}
-            hash="envies"
-            className="nv-btn nv-btn--soft nv-btn--sm"
-          >
-            Réglages
-          </Link>
-        ) : null}
       </div>
+      {/* Its setting beside it since the audit des onglets (10/12), folded, the owner's alone. */}
+      {isOwner ? (
+        <details className="nv-disclosure ew-settings" id="envies">
+          <summary>
+            <span className="nv-disclosure__title">Réglages des envies</span>
+            <span className="nv-disclosure__sum">
+              Ce qui est compté, depuis quand, et quand une envie est à tourner
+            </span>
+          </summary>
+          <div className="nv-disclosure__body">
+            <FanWishesSettingSection creatorId={creatorId} />
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

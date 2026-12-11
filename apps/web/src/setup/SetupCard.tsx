@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { useId, useState, type JSX, type ReactNode } from 'react';
+import { Fragment, useId, useState, type JSX, type ReactNode } from 'react';
 
-import { nextOf, progressOf, type SetupLine, type SetupTarget } from './model';
+import { byGroup, nextOf, progressOf, type SetupLine, type SetupTarget } from './model';
 import './setup.css';
 
 import { accountCardId, creatorsSearch } from '@/creators/search';
@@ -11,7 +11,15 @@ import { dashboardSearch } from '@/screens/dashboard/logic';
  * « Mise en route » (pilotage plan W1): one card, the count and the next step at a glance; « Tout voir » unfolds every
  * step left, then those done. The server ticks each step; the caller shows nothing once all are done.
  */
-export function SetupCard({ lines, label }: { lines: readonly SetupLine[]; label: string }): JSX.Element {
+export function SetupCard({
+  lines: given,
+  label,
+}: {
+  lines: readonly SetupLine[];
+  label: string;
+}): JSX.Element {
+  // Grouped steps read in their groups' order, the next one included (Design, #1213).
+  const lines = byGroup(given);
   const [open, setOpen] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const listId = useId();
@@ -54,10 +62,8 @@ export function SetupCard({ lines, label }: { lines: readonly SetupLine[]; label
       <ul className="su-list" id={listId}>
         {open ? (
           <>
-            {left.map((line) => (
-              <Step key={line.key} line={line} />
-            ))}
-            {showDone ? finished.map((line) => <Step key={line.key} line={line} />) : null}
+            <Grouped lines={left} />
+            {showDone ? <Grouped lines={finished} /> : null}
           </>
         ) : next === undefined ? null : (
           <Step line={next} lead />
@@ -78,6 +84,24 @@ export function SetupCard({ lines, label }: { lines: readonly SetupLine[]; label
         </button>
       ) : null}
     </section>
+  );
+}
+
+/** The steps, with their group's name above the first of each group when they have one. */
+function Grouped({ lines }: { lines: readonly SetupLine[] }): JSX.Element {
+  return (
+    <>
+      {lines.map((line, index) => (
+        <Fragment key={line.key}>
+          {line.group !== undefined && line.group !== lines[index - 1]?.group ? (
+            <li className="su-group nv-meta" role="presentation">
+              {line.group}
+            </li>
+          ) : null}
+          <Step line={line} />
+        </Fragment>
+      ))}
+    </>
   );
 }
 

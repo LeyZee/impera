@@ -18,7 +18,7 @@ import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 import './corrections/corrections.css';
 
 /**
- * Entraîner › Corrections (trou béant 12, recette du 21/11): the drafts a human refused or retouched in her real
+ * Lyah › À relire (ex Entraîner › Corrections, trou béant 12, recette du 21/11): the drafts a human refused or retouched in her real
  * conversations, by reason, what the agent wrote beside what left. The owner's alone (ADR 0092 § 8). Read only: what
  * to change goes through the Playground and her persona. One creator at a time: the one the menu's selector is set on
  * (ADR 0134 § 3), or on « Toutes » the one picked here, as Trafic does.
@@ -106,7 +106,7 @@ function CreatorCorrections({ creatorId, name }: { creatorId: string; name: stri
         plate
         title={`Aucun brouillon refusé ni retouché depuis ${String(DRAFT_CORRECTIONS_DAYS)} jours`}
       >
-        Chaque brouillon refusé ou retouché dans le Suivi ou le panneau copilote arrive ici, avec sa raison.
+        Chaque brouillon refusé ou retouché dans Messages ou le panneau copilote arrive ici, avec sa raison.
       </Empty>
     );
   }

@@ -119,6 +119,8 @@ const PASSES_QUIET_HOURS: ReadonlySet<NotificationReason> = new Set([
   'own_shift_end',
   // A human relay for safety of a creator (ADR 0150 § 6): « partent toujours », night and cap alike.
   'safety_alert',
+  // Lyah stopped and nobody took the conversation (ADR 0195 § 1): a fan waits, night included.
+  'agent_stopped',
   // A change among the owners (ADR 0096 § 2): the 72 hours of notice only help an owner who hears of it.
   'owner_change',
   // An urgent alert of the agency (27/11/2026): what the Telegram « Urgent » group used to ring, night included.

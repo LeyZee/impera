@@ -46,8 +46,8 @@ import {
 } from '@/rewards/creator-art';
 import { addDays, clockOf, dayNumber, lengthOf, minuteOf, weekOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { useFloatingTip } from '@/screens/dashboard/parts';
 import { Ring } from '@/shell/figures/figures';
+import { useFloatingTip } from '@/shell/figures/tip';
 
 const WEEKDAY_SHORT = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'] as const;
 const MINUTE_MS = 60_000;
