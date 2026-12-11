@@ -106,7 +106,7 @@ describe('/v1/weekly-review: his settings and his priorities (ADR 0194 § 2, ite
       422,
       'owner_priorities_too_many_unprocessable',
     ]);
-    const settings = { basketBoundsMinor: [3_000, 5_000], prioritiesMax: 2, actionLinesMax: null };
+    const settings = { basketBoundsMinor: [700, 2_300], prioritiesMax: 2, actionLinesMax: null };
     expect((await call('owner', 'PUT', '/v1/weekly-review/settings', settings)).statusCode).toBe(200);
     const read = await call('owner', 'GET', '/v1/weekly-review/settings');
     expect(OwnerReviewSettingsReadSchema.parse(read.json()).settings).toEqual(settings);

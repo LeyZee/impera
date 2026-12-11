@@ -1,9 +1,18 @@
 /** Public entry point of the `supervision` module (ADR 0002). Other modules import this file only. */
-import type { AgencyInsights, AgencyPeriod, CreatorId, LyahRange, Platform, UserId } from '@impera/contracts';
+import type {
+  AgencyInsights,
+  AgencyPeriod,
+  CreatorId,
+  LyahRange,
+  Platform,
+  UserId,
+  WeekBuyers,
+} from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { readAgencyInsights, type AgencyReader } from './application/agency-reads';
+import { readWeekBuyers } from './application/agency-steering';
 import { readLyahRange } from './application/lyah-today';
 import { createCutVerdictStore } from './infra/db/cut-verdicts-store';
 import { createObjectivesStore } from './infra/db/objectives-store';
@@ -45,6 +54,11 @@ export interface SupervisionModule {
      * by side, in euro cents. The owner-only reading is the caller's.
      */
     lyahRange(userId: UserId, window: { readonly from: Date; readonly to: Date }): Promise<LyahRange>;
+    /**
+     * The week's buyers by basket band from Monday `monday` (ADR 0194 § 2, item 5), `bounds` the owner's setting: the
+     * owner alone, `null` for anyone else.
+     */
+    weekBuyers(reader: AgencyReader, monday: string, bounds: readonly number[]): Promise<WeekBuyers | null>;
   };
 }
 
@@ -129,6 +143,17 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
           },
           userId,
           window,
+        ),
+      weekBuyers: (reader, monday, bounds) =>
+        readWeekBuyers(
+          {
+            steering: createAgencySteeringReader(deps.db, deps.salesTimeZone, deps.dailyStatsOf),
+            usdRate: deps.usdRate,
+            allCreatorIds: deps.allCreatorIds,
+          },
+          reader,
+          monday,
+          bounds,
         ),
     },
   };
