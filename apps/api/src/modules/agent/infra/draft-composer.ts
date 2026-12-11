@@ -186,6 +186,8 @@ export interface AgentComposeInput {
     readonly cardAgeStated?: boolean;
     /** Read by the brain alone (ADR 0085 § 9): when he has money, his attachment, his moods. */
     readonly brainNotes?: readonly string[];
+    /** Her memory of him (ADR 0198 § 4), one line each; absent or empty: none. */
+    readonly memories?: readonly string[];
     readonly spentMinor: number;
     readonly firstMessageAt: Date | null;
     /**
@@ -1086,6 +1088,7 @@ async function quietTurn(
       }) && { guardConfirm: true }),
     media: [],
     fanNotes: input.fan.notes.join('\n'),
+    ...memoriesOf(input),
     ...meetingTiersOf(input),
     situation: {
       now: input.now,
@@ -1442,6 +1445,12 @@ async function settle(
   };
 }
 
+/** Her memory of him for the turn (ADR 0198 § 4), one block of lines; nothing when she has none. */
+function memoriesOf(input: AgentComposeInput): { readonly fanMemories?: string } {
+  const lines = input.fan.memories ?? [];
+  return lines.length === 0 ? {} : { fanMemories: lines.join('\n') };
+}
+
 export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer {
   return {
     async compose(input) {
@@ -1614,6 +1623,7 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           secondLookAllowed({ ageDisputed: ageDoubt, signs, care: careForced }) && { guardConfirm: true }),
         media,
         fanNotes: input.fan.notes.join('\n'),
+        ...memoriesOf(input),
         ...(input.fan.brainNotes !== undefined &&
           input.fan.brainNotes.length > 0 && { brainNotes: input.fan.brainNotes.join('\n') }),
         ...(offer !== undefined && { offer }),

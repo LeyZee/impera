@@ -69,6 +69,7 @@ function fakeHer(): LlmGateway {
     summarizeScript: unused,
     identifyScript: unused,
     readCard: unused,
+    writeMemory: unused,
     judge: unused,
     confirmGuards: unused,
     testConnection: unused,

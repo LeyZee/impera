@@ -107,6 +107,7 @@ export function fakeGateway(script: GatewayScript | (() => GatewayScript), seen:
       const verdicts = input.checks.map((check) => ({ code: check.code, real: confirm === 'real' }));
       return Promise.resolve({ ok: true, value: { output: { verdicts }, meta: CONFIRM_META } });
     },
+    writeMemory: () => Promise.reject(new Error('not used')),
     promptHashes: { creatorDrop: 'drop-v1', scriptSummary: 'summary-v1', scriptIdentity: 'identity-v1' },
     brain: (input) => {
       const current = now();

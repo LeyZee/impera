@@ -72,6 +72,8 @@ export {
   type GuardConfirmInput,
   type GuardToConfirm,
   type FanCardReadMessage,
+  type FanMemoryInput,
+  type FanMemoryMessage,
   type LlmFailure,
   type LlmGateway,
   type ScriptIdentityInput,

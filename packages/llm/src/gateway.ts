@@ -8,6 +8,7 @@ import {
   err,
   FanCardReadSchema,
   GuardConfirmationSchema,
+  FanMemoryWriteSchema,
   MEDIA_VOCABULARY_VERSION,
   ok,
   ScriptDropSummarySchema,
@@ -40,6 +41,7 @@ import type {
   ChannelPostInput,
   FanCardReadInput,
   GuardConfirmInput,
+  FanMemoryInput,
   InstagramCommentInput,
   LlmFailure,
   LlmGateway,
@@ -87,6 +89,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
   const scriptIdentityPrompt = prompts.scriptIdentity ?? loadPrompt('brain', 'script-identity');
   const fanCardPrompt = prompts.fanCard ?? loadPrompt('brain', 'fan-card');
   const guardConfirmPrompt = prompts.guardConfirm ?? loadPrompt('brain', 'guard-confirm');
+  const fanMemoryPrompt = prompts.fanMemory ?? loadPrompt('brain', 'fan-memory');
   const canary = deps.canary ?? `nv-${randomBytes(6).toString('hex')}`;
 
   const reportRefusal = (provider: ProviderId, status: 401 | 403): void => {
@@ -228,7 +231,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         alerts: alertsBlock(input.alerts ?? []),
         scripts: scriptsBlock(input.scripts ?? [], input.scriptStepWaiting === true),
         custom_order: customOrderBlock(input.customOrder),
-        fan_notes: notesBlock(input.fanNotes),
+        fan_notes: notesBlock(input.fanNotes, input.fanMemories),
         situation: input.situation ?? 'Pas d’information sur le moment.',
         canary,
       });
@@ -248,7 +251,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         agency_style: agencyStyleBlock(input.agencyStyle),
         persona_sheet: input.personaSheet,
         profile_bio: profileBioBlock(input.profileBio),
-        fan_notes: notesBlock(input.fanNotes),
+        fan_notes: notesBlock(input.fanNotes, input.fanMemories),
         her_examples: examplePairsBlock(input.examplePairs),
         situation: input.situation ?? 'Pas d’information sur le moment.',
         language: describeLanguage(input.language),
@@ -504,6 +507,23 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         system,
         () => Promise.resolve([{ role: 'user', content }]),
         GuardConfirmationSchema,
+        input.trace,
+      );
+    },
+
+    async writeMemory(input) {
+      // ADR 0198 § 2.7: a memory waits for the next evening from the day's alert on, a fan's answer comes first.
+      const current = status();
+      announce(current);
+      if (current.state !== 'ok') return err({ code: 'budget_reached', attempts: [] });
+      const system = renderPrompt(fanMemoryPrompt, { canary });
+      const content = fanMemoryRequest(input);
+      return run(
+        'brain',
+        fanMemoryPrompt,
+        system,
+        () => Promise.resolve([{ role: 'user', content }]),
+        FanMemoryWriteSchema,
         input.trace,
       );
     },
@@ -801,6 +821,28 @@ function guardConfirmRequest(input: GuardConfirmInput): string {
     wrapUntrusted('fan_message', lines.length === 0 ? 'Rien.' : lines.join('\n')),
     '',
     wrapUntrusted('candidate_reply', input.bubbles.join('\n')),
+  ].join('\n');
+}
+
+/** His card, her memories and his open threads, then the evening numbered and dated: three data blocks. */
+function fanMemoryRequest(input: FanMemoryInput): string {
+  const card = input.card.length === 0 ? 'Rien de connu.' : input.card.join('\n');
+  const earlier = [
+    ...(input.earlier.length === 0 ? ['Aucun souvenir avant ce soir.'] : input.earlier),
+    ...input.openThreads.map((thread) => `[S${String(thread.number)}] ${thread.text}`),
+  ];
+  const lines = input.messages.map((message) => {
+    const who = message.from === 'fan' ? 'Lui' : 'Elle';
+    return `[${String(message.number)}] ${message.at.toISOString().slice(0, 16).replace('T', ' ')} ${who} : ${message.text}`;
+  });
+  return [
+    'Écris le souvenir de cette soirée et ce qu’il faudra reprendre avec lui.',
+    '',
+    wrapUntrusted('fan_notes', card),
+    '',
+    wrapUntrusted('fan_memories', earlier.join('\n')),
+    '',
+    wrapUntrusted('fan_message', lines.join('\n')),
   ].join('\n');
 }
 

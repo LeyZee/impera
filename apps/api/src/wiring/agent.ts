@@ -7,6 +7,7 @@ import {
   guardContextOf,
   startBubbleGuard,
   startCardReader,
+  startMemoryWriter,
   startDraftComposer,
   startAgeWatch,
   startFollowUpPlan,
@@ -24,6 +25,7 @@ import type {
   CardReader,
   DraftComposer,
   KeywordWatch,
+  MemoryWriter,
 } from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { FansModule } from '../modules/fans';
@@ -48,6 +50,8 @@ export interface WiredAgent {
   readonly ageWatch: AgeWatch;
   /** His card read in his messages (ADR 0085 § 7), on the app's gateway, whoever answers him. */
   readonly cardReader: CardReader;
+  /** Her memory of an evening with him (ADR 0198 § 2), on the app's gateway. */
+  readonly memoryWriter: MemoryWriter;
   /** The canvas lines her active persona collects, for « À apprendre » in the Suivi (P5-01); every line without one. */
   readonly kycSlotsOf: ReturnType<typeof startKycSlots>;
   /** The languages her active persona speaks, for his language on his card (ADR 0168); none without one. */
@@ -190,6 +194,12 @@ export function wireAgent(
       gateway: deps.llm.gateway,
       onDroppedNotes: (event) => {
         logger.warn(event, 'fan card lines shaped like an order kept out of the read');
+      },
+    }),
+    memoryWriter: startMemoryWriter({
+      gateway: deps.llm.gateway,
+      onDroppedNotes: (event) => {
+        logger.warn(event, 'memory lines shaped like an order kept out of the memory');
       },
     }),
     kycSlotsOf: startKycSlots({ activePersona }),
