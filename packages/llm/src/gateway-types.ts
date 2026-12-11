@@ -6,6 +6,8 @@ import type {
   EngagementMechanic,
   FanCardRead,
   FanFlags,
+  GuardConfirmation,
+  GuardCode,
   Language,
   LlmPurpose,
   MediaDescription,
@@ -503,6 +505,28 @@ export interface FanCardReadInput {
   readonly trace?: CallTrace;
 }
 
+/** One guard of meaning that cut her draft, with what it forbids, as the code words it (never a fan's text). */
+export interface GuardToConfirm {
+  readonly code: GuardCode;
+  /** One neutral line: what the guard forbids her to write. */
+  readonly forbids: string;
+}
+
+/**
+ * Her draft cut by guards of meaning only, read a second time before it is cut (avenant du 10/12/2026 à l'ADR 0193,
+ * role `brain`, prompt `brain/guard-confirm`): her bubbles, her last turn and his last messages as data, then the codes
+ * to judge. The call counts in the « chatting » budget, under the day's cap like her answer.
+ */
+export interface GuardConfirmInput {
+  readonly bubbles: readonly string[];
+  /** Her messages before his last ones, the latest last; empty at the start of a conversation. */
+  readonly herLastTurn: readonly string[];
+  /** His messages since her last turn, the latest last. */
+  readonly hisMessages: readonly string[];
+  readonly checks: readonly GuardToConfirm[];
+  readonly trace?: CallTrace;
+}
+
 export type ChannelPostResult =
   ({ readonly kind: 'post' } & ChannelPostOutput) | ({ readonly kind: 'poll' } & ChannelPollOutput);
 
@@ -584,6 +608,11 @@ export interface LlmGateway {
    */
   readCard(input: FanCardReadInput): Promise<Result<LlmSuccess<FanCardRead>, LlmFailure>>;
   /**
+   * Whether the guards of meaning that cut her draft read it right (avenant du 10/12/2026 à l'ADR 0193): a verdict per
+   * code asked. Any failure (budget, model, schema) is the caller's to read as « cut as before ».
+   */
+  confirmGuards(input: GuardConfirmInput): Promise<Result<LlmSuccess<GuardConfirmation>, LlmFailure>>;
+  /**
    * The version of the prompts whose outputs are kept and redone when they change (ADR 0083 § 2): a drop's description
    * and a script's synthesis, as `meta.promptHash` gives them.
    */
@@ -633,6 +662,7 @@ export interface LlmGatewayDeps {
     readonly scriptSummary?: PromptTemplate;
     readonly scriptIdentity?: PromptTemplate;
     readonly fanCard?: PromptTemplate;
+    readonly guardConfirm?: PromptTemplate;
   };
   /** Secret written in every system prompt: an output that contains it has leaked the prompt. */
   readonly canary?: string;

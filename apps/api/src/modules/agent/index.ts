@@ -223,6 +223,8 @@ export interface DraftComposerStartOptions {
   readonly baseStyleOf?: BaseStyleSource;
   /** Her natural form (`NATURAL_FORM`, Charles 10/12/2026); absent or false, the form as before. */
   readonly naturalForm?: boolean;
+  /** The guards in two stages (`GUARD_CONFIRM`, avenant du 10/12/2026 à l'ADR 0193); absent or false, off. */
+  readonly guardConfirm?: boolean;
 }
 
 /** Reads the agency's active base style (ADR 0173); `null` without one. */
@@ -336,6 +338,7 @@ export function startDraftComposer(options: DraftComposerStartOptions): AgentDra
     ...(options.lastPurchaseAt !== undefined && { lastPurchaseAt: options.lastPurchaseAt }),
     ...(options.gridOf !== undefined && { gridOf: options.gridOf }),
     ...(options.naturalForm === true && { naturalForm: true }),
+    ...(options.guardConfirm === true && { guardConfirm: true }),
     ...(options.ageTwoLevels === true && { ageTwoLevels: true }),
   });
 }

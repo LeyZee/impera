@@ -9,6 +9,7 @@
 | `doit-couper.ts`    | L'autre sens : au moins une phrase par signe du filet, par aiguillage et par code de garde ; les exemptions (gardes de forme) y sont écrites. |
 | `connues.ts`        | Les coupures bêtes connues et pas encore corrigées, avec le fil qui les corrige. La liste ne peut que rétrécir.                               |
 | `banc.test.ts`      | Le banc lui-même.                                                                                                                             |
+| `deux-etages.test.ts` | Les gardes à deux étages (avenant du 10/12 à l'ADR 0193) : avec un juge factice, une ligne dure n'atteint jamais le juge, une fausse alerte de sens part quand il la dit fausse. |
 
 ## Quand tu touches une garde ou un filtre
 

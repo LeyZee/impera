@@ -494,6 +494,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         bubbles,
         softViolations,
         retried,
+        cleared,
         voice,
         personaVersionId,
         facts,
@@ -513,6 +514,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           guardTrace: {
             softViolations: [...(softViolations ?? [])],
             ...(retried !== undefined && retried.length > 0 && { retried: [...retried] }),
+            ...(cleared !== undefined && cleared.length > 0 && { cleared: [...cleared] }),
           },
           ...(voice !== undefined && {
             promptHashes: { ...voice },

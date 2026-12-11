@@ -67,6 +67,8 @@ export {
   type DropContext,
   type DropSenseInput,
   type FanCardReadInput,
+  type GuardConfirmInput,
+  type GuardToConfirm,
   type FanCardReadMessage,
   type LlmFailure,
   type LlmGateway,

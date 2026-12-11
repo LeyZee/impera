@@ -132,6 +132,8 @@ export function wireAgent(
       },
       // Her natural form, off by default (Charles 10/12/2026): compared in the playground before her real fans.
       naturalForm: shared.config.NATURAL_FORM === 'on',
+      // The guards in two stages, off by default (Charles 10/12/2026): measured before her real fans.
+      guardConfirm: shared.config.GUARD_CONFIRM === 'on',
     });
   // Her follow-up delays only beside the agent's own composer, the one that writes what `conversation.follow_up`
   // asks for (P3-10).
@@ -146,7 +148,7 @@ export function wireAgent(
       return hers === null
         ? null
         : {
-            check: (bubbles, { history, care, hasMedia }) =>
+            check: (bubbles, { history, care, hasMedia, cleared }) =>
               hers.check(
                 bubbles,
                 // Under care, none of her accounts leaves (ADR 0143 § 16).
@@ -155,6 +157,7 @@ export function wireAgent(
                   ...(care === true && { ownAccountsOpen: { closed: true } }),
                 },
                 care === true,
+                cleared,
               ),
           };
     },

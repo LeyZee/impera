@@ -157,6 +157,12 @@ const configSchema = z
      * way.
      */
     AGE_TWO_LEVELS: z.enum(['on', 'off']).default('off'),
+    /**
+     * The guards in two stages (Charles 10/12/2026, amendment of 10/12 to ADR 0193): `on`, a draft cut by guards of
+     * meaning only is read once by a model before it is cut, and a code it judges not real goes; a hard line always
+     * cuts and is never asked. `off` (default), every guard cuts as before and no model is called.
+     */
+    GUARD_CONFIRM: z.enum(['on', 'off']).default('off'),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

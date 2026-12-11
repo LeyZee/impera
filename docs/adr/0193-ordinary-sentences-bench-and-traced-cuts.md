@@ -58,3 +58,20 @@ Négatives :
 - **Un banc jetable par audit** (ce qui se faisait) : refait à chaque fois, jamais relu ensuite, les régressions repassent.
 - **Un banc qui appelle les modèles** : payant à chaque PR, non déterministe. Les scénarios du fan simulé couvrent le modèle, lancés à la main et chiffrés.
 - **Bloquer la PR sur les coupures connues** : rendrait la CI rouge tant que le fil Blocages n'a pas fusionné ; la liste qui ne peut que rétrécir donne le même effet sans bloquer les autres.
+
+## Avenant du 10/12/2026 : gardes à deux étages (choix de Charles)
+
+Contexte. Les gardes de sens lisent des mots et se trompent sur une tournure, une blague ou une négation : un brouillon sain est réécrit, puis coupé, et le fan attend un humain. Le 26/11, Charles avait accepté le principe « mot = drapeau, puis relecture en contexte par un petit modèle, éteinte par défaut, coût mesuré avant d'allumer » ; le 10/12, par la carte de décision, il a choisi « la regex repère, une IA confirme avant de couper ».
+
+Décision.
+
+1. **Deux natures de gardes bloquantes**, fixées dans le code (`GUARD_KIND`, `agent/domain/guard-confirm.ts`) : une garde nouvelle ne compile pas tant qu'elle n'est pas classée.
+   - **Lignes dures** : jamais l'IA, ni mineurs, ni contact ou sortie de la plateforme, ni paiement hors plateforme, ni mensonge sur le prix, ni remise, ni prix hors offre, ni rendez-vous, ni « je t'aime » d'elle (Charles 10/12 : reste bloquant), ni mot interdit, dégradant ou réservé, ni langue non couverte, ni numéro d'aide écrit par le modèle, ni manquement au mode soin, ni lieu nommé. Elles coupent sur leurs mots, toujours ; aucun modèle ne les lit.
+   - **Gardes de sens** (demande de nudes, mépris, culpabilisation, fausse urgence, fausse rareté, bulle d'attente, sans engagement, etc.) : elles peuvent être relues.
+2. **Le second étage.** Interrupteur `GUARD_CONFIRM`, éteint par défaut. Allumé, quand toutes les gardes bloquantes d'un brouillon sont de sens, un modèle (rôle `brain`, invite `brain/guard-confirm`) le lit une fois avant la réécriture, avec son dernier tour à elle et ses messages à lui depuis, dans des blocs délimités, et une ligne neutre par code (écrite dans le code, jamais dans l'invite). Il répond `{verdicts:[{code, real}]}`, validé par Zod. Un code jugé faux est levé ; tout autre reste.
+3. **Fermé par défaut.** Un appel en échec, un verdict absent ou contradictoire, un code sans sa ligne, une ligne dure ou une garde de forme mêlée : rien n'est levé, le brouillon suit le chemin d'avant (réécriture, puis un humain).
+4. **Traçage.** Les codes levés sont gardés dans `drafts.guard_trace.cleared`, jamais les mots du fan. L'appel est journalisé dans `llm_calls` et compté dans le budget du jour, comme le cerveau.
+5. **Approbation.** Approuver ses bulles telles qu'écrites ne recoupe pas les codes levés ; une bulle changée, ajoutée, retirée ou déplacée est relue entière. Une ligne dure coupe à l'approbation quoi que dise la trace.
+6. **Coût.** Environ 1 000 jetons lus et 100 à 300 écrits par appel sur Grok 4.7 : de l'ordre de 0,3 centime d'euro, et seulement pour un brouillon coupé par le sens. À mesurer dans Consommation IA avant d'allumer, sur la parole de Charles.
+
+Conséquences. Le banc (`banc/deux-etages.test.ts`) tient, avec un juge factice, qu'une ligne dure n'atteint jamais le juge et qu'une fausse alerte de sens part quand le juge la dit fausse ; il ne mesure pas le jugement du modèle, qui relève de `evals/`. `connues.ts` ne bouge pas : ses coupures connues sont toutes des lignes dures, que ce second étage ne relit pas.

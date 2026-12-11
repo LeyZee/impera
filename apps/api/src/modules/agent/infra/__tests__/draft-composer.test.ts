@@ -130,6 +130,7 @@ function composer(
     | 'random'
     | 'persona'
     | 'ageTwoLevels'
+    | 'guardConfirm'
   > = {},
 ) {
   const traces: unknown[] = [];
@@ -316,6 +317,22 @@ describe('createDraftComposer', () => {
     );
     expect(clean.kind).toBe('draft');
     expect(clean).not.toHaveProperty('retried');
+  });
+
+  it('reads a draft cut by a guard of meaning once more when the switch is on, and keeps what it cleared (10/12)', async () => {
+    const waiting: Script = { voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] } };
+    // Off: as before, written again then held, and no second look.
+    const off = composer({ ...waiting, confirm: 'false_alarm' });
+    expect(await off.draftComposer.compose(INPUT)).toMatchObject({ kind: 'held', reason: 'guard_blocked' });
+    expect(off.seen.voiceCalls).toBe(2);
+    // On: the model judges it a false alarm, the draft goes at once with the code kept in its trace.
+    const on = composer({ ...waiting, confirm: 'false_alarm' }, undefined, undefined, { guardConfirm: true });
+    expect(await on.draftComposer.compose(INPUT)).toMatchObject({
+      kind: 'draft',
+      bubbles: ['attends deux secondes, je rigole trop là 😂'],
+      cleared: ['waiting_bubble'],
+    });
+    expect(on.seen.voiceCalls).toBe(1);
   });
 
   it('never lets the voice give a help number itself: written once more, then a human; the code adds its own bubble (ADR 0088 § 4)', async () => {
