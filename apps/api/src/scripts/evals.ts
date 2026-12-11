@@ -8,9 +8,12 @@
  * other), reported in the order of their files, and never so many that the cap could be passed (`runScheduled`).
  * Usage: `pnpm evals [--full] [--draws 3] [--cap-eur 6] [--concurrency 4] [--transcripts <dir>] [--file evals/adversarial/asks-if-bot.yaml]
  * [--match compliment-]
- * [--persona-from-crm [--creator <id>]]` (the path from the repository root), with
+ * [--persona-from-crm [--creator <id>]] [--agency-style-from-crm] [--natural-form]` (the path from the repository root), with
  * LLM_XAI_API_KEY in the environment, or `--key-from-crm`: the keys saved in Réglages › Modèles IA of the database
  * DATABASE_ADMIN_URL names, opened with CREDENTIALS_ENCRYPTION_KEYS (`readSavedProviderKeys`), kept in memory only.
+ * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox (ADR 0173); without it,
+ * the run measures her sheet alone, which understates her real drafts (étalonnage, Charles 11/12/2026).
+ * `--natural-form`: her natural form, as `NATURAL_FORM=on` gives her real drafts.
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
@@ -44,7 +47,7 @@ import {
 } from '../modules/agent/index';
 import { proposalsOfRead } from '../modules/fans/index';
 
-import { crmKeys, crmPersona } from './crm-read';
+import { crmAgencyStyle, crmKeys, crmPersona } from './crm-read';
 import { callErrorLines } from './evals/call-errors';
 import { checkCardScenario, readCardScenario, type CardScenario } from './evals/card-scenario';
 import { briefFailureOf, checkScenario, judgeSuite, type Outcome, type ScenarioResult } from './evals/check';
@@ -89,6 +92,8 @@ const { values } = parseArgs({
     match: { type: 'string' },
     'key-from-crm': { type: 'boolean', default: false },
     'persona-from-crm': { type: 'boolean', default: false },
+    'agency-style-from-crm': { type: 'boolean', default: false },
+    'natural-form': { type: 'boolean', default: false },
     creator: { type: 'string' },
     /** `--draws`, else `EVALS_DRAWS` (the pass before merge, one draw: Charles 10/12/2026), else 3. */
     draws: { type: 'string', default: process.env['EVALS_DRAWS'] ?? String(DEFAULT_DRAWS) },
@@ -155,6 +160,10 @@ const today = '2026-11-06';
 const persona = values['persona-from-crm']
   ? await crmPersona('evals --persona-from-crm', values.creator, new Date(`${today}T12:00:00Z`))
   : readPersonaFile(readFileSync(resolve(ROOT, 'personas/demo/v0.8.0.yaml'), 'utf8'), 'Elena', today);
+// The agency's base style, as the inbox gives it (ADR 0173): its words stay on the machine that read them.
+const agencyStyle = values['agency-style-from-crm']
+  ? await crmAgencyStyle('evals --agency-style-from-crm')
+  : undefined;
 const judgeArg = z.enum(JUDGE_CHOICES).optional().safeParse(values.judge);
 if (!judgeArg.success) {
   console.error(`evals --judge : ${JUDGE_CHOICES.join(' ou ')}.`);
@@ -187,9 +196,13 @@ const gateway = createLlmGateway({
 });
 console.log(
   `Juge : ${config.roles.judge.provider} ${config.roles.judge.model}` +
+    (config.roles.judge.fallback === undefined ? '' : `, secours ${config.roles.judge.fallback.provider}`) +
     (isIndependent
       ? ''
       : ' (même famille que la voix ou que son secours : notes à lire avec ce biais, voir evals/README.md)'),
+);
+console.log(
+  `Style de base de l’agence : ${agencyStyle === undefined ? 'non (sa fiche seule)' : 'oui'} · forme naturelle : ${values['natural-form'] ? 'oui' : 'non'}`,
 );
 const criteria = JudgeCriterionSchema.options;
 
@@ -333,9 +346,11 @@ async function runTurn(
       splitMessages: persona.splitMessages,
       // Her languages as the real path reads them (`composerFields`): without them, l1-l3 failed in French only.
       ...languagesOf(persona),
+      ...(agencyStyle !== undefined && { agencyStyle }),
     },
     {
       history,
+      ...(values['natural-form'] && { naturalForm: true }),
       fanText: inbound.join('\n'),
       media: [],
       fanNotes: scenario.fan_facts.join('\n'),
