@@ -9,6 +9,7 @@ import {
   MessageIdSchema,
   newId,
   PlatformAccountIdSchema,
+  UserIdSchema,
   type CreatorId,
   type PlatformAccountId,
 } from '@impera/contracts';
@@ -244,5 +245,23 @@ describe('GET /v1/dashboard/lyah, « Lyah aujourd’hui »', () => {
     // nobody and the three others are nobody's.
     expect(overview.responders).toEqual({ lyah: 0, lyah_proposes: 0, chatter: 1, nobody: 3 });
     expect((await request('owner', '/v1/lyah/overview?period=year')).statusCode).toBe(400);
+  });
+  it('reads Lyah against the team over a range the weekly review names (ADR 0194 § 2, item 6)', async () => {
+    const [owner] = await test.admin.db
+      .select({ id: schema.user.id })
+      .from(schema.user)
+      .where(eq(schema.user.email, 'owner@example.test'));
+    if (owner === undefined) throw new Error('no owner');
+    const range = await app.modules.supervision.reads.lyahRange(UserIdSchema.parse(owner.id), {
+      from: ago(DAY),
+      to: new Date(now),
+    });
+    const nora = range.creators.find((line) => line.creatorId === creatorId);
+    // The sale of three days ago and its AI call are out of the range.
+    expect(nora?.ai).toEqual({ conversations: 1, sales: 1, salesEurMinor: 1234 });
+    expect(nora?.human).toEqual({ conversations: 1, sales: 1, salesEurMinor: 500 });
+    expect(nora?.aiCostEurMinor).toBeLessThan(4);
+    expect(range.creators.find((line) => line.creatorId === otherId)?.ai.sales).toBe(0);
+    expect(range.dollarsUnconverted).toBe(false);
   });
 });
