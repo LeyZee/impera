@@ -139,7 +139,8 @@ export function classify(error: unknown): Classified {
       return {
         outcome: 'auth',
         isTransient: false,
-        message: `HTTP ${String(status)}`,
+        // Why: a key refused, or a request its policy refused (xAI 403 on two injection scenarios, 10/12/2026).
+        message: `HTTP ${String(status)}${providerReason(error.message, status)}`,
         refusedStatus: status,
       };
     if (status === 429) {

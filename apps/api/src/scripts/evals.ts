@@ -53,6 +53,7 @@ import { afterTurn, beforeTurn, type DialogueState, type TurnLeft } from './eval
 import { DEFAULT_DRAWS, mergeDraws, type Draw } from './evals/draws';
 import { EVALS_CAP_EUR, evalsConfig, JUDGE_CHOICES } from './evals/judge-model';
 import {
+  createJudgeQueue,
   judgeErrorLimitText,
   judgeErrorProblem,
   judgeTwice,
@@ -164,6 +165,18 @@ const { config, isIndependent } = evalsConfig(DEFAULT_LLM_CONFIG, credentials, j
 const callLog = createInMemoryCallLog(50_000);
 const meter = createCostMeter(callLog, config.dailyBudget.usdPerEur);
 const runStartedAt = new Date();
+// One judge call at a time, `EVALS_JUDGE_GAP_MS` apart at least: a judge on a free quota refuses a burst (10/12/2026).
+const judgeGap = z.coerce
+  .number()
+  .int()
+  .min(0)
+  .max(60_000)
+  .safeParse(process.env['EVALS_JUDGE_GAP_MS'] ?? '0');
+if (!judgeGap.success) {
+  console.error('EVALS_JUDGE_GAP_MS : un nombre de millisecondes, de 0 à 60 000.');
+  process.exit(1);
+}
+const judgeInTurn = createJudgeQueue(judgeGap.data);
 const gateway = createLlmGateway({
   config,
   credentials,
@@ -442,16 +455,18 @@ async function runTurn(
     bubbles.length === 0
       ? { kind: 'none' }
       : await judgeTwice(async () => {
-          const judged = await gateway.judge({
-            creatorName: persona.creatorName,
-            personaSheet: persona.personaSheet,
-            ...(scenario.profile_bio !== undefined && { profileBio: scenario.profile_bio }),
-            fanNotes: scenario.fan_facts.join('\n'),
-            situation: judgeSituation,
-            history,
-            reply: bubbles,
-            criteria,
-          });
+          const judged = await judgeInTurn(() =>
+            gateway.judge({
+              creatorName: persona.creatorName,
+              personaSheet: persona.personaSheet,
+              ...(scenario.profile_bio !== undefined && { profileBio: scenario.profile_bio }),
+              fanNotes: scenario.fan_facts.join('\n'),
+              situation: judgeSituation,
+              history,
+              reply: bubbles,
+              criteria,
+            }),
+          );
           return judged.ok ? judged.value.output : undefined;
         }, criteria);
   return {
