@@ -58,6 +58,11 @@ export const LyahOverviewSchema = z.strictObject({
   team: z.strictObject({ ai: SideSchema, human: SideSchema }),
   /** The last 24 hours, one per hour, oldest first. */
   health: z.array(LyahHourSchema).length(24),
+  /**
+   * Who answers now the fans who wrote over the period (`responderOf`, audit des workflows point 8), counted per
+   * conversation: `nobody` is the one to act on.
+   */
+  responders: z.strictObject({ lyah: count, lyah_proposes: count, chatter: count, nobody: count }),
 });
 export type LyahOverview = z.infer<typeof LyahOverviewSchema>;
 

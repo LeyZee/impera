@@ -1,5 +1,5 @@
 {
-  "id": "377ca892-32cb-4dfa-a7d8-485d3ef4c600",
+  "id": "41ecd492-2cf7-4feb-8aee-1f09e3c7e33e",
   "prevId": "f8e820af-8cc3-4b93-92bf-f0977918035d",
   "version": "7",
   "dialect": "postgresql",
@@ -10549,7 +10549,7 @@
         },
         "mcp_grants_capabilities_check": {
           "name": "mcp_grants_capabilities_check",
-          "value": "\"mcp_grants\".\"capabilities\" <@ array['read:status', 'read:conversations', 'read:conversation_content', 'read:fans', 'read:team', 'read:payroll', 'read:sales', 'read:media', 'read:script_content', 'write:drafts', 'write:brakes', 'write:tasks', 'write:drops', 'prepare:team']::text[] and array_position(\"mcp_grants\".\"capabilities\", null) is null"
+          "value": "\"mcp_grants\".\"capabilities\" <@ array['read:status', 'read:conversations', 'read:conversation_content', 'read:fans', 'read:team', 'read:payroll', 'read:sales', 'read:media', 'read:script_content', 'write:drafts', 'write:brakes', 'write:tasks', 'write:drops', 'prepare:team', 'run:fan_sim']::text[] and array_position(\"mcp_grants\".\"capabilities\", null) is null"
         },
         "mcp_grants_token_hash_check": {
           "name": "mcp_grants_token_hash_check",
@@ -25599,148 +25599,6 @@
         "creator_revenue_objectives_amount_check": {
           "name": "creator_revenue_objectives_amount_check",
           "value": "\"creator_revenue_objectives\".\"amount_minor\" between 1 and 100000000"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.cut_verdicts": {
-      "name": "cut_verdicts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "creator_id": {
-          "name": "creator_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cut_kind": {
-          "name": "cut_kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_id": {
-          "name": "source_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "verdict": {
-          "name": "verdict",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "decided_by": {
-          "name": "decided_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "cut_verdicts_cut_idx": {
-          "name": "cut_verdicts_cut_idx",
-          "columns": [
-            {
-              "expression": "creator_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cut_kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "cut_verdicts_creator_id_creators_id_fk": {
-          "name": "cut_verdicts_creator_id_creators_id_fk",
-          "tableFrom": "cut_verdicts",
-          "tableTo": "creators",
-          "columnsFrom": ["creator_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "cut_verdicts_decided_by_user_id_fk": {
-          "name": "cut_verdicts_decided_by_user_id_fk",
-          "tableFrom": "cut_verdicts",
-          "tableTo": "user",
-          "columnsFrom": ["decided_by"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "tenant_isolation": {
-          "name": "tenant_isolation",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "\"cut_verdicts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid",
-          "withCheck": "\"cut_verdicts\".\"creator_id\" = nullif(current_setting('app.creator_id', true), '')::uuid"
-        },
-        "creator_closed": {
-          "name": "creator_closed",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "current_setting('app.account_role', true) is distinct from 'creator'"
-        },
-        "owner_only": {
-          "name": "owner_only",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["public"],
-          "using": "nullif(current_setting('app.team_scope', true), '') = 'owner'",
-          "withCheck": "nullif(current_setting('app.team_scope', true), '') = 'owner' and \"cut_verdicts\".\"decided_by\" = nullif(current_setting('app.user_id', true), '')"
-        }
-      },
-      "checkConstraints": {
-        "cut_verdicts_cut_kind_check": {
-          "name": "cut_verdicts_cut_kind_check",
-          "value": "\"cut_verdicts\".\"cut_kind\" in ('handoff', 'care', 'flag', 'retry')"
-        },
-        "cut_verdicts_verdict_check": {
-          "name": "cut_verdicts_verdict_check",
-          "value": "\"cut_verdicts\".\"verdict\" in ('dumb', 'right')"
         }
       },
       "isRLSEnabled": false
