@@ -129,3 +129,4 @@ export * from './vault';
 export * from './view-as';
 export * from './voice-form';
 export * from './owner-weekly-review';
+export * from './owner-week-ahead';

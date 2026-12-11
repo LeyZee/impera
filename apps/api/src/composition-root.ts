@@ -53,7 +53,7 @@ import type {
   SalesFeedRegistry,
 } from './modules/connectors';
 import { confinePinnedGets } from './modules/connectors';
-import type { DropStorage } from './modules/content-drops';
+import type { ContentDropsModule, DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
@@ -138,6 +138,8 @@ interface Modules {
   readonly media: MediaModule;
   readonly notifications: NotificationsModule;
   readonly creatorTasks: CreatorTasksModule;
+  /** Her drops and her coffre (ADR 0044, ADR 0163): its reads, for the owner's weekly review and the tests. */
+  readonly contentDrops: ContentDropsModule;
   /** Her week (ADR 0140): its job, called by the tests at a Sunday evening of their choosing. */
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
@@ -655,6 +657,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     conversations: conversations.module,
     fans: fans.module,
     persona: persona.module,
+    contentDrops: contentDrops.module,
     team: team.module,
     scheduling: scheduling.module,
     scripts: scripts.module,

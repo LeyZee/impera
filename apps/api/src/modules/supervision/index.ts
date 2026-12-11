@@ -5,6 +5,7 @@ import type {
   CreatorId,
   LyahRange,
   Platform,
+  ScriptsExhausted,
   UserId,
   WeekBuyers,
 } from '@impera/contracts';
@@ -31,6 +32,7 @@ import { createLyahOverviewReader } from './infra/views/lyah-overview-reader';
 import { createLyahRangeReader } from './infra/views/lyah-range-reader';
 import { createLyahTodayReader } from './infra/views/lyah-today-reader';
 import { createRevealSalesReader, type SalesTotalsOf } from './infra/views/reveal-sales-reader';
+import { createScriptsExhaustedReader } from './infra/views/scripts-exhausted-reader';
 import { createSetupReader, type BillingReadiness, type PushOn } from './infra/views/setup-reader';
 
 export interface SupervisionModule {
@@ -59,6 +61,11 @@ export interface SupervisionModule {
      * owner alone, `null` for anyone else.
      */
     weekBuyers(reader: AgencyReader, monday: string, bounds: readonly number[]): Promise<WeekBuyers | null>;
+    /**
+     * By creator, her conversations where Lyah has no script left to open now (ADR 0194 § 2, item 9): the owner's
+     * alone, `null` for anyone else.
+     */
+    scriptsExhausted(userId: UserId): Promise<ScriptsExhausted | null>;
   };
 }
 
@@ -132,6 +139,16 @@ export function createSupervisionModule(deps: SupervisionDeps): SupervisionModul
           creatorId,
         );
         return answer.kind === 'read' ? answer.insights : null;
+      },
+      scriptsExhausted: async (userId) => {
+        const reader = createScriptsExhaustedReader(deps.db);
+        const creators: ScriptsExhausted['creators'] = [];
+        for (const creatorId of await deps.allCreatorIds()) {
+          const conversations = await reader.read(creatorId, userId);
+          if (conversations === undefined) return null;
+          if (conversations > 0) creators.push({ creatorId, conversations });
+        }
+        return { creators };
       },
       lyahRange: (userId, window) =>
         readLyahRange(
