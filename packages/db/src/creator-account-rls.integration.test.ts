@@ -176,6 +176,8 @@ const CREATOR_DECISIONS: Readonly<
   fans: 'readsOnly',
   fan_facts: 'readsOnly',
   fan_summaries: 'readsOnly',
+  fan_memories: 'readsOnly',
+  fan_threads: 'readsOnly',
   media_descriptions: {
     exception:
       'she validates and corrects the description of a medium of her own drops (ADR 0162 § 4): restrictive policies carved for it',

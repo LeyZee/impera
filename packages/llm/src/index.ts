@@ -70,6 +70,8 @@ export {
   type DropSenseInput,
   type FanCardReadInput,
   type FanCardReadMessage,
+  type FanMemoryInput,
+  type FanMemoryMessage,
   type LlmFailure,
   type LlmGateway,
   type ScriptIdentityInput,

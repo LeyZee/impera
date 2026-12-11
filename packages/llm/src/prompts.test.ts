@@ -57,6 +57,9 @@ describe('prompts', () => {
     const card = loadPrompt('brain', 'fan-card');
     expect(card.header).toMatchObject({ role: 'brain', output_schema: 'FanCardRead' });
     expect(card.variables).toEqual(['canary']);
+    const memory = loadPrompt('brain', 'fan-memory');
+    expect(memory.header).toMatchObject({ role: 'brain', output_schema: 'FanMemoryWrite' });
+    expect(memory.variables).toEqual(['canary']);
   });
 
   it('tells the judge to read his age in the situation, not in his messages (OPS-07)', () => {
