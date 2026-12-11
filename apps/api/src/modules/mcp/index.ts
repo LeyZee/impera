@@ -5,6 +5,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { contentTools } from './application/content-tools';
 import { createDispatcher, whoami } from './application/dispatch';
+import { fanSimTools } from './application/fan-sim-tools';
 import { createGrants } from './application/grants';
 import { payrollTools } from './application/payroll-tools';
 import { creatorTools, fanTools } from './application/read-tools';
@@ -17,6 +18,7 @@ import type {
   ContentReads,
   CreatorReader,
   FanReader,
+  FanSimRunnerPort,
   GrantRecord,
   PayrollReader,
   StatsReader,
@@ -49,6 +51,7 @@ export interface McpModule {
 export type { ActorView } from './domain/access';
 /** @public What the wiring throws when another module's read refuses the person: a refusal, never an internal error. */
 export { McpReadRefused } from './domain/errors';
+export type { FanSimRunnerPort } from './domain/ports';
 
 export interface McpDeps {
   /** Application role: the owner's accesses under his policies. */
@@ -78,6 +81,8 @@ export interface McpDeps {
   readonly aiUsage: AiUsageReader;
   /** The agency's figures (`supervision.reads.agencyInsights`), for `stats_get`: never a share nor a seller. */
   readonly stats: StatsReader;
+  /** The simulated fans on the server (`playground.fanSim`), for `fan_sim_*`; `null` where there is no playground. */
+  readonly fanSim: FanSimRunnerPort | null;
 }
 
 export function createMcpModule(deps: McpDeps): McpModule {
@@ -108,6 +113,7 @@ export function createMcpModule(deps: McpDeps): McpModule {
               ...statusTools(deps.aiUsage, deps.stats),
               ...salesTools(deps.sales, deps.creators),
               ...payrollTools(deps.payroll),
+              ...fanSimTools(deps.fanSim),
             },
           }),
         allowedOrigins: [],
