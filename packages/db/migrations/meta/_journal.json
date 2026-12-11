@@ -1744,6 +1744,41 @@
       "when": 1796942386831,
       "tag": "0320_sender_label",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1796948734170,
+      "tag": "0321_mcp_run_fan_sim",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1796950589527,
+      "tag": "0322_cut_verdicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1796952786544,
+      "tag": "0323_fan_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1796954596057,
+      "tag": "0324_script_writer",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1796957581667,
+      "tag": "0325_owner_weekly_review",
+      "breakpoints": true
     }
   ]
 }

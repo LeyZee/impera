@@ -1,4 +1,4 @@
-import type { ExchangeRate, ForeignCurrency, PayPeriod, UserId } from '@impera/contracts';
+import type { ExchangeRate, ForeignCurrency, PayPeriod, UserId, WeekCommissions } from '@impera/contracts';
 import type { Database } from '@impera/db';
 import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -28,6 +28,7 @@ import { createDrizzleSaleDecisionStore } from './infra/sale-decision-store';
 import { createDrizzleSaleSignalStore } from './infra/sale-signal-store';
 import type { PayInputReads } from './infra/snapshot';
 import { createDrizzlePayrollValidationStore } from './infra/validation-store';
+import { createWeekCommissionsRead } from './infra/week-commissions';
 
 /**
  * Pay's `payroll.recalculate` for a period, in the caller's transaction: the planning enqueues it when it validates a
@@ -92,6 +93,14 @@ export interface PayrollModule {
    * of a member (decision A of 14/11), the team's sums only for a person who sees the whole team.
    */
   readonly reads: PayrollStatementReads;
+  /**
+   * What each chatter cost over the week starting `monday` (ADR 0194 § 2, items 4 and 7): his commission shared out
+   * by the week's sales, an estimate. The owner's alone: anyone else reads `null`.
+   */
+  readonly weekCommissions: (
+    userId: UserId,
+    week: { readonly monday: string; readonly from: Date; readonly to: Date },
+  ) => Promise<WeekCommissions | null>;
   /** The adjustments of an upheld contest's correction, in `invoicing`'s transaction (ADR 0039 § 3). */
   readonly correctContest: ContestCorrectionWrite;
   readonly jobs: {
@@ -187,6 +196,7 @@ export function createPayrollModule(deps: PayrollDeps): PayrollModule {
       ),
     latestRate: createLatestRateRead(deps.db),
     reads: createPayrollStatementReads(readStore),
+    weekCommissions: createWeekCommissionsRead(deps.db),
     correctContest: (tx, actor, correction) => writeContestCorrection(tx, deps.reads, now, actor, correction),
     jobs: {
       recalculate: (period, logger) => createRecalculation(jobStore, logger, now).recalculate(period),

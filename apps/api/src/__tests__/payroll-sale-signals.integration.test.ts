@@ -7,6 +7,7 @@ import {
   PaySaleSignalIdSchema,
   SalesLineIdSchema,
   ShiftIdSchema,
+  UserIdSchema,
   type TeamMember,
 } from '@impera/contracts';
 import { schema } from '@impera/db';
@@ -237,6 +238,61 @@ describe('Équipe › Paie : le chatteur lit ses ventes et signale celle qui n�
       expect(other.hours.cells).toEqual([]);
     }
     expect((await team.call('GET', '/payroll/my-figures', '')).statusCode).toBe(401);
+  });
+
+  it('gives the owner alone what Théo cost over the week, from his statement (ADR 0194 § 2, item 4)', async () => {
+    const week = {
+      monday: '2025-05-05',
+      from: new Date('2025-05-04T22:00:00Z'),
+      to: new Date('2025-05-11T22:00:00Z'),
+    };
+    const statement = await team.statementOf(theo, P1);
+    const cost = await team.app.modules.payroll.weekCommissions(UserIdSchema.parse(team.ownerId), week);
+    expect(cost?.members.find((one) => one.memberId === theo.id)).toEqual({
+      memberId: theo.id,
+      netEurMinor: 6_500,
+      commissionMinor: statement.commissionMinor,
+    });
+    expect(cost?.drafts).toBe(true);
+    // The week before holds none of his sales.
+    const before = await team.app.modules.payroll.weekCommissions(UserIdSchema.parse(team.ownerId), {
+      monday: '2025-04-28',
+      from: new Date('2025-04-27T22:00:00Z'),
+      to: new Date('2025-05-04T22:00:00Z'),
+    });
+    expect(before?.members.find((one) => one.memberId === theo.id)).toBeUndefined();
+    // A member never reads it, his own pay included.
+    const lea = (await team.test.admin.db.select().from(schema.user)).find(
+      (one) => one.email === 'lea@example.test',
+    );
+    const theoUser = (await team.test.admin.db.select().from(schema.user)).find(
+      (one) => one.email === 'theo@example.test',
+    );
+    for (const user of [lea, theoUser])
+      expect(await team.app.modules.payroll.weekCommissions(UserIdSchema.parse(user?.id), week)).toBeNull();
+  });
+
+  it('gives the owner alone Théo’s shifts of the week: minutes, late, missed (ADR 0194 § 2, item 7)', async () => {
+    const range = { from: new Date('2025-05-04T22:00:00Z'), to: new Date('2025-05-11T22:00:00Z') };
+    const shifts = await team.app.modules.scheduling.reads.weekShifts(
+      UserIdSchema.parse(team.ownerId),
+      range,
+    );
+    // His four hours of Monday, never taken.
+    expect(shifts?.members.find((one) => one.memberId === theo.id)).toEqual({
+      memberId: theo.id,
+      shifts: 1,
+      minutes: 240,
+      late: 0,
+      lateMinutes: 0,
+      missed: 1,
+    });
+    const theoUser = (await team.test.admin.db.select().from(schema.user)).find(
+      (one) => one.email === 'theo@example.test',
+    );
+    expect(
+      await team.app.modules.scheduling.reads.weekShifts(UserIdSchema.parse(theoUser?.id), range),
+    ).toBeNull();
   });
 
   it('lets Théo signal a line of his statement once, with a note, and the validator sees it', async () => {

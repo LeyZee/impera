@@ -5,7 +5,13 @@ import type { AiUsageModule } from '../modules/ai-usage';
 import type { ConnectorsModule } from '../modules/connectors';
 import type { ContentDropsModule } from '../modules/content-drops';
 import type { FansModule } from '../modules/fans';
-import { createMcpModule, McpReadRefused, type ActorView, type McpModule } from '../modules/mcp';
+import {
+  createMcpModule,
+  McpReadRefused,
+  type ActorView,
+  type FanSimRunnerPort,
+  type McpModule,
+} from '../modules/mcp';
 import type { PayrollModule } from '../modules/payroll';
 import type { PersonaModule } from '../modules/persona';
 import type { SchedulingModule, ShiftCreators } from '../modules/scheduling';
@@ -75,6 +81,8 @@ export function wireMcp(
   connectors: Pick<ConnectorsModule, 'reads'>,
   payroll: Pick<PayrollModule, 'reads'>,
   supervision: Pick<SupervisionModule, 'reads'>,
+  /** The playground's simulated fans (`playground.fanSim`); `null` without a playground (ADR 0172, 10/12/2026). */
+  fanSim: FanSimRunnerPort | null,
 ): WiredMcp {
   const module = createMcpModule({
     db: shared.db,
@@ -125,6 +133,7 @@ export function wireMcp(
     payroll: {
       periodState: (reader, period) => refusedAsMcp(() => payroll.reads.periodState(reader, period)),
     },
+    fanSim,
   });
   return {
     module,

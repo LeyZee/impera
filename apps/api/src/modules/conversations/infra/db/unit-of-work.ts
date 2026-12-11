@@ -40,6 +40,7 @@ import {
   cardRereadWindow,
   type CardReadRow,
 } from '../../domain/card-read-window';
+import { memoryWindow } from '../../domain/memory-window';
 import type { CardReadMessage, KeptCustomOrderTurn, Transaction, UnitOfWork } from '../../domain/ports';
 
 import { agentRulesFor, fanResumed, fanStanding, staircaseSettingOf } from './fan-standing';
@@ -430,6 +431,20 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           next: window.next?.id ?? null,
         };
       },
+      async evening(conversationId, after, window) {
+        const kept = memoryWindow(
+          await cardRows(conversationId),
+          after === null ? null : { id: after },
+          window,
+        );
+        if (kept === null) return null;
+        return (await cardMessages(kept.ids, new Set())).map(({ id, from, text, at }) => ({
+          id,
+          from,
+          text,
+          at,
+        }));
+      },
       async markRead(conversationId, through, at) {
         await tx
           .update(schema.conversations)
@@ -494,6 +509,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
         bubbles,
         softViolations,
         retried,
+        cleared,
         voice,
         personaVersionId,
         facts,
@@ -513,6 +529,7 @@ function bind(tx: DbTransaction, creatorId: string): Transaction {
           guardTrace: {
             softViolations: [...(softViolations ?? [])],
             ...(retried !== undefined && retried.length > 0 && { retried: [...retried] }),
+            ...(cleared !== undefined && cleared.length > 0 && { cleared: [...cleared] }),
           },
           ...(voice !== undefined && {
             promptHashes: { ...voice },

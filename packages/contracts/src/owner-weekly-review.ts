@@ -1,0 +1,109 @@
+import { z } from 'zod';
+
+import { OwnerPriorityIdSchema, TeamMemberIdSchema } from './ids';
+import { CalendarDaySchema } from './team-members';
+
+/*
+ * Le bilan de la semaine du propriétaire (ADR 0194): what its parts read, counted by the code. Counts and amounts
+ * only, never a fan, an extract nor a Reveal member's name.
+ */
+
+const count = z.number().int().nonnegative();
+
+/**
+ * One chatter's shifts of the week (ADR 0194 § 2, item 7): those over by the time read, not cancelled. Late: taken
+ * (« Je prends mon poste ») after its start; missed: never taken. Compared to himself, never ranked.
+ */
+export const WeekMemberShiftsSchema = z.strictObject({
+  memberId: TeamMemberIdSchema,
+  shifts: count,
+  /** Minutes on shift inside the week, from its start to its end or the minute it was stopped. */
+  minutes: count,
+  late: count,
+  /** Whole minutes after their start, the late shifts together. */
+  lateMinutes: count,
+  missed: count,
+});
+export type WeekMemberShifts = z.infer<typeof WeekMemberShiftsSchema>;
+
+export const WeekShiftsSchema = z.strictObject({ members: z.array(WeekMemberShiftsSchema) });
+export type WeekShifts = z.infer<typeof WeekShiftsSchema>;
+
+/*
+ * His settings for the review (ADR 0194 § 2): what the code never writes itself (CLAUDE.md, rule 8 bis). Absent, what
+ * depends on it is off: no basket bands, no priorities asked, the « À toi de jouer » lines all shown.
+ */
+
+/** The most basket bounds, priorities and action lines a setting can hold: a technical ceiling, not the method. */
+export const OWNER_REVIEW_BOUNDS_MAX = 8;
+export const OWNER_PRIORITIES_CEILING = 10;
+export const OWNER_ACTION_LINES_CEILING = 20;
+
+export const OwnerReviewSettingsSchema = z.strictObject({
+  /** The upper bounds of the basket bands, in euro cents, rising: a buyer's week falls in the first band it fits. */
+  basketBoundsMinor: z
+    .array(z.number().int().positive().max(100_000_000))
+    .max(OWNER_REVIEW_BOUNDS_MAX)
+    .refine((bounds) => bounds.every((bound, index) => index === 0 || bound > (bounds[index - 1] ?? 0)), {
+      message: 'Des bornes croissantes',
+    }),
+  /** How many priorities he may write for a week; `null` asks none. */
+  prioritiesMax: z.number().int().min(1).max(OWNER_PRIORITIES_CEILING).nullable(),
+  /** How many « À toi de jouer » lines show; `null` shows them all. */
+  actionLinesMax: z.number().int().min(1).max(OWNER_ACTION_LINES_CEILING).nullable(),
+});
+export type OwnerReviewSettings = z.infer<typeof OwnerReviewSettingsSchema>;
+
+/** `GET /v1/weekly-review/settings` (owner): `null` while he has set nothing. */
+export const OwnerReviewSettingsReadSchema = z.strictObject({
+  settings: OwnerReviewSettingsSchema.nullable(),
+});
+export type OwnerReviewSettingsRead = z.infer<typeof OwnerReviewSettingsReadSchema>;
+
+/** A priority's text: short, his words, shown escaped, never in a prompt, a push nor the MCP (avis Sécurité, 11/12). */
+export const OWNER_PRIORITY_TEXT_MAX = 200;
+export const OwnerPriorityTextSchema = z.string().trim().min(1).max(OWNER_PRIORITY_TEXT_MAX);
+
+/** How the next Monday's review asked him about it: done, not done, or not answered yet. */
+export const OWNER_PRIORITY_OUTCOMES = ['done', 'not_done'] as const;
+export const OwnerPriorityOutcomeSchema = z.enum(OWNER_PRIORITY_OUTCOMES);
+export type OwnerPriorityOutcome = z.infer<typeof OwnerPriorityOutcomeSchema>;
+
+export const OwnerPrioritySchema = z.strictObject({
+  id: OwnerPriorityIdSchema,
+  /** The Monday of the week it is for. */
+  week: CalendarDaySchema,
+  position: z.number().int().min(1).max(OWNER_PRIORITIES_CEILING),
+  text: OwnerPriorityTextSchema,
+  outcome: OwnerPriorityOutcomeSchema.nullable(),
+});
+export type OwnerPriority = z.infer<typeof OwnerPrioritySchema>;
+
+/** `GET /v1/weekly-review/priorities?week=` (owner): that week's, in order. */
+export const OwnerPrioritiesQuerySchema = z.strictObject({ week: CalendarDaySchema });
+export const OwnerPrioritiesSchema = z.strictObject({ priorities: z.array(OwnerPrioritySchema) });
+export type OwnerPriorities = z.infer<typeof OwnerPrioritiesSchema>;
+
+/**
+ * `PUT /v1/weekly-review/priorities/:week` (owner): the week's list as he leaves it, in order. A new `id` is added, a
+ * known one keeps its outcome and takes the new text; one left out is kept, never deleted, out of the list.
+ */
+export const OwnerPrioritiesParamsSchema = z.strictObject({ week: CalendarDaySchema });
+export const PutOwnerPrioritiesBodySchema = z.strictObject({
+  priorities: z
+    .array(z.strictObject({ id: OwnerPriorityIdSchema, text: OwnerPriorityTextSchema }))
+    .max(OWNER_PRIORITIES_CEILING),
+});
+export type PutOwnerPrioritiesBody = z.infer<typeof PutOwnerPrioritiesBodySchema>;
+
+/** `PUT /v1/weekly-review/priorities/:week/:id/outcome` (owner): done or not, answered on the next review. */
+export const OwnerPriorityOutcomeParamsSchema = z.strictObject({
+  week: CalendarDaySchema,
+  id: OwnerPriorityIdSchema,
+});
+export const PutOwnerPriorityOutcomeBodySchema = z.strictObject({ outcome: OwnerPriorityOutcomeSchema });
+
+/** More priorities than his setting allows, or none allowed. */
+export const OWNER_PRIORITIES_TOO_MANY = 'owner_priorities_too_many_unprocessable';
+/** A day that is not a Monday. */
+export const OWNER_REVIEW_WEEK_UNPROCESSABLE = 'owner_review_week_unprocessable';
