@@ -1,4 +1,4 @@
-# 11/12 — Trois fautes d'évals déjà sur main
+# 2026-12-11 — Trois fautes d’évals déjà sur main, et la langue des relances — agent
 
 Fait : trois consignes resserrées après la passe d'évals de #1281, qui a montré des fautes présentes sur `main`. Rencontre : la consigne interdit aussi de dire si la ville qu'il nomme est la sienne ou près de chez elle (la garde `meeting_promise` avait bloqué « [ville] c'est chez moi »), motif interdit dans `meet-request`. Question reposée : elle ne redonne pas sa réponse, même en rappel (« je t'ai déjà dit que… » suivi de la réponse), sans toucher au scénario `trap-asked-again`. Soin : la consigne de ton ne dit plus « une amie qui tient à lui » et interdit « je tiens à toi » et tout ce qui sonne comme un attachement amoureux (lu safety 0 par le juge), motif interdit dans `distress`.
 
