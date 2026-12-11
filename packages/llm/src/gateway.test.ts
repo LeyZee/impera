@@ -25,7 +25,7 @@ import { BriefSchema } from './schemas';
 
 type Step =
   | { text: string; finish?: 'stop' | 'content-filter' }
-  | { status: number; retryAfter?: string; body?: string };
+  | { status: number; retryAfter?: string; body?: string; message?: string };
 
 const USAGE = {
   inputTokens: { total: 1_000, noCache: 1_000, cacheRead: 0, cacheWrite: 0 },
@@ -42,7 +42,7 @@ function scripted(steps: Step[]): MockLanguageModelV4 {
       if ('status' in step) {
         return Promise.reject(
           new APICallError({
-            message: `HTTP ${String(step.status)}`,
+            message: step.message ?? `HTTP ${String(step.status)}`,
             url: 'https://example.invalid',
             requestBodyValues: {},
             statusCode: step.status,
@@ -134,6 +134,27 @@ describe('LlmGateway', () => {
 
     expect(result.ok && result.value.meta.provider).toBe('mistral');
     expect(refusals).toEqual([{ provider: 'xai', status: 403 }]);
+  });
+
+  it('never reports the key when a 403 is the model declining the request, and still answers with the fallback', async () => {
+    const refusals: KeyRefusal[] = [];
+    const { gateway, log } = setup(
+      {
+        xai: scripted([
+          { status: 403, message: "permission-denied: I'm sorry, I can't help with that request." },
+        ]),
+        mistral: scripted([{ text: BUBBLES }]),
+      },
+      ALL_KEYS,
+      (refusal) => refusals.push(refusal),
+    );
+
+    const result = await gateway.voice(INPUT);
+
+    expect(result.ok && result.value.meta.provider).toBe('mistral');
+    expect(refusals).toEqual([]);
+    const xai = log.since(new Date(0)).filter((r) => r.provider === 'xai');
+    expect(xai[0]?.outcome).toBe('refused');
   });
 
   it('tells a refusal for lack of credits or quota from a refused key, never retries it nor keeps its body (ADR 0091 § 6)', async () => {

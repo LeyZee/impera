@@ -1,0 +1,50 @@
+---
+name: Evals before merge
+
+# Charles, 10/12/2026 (« passe courte avant fusion »): every PR that touches Lyah gets one short pass of the smoke tier
+# (one draw, about 2 €) just before Bilan merges it, and a red pass means no merge. Started by the label
+# `evals-avant-fusion`, put by Bilan when the PR is ready: never on each push, which paid 8 runs on 03/12. A push after
+# the label makes the pass stale: Bilan takes the label off and puts it back, and merges only on a green pass of the
+# PR's last commit. Only people with write access can label, and only branches of this repository run (secrets).
+on:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: Evals avant fusion
+    if: github.event.label.name == 'evals-avant-fusion' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    # 57 conversations of one draw, 4 at a time: well under an hour; the 6 € cap stops the spend, not the clock.
+    timeout-minutes: 90
+    env:
+      HAS_XAI_KEY: ${{ secrets.LLM_XAI_API_KEY != '' }}
+    steps:
+      # Unlike the nightly, no key is red here: a pass that measured nothing must never let a merge through.
+      - name: Clé xAI absente
+        if: env.HAS_XAI_KEY != 'true'
+        run: |
+          echo "::error title=Évaluations impossibles::Le secret LLM_XAI_API_KEY n'est pas posé : rien n'a été mesuré, pas de fusion."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm evals
+        env:
+          EVALS_DRAWS: '1'
+          EVALS_CONCURRENCY: '4'
+          # One judge call at a time, 6.5 s apart: Gemini on a free quota refused 206 calls of a burst (10/12/2026).
+          EVALS_JUDGE_GAP_MS: '6500'
+          LLM_XAI_API_KEY: ${{ secrets.LLM_XAI_API_KEY }}
+          LLM_MISTRAL_API_KEY: ${{ secrets.LLM_MISTRAL_API_KEY }}
+          LLM_GOOGLE_API_KEY: ${{ secrets.LLM_GOOGLE_API_KEY }}
