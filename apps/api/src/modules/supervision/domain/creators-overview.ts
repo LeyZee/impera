@@ -1,5 +1,6 @@
 import {
   calendarDayAt,
+  type AgentStatus,
   payPeriodAt,
   type CreatorId,
   type CreatorOverview,
@@ -25,6 +26,20 @@ export function fortnightDays(now: Date, timeZone: string): { readonly from: str
   return { from: payPeriodAt(now, timeZone), to: calendarDayAt(now, timeZone) };
 }
 
+/** What her agent does now, from her card's facts: one reading for her card and for Lyah › Aperçu. */
+export function creatorAgentStatus(facts: CreatorOverviewFacts): AgentStatus {
+  return agentStatusOf({
+    mode: modeOf(facts),
+    globalStop: facts.switches.global,
+    paused: facts.switches.creator && facts.pausedUntil !== null,
+    sessionExpired: facts.expiredSessions.length > 0,
+    hasActivePersona: facts.hasActivePersona,
+    scripts: facts.scripts,
+    hoursOpen: facts.hoursNow.open,
+    draftsOn: facts.draftsOn,
+  });
+}
+
 export function creatorOverview(input: {
   readonly creatorId: CreatorId;
   readonly facts: CreatorOverviewFacts;
@@ -46,16 +61,7 @@ export function creatorOverview(input: {
     // Every reader is told: nothing is read or sent there until the session is captured again (recette REV-05).
     expiredSessions: [...facts.expiredSessions],
     // What runs, said once for her header, her card and the menu's pill (recette 27/11, G18).
-    agentStatus: agentStatusOf({
-      mode,
-      globalStop: facts.switches.global,
-      paused: facts.switches.creator && facts.pausedUntil !== null,
-      sessionExpired: facts.expiredSessions.length > 0,
-      hasActivePersona: facts.hasActivePersona,
-      scripts: facts.scripts,
-      hoursOpen: facts.hoursNow.open,
-      draftsOn: facts.draftsOn,
-    }),
+    agentStatus: creatorAgentStatus(facts),
   };
   if (facts.scope === 'self')
     return { creatorId, mode, ...agent, sales: null, onShift: null, requests: null };

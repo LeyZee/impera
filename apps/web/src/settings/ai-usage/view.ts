@@ -58,12 +58,23 @@ export const USES: Readonly<
     note: 'les légendes proposées pour ses Reels',
     colour: OTHER,
   },
+  script_writer: {
+    label: 'Textes des scripts',
+    note: 'les textes écrits sur ton clic dans l’éditeur',
+    colour: OTHER,
+  },
   judge: { label: 'Tests de qualité', note: 'les évaluations de Lyah', colour: OTHER },
   probe: { label: 'Essais réels', note: 'tes essais des services', colour: OTHER },
 };
 
 /** The uses in the neutral colour share one slice: two slices of one colour could not be told apart. */
-const FOLDED_USES: readonly AiUsageUse[] = ['judge', 'probe', 'instagram_comment', 'instagram_caption'];
+const FOLDED_USES: readonly AiUsageUse[] = [
+  'judge',
+  'probe',
+  'instagram_comment',
+  'instagram_caption',
+  'script_writer',
+];
 
 /** « 3,42 € », to the cent; under a cent « 0,004 € », so a cheap call never reads as free. */
 export function eurText(eur: number): string {

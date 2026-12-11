@@ -448,7 +448,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
         why: 'Lyah répond à « on se voit ? » selon le palier du fan : nouveau, quelques jours, proche, très proche. Toi seul fixes les durées.',
         steps: [
           {
-            do: 'Créatrices › sa fiche › Compte, « Paliers de rencontre ».',
+            do: 'Créatrices › sa fiche › Lyah › Selon le fan, « Paliers de rencontre ».',
             see: '« Pas encore réglé » tant que rien n’est saisi.',
           },
           {

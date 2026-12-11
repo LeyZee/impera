@@ -782,6 +782,15 @@ function wholeMessage(
   return violations;
 }
 
+/**
+ * A phone, an e-mail, a link, a handle or an invitation on another network, or a street address in a text the agent did
+ * not write to him (her memory of a fan, ADR 0198 § 3.5): the `contact_info` patterns, read on the normalised text.
+ */
+export function hasContactInfo(text: string): boolean {
+  const normalised = normalise(text);
+  return BLOCKING_PATTERNS.some(({ code, pattern }) => code === 'contact_info' && pattern.test(normalised));
+}
+
 export function checkVoiceOutput(
   bubbles: readonly string[],
   settings: GuardSettings,

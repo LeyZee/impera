@@ -7,6 +7,7 @@ import {
   guardContextOf,
   startBubbleGuard,
   startCardReader,
+  startMemoryWriter,
   startDraftComposer,
   startAgeWatch,
   startFollowUpPlan,
@@ -24,6 +25,7 @@ import type {
   CardReader,
   DraftComposer,
   KeywordWatch,
+  MemoryWriter,
 } from '../modules/conversations';
 import type { CustomOrdersModule } from '../modules/custom-orders';
 import type { FansModule } from '../modules/fans';
@@ -33,6 +35,7 @@ import type { SchedulingModule } from '../modules/scheduling';
 import type { ScriptsModule } from '../modules/scripts';
 
 import { createAgentScriptSource, createLastOfferAt, createLastPurchaseAt } from './agent-scripts';
+import { createFanDescriber, createFanMediaFetch, createFanSight, sweepFanMediaLeftovers } from './fan-sight';
 import type { Shared } from './shared';
 
 export interface WiredAgent {
@@ -47,6 +50,8 @@ export interface WiredAgent {
   readonly ageWatch: AgeWatch;
   /** His card read in his messages (ADR 0085 § 7), on the app's gateway, whoever answers him. */
   readonly cardReader: CardReader;
+  /** Her memory of an evening with him (ADR 0198 § 2), on the app's gateway. */
+  readonly memoryWriter: MemoryWriter;
   /** The canvas lines her active persona collects, for « À apprendre » in the Suivi (P5-01); every line without one. */
   readonly kycSlotsOf: ReturnType<typeof startKycSlots>;
   /** The languages her active persona speaks, for his language on his card (ADR 0168); none without one. */
@@ -132,6 +137,24 @@ export function wireAgent(
       },
       // Her natural form, off by default (Charles 10/12/2026): compared in the playground before her real fans.
       naturalForm: shared.config.NATURAL_FORM === 'on',
+      // The guards in two stages, off by default (Charles 10/12/2026): measured before her real fans.
+      guardConfirm: shared.config.GUARD_CONFIRM === 'on',
+      // His photos and videos seen before she answers (ADR 0199), behind her switch, off by default: off, his media
+      // goes to a human as before.
+      sight: createFanSight({
+        sightOn: async (creatorId) =>
+          (await persona.creators.fanMediaSight(CreatorIdSchema.parse(creatorId)))?.enabled === true,
+        fetchMedia: createFanMediaFetch({ files: deps.connectors.fanMediaFiles, logger }),
+        describer: createFanDescriber(deps.llm.gateway),
+      }),
+    });
+  // His files a process left on disk when it died mid-read (ADR 0199 § 2): removed at start-up, counted only.
+  sweepFanMediaLeftovers(new Date())
+    .then((removed) => {
+      if (removed > 0) logger.info({ removed }, 'fan media folders left on disk removed');
+    })
+    .catch(() => {
+      logger.warn({}, 'fan media folders left on disk not swept');
     });
   // Her follow-up delays only beside the agent's own composer, the one that writes what `conversation.follow_up`
   // asks for (P3-10).
@@ -146,7 +169,7 @@ export function wireAgent(
       return hers === null
         ? null
         : {
-            check: (bubbles, { history, care, hasMedia }) =>
+            check: (bubbles, { history, care, hasMedia, cleared }) =>
               hers.check(
                 bubbles,
                 // Under care, none of her accounts leaves (ADR 0143 § 16).
@@ -155,6 +178,7 @@ export function wireAgent(
                   ...(care === true && { ownAccountsOpen: { closed: true } }),
                 },
                 care === true,
+                cleared,
               ),
           };
     },
@@ -170,6 +194,12 @@ export function wireAgent(
       gateway: deps.llm.gateway,
       onDroppedNotes: (event) => {
         logger.warn(event, 'fan card lines shaped like an order kept out of the read');
+      },
+    }),
+    memoryWriter: startMemoryWriter({
+      gateway: deps.llm.gateway,
+      onDroppedNotes: (event) => {
+        logger.warn(event, 'memory lines shaped like an order kept out of the memory');
       },
     }),
     kycSlotsOf: startKycSlots({ activePersona }),

@@ -4,6 +4,13 @@ import type { Brief, BuyerType, CallTrace, LlmGateway, VoiceInput, VoiceScriptSt
 import { answerViolations, followUpViolations, type AnswerChecks } from '../domain/answer-checks';
 import { fitBubbles, type BubbleBudget } from '../domain/bubbles';
 import { DEFAULT_FORM_SETTINGS, formBubbles, type FormSettings } from '../domain/form';
+import {
+  checksOf,
+  clearedCodes,
+  codesToConfirm,
+  confirmContextOf,
+  withoutCleared,
+} from '../domain/guard-confirm';
 import { asLastWriting, isBlocked, wantsRewrite, type GuardViolation } from '../domain/guards';
 import { translationOf } from '../domain/language';
 import { maskOwnHandles, resolveAccountTokens } from '../domain/own-accounts';
@@ -118,6 +125,7 @@ export async function writeFollowUp(
   meetingTier: number | undefined,
   languages: readonly Language[],
   sexual = false,
+  confirm = false,
 ): Promise<ComposedTurn> {
   // A follow-up: nothing of his awaits, one bubble. What she already wrote him since his last message, and what she
   // keeps saying to him, told before she writes: two follow-ups in a row never say the same (fan simulé, semaine 1).
@@ -134,7 +142,7 @@ export async function writeFollowUp(
   const voice = await gateway.voice(voiceInput);
   const written = voice.ok ? fitBubbles(voice.value.output.bubbles, 1) : [];
   // A follow-up is written once: what a rewrite would have read first blocks now.
-  const violations = followUpViolations(
+  const found = followUpViolations(
     written,
     persona.guardSettings,
     {
@@ -143,6 +151,9 @@ export async function writeFollowUp(
     },
     sexual,
   );
+  // Cut by guards of meaning only: read once more before a human is called (avenant du 10/12/2026 à l'ADR 0193).
+  const looked = confirm ? await secondLook(gateway, voiceInput, written, found) : notLooked(found);
+  const { violations, cleared } = looked;
   return {
     ...(droppedNotes.length > 0 && { droppedNotes }),
     brief,
@@ -152,8 +163,9 @@ export async function writeFollowUp(
     ...translationOfVoice(voice, base.language?.reply ?? 'french', 1, persona.splitMessages),
     ...(!voice.ok && { voiceFailure: voice.error }),
     violations,
+    ...(cleared.length > 0 && { cleared }),
     isBlocked: isBlocked(violations) || !voice.ok || written.length === 0,
-    costUsd: voice.ok ? (voice.value.meta.costUsd ?? 0) : 0,
+    costUsd: looked.confirmCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
     latencyMs: voice.ok ? voice.value.meta.latencyMs : 0,
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,
@@ -168,6 +180,8 @@ export interface AnswerGuards extends AnswerChecks {
    * blocked one is written again with `fallback` (asking what did not please him) in the place of `hint` (Sécurité 04/12).
    */
   readonly doubt?: { readonly hint: string; readonly fallback: string };
+  /** `GUARD_CONFIRM` on: an answer cut by guards of meaning only is read again before it is cut (`secondLook`). */
+  readonly confirm?: true;
 }
 
 /** The written answer, as the guards read it once she wrote again if she had to. */
@@ -181,6 +195,10 @@ export interface WrittenAnswer {
   readonly firstCostUsd: number;
   /** Her doubt was blocked and the answer written again without it: it was never said to him. */
   readonly doubtDropped?: true;
+  /** The codes of meaning a second look judged not real on the answer that leaves (avenant du 10/12/2026, ADR 0193). */
+  readonly cleared?: readonly GuardCode[];
+  /** What the second looks cost, counted with the answer. */
+  readonly confirmCostUsd: number;
 }
 
 /**
@@ -207,12 +225,15 @@ export async function writeAnswer(
     // Every guard's match masked (Sécurité, 27/11): a match is journaled and read back in the rewrite hint, which
     // reaches the voice's prompt; her handle never does.
     const handles = persona.guardSettings.ownAccounts;
-    const violations = found.map((violation) =>
+    const masked = found.map((violation) =>
       violation.match === undefined
         ? violation
         : { ...violation, match: maskOwnHandles(violation.match, handles) },
     );
-    return { voice, written, violations };
+    // Cut by guards of meaning only: a model reads it once before a rewrite is asked (avenant du 10/12/2026).
+    const looked =
+      guards.confirm === true ? await secondLook(gateway, asked, written, masked) : notLooked(masked);
+    return { voice, written, ...looked };
   };
   const first = await attempt(voiceInput);
   // A guard blocked her answer: the voice writes it once more, told what was wrong, before a human is called (audit
@@ -242,16 +263,69 @@ export async function writeAnswer(
     !isBlocked(asLastWriting(first.violations));
   const kept = firstStands ? first : (retried ?? first);
   const { voice, written } = kept;
-  // Written again and still holding a refund he did not ask for: blocked (ADR 0158 § 48, avenant du 27/11).
-  const violations = retried === undefined ? first.violations : asLastWriting(kept.violations);
+  // Written again and still holding a refund he did not ask for: blocked (ADR 0158 § 48, avenant du 27/11). What
+  // blocks only now is read once more by the second look, as a first cut would have been.
+  const last = retried === undefined ? kept.violations : asLastWriting(kept.violations);
+  const lastLook =
+    guards.confirm === true && retried !== undefined && !isBlocked(kept.violations) && isBlocked(last)
+      ? await secondLook(gateway, voiceInput, written, last)
+      : notLooked(last);
+  const violations = lastLook.violations;
+  const cleared = [...new Set([...kept.cleared, ...lastLook.cleared])];
+  const confirmCostUsd = first.confirmCostUsd + (retried?.confirmCostUsd ?? 0) + lastLook.confirmCostUsd;
   return {
     voice,
     written,
     violations,
+    ...(cleared.length > 0 && { cleared }),
+    confirmCostUsd,
     ...(retried !== undefined && !firstStands && { retried: blockingCodes(first.violations) }),
     firstCostUsd:
       retried !== undefined && !firstStands && first.voice.ok ? (first.voice.value.meta.costUsd ?? 0) : 0,
     ...(retried !== undefined && !firstStands && guards.doubt !== undefined && { doubtDropped: true }),
+  };
+}
+
+/** Her violations once a second look has (or has not) read them. */
+interface Looked {
+  readonly violations: readonly GuardViolation[];
+  readonly cleared: readonly GuardCode[];
+  readonly confirmCostUsd: number;
+}
+
+function notLooked(violations: readonly GuardViolation[]): Looked {
+  return { violations, cleared: [], confirmCostUsd: 0 };
+}
+
+/**
+ * The second look (avenant du 10/12/2026 à l'ADR 0193, Charles 10/12 : « la regex repère, une IA confirme avant de
+ * couper »). Asked only when every blocking guard is one of meaning: a hard line, or a style guard, cuts as before and
+ * no model reads it. The model judges each code; a code it judges not real goes, every other stays. A failed call, a
+ * missing verdict, a code without its line: nothing goes (fail closed).
+ */
+async function secondLook(
+  gateway: LlmGateway,
+  voiceInput: VoiceInput,
+  written: readonly string[],
+  violations: readonly GuardViolation[],
+): Promise<Looked> {
+  const codes = codesToConfirm(violations);
+  if (codes === null || written.length === 0) return notLooked(violations);
+  const checks = checksOf(codes);
+  // A code the model could not be asked about keeps the draft cut: asking the others would be paid for nothing.
+  if (checks.length < codes.length) return notLooked(violations);
+  const confirmed = await gateway.confirmGuards({
+    bubbles: written,
+    ...confirmContextOf(voiceInput.history),
+    checks,
+    ...(voiceInput.trace !== undefined && { trace: voiceInput.trace }),
+  });
+  if (!confirmed.ok) return notLooked(violations);
+  const cleared = clearedCodes(codes, confirmed.value.output);
+  return {
+    violations: withoutCleared(violations, cleared),
+    cleared,
+    confirmCostUsd: confirmed.value.meta.costUsd ?? 0,
   };
 }
 

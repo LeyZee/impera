@@ -36,7 +36,13 @@ import { createVoiceBankView } from './infra/bank';
 import type { Catalogue, HerScriptsSource } from './infra/catalogue';
 import { importRatings, type RatingImport, type VoiceBankStore } from './infra/db/rating-store';
 import { createPlaygroundEngine } from './infra/engine';
-import { createPlaygroundGateway, createVoiceVariant, type PlaygroundGatewayDeps } from './infra/gateways';
+import { createFanSimRunner, type FanSimRunner, type FanSimRunnerDeps } from './infra/fan-sim/remote';
+import {
+  createFanSimGateways,
+  createPlaygroundGateway,
+  createVoiceVariant,
+  type PlaygroundGatewayDeps,
+} from './infra/gateways';
 import { createPlaygroundRoutes, type PlaygroundRoutesOptions } from './infra/routes';
 
 export { FAN_PRESETS, findPreset } from './domain/fan-presets';
@@ -45,6 +51,13 @@ export { createPlaygroundGateway, createVoiceVariant } from './infra/gateways';
 export { readPersonaFile, withExamples } from '../agent/index';
 export { createPlaygroundSession, type PlaygroundFollowUp, type PlaygroundTurn } from './infra/session';
 export { createDbDesireMarkStore } from './infra/db/desire-mark-store';
+export { createFanSimRunner } from './infra/fan-sim/remote';
+// The simulated fans (ADR 0172): the engine `pnpm fan-sim` and the MCP's `fan_sim_*` run.
+export { parseSimCatalogue, playgroundScriptsOf } from './infra/fan-sim/catalogue';
+export { fanSheetText, parseFanSheet, sessionMinute, type FanSheet } from './infra/fan-sim/fan-sheet';
+export { debriefOf, measuresOf, transcriptOf } from './infra/fan-sim/report';
+export { runSimulation, sessionTime, simLabel, type SimEvent, type SimSession } from './infra/fan-sim/run';
+export { buyDecision, learnedByDay, mouldOf, moved, startState } from './infra/fan-sim/sim';
 export type { HerCatalogue, HerScriptsSource, PlaygroundScript, ShownMedia } from './infra/catalogue';
 export {
   createDbCalibrationStore,
@@ -74,7 +87,15 @@ export interface PlaygroundModule {
    * names (recette M13), behind the guard given here.
    */
   readonly routes: (options: PlaygroundRoutesOptions) => FastifyPluginAsyncZod;
+  /**
+   * The simulated fans run on the server (ADR 0172, avenant du 10/12/2026), for the MCP's `fan_sim_*`; `null` without
+   * its settings' reader (`fanSim` of the options).
+   */
+  readonly fanSim: FanSimRunner | null;
 }
+
+/** What a simulated fan's run on the server needs beyond the playground's own: Charles's settings, the worker's delay. */
+type PlaygroundFanSimOptions = Pick<FanSimRunnerDeps, 'settings' | 'workerLateSeconds' | 'onError'>;
 
 export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly persona: PersonaForModels;
@@ -121,6 +142,7 @@ export interface PlaygroundDeps extends PlaygroundGatewayDeps {
   readonly naturalForm?: boolean;
   /** The age doubt in two levels (`AGE_TWO_LEVELS`, Charles 10/12/2026), as her real drafts read it; absent, off. */
   readonly ageTwoLevels?: boolean;
+  readonly fanSim?: PlaygroundFanSimOptions;
 }
 
 /** Her catalogue as a session reads it: hers, or why none of hers can be played. */
@@ -228,9 +250,24 @@ export function createPlaygroundModule(deps: PlaygroundDeps): PlaygroundModule {
           },
           now,
         });
+  const fanSim =
+    deps.fanSim === undefined
+      ? null
+      : createFanSimRunner({
+          ...deps.fanSim,
+          serverLog: deps.log,
+          ...(deps.dailyCapEur !== undefined && { dailyCapEur: deps.dailyCapEur }),
+          gateways: createFanSimGateways(deps),
+          personaOf: (creatorId, at) => activePersonaForModels(deps.activePersona, creatorId, at),
+          ...(deps.baseStyleOf !== undefined && { baseStyleOf: deps.baseStyleOf }),
+          ...(deps.voiceExamplesOf !== undefined && { voiceExamplesOf: deps.voiceExamplesOf }),
+          ...(deps.profileBioOf !== undefined && { profileBioOf: deps.profileBioOf }),
+          now,
+        });
   return {
     name: 'playground',
     routes: (options) => createPlaygroundRoutes(service, alertTester, desireMarks, options, bank),
+    fanSim,
   };
 }
 
@@ -255,6 +292,7 @@ export interface PlaygroundStartOptions extends PlaygroundGatewayDeps {
   readonly baseStyleOf?: BaseStyleSource;
   readonly naturalForm?: boolean;
   readonly ageTwoLevels?: boolean;
+  readonly fanSim?: PlaygroundFanSimOptions;
 }
 
 /** Reads the persona and the ratings kept so far, then builds the module. Throws when the persona is unreadable. */

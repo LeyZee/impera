@@ -7,6 +7,7 @@ import {
   type PlatformAccountId,
   type ShiftId,
   type UserId,
+  type WeekToFill,
 } from '@impera/contracts';
 import { withAdmin, type Database, type Transaction } from '@impera/db';
 import type { preValidationAsyncHookHandler } from 'fastify';
@@ -24,6 +25,7 @@ import { createShiftReportService } from './application/reports';
 import { createSchedulingService } from './application/scheduling';
 import { createSwapService } from './application/swaps';
 import { createSchedulingReads, type SchedulingReads } from './application/team-reads';
+import { readWeekToFill } from './application/week-to-fill';
 import { incidentNotices, type IncidentSource } from './domain/incident-notice';
 import type { CreatorAgendaFeed, CreatorDirectory, JobLogger, Notify, OnShift } from './domain/ports';
 import type { ShiftFactsForPay } from './domain/reports';
@@ -143,7 +145,13 @@ export interface SchedulingModule {
    * person, under the same policies as the screen, confined to the creators named, never a creator's account
    * (`role_forbidden`). Read only.
    */
-  readonly reads: SchedulingReads;
+  readonly reads: SchedulingReads & {
+    /**
+     * The créneaux of [`from`, `to`) still to fill, by creator (ADR 0194 § 2, item 9): the owner's alone, for his
+     * weekly review, `null` for anyone else.
+     */
+    weekToFill(userId: UserId, range: { readonly from: Date; readonly to: Date }): Promise<WeekToFill | null>;
+  };
   /**
    * What the game reads of an account's own validated reports (ADR 0118): as that account, creator by creator, under
    * the policies of its reports. Read only.
@@ -371,7 +379,11 @@ export function createSchedulingModule(deps: SchedulingDeps): SchedulingModule {
     name: 'scheduling',
     onShift: (creatorId, at) => admin.onShiftUnscoped(creatorId, at),
     sessionReminderClock: () => withAdmin(deps.adminDb, sessionReminderClock),
-    reads: createSchedulingReads(planning, reportStore, deps.creators, now),
+    reads: {
+      ...createSchedulingReads(planning, reportStore, deps.creators, now),
+      weekToFill: (userId, range) =>
+        readWeekToFill({ planning, calendar: services.calendar, creators: deps.creators }, userId, range),
+    },
     game: {
       ownValidatedShifts: async (userId) =>
         ownValidatedShiftsForGame(

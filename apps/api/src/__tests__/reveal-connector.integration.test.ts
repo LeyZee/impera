@@ -161,6 +161,23 @@ describe('Reveal connector: a poll on FakeReveal (P2-02)', () => {
     expect(await messages()).toBe(lastDay + 1);
   });
 
+  it('keeps on each message from her side the name Reveal shows for its author, never on a fan’s (ADR 0170 § 7)', async () => {
+    const state = fake.state();
+    const expected = new Map(
+      state.messages.map((m) => [m.id, m.direction === 'in' ? null : (m.author ?? state.model.displayName)]),
+    );
+    const rows = await test.admin.db
+      .select({
+        id: schema.messages.platformMessageId,
+        direction: schema.messages.direction,
+        label: schema.messages.senderLabel,
+      })
+      .from(schema.messages)
+      .where(eq(schema.messages.platformAccountId, accountId));
+    expect(rows.some((row) => row.direction === 'outbound')).toBe(true);
+    for (const row of rows) expect(row.label).toBe(expected.get(row.id));
+  });
+
   it('never writes the token in a log line', () => {
     const bearer = fake.authorization.slice('Bearer '.length);
     expect(sink.withMessage('reveal: call').length).toBeGreaterThan(0);

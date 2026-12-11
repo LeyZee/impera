@@ -1142,15 +1142,15 @@ describe('the old addresses of Entraîner, Trafic, Agenda and Ventes', () => {
   });
 
   it.each([
-    ['/entrainer', '/lyah/a-relire'],
+    ['/entrainer', '/lyah/apercu'],
     ['/entrainer/playground', '/lyah/playground'],
     ['/entrainer/corrections', '/lyah/a-relire'],
     ['/entrainer/tests', '/lyah/playground'],
     ['/entrainer/canal', '/publications/essayer'],
     ['/reglages/consommation-ia', '/lyah/cout'],
     ['/trafic', '/publications/liens'],
-    ['/entrainer/constructor', '/lyah/a-relire'],
-    ['/entrainer/toString', '/lyah/a-relire'],
+    ['/entrainer/constructor', '/lyah/apercu'],
+    ['/entrainer/toString', '/lyah/apercu'],
   ])('leads the owner from %s to %s', async (from, to) => {
     const router = renderApp(owner, from);
     await waitFor(() => {
@@ -1168,7 +1168,7 @@ describe('the old addresses of Entraîner, Trafic, Agenda and Ventes', () => {
     },
   );
 
-  it('opens Lyah on « À relire » for the owner, under its own title', async () => {
+  it('opens Lyah on « Aperçu » for the owner, under its own title', async () => {
     renderApp(owner, '/lyah');
     expect(await screen.findByRole('heading', { level: 1, name: 'Lyah' })).toBeDefined();
   });
