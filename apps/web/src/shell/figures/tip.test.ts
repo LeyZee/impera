@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aroundPlacement, besidePlacement, markerPlacement } from './parts';
+import { aroundPlacement, besidePlacement, insidePlacement, markerPlacement, overPlacement } from './tip';
 
 const phone = { width: 390, height: 844 };
 const tip = { width: 180, height: 110 };
@@ -55,5 +55,47 @@ describe('markerPlacement', () => {
     const place = markerPlacement(plot, 300, tip, phone);
     expect(place.left).toBe(300 - 8 - 180);
     expect(place.top).toBeGreaterThanOrEqual(plot.top);
+  });
+});
+
+describe('overPlacement (a phone’s chart, « ok maquette graphiques » 11/12)', () => {
+  const chart = { left: 16, right: 374, top: 300, bottom: 480 };
+
+  it('sits over the whole chart, centred on the column it reads, never under the finger', () => {
+    const place = overPlacement(chart, 200, tip, phone);
+    expect(place.top + tip.height).toBeLessThanOrEqual(chart.top);
+    expect(place.left).toBe(110);
+  });
+
+  it('stays inside the window beside the first and the last column', () => {
+    expect(overPlacement(chart, 20, tip, phone).left).toBe(12);
+    expect(overPlacement(chart, 370, tip, phone).left).toBe(phone.width - tip.width - 12);
+  });
+
+  it('goes under the chart only when the window has no room over it', () => {
+    const high = { ...chart, top: 40, bottom: 220 };
+    expect(overPlacement(high, 200, tip, phone).top).toBe(high.bottom + 8);
+  });
+});
+
+describe('insidePlacement (« Où vont les € », Design 11/12)', () => {
+  const view = { width: 1440, height: 900 };
+  const card = { left: 1040, right: 1400, top: 400, bottom: 700 };
+
+  it('sits under the bar, centred on the pointer, never out of its card', () => {
+    const bar = { left: 1060, right: 1380, top: 470, bottom: 480 };
+    const place = insidePlacement(card, bar, 1390, tip, view);
+    expect(place.top).toBe(488);
+    expect(place.left + tip.width).toBeLessThanOrEqual(card.right);
+    expect(place.left).toBeGreaterThanOrEqual(card.left);
+  });
+
+  it('goes over the element when the card has no room under it, and stays in the card when neither fits', () => {
+    const low = { left: 1060, right: 1380, top: 640, bottom: 660 };
+    expect(insidePlacement(card, low, 1200, tip, view).top).toBe(640 - 8 - tip.height);
+    const tight = { left: 1060, right: 1380, top: 410, bottom: 690 };
+    const place = insidePlacement(card, tight, 1200, tip, view);
+    expect(place.top).toBeGreaterThanOrEqual(card.top);
+    expect(place.top + tip.height).toBeLessThanOrEqual(card.bottom);
   });
 });

@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useFloatingTip, type FloatingTip, type TipContent } from './tip';
+
 /*
  * The figures every screen draws the same way (Charles, 21/11): the donut, its legend's lighting, the meter, the
  * ring, the small curve and the columns. Their look and their motion are the design system's (`nv-donut`, `nv-breakdown`,
@@ -34,14 +36,24 @@ export interface DonutSlice {
  * The middle is the caller's (`nv-donut__value`, `nv-donut__sub`): the total at rest, the lit slice otherwise.
  * A donut always answers the pointer (Charles, 21/11): with `lit` and `onLit` the screen holds which slice is lit, to
  * light its legend and its middle too; without them the ring lights its own arcs. `of` is the whole when the slices
- * do not add up to it (one share alone against its track).
+ * do not add up to it (one share alone against its track). With `tip` and `tipOf`, the slice under the mouse or the
+ * finger also says itself in the one floating tip, its amount and share beside it (Charles, 11/12: « ça doit grossir,
+ * avec des informations en plus »).
  */
+/**
+ * Where a slice's tip sits (Design 11/12): under the ring with the mouse, never on the legend beside it; over the ring
+ * on a phone (`data-readout`), never under the finger.
+ */
+const DONUT_TIP = { around: true, still: true } as const;
+
 export function Donut({
   label,
   slices,
   lit: held,
   onLit: hold,
   of,
+  tip,
+  tipOf,
   children,
 }: {
   /** What the ring says to a screen reader: its title and each share. */
@@ -50,9 +62,15 @@ export function Donut({
   lit?: number | null;
   onLit?: (index: number | null) => void;
   of?: number;
+  /** The screen's floating tip, and what each slice says in it. */
+  tip?: FloatingTip;
+  tipOf?: (index: number) => TipContent;
   children?: ReactNode;
 }): JSX.Element {
   const [own, setOwn] = useState<number | null>(null);
+  // The screen's tip when it has one, the ring's own otherwise.
+  const ownTip = useFloatingTip();
+  const said = tipOf === undefined ? undefined : (tip ?? ownTip);
   // The screen's when it holds the lit slice, the ring's own otherwise.
   const lit = held === undefined ? own : held;
   const onLit = hold ?? setOwn;
@@ -65,6 +83,7 @@ export function Donut({
   return (
     <div
       className={`nv-donut${solo ? ' nv-donut--solo' : ''}${lit === null ? '' : ' is-lit'}`}
+      data-readout={tipOf === undefined ? undefined : ''}
       role="img"
       aria-label={label}
     >
@@ -73,6 +92,7 @@ export function Donut({
         {slices.map((slice, i) => {
           const arc = geometry[i];
           if (arc === undefined || slice.value <= 0) return null;
+          const told = said === undefined || tipOf === undefined ? null : said.bind(tipOf(i), DONUT_TIP);
           return (
             <circle
               key={slice.key}
@@ -86,7 +106,12 @@ export function Donut({
                 // A mouse lights on entering; a finger's touch lights, and puts out the slice it lit.
                 onLit(event.pointerType !== 'mouse' && lit === i ? null : i);
               }}
+              onPointerMove={(event) => {
+                if (event.pointerType === 'mouse') told?.onPointerMove(event);
+              }}
+              onPointerDown={told?.onPointerDown}
               onPointerLeave={(event) => {
+                told?.onPointerLeave(event);
                 if (event.pointerType === 'mouse') onLit(null);
               }}
             />
@@ -98,6 +123,7 @@ export function Donut({
           {children}
         </span>
       )}
+      {tip === undefined && tipOf !== undefined ? ownTip.element : null}
     </div>
   );
 }
@@ -397,8 +423,16 @@ export function Columns({
     setFocus(next);
     bars.current?.querySelectorAll<HTMLButtonElement>('.nv-col')[next]?.focus();
   };
+  // A finger slid sideways reads the column under it, one day after the other: the finger keeps the column it first
+  // touched (pointer capture), so the one under it is found by its position and given the focus, which opens its tip.
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>): void => {
+    if (event.pointerType === 'mouse' || typeof document.elementFromPoint !== 'function') return;
+    const under = document.elementFromPoint(event.clientX, event.clientY)?.closest('.nv-col');
+    if (!(under instanceof HTMLButtonElement) || !event.currentTarget.contains(under)) return;
+    if (document.activeElement !== under) under.focus({ preventScroll: true });
+  };
   return (
-    <div className="nv-cols">
+    <div className="nv-cols" data-readout="">
       <div className="nv-cols__grid" aria-hidden="true">
         {ticks.map((tick) => (
           <span key={tick.value} style={{ '--_y': share(tick.value) }}>
@@ -414,6 +448,7 @@ export function Columns({
         aria-label={label}
         ref={bars}
         onKeyDown={onKeyDown}
+        onPointerMove={onPointerMove}
         onFocus={(event) => {
           const at = Number(event.target.getAttribute('data-i'));
           if (Number.isInteger(at)) setFocus(at);

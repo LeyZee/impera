@@ -119,6 +119,17 @@ describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () 
     expect(plain(read[0]?.textContent ?? null)).toContain('6,2 k€');
   });
 
+  it('paints each creator in the creators’ own tints, never a source of money’s (graphiques 11/12)', async () => {
+    renderPage();
+    const chart = await screen.findByRole('group', { name: /Chiffre de 2 semaines par créatrice/u });
+    const card = chart.closest('section');
+    const keys = [...(card?.querySelectorAll<HTMLElement>('.lsw-legend .nv-key') ?? [])].map((one) =>
+      one.style.getPropertyValue('--_c'),
+    );
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) expect(key).toMatch(/^var\(--nv-identity-\d\)$/u);
+  });
+
   it('draws the basket band he aims at in full, the others muted', async () => {
     renderPage();
     const sales = await screen.findByRole('region', { name: /Ventes/u });
