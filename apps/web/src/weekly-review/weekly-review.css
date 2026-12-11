@@ -347,3 +347,9 @@
     white-space: normal;
   }
 }
+/* The first weeks: a column is never wider than one of eight, and the few there are sit on the right, where the
+   weeks to come will push them (Design 11/12). A lone week never fills the card. */
+.lsw-chart .nv-cols__bars {
+  grid-template-columns: repeat(var(--_n), minmax(0, calc((100% - 70px) / 8)));
+  justify-content: end;
+}
