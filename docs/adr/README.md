@@ -177,22 +177,29 @@ Date : AAAA-MM-JJ
 | 0162 | Canal Telegram : la semaine est planifiée d'avance, revue à deux, et rien ne laisse de trou | accepted (précise 0080, 0136 § 5, 0140) |
 | 0163 | Coffre Impera : le stock de ce qu'elle dépose, compté par usage, décrit et relu par les trois | accepted (précise 0055, 0044, 0159, 0161) |
 | 0164 | « À décider » : une question à la fois posée à la créatrice, deux ou trois réponses, le propriétaire en secours | accepted |
-| 0165 | « Où te verser » : le membre écrit où il est payé, scellé, et seul le propriétaire le lit | proposed |
-| 0166 | Le départ d'un membre : une heure de fin, la coche Reveal, un espace de départ fermé | proposed (précise 0023, 0025 ; amende le refus de connexion du 28/10) |
+| 0165 | « Où te verser » : le membre écrit où il est payé, scellé, et seul le propriétaire le lit | accepted |
+| 0166 | Le départ d'un membre : une heure de fin, la coche Reveal, un espace de départ fermé | accepted (précise 0023, 0025 ; amende le refus de connexion du 28/10) |
 | 0168 | La langue du fan décidée par le code, donnée à la voix comme une consigne fixe ; couverture des langues par les gardes, fermée par défaut | accepted |
-| 0170 | Les retours de shift servent à l'IA, et l'IA relit les shifts des chatteurs pour un bilan de coach | accepted (précise 0050 § 10, 0042 § 5, 0102, 0109, 0025 ; amendée le 26/11 : le retour léger, la carte de faute et les niveaux) |
-| 0171 | Les dispos hebdomadaires du chatteur, et qui est dispo sur chaque place libre | proposed |
-| 0172 | Des fans simulés testent l'agent sur des semaines fictives | proposed (précise 0009, 0103) |
+| 0170 | Les retours de shift servent à l'IA, et l'IA relit les shifts des chatteurs pour un bilan de coach | accepted (précise 0050 § 10, 0042 § 5, 0102, 0109, 0025 ; amendée le 26/11 : le retour léger, la carte de faute et les niveaux ; le 04/12 : l'échantillon ; le 10/12 : repères, omissions, couverture, forme du bilan) |
+| 0171 | Les dispos hebdomadaires du chatteur, et qui est dispo sur chaque place libre | accepted |
+| 0172 | Des fans simulés testent l'agent sur des semaines fictives | accepted (précise 0009, 0103) |
 | 0173 | Style de base de l'agence en base, la fiche le complète | accepted (précise 0158 § O) |
 | 0176 | Telegram ne sert plus qu'aux canaux des créatrices ; les alertes passent par les notifications d'Impera | accepted (remplace 0020 ; amende 0046 § 8, 0059, 0068, 0080, 0088 § 5, 0150 ; acceptée le 27/11, code fusionné par #1052) |
 | 0177 | X : des posts programmés par l'API officielle, des réponses préparées qu'un humain envoie, et les liens de suivi de Reveal qui disent ce que chaque endroit rapporte | proposed (précise 0057, 0136, 0122, 0120 § 5, 0050 ; amende 0055 § 1 et 0122 § 5 pour X) |
 | 0178 | Forte suspicion de mineur : Impera coupe seul, personne n'écrit au moindre doute, un humain bloque et signale dans Reveal | proposed (précise SUIVI-04, 0063, 0150, 0176) |
-| 0179 | Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose | proposed (amende 0015 et `docs/design/README.md`) |
+| 0179 | Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose | accepted (amende 0015 et `docs/design/README.md`) |
 | 0180 | Les structures de départ sont une donnée de l'agence, en base, jamais dans le dépôt | accepted (remplace 0064 § 4) |
-| 0181 | Publications : un écran pour tous les réseaux, une source par réseau | proposed (précise 0057, 0162, 0177) |
+| 0181 | Publications : un écran pour tous les réseaux, une source par réseau | accepted (précise 0057, 0162, 0177) |
 | 0183 | La paie prend la TVA lue par la plateforme, et un post du canal attend sa relecture par défaut | accepted (amende 0023, 0080 § 2.6) |
-| 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | proposed (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
-| 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | proposed (précise 0078, 0146, 0170 § 7) |
-| 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | proposed (précise 0046) |
+| 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | accepted (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
+| 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | accepted (précise 0078, 0146, 0170 § 7) |
+| 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | accepted (précise 0046) |
 | 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
 | 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
+| 0192 | La navigation validée le 06/12 : une entrée par question, un nom par chose | proposed (précise 0024, 0134, 0149 § 2, 0181) |
+| 0193 | Lyah ne coupe pas une phrase ordinaire : banc permanent en CI, coupures tracées en production, terrain rejoué par le fan simulé | proposed (précise 0021, 0088, 0178) |
+| 0194 | Le bilan de la semaine du propriétaire : tout ce qui s'est passé dans l'agence, compté par le code, figé le lundi, lu sur un écran | proposed (précise 0078, 0146, 0140 §§ 11 et 21, 0170, 0176 § 7, 0186, 0188 ; numéro provisoire) |
+| 0195 | Lyah arrêtée par une garde, une panne ou le plafond, que personne ne reprend : alerte tout de suite, reprise seule après le délai de l'agence | proposed (précise 0150, 0193 § 2) |
+| 0196 | Vente active : les portes de prudence deviennent un score de moment réglé par l'agence, les portes dures ne bougent pas | proposed (précise 0098 § 12, 0103 § 11) |
+| 0198 | La mémoire par fan de Lyah : un souvenir par soirée, les sujets à reprendre, puis « Notre histoire » et la même personne sur plusieurs plateformes | proposed (précise 0003, 0085) |
+| 0199 | Les médias du fan vus par Lyah : lus sur la plateforme, décrits par la vision, derrière un interrupteur par créatrice | proposed (précise 0113) |

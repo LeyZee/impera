@@ -96,6 +96,40 @@ describe('where he stands at a turn', () => {
       gateRecord: undefined,
       availabilityKept: undefined,
       scriptStart: undefined,
+      momentScore: undefined,
     });
+  });
+
+  it('in active selling, opens on his heat and his sexting without « seul » and « libre » said', () => {
+    const facts = {
+      brief: { ...HOT, desireSignals: ['states_desire'] },
+      fanText: 'J’ai trop envie de toi',
+      history: [{ from: 'fan' as const, text: 'J’ai trop envie de toi', at: minutesAgo(1) }],
+      situation: SITUATION,
+      previous: null,
+      threshold: 60,
+      heat: 90,
+      scriptsBought: 0,
+      sexAllowed: true,
+      fanTier: undefined,
+      random: () => 0.99,
+    };
+    expect(availabilityTurnOf(facts).scriptStart).toEqual({
+      open: false,
+      missing: ['availability_unconfirmed'],
+    });
+    const active = availabilityTurnOf({
+      ...facts,
+      active: {
+        settings: {
+          threshold: 70,
+          weights: { desire: 1, sexting: 1, availability: 1, card: 1 },
+          unknownShare: 0.5,
+        },
+        cardShare: 1,
+      },
+    });
+    expect(active.scriptStart).toEqual({ open: true });
+    expect(active.momentScore).toBe(75);
   });
 });

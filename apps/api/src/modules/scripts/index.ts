@@ -28,7 +28,10 @@ import { creatorScriptPerformance } from './application/script-performance';
 import { cardContent, cardSvg } from './domain/cards';
 import type {
   DiscountedPlatformScript,
+  LightRiseFromOf,
   LimitsOf,
+  ScriptTextsPersonaOf,
+  ScriptTextsWriter,
   StockOf,
   PlatformScriptSource,
   RasterizeCard,
@@ -194,15 +197,33 @@ export interface ScriptsDeps {
   readonly requireRole: RequireRole;
   /** Her persona's limits (`persona`, wired by the composition root): what a stage may not touch. */
   readonly limitsOf: LimitsOf;
+  /** Her staircase's light rise (`persona`, wired by the composition root); absent, the « ×2 » warning holds everywhere. */
+  readonly lightRiseFromOf?: LightRiseFromOf;
   /** Her stock of scripts (ADR 0128 § C, wired by the composition root); absent, the cadence keeps its calendar only. */
   readonly stockOf?: StockOf;
   /** The folder of the card fonts (`infra/fonts`, copied beside `dist` in the image). */
   readonly cardFontsDir: string;
   /** Tests only: another rasteriser than ffmpeg's. */
   readonly rasterizeCard?: RasterizeCard;
+  /**
+   * « Écrire les textes » (ADR 0100, wired by the composition root): her voice from her active persona, the agency's
+   * way of writing a script, and the gateway's voice. Absent, Lyah writes nothing (« indisponible »).
+   */
+  readonly scriptTexts?: {
+    readonly personaOf: ScriptTextsPersonaOf;
+    readonly scriptStyle: () => Promise<string>;
+    readonly write: ScriptTextsWriter;
+  };
   /** The platform's scripts; absent, the import reads nothing (see `NO_PLATFORM_SCRIPTS`). */
   readonly platformScripts?: PlatformScriptPorts;
 }
+
+/** Without a writer wired: no persona, so the editor says Lyah cannot write yet, and nothing is called. */
+const NO_SCRIPT_TEXTS: NonNullable<ScriptsDeps['scriptTexts']> = {
+  personaOf: () => Promise.resolve(null),
+  scriptStyle: () => Promise.resolve(''),
+  write: () => Promise.resolve('failed'),
+};
 
 export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
   const structures = createDrizzleScriptStructureStore(deps.db);
@@ -210,7 +231,11 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
   const frozenVersion = createFrozenVersionReader(deps.adminDb);
   const rasterize = deps.rasterizeCard ?? createCardRasterizer(deps.cardFontsDir);
   const platform = deps.platformScripts ?? NO_PLATFORM_SCRIPTS;
-  const platformReads = { store: createDrizzlePlatformScriptReadStore(deps.db, deps.adminDb) };
+  const lightRiseFromOf: LightRiseFromOf = deps.lightRiseFromOf ?? (() => Promise.resolve(null));
+  const platformReads = {
+    store: createDrizzlePlatformScriptReadStore(deps.db, deps.adminDb),
+    lightRiseFromOf,
+  };
   const platformImports = createDrizzlePlatformScriptImportStore(deps.adminDb);
   return {
     name: 'scripts',
@@ -263,6 +288,8 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
       createDrizzlePreparedScriptStore(deps.db),
       deps.limitsOf,
       deps.requireRole,
+      lightRiseFromOf,
+      deps.scriptTexts ?? NO_SCRIPT_TEXTS,
     ),
     jobs: {
       askScripts: (now, onFailure) =>
@@ -291,3 +318,6 @@ export function createScriptsModule(deps: ScriptsDeps): ScriptsModule {
     },
   };
 }
+
+export { createGatewayTextsWriter } from './infra/gateway-texts-writer';
+export { writeBranchTexts } from './application/branch-texts';

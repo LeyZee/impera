@@ -88,8 +88,29 @@ export const MODELS: readonly ModelInfo[] = [
       cachedInput: 0.75,
       output: 3.75,
       checkedOn: '2026-10-17',
-      // Not on ai.google.dev's pricing page on 2026-11-11 (it stops at 3.5 Flash): still the 17/10 reading.
+      // Not on ai.google.dev's pricing page on 2026-11-11 (it stops at 3.5 Flash): still the 17/10 reading. Third-party
+      // listings read on 2026-12-10 (see Hydrogen's source) say this price doubles on 2027-01-01: to update then.
       source: 'ai.google.dev pricing, via /mnt/project-files/modeles-ia/comparatif-modeles.md',
+    },
+  },
+  {
+    provider: 'google',
+    model: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    // The Flash class of Gemini 4, announced for text and images; video and sound not yet checked with a real call, so
+    // a video is read as dated keyframes plus a transcript, like Grok's, until they are.
+    inputs: ['text', 'image'],
+    unconfirmedInputs: ['video', 'audio'],
+    // Announced by third parties, not checked: nothing reads it yet.
+    contextTokens: 1_000_000,
+    pricing: {
+      input: 1.5,
+      cachedInput: 0.075,
+      output: 7.5,
+      checkedOn: '2026-12-10',
+      // ai.google.dev's pricing page did not list the Gemini 4 family on 2026-12-10: two third-party listings, to
+      // check against the first invoice.
+      source: 'morphllm.com/gemini-api-pricing and benchlm.ai/google/api-pricing (third parties, 2026-12-10)',
     },
   },
   {
@@ -99,11 +120,12 @@ export const MODELS: readonly ModelInfo[] = [
     inputs: ['text', 'image', 'video', 'audio'],
     unconfirmedInputs: [],
     contextTokens: 1_000_000,
-    // Launch price until 30/11/2026, then 4 $ / 20 $: to compare with 3.8 Flash on catalog videos.
+    // Launch price of 2 $ / 10 $ until 30/11/2026, 4 $ / 20 $ since 01/12 (already announced on 17/10). Reported by
+    // third-party listings on 2026-12-10 to leave the API on 2026-12-15, its calls then routed to gemini-4-carbon.
     pricing: {
-      input: 2,
-      cachedInput: 2,
-      output: 10,
+      input: 4,
+      cachedInput: 4,
+      output: 20,
       checkedOn: '2026-10-17',
       // Not on ai.google.dev's pricing page on 2026-11-11 (it stops at 3.5 Flash): still the 17/10 reading.
       source: 'ai.google.dev pricing, via /mnt/project-files/modeles-ia/comparatif-modeles.md',

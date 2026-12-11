@@ -8,6 +8,7 @@ import {
   ExtensionLinkCreatedSchema,
   ExtensionLinkCreatorsSchema,
   ExtensionLinkListSchema,
+  ExtensionVersionsSchema,
   newId,
   TeamMemberIdSchema,
   WatchSessionIdSchema,
@@ -347,6 +348,26 @@ describe('/v1/trends', () => {
     expect(agency.map((creator) => creator.displayName)).toEqual(['Ines', 'Nora']);
     const without = await server.inject({ method: 'GET', url: '/v1/trends/readings/creators' });
     expect(without.statusCode).toBe(401);
+  });
+
+  it('keeps the version each extension says, and shows each member’s to the owner only (Charles 06/12)', async () => {
+    const token = await newToken(cookies.chatter, 'Edge');
+    const holder = (version: string) =>
+      server.inject({
+        method: 'GET',
+        url: '/v1/trends/extension-links/holder',
+        headers: { 'x-extension-link': token, 'x-extension-version': version },
+      });
+    expect((await holder('0.1.2')).statusCode).toBe(200);
+    expect((await holder('0.1.3')).statusCode).toBe(200);
+    // Anything but a version is ignored, never kept, and never refuses the link.
+    expect((await holder('<b>9</b>')).statusCode).toBe(200);
+    const read = await call('GET', '/v1/trends/extension-links/versions', cookies.owner);
+    expect(read.statusCode).toBe(200);
+    const items = ExtensionVersionsSchema.parse(read.json()).items;
+    expect(items.map((item) => item.version)).toEqual(['0.1.3']);
+    expect((await call('GET', '/v1/trends/extension-links/versions', cookies.manager)).statusCode).toBe(403);
+    expect((await call('GET', '/v1/trends/extension-links/versions', cookies.chatter)).statusCode).toBe(403);
   });
 
   it('forgets a link nobody used for 30 days, counted from its last use (audit du 11/11)', async () => {

@@ -1,0 +1,207 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { WeeklyReviewPage } from './WeeklyReviewPage';
+
+import { DEMO_CREATORS, DEMO_MEMBERS, demoWeek, partialWeek } from '@/test/weekly-review';
+
+/* Invented weeks, creators and members (CLAUDE.md § 8 bis). */
+const WEEKS = ['2026-12-07', '2026-11-30'];
+
+let asked: { url: string; method: string; body: unknown }[];
+let weeks: string[];
+let partial: boolean;
+let settings: unknown;
+
+const json = (body: unknown): Promise<Response> =>
+  Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+
+beforeEach(() => {
+  asked = [];
+  weeks = WEEKS;
+  partial = false;
+  settings = {
+    basketBoundsMinor: [700, 2_300],
+    basketTargetBand: 0,
+    prioritiesMax: 2,
+    actionLinesMax: null,
+    reviewHour: 9,
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      asked.push({ url, method, body: typeof init?.body === 'string' ? JSON.parse(init.body) : null });
+      if (url === '/v1/weekly-review/weeks') return json({ weeks });
+      const week = /^\/v1\/weekly-review\/weeks\/(.+)$/u.exec(url)?.[1];
+      if (week !== undefined) return json(partial ? partialWeek(week) : demoWeek(week));
+      if (url === '/v1/weekly-review/settings') return json({ settings });
+      if (url.startsWith('/v1/weekly-review/priorities')) {
+        if (method === 'PUT') return json({ priorities: [] });
+        const asked = new URL(url, 'http://test').searchParams.get('week');
+        return json({
+          priorities:
+            asked === '2026-12-07'
+              ? [
+                  {
+                    id: '0199f2a0-0000-7000-8000-00000000f001',
+                    week: asked,
+                    position: 1,
+                    text: 'Voir Théo',
+                    outcome: null,
+                  },
+                ]
+              : [],
+        });
+      }
+      if (url === '/v1/creators') return json({ creators: DEMO_CREATORS });
+      if (url === '/v1/team/members') return json({ members: DEMO_MEMBERS });
+      return Promise.resolve(new Response('{}', { status: 404 }));
+    }),
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function renderPage(week?: string): void {
+  const root = createRootRoute();
+  const page = createRoute({
+    getParentRoute: () => root,
+    path: '/la-semaine',
+    component: () => <WeeklyReviewPage week={week} onWeek={() => undefined} />,
+  });
+  const home = createRoute({ getParentRoute: () => root, path: '/' });
+  const router = createRouter({
+    routeTree: root.addChildren([page, home]),
+    history: createMemoryHistory({ initialEntries: ['/la-semaine'] }),
+  });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+const plain = (text: string | null): string => (text ?? '').replace(/[\u00a0\u202f]/gu, ' ');
+
+describe('« Ta semaine » (ADR 0194, « ok maquette la-semaine », 11/12)', () => {
+  it('opens on the latest frozen week, its figure against the objective first', async () => {
+    renderPage();
+    const verdict = await screen.findByRole('region', { name: /6\s180\s€/u });
+    expect(plain(verdict.textContent)).toContain('sur 7 030 € visés');
+    expect(plain(verdict.textContent)).toContain('88 % de l’objectif · il manque 850 €');
+    expect(plain(screen.getByRole('group', { name: 'Semaine lue' }).textContent)).toContain(
+      '7 au 13 décembre',
+    );
+    expect(screen.getByRole('button', { name: 'Semaine d’après' })).toHaveProperty('disabled', true);
+  });
+
+  it('draws one column per frozen week, a creator per colour', async () => {
+    renderPage();
+    const chart = await screen.findByRole('group', { name: /Chiffre de 2 semaines par créatrice/u });
+    expect(within(chart).getAllByRole('button')).toHaveLength(2);
+    // The week read is marked, its figure written above it.
+    const read = within(chart)
+      .getAllByRole('button')
+      .filter((one) => one.getAttribute('aria-current') === 'true');
+    expect(read).toHaveLength(1);
+    expect(plain(read[0]?.textContent ?? null)).toContain('6,2 k€');
+  });
+
+  it('paints each creator in the creators’ own tints, never a source of money’s (graphiques 11/12)', async () => {
+    renderPage();
+    const chart = await screen.findByRole('group', { name: /Chiffre de 2 semaines par créatrice/u });
+    const card = chart.closest('section');
+    const keys = [...(card?.querySelectorAll<HTMLElement>('.lsw-legend .nv-key') ?? [])].map((one) =>
+      one.style.getPropertyValue('--_c'),
+    );
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) expect(key).toMatch(/^var\(--nv-identity-\d\)$/u);
+  });
+
+  it('draws the basket band he aims at in full, the others muted', async () => {
+    renderPage();
+    const sales = await screen.findByRole('region', { name: /Ventes/u });
+    const bands = [...sales.querySelectorAll('.lsw-bar')].map((one) => one.getAttribute('data-aimed'));
+    expect(bands).toEqual(['yes', 'no', 'no']);
+  });
+
+  it('names the chatters by their hour, never ranked, and the creators’ delivery', async () => {
+    renderPage();
+    const chatters = await screen.findByRole('region', { name: 'Chatteurs' });
+    expect(plain(within(chatters).getByRole('row', { name: /Théo/u }).textContent)).toContain('26,94 €/h');
+    const creators = screen.getByRole('region', { name: 'Créatrices' });
+    expect(plain(within(creators).getByRole('row', { name: /Nora/u }).textContent)).toContain(
+      'Livré en retard25 % sur 4 sem.',
+    );
+  });
+
+  it('says « pas encore mesuré » for a part the server could not read, never 0', async () => {
+    partial = true;
+    renderPage();
+    const earned = await screen.findByRole('region', { name: 'Ce que l’agence gagne' });
+    expect(within(earned).getByText('Pas encore mesuré pour cette semaine.')).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: 'Chatteurs' })).getByText(/Pas encore mesuré/u),
+    ).toBeTruthy();
+  });
+
+  it('asks « fait ou pas fait » on last week’s priorities and keeps this week’s', async () => {
+    renderPage();
+    const done = await screen.findByRole('button', { name: 'Fait' });
+    fireEvent.click(done);
+    const fields = await screen.findAllByPlaceholderText(/Priorité/u);
+    expect(fields).toHaveLength(2);
+    const first = fields[0];
+    if (first === undefined) throw new Error('no field');
+    fireEvent.change(first, { target: { value: 'Caler la paie' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Garder mes priorités' }));
+    await screen.findByText('Enregistrées.');
+    const outcome = asked.find((one) => one.method === 'PUT' && one.url.endsWith('/outcome'));
+    expect(outcome?.body).toEqual({ outcome: 'done' });
+    const saved = asked.find(
+      (one) => one.method === 'PUT' && one.url === '/v1/weekly-review/priorities/2026-12-14',
+    );
+    expect(saved?.body).toMatchObject({ priorities: [{ text: 'Caler la paie' }] });
+  });
+
+  it('before the first Monday, says when the week comes and opens the settings without an hour', async () => {
+    weeks = [];
+    settings = null;
+    renderPage();
+    expect(await screen.findByText('Ta première semaine arrive lundi')).toBeTruthy();
+    expect(plain(screen.getByText(/aucune heure choisie/u).textContent)).toContain('rien ne se calcule');
+  });
+
+  it('saves his settings: the hour with its stepper, the bounds and the band he aims at', async () => {
+    weeks = [];
+    settings = null;
+    renderPage();
+    fireEvent.change(await screen.findByLabelText(/Heure du lundi/u), { target: { value: '7' } });
+    fireEvent.change(screen.getByLabelText(/Bornes des tranches/u), { target: { value: '7 ; 23' } });
+    fireEvent.change(screen.getByLabelText(/Tranche visée/u), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }));
+    await waitFor(() => {
+      expect(
+        asked.find((one) => one.method === 'PUT' && one.url === '/v1/weekly-review/settings')?.body,
+      ).toEqual({
+        basketBoundsMinor: [700, 2_300],
+        basketTargetBand: 2,
+        prioritiesMax: null,
+        reviewHour: 7,
+        actionLinesMax: null,
+      });
+    });
+  });
+});

@@ -10,10 +10,10 @@ import { CutIslands, Line, Verdict, useAiSwitch, useNow } from './parts';
 import { useCreators } from '@/creators/api';
 import { creatorsSearch } from '@/creators/search';
 import { Reader } from '@/screens/tracking/Reader';
-import { AGENCY_SUIVI } from '@/screens/tracking/SuiviNav';
 import '@/screens/tracking/tracking.css';
 import { ChatArt, CrownArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader, Panel } from '@/shell/layout';
+import { screenLabel } from '@/shell/nav';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /** The line open beside the list: his conversation, and the creator it belongs to. */
@@ -127,7 +127,7 @@ export function AnswerPage({
   return (
     <Page className={open === null ? 'tr-page' : 'tr-page tr-is-reading'}>
       <PageHeader
-        title={AGENCY_SUIVI}
+        title={screenLabel('/suivi')}
         // One short line, as every tab of a section has one (COH-01): the verdict below is the answer.
         lead="Qui attend, puis qui n’a pas Lyah, toutes tes créatrices."
         tabs={nav}
@@ -164,7 +164,7 @@ export function AnswerPage({
                 creatorId={open.creatorId}
                 conversationId={open.conversationId}
                 canDecide
-                backLabel={AGENCY_SUIVI}
+                backLabel={screenLabel('/suivi')}
                 creatorLink={
                   <Link className="fa-all" to="/creatrices" search={creatorsSearch('fans', open.creatorId)}>
                     {nameOf(open.creatorId)} · Tous ses fans ›

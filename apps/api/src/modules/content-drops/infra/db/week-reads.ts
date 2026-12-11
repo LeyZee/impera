@@ -89,7 +89,8 @@ export async function weekStockUnscoped(
 
 /**
  * What of her delivery arrived (ADR 0140 § 25): her drops by category that reached the agency between two instants,
- * and which of `requestIds` a drop answers, whenever it came. Read in her own account, in her request (her RLS).
+ * and which of `requestIds` a drop answers, whenever it came before `window.to`. Read in her own account, in her
+ * request (her RLS).
  */
 export async function weekArrivals(
   tx: Transaction,
@@ -124,6 +125,8 @@ export async function weekArrivals(
               eq(contentDrops.creatorId, creatorId),
               inArray(contentDrops.requestId, [...requestIds]),
               inArray(contentDrops.state, [...ARRIVED]),
+              // Whenever it came before the window closes (ADR 0194 § 2, item 8: on time is read at her deadline).
+              sql`${contentDrops.createdAt} < ${window.to}`,
             ),
           );
   return {

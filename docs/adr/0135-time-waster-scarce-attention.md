@@ -135,3 +135,15 @@ Négatives, à surveiller :
 - **Laisser le modèle juger qui est un time waster** : une dépense et des offres vues se lisent, elles ne se devinent pas.
 - **Une remise pour le faire basculer** : jamais de prix réduit, pour personne.
 - **Une alternance chaud/froid calculée** : c'est le mécanisme de la dépendance, sur un public souvent seul.
+
+## Avenant du 10/12/2026 : la mesure d'abord (§ E codé)
+
+Statut : accepted (lot « time waster » décidé par Charles le 10/12/2026, carte « l'effort oui, l'argent jamais » de 19 h 05 et précisions de 19 h 50 : mesurer avant tout le reste).
+
+- **Témoin tiré par fan** (§ 20) : `inControlGroup` tire le groupe de l'identifiant du fan, le même à chaque tour et dans chacune de ses conversations. Un fan du témoin remplit la règle mais reste au rythme normal : ni attente, ni consigne `busy`, ni bulle unique, ses relances restent ; seuls ses signes sont lus, pour qu'il atteigne « veille » comme les autres.
+- **Entrée journalisée** (§ 5, jamais codé jusqu'ici) : `fan_time_waster_changed` (ancien niveau, nouveau niveau, groupe), écrit par le job de réponse quand son niveau ou son groupe change. La mesure compte depuis sa première entrée.
+- **Comparaison** (§ 21, élargie) : premier achat à 7, 14 et 30 jours, délai médian jusqu'au premier achat, fans partis dans le mois, revenu par fan à 60 jours (registre des ventes, remboursements déduits), coût d'IA par fan sur le mois. Un taux n'est lu que sur les fans qui ont vécu ces jours depuis leur entrée. Route `GET /v1/creators/:id/time-waster/measure`, propriétaire seul.
+- **Fan parti** : la plateforme ne donne ni désabonnement ni blocage par fan. En attendant, un fan est compté parti quand il n'a rien écrit dans les derniers jours de son mois après l'entrée ; ce nombre de jours est un réglage.
+- **Arrêt automatique** (§ 22) : chaque jour, `conversation.measure_time_waster` compare les groupes ; quand chacun a le nombre de fans demandé et que les partis du groupe traité dépassent ceux du témoin de plus de l'écart réglé, `stoppedAt` s'écrit dans la règle et plus personne n'est time waster pour elle. Le propriétaire la relance en enregistrant la règle de nouveau.
+- **Réglages** : la part du témoin, le nombre de fans par groupe, l'écart d'arrêt et le silence qui compte un départ vivent dans `creators.settings.timeWaster.measure`, saisis par le propriétaire (`PUT /v1/creators/:id/time-waster`), jamais dans le dépôt. Sans mesure saisie, ni témoin ni arrêt. Les fenêtres de lecture (7, 14, 30 et 60 jours) sont des horizons de mesure, pas des réglages de la méthode.
+- **Reste** : la ligne rouge « À traiter » à l'arrêt (la boîte n'a que des lignes de fan), l'écran de la mesure et des réglages (lot c, maquette et OK Design d'abord), la ligne de Conso IA (§ 19).

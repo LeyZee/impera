@@ -97,6 +97,26 @@ describe('PersonaSchema', () => {
     expect(issuePaths(withChange((p) => (p.follow_ups.type = 'custom')))).toEqual(['follow_ups.text']);
   });
 
+  it('takes the settings of active selling all six together or none (ADR 0196)', () => {
+    expect(issuePaths(withChange((p) => (p.strategies.script_launch.moment_threshold = 50)))).toEqual([
+      'strategies.script_launch.moment_threshold',
+    ]);
+    expect(
+      issuePaths(
+        withChange((p) =>
+          Object.assign(p.strategies.script_launch, {
+            moment_threshold: 50,
+            moment_weight_desire: 1,
+            moment_weight_sexting: 2,
+            moment_weight_availability: 3,
+            moment_weight_card: 4,
+            moment_unknown_percent: 10,
+          }),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
   it('wants follow-up delays strictly increasing', () => {
     expect(issuePaths(withChange((p) => (p.follow_ups.delays_hours = [24, 12])))).toEqual([
       'follow_ups.delays_hours',

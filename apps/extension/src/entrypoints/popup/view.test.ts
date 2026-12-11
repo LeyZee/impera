@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Me } from '@impera/contracts';
+import { ShiftIdSchema, type Me } from '@impera/contracts';
 import { describe, expect, it, vi } from 'vitest';
 
 import html from './index.html?raw';
@@ -63,6 +63,7 @@ function draw(screen: Screen, at: Frame = frame): { root: HTMLElement; actions: 
     },
     copilot: { link: vi.fn(), openSecurity: vi.fn() },
     sync: { sync: vi.fn(), send: vi.fn(), cancel: vi.fn(), retry: vi.fn() },
+    shift: { take: vi.fn(), openReport: vi.fn() },
   };
   const root = document.createElement('div');
   render(root, screen, at, actions);
@@ -114,8 +115,8 @@ describe('popup', () => {
       watch: null,
       sync: null,
     });
-    // The owner's menu calls Suivi « À répondre » (écran des fans, 27/11): the popup says it as the CRM does.
-    buttonNamed(root, 'À répondre').click();
+    // Messages, the one name of every role (navigation validée le 06/12): the popup says it as the CRM does.
+    buttonNamed(root, 'Messages').click();
     root.querySelector<HTMLButtonElement>('.pp-account')?.click();
     expect(actions.open).toHaveBeenNthCalledWith(1, '/suivi');
     expect(actions.open).toHaveBeenNthCalledWith(2, '/reglages/securite');
@@ -567,5 +568,64 @@ describe('popup', () => {
       'autre-crm.exemple.fr',
     );
     expect(root.querySelector('.pp-foot__where--changed .pp-revert')).not.toBeNull();
+  });
+});
+
+describe('« Prendre mon poste » (maquette du 06/12)', () => {
+  const now = new Date('2026-12-06T19:56:00');
+  const shift = {
+    id: ShiftIdSchema.parse('0199f2a0-0000-7000-8000-0000000000e1'),
+    creatorName: 'Lina',
+    startsAt: new Date('2026-12-06T20:00:00').toISOString(),
+    endsAt: new Date('2026-12-07T02:00:00').toISOString(),
+  };
+  const onShift = (state: 'taking' | 'report_due' | 'unlinked' | null): Screen => ({
+    kind: 'signed_in',
+    me: CHATTER,
+    place: 'elsewhere',
+    copilot: null,
+    watch: null,
+    sync: null,
+    shift: { shift, state, now },
+  });
+
+  it('shows the shift, its hours in ink and when it starts in grey, and takes the post on one click', () => {
+    const { root, actions } = draw(onShift(null));
+    const card = root.querySelector('[data-card="shift"]');
+    expect(card?.querySelector('.pp-card__title')?.textContent).toBe('Ton shift sur Lina');
+    expect(card?.querySelector('.pp-card__text--ink')?.textContent).toBe(
+      '20\u00a0h\u00a000 – 2\u00a0h\u00a000 · commence dans 4\u00a0min',
+    );
+    buttonNamed(root, 'Prendre mon poste').click();
+    expect(actions.shift.take).toHaveBeenCalledWith(shift.id);
+    // Its card comes before the shortcuts, which stay as they were.
+    expect(root.querySelector('.pp-tiles')).not.toBeNull();
+  });
+
+  it('a report due turns the gesture into « Faire mon rapport », said in amber', () => {
+    const { root, actions } = draw(onShift('report_due'));
+    expect(root.querySelector('[data-card="shift"] .pp-hint--amber')?.textContent).toContain('rapport');
+    buttonNamed(root, 'Faire mon rapport').click();
+    expect(actions.shift.openReport).toHaveBeenCalledOnce();
+  });
+
+  it('says how to link when the extension is not linked', () => {
+    const { root } = draw(onShift('unlinked'));
+    expect(root.querySelector('[data-card="shift"] .pp-hint--amber')?.textContent).toContain(
+      'Relie l’extension',
+    );
+  });
+
+  it('says nothing of a shift when none is to take', () => {
+    const { root } = draw({
+      kind: 'signed_in',
+      me: CHATTER,
+      place: 'elsewhere',
+      copilot: null,
+      watch: null,
+      sync: null,
+      shift: null,
+    });
+    expect(root.querySelector('[data-card="shift"]')).toBeNull();
   });
 });
