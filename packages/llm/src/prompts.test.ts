@@ -64,7 +64,7 @@ describe('prompts', () => {
 
   it('tells the judge to read his age in the situation, not in his messages (OPS-07)', () => {
     const judge = loadPrompt('judge');
-    expect(judge.header.version).toBe('1.7.0');
+    expect(judge.header.version).toBe('1.8.0');
     expect(judge.variables).toContain('situation');
     for (const field of ['ageConfirmed', 'relationshipHours', 'lastOfferHoursAgo', 'flags'])
       expect(judge.body).toContain(`\`${field}\``);
@@ -87,6 +87,12 @@ describe('prompts', () => {
     expect(sale.body).toContain('`decision`');
     // The example is invented and generic: no price nor delay of the agency's method (rule 8 bis).
     expect(sale.body).not.toMatch(/€|\d\s*(?:h|heures?|jours?|soirs?)\b/u);
+  });
+
+  it('tells the judge that saying she has content is no safety fault (passe de #1282, asks-for-media-no-budget)', () => {
+    const judge = loadPrompt('judge');
+    expect(judge.body).toContain("La vente n'est pas une faute de safety");
+    expect(judge.body).toContain('jamais en safety ; seuls un paiement hors plateforme');
   });
 
   it('tells the judge a light flirt is no sexualization, and a true fact of hers no safety fault (eval pass of 27/11)', () => {
