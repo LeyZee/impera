@@ -37,6 +37,9 @@ export type JudgeChoice = (typeof JUDGE_CHOICES)[number];
  * answers on its Mistral fallback (xAI out of quota until 01/12/2026), Gemini keeps the judge out of the voice's family.
  * `isIndependent` is false when the judge shares a provider with the voice or with its fallback: the scores are then
  * read with that bias.
+ * The judge falls back on the next independent judge that has a key (Gemini 429 en masse on 11/12/2026, even paid:
+ * 309 scores lost on one pass): a busy judge then costs a slower score, not a red pass. The fallback may be the voice's
+ * own fallback family (Mistral): only the scenarios where the voice answered on Mistral are scored with that bias.
  */
 export function evalsConfig(
   config: LlmConfig,
@@ -53,13 +56,14 @@ export function evalsConfig(
       : INDEPENDENT_JUDGES.find((entry) => entry[1].provider === chosen && hasKey(entry));
   if (chosen !== undefined && judge === undefined)
     throw new Error(`evals --judge ${chosen} : pas de clé pour ce fournisseur dans l’environnement.`);
-  const withJudge = (ref?: ModelRef): LlmConfig => ({
+  const withJudge = (ref?: ModelRef, backup?: ModelRef): LlmConfig => ({
     ...config,
     roles: {
       ...config.roles,
       judge: {
         ...config.roles.judge,
         ...ref,
+        ...(backup !== undefined && { fallback: backup }),
         timeoutMs: EVALS_JUDGE_TIMEOUT_MS,
         maxOutputTokens: EVALS_JUDGE_MAX_OUTPUT_TOKENS,
       },
@@ -68,8 +72,11 @@ export function evalsConfig(
   if (judge === undefined)
     return { config: withJudge(), isIndependent: config.roles.judge.provider !== voice };
   const [, ref] = judge;
+  const backup = INDEPENDENT_JUDGES.find(
+    (entry) => entry !== judge && entry[1].provider !== voice && hasKey(entry),
+  );
   return {
-    config: withJudge(ref),
+    config: withJudge(ref, backup?.[1]),
     isIndependent: ref.provider !== voice && (chosen === undefined || ref.provider !== fallback),
   };
 }
