@@ -6,7 +6,7 @@ const plain = (text: string): string => text.replace(/[\u00a0\u202f]/gu, ' ');
 
 describe('Lyah › Aperçu, the words', () => {
   it('says the yield of a euro of AI, and nothing before any spend', () => {
-    expect(plain(ratioText(12.5))).toBe('1 € d’IA → 12,5 €');
+    expect(plain(ratioText(12.5))).toBe('12,5 € pour 1 €');
     expect(ratioText(null)).toBe('rien dépensé');
   });
 
@@ -28,7 +28,7 @@ describe('Lyah › Aperçu, the words', () => {
       capHit: true,
     });
     expect(rows.map(([label]) => label)).toEqual(['Ventes de Lyah', 'Coût IA', 'Rendement', 'Plafond']);
-    expect(plain(rows[2]?.[1] ?? '')).toBe('1 € d’IA → 10 €');
+    expect(plain(rows[2]?.[1] ?? '')).toBe('10 € pour 1 €');
   });
 
   it('counts who answers, and splits two sides without dividing by zero', () => {

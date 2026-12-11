@@ -22,9 +22,9 @@ import {
 import { CAUSE_LABELS } from '@/agent/causes';
 import { moodOf, pillarLines, TONE_CLASS } from '@/screens/dashboard/agency/lyah-today';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
-import { useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
+import { Chevron, useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
-import { Columns, Spark } from '@/shell/figures/figures';
+import { Columns, Meter, Spark } from '@/shell/figures/figures';
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -172,8 +172,9 @@ function Verdict({
             </ul>
           )}
           {responders.nobody > 0 ? (
-            <Link to="/suivi" className="lyo-who__act nv-tap">
+            <Link to="/suivi" className="nv-btn nv-btn--plain nv-btn--sm lyo-who__act">
               Voir qui attend
+              <Chevron className="lyo-chev" />
             </Link>
           ) : null}
         </div>
@@ -271,7 +272,8 @@ function Nights({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
               })),
               handlers: tip.bind(
                 { title: last ? `${title} (en cours)` : title, rows: nightRows(night) },
-                { above: true },
+                // Beside the night, inside the card: over it, the tip covered the legend and the lights (Design 11/12).
+                { beside: true },
               ),
             };
           })}
@@ -301,9 +303,7 @@ function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
           {data.handoffs.map((one, i) => (
             <li key={one.cause} className="lyo-bar" style={{ '--nv-i': i }}>
               <span className="lyo-bar__label">{CAUSE_LABELS[one.cause]}</span>
-              <span className="lyo-bar__track" aria-hidden="true">
-                <span className="lyo-bar__fill" style={{ '--_w': `${String((one.count / most) * 100)}%` }} />
-              </span>
+              <Meter percent={(one.count / most) * 100} colour={AGENT} />
               <span className="lyo-bar__value nv-num">{frNumber(one.count)}</span>
             </li>
           ))}
@@ -333,14 +333,12 @@ function Team({ data }: { data: LyahOverview }): JSX.Element {
       </h2>
       <ul className="lyo-team">
         {rows.map((row) => {
-          const [lyah, team] = shares(row.ai, row.human);
+          const [lyah] = shares(row.ai, row.human);
           return (
             <li key={row.key} className="lyo-team__row">
               <span className="lyo-team__label">{row.label}</span>
-              <span className="lyo-team__split" aria-hidden="true">
-                <span className="lyo-team__lyah" style={{ '--_w': `${String(lyah * 100)}%` }} />
-                <span className="lyo-team__team" style={{ '--_w': `${String(team * 100)}%` }} />
-              </span>
+              {/* Lyah's share in her violet; the rest of the track is the chatters'. */}
+              <Meter percent={lyah * 100} colour={AGENT} />
               <span className="lyo-team__figs">
                 <span className="lyo-team__fig lyo-team__fig--lyah">
                   Lyah <b className="nv-num">{row.text(row.ai)}</b>
@@ -408,36 +406,38 @@ function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.El
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });
   return (
-    <details className="nv-plate nv-plate--pad lyo-card lyo-health">
-      <summary className="lyo-health__summary">
-        <h2 className="nv-h3">Santé technique, 24 heures</h2>
-        <span className="lyo-quiet">{healthLine(data.health)}</span>
+    <details className="nv-plate nv-disclosure lyo-health">
+      <summary>
+        <h2 className="nv-disclosure__title">Santé technique, 24 heures</h2>
+        <span className="nv-disclosure__sum">{healthLine(data.health)}</span>
       </summary>
-      <Columns
-        label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
-        top={top}
-        ticks={ticks.map((value) => ({ value, text: frNumber(value) }))}
-        columns={data.health.map((one, i) => {
-          const at = hour.format(new Date(one.from));
-          return {
-            key: one.from,
-            label: i % 6 === 0 ? at : '',
-            says: `${at} : ${frNumber(one.calls)} appels, ${frNumber(one.failed)} en échec, ${frNumber(one.fallback)} en secours`,
-            parts: [{ key: 'calls', colour: AGENT, value: one.calls }],
-            handlers: tip.bind(
-              {
-                title: at,
-                rows: [
-                  ['Appels', frNumber(one.calls)],
-                  ['En échec', frNumber(one.failed)],
-                  ['Modèle de secours', frNumber(one.fallback)],
-                ],
-              },
-              { above: true },
-            ),
-          };
-        })}
-      />
+      <div className="lyo-health__body">
+        <Columns
+          label="Appels à l’IA heure par heure sur 24 heures : flèches pour passer d’une heure à l’autre"
+          top={top}
+          ticks={ticks.map((value) => ({ value, text: frNumber(value) }))}
+          columns={data.health.map((one, i) => {
+            const at = hour.format(new Date(one.from));
+            return {
+              key: one.from,
+              label: i % 6 === 0 ? at : '',
+              says: `${at} : ${frNumber(one.calls)} appels, ${frNumber(one.failed)} en échec, ${frNumber(one.fallback)} en secours`,
+              parts: [{ key: 'calls', colour: AGENT, value: one.calls }],
+              handlers: tip.bind(
+                {
+                  title: at,
+                  rows: [
+                    ['Appels', frNumber(one.calls)],
+                    ['En échec', frNumber(one.failed)],
+                    ['Modèle de secours', frNumber(one.fallback)],
+                  ],
+                },
+                { beside: true },
+              ),
+            };
+          })}
+        />
+      </div>
     </details>
   );
 }

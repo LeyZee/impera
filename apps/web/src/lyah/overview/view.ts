@@ -13,11 +13,11 @@ export const PERIODS: readonly { readonly value: LyahPeriod; readonly label: str
   { value: 'month', label: '30 nuits' },
 ];
 
-/** « 1 € d’IA → 12,5 € »; nothing to say before any spend. */
+/** « 12,5 € pour 1 € », as the light Rentable says it; nothing to say before any spend. */
 export function ratioText(salesPerAiEuro: number | null): string {
   return salesPerAiEuro === null
     ? 'rien dépensé'
-    : `1\u00a0€ d’IA → ${frNumber(salesPerAiEuro, { maximumFractionDigits: 1 })}\u00a0€`;
+    : `${frNumber(salesPerAiEuro, { maximumFractionDigits: 1 })}\u00a0€ pour 1\u00a0€`;
 }
 
 /** « lun. 7 déc. », the evening a night starts, in the agency's clock. */
