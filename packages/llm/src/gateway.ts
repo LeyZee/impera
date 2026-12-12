@@ -797,7 +797,7 @@ function instagramCommentRequest(input: InstagramCommentInput): string {
   return lines.join('\n');
 }
 
-const MOMENT_WORDS = { day: 'de jour', night: 'de nuit' } as const;
+const MOMENT_WORDS = { day: 'de jour', night: 'de nuit', both: 'pour le jour et la nuit' } as const;
 
 function mediaLine(media: ScriptSummaryInput['steps'][number]['media'][number], index: number): string {
   const length = media.durationS === null ? '' : `, ${String(Math.round(media.durationS))} s`;

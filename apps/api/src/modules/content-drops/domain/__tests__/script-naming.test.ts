@@ -50,6 +50,7 @@ describe('script naming (ADR 0056 § 5)', () => {
   it('names the folder S<nnn>-<moment>-<theme>, the number on three digits', () => {
     expect(scriptFolderName(14, 'night', 'Salon')).toBe('S014-nuit-salon');
     expect(scriptFolderName(3, 'day', 'Été au bord de l’eau 🌊')).toBe('S003-jour-ete-au-bord-de-l-eau');
+    expect(scriptFolderName(7, 'both', 'Salon')).toBe('S007-jour-nuit-salon');
     expect(() => scriptFolderName(0, 'day', 'Salon')).toThrow(RangeError);
   });
 

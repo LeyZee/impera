@@ -1069,7 +1069,7 @@ export function createDrizzleAgencyContentStore(
             reason: body.reason,
             structureId: body.structureId,
             structureVersionId: versionId,
-            moment: versionId === null ? null : await momentIn(tx, creatorId, versionId),
+            moment: versionId === null ? null : await momentIn(tx, versionId),
             origin: 'agency',
             createdBy: userId,
           });
@@ -1191,32 +1191,16 @@ export async function requestFromIdea(adminDb: Database, request: IdeaContentReq
 }
 
 /**
- * The moment the script asked of her is shot as (« ok alternance », SC-03): read under a lock on her requests' moments,
- * so that two scripts asked at once never take the same turn. Her last script is the last asked and not cancelled.
+ * The moment the script asked of her is shot as (SC-03): its frozen version's own, « jour et nuit » kept as such since
+ * the agency aims for polyvalent scripts (Charles, 10/12; no more alternance).
  */
-async function momentIn(tx: Transaction, creatorId: string, versionId: string): Promise<ShotMoment> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('content_requests.moment:' || ${creatorId}))`);
+async function momentIn(tx: Transaction, versionId: string): Promise<ShotMoment> {
   const [version] = await tx
     .select({ moment: schema.scriptStructureVersions.moment })
     .from(schema.scriptStructureVersions)
     .where(eq(schema.scriptStructureVersions.id, versionId));
   if (version === undefined) throw new ContentRequestStructureUnprocessable();
-  const [last] = await tx
-    .select({ moment: contentRequests.moment })
-    .from(contentRequests)
-    .where(
-      and(
-        eq(contentRequests.creatorId, creatorId),
-        sql`${contentRequests.moment} is not null`,
-        sql`${contentRequests.state} <> 'cancelled'`,
-      ),
-    )
-    .orderBy(sql`${contentRequests.createdAt} desc`, sql`${contentRequests.id} desc`)
-    .limit(1);
-  return shotMoment(
-    ScriptMomentSchema.parse(version.moment),
-    last?.moment == null ? null : ShotMomentSchema.parse(last.moment),
-  );
+  return shotMoment(ScriptMomentSchema.parse(version.moment));
 }
 
 /**
@@ -1237,7 +1221,7 @@ export async function requestScript(adminDb: Database, request: ScriptContentReq
         reason: request.reason,
         structureId: request.structureId,
         structureVersionId: request.structureVersionId,
-        moment: await momentIn(tx, request.creatorId, request.structureVersionId),
+        moment: await momentIn(tx, request.structureVersionId),
         origin: request.origin ?? 'cadence',
         createdBy: null,
       })

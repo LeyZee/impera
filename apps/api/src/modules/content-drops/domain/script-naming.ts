@@ -13,7 +13,7 @@ import {
  * order is the script's order, everywhere (the storage, the ZIP export, Reveal's vault). Pure: the drop's files and
  * her script number come from the store.
  *
- * - folder `S<nnn>-<moment>-<theme>`: her script number on three digits, `jour` or `nuit`, the structure's name in
+ * - folder `S<nnn>-<moment>-<theme>`: her script number on three digits, `jour`, `nuit` or `jour-nuit`, the structure's name in
  *   lowercase ASCII and hyphens;
  * - file `<pp>-<code>-<ii>-<kind>.<ext>`: the segment's position on two digits, its code with the series (`E2A`,
  *   `P12`), the place in the series on two digits (`00` is the card's, never a medium's), `carton`, `photo`, `video` or
@@ -31,7 +31,7 @@ const KIND_OF_SLOT: Record<MediaSlotKind, ScriptFileKind> = {
   audio: 'vocal',
 };
 
-const MOMENT_WORD: Record<ShotMoment, string> = { day: 'jour', night: 'nuit' };
+const MOMENT_WORD: Record<ShotMoment, string> = { day: 'jour', night: 'nuit', both: 'jour-nuit' };
 
 /** The theme's length in a folder name: a structure's name is 60 characters at most, a folder stays readable. */
 const THEME_MAX = 40;
