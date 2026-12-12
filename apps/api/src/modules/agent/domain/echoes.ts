@@ -53,19 +53,16 @@ const QUESTION_START =
 const OF_THE_MOMENT =
   /^(?:(?:et )?(?:toi )?)?(?:tu fais quoi(?: (?:la|de beau|maintenant|ce soir|en ce moment|toi))?|t ?es ou|tu es ou|tu penses a moi|t ?aimes ca|tu aimes ca|tu veux que .*|ca va|ca te plait|t ?es (?:la|dispo|seule?|chez toi)|tu es (?:la|dispo|seule?|chez toi)|tu dors|tu (?:m ?)?(?:attends|ecoutes))$/u;
 
-// A dry word, alone (calibration of 11/12: « ok » answered by « ok je lâche l'affaire »), or only closed faces. A plain
-// yes (`DRY_YES`) is only dry when she asked nothing: after her question it is an answer.
-const DRY_YES = /^(?:ok+|okay|oki|okk|ouais|ah|ah ok|mh+|hm+|si tu veux|comme tu veux)$/u;
-const DRY_ALWAYS = /^(?:mouais|bof+|jsp|osef|rien|nan rien|laisse)$/u;
+// A dry word, alone, or only closed faces (calibration of 11/12). A plain « ok » or « ouais » is left out: after her
+// news, her goodbye or her offer it is only an acknowledgement (Sécurité, 12/12).
+const DRY_WORDS = /^(?:mouais|bof+|jsp|osef|rien|nan rien|laisse)$/u;
 const CLOSED_FACES = /^[\s.…]*(?:[😐😑🙄🫤😶😒]\uFE0F?[\s.…]*)+$/u;
 
-function isClosed(text: string, sheAsked: boolean): boolean {
+function isClosed(text: string): boolean {
   const lines = text.split('\n').filter((line) => line.trim() !== '');
-  const dry = (line: string): boolean => {
-    const words = normaliseWords(line);
-    return CLOSED_FACES.test(line) || DRY_ALWAYS.test(words) || (!sheAsked && DRY_YES.test(words));
-  };
-  return lines.length > 0 && lines.every(dry);
+  return (
+    lines.length > 0 && lines.every((line) => CLOSED_FACES.test(line) || DRY_WORDS.test(normaliseWords(line)))
+  );
 }
 
 function isPing(text: string): boolean {
@@ -110,8 +107,7 @@ export function hisEchoOf(fanText: string, sitting: readonly HistoryTurn[], inPl
   if (isPing(fanText)) return current.some((turn) => !isPing(turn.text)) ? { kind: 'pings' } : null;
   if (inPlay) return null;
   // Answering her with a dry word: what is wrong is asked, the word is not answered.
-  const last = before.at(-1);
-  if (last?.from === 'creator' && isClosed(fanText, last.text.includes('?'))) return { kind: 'closed' };
+  if (before.at(-1)?.from === 'creator' && isClosed(fanText)) return { kind: 'closed' };
   const said = normaliseWords(fanText);
   const words = wordsOf(fanText);
   const hers = before.filter((turn) => turn.from === 'creator');

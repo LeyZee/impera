@@ -66,18 +66,26 @@ describe('hisEchoOf: his dry word (étalonnage du 11/12)', () => {
   const asked = [...SITTING, her('tu veux que je te raconte ?')];
 
   it('sees a dry word or a closed face answering her', () => {
-    for (const text of ['ok', 'Ok.', 'bof', 'mouais', '😐', '🙄🙄', 'ok\n😑']) {
+    for (const text of ['bof', 'Bof.', 'mouais', 'jsp', '😐', '🙄🙄', 'bof\n😑']) {
       expect(hisEchoOf(text, told), text).toEqual({ kind: 'closed' });
     }
     expect(hisEchoOf('bof', asked)).toEqual({ kind: 'closed' });
   });
 
-  it('lets a yes to her question, a real answer, a warm face and the sexting through', () => {
+  it('lets a plain ok, a real answer, a warm face and the sexting through', () => {
     expect(hisEchoOf('ok', asked)).toBeNull();
     expect(hisEchoOf('ouais', asked)).toBeNull();
+    for (const herLine of [
+      'je file sous la douche, je reviens',
+      'j’ai un truc à te montrer ce soir',
+      'bonne nuit',
+    ]) {
+      expect(hisEchoOf('ok', [...SITTING, her(herLine)]), herLine).toBeNull();
+      expect(hisEchoOf('ah ok', [...SITTING, her(herLine)]), herLine).toBeNull();
+    }
     expect(hisEchoOf('ok ça marche, bon courage pour la suite', told)).toBeNull();
     expect(hisEchoOf('😍', told)).toBeNull();
-    expect(hisEchoOf('ok', told, true)).toBeNull();
+    expect(hisEchoOf('bof', told, true)).toBeNull();
     expect(hisEchoOf('ok', [fan('salut')])).toBeNull();
   });
 });
