@@ -22,6 +22,7 @@ function grid(): CustomPriceGrid {
       { id: 'sup_0000000b', label: 'Test B', offered: false, percent: null },
     ],
     readyVideos: [],
+    delays: empty.delays,
   };
 }
 

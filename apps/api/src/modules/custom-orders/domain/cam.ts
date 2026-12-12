@@ -1,16 +1,29 @@
-import { isPerMinute, type CustomFormat } from '@impera/contracts';
+import { isPerMinute, type CustomFormat, type CustomOrderDelays } from '@impera/contracts';
 
 /**
  * Where a fan's cam falls (ADR 0159 § 5, Charles 26/11): only in a dispo cam she opened, over nothing of hers, never
  * during her absence. The code picks the hour, never the prompt; the fan hears it only once everything is paid.
  */
 
-/** She is told, then gets ready: a cam never starts sooner than this after the question. */
-export const CAM_NOTICE_MINUTES = 15;
-/** Between two cams, the time to breathe: a booked cam holds this much more on each side. */
-export const CAM_MARGIN_MINUTES = 15;
-/** A cam that can start within this is « tout de suite » for the fan; later, it is another slot. */
-const CAM_SOON_MINUTES = 60;
+/**
+ * Her cam delays, as Charles types them (règle 8 bis, never a value of the code): she is told, then gets ready, so a
+ * cam never starts sooner than `noticeMinutes` after the question; a booked cam holds `marginMinutes` more on each
+ * side; a cam that can start within `soonMinutes` is « tout de suite » for the fan, later it is another slot.
+ */
+export interface CamDelays {
+  readonly noticeMinutes: number;
+  readonly marginMinutes: number;
+  readonly soonMinutes: number;
+}
+
+/** Her cam delays when all three are typed; null otherwise, and then no slot is proposed nor booked (Sécurité). */
+export function camDelaysOf(delays: CustomOrderDelays | null): CamDelays | null {
+  if (delays === null) return null;
+  const { camNoticeMinutes, camMarginMinutes, camSoonMinutes } = delays;
+  if (camNoticeMinutes === null || camMarginMinutes === null || camSoonMinutes === null) return null;
+  return { noticeMinutes: camNoticeMinutes, marginMinutes: camMarginMinutes, soonMinutes: camSoonMinutes };
+}
+
 /** How many of her absences in a row the search steps over before it gives up. */
 const CAM_ABSENCE_STEPS = 8;
 
@@ -30,8 +43,8 @@ export interface CamSlot extends CamInterval {
 export const needsCamSlot = (format: CustomFormat | null): boolean => format !== null && isPerMinute(format);
 
 /** The cams already booked as what a new one never falls on: each widened by the margin. */
-export function bookedAsBusy(booked: readonly CamInterval[]): CamInterval[] {
-  const margin = CAM_MARGIN_MINUTES * MINUTE_MS;
+export function bookedAsBusy(booked: readonly CamInterval[], marginMinutes: number): CamInterval[] {
+  const margin = marginMinutes * MINUTE_MS;
   return booked.map((cam) => ({
     startsAt: new Date(cam.startsAt.getTime() - margin),
     endsAt: new Date(cam.endsAt.getTime() + margin),
@@ -54,12 +67,18 @@ export interface CamSlotPorts {
 
 /**
  * The first slot of `minutes` for a fan's cam from `now`: in a dispo cam, after the notice, over nothing of hers nor
- * of a booked cam and its margin, never on a day of her absence. Null when none in two weeks: no hour is promised.
+ * of a booked cam and its margin, never on a day of her absence. Null when none in two weeks, or when her delays
+ * are not all typed: no hour is promised.
  */
-export async function camSlotOf(ports: CamSlotPorts, minutes: number, now: Date): Promise<CamSlot | null> {
-  if (minutes <= 0) return null;
-  const from = new Date(now.getTime() + CAM_NOTICE_MINUTES * MINUTE_MS);
-  const busy = bookedAsBusy(await ports.booked());
+export async function camSlotOf(
+  ports: CamSlotPorts,
+  minutes: number,
+  now: Date,
+  delays: CamDelays | null,
+): Promise<CamSlot | null> {
+  if (minutes <= 0 || delays === null) return null;
+  const from = new Date(now.getTime() + delays.noticeMinutes * MINUTE_MS);
+  const busy = bookedAsBusy(await ports.booked(), delays.marginMinutes);
   let after: string | null = null;
   for (let step = 0; step <= CAM_ABSENCE_STEPS; step += 1) {
     const room = await ports.room({ minutes, from, busy, after });
@@ -68,7 +87,7 @@ export async function camSlotOf(ports: CamSlotPorts, minutes: number, now: Date)
     const away =
       (await ports.absence(room.startsAt)) ?? (await ports.absence(new Date(room.endsAt.getTime() - 1)));
     if (away === null) {
-      const soon = room.startsAt.getTime() - now.getTime() <= CAM_SOON_MINUTES * MINUTE_MS;
+      const soon = room.startsAt.getTime() - now.getTime() <= delays.soonMinutes * MINUTE_MS;
       return { startsAt: room.startsAt, endsAt: room.endsAt, soon };
     }
     if (after !== null && away.until <= after) return null;
