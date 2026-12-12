@@ -96,7 +96,7 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     const lines = [...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent);
     expect(lines).toEqual([
       `📸${DROP_CATEGORY_LABELS.feed_shoot}En retard depuis dim. 25 oct.`,
-      `✨${DROP_CATEGORY_LABELS.reveal_story}Pour aujourd’hui`,
+      `⭕${DROP_CATEGORY_LABELS.reveal_story}Pour aujourd’hui`,
     ]);
     expect(card.querySelector('.sc-send__due--late')?.textContent).toBe('En retard depuis dim. 25 oct.');
     const go = screen.getByRole('link', { name: 'Déposer la première' });
@@ -171,7 +171,7 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     const card = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
     if (card === null) throw new Error('no card');
     expect([...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent)).toEqual([
-      `✨${DROP_CATEGORY_LABELS.reveal_story}Pour demain`,
+      `⭕${DROP_CATEGORY_LABELS.reveal_story}Pour demain`,
     ]);
   });
 

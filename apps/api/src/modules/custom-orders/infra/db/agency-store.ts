@@ -27,7 +27,7 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import { camSlotOf, needsCamSlot, type CamSlotPorts } from '../../domain/cam';
+import { camSlotOf, needsCamSlot, type CamDelays, type CamSlotPorts } from '../../domain/cam';
 import type { CustomPriceActor } from '../../domain/ports';
 
 type SQL = ReturnType<typeof sql>;
@@ -146,6 +146,8 @@ export interface CamAgenda {
     ask: Parameters<CamSlotPorts['room']>[0],
   ) => ReturnType<CamSlotPorts['room']>;
   readonly absence: (creatorId: CreatorId, at: Date) => ReturnType<CamSlotPorts['absence']>;
+  /** Her cam delays as Charles typed them; null while one is empty, and then no cam is booked by the code. */
+  readonly delays: (creatorId: CreatorId) => Promise<CamDelays | null>;
 }
 
 /** The cams booked with her, paid and not cancelled, that meet `[from, to)`: what her agenda shows. */
@@ -215,6 +217,7 @@ export async function bookCam(
     },
     minutes,
     now,
+    await agenda.delays(creatorId),
   );
   return slot === null ? {} : { camStartsAt: slot.startsAt, camEndsAt: slot.endsAt };
 }

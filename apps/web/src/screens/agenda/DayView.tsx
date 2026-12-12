@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import type { AddPreset } from './AddDialog';
+import { DayDispos } from './DayDispos';
 import { DayReplies } from './ReplyLines';
 import { SuggestionCard, UndatedSuggestions } from './SuggestionCard';
 import { useWaiting } from './api';
@@ -163,6 +164,7 @@ export function DayView({
             onSuggestion={onSuggestion}
             {...actions}
           />
+          <DayDispos windows={plan.windows} agenda={agenda} />
           <DayReplies lines={repliesOn(shifts, day, agenda.timeZone)} />
         </section>
       </div>

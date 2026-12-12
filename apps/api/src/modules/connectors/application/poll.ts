@@ -149,6 +149,9 @@ async function handOver(
   }
 }
 
+/** The places of drift remembered per account in this process before the memory starts over (L09-07). */
+const TOLD_PLACES_MAX = 200;
+
 /** Stands for the conversations that no longer read among the places told (L09-07). */
 const UNREADABLE_PLACE = '(conversation unreadable)';
 
@@ -164,9 +167,11 @@ async function tellDrift(
   meta: EventMeta,
   logger: JobLogger,
 ): Promise<void> {
-  const known = told.get(account.id) ?? new Set<string>();
-  const fresh = places.filter((place) => !known.has(place));
+  const kept = told.get(account.id) ?? new Set<string>();
+  const fresh = places.filter((place) => !kept.has(place));
   if (fresh.length === 0) return;
+  // Bounded: past this many places, the memory starts over, so each one rings once more at worst.
+  const known = kept.size + fresh.length > TOLD_PLACES_MAX ? new Set<string>() : kept;
   for (const place of fresh) known.add(place);
   told.set(account.id, known);
   logger.warn(
@@ -220,7 +225,7 @@ export async function loadActiveAccount(
  * fetches their new messages and ingests them. Connector errors never escape: they feed the breaker.
  */
 export function createPollJob(deps: AccountJobDeps) {
-  // The places of drift this process already told, by account; the alert's thread dedupes again (`oncePerThread`).
+  // The places of drift this process already told, by account (a restart or a second worker tells them once more).
   const toldDrift = new Map<string, Set<string>>();
   return async (payload: JobPayload<'connector.poll'>, logger: JobLogger): Promise<void> => {
     const now = deps.clock.now();
