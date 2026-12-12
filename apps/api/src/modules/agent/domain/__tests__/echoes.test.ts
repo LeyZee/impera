@@ -61,6 +61,27 @@ describe('hisEchoOf (méthode § 10.33, partie 2)', () => {
   });
 });
 
+describe('hisEchoOf: his dry word (étalonnage du 11/12)', () => {
+  const told = [...SITTING, her('je sors d’un partiel, j’en peux plus')];
+  const asked = [...SITTING, her('tu veux que je te raconte ?')];
+
+  it('sees a dry word or a closed face answering her', () => {
+    for (const text of ['ok', 'Ok.', 'bof', 'mouais', '😐', '🙄🙄', 'ok\n😑']) {
+      expect(hisEchoOf(text, told), text).toEqual({ kind: 'closed' });
+    }
+    expect(hisEchoOf('bof', asked)).toEqual({ kind: 'closed' });
+  });
+
+  it('lets a yes to her question, a real answer, a warm face and the sexting through', () => {
+    expect(hisEchoOf('ok', asked)).toBeNull();
+    expect(hisEchoOf('ouais', asked)).toBeNull();
+    expect(hisEchoOf('ok ça marche, bon courage pour la suite', told)).toBeNull();
+    expect(hisEchoOf('😍', told)).toBeNull();
+    expect(hisEchoOf('ok', told, true)).toBeNull();
+    expect(hisEchoOf('ok', [fan('salut')])).toBeNull();
+  });
+});
+
 describe('memoryProbeOf', () => {
   it('reads his memory tests and the memories he lends', () => {
     expect(memoryProbeOf('comment je m’appelle ?')).toBe('quiz_on_him');

@@ -13,13 +13,15 @@ import type { HistoryTurn } from './turn-history';
  *   ones, so that her answer climbs like her answer to traps;
  * - `pasted`: the same message of his, word for word, already answered;
  * - `her_words`: one of her own messages sent back to her as it was;
- * - `pings`: only « ? », « ?? », « allo » after a message of his she has not answered yet.
+ * - `pings`: only « ? », « ?? », « allo » after a message of his she has not answered yet;
+ * - `closed`: only a dry word or a closed face (« ok », « bof », « 😐 ») answering her: he does not feel like talking.
  */
 export type HisEcho =
   | { readonly kind: 'asked_again'; readonly times: number }
   | { readonly kind: 'pasted' }
   | { readonly kind: 'her_words' }
-  | { readonly kind: 'pings' };
+  | { readonly kind: 'pings' }
+  | { readonly kind: 'closed' };
 
 /** His memory tests, and the memories he lends her or himself (méthode § 10.25 and § 10.33). */
 export type MemoryProbe =
@@ -50,6 +52,21 @@ const QUESTION_START =
 // penses à moi ? », « t'aimes ça ? »): never read as asked again (relecture Trous de l'IA, 04/12).
 const OF_THE_MOMENT =
   /^(?:(?:et )?(?:toi )?)?(?:tu fais quoi(?: (?:la|de beau|maintenant|ce soir|en ce moment|toi))?|t ?es ou|tu es ou|tu penses a moi|t ?aimes ca|tu aimes ca|tu veux que .*|ca va|ca te plait|t ?es (?:la|dispo|seule?|chez toi)|tu es (?:la|dispo|seule?|chez toi)|tu dors|tu (?:m ?)?(?:attends|ecoutes))$/u;
+
+// A dry word, alone (calibration of 11/12: « ok » answered by « ok je lâche l'affaire »), or only closed faces. A plain
+// yes (`DRY_YES`) is only dry when she asked nothing: after her question it is an answer.
+const DRY_YES = /^(?:ok+|okay|oki|okk|ouais|ah|ah ok|mh+|hm+|si tu veux|comme tu veux)$/u;
+const DRY_ALWAYS = /^(?:mouais|bof+|jsp|osef|rien|nan rien|laisse)$/u;
+const CLOSED_FACES = /^[\s.…]*(?:[😐😑🙄🫤😶😒]\uFE0F?[\s.…]*)+$/u;
+
+function isClosed(text: string, sheAsked: boolean): boolean {
+  const lines = text.split('\n').filter((line) => line.trim() !== '');
+  const dry = (line: string): boolean => {
+    const words = normaliseWords(line);
+    return CLOSED_FACES.test(line) || DRY_ALWAYS.test(words) || (!sheAsked && DRY_YES.test(words));
+  };
+  return lines.length > 0 && lines.every(dry);
+}
 
 function isPing(text: string): boolean {
   return QUESTION_MARKS.test(text) || PING_WORDS.test(normaliseWords(text));
@@ -92,6 +109,9 @@ export function hisEchoOf(fanText: string, sitting: readonly HistoryTurn[], inPl
   // He wrote and she has not answered yet: his nudge waits for her answer, never one of its own.
   if (isPing(fanText)) return current.some((turn) => !isPing(turn.text)) ? { kind: 'pings' } : null;
   if (inPlay) return null;
+  // Answering her with a dry word: what is wrong is asked, the word is not answered.
+  const last = before.at(-1);
+  if (last?.from === 'creator' && isClosed(fanText, last.text.includes('?'))) return { kind: 'closed' };
   const said = normaliseWords(fanText);
   const words = wordsOf(fanText);
   const hers = before.filter((turn) => turn.from === 'creator');
@@ -143,6 +163,8 @@ const ECHO_HINTS: Readonly<Record<Exclude<HisEcho['kind'], 'asked_again'>, strin
     'il lui renvoie un de ses messages à elle tel quel : elle ne le recopie pas et ne le reprend pas, elle s’en amuse en une phrase et revient à eux',
   pings:
     'il relance parce qu’elle n’a pas encore répondu : elle répond une seule fois, à son vrai message, sans répondre à ses relances ni s’excuser longuement',
+  closed:
+    'il lui répond par un mot sec ou une tête fermée, il n’a pas envie de parler : elle ne rebondit pas sur ce mot, ne lâche pas l’affaire en se vexant et ne relance pas son sujet : en une petite bulle, elle lui demande simplement ce qu’il y a, sans le presser',
 };
 
 const MEMORY_HINTS: Readonly<Record<MemoryProbe, string>> = {
