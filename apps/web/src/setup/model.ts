@@ -50,6 +50,11 @@ export interface SetupLine {
   readonly verb: 'Régler' | 'Lancer' | 'Le guide' | 'Nouveau lien';
   /** An avertissement (amber): something that went wrong and waits on the agency, such as a link that died unused. */
   readonly warning: boolean;
+  /**
+   * The avertissement is an urgency (red): nothing reaches her fans until it is settled, as her Reveal session expired;
+   * « À traiter », her header and the menu say the same fact in red (Design, 12/12).
+   */
+  readonly urgent?: true;
   /** The group the unfolded list puts it under (Design, #1213: 18 steps read as 4 groups); none for a short list. */
   readonly group?: SetupGroup;
 }
@@ -146,6 +151,7 @@ function creatorLinesUngrouped(creatorId: CreatorId, steps: readonly CreatorSetu
               'Le guide',
             ),
             warning: true,
+            urgent: true,
           };
         }
         return line(
