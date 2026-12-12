@@ -88,7 +88,7 @@ async function renderPage(page: JSX.Element): Promise<void> {
 
 async function renderAs(userAgent: string, watches = true): Promise<void> {
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
-  await renderPage(<ExtensionPage watches={watches} security="/moi/securite" />);
+  await renderPage(<ExtensionPage watches={watches} security="/moi/compte" />);
 }
 
 describe('ExtensionPage', () => {
@@ -145,8 +145,8 @@ describe('ExtensionPage', () => {
     expect(steps).not.toBeNull();
     const crm = screen.getByRole('link', { name: 'Relier l’extension à ce CRM' });
     expect(crm.getAttribute('href')).toBe('/extension/lier');
-    expect(screen.getByRole('link', { name: 'Ouvrir Sécurité' }).getAttribute('href')).toBe('/moi/securite');
-    expect(screen.getByText(/dans Sécurité, « Relier l’extension », puis « Copier le code »/u)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Ouvrir Compte' }).getAttribute('href')).toBe('/moi/compte');
+    expect(screen.getByText(/dans Compte, « Relier l’extension », puis « Copier le code »/u)).toBeDefined();
     expect(screen.getByText(/colle le code dans la carte « Copilote »/u)).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Copier l’adresse' })).toBeNull();
     // Once, not inside each browser's steps nor again under the copilot.
@@ -160,7 +160,7 @@ describe('ExtensionPage', () => {
     await renderAs(CHROME);
     expect(screen.queryByRole('link', { name: 'Relier l’extension à ce CRM' })).toBeNull();
     expect(screen.getAllByText('Clique sur l’icône Impera : elle affiche ton nom.')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Ouvrir Sécurité' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Ouvrir Compte' })).toBeDefined();
   });
 
   it('keeps the CRM part when the extension was built for another address', async () => {

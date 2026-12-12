@@ -91,7 +91,7 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    const card = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
+    const card = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
     if (card === null) throw new Error('no card');
     const lines = [...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent);
     expect(lines).toEqual([
@@ -159,7 +159,7 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
     await waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.some(([url]) => url === '/v1/creator-space/content')).toBe(true);
     });
-    expect(screen.queryByRole('heading', { name: 'À envoyer' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'À déposer' })).toBeNull();
   });
 
   it('names tomorrow’s request the evening before, so she can shoot it in time (L04-03)', async () => {
@@ -168,7 +168,7 @@ describe('Aujourd’hui, the creator’s (CR-02)', () => {
       drops: [],
     });
     show();
-    const card = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
+    const card = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
     if (card === null) throw new Error('no card');
     expect([...card.querySelectorAll('.sc-send__line')].map((line) => line.textContent)).toEqual([
       `⭕${DROP_CATEGORY_LABELS.reveal_story}Pour demain`,
@@ -284,7 +284,7 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     show();
     expect(await screen.findByText('Rien à l’agenda')).toBeDefined();
     expect(screen.queryByText('Profite de ta journée.')).toBeNull();
-    const send = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
+    const send = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
     const day = screen.getByRole('region', { name: 'Ta journée' });
     expect(send?.compareDocumentPosition(day)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // One request alone: the button needs no ordinal.
@@ -302,7 +302,7 @@ describe('Aujourd’hui, her day (CREA-19)', () => {
     );
     expect(await screen.findByText('1 envoi à faire')).toBeDefined();
     expect(screen.getByRole('button', { name: /^Tâches\s*\d+\/\d+$/u })).toBeDefined();
-    const send = (await screen.findByRole('heading', { level: 2, name: 'À envoyer' })).closest('section');
+    const send = (await screen.findByRole('heading', { level: 2, name: 'À déposer' })).closest('section');
     expect(send === null ? null : hero?.compareDocumentPosition(send)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 

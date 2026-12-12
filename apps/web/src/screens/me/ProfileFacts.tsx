@@ -1,66 +1,23 @@
-import { type Me, type TeamMember, awaitsTeamRecord } from '@impera/contracts';
+import type { TeamMember } from '@impera/contracts';
 import type { JSX } from 'react';
 
-import { MeNav } from './MeNav';
 import './me.css';
 
 import { useCreators } from '@/creators/api';
 import { countryName } from '@/lib/country';
 import { percentText } from '@/reports/model';
-import { playsTheGame } from '@/rewards/api';
 import { cityOf, fullDay } from '@/scheduling/time';
-import { Loading, Unreachable } from '@/screens/pay/parts';
-import { useMembers, useRates } from '@/screens/team/api';
+import { useRates } from '@/screens/team/api';
 import { rateAhead } from '@/screens/team/model';
 import '@/screens/team/team.css';
-import { Page, PageHeader, Panel } from '@/shell/layout';
+import { Panel } from '@/shell/layout';
 
 /**
- * Moi › Profil (recette 05/11, CHAT-30): where a chatter or a manager recognises himself, his name in the team, his
- * creators, his rate in force, his country and zone, since when he is in the team. Moi opens on it; the file, a task
- * of once in a while, is the next tab; the appearance and the way out are in Moi › Préférences (D-03).
+ * Where a chatter or a manager recognises himself (recette 05/11, CHAT-30): his name in the team, his creators, his
+ * rate in force, his country and zone, since when he is in the team. The head of his Dossier since the names of 06/12
+ * (ex Moi › Profil).
  */
-export function MyProfilePage({ user }: { user: Me }): JSX.Element {
-  const members = useMembers();
-  const me = members.data?.find((member) => member.userId === user.id) ?? null;
-  const manager = user.teamScope === 'agency';
-
-  return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow="Moi"
-        // The tab's name, as on every tab of Moi; his own name is the card's (recette visuelle 16/11, CHA-12).
-        title="Profil"
-        lead="Ce que l’agence sait de toi pour ton travail : tes créatrices, ton taux, ton fuseau."
-        tabs={<MeNav manager={manager} trophies={playsTheGame(user)} member={!awaitsTeamRecord(user)} />}
-      />
-      <div className="me-profile">
-        {me !== null ? (
-          <Facts member={me} />
-        ) : members.data !== undefined ? (
-          <Panel className="nv-enter">
-            <p className="tm-warn">Ta fiche d’équipe est introuvable : le propriétaire peut la vérifier.</p>
-          </Panel>
-        ) : members.isError ? (
-          <Panel className="nv-enter">
-            <Unreachable
-              what="ta fiche"
-              onRetry={() => {
-                void members.refetch();
-              }}
-            />
-          </Panel>
-        ) : (
-          <Panel className="nv-enter">
-            <Loading rows={4} />
-          </Panel>
-        )}
-      </div>
-    </Page>
-  );
-}
-
-function Facts({ member }: { member: TeamMember }): JSX.Element {
+export function ProfileFacts({ member }: { member: TeamMember }): JSX.Element {
   // The creators of his list, by name, whatever his shifts of the hour (recette 16/11, CHT-31): the list he reads.
   const creators = useCreators();
   const names = (creators.data ?? [])

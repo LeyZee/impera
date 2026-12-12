@@ -19,8 +19,6 @@ import { ageLine } from './persona/sheet';
 
 import '@/creators/persona/persona.css';
 import './my-persona.css';
-import { MeNav } from '@/screens/me/MeNav';
-import { Page, PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 
 const languageLabel = (value: string): string =>
@@ -182,39 +180,29 @@ function OwnSheet({ creatorId }: { creatorId: CreatorId }): JSX.Element {
 }
 
 /**
- * Moi › Persona, the creator's own (ADR 0042 § 8), in reading only (recette CREA-01, Charles 05/11 « go recos »): the
- * seven panels of her sheet (ADR 0079 § 6), as the agency wrote them. Never its strategies,
- * follow-ups or notifications, never a word about who answers for her (ADR 0063); the agency changes the sheet, she
- * proposes a correction under a panel (CREA-01 b).
+ * Her persona, in reading only (ADR 0042 § 8, recette CREA-01, Charles 05/11 « go recos »), read in Moi › Profil since
+ * the names of 06/12 (one thing: who she is): the seven panels of her sheet (ADR 0079 § 6), as the agency wrote them.
+ * Never its strategies, follow-ups or notifications, never a word about who answers for her (ADR 0063); the agency
+ * changes the sheet, she proposes a correction under a panel (CREA-01 b).
  */
-export function MyPersonaPage(): JSX.Element {
+export function HerPersona(): JSX.Element {
   const creators = useCreators();
   // Her account holds exactly one creator (ADR 0042 § 2, checked by the base); the list is hers alone.
   const own = creators.data?.[0];
 
   return (
-    <Page width="narrow">
-      <PageHeader
-        eyebrow="Moi"
-        title="Persona"
-        lead={
-          'Ta fiche, panneau par panneau : ouvre-en un pour le lire. Une erreur\u00a0? Propose une correction dedans.'
-        }
-        tabs={<MeNav creator />}
-      />
-      <div className="ps-sheet">
-        <section className="ps-page">
-          {creators.isError ? (
-            <Failed retry={() => void creators.refetch()} />
-          ) : creators.isPending ? (
-            <Loading />
-          ) : own === undefined ? (
-            <Preparing />
-          ) : (
-            <OwnSheet creatorId={own.id} />
-          )}
-        </section>
-      </div>
-    </Page>
+    <div className="ps-sheet">
+      <section className="ps-page">
+        {creators.isError ? (
+          <Failed retry={() => void creators.refetch()} />
+        ) : creators.isPending ? (
+          <Loading />
+        ) : own === undefined ? (
+          <Preparing />
+        ) : (
+          <OwnSheet creatorId={own.id} />
+        )}
+      </section>
+    </div>
   );
 }

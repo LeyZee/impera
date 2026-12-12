@@ -8,7 +8,7 @@ import { CalendarLinkBody, SHIFT_LINK_WORDS } from '@/scheduling/CalendarLinkBod
 import { Page, PageHeader, Panel, PanelSection } from '@/shell/layout';
 
 /**
- * Moi › Calendrier (CR-12, ADR 0045 § 5): the member's own shifts in the calendar of their phone, through a secret,
+ * Moi › Calendrier (CR-12, ADR 0045 § 5), a manager's, opened from Moi › Compte which it lights (names of 06/12): the member's own shifts in the calendar of their phone, through a secret,
  * read-only link (`CalendarLinkBody`). « Calendrier », not « Agenda »: the glossary keeps « agenda » for the
  * creator's (CR-05), whose link lives in her Agenda.
  */
@@ -24,6 +24,7 @@ export function MyCalendarLinkPage({ user }: { user: Me }): JSX.Element {
             manager={user.teamScope === 'agency'}
             trophies={playsTheGame(user)}
             member={!awaitsTeamRecord(user)}
+            lit="/moi/compte"
           />
         }
       />

@@ -1,19 +1,14 @@
 // @vitest-environment jsdom
-import { TeamMemberSchema, type Me, type TeamMember } from '@impera/contracts';
+import { TeamMemberSchema, type TeamMember } from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-  RouterProvider,
-} from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MyProfilePage } from './MyProfilePage';
+import { meScreens } from './MeNav';
+import { ProfileFacts } from './ProfileFacts';
 
-import { IRIS_ME, LEA_ONLYFANS, NORA_REVEAL, THEO, THEO_ME } from '@/test/pay';
+import { LEA_ONLYFANS, NORA_REVEAL, THEO } from '@/test/pay';
 
 const NBSP = /[\u00a0\u202f]/gu;
 
@@ -47,23 +42,11 @@ function serve(members: readonly TeamMember[], rates: readonly unknown[] = []): 
   );
 }
 
-function renderPage(user: Me): void {
-  const root = createRootRoute();
-  const page = createRoute({
-    getParentRoute: () => root,
-    path: '/moi/profil',
-    component: () => <MyProfilePage user={user} />,
-  });
-  const others = [
-    '/moi/dossier',
-    '/moi/factures',
-    '/moi/calendrier',
-    '/moi/securite',
-    '/moi/preferences',
-  ].map((path) => createRoute({ getParentRoute: () => root, path, component: () => null }));
+function renderFacts(member: TeamMember): void {
+  const root = createRootRoute({ component: () => <ProfileFacts member={member} /> });
   const router = createRouter({
-    routeTree: root.addChildren([page, ...others]),
-    history: createMemoryHistory({ initialEntries: ['/moi/profil'] }),
+    routeTree: root,
+    history: createMemoryHistory({ initialEntries: ['/moi/dossier'] }),
   });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -93,15 +76,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Moi › Profil (recette 05/11, CHAT-30)', () => {
+describe('his profile, at the head of Moi › Dossier (recette 05/11, CHAT-30; names of 06/12)', () => {
   it('says who he is in the team: his creators, his rate and since when, his country and zone', async () => {
     serve([THEO_HERE]);
-    renderPage(THEO_ME);
-    // The tab is the page's title, his name the card's, which no longer says « Profil » again (recette visuelle 16/11,
-    // CHA-12).
-    expect(await screen.findByRole('heading', { level: 1, name: 'Profil' })).toBeDefined();
+    renderFacts(THEO_HERE);
+    // His name is the card's title (recette visuelle 16/11, CHA-12).
     expect(await screen.findByRole('heading', { level: 2, name: 'Théo' })).toBeDefined();
-    expect(screen.queryByRole('heading', { level: 2, name: 'Profil' })).toBeNull();
     const facts = await screen.findByText('Nora Vidal');
     const list = facts.closest('dl');
     if (list === null) throw new Error('No facts');
@@ -120,7 +100,7 @@ describe('Moi › Profil (recette 05/11, CHAT-30)', () => {
       [THEO_HERE],
       [inForce, { rateBps: 2_200, teamShareBps: null, presetId: null, effectiveFrom: '2026-12-01' }],
     );
-    renderPage(THEO_ME);
+    renderFacts(THEO_HERE);
     const facts = await screen.findByText('Nora Vidal');
     await vi.waitFor(() => {
       expect(facts.closest('dl')?.textContent.replace(NBSP, ' ')).toContain(
@@ -128,27 +108,41 @@ describe('Moi › Profil (recette 05/11, CHAT-30)', () => {
       );
     });
   });
+});
 
-  // No « Calendrier »: a chatter's link is on Planning, « Dans mon téléphone » (ADR 0134, lot 1).
-  it('opens Moi with Profil, before Dossier', async () => {
-    serve([THEO_HERE]);
-    renderPage(THEO_ME);
-    const tabs = await screen.findByRole('navigation', { name: 'Moi' });
-    expect(
-      within(tabs)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Profil', 'Mon bilan', 'Trophées', 'Dossier', 'Sécurité', 'Aide', 'Préférences']);
+describe('Moi’s tabs, in the names validated on 06/12', () => {
+  it('gives a chatter Trophées first, then Mon bilan, Dossier and Compte', () => {
+    expect(meScreens({ trophies: true })).toEqual([
+      '/moi/trophees',
+      '/moi/bilan',
+      '/moi/dossier',
+      '/moi/compte',
+    ]);
   });
 
-  it('gives a manager on leave no « Trophées » tab, which his routes would not open (recette 16/11, CHT-05)', async () => {
-    serve([THEO_HERE]);
-    renderPage({ ...IRIS_ME, team: { role: 'manager', status: 'on_leave' }, teamScope: 'self' });
-    const tabs = await screen.findByRole('navigation', { name: 'Moi' });
-    expect(
-      within(tabs)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Profil', 'Mon bilan', 'Dossier', 'Sécurité', 'Aide', 'Préférences']);
+  it('gives a manager on leave no « Trophées » tab, which his routes would not open (recette 16/11, CHT-05)', () => {
+    expect(meScreens({ trophies: false })).toEqual(['/moi/bilan', '/moi/dossier', '/moi/compte']);
+  });
+
+  it('gives a manager Mon bilan, Dossier, Mes factures and Compte', () => {
+    expect(meScreens({ manager: true })).toEqual([
+      '/moi/bilan',
+      '/moi/dossier',
+      '/moi/factures',
+      '/moi/compte',
+    ]);
+  });
+
+  it('gives a creator Profil, Liens, Trophées and Compte', () => {
+    expect(meScreens({ creator: true })).toEqual([
+      '/moi/profil',
+      '/moi/liens',
+      '/moi/trophees',
+      '/moi/compte',
+    ]);
+  });
+
+  it('gives an account without a team record Compte alone (recette finale 12/12, RF-50)', () => {
+    expect(meScreens({ trophies: true, member: false })).toEqual(['/moi/compte']);
   });
 });

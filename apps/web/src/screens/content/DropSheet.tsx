@@ -465,7 +465,7 @@ export function DropSheet({
                 Annuler
               </button>
               <button type="button" className="nv-btn nv-btn--neon" disabled={!ready || busy} onClick={send}>
-                {busy ? 'Un instant…' : 'Envoyer'}
+                {busy ? 'Un instant…' : 'Déposer'}
               </button>
             </>
           )}

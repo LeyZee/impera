@@ -28,6 +28,7 @@ import { seesHerMedia } from './media-blur';
 import {
   documentTitle,
   FAMILY_LABELS,
+  HELP_PATH,
   offRailSectionOf,
   railLabel,
   railOf,
@@ -698,11 +699,22 @@ export function MoreSheet({
             Sécurité
           </Link>
         )}
+        {own === undefined ? null : (
+          <Link
+            to={HELP_PATH}
+            className="nv-more__item nv-enter"
+            style={{ '--nv-i': items.length + 6 }}
+            onClick={onClose}
+          >
+            <NavIcon name="help" />
+            Aide
+          </Link>
+        )}
         {out === undefined ? null : (
           <button
             type="button"
             className="nv-more__item nv-more__out nv-enter"
-            style={{ '--nv-i': items.length + 6 }}
+            style={{ '--nv-i': items.length + 7 }}
             onClick={out}
           >
             <NavIcon name="sign-out" />
@@ -778,7 +790,17 @@ function UserMenu({ account, onSignOut }: { account: Account; onSignOut: () => v
             }}
           >
             <NavIcon name="shield" />
-            Sécurité
+            {account.security === '/moi/compte' ? 'Compte' : 'Sécurité'}
+          </Link>
+          <Link
+            to={HELP_PATH}
+            className="nv-btn nv-btn--plain nv-btn--sm"
+            onClick={() => {
+              setOpen(false);
+            }}
+          >
+            <NavIcon name="help" />
+            Aide
           </Link>
           {account.extension ? (
             <Link

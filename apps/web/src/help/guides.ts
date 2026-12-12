@@ -1459,12 +1459,12 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
     ],
   },
   creator: {
-    lead: 'Ton espace se lit en quelques secondes : ce qu’on te demande aujourd’hui, et ce que tu envoies.',
+    lead: 'Ton espace se lit en quelques secondes : ce qu’on te demande aujourd’hui, et ce que tu déposes.',
     day: [
       { title: 'Ouvre Aujourd’hui', text: 'En haut, ce qu’on attend de toi aujourd’hui, puis ta journée.' },
       {
         title: 'Dépose ton contenu',
-        text: 'Contenu : « Déposer » sur une demande, ou « Envoyer un contenu ».',
+        text: 'Contenu : « Déposer » sur une demande, ou « Déposer un contenu ».',
       },
       { title: 'C’est tout', text: 'Le reste, l’agence s’en occupe.' },
     ],
@@ -1513,7 +1513,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
           },
         ],
         rule: [
-          'Sans demande, les tuiles « Envoyer autre chose ».',
+          'Sans demande, les tuiles « Déposer autre chose ».',
           'L’agence relit pour toi la description de chaque média : tu n’as rien à écrire.',
         ],
         stuck: [

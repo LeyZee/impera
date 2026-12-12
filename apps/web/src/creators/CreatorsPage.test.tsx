@@ -759,10 +759,10 @@ describe('Créatrices, what a member without the list reads', () => {
 });
 
 describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
-  it('opens her Moi on her profile, her persona one tab away, never in Créatrices, and keeps a member’s Moi screens from her', async () => {
+  it('opens her Moi on her profile, her persona read in it, never in Créatrices, and keeps a member’s Moi screens from her', async () => {
     await serve([ANNA]);
     const router = renderAt(anna, '/moi');
-    // A short profile first (recette visuelle 16/11, CRE-03): who she is in Impera, and where the rest is.
+    // Her profile first (recette visuelle 16/11, CRE-03), her persona under it (names of 06/12: one thing, who she is).
     // The coque names the section, the sub-tab the screen (Nuit pro, lot 1).
     expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
     expect(screen.getByRole('link', { name: 'Profil', current: 'page' })).toBeDefined();
@@ -773,15 +773,15 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
       within(moi)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['Profil', 'Persona', 'Mes liens', 'Trophées', 'Sécurité', 'Aide', 'Préférences']);
+    ).toEqual(['Profil', 'Liens', 'Trophées', 'Compte']);
     cleanup();
 
+    // The old address of her persona leads to her profile, where she reads her sheet; the agency changes it (CREA-01).
     await serve([ANNA]);
-    renderAt(anna, '/moi/persona');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Persona', current: 'page' })).toBeDefined();
-    // She reads her sheet; the agency changes it (recette CREA-01).
-    await screen.findByText(/^Ta fiche, panneau par panneau/);
+    const old = renderAt(anna, '/moi/persona');
+    await waitFor(() => {
+      expect(old.state.location.pathname).toBe('/moi/profil');
+    });
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
     cleanup();
 
@@ -801,11 +801,11 @@ describe('her persona, in her Moi (CR-02, ADR 0042 § 8)', () => {
     });
   });
 
-  it('sends a member who opens it to his own profile', async () => {
+  it('sends a member who opens it to his own Dossier, where his profile is (names of 06/12)', async () => {
     await serve([ANNA]);
     const router = renderAt(chatter, '/moi/persona');
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/moi/profil');
+      expect(router.state.location.pathname).toBe('/moi/dossier');
     });
   });
 });

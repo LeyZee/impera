@@ -202,7 +202,7 @@ function HerDay({
 const TO_SEND_SHOWN = 2;
 
 /**
- * « À envoyer » (recette visuelle 16/11, CRE-01): the requests of the agency due today or late, and tomorrow's so she
+ * « À déposer » (recette visuelle 16/11, CRE-01): the requests of the agency due today or late, and tomorrow's so she
  * sees the evening before what to shoot (recette L04-03), the late first, two lines at most, and « Déposer », the
  * page's one neon, which opens Contenu's sheet on the first. Nothing at all while nothing is due, or while Contenu is
  * not read: Contenu says when its server is silent, this page does not twice.
@@ -217,7 +217,7 @@ function ToSend({ today }: { today: string }): JSX.Element | null {
   return (
     <section className="nv-plate sc-send nv-enter" aria-labelledby="sc-send-title">
       <h2 id="sc-send-title" className="nv-h2">
-        À envoyer
+        À déposer
       </h2>
       <ul className="sc-send__list">
         {due.slice(0, TO_SEND_SHOWN).map((item) => (

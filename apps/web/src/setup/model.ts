@@ -33,7 +33,6 @@ export type SetupTarget =
         | '/reglages/regles-de-paie'
         | '/reglages/modeles-ia'
         | '/reglages/securite'
-        | '/moi/securite'
         | '/notifications'
         | '/equipe/planning'
         | '/equipe/reveal'
@@ -357,7 +356,8 @@ export function agencyLines(steps: readonly AgencySetupStep[]): SetupLine[] {
         return line(
           'Ta double authentification',
           done ? null : 'Chaque propriétaire en a une : ton compte ouvre tout.',
-          { kind: 'page', to: '/moi/securite' },
+          // The owner's own security is in Réglages (his rail has no Moi): recette finale 12/12.
+          { kind: 'page', to: '/reglages/securite' },
         );
       case 'owner_device':
         return line(

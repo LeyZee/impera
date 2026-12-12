@@ -1,12 +1,13 @@
-import { awaitsTeamRecord, type Me } from '@impera/contracts';
+import type { Me } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
-import { MeNav } from './MeNav';
+import { MeNav, meReaderOf } from './MeNav';
 
 import { isStandalone } from '@/pwa/install';
 import { SoundsToggle } from '@/rewards/SoundsToggle';
 import { playsTheGame } from '@/rewards/api';
+import { SecuritySection } from '@/security/SecuritySection';
 import { AppearanceChoice } from '@/shell/AppearanceChoice';
 import { MediaBlurToggle } from '@/shell/MediaBlurToggle';
 import { NavIcon } from '@/shell/NavIcon';
@@ -14,29 +15,25 @@ import { Page, PageHeader, Panel } from '@/shell/layout';
 import { LyahMascotToggle } from '@/shell/mascot/LyahMascotToggle';
 import { showsTheMascotSwitch } from '@/shell/mascot/where';
 import { seesHerMedia } from '@/shell/media-blur';
-import { railOf } from '@/shell/nav';
+import { HELP_PATH, railOf } from '@/shell/nav';
+import { Empty } from '@/shell/states';
 import './me.css';
 
 /**
- * Moi › Préférences (D-03): what « Plus » held on the phone for a rail whose tabs all fit on the bar, the appearance of
- * this browser, her media blurred or not for those who see them (SC-04 lot c4), what rings on this device, and the way
- * out. The bar keeps its tabs only; nothing lives twice.
+ * Moi › Compte (names validated on 06/12, ex Sécurité and Préférences): one tab for everyone's own account. What this
+ * browser shows first (appearance, Lyah's face, the media blur, the sounds), then what rings on this device and the
+ * app, then how one signs in (sessions, keys, backup codes, the extension, SEC-04, ADR 0046 § 7), the guide, and the
+ * way out. A manager keeps the link of his shifts in his phone here: Équipe › Planning is the team's.
  */
-export function MyPreferencesPage({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
+export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
+  const reader = meReaderOf(user);
   return (
     <Page width="narrow">
       <PageHeader
         eyebrow="Moi"
-        title="Préférences"
-        lead="L’apparence d’Impera, et la façon dont il te prévient."
-        tabs={
-          <MeNav
-            manager={user.teamScope === 'agency'}
-            creator={user.role === 'creator'}
-            trophies={playsTheGame(user)}
-            member={!awaitsTeamRecord(user)}
-          />
-        }
+        title="Compte"
+        lead="Ton apparence, tes notifications, ta connexion et tes appareils."
+        tabs={<MeNav {...reader} />}
       />
       <div className="me-prefs">
         <Panel className="nv-enter" eyebrow="Ce navigateur" title="Apparence">
@@ -103,7 +100,42 @@ export function MyPreferencesPage({ user, onSignOut }: { user: Me; onSignOut: ()
             </div>
           </Panel>
         )}
-        <Panel className="nv-enter" eyebrow={user.name} title="Compte">
+        {user.viewAs === null ? (
+          // The whole team links its extension: its copilot gestures count by it (recette 16/11, EXT-02). The watch is
+          // the owner's alone, whose Sécurité is in Réglages.
+          <SecuritySection extensionLinks={user.role === 'creator' ? 'none' : 'copilot'} />
+        ) : (
+          // In a view (EQ-19) nothing of the member's sign-in is read: neither his devices, his keys nor his codes.
+          <Empty plate title="Sa sécurité ne se montre pas">
+            Les appareils, les clés d’accès et les codes de secours de {user.name} ne s’ouvrent jamais en «
+            Voir comme ».
+          </Empty>
+        )}
+        {reader.manager === true ? (
+          <Panel className="nv-enter" eyebrow="Cet appareil" title="Mes shifts dans mon téléphone">
+            <div className="me-prefs__body">
+              <p className="me-prefs__text">
+                Tes shifts dans le calendrier de ton téléphone, mis à jour tout seuls.
+              </p>
+              <Link to="/moi/calendrier" className="nv-btn nv-btn--soft nv-btn--sm me-prefs__go">
+                <NavIcon name="planning" />
+                Mon lien de calendrier
+              </Link>
+            </div>
+          </Panel>
+        ) : null}
+        <Panel className="nv-enter" eyebrow="Impera" title="Aide">
+          <div className="me-prefs__body">
+            <p className="me-prefs__text">
+              Ce qu’il faut savoir pour ton travail, et les gestes difficiles pas à pas.
+            </p>
+            <Link to={HELP_PATH} className="nv-btn nv-btn--soft nv-btn--sm me-prefs__go">
+              <NavIcon name="help" />
+              Ouvrir l’aide
+            </Link>
+          </div>
+        </Panel>
+        <Panel className="nv-enter" eyebrow={user.name} title="Se déconnecter">
           <div className="me-prefs__body">
             {/* The address she signs in with, under her name (recette visuelle 16/11, CRE-20). */}
             <p className="me-prefs__text me-prefs__mail">{user.email}</p>

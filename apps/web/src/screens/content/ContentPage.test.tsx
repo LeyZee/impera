@@ -96,11 +96,11 @@ afterEach(() => {
 });
 
 describe('Contenu, the creator’s (CR-06 d)', () => {
-  it('hides every empty section but « Envoyer un contenu », whose tiles are Reveal’s, without Script', async () => {
+  it('hides every empty section but « Déposer un contenu », whose tiles are Reveal’s, without Script', async () => {
     serve({ requests: [], drops: [] });
     show();
     // Nothing asked: « autre chose » than nothing would read wrong (MOD-09).
-    expect(await screen.findByRole('heading', { level: 2, name: 'Envoyer un contenu' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Déposer un contenu' })).toBeDefined();
     expect(screen.queryByRole('heading', { name: 'À tourner' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'En route' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Publié' })).toBeNull();
@@ -188,7 +188,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     const [story, seance] = cards;
     if (story === undefined || seance === undefined) throw new Error('no cards');
     expect(within(story).getByText('Story Reveal')).toBeDefined();
-    expect(within(story).getByText('Ton dernier envoi est revenu')).toBeDefined();
+    expect(within(story).getByText('Ton dernier dépôt est revenu')).toBeDefined();
     expect(within(story).getByText('C’est flou, refais-la plus nette')).toBeDefined();
     expect(within(seance).getByText('À refaire')).toBeDefined();
     expect(within(seance).getByText('Trop sombre, refais-la avec plus de lumière')).toBeDefined();
@@ -284,7 +284,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
     pick(input, [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })]);
     expect(within(dialog).getByText(/prend seulement des vidéos/u)).toBeDefined();
-    expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', true);
+    expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', true);
     // Why it stays grey, beside it, even when the refused line is out of sight (CRE-16).
     expect(within(dialog).getByText('Retire le fichier refusé pour envoyer.')).toBeDefined();
   });
@@ -334,10 +334,10 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     if (!(input instanceof HTMLInputElement)) throw new Error('no picker');
     pick(input, [fileWithHead('IMG_0042.HEIC', 'heic')]);
     await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
     });
     const reads = calls.filter((call) => call.url === '/v1/creator-space/content').length;
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Déposer' }));
     expect(await within(dialog).findByText(requestGoneSentence('feed_shoot'))).toBeTruthy();
     expect(within(dialog).queryByText(/vérifie ta connexion/u)).toBeNull();
     // Her list is read again: the card of the withdrawn request leaves « À tourner ».
@@ -378,9 +378,9 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     pick(input, [fileWithHead('IMG_0042.HEIC', 'heic')]);
     // « Envoyer » waits for its first bytes to be read (recette CRE-12).
     await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Déposer' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
@@ -419,7 +419,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(within(section).getByText(/Un fichier choisi n’est pas de ce dépôt/u)).toBeDefined();
     // Still to go up: « En route » comes before « Déposer » (CRE-09).
     const titles = [...document.querySelectorAll('h2')].map((title) => title.textContent);
-    expect(titles.indexOf('En route')).toBeLessThan(titles.findIndex((one) => one.startsWith('Envoyer')));
+    expect(titles.indexOf('En route')).toBeLessThan(titles.findIndex((one) => one.startsWith('Déposer')));
   });
 
   it('tells a server that refuses from a cut network, with « Réessayer » (CRE-10)', async () => {
@@ -457,12 +457,12 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(
       await within(dialog).findByText('Ce fichier n’est pas ce qu’il annonce : renvoie-le depuis ta galerie'),
     ).toBeDefined();
-    expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', true);
+    expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', true);
     // Only the renamed one is blamed; taken out, the real photo goes.
     expect(within(dialog).getAllByText(/n’est pas ce qu’il annonce/u)).toHaveLength(1);
     fireEvent.click(within(dialog).getByRole('button', { name: /Enlever Photo 2/u }));
     await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
     });
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
@@ -523,9 +523,9 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     expect(names()).toEqual([' · IMG_3.HEIC', ' · IMG_1.HEIC', ' · IMG_2.HEIC']);
     expect(within(dialog).getByRole('button', { name: 'Monter Photo 1' })).toHaveProperty('disabled', true);
     await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Déposer' }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'POST')).toBe(true);
     });
@@ -606,13 +606,13 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     await waitFor(() => {
       expect(within(dialog).getByText('Choisis le type de la vidéo pour envoyer.')).toBeDefined();
     });
-    expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', true);
+    expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', true);
     fireEvent.click(within(types).getByRole('radio', { name: 'Type B' }));
     expect(within(types).getByRole('radio', { name: 'Type B' }).getAttribute('aria-checked')).toBe('true');
     await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toHaveProperty('disabled', false);
+      expect(within(dialog).getByRole('button', { name: 'Déposer' })).toHaveProperty('disabled', false);
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Envoyer' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Déposer' }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === 'POST')).toBe(true);
     });
@@ -657,7 +657,7 @@ describe('Contenu, the creator’s (CR-06 d)', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Réessayer' }, { timeout: 4000 }));
     expect(await within(dialog).findByRole('radio', { name: 'Type A' })).toBeDefined();
-    expect(within(dialog).getByRole('button', { name: 'Envoyer' })).toBeDefined();
+    expect(within(dialog).getByRole('button', { name: 'Déposer' })).toBeDefined();
   });
 
   it('asks no type for any other drop', async () => {

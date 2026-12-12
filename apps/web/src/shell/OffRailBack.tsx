@@ -37,18 +37,11 @@ export function OffRailBack(): JSX.Element | null {
       </button>
     );
   }
-  // Opened first: Moi › Sécurité, where the extension is linked (recette CHAT-08).
-  if (lit === '/moi' && extensionPage) {
-    return (
-      <Link to="/moi/securite" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-        ← Moi › Sécurité
-      </Link>
-    );
-  }
+  // Opened first: Moi › Compte, where the extension is linked (recette CHAT-08) and the guide is offered (06/12).
   if (lit === '/moi') {
     return (
-      <Link to="/moi/preferences" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-        ← Moi › Préférences
+      <Link to="/moi/compte" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
+        ← Moi › Compte
       </Link>
     );
   }
