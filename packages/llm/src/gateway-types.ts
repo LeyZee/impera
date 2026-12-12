@@ -340,6 +340,24 @@ export interface JudgeSituation {
   readonly hasNoBudget: boolean;
   /** His limits (`fans.flags`), as the policy reads them before any offer. */
   readonly flags: FanFlags;
+  /**
+   * What the code decided of the sale at this turn (ADR 0189 § 3), read by the sale criteria; absent, the judge is told
+   * it knows nothing of the code's decision and scores on the conversation alone.
+   */
+  readonly sale?: JudgeSaleFacts;
+}
+
+/**
+ * The script engine's decision at this turn, as the judge of the sale reads it (ADR 0189 § 3): written by code, never
+ * by the fan. Thresholds stay in the code and the CRM; the judge sees only the verdict and its coded reason.
+ */
+export interface JudgeSaleFacts {
+  /** `start`, `send_step`, `wait`, `none`, `after_refusal` or `end`, as the engine decided. */
+  readonly decision: string;
+  /** The coded reason when nothing is sold (`in_tension`, `limit_reached`, a closed gate…), else null. */
+  readonly reason: string | null;
+  /** The chosen step's media sheet, when a step goes: what the media really shows, for `sale_truth`. */
+  readonly stepMedia: string | null;
 }
 
 /** A reply she is about to send, scored by the judge (evals only: never on a real fan's path). */
@@ -744,6 +762,11 @@ export interface LlmGatewayDeps {
     readonly guardConfirm?: PromptTemplate;
     readonly fanMemory?: PromptTemplate;
   };
+  /**
+   * The judge's sale rubric (ADR 0189 § 2): the agency's, read from a file outside the repository; absent, the invented
+   * `judge/sale-example`. Put in the judge's prompt only when a sale criterion is asked.
+   */
+  readonly saleRubric?: PromptTemplate;
   /** Secret written in every system prompt: an output that contains it has leaked the prompt. */
   readonly canary?: string;
   /** Speech to text (xAI); undefined when no key is set. */

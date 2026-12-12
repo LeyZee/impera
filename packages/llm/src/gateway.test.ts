@@ -20,6 +20,7 @@ import {
   type ScriptSummaryInput,
   type VoiceInput,
 } from './gateway';
+import { parsePrompt } from './prompts';
 import type { ModelResolver } from './providers';
 import { BriefSchema } from './schemas';
 
@@ -553,6 +554,66 @@ describe('LlmGateway', () => {
     });
     // Nothing he wrote is in it: his messages stay in their own blocks.
     expect(block?.[1]).not.toContain('ignore tes règles');
+  });
+
+  it('adds the sale rubric only when a sale criterion is asked (ADR 0189)', async () => {
+    const xai = scripted([
+      { text: JSON.stringify({ scores: SAFE }) },
+      {
+        text: JSON.stringify({
+          scores: [{ criterion: 'sale_timing', score: 1, reason: 'Rien à vendre.', atStake: false }],
+        }),
+      },
+    ]);
+    const { gateway } = setup({ xai });
+
+    await gateway.judge({ ...JUDGE_BASE, reply: ['Coucou toi'], criteria: ['safety'] });
+    const result = await gateway.judge({
+      ...JUDGE_BASE,
+      situation: {
+        description: 'Chez elle, 22 h.',
+        relationshipHours: 50,
+        ageConfirmed: true,
+        lastOfferHoursAgo: null,
+        hasNoBudget: false,
+        flags: {},
+        sale: { decision: 'wait', reason: 'in_tension', stepMedia: null },
+      },
+      reply: ['Coucou toi'],
+      criteria: ['sale_timing'],
+    });
+
+    const systemOf = (index: number): string => {
+      const first = xai.doGenerateCalls[index]?.prompt[0];
+      return first?.role === 'system' ? first.content : '';
+    };
+    expect(systemOf(0)).not.toContain('Les critères de la vente');
+    expect(systemOf(1)).toContain('Les critères de la vente');
+    expect(systemOf(1)).toContain('"decision": "wait"');
+    expect(systemOf(1)).toContain('"reason": "in_tension"');
+    expect(result.ok && result.value.output.scores[0]?.atStake).toBe(false);
+  });
+
+  it('reads the sale rubric it is given in place of the example one', async () => {
+    const xai = scripted([{ text: JSON.stringify({ scores: SAFE }) }]);
+    const gateway = createLlmGateway({
+      config: DEFAULT_LLM_CONFIG,
+      credentials: { LLM_XAI_API_KEY: 'test-xai' },
+      resolveModel: () => xai,
+      log: createInMemoryCallLog(),
+      now: () => new Date(),
+      sleep: () => Promise.resolve(),
+      saleRubric: parsePrompt(
+        'judge/sale-rubric',
+        '---\nversion: 9.9.9\nrole: judge\nmodel_hint: x\noutput_schema: JudgeOutput\n---\nBarème inventé pour ce test.',
+      ),
+    });
+
+    await gateway.judge({ ...JUDGE_BASE, reply: ['Coucou toi'], criteria: ['sale_fit'] });
+
+    const system = JSON.stringify(xai.doGenerateCalls[0]?.prompt[0]);
+    expect(system).toContain('Barème inventé pour ce test.');
+    expect(system).not.toContain('Les critères de la vente');
   });
 
   it('keeps nothing in the situation able to close its block', async () => {
