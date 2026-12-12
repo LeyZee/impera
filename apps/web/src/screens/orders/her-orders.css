@@ -99,8 +99,6 @@
   flex-wrap: wrap;
   gap: var(--nv-space-2);
   margin: 0 0 var(--nv-space-2);
-  font-size: var(--nv-text-callout);
-  color: var(--nv-ink);
 }
 .ho-group__title small {
   font-weight: 400;
@@ -109,7 +107,7 @@
 }
 .ho-rows {
   margin: 0;
-  padding: var(--nv-space-1);
+  padding: var(--nv-space-1) 0;
   list-style: none;
 }
 .ho-rows > li + li {
@@ -121,9 +119,9 @@
   gap: var(--nv-space-3);
   width: 100%;
   min-height: var(--nv-target-min);
-  padding: var(--nv-space-3) var(--nv-space-2);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
   border: none;
-  border-radius: var(--nv-radius-md);
+  border-radius: 0;
   background: none;
   color: inherit;
   font: inherit;
@@ -297,7 +295,7 @@
   gap: var(--nv-space-3);
   min-height: var(--nv-target-min);
   margin-bottom: var(--nv-space-3);
-  padding: var(--nv-space-2) var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-plate-pad);
   color: var(--nv-ink);
   text-decoration: none;
 }

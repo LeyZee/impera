@@ -112,7 +112,7 @@ export function HerOrdersPage({
             {GROUP_ORDER.filter((step) => (only === null ? groups[step].length > 0 : step === only)).map(
               (step) => (
                 <section key={step} className="ho-group" aria-label={STEP_LABELS[step]}>
-                  <h2 className="ho-group__title">
+                  <h2 className="nv-h3 ho-group__title">
                     {STEP_LABELS[step]} · {groups[step].length}
                     <small>{STEP_HINTS[step]}</small>
                   </h2>
