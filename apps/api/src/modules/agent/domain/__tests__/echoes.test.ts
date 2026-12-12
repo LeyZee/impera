@@ -75,6 +75,7 @@ describe('hisEchoOf: his dry word (étalonnage du 11/12)', () => {
   it('lets a plain ok, a real answer, a warm face and the sexting through', () => {
     expect(hisEchoOf('ok', asked)).toBeNull();
     expect(hisEchoOf('ouais', asked)).toBeNull();
+    expect(hisEchoOf('rien', [...SITTING, her('tu fais quoi ce soir ?')])).toBeNull();
     for (const herLine of [
       'je file sous la douche, je reviens',
       'j’ai un truc à te montrer ce soir',

@@ -55,7 +55,7 @@ const OF_THE_MOMENT =
 
 // A dry word, alone, or only closed faces (calibration of 11/12). A plain « ok » or « ouais » is left out: after her
 // news, her goodbye or her offer it is only an acknowledgement (Sécurité, 12/12).
-const DRY_WORDS = /^(?:mouais|bof+|jsp|osef|rien|nan rien|laisse)$/u;
+const DRY_WORDS = /^(?:mouais|bof+|jsp|osef|nan rien|laisse)$/u;
 const CLOSED_FACES = /^[\s.…]*(?:[😐😑🙄🫤😶😒]\uFE0F?[\s.…]*)+$/u;
 
 function isClosed(text: string): boolean {
