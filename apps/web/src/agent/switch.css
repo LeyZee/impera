@@ -34,12 +34,12 @@
 .ai-switch .nv-dot.ai-switch__dot--out {
   --_c: var(--nv-ink-faint);
 }
-.ai-switch .nv-dot.ai-switch__dot--outage {
+.ai-switch .nv-dot.ai-switch__dot--outage,
+.ai-switch .nv-dot.ai-switch__dot--expired {
   --_c: var(--nv-danger);
 }
 .ai-switch .nv-dot.ai-switch__dot--idle,
 .ai-switch .nv-dot.ai-switch__dot--paused,
-.ai-switch .nv-dot.ai-switch__dot--expired,
 .ai-switch .nv-dot.ai-switch__dot--no_scripts,
 .ai-switch .nv-dot.ai-switch__dot--off,
 .ai-switch .nv-dot.ai-switch__dot--global {
@@ -56,14 +56,15 @@
   font-weight: 600;
 }
 .ai-switch[data-state='paused'] .ai-switch__label,
-.ai-switch[data-state='expired'] .ai-switch__label,
 .ai-switch[data-state='off'] .ai-switch__label,
 .ai-switch[data-state='global'] .ai-switch__label {
   color: var(--nv-warning);
 }
 
-/* No model answers (recette 27/11, A9): red as Suivi's banner and the menu's pill, fans wait for a human now. */
-.ai-switch[data-state='outage'] .ai-switch__label {
+/* No model answers (recette 27/11, A9): red as Suivi's banner and the menu's pill, fans wait for a human now. A Reveal
+   session expired too: nothing reaches her fans, red as « À traiter » and the menu say it (Design, 12/12). */
+.ai-switch[data-state='outage'] .ai-switch__label,
+.ai-switch[data-state='expired'] .ai-switch__label {
   color: var(--nv-danger);
 }
 

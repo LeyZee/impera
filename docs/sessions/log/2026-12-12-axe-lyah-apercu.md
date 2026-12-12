@@ -1,5 +1,5 @@
 # 2026-12-12 — L'axe de Lyah › Aperçu n'écrit plus « 0 € » cinq fois — web
-Fait : (1) sur des nuits vides, l'axe « Ventes et coût, nuit par nuit » écrivait « 0 € » cinq fois (échelle d'un centime coupée en quarts, découverte de Design en relisant #1294). L'axe ne descend plus sous un euro par graduation ; celui des appels à l'IA, plus sous un appel. Test ajouté. (2) « Session Reveal expirée » de l’en-tête de la fiche passe d’ambre à rouge (agent/state.ts), comme « À traiter », la carte et le menu.
+Fait : (1) sur des nuits vides, l'axe « Ventes et coût, nuit par nuit » écrivait « 0 € » cinq fois (échelle d'un centime coupée en quarts, découverte de Design en relisant #1294). L'axe ne descend plus sous un euro par graduation ; celui des appels à l'IA, plus sous un appel. Test ajouté. (2) « Session Reveal expirée » de l’en-tête de la fiche passe d’ambre à rouge (agent/state.ts), comme « À traiter », la carte et le menu (tonalité dans state.ts, point et mot dans switch.css).
 Pas fait : rien.
 Décisions : aucune.
 Découvertes : aucune (la session expirée de l’en-tête, ambre alors que tout le reste la dit en rouge, est passée en rouge dans cette PR, Design 12/12).
