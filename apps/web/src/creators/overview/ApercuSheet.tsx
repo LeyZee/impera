@@ -20,6 +20,7 @@ import { todosAcrossQuery } from '@/screens/tracking/api';
 import { useAiOutage } from '@/screens/tracking/outage';
 import { CreatorSetupBlock } from '@/setup/SetupBlocks';
 import { useCreatorSetups } from '@/setup/api';
+import { Icon } from '@/shell/Icon';
 
 /**
  * Aperçu, the first tab of her sheet (« ok maquette fiche », Charles, 12/12; avis favorable Design): how she is in five
@@ -180,18 +181,7 @@ function TodoLine({ creator, todo }: { creator: CreatorSummary; todo: ApercuTodo
     >
       {body}
       <span className="db-todo__where">{todo.where}</span>
-      <svg
-        className="db-todo__go"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m9 6 6 6-6 6" />
-      </svg>
+      <Icon name="next" className="db-todo__go" />
     </Link>
   );
 }
@@ -242,11 +232,7 @@ function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }
                   {day.letter}
                 </span>
                 <span className="ap-day__box" aria-hidden="true">
-                  {day.state === 'done' ? (
-                    <svg viewBox="0 0 16 16">
-                      <path d="m3.5 8.5 3 3 6-7" />
-                    </svg>
-                  ) : null}
+                  {day.state === 'done' ? <Icon name="done" /> : null}
                 </span>
               </li>
             ))}

@@ -30,7 +30,7 @@
 .ap-card__lead {
   margin: 0;
   font-size: var(--nv-text-body);
-  font-weight: 550;
+  font-weight: 500;
   color: var(--nv-ink);
 }
 .ap-card__note,
@@ -48,7 +48,7 @@
   display: inline-flex;
   align-items: center;
   font-size: var(--nv-text-footnote);
-  font-weight: 550;
+  font-weight: 500;
   color: var(--nv-ink);
   text-decoration: underline;
   text-decoration-color: var(--nv-hairline);
@@ -70,7 +70,7 @@
   gap: var(--nv-space-2);
   margin: 0;
   font-size: var(--nv-text-body);
-  font-weight: 550;
+  font-weight: 500;
 }
 .ap-state__dot {
   flex: none;
@@ -92,7 +92,7 @@
 .ap-figure {
   margin: 0;
   font-size: var(--nv-text-metric);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.1;
   color: var(--nv-ink);
 }
@@ -113,7 +113,7 @@
 }
 .ap-shift__name {
   overflow: hidden;
-  font-weight: 550;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -151,28 +151,23 @@
   width: 100%;
   aspect-ratio: 1;
   max-width: 44px;
+  border: 1px solid transparent;
   border-radius: var(--nv-radius-xs);
   background: var(--nv-fill-soft);
 }
-.ap-day__box svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: var(--nv-void);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.ap-day__box {
+  color: var(--nv-void);
 }
 .ap-day[data-state='done'] .ap-day__box {
   background: var(--nv-ink);
 }
 .ap-day[data-state='missed'] .ap-day__box {
+  border-color: var(--nv-warning);
   background: color-mix(in srgb, var(--nv-warning) 22%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--nv-warning);
 }
 .ap-day[data-state='ahead'] .ap-day__box {
+  border-color: var(--nv-hairline);
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--nv-hairline);
 }
 .ap-day[data-today] .ap-day__box {
   outline: 2px solid var(--nv-ink);
