@@ -78,7 +78,8 @@ export function grouped(
 const count = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
 
 export interface VerdictWords {
-  readonly tone: 'bad' | 'warn' | 'ok';
+  /** `calm`: grey, nothing to judge (nothing wired, nothing planned): never green over an empty day (RF-11). */
+  readonly tone: 'bad' | 'warn' | 'ok' | 'calm';
   readonly text: string;
   readonly sub: string | null;
 }
@@ -135,15 +136,19 @@ export function verdictWords(view: PublicationsToday, zone: string): VerdictWord
         sub: focus?.reason ?? null,
       };
     case 'all_read':
+      // Green says something is ready (recette finale 12/12, RF-11): with no publication wired, or none planned, the
+      // verdict says so in grey; the line under the screen names the networks still to wire.
+      if (view.upcoming.length === 0)
+        return view.networks.some((one) => one.wired)
+          ? { tone: 'calm', text: 'Rien de prévu d’ici demain soir.', sub: null }
+          : { tone: 'calm', text: 'Aucune publication n’est encore branchée.', sub: null };
       return {
         tone: 'ok',
         text: 'Tout est prêt jusqu’à demain soir.',
         sub:
-          view.upcoming.length === 0
-            ? 'Rien à relire.'
-            : view.upcoming.length === 1
-              ? 'Rien à relire. 1 publication part seule, déjà relue.'
-              : `Rien à relire. ${String(view.upcoming.length)} publications partent seules, déjà relues.`,
+          view.upcoming.length === 1
+            ? 'Rien à relire. 1 publication part seule, déjà relue.'
+            : `Rien à relire. ${String(view.upcoming.length)} publications partent seules, déjà relues.`,
       };
   }
 }
