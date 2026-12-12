@@ -66,7 +66,8 @@ export type SimEvent =
   | { readonly kind: 'session'; readonly day: number; readonly at: string; readonly event: string | null }
   | { readonly kind: 'fan'; readonly day: number; readonly text: string }
   | { readonly kind: 'creator'; readonly day: number; readonly text: string; readonly followUp: boolean }
-  | { readonly kind: 'creator_media'; readonly day: number; readonly text: string }
+  /** `at`: her clock (« J2 samedi 22:14 »), so that a reader sees when an offer came. */
+  | { readonly kind: 'creator_media'; readonly day: number; readonly at: string; readonly text: string }
   | { readonly kind: 'silent'; readonly day: number }
   | {
       readonly kind: 'journal';
@@ -77,6 +78,7 @@ export type SimEvent =
   | {
       readonly kind: 'buy';
       readonly day: number;
+      readonly at: string;
       readonly priceEuros: number;
       readonly decision: BuyDecision;
     }
@@ -208,7 +210,7 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
     for (const turn of session.history.slice(seenTurns)) {
       if (turn.from !== 'creator') continue;
       if ((turn.media ?? []).length > 0)
-        emit({ kind: 'creator_media', day: dayOf(now), text: creatorText(session, turn) });
+        emit({ kind: 'creator_media', day: dayOf(now), at: simLabel(now), text: creatorText(session, turn) });
       else emit({ kind: 'creator', day: dayOf(now), text: turn.text, followUp });
     }
     seenTurns = session.history.length;
@@ -267,7 +269,7 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
       if (offer !== null) {
         const decision = buyDecision(sheet, state, output.wantsToBuy, offer.priceEuros);
         if (output.wantsToBuy || decision.kind === 'buys')
-          emit({ kind: 'buy', day: planned.day, priceEuros: offer.priceEuros, decision });
+          emit({ kind: 'buy', day: planned.day, at: simLabel(now), priceEuros: offer.priceEuros, decision });
         if (decision.kind === 'buys' && session.buyStep() === 'done')
           state = { ...state, moneyLeftEuros: state.moneyLeftEuros - offer.priceEuros };
       }

@@ -155,3 +155,15 @@ export function railKindOf(me: Pick<Me, 'role' | 'teamScope' | 'team'>): RailKin
   if (me.teamScope === 'agency') return 'manager';
   return 'chatter';
 }
+
+/**
+ * An agency account the owner has not yet given a team record: no role, no rate, no pay (recette finale 12/12, RF-50).
+ * Charles, 12/12: « aujourd'hui, messages et moi lui suffisent ». Planning, Commissions, his review and his file have
+ * nothing to show him until the owner files him in Équipe.
+ */
+export function awaitsTeamRecord(me: Pick<Me, 'role' | 'team'>): boolean {
+  return me.role === 'operator' && me.team === null;
+}
+
+/** The sections such an account keeps, in its rail's order: what reaches him, the fans, his account. */
+export const WITHOUT_TEAM_RECORD: readonly CrmSection[] = ['/aujourdhui', '/suivi', '/moi'];

@@ -57,7 +57,14 @@ export { createFanSimRunner } from './infra/fan-sim/remote';
 export { parseSimCatalogue, playgroundScriptsOf } from './infra/fan-sim/catalogue';
 export { fanSheetText, parseFanSheet, sessionMinute, type FanSheet } from './infra/fan-sim/fan-sheet';
 export { debriefOf, measuresOf, transcriptOf } from './infra/fan-sim/report';
-export { runSimulation, sessionTime, simLabel, type SimEvent, type SimSession } from './infra/fan-sim/run';
+export {
+  runSimulation,
+  sessionTime,
+  simLabel,
+  type SimEvent,
+  type SimResult,
+  type SimSession,
+} from './infra/fan-sim/run';
 export { buyDecision, learnedByDay, mouldOf, moved, startState } from './infra/fan-sim/sim';
 export type { HerCatalogue, HerScriptsSource, PlaygroundScript, ShownMedia } from './infra/catalogue';
 export {
