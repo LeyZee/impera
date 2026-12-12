@@ -100,7 +100,7 @@
   }
   /* The filter may scroll; its cut at the edge shows there is more. */
   .cr-views--filter {
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, currentColor calc(100% - 32px), transparent);
   }
 }
 
