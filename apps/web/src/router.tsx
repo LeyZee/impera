@@ -1,4 +1,5 @@
 import {
+  awaitsTeamRecord,
   ContentDropIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
@@ -1122,6 +1123,14 @@ const creatorAway = ({ context }: { context: RouterContext }): void => {
     throw redirect({ to: '/moi/profil', replace: true, state: { notice: NOT_YOURS } });
   }
 };
+/** Moi › Mon bilan and Dossier: nothing to show an account the owner has not filed in Équipe yet (RF-50, 12/12). */
+const teamRecordAway = ({ context }: { context: RouterContext }): void => {
+  creatorAway({ context });
+  if (awaitsTeamRecord(context.user)) {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/moi/profil', replace: true, state: { notice: NOT_YOURS } });
+  }
+};
 const mePersona = createRoute({
   getParentRoute: () => me,
   path: '/persona',
@@ -1173,7 +1182,7 @@ const meTrophies = createRoute({
 const meReview = createRoute({
   getParentRoute: () => me,
   path: '/bilan',
-  beforeLoad: creatorAway,
+  beforeLoad: teamRecordAway,
   component: function MyReview() {
     const { user } = rootRoute.useRouteContext();
     return <MyReviewPage user={user} />;
@@ -1182,7 +1191,7 @@ const meReview = createRoute({
 const meFile = createRoute({
   getParentRoute: () => me,
   path: '/dossier',
-  beforeLoad: creatorAway,
+  beforeLoad: teamRecordAway,
   component: function MyFile() {
     const { user } = rootRoute.useRouteContext();
     return <MyFilePage user={user} />;

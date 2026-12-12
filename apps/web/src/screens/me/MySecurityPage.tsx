@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { type Me, awaitsTeamRecord } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { MeNav } from './MeNav';
@@ -31,6 +31,7 @@ export function MySecurityPage({ user }: { user: Me }): JSX.Element {
             manager={user.teamScope === 'agency'}
             creator={user.role === 'creator'}
             trophies={playsTheGame(user)}
+            member={!awaitsTeamRecord(user)}
           />
         }
       />

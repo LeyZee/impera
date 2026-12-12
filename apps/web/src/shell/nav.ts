@@ -2,12 +2,14 @@ import {
   CRM_RAILS,
   CRM_SECTION_LABELS,
   CRM_SECTIONS,
+  awaitsTeamRecord,
   crmSectionLabel,
   railKindOf,
   type CrmSection,
   type Me,
   type RailFamily,
   type RailKind,
+  WITHOUT_TEAM_RECORD,
 } from '@impera/contracts';
 
 import type { NavIconName } from './NavIcon';
@@ -140,7 +142,9 @@ export interface Rail {
 /** The rail of the signed-in account, with the screens that exist today. */
 export function railOf(me: Me): Rail {
   const kind = railKindOf(me);
-  const layout = layoutRail(kind, isReady);
+  // An account without a team record keeps Aujourd'hui, Messages and Moi only (recette finale 12/12, RF-50).
+  const kept = awaitsTeamRecord(me) ? WITHOUT_TEAM_RECORD : null;
+  const layout = layoutRail(kind, (section) => isReady(section) && (kept === null || kept.includes(section)));
   const item = (to: ReadySection, family: Family | null): NavItem => ({
     to,
     family,
