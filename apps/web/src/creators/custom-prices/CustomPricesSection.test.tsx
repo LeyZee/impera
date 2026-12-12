@@ -159,6 +159,24 @@ describe('Créatrices › Sur mesure (ADR 0159 § C)', () => {
     });
   });
 
+  it('saves her order delays with the grid, each empty until typed (règle 8 bis)', async () => {
+    const puts = serve();
+    renderSection();
+    await screen.findByText(/^Jamais enregistrée/u);
+    expect(screen.getByRole('group', { name: 'Les commandes de Anna' })).toBeDefined();
+    expect(within(row('Préavis')).getByLabelText('Préavis')).toHaveProperty('value', '');
+    // Invented values, never the agency's.
+    typeIn(row('Préavis'), 'Préavis', '11');
+    typeIn(row('Reports si le fan ne vient pas'), 'Reports si le fan ne vient pas', '2');
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => {
+      expect(puts).toHaveLength(1);
+    });
+    expect(puts[0]).toMatchObject({
+      grid: { delays: { camNoticeMinutes: 11, camMarginMinutes: null, camReschedules: 2 } },
+    });
+  });
+
   it('says when another save came first, and offers to reload', async () => {
     serve({ conflict: true });
     renderSection();

@@ -420,7 +420,7 @@ export function createDrizzleCreatorDirectory(
 
     setCopilotSwitches(id, change, userId) {
       return db.transaction(async (tx) => {
-        // Locked: two changes at once each keep the switch the other set.
+        // Locked: two changes at once are written one after the other.
         const [row] = await tx
           .select({ settings: schema.creators.settings })
           .from(schema.creators)
@@ -429,7 +429,7 @@ export function createDrizzleCreatorDirectory(
         if (row === undefined) return null;
         const before = copilotOf(row.settings);
         const after = { ...before, ...change };
-        if (after.fanCard === before.fanCard && after.drafts === before.drafts) return after;
+        if (after.fanCard === before.fanCard) return after;
         // Only her `copilot` key is written: the rest of her settings stays as stored, defaults never materialised.
         await tx
           .update(schema.creators)
@@ -751,7 +751,7 @@ function settingsOf(settings: unknown): CreatorSettings {
   return parsed.success ? parsed.data : CreatorSettingsSchema.parse({});
 }
 
-/** Her copilot switches (ADR 0086 § 6); settings that no longer read give the defaults: the card on, the drafts off. */
+/** Her copilot switch (ADR 0086 § 6); settings that no longer read give the default: the card on. */
 function copilotOf(settings: unknown): CopilotSwitches {
   const parsed = CreatorSettingsSchema.safeParse(settings);
   return (parsed.success ? parsed.data : CreatorSettingsSchema.parse({})).copilot;

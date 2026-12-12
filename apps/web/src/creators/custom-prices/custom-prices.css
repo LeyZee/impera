@@ -74,6 +74,19 @@
 .smp-rows--ready > .smp-row {
   grid-template-columns: minmax(0, 1fr) 7rem 7rem 8.5rem 4.5rem;
 }
+/* Her order delays: the name and what it does, its number beside it, on every width. */
+.smp-rows--delays > .smp-row {
+  grid-template-columns: minmax(0, 1fr) 8rem;
+  align-items: start;
+}
+.smp-rows--delays .smp-unit__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* A type of video: every cell on the top of its field, so a message under one never shifts its pair; the switch and
    « Retirer » sit on the field's height, not on a field with its message. */
 .smp-rows--ready > .smp-row {
