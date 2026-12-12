@@ -1,7 +1,9 @@
 import {
   ContentDropIdSchema,
   CreatorIdSchema,
+  CustomOrderIdSchema,
   type CreatorId,
+  type CustomOrderId,
   type DropCategory,
   type Me,
 } from '@impera/contracts';
@@ -65,6 +67,8 @@ import { MyPreferencesPage } from './screens/me/MyPreferencesPage';
 import { MyProfilePage } from './screens/me/MyProfilePage';
 import { MySecurityPage } from './screens/me/MySecurityPage';
 import { MyTrophiesPage } from './screens/me/MyTrophiesPage';
+import { HerOrdersEntry } from './screens/orders/HerOrdersEntry';
+import { HerOrdersPage } from './screens/orders/HerOrdersPage';
 import { CommissionsPage } from './screens/pay/CommissionsPage';
 import { EntriesPage } from './screens/pay/EntriesPage';
 import { ExportsPage } from './screens/pay/ExportsPage';
@@ -590,6 +594,7 @@ const agenda = createRoute({
         <AgendaPage
           day={search.jour ?? null}
           view={viewOf(search)}
+          orders={<HerOrdersEntry />}
           onDay={(day) =>
             void navigate({
               search: ({ vue }) => ({
@@ -609,6 +614,28 @@ const agenda = createRoute({
           }
         />
       </>
+    );
+  },
+});
+/**
+ * Agenda › Commandes de fans, the creator's alone (maquette « Commandes de fans », Charles 06/12/2026): her fans' orders,
+ * one opened by `?commande=`. Under Agenda's rail, so any other account is sent home by the root.
+ */
+const herOrders = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/agenda/commandes',
+  validateSearch: (search: Record<string, unknown>): { readonly commande?: CustomOrderId } => {
+    const parsed = CustomOrderIdSchema.safeParse(search['commande']);
+    return parsed.success ? { commande: parsed.data } : {};
+  },
+  component: function HerOrders() {
+    const { commande } = herOrders.useSearch();
+    const navigate = herOrders.useNavigate();
+    return (
+      <HerOrdersPage
+        selected={commande ?? null}
+        onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
+      />
     );
   },
 });
@@ -1590,6 +1617,7 @@ const vitrine = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  herOrders,
   vitrine,
   weeklyReview,
   installHelp,
