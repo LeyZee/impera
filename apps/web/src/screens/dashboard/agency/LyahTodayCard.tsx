@@ -5,7 +5,7 @@ import type { JSX } from 'react';
 import { Chevron } from '../parts';
 
 import type { CreatorLine } from './creator-lines';
-import { TONE_CLASS, nightFigures, nightVerdict, pillarLines, sinceLabel } from './lyah-today';
+import { TONE_CLASS, nightFigures, nightVerdict, pillarLines, sinceLabel, stoppedOf } from './lyah-today';
 
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
 
@@ -65,7 +65,7 @@ export function LyahTodayCard({
         </dl>
       )}
       <ul className="nv-list ovw-lyah-today__lights" aria-label="Ses cinq voyants">
-        {pillarLines(today.pillars, today.conversations > 0).map((line) => (
+        {pillarLines(today.pillars, today.conversations > 0, stoppedOf(lines)).map((line) => (
           <li key={line.key} className="ovw-lyah-today__light" data-read={line.tone === null ? 'no' : 'yes'}>
             <span
               className={`nv-dot${line.tone === null ? '' : ` ${TONE_CLASS[line.tone]}`}`}
