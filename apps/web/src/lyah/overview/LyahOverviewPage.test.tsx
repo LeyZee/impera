@@ -148,6 +148,25 @@ describe('Lyah › Aperçu (« ok maquette moniteur », 06/12)', () => {
     expect(screen.getByText('plafond atteint')).toBeTruthy();
   });
 
+  it('never writes « 0 € » twice on the axis of empty nights (Design, 12/12)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ ...VIEW, nights: [night(5, 0, 0), night(6, 0, 0)] }), {
+            status: 200,
+          }),
+        ),
+      ),
+    );
+    renderPage();
+    const chart = await screen.findByRole('group', { name: /Ventes de Lyah et coût de l’IA sur 2 nuits/u });
+    const axis = [...(chart.closest('.lyo-card')?.querySelectorAll('.nv-cols__grid i') ?? [])].map((tick) =>
+      plain(tick.textContent),
+    );
+    expect(axis).toEqual(['0 €', '1 €', '2 €', '3 €', '4 €']);
+  });
+
   it('says why she handed over, her against the chatters, and each creator', async () => {
     renderPage();
     expect(await screen.findByText('Demande de rencontre')).toBeTruthy();

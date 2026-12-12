@@ -222,9 +222,16 @@ function Lights({ data }: { data: LyahOverview }): JSX.Element {
   );
 }
 
+/** The steps of an axis above zero, `niceTicks`' own count. */
+const AXIS_STEPS = 4;
+
 /** Her nights: one column each, the AI's cost hatched in violet at the foot, the rest of her sales in ink above. */
 function Nights({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.Element {
-  const highest = Math.max(1, ...data.nights.map((night) => Math.max(night.salesMinor, night.aiCostMinor)));
+  // Never under a euro a step: on empty nights the axis read « 0 € » five times (Design, 12/12).
+  const highest = Math.max(
+    AXIS_STEPS * 100,
+    ...data.nights.map((night) => Math.max(night.salesMinor, night.aiCostMinor)),
+  );
   const ticks = niceTicks(highest);
   const top = ticks.at(-1) ?? highest;
   const every = data.nights.length > 14 ? 5 : 2;
@@ -402,7 +409,8 @@ function Creators({ data }: { data: LyahOverview }): JSX.Element {
 
 /** The last 24 hours of calls to the AI, one column per hour; its failures and fallback said in the tip. */
 function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.Element {
-  const highest = Math.max(1, ...data.health.map((hour) => hour.calls));
+  // Never under one call a step: a call is never cut in quarters.
+  const highest = Math.max(AXIS_STEPS, ...data.health.map((hour) => hour.calls));
   const ticks = niceTicks(highest);
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });
