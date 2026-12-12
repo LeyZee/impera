@@ -110,7 +110,11 @@ const WARNING_WORD = 'À refaire';
 
 function Step({ line, lead = false }: { line: SetupLine; lead?: boolean }): JSX.Element {
   return (
-    <li className={`su-step su-step--${line.state}${line.warning ? ' su-step--warning' : ''}`}>
+    <li
+      className={`su-step su-step--${line.state}${line.warning ? ' su-step--warning' : ''}${
+        line.urgent === true ? ' su-step--urgent' : ''
+      }`}
+    >
       <Mark state={line.state} warning={line.warning} />
       <div className="su-step__text">
         {lead ? <span className="nv-meta">Prochaine étape</span> : null}

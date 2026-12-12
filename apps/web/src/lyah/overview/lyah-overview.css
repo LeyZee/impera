@@ -274,6 +274,9 @@
 .lyo-creator__wait[data-waiting='yes'] {
   color: var(--nv-warning);
 }
+.lyo-creator__wait[data-tone='bad'] {
+  color: var(--nv-danger);
+}
 
 /* The technical health folds (nv-disclosure): a sentence when closed, the hours when open. */
 .lyo-health__body {

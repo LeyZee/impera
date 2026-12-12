@@ -36,8 +36,11 @@ describe('« Mise en route » words', () => {
       { key: 'agent_session', state: 'done', note: { kind: 'agent_session', session: 'warning' } },
     ]);
     expect(expired?.warning).toBe(true);
+    // Red, not amber: nothing reaches her fans, as her header says it (Design, 12/12).
+    expect(expired?.urgent).toBe(true);
     expect(expired?.verb).toBe('Le guide');
     expect(soon?.warning).toBe(false);
+    expect(soon?.urgent).toBeUndefined();
     expect(soon?.hint).toContain('expire bientôt');
     const [media] = creatorLines(ANNA, [
       { key: 'media_described', state: 'todo', note: { kind: 'media', total: 5, waiting: 2 } },

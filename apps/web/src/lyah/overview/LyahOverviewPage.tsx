@@ -253,9 +253,16 @@ function Lights({ data, stopped }: { data: LyahOverview; stopped: StoppedLyah | 
   );
 }
 
+/** The steps of an axis above zero, `niceTicks`' own count. */
+const AXIS_STEPS = 4;
+
 /** Her nights: one column each, the AI's cost hatched in violet at the foot, the rest of her sales in ink above. */
 function Nights({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.Element {
-  const highest = Math.max(1, ...data.nights.map((night) => Math.max(night.salesMinor, night.aiCostMinor)));
+  // Never under a euro a step: on empty nights the axis read « 0 € » five times (Design, 12/12).
+  const highest = Math.max(
+    AXIS_STEPS * 100,
+    ...data.nights.map((night) => Math.max(night.salesMinor, night.aiCostMinor)),
+  );
   const ticks = niceTicks(highest);
   const top = ticks.at(-1) ?? highest;
   const every = data.nights.length > 14 ? 5 : 2;
@@ -429,13 +436,17 @@ function Creators({ data, lines }: { data: LyahOverview; lines: readonly Creator
 }
 
 /**
- * Who waits for Lyah with this creator; while she does not run for her, why (« En attente de scripts »), in amber,
- * never « personne n'attend Lyah » (recette finale 12/12, RF-10).
+ * Who waits for Lyah with this creator; while she does not run for her, why (« En attente de scripts »), in amber, red
+ * when nothing reaches her fans (« Session Reveal expirée »), never « personne n'attend Lyah » (recette finale 12/12).
  */
 function CreatorWait({ waiting, word }: { waiting: number; word: CreatorLine['lyah'] }): JSX.Element {
   if (word !== null && word.tone !== 'ok')
     return (
-      <span className="lyo-creator__wait" data-waiting={word.tone === 'calm' ? 'no' : 'yes'}>
+      <span
+        className="lyo-creator__wait"
+        data-waiting={word.tone === 'calm' ? 'no' : 'yes'}
+        data-tone={word.tone === 'bad' ? 'bad' : undefined}
+      >
         {word.text}
       </span>
     );
@@ -448,7 +459,8 @@ function CreatorWait({ waiting, word }: { waiting: number; word: CreatorLine['ly
 
 /** The last 24 hours of calls to the AI, one column per hour; its failures and fallback said in the tip. */
 function Health({ data, tip }: { data: LyahOverview; tip: FloatingTip }): JSX.Element {
-  const highest = Math.max(1, ...data.health.map((hour) => hour.calls));
+  // Never under one call a step: a call is never cut in quarters.
+  const highest = Math.max(AXIS_STEPS, ...data.health.map((hour) => hour.calls));
   const ticks = niceTicks(highest);
   const top = ticks.at(-1) ?? highest;
   const hour = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', timeZone: ZONE });

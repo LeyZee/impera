@@ -135,6 +135,14 @@ function lower(text: string): string {
  * says of what, without a full stop. One reason for all: « Lyah en attente de scripts » ; else each reason with its
  * creators, « Lyah en attente de scripts pour A, de sa persona pour B ».
  */
+/** A state word that names Lyah's own state reads after « Lyah »; one that names something else (« Session Reveal
+ * expirée ») stands as its own sentence: « Lyah session Reveal expirée » is not French (Design, 12/12). */
+const standsAlone = (text: string): boolean => text.startsWith('Session ');
+
+function clause(text: string): string {
+  return standsAlone(text) ? text : `Lyah ${lower(text)}`;
+}
+
 function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
   const groups = new Map<string, string[]>();
   for (const line of lines) {
@@ -143,16 +151,26 @@ function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
   }
   const reasons = [...groups.entries()];
   const only = reasons[0];
-  if (only === undefined) return `Lyah ${lower(word)}`;
-  if (reasons.length === 1) return `Lyah ${lower(only[0])}`;
-  const shown = reasons.slice(0, 3).map(([text, names], index) => {
-    const said = lower(text);
-    // « en attente de scripts pour A, de sa persona pour B »: the shared words once.
-    const short = index > 0 && said.startsWith('en attente ') ? said.slice('en attente '.length) : said;
-    return `${short} pour ${names.join(' et ')}`;
-  });
+  if (only === undefined) return clause(word);
+  if (reasons.length === 1) return clause(only[0]);
+  const shown = reasons.slice(0, 3);
+  // Each reason about something else its own sentence first, then Lyah's own states in one: « Lyah en attente de
+  // scripts pour A, de sa persona pour B », the shared words once.
+  const alone = shown
+    .filter(([text]) => standsAlone(text))
+    .map(([text, names]) => `${text} pour ${names.join(' et ')}`);
+  const hers = shown
+    .filter(([text]) => !standsAlone(text))
+    .map(([text, names], index) => {
+      const said = lower(text);
+      const short = index > 0 && said.startsWith('en attente ') ? said.slice('en attente '.length) : said;
+      return `${short} pour ${names.join(' et ')}`;
+    });
   const more = reasons.length - shown.length;
-  return `Lyah ${shown.join(', ')}${more > 0 ? ` et ${String(more)} autre${more > 1 ? 's' : ''}` : ''}`;
+  const tail = more > 0 ? ` et ${String(more)} autre${more > 1 ? 's' : ''}` : '';
+  const sentences = [...alone, ...(hers.length === 0 ? [] : [`Lyah ${hers.join(', ')}`])];
+  if (sentences.length === 1) return `${sentences[0] ?? ''}${tail}`;
+  return `${sentences.join('. ')}${tail}.`;
 }
 
 /**

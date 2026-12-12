@@ -90,7 +90,7 @@ describe('agentStateOf (ADR 0148 § 1)', () => {
       kind: 'expired',
       label: 'Session Reveal expirée',
       detail: 'reconnecte-la depuis l’extension : rien n’est lu ni envoyé d’ici là',
-      tone: 'warn',
+      tone: 'bad',
     });
     expect(agentStateOf(input({ mode: 'stop', expiredSessions: ['reveal'] }), PARIS, NOW).kind).toBe('off');
     expect(agentStateOf(input({ expiredSessions: [] }), PARIS, NOW).kind).toBe('on');
