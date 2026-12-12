@@ -163,6 +163,6 @@ describe('her to-do of content (onglet « Tournage »)', () => {
     expect(screen.queryByText(/tous les 10 jours/u)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Script : plus' })).toBeNull();
     const link = screen.getByRole('link', { name: 'réglé dans Agenda › Demandes' });
-    expect(link.getAttribute('href')).toBe(`/creatrices?onglet=agenda&vue=demandes&creatrice=${CREATOR}`);
+    expect(link.getAttribute('href')).toBe(`/creatrices?onglet=semaine&vue=demandes&creatrice=${CREATOR}`);
   });
 });

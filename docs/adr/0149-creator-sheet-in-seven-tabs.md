@@ -81,3 +81,13 @@ Audit de l'intérieur des onglets, maquette validée par Charles le 10/12 (« ok
 
 - **Lyah** porte tout ce que Lyah applique pour elle, en sept groupes avec un sommaire « Dans cet onglet » : Quand elle répond (heures), Vers la vente (stratégies, réponses aux objections, textes des scripts), Relances, Comment elle écrit, Selon le fan (paliers des fans et de rencontre), Ses limites (règles strictes, mots-clés d'alerte), Pour les chatteurs (copilote). Chaque groupe dit comment il s'enregistre.
 - **Compte** : Profil (nom, teinte, fuseau, qu'on changeait dans les heures), Accès, Part, Fans brûlés, Telegram, puis « L'archiver » en bas, à part. Les paliers et les textes des scripts passent dans Lyah ; le réglage des envies se replie sous les envies.
+
+## Avenant du 12/12/2026 : les sept onglets de la navigation du 06/12
+
+Navigation du 06/12, maquette de la fiche validée par Charles le 12/12 (« ok maquette fiche », avis favorable Design). Remplace l'ordre du § 1 et l'ouverture du § 2.
+
+- **Onglets** : Aperçu, Fans, Lyah, Contenu, Semaine, Persona, Compte (`?onglet=apercu|fans|lyah|contenu|semaine|persona|compte`). Tournage, Médias, Scripts, Agenda et Alertes disparaissent comme onglets ; leurs adresses redirigent.
+- **Aperçu** ouvre toujours la fiche (propriétaire, manager actif) : ce qui attend, Lyah pour elle, sa quinzaine, qui est en poste, sa semaine, puis la mise en route repliée (propriétaire). Rien de neuf côté serveur.
+- **Contenu** : Déposés, Coffre (Reveal / Impera), Scripts (Tous / À copier dans Reveal / Structures), Commandes (Commandes / Envies) ; le filtre est un second sélecteur segmenté sous la vue, jamais une barre d'onglets (§ 3 tenu).
+- **Semaine** : une seule page, son agenda ouvert, « Ce qu'on lui demande », « Les idées du jour » et Tournage repliés ; `vue=` ouvre la partie nommée.
+- **Compte** gagne la carte des alertes (`#mots-surveilles`).

@@ -138,7 +138,7 @@ export function MyReportsCard({
                 {sum.validated === 0 && sum.waiting + sum.sentBack > 0 ? null : (
                   <div className="rp-figures__one">
                     {/* The gross he declared, as the platform shows it: not what he earns (recette 05/11, CHAT-20). */}
-                    <span className="rp-figures__label">Ventes validées</span>
+                    <span className="rp-figures__label">Brut validé</span>
                     <span className="rp-figures__value nv-num">
                       {amountText(sum.validatedMinor, sum.currency)}
                     </span>
@@ -146,7 +146,7 @@ export function MyReportsCard({
                 )}
                 {sum.waiting === 0 ? null : (
                   <div className="rp-figures__one">
-                    <span className="rp-figures__label">Ventes déclarées, en attente</span>
+                    <span className="rp-figures__label">Brut en attente</span>
                     <span className="rp-figures__value rp-figures__value--quiet nv-num">
                       {amountText(sum.waitingMinor, sum.currency)}
                     </span>
@@ -162,6 +162,11 @@ export function MyReportsCard({
                 )}
               </div>
             ))}
+            {/* Two amounts beside « Ma quinzaine »'s net: which is which, in one line (recette finale 12/12, RF-41). */}
+            <p className="rp-figures__note">
+              Le brut que tu déclares, tel que la plateforme l’affiche. Ta commission se calcule sur le net,
+              dans Ma quinzaine.
+            </p>
           </div>
         )}
 

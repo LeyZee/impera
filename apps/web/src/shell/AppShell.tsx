@@ -95,7 +95,7 @@ export interface Account {
 export function AppShell({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
   const rail = useMemo(() => railOf(user), [user]);
   const creatorSheets = useMemo(() => sheetsFor(user), [user]);
-  const creatorSheet = useRememberedSheet(creatorSheets) ?? 'persona';
+  const creatorSheet = useRememberedSheet(creatorSheets) ?? creatorSheets[0] ?? 'persona';
   // A member's record takes the zone of the phone at each opening (recette CHT-01): his screens speak his hour.
   useFollowDeviceZone(user);
   const account = useMemo(

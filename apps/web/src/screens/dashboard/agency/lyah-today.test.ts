@@ -55,6 +55,15 @@ describe('« Lyah aujourd’hui »', () => {
     expect(quiet.map((line) => line.tone)).toEqual([null, null, 'ok']);
   });
 
+  it('never says « Répond » green while she runs for no creator (recette finale 12/12, RF-10)', () => {
+    const responds = { key: 'responds', available: true, state: 'ok', value: 0 } as const;
+    expect(pillarLines([responds], true, { tone: 'warn', text: 'Lyah en attente de scripts' })).toEqual([
+      { key: 'responds', label: 'Répond', tone: 'warn', value: 'ne répond à personne' },
+    ]);
+    // A pause someone chose: grey, not amber.
+    expect(pillarLines([responds], true, { tone: null, text: 'Lyah en pause' })[0]?.tone).toBeNull();
+  });
+
   it('puts her face at rest when all is well, calling as soon as a light is amber or red', () => {
     expect(moodOf('ok')).toBe('idle');
     expect(moodOf('warn')).toBe('needs_you');

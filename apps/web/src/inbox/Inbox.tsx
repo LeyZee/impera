@@ -120,7 +120,13 @@ function Line({
     case 'fans':
       row = (
         <Row
-          title={line.count === 1 ? 'Un fan t’attend' : `${String(line.count)} fans t’attendent`}
+          // The words of Messages (« 10 sans personne »): the menu's count is every fan without an answer, this line
+          // only those nobody answers (recette finale 12/12, RF-02).
+          title={
+            line.count === 1
+              ? 'Un fan sans personne pour lui répondre'
+              : `${String(line.count)} fans sans personne pour leur répondre`
+          }
           detail={`Le plus ancien depuis ${lengthOf(line.oldest.waitingMinutes * 60_000)} · ${line.oldest.creatorName}`}
           onClick={() => void navigate({ to: '/suivi' })}
         />

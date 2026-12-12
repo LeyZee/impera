@@ -416,6 +416,18 @@
   }
 }
 
+/* On a touch screen, Safari on iPhone zooms the whole page on focus into a field under 16 px, and stays zoomed: every
+   field reads 16 px there, whatever its own size on a computer (audit UX du 06/12, T2). !important on purpose: a
+   screen's own field class (`.ps-input`, a composer's) is more specific than this list, and the zoom must lose. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden']),
+  textarea,
+  select,
+  [contenteditable='true'] {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
 /* A text link smaller than a thumb (a card's « more », a line that leads elsewhere): the words keep their size, the
    target grows to 44px around them (recette CHT-22). */
 .nv-hit {

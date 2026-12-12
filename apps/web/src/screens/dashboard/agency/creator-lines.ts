@@ -82,6 +82,33 @@ export function creatorLinesOf({
   });
 }
 
+/**
+ * What Lyah does for each creator, as the lines of the table but without its figures: for a page that only needs her
+ * state (Lyah › Aperçu, recette finale 12/12, RF-10). Null while her card is not read.
+ */
+export function lyahLinesOf(
+  overview: readonly CreatorOverview[] | undefined,
+  creators: readonly CreatorSummary[] | undefined,
+  now: Date,
+): CreatorLine[] {
+  const summaries = new Map((creators ?? []).map((one) => [one.id, one] as const));
+  return (overview ?? []).map((card) => {
+    const summary = summaries.get(card.creatorId);
+    return {
+      creatorId: card.creatorId,
+      name: summary?.displayName ?? 'Créatrice',
+      tint: summary?.tint ?? null,
+      revenueMinor: 0,
+      previousRevenueMinor: 0,
+      objective: null,
+      lyah: shortWord(
+        agentStateOf(card, summary?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, now),
+      ),
+      waiting: null,
+    };
+  });
+}
+
 const RANK: Readonly<Record<AgentState['tone'], number>> = { ok: 0, calm: 1, warn: 2, bad: 3 };
 
 /**
