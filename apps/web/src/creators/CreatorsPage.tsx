@@ -14,11 +14,13 @@ import { CustomOrdersSection } from './custom-orders/CustomOrdersSection';
 import { CustomPricesSection } from './custom-prices/CustomPricesSection';
 import { DropsSection } from './drops/DropsSection';
 import { IdeasSection } from './ideas/IdeasSection';
+import { useIdeas } from './ideas/api';
 import { LyahTab } from './lyah/LyahTab';
 import { ApercuSheet } from './overview/ApercuSheet';
 import { CreatorsList } from './overview/CreatorsList';
 import { useCreatorsOverview } from './overview/api';
 import { hasActivePersonaOf } from './overview/model';
+import { ideasSum, requestsSum, shootSum } from './overview/sheet-model';
 import { PersonaSection } from './persona/PersonaSection';
 import { Segment } from './persona/fields';
 import { ArchiveSection, ProfileSection } from './profile/ProfileSection';
@@ -42,6 +44,7 @@ import {
   type CreatorTabName,
 } from './search';
 import { ShootSection } from './shoot/ShootSection';
+import { useRhythm } from './shoot/api';
 import { TelegramChannelSection } from './telegram/TelegramChannelSection';
 import { ChannelWeekSection } from './telegram/week/ChannelWeekSection';
 import { VaultPage } from './vault/VaultPage';
@@ -50,6 +53,7 @@ import './sheet.css';
 
 import { AgentSwitch } from '@/agent/AgentSwitch';
 import { canSwitch, withPersona } from '@/agent/state';
+import { dayOf } from '@/scheduling/time';
 import { FansSheet } from '@/screens/fans/FansSheet';
 import { useWaiting } from '@/screens/fans/api';
 import { useAiOutage } from '@/screens/tracking/outage';
@@ -344,7 +348,11 @@ export function CreatorsPage({
             />
           ) : null}
           {sheets.includes('requests') ? (
-            <WeekPart title="Ce qu’on lui demande" open={weekPart === 'requests'}>
+            <WeekPart
+              title="Ce qu’on lui demande"
+              sum={<RequestsSum creator={current} />}
+              open={weekPart === 'requests'}
+            >
               <RequestsSection
                 creatorId={current.id}
                 creatorName={current.displayName}
@@ -354,7 +362,11 @@ export function CreatorsPage({
             </WeekPart>
           ) : null}
           {sheets.includes('ideas') ? (
-            <WeekPart title="Les idées du jour" open={weekPart === 'ideas'}>
+            <WeekPart
+              title="Les idées du jour"
+              sum={<IdeasSum creator={current} />}
+              open={weekPart === 'ideas'}
+            >
               <IdeasSection
                 creatorId={current.id}
                 creatorName={current.displayName}
@@ -363,7 +375,7 @@ export function CreatorsPage({
             </WeekPart>
           ) : null}
           {sheets.includes('shoot') ? (
-            <WeekPart title="Tournage" open={weekPart === 'shoot'}>
+            <WeekPart title="Tournage" sum={<ShootSum creator={current} />} open={weekPart === 'shoot'}>
               <ShootSection
                 creatorId={current.id}
                 creatorName={current.displayName}
@@ -695,10 +707,12 @@ export function CreatorsPage({
 /** A part of Semaine, folded but the one the address names (navigation du 06/12). */
 function WeekPart({
   title,
+  sum,
   open,
   children,
 }: {
   title: string;
+  sum: JSX.Element;
   open: boolean;
   children: JSX.Element;
 }): JSX.Element {
@@ -706,10 +720,32 @@ function WeekPart({
     <details className="nv-disclosure nv-plate cr-week__part" open={open || undefined}>
       <summary>
         <span className="nv-disclosure__title">{title}</span>
+        {sum}
       </summary>
       <div className="nv-disclosure__body cr-week__body">{children}</div>
     </details>
   );
+}
+
+/** What waits in a folded part of Semaine, said on its summary: without it, nobody knows whether to open it. */
+function PartSum({ text }: { text: string | null }): JSX.Element | null {
+  return text === null ? null : <span className="nv-disclosure__sum">{text}</span>;
+}
+
+function RequestsSum({ creator }: { creator: CreatorSummary }): JSX.Element | null {
+  const overview = useCreatorsOverview();
+  const card = overview.data?.find((one) => one.creatorId === creator.id);
+  return <PartSum text={requestsSum(card?.requests, dayOf(new Date(), creator.timezone))} />;
+}
+
+function IdeasSum({ creator }: { creator: CreatorSummary }): JSX.Element | null {
+  const ideas = useIdeas(creator.id, dayOf(new Date(), creator.timezone));
+  return <PartSum text={ideasSum(ideas.data)} />;
+}
+
+function ShootSum({ creator }: { creator: CreatorSummary }): JSX.Element | null {
+  const rhythm = useRhythm(creator.id);
+  return <PartSum text={shootSum(rhythm.data)} />;
 }
 
 /** The filter under a view of Contenu; with `readyOf`, « À copier dans Reveal » carries the count ready to copy. */

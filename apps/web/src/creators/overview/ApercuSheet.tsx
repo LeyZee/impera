@@ -5,11 +5,11 @@ import type { JSX } from 'react';
 
 import { useCreatorProgress } from '../progress/api';
 import { usePreparedScripts } from '../scripts/prepared/api';
-import { creatorsSearch } from '../search';
+import { creatorsSearch, type CreatorSheet } from '../search';
 
 import { useCreatorsOverview } from './api';
 import { hasActivePersonaOf, salesOf } from './model';
-import { apercuTodos, apercuWeek, type ApercuTodo } from './sheet-model';
+import { apercuLyahRows, apercuTodos, apercuWeek, type ApercuTodo } from './sheet-model';
 import './apercu.css';
 import '@/screens/dashboard/dashboard.css';
 
@@ -63,20 +63,26 @@ export function ApercuSheet({
           <h2 id="ap-lyah" className="nv-eyebrow">
             Lyah pour elle
           </h2>
-          {lyah === null ? (
+          {card === undefined ? (
             <p className="ap-card__quiet">{overview.isError ? 'Son état ne se charge pas.' : '…'}</p>
           ) : (
-            <>
-              <p className="ap-state" data-tone={lyah.tone}>
-                <span className="ap-state__dot" aria-hidden="true" />
-                {lyah.label}
-              </p>
-              {lyah.detail === null ? null : <p className="ap-card__note">{lyah.detail}</p>}
-            </>
+            <dl className="ap-rows">
+              {apercuLyahRows(card, hasActivePersonaOf(setup) ?? card.hasActivePersona).map((row) => (
+                <div key={row.key} className="ap-rows__row">
+                  <dt>{row.label}</dt>
+                  <dd>
+                    {row.tone === null ? null : (
+                      <span className={`nv-dot nv-tone--${row.tone}`} aria-hidden="true" />
+                    )}
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           )}
-          <Link to="/creatrices" search={creatorsSearch('hours', creator.id)} className="ap-card__go">
+          <GoLink creator={creator} sheet="hours">
             Voir ses réglages de Lyah
-          </Link>
+          </GoLink>
         </article>
         {card === undefined || card.onShift === null ? null : (
           <article className="nv-plate ap-card ap-card--sales" aria-labelledby="ap-sales">
@@ -84,9 +90,9 @@ export function ApercuSheet({
               Sa quinzaine
             </h2>
             <Fortnight sales={card.sales} />
-            <Link to="/creatrices" search={creatorsSearch('fans', creator.id)} className="ap-card__go">
+            <GoLink creator={creator} sheet="fans">
               Voir ses fans
-            </Link>
+            </GoLink>
           </article>
         )}
         {card?.onShift == null ? null : (
@@ -239,9 +245,31 @@ function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }
           </ol>
         </>
       )}
-      <Link to="/creatrices" search={creatorsSearch('agenda', creator.id)} className="ap-card__go">
+      <GoLink creator={creator} sheet="agenda">
         Ouvrir Semaine
-      </Link>
+      </GoLink>
     </article>
+  );
+}
+
+/** The way from a card to the tab where it is settled: the plain small button and its chevron, as everywhere. */
+function GoLink({
+  creator,
+  sheet,
+  children,
+}: {
+  creator: CreatorSummary;
+  sheet: CreatorSheet;
+  children: string;
+}): JSX.Element {
+  return (
+    <Link
+      to="/creatrices"
+      search={creatorsSearch(sheet, creator.id)}
+      className="nv-btn nv-btn--plain nv-btn--sm ap-card__go"
+    >
+      {children}
+      <Icon name="next" />
+    </Link>
   );
 }

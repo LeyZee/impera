@@ -40,53 +40,37 @@
   color: var(--nv-ink-muted);
   text-wrap: pretty;
 }
+/* The way to the tab: the plain small button (nv-btn), pushed to the card's foot. */
 .ap-card__go {
   margin-top: auto;
-  padding-top: var(--nv-space-2);
   align-self: flex-start;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  font-size: var(--nv-text-footnote);
-  font-weight: 500;
-  color: var(--nv-ink);
-  text-decoration: underline;
-  text-decoration-color: var(--nv-hairline);
-  text-underline-offset: 3px;
-}
-.ap-card__go:hover {
-  text-decoration-color: currentColor;
-}
-.ap-card__go:focus-visible {
-  outline: 2px solid var(--nv-focus);
-  outline-offset: 2px;
-  border-radius: var(--nv-radius-control);
 }
 
-/* Lyah's state: a flat dot and its words, never a capsule. */
-.ap-state {
+/* « Lyah pour elle »: what the header does not say, a label and its value a line; a dot only when it is wrong. */
+.ap-rows {
   display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  margin: 0;
+}
+.ap-rows__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--nv-space-3);
+}
+.ap-rows dt {
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.ap-rows dd {
+  display: inline-flex;
   align-items: center;
   gap: var(--nv-space-2);
   margin: 0;
   font-size: var(--nv-text-body);
   font-weight: 500;
-}
-.ap-state__dot {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--nv-ink-faint);
-}
-.ap-state[data-tone='ok'] .ap-state__dot {
-  background: var(--nv-success);
-}
-.ap-state[data-tone='warn'] .ap-state__dot {
-  background: var(--nv-warning);
-}
-.ap-state[data-tone='bad'] .ap-state__dot {
-  background: var(--nv-danger);
+  text-align: right;
 }
 
 .ap-figure {
@@ -165,7 +149,8 @@
   border-color: var(--nv-warning);
   background: color-mix(in srgb, var(--nv-warning) 22%, transparent);
 }
-.ap-day[data-state='ahead'] .ap-day__box {
+.ap-day[data-state='ahead'] .ap-day__box,
+.ap-day[data-state='none'] .ap-day__box {
   border-color: var(--nv-hairline);
   background: transparent;
 }
@@ -187,4 +172,9 @@
   .ap-card {
     grid-column: 1 / -1;
   }
+}
+/* Today is never missed while it runs: an outline and its ring until it is done. */
+.ap-day[data-today][data-state='missed'] .ap-day__box {
+  border-color: var(--nv-hairline);
+  background: transparent;
 }

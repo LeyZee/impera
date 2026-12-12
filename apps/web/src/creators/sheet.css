@@ -60,9 +60,48 @@
   }
 }
 
-/* Contenu: the filter of a view sits under the views, smaller in the eye. */
+/* Contenu: the filter of a view sits under the views, lighter than them so that it reads as theirs (Design, 12/12):
+   no plate nor ring around it, its thumb a soft fill. */
 .cr-views--filter {
   margin-top: calc(-1 * var(--nv-space-2));
+}
+.cr-views--filter > .nv-seg {
+  display: inline-flex;
+  gap: var(--nv-space-1);
+  background: transparent;
+  box-shadow: none;
+}
+/* No sliding thumb: each filter as wide as its words, the chosen one a soft fill. */
+.cr-views--filter .nv-seg__thumb {
+  display: none;
+}
+.cr-views--filter .nv-seg__opt {
+  flex: none;
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-ink-muted);
+}
+.cr-views--filter .nv-seg__opt[aria-checked='true'] {
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+}
+
+@media (max-width: 640px) {
+  /* Her four views of Contenu hold in a phone's width, whole, without scrolling (Design, 12/12). */
+  .cr-views:not(.cr-views--filter) {
+    overflow-x: visible;
+  }
+  .cr-views:not(.cr-views--filter) > .nv-seg {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+  .cr-views:not(.cr-views--filter) .nv-seg__opt {
+    flex: 1 1 0;
+    padding: 0 var(--nv-space-1);
+  }
+  /* The filter may scroll; its cut at the edge shows there is more. */
+  .cr-views--filter {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
 }
 
 /* Semaine on one page (navigation du 06/12): her week, then the parts folded, each a plate. */

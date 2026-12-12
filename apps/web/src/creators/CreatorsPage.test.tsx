@@ -525,7 +525,12 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     const todo = await screen.findByRole('region', { name: /À traiter/u });
     expect(within(todo).getByText('3 conversations à traiter, dont 1 urgente')).toBeDefined();
     expect(within(todo).getByText('🎥 Feed · Vidéo short en retard')).toBeDefined();
-    expect(screen.getByText('Lyah active · Copilote', { selector: '.ap-state' })).toBeDefined();
+    // Lyah for her: what her header does not say, her mode, her persona, her Reveal session.
+    expect([...document.querySelectorAll('.ap-rows__row')].map((row) => row.textContent)).toEqual([
+      'ModeCopilote',
+      'PersonaActive',
+      'RevealSession à jour',
+    ]);
     expect(screen.getByText('1 846,50 €', { selector: '.ap-figure' })).toBeDefined();
     expect(screen.getByText('Théo', { selector: '.ap-shift__name' })).toBeDefined();
     // Semaine: one page, her week open, the rest folded.
@@ -536,7 +541,7 @@ describe('her sheet in seven tabs (navigation du 06/12, « ok maquette fiche » 
     expect((await screen.findAllByRole('alert'))[0]?.textContent).toContain('Le serveur ne répond pas');
     expect(screen.getByRole('button', { name: 'Proposer une tâche' })).toBeDefined();
     const parts = [...document.querySelectorAll('.cr-week__part')];
-    expect(parts.map((part) => part.querySelector('summary')?.textContent)).toEqual([
+    expect(parts.map((part) => part.querySelector('.nv-disclosure__title')?.textContent)).toEqual([
       'Ce qu’on lui demande',
       'Les idées du jour',
       'Tournage',

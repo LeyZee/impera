@@ -2,7 +2,7 @@ import type { CreatorOverview, CreatorProgress } from '@impera/contracts';
 import { CreatorIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { apercuTodos, apercuWeek } from './sheet-model';
+import { apercuLyahRows, apercuTodos, apercuWeek, ideasSum, requestsSum, shootSum } from './sheet-model';
 
 /* An invented creator: no real data. */
 const creatorId = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000a1');
@@ -116,5 +116,42 @@ describe('her week on her Aperçu', () => {
         ),
       ).title,
     ).toBe('Rien de fait ni de manqué pour l’instant');
+  });
+});
+
+describe('« Lyah pour elle » on her Aperçu', () => {
+  it('says her mode, her persona and her session, a tone only on what is wrong', () => {
+    expect(apercuLyahRows(card(), true).map((row) => [row.value, row.tone])).toEqual([
+      ['Copilote', null],
+      ['Active', null],
+      ['Session à jour', null],
+    ]);
+    expect(
+      apercuLyahRows(card({ globalStop: true, expiredSessions: ['reveal'] }), false).map((row) => [
+        row.value,
+        row.tone,
+      ]),
+    ).toEqual([
+      ['Arrêt pour toutes', null],
+      ['Aucune active', 'warn'],
+      ['Session expirée', 'bad'],
+    ]);
+  });
+});
+
+describe('the summaries of Semaine’s folded parts', () => {
+  it('says what waits in each, nothing while it is read', () => {
+    expect(requestsSum(undefined, '2026-12-12')).toBeNull();
+    expect(requestsSum({ open: 0, next: null }, '2026-12-12')).toBe('Rien d’ouvert');
+    expect(
+      requestsSum(
+        { open: 2, next: { category: 'feed_video', dueOn: '2026-12-10', late: true } },
+        '2026-12-12',
+      ),
+    ).toBe('2 ouvertes, la première en retard');
+    expect(ideasSum(undefined)).toBeNull();
+    expect(ideasSum({ day: '2026-12-12', items: [] })).toBe('Aucune à valider');
+    expect(shootSum(undefined)).toBeNull();
+    expect(shootSum(null)).toBe('Rythme pas encore réglé');
   });
 });

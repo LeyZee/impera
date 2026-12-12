@@ -1,8 +1,16 @@
-import type { CreatorOverview, CreatorProgress, CreatorTodoCount } from '@impera/contracts';
+import type {
+  ContentIdeaList,
+  CreatorOverview,
+  CreatorProgress,
+  CreatorRhythm,
+  CreatorTodoCount,
+} from '@impera/contracts';
 
 import type { CreatorSheet } from '../search';
 
 import { requestOf } from './model';
+
+import { MODE_LABEL } from '@/agent/mode';
 
 /*
  * Her Aperçu (« ok maquette fiche », Charles, 12/12): how she is in five seconds, in words. Pure, so that the sheet only
@@ -136,4 +144,58 @@ export function apercuWeek(progress: CreatorProgress): {
         ? plural(done, 'jour fait', 'jours faits')
         : `${plural(done, 'jour fait', 'jours faits')}, ${String(missed)} ${missed === 1 ? 'manqué' : 'manqués'}`;
   return { title, days };
+}
+
+/** A line of « Lyah pour elle »: what the header above does not say (Design, 12/12). A tone only when it is wrong. */
+export interface ApercuLyahRow {
+  readonly key: 'mode' | 'persona' | 'reveal';
+  readonly label: string;
+  readonly value: string;
+  readonly tone: 'warn' | 'bad' | null;
+}
+
+/** Her mode as set, whether a persona is active, and her Reveal session. */
+export function apercuLyahRows(card: CreatorOverview, hasPersona: boolean): readonly ApercuLyahRow[] {
+  const expired = card.expiredSessions.includes('reveal');
+  return [
+    {
+      key: 'mode',
+      label: 'Mode',
+      value: card.globalStop ? 'Arrêt pour toutes' : MODE_LABEL[card.mode],
+      tone: null,
+    },
+    {
+      key: 'persona',
+      label: 'Persona',
+      value: hasPersona ? 'Active' : 'Aucune active',
+      tone: hasPersona ? null : 'warn',
+    },
+    {
+      key: 'reveal',
+      label: 'Reveal',
+      value: expired ? 'Session expirée' : 'Session à jour',
+      tone: expired ? 'bad' : null,
+    },
+  ];
+}
+
+/** The summary of « Ce qu'on lui demande », folded in Semaine: how many are open, and late. */
+export function requestsSum(requests: CreatorOverview['requests'] | undefined, today: string): string | null {
+  if (requests == null) return null;
+  if (requests.open === 0) return 'Rien d’ouvert';
+  const late = requestOf(requests, today)?.late === true;
+  return `${plural(requests.open, 'ouverte', 'ouvertes')}${late ? ', la première en retard' : ''}`;
+}
+
+/** The summary of « Les idées du jour »: how many wait to be validated today. */
+export function ideasSum(list: ContentIdeaList | undefined): string | null {
+  if (list === undefined) return null;
+  const proposed = list.items.filter((idea) => idea.state === 'proposed').length;
+  return proposed === 0 ? 'Aucune à valider' : plural(proposed, 'à valider', 'à valider');
+}
+
+/** The summary of « Tournage »: whether her rhythm is set. */
+export function shootSum(rhythm: CreatorRhythm | null | undefined): string | null {
+  if (rhythm === undefined) return null;
+  return rhythm === null ? 'Rythme pas encore réglé' : 'Rythme réglé';
 }
