@@ -20,7 +20,17 @@ import {
 } from './view';
 
 import { CAUSE_LABELS } from '@/agent/causes';
-import { moodOf, pillarLines, TONE_CLASS } from '@/screens/dashboard/agency/lyah-today';
+import { useCreators } from '@/creators/api';
+import { useCreatorsOverview } from '@/creators/overview/api';
+import { lyahLinesOf, type CreatorLine } from '@/screens/dashboard/agency/creator-lines';
+import {
+  moodOf,
+  pillarLines,
+  stoppedOf,
+  stoppedVerdict,
+  TONE_CLASS,
+  type StoppedLyah,
+} from '@/screens/dashboard/agency/lyah-today';
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
 import { Chevron } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
@@ -46,6 +56,12 @@ export function LyahOverviewPage(): JSX.Element {
   const [period, setPeriod] = useState<LyahPeriod>('night');
   const overview = useLyahOverview(period);
   const tip = useFloatingTip();
+  // What she does for each creator, as the menu's pill and the Dashboard say it: while she runs for none, no light
+  // says green that nobody waits for her (recette finale 12/12, RF-10).
+  const cards = useCreatorsOverview();
+  const creators = useCreators();
+  const lines = lyahLinesOf(cards.data, creators.data, new Date());
+  const stopped = stoppedOf(lines);
   if (overview.isPending)
     return (
       <Skeleton>
@@ -57,14 +73,14 @@ export function LyahOverviewPage(): JSX.Element {
   const data = overview.data;
   return (
     <div className="lyo">
-      <Verdict data={data} period={period} onPeriod={setPeriod} />
-      <Lights data={data} />
+      <Verdict data={data} stopped={stopped} period={period} onPeriod={setPeriod} />
+      <Lights data={data} stopped={stopped} />
       <Nights data={data} tip={tip} />
       <div className="lyo-pair">
         <Handoffs data={data} />
         <Team data={data} />
       </div>
-      <Creators data={data} />
+      <Creators data={data} lines={lines} />
       <Health data={data} tip={tip} />
       {tip.element}
     </div>
@@ -122,23 +138,38 @@ function PeriodChoice({
 /** Her face, large, its mood following the lights (Charles 06/12), the server's sentence, and who answers now. */
 function Verdict({
   data,
+  stopped,
   period,
   onPeriod,
 }: {
   data: LyahOverview;
+  /** She runs for no creator: her state says itself in place of the night's sentence, in its colour. */
+  stopped: StoppedLyah | null;
   period: LyahPeriod;
   onPeriod: (period: LyahPeriod) => void;
 }): JSX.Element {
   const { summary, responders } = data;
   const total = responderTotal(responders);
+  const verdict =
+    stopped === null
+      ? {
+          tone: summary.state,
+          text: summary.headline,
+          mood: moodOf(summary.state),
+          calm: summary.state === 'ok',
+        }
+      : stoppedVerdict(stopped);
   return (
     <section className="nv-plate nv-plate--pad lyo-verdict" aria-labelledby="lyo-verdict-title">
       {/* Decoration: the sentence beside her says her state. Shown whatever « Visage de Lyah » says (06/12). */}
-      <LyahMascot mood={moodOf(summary.state)} calm={summary.state === 'ok'} className="lyo-verdict__face" />
+      <LyahMascot mood={verdict.mood} calm={verdict.calm} className="lyo-verdict__face" />
       <div className="lyo-verdict__body">
         <h2 className="nv-h2 lyo-verdict__headline" id="lyo-verdict-title">
-          <span className={`nv-dot ${TONE_CLASS[summary.state]}`} aria-hidden="true" />
-          {summary.headline}
+          <span
+            className={`nv-dot${verdict.tone === null ? '' : ` ${TONE_CLASS[verdict.tone]}`}`}
+            aria-hidden="true"
+          />
+          {verdict.text}
         </h2>
         <dl className="lyo-verdict__figs">
           <div>
@@ -186,8 +217,8 @@ function Verdict({
 }
 
 /** Her five lights; Vend and Rentable carry their nights' curve, the others have no series yet. */
-function Lights({ data }: { data: LyahOverview }): JSX.Element {
-  const lines = pillarLines(data.summary.pillars, data.summary.conversations > 0);
+function Lights({ data, stopped }: { data: LyahOverview; stopped: StoppedLyah | null }): JSX.Element {
+  const lines = pillarLines(data.summary.pillars, data.summary.conversations > 0, stopped);
   const sales = data.nights.map((night) => night.salesMinor);
   const ratios = data.nights.map((night) =>
     night.aiCostMinor === 0 ? 0 : night.salesMinor / night.aiCostMinor,
@@ -357,7 +388,8 @@ function Team({ data }: { data: LyahOverview }): JSX.Element {
 }
 
 /** One line per creator, the most sold first. */
-function Creators({ data }: { data: LyahOverview }): JSX.Element {
+function Creators({ data, lines }: { data: LyahOverview; lines: readonly CreatorLine[] }): JSX.Element {
+  const words = new Map(lines.map((line) => [line.creatorId, line.lyah] as const));
   return (
     <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-creators-title">
       <h2 className="nv-h3" id="lyo-creators-title">
@@ -387,16 +419,30 @@ function Creators({ data }: { data: LyahOverview }): JSX.Element {
                 <span className="lyo-creator__k">Rendement</span>
                 <b className="nv-num">{ratioText(line.salesPerAiEuro)}</b>
               </span>
-              <span className="lyo-creator__wait" data-waiting={line.fansWaiting > 0 ? 'yes' : 'no'}>
-                {line.fansWaiting === 0
-                  ? 'personne n’attend Lyah'
-                  : `${fans(line.fansWaiting)} attendent Lyah`}
-              </span>
+              <CreatorWait waiting={line.fansWaiting} word={words.get(line.creatorId) ?? null} />
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * Who waits for Lyah with this creator; while she does not run for her, why (« En attente de scripts »), in amber,
+ * never « personne n'attend Lyah » (recette finale 12/12, RF-10).
+ */
+function CreatorWait({ waiting, word }: { waiting: number; word: CreatorLine['lyah'] }): JSX.Element {
+  if (word !== null && word.tone !== 'ok')
+    return (
+      <span className="lyo-creator__wait" data-waiting={word.tone === 'calm' ? 'no' : 'yes'}>
+        {word.text}
+      </span>
+    );
+  return (
+    <span className="lyo-creator__wait" data-waiting={waiting > 0 ? 'yes' : 'no'}>
+      {waiting === 0 ? 'personne n’attend Lyah' : `${fans(waiting)} attendent Lyah`}
+    </span>
   );
 }
 

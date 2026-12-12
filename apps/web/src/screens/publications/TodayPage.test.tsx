@@ -169,7 +169,24 @@ describe('Publications › À faire', () => {
       },
     ]);
     renderPage();
-    expect(await screen.findByText('Tout est prêt jusqu’à demain soir.')).toBeTruthy();
+    // Nothing planned: grey, never a green « Tout est prêt » over an empty day (recette finale 12/12, RF-11).
+    expect(await screen.findByText('Rien de prévu d’ici demain soir.')).toBeTruthy();
+    expect(screen.queryByText('Tout est prêt jusqu’à demain soir.')).toBeNull();
+    expect(document.querySelector('.pb-verdict')?.getAttribute('data-tone')).toBe('calm');
     expect(screen.queryByRole('button', { name: 'Valider tel quel' })).toBeNull();
+  });
+
+  it('says that no publication is wired yet, in grey', async () => {
+    serve([
+      {
+        verdict: { tone: 'calm', reason: 'all_read', focusId: null, toReview: 0 },
+        toReview: [],
+        upcoming: [],
+        today: [],
+        networks: NETWORKS.map((one) => ({ ...one, wired: false })),
+      },
+    ]);
+    renderPage();
+    expect(await screen.findByText('Aucune publication n’est encore branchée.')).toBeTruthy();
   });
 });

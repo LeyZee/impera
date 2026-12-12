@@ -254,10 +254,10 @@ const hasFortnight = (figures: MyFigures, period: PayrollPeriod | undefined): bo
  * Aujourd'hui › « Ma quinzaine » (ADR 0104 § 2, § 3, § 4): one compact card under the shift, what the member has
  * earned so far, the fortnight day by day and the way to the next tier. Nothing shows before their first line.
  */
-/** « 0,00 € de net · prime +30,00 € · malus −5,00 € »: what « Ma quinzaine » adds up to, net first. */
+/** « 0,00 € de net vendu · prime +30,00 € · malus −5,00 € »: what « Ma quinzaine » adds up to, net first. */
 const partsOf = (statement: CommissionStatement): string => {
   const others = besidesLine(statement);
-  return `${amountText(statement.netMinor, 'EUR')} de net${others === null ? '' : ` · ${others}`}`;
+  return `${amountText(statement.netMinor, 'EUR')} de net vendu${others === null ? '' : ` · ${others}`}`;
 };
 
 export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX.Element | null {
@@ -341,8 +341,8 @@ export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX
             <Change change={fortnightChange(figures, currency)} />
           ) : (
             <p className="mf-figure__waiting nv-num">
-              + {waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes en
-              attente de validation : ton gain montera avec elles.
+              + {waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes
+              déclarées (brut) en attente de validation : ton gain montera avec elles.
             </p>
           )}
           {recordToday(figures) ? (

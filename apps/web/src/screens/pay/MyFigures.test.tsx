@@ -307,7 +307,7 @@ describe('Aujourd’hui › Ma quinzaine (CHF-01, ADR 0104 § 2 à § 4)', () =>
       expect(text()).toContain('gagné à ce jour, avant validation');
     });
     expect(document.querySelector('.mf-figure__parts')?.textContent.replace(NBSP, ' ')).toBe(
-      '0,00 € de net · prime +30,00 €',
+      '0,00 € de net vendu · prime +30,00 €',
     );
   });
 
@@ -317,7 +317,7 @@ describe('Aujourd’hui › Ma quinzaine (CHF-01, ADR 0104 § 2 à § 4)', () =>
     renderIn(() => <MyFortnightCard />);
     await waitFor(() => {
       expect(document.querySelector('.mf-figure__waiting')?.textContent.replaceAll(NBSP, ' ')).toBe(
-        '+ 469,16 € de ventes en attente de validation : ton gain montera avec elles.',
+        '+ 469,16 € de ventes déclarées (brut) en attente de validation : ton gain montera avec elles.',
       );
     });
     expect(document.querySelector('.mf-change')).toBeNull();

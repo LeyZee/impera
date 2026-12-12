@@ -221,15 +221,17 @@ function draftOf(details: PayoutDetails | null, home: PayoutCountry | null = nul
   if (details === null) {
     const country = home ?? FIRST_COUNTRY;
     const prefix = `${dialPrefix(country)} `;
+    const method = MOBILE_MONEY_FIRST.has(country) ? 'mobile_money' : 'bank_account';
     return {
-      method: MOBILE_MONEY_FIRST.has(country) ? 'mobile_money' : 'bank_account',
+      method,
       country,
       firstName: '',
       lastName: '',
       city: '',
       contactPhone: prefix,
       email: '',
-      number: prefix,
+      // The prefix only for a mobile money number: an IBAN never starts with « +33 » (recette finale 12/12).
+      number: method === 'mobile_money' ? prefix : '',
       holder: '',
       note: '',
     };

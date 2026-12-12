@@ -151,6 +151,8 @@ describe('Moi › Dossier : « Où te verser » (ADR 0165)', () => {
     expect(await screen.findByText('À remplir')).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Compte bancaire' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByLabelText('Téléphone de contact')).toHaveProperty('value', '+33 ');
+    // The IBAN starts empty: the phone's prefix is no IBAN's (recette finale 12/12).
+    expect(screen.getByLabelText('IBAN ou RIB')).toHaveProperty('value', '');
     // Its hints speak of his country, never of the Bénin's RIB (L08-E10).
     expect(screen.queryByText(/Bénin/u)).toBeNull();
   });
