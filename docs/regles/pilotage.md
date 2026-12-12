@@ -18,5 +18,6 @@ Cette page ne décide rien : elle range. La règle est dans chaque décision li�
 - **0146** · [Le Dashboard de l'agence se lit par jour, semaine, mois ou période choisie, et se compare à la période qu'on choisit](../adr/0146-agency-calendar-periods-and-chosen-comparison.md) — acceptée
 - **0150** · [Les alertes de chaque créatrice : l'équipe décide, dans sa fiche, qui reçoit quoi et ce qui est en sourdine](../adr/0150-creator-alerts-by-role.md) — acceptée
   - précisée ou complétée par : [0159](../adr/0159-custom-order-creator-price-and-tip-deposit.md)
+- **0194** · [Le bilan de la semaine du propriétaire : tout ce qui s'est passé dans l'agence, compté par le code, figé le lundi, lu sur un écran](../adr/0194-owner-weekly-review.md) — proposée
 
 Retour au [sommaire des règles](README.md).

@@ -1,14 +1,15 @@
-import { NewCreatorDecisionSchema } from '@impera/contracts';
+import { NewCreatorDecisionSchema, type EngagementMechanic } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { captionFaults } from '../caption-guard';
 import { captionDecision, captionSubject, keepCaptions, type WrittenCaption } from '../proposals';
 
 const DROP = '0b0f6c0e-6a52-4a53-9c0e-0d4f5a1f2b3c';
+const GIVEN: EngagementMechanic[] = ['choice', 'hidden_detail', 'confession'];
 const three: WrittenCaption[] = [
-  { style: 'question', text: 'Team lever de soleil ou team grasse mat ?' },
-  { style: 'teasing', text: 'Devine où je me suis réveillée ce matin' },
-  { style: 'funny', text: 'Mon café a refroidi trois fois pendant ce Reel' },
+  { style: 'question', mechanic: 'choice', text: 'Team lever de soleil ou team grasse mat ?' },
+  { style: 'teasing', mechanic: 'hidden_detail', text: 'Un détail a changé depuis hier, qui l’a vu ?' },
+  { style: 'funny', mechanic: 'confession', text: 'Mon café a refroidi trois fois pendant ce Reel' },
 ];
 
 describe('the guard of a caption (ADR 0057 § 6, ADR 0055 § 1)', () => {
@@ -30,25 +31,46 @@ describe('the guard of a caption (ADR 0057 § 6, ADR 0055 § 1)', () => {
 
 describe('what is kept of the captions the model wrote', () => {
   it('keeps three captions that pass, in the order written', () => {
-    expect(keepCaptions(three)).toEqual({ kept: three, refusedBy: [] });
+    expect(keepCaptions(three, GIVEN)).toEqual({ kept: three, refusedBy: [] });
   });
 
   it('leaves out a caption the guard refuses and names the rule, never the text', () => {
-    const read = keepCaptions([three[0]!, { style: 'story', text: 'Viens voir exemple.com' }, three[2]!]);
+    const read = keepCaptions(
+      [three[0]!, { style: 'story', mechanic: 'hidden_detail', text: 'Viens voir exemple.com ?' }, three[2]!],
+      GIVEN,
+    );
     expect(read.kept).toEqual([three[0], three[2]]);
     expect(read.refusedBy).toEqual(['link']);
   });
 
-  it('leaves out a style or a text given twice, and anything past the third', () => {
-    const read = keepCaptions([
-      three[0]!,
-      { style: 'question', text: 'Une autre question ?' },
-      { style: 'story', text: 'team lever de soleil, ou team grasse mat' },
-      three[1]!,
-      three[2]!,
-      { style: 'short', text: 'Dimanche.' },
-    ]);
+  it('leaves out a style, a mechanic or a text given twice, and anything past the third', () => {
+    const read = keepCaptions(
+      [
+        three[0]!,
+        { style: 'question', mechanic: 'hidden_detail', text: 'Une autre question ?' },
+        { style: 'story', mechanic: 'hidden_detail', text: 'team lever de soleil, ou team grasse mat ?' },
+        { style: 'short', mechanic: 'choice', text: 'Mer ou montagne ?' },
+        three[1]!,
+        three[2]!,
+        { style: 'story', mechanic: 'charm', text: 'Dimanche' },
+      ],
+      GIVEN,
+    );
     expect(read.kept).toEqual(three);
+  });
+
+  it('refuses a caption against its mechanic, and a mechanic the code did not give (ADR 0190 § 3)', () => {
+    const read = keepCaptions(
+      [
+        { style: 'question', mechanic: 'choice', text: 'Mer ou montagne' },
+        { style: 'teasing', mechanic: 'hidden_detail', text: 'Vous en pensez quoi ?' },
+        { style: 'short', mechanic: 'rating', text: 'Sur 10 ?' },
+        three[2]!,
+      ],
+      GIVEN,
+    );
+    expect(read.kept).toEqual([three[2]]);
+    expect(read.refusedBy).toEqual(['mechanic_no_question', 'generic_engagement', 'mechanic_not_given']);
   });
 });
 

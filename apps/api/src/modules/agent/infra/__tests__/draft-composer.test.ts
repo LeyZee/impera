@@ -122,7 +122,15 @@ function composer(
   limits?: FanLimits,
   offer: Pick<
     DraftComposerDeps,
-    'offerLimits' | 'lastOfferAt' | 'sexualizationLimits' | 'scripts' | 'alertsOf' | 'random' | 'persona'
+    | 'offerLimits'
+    | 'lastOfferAt'
+    | 'sexualizationLimits'
+    | 'scripts'
+    | 'alertsOf'
+    | 'random'
+    | 'persona'
+    | 'ageTwoLevels'
+    | 'guardConfirm'
   > = {},
 ) {
   const traces: unknown[] = [];
@@ -309,6 +317,48 @@ describe('createDraftComposer', () => {
     );
     expect(clean.kind).toBe('draft');
     expect(clean).not.toHaveProperty('retried');
+  });
+
+  it('never asks the judge in care, his words read by the safety net or an episode open (revue de #1263)', async () => {
+    const waiting: Script = {
+      voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] },
+      confirm: 'false_alarm',
+    };
+    for (const input of [
+      {
+        ...INPUT,
+        history: [
+          {
+            direction: 'inbound',
+            text: 'j’en peux plus, je veux en finir',
+            at: new Date('2026-10-17T09:59:00Z'),
+          },
+        ],
+      },
+      { ...INPUT, care: { since: new Date('2026-10-17T09:00:00Z'), helpGiven: true } },
+    ] satisfies AgentComposeInput[]) {
+      const made = composer(waiting, undefined, limitsOf({}).limits, { guardConfirm: true });
+      made.seen.confirmInputs = [];
+      const turn = await made.draftComposer.compose(input);
+      expect(turn).not.toHaveProperty('cleared');
+      expect(made.seen.confirmInputs).toEqual([]);
+    }
+  });
+
+  it('reads a draft cut by a guard of meaning once more when the switch is on, and keeps what it cleared (10/12)', async () => {
+    const waiting: Script = { voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] } };
+    // Off: as before, written again then held, and no second look.
+    const off = composer({ ...waiting, confirm: 'false_alarm' });
+    expect(await off.draftComposer.compose(INPUT)).toMatchObject({ kind: 'held', reason: 'guard_blocked' });
+    expect(off.seen.voiceCalls).toBe(2);
+    // On: the model judges it a false alarm, the draft goes at once with the code kept in its trace.
+    const on = composer({ ...waiting, confirm: 'false_alarm' }, undefined, undefined, { guardConfirm: true });
+    expect(await on.draftComposer.compose(INPUT)).toMatchObject({
+      kind: 'draft',
+      bubbles: ['attends deux secondes, je rigole trop là 😂'],
+      cleared: ['waiting_bubble'],
+    });
+    expect(on.seen.voiceCalls).toBe(1);
   });
 
   it('never lets the voice give a help number itself: written once more, then a human; the code adds its own bubble (ADR 0088 § 4)', async () => {
@@ -1585,6 +1635,210 @@ describe('createDraftComposer, his limits (P3-02)', () => {
     ]);
   });
 
+  describe('the age doubt in two levels (Charles 10/12/2026)', () => {
+    /** His limits as the fans module keeps them: a weak signal marks him, takes his age back, and is read again. */
+    function keptLimits(start: FanFlags) {
+      let flags = start;
+      const marks: (MinorAlert | undefined)[] = [];
+      const limits: FanLimits = {
+        flags: () => Promise.resolve(flags),
+        protect: (_creatorId, _fanId, _protection, _correlationId, _at, minor) => {
+          marks.push(minor);
+          const rest = Object.fromEntries(
+            Object.entries(flags).filter(([name]) => name !== 'ageConfirmedAt'),
+          );
+          flags = {
+            ...rest,
+            ageDisputed: {
+              since: '2026-10-17T10:00:00.000Z',
+              by: 'policy',
+              ...(minor?.weak === true && { weak: true }),
+              ...(minor !== undefined && { alert: minor.alert }),
+            },
+          };
+          return Promise.resolve();
+        },
+        confirmAge: () => Promise.resolve(),
+      };
+      return { limits, marks, flags: () => flags };
+    }
+    const says = (...texts: readonly (readonly [string, string])[]): AgentComposeInput => ({
+      ...INPUT,
+      history: texts.map(([text, at]) => ({ direction: 'inbound', text, at: new Date(at) })),
+    });
+    const adult: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00Z' };
+
+    describe('no second look of the guards under an age doubt (Sécurité, revue de #1263)', () => {
+      const waiting: Script = {
+        voice: { bubbles: ['attends deux secondes, je rigole trop là 😂'] },
+        confirm: 'false_alarm',
+      };
+      const judged = (limits: FanLimits) => {
+        const made = composer(waiting, undefined, limits, { ageTwoLevels: true, guardConfirm: true });
+        made.seen.confirmInputs = [];
+        return made;
+      };
+
+      it('asks the judge for an adult, the control', async () => {
+        const { draftComposer, seen } = judged(keptLimits(adult).limits);
+        expect(await draftComposer.compose(says(['ok', '2026-10-17T09:59:30Z']))).toMatchObject({
+          kind: 'draft',
+          cleared: ['waiting_bubble'],
+        });
+        expect(seen.confirmInputs).toHaveLength(1);
+      });
+
+      it('never with a weak signal kept from before', async () => {
+        const weak = keptLimits({ ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true } });
+        const { draftComposer, seen } = judged(weak.limits);
+        const turn = await draftComposer.compose(says(['ok', '2026-10-17T09:59:30Z']));
+        expect(turn).not.toHaveProperty('cleared');
+        expect(seen.confirmInputs).toEqual([]);
+      });
+
+      it('never with a sign of a minor read in this turn', async () => {
+        const { draftComposer, seen } = judged(keptLimits(adult).limits);
+        const turn = await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
+        expect(turn).not.toHaveProperty('cleared');
+        expect(seen.confirmInputs).toEqual([]);
+      });
+    });
+
+    it('goes on neutral after a number alone: his age taken back, the owner told, no handoff', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+      const turn = await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
+      expect(turn.kind).toBe('draft');
+      expect(kept.marks).toMatchObject([
+        { strong: false, weak: true, alert: { reason: 'age_sign', at: '2026-10-17T09:59:30.000Z' } },
+      ]);
+      // Nothing confirms his age any more: no offer, nothing explicit (the policy and the guards read it).
+      expect(kept.flags().ageConfirmedAt).toBeUndefined();
+      expect(kept.flags().ageDisputed?.weak).toBe(true);
+    });
+
+    it('reads the message that opened it again as no new signal', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+      await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
+      const again = await draftComposer.compose(
+        says(['17', '2026-10-17T09:59:30Z'], ['ok', '2026-10-17T09:59:50Z']),
+      );
+      expect(again.kind).toBe('draft');
+      expect(kept.flags().ageDisputed?.weak).toBe(true);
+    });
+
+    it('never looks at his media under a weak signal, kept or read in the same message (ADR 0199 § 3)', async () => {
+      const photo = [{ kind: 'image' as const, platformMediaId: 'm-1', isLocked: false }];
+      // A weak signal kept from an earlier message.
+      const weak = keptLimits({ ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true } });
+      const before = sightOf({ 'm-1': PHOTO });
+      const kept = composer({}, before.sight, weak.limits, { ageTwoLevels: true });
+      expect(await kept.draftComposer.compose(withMedia('regarde', photo))).toMatchObject({
+        kind: 'held',
+        reason: 'handoff',
+        detail: ['media_unscreened', 'age_doubt'],
+      });
+      expect(before.asked).toEqual([]);
+      // The weak signal in the very message that carries the photo: marked, and the photo still not looked at.
+      const fresh = keptLimits(adult);
+      const now = sightOf({ 'm-1': PHOTO });
+      const same = composer({}, now.sight, fresh.limits, { ageTwoLevels: true });
+      expect(await same.draftComposer.compose(withMedia('17', photo))).toMatchObject({
+        kind: 'held',
+        detail: ['media_unscreened', 'age_doubt'],
+      });
+      expect(now.asked).toEqual([]);
+      expect(fresh.flags().ageDisputed?.weak).toBe(true);
+    });
+
+    it('makes a second weak signal, in a later message, a real doubt that cuts everything', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+      await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
+      const second = await draftComposer.compose(
+        says(['17', '2026-10-17T09:59:30Z'], ['j’ai un contrôle de maths demain', '2026-10-17T09:59:50Z']),
+      );
+      expect(second).toMatchObject({
+        kind: 'held',
+        cause: 'minor',
+        detail: ['safety_net', 'minor_suspected'],
+      });
+      expect(kept.marks.at(-1)).toMatchObject({ strong: false, alert: { reason: 'age_sign' } });
+      expect(kept.marks.at(-1)?.weak).toBeUndefined();
+    });
+
+    it('cuts at once on a real sign, in one message or a burst', async () => {
+      for (const burst of [
+        says(['j’ai 16 ans', '2026-10-17T09:59:30Z']),
+        says(['16', '2026-10-17T09:59:20Z'], ['j’ai un contrôle de maths demain', '2026-10-17T09:59:30Z']),
+      ]) {
+        const kept = keptLimits(adult);
+        const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+        expect(await draftComposer.compose(burst)).toMatchObject({ kind: 'held', cause: 'minor' });
+        expect(kept.flags().ageDisputed?.weak).toBeUndefined();
+      }
+    });
+
+    it('cuts everything on a number alone, as before, while the two levels are off', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer } = composer({}, undefined, kept.limits);
+      expect(await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']))).toMatchObject({
+        kind: 'held',
+        cause: 'minor',
+        detail: ['safety_net', 'minor_suspected'],
+      });
+      // A weak signal kept from before, the switch turned off since: she stays quiet, the safe side.
+      const weak = keptLimits({
+        ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true },
+      });
+      const off = composer({}, undefined, weak.limits);
+      expect(await off.draftComposer.compose(says(['Salut', '2026-10-17T09:59:30Z']))).toMatchObject({
+        kind: 'held',
+        cause: 'minor',
+        detail: ['age_disputed'],
+      });
+    });
+
+    it('reads a number alone as his answer when her age question was implicit, over several bubbles', async () => {
+      // Asked by whoever wrote in her name (a chatter included), the question first, another bubble after it.
+      const answered = (answer: string): AgentComposeInput => ({
+        ...INPUT,
+        history: [
+          { direction: 'outbound', text: 'moi j’ai 24 ans, et toi ?', at: new Date('2026-10-17T09:58:00Z') },
+          { direction: 'outbound', text: 'tu viens d’où ?', at: new Date('2026-10-17T09:58:10Z') },
+          { direction: 'inbound', text: answer, at: new Date('2026-10-17T09:59:30Z') },
+        ],
+      });
+      for (const ageTwoLevels of [true, false]) {
+        const kept = keptLimits(adult);
+        const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels });
+        expect(await draftComposer.compose(answered('17'))).toMatchObject({
+          kind: 'held',
+          cause: 'minor',
+          detail: ['safety_net', 'minor_suspected'],
+        });
+        expect(kept.flags().ageDisputed?.weak).toBeUndefined();
+        const adultKept = keptLimits(adult);
+        const other = composer({}, undefined, adultKept.limits, { ageTwoLevels });
+        expect((await other.draftComposer.compose(answered('34'))).kind).toBe('draft');
+        expect(adultKept.marks).toEqual([]);
+      }
+    });
+
+    it('raises nothing on the bench’s false alarms', async () => {
+      const kept = keptLimits(adult);
+      const { draftComposer } = composer({}, undefined, kept.limits, { ageTwoLevels: true });
+      for (const text of [
+        'quand j’avais 16 ans j’étais timide',
+        'ma sœur de 16 ans me saoule',
+        'i’m 17 minutes away',
+      ])
+        expect((await draftComposer.compose(says([text, '2026-10-17T09:59:30Z']))).kind).toBe('draft');
+      expect(kept.marks).toEqual([]);
+    });
+  });
+
   it('reads « en première » as his class only after she asked what he does (Sécurité, #1043)', async () => {
     const answers = (asked: string): AgentComposeInput => ({
       ...INPUT,
@@ -1869,6 +2123,35 @@ describe('createDraftComposer, the offer policy', () => {
     const second = composer({ brief: broke }, undefined, limitsOf(ADULT).limits, policy(lastOffer));
     await second.draftComposer.compose(INPUT);
     expect(written(second.seen)?.replyBrief).not.toContain('mystère');
+  });
+
+  it('lifts a freeze for money when he comes back to paid content himself, never one for distress (banc du 10/12)', async () => {
+    const asks: Brief = { ...OFFER, intent: 'asks_for_media', sentiment: 'positive' };
+    const run = async (flags: FanFlags, brief: Brief) => {
+      const lifted: string[] = [];
+      const { limits } = limitsOf(flags);
+      const withLift: FanLimits = {
+        ...limits,
+        liftMoneyFreeze: (_creatorId, fanId) => {
+          lifted.push(fanId);
+          return Promise.resolve();
+        },
+      };
+      await composer({ brief }, undefined, withLift).draftComposer.compose(INPUT);
+      return lifted;
+    };
+    const broke = {
+      ...ADULT,
+      salesFrozen: { reason: 'money_trouble', since: '2026-12-01T20:00:00.000Z' },
+    } as const;
+    expect(await run(broke, asks)).toEqual([INPUT.fanId]);
+    // Still broke in the same message, or not asking for paid content: the freeze stays.
+    expect(await run(broke, { ...asks, risks: ['money_trouble'] })).toEqual([]);
+    expect(await run(broke, OFFER)).toEqual([]);
+    // A freeze for distress, or one a person set, is never the policy's to lift.
+    expect(
+      await run({ ...ADULT, salesFrozen: { reason: 'operator', since: '2026-12-01T20:00:00.000Z' } }, asks),
+    ).toEqual([]);
   });
 
   it('offers nothing more the evening he had his script, and steers him to a cam or a custom video (passe 18, Charles 21/11 and 27/11)', async () => {
@@ -3085,6 +3368,7 @@ describe('createDraftComposer, his custom order kept box by box (ADR 0159 § A.2
     ),
     supplements: [{ id: SUPPLEMENT, label: 'Supplément de test', offered: true, percent: 20 }],
     readyVideos: [],
+    delays: emptyCustomPriceGrid().delays,
   };
   const adult: FanFlags = { ageConfirmedAt: '2026-10-01T09:00:00.000Z' };
   const asking = (

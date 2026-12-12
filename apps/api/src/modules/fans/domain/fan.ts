@@ -30,7 +30,8 @@ export interface FanSighting {
   readonly platformAccountId: PlatformAccountId;
   /** The platform's own id for the fan, opaque to the core. */
   readonly platformFanId: string;
-  readonly displayName: string;
+  /** `null`: his name did not read (L09-07); a known fan keeps his, a new one shows his platform id. */
+  readonly displayName: string | null;
   readonly seenAt: Date;
 }
 

@@ -16,7 +16,7 @@ import {
   type PlatformAccountId,
   type SendResult,
 } from '@impera/contracts';
-import { and, eq, schema, sql } from '@impera/db';
+import { and, eq, inArray, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import { runOnce } from 'graphile-worker';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
@@ -244,6 +244,51 @@ describe('conversations module (P0-05)', () => {
       guard: PASS_GUARD,
       clock,
     });
+  });
+
+  it('keeps the author name of an outbound message, once, and fills it on a re-read of a message stored without it (ADR 0170 § 7)', async () => {
+    const outbound: ExternalMessage = {
+      ...fanMessage('c-author', 'coucou toi'),
+      direction: 'outbound',
+      author: 'human',
+      senderLabel: 'Membre Inventé',
+    };
+    const results = [];
+    for (let i = 0; i < 2; i += 1) results.push(await ingest('c-author', outbound));
+    expect(results.map((result) => result.isNew)).toEqual([true, false]);
+    const labelOf = async (id: string) => {
+      const rows = await test.admin.db
+        .select({ label: schema.messages.senderLabel })
+        .from(schema.messages)
+        .where(
+          and(
+            eq(schema.messages.platformAccountId, platformAccountId),
+            eq(schema.messages.platformMessageId, id),
+          ),
+        );
+      return rows.map((row) => row.label);
+    };
+    expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
+
+    // A later read with another name never replaces it.
+    expect((await ingest('c-author', { ...outbound, senderLabel: 'Autre Nom' })).isNew).toBe(false);
+    expect(await labelOf(outbound.ref.id)).toEqual(['Membre Inventé']);
+
+    // Stored without a name (before migration 0320, or our own send): the next read gives it once.
+    const unnamed: ExternalMessage = {
+      ...fanMessage('c-author', 'coucou encore'),
+      direction: 'outbound',
+      author: 'human',
+    };
+    expect((await ingest('c-author', unnamed)).isNew).toBe(true);
+    expect(await labelOf(unnamed.ref.id)).toEqual([null]);
+    expect((await ingest('c-author', { ...unnamed, senderLabel: 'Membre Inventé' })).isNew).toBe(false);
+    expect(await labelOf(unnamed.ref.id)).toEqual(['Membre Inventé']);
+
+    // A fan's message never carries one, whatever the adapter says.
+    const inbound: ExternalMessage = { ...fanMessage('c-author'), senderLabel: 'Fan Inventé' };
+    await ingest('c-author', inbound);
+    expect(await labelOf(inbound.ref.id)).toEqual([null]);
   });
 
   it('ingests the same platform message once, however often it arrives', async () => {
@@ -924,6 +969,45 @@ describe('conversations module (P0-05)', () => {
     expect(failures).toHaveLength(1);
     expect(failures[0]?.payload).toMatchObject({ attempt: MAX_SEND_ATTEMPTS, isFinal: true });
     expect(published.map((event) => event.type)).toContain('takeover_ended');
+  });
+
+  it('holds a conversation Reveal no longer lets read for a human, drafts dropped, once (L09-07)', async () => {
+    const { conversationId } = await ingest('c-unreadable');
+    await respond(conversationId);
+    const unreadable = {
+      creatorId,
+      platformAccountId,
+      platformConversationId: 'c-unreadable',
+      platformFanId: 'fan-c-unreadable',
+      // His name did not read: the fan already known keeps his (Sécurité 06/12).
+      fanDisplayName: null,
+      correlationId: 'test',
+    };
+    await conversations.handOffUnreadable(unreadable);
+    await conversations.handOffUnreadable(unreadable);
+    expect(await conversationRow(conversationId)).toMatchObject({ state: 'human' });
+    const kinds = await events(conversationId);
+    expect(kinds.filter((kind) => kind === 'handoff_requested')).toHaveLength(1);
+    expect(kinds).toContain('draft_expired');
+    // A fan never read before: his conversation is made, held all the same.
+    await conversations.handOffUnreadable({
+      ...unreadable,
+      platformConversationId: 'c-new',
+      platformFanId: 'fan-new',
+    });
+    const [made] = await test.admin.db
+      .select()
+      .from(schema.conversations)
+      .where(eq(schema.conversations.platformConversationId, 'c-new'));
+    expect(made).toMatchObject({ state: 'human' });
+    const names = await test.admin.db
+      .select({ platformFanId: schema.fans.platformFanId, displayName: schema.fans.displayName })
+      .from(schema.fans)
+      .where(inArray(schema.fans.platformFanId, ['fan-c-unreadable', 'fan-new']));
+    expect(names.sort((a, b) => a.platformFanId.localeCompare(b.platformFanId))).toEqual([
+      { platformFanId: 'fan-c-unreadable', displayName: 'Julien' },
+      { platformFanId: 'fan-new', displayName: 'fan-new' },
+    ]);
   });
 
   it('lets a human take a conversation a human already holds, as after a handoff', async () => {

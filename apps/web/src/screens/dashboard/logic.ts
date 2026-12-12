@@ -127,6 +127,8 @@ export interface LeverView {
   /** What the delta pill says: an evolution with its unit, or the benchmark. */
   readonly delta: string;
   readonly better: boolean;
+  /** The same figure over the period before, as the card writes it under its value: the only other point it has. */
+  readonly before: string;
 }
 
 /**
@@ -137,30 +139,30 @@ export function leverView(lever: Lever): LeverView {
   const diff = lever.current - lever.previous;
   switch (lever.id) {
     case 'first-offer-bought':
-      return { value: String(lever.current), unit: '%', delta: `${signed(diff)} pts`, better: diff >= 0 };
+      return {
+        value: String(lever.current),
+        unit: '%',
+        delta: `${signed(diff)} pts`,
+        better: diff >= 0,
+        before: `${String(lever.previous)} %`,
+      };
     case 'time-to-first-offer':
       return {
         value: hoursMinutes(lever.current),
         unit: '',
         delta: `repère ${hoursMinutes(FIRST_OFFER_MINUTES)}`,
         better: Math.abs(lever.current - FIRST_OFFER_MINUTES) <= FIRST_OFFER_SLACK,
+        before: hoursMinutes(lever.previous),
       };
     case 'blocked-at-payment':
-      return { value: String(lever.current), unit: 'fans', delta: signed(diff), better: diff <= 0 };
+      return {
+        value: String(lever.current),
+        unit: 'fans',
+        delta: signed(diff),
+        better: diff <= 0,
+        before: `${String(lever.previous)} fans`,
+      };
   }
-}
-
-/**
- * The sparkline of a lever: the real trend of the period, from the value before to the current one, with a
- * little life in between. Never an inverted axis: up means the number went up.
- */
-export function trendSeries(from: number, to: number, seed: number, points = 12): number[] {
-  const swing = Math.abs(to - from) || Math.abs(from) * 0.1;
-  return Array.from({ length: points }, (_, i) => {
-    const edge = i === 0 || i === points - 1;
-    const wobble = edge ? 0 : Math.sin(i * 1.7 + seed) * swing * 0.14;
-    return from + (to - from) * (i / (points - 1)) + wobble;
-  });
 }
 
 export interface ChartTip {

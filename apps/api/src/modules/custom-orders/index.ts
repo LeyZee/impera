@@ -1,5 +1,5 @@
 /** Public entry point of the `custom-orders` module (ADR 0159). Other modules import this file only. */
-import type { CreatorId, CustomPriceGrid, FanId } from '@impera/contracts';
+import type { CreatorId, CustomPriceGrid, FanId, JobPayload } from '@impera/contracts';
 import { withTenant, type Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
@@ -14,13 +14,14 @@ export type {
   CustomOrderTurn,
   CustomOrderTurnInput,
 } from './domain/turn';
-import { camSlotOf, type CamSlot } from './domain/cam';
+import { camDelaysOf, camSlotOf, type CamSlot } from './domain/cam';
 import {
   bookedCams,
   bookedCamsBetween,
   createDrizzleCustomOrderAgencyStore,
   type CamAgenda,
 } from './infra/db/agency-store';
+import { readDeposit, type DepositOutcome } from './infra/db/deposit';
 import { createCustomPriceGridReader, createDrizzleCustomPriceGridStore } from './infra/db/grid-store';
 import {
   agreedCamOf,
@@ -30,6 +31,8 @@ import {
 } from './infra/db/order-store';
 import { createCustomOrderRoutes, createCustomPriceRoutes, type RequireRole } from './infra/http/routes';
 
+/** @public What one tip of his did to his orders, for the job's log. */
+export type { DepositOutcome } from './infra/db/deposit';
 /** @public A cam's slot as the code proposes it. */
 export type { CamSlot } from './domain/cam';
 /** @public His orders for the agent's turn: read and written in the turn's own transaction, under her RLS. */
@@ -59,6 +62,11 @@ export interface CustomOrdersModule {
     from: Date,
     to: Date,
   ) => Promise<readonly { readonly startsAt: Date; readonly endsAt: Date; readonly fanName: string }[]>;
+  /**
+   * `custom_orders.deposit` (ADR 0159 § 5, Charles 06/12/2026): his tip read in the register moves his one order she
+   * said yes to to « Acompte reçu » when it covers it; its refund is told to the agency. Under her RLS.
+   */
+  readonly deposit: (payload: JobPayload<'custom_orders.deposit'>, now: Date) => Promise<DepositOutcome>;
 }
 
 export interface CustomOrdersDeps {
@@ -69,14 +77,20 @@ export interface CustomOrdersDeps {
   /** The owner's gate on the routes. */
   readonly requireRole: RequireRole;
   /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`), for a cam's slot. */
-  readonly camAgenda: CamAgenda;
+  /** Her dispos cam and her absences; her cam delays are read here, from her grid. */
+  readonly camAgenda: Omit<CamAgenda, 'delays'>;
 }
 
 export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersModule {
   const store = createDrizzleCustomPriceGridStore(deps.db);
+  const gridOf = createCustomPriceGridReader(deps.adminDb);
+  const camAgenda: CamAgenda = {
+    ...deps.camAgenda,
+    delays: async (creatorId) => camDelaysOf((await gridOf(creatorId))?.delays ?? null),
+  };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
-    createDrizzleCustomOrderAgencyStore(deps.db, deps.camAgenda),
+    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda),
     deps.requireRole,
   );
   return {
@@ -85,21 +99,23 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
       await prices(app, options);
       await orders(app, options);
     },
-    gridOf: createCustomPriceGridReader(deps.adminDb),
+    gridOf,
     orders: createDrizzleCustomOrderStore(),
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
+    deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;
       const slot = await camSlotOf(
         {
-          room: (ask) => deps.camAgenda.room(creatorId, ask),
-          absence: (at) => deps.camAgenda.absence(creatorId, at),
+          room: (ask) => camAgenda.room(creatorId, ask),
+          absence: (at) => camAgenda.absence(creatorId, at),
           booked: () => withTenant(deps.db, creatorId, (tx) => bookedCams(tx, creatorId, now)),
         },
         cam.minutes,
         now,
+        await camAgenda.delays(creatorId),
       );
       return { cam, slot };
     },

@@ -239,17 +239,18 @@ describe('Agenda, the creator’s (CR-05)', () => {
     });
   });
 
-  it('lists her week, the suggestions without a date first', async () => {
+  it('lists her week, one card a day, the suggestions without a date first (maquette « Sa semaine »)', async () => {
     serve(() => true);
     show('week');
     expect(await screen.findByRole('heading', { name: 'Sans date' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Choisir un moment' })).toBeDefined();
-    // Wednesday's, Friday's 22 h – 2 h, and its end on Saturday from 0 h (CREA-02).
-    expect(screen.getAllByText(/Dispo pour l’agence/u).length).toBe(3);
-    // The shooting sheet of a proposal, folded under its name until she opens it (VEI-01 d).
-    const brief = screen.getByText('Fiche de tournage');
-    expect(brief.tagName).toBe('SUMMARY');
-    expect(brief.parentElement?.textContent).toContain('Ambiance Nuit, noir et dentelle');
+    // Today open, her task and her routine in it; the other days fold to one line.
+    const today = await screen.findByRole('listitem', { name: /^Aujourd’hui/u });
+    expect(within(today).getByText(shoot.title)).toBeDefined();
+    expect(within(today).getByText(stretch.title)).toBeDefined();
+    // Her routine repeats each day: it shows on today only.
+    expect(screen.getAllByText(stretch.title)).toHaveLength(1);
+    expect(document.querySelectorAll('.hw-day')).toHaveLength(7);
   });
 
   it('opens a task on its shooting sheet, its lines kept', async () => {
@@ -313,15 +314,11 @@ describe('Agenda, the creator’s (CR-05)', () => {
     expect(screen.getByText('Choisis les jours')).toBeDefined();
   });
 
-  it('on a computer, shows her week as a grid of hours and her month', async () => {
+  it('on a computer, shows her week as the same list, her progress beside it, and her month', async () => {
     wide();
     serve(() => true);
     show('week');
-    expect(
-      await screen.findByRole('button', { name: /^Tournage tenue rouge, 14\sh – 16\sh$/u }),
-    ).toBeDefined();
-    expect(screen.getByText(/Glisse sur une heure libre/u)).toBeDefined();
-    // A suggestion with no room has no column of its own: « Sans date » sits above the grid (recette des dates).
+    expect(await screen.findByRole('heading', { name: 'Ta progression' })).toBeDefined();
     expect(screen.getByRole('heading', { name: 'Sans date' })).toBeDefined();
     expect(screen.getByRole('radio', { name: 'Mois' })).toBeDefined();
     cleanup();
@@ -701,31 +698,17 @@ describe('Agenda, recette visuelle du 16/11 (lot 7)', () => {
     expect(screen.getAllByText('pas cochée')).toHaveLength(2);
   });
 
-  it('shows her routine by its name in the week and the month of a computer, never « 0/1 routine » (CRE-06)', async () => {
+  it('shows her routine by its name in the month of a computer, never « 0/1 routine » (CRE-06)', async () => {
     wide();
     serve(() => true);
-    show('week');
-    await screen.findByRole('button', { name: /^Tournage tenue rouge, 14\sh – 16\sh$/u });
-    expect(screen.getAllByText(stretch.title, { selector: '.ag-mini__title' }).length).toBe(3);
-    expect(screen.queryByText(/routine$/u)).toBeNull();
-    // The rows on top say what they hold, in words (CRE-24).
-    expect(screen.getByText('Sans heure')).toBeDefined();
-    expect(await screen.findByText('Qui répond')).toBeDefined();
-    cleanup();
     show('month');
     await screen.findAllByRole('gridcell');
     expect(screen.getAllByText(stretch.title, { selector: '.ag-mini__title' }).length).toBeGreaterThan(3);
   });
 
-  it('writes the hours of who answers her fans before the name in the week, and a dot in the month (CRE-04)', async () => {
+  it('marks who answers her fans by a dot in the month, never a name (CRE-04)', async () => {
     wide();
     serve(() => true);
-    show('week');
-    await screen.findByText('Qui répond');
-    const first = document.querySelector('.ag-replies__cell');
-    expect(first?.firstElementChild?.textContent).toMatch(/^14\sh – 18\sh$/u);
-    expect(first?.lastElementChild?.textContent).toBe('Kofi');
-    cleanup();
     show('month');
     await screen.findAllByRole('gridcell');
     // No name in a cell: a dot, said once under the month.

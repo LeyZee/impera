@@ -9,6 +9,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ProfileSection } from '../profile/ProfileSection';
+
 import { HoursSection } from './HoursSection';
 
 import { chooseValue } from '@/test/select';
@@ -66,11 +68,15 @@ function serve(routes: { get?: () => Reply; put?: (body: unknown) => Reply }): u
   return puts;
 }
 
-function renderSection(): QueryClient {
+function renderSection(withProfile = false): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <HoursSection creatorId={CREATOR} creatorName="Nora Vidal" />
+      {/* Her time zone is changed in Compte › Profil since the audit des onglets (10/12), read here. */}
+      {withProfile ? (
+        <ProfileSection creatorId={CREATOR} creatorName="Nora Vidal" tint={null} timeZone="Europe/Paris" />
+      ) : null}
     </QueryClientProvider>,
   );
   return client;
@@ -336,7 +342,7 @@ describe('Créatrices › Heures (P3-14)', () => {
     expect(screen.getByRole('radio', { name: 'Par créneaux' }).getAttribute('aria-checked')).toBe('true');
   });
 
-  it('reads her hours on her new clock once the owner moves her, and keeps them as they were', async () => {
+  it('reads her hours on her new clock once the owner moves her in Compte › Profil, and keeps them as they were', async () => {
     const slots: AgentHours = {
       ...DEFAULT_AGENT_HOURS,
       reply: { mode: 'slots', slots: [{ day: 1, startMinute: 540, endMinute: 1080, enabled: true }] },
@@ -354,7 +360,7 @@ describe('Créatrices › Heures (P3-14)', () => {
         return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       }),
     );
-    renderSection();
+    renderSection(true);
     expect(await screen.findByText('À l’heure de Nora (Paris)')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Changer de fuseau' }));
     chooseValue(screen.getByRole('combobox', { name: 'Fuseau' }), 'America/New_York');

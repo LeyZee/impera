@@ -29,6 +29,8 @@ export interface CopilotTraceInput {
   readonly catalogue: readonly PlatformScriptView[];
   readonly latest: ScriptRun | null;
   readonly scriptStart?: ScriptStart;
+  /** The moment score the gate read, with active selling on only (ADR 0196). */
+  readonly momentScore?: number;
   readonly desireRead?: DesireReading;
   readonly care: boolean;
   /** Her first answer was refused by a guard and written once more. */
@@ -165,6 +167,16 @@ function scriptNameOf(script: PlatformScriptView): string {
   return `${(space > 20 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
+/**
+ * The media the next step sells, as references to her vault (Sécurité 10/12/2026, choice A): read here from the
+ * catalogue the sale already reads, kept in the trace, joined to her vault by the panel when it reads.
+ */
+function mediaOf(step: PlatformScriptView['steps'][number] | undefined) {
+  // A step of several branches: its default branch's, the one the fields of the step are.
+  const refs = (step?.branches?.[0]?.mediaRefs ?? step?.mediaRefs ?? []).slice(0, 20);
+  return refs.length === 0 ? {} : { mediaRefs: [...refs] };
+}
+
 function saleOf(input: CopilotTraceInput, run: ScriptRun | null): CopilotTrace['sale'] {
   if (run === null) return null;
   const script =
@@ -195,7 +207,11 @@ function saleOf(input: CopilotTraceInput, run: ScriptRun | null): CopilotTrace['
     nextStep:
       nextIndex < 0 || nextPrice === null || nextPrice <= 0
         ? null
-        : { stepIndex: nextIndex, priceMinor: decided?.priceMinor ?? nextPrice },
+        : {
+            stepIndex: nextIndex,
+            priceMinor: decided?.priceMinor ?? nextPrice,
+            ...mediaOf(script.steps[nextIndex]),
+          },
     refusedStepIndexes: run.steps.filter((step) => step.outcome === 'refused').map((step) => step.stepIndex),
     offerPending: paidWaiting(run) !== undefined,
   };
@@ -222,7 +238,8 @@ function momentOf(
   const decision = input.scripts?.decision;
   const offered =
     (decision?.kind === 'start' || decision?.kind === 'send_step') && decision.step.kind === 'paid';
-  if (offered) return { verdict: 'good', conditions: [] };
+  const score = input.momentScore === undefined ? {} : { score: input.momentScore };
+  if (offered) return { verdict: 'good', conditions: [], ...score };
   const conditions = [...missing].slice(0, 3).map((code) => ({ code, met: false }));
   // A refusal no condition names still counts as one thing missing: the engine refuses, never « Bon moment ».
   const unnamed =
@@ -231,6 +248,7 @@ function momentOf(
   return {
     verdict: reading?.lasts === 'tonight' || count > 1 ? 'not_yet' : count === 1 ? 'soon' : 'good',
     conditions,
+    ...score,
   };
 }
 

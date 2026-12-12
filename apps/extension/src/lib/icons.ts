@@ -148,13 +148,6 @@ const SHAPES = {
       },
     ],
   ],
-  train: [
-    ['path', { d: 'M8.5 12h7' }],
-    ['rect', { x: '5', y: '7', width: '3.5', height: '10', rx: '1.6' }],
-    ['path', { d: 'M2.5 9.8v4.4' }],
-    ['rect', { x: '15.5', y: '7', width: '3.5', height: '10', rx: '1.6' }],
-    ['path', { d: 'M21.5 9.8v4.4' }],
-  ],
   // Réglages: the CRM menu's gear.
   settings: [
     ['circle', { cx: '12', cy: '12', r: '3' }],
@@ -185,16 +178,32 @@ const SHAPES = {
     ],
     ['path', { d: 'M8.6 8.6c.3 1.6 1 3 2.2 4.1v3.7c-3.3.2-5.8 1.3-7.2 3.4' }],
   ],
-  // Contenu and Trafic, the CRM menu's own (apps/web/src/shell/NavIcon.tsx), recette du 04/12, L11-21.
+  // Lyah, Semaine and Chiffres, the CRM menu's own (navigation validée le 06/12).
+  lyah: [
+    [
+      'path',
+      {
+        d: 'M9.9 15.5a2 2 0 0 0-1.4-1.4l-6.1-1.6a.5.5 0 0 1 0-1l6.1-1.6a2 2 0 0 0 1.4-1.4l1.6-6.1a.5.5 0 0 1 1 0l1.6 6.1a2 2 0 0 0 1.4 1.4l6.1 1.6a.5.5 0 0 1 0 1l-6.1 1.6a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0z',
+      },
+    ],
+    ['path', { d: 'M20 3v4M22 5h-4' }],
+  ],
+  week: [
+    ['path', { d: 'm3.5 6.5 1.5 1.5 3-3M11 6.5h9.5' }],
+    ['path', { d: 'm3.5 12.5 1.5 1.5 3-3M11 12.5h9.5' }],
+    ['path', { d: 'M4 18.5h3M11 18.5h9.5' }],
+  ],
+  figures: [
+    ['path', { d: 'M3.5 20.5h17' }],
+    ['path', { d: 'm4 16 5-5 3.5 3.5L20 7' }],
+    ['path', { d: 'M15 7h5v5' }],
+  ],
+  // Contenu, the CRM menu's own (apps/web/src/shell/NavIcon.tsx), recette du 04/12, L11-21.
   content: [
     ['rect', { x: '3.5', y: '5.5', width: '13', height: '13', rx: '3' }],
     ['path', { d: 'm3.5 15.5 3.6-3.6a1.5 1.5 0 0 1 2.1 0l4.3 4.3' }],
     ['circle', { cx: '12.6', cy: '9.4', r: '1.2', fill: 'currentColor' }],
     ['path', { d: 'M19.5 21v-7M17 16.4l2.5-2.5 2.5 2.5' }],
-  ],
-  traffic: [
-    ['path', { d: 'M10.2 13.8a4.2 4.2 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1.2 1.2' }],
-    ['path', { d: 'M13.8 10.2a4.2 4.2 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1.2-1.2' }],
   ],
   planning: [
     ['rect', { x: '3.5', y: '5', width: '17', height: '15.5', rx: '3' }],

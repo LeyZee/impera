@@ -4,6 +4,7 @@ import {
   CreatorIdSchema,
   CustomOrderListSchema,
   CustomOrderViewSchema,
+  emptyCustomPriceGrid,
   FanIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -50,7 +51,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     nora: '',
   };
 
-  const call = (method: 'GET' | 'POST', path: string, who: keyof typeof cookies, body?: object) =>
+  const call = (method: 'GET' | 'POST' | 'PUT', path: string, who: keyof typeof cookies, body?: object) =>
     server.inject({
       method,
       url: `/v1/creators/${path}`,
@@ -267,6 +268,28 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
       },
     });
     expect(dispo.statusCode).toBe(200);
+    // Her cam delays not typed yet: no slot is proposed nor booked, a person fixes the hour (règle 8 bis).
+    const untyped = await cardReady(CAM);
+    await call('POST', `${nora}/custom-orders/${untyped}/decision`, 'owner', {
+      decision: 'yes',
+      priceMinor: 5000,
+    });
+    expect((await app.modules.customOrders.camProposal(nora, fan, new Date()))?.slot).toBeNull();
+    const unbooked = await call('POST', `${nora}/custom-orders/${untyped}/advance`, 'owner', {
+      to: 'deposit_paid',
+    });
+    expect(CustomOrderViewSchema.parse(unbooked.json()).cam).toBeNull();
+    await call('POST', `${nora}/custom-orders/${untyped}/advance`, 'owner', { to: 'delivered' });
+    // Charles types them (invented values, never the agency's).
+    const empty = emptyCustomPriceGrid();
+    const typed = await call('PUT', `${nora}/custom-prices`, 'owner', {
+      baseVersion: 0,
+      grid: {
+        ...empty,
+        delays: { ...empty.delays, camNoticeMinutes: 11, camMarginMinutes: 10, camSoonMinutes: 53 },
+      },
+    });
+    expect(typed.statusCode).toBe(200);
     const paidCam = async (): Promise<unknown> => {
       const id = await cardReady(CAM);
       // Before her yes, no slot exists for him: no hour can reach him (Charles, 26/11).
@@ -289,7 +312,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     };
     const at = (minutes: number): string => new Date(opens.getTime() + minutes * 60_000).toISOString();
     expect(await paidCam()).toEqual({ startsAt: at(0), endsAt: at(30) });
-    expect(await paidCam()).toEqual({ startsAt: at(45), endsAt: at(75) });
+    expect(await paidCam()).toEqual({ startsAt: at(40), endsAt: at(70) });
     // Her agenda shows both cams, when and with whom, never the price (Charles, 27/11).
     const day = opens.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
     const agenda = await server.inject({
@@ -300,7 +323,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     expect(agenda.statusCode).toBe(200);
     expect(CreatorAgendaSchema.parse(agenda.json()).cams).toEqual([
       { startsAt: at(0), endsAt: at(30), fanName: 'Basile' },
-      { startsAt: at(45), endsAt: at(75), fanName: 'Basile' },
+      { startsAt: at(40), endsAt: at(70), fanName: 'Basile' },
     ]);
   });
 

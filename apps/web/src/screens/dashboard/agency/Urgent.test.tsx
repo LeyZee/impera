@@ -47,7 +47,7 @@ function renderCard(response: Response): QueryClient {
 it('says the queue could not be read when the server fails, with « Réessayer »', async () => {
   renderCard(new Response('{}', { status: 500 }));
   expect(await screen.findByText('Impossible de lire qui t’attend')).toBeTruthy();
-  expect(screen.getByText('Ouvre À répondre ou réessaie dans un instant.')).toBeTruthy();
+  expect(screen.getByText('Ouvre Messages ou réessaie dans un instant.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Réessayer' })).toBeTruthy();
 });
 

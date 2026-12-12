@@ -12,7 +12,7 @@ import '../meeting-tiers/meeting-tiers.css';
 import './script-texts.css';
 
 /**
- * Créatrices › Compte › Textes des scripts (ADR 0112 § 4, § 9 bis), the owner's alone: whether Lyah plays the texts
+ * Créatrices › Lyah › Vers la vente › Textes des scripts (ADR 0112 § 4, § 9 bis), the owner's alone: whether Lyah plays the texts
  * the agency writes around a step's media in the script editor (teaser, rhythm, messages after the media), and after
  * how long each message after the media leaves. Off and unset by default; an empty delay never sends its message. No
  * value is suggested: he types them.

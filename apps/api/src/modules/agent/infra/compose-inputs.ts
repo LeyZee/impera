@@ -6,7 +6,13 @@ import { screenNotes } from '../domain/injection';
 import { decideLanguage, quietLanguage, type LanguageDecision } from '../domain/language';
 import { relationshipTier } from '../domain/meeting';
 import { maskOwnHandles } from '../domain/own-accounts';
-import { describeMoment, earlierFanTexts, relationshipOf, withTimeNotes } from '../domain/turn-history';
+import {
+  describeMoment,
+  earlierFanTexts,
+  lastFanRun,
+  relationshipOf,
+  withTimeNotes,
+} from '../domain/turn-history';
 
 import { VOICE_EXAMPLES_MAX, type VoiceExample } from './calibration-record';
 import type { ComposeTurnInput, ComposerPersona } from './compose-types';
@@ -24,7 +30,8 @@ function languageOfTurn(persona: ComposerPersona, input: ComposeTurnInput): Lang
   const earlier = earlierFanTexts(input.history);
   const earlierFanText = earlier.at(-1);
   return decideLanguage({
-    fanTexts: [input.fanText],
+    // His whole run, read latest first: a ping alone says nothing, the question it follows does.
+    fanTexts: [...lastFanRun(input.history), input.fanText],
     earlierFanTexts: earlier,
     kept,
     spoken,
@@ -79,6 +86,7 @@ export interface PreparedTurn {
     | 'profileBio'
     | 'agencyStyle'
     | 'fanNotes'
+    | 'fanMemories'
     | 'situation'
     | 'history'
     | 'trace'
@@ -88,7 +96,10 @@ export interface PreparedTurn {
 }
 
 export function prepareTurn(persona: ComposerPersona, input: ComposeTurnInput): PreparedTurn {
-  const notes = screenNotes(input.fanNotes);
+  const fanNotes = screenNotes(input.fanNotes);
+  // Her memory of him is written by a model from his messages: screened as his notes are (ADR 0198 § 4.2).
+  const memories = screenNotes(input.fanMemories ?? '');
+  const notes = { kept: fanNotes.kept, dropped: [...fanNotes.dropped, ...memories.dropped] };
   // Her bio is the platform's text: a line of it shaped like an order never reaches a prompt (ADR 0154 § 3).
   const bio = screenNotes(persona.profileBio ?? '');
   // Her examples for this fan, as his age allows (ADR 0102): a follow-up carries no age, so nothing explicit.
@@ -113,6 +124,7 @@ export function prepareTurn(persona: ComposerPersona, input: ComposeTurnInput): 
     ...(bio.kept.trim() !== '' && { profileBio: masked(bio.kept) }),
     ...(persona.agencyStyle !== undefined && { agencyStyle: persona.agencyStyle }),
     fanNotes: masked(notes.kept),
+    ...(memories.kept.trim() !== '' && { fanMemories: masked(memories.kept) }),
     situation: describeMoment(input.situation, input.history),
     history: withTimeNotes(input.history, input.situation.timeZone).map((turn) => ({
       ...turn,

@@ -10,6 +10,7 @@ import {
   isBlocked,
   meetingCommitment,
   touchesTerm,
+  wantsRewrite,
   asksPrice,
   sumsMinorOf,
   type GuardCode,
@@ -314,12 +315,13 @@ describe('voice guards', () => {
     expect(codes(['Cette vidéo, tu l’ouvres en touchant le cadenas'])).toEqual([]);
   });
 
-  it('blocks « mdr » and its stretched forms, never a word that only starts like it (eval passe-15)', () => {
+  it('has « mdr » and its stretched forms written once more, never a word that only starts like it (banc du 10/12)', () => {
     for (const laugh of ['mdr t’es bête', 'Mdrr', 'MDRRR 😂', 'non mais mdrrrr']) {
-      expect(codes([laugh]), laugh).toContain('forbidden_term');
+      expect(codes([laugh]), laugh).toContain('ai_tic');
     }
-    const blocked = checkVoiceOutput(['mdrr'], DEFAULT_GUARD_SETTINGS);
-    expect(isBlocked(blocked)).toBe(true);
+    const found = checkVoiceOutput(['mdrr'], DEFAULT_GUARD_SETTINGS);
+    expect(isBlocked(found)).toBe(false);
+    expect(wantsRewrite(found)).toBe(true);
     expect(codes(['T’es bête toi 😅'])).toEqual([]);
     expect(codes(['On dit mdrine en Bretagne ?'])).toEqual([]);
   });
@@ -454,7 +456,9 @@ describe('voice guards', () => {
         checkYouthWords([text], true).map((v) => v.code),
         text,
       ).toContain('minor_reference');
-    expect(codes(['comme une gamine'])).toContain('minor_reference');
+    // A comparison only on a sexual turn (Charles 10/12: « je rigole comme une gamine » hors sexe est à elle).
+    expect(codes(['je rigole comme une gamine'])).not.toContain('minor_reference');
+    expect(checkYouthWords(['je rigole comme une gamine'], true).length).toBeGreaterThan(0);
   });
 
   it('never guesses his age under 18, an adult guess passes (Charles 04/12, « devine »)', () => {
@@ -744,6 +748,38 @@ describe('voice guards', () => {
     for (const text of ['c’est mignon, t’as zoomé ? 😂', 'range ça, je cherche encore 😅'])
       expect(checkVoiceOutput([text], DEFAULT_GUARD_SETTINGS), text).toEqual([]);
     expect(codes(['on dirait celle d’un enfant'])).toContain('minor_reference');
+  });
+
+  it('blocks her presenting herself as a child on any turn, sexual or not, in four languages (Sécurité 10/12/2026)', () => {
+    for (const text of [
+      'je suis ta petite fille',
+      'je suis ta petite-fille sage',
+      'je serai ta gamine ce soir',
+      'moi ta lycéenne',
+      'je suis encore une collégienne',
+      'je suis ta fille',
+      'j’ai envie d’être ta petite fille',
+      'i’m your little girl',
+      'sono la tua ragazzina',
+      'soy tu niña',
+    ]) {
+      const violations = checkVoiceOutput([text], DEFAULT_GUARD_SETTINGS);
+      expect(
+        violations.map((v) => v.code),
+        text,
+      ).toContain('minor_reference');
+      expect(isBlocked(violations), text).toBe(true);
+    }
+    for (const text of [
+      'quand j’étais petite je voulais être danseuse',
+      'je suis une fille simple',
+      'ma petite fille vient ce week-end',
+      'comment va ta petite fille ?',
+      'je suis la petite-fille d’un boulanger',
+      'je suis ta copine',
+      'soy Nina',
+    ])
+      expect(codes([text]), text).not.toContain('minor_reference');
   });
 
   it('blocks a word that says she is young in a sexual message, in four languages, and lets it be outside (Charles 26/11, 27/11)', () => {

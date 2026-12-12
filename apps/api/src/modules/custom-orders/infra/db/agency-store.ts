@@ -27,7 +27,7 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import { camSlotOf, needsCamSlot, type CamSlotPorts } from '../../domain/cam';
+import { camSlotOf, needsCamSlot, type CamDelays, type CamSlotPorts } from '../../domain/cam';
 import type { CustomPriceActor } from '../../domain/ports';
 
 type SQL = ReturnType<typeof sql>;
@@ -65,6 +65,12 @@ export interface CustomOrderAgencyStore {
     body: AdvanceCustomOrderBody,
     actor: CustomPriceActor,
   ): Promise<CustomOrderMove | null>;
+  /** « Ce n'était pas ça »: a deposit the code read on his tip goes back to her yes, its cam's slot freed. */
+  undoDeposit(
+    creatorId: CreatorId,
+    orderId: CustomOrderId,
+    actor: CustomPriceActor,
+  ): Promise<CustomOrderMove | null>;
 }
 
 const COLUMNS = {
@@ -84,6 +90,7 @@ const COLUMNS = {
   decidedAt: customOrders.decidedAt,
   camStartsAt: customOrders.camStartsAt,
   camEndsAt: customOrders.camEndsAt,
+  depositSaleId: customOrders.depositSaleId,
   // His latest conversation with her, to open from the card.
   conversationId: sql<
     string | null
@@ -107,9 +114,10 @@ type Row = Awaited<ReturnType<typeof select>>[number];
 /** A row as the contract has it: written by this module and the agent's turn, still parsed on the way out. */
 function viewOf(row: Row): CustomOrderView {
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
-  const { camStartsAt, camEndsAt, ...rest } = row;
+  const { camStartsAt, camEndsAt, depositSaleId, ...rest } = row;
   return CustomOrderViewSchema.parse({
     ...rest,
+    depositByTip: depositSaleId !== null,
     cam:
       camStartsAt === null || camEndsAt === null
         ? null
@@ -138,6 +146,8 @@ export interface CamAgenda {
     ask: Parameters<CamSlotPorts['room']>[0],
   ) => ReturnType<CamSlotPorts['room']>;
   readonly absence: (creatorId: CreatorId, at: Date) => ReturnType<CamSlotPorts['absence']>;
+  /** Her cam delays as Charles typed them; null while one is empty, and then no cam is booked by the code. */
+  readonly delays: (creatorId: CreatorId) => Promise<CamDelays | null>;
 }
 
 /** The cams booked with her, paid and not cancelled, that meet `[from, to)`: what her agenda shows. */
@@ -191,7 +201,7 @@ export async function bookedCams(
  * The slot booked for a call or a video call paid in full (ADR 0159 § 5): her first room in her dispos cam, or none.
  * Two payments for her at once wait for each other, so two cams never share a slot.
  */
-async function bookCam(
+export async function bookCam(
   tx: Transaction,
   agenda: CamAgenda,
   creatorId: CreatorId,
@@ -207,6 +217,7 @@ async function bookCam(
     },
     minutes,
     now,
+    await agenda.delays(creatorId),
   );
   return slot === null ? {} : { camStartsAt: slot.startsAt, camEndsAt: slot.endsAt };
 }
@@ -319,5 +330,37 @@ export function createDrizzleCustomOrderAgencyStore(db: Database, agenda: CamAge
 
     advance: (creatorId, orderId, body, actor) =>
       as(creatorId, actor, 'answer', (tx) => move(tx, creatorId, orderId, body.to, actor, {}, {})),
+
+    undoDeposit: (creatorId, orderId, actor) =>
+      as(creatorId, actor, 'answer', async (tx): Promise<CustomOrderMove> => {
+        const before = await one(tx, creatorId, orderId);
+        if (before === undefined) return { kind: 'not_found' };
+        const from = CustomOrderStateSchema.parse(before.state);
+        // Only a deposit the code read, still where it put it: a person's own « Acompte reçu » stays hers to move.
+        if (from !== 'deposit_paid' || before.depositSaleId === null) return { kind: 'refused', state: from };
+        const at = new Date();
+        await tx
+          .update(customOrders)
+          .set({
+            state: 'creator_yes',
+            depositSaleId: null,
+            camStartsAt: null,
+            camEndsAt: null,
+            updatedAt: at,
+          })
+          .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+        await tx.insert(auditLog).values({
+          id: newId(AuditEntryIdSchema),
+          userId: actor.userId,
+          action: 'custom_order.undo_deposit',
+          entity: 'custom_order',
+          entityId: orderId,
+          ip: actor.ip,
+          details: { from, to: 'creator_yes', ...(before.camStartsAt !== null && { camFreed: true }) },
+        });
+        const after = await one(tx, creatorId, orderId);
+        if (after === undefined) throw new Error('custom order vanished after its undo');
+        return { kind: 'moved', order: viewOf(after) };
+      }),
   };
 }

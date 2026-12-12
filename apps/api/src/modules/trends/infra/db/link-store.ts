@@ -118,6 +118,29 @@ export function createDrizzleExtensionLinkStore(adminDb: Database): ExtensionLin
         }));
       }),
 
+    versions: () =>
+      withAdmin(adminDb, async (tx) => {
+        const rows = await tx
+          .selectDistinctOn([extensionLinks.userId], {
+            userId: extensionLinks.userId,
+            version: extensionLinks.extensionVersion,
+            seenAt: extensionLinks.versionSeenAt,
+          })
+          .from(extensionLinks)
+          .where(
+            and(
+              isLive,
+              sql`${extensionLinks.extensionVersion} is not null and ${extensionLinks.versionSeenAt} is not null`,
+            ),
+          )
+          .orderBy(extensionLinks.userId, sql`${extensionLinks.versionSeenAt} desc`);
+        return rows.flatMap((row) =>
+          row.version === null || row.seenAt === null
+            ? []
+            : [{ userId: row.userId, version: row.version, seenAt: row.seenAt.toISOString() }],
+        );
+      }),
+
     create: (actor, label) =>
       withAdmin(adminDb, async (tx) => {
         if ((await holderOf(tx, actor.userId, true)) === null) return null;
@@ -142,7 +165,7 @@ export function createDrizzleExtensionLinkStore(adminDb: Database): ExtensionLin
     revoke: (actor, linkId) =>
       withAdmin(adminDb, async (tx) => (await revokeLive(tx, actor, eq(extensionLinks.id, linkId))) > 0),
 
-    holder: (token, { touch }) =>
+    holder: (token, { touch, version }) =>
       withAdmin(adminDb, async (tx) => {
         const hash = hashOf(token);
         const [row] = await tx
@@ -157,10 +180,13 @@ export function createDrizzleExtensionLinkStore(adminDb: Database): ExtensionLin
         // Read again at each batch: a member who left, an account gone, and the link no longer names anyone.
         const holder = await holderOf(tx, row.userId, false);
         if (holder === null) return null;
-        if (touch)
+        if (touch || version !== undefined)
           await tx
             .update(extensionLinks)
-            .set({ lastUsedAt: sql`now()` })
+            .set({
+              ...(touch && { lastUsedAt: sql`now()` }),
+              ...(version !== undefined && { extensionVersion: version, versionSeenAt: sql`now()` }),
+            })
             .where(eq(extensionLinks.id, row.id));
         return holder;
       }),

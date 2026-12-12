@@ -1,11 +1,23 @@
-import type { ConversationSnapshot, JobPayload, SessionState } from '@impera/contracts';
+import {
+  CONNECTOR_FORMAT_DRIFT_CODE,
+  type ConversationSnapshot,
+  type JobPayload,
+  type SessionState,
+} from '@impera/contracts';
 
-import { ConnectorError, type PlatformConnector } from '../domain/platform-connector';
+import {
+  ConnectorError,
+  isShapeChanged,
+  type PlatformConnector,
+  type UnreadableConversation,
+} from '../domain/platform-connector';
 import type {
   AccountStore,
   Clock,
   ConnectorAccount,
+  EventMeta,
   FanSeniorityStore,
+  HandOffUnreadable,
   IngestMessage,
   JobLogger,
 } from '../domain/ports';
@@ -113,6 +125,74 @@ async function readSeniority(
   await store.recordSeniority(key, seniorityReading({ startedAt, subscribedAt, firstReadAt }));
 }
 
+/**
+ * Each conversation that no longer reads, with its fan, handed to a human (L09-07): never answered by the agent while
+ * it stays so. One without its fan is only counted, the owners told.
+ */
+async function handOver(
+  deps: Pick<AccountJobDeps, 'handOffUnreadable'>,
+  account: ConnectorAccount,
+  unreadable: readonly UnreadableConversation[],
+  correlationId: string,
+): Promise<void> {
+  if (deps.handOffUnreadable === undefined) return;
+  for (const conversation of unreadable) {
+    if (conversation.ref === null || conversation.fanRef === null) continue;
+    await deps.handOffUnreadable({
+      creatorId: account.creatorId,
+      platformAccountId: account.id,
+      platformConversationId: conversation.ref.id,
+      platformFanId: conversation.fanRef.id,
+      fanDisplayName: conversation.fanDisplayName,
+      correlationId,
+    });
+  }
+}
+
+/** The places of drift remembered per account in this process before the memory starts over (L09-07). */
+const TOLD_PLACES_MAX = 200;
+
+/** Stands for the conversations that no longer read among the places told (L09-07). */
+const UNREADABLE_PLACE = '(conversation unreadable)';
+
+/**
+ * Tells the owners that Reveal changed part of its answers (L09-07), once per account and place in this process: a field
+ * found weeks later at another place rings again (Sécurité 06/12), the same one never twice.
+ */
+async function tellDrift(
+  deps: Pick<AccountJobDeps, 'accounts'>,
+  account: ConnectorAccount,
+  places: readonly string[],
+  told: Map<string, Set<string>>,
+  meta: EventMeta,
+  logger: JobLogger,
+): Promise<void> {
+  const kept = told.get(account.id) ?? new Set<string>();
+  const fresh = places.filter((place) => !kept.has(place));
+  if (fresh.length === 0) return;
+  // Bounded: past this many places, the memory starts over, so each one rings once more at worst.
+  const known = kept.size + fresh.length > TOLD_PLACES_MAX ? new Set<string>() : kept;
+  for (const place of fresh) known.add(place);
+  told.set(account.id, known);
+  logger.warn(
+    { platformAccountId: account.id, places: fresh },
+    'poll: part of the answers changed shape, the read goes on',
+  );
+  await deps.accounts.publish(
+    account.creatorId,
+    {
+      type: 'error',
+      payload: {
+        code: CONNECTOR_FORMAT_DRIFT_CODE,
+        jobName: 'poll_format',
+        retryable: false,
+        platformAccountId: account.id,
+      },
+    },
+    meta,
+  );
+}
+
 export interface AccountJobDeps {
   readonly accounts: AccountStore;
   readonly resolver: ConnectorResolver;
@@ -122,6 +202,8 @@ export interface AccountJobDeps {
   readonly readHealth?: ReadHealth;
   /** Each fan's seniority, read once (« fan repris »); absent, never read. */
   readonly seniority?: FanSeniorityStore;
+  /** A conversation the platform no longer lets read, held for a human (L09-07); absent, only told. */
+  readonly handOffUnreadable?: HandOffUnreadable;
 }
 
 /** The account if a job may talk to its platform now; the reason it may not, otherwise. */
@@ -143,6 +225,8 @@ export async function loadActiveAccount(
  * fetches their new messages and ingests them. Connector errors never escape: they feed the breaker.
  */
 export function createPollJob(deps: AccountJobDeps) {
+  // The places of drift this process already told, by account (a restart or a second worker tells them once more).
+  const toldDrift = new Map<string, Set<string>>();
   return async (payload: JobPayload<'connector.poll'>, logger: JobLogger): Promise<void> => {
     const now = deps.clock.now();
     const account = await loadActiveAccount(deps, payload, now);
@@ -177,14 +261,27 @@ export function createPollJob(deps: AccountJobDeps) {
       if ((account.firstPollAt ?? null) === null)
         await deps.accounts.recordFirstRead(account.creatorId, account.id, firstReadAt);
       const seniorityBudget = { reads: SENIORITY_READS_PER_POLL };
+      const unreadable: UnreadableConversation[] = [];
       for (const snapshot of snapshots) {
-        created += await ingestConversation(connector, deps.ingest, account, snapshot, {
-          since,
-          correlationId: payload.correlationId,
-          // The same rule at the first poll as after it (P2-02): the last day is read once, a message older than six
-          // hours is stored and not answered, a fresh one, written just before the first « Sync », is.
-          catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
-        });
+        try {
+          created += await ingestConversation(connector, deps.ingest, account, snapshot, {
+            since,
+            correlationId: payload.correlationId,
+            // The same rule at the first poll as after it (P2-02): the last day is read once, a message older than six
+            // hours is stored and not answered, a fresh one, written just before the first « Sync », is.
+            catchUp: new Date(now.getTime() - CATCH_UP_AFTER_HOURS * 3_600_000),
+          });
+        } catch (error) {
+          // His messages no longer fit (L09-07): nothing of them is read, his conversation goes to a human, the others
+          // are read.
+          if (!isShapeChanged(error)) throw error;
+          unreadable.push({
+            ref: snapshot.ref,
+            fanRef: snapshot.fanRef,
+            fanDisplayName: snapshot.fanDisplayName,
+          });
+          continue;
+        }
         if (deps.seniority !== undefined)
           await readSeniority(
             connector,
@@ -196,6 +293,16 @@ export function createPollJob(deps: AccountJobDeps) {
             seniorityBudget,
           );
       }
+      const issues = connector.takeReadIssues?.() ?? { unknownFields: [], unreadable: [] };
+      const allUnreadable = [...issues.unreadable, ...unreadable];
+      // Most conversations unreadable: the shape of the read itself changed, the breaker stops it (L09-07), with no
+      // handing over one by one: nothing is read, nothing answered, and each would stay held after the fix (Sécurité).
+      if (allUnreadable.length * 2 > snapshots.length + issues.unreadable.length) {
+        throw new ConnectorError('fatal', 'shape_changed: most conversations unreadable');
+      }
+      await handOver(deps, account, allUnreadable, payload.correlationId);
+      const places = [...issues.unknownFields, ...(allUnreadable.length > 0 ? [UNREADABLE_PLACE] : [])];
+      await tellDrift(deps, account, places, toldDrift, meta, logger);
       await deps.accounts.recordPoll(account.creatorId, account.id, now);
       logger.info({ platformAccountId: account.id, conversations: snapshots.length, created }, 'poll: done');
     } catch (error) {

@@ -627,3 +627,10 @@ export class AvailabilityConflict extends DomainError {
     super('availability_conflict', 'Ces dispos existent déjà avec d’autres plages');
   }
 }
+
+/** A gesture from the extension whose link names nobody (unknown, revoked, or its member left). */
+export class SchedulingLinkUnauthenticated extends DomainError {
+  constructor() {
+    super('extension_link_unauthenticated', 'Extension non reliée : relie-la depuis le CRM');
+  }
+}

@@ -1,6 +1,6 @@
 # 0186. Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire
 
-Statut : proposed (définition validée par Charles le 27/11/2026 dans le fil « Compter les fans brûlés » ; lancement demandé le 04/12/2026)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; définition validée par Charles le 27/11/2026 dans le fil « Compter les fans brûlés » ; lancement demandé le 04/12/2026)
 Date : 2026-12-04
 Précise : l'ADR 0078 (les chiffres de l'agence et qui les lit), l'ADR 0146 (la période du Dashboard), l'ADR 0170 § 7 (l'auteur déduit d'un message humain).
 
