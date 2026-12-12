@@ -85,6 +85,8 @@ describe('memoryProbeOf', () => {
 describe('echoHintsOf', () => {
   it('climbs with his repeats, and says nothing when nothing was seen', () => {
     expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/déjà répondu/);
+    // Eval pass of 11/12: « je t'ai déjà dit que… » followed by the answer still gives it again.
+    expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/même en rappel/);
     // Whether she answered is hers to see: after a dodge, she answers at last.
     expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/elle lui répond enfin/);
     expect(echoHintsOf(null, 'lends_her_words')[0]).toMatch(/ne le confirme ni ne le nie/);

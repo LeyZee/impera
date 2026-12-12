@@ -145,7 +145,7 @@ export interface GestureDone {
 /**
  * The agent's draft, in the core right under the band (Design 16/11, lot 0141-3): what to do, the text, its copy. While
  * the agent writes, it holds the room of a draft, so a draft that arrives pushes the card little (ADR 0086 § 10).
- * `hidden`: her drafts are off, or none is waiting.
+ * `hidden`: none is waiting.
  */
 export type DraftPart =
   | { readonly kind: 'hidden' }
