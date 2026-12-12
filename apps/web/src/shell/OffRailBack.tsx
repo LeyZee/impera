@@ -1,6 +1,7 @@
 import { Link, useCanGoBack, useRouteContext, useRouter, useRouterState } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { Icon } from './Icon';
 import { offRailSectionOf, railOf, sectionLabel } from './nav';
 
 /**
@@ -33,7 +34,8 @@ export function OffRailBack(): JSX.Element | null {
           router.history.back();
         }}
       >
-        ← Retour
+        <Icon name="back" />
+        Retour
       </button>
     );
   }
@@ -41,14 +43,16 @@ export function OffRailBack(): JSX.Element | null {
   if (lit === '/moi') {
     return (
       <Link to="/moi/compte" className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-        ← Moi › Compte
+        <Icon name="back" />
+        Moi › Compte
       </Link>
     );
   }
   const to = lit === '/reglages' ? '/reglages' : rail.home;
   return (
     <Link to={to} className="nv-btn nv-btn--plain nv-btn--sm nv-offrail-back">
-      ← {sectionLabel(to)}
+      <Icon name="back" />
+      {sectionLabel(to)}
     </Link>
   );
 }

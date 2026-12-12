@@ -1199,7 +1199,7 @@ describe('a guide opened by the owner', () => {
   it('lights Réglages and leads back to it', async () => {
     renderApp(owner, '/aide/reveal');
     const title = await screen.findByRole('heading', { level: 1, name: 'Reconnecter Reveal' });
-    const back = within(title.parentElement ?? document.body).getByRole('link', { name: '← Réglages' });
+    const back = within(title.parentElement ?? document.body).getByRole('link', { name: 'Réglages' });
     expect(back.getAttribute('href')).toBe('/reglages');
     expect(
       screen

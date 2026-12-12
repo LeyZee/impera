@@ -23,7 +23,7 @@ import './me.css';
  * Moi › Compte (names validated on 06/12, ex Sécurité and Préférences): one tab for everyone's own account. What this
  * browser shows first (appearance, Lyah's face, the media blur, the sounds), then what rings on this device and the
  * app, then how one signs in (sessions, keys, backup codes, the extension, SEC-04, ADR 0046 § 7), the guide, and the
- * way out. A manager keeps the link of his shifts in his phone here: Équipe › Planning is the team's.
+ * way out, each under a group title (Design 12/12: twelve cards of one weight read as a wall). A manager keeps the link of his shifts in his phone here: Équipe › Planning is the team's.
  */
 export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => void }): JSX.Element {
   const reader = meReaderOf(user);
@@ -36,6 +36,7 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
         tabs={<MeNav {...reader} />}
       />
       <div className="me-prefs">
+        <h2 className="nv-h3 me-prefs__group">Affichage</h2>
         <Panel className="nv-enter" eyebrow="Ce navigateur" title="Apparence">
           <div className="me-prefs__body">
             <AppearanceChoice />
@@ -75,6 +76,7 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
             </div>
           </Panel>
         ) : null}
+        <h2 className="nv-h3 me-prefs__group">Notifications et appareil</h2>
         <Panel className="nv-enter" eyebrow="Cet appareil" title="Notifications">
           <div className="me-prefs__body">
             <p className="me-prefs__text">Ce qui sonne, et les heures où ça se tait.</p>
@@ -100,17 +102,6 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
             </div>
           </Panel>
         )}
-        {user.viewAs === null ? (
-          // The whole team links its extension: its copilot gestures count by it (recette 16/11, EXT-02). The watch is
-          // the owner's alone, whose Sécurité is in Réglages.
-          <SecuritySection extensionLinks={user.role === 'creator' ? 'none' : 'copilot'} />
-        ) : (
-          // In a view (EQ-19) nothing of the member's sign-in is read: neither his devices, his keys nor his codes.
-          <Empty plate title="Sa sécurité ne se montre pas">
-            Les appareils, les clés d’accès et les codes de secours de {user.name} ne s’ouvrent jamais en «
-            Voir comme ».
-          </Empty>
-        )}
         {reader.manager === true ? (
           <Panel className="nv-enter" eyebrow="Cet appareil" title="Mes shifts dans mon téléphone">
             <div className="me-prefs__body">
@@ -124,6 +115,19 @@ export function MyAccountPage({ user, onSignOut }: { user: Me; onSignOut: () => 
             </div>
           </Panel>
         ) : null}
+        <h2 className="nv-h3 me-prefs__group">Connexion</h2>
+        {user.viewAs === null ? (
+          // The whole team links its extension: its copilot gestures count by it (recette 16/11, EXT-02). The watch is
+          // the owner's alone, whose Sécurité is in Réglages.
+          <SecuritySection extensionLinks={user.role === 'creator' ? 'none' : 'copilot'} />
+        ) : (
+          // In a view (EQ-19) nothing of the member's sign-in is read: neither his devices, his keys nor his codes.
+          <Empty plate title="Sa sécurité ne se montre pas">
+            Les appareils, les clés d’accès et les codes de secours de {user.name} ne s’ouvrent jamais en «
+            Voir comme ».
+          </Empty>
+        )}
+        <h2 className="nv-h3 me-prefs__group">Aide et sortie</h2>
         <Panel className="nv-enter" eyebrow="Impera" title="Aide">
           <div className="me-prefs__body">
             <p className="me-prefs__text">

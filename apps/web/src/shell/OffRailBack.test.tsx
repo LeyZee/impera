@@ -56,7 +56,7 @@ describe('OffRailBack', () => {
   ])('sends %s back to Moi › Compte, which opens these pages (names of 06/12)', async (_, user) => {
     vi.stubGlobal('scrollTo', vi.fn());
     renderAs(user);
-    const back = await screen.findByRole('link', { name: '← Moi › Compte' });
+    const back = await screen.findByRole('link', { name: 'Moi › Compte' });
     expect(back.getAttribute('href')).toBe('/moi/compte');
   });
 
@@ -68,7 +68,7 @@ describe('OffRailBack', () => {
     async (_, user) => {
       vi.stubGlobal('scrollTo', vi.fn());
       renderAs(user, '/aide/extension');
-      const back = await screen.findByRole('link', { name: '← Moi › Compte' });
+      const back = await screen.findByRole('link', { name: 'Moi › Compte' });
       expect(back.getAttribute('href')).toBe('/moi/compte');
     },
   );
@@ -77,7 +77,7 @@ describe('OffRailBack', () => {
     vi.stubGlobal('scrollTo', vi.fn());
     renderAs(owner);
     const home = railOf(owner).home;
-    const back = await screen.findByRole('link', { name: `← ${sectionLabel(home)}` });
+    const back = await screen.findByRole('link', { name: sectionLabel(home) });
     expect(back.getAttribute('href')).toBe(home);
   });
 
@@ -85,7 +85,7 @@ describe('OffRailBack', () => {
   it('sends the owner back from a guide to Réglages, the tab it lights', async () => {
     vi.stubGlobal('scrollTo', vi.fn());
     renderAs(owner, '/aide/installer');
-    const back = await screen.findByRole('link', { name: '← Réglages' });
+    const back = await screen.findByRole('link', { name: 'Réglages' });
     expect(back.getAttribute('href')).toBe('/reglages');
   });
 
@@ -111,8 +111,8 @@ describe('OffRailBack', () => {
     render(<RouterProvider router={router} />);
     await screen.findByRole('heading', { name: 'Aujourd’hui' });
     await router.navigate({ to: '/aide/extension' });
-    fireEvent.click(await screen.findByRole('button', { name: '← Retour' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retour' }));
     expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeDefined();
-    expect(screen.queryByRole('link', { name: '← Moi › Compte' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Moi › Compte' })).toBeNull();
   });
 });
