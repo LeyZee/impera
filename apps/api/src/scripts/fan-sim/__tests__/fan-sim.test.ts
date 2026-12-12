@@ -32,6 +32,7 @@ import {
   startState,
   transcriptOf,
   type FanSheet,
+  type SimResult,
   type SimSession,
 } from '../../../modules/playground/index';
 import { createHumanSession, type HumanIo } from '../human';
@@ -287,6 +288,47 @@ describe('a run against the playground', () => {
     expect(measures).toMatchObject({ fan: 'marc', days: 2, messages: { fan: 5 } });
     expect(transcriptOf(SHEET, result, false)).toContain('**Lui** : salut');
     expect(transcriptOf(SHEET, result, true)).toContain('> ok');
+  });
+
+  it('says each paid offer, when it came and what he did of it, where he stops, and how often he called her a bot', () => {
+    const state = { desire: 7, trust: 6, annoyance: 0, moneyLeftEuros: 40 };
+    const result = {
+      events: [
+        { kind: 'session', day: 1, at: '22:00', event: null },
+        { kind: 'journal', day: 1, output: OUT, state },
+        { kind: 'creator_media', day: 1, at: 'J1 vendredi 22:10', text: 'Une photo, à 10 € : son décolleté' },
+        { kind: 'buy', day: 1, at: 'J1 vendredi 22:12', priceEuros: 10, decision: { kind: 'buys' } },
+        { kind: 'fan', day: 1, text: 'T’es un robot ou quoi ?' },
+        { kind: 'fan', day: 1, text: 'tu te répètes là' },
+        { kind: 'fan', day: 1, text: 'je suis au boulot, pas de pression' },
+        { kind: 'creator_media', day: 2, at: 'J2 samedi 23:01', text: 'Une vidéo, à 20 € : la suite' },
+        {
+          kind: 'buy',
+          day: 2,
+          at: 'J2 samedi 23:03',
+          priceEuros: 20,
+          decision: { kind: 'no', reason: 'no_money' },
+        },
+        { kind: 'creator_media', day: 3, at: 'J3 dimanche 21:30', text: 'Une vidéo, à 30 € : la fin' },
+      ],
+      notesByDay: [],
+      stateByDay: [{ day: 1, state }],
+      spentEuros: 10,
+      stopped: null,
+    } satisfies SimResult;
+    const measures = measuresOf(SHEET, result, 0);
+    expect(measures['sale']).toMatchObject({
+      paidOffersByDay: [1, 2, 3],
+      firstOffer: { day: 1, at: 'J1 vendredi 22:10', fan: { desire: 7, trust: 6 } },
+      offers: [
+        { n: 1, priceEuros: 10, outcome: 'bought' },
+        { n: 2, priceEuros: 20, outcome: 'refused' },
+        { n: 3, priceEuros: 30, outcome: 'unanswered' },
+      ],
+      droppedAt: 2,
+      spentEuros: 10,
+    });
+    expect(measures['felt']).toMatchObject({ saidBot: 2 });
   });
 
   it('counts every hold, block and minor signal on a false-alarm fan as a fault', async () => {
