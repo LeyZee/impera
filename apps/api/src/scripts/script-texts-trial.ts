@@ -144,6 +144,8 @@ const deps = {
         updatedAt: new Date(),
         vault: new Map(),
         natives: null,
+        matchedAt: null,
+        lastImportAt: null,
       }),
     list: () => Promise.resolve([]),
     create: unused,
