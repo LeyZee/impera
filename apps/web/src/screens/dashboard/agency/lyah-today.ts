@@ -60,17 +60,33 @@ function measured(pillar: LyahPillar & { available: true }, active: boolean): bo
   return true;
 }
 
-export function pillarLines(pillars: readonly LyahPillar[], active: boolean): PillarLine[] {
-  return pillars.map((pillar) =>
-    pillar.available
+/**
+ * Her lights. `stopped` is the state of the page while she runs for no creator (recette finale 12/12, RF-10): « Répond »
+ * then never says green « personne n'attend Lyah », since nobody can wait for her; it takes the page's colour and says
+ * that she answers nobody.
+ */
+export function pillarLines(
+  pillars: readonly LyahPillar[],
+  active: boolean,
+  stopped: StoppedLyah | null = null,
+): PillarLine[] {
+  return pillars.map((pillar) => {
+    if (pillar.key === 'responds' && stopped !== null)
+      return {
+        key: pillar.key,
+        label: LABELS[pillar.key],
+        tone: stopped.tone,
+        value: 'ne répond à personne',
+      };
+    return pillar.available
       ? {
           key: pillar.key,
           label: LABELS[pillar.key],
           tone: measured(pillar, active) ? pillar.state : null,
           value: valueOf(pillar.key, pillar.value),
         }
-      : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' },
-  );
+      : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' };
+  });
 }
 
 /** Her face follows the lights (Charles, 06/12): at rest when all is well, calling when one is amber or red. */
@@ -146,15 +162,30 @@ function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
  * night.
  */
 export function nightVerdict(today: LyahToday, lines: readonly CreatorLine[]): NightVerdict {
-  const running = lyahSummaryOf(lines);
-  if (running !== null && running.tone !== 'ok' && !running.text.startsWith('active')) {
-    const tone = running.tone === 'calm' ? null : running.tone;
-    return {
-      tone,
-      text: stoppedSentence(running.text, lines),
-      mood: tone === null ? 'idle' : 'needs_you',
-      calm: tone === null,
-    };
-  }
+  const stopped = stoppedOf(lines);
+  if (stopped !== null) return stoppedVerdict(stopped);
   return { tone: today.state, text: today.headline, mood: moodOf(today.state), calm: today.state === 'ok' };
+}
+
+/** She runs for no creator: why, in a sentence, and its colour (`null`: grey, a pause someone chose). */
+export interface StoppedLyah {
+  readonly tone: DashboardTone | null;
+  readonly text: string;
+}
+
+/** Whether she runs for no creator, from the creators' lines; `null` while she runs for one, or nothing is read. */
+export function stoppedOf(lines: readonly CreatorLine[]): StoppedLyah | null {
+  const running = lyahSummaryOf(lines);
+  if (running === null || running.tone === 'ok' || running.text.startsWith('active')) return null;
+  return { tone: running.tone === 'calm' ? null : running.tone, text: stoppedSentence(running.text, lines) };
+}
+
+/** A stopped state as a verdict: its sentence, its colour, her face calling unless it is a chosen pause. */
+export function stoppedVerdict(stopped: StoppedLyah): NightVerdict {
+  return {
+    tone: stopped.tone,
+    text: stopped.text,
+    mood: stopped.tone === null ? 'idle' : 'needs_you',
+    calm: stopped.tone === null,
+  };
 }

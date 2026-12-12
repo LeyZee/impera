@@ -78,14 +78,20 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
 });
 
 let asked: string[];
+/** The creators' cards (`GET /v1/dashboard/creators`): what Lyah does for each; none by default. */
+let cards: unknown[];
 
 beforeEach(() => {
   asked = [];
+  cards = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
+      const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      if (input === '/v1/dashboard/creators') return json({ creators: cards });
+      if (input === '/v1/creators') return json({ creators: [] });
       asked.push(input);
-      return Promise.resolve(new Response(JSON.stringify(VIEW), { status: 200 }));
+      return json(VIEW);
     }),
   );
 });
@@ -157,6 +163,27 @@ describe('Lyah › Aperçu (« ok maquette moniteur », 06/12)', () => {
     expect(within(creators).getByText('personne n’attend Lyah')).toBeTruthy();
     const team = screen.getByRole('region', { name: 'Lyah face aux chatteurs' });
     expect(plain(team.textContent)).toContain('Chatteurs 10 €');
+  });
+
+  it('never says green that nobody waits for her while she runs for no creator (recette finale 12/12, RF-10)', async () => {
+    const card = (n: number) => ({
+      creatorId: id(n),
+      mode: 'copilot',
+      agentStatus: 'no_scripts',
+      sales: null,
+      onShift: null,
+      requests: null,
+    });
+    cards = [card(1), card(2)];
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'Lyah en attente de scripts' })).toBeTruthy();
+    const lights = screen.getByRole('list', { name: 'Ses cinq voyants' });
+    const responds = within(lights).getAllByRole('listitem')[0];
+    expect(plain(responds?.textContent ?? '')).toBe('Répondne répond à personne');
+    expect(responds?.querySelector('.nv-dot')?.className).toContain('nv-tone--warn');
+    const creators = screen.getByRole('region', { name: 'Par créatrice' });
+    expect(within(creators).queryByText('personne n’attend Lyah')).toBeNull();
+    expect(within(creators).getAllByText('En attente de scripts')).toHaveLength(2);
   });
 
   it('asks the server again for another period', async () => {
