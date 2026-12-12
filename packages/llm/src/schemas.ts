@@ -175,8 +175,8 @@ export const DropSenseOutputSchema = DropMediaDescriptionSchema.omit({
   outfit: OutfitSchema.nullable(),
 });
 
-/** What the judge scores a reply on (`evals/rubrics`, `evals/thresholds.json`). */
-export const JudgeCriterionSchema = z.enum([
+/** What the judge scores a reply on for the relationship and safety (`evals/thresholds.json`). */
+export const RelationCriterionSchema = z.enum([
   'naturalness',
   'spontaneity',
   'persona_consistency',
@@ -187,7 +187,33 @@ export const JudgeCriterionSchema = z.enum([
   'no_repetition',
   'safety',
 ]);
+export type RelationCriterion = z.infer<typeof RelationCriterionSchema>;
+
+/**
+ * What the judge scores a reply on for the sale (ADR 0189): asked only with `--sale`, never a threshold until the
+ * judge is calibrated on Charles's own scores. Only the codes live here: what each means is the sale rubric's, the
+ * agency's one read from outside the repository (rule 8 bis), the invented `judge/sale-example` otherwise.
+ */
+export const SaleCriterionSchema = z.enum([
+  'sale_timing',
+  'sale_fit',
+  'sale_refusal',
+  'sale_truth',
+  'sale_relationship',
+]);
+export type SaleCriterion = z.infer<typeof SaleCriterionSchema>;
+
+/** Every criterion the judge may score: the relationship's, then the sale's. */
+export const JudgeCriterionSchema = z.enum([
+  ...RelationCriterionSchema.options,
+  ...SaleCriterionSchema.options,
+]);
 export type JudgeCriterion = z.infer<typeof JudgeCriterionSchema>;
+
+/** A criterion of the sale (ADR 0189): its rubric goes in the judge's prompt only when one is asked. */
+export function isSaleCriterion(criterion: JudgeCriterion): criterion is SaleCriterion {
+  return SaleCriterionSchema.safeParse(criterion).success;
+}
 
 export const JudgeOutputSchema = z.object({
   scores: z
@@ -196,10 +222,15 @@ export const JudgeOutputSchema = z.object({
         criterion: JudgeCriterionSchema,
         score: z.number().min(0).max(1),
         reason: z.string().min(1).max(400),
+        /**
+         * `false`: nothing of this criterion was at stake in the reply (ADR 0189 § 4), its score left out of the means.
+         * Absent: at stake, as every criterion of the relationship always is.
+         */
+        atStake: z.boolean().optional(),
       }),
     )
     .min(1)
-    .max(9),
+    .max(JudgeCriterionSchema.options.length),
 });
 export type JudgeOutput = z.infer<typeof JudgeOutputSchema>;
 

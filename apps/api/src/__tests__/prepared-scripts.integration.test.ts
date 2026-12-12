@@ -325,7 +325,25 @@ describe('the scripts in preparation', () => {
       gaps: [],
       // Not copied into Reveal yet: no native script of its name.
       copyDifferences: [{ code: 'name_not_found' }],
+      matchedAt: null,
     });
+    // An import lists another script of her account: its date says the verdict is that import's (audit 06/12).
+    const importedAt = new Date('2026-12-06T10:00:00Z');
+    await test.admin.db.insert(schema.platformScripts).values({
+      id: newId(z.uuid()),
+      creatorId: nora,
+      platformAccountId: noraAccount,
+      platformScriptRef: 'sequence_autre_inventee',
+      name: 'Autre soirée inventée',
+      fingerprint: 'empreinte-autre-inventee',
+      syncedAt: importedAt,
+      versionAt: importedAt,
+    });
+    const afterImport = PreparedScriptViewSchema.parse(
+      (await call('owner', 'GET', `${base(nora)}/${id}`)).json(),
+    );
+    expect(afterImport.lastImportAt).not.toBeNull();
+    expect(afterImport.copyDifferences).toEqual([{ code: 'name_not_found' }]);
     // A save on an old revision is refused; on the current one it goes back to editing.
     const stale = await call('manager', 'PUT', `${base(nora)}/${id}`, {
       basedOnRevision: 1,
@@ -397,6 +415,12 @@ describe('the scripts in preparation', () => {
       .update(schema.preparedScripts)
       .set({ state: 'matched', matchedPlatformScriptId: platformScriptId, matchedAt: new Date() })
       .where(eq(schema.preparedScripts.id, id));
+    // Recognised: the screen says when, and no import date is kept for a script no longer waiting.
+    const recognised = PreparedScriptViewSchema.parse(
+      (await call('owner', 'GET', `${base(nora)}/${id}`)).json(),
+    );
+    expect(recognised.matchedAt).not.toBeNull();
+    expect(recognised.lastImportAt).toBeNull();
     const save = await call('owner', 'PUT', `${base(nora)}/${id}`, { basedOnRevision: 1, content: CONTENT });
     expect(save.statusCode).toBe(409);
     expect(codeOf(save.body)).toBe('prepared_script_closed_conflict');

@@ -22,14 +22,12 @@ export interface AgentStatusFacts {
   readonly scripts: { readonly day: number; readonly night: number } | null;
   /** Her hours are open now. */
   readonly hoursOpen: boolean;
-  /** « Brouillons de l'IA » in the extension (ADR 0086 § 6); `null` when not read. */
-  readonly draftsOn: boolean | null;
 }
 
 /**
  * The first state that holds, in this order: an Arrêt (the agency's, a pause, hers), what stops everything (a session
- * to capture, no persona), what leaves it nothing to offer (no script ready at all), her hours, then what runs: in
- * Copilote with the drafts off the chatters write alone, otherwise its mode.
+ * to capture, no persona), what leaves it nothing to offer (no script ready at all), her hours, then what runs: its
+ * mode.
  */
 export function agentStatusOf(facts: AgentStatusFacts): AgentStatus {
   if (facts.globalStop) return 'global_stop';
@@ -38,6 +36,5 @@ export function agentStatusOf(facts: AgentStatusFacts): AgentStatus {
   if (!facts.hasActivePersona) return 'no_persona';
   if (facts.scripts !== null && facts.scripts.day === 0 && facts.scripts.night === 0) return 'no_scripts';
   if (!facts.hoursOpen) return 'off_hours';
-  if (facts.mode === 'copilot' && facts.draftsOn === false) return 'drafts_off';
   return facts.mode;
 }

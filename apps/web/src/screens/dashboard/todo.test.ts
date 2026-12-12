@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agencyShareItems,
   aiSessionItems,
+  copyWaitItems,
   departureRevealItem,
   reportItems,
   quarantineItems,
@@ -24,6 +25,7 @@ import {
   type TodoItem,
 } from './todo';
 
+import { viewOf } from '@/creators/scripts/prepared/fixtures';
 import { PAST, sent, WAITING, WITHIN } from '@/test/reports';
 
 const NOW = new Date('2026-10-27T09:00:00.000Z');
@@ -309,6 +311,45 @@ describe('« À faire »: the money gaps (recette L01-16)', () => {
       to: '/creatrices',
     });
     expect(both[0]?.creatorId).toBeUndefined();
+  });
+});
+
+describe('« À toi »: her scripts « prêt à copier » for more than a day (audit métier 06/12)', () => {
+  const MAYA = CreatorIdSchema.parse('01a24130-a96b-75c9-a872-e169ba20c732');
+  const at = '2026-11-20T09:00:00.000Z';
+  const day = new Date('2026-11-21T09:00:00.000Z');
+
+  it('climbs after 24 h, one line per creator, each script with what the last import said', () => {
+    const late = viewOf({
+      state: 'ready_to_copy',
+      updatedAt: at,
+      lastImportAt: '2026-11-20T12:00:00.000Z',
+      copyDifferences: [{ code: 'steps_count', expected: 2, found: 3 }],
+    });
+    const lists = [{ creatorId: MAYA, name: 'Maya Démo', scripts: [late] }];
+    expect(copyWaitItems(lists, new Date(day.getTime() - 60_000))).toEqual([]);
+    const [line] = copyWaitItems(lists, day);
+    expect(line).toMatchObject({
+      key: `copy-${MAYA}`,
+      tone: 'warn',
+      title: '1 script de Maya Démo à copier dans Reveal depuis plus de 24 h',
+      to: '/creatrices',
+      creatorId: MAYA,
+      sheet: 'copy',
+    });
+    expect(line?.detail).toEqual(['Soirée inventée : pas reconnu, 1 différence']);
+  });
+
+  it('says nothing of a script in preparation, recognised, or of a list unread', () => {
+    const lists = [
+      {
+        creatorId: MAYA,
+        name: 'Maya Démo',
+        scripts: [viewOf({ updatedAt: at }), viewOf({ state: 'matched' })],
+      },
+      { creatorId: MAYA, name: 'Maya Démo', scripts: undefined },
+    ];
+    expect(copyWaitItems(lists, day)).toEqual([]);
   });
 });
 
