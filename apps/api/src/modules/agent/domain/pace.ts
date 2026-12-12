@@ -35,9 +35,16 @@ function emojisOf(texts: readonly string[]): Set<string> {
  * The hints for her answer: how much to ask, from the words of his message(s) since her last answer, and the emojis
  * she used in each of her last turns, to leave out now. Her turns are her messages between two of his, oldest first.
  */
-export function paceHints(fanText: string, herTurns: readonly (readonly string[])[]): string[] {
+export function paceHints(
+  fanText: string,
+  herTurns: readonly (readonly string[])[],
+  natural = false,
+): string[] {
   const words = wordsOf(fanText);
-  const herLastAsked = herTurns.at(-1)?.some((text) => text.includes('?')) === true;
+  const asked = (turn: readonly string[] | undefined) => turn?.some((text) => text.includes('?')) === true;
+  // Her natural form (Charles 10/12/2026): a question at her last message is no reason to ask none now; two in a row
+  // is the motif he would notice.
+  const herLastAsked = natural ? asked(herTurns.at(-1)) && asked(herTurns.at(-2)) : asked(herTurns.at(-1));
   const asking = herLastAsked
     ? [NO_QUESTION_HINT]
     : words <= QUIET_WORDS
@@ -50,4 +57,38 @@ export function paceHints(fanText: string, herTurns: readonly (readonly string[]
   const [first, ...rest] = last.map(emojisOf);
   const tics = [...(first ?? [])].filter((emoji) => rest.every((turn) => turn.has(emoji)));
   return tics.length === 0 ? asking : [...asking, `pas de ${tics.join(' ')} cette fois, varie`];
+}
+
+/** His words for this test: lower case, accents off, curly apostrophes made straight. */
+function plainOf(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{Mn}/gu, '')
+    .replace(/[’`]/gu, "'");
+}
+
+/**
+ * He asks her to talk about herself: what she does in life, her passions, who she is (Charles 10/12/2026 : « elle peut
+ * écrire un message plus long quand le sujet s'y prête »). French and English, the languages his asking is read in.
+ */
+const ABOUT_HER = new RegExp(
+  [
+    "\\b(?:tu fais|tu fai|tu fait|qu'est[- ]ce que tu fais|que fais[- ]tu|tu bosses?) (?:quoi )?(?:dans la vie|comme (?:taf|travail|boulot|metier|etudes?)|de (?:tes|ta) (?:journees?|vie|temps libre))",
+    "\\b(?:tes|t'as des|tu as des|c'est quoi tes|quelles sont tes|quels sont tes) (?:passions?|hobbies|hobbys|loisirs|centres d'interet)\\b",
+    '\\bparle[- ]moi (?:un peu |plus )?de toi\\b',
+    '\\braconte[- ]moi (?:un peu |plus )?(?:ta vie|toi|qui tu es)\\b',
+    "\\bdis[- ]m'en plus sur toi\\b",
+    "\\b(?:t'es qui|qui es[- ]tu|tu es qui)\\b",
+    "\\b(?:tu aimes|t'aimes|tu kiffes) faire quoi\\b",
+    '\\btell me (?:more )?about (?:yourself|you)\\b',
+    '\\bwhat do you do (?:for (?:a living|work|fun)|in life)\\b',
+    '\\b(?:your|any) (?:hobbies|passions)\\b',
+  ].join('|'),
+  'u',
+);
+
+/** Whether his message(s) since her last answer ask her to talk about herself. */
+export function asksAboutHer(fanText: string): boolean {
+  return ABOUT_HER.test(plainOf(fanText));
 }

@@ -80,7 +80,7 @@ const LOADING_TITLES: Readonly<Record<PlaygroundErrorCode, string>> = {
 const MANAGER_DESTINATIONS: readonly Destination[] = ['rule', 'test'];
 
 /**
- * Entraîner > Playground (spec moteur-ia/playground-entrainement.md): the same path as production with no
+ * Lyah › Playground (ex Entraîner, spec moteur-ia/playground-entrainement.md): the same path as production with no
  * connection, one number on top, three gestures under each answer, every correction becomes a lesson.
  */
 export function PlaygroundPage(): JSX.Element {

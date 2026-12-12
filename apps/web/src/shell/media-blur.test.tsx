@@ -30,7 +30,7 @@ describe('« Flou des médias » (SC-04 lot c4, ADR 0030 § 4)', () => {
   });
 
   it('turns with an eye: crossed out while blurred, open once off, remembered by this browser', () => {
-    render(<MediaBlurToggle variant="rail" />);
+    render(<MediaBlurToggle variant="sheet" />);
     const toggle = screen.getByRole('switch', { name: 'Flou des médias' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(toggle.querySelector('.nav-icon--eye-off')).not.toBeNull();
@@ -44,20 +44,31 @@ describe('« Flou des médias » (SC-04 lot c4, ADR 0030 § 4)', () => {
     expect(window.localStorage.getItem(MEDIA_BLUR_KEY)).toBe('off');
   });
 
+  it('beside the brand, an eye alone that is pressed while her media are blurred (Design 10/12)', () => {
+    render(<MediaBlurToggle variant="icon" />);
+    const toggle = screen.getByRole('button', { name: 'Flou des médias' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.querySelector('.nav-icon--eye-off')).not.toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.querySelector('.nav-icon--eye')).not.toBeNull();
+  });
+
   it('keeps every control that shows it in step', () => {
     render(
       <>
-        <MediaBlurToggle variant="rail" />
+        <MediaBlurToggle variant="icon" />
         <MediaBlurToggle variant="sheet" />
       </>,
     );
     act(() => {
       setMediaBlur(false);
     });
-    expect(
-      screen
-        .getAllByRole('switch', { name: 'Flou des médias' })
-        .map((one) => one.getAttribute('aria-checked')),
-    ).toEqual(['false', 'false']);
+    expect(screen.getByRole('switch', { name: 'Flou des médias' }).getAttribute('aria-checked')).toBe(
+      'false',
+    );
+    expect(screen.getByRole('button', { name: 'Flou des médias' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
   });
 });

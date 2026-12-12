@@ -2,6 +2,7 @@ import { CommissionPresetSchema, TeamMemberSchema, TimezoneSchema, type TeamMemb
 import { describe, expect, it } from 'vitest';
 
 import {
+  extensionLineOf,
   openStart,
   FIRST_COUNTRIES,
   formatRate,
@@ -258,5 +259,18 @@ describe('openStart (recette L02-24)', () => {
     );
     // A créneau ending at midnight.
     expect(openStart({ from: new Date('2026-12-04T22:52:00Z'), now: true }, zone, 0)).toBe(23 * 60 + 52);
+  });
+});
+
+describe('each member’s extension in Équipe (Charles 06/12)', () => {
+  const versions = [
+    { userId: 'u1', version: '0.1.2' },
+    { userId: 'u2', version: '0.1.10' },
+  ];
+  it('says his version, and outdated only when the CRM serves a newer one', () => {
+    expect(extensionLineOf('u1', versions, '0.1.3')).toEqual({ version: '0.1.2', outdated: true });
+    expect(extensionLineOf('u2', versions, '0.1.9')).toEqual({ version: '0.1.10', outdated: false });
+    expect(extensionLineOf('u1', versions, null)).toEqual({ version: '0.1.2', outdated: false });
+    expect(extensionLineOf('u3', versions, '0.1.3')).toBeNull();
   });
 });

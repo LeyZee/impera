@@ -1,7 +1,7 @@
 import { MEDIA_VOCABULARY_VERSION, type MediaDescription } from '@impera/contracts';
 import type { ConversationTurn } from '@impera/llm';
 
-import type { SimSession } from './run';
+import type { SimSession } from '../../modules/playground/index';
 
 /**
  * Training mode (`pnpm fan-sim --human`, fil Manuel des chatteurs, Charles 04/12/2026): a chatter in training writes

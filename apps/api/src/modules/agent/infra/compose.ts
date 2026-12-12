@@ -10,6 +10,7 @@ import { salesHeld } from '../domain/frozen-sales';
 import { isBlocked } from '../domain/guards';
 import type { LanguageDecision } from '../domain/language';
 import { openAccountsForVoice } from '../domain/own-accounts';
+import { asksAboutHer } from '../domain/pace';
 import { screenMedia } from '../domain/traps';
 import { quietBriefOf } from '../domain/turn-briefs';
 import { guardContextOf } from '../domain/turn-history';
@@ -71,6 +72,7 @@ export async function composeTurn(
       guardLanguages(persona),
       // Her aftercare and a message after the media follow a sexual exchange (Sécurité, #1043); a follow-up does not.
       input.followUp === undefined && (input.aftercare !== undefined || afterMedia !== undefined),
+      input.guardConfirm === true,
     );
     return { ...written, language: prepared.language };
   }
@@ -82,11 +84,14 @@ export async function composeTurn(
     return skippedTurn(input, brainTurn, decided, prepared.language);
   // He says he loves her or asks to see her: her rule's answer slows him down, and is no brake on a compliment.
   const slowsByRule = brief?.occasion === 'says_love' || decided.meeting !== undefined;
-  // Never past her own maximum (her persona's `maxBubbles`).
+  // Her natural form (Charles 10/12/2026): never on a follow-up, which writes one bubble.
+  const natural = input.naturalForm === true;
+  const aboutHer = natural && asksAboutHer(input.fanText);
+  // Never past her own maximum (her persona's `maxBubbles`), except in her natural form, whose ceiling is code's.
   // A time-waster gets one bubble (ADR 0135 § 7), as a farewell does.
   const budget =
     decided.farewell === null && input.timeWaster === undefined
-      ? bubbleBudget(input.history, persona.guardSettings.maxBubbles)
+      ? bubbleBudget(input.history, persona.guardSettings.maxBubbles, natural)
       : 1;
   // The one price she may write: the paid step she brings, or the one waiting he asks how to open (ADR 0156 § 4).
   const allowedPriceMinor = scriptStep?.price?.amountMinor ?? waitingStep?.price.amountMinor;
@@ -129,12 +134,16 @@ export async function composeTurn(
       ...(decided.complaint &&
         sexting.boughtMediaSheet !== undefined && { boughtMediaSheet: sexting.boughtMediaSheet }),
       ...(openAccounts.length > 0 && { openAccounts }),
+      ...(natural && { naturalForm: { aboutHer } }),
     },
     [...prepared.exampleIds, ...pairs.map((pair) => examplePairId(pair.index))],
   );
   const answer = await writeAnswer(gateway, persona, voiceInput, {
     budget,
+    // Care read on the brain's risks too: no second look in care (Sécurité, revue de #1263).
+    ...(input.guardConfirm === true && !care && { confirm: true }),
     inAction: sexting.inAction,
+    ...(natural && { natural: { aboutHer } }),
     context: {
       ...guardContext,
       // A cam or a video made for him is never proposed unless he asks again (Charles 27/11, passe 3 du 27/11, 18).
@@ -211,12 +220,13 @@ function availabilityOut(
   decided: DecidedTurn,
   record: FanAvailabilityRecord | undefined,
 ) {
-  const { scriptStart } = decided.moment;
+  const { scriptStart, momentScore } = decided.moment;
   return record === undefined
     ? {}
     : {
         availability: { record, changed: availabilityChanged(input.availability ?? null, record) },
         ...(scriptStart !== undefined && { scriptStart }),
+        ...(momentScore !== undefined && { momentScore }),
       };
 }
 
@@ -284,7 +294,16 @@ function answeredTurn(
 ): ComposedTurn {
   const { customOrder, customOrderKept, objectionReply, scripts, care, teases, meeting, offerRefused } =
     decided;
-  const { voice, written: kept, violations, retried, firstCostUsd, doubtDropped } = written.answer;
+  const {
+    voice,
+    written: kept,
+    violations,
+    retried,
+    firstCostUsd,
+    doubtDropped,
+    cleared,
+    confirmCostUsd,
+  } = written.answer;
   // Her switch's notch counts only if the voice wrote it: one never written is still to come.
   const openingWritten = decided.opening.notch !== null && voice.ok ? decided.opening.written : null;
   // Her doubt counts as said only if the voice wrote it: never twice the same to him.
@@ -328,9 +347,11 @@ function answeredTurn(
     violations,
     sexualTurn: decided.sexting.sexualTurn,
     ...(retried !== undefined && { retried }),
+    ...(cleared !== undefined && { cleared }),
     // Still nothing to send after the second try: a human answers.
     isBlocked: isBlocked(violations) || !voice.ok || kept.length === 0,
-    costUsd: brainCost.costUsd + firstCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
+    costUsd:
+      brainCost.costUsd + firstCostUsd + confirmCostUsd + (voice.ok ? (voice.value.meta.costUsd ?? 0) : 0),
     latencyMs: brainCost.latencyMs + (voice.ok ? voice.value.meta.latencyMs : 0),
     ...(voice.ok && { model: voice.value.meta.model }),
     isFallback: voice.ok && voice.value.meta.isFallback,

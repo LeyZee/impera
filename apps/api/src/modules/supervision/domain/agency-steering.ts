@@ -203,7 +203,7 @@ function projectionOf(
 }
 
 /** A fan's sums brought to euros and merged across currencies. */
-interface FanEur {
+export interface FanEur {
   readonly creatorId: CreatorId;
   readonly fan: SteeringFanRead;
   lifetime: number;
@@ -214,7 +214,7 @@ interface FanEur {
   lastDay: string;
 }
 
-function fansInEur(creators: readonly SteeringCreatorRead[], rate: UsdRate | null): FanEur[] {
+export function fansInEur(creators: readonly SteeringCreatorRead[], rate: UsdRate | null): FanEur[] {
   const byKey = new Map<string, FanEur>();
   for (const creator of creators) {
     for (const fan of creator.fans) {

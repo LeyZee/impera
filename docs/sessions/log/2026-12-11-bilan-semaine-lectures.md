@@ -1,0 +1,6 @@
+# 2026-12-11 — Le bilan de la semaine : livraisons des créatrices et Lyah face à l'équipe (lots b et d) — review
+Fait : lot b de l'ADR 0194, sa livraison à l'heure, en retard, pas livrée ou encore ouverte, ce qui manque par besoin, et deux comptes pour le taux à l'heure (`creator-week`, `reads.deliveries`, sur la porte de « Où elle en est ») ; lot d, Lyah face à l'équipe sur une plage nommée (`supervision`, `reads.lyahRange`) : par côté, conversations, ventes achetées et montants, coût IA au taux du plafond. « ok maquette la-semaine » de Charles le 11/12.
+Pas fait : lots b2 (coût des chatteurs, marge, € par heure), b3 (tranches de panier, « Tes priorités », semaine qui vient), c (cumuls des chatteurs), e (instantané, job du lundi, notification), f (écran et carte du Dashboard).
+Découvertes : une semaine qui demande une idée n'est jamais « livrée » (l'idée n'a pas de catégorie de dépôt, `CATEGORY.idea = null` dans `her-week.ts`) ; à trancher avant que le bilan compte les retards.
+Candidats à suppression : aucun.
+Vérifié : tests unitaires de `creator-week` et `supervision` ; typecheck, eslint et prettier sur les fichiers touchés ; tests d'intégration ajoutés, lancés par la CI (pas de Docker ici).

@@ -3,6 +3,7 @@ import type { Database } from '@impera/db';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createFansService, type FansService } from './application/fans';
+import { createFanMemoryService, type FanMemoryService } from './application/memories';
 import { factRetentionCutoff } from './domain/facts';
 import { createAgeCasesReader } from './infra/age-cases-reader';
 import { createDrizzleFactPurge } from './infra/fact-purge';
@@ -12,6 +13,7 @@ import { createDrizzleFanStore } from './infra/fan-store';
 import { createDrizzleFlagStore } from './infra/flag-store';
 import { createAgeRoutes } from './infra/http/age-routes';
 import { createCardRoutes } from './infra/http/card-routes';
+import { createExtensionAgeRoutes, type LinkUser } from './infra/http/extension-age-routes';
 import {
   createFlagRoutes,
   createKycRoutes,
@@ -21,6 +23,7 @@ import {
 } from './infra/http/flag-routes';
 import { createLanguageRoutes } from './infra/http/language-routes';
 import { createListRoutes } from './infra/http/list-routes';
+import { createDrizzleMemoryStore } from './infra/memory-store';
 
 /** @public The evals read his card on the path a real read takes (`pnpm evals`, `evals/card`). */
 export { proposalsOfRead, type ReadSource } from './domain/card-read';
@@ -28,10 +31,13 @@ export type { FactProposal } from './domain/facts';
 export { FIGURE_KEYS, fanFigures, type FigureKey } from './domain/figures';
 
 /** Public entry point of the `fans` module (ADR 0002). Other modules import this file only. */
-export interface FansModule extends FansService {
+export interface FansModule extends FansService, FanMemoryService {
   readonly name: 'fans';
   readonly jobs: {
-    /** `fans.purge_facts`, daily: facts of fans not seen for a year are dropped (security.md); returns how many. */
+    /**
+     * `fans.purge_facts`, daily: facts of fans not seen for a year are dropped (security.md), with her memories of them
+     * and their threads (ADR 0198 § 8); returns how many facts.
+     */
     purgeFacts(): Promise<number>;
   };
   /**
@@ -51,6 +57,11 @@ export interface FansModule extends FansService {
     personaLanguagesOf?: PersonaLanguagesOf,
     allCreatorIds?: () => Promise<readonly CreatorId[]>,
   ): FastifyPluginAsyncZod;
+  /**
+   * The extension's door (Charles 06/12, « Oui aux trois »): `POST /fans/extension/:id/age-doubt`, the CRM's doubt on
+   * his age with the person's extension link (ADR 0109, amendement du 06/12), the same right through `fanAccess`.
+   */
+  extensionRoutes(linkUser: LinkUser, fanAccess: FanAccess): FastifyPluginAsyncZod;
 }
 
 /** The languages her active persona speaks, in her order (ADR 0168); none without an active version. */
@@ -68,16 +79,19 @@ export interface FansDeps {
 
 export function createFansModule(deps: FansDeps): FansModule {
   const purge = createDrizzleFactPurge(deps.adminDb);
+  const flags = createDrizzleFlagStore(deps.db);
   const service = createFansService(
     createDrizzleFanStore(deps.db),
     createDrizzleFactStore(deps.db),
-    createDrizzleFlagStore(deps.db),
+    flags,
     undefined,
     createAgeCasesReader(deps.db),
   );
+  const memories = createFanMemoryService(createDrizzleMemoryStore(deps.db), flags);
   return {
     name: 'fans',
     ...service,
+    ...memories,
     routes:
       (
         requireRole,
@@ -104,6 +118,7 @@ export function createFansModule(deps: FansDeps): FansModule {
           ),
         );
       },
+    extensionRoutes: (linkUser, fanAccess) => createExtensionAgeRoutes(service, linkUser, fanAccess),
     jobs: { purgeFacts: () => purge.dropFactsOfFansLastSeenBefore(factRetentionCutoff(new Date())) },
   };
 }

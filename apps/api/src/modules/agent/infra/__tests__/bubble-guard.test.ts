@@ -45,4 +45,18 @@ describe('bubble guard (approval of edited bubbles)', () => {
     expect(guard.check(explicit, {}, true)).toEqual({ isBlocked: true, codes: ['care_breach'] });
     expect(guard.check(['Je suis là, parle-moi'], {}, true)).toEqual({ isBlocked: false, codes: [] });
   });
+
+  it('does not cut again a code of meaning a second look cleared on these bubbles, never a hard line (10/12)', () => {
+    // contempt is a guard of meaning; ai_disclosure a hard line: listed as cleared, it still cuts.
+    expect(guard.check(['espèce de radin']).codes).toContain('contempt');
+    expect(guard.check(['espèce de radin'], {}, false, ['contempt'])).toEqual({
+      isBlocked: false,
+      codes: [],
+    });
+    expect(guard.check(['ok je suis une', '1A'], {}, false, ['ai_disclosure'])).toEqual({
+      isBlocked: true,
+      codes: ['ai_disclosure'],
+    });
+    expect(guard.check(['espèce de radin'], {}, false, ['waiting_bubble']).codes).toContain('contempt');
+  });
 });

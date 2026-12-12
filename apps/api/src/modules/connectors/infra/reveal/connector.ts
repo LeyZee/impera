@@ -117,6 +117,8 @@ const FILE_FAILURES: Record<VaultFileFailure, ConnectorError['code']> = {
 };
 /** A cursor that never ends is a bug or a changed API: stop rather than loop. */
 const MAX_PAGES = 500;
+/** How far back a fan's file is looked for (ADR 0199): the messages since her last answer, never his whole history. */
+const FAN_MEDIA_PAGES = 5;
 /** Her automations are read again past this age (ADR 0110): two calls, not one per conversation read. */
 const AUTOMATIONS_TTL_MS = 15 * 60_000;
 /** After a failed read, none are marked for this long: Reveal's window is not spent on a route that answers badly. */
@@ -199,6 +201,13 @@ interface Prior {
   readonly done: SendResult | null;
 }
 
+/** The places of added fields kept between two reads (L09-07): enough for a real change of shape, bounded. */
+const DRIFT_PLACES_MAX = 20;
+/** A key named as a field, not as an identifier: a letter or `_` first, then letters, digits or `_`. */
+const PLAIN_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/u;
+/** Stands for an added key whose name may be an identifier. */
+const UNNAMED_FIELD = '(unnamed field)';
+
 const isAfter = (iso: string | null, since: Date | undefined): boolean =>
   since === undefined || (iso !== null && Date.parse(iso) > since.getTime());
 
@@ -271,9 +280,21 @@ export class RevealApiConnector implements PlatformConnector {
             sleep: this.sleep,
             log: options.log ?? (() => undefined),
             onUnknownFields: (route, fields) => {
-              for (const field of fields) this.unknownFields.add(`${route}:${field}`);
+              for (const field of fields) this.notePlace(route, field);
             },
           });
+  }
+
+  /**
+   * Keeps the place of a field Reveal added (L09-07, suite Sécurité du 10/12). Only plain key names are kept by name: a
+   * key that looks like an identifier (an object indexed by id) is told as an unnamed field, so no identifier reaches the
+   * alert or the logs; and at most `DRIFT_PLACES_MAX` places between two reads, so keys that change each time cannot
+   * grow the set without bound.
+   */
+  private notePlace(route: string, field: string): void {
+    if (this.unknownFields.size >= DRIFT_PLACES_MAX) return;
+    const plain = field.split('.').every((segment) => segment === '*' || PLAIN_KEY.test(segment));
+    this.unknownFields.add(plain ? `${route}:${field}` : `${route}:${UNNAMED_FIELD}`);
   }
 
   /** What the reads since the last call could not take whole, then forgotten (L09-07). */
@@ -704,6 +725,64 @@ export class RevealApiConnector implements PlatformConnector {
   }
 
   /**
+   * One file the fan sent (ADR 0199): its link read from the recent pages of the conversation, then downloaded without
+   * anything of the session. Only a media his message carries as his (`incomingMessageMemberId`); a link Reveal no
+   * longer signs is read again once.
+   */
+  async fetchFanMedia(
+    conversationRef: ExternalRef,
+    messageRef: ExternalRef,
+    mediaRef: ExternalRef,
+    opts: { path: string },
+  ): Promise<FetchedMedia> {
+    for (let attempt = 0; ; attempt++) {
+      const media = await this.fanMediaOf(conversationRef.id, messageRef.id, mediaRef.id);
+      try {
+        return await downloadVaultFile(
+          this.fileTransport,
+          { url: media.url, isHls: media.isHls ?? false },
+          opts.path,
+          this.fileBounds,
+        );
+      } catch (error) {
+        if (!(error instanceof VaultFileError)) throw error;
+        if (error.reason === 'expired' && attempt === 0) continue;
+        throw new ConnectorError(FILE_FAILURES[error.reason], `fan file: ${error.reason}`, { cause: error });
+      }
+    }
+  }
+
+  private async fanMediaOf(
+    conversationId: string,
+    messageId: string,
+    mediaId: string,
+  ): Promise<{ readonly url: string; readonly isHls?: boolean | undefined }> {
+    const client = this.session();
+    let cursor: string | null = null;
+    for (let pages = 0; pages < FAN_MEDIA_PAGES; pages++) {
+      const page: RevealAnswer<'messages.list'> = await client.get(
+        'messages.list',
+        REVEAL_ENDPOINTS['messages.list'].shape,
+        conversationId,
+        [['take', String(TAKE.messages)], ...(cursor === null ? [] : [['cursor', cursor] as const])],
+      );
+      const item = page.data.find((candidate) => candidate.message.id === messageId);
+      if (item !== undefined) {
+        const media = item.medias.find(
+          (candidate) => candidate.id === mediaId && candidate.incomingMessageMemberId !== undefined,
+        );
+        if (media === undefined || item.authorMessage.memberId === undefined) {
+          throw new ConnectorError('not_found', 'messages.list: no file of the fan with this id');
+        }
+        return media;
+      }
+      if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor === null) break;
+      cursor = page.pageInfo.endCursor;
+    }
+    throw new ConnectorError('not_found', 'messages.list: no such message in the recent pages');
+  }
+
+  /**
    * ADR 0138: one small picture, by a link fresh from its folder's listing (shared by the pictures asked within a few
    * minutes). A link the platform refuses is listed again once; then `not_found`.
    */
@@ -952,7 +1031,7 @@ export class RevealApiConnector implements PlatformConnector {
           this.passOver(raw);
           continue;
         }
-        for (const field of read.unknownFields) this.unknownFields.add(`conversations.list:data.*.${field}`);
+        for (const field of read.unknownFields) this.notePlace('conversations.list', `data.*.${field}`);
         this.conversationOfFan.set(read.data.member.id, read.data.conversation.id);
         if (!keep(read.data)) return;
       }

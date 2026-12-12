@@ -1,0 +1,355 @@
+/* « Ta semaine » (ADR 0194, maquette v3.2): a 2-column flat grid on a computer, one column on a phone. */
+.wk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.lsw-weeks {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--nv-radius-sm);
+  box-shadow: var(--nv-ring-hairline);
+  padding: 4px;
+}
+.lsw-weeks__arrow {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--nv-target-min);
+  min-height: var(--nv-target-min);
+  border: 0;
+  background: none;
+  color: var(--nv-ink);
+  cursor: pointer;
+}
+.lsw-weeks__arrow:disabled {
+  color: var(--nv-ink-faint);
+  cursor: default;
+}
+.lsw-weeks__chev {
+  width: 14px;
+  height: 14px;
+}
+.lsw-weeks__chev--back {
+  transform: rotate(180deg);
+}
+.lsw-weeks__label {
+  padding: 0 8px;
+  font-weight: 600;
+}
+.lsw-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--nv-space-4);
+}
+@media (min-width: 1024px) {
+  .lsw-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.lsw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.lsw-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lsw-quiet {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lsw-sub {
+  margin: 4px 0 0;
+}
+.lsw-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lsw-verdict__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+.lsw-verdict__figure {
+  font-size: var(--nv-text-metric);
+  letter-spacing: -0.025em;
+}
+.lsw-verdict__aim,
+.lsw-verdict__none {
+  color: var(--nv-ink-muted);
+  font-weight: 500;
+}
+.lsw-verdict__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lsw-verdict__figs,
+.lsw-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 0;
+}
+.lsw-verdict__figs dt,
+.lsw-figs dt {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+}
+.lsw-verdict__figs dd,
+.lsw-figs dd {
+  margin: 4px 0 0;
+  font-size: var(--nv-text-title-2);
+  font-weight: 600;
+}
+.lsw-verdict__todo {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.lsw-estimated {
+  color: var(--nv-ink-faint);
+  font-weight: 500;
+}
+.lsw-split {
+  display: flex;
+  height: 10px;
+}
+.lsw-legend {
+  margin: 0;
+}
+/* The objective's key: the dashed line the plot draws at its value. */
+.lsw-key-mark {
+  flex: none;
+  width: 14px;
+  border-top: 1px dashed var(--nv-ink-faint);
+}
+/* A fall is not an alert: amber, as on the rest of the owner's screens; red stays for age and red lines (Design 11/12). */
+.wk .nv-delta--worse {
+  color: var(--nv-trend-down-text);
+  background: color-mix(in srgb, var(--nv-trend-down) 16%, transparent);
+}
+.lsw-ahead {
+  margin: 0;
+  padding: 0;
+}
+.lsw-ahead__line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.lsw-ahead__line[data-acts='yes'] .nv-dot {
+  background: var(--nv-warning);
+}
+.lsw-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lsw-bar {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+/* The band he aims at in full, the others muted (maquette v3.2); without his setting, all alike. */
+.lsw-bar[data-aimed='no'] {
+  opacity: 0.5;
+}
+.lsw-bar[data-aimed='yes'] .lsw-bar__label {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.lsw-bar__value {
+  min-width: 4ch;
+  text-align: right;
+}
+.lsw-scroll {
+  overflow-x: auto;
+}
+.lsw-table th,
+.lsw-table td {
+  white-space: nowrap;
+}
+.lsw-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--nv-text-callout);
+}
+.lsw-table th,
+.lsw-table td {
+  padding: 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--nv-plate-edge);
+}
+.lsw-table th:first-child {
+  text-align: left;
+}
+.lsw-table th:first-child .nv-key {
+  margin-inline-end: 8px;
+}
+.lsw-table thead th {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+}
+.lsw-table [data-warn='yes'] {
+  color: var(--nv-warning);
+}
+/* On a phone each row becomes a card of key and value, nothing scrolls sideways (Design 11/12, maquette v3.2). */
+@media (max-width: 720px) {
+  .lsw-cards,
+  .lsw-cards tbody,
+  .lsw-cards tr {
+    display: block;
+  }
+  .lsw-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .lsw-cards tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--nv-plate-edge);
+  }
+  .lsw-cards th,
+  .lsw-cards td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 0;
+    white-space: normal;
+  }
+  .lsw-cards th[scope='row'] {
+    justify-content: flex-start;
+    padding-bottom: 8px;
+    font-weight: 600;
+  }
+  .lsw-cards td::before {
+    content: attr(data-label);
+    color: var(--nv-ink-muted);
+    font-size: var(--nv-text-footnote);
+    font-weight: 600;
+  }
+}
+.lsw-last__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lsw-last__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lsw-answer {
+  flex: none;
+}
+.lsw-this,
+.lsw-settings__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.lsw-settings__form {
+  padding: 0 16px 16px;
+}
+.lsw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.lsw-saved {
+  color: var(--nv-ink-muted);
+}
+.lsw-error {
+  color: var(--nv-warning);
+}
+.lsw-ready {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--nv-ink);
+  text-decoration: none;
+}
+.lsw-ready__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.lsw-ready__eyebrow {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-weight: 600;
+}
+.lsw-ready__figure {
+  font-size: var(--nv-text-title-1);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.lsw-ready__aim {
+  color: var(--nv-ink-muted);
+}
+.lsw-ready__chev {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--nv-ink-muted);
+}
+/* His numbers take the steppers of the persona's fields, as narrow as a number. */
+.lsw-number > :last-child {
+  max-width: 260px;
+}
+@media (max-width: 720px) {
+  /* The settings' summary passes under its title, whole, never cut (as ps-fold). */
+  .lsw-settings > summary {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .lsw-settings > summary > .nv-disclosure__title {
+    margin-right: auto;
+  }
+  .lsw-settings > summary > .nv-disclosure__sum {
+    order: 1;
+    flex: 1 1 100%;
+    text-align: left;
+    white-space: normal;
+  }
+}
+/* The first weeks: a column is never wider than one of eight, and the few there are sit on the right, where the
+   weeks to come will push them (Design 11/12). A lone week never fills the card. */
+.lsw-chart .nv-cols__bars {
+  grid-template-columns: repeat(var(--_n), minmax(0, calc((100% - 70px) / 8)));
+  justify-content: end;
+}

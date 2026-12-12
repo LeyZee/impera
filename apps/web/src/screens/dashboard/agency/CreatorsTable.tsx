@@ -2,7 +2,6 @@ import type { JSX } from 'react';
 
 import { Delta } from './AgencyInsights';
 import type { CreatorLine, LyahWord } from './creator-lines';
-import type { KindBar } from './owner';
 import { euros, frNumber } from './view';
 
 import { Avatar } from '@/shell/Avatar';
@@ -124,24 +123,5 @@ export function CreatorsTable({
         ))}
       </tbody>
     </table>
-  );
-}
-
-/** « D'où vient l'argent » in sorted bars (maquette): the label, its bar against the largest, its share. */
-export function KindBars({ bars }: { bars: readonly KindBar[] }): JSX.Element {
-  return (
-    <ul className="ovw-bars">
-      {bars.map((bar) => (
-        <li key={bar.key} className="ovw-bars__row">
-          <span className="ovw-bars__label">{bar.label}</span>
-          <Meter
-            percent={bar.width}
-            colour="var(--nv-data-1)"
-            label={`${bar.label} : ${euros(bar.cents)}, ${String(bar.share)} %`}
-          />
-          <span className="ovw-bars__share nv-num">{bar.share}&nbsp;%</span>
-        </li>
-      ))}
-    </ul>
   );
 }

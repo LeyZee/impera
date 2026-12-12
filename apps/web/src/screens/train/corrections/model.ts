@@ -6,7 +6,7 @@ import {
 } from '@impera/contracts';
 
 /*
- * Entraîner › Corrections in figures (Design, recette du 21/11): the answer in big, one colour per reason, and what a
+ * Lyah › À relire in figures (Design, recette du 21/11): the answer in big, one colour per reason, and what a
  * retouch changed. Pure: the page gives the view, these give its words and its colours.
  */
 

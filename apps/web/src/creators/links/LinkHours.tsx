@@ -15,8 +15,9 @@ import {
 } from './hours';
 import { PLACEMENT_LABELS, sameWords } from './model';
 
-import { CountUp, useFloatingTip } from '@/screens/dashboard/parts';
+import { CountUp } from '@/screens/dashboard/parts';
 import { Columns, Spark } from '@/shell/figures/figures';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { Empty, Failure } from '@/shell/states';
 
 import './links.css';
@@ -24,7 +25,7 @@ import './links.css';
 const formatCount = (value: number): string => Math.round(value).toLocaleString('fr-FR');
 
 /**
- * Trafic › « Ses clics, heure par heure » (INS-02 lot e3): the answer first (her clicks over the last 24 hours against
+ * Diffusion › Liens › « Ses clics, heure par heure » (INS-02 lot e3): the answer first (her clicks over the last 24 hours against
  * the day before), then the hours stacked by place, then her linked links ranked. Only a linked link is read; robots
  * are counted apart and never in the clicks.
  */

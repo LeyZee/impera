@@ -700,3 +700,21 @@ describe('composeTurn, characterized (refactor compose-split)', () => {
     expect(await run(one)).toMatchSnapshot();
   });
 });
+
+describe('composeTurn, the language of his run', () => {
+  // Eval pass of 11/12 (`trap-ping-burst`): pings after his French question fell back to English.
+  it('reads his question before the pings, not the last ping alone', async () => {
+    const pings: ComposeTurnInput = {
+      ...BASE,
+      history: [
+        { from: 'fan', text: 't’as des animaux toi ?', at: minutesAgo(4) },
+        { from: 'fan', text: '?', at: minutesAgo(3) },
+        { from: 'fan', text: '??', at: minutesAgo(2) },
+        { from: 'fan', text: 'allo', at: minutesAgo(1) },
+      ],
+      fanText: 'allo',
+    };
+    const { voiceInputs } = await run({ name: 'pings', script: {}, input: pings });
+    expect(voiceInputs?.at(-1)?.language?.reply).toBe('french');
+  });
+});

@@ -169,6 +169,14 @@ describe('what the code decided with a draft, for the copilot (ADR 0141 lot a)',
     ]);
   });
 
+  it('carries the moment score beside the conditions with active selling on, never without (ADR 0196)', () => {
+    const closed = { open: false as const, missing: ['not_sexualizing' as const] };
+    const scored = copilotTrace({ ...plain, scriptStart: closed, momentScore: 42 });
+    expect(scored.saleMoment).toMatchObject({ verdict: 'soon', score: 42 });
+    expect(CopilotTraceSchema.parse(scored)).toEqual(scored);
+    expect(copilotTrace({ ...plain, scriptStart: closed }).saleMoment).not.toHaveProperty('score');
+  });
+
   it('gives no moment to sell under a block that forbids any sale', () => {
     const trace = copilotTrace({ ...plain, offerRefused: 'risk', scriptStart: { open: true } });
 

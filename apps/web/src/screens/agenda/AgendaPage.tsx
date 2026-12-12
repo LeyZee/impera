@@ -148,7 +148,7 @@ export function AgendaPage({
     <Page className="ag-page">
       <PageHeader
         eyebrow={seen === 'day' ? longDay(shown) : seen === 'month' ? monthLabel(shown) : weekLabel(monday)}
-        title="Agenda"
+        title="Semaine"
         actions={
           // Unread (loading or the server silent), « Ajouter » cannot work: off, and not the screen's neon, so that the
           // eye goes to « Réessayer » (ETA-23).

@@ -267,6 +267,12 @@ export type PastedTrendLink = z.infer<typeof PastedTrendLinkSchema>;
  */
 export const ExtensionLinkTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/u);
 
+/**
+ * The extension's version as its manifest says it (« 0.1.3 »), sent in `x-extension-version` beside its link: kept on
+ * the link so Équipe shows each member's (Charles 06/12). The same rule as `extension_links_version_check` (0317).
+ */
+export const ExtensionVersionSchema = z.string().regex(/^\d{1,4}(\.\d{1,4}){0,3}$/u);
+
 /** A person links one extension per browser, this many at most at once (Chrome and Edge, a laptop). */
 export const EXTENSION_LINKS_LIVE_MAX = 3;
 
@@ -311,6 +317,17 @@ export type ExtensionLinkCreated = z.infer<typeof ExtensionLinkCreatedSchema>;
  * are his too (ADR 0060 § 2, ADR 0086 § 8). 401 for a code that names nobody.
  */
 export const ExtensionLinkHolderSchema = z.strictObject({ watch: z.boolean() });
+
+/**
+ * `GET /v1/trends/extension-links/versions`, the owner only (Charles 06/12): each member's extension version as his
+ * live links said it last, the latest per person; a person whose extension never said it is left out.
+ */
+export const ExtensionVersionsSchema = z.strictObject({
+  items: z.array(
+    z.strictObject({ userId: z.string().min(1), version: ExtensionVersionSchema, seenAt: z.iso.datetime() }),
+  ),
+});
+export type ExtensionVersions = z.infer<typeof ExtensionVersionsSchema>;
 export type ExtensionLinkHolder = z.infer<typeof ExtensionLinkHolderSchema>;
 
 /**

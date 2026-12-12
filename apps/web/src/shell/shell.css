@@ -157,6 +157,156 @@
 .nv-rail__sp {
   flex: 1;
 }
+/* The brand's row (maquette du 10/12): the wordmark, then the media's eye and the bell, icons alone. */
+.nv-rail__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-2);
+  margin-bottom: var(--nv-space-3);
+}
+.nv-rail__top .nv-rail__brand {
+  margin-bottom: 0;
+  min-width: 0;
+}
+.nv-rail__tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* Room for the bell's count, so it stays clear of the menu's edge. */
+  padding-right: 4px;
+}
+.nv-rail__tool {
+  appearance: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--nv-radius-control);
+  color: var(--nv-ink-muted);
+  background: transparent;
+  text-decoration: none;
+  transition:
+    background var(--nv-dur-fast),
+    color var(--nv-dur-fast);
+}
+.nv-rail__tool .nav-icon {
+  width: 18px;
+  height: 18px;
+}
+.nv-rail__tool:hover {
+  color: var(--nv-ink);
+  background: var(--nv-plate-hover);
+}
+.nv-rail__tool:focus-visible {
+  outline: none;
+  box-shadow: var(--nv-shadow-focus);
+}
+.nv-rail__tool[aria-current='page'] {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+}
+/* Blurred, the crossed-out eye is quiet; her media shown, the open eye in full ink on a ground, never missed. */
+.nv-rail__blur-tool[data-on='false'] {
+  color: var(--nv-ink);
+  background: var(--nv-select);
+  box-shadow: var(--nv-ring-hairline);
+}
+/* The bell's count on its corner: the same pill as every count of the menu, at 11 px, « 99+ » past 99. */
+.nv-rail__tool .nv-rail__count {
+  position: absolute;
+  top: -3px;
+  /* From the icon's middle, inside the menu's padding: « 99+ » never meets its edge, the bell's top stays seen. */
+  left: calc(50% + 2px);
+  margin: 0;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--nv-ink) 16%, var(--nv-surface-raised));
+  box-shadow: var(--nv-shadow-cutout);
+}
+/* A sales read stopped: Réglages' red dot on the gear's corner. */
+.nv-rail__tool .nv-rail__alarm {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  margin: 0;
+}
+/* Lyah's row (maquette du 10/12): her face at rest for the icon when this browser asked for it, her name, her state
+   under it once in words, quiet ink while she runs, amber or red only when she needs someone (Design 10/12). */
+.nv-rail__item--lyah {
+  height: auto;
+  min-height: 36px;
+  padding-block: 6px;
+}
+.nv-rail__lyah-face {
+  display: inline-flex;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.nv-rail__lyah-face > * {
+  width: 100%;
+  height: 100%;
+}
+/* Her red must not outshine the open tab's neon: muted while another tab is open. */
+.nv-rail__item--lyah:not([aria-current='page']) .nv-rail__lyah-face {
+  filter: saturate(0.55);
+}
+.nv-rail__lyah-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.nv-rail__lyah-state {
+  /* One line, whatever the state: the menu never moves with it (Design 10/12); the whole of it in the title. */
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--nv-text-caption);
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--nv-ink-faint);
+}
+.nv-rail__lyah-state::first-letter {
+  text-transform: uppercase;
+}
+.nv-rail__lyah-state[data-tone='warn'] {
+  color: var(--nv-warning);
+}
+.nv-rail__lyah-state[data-tone='bad'] {
+  color: var(--nv-danger);
+}
+/* The dot of a menu in icons alone (below): never beside the words. */
+.nv-rail__item .nv-rail__lyah-dot {
+  display: none;
+}
+/* Réglages' tab is the phone's: on a computer the account's row holds its gear. */
+.nv-rail__item--phone {
+  display: none;
+}
+/* Who is signed in, and the gear of Réglages beside them. */
+.nv-rail__foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--nv-hairline);
+}
+.nv-rail__gear {
+  width: 36px;
+  height: 36px;
+}
+@media (min-width: 821px) {
+  .nv-rail__item--lyah:has(.nv-rail__lyah-face) > .nav-icon {
+    display: none;
+  }
+}
 /* The agent's mode, read-only: a word and a dot over the settings; a click opens the Dashboard's control. A row of
    the menu like the others (Nuit pro): flat, the control's radius, lit only under the pointer. */
 .nv-rail__agent {
@@ -180,20 +330,30 @@
     color var(--nv-dur-fast),
     transform var(--nv-dur-slow) var(--nv-ease-spring);
 }
-.nv-rail__agent::before {
-  content: 'Agent';
-  flex: none;
-  color: var(--nv-ink-faint);
-  font-weight: 500;
-}
+/* No « Agent » word before her face (Charles 10/12): the face says who it is, the room goes to her state. */
 .nv-rail__agent .nv-dot {
   flex: none;
 }
-/* A long name never leaves the rail (recette 05/11, PRO-12): cut with « … », the title keeps it whole. */
+/* A long state never leaves the rail (recette 05/11, PRO-12) and is no longer cut on one line (Charles 10/12): it
+   wraps on two, then « … », the title keeping it whole. It opens on a capital now that no word stands before it. */
+.nv-rail__agent:not(.nv-rail__agent--named) {
+  height: auto;
+  min-height: 32px;
+  padding-block: 4px;
+  white-space: normal;
+}
 .nv-rail__agent-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 15px;
+}
+.nv-rail__agent-label::first-letter,
+.nv-rail__agent-mode::first-letter {
+  text-transform: uppercase;
 }
 .nv-rail__agent-mode {
   flex: none;
@@ -219,6 +379,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   font-weight: 500;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .nv-rail__agent:hover {
   color: var(--nv-ink);
@@ -239,30 +403,7 @@
   color: var(--nv-danger);
 }
 
-/* « Flou des médias » (SC-04 lot c4): a switch over the settings, an eye crossed out while her media are blurred. */
-.nv-rail__blur {
-  appearance: none;
-  border: 0;
-  font: inherit;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  margin: 0 2px 6px;
-  padding: 0 10px 0 8px;
-  border-radius: var(--nv-radius-control);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--nv-ink-muted);
-  background: transparent;
-  white-space: nowrap;
-  min-width: 0;
-  transition:
-    background var(--nv-dur-fast),
-    color var(--nv-dur-fast),
-    transform var(--nv-dur-slow) var(--nv-ease-spring);
-}
+/* « Flou des médias » (SC-04 lot c4): its eye, beside the brand on a computer, a row of « Plus » on the phone. */
 .nv-rail__blur-icon {
   display: inline-flex;
   flex: none;
@@ -281,20 +422,6 @@
 .nv-rail__blur-state {
   margin-left: auto;
   flex: none;
-}
-.nv-rail__blur[data-on='true'] {
-  color: var(--nv-ink);
-}
-.nv-rail__blur:hover {
-  color: var(--nv-ink);
-  background: var(--nv-plate-hover);
-}
-.nv-rail__blur:active {
-  transform: scale(0.98);
-}
-.nv-rail__blur:focus-visible {
-  outline: none;
-  box-shadow: var(--nv-shadow-focus);
 }
 /* In « Plus » on the phone: a row of the sheet, its state at the end. */
 .nv-more__blur {
@@ -760,6 +887,35 @@
 .is-playing .nav-up {
   animation: nv-nav-shoot var(--_play) linear both;
 }
+/* Lyah: her small sparkle spins in, in its own keyframe (navigation du 06/12). */
+.is-playing .nav-glint {
+  transform-origin: 20px 5px;
+  animation: nv-nav-glint var(--_play) linear both;
+}
+/* Semaine: each tick shoots up and settles, the second after the first. */
+.is-playing .nav-check {
+  animation: nv-nav-shoot var(--_play) linear both;
+}
+.is-playing .nav-check + path + .nav-check {
+  animation-delay: var(--nv-stagger);
+}
+/* Chiffres: the curve shoots up, as a drop's arrow does. */
+.is-playing .nav-rise {
+  animation: nv-nav-shoot var(--_play) linear both;
+}
+@keyframes nv-nav-glint {
+  0% {
+    transform: rotate(-180deg) scale(0);
+    animation-timing-function: var(--_rise);
+  }
+  55% {
+    transform: rotate(20deg) scale(1.35);
+    animation-timing-function: ease-in-out;
+  }
+  80% {
+    transform: rotate(-6deg) scale(0.92);
+  }
+}
 @keyframes nv-nav-shoot {
   0% {
     animation-timing-function: ease-out;
@@ -1025,9 +1181,8 @@
 /* ── Who is signed in ── */
 .nv-user {
   position: relative;
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--nv-hairline);
+  flex: 1;
+  min-width: 0;
 }
 .nv-user__btn {
   appearance: none;
@@ -1657,14 +1812,31 @@
   .nv-rail__agent-text {
     display: none;
   }
-  .nv-rail__blur {
-    justify-content: center;
-    padding: 0;
-    margin-inline: 0;
+  /* Icons only: the brand's tools and the account's gear go under what they sit beside. */
+  .nv-rail__top,
+  .nv-rail__tools,
+  .nv-rail__foot {
+    flex-direction: column;
+    align-items: center;
   }
-  .nv-rail__blur-label,
-  .nv-rail__blur-state {
-    display: none;
+  /* Icons only: her state leaves the eye, never the accessible name; the dot says it on her corner. */
+  .nv-rail__lyah-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .nv-rail__tools {
+    padding-right: 0;
+  }
+  .nv-rail__item .nv-rail__lyah-dot {
+    display: block;
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 6px);
+    box-shadow: var(--nv-shadow-cutout);
   }
   .nv-user__menu {
     left: calc(100% + var(--nv-space-3));
@@ -1723,7 +1895,10 @@
   .nv-rail__sp,
   .nv-rail__lens,
   .nv-rail__agent,
-  .nv-rail__blur,
+  .nv-rail__top,
+  .nv-rail__foot,
+  .nv-rail__lyah-face,
+  .nv-rail__lyah-state,
   .nv-rail__heading,
   .nv-rail__gap,
   .nv-rail__item[data-phone='more'],
@@ -1739,6 +1914,10 @@
     cursor: pointer;
   }
   .nv-rail__more:not([hidden]) {
+    display: flex;
+  }
+  /* Réglages, a gear of the account's row on a computer, is a tab of the bar here. */
+  .nv-rail__item--phone:not([data-phone='more']) {
     display: flex;
   }
   /* A rail of one to three tabs (a chatter or a manager, before their screens): a capsule fitted to them, centred. */
@@ -2357,6 +2536,15 @@ label.nv-notif__row {
   font-size: 12px;
   font-weight: 600;
   user-select: none;
+}
+/* In the menu the pill says it alone (maquette du 10/12): « Créatrice » stays its name for a screen reader. */
+.nv-scope[data-place='rail'] .nv-scope__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .nv-scope .nv-select__field {
   min-height: 40px;

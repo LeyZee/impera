@@ -5,6 +5,7 @@ import {
   ApiErrorSchema,
   CustomAlertGroupSchema,
   NotTakenDelaySchema,
+  AgentResumeDelaySchema,
   VatSampleSchema,
   SessionReminderSchema,
   SystemAlertSettingSchema,
@@ -17,6 +18,7 @@ import {
   type CustomAlertGroup,
   type CustomAlertGroupId,
   type NotTakenDelay,
+  type AgentResumeDelay,
   type VatSample,
   type SessionReminder,
   type SetSystemAlertBody,
@@ -169,6 +171,25 @@ export function useNotTakenDelay(enabled = true): UseQueryResult<NotTakenDelay> 
 /** Writes the delay, or `null` to stop the signal; the same body sent again answers what is stored. */
 export const saveNotTakenDelay = (body: NotTakenDelay): Promise<NotTakenDelay> =>
   call('/v1/scheduling/not-taken-delay', (answer) => NotTakenDelaySchema.safeParse(answer), {
+    method: 'PUT',
+    ...json(body),
+  });
+
+export const AGENT_RESUME_DELAY_QUERY_KEY = ['scheduling', 'agent-resume-delay'] as const;
+
+/** « Lyah reprend seule après » (ADR 0195 § 2): the agency's delay; `null` means nothing comes back on its own. */
+export function useAgentResumeDelay(enabled = true): UseQueryResult<AgentResumeDelay> {
+  return useQuery({
+    queryKey: AGENT_RESUME_DELAY_QUERY_KEY,
+    queryFn: () =>
+      call('/v1/scheduling/agent-resume-delay', (body) => AgentResumeDelaySchema.safeParse(body)),
+    enabled,
+  });
+}
+
+/** Writes the delay, or `null` so that nothing comes back on its own. */
+export const saveAgentResumeDelay = (body: AgentResumeDelay): Promise<AgentResumeDelay> =>
+  call('/v1/scheduling/agent-resume-delay', (answer) => AgentResumeDelaySchema.safeParse(answer), {
     method: 'PUT',
     ...json(body),
   });
