@@ -13,6 +13,11 @@ export interface KeyCache {
    * the same one since start-up. Calls already running may still finish with the previous key for a while.
    */
   changedAt(provider: AiProvider): number | undefined;
+  /**
+   * The model the owner saved with the service's key (Google's vision model), mirrored like the keys: the gateway's
+   * `SavedModelSource`. Undefined when none is saved or the service is not connected.
+   */
+  savedModel(provider: AiProvider): string | undefined;
   reload(): Promise<void>;
 }
 
@@ -26,6 +31,7 @@ export function createKeyCache(
   now: () => number = Date.now,
 ): KeyCache {
   let keys = new Map<AiProvider, string | null>();
+  let models = new Map<AiProvider, string>();
   let loaded = false;
   const changes = new Map<AiProvider, number>();
   const lookup = (provider: AiProvider): string | undefined => {
@@ -35,11 +41,17 @@ export function createKeyCache(
   return {
     lookup,
     changedAt: (provider) => changes.get(provider),
+    savedModel: (provider) => models.get(provider),
     async reload() {
       const saved = await store.list();
       const before = new Map(saved.map((c) => [c.provider, lookup(c.provider)]));
       for (const provider of keys.keys()) before.set(provider, lookup(provider));
       keys = new Map(saved.map((c) => [c.provider, c.state === 'needs_reconnect' ? null : c.key]));
+      models = new Map(
+        saved.flatMap((c) =>
+          c.settings.visionModel === undefined ? [] : [[c.provider, c.settings.visionModel] as const],
+        ),
+      );
       if (loaded) {
         for (const [provider, previous] of before) {
           if (lookup(provider) !== previous) changes.set(provider, now());

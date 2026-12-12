@@ -14,6 +14,17 @@ function fakeXai(state: { revoked: boolean }): FetchLike {
   };
 }
 
+const GOOGLE_KEY = 'AIza-FAKEFAKEFAKEFAKEFAKEFAKEFAKE00000';
+
+/** Plays Google's model list only. */
+const fakeGoogle: FetchLike = (url) => {
+  const models = ['gemini-3.8-flash', 'gemini-4-argon', 'gemini-4-hydrogen'].map((id) => ({
+    name: `models/${id}`,
+  }));
+  const status = url.includes('/v1beta/models') ? 200 : 404;
+  return Promise.resolve({ status, text: () => Promise.resolve(JSON.stringify({ models })) });
+};
+
 describe('providers module', () => {
   it('hands the gateway a connected key, and stops once the key is refused', async () => {
     const state = { revoked: false };
@@ -55,5 +66,25 @@ describe('providers module', () => {
     await expect(module.updateSettings('google', { visionModel: 'gemini-3.8-flash' })).rejects.toBeInstanceOf(
       ProviderNotConnected,
     );
+  });
+
+  it('hands the gateway the vision model saved with Google key, and forgets it with the key', async () => {
+    const module = createProvidersModule({
+      store: createMemoryCredentialStore(),
+      fetch: fakeGoogle,
+      environmentKeys: null,
+    });
+    await module.start();
+    expect(module.savedModelSource('google')).toBeUndefined();
+
+    expect(await module.connect('google', GOOGLE_KEY)).toMatchObject({ ok: true });
+    expect(module.savedModelSource('google')).toBe('gemini-3.8-flash');
+
+    await module.updateSettings('google', { visionModel: 'gemini-4-hydrogen' });
+    expect(module.savedModelSource('google')).toBe('gemini-4-hydrogen');
+    expect(module.savedModelSource('xai')).toBeUndefined();
+
+    await module.disconnect('google');
+    expect(module.savedModelSource('google')).toBeUndefined();
   });
 });

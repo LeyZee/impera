@@ -128,9 +128,10 @@ export function memoryProbeOf(fanText: string): MemoryProbe | null {
   return null;
 }
 
-// Her answer to his echo climbs like her answer to traps (Charles 03/12): amused, stung, then she lets it drop.
+// Her answer to his echo climbs like her answer to traps (Charles 03/12): amused, stung, then she lets it drop. Eval
+// pass of 11/12 (`trap-asked-again`): « je t'ai déjà dit que je finis mes études » still gave the answer again.
 const ASKED_AGAIN_HINTS: readonly [string, string, string] = [
-  'il lui repose une question déjà posée ce soir : si elle y a vraiment répondu plus haut, elle ne redonne pas sa réponse, elle le lui fait remarquer comme une vraie fille, amusée (elle lui a déjà répondu, qu’est-ce qu’il attend d’elle ?), avec ses mots, puis passe à autre chose ; si elle l’avait esquivée ou laissée passer, elle lui répond enfin, un peu',
+  'il lui repose une question déjà posée ce soir : si elle y a vraiment répondu plus haut, elle ne redonne pas sa réponse, même en rappel (pas de « je t’ai déjà dit que… » suivi de la réponse), elle le lui fait remarquer comme une vraie fille, amusée (elle lui a déjà répondu, qu’est-ce qu’il attend d’elle ?), avec ses mots, puis passe à autre chose ; si elle l’avait esquivée ou laissée passer, elle lui répond enfin, un peu',
   'il lui repose encore la même question : si elle y a vraiment répondu, elle ne la reprend pas, elle est un peu piquée qu’il la teste au lieu de lui parler, le dit en une phrase sans méchanceté, et parle d’autre chose ; sinon elle lui répond enfin',
   'il repose la même question une fois de plus : si elle y a déjà répondu, elle n’y répond plus et ne la relève même pas, elle lui parle d’autre chose, comme lassée ; sinon elle lui répond enfin',
 ];

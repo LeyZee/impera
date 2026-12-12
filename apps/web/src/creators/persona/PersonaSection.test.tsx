@@ -75,8 +75,6 @@ const refusal = (faults: unknown) =>
     },
   ] as const;
 
-const tab = (name: string): HTMLElement => screen.getByRole('tab', { name: new RegExp(`^${name}`, 'u') });
-
 /** A panel of her sheet, by its title: its header is a button that folds it. */
 const panel = (title: string): HTMLElement => {
   const toggle = screen.getByText(title, { selector: '.ps-sheet-panel__title' }).closest('button');
@@ -101,43 +99,48 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     ).toEqual(['Identité et informations de base (1)', 'Style de conversation (2)', 'Relations (1)']);
 
     expect(panel('Relations').getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(tab('Réglages de Lyah'));
     fireEvent.click(within(missing).getByRole('button', { name: 'Relations (1)' }));
-    expect(tab('Sa fiche').getAttribute('aria-selected')).toBe('true');
     expect(panel('Relations').getAttribute('aria-expanded')).toBe('true');
 
     fireEvent.change(screen.getByLabelText('Passions'), { target: { value: '' } });
     expect(gauge.getAttribute('aria-valuetext')).toBe('56 questions sur 61');
   });
 
-  it('opens on her identity, the six other panels folded, the agent’s settings in their own tab', async () => {
+  it('opens on her identity, the other panels folded in the order of the audit of 10/12, without the agent’s settings', async () => {
     await serve([500, {}]);
     render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
     await screen.findByLabelText('Surnom');
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Sa fiche', 'Réglages de Lyah']);
+    expect(screen.queryByRole('tab')).toBeNull();
     const toggles = screen.getAllByRole('button', { expanded: false });
     expect(toggles.map((t) => t.querySelector('.ps-sheet-panel__title')?.textContent)).toEqual([
+      'Style de conversation',
+      'Intimité',
+      'Relations',
       'Mode de vie',
       'Préférences',
-      'Style de conversation',
-      'Relations',
-      'Intimité',
     ]);
     expect(panel('Identité et informations de base').getAttribute('aria-expanded')).toBe('true');
     // « Zones interdites » has no title at Desirali: an open plate, its one question in view.
     expect(screen.getByLabelText('Zones interdites')).toBeDefined();
     expect(panel('Identité et informations de base').textContent).toContain('14/15');
+    expect(screen.queryByText('Règles strictes')).toBeNull();
+  });
 
-    fireEvent.click(tab('Réglages de Lyah'));
-    const settings = screen.getByRole('tabpanel');
-    expect([...settings.querySelectorAll('.ps-block__title')].map((t) => t.firstChild?.textContent)).toEqual([
-      'Stratégies',
-      'Relances',
-      'Te prévenir quand',
-      'Mots-clés d’alerte',
-      'Comportement',
-      'Règles strictes',
-    ]);
+  it('shows the agent’s settings alone in its other part, without « Te prévenir quand » nor the reply delay', async () => {
+    await serve([500, {}]);
+    const { container } = render(
+      <PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" part="agent" />,
+    );
+    expect(await screen.findByText('Faire connaissance')).toBeDefined();
+    expect(screen.getByText('Réglages versionnés avec sa persona')).toBeDefined();
+    expect(screen.queryByLabelText('Surnom')).toBeNull();
+    expect(screen.queryByText('Te prévenir quand')).toBeNull();
+    expect(screen.queryByText(/Délai avant de répondre/u)).toBeNull();
+    // The blocks come bare, their titles left to the layout of the Lyah tab.
+    expect(container.querySelector('.ps-block__title')).toBeNull();
+    expect(screen.getByRole('switch', { name: /Relancer un fan qui ne répond plus/u })).toBeDefined();
+    expect(screen.getByRole('switch', { name: /Découper ses messages/u })).toBeDefined();
+    expect(screen.getByLabelText('Mots-clés d’alerte')).toBeDefined();
   });
 
   it('puts a 422 on the lines of « Réponses typiques » the agent would not send, until that text changes', async () => {
@@ -150,7 +153,6 @@ describe('Créatrices › Persona, Desirali’s sheet (ADR 0079)', () => {
     const refused = 'Lyah ne les enverrait pas : ligne 2 (un aveu d’IA). Corrige ou retire cette ligne.';
     expect(await screen.findByText(refused)).toBeDefined();
     expect(screen.getByText('1 champ à corriger')).toBeDefined();
-    expect(within(tab('Sa fiche')).getByLabelText('1 à corriger')).toBeDefined();
     expect(within(panel('Style de conversation')).getByLabelText('1 à corriger')).toBeDefined();
     expect(fake.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
 
@@ -310,15 +312,14 @@ describe('Créatrices › Persona, recette 28/10', () => {
     expect(screen.queryByText(/Chaque enregistrement crée une nouvelle version/u)).toBeNull();
   });
 
-  it('stays on the tab it saved from', async () => {
+  it('stays on the agent’s settings it saved from', async () => {
     let saved = false;
     const fake = await serveVersions([SUMMARY], () => {
       saved = true;
       return [201, { ...NEWEST, isActive: false }];
     });
-    render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
-    fireEvent.change(await screen.findByLabelText('Passions'), { target: { value: 'La danse' } });
-    fireEvent.click(tab('Réglages de Lyah'));
+    render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" part="agent" />);
+    fireEvent.click(await screen.findByRole('switch', { name: /Découper ses messages/u }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer une version' }));
     await waitFor(() => {
       expect(saved).toBe(true);
@@ -326,9 +327,8 @@ describe('Créatrices › Persona, recette 28/10', () => {
     await waitFor(() => {
       expect(fake.mock.calls.filter(([url]) => url === `/v1/creators/${CREATOR}/persona`)).toHaveLength(2);
     });
-    expect(
-      (await screen.findByRole('tab', { name: /^Réglages de Lyah/u })).getAttribute('aria-selected'),
-    ).toBe('true');
+    expect(screen.getByText('Réglages versionnés avec sa persona')).toBeDefined();
+    expect(screen.queryByLabelText('Passions')).toBeNull();
   });
 
   it('starts a new creator from the example without its date of birth, its number or its date', async () => {
@@ -379,6 +379,29 @@ describe('Créatrices › Persona, « Ses versions » (recette AGT-07)', () => {
     if (fold === null) throw new Error('« Ses versions » is a fold');
     return fold;
   };
+
+  it('shows the three newest and the active one, the older ones folded and never deleted (Charles, 10/12)', async () => {
+    const at = (n: number, isActive = false) => ({
+      ...SUMMARY,
+      id: `0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3d${String(n).padStart(2, '0')}`,
+      version: `0.0.${String(n)}`,
+      contentHash: String(n % 10).repeat(64),
+      isActive,
+    });
+    // Newest first: 0.0.6 to 0.0.1, the 0.0.2 active.
+    await serveVersions([at(6), at(5), at(4), at(3), at(2, true), at(1)], () => [500, {}]);
+    render(<PersonaSection creatorId={CREATOR} canSave timezone="Europe/Paris" />);
+    await screen.findByText('Ses versions');
+    const names = () =>
+      [...versionsFold().querySelectorAll('.ps-versions__name')].map((name) => name.textContent);
+    expect(names()).toEqual(['Version 0.0.6', 'Version 0.0.5', 'Version 0.0.4', 'Version 0.0.2']);
+    expect(within(versionsFold()).getByText('6 versions · active : 0.0.2')).toBeDefined();
+    fireEvent.click(
+      within(versionsFold()).getByRole('button', { name: 'Voir les 2 plus anciennes', hidden: true }),
+    );
+    expect(names()).toHaveLength(6);
+    expect(within(versionsFold()).queryByRole('button', { name: /plus ancienne/u, hidden: true })).toBeNull();
+  });
 
   it('puts an older version back in service over the active one, once its dialog says « Activer »', async () => {
     const fake = await serveVersions([BAD, PREVIOUS, FIRST], () => [200, { ...PREVIOUS, isActive: true }]);

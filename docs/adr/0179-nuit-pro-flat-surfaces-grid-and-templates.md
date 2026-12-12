@@ -1,6 +1,6 @@
 # 0179. Nuit pro : surfaces plates, une grille, trois trames, et une couleur qui veut dire quelque chose
 
-Statut : proposed (choix de Charles du 04/12/2026 sur la carte « Garder le verre et les capsules, ou passer à Nuit pro plat ? » : « Nuit pro (surfaces plates) » ; maquette du Dashboard validée le même jour : « c'est beaucoup mieux… le dashboard refait, j'adore… refaire ça pour tout, pour tous les rôles »)
+Statut : accepted (Charles, 10/12/2026 : « Accepter les décisions écrites déjà codées mais restées proposées. Oui, en bloc » ; choix de Charles du 04/12/2026 sur la carte « Garder le verre et les capsules, ou passer à Nuit pro plat ? » : « Nuit pro (surfaces plates) » ; maquette du Dashboard validée le même jour : « c'est beaucoup mieux… le dashboard refait, j'adore… refaire ça pour tout, pour tous les rôles »)
 Date : 2026-12-04
 Amende : l'ADR 0015, en lui ajoutant des briques et un garde-fou (le package, les jetons CSS et le pont Tailwind ne changent pas) ; `docs/design/README.md`, sections « Refonte du 19/10 : le Liquid Glass d'Apple » (« Deux couches » : le verre quitte les contrôles de page ; « La coquille » : la barre latérale et la capsule d'onglets deviennent plates, contenu limité à 1 280 px) et « Typographie, espacement, rayons ».
 

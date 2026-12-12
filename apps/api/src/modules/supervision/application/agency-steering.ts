@@ -1,4 +1,11 @@
-import { calendarDayAt, type AgencySteering, type CreatorId } from '@impera/contracts';
+import {
+  calendarDayAt,
+  type AgencySteering,
+  type CreatorId,
+  type OwnerWeekSales,
+  type WeekBuyers,
+  type WeekObjective,
+} from '@impera/contracts';
 
 import {
   agencySteering,
@@ -7,8 +14,10 @@ import {
   type SteeringCreatorRead,
 } from '../domain/agency-steering';
 import type { UsdRateView } from '../domain/dashboard-ports';
+import { weekBuyers, weekRange } from '../domain/week-buyers';
+import { monthsOfWeek, weekObjective } from '../domain/week-objective';
 
-import type { AgencyReader } from './agency-reads';
+import { readAgencyInsights, type AgencyReader, type AgencyReadsDeps } from './agency-reads';
 
 export interface AgencySteeringDeps {
   readonly steering: AgencySteeringReader;
@@ -75,4 +84,66 @@ export async function readAgencySteering(
       nowHour: hourAt(now, deps.agencyTimeZone),
     }),
   };
+}
+
+/**
+ * The week's buyers by basket band (ADR 0194 § 2, item 5), for the owner's weekly review: the owner alone reads them,
+ * on every creator, `null` for anyone else. `bounds` is his setting.
+ */
+export async function readWeekBuyers(
+  deps: Omit<AgencySteeringDeps, 'agencyTimeZone' | 'now'>,
+  reader: AgencyReader,
+  monday: string,
+  bounds: readonly number[],
+): Promise<WeekBuyers | null> {
+  if (reader.role !== 'owner') return null;
+  const range = weekRange(monday);
+  const reads: SteeringCreatorRead[] = [];
+  for (const id of await deps.allCreatorIds()) {
+    const answer = await deps.steering.read(id, reader.userId, range);
+    if (answer.kind === 'read') reads.push(answer.read);
+  }
+  return weekBuyers(reads, range, await deps.usdRate.latest(reader.userId), bounds);
+}
+
+/**
+ * The objective of the week from `monday` (ADR 0194 § 2, item 1), for the owner's weekly review: the owner alone,
+ * `null` for anyone else. Each month the week touches is read once by the steering's reader, its objectives summed.
+ */
+export async function readWeekObjective(
+  deps: Omit<AgencySteeringDeps, 'agencyTimeZone' | 'now' | 'usdRate'>,
+  reader: AgencyReader,
+  monday: string,
+): Promise<WeekObjective | null> {
+  if (reader.role !== 'owner') return null;
+  const creatorIds = await deps.allCreatorIds();
+  const byMonth = new Map<string, number | null>();
+  for (const monthFrom of monthsOfWeek(monday)) {
+    // The steering's read of the week, its month moved to the one wanted: only `objectiveMinor` is taken.
+    const range = { ...weekRange(monday), monthFrom };
+    let sum: number | null = null;
+    for (const id of creatorIds) {
+      const answer = await deps.steering.read(id, reader.userId, range);
+      if (answer.kind !== 'read' || answer.read.objectiveMinor === null) continue;
+      sum = (sum ?? 0) + answer.read.objectiveMinor;
+    }
+    byMonth.set(monthFrom, sum);
+  }
+  return weekObjective(monday, byMonth);
+}
+
+/**
+ * The week from `monday` as the Dashboard reads a calendar week (ADR 0146), for the owner's weekly review: figures,
+ * days, fans and subscribers, the owner alone, `null` for anyone else.
+ */
+export async function readWeekSales(
+  deps: AgencyReadsDeps,
+  reader: AgencyReader,
+  monday: string,
+): Promise<OwnerWeekSales | null> {
+  if (reader.role !== 'owner') return null;
+  const answer = await readAgencyInsights(deps, reader, { kind: 'calendar', unit: 'week', at: monday });
+  if (answer.kind !== 'read') return null;
+  const { totals, byCreator, days, previousDays, fans, subscribers, dollarsLeftOut } = answer.insights;
+  return { totals, byCreator, days, previousDays, fans, subscribers, dollarsLeftOut };
 }

@@ -283,3 +283,9 @@
     min-width: 0;
   }
 }
+
+/* A short field keeps a reading width when the sheet takes the page's whole width (Design 10/12): sixty signs at
+   most, never a line of 1100 px. */
+.tc-link-text {
+  max-width: 480px;
+}

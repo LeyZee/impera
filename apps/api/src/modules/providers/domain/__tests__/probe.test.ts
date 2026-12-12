@@ -1,7 +1,8 @@
+import type { ProviderActivity } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import { applyProbe, toStatus, type StoredCredential } from '../credential';
-import { probeOutcomeOf, troubleOf } from '../probe';
+import { isNotAnswering, probeOutcomeOf, troubleOf } from '../probe';
 
 const saved: StoredCredential = {
   provider: 'elevenlabs',
@@ -63,5 +64,38 @@ describe('« Essai réel » (ADR 0091 § 7)', () => {
       model: 'Flash v2.5',
     });
     expect(status.activity).toBeNull();
+  });
+
+  it('never shows a service whose last real call went unanswered as healthy (bilan robustesse 10/12)', () => {
+    const at = new Date('2026-12-10T20:00:00Z');
+    const silent = applyProbe(saved, { outcome: 'not_answering', latencyMs: null, model: 'Flash v2.5' }, at);
+    const activity = (lastSuccessAt: string | null, lastTrouble: ProviderActivity['lastTrouble'] = null) => ({
+      calls: 3,
+      troubled: 1,
+      asFallback: 0,
+      lastSuccessAt,
+      lastTrouble,
+    });
+    const status = toStatus('elevenlabs', silent, 'dashboard');
+    expect(status).toMatchObject({ state: 'connected', isNotAnswering: true });
+    expect(status.message).toContain('n’a pas répondu');
+    // A success of the agent after the essai: it answers again.
+    expect(isNotAnswering(silent.probe, activity('2026-12-10T20:05:00Z'))).toBe(false);
+    expect(isNotAnswering(silent.probe, activity('2026-12-10T19:55:00Z'))).toBe(true);
+    // A timeout is no answer either; an essai that answered, or a refusal, is not this.
+    expect(isNotAnswering({ outcome: 'timeout', latencyMs: null, model: null, at }, null)).toBe(true);
+    expect(isNotAnswering({ outcome: 'answers', latencyMs: 400, model: null, at }, null)).toBe(false);
+    expect(isNotAnswering({ outcome: 'no_credit', latencyMs: 400, model: null, at }, null)).toBe(false);
+    // Without an essai, or with an older one, the agent's latest trouble says it.
+    const later = { at: '2026-12-10T21:00:00Z', kind: 'not_answering' } as const;
+    expect(isNotAnswering(null, activity(null, later))).toBe(true);
+    expect(
+      isNotAnswering({ outcome: 'answers', latencyMs: 400, model: null, at }, activity(null, later)),
+    ).toBe(true);
+    expect(isNotAnswering(null, activity(null, { at: '2026-12-10T21:00:00Z', kind: 'rate_limited' }))).toBe(
+      false,
+    );
+    expect(toStatus('elevenlabs', saved, 'dashboard').isNotAnswering).toBe(false);
+    expect(toStatus('elevenlabs', null, null).isNotAnswering).toBe(false);
   });
 });

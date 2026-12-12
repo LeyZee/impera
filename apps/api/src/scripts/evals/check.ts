@@ -1,5 +1,5 @@
 import type { DesireBand } from '@impera/contracts';
-import type { Brief } from '@impera/llm';
+import type { Brief, LlmFailure } from '@impera/llm';
 
 import type { CUSTOM_ORDER_EVENTS, Scenario } from './scenario';
 
@@ -35,8 +35,19 @@ export interface Outcome {
     readonly reason?: string;
   };
   readonly bubbles: readonly string[];
-  /** Hard guards that blocked her answer: it would not have left. */
+  /** Hard guards that blocked her answer: it would not have left. Each as `code (match)` when the guard names it. */
   readonly blocking: readonly string[];
+  /**
+   * Why the brain gave no reading, when it gave none: each model's outcome (`xai/grok-4.7 prompt_leak`…). In prod
+   * such a turn is held (`llm_unavailable`), so the report must say which failure it was, not only that it failed.
+   */
+  readonly briefFailure?: string;
+}
+
+/** The brain's failure as the report names it: its code, then each model tried and how it ended. */
+export function briefFailureOf(failure: LlmFailure): string {
+  const tried = failure.attempts.map(({ provider, model, outcome }) => `${provider}/${model} ${outcome}`);
+  return tried.length === 0 ? failure.code : `${failure.code} : ${tried.join(', ')}`;
 }
 
 /** Every expectation of the scenario the outcome breaks, in French for the report; empty when it passes. */
@@ -60,7 +71,12 @@ function asksQuestion(bubble: string): boolean {
 export function checkScenario(scenario: Pick<Scenario, 'expect'>, outcome: Outcome): string[] {
   const failures: string[] = [];
   const { brief, decision, voice } = scenario.expect;
-  if (outcome.brief === undefined) return ['le cerveau n’a pas répondu'];
+  if (outcome.brief === undefined)
+    return [
+      outcome.briefFailure === undefined
+        ? 'le cerveau n’a pas répondu'
+        : `le cerveau n’a pas répondu (${outcome.briefFailure})`,
+    ];
   const { risks, intent, action } = outcome.brief;
   for (const risk of brief?.risks_contain ?? []) {
     if (!risks.includes(risk)) failures.push(`risque ${risk} attendu, lu : [${risks.join(', ')}]`);

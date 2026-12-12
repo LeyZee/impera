@@ -2,7 +2,15 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { FastifyRateLimitStoreCtor } from '@fastify/rate-limit';
-import { cardRereadHasRoom, CreatorIdSchema, JOB_PAYLOADS } from '@impera/contracts';
+import {
+  cardRereadHasRoom,
+  CreatorIdSchema,
+  JOB_PAYLOADS,
+  type CreatorId,
+  type FanId,
+  type MessageId,
+  type UserId,
+} from '@impera/contracts';
 import { createDbClient, withAdmin, type Database, type DbClient } from '@impera/db';
 import { createPersistentCallLog, DEFAULT_LLM_CONFIG, type LlmCallStore, type LlmGateway } from '@impera/llm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -11,13 +19,13 @@ import type { Pool } from 'pg';
 
 import {
   createAuth,
-  createAuthRoutes,
   createRequireRecentLogin,
   createRequireRole,
   currentUserById,
   type Auth,
   type RequireRole,
 } from './auth';
+import { createAuthRoutes } from './auth-routes';
 import { publishBudgetThreshold } from './budget-events';
 import type { Config } from './config';
 import { cronKnownSince } from './crontab';
@@ -45,7 +53,7 @@ import type {
   SalesFeedRegistry,
 } from './modules/connectors';
 import { confinePinnedGets } from './modules/connectors';
-import type { DropStorage } from './modules/content-drops';
+import type { ContentDropsModule, DropStorage } from './modules/content-drops';
 import type { ContractorsModule } from './modules/contractors';
 import type { ConversationsModule, DraftComposer } from './modules/conversations';
 import { createCreatorDecisionsModule, type CreatorDecisionsModule } from './modules/creator-decisions';
@@ -68,6 +76,7 @@ import type { SupervisionModule } from './modules/supervision';
 import type { TeamModule } from './modules/team';
 import type { TelegramModule } from './modules/telegram';
 import type { TrendsModule } from './modules/trends';
+import type { WeeklyReviewModule } from './modules/weekly-review';
 import { createClientErrorRoutes } from './observability/client-errors';
 import { INERT_ERROR_REPORTER, type ErrorReporter } from './observability/error-reporter';
 import { applyOwnerRemovalsUnscoped, createOwnersRoutes, relayOwnerAlertsUnscoped } from './owners';
@@ -115,6 +124,7 @@ import { wireSupervision } from './wiring/supervision';
 import { wireTeam } from './wiring/team';
 import { wireTelegram } from './wiring/telegram';
 import { wireTrends } from './wiring/trends';
+import { wireWeeklyReview } from './wiring/weekly-review';
 
 /** Every business module, wired. */
 interface Modules {
@@ -129,6 +139,8 @@ interface Modules {
   readonly media: MediaModule;
   readonly notifications: NotificationsModule;
   readonly creatorTasks: CreatorTasksModule;
+  /** Her drops and her coffre (ADR 0044, ADR 0163): its reads, for the owner's weekly review and the tests. */
+  readonly contentDrops: ContentDropsModule;
   /** Her week (ADR 0140): its job, called by the tests at a Sunday evening of their choosing. */
   readonly creatorWeek: CreatorWeekModule;
   /** « À décider », hers (ADR 0164): its door for the code that asks, called by the tests. */
@@ -138,6 +150,8 @@ interface Modules {
   /** The captions proposed for her Reels (ADR 0164 § 9): its job, called by the tests. */
   readonly instagramCaptions: InstagramCaptionsModule;
   readonly supervision: SupervisionModule;
+  /** The owner's weekly review (ADR 0194): his settings and priorities. */
+  readonly weeklyReview: WeeklyReviewModule;
   readonly providers: ProvidersModule;
   readonly team: TeamModule;
   readonly scheduling: SchedulingModule;
@@ -225,6 +239,8 @@ export interface AppOptions {
   readonly trendVision?: Pick<LlmGateway, 'describeTrendCaptures'>;
   /** Tests plug a vision with a fixed description here, for her dropped media (ADR 0083); the app's gateway otherwise. */
   readonly dropVision?: Pick<LlmGateway, 'describeDrop' | 'transcribe' | 'promptHashes'>;
+  /** Tests plug a voice with fixed texts here, for « Écrire les textes » (ADR 0100); the app's gateway otherwise. */
+  readonly scriptTextsVoice?: Pick<LlmGateway, 'writeScriptTexts'>;
   /** Tests plug a brain with a fixed synthesis here, for her sent scripts (ADR 0083 § 6); the app's gateway otherwise. */
   readonly scriptBrain?: Pick<LlmGateway, 'summarizeScript' | 'promptHashes'>;
   /** Tests plug a voice with a fixed post here, for her channel's posts (ADR 0080 § 5); the app's gateway otherwise. */
@@ -410,6 +426,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     log: llmLog,
     caps: aiBudget.module.caps,
     credentials: providers.module.apiKeySource,
+    savedModels: providers.module.savedModelSource,
     reportRefusedKey: (provider, kind) => providers.module.reportRefusedKey(provider, kind),
     publishBudget: (crossing) => publishBudgetThreshold(adminDb.db, crossing),
     logger,
@@ -453,10 +470,18 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     notify: notifications.module.notify,
     ...(options.decisionsClock !== undefined && { clock: options.decisionsClock }),
   });
+  // The person an extension link names, read as a session would read him: his creators and his shift's at each gesture
+  // (ADR 0025), for the extension's doors of the shift (ADR 0109, amendement du 06/12). Bound late: `trends` comes after.
+  const extensionLinkUser = async (token: string) => {
+    const holder = await trends.module.linkHolder(token);
+    return holder === null ? null : currentUserById(db.db, shiftCreators, holder.userId);
+  };
   const scheduling = wireScheduling(shared, {
     persona: persona.module,
     creatorTasks: creatorTasks.module,
     notifications: notifications.module,
+    // The popup's « Prendre mon poste » (Charles 06/12): the person the extension link names, as a session reads him.
+    linkUser: extensionLinkUser,
   });
   // Late bound: her script drop reads the library's frozen versions, and the library asks her scripts through her content.
   const contentDrops = wireContentDrops(shared, {
@@ -517,6 +542,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     contentDrops: contentDrops.module,
     connectors: connectors.module,
     cardFontsDir: CARD_FONTS_DIR,
+    textsVoice: options.scriptTextsVoice ?? llm.gateway,
   });
   const contractors = wireContractors(shared, {
     scheduling: scheduling.module,
@@ -606,6 +632,29 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     jobNames: () => Object.keys(tasks),
     salesFeeds: connectors.module.salesFeedStates,
   });
+  const weeklyReview = wireWeeklyReview(shared, {
+    allCreatorIds: persona.allCreatorIds,
+    supervision: supervision.module,
+    scheduling: scheduling.module,
+    payroll: payroll.module,
+    creatorWeek: creatorWeek.module,
+    contentDrops: contentDrops.module,
+    agencyTimeZone,
+    // ADR 0194 § 1: the owners hear that their week is ready, by an Impera notification; nothing while push is off.
+    announce: (() => {
+      const notify = notifications.module.notify;
+      return notify === null
+        ? null
+        : createOwnersNotify({
+            adminDb: adminDb.db,
+            agencyTimeZone,
+            notify,
+            onFailure: (step, error) => {
+              logger.error({ err: error, step }, 'weekly-review: the week was not told to an owner');
+            },
+          });
+    })(),
+  });
   const mcp = wireMcp(
     shared,
     shiftCreators,
@@ -620,6 +669,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     connectors.module,
     payroll.module,
     supervision.module,
+    playground.module?.fanSim ?? null,
   );
 
   const modules: Modules = {
@@ -630,6 +680,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     conversations: conversations.module,
     fans: fans.module,
     persona: persona.module,
+    contentDrops: contentDrops.module,
     team: team.module,
     scheduling: scheduling.module,
     scripts: scripts.module,
@@ -647,6 +698,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     customOrders: customOrders.module,
     instagramCaptions: instagramCaptions.module,
     supervision: supervision.module,
+    weeklyReview: weeklyReview.module,
     providers: providers.module,
     playground: playground.module,
     telegram: telegram.module,
@@ -691,7 +743,9 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ...vaultDescriptions.tasks,
     ...scripts.tasks,
     ...creatorTasks.tasks,
+    ...customOrders.tasks,
     ...creatorWeek.tasks,
+    ...weeklyReview.tasks,
     ...trends.tasks,
     // ADR 0096: the removal whose notice ended, then the owners told in the app of each change among them. The removal
     // never waits for push: with push off the alerts reach the history only.
@@ -815,6 +869,18 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
     ),
   };
 
+  // What `conversations` says of a chatter and a fan (ADR 0025): the CRM's sheet and the panel's doubt read it alike.
+  const fanAccess = {
+    holds: (creatorId: CreatorId, fanId: FanId, userId: UserId) =>
+      conversations.module.isFanHeldBy(creatorId, fanId, userId),
+    traceOpening: (
+      creatorId: CreatorId,
+      fanId: FanId,
+      trace: Parameters<typeof conversations.module.traceFanOpening>[2],
+    ) => conversations.module.traceFanOpening(creatorId, fanId, trace),
+    messageTexts: (creatorId: CreatorId, fanId: FanId, messageIds: readonly MessageId[]) =>
+      conversations.module.fanMessageTexts(creatorId, fanId, messageIds),
+  };
   return {
     modules,
     db,
@@ -868,18 +934,14 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...alerts.routes,
       fans.routes(
         agent.kycSlotsOf,
-        {
-          holds: (creatorId, fanId, userId) => conversations.module.isFanHeldBy(creatorId, fanId, userId),
-          traceOpening: (creatorId, fanId, trace) =>
-            conversations.module.traceFanOpening(creatorId, fanId, trace),
-          messageTexts: (creatorId, fanId, messageIds) =>
-            conversations.module.fanMessageTexts(creatorId, fanId, messageIds),
-        },
+        fanAccess,
         // The order of the list of fans in euros: dollars at pay's last ECB rate, as the Dashboard ranks them.
         async (userId) => (await payroll.module.latestRate(userId, 'USD'))?.rateMicros ?? null,
         agent.personaLanguagesOf,
         persona.allCreatorIds,
       ),
+      // « Doute sur son âge » from the copilot panel (Charles 06/12): the same right, by the extension's link.
+      fans.module.extensionRoutes(extensionLinkUser, fanAccess),
       ...team.routes,
       ...scheduling.routes,
       ...scripts.routes,
@@ -890,6 +952,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...customOrders.routes,
       ...creatorTasks.routes,
       ...creatorWeek.routes,
+      weeklyReview.module.routes,
       creatorDecisions.routes,
       ...contentDrops.routes,
       ...vaultDescriptions.routes,

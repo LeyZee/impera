@@ -89,6 +89,26 @@ export function readsSentence(capabilities: readonly McpCapability[]): string {
 }
 
 /**
+ * What the access opens, in one sentence: what it reads, and the simulated fans it may run (ADR 0172, avenant du
+ * 10/12/2026), which write nothing toward a fan nor in her data, only the AI's journal.
+ */
+export function summarySentence(
+  name: string,
+  capabilities: readonly McpCapability[],
+  scope: string,
+  days: number,
+): string {
+  const reads = capabilities.filter((one) => one !== 'run:fan_sim');
+  const runs = capabilities.includes('run:fan_sim');
+  const what = [
+    ...(reads.length === 0 ? [] : [`lira ${readsSentence(reads)}`]),
+    ...(runs ? ['pourra lancer des fans simulés'] : []),
+  ].join(' et ');
+  const writes = runs ? 'Il n’écrira rien vers un fan ni dans ses données.' : 'Il ne pourra rien écrire.';
+  return `${name} ${what}, pour ${scope}, pendant ${String(days)} jours. ${writes}`;
+}
+
+/**
  * Réglages › Agents connectés (ADR 0026 § 3, ADR 0105 § 1, glossaire « Accès d'agent »): the owner gives an agent of
  * his (Claude Code on the PC, his accounting software) a token of its own, for the reads he ticks, never one by
  * default, 90 days at most. A ready set ticks the usual reads in one tap. The token is shown once; creating it asks
@@ -161,6 +181,7 @@ export function AgentsSection(): JSX.Element {
   async function create(event?: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event?.preventDefault();
     if (event !== undefined && reauth) return;
+    if (ticked.includes('run:fan_sim') && creatorId === null) return;
     const wrong = labelProblem(label) ?? (ticked.length === 0 ? 'Coche au moins une lecture.' : null);
     if (wrong !== null) {
       setProblem(wrong);
@@ -208,6 +229,8 @@ export function AgentsSection(): JSX.Element {
     { id: null, name: 'Toute l’agence' },
     ...creators.map((one) => ({ id: one.id, name: one.displayName })),
   ];
+  // The simulated fans run for one creator only: an access of the whole agency would open nothing (ADR 0172).
+  const fanSimWithoutCreator = ticked.includes('run:fan_sim') && creatorId === null;
   const warnings = CAPABILITY_CHOICES.filter(
     (choice) => choice.warning !== undefined && ticked.includes(choice.capability),
   );
@@ -517,9 +540,12 @@ export function AgentsSection(): JSX.Element {
             <div className="flex flex-col gap-3">
               {ticked.length === 0 ? null : (
                 <p className="nv-note" aria-label="Résumé">
-                  {`${label.trim() === '' ? 'Cet agent' : label.trim()} lira ${readsSentence(ticked)}, pour ${
-                    creatorId === null ? 'toute l’agence' : scopeText(creatorId, creators)
-                  }, pendant ${String(days)} jours. Il ne pourra rien écrire.`}
+                  {summarySentence(
+                    label.trim() === '' ? 'Cet agent' : label.trim(),
+                    ticked,
+                    creatorId === null ? 'toute l’agence' : scopeText(creatorId, creators),
+                    days,
+                  )}
                 </p>
               )}
               {warnings.map((choice) => (
@@ -527,6 +553,11 @@ export function AgentsSection(): JSX.Element {
                   {choice.warning}
                 </p>
               ))}
+              {fanSimWithoutCreator ? (
+                <p className="text-sm text-[var(--nv-warning)]" role="alert">
+                  Les fans simulés ne tournent que pour une créatrice : choisis-la à l’étape 2.
+                </p>
+              ) : null}
               {problem === null ? null : (
                 <p className="text-sm text-[var(--nv-warning)]" role="alert">
                   {problem}
@@ -549,7 +580,7 @@ export function AgentsSection(): JSX.Element {
                     type="submit"
                     form={`${labelId}-form`}
                     className="nv-btn nv-btn--neon"
-                    disabled={busy}
+                    disabled={busy || fanSimWithoutCreator}
                   >
                     {busy ? 'Création…' : 'Créer le jeton'}
                   </button>

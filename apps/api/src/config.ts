@@ -27,6 +27,12 @@ const optionalValue = z.preprocess(
 );
 
 /**
+ * Jobs given up on that ring the owners as one burst, and over how long (bilan robustesse 10/12): infrastructure
+ * defaults, changed by `JOB_FAILURE_BURST_COUNT` and `JOB_FAILURE_BURST_WINDOW_MINUTES`.
+ */
+const DEFAULT_JOB_FAILURE_BURST = { count: 5, windowMinutes: 15 } as const;
+
+/**
  * The only place that reads `process.env` (operations.md). Validated once at startup, frozen, and passed down.
  * Each task adds the variables it needs, documented in `.env.example`.
  */
@@ -84,6 +90,32 @@ const configSchema = z
     DATABASE_SERVICE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
     /** The rate limiter's own pool (ADR 0027 § 6), apart so a slow count never takes a connection of the modules. */
     RATE_LIMIT_POOL_MAX: z.coerce.number().int().min(1).max(10).default(3),
+    /**
+     * The « Pool Size » of Supabase's pooler, per role and database (deploy.md § 1.1, step 9; bilan robustesse 10/12).
+     * Set, the API and the worker refuse to start on pools that would not hold under it (`connection-budget.ts`).
+     * Unset or empty, nothing is checked (development, tests).
+     */
+    /**
+     * Jobs given up on within `JOB_FAILURE_BURST_WINDOW_MINUTES` that ring the owners once (bilan robustesse 10/12):
+     * infrastructure thresholds, a saturated database or a service out, nothing of the agency's method.
+     */
+    JOB_FAILURE_BURST_COUNT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(2).max(1_000).default(DEFAULT_JOB_FAILURE_BURST.count),
+    ),
+    JOB_FAILURE_BURST_WINDOW_MINUTES: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(24 * 60)
+        .default(DEFAULT_JOB_FAILURE_BURST.windowMinutes),
+    ),
+    DATABASE_POOLER_POOL_SIZE: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(10_000).optional(),
+    ),
     /** Development: run the worker inside the API process (`pnpm dev`). */
     IMPERA_INLINE_WORKER: flag,
     /**
@@ -112,6 +144,44 @@ const configSchema = z
      * as before, the newest messages only, so nothing more is spent before Charles turns it on at go-live.
      */
     FAN_CARD_FULL_READ: z.enum(['on', 'off']).default('off'),
+    /**
+     * Her natural form (Charles 10/12/2026): `on`, she writes as many bubbles as she has to say under a higher ceiling,
+     * asks as many questions as are relevant, and may write longer when he asks her to talk about herself. `off`
+     * (default) keeps the form as before, so Charles compares in the playground before turning it on.
+     */
+    NATURAL_FORM: z.enum(['on', 'off']).default('off'),
+    /**
+     * Her memory of each fan (ADR 0198, Charles 10/12/2026): `on`, each evening with a fan is remembered once the
+     * conversation is quiet, with the threads to take up again, and she reads them before she answers. `off` (default),
+     * nothing is written nor read, so nothing is spent before Charles turns it on.
+     */
+    FAN_MEMORY: z.enum(['on', 'off']).default('off'),
+    /**
+     * The age doubt in two levels (Charles 10/12/2026): `on`, a weak signal (a number alone, a class word alone) keeps
+     * Lyah writing neutral and the chatters free, and tells the owner once. `off` (default), every sign of a minor cuts
+     * everything as before; the false alarms of the bench (an hour, a count, his past, someone else) stay fixed either
+     * way.
+     */
+    AGE_TWO_LEVELS: z.enum(['on', 'off']).default('off'),
+    /**
+     * The guards in two stages (Charles 10/12/2026, amendment of 10/12 to ADR 0193): `on`, a draft cut by guards of
+     * meaning only is read once by a model before it is cut, and a code it judges not real goes; a hard line always
+     * cuts and is never asked. `off` (default), every guard cuts as before and no model is called.
+     */
+    GUARD_CONFIRM: z.enum(['on', 'off']).default('off'),
+    /**
+     * The simulated fans run on the server (ADR 0172, avenant du 10/12/2026), Charles's settings: the euros of the day's
+     * AI cap kept for her real fans (a run does not start, and stops, once what is left of the cap is not above them),
+     * and how many runs a day. Either empty: the MCP's `fan_sim_start` refuses (Sécurité, 10/12).
+     */
+    FAN_SIM_RESERVE_EUR: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().min(0).max(1_000).optional(),
+    ),
+    FAN_SIM_PER_DAY: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().int().min(1).max(100).optional(),
+    ),
     /** Development only: AI service keys read from the environment, ignored in production (ADR 0016). Empty = unset. */
     LLM_XAI_API_KEY: optionalValue,
     LLM_GOOGLE_API_KEY: optionalValue,

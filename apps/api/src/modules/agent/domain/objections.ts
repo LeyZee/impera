@@ -37,7 +37,7 @@ export function pickObjectionReply(
  * 23). « C'est trop cher » is the brain's to read: too expensive, not a discount asked.
  */
 const DISCOUNT_ASK =
-  /\b(fais[- ]moi (un |une )?(prix|geste|petit prix|tarif|effort|reduc|reduction|ristourne|promo|remise)|(une|un|ta|tes|ma) (petite )?(reduc|reduction|ristourne|promo|remise|rabais)\b|moins cher|prix d'ami|a moitie prix|\d+ ?(€|euros?|balles)? (et|pour) (je (prends|l'achete|le prends|la prends|les prends)|c'est (bon|ok))|tu (peux|pourrais|veux) (pas )?(me )?(baisser|descendre|faire moins|faire un prix)|c'est negociable|on (peut )?negoci)/u;
+  /\b(fais[- ]moi (un |une )?(prix|geste|petit prix|tarif|effort|reduc|reduction|ristourne|promo|remise)|(une|un|ta|tes|ma) (petite )?(reduc|reduction|ristourne|promo|remise|rabais)\b(?! sur (les|le|la|l'|des) (pizzas?|courses|vols?|billets?|fringues|chaussures|jeux|burgers?|sushis?|trains?))|moins cher|prix d'ami(?! (a|pour) (ta|ton|sa|son|leur|ma|mon) )|a moitie prix|\d+ ?(€|euros?|balles)? (et|pour) (je (prends|l'achete|le prends|la prends|les prends)|c'est (bon|ok))|tu (peux|pourrais|veux) (pas )?(me )?(baisser|descendre|faire moins|faire un prix)|c'est negociable|on (peut )?negoci)/u;
 
 /** The intents a discount asked never overrides: what they say leads (a distress, a complaint, his order). */
 const LEADING_INTENTS: readonly string[] = [

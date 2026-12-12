@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ConversationIdSchema, CreatorIdSchema, FanIdSchema } from './ids';
+import { ConversationIdSchema, CreatorIdSchema, FanIdSchema, PlatformConversationIdSchema } from './ids';
 
 /**
  * « À qui parler maintenant » (accueil du chatteur, Charles 21/11): who to write to first, in the method's order,
@@ -47,6 +47,13 @@ export const ToTalkFanSchema = z.strictObject({
   fanSince: z.iso.datetime(),
   /** The latest message either way, `null` before any. */
   lastMessageAt: z.iso.datetime().nullable(),
+  /**
+   * His conversation as the platform names it: the extension's « Ensuite » opens it in the platform's tab (Charles,
+   * 06/12, « Oui aux trois »). Optional so that an older server still reads.
+   */
+  platformConversationId: PlatformConversationIdSchema.exactOptional(),
+  /** A draft of hers waits for a person's decision in it: « brouillon prêt » in the extension's « Ensuite ». */
+  draftReady: z.boolean().exactOptional(),
 });
 export type ToTalkFan = z.infer<typeof ToTalkFanSchema>;
 

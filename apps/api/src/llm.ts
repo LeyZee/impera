@@ -11,6 +11,7 @@ import {
   type LlmGatewayDeps,
   type ProviderBaseUrls,
   type ProviderId,
+  type SavedModelSource,
 } from '@impera/llm';
 
 import type { Logger } from './logger';
@@ -18,7 +19,7 @@ import type { Logger } from './logger';
 /** What every gateway of the app shares: keys, one call journal (so the daily cap is one), the listeners. */
 type AppLlmDeps = Pick<
   LlmGatewayDeps,
-  'credentials' | 'log' | 'onKeyRefused' | 'onBudget' | 'dailyCapEur' | 'trendWatchCapEur'
+  'credentials' | 'savedModels' | 'log' | 'onKeyRefused' | 'onBudget' | 'dailyCapEur' | 'trendWatchCapEur'
 >;
 
 export interface AppLlm {
@@ -29,6 +30,8 @@ export interface AppLlm {
 export interface AppLlmOptions {
   /** The keys saved in Réglages > Modèles IA, the environment's in development (ADR 0016). */
   readonly credentials: ApiKeySource;
+  /** The vision model saved with Google's key in Réglages › Modèles IA: `sense` calls it when the catalog knows it. */
+  readonly savedModels?: SavedModelSource;
   readonly reportRefusedKey: (
     provider: ProviderId,
     kind: 'unauthorized' | 'missing_permission',
@@ -49,6 +52,7 @@ export function createAppLlm(options: AppLlmOptions): AppLlm {
   const { logger } = options;
   const deps: AppLlmDeps = {
     credentials: options.credentials,
+    ...(options.savedModels !== undefined && { savedModels: options.savedModels }),
     log: options.log ?? createInMemoryCallLog(),
     ...(options.caps?.dailyCapEur !== undefined && { dailyCapEur: options.caps.dailyCapEur }),
     ...(options.caps?.trendWatchCapEur !== undefined && { trendWatchCapEur: options.caps.trendWatchCapEur }),
