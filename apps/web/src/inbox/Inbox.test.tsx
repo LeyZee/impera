@@ -33,6 +33,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Fans waiting for a person (`GET /v1/dashboard/todos`), none grave: one line sums them up. */
+const fanTodo = (n: number) => ({
+  id: `todo-${String(n)}`,
+  tone: 'warn',
+  kind: 'unanswered',
+  title: `Fan ${String(n)}`,
+  why: 'Sans réponse depuis plus de 30 minutes.',
+  at: '2031-03-04T08:00:00.000Z',
+  waitingMinutes: 40 + n,
+  conversationId: `00000000-0000-4000-8000-00000000010${String(n)}`,
+  fanId: `00000000-0000-4000-8000-00000000020${String(n)}`,
+  creatorId: '00000000-0000-4000-8000-0000000000a1',
+  creatorName: 'Créatrice démo',
+});
+
 function serve() {
   const json = (body: unknown): Response =>
     new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -41,6 +56,8 @@ function serve() {
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     if (url === '/v1/creator-messages/waiting') return Promise.resolve(json({ messages: [MESSAGE] }));
     if (url === '/v1/inbox/snoozes') return Promise.resolve(json({ snoozes: aside }));
+    if (url === '/v1/dashboard/todos')
+      return Promise.resolve(json({ items: [fanTodo(1), fanTodo(2)], creators: [], aiOutage: null }));
     if (url.startsWith('/v1/inbox/snoozes/') && init?.method === 'PUT' && typeof init.body === 'string') {
       const snooze = {
         key: decodeURIComponent(url.slice('/v1/inbox/snoozes/'.length)),
@@ -60,11 +77,11 @@ function serve() {
   return fetchMock;
 }
 
-function show(): void {
+function show(opensTracking = false): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <Inbox forOwner={false} reviewsReports opensTracking={false} creators={[]} quiet={false} />
+      <Inbox forOwner={false} reviewsReports opensTracking={opensTracking} creators={[]} quiet={false} />
     </QueryClientProvider>,
   );
 }
@@ -103,4 +120,13 @@ it('keeps the foot alone once the last line is aside, and brings it back (Design
   fireEvent.click(screen.getByRole('button', { name: 'Les remettre' }));
   expect(await screen.findByRole('button', { name: /Une créatrice t’a écrit/u })).toBeTruthy();
   expect(screen.queryByText(/mise de côté/u)).toBeNull();
+});
+
+it('names the fans nobody answers in the words of Messages, never « t’attendent » (recette finale 12/12, RF-02)', async () => {
+  serve();
+  show(true);
+  expect(
+    await screen.findByRole('button', { name: /2 fans sans personne pour leur répondre/u }),
+  ).toBeTruthy();
+  expect(screen.queryByText(/t’attendent/u)).toBeNull();
 });
