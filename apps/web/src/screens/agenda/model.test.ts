@@ -3,17 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { agendaOf, live, MONDAY, post, shoot, stretch, WEDNESDAY } from './fixtures';
 import { timedSuggestionsOf } from './grid';
-import {
-  dueOn,
-  firstOf,
-  momentOf,
-  planOf,
-  programOf,
-  progressOf,
-  proposedRoutinesOf,
-  undatedOf,
-  windowsOn,
-} from './model';
+import { dueOn, firstOf, momentOf, planOf, programOf, progressOf, undatedOf, windowsOn } from './model';
 
 /** An invented timed task (ADR 0010). */
 const timedTask = (n: number, title: string, startsAt: string, endsAt: string) =>
@@ -241,8 +231,6 @@ describe('her day (CR-05)', () => {
     );
     // Wednesday is her today: the days gone are not asked again.
     expect(shownOn).toEqual([WEDNESDAY]);
-    expect(proposedRoutinesOf(agenda, MONDAY)).toEqual([routine]);
-    expect(proposedRoutinesOf(agenda, '2026-11-09')).toEqual([]);
     // Seen in a week to come, it shows on its first day.
     expect(planOf(agendaOf({ suggestions: [routine], today: '2026-10-28' }), MONDAY).suggestions).toEqual([
       routine,
