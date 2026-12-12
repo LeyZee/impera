@@ -396,7 +396,7 @@ describe('the system’s alerts', () => {
     );
     expect(lede).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Mots surveillés de Léa' }).getAttribute('href')).toBe(
-      `/creatrices?creatrice=${LEA}`,
+      `/creatrices?onglet=persona&creatrice=${LEA}`,
     );
     expect(screen.getByText('Le fan demande si c’est un bot', { selector: '.al-line__name' })).toBeTruthy();
   });

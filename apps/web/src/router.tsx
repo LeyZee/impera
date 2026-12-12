@@ -292,9 +292,9 @@ const creators = createRoute({
     }
     const sheets = sheetsFor(context.user);
     const first = sheets[0];
-    // No tab named opens the persona; a member whose sheet opens elsewhere (an active manager) lands there instead.
+    // No tab named opens Aperçu; a member without it (a chatter reads her persona alone) lands on his first sheet.
     // Only on her sheet: the list has no tab, and an address of the list never carries one (NAV-10).
-    const landsElsewhere = search.onglet === undefined && first !== 'persona';
+    const landsElsewhere = search.onglet === undefined && first !== 'overview';
     if (
       first !== undefined &&
       search.creatrice !== undefined &&

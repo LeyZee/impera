@@ -59,3 +59,20 @@
     white-space: nowrap;
   }
 }
+
+/* Contenu: the filter of a view sits under the views, smaller in the eye. */
+.cr-views--filter {
+  margin-top: calc(-1 * var(--nv-space-2));
+}
+
+/* Semaine on one page (navigation du 06/12): her week, then the parts folded, each a plate. */
+.cr-week {
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.cr-week__body {
+  padding: var(--nv-space-3) var(--nv-space-3) var(--nv-space-4);
+}
