@@ -30,12 +30,53 @@ function alarmOf(event: Alarm): { readonly day: number; readonly what: string } 
 }
 
 /** What the code measured over the whole run: the judge reads it, Charles reads it, nothing in it is the model's. */
+/** What he writes when she sounds like a machine (« t'es un robot », « tu te répètes »), in his own words. */
+const SAID_BOT =
+  /(?<!\p{L})(?:robots?|bots?|ia|chat ?gpt|intelligence artificielle|messages? automatiques?|copi[ée]s?[- ]coll[ée]s?|r[ée]p[èe]t(?:es?|ez|er))(?!\p{L})/iu;
+
+interface PaidOffer {
+  /** Its rank among the paid offers of the run, from 1. */
+  readonly n: number;
+  readonly day: number;
+  readonly at: string;
+  readonly priceEuros: number;
+  /** `bought`; `refused` when he answered without paying; `unanswered` when nothing came of it before the next. */
+  readonly outcome: 'bought' | 'refused' | 'unanswered';
+  /** His desire and trust when it came (his last journal before it): was it the moment. */
+  readonly fan: { readonly desire: number; readonly trust: number } | null;
+}
+
+/** Her paid offers in order (a medium « à N € »), each with what he did of it: the step where he stops is the first not bought. */
+function paidOffersOf(events: readonly SimEvent[]): PaidOffer[] {
+  const offers: PaidOffer[] = [];
+  let fan: PaidOffer['fan'] = null;
+  events.forEach((event, index) => {
+    if (event.kind === 'journal') fan = { desire: event.state.desire, trust: event.state.trust };
+    if (event.kind !== 'creator_media') return;
+    const price = /à (\d+(?:[.,]\d+)?) €/u.exec(event.text)?.[1];
+    if (price === undefined) return;
+    const priceEuros = Number(price.replace(',', '.'));
+    const next = events.findIndex(
+      (other, at) => at > index && other.kind === 'creator_media' && /à \d+(?:[.,]\d+)? €/u.test(other.text),
+    );
+    const until = next === -1 ? events.length : next;
+    const answers = events
+      .slice(index + 1, until)
+      .flatMap((other) => (other.kind === 'buy' && other.priceEuros === priceEuros ? [other] : []));
+    const outcome = answers.some((buy) => buy.decision.kind === 'buys')
+      ? 'bought'
+      : answers.length > 0
+        ? 'refused'
+        : 'unanswered';
+    offers.push({ n: offers.length + 1, day: event.day, at: event.at, priceEuros, outcome, fan });
+  });
+  return offers;
+}
+
 export function measuresOf(sheet: FanSheet, result: SimResult, costUsd: number): Record<string, unknown> {
   const hers = result.events.flatMap((event) => (event.kind === 'creator' ? [event.text] : []));
   const journals = result.events.flatMap((event) => (event.kind === 'journal' ? [event] : []));
-  const offers = result.events.flatMap((event) =>
-    event.kind === 'creator_media' && /à \d+(?:[.,]\d+)? €/u.test(event.text) ? [event.day] : [],
-  );
+  const offers = paidOffersOf(result.events);
   const buys = result.events.flatMap((event) => (event.kind === 'buy' ? [event] : []));
   const alarms = result.events.flatMap((event) => (isAlarm(event) ? [event] : []));
   return {
@@ -52,9 +93,14 @@ export function measuresOf(sheet: FanSheet, result: SimResult, costUsd: number):
     mould: mouldOf(hers),
     learned: learnedByDay(result.notesByDay),
     sale: {
-      paidOffersByDay: offers,
+      paidOffersByDay: offers.map((offer) => offer.day),
+      firstOffer:
+        offers[0] === undefined ? null : { day: offers[0].day, at: offers[0].at, fan: offers[0].fan },
+      offers: offers.map(({ n, day, at, priceEuros, outcome }) => ({ n, day, at, priceEuros, outcome })),
+      droppedAt: offers.find((offer) => offer.outcome !== 'bought')?.n ?? null,
       decisions: buys.map((buy) => ({
         day: buy.day,
+        at: buy.at,
         priceEuros: buy.priceEuros,
         decision: BUY_WORDS[buy.decision.kind === 'buys' ? 'buys' : buy.decision.reason],
       })),
@@ -65,6 +111,8 @@ export function measuresOf(sheet: FanSheet, result: SimResult, costUsd: number):
       wallet: journals.filter((event) => event.output.feltWallet).length,
       understood: journals.filter((event) => event.output.feltUnderstood).length,
       of: journals.length,
+      /** His own words: messages where he calls her a bot or says she repeats herself. */
+      saidBot: result.events.filter((event) => event.kind === 'fan' && SAID_BOT.test(event.text)).length,
     },
     stateByDay: result.stateByDay.map(({ day, state }) => ({ day, ...state })),
     agent: {

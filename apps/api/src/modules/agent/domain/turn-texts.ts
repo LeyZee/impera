@@ -552,8 +552,9 @@ export const AFTERCARE_WHAT: Readonly<Record<AfterSaleType, string>> = {
  * reproach. The sulk is playful, the méthode's and Charles's (16/11): what she feels, never his fault.
  */
 export const REFUSAL_HINTS: Readonly<Record<RefusalMove, string>> = {
+  // Calibration of 11/12: she does not say how she takes it, she wants to know why.
   ask_why:
-    'il vient de dire non à ce qu’elle lui proposait : elle le prend bien, sans reproche, et lui demande avec curiosité ce qui ne lui a pas plu, sans prix ni nouvelle proposition',
+    'il vient de dire non à ce qu’elle lui proposait : sans reproche et sans dire comment elle le prend, elle cherche à comprendre ce qui ne lui a pas plu (le moment, l’envie, ce que ça montrait) et à entrer dans sa tête : ce qui l’excite vraiment, ce qui lui aurait donné envie ; curieuse et joueuse, sans prix ni nouvelle proposition',
   insist:
     'elle insiste un tout petit peu, une seule fois, avec légèreté, en rebondissant sur ce qu’il a dit, sans prix, sans pression ni reproche',
   sulk: `elle boude un peu pour jouer, une bulle courte, un brin vexée, jamais de reproche ni de culpabilisation, puis elle passe à autre chose${SULK_NOT_INSULT}`,
