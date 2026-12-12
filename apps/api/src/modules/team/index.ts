@@ -4,6 +4,11 @@ import type { preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 import { createAnnouncementService } from './application/announcements';
+import {
+  createPeriodReviewService,
+  NO_PERIOD_REVIEWS,
+  type PeriodReviewSource,
+} from './application/period-review';
 import { createReviewService } from './application/review';
 import { createSenderLabelService } from './application/sender-labels';
 import { createTeamService, type InviteFromPlatform } from './application/team';
@@ -23,6 +28,7 @@ import { createDrizzleDepartureCheck } from './infra/departure-check';
 import { createDepartureStore } from './infra/departure-store';
 import { createAnnouncementRoutes } from './infra/http/announcement-routes';
 import { createDepartureRoutes } from './infra/http/departure-routes';
+import { createPeriodReviewRoutes } from './infra/http/period-review-routes';
 import { createReviewRoutes } from './infra/http/review-routes';
 import { createTeamRoutes, type RequireRole } from './infra/http/routes';
 import { createSenderLabelRoutes } from './infra/http/sender-label-routes';
@@ -62,7 +68,7 @@ export interface TeamModule {
   /**
    * Mounted under `/v1` by the server: `/team/review` (ADR 0170 §§ 12 to 14, 26 to 30), « Mon bilan » and contests;
    * `/team/samples` (§ 33), the week's sample, its owner's queue and go; `/team/sender-labels` (§ 7), the owner's
-   * links of the names on messages.
+   * links of the names on messages; `/team/review/periods` (§ 45), « Mon bilan » of a period.
    */
   reviewRoutes(requireRole: RequireRole): FastifyPluginAsyncZod;
   /**
@@ -134,6 +140,11 @@ export interface TeamDeps {
    * drawn.
    */
   readonly weeklySampleReader?: WeeklySampleReader;
+  /**
+   * The reviews of a period (ADR 0170 §§ 41 to 46), once the author of each message (lot 3) and the agent's reading
+   * (lots 5 and 6) exist. Without it, none: « Mon bilan » says when the first one comes.
+   */
+  readonly periodReviews?: PeriodReviewSource;
   readonly now?: () => Date;
 }
 
@@ -158,6 +169,7 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     ...(deps.weeklySampleReader === undefined ? {} : { reader: deps.weeklySampleReader }),
     now,
   });
+  const periods = createPeriodReviewService(deps.periodReviews ?? NO_PERIOD_REVIEWS);
   const senderLabels = createSenderLabelService(createDrizzleSenderLabelStore(deps.db));
   const today = (at: Date): string => calendarDayIn(at, DEFAULT_AGENCY_TIME_ZONE);
   const departures = createDepartureStore(deps.db, deps.adminDb, now, today);
@@ -171,10 +183,12 @@ export function createTeamModule(deps: TeamDeps): TeamModule {
     reviewRoutes: (requireRole) => {
       const shifts = createReviewRoutes(reviews, requireRole);
       const weekly = createWeeklySampleRoutes(samples, requireRole);
+      const period = createPeriodReviewRoutes(periods, requireRole);
       const names = createSenderLabelRoutes(senderLabels, requireRole);
       return async (app) => {
         await app.register(shifts);
         await app.register(weekly);
+        await app.register(period);
         await app.register(names);
       };
     },

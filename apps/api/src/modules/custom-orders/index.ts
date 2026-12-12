@@ -14,13 +14,14 @@ export type {
   CustomOrderTurn,
   CustomOrderTurnInput,
 } from './domain/turn';
-import { camSlotOf, type CamSlot } from './domain/cam';
+import { camDelaysOf, camSlotOf, type CamSlot } from './domain/cam';
 import {
   bookedCams,
   bookedCamsBetween,
   createDrizzleCustomOrderAgencyStore,
   type CamAgenda,
 } from './infra/db/agency-store';
+import { createCreatorOrderStore } from './infra/db/creator-store';
 import { readDeposit, type DepositOutcome } from './infra/db/deposit';
 import { createCustomPriceGridReader, createDrizzleCustomPriceGridStore } from './infra/db/grid-store';
 import {
@@ -29,7 +30,12 @@ import {
   type AgreedCam,
   type CustomOrderStore,
 } from './infra/db/order-store';
-import { createCustomOrderRoutes, createCustomPriceRoutes, type RequireRole } from './infra/http/routes';
+import {
+  createCreatorOrderRoutes,
+  createCustomOrderRoutes,
+  createCustomPriceRoutes,
+  type RequireRole,
+} from './infra/http/routes';
 
 /** @public What one tip of his did to his orders, for the job's log. */
 export type { DepositOutcome } from './infra/db/deposit';
@@ -76,15 +82,24 @@ export interface CustomOrdersDeps {
   readonly adminDb: Database;
   /** The owner's gate on the routes. */
   readonly requireRole: RequireRole;
-  /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`), for a cam's slot. */
-  readonly camAgenda: CamAgenda;
+  /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`); her cam delays are read here, from her grid. */
+  readonly camAgenda: Omit<CamAgenda, 'delays'>;
 }
 
 export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersModule {
   const store = createDrizzleCustomPriceGridStore(deps.db);
+  const gridOf = createCustomPriceGridReader(deps.adminDb);
+  const camAgenda: CamAgenda = {
+    ...deps.camAgenda,
+    delays: async (creatorId) => camDelaysOf((await gridOf(creatorId))?.delays ?? null),
+  };
   const prices = createCustomPriceRoutes(store, deps.requireRole);
   const orders = createCustomOrderRoutes(
-    createDrizzleCustomOrderAgencyStore(deps.db, deps.camAgenda),
+    createDrizzleCustomOrderAgencyStore(deps.db, camAgenda),
+    deps.requireRole,
+  );
+  const hers = createCreatorOrderRoutes(
+    createCreatorOrderStore(deps.db, camAgenda, gridOf),
     deps.requireRole,
   );
   return {
@@ -92,23 +107,25 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     routes: async (app, options) => {
       await prices(app, options);
       await orders(app, options);
+      await hers(app, options);
     },
-    gridOf: createCustomPriceGridReader(deps.adminDb),
+    gridOf,
     orders: createDrizzleCustomOrderStore(),
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
-    deposit: (payload, now) => readDeposit(deps.db, deps.camAgenda, payload, now),
+    deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;
       const slot = await camSlotOf(
         {
-          room: (ask) => deps.camAgenda.room(creatorId, ask),
-          absence: (at) => deps.camAgenda.absence(creatorId, at),
+          room: (ask) => camAgenda.room(creatorId, ask),
+          absence: (at) => camAgenda.absence(creatorId, at),
           booked: () => withTenant(deps.db, creatorId, (tx) => bookedCams(tx, creatorId, now)),
         },
         cam.minutes,
         now,
+        await camAgenda.delays(creatorId),
       );
       return { cam, slot };
     },

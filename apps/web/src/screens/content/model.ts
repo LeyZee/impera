@@ -30,20 +30,22 @@ import { MOMENT_EMOJIS, MOMENT_LABELS } from '@/creators/scripts/model';
 
 /**
  * One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. 🎬 is the
- * agenda's « Tournage » only: one emoji never says two things (recette L04-05).
+ * agenda's « Tournage » only: one emoji never says two things (recette L04-05). ✨ is Lyah's, so the
+ * Reveal story has the ring of a story (⭕); 🎙️ is her real voice, the beep's message is the answering machine's 📞
+ * (audit des icônes, Charles 10/12).
  */
 export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   feed_shoot: '📸',
   feed_video: '🎥',
   script: '📜',
   mass_dm: '💌',
-  reveal_story: '✨',
+  reveal_story: '⭕',
   instagram_story: '📱',
   instagram_reel: '🎞️',
   instagram_post: '🖼️',
   telegram_post: '📣',
   whale_gift: '🎁',
-  voice_beep: '🎙️',
+  voice_beep: '📞',
   voice_real: '🎙️',
   sale_video: '🔒',
 };

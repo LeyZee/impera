@@ -180,7 +180,7 @@ Date : AAAA-MM-JJ
 | 0165 | « Où te verser » : le membre écrit où il est payé, scellé, et seul le propriétaire le lit | accepted |
 | 0166 | Le départ d'un membre : une heure de fin, la coche Reveal, un espace de départ fermé | accepted (précise 0023, 0025 ; amende le refus de connexion du 28/10) |
 | 0168 | La langue du fan décidée par le code, donnée à la voix comme une consigne fixe ; couverture des langues par les gardes, fermée par défaut | accepted |
-| 0170 | Les retours de shift servent à l'IA, et l'IA relit les shifts des chatteurs pour un bilan de coach | accepted (précise 0050 § 10, 0042 § 5, 0102, 0109, 0025 ; amendée le 26/11 : le retour léger, la carte de faute et les niveaux) |
+| 0170 | Les retours de shift servent à l'IA, et l'IA relit les shifts des chatteurs pour un bilan de coach | accepted (précise 0050 § 10, 0042 § 5, 0102, 0109, 0025 ; amendée le 26/11 : le retour léger, la carte de faute et les niveaux ; le 04/12 : l'échantillon ; le 10/12 : repères, omissions, couverture, forme du bilan) |
 | 0171 | Les dispos hebdomadaires du chatteur, et qui est dispo sur chaque place libre | accepted |
 | 0172 | Des fans simulés testent l'agent sur des semaines fictives | accepted (précise 0009, 0103) |
 | 0173 | Style de base de l'agence en base, la fiche le complète | accepted (précise 0158 § O) |
@@ -194,6 +194,7 @@ Date : AAAA-MM-JJ
 | 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | accepted (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
 | 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | accepted (précise 0078, 0146, 0170 § 7) |
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | accepted (précise 0046) |
+| 0189 | Le juge note aussi la vente : cinq critères, éteints par défaut, barème réel hors du dépôt | proposed (précise 0009, 0172) |
 | 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
 | 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |
 | 0192 | La navigation validée le 06/12 : une entrée par question, un nom par chose | proposed (précise 0024, 0134, 0149 § 2, 0181) |

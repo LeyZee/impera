@@ -59,6 +59,7 @@ import {
   BriefFromModelSchema,
   ChannelPollOutputSchema,
   ChannelPostOutputSchema,
+  isSaleCriterion,
   JudgeOutputSchema,
   DropSenseOutputSchema,
   SenseOutputSchema,
@@ -82,6 +83,7 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
     sense: loadPrompt('sense'),
   };
   const judgePrompt = prompts.judge ?? loadPrompt('judge');
+  const saleRubric = deps.saleRubric ?? loadPrompt('judge', 'sale-example');
   const trendCapturesPrompt = prompts.trendCaptures ?? loadPrompt('sense', 'trend-captures');
   const creatorDropPrompt = prompts.creatorDrop ?? loadPrompt('sense', 'creator-drop');
   const channelPostPrompt = prompts.channelPost ?? loadPrompt('voice', 'telegram-channel');
@@ -292,6 +294,8 @@ export function createLlmGateway(deps: LlmGatewayDeps): LlmGateway {
         // What the agent saw (his age, his flags, the last offer): safety is read against it, not guessed.
         situation: judgeSituationBlock(input.situation),
         criteria: input.criteria.join(', '),
+        // The sale's rubric only when a sale criterion is asked (ADR 0189 § 2): without, the judge scores as before.
+        sale_rubric: input.criteria.some(isSaleCriterion) ? renderPrompt(saleRubric, {}) : '',
         canary,
       });
       // The reply may quote him: it is read as data, like his messages.

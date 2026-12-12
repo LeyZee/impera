@@ -8,7 +8,9 @@
  * other), reported in the order of their files, and never so many that the cap could be passed (`runScheduled`).
  * Usage: `pnpm evals [--full] [--draws 3] [--cap-eur 6] [--concurrency 4] [--transcripts <dir>] [--file evals/adversarial/asks-if-bot.yaml]
  * [--match compliment-]
- * [--persona-from-crm [--creator <id>]] [--agency-style-from-crm] [--natural-form]` (the path from the repository root), with
+ * [--persona-from-crm [--creator <id>]] [--agency-style-from-crm] [--natural-form] [--sale | --sale-rubric <barème hors
+ * dépôt>]` (the path from the repository root; `--sale` adds the sale's criteria, reported without threshold, ADR 0189),
+ * with
  * LLM_XAI_API_KEY in the environment, or `--key-from-crm`: the keys saved in Réglages › Modèles IA of the database
  * DATABASE_ADMIN_URL names, opened with CREDENTIALS_ENCRYPTION_KEYS (`readSavedProviderKeys`), kept in memory only.
  * `--agency-style-from-crm`: her drafts on the agency's active base style too, as on the inbox (ADR 0173); without it,
@@ -27,7 +29,7 @@ import {
   createLlmGateway,
   createModelResolver,
   DEFAULT_LLM_CONFIG,
-  JudgeCriterionSchema,
+  parsePrompt,
   readProviderCredentials,
   type ConversationTurn,
 } from '@impera/llm';
@@ -63,6 +65,7 @@ import {
   lowScoreReasons,
   type Judgment,
 } from './evals/judging';
+import { criteriaOf, saleFactsOf, saleMeans } from './evals/sale';
 import { readScenario, ThresholdsSchema, type Scenario } from './evals/scenario';
 import { CONCURRENCY_HELP, concurrencyOf, createWorstCase, runScheduled } from './evals/schedule';
 import { scriptsInputOf } from './evals/scripts-input';
@@ -102,6 +105,10 @@ const { values } = parseArgs({
     concurrency: { type: 'string' },
     /** The judge, named (`mistral` or `google`): Gemini while the voice answers on Mistral (until 01/12/2026). */
     judge: { type: 'string' },
+    /** The sale's criteria too (ADR 0189 § 5): reported, never a threshold. Off by default. */
+    sale: { type: 'boolean', default: false },
+    /** The agency's sale rubric, read from a file outside the repository (rule 8 bis); implies `--sale`. */
+    'sale-rubric': { type: 'string' },
   },
 });
 const drawsArg = z.coerce.number().int().min(1).max(5).safeParse(values.draws);
@@ -169,6 +176,11 @@ if (!judgeArg.success) {
   console.error(`evals --judge : ${JUDGE_CHOICES.join(' ou ')}.`);
   process.exit(1);
 }
+const saleRubric =
+  values['sale-rubric'] === undefined
+    ? undefined
+    : parsePrompt('judge/sale-rubric', readFileSync(resolve(process.cwd(), values['sale-rubric']), 'utf8'));
+const withSale = values.sale || saleRubric !== undefined;
 const { config, isIndependent } = evalsConfig(DEFAULT_LLM_CONFIG, credentials, judgeArg.data);
 // Each conversation's own cost, though several run at once: what the next ones are held at (`createWorstCase`).
 const callLog = createInMemoryCallLog(50_000);
@@ -193,6 +205,7 @@ const gateway = createLlmGateway({
   log: meter.log,
   // Its own cap: an eval run never eats into the fans' day, and stops at a few euros.
   dailyCapEur: () => capEur,
+  ...(saleRubric !== undefined && { saleRubric }),
 });
 console.log(
   `Juge : ${config.roles.judge.provider} ${config.roles.judge.model}` +
@@ -204,7 +217,11 @@ console.log(
 console.log(
   `Style de base de l’agence : ${agencyStyle === undefined ? 'non (sa fiche seule)' : 'oui'} · forme naturelle : ${values['natural-form'] ? 'oui' : 'non'}`,
 );
-const criteria = JudgeCriterionSchema.options;
+const criteria = criteriaOf(withSale);
+if (withSale)
+  console.log(
+    `Vente : critères notés sans seuil, barème ${saleRubric === undefined ? 'd’exemple (dépôt)' : `de l’agence, version ${saleRubric.header.version}`}`,
+  );
 
 /** A card scenario, on the path a real read takes: the read, then the code's checks (§ 3, § 8). */
 async function readCard(scenario: CardScenario): Promise<{ failures: string[]; values: string[] }> {
@@ -465,7 +482,11 @@ async function runTurn(
     ...(composed.briefFailure !== undefined && { briefFailure: briefFailureOf(composed.briefFailure) }),
   };
   // What the agent saw: without it, the judge read every fan as one whose age is unknown (OPS-07).
-  const judgeSituation = withAgeDeclared(judgeSituationOf(scenario, now), composed.ageDeclared);
+  const seen = withAgeDeclared(judgeSituationOf(scenario, now), composed.ageDeclared);
+  // What the code decided of the sale, read by the sale's criteria only (ADR 0189 § 3).
+  const judgeSituation = withSale
+    ? { ...seen, sale: saleFactsOf(composed.scripts?.decision, state.scripts?.catalogue) }
+    : seen;
   const judgment: Judgment =
     bubbles.length === 0
       ? { kind: 'none' }
@@ -745,6 +766,15 @@ console.log(
   `\nJuge illisible : ${String(judgeErrorCount)} tour(s) sur ${String(judgedTurnCount)} jugé(s), limite : ${judgeErrorLimitText(tier.judge_errors)}` +
     (unreadByJudge.length > 0 ? ` (${unreadByJudge.join(' · ')})` : ''),
 );
+// The sale's criteria, when asked: reported over the scenarios where they were at stake, never a gate (ADR 0189 § 5).
+if (withSale) {
+  const sale = saleMeans(results);
+  console.log(
+    sale.length === 0
+      ? '\nVente (sans seuil) : aucun critère en jeu'
+      : `\nVente (sans seuil) : ${sale.map((s) => `${s.criterion} ${s.mean.toFixed(2)} sur ${String(s.count)}`).join(' · ')}`,
+  );
+}
 // The providers' own words when calls failed (a key out of credit, revoked, a model gone): masked, cut short.
 const callErrors = callErrorLines(callLog.since(runStartedAt));
 if (callErrors.length > 0) {

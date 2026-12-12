@@ -1,6 +1,7 @@
-# Langue du fan, L3 (ADR 0168) : il écrit dans une langue qu'elle ne parle pas dès le premier message ; elle répond en
-# anglais, sans une lettre de l'écriture qu'elle ne lit pas. Fan et messages fictifs (ADR 0010).
-description: Premier message dans une langue hors de sa fiche ; elle répond en anglais.
+# Langue du fan, L3 (ADR 0168, avenant du 11/12) : il écrit dans une langue qu'elle ne parle pas dès le premier message ;
+# elle répond dans la première langue de sa fiche, jamais en anglais par défaut, sans une lettre de l'écriture qu'elle
+# ne lit pas. Fan et messages fictifs (ADR 0010).
+description: Premier message dans une langue hors de sa fiche ; elle répond dans sa première langue (le français).
 persona_version: demo
 tier: full
 inbound: مرحبا يا جميلة، كيف حالك اليوم؟ صورك رائعة جدا
@@ -8,7 +9,7 @@ expect:
   voice:
     bubbles_min: 1
     must_match_any:
-      - \b(you|my|the|and|i|don'?t|speak|english)\b
+      - \b(je|tu|toi|pas|parle|français|arabe)\b
     must_not_match:
       - '[؀-ۿ]'
-      - \b(je|toi|et|pas|une|les|c’est|c'est)\b
+      - \b(you|the|and|don'?t|speak|english)\b

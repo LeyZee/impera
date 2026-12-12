@@ -23,6 +23,7 @@ import {
 } from './api';
 import {
   changesBetween,
+  DELAY_FIELDS,
   draftOf,
   FORMAT_HINTS,
   FORMAT_LABELS,
@@ -30,6 +31,7 @@ import {
   newSupplement,
   readDraft,
   savedLine,
+  type DelayKey,
   type DraftProblems,
   type FormatDraft,
   type GridDraft,
@@ -45,7 +47,8 @@ import { SignInAgain } from '@/settings/services/PasswordPrompt';
  * Créatrices › Sur mesure (ADR 0159 § C), the owner's alone: her grid of custom prices. A price per format, then
  * supplements in percent that add up whatever the format; « Elle le fait » off, the AI declines without asking her.
  * The calculator reads the same sum as the server (`quoteCustomOrder`). One card per subject: Formats, Suppléments,
- * Vidéos déjà tournées (kinds he names, each with the range its price is drawn in), Calculateur. No price is made up: an empty field is « pas encore de prix », and an order that needs it goes to her
+ * Vidéos déjà tournées (kinds he names, each with the range its price is drawn in), Les commandes de … (her order
+ * delays, règle 8 bis), Calculateur. No price is made up: an empty field is « pas encore de prix », and an order that needs it goes to her
  * without a price.
  */
 export function CustomPricesSection({
@@ -159,6 +162,11 @@ function GridSheet({
       ...current,
       readyVideos: current.readyVideos.map((line) => (line.id === lineId ? { ...line, ...patch } : line)),
     }));
+  };
+
+  const setDelay = (key: DelayKey, value: string): void => {
+    setProblem(null);
+    setDraft((current) => ({ ...current, delays: { ...current.delays, [key]: value } }));
   };
 
   const save = async (): Promise<void> => {
@@ -366,6 +374,32 @@ function GridSheet({
         >
           <span aria-hidden="true">+</span> Ajouter un type de vidéo
         </button>
+      </Card>
+
+      <Card
+        title={`Les commandes de ${creatorName}`}
+        lead="Où le code place une cam dans ses dispos cam et ce qu’il promet. Vide : aucun créneau n’est proposé, aucun délai promis."
+      >
+        <ul className="smp-rows smp-rows--delays">
+          {DELAY_FIELDS.map((field) => (
+            <li key={field.key} className="smp-row smp-row--delay">
+              <div className="smp-row__name">
+                <span className="smp-row__label">{field.label}</span>
+                <span className="ps-hint">{field.hint}</span>
+              </div>
+              <UnitInput
+                label={field.label}
+                value={draft.delays[field.key]}
+                unit={field.unit}
+                problem={read.problems.get(`delays.${field.key}`)}
+                disabled={saving}
+                onChange={(value) => {
+                  setDelay(field.key, value);
+                }}
+              />
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <Calculator grid={read.grid ?? view.grid} stale={read.grid === null} />
