@@ -53,9 +53,9 @@ export const GUIDES_BESIDE: Readonly<Record<string, Partial<Record<HelpAudience,
   '/contenu': { creator: ['deposer-ton-contenu'] },
   '/semaine': { creator: ['ta-semaine-de-tournage', 'tes-dispos-cam'] },
   '/moi/trophees': { chatter: ['ton-rang-et-ta-progression'] },
-  '/moi/securite': { manager: ['ton-code-a-deux-facteurs'], chatter: ['ton-code-a-deux-facteurs'] },
+  '/moi/compte': { manager: ['ton-code-a-deux-facteurs'], chatter: ['ton-code-a-deux-facteurs'] },
   '/moi/liens': { creator: ['tes-liens'] },
-  '/moi/persona': { creator: ['ta-persona'] },
+  '/moi/profil': { creator: ['ta-persona'] },
 };
 
 interface Beside {

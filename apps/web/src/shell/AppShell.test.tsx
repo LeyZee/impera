@@ -252,19 +252,18 @@ describe('Réglages › Sauvegardes', () => {
     );
   });
 
-  it('is a line of the owner, in the group Sécurité, after Alertes and before Sécurité (SEC-04)', async () => {
+  it('is a line of the owner, in the group Protection, after Qui prévenir and before Sécurité (SEC-04)', async () => {
     const router = renderApp(owner, '/reglages/sauvegardes');
     expect(await subTabs()).toEqual([
       'Plateformes',
       'Bots Telegram',
-      'Modèles IA',
-      'Agents connectés',
+      'Modèles et budget',
+      'Assistants connectés',
       'Règles de paie',
       'Facturation',
-      'Alertes',
+      'Qui prévenir',
       'Sauvegardes',
       'Sécurité',
-      'Aide',
     ]);
     expect(router.state.location.pathname).toBe('/reglages/sauvegardes');
   });
@@ -314,7 +313,7 @@ describe('a page inside an open section that is not the account’s', () => {
     const cases: readonly (readonly [Me, string, string])[] = [
       [manager, '/creatrices/structures', '/creatrices'],
       [chatter, '/suivi/alertes', '/suivi'],
-      [manager, '/moi/persona', '/moi/profil'],
+      [manager, '/moi/liens', '/moi/bilan'],
       [creator, '/moi/dossier', '/moi/profil'],
     ];
     for (const [user, path, landing] of cases) {
@@ -379,15 +378,15 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
     }
   });
 
-  it('keeps Mes liens hers: a member of the team lands on his profile, the owner on his first tab', async () => {
+  it('keeps Liens hers: a member of the team lands on his first tab of Moi, the owner on his first tab', async () => {
     await landing(creator, '/moi/liens', '/moi/liens');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Mes liens' })).toBeDefined();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Liens' })).toBeDefined();
     cleanup();
     for (const [user, home] of [
-      [manager, '/moi/profil'],
-      [chatter, '/moi/profil'],
+      [manager, '/moi/bilan'],
+      [chatter, '/moi/trophees'],
       [owner, '/'],
-      [operator, '/moi/profil'],
+      [operator, '/moi/compte'],
     ] as const) {
       await landing(user, '/moi/liens', home);
       expect(await screen.findByText('Cette page n’est pas dans ton espace.')).toBeDefined();
@@ -395,15 +394,15 @@ describe('the guards of Comptes Reveal, Mes liens, Trophées and her script, thr
     }
   });
 
-  it('opens Trophées to a chatter and to her; a manager lands on his profile, told why', async () => {
+  it('opens Trophées to a chatter and to her; a manager lands on his first tab of Moi, told why', async () => {
     for (const user of [chatter, creator]) {
       await landing(user, '/moi/trophees', '/moi/trophees');
       expect(await screen.findByRole('link', { name: 'Trophées', current: 'page' })).toBeDefined();
       cleanup();
     }
     for (const [user, home] of [
-      [manager, '/moi/profil'],
-      [onLeave, '/moi/profil'],
+      [manager, '/moi/bilan'],
+      [onLeave, '/moi/bilan'],
       [owner, '/'],
     ] as const) {
       await landing(user, '/moi/trophees', home);
@@ -714,7 +713,7 @@ describe('Messages › Alertes (P4-01, ADR 0134 § 5)', () => {
     await waitFor(() => {
       expect(his.state.location.pathname).toBe('/moi/calendrier');
     });
-    expect(await screen.findByRole('link', { name: 'Calendrier', current: 'page' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Compte', current: 'page' })).toBeTruthy();
   });
 
   it('keeps under « Plus » the counts of the tabs it holds, for its dot (ADR 0134 § 8)', async () => {
@@ -822,9 +821,9 @@ describe('the shell’s landmarks (design 29/10)', () => {
     await screen.findByRole('heading', { name: 'Aujourd’hui', level: 1 });
     const nav = screen.getByRole('navigation', { name: 'Navigation' });
     expect(nav.querySelector('.nv-rail__agent')).toBeNull();
-    await router.navigate({ to: '/moi/persona' });
+    await router.navigate({ to: '/moi/profil' });
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/moi/persona');
+      expect(router.state.location.pathname).toBe('/moi/profil');
     });
     expect(nav.querySelector('.nv-rail__agent')).toBeNull();
     // `GET /v1/dashboard` answers her 403: nothing on her screens asks for it.
@@ -914,41 +913,41 @@ describe('the account’s security, from its menu (SEC-04)', () => {
   const creator: Me = { ...base, role: 'creator', team: null, teamScope: 'self' };
 
   it('leads each role to its own screen', async () => {
-    for (const [user, path] of [
-      [owner, '/reglages/securite'],
-      [manager, '/moi/securite'],
-      [chatter, '/moi/securite'],
-      [operator, '/moi/securite'],
-      // Hers is in her Moi (ADR 0042 § 8).
-      [creator, '/moi/securite'],
-    ] satisfies [Me, string][]) {
+    for (const [user, path, name] of [
+      [owner, '/reglages/securite', 'Sécurité'],
+      // Everyone else's own sign-in is in Moi › Compte (names of 06/12); hers too (ADR 0042 § 8).
+      [manager, '/moi/compte', 'Compte'],
+      [chatter, '/moi/compte', 'Compte'],
+      [operator, '/moi/compte', 'Compte'],
+      [creator, '/moi/compte', 'Compte'],
+    ] satisfies [Me, string, string][]) {
       renderApp(user, '/suivi');
       fireEvent.click(await screen.findByRole('button', { name: /Nora/u }));
       const menu = document.getElementById('nv-user-menu');
       if (menu === null) throw new Error('no menu');
-      expect(within(menu).getByRole('link', { name: 'Sécurité' }).getAttribute('href')).toBe(path);
+      expect(within(menu).getByRole('link', { name }).getAttribute('href')).toBe(path);
+      // The guide, out of the tabs since the names of 06/12, is in the account's menu for everyone.
+      expect(within(menu).getByRole('link', { name: 'Aide' }).getAttribute('href')).toBe('/aide');
       cleanup();
     }
   });
 
   // Recette visuelle 16/11 (CHA-16, CRE-07, GES-11): one page for one's security, not a second one off the rail.
   it('leads every other account from /compte/securite to its own page, its query kept', async () => {
-    for (const [user, path] of [
-      [manager, '/moi/securite'],
-      [chatter, '/moi/securite'],
-      [operator, '/moi/securite'],
-      [creator, '/moi/securite'],
-      [owner, '/reglages/securite'],
-    ] satisfies [Me, string][]) {
+    for (const [user, path, name] of [
+      [manager, '/moi/compte', 'Compte'],
+      [chatter, '/moi/compte', 'Compte'],
+      [operator, '/moi/compte', 'Compte'],
+      [creator, '/moi/compte', 'Compte'],
+      [owner, '/reglages/securite', 'Sécurité'],
+    ] satisfies [Me, string, string][]) {
       const router = renderApp(user, '/compte/securite?depuis=menu#codes');
       await waitFor(() => {
         expect(router.state.location.pathname).toBe(path);
       });
       expect(router.state.location.searchStr).toBe('?depuis=menu');
       expect(router.state.location.hash).toBe('codes');
-      expect(
-        (await screen.findAllByRole('link', { name: 'Sécurité', current: 'page' })).length,
-      ).toBeGreaterThan(0);
+      expect((await screen.findAllByRole('link', { name, current: 'page' })).length).toBeGreaterThan(0);
       // Not refused: it is his own page, nothing to explain.
       expect(screen.queryByText('Cette page n’est pas dans ton espace.')).toBeNull();
       cleanup();
@@ -1200,7 +1199,7 @@ describe('a guide opened by the owner', () => {
   it('lights Réglages and leads back to it', async () => {
     renderApp(owner, '/aide/reveal');
     const title = await screen.findByRole('heading', { level: 1, name: 'Reconnecter Reveal' });
-    const back = within(title.parentElement ?? document.body).getByRole('link', { name: '← Réglages' });
+    const back = within(title.parentElement ?? document.body).getByRole('link', { name: 'Réglages' });
     expect(back.getAttribute('href')).toBe('/reglages');
     expect(
       screen
@@ -1276,19 +1275,20 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
     ['/paie/objectifs', 'Paie', 'Objectifs', 'wide', owner],
     ['/paie/factures', 'Paie', 'Factures', 'wide', owner],
     ['/paie/exports', 'Paie', 'Exports', 'wide', owner],
-    ['/moi/profil', 'Moi', 'Profil', 'narrow', manager],
+    // Moi in the names of 06/12: one Compte for everyone, his profile at the head of his Dossier.
+    ['/moi/bilan', 'Moi', 'Mon bilan', 'wide', manager],
     ['/moi/dossier', 'Moi', 'Dossier', 'narrow', manager],
-    ['/moi/factures', 'Moi', 'Factures', 'narrow', manager],
-    ['/moi/calendrier', 'Moi', 'Calendrier', 'narrow', manager],
-    ['/moi/securite', 'Moi', 'Sécurité', 'narrow', manager],
-    ['/moi/preferences', 'Moi', 'Préférences', 'narrow', manager],
+    ['/moi/factures', 'Moi', 'Mes factures', 'narrow', manager],
+    // His calendar's link opens from Compte, which it lights.
+    ['/moi/calendrier', 'Moi', 'Compte', 'narrow', manager],
+    ['/moi/compte', 'Moi', 'Compte', 'narrow', manager],
     ['/commissions', 'Commissions', 'Relevés', 'wide', chatter],
     ['/commissions/factures', 'Commissions', 'Factures', 'wide', chatter],
-    ['/moi/profil', 'Moi', 'Profil', 'narrow', chatter],
+    ['/moi/dossier', 'Moi', 'Dossier', 'narrow', chatter],
     [
-      '/moi/persona',
+      '/moi/profil',
       'Moi',
-      'Persona',
+      'Profil',
       'narrow',
       { ...base, role: 'creator', team: null, teamScope: 'self' } satisfies Me,
     ],
@@ -1321,9 +1321,9 @@ describe('the header of a section with sub-tabs (NAV-08)', () => {
 
   // Recette visuelle 16/11 (GES-04): Réglages is a list beside its section, not tabs; the header keeps the template.
   it.each([
-    ['/reglages/modeles-ia', 'Modèles IA'],
+    ['/reglages/modeles-ia', 'Modèles et budget'],
     ['/reglages/ventes', 'Plateformes'],
-    ['/reglages/alertes', 'Alertes'],
+    ['/reglages/alertes', 'Qui prévenir'],
     ['/reglages/telegram', 'Bots Telegram'],
     ['/reglages/regles-de-paie', 'Règles de paie'],
     ['/reglages/facturation', 'Facturation'],

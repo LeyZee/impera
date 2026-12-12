@@ -1,4 +1,4 @@
-import { type Me, awaitsTeamRecord } from '@impera/contracts';
+import type { Me } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
@@ -6,8 +6,6 @@ import { french, Guide, withKeys } from './Guide';
 import { AUDIENCE_COLOUR, audienceOf } from './beside';
 import { HELP, type HelpAudience } from './guides';
 
-import { playsTheGame } from '@/rewards/api';
-import { MeNav } from '@/screens/me/MeNav';
 import { NavIcon, type NavIconName } from '@/shell/NavIcon';
 import { Page, PageHeader } from '@/shell/layout';
 
@@ -144,22 +142,16 @@ export function HelpContent({ audience }: { audience: HelpAudience }): JSX.Eleme
   );
 }
 
-/** Moi › Aide: a chatter's, a manager's or a creator's guide, under Moi's tabs. */
+/**
+ * Aide: the person's guide, the owner's, a manager's, a chatter's or a creator's, outside every tab since the names of
+ * 06/12 (ex Moi › Aide and Réglages › Aide), reached from the account's menu and from Moi › Compte.
+ */
 export function HelpPage({ user }: { user: Me }): JSX.Element {
   return (
     <Page width="narrow">
       <PageHeader
-        eyebrow="Moi"
         title="Aide"
         lead="Ce qu’il faut savoir pour ton travail, et les gestes difficiles pas à pas."
-        tabs={
-          <MeNav
-            manager={user.teamScope === 'agency'}
-            creator={user.role === 'creator'}
-            trophies={playsTheGame(user)}
-            member={!awaitsTeamRecord(user)}
-          />
-        }
       />
       <HelpContent audience={audienceOf(user)} />
     </Page>

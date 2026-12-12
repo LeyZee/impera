@@ -11,7 +11,7 @@ import {
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MyPreferencesPage } from './MyPreferencesPage';
+import { MyAccountPage } from './MyAccountPage';
 
 import { IRIS_ME, OWNER, THEO_ME } from '@/test/pay';
 
@@ -31,12 +31,12 @@ function renderPage(onSignOut: () => void, user: Me = THEO_ME): void {
   const root = createRootRoute();
   const page = createRoute({
     getParentRoute: () => root,
-    path: '/moi/preferences',
-    component: () => <MyPreferencesPage user={user} onSignOut={onSignOut} />,
+    path: '/moi/compte',
+    component: () => <MyAccountPage user={user} onSignOut={onSignOut} />,
   });
   const router = createRouter({
     routeTree: root.addChildren([page]),
-    history: createMemoryHistory({ initialEntries: ['/moi/preferences'] }),
+    history: createMemoryHistory({ initialEntries: ['/moi/compte'] }),
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -66,16 +66,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Moi › Préférences (D-03)', () => {
+describe('Moi › Compte (D-03, names of 06/12)', () => {
   it('holds what « Plus » held on the phone: the appearance, the notifications, the way out', async () => {
     const onSignOut = vi.fn();
     renderPage(onSignOut);
-    expect(await screen.findByRole('heading', { name: 'Préférences', level: 1 })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Compte', level: 1 })).toBeTruthy();
     expect(screen.getByRole('radiogroup')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Régler mes notifications' }).getAttribute('href')).toBe(
       '/notifications',
     );
-    expect(screen.getByRole('link', { name: 'Préférences' }).getAttribute('href')).toBe('/moi/preferences');
+    expect(screen.getByRole('link', { name: 'Compte' }).getAttribute('href')).toBe('/moi/compte');
     // The address of the account under its name, beside the way out (recette visuelle 16/11, CRE-20).
     expect(screen.getByText(THEO_ME.email)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
@@ -89,7 +89,7 @@ describe('Moi › Préférences (D-03)', () => {
       cleanup();
     }
     renderPage(vi.fn());
-    await screen.findByRole('heading', { name: 'Préférences', level: 1 });
+    await screen.findByRole('heading', { name: 'Compte', level: 1 });
     expect(screen.queryByRole('switch', { name: 'Flou des médias' })).toBeNull();
   });
 
@@ -105,7 +105,7 @@ describe('Moi › Préférences (D-03)', () => {
       removeEventListener: () => undefined,
     }));
     renderPage(vi.fn());
-    await screen.findByRole('heading', { name: 'Préférences', level: 1 });
+    await screen.findByRole('heading', { name: 'Compte', level: 1 });
     expect(screen.queryByRole('link', { name: 'Installer Impera' })).toBeNull();
   });
 
@@ -119,11 +119,12 @@ describe('Moi › Préférences (D-03)', () => {
     const sounds = await screen.findByRole('switch', { name: 'Sons : activés' });
     fireEvent.click(sounds);
     expect(await screen.findByRole('switch', { name: 'Sons : coupés' })).toBeTruthy();
-    expect(calls).toEqual([['/v1/me/preferences', { sounds: false }]]);
+    // Only the sounds write: the security cards beside them only read (names of 06/12, Compte).
+    expect(calls.filter(([, body]) => body !== null)).toEqual([['/v1/me/preferences', { sounds: false }]]);
     cleanup();
     for (const user of [OWNER, IRIS_ME]) {
       renderPage(vi.fn(), user);
-      await screen.findByRole('heading', { name: 'Préférences', level: 1 });
+      await screen.findByRole('heading', { name: 'Compte', level: 1 });
       expect(screen.queryByRole('switch', { name: /^Sons/u })).toBeNull();
       cleanup();
     }
@@ -141,7 +142,8 @@ describe('Moi › Préférences (D-03)', () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: 'Sons : activés' }));
     expect(await screen.findByRole('switch', { name: 'Sons : coupés' })).toBeTruthy();
-    expect(calls).toEqual([['/v1/me/preferences', { sounds: false }]]);
+    // Only the sounds write: the security cards beside them only read (names of 06/12, Compte).
+    expect(calls.filter(([, body]) => body !== null)).toEqual([['/v1/me/preferences', { sounds: false }]]);
   });
 
   it('puts « Sons » back as it was when the server does not take the change', async () => {

@@ -53,28 +53,31 @@ describe('OffRailBack', () => {
   it.each([
     ['a chatter', chatter],
     ['a creator', creator],
-  ])('sends %s back to Moi › Préférences, which opens these pages', async (_, user) => {
+  ])('sends %s back to Moi › Compte, which opens these pages (names of 06/12)', async (_, user) => {
     vi.stubGlobal('scrollTo', vi.fn());
     renderAs(user);
-    const back = await screen.findByRole('link', { name: '← Moi › Préférences' });
-    expect(back.getAttribute('href')).toBe('/moi/preferences');
+    const back = await screen.findByRole('link', { name: 'Moi › Compte' });
+    expect(back.getAttribute('href')).toBe('/moi/compte');
   });
 
   it.each([
     ['a chatter', chatter],
     ['a creator', creator],
-  ])('sends %s opening the extension’s guide first back to Moi › Sécurité (CHAT-08)', async (_, user) => {
-    vi.stubGlobal('scrollTo', vi.fn());
-    renderAs(user, '/aide/extension');
-    const back = await screen.findByRole('link', { name: '← Moi › Sécurité' });
-    expect(back.getAttribute('href')).toBe('/moi/securite');
-  });
+  ])(
+    'sends %s opening the extension’s guide first back to Moi › Compte, where it links (CHAT-08)',
+    async (_, user) => {
+      vi.stubGlobal('scrollTo', vi.fn());
+      renderAs(user, '/aide/extension');
+      const back = await screen.findByRole('link', { name: 'Moi › Compte' });
+      expect(back.getAttribute('href')).toBe('/moi/compte');
+    },
+  );
 
   it('sends an account without Moi back to its first tab', async () => {
     vi.stubGlobal('scrollTo', vi.fn());
     renderAs(owner);
     const home = railOf(owner).home;
-    const back = await screen.findByRole('link', { name: `← ${sectionLabel(home)}` });
+    const back = await screen.findByRole('link', { name: sectionLabel(home) });
     expect(back.getAttribute('href')).toBe(home);
   });
 
@@ -82,7 +85,7 @@ describe('OffRailBack', () => {
   it('sends the owner back from a guide to Réglages, the tab it lights', async () => {
     vi.stubGlobal('scrollTo', vi.fn());
     renderAs(owner, '/aide/installer');
-    const back = await screen.findByRole('link', { name: '← Réglages' });
+    const back = await screen.findByRole('link', { name: 'Réglages' });
     expect(back.getAttribute('href')).toBe('/reglages');
   });
 
@@ -108,8 +111,8 @@ describe('OffRailBack', () => {
     render(<RouterProvider router={router} />);
     await screen.findByRole('heading', { name: 'Aujourd’hui' });
     await router.navigate({ to: '/aide/extension' });
-    fireEvent.click(await screen.findByRole('button', { name: '← Retour' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retour' }));
     expect(await screen.findByRole('heading', { name: 'Aujourd’hui' })).toBeDefined();
-    expect(screen.queryByRole('link', { name: '← Moi › Sécurité' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Moi › Compte' })).toBeNull();
   });
 });

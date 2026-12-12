@@ -274,7 +274,7 @@ function Hero({
         <h2 className="nv-h2 sc-hero__title">Bienvenue dans l’équipe</h2>
         <p className="sc-hero__note">
           Ton compte attend sa fiche d’équipe. Dès qu’elle est faite, tes shifts, ton planning et tes
-          commissions s’affichent ici. En attendant, Messages reste ouvert.
+          commissions s’affichent ici. Ton responsable te prévient dès que c’est fait.
         </p>
       </Panel>
     );
