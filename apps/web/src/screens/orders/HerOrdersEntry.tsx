@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
 import { useHerOrders } from './api';
+
+import { Icon } from '@/shell/Icon';
 import './her-orders.css';
 
 /**
@@ -22,6 +24,7 @@ export function HerOrdersEntry(): JSX.Element | null {
         {decide > 0 && todo > 0 ? ' · ' : null}
         {todo === 0 ? null : `${String(todo)} à faire`}
       </span>
+      <Icon name="next" className="ho-entry__go" />
     </Link>
   );
 }

@@ -67,7 +67,7 @@ export function HerOrdersPage({
 
   return (
     <Page className="ho-page">
-      <PageHeader eyebrow="Agenda" title="Commandes de fans" />
+      <PageHeader eyebrow="Semaine" title="Commandes de fans" />
       {query.data === undefined ? (
         query.isError ? (
           <div className="nv-plate ho-panel">
@@ -105,8 +105,7 @@ export function HerOrdersPage({
             </ol>
             {orders.length === 0 ? (
               <p className="ho-muted ho-empty">
-                Aucune commande pour l’instant. Quand un fan en demande une, elle arrive ici et sur ton
-                téléphone.
+                Aucune commande pour l’instant. Quand un fan en demande une, elle arrive ici.
               </p>
             ) : null}
             {GROUP_ORDER.filter((step) => (only === null ? groups[step].length > 0 : step === only)).map(
@@ -227,7 +226,8 @@ function OrderDetail({
   return (
     <article className="nv-plate ho-detail" aria-labelledby={`${id}-title`}>
       <button type="button" className="nv-btn nv-btn--plain nv-btn--sm ho-back" onClick={onBack}>
-        ← Commandes de fans
+        <Icon name="back" />
+        Commandes de fans
       </button>
       <header className="ho-detail__head">
         <h2 className="nv-h2" id={`${id}-title`}>
@@ -247,14 +247,14 @@ function OrderDetail({
       </header>
 
       <div className="ho-block">
-        <p className="ho-block__title">Le fan</p>
+        <p className="nv-eyebrow ho-block__title">Le fan</p>
         <div className="ho-chips">
-          <span className="ho-chip ho-chip--money">{euros(order.fanSpentMinor)} dépensés chez toi</span>
+          <span className="nv-tag">{euros(order.fanSpentMinor)} dépensés chez toi</span>
         </div>
       </div>
 
       <div className="ho-block">
-        <p className="ho-block__title">Sa demande</p>
+        <p className="nv-eyebrow ho-block__title">Sa demande</p>
         <dl className="ho-facts">
           <div>
             <dt>Type</dt>
@@ -302,7 +302,7 @@ function OrderDetail({
             </p>
           </div>
           {problem === null ? null : (
-            <p className="ps-error" role="alert">
+            <p className="nv-note nv-note--warn" role="alert">
               {ANSWER_ERRORS[problem]}
             </p>
           )}
@@ -325,12 +325,7 @@ function OrderDetail({
               Non
             </button>
           </div>
-          <p className="ho-muted ho-fine">
-            Rien n’est dit à {order.fanName} avant ta réponse.
-            {order.answerBy === null
-              ? ''
-              : ` Sans réponse ${beforeWords(order.answerBy, zone, now)}, l’agence répond pour toi.`}
-          </p>
+          <p className="ho-muted ho-fine">Rien n’est dit à {order.fanName} avant ta réponse.</p>
         </>
       ) : order.priceMinor === null ? null : (
         <p className="ho-muted">Ton prix : {euros(order.priceMinor)}.</p>
