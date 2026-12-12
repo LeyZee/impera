@@ -42,8 +42,11 @@
 }
 /* The way to the tab: the plain small button (nv-btn), pushed to the card's foot. */
 .ap-card__go {
-  margin-top: auto;
   align-self: flex-start;
+}
+/* Its words on the card's left edge, not its padding's (Design, 12/12); above .nv-btn's own margin. */
+.ap-card > .ap-card__go {
+  margin: auto 0 0 calc(-1 * var(--nv-space-3));
 }
 
 /* « Lyah pour elle »: what the header does not say, a label and its value a line; a dot only when it is wrong. */
