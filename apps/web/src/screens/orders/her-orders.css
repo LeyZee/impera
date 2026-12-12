@@ -86,13 +86,7 @@
   color: var(--nv-on-neon);
 }
 .ho-icon {
-  width: 1.15rem;
-  height: 1.15rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  flex: none;
 }
 
 /* The groups and their rows. */
@@ -148,7 +142,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--nv-space-1);
   min-width: 0;
 }
 .ho-row__text b {
@@ -164,7 +158,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--nv-space-1);
   white-space: nowrap;
 }
 .ho-due {
@@ -235,7 +229,7 @@
   gap: var(--nv-space-2);
 }
 .ho-chip {
-  padding: 2px var(--nv-space-2);
+  padding: var(--nv-space-1) var(--nv-space-2);
   border: 1px solid var(--nv-hairline);
   border-radius: var(--nv-radius-full);
   font-size: var(--nv-text-footnote);
@@ -291,7 +285,7 @@
   }
   .ho-facts > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: var(--nv-space-1);
   }
 }
 

@@ -26,35 +26,20 @@ import './her-orders.css';
 import { detailLines } from '@/creators/custom-orders/model';
 import { euros, minorOfEuros } from '@/creators/custom-prices/model';
 import { readerZone } from '@/scheduling/time';
+import { Icon } from '@/shell/Icon';
+import type { IconName } from '@/shell/icons';
 import { Page, PageHeader } from '@/shell/layout';
 
-/** The round icon of each step of the pipeline (maquette v4). */
+/** The round icon of each step of the pipeline (maquette v4), from the icon dictionary. */
+const STEP_ICONS: Readonly<Record<CreatorOrderStep, IconName>> = {
+  decide: 'message',
+  payment: 'money',
+  todo: 'video',
+  done: 'ok',
+};
+
 function StepIcon({ step }: { step: CreatorOrderStep }): JSX.Element {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="ho-icon">
-      {step === 'decide' ? (
-        <>
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          <path d="M12 7.5v3M12 13.5h.01" />
-        </>
-      ) : step === 'payment' ? (
-        <>
-          <rect x="3" y="6" width="18" height="13" rx="2" />
-          <path d="M3 10h18M7 15h3" />
-        </>
-      ) : step === 'todo' ? (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m10 8.5 5 3.5-5 3.5z" />
-        </>
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="m8 12.5 2.5 2.5L16 9.5" />
-        </>
-      )}
-    </svg>
-  );
+  return <Icon name={STEP_ICONS[step]} size={20} className="ho-icon" />;
 }
 
 /**
