@@ -105,6 +105,7 @@ import { wireCreatorTasks } from './wiring/creator-tasks';
 import { wireCreatorWeek } from './wiring/creator-week';
 import { wireCustomOrders } from './wiring/custom-orders';
 import { wireFans } from './wiring/fans';
+import { wireInbox } from './wiring/inbox';
 import { wireInstagramCaptions } from './wiring/instagram-captions';
 import { wireInvoicing } from './wiring/invoicing';
 import { wireMcp } from './wiring/mcp';
@@ -449,6 +450,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
   });
   const creatorWeek = wireCreatorWeek(shared, { creatorTasks: creatorTasks.module });
   const creatorLimits = wireCreatorLimits(shared);
+  const inbox = wireInbox(shared);
   const customOrders = wireCustomOrders(shared, {
     creatorTasks: creatorTasks.module,
     creatorLimits: creatorLimits.module,
@@ -948,6 +950,7 @@ export async function createApp(config: Config, logger: Logger, options: AppOpti
       ...trends.routes,
       ...redirectLinks.routes,
       ...creatorLimits.routes,
+      ...inbox.routes,
       ...creatorMessages.routes,
       ...customOrders.routes,
       ...creatorTasks.routes,

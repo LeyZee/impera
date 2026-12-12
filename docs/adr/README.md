@@ -194,6 +194,7 @@ Date : AAAA-MM-JJ
 | 0184 | Envies des fans : les envies des payeurs regroupées par le code, comparées aux scripts jouables avec les mots de l'agent, font la tenue du prochain script | accepted (précise 0085, 0098 § 6, 0056 § 2, 0128 § C, 0131) |
 | 0186 | Fans brûlés : une même règle pour l'IA et pour l'équipe, comptée par le code, réglée par le propriétaire | accepted (précise 0078, 0146, 0170 § 7) |
 | 0187 | « Aller à… » et « Voir comme » : chercher et voir comme un membre, en lecture seule | accepted (précise 0046) |
+| 0188 | « À toi » : une seule boîte, une ligne par geste, trois niveaux | proposed |
 | 0189 | Le juge note aussi la vente : cinq critères, éteints par défaut, barème réel hors du dépôt | proposed (précise 0009, 0172) |
 | 0190 | Légendes et réponses publiques : une voix, une mécanique d'engagement choisie par le code | accepted (amende 0136 § 4 ; précise 0164 § 9, 0122, 0080, 0177) |
 | 0191 | Une nouveauté de Reveal n'arrête plus tout le relevé : champ inconnu laissé de côté, conversation illisible confiée à un humain | proposed (précise la spécification du connecteur Reveal) |

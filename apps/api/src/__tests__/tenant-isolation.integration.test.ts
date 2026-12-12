@@ -196,6 +196,10 @@ const NOT_TENANT: Readonly<Record<string, string>> = {
  */
 const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/alerts/triggers/:id/seen': 'a trigger of the person’s own alerts',
+  'PUT /v1/inbox/snoozes/:key':
+    'a label of the signed-in account in « À toi », no creator’s row: own_rows under withMember, inbox tests (ADR 0188 § 4)',
+  'DELETE /v1/inbox/snoozes/:key':
+    'a label of the signed-in account in « À toi », no creator’s row: own_rows under withMember, inbox tests (ADR 0188 § 4)',
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
   'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
   'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',

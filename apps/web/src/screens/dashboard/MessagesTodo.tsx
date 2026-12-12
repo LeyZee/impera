@@ -19,14 +19,17 @@ import '@/screens/today/to-agency/to-agency.css';
 export function MessagesTodo({
   messages,
   canAnswer,
+  titled = true,
 }: {
   messages: readonly WaitingToAgencyMessage[];
   canAnswer: boolean;
+  /** In « À toi » (ADR 0188) its line says it: no title of its own. */
+  titled?: boolean;
 }): JSX.Element | null {
   if (messages.length === 0) return null;
   return (
     <div className="ta-todo">
-      <p className="ta-todo__title">
+      <p className="ta-todo__title" hidden={!titled}>
         {messages.length === 1
           ? 'Une créatrice t’a écrit'
           : `Tes créatrices t’ont écrit ${String(messages.length)} fois`}

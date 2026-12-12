@@ -1,0 +1,106 @@
+/*
+ * « À toi » (ADR 0188, lot 1): one list by level, in the column beside the month. The rows are those of « À faire »
+ * (`db-todo__*`); here only the level headings, « Plus tard » and what opens under a line. No bar on the left; red is
+ * urgent, amber before tonight, plain the rest. One neon: the first urgent line.
+ */
+.inb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+}
+.inb__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.inb__level {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.inb__level[data-level='urgent'] {
+  color: var(--nv-danger);
+}
+.inb__level[data-level='today'] {
+  color: var(--nv-warning);
+}
+.inb__level-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.inb__hint {
+  font-weight: 400;
+  color: var(--nv-ink-faint);
+}
+.inb__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nv-space-1);
+}
+.inb__line > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.inb__row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.inb__go--open {
+  transform: rotate(90deg);
+}
+/* The first urgent line holds the screen's one neon: its title, which inherits the line's ink. */
+.inb__item[data-neon] {
+  color: var(--nv-neon-ink);
+}
+.inb__later {
+  flex: none;
+  min-height: 44px;
+  color: var(--nv-ink-faint);
+}
+.inb__menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+  padding: 0 var(--nv-space-3) var(--nv-space-2) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-muted);
+}
+.inb__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-1);
+}
+.inb__fail {
+  color: var(--nv-warning);
+}
+.inb__inside {
+  min-width: 0;
+  padding: 0 0 var(--nv-space-3) calc(var(--nv-space-3) + 8px + var(--nv-space-3));
+}
+/* On a phone what opens takes the line's whole width: the indent would push it past the plate. */
+@media (max-width: 720px) {
+  .inb__inside,
+  .inb__menu {
+    padding-left: 0;
+  }
+}
+.inb__aside {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  margin: 0;
+  font-size: var(--nv-text-footnote);
+  color: var(--nv-ink-faint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inb__go {
+    transition: transform var(--nv-dur-fast) var(--nv-ease-out);
+  }
+}

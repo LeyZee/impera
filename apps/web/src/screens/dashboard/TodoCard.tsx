@@ -1,3 +1,4 @@
+import type { WaitingToAgencyMessage } from '@impera/contracts';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState, type JSX } from 'react';
@@ -40,18 +41,13 @@ import { platformName } from '@/settings/sales-feed/shown';
 import { useFirstPayoutGaps } from '@/setup/FirstPayoutCard';
 
 /**
- * « À faire » (pilotage 12/11, W3): one card for what waits on the reader, in place of a banner per subject. The
- * owner reads the daily export, the invoices and the documents to check (OPS-02, EQ-06 lot 8d); whoever reviews the
- * team's reports reads those that wait (ADR 0073). Each line leads where it is settled. Nothing while nothing waits,
- * nor while a list is unread: the screen it leads to says a server that does not answer.
+ * The lines of « À faire » and what her creators wrote, read once for « À faire » and for « À toi » (ADR 0188): the
+ * same reads, the same order, whichever card shows them.
  */
-export function TodoCard({
-  forOwner,
-  reviewsReports,
-}: {
-  forOwner: boolean;
-  reviewsReports: boolean;
-}): JSX.Element | null {
+export function useTodoLines(
+  forOwner: boolean,
+  reviewsReports: boolean,
+): { readonly items: readonly TodoItem[]; readonly written: readonly WaitingToAgencyMessage[] } {
   const status = useBackupStatus(forOwner);
   const dues = useInvoices(forOwner ? { due: ['soon', 'overdue'] } : null);
   const contests = useInvoices(forOwner ? { acceptance: ['contested'] } : null);
@@ -118,9 +114,6 @@ export function TodoCard({
           now,
         )
       : null;
-  // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
-  const [isOpen, setIsOpen] = useState(false);
-
   const items = todoItems(
     forOwner && status !== undefined ? backupBannerOf(status) : null,
     forOwner
@@ -142,6 +135,25 @@ export function TodoCard({
     ],
     copies,
   );
+  return { items, written };
+}
+
+/**
+ * « À faire » (pilotage 12/11, W3): one card for what waits on the reader, in place of a banner per subject. The
+ * owner reads the daily export, the invoices and the documents to check (OPS-02, EQ-06 lot 8d); whoever reviews the
+ * team's reports reads those that wait (ADR 0073). Each line leads where it is settled. Nothing while nothing waits,
+ * nor while a list is unread: the screen it leads to says a server that does not answer.
+ */
+export function TodoCard({
+  forOwner,
+  reviewsReports,
+}: {
+  forOwner: boolean;
+  reviewsReports: boolean;
+}): JSX.Element | null {
+  const { items, written } = useTodoLines(forOwner, reviewsReports);
+  // The most pressing lines first; the rest one tap away, so the figures stay close on a busy day.
+  const [isOpen, setIsOpen] = useState(false);
   if (items.length === 0 && written.length === 0) return null;
   const count = items.length + written.length;
   const shown = isOpen ? items : items.slice(0, TODO_SHOWN);
@@ -162,7 +174,7 @@ export function TodoCard({
         <ul className="db-todo__list">
           {shown.map((item) => (
             <li key={item.key} className="db-todo__item" data-tone={item.tone}>
-              <Row item={item} />
+              <TodoRow item={item} />
             </li>
           ))}
         </ul>
@@ -182,7 +194,8 @@ export function TodoCard({
   );
 }
 
-function Row({ item }: { item: TodoItem }): JSX.Element {
+/** One line of « À faire », leading where it is settled: shared with « À toi » (ADR 0188). */
+export function TodoRow({ item }: { item: TodoItem }): JSX.Element {
   const body = (
     <>
       <span className="db-todo__dot" aria-hidden="true" />
