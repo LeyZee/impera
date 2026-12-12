@@ -199,6 +199,10 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
   'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
   'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/periods/:reviewId/answers':
+    'a review of a period, his own only, none before lots 3 to 6: period-review service tests',
+  'POST /v1/team/review/periods/:reviewId/takeaways':
+    'a review of a period, his own only, none before lots 3 to 6: period-review service tests',
   'GET /v1/team/announcements/:announcementId/readers': 'an announcement to the team: announcements tests',
   'POST /v1/team/announcements/:announcementId/withdraw': 'an announcement to the team: announcements tests',
   'POST /v1/team/samples/:sampleId/points/:pointId/removal':
