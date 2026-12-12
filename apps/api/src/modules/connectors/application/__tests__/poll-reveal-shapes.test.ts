@@ -125,14 +125,21 @@ function setup(fake: FakeReveal, fetch: RevealFetch, lastPollAt: Date) {
       return Promise.resolve();
     },
   });
+  const warned: unknown[] = [];
   const run = () =>
     job(
       { creatorId: hers, platformAccountId: accountId, correlationId: 'probe' },
-      { info: () => undefined, warn: () => undefined },
+      { info: () => undefined, warn: (fields) => void warned.push(fields) },
     );
+  /** The places the poll told as changed, as it logged them. */
+  const toldPlaces = () =>
+    warned.flatMap((fields) => {
+      const read = z.object({ places: z.array(z.string()) }).safeParse(fields);
+      return read.success ? read.data.places : [];
+    });
   const drifts = () =>
     published.filter((body) => body.type === 'error' && body.payload.code === CONNECTOR_FORMAT_DRIFT_CODE);
-  return { run, ingested, handoffs, drifts, account: () => held, connector };
+  return { run, ingested, handoffs, drifts, toldPlaces, account: () => held, connector };
 }
 
 async function scenario(fake: FakeReveal, events: object[]): Promise<void> {
@@ -260,6 +267,29 @@ describe('the poll against Reveal, a shape that changed in part (L09-07)', () =>
     expect(drifts()).toHaveLength(2);
     await run();
     expect(drifts()).toHaveLength(2);
+  });
+
+  it('names only plain keys, and keeps a bounded number of places (Sécurité 10/12)', async () => {
+    const fake = createFakeReveal();
+    fakes.push(fake);
+    const lastPoll = await threeWrote(fake);
+    const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`extra_${String(i)}`, true]));
+    const fetch = tampered(
+      fake,
+      listPage,
+      eachItem(
+        () => true,
+        (item) => ({ ...item, byId: { 'id-7f3a-0001': 1 }, '42': true, ...many }),
+      ),
+    );
+    const { run, toldPlaces, ingested } = setup(fake, fetch, lastPoll);
+    await run();
+    expect(ingested).toHaveLength(THREE.length);
+    const places = toldPlaces();
+    expect(places.length).toBeLessThanOrEqual(20);
+    expect(places.some((place) => place.includes('7f3a') || place.endsWith('.42'))).toBe(false);
+    expect(places).toContain('conversations.list:(unnamed field)');
+    expect(places.every((place) => /^[a-z.]+:[A-Za-z0-9_.*() ]+$/u.test(place))).toBe(true);
   });
 
   it('hands a conversation whose messages no longer fit to a human, never reads them, and reads the others', async () => {
