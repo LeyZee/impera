@@ -114,8 +114,11 @@ describe('railOf, with the screens of today', () => {
       'Paie',
       'Réglages',
     ]);
-    // An agency account without a team row has no menu of its own (Charles, 04/12/2026): the chatter's.
-    expect(labels(operator)).toEqual(labels(chatter));
+    // An agency account without a team row has no menu of its own (Charles, 04/12/2026): the chatter's, cut to what
+    // shows him something before his record (Charles, 12/12/2026, RF-50).
+    expect(labels(operator)).toEqual(['Aujourd’hui', 'Messages', 'Moi']);
+    expect(canOpen(railOf(operator), '/planning')).toBe(false);
+    expect(canOpen(railOf(operator), '/commissions')).toBe(false);
     // Moi, the fifth tab of the chatter, on the phone's bar too (EQ-06 lot 8b): no « Plus ». The manager's trade
     // first, Équipe before Créatrices; Lyah's Playground on the creators of his list (ADR 0092 § 8).
     expect(labels(manager)).toEqual(['Dashboard', 'Messages', 'Lyah', 'Équipe', 'Créatrices', 'Paie', 'Moi']);

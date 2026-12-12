@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { type Me, awaitsTeamRecord } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
@@ -157,6 +157,7 @@ export function HelpPage({ user }: { user: Me }): JSX.Element {
             manager={user.teamScope === 'agency'}
             creator={user.role === 'creator'}
             trophies={playsTheGame(user)}
+            member={!awaitsTeamRecord(user)}
           />
         }
       />

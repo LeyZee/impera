@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { type Me, awaitsTeamRecord } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { MeNav } from './MeNav';
@@ -19,7 +19,13 @@ export function MyCalendarLinkPage({ user }: { user: Me }): JSX.Element {
         eyebrow="Moi"
         title="Calendrier"
         lead="Tes shifts dans le calendrier de ton téléphone, mis à jour tout seuls."
-        tabs={<MeNav manager={user.teamScope === 'agency'} trophies={playsTheGame(user)} />}
+        tabs={
+          <MeNav
+            manager={user.teamScope === 'agency'}
+            trophies={playsTheGame(user)}
+            member={!awaitsTeamRecord(user)}
+          />
+        }
       />
       {/* In a column, as Moi › Sécurité: the panel keeps its own height instead of filling the page. */}
       <div className="flex flex-col gap-4">

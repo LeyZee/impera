@@ -1,4 +1,4 @@
-import type { Me, TeamMember } from '@impera/contracts';
+import { type Me, type TeamMember, awaitsTeamRecord } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { MeNav } from './MeNav';
@@ -32,7 +32,7 @@ export function MyProfilePage({ user }: { user: Me }): JSX.Element {
         // The tab's name, as on every tab of Moi; his own name is the card's (recette visuelle 16/11, CHA-12).
         title="Profil"
         lead="Ce que l’agence sait de toi pour ton travail : tes créatrices, ton taux, ton fuseau."
-        tabs={<MeNav manager={manager} trophies={playsTheGame(user)} />}
+        tabs={<MeNav manager={manager} trophies={playsTheGame(user)} member={!awaitsTeamRecord(user)} />}
       />
       <div className="me-profile">
         {me !== null ? (

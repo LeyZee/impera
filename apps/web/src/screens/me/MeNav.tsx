@@ -13,6 +13,7 @@ export function MeNav({
   manager = false,
   creator = false,
   trophies = false,
+  member = true,
 }: {
   manager?: boolean;
   creator?: boolean;
@@ -21,6 +22,8 @@ export function MeNav({
    * manager, on leave or not (recette 16/11, CHT-05). A creator's Moi always has hers.
    */
   trophies?: boolean;
+  /** False for an account without a team record: no review, no file to show yet (recette finale 12/12, RF-50). */
+  member?: boolean;
 }): JSX.Element {
   const screens: readonly ScreenPath[] = creator
     ? [
@@ -45,11 +48,11 @@ export function MeNav({
         ]
       : [
           '/moi/profil',
-          '/moi/bilan',
+          ...(member ? (['/moi/bilan'] as const) : []),
           ...(trophies ? (['/moi/trophees'] as const) : []),
           // No « Calendrier » for a chatter: his link is on Planning, « Dans mon téléphone », where his shifts are
           // (ADR 0134, lot 1). A manager has no Planning of his own in his menu and keeps the tab.
-          '/moi/dossier',
+          ...(member ? (['/moi/dossier'] as const) : []),
           '/moi/securite',
           '/moi/aide',
           '/moi/preferences',

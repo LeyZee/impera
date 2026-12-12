@@ -428,6 +428,40 @@ describe('GET /v1/dashboard', () => {
     await sessionIs('valid');
   });
 
+  it('counts the wait from his message on Reveal, not from when Impera read it late (recette finale 12/12, RF-01)', async () => {
+    const dayAgo = new Date(Date.now() - 24 * 60 * 60_000);
+    const readLate = new Date(Date.now() - 40 * 60_000);
+    const { conversationId } = await app.modules.conversations.ingestMessage({
+      creatorId,
+      platformAccountId,
+      platformConversationId: 'c-Yann',
+      platformFanId: 'f-Yann',
+      fanDisplayName: 'Yann',
+      message: {
+        ref: { platform: 'reveal', id: 'm-Yann' },
+        conversationRef: { platform: 'reveal', id: 'c-Yann' },
+        direction: 'inbound',
+        text: 'Tu es là ?',
+        media: [],
+        priceMinor: null,
+        currency: null,
+        isPaid: false,
+        createdAt: dayAgo.toISOString(),
+      },
+      correlationId: 'seed',
+    });
+    // Read 40 minutes ago, after a cut: the column says 40 minutes, Reveal says a day.
+    await test.admin.db.execute(sql`
+      update conversations set state = 'idle', last_inbound_at = ${readLate.toISOString()}::timestamptz,
+             last_outbound_at = null
+      where id = ${conversationId}::uuid`);
+    const todos = DashboardSchema.parse(
+      (await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json(),
+    ).todos;
+    const yann = todos.find((t) => t.title === 'Yann');
+    expect(yann?.waitingMinutes).toBeGreaterThanOrEqual(24 * 60 - 1);
+  });
+
   it('keeps the grave lines only while she is stopped (choix de Charles, 28/10)', async () => {
     const read = async () =>
       DashboardSchema.parse((await call(`/v1/dashboard?creatorId=${creatorId}`, ownerCookie)).json());

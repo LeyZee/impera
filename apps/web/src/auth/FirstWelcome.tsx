@@ -357,7 +357,7 @@ function ManagerWelcome({
         />
         <Step
           n={2}
-          title="Suivi, pendant les shifts"
+          title="Messages, pendant les shifts"
           text="Les conversations en direct, et la main à reprendre quand Lyah s’arrête."
           action="Ouvrir"
           onClick={() => {
@@ -403,7 +403,7 @@ function ManagerWelcome({
           {asked === null ? 'Ouvrir le Dashboard' : 'Continuer'}
         </button>
         <p className="fw__note">
-          L’extension t’attend dans « À faire » : elle sert aussi à reprendre une conversation.
+          L’extension s’installe depuis Moi › Aide : elle sert aussi à reprendre une conversation.
         </p>
       </div>
     </>
