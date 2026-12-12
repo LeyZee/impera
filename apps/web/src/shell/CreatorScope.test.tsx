@@ -106,7 +106,7 @@ describe('the creator selector (ADR 0134 § 3)', () => {
   it('opens her sheet on Créatrices, on the tab open, and the list for « Toutes »', () => {
     at.creators = [LEA, ANA];
     at.pathname = '/creatrices';
-    at.search = { onglet: 'agenda', creatrice: LEA.id };
+    at.search = { onglet: 'semaine', creatrice: LEA.id };
     act(() => {
       scopeTo(LEA.id);
     });
@@ -115,11 +115,11 @@ describe('the creator selector (ADR 0134 § 3)', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Ana' }));
     expect(at.navigate).toHaveBeenLastCalledWith({
       to: '/creatrices',
-      search: { onglet: 'agenda', creatrice: ANA.id },
+      search: { onglet: 'semaine', creatrice: ANA.id },
     });
     fireEvent.click(field());
     fireEvent.click(screen.getByRole('option', { name: 'Toutes' }));
-    expect(at.navigate).toHaveBeenLastCalledWith({ to: '/creatrices', search: { onglet: 'agenda' } });
+    expect(at.navigate).toHaveBeenLastCalledWith({ to: '/creatrices', search: { onglet: 'semaine' } });
   });
 
   it('closes the conversation open on Suivi: another creator’s would stay on screen', () => {

@@ -200,7 +200,7 @@ describe('SubNav', () => {
   // Captures du 14/11 : a creator's tabs are views of one address (?onglet=), so the path never changes between them.
   it('brings the lit tab into view when a view of the same screen is chosen', async () => {
     const views = (lit: string): readonly SubNavItem[] => [
-      { to: '/paie/quinzaine', search: { onglet: 'agenda' }, label: 'Agenda', current: lit === 'Agenda' },
+      { to: '/paie/quinzaine', search: { onglet: 'semaine' }, label: 'Agenda', current: lit === 'Agenda' },
       { to: '/paie/quinzaine', search: { onglet: 'compte' }, label: 'Profil', current: lit === 'Profil' },
     ];
     renderNav(views('Agenda'));

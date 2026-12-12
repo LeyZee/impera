@@ -9,16 +9,28 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * The tab of a creator's sheet, the view inside it and the creator picked, in the address
- * (`?onglet=medias&vue=depots&creatrice=<id>`), so that a link, a reload or a step back lands on the same view of the
- * same creator (lessons of #217 and of the recette 28/10). Seven tabs (ADR 0149 § 1 and § 5); the addresses of the
- * eleven tabs before them are read by `legacyCreatorsSearch` and redirected.
+ * (`?onglet=contenu&vue=coffre&creatrice=<id>`), so that a link, a reload or a step back lands on the same view of the
+ * same creator (lessons of #217 and of the recette 28/10). Seven tabs since the navigation of 06/12 (« ok maquette
+ * fiche », Charles, 12/12): Aperçu, Fans, Lyah, Contenu, Semaine, Persona, Compte; the addresses of the tabs before
+ * them are read by `legacyCreatorsSearch` and redirected.
  */
 export interface CreatorsSearch {
-  readonly onglet?:
-    'fans' | 'tournage' | 'persona' | 'ia' | 'medias' | 'scripts' | 'agenda' | 'alertes' | 'compte';
-  /** The view inside the tab; the tab's first view leaves it out. */
+  readonly onglet?: 'apercu' | 'fans' | 'lyah' | 'contenu' | 'semaine' | 'persona' | 'compte';
+  /**
+   * The view inside the tab; the tab's first view leaves it out. In Contenu a view and its filter (`impera` in Coffre,
+   * `a-copier` in Scripts, `envies` in Commandes); in Semaine, the part of the page that opens.
+   */
   readonly vue?:
-    'depots' | 'impera' | 'a-copier' | 'structures' | 'sur-mesure' | 'envies' | 'idees' | 'demandes';
+    | 'coffre'
+    | 'impera'
+    | 'scripts'
+    | 'a-copier'
+    | 'structures'
+    | 'commandes'
+    | 'envies'
+    | 'tournage'
+    | 'idees'
+    | 'demandes';
   readonly creatrice?: CreatorId;
   /**
    * The vault folder opened in Médias (`dossier`, its platform id, `racine` for the vault's root): one the last sync no
@@ -40,20 +52,11 @@ export const CREATOR_GONE =
   'Créatrice archivée ou introuvable : une archivée se rouvre depuis « Archivées ».';
 
 /**
- * The tabs of a creator's sheet, in their order (ADR 0149 § 1): her fans first since the écran des fans (maquette
- * validée le 27/11), her to-do of content (« Tournage », maquette validée le 03/12), then the seven. Her links are in Diffusion › Liens (`/publications/liens`).
+ * The tabs of a creator's sheet, in their order (navigation du 06/12, « ok maquette fiche » du 12/12): how she is in
+ * five seconds, her fans, Lyah, what she delivered and what there is to sell, her week, her persona, her account. Her
+ * links are in Diffusion › Liens (`/publications/liens`).
  */
-export const CREATOR_TABS = [
-  'fans',
-  'shoot',
-  'persona',
-  'ai',
-  'media',
-  'scripts',
-  'agenda',
-  'alerts',
-  'account',
-] as const;
+export const CREATOR_TABS = ['overview', 'fans', 'ai', 'content', 'week', 'persona', 'account'] as const;
 export type CreatorTabName = (typeof CREATOR_TABS)[number];
 
 /**
@@ -63,6 +66,7 @@ export type CreatorTabName = (typeof CREATOR_TABS)[number];
  * each names its card there.
  */
 export type CreatorSheet =
+  | 'overview'
   | 'fans'
   | 'shoot'
   | 'persona'
@@ -85,22 +89,23 @@ export type CreatorSheet =
   | 'profile';
 
 const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
+  overview: 'overview',
   fans: 'fans',
-  shoot: 'shoot',
+  shoot: 'week',
   persona: 'persona',
   hours: 'ai',
-  vault: 'media',
-  content: 'media',
-  stock: 'media',
-  scripts: 'scripts',
-  copy: 'scripts',
-  structures: 'scripts',
-  custom: 'scripts',
-  wishes: 'scripts',
-  agenda: 'agenda',
-  ideas: 'agenda',
-  requests: 'agenda',
-  alerts: 'alerts',
+  vault: 'content',
+  content: 'content',
+  stock: 'content',
+  scripts: 'content',
+  copy: 'content',
+  structures: 'content',
+  custom: 'content',
+  wishes: 'content',
+  agenda: 'week',
+  ideas: 'week',
+  requests: 'week',
+  alerts: 'account',
   telegram: 'account',
   access: 'account',
   rate: 'account',
@@ -111,25 +116,25 @@ const TAB_OF: Readonly<Record<CreatorSheet, CreatorTabName>> = {
 export const tabOf = (sheet: CreatorSheet): CreatorTabName => TAB_OF[sheet];
 
 const TAB_SLUGS = {
+  overview: 'apercu',
   fans: 'fans',
-  shoot: 'tournage',
+  ai: 'lyah',
+  content: 'contenu',
+  week: 'semaine',
   persona: 'persona',
-  ai: 'ia',
-  media: 'medias',
-  scripts: 'scripts',
-  agenda: 'agenda',
-  alerts: 'alertes',
   account: 'compte',
 } as const;
 
 /** The view a sheet is inside its tab, in the address; a tab's first view, and a tab of one page, have none. */
 const VIEW_SLUGS: Partial<Readonly<Record<CreatorSheet, NonNullable<CreatorsSearch['vue']>>>> = {
-  content: 'depots',
+  vault: 'coffre',
   stock: 'impera',
+  scripts: 'scripts',
   copy: 'a-copier',
   structures: 'structures',
-  custom: 'sur-mesure',
+  custom: 'commandes',
   wishes: 'envies',
+  shoot: 'tournage',
   ideas: 'idees',
   requests: 'demandes',
 };
@@ -140,18 +145,19 @@ const ACCOUNT_CARDS: Partial<Readonly<Record<CreatorSheet, string>>> = {
   access: 'acces',
   rate: 'part',
   profile: 'profil',
+  alerts: 'mots-surveilles',
 };
 
 /** The id of a sheet's card on the page of Compte; none for a sheet that is not one of its cards. */
 export const accountCardId = (sheet: CreatorSheet): string | undefined => ACCOUNT_CARDS[sheet];
 
+/** Every sheet, in the order of the tabs: the first of a tab is the one its link opens. */
 const ALL_SHEETS: readonly CreatorSheet[] = [
-  'persona',
+  'overview',
   'fans',
-  'shoot',
   'hours',
-  'vault',
   'content',
+  'vault',
   'stock',
   'scripts',
   'copy',
@@ -159,12 +165,14 @@ const ALL_SHEETS: readonly CreatorSheet[] = [
   'custom',
   'wishes',
   'agenda',
-  'ideas',
   'requests',
-  'alerts',
+  'ideas',
+  'shoot',
+  'persona',
+  'profile',
   'access',
   'rate',
-  'profile',
+  'alerts',
   'telegram',
 ];
 
@@ -175,25 +183,26 @@ const ALL_SHEETS: readonly CreatorSheet[] = [
  * (ADR 0159) and her persona to read, never to change (trou béant 18, Charles 21/11: « lecture seule pour le manager
  * actif »); the persona alone for anyone
  * else; her fans to both (ADR 0124; écran des fans, 27/11), the first tab of her sheet. Her redirect links are no
- * sheet: Trafic holds them. The first one is where Créatrices opens: her persona for the owner, Médias for an active
- * manager (ADR 0149 § 1); the tab left open last then reopens (§ 2).
+ * sheet: Diffusion holds them. The first one is where her sheet opens: Aperçu for the owner and an active manager
+ * (« ok maquette fiche », 12/12), her persona for anyone else.
  */
 export function sheetsFor(user: Pick<Me, 'role' | 'teamScope'>): readonly CreatorSheet[] {
   if (user.role === 'owner') return ALL_SHEETS;
   return user.teamScope === 'agency'
     ? [
-        'vault',
+        'overview',
+        'fans',
         'content',
+        'vault',
         'stock',
         'scripts',
         'copy',
         'custom',
         'wishes',
         'agenda',
-        'ideas',
         'requests',
+        'ideas',
         'persona',
-        'fans',
       ]
     : ['persona'];
 }
@@ -210,13 +219,12 @@ const isTabSlug = (value: unknown): value is NonNullable<CreatorsSearch['onglet'
 const VIEWS_OF: Partial<
   Readonly<Record<NonNullable<CreatorsSearch['onglet']>, readonly NonNullable<CreatorsSearch['vue']>[]>>
 > = {
-  medias: ['depots', 'impera'],
-  scripts: ['a-copier', 'structures', 'sur-mesure', 'envies'],
-  agenda: ['idees', 'demandes'],
+  contenu: ['coffre', 'impera', 'scripts', 'a-copier', 'structures', 'commandes', 'envies'],
+  semaine: ['tournage', 'idees', 'demandes'],
 };
 
 /**
- * Anything but a known tab reads as the persona; anything but a view of that tab, as its first view; anything but a
+ * Anything but a known tab reads as Aperçu; anything but a view of that tab, as its first view; anything but a
  * creator id, as no creator picked; a folder only on the vault, as a short non-empty text.
  */
 export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSearch {
@@ -229,37 +237,41 @@ export function parseCreatorsSearch(search: Record<string, unknown>): CreatorsSe
     ...(tab === undefined ? {} : { onglet: tab }),
     ...(view === undefined ? {} : { vue: view }),
     ...(creator.success ? { creatrice: creator.data } : {}),
-    ...(tab === TAB_SLUGS.media &&
-    view === undefined &&
+    ...(tab === TAB_SLUGS.content &&
+    view === 'coffre' &&
     typeof folder === 'string' &&
     folder.trim() !== '' &&
     folder.length <= FOLDER_ID_MAX
       ? { dossier: folder }
       : {}),
-    ...(tab === TAB_SLUGS.scripts && view === undefined && script.success ? { script: script.data } : {}),
+    ...(tab === TAB_SLUGS.content && view === 'scripts' && script.success ? { script: script.data } : {}),
   };
 }
 
-/** The sheet an address opens; Compte (`compte`) is one page, named by its last card. */
+/** The sheet each view of the address opens. */
+const SHEET_OF_VIEW: Readonly<Record<NonNullable<CreatorsSearch['vue']>, CreatorSheet>> = {
+  coffre: 'vault',
+  impera: 'stock',
+  scripts: 'scripts',
+  'a-copier': 'copy',
+  structures: 'structures',
+  commandes: 'custom',
+  envies: 'wishes',
+  tournage: 'shoot',
+  idees: 'ideas',
+  demandes: 'requests',
+};
+
+/** The sheet an address opens; no tab is Aperçu; Compte (`compte`) is one page, named by its last card. */
 export function sheetOf(search: CreatorsSearch): CreatorSheet {
   const { onglet: tab, vue: view } = search;
+  if (tab === undefined || tab === 'apercu') return 'overview';
   if (tab === 'fans') return 'fans';
-  if (tab === 'tournage') return 'shoot';
-  if (tab === undefined || tab === 'persona') return 'persona';
-  if (tab === 'ia') return 'hours';
-  if (tab === 'medias') return view === 'depots' ? 'content' : view === 'impera' ? 'stock' : 'vault';
-  if (tab === 'scripts')
-    return view === 'a-copier'
-      ? 'copy'
-      : view === 'structures'
-        ? 'structures'
-        : view === 'sur-mesure'
-          ? 'custom'
-          : view === 'envies'
-            ? 'wishes'
-            : 'scripts';
-  if (tab === 'agenda') return view === 'idees' ? 'ideas' : view === 'demandes' ? 'requests' : 'agenda';
-  return tab === 'alertes' ? 'alerts' : 'profile';
+  if (tab === 'persona') return 'persona';
+  if (tab === 'lyah') return 'hours';
+  if (tab === 'contenu') return view === undefined ? 'content' : SHEET_OF_VIEW[view];
+  if (tab === 'semaine') return view === undefined ? 'agenda' : SHEET_OF_VIEW[view];
+  return 'profile';
 }
 
 /**
@@ -274,7 +286,7 @@ export function creatorsSearch(
   const tab = TAB_OF[sheet];
   const view = VIEW_SLUGS[sheet];
   return {
-    ...(tab === 'persona' ? {} : { onglet: TAB_SLUGS[tab] }),
+    ...(tab === 'overview' ? {} : { onglet: TAB_SLUGS[tab] }),
     ...(view === undefined ? {} : { vue: view }),
     ...(creatorId === null ? {} : { creatrice: creatorId }),
     ...(sheet === 'vault' && folderId !== null ? { dossier: folderId } : {}),
@@ -286,17 +298,13 @@ export function scriptSearch(creatorId: CreatorId, scriptId: PreparedScriptId | 
   return { ...creatorsSearch('scripts', creatorId), ...(scriptId === null ? {} : { script: scriptId }) };
 }
 
-/**
- * A sheet's address for this member: her persona is named (`onglet=persona`) when this member's sheet opens elsewhere
- * (an active manager lands on Médias, ADR 0149 § 1), since an address with no tab sends them there (trou béant 18).
- */
+/** A sheet's address for this member (every tab but Aperçu is named in it, so no address lands elsewhere). */
 export function sheetSearch(
-  sheets: readonly CreatorSheet[],
+  _sheets: readonly CreatorSheet[],
   sheet: CreatorSheet,
   creatorId: CreatorId | null,
 ): CreatorsSearch {
-  const search = creatorsSearch(sheet, creatorId);
-  return sheet === 'persona' && sheets[0] !== 'persona' ? { ...search, onglet: 'persona' } : search;
+  return creatorsSearch(sheet, creatorId);
 }
 
 /** The tabs before the seven (ADR 0149 § 5), and the sheet each one became. */
@@ -305,11 +313,25 @@ const LEGACY_SHEETS: Readonly<Record<string, CreatorSheet>> = {
   idees: 'ideas',
   demandes: 'requests',
   'sur-mesure': 'custom',
-  contenu: 'content',
   telegram: 'telegram',
   acces: 'access',
   pourcentage: 'rate',
   profil: 'profile',
+};
+
+/** The nine tabs of before the navigation of 06/12: the sheet each one and each of its views became. */
+const NINE_TABS: Readonly<
+  Record<string, { readonly first: CreatorSheet; readonly views: Readonly<Record<string, CreatorSheet>> }>
+> = {
+  tournage: { first: 'shoot', views: {} },
+  ia: { first: 'hours', views: {} },
+  medias: { first: 'vault', views: { depots: 'content', impera: 'stock' } },
+  scripts: {
+    first: 'scripts',
+    views: { 'a-copier': 'copy', structures: 'structures', 'sur-mesure': 'custom', envies: 'wishes' },
+  },
+  agenda: { first: 'agenda', views: { idees: 'ideas', demandes: 'requests' } },
+  alertes: { first: 'alerts', views: {} },
 };
 
 /**
@@ -332,6 +354,31 @@ export function legacyCreatorsSearch(
     folder.length <= FOLDER_ID_MAX
   )
     return { search: creatorsSearch('vault', creatorId, folder) };
+  const view = search['vue'];
+  // The nine tabs before the navigation of 06/12: Médias and Scripts went into Contenu, Tournage and Agenda into Semaine,
+  // Alertes into Compte (its card « Mots surveillés »), IA became Lyah. A view, a folder or a script open stays open.
+  const nine = Object.hasOwn(NINE_TABS, tab) ? NINE_TABS[tab] : undefined;
+  if (nine !== undefined) {
+    const sheet =
+      (typeof view === 'string' && Object.hasOwn(nine.views, view) ? nine.views[view] : undefined) ??
+      nine.first;
+    const hash = ACCOUNT_CARDS[sheet];
+    const script = PreparedScriptIdSchema.safeParse(search['script']);
+    const kept: CreatorsSearch = {
+      ...creatorsSearch(
+        sheet,
+        creatorId,
+        sheet === 'vault' &&
+          typeof folder === 'string' &&
+          folder.trim() !== '' &&
+          folder.length <= FOLDER_ID_MAX
+          ? folder
+          : null,
+      ),
+      ...(sheet === 'scripts' && script.success ? { script: script.data } : {}),
+    };
+    return { search: kept, ...(hash === undefined ? {} : { hash }) };
+  }
   const sheet = Object.hasOwn(LEGACY_SHEETS, tab) ? LEGACY_SHEETS[tab] : undefined;
   if (sheet === undefined) return null;
   const hash = ACCOUNT_CARDS[sheet];
@@ -368,6 +415,8 @@ export function rememberCreatorTab(sheet: CreatorSheet): void {
 
 /** The first sheet of the tab left open last that this member opens; none kept, or one no longer theirs, is none. */
 export function rememberedSheet(sheets: readonly CreatorSheet[]): CreatorSheet | undefined {
+  // Her Aperçu, for a member who opens it: the sheet always opens there (« ok maquette fiche », 12/12).
+  if (sheets.includes('overview')) return 'overview';
   const kept = keptTab();
   return sheets.find((sheet) => TAB_OF[sheet] === kept);
 }
@@ -382,5 +431,6 @@ function subscribe(listener: () => void): () => void {
 /** `rememberedSheet`, followed: the menu's link changes as soon as another tab of her sheet is on screen. */
 export function useRememberedSheet(sheets: readonly CreatorSheet[]): CreatorSheet | undefined {
   const kept = useSyncExternalStore(subscribe, keptTab, () => null);
+  if (sheets.includes('overview')) return 'overview';
   return sheets.find((sheet) => TAB_OF[sheet] === kept);
 }
