@@ -34,6 +34,7 @@ import {
   remainingOf,
   routeFirst,
   sameFile,
+  shotMomentHint,
   shotMomentOf,
   stateTone,
   stateWord,
@@ -230,6 +231,15 @@ describe('Contenu: the rules of her screen (CR-06 d)', () => {
     expect(shotMomentOf(requestOf({ category: 'script', moment: 'day' }))).toBe('☀️ Jour');
     expect(shotMomentOf(requestOf({ category: 'script', moment: null }))).toBeNull();
     expect(shotMomentOf(requestOf({ category: 'feed_shoot', moment: null }))).toBeNull();
+    expect(shotMomentOf(requestOf({ category: 'script', moment: 'both' }))).toBe('☀️🌙 Jour et nuit');
+  });
+
+  it('tells her light for a « jour et nuit » script only (scripts polyvalents, 10/12)', () => {
+    expect(shotMomentHint(requestOf({ category: 'script', moment: 'both' }))).toMatch(
+      /^Il se joue à toute heure/u,
+    );
+    expect(shotMomentHint(requestOf({ category: 'script', moment: 'night' }))).toBeNull();
+    expect(shotMomentHint(requestOf({ category: 'feed_shoot', moment: null }))).toBeNull();
   });
 
   it('says when a request is due, and since when it is late', () => {

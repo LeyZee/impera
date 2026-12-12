@@ -302,7 +302,7 @@ function latestDetected(texts: readonly string[]): DetectedLanguage {
 
 /**
  * The language of her answer (ADR 0168 § 2): his, when she speaks it; else the one they already speak, and she tells
- * him once she does not speak his; else English when her persona has it, else her first language.
+ * him once she does not speak his; else her first language, never English by default (Charles 11/12, avenant ADR 0168).
  */
 /** His last messages read together: the few before this run pooled with it. */
 const POOLED_MESSAGES = 5;
@@ -324,13 +324,7 @@ export function decideLanguage(input: LanguageDecisionInput): LanguageDecision {
       ? detected
       : null;
   const hers = input.herLastText === undefined ? null : detectLanguage(input.herLastText);
-  const reply: Language = speaks(fan)
-    ? fan
-    : speaks(hers)
-      ? hers
-      : input.spoken.includes('english')
-        ? 'english'
-        : input.spoken[0];
+  const reply: Language = speaks(fan) ? fan : speaks(hers) ? hers : input.spoken[0];
   const earlier = input.earlierFanText === undefined ? null : detectLanguage(input.earlierFanText);
   const notSpoken = fan === null || speaks(fan) || earlier === fan ? null : fan;
   const humanOnly =
@@ -343,7 +337,7 @@ export function decideLanguage(input: LanguageDecisionInput): LanguageDecision {
 
 /**
  * The language of a message without his words (a follow-up, a welcome, her word after a sale): his kept one when she
- * speaks it, else English when her persona has it, else her first (ADR 0168 § 3).
+ * speaks it, else her first, never English by default (ADR 0168 § 3, avenant du 11/12).
  */
 export function languageWithout(
   kept: Language | null,
@@ -353,7 +347,7 @@ export function languageWithout(
   if (kept !== null && spoken.includes(kept)) return kept;
   const hers = herLastText === undefined ? null : detectLanguage(herLastText);
   if (hers !== null && hers !== 'unknown' && spoken.includes(hers)) return hers;
-  return spoken.includes('english') ? 'english' : spoken[0];
+  return spoken[0];
 }
 
 /**

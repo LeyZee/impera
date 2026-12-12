@@ -130,7 +130,7 @@ export function DecisionStack({
                   <img src={shownWho.avatarUrl} alt="" decoding="async" />
                 )}
               </span>
-              {shownWho.name}
+              <span className="sc-ask__name">{shownWho.name}</span>
             </span>
           )}
           {total > 1 ? (

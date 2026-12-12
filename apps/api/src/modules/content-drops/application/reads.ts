@@ -5,7 +5,6 @@ import {
   type DropCategory,
   type DropMediaKind,
   type DropState,
-  type ScriptMoment,
   type ScriptSegment,
   type ShotMoment,
   type UserRole,
@@ -102,8 +101,8 @@ export interface ScriptDigest {
   readonly scriptNumber: number | null;
   /** The structure's name in its frozen version: the agency's words; `null` for a script that names no version. */
   readonly name: string | null;
-  /** Jour or Nuit, as her request fixed it, else the structure's (`both`); `null` without a version. */
-  readonly moment: ShotMoment | ScriptMoment | null;
+  /** Jour, Nuit or both, as her request fixed it, else the structure's; `null` without a version. */
+  readonly moment: ShotMoment | null;
   /** How many stages and bridges its version has. */
   readonly stages: number;
   readonly bridges: number;
@@ -150,7 +149,7 @@ export async function creatorScripts(
 export interface ScriptSteps {
   readonly dropId: string;
   readonly name: string;
-  readonly moment: ShotMoment | ScriptMoment;
+  readonly moment: ShotMoment;
   readonly segments: readonly ScriptSegment[];
 }
 

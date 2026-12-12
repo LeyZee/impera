@@ -144,8 +144,14 @@
   text-wrap: balance;
 }
 /* On a phone « À décider » and her name never break word by word: the date tag goes under them (Design, 11/12). */
-.sc-ask__eyebrow,
-.sc-ask__who {
+.sc-ask__eyebrow {
+  white-space: nowrap;
+}
+/* A long name ends in an ellipsis rather than pushing the head past the plate (Design, 11/12). */
+.sc-ask__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 @media (max-width: 720px) {

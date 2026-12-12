@@ -1,0 +1,80 @@
+import { CustomOrderIdSchema, type CreatorCustomOrder } from '@impera/contracts';
+import { describe, expect, it } from 'vitest';
+
+import { beforeWords, groupsOf, leadOf, rowLine, titleOf } from './model';
+
+/* Invented fans, prices and hours, never a real creator's (ADR 0010). */
+const ZONE = 'Europe/Paris';
+const NOW = new Date('2030-03-04T18:00:00.000Z'); // 19 h in Paris.
+
+let counter = 0;
+function order(patch: Partial<CreatorCustomOrder>): CreatorCustomOrder {
+  counter += 1;
+  return {
+    id: CustomOrderIdSchema.parse(`0192f3a0-0000-7000-8000-${String(counter).padStart(12, '0')}`),
+    fanName: 'Fan',
+    step: 'decide',
+    state: 'awaiting_creator',
+    format: 'video',
+    minutes: 3,
+    details: {},
+    suggestedMinor: null,
+    priceMinor: null,
+    depositMinor: null,
+    fanSpentMinor: 0,
+    answerBy: null,
+    cam: null,
+    createdAt: NOW.toISOString(),
+    updatedAt: NOW.toISOString(),
+    ...patch,
+  };
+}
+
+describe('her fans’ orders, as her app says them', () => {
+  it('names an order by its fan and what he asks', () => {
+    expect(titleOf(order({ fanName: 'Nathan', format: 'video_call_dressed', minutes: 15 }))).toBe(
+      'Nathan · cam habillée, 15 min',
+    );
+    expect(titleOf(order({ fanName: 'Tom', format: null, minutes: null }))).toBe('Tom · demande à préciser');
+  });
+
+  it('says her limit in her time: today, tomorrow, or a later day', () => {
+    expect(beforeWords('2030-03-04T21:00:00.000Z', ZONE, NOW)).toBe('avant 22 h');
+    expect(beforeWords('2030-03-05T09:00:00.000Z', ZONE, NOW)).toBe('avant demain 10 h');
+    expect(beforeWords('2030-03-07T09:00:00.000Z', ZONE, NOW)).toBe('avant jeudi 7 mars à 10\u00a0h');
+  });
+
+  it('groups by step, the nearest limit first, and leads with the answers to give and tonight’s cam', () => {
+    const later = order({ fanName: 'B', answerBy: '2030-03-05T09:00:00.000Z' });
+    const sooner = order({ fanName: 'A', answerBy: '2030-03-04T21:00:00.000Z' });
+    const cam = order({
+      fanName: 'C',
+      step: 'todo',
+      state: 'deposit_paid',
+      format: 'call',
+      cam: { startsAt: '2030-03-04T20:15:00.000Z', endsAt: '2030-03-04T20:25:00.000Z' },
+    });
+    const groups = groupsOf([later, cam, sooner]);
+    expect(groups.decide.map((one) => one.fanName)).toEqual(['A', 'B']);
+    expect(groups.todo).toHaveLength(1);
+    expect(leadOf(groups, ZONE, NOW)).toBe(
+      '2 réponses à donner, la première avant 22 h. Aujourd’hui : une cam à 21 h 15.',
+    );
+    expect(leadOf(groupsOf([]), ZONE, NOW)).toBe('Aucune réponse à donner.');
+  });
+
+  it('says on each row what she must keep in mind', () => {
+    expect(rowLine(order({ format: 'call' }), ZONE, NOW)).toBe('L’heure se fixe quand il paie');
+    expect(
+      rowLine(
+        order({ step: 'payment', state: 'creator_yes', priceMinor: 6000, depositMinor: 3000 }),
+        ZONE,
+        NOW,
+      ),
+    ).toBe('Tu as dit oui à 60 € · à faire quand il paie');
+    expect(rowLine(order({ step: 'todo', state: 'deposit_paid', format: 'call' }), ZONE, NOW)).toBe(
+      'Payée · l’heure se cale avec l’agence',
+    );
+    expect(rowLine(order({ step: 'done', state: 'creator_no' }), ZONE, NOW)).toBe('Tu as dit non');
+  });
+});

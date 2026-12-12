@@ -28,7 +28,6 @@ const facts = (patch: Partial<CreatorOverviewFacts> = {}): CreatorOverviewFacts 
   hasActivePersona: true,
   expiredSessions: [],
   scripts: { day: 1, night: 1 },
-  draftsOn: true,
   requests: [],
   names: new Map([
     [THEO, 'Théo'],
@@ -81,7 +80,7 @@ describe('the cards of the list of Créatrices', () => {
     expect(CreatorOverviewSchema.parse(older).hasActivePersona).toBe(true);
   });
 
-  it('says what her agent actually does, never « Copilote » without scripts or drafts (recette 27/11, G18)', () => {
+  it('says what her agent actually does, never « Copilote » without scripts (recette 27/11, G18)', () => {
     const at = (patch: Partial<CreatorOverviewFacts>) =>
       CreatorOverviewSchema.parse(
         creatorOverview({
@@ -94,8 +93,7 @@ describe('the cards of the list of Créatrices', () => {
         }),
       ).agentStatus;
     expect(at({})).toBe('copilot');
-    expect(at({ scripts: { day: 0, night: 0 }, draftsOn: false })).toBe('no_scripts');
-    expect(at({ draftsOn: false })).toBe('drafts_off');
+    expect(at({ scripts: { day: 0, night: 0 } })).toBe('no_scripts');
     expect(at({ hasActivePersona: false })).toBe('no_persona');
     expect(at({ scope: 'self', scripts: null })).toBe('copilot');
     expect(at({ switches: { global: false, creator: true }, pausedUntil: NOW })).toBe('paused');

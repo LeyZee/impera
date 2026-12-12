@@ -1,0 +1,317 @@
+/* Semaine › Commandes de fans, hers (maquette « Commandes de fans » v4): pipeline, groups, an order opened. */
+
+.ho-lead {
+  margin: 0 0 var(--nv-space-3);
+  color: var(--nv-ink);
+}
+.ho-muted {
+  margin: 0;
+  color: var(--nv-ink-muted);
+}
+.ho-fine {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.ho-num {
+  font-variant-numeric: tabular-nums;
+}
+.ho-cap::first-letter {
+  text-transform: uppercase;
+}
+.ho-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+  padding: var(--nv-plate-pad);
+}
+.ho-skeleton {
+  min-height: 12rem;
+}
+.ho-empty {
+  margin-top: var(--nv-space-4);
+}
+
+/* The pipeline: four round icons, a count, a word; one touched shows its group alone. */
+.ho-pipe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--nv-space-2);
+  margin: 0 0 var(--nv-space-4);
+  padding: 0;
+  list-style: none;
+}
+.ho-pipe__step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--nv-target-min);
+  padding: var(--nv-space-2) 4px;
+  border: 1px solid var(--nv-hairline);
+  border-radius: var(--nv-radius-md);
+  background: var(--nv-plate);
+  color: var(--nv-ink-muted);
+  font: inherit;
+  font-size: var(--nv-text-caption);
+  cursor: pointer;
+  transition: background var(--nv-dur-base) var(--nv-ease-out);
+}
+.ho-pipe__step:hover {
+  background: var(--nv-plate-hover);
+}
+.ho-pipe__step:active {
+  background: var(--nv-fill-soft);
+}
+.ho-pipe__step:focus-visible {
+  outline: none;
+  box-shadow: var(--nv-shadow-focus);
+}
+.ho-pipe__step > b {
+  color: var(--nv-ink);
+  font-size: var(--nv-text-headline);
+}
+.ho-pipe__ic {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--nv-radius-full);
+  border: 1px solid var(--nv-hairline);
+  color: var(--nv-ink);
+}
+.ho-pipe__step[aria-pressed='true'] {
+  background: var(--nv-fill-soft);
+  color: var(--nv-ink);
+}
+.ho-pipe__step[aria-pressed='true'] .ho-pipe__ic {
+  border-color: var(--nv-ink-muted);
+}
+.ho-icon {
+  flex: none;
+}
+
+/* The groups and their rows. */
+.ho-group {
+  margin-bottom: var(--nv-space-4);
+}
+.ho-group__title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+  margin: 0 0 var(--nv-space-2);
+}
+.ho-group__title small {
+  font-weight: 400;
+  font-size: var(--nv-text-caption);
+  color: var(--nv-ink-muted);
+}
+.ho-rows {
+  margin: 0;
+  padding: var(--nv-space-1) 0;
+  list-style: none;
+}
+.ho-rows > li + li {
+  border-top: 1px solid var(--nv-hairline);
+}
+.ho-row {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-3);
+  width: 100%;
+  min-height: var(--nv-target-min);
+  padding: var(--nv-space-3) var(--nv-plate-pad);
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ho-row:focus-visible {
+  outline: none;
+  box-shadow: var(--nv-shadow-focus);
+}
+.ho-row:hover,
+.ho-row[aria-current='true'] {
+  background: var(--nv-fill-soft);
+}
+.ho-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+  min-width: 0;
+}
+.ho-row__text b {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.ho-row__text small,
+.ho-row__side small {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.ho-row__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--nv-space-1);
+  white-space: nowrap;
+}
+.ho-row__side .ho-due {
+  color: var(--nv-warning);
+}
+.ho-all {
+  align-self: flex-start;
+}
+
+/* List and an order opened: side by side on a wide screen, the order alone on the phone. */
+.ho-md {
+  display: grid;
+  gap: var(--nv-space-5);
+}
+.ho-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .ho-md[data-open='true'] {
+    grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+@media (max-width: 1023px) {
+  .ho-md[data-open='true'] .ho-list {
+    display: none;
+  }
+}
+
+.ho-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-4);
+  padding: var(--nv-plate-pad);
+}
+.ho-back {
+  align-self: flex-start;
+}
+@media (min-width: 1024px) {
+  .ho-detail > .ho-back {
+    display: none;
+  }
+}
+.ho-detail__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.ho-detail__head h2 {
+  margin: 0;
+}
+.ho-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+}
+.ho-block__title {
+  margin: 0;
+}
+.ho-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+.ho-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  margin: 0;
+}
+.ho-facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--nv-space-3);
+}
+.ho-facts dt {
+  color: var(--nv-ink-muted);
+}
+.ho-facts dd {
+  margin: 0;
+  color: var(--nv-ink);
+  overflow-wrap: anywhere;
+}
+.ho-price {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.ho-price label {
+  color: var(--nv-ink);
+  font-weight: 600;
+}
+.ho-price__box {
+  display: flex;
+  align-items: center;
+  gap: var(--nv-space-2);
+  max-width: 10rem;
+}
+.ho-price__input {
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ho-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nv-space-2);
+}
+@media (max-width: 720px) {
+  .ho-acts > .nv-btn {
+    flex: 1 1 100%;
+  }
+  .ho-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--nv-space-1);
+  }
+}
+
+/* The line from Agenda: only « N à décider » in amber, the rest in quiet ink. */
+.ho-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nv-space-3);
+  min-height: var(--nv-target-min);
+  margin-bottom: var(--nv-space-3);
+  padding: var(--nv-space-2) var(--nv-plate-pad);
+  color: var(--nv-ink);
+  text-decoration: none;
+}
+.ho-entry:hover {
+  background: var(--nv-plate-hover);
+}
+.ho-entry:focus-visible {
+  outline: none;
+  box-shadow: var(--nv-shadow-focus);
+}
+.ho-entry__go {
+  flex: none;
+  color: var(--nv-ink-muted);
+}
+.ho-entry__title {
+  font-weight: 600;
+}
+.ho-entry__count {
+  margin-left: auto;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.ho-entry__asks {
+  color: var(--nv-warning);
+  font-weight: inherit;
+}

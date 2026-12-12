@@ -1,109 +1,13 @@
-import type { CreatorAgenda, CreatorTask, CreatorTaskWhen } from '@impera/contracts';
+import type { CreatorAgenda, CreatorTask } from '@impera/contracts';
 
-import { spanOf } from './draft';
-import { ownTimed, planOf, type DayPlan, type ProposedAt, type TimedTask } from './model';
+import { ownTimed, planOf, type DayPlan, type ProposedAt } from './model';
 
-import { addDays, dayOf, minuteOf, mondayOf, MINUTES_PER_DAY } from '@/scheduling/time';
+import { addDays, minuteOf, mondayOf } from '@/scheduling/time';
 
 /*
- * Her Semaine and Mois on a computer (CR-05 b2), pure: the hours a week grid shows, side by side lanes for tasks that
- * overlap, the minute under the pointer snapped to a quarter, a move kept the length of the task, and the weeks of a
- * month. Read in her zone, the server's.
+ * Her Jour and Mois on a computer (CR-05 b2), pure: the timed suggestions of a day and the weeks of a month. Read in
+ * her zone, the server's. Semaine is the one list of HerWeekList (ADR 0140, avenant du 10/12/2026).
  */
-
-/** A quarter of an hour: what a drag snaps to. */
-export const SNAP_MINUTES = 15;
-/** The shortest task a drag on a free time creates. */
-export const SHORTEST_MINUTES = 30;
-/** The grid starts at 7 h unless something starts earlier; it ends at midnight. */
-const FIRST_HOUR = 7;
-const LAST_HOUR = 24;
-
-export const snap = (minute: number): number => Math.round(minute / SNAP_MINUTES) * SNAP_MINUTES;
-
-/** The hours a week grid shows: from 7 h, or the earliest hour a task of the week starts at, to midnight. */
-export function hoursOf(plans: readonly DayPlan[]): { readonly first: number; readonly last: number } {
-  const earliest = Math.min(
-    FIRST_HOUR * 60,
-    ...plans.flatMap((plan) => plan.timed.map((item) => item.start)),
-    ...plans.flatMap((plan) => plan.windows.map((window) => window.start)),
-  );
-  return { first: Math.floor(earliest / 60), last: LAST_HOUR };
-}
-
-/** Something with a start and an end on a day, in minutes from her midnight. */
-export interface Span {
-  readonly start: number;
-  readonly end: number;
-}
-
-/** Side by side lanes: each item gets its lane and the number of lanes of the group it overlaps in. */
-export function lanesOf<T extends Span>(items: readonly T[]): (T & { lane: number; lanes: number })[] {
-  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
-  const placed: (T & { lane: number; lanes: number })[] = [];
-  let group: (T & { lane: number; lanes: number })[] = [];
-  let ends: number[] = [];
-  let groupEnd = -1;
-  const close = (): void => {
-    const lanes = Math.max(0, ...group.map((item) => item.lane)) + 1;
-    for (const item of group) item.lanes = lanes;
-    group = [];
-    ends = [];
-  };
-  for (const item of sorted) {
-    if (group.length > 0 && item.start >= groupEnd) close();
-    let lane = ends.findIndex((end) => end <= item.start);
-    if (lane < 0) {
-      lane = ends.length;
-      ends.push(item.end);
-    } else ends[lane] = item.end;
-    const one = { ...item, lane, lanes: 1 };
-    group.push(one);
-    placed.push(one);
-    groupEnd = Math.max(groupEnd, item.end);
-  }
-  if (group.length > 0) close();
-  return placed;
-}
-
-/** The minute of her day at a height of a column, snapped to a quarter and kept inside the grid. */
-export function minuteAt(
-  y: number,
-  column: { readonly top: number; readonly height: number },
-  hours: { readonly first: number; readonly last: number },
-): number {
-  const span = (hours.last - hours.first) * 60;
-  const share = column.height <= 0 ? 0 : (y - column.top) / column.height;
-  return Math.max(hours.first * 60, Math.min(hours.last * 60, snap(hours.first * 60 + share * span)));
-}
-
-/** The task a drag over a free time creates: from where it started to where it is, 30 minutes at least. */
-export function createdSpan(from: number, to: number, hours: { readonly last: number }): Span {
-  const start = Math.min(from, to);
-  const end = Math.max(from, to, start + SHORTEST_MINUTES);
-  return end > hours.last * 60
-    ? { start: hours.last * 60 - SHORTEST_MINUTES, end: hours.last * 60 }
-    : { start, end };
-}
-
-/** Where a timed task dragged lands: its length kept, inside the grid. */
-export function movedSpan(
-  item: Span,
-  start: number,
-  hours: { readonly first: number; readonly last: number },
-): Span {
-  const length = item.end - item.start;
-  const at = Math.max(hours.first * 60, Math.min(hours.last * 60 - length, start));
-  return { start: at, end: at + length };
-}
-
-/** The `when` of a timed task moved to a day and a start, its length kept; `null` when nothing changed. */
-export function movedWhen(task: CreatorTask, day: string, span: Span, zone: string): CreatorTaskWhen | null {
-  if (task.when.kind !== 'timed') return null;
-  if (dayOf(task.when.startsAt, zone) === day && minuteOf(task.when.startsAt, zone) === span.start)
-    return null;
-  return { kind: 'timed', ...spanOf(day, span.start, span.end % MINUTES_PER_DAY, zone) };
-}
 
 /** A timed suggestion on a day, placed in the grid like a task (dashed). */
 export type TimedSuggestion = ProposedAt;
@@ -119,10 +23,6 @@ export function timedSuggestionsOf(plan: DayPlan, zone: string): TimedSuggestion
   }
   return timed;
 }
-
-/** Whether a timed task of a day is over: before today, or ended today before now. */
-export const isOver = (item: TimedTask, day: string, today: string, nowMinute: number): boolean =>
-  day < today || (day === today && item.end <= nowMinute);
 
 /* ---- Mois ---- */
 

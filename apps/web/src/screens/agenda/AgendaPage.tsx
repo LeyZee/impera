@@ -5,7 +5,7 @@ import {
   type CreatorTask,
 } from '@impera/contracts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState, type JSX } from 'react';
+import { useCallback, useState, type JSX, type ReactNode } from 'react';
 
 import { AddDialog, type AddPreset } from './AddDialog';
 import { DayCard } from './DayCard';
@@ -78,12 +78,15 @@ export function AgendaPage({
   view,
   onDay,
   onView,
+  orders = null,
 }: {
   /** The day shown, `null` for today. */
   day: string | null;
   view: AgendaView;
   onDay: (day: string | null) => void;
   onView: (view: AgendaView) => void;
+  /** Her fans' orders, a line under the head that leads to them (maquette « Commandes de fans »). */
+  orders?: ReactNode;
 }): JSX.Element {
   const client = useQueryClient();
   const wide = useWide();
@@ -164,6 +167,7 @@ export function AgendaPage({
           </button>
         }
       />
+      {orders}
       <div className="ag-bar">
         <div
           className="nv-seg nv-glass nv-glass--thin ag-views"

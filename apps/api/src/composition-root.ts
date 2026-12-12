@@ -19,13 +19,13 @@ import type { Pool } from 'pg';
 
 import {
   createAuth,
-  createAuthRoutes,
   createRequireRecentLogin,
   createRequireRole,
   currentUserById,
   type Auth,
   type RequireRole,
 } from './auth';
+import { createAuthRoutes } from './auth-routes';
 import { publishBudgetThreshold } from './budget-events';
 import type { Config } from './config';
 import { cronKnownSince } from './crontab';

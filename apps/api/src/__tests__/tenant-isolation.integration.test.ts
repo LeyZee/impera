@@ -203,6 +203,10 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/team/announcements/:announcementId/read': 'an announcement to the team: announcements tests',
   'POST /v1/team/review/remarks/:remarkId/contest': 'a remark of the agent’s review: chatter review tests',
   'POST /v1/team/review/remarks/:remarkId/ruling': 'a remark of the agent’s review: chatter review tests',
+  'POST /v1/team/review/periods/:reviewId/answers':
+    'a review of a period, his own only, none before lots 3 to 6: period-review service tests',
+  'POST /v1/team/review/periods/:reviewId/takeaways':
+    'a review of a period, his own only, none before lots 3 to 6: period-review service tests',
   'GET /v1/team/announcements/:announcementId/readers': 'an announcement to the team: announcements tests',
   'POST /v1/team/announcements/:announcementId/withdraw': 'an announcement to the team: announcements tests',
   'POST /v1/team/samples/:sampleId/points/:pointId/removal':
@@ -242,6 +246,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/creator-space/suggestions/:id/accept': 'creator space: agenda tests',
   'POST /v1/creator-space/suggestions/:id/decline': 'creator space: agenda tests',
   'DELETE /v1/creator-space/availabilities/:id': 'creator space: agenda tests',
+  'POST /v1/creator-space/custom-orders/:orderId/decision':
+    "creator space: custom-order-answers tests, another creator's order reads not found",
   'PATCH /v1/creator-space/tasks/:id': 'creator space: creator-tasks tests',
   'DELETE /v1/creator-space/tasks/:id': 'creator space: creator-tasks tests',
   'DELETE /v1/creator-space/tasks/:id/ticks/:day': 'creator space: creator-tasks tests',

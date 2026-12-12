@@ -11,6 +11,7 @@ import {
   agencyShareItems,
   departureRevealItem,
   aiSessionItems,
+  copyWaitItems,
   firstPayoutItem,
   lateItems,
   reportItems,
@@ -26,6 +27,7 @@ import {
 import { usePendingDocuments } from '@/contractors/api';
 import { creatorsQuery } from '@/creators/api';
 import { fetchAgencyRates, ratesQueryKey } from '@/creators/rate/api';
+import { fetchPreparedScripts, preparedKey } from '@/creators/scripts/prepared/api';
 import { creatorsSearch } from '@/creators/search';
 import { useInvoices } from '@/invoices/api';
 import { usePayRules, useReports } from '@/reports/api';
@@ -84,6 +86,23 @@ export function useTodoLines(
         })),
       )
     : [];
+  // Her scripts « prêt à copier » for more than a day (audit métier 06/12): whoever copies them, owner or manager.
+  const copiers = useQuery({ ...creatorsQuery, enabled: forOwner || reviewsReports });
+  const prepared = useQueries({
+    queries: (forOwner || reviewsReports ? (copiers.data ?? []) : []).map((creator) => ({
+      queryKey: preparedKey(creator.id),
+      queryFn: () => fetchPreparedScripts(creator.id),
+      retry: 1,
+    })),
+  });
+  const copies = copyWaitItems(
+    (copiers.data ?? []).map((creator, index) => ({
+      creatorId: creator.id,
+      name: creator.displayName,
+      scripts: prepared[index]?.data,
+    })),
+    now,
+  );
   // A member gone whose Reveal access is not ticked removed (ADR 0166 § 8): the owner's, who alone ticks it.
   const departures = useDepartures(forOwner);
   const team = useMembers(forOwner && (departures.data?.length ?? 0) > 0);
@@ -114,6 +133,7 @@ export function useTodoLines(
         ? [...salesFeedItems(stoppedFeeds(feeds), platformName), ...quarantineItems(feeds, platformName)]
         : []),
     ],
+    copies,
   );
   return { items, written };
 }
@@ -209,7 +229,7 @@ export function TodoRow({ item }: { item: TodoItem }): JSX.Element {
     <Link
       to={item.to}
       {...(item.to === '/creatrices' && item.creatorId !== undefined
-        ? { search: creatorsSearch('rate', item.creatorId) }
+        ? { search: creatorsSearch(item.sheet ?? 'rate', item.creatorId) }
         : {})}
       className="db-todo__row db-todo__row--link"
     >

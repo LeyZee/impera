@@ -45,7 +45,7 @@ const SWITCHES: readonly {
   readonly icon: NavIconName | 'card';
   readonly title: string;
   readonly does: string;
-  /** Its state in words, agreed with its name: « Allumée » for the card, « Allumés » for the drafts. */
+  /** Its state in words, agreed with its name: « Allumée » for the card. */
   readonly on: string;
   readonly off: string;
 }[] = [
@@ -57,36 +57,24 @@ const SWITCHES: readonly {
     on: 'Allumée',
     off: 'Éteinte',
   },
-  {
-    name: 'drafts',
-    icon: 'tracking',
-    title: 'Brouillons de Lyah',
-    does: 'Lyah prépare chaque réponse\u00a0; le chatteur la relit, la retouche et l’envoie lui-même dans Reveal.',
-    on: 'Allumés',
-    off: 'Éteints',
-  },
 ];
 
-/** The answer first (Charles 21/11): what the chatters get for her right now, in one line. */
+/**
+ * The answer first (Charles 21/11): what the chatters get for her right now, in one line. The drafts have no switch
+ * (avenant du 10/12/2026 de l'ADR 0086): in Copilote they are always in the panel of the chatter on shift.
+ */
 function headline(
   switches: CopilotSwitches,
   name: string,
 ): { readonly text: string; readonly tone: 'on' | 'off' } {
-  if (switches.drafts && switches.fanCard)
-    return { text: `Les chatteurs de ${name} ont la fiche du fan et les brouillons de Lyah.`, tone: 'on' };
-  if (switches.drafts)
-    return { text: `Les chatteurs de ${name} ont les brouillons, sans la fiche du fan.`, tone: 'on' };
-  return {
-    text: switches.fanCard
-      ? `Pas de brouillon dans l’extension\u00a0: les chatteurs de ${name} y ont la fiche du fan, les brouillons de Lyah restent dans Suivi.`
-      : `Rien dans l’extension\u00a0: les chatteurs de ${name} n’y ont ni fiche ni brouillon.`,
-    tone: 'off',
-  };
+  return switches.fanCard
+    ? { text: `Les chatteurs de ${name} ont la fiche du fan et les brouillons de Lyah.`, tone: 'on' }
+    : { text: `Les chatteurs de ${name} ont les brouillons de Lyah, sans la fiche du fan.`, tone: 'off' };
 }
 
 /**
- * Créatrices › IA › « Copilote dans l'extension » (ADR 0086 § 6), the owner's alone: her two switches of the panel
- * beside Reveal. Each one saves at once, without a save bar: a switch says its state, and nothing is sent to a fan.
+ * Créatrices › IA › « Copilote dans l'extension » (ADR 0086 § 6), the owner's alone: her switch of the panel beside
+ * Reveal. It saves at once, without a save bar: a switch says its state, and nothing is sent to a fan.
  */
 export function CopilotSection({
   creatorId,
@@ -128,7 +116,7 @@ export function CopilotSection({
     setBusy(name);
     setFailed(null);
     try {
-      const saved = await saveCopilotSwitch(creatorId, name === 'drafts' ? { drafts: on } : { fanCard: on });
+      const saved = await saveCopilotSwitch(creatorId, { [name]: on });
       client.setQueryData(copilotQueryKey(creatorId), saved);
     } catch (error) {
       setFailed(COPILOT_ERRORS[copilotErrorKind(error)]);

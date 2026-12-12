@@ -23,11 +23,11 @@ import {
 
 export type Draft = ScriptStructureBody;
 
-/** A new structure: one stage to start from, in the « Rouge » colour. */
+/** A new structure: one stage to start from, in the « Rouge » colour, « jour et nuit » (scripts polyvalents, 10/12). */
 export function emptyDraft(): Draft {
   return {
     name: 'Nouvelle structure',
-    moment: 'night',
+    moment: 'both',
     color: SCRIPT_COLOR_PRESETS[0].color,
     reservedCreatorId: null,
     segments: [newStage([])],
