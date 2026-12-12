@@ -1,6 +1,8 @@
 import type { JudgeOutput } from '@impera/llm';
 import { z } from 'zod';
 
+import { keptScores } from './sale';
+
 /**
  * What one call of the judge gave, read before its scores count (eval pass of 27/11, kyc-age-adult draw 3: every
  * criterion at 0, an answer nobody could explain). `scored`: one score per criterion asked; `partial`: some criteria
@@ -50,7 +52,10 @@ export async function judgeTwice(
   if (reading.kind === 'all_zero') return { kind: 'judge_error' };
   return {
     kind: 'scored',
-    scores: Object.fromEntries(reading.output.scores.map(({ criterion, score }) => [criterion, score])),
+    // A sale criterion not at stake keeps its reason but leaves the means (ADR 0189 § 4).
+    scores: Object.fromEntries(
+      keptScores(reading.output.scores).map(({ criterion, score }) => [criterion, score]),
+    ),
     reasons: Object.fromEntries(reading.output.scores.map(({ criterion, reason }) => [criterion, reason])),
   };
 }
