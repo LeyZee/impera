@@ -436,13 +436,17 @@ function Creators({ data, lines }: { data: LyahOverview; lines: readonly Creator
 }
 
 /**
- * Who waits for Lyah with this creator; while she does not run for her, why (« En attente de scripts »), in amber,
- * never « personne n'attend Lyah » (recette finale 12/12, RF-10).
+ * Who waits for Lyah with this creator; while she does not run for her, why (« En attente de scripts »), in amber, red
+ * when nothing reaches her fans (« Session Reveal expirée »), never « personne n'attend Lyah » (recette finale 12/12).
  */
 function CreatorWait({ waiting, word }: { waiting: number; word: CreatorLine['lyah'] }): JSX.Element {
   if (word !== null && word.tone !== 'ok')
     return (
-      <span className="lyo-creator__wait" data-waiting={word.tone === 'calm' ? 'no' : 'yes'}>
+      <span
+        className="lyo-creator__wait"
+        data-waiting={word.tone === 'calm' ? 'no' : 'yes'}
+        data-tone={word.tone === 'bad' ? 'bad' : undefined}
+      >
         {word.text}
       </span>
     );

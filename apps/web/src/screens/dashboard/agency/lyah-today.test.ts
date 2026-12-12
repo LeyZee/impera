@@ -93,6 +93,12 @@ describe('« Lyah aujourd’hui »', () => {
     expect(nightVerdict(night, [line('Alice', scripts), line('Bea', persona)]).text).toBe(
       'Lyah en attente de scripts pour Alice, de sa persona pour Bea',
     );
+    // A session expired is not Lyah's state: its own sentence, never « Lyah session Reveal expirée » (Design, 12/12).
+    const expired = { text: 'Session Reveal expirée', tone: 'bad' } as const;
+    expect(nightVerdict(night, [line('Alice', expired)]).text).toBe('Session Reveal expirée');
+    expect(nightVerdict(night, [line('Alice', expired), line('Bea', persona)]).text).toBe(
+      'Session Reveal expirée pour Alice. Lyah en attente de sa persona pour Bea.',
+    );
     expect(
       nightVerdict(night, [line('Alice', { text: 'Active · Automatique', tone: 'ok' }), line('Bea', persona)])
         .text,
