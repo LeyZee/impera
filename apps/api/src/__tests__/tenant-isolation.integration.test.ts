@@ -242,6 +242,8 @@ const RESIDUAL: Readonly<Record<string, string>> = {
   'POST /v1/creator-space/suggestions/:id/accept': 'creator space: agenda tests',
   'POST /v1/creator-space/suggestions/:id/decline': 'creator space: agenda tests',
   'DELETE /v1/creator-space/availabilities/:id': 'creator space: agenda tests',
+  'POST /v1/creator-space/custom-orders/:orderId/decision':
+    "creator space: custom-order-answers tests, another creator's order reads not found",
   'PATCH /v1/creator-space/tasks/:id': 'creator space: creator-tasks tests',
   'DELETE /v1/creator-space/tasks/:id': 'creator space: creator-tasks tests',
   'DELETE /v1/creator-space/tasks/:id/ticks/:day': 'creator space: creator-tasks tests',

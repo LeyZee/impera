@@ -21,6 +21,7 @@ import {
   createDrizzleCustomOrderAgencyStore,
   type CamAgenda,
 } from './infra/db/agency-store';
+import { createCreatorOrderStore } from './infra/db/creator-store';
 import { readDeposit, type DepositOutcome } from './infra/db/deposit';
 import { createCustomPriceGridReader, createDrizzleCustomPriceGridStore } from './infra/db/grid-store';
 import {
@@ -29,7 +30,12 @@ import {
   type AgreedCam,
   type CustomOrderStore,
 } from './infra/db/order-store';
-import { createCustomOrderRoutes, createCustomPriceRoutes, type RequireRole } from './infra/http/routes';
+import {
+  createCreatorOrderRoutes,
+  createCustomOrderRoutes,
+  createCustomPriceRoutes,
+  type RequireRole,
+} from './infra/http/routes';
 
 /** @public What one tip of his did to his orders, for the job's log. */
 export type { DepositOutcome } from './infra/db/deposit';
@@ -76,8 +82,7 @@ export interface CustomOrdersDeps {
   readonly adminDb: Database;
   /** The owner's gate on the routes. */
   readonly requireRole: RequireRole;
-  /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`), for a cam's slot. */
-  /** Her dispos cam and her absences; her cam delays are read here, from her grid. */
+  /** Her dispos cam (`creator-tasks`) and her absence (`creator-limits`); her cam delays are read here, from her grid. */
   readonly camAgenda: Omit<CamAgenda, 'delays'>;
 }
 
@@ -93,11 +98,16 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     createDrizzleCustomOrderAgencyStore(deps.db, camAgenda),
     deps.requireRole,
   );
+  const hers = createCreatorOrderRoutes(
+    createCreatorOrderStore(deps.db, camAgenda, gridOf),
+    deps.requireRole,
+  );
   return {
     name: 'custom-orders',
     routes: async (app, options) => {
       await prices(app, options);
       await orders(app, options);
+      await hers(app, options);
     },
     gridOf,
     orders: createDrizzleCustomOrderStore(),

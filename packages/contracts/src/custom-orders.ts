@@ -263,3 +263,47 @@ export const ACTIVE_CUSTOM_ORDER_STATES: readonly CustomOrderState[] = [
 
 export const CUSTOM_ORDER_ERROR_CODES = ['custom_order_not_found', 'custom_order_move_conflict'] as const;
 export type CustomOrderErrorCode = (typeof CUSTOM_ORDER_ERROR_CODES)[number];
+
+/**
+ * Where one of her orders stands for her (maquette « Commandes de fans », Charles 06/12/2026): to decide, his payment
+ * awaited, to do, or done. A made order paid at delivery (no deposit asked) is to do from her yes.
+ */
+export const CREATOR_ORDER_STEPS = ['decide', 'payment', 'todo', 'done'] as const;
+export type CreatorOrderStep = (typeof CREATOR_ORDER_STEPS)[number];
+
+export function creatorOrderStep(state: CustomOrderState, depositMinor: number | null): CreatorOrderStep {
+  if (state === 'gathering' || state === 'awaiting_creator') return 'decide';
+  if (state === 'creator_yes') return depositMinor === null ? 'todo' : 'payment';
+  if (state === 'deposit_paid') return 'todo';
+  return 'done';
+}
+
+/**
+ * One of her orders as her own app shows it (`GET /v1/creator-space/custom-orders`): what he asks, the price her grid
+ * proposes, what he has spent with her (shown discreetly, Charles 06/12/2026), and the times she must keep. His
+ * Instagram is in `details` only once a cam is paid in full; nothing of the agency's (who answered, the card's route).
+ */
+export const CreatorCustomOrderSchema = z.object({
+  id: CustomOrderIdSchema,
+  fanName: z.string(),
+  step: z.enum(CREATOR_ORDER_STEPS),
+  state: CustomOrderStateSchema,
+  format: CustomFormatSchema.nullable(),
+  minutes: z.number().int().nullable(),
+  details: CustomDetailsSchema,
+  /** The price her grid proposes for what he asks; null off grid. */
+  suggestedMinor: z.number().int().nullable(),
+  priceMinor: z.number().int().nullable(),
+  depositMinor: z.number().int().nullable(),
+  /** What he has paid her in all on the platform, refunds taken off, in euros. */
+  fanSpentMinor: z.number().int().min(0),
+  /** Before when she answers, by her « Temps pour répondre »; null when no delay is typed or once answered. */
+  answerBy: z.iso.datetime().nullable(),
+  cam: CustomOrderCamSchema.nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type CreatorCustomOrder = z.infer<typeof CreatorCustomOrderSchema>;
+
+export const CreatorCustomOrdersSchema = z.object({ orders: z.array(CreatorCustomOrderSchema) });
+export type CreatorCustomOrders = z.infer<typeof CreatorCustomOrdersSchema>;
