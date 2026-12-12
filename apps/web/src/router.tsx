@@ -65,6 +65,7 @@ import { MyLinksPage } from './screens/me/MyLinksPage';
 import { MyOwnInvoicesPage } from './screens/me/MyOwnInvoicesPage';
 import { MyPreferencesPage } from './screens/me/MyPreferencesPage';
 import { MyProfilePage } from './screens/me/MyProfilePage';
+import { MyReviewPage } from './screens/me/MyReviewPage';
 import { MySecurityPage } from './screens/me/MySecurityPage';
 import { MyTrophiesPage } from './screens/me/MyTrophiesPage';
 import { HerOrdersEntry } from './screens/orders/HerOrdersEntry';
@@ -1168,6 +1169,16 @@ const meTrophies = createRoute({
     return <MyTrophiesPage user={user} />;
   },
 });
+// Moi › Mon bilan (ADR 0170 § 45): a team member's review of a period; a creator is sent to her profile.
+const meReview = createRoute({
+  getParentRoute: () => me,
+  path: '/bilan',
+  beforeLoad: creatorAway,
+  component: function MyReview() {
+    const { user } = rootRoute.useRouteContext();
+    return <MyReviewPage user={user} />;
+  },
+});
 const meFile = createRoute({
   getParentRoute: () => me,
   path: '/dossier',
@@ -1669,6 +1680,7 @@ const routeTree = rootRoute.addChildren([
     mePersona,
     meProfile,
     meTrophies,
+    meReview,
     meFile,
     meInvoices,
     meCalendar,

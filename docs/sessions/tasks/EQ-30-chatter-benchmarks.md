@@ -12,4 +12,8 @@ Lot 4 du plan « bilan automatique des chatteurs » : pour chaque chatteur, chaq
 - [x] Calcul pur `team/domain/benchmarks.ts` et ses tests sur données inventées : un bilan partiel laisse les délais et les omissions à vide, jamais à zéro.
 - [ ] Réglages saisis par le propriétaire (table, route, champ dans Réglages ; maquette et OK Design avant le champ).
 - [ ] Lecteur en base, une fois l'auteur gardé sur chaque message (lot 3) ; registre des promesses au lot 5.
-- [ ] Écran « Mon bilan » (lot 7) : auto-évaluation (texte des questions en base), bilan, partiel, mi-parcours, état vide tant que les lots 3, 5 et 6 manquent. Captures, OK Design, Sécurité.
+- [x] Contrat `period-review`, service et routes `/v1/team/review/periods` (lecture, notes, phrases) : la source est vide (`NO_PERIOD_REVIEWS`) tant que les lots 3, 5 et 6 manquent.
+- [x] Écran Moi › Mon bilan (lot 7) : auto-évaluation, bilan, partiel, suivi, mi-parcours, état vide ; tests sur données inventées.
+- [ ] Captures, OK Design, Sécurité.
+- [ ] Le stockage des bilans de période, des questions du propriétaire et des réglages de la forme (nombre de phrases), avec la file « à valider » du propriétaire (§ 46) : avec la relecture du lot 6.
+- [ ] Une ligne dans Aujourd'hui quand un bilan attend ses notes.

@@ -245,6 +245,7 @@ const SCREENS = {
   '/lyah/cout': 'Coût',
   '/commissions/factures': 'Factures',
   '/moi/profil': 'Profil',
+  '/moi/bilan': 'Mon bilan',
   '/moi/trophees': 'Trophées',
   '/moi/dossier': 'Dossier',
   '/moi/persona': 'Persona',
