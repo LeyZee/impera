@@ -86,7 +86,10 @@ export function lyahToday(input: {
   /** Dollars for one euro, the budget's rate: the AI's cost is counted the way the cap counts it. */
   readonly usdPerEur: number;
   readonly budgetState: 'ok' | 'alert' | 'reached';
+  /** The words for the window in the sentence: « cette nuit » for the card, « ces 7 nuits » on Lyah › Aperçu. */
+  readonly span?: string;
 }): LyahToday {
+  const span = input.span ?? 'cette nuit';
   const sum = (pick: (one: LyahCreatorFacts) => number): number =>
     input.creators.reduce((total, one) => total + pick(one), 0);
   const usdMinor = sum((one) => one.salesUsdMinor);
@@ -106,14 +109,20 @@ export function lyahToday(input: {
       state: fansWaiting > 0 ? 'warn' : 'ok',
       value: fansWaiting,
     },
-    sells: { key: 'sells', available: true, state: 'ok', value: salesMinor },
-    profitable: {
+  };
+  // Green means measured and good: with nothing written nor sold over the window, there is nothing to judge.
+  if (conversations > 0 || salesMinor > 0) {
+    read.sells = { key: 'sells', available: true, state: 'ok', value: salesMinor };
+  }
+  // A ratio needs a spend; the cap still speaks without one once it warns or cuts.
+  if (salesPerAiEuro !== null || input.budgetState !== 'ok') {
+    read.profitable = {
       key: 'profitable',
       available: true,
       state: budgetTone(input.budgetState),
       value: salesPerAiEuro,
-    },
-  };
+    };
+  }
   const pillars = LYAH_PILLARS.map((key): LyahPillar => read[key] ?? { key, available: false });
   const state = pillars.reduce<DashboardTone>(
     (worst, one) => (one.available && GRAVITY[one.state] > GRAVITY[worst] ? one.state : worst),
@@ -131,9 +140,9 @@ export function lyahToday(input: {
   } else if (input.budgetState === 'alert') {
     headline = 'Le plafond IA du jour approche : Lyah peut être coupée avant la fin de la nuit.';
   } else if (conversations === 0) {
-    headline = 'Lyah n’a encore écrit à personne cette nuit.';
+    headline = `Lyah n’a encore écrit à personne ${span}.`;
   } else {
-    headline = `Lyah va bien : ${euros(salesMinor)} vendus cette nuit pour ${euros(aiCostMinor)} d’IA.`;
+    headline = `Lyah va bien : ${euros(salesMinor)} vendus ${span} pour ${euros(aiCostMinor)} d’IA.`;
   }
 
   return {

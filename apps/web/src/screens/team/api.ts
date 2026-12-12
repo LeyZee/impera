@@ -3,7 +3,10 @@ import {
   CommissionPresetListSchema,
   CommissionRateHistorySchema,
   CommissionRateSchema,
+  ExtensionVersionSchema,
+  ExtensionVersionsSchema,
   InvitationLinkCreatedSchema,
+  MemberDepartureListSchema,
   REAUTHENTICATION_ERROR_CODE,
   TEAM_MEMBER_ERROR_CODES,
   TeamMemberListSchema,
@@ -15,8 +18,10 @@ import {
   type CommissionPreset,
   type CommissionRate,
   type CreateTeamMemberBody,
+  type ExtensionVersions,
   type InvitationLinkCreated,
   type InvitationLinkPurpose,
+  type MemberDeparture,
   type SetCommissionRateBody,
   type TeamMember,
   type TeamMemberErrorCode,
@@ -33,6 +38,7 @@ import {
   type UseInfiniteQueryResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
+import { z } from 'zod';
 
 import type { TeamRefusalCode } from './model';
 
@@ -60,6 +66,19 @@ export const fetchNotes = (memberId: string): Promise<TeamMemberNote[]> =>
 
 export const fetchPlatformRemovals = (): Promise<TeamPlatformRemoval[]> =>
   read('/v1/team/platform-removals', (body) => TeamPlatformRemovalListSchema.parse(body).removals);
+
+export const fetchDepartures = (): Promise<MemberDeparture[]> =>
+  read('/v1/team/departures', (body) => MemberDepartureListSchema.parse(body).departures);
+
+export const DEPARTURES_KEY = ['team', 'departures'] as const;
+
+/**
+ * The departures scheduled, and those applied whose Reveal access is not ticked yet (ADR 0166 § 3), the owner's alone:
+ * the server refuses anyone else. Read for « À faire ».
+ */
+export function useDepartures(enabled: boolean): UseQueryResult<MemberDeparture[]> {
+  return useQuery({ queryKey: DEPARTURES_KEY, queryFn: fetchDepartures, enabled, retry: 1 });
+}
 
 export const MEMBERS_KEY = ['team', 'members'] as const;
 
@@ -199,3 +218,33 @@ export const setCommission = (
   body: SetCommissionRateBody,
 ): Promise<Outcome<CommissionRate>> =>
   send(`/v1/team/members/${memberId}/commission`, body, (json) => CommissionRateSchema.parse(json));
+
+/**
+ * Each member's extension version as his link said it last (Charles 06/12), the owner's alone; and the version the CRM
+ * serves for download next to its zip (`/extension/version.json`, apps/web/Dockerfile), null where none is served.
+ */
+export const fetchExtensionVersions = (): Promise<ExtensionVersions['items']> =>
+  read('/v1/trends/extension-links/versions', (body) => ExtensionVersionsSchema.parse(body).items);
+
+const ServedVersionSchema = z.object({ version: ExtensionVersionSchema });
+
+export async function fetchServedExtensionVersion(): Promise<string | null> {
+  const response = await fetch('/extension/version.json', { cache: 'no-store' }).catch(() => null);
+  if (!response?.ok) return null;
+  return ServedVersionSchema.safeParse(await response.json().catch(() => null)).data?.version ?? null;
+}
+
+export function useExtensionVersions(enabled: boolean): UseQueryResult<{
+  readonly versions: ExtensionVersions['items'];
+  readonly served: string | null;
+}> {
+  return useQuery({
+    queryKey: ['team', 'extension-versions'],
+    queryFn: async () => {
+      const [versions, served] = await Promise.all([fetchExtensionVersions(), fetchServedExtensionVersion()]);
+      return { versions, served };
+    },
+    enabled,
+    retry: 1,
+  });
+}

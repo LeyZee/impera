@@ -9,7 +9,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useRef, useState, type JSX } from 'react';
 
 import { SaveBar, useOnScreen } from '../SaveBar';
-import { ZoneEditor } from '../ZoneEditor';
 import { Segment } from '../persona/fields';
 
 import { ExceptionsPanel } from './ExceptionsPanel';
@@ -151,7 +150,9 @@ function HoursForm({
     },
     [onDirty],
   );
-  const noFollowUp = noFollowUpEver(draft, stored.timeZone, new Date());
+  // Her clock as the query holds it: moved in Compte › Profil, it follows at once, her slots kept (audit 10/12).
+  const timeZone = view.timeZone;
+  const noFollowUp = noFollowUpEver(draft, timeZone, new Date());
 
   const edit = (next: AgentHours): void => {
     setDraft(next);
@@ -227,7 +228,7 @@ function HoursForm({
         <div className="ps-head__top">
           <div className="ps-head__who">
             {/* The switch above says « Heures d'activité »: the card is titled by whose clock it reads (CREA-24). */}
-            <h2 className="nv-h2 ps-title">{clockHeader(creatorName, stored.timeZone)}</h2>
+            <h2 className="nv-h2 ps-title">{clockHeader(creatorName, timeZone)}</h2>
           </div>
           <div className="ps-head__actions">
             {changed && !saving && !sameHours(draft, stored.hours) ? (
@@ -264,17 +265,6 @@ function HoursForm({
             {state.text}
           </span>
         </div>
-        <ZoneEditor
-          creatorId={creatorId}
-          timeZone={stored.timeZone}
-          onMoved={(creator) => {
-            // Her hours stay as they are, read on her new clock: the header and the warnings follow it.
-            setStored((before) => ({ ...before, timeZone: creator.timezone }));
-            queryClient.setQueryData<AgentHoursView>(hoursQueryKey(creatorId), (before) =>
-              before === undefined ? before : { ...before, timeZone: creator.timezone },
-            );
-          }}
-        />
         {problem?.expired === true ? <SignInAgain /> : null}
         {reauth ? (
           <PasswordPrompt

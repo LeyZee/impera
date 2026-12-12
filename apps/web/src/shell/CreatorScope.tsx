@@ -25,8 +25,8 @@ const SCOPED = [
   '/creatrices',
   '/suivi/conversations',
   '/suivi/fans',
-  '/trafic',
-  '/entrainer/corrections',
+  '/publications/liens',
+  '/lyah/a-relire',
 ] as const;
 export function isScoped(pathname: string): boolean {
   return SCOPED.some((path) => path === pathname);
@@ -39,7 +39,7 @@ function urgencies(count: number): string | undefined {
 
 /**
  * The creator selector (ADR 0134 § 3): at the head of the menu on a computer, at the head of the page on a phone. It
- * says which creator the Dashboard, Suivi, Fans, Trafic and Créatrices show, « Toutes » for the agency's views, and keeps the
+ * says which creator the Dashboard, Messages, Fans, Diffusion › Liens and Créatrices show, « Toutes » for the agency's views, and keeps the
  * choice on the device. On Créatrices the choice opens her sheet, or the list. Nothing with no creator: there is nothing
  * to choose.
  */
@@ -62,14 +62,16 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
   // whom the page shows, never « Toutes » over her figures (recette L05-019).
   // On Créatrices the address is the choice (ADR 0134 § 3): her sheet opened by its address says her name (L07-03).
   const named =
-    (pathname === '/' || pathname === '/trafic' || pathname === '/creatrices') &&
+    (pathname === '/' || pathname === '/publications/liens' || pathname === '/creatrices') &&
     typeof search['creatrice'] === 'string'
       ? creators.find((creator) => creator.id === search['creatrice'])
       : undefined;
-  // Trafic is always one creator's: on « Toutes » it shows the first, and the selector says so instead of a second
+  // Diffusion › Liens is always one creator's: on « Toutes » it shows the first, and the selector says so instead of a second
   // selector on the page (recette L05-030).
   const current =
-    named ?? scopedOf(creators, chosen) ?? (pathname === '/trafic' ? (creators[0] ?? null) : null);
+    named ??
+    scopedOf(creators, chosen) ??
+    (pathname === '/publications/liens' ? (creators[0] ?? null) : null);
   const options: SelectOption<string>[] = [
     { value: ALL, label: 'Toutes', lead: <AllFaces /> },
     ...creators.map((creator) => {
@@ -100,7 +102,11 @@ export function CreatorScope({ place }: { place: 'rail' | 'page' }): JSX.Element
     // The Dashboard's address names her: it goes, or the choice (« Toutes » too) would not change the page.
     else if (named !== undefined && pathname !== '/creatrices') {
       const rest = Object.fromEntries(Object.entries(search).filter(([key]) => key !== 'creatrice'));
-      void navigate({ to: pathname === '/trafic' ? '/trafic' : '/', search: rest, replace: true });
+      void navigate({
+        to: pathname === '/publications/liens' ? '/publications/liens' : '/',
+        search: rest,
+        replace: true,
+      });
     }
   };
 

@@ -4,10 +4,11 @@ import { Fragment, type JSX } from 'react';
 import { ago } from './live';
 import { foldOf, heroState, gaugeClass, litParts } from './logic';
 import type { AgentState, Todo } from './model';
-import { Chevron, TONE_COLOR, type FloatingTip } from './parts';
+import { Chevron, TONE_COLOR } from './parts';
 
 import { MODE_LABEL, type AgentMode } from '@/agent/mode';
 import { OrderUnfold } from '@/creators/custom-orders/OrderUnfold';
+import { type FloatingTip } from '@/shell/figures/tip';
 
 /** The Dashboard is not where the lines are worked one by one, Suivi is: the gravest few, then a way there (DASH-12). */
 const SHOWN = 5;

@@ -20,8 +20,8 @@ export function unseen(items: readonly { readonly at: string }[], seen: number):
 }
 
 /**
- * The bell of the menu on a computer (L07-15): the notifications have a place of their own in the shell, lit on
- * their page, with what came since the last visit. The phone keeps them in « Plus » or Moi.
+ * The bell of the menu on a computer (L07-15), beside the brand (maquette du 10/12): the notifications have a place of
+ * their own in the shell, lit on their page, with what came since the last visit on its corner. The phone keeps them in « Plus » or Moi.
  */
 export function NotificationBell({ open }: { open: boolean }): JSX.Element {
   const inbox = useQuery(inboxQuery);
@@ -38,21 +38,17 @@ export function NotificationBell({ open }: { open: boolean }): JSX.Element {
   return (
     <Link
       to="/notifications"
-      data-section="/notifications"
-      className="nv-rail__item nv-rail__bell"
+      className="nv-rail__tool nv-rail__bell"
       aria-current={open ? 'page' : undefined}
       activeOptions={{ exact: true }}
       title="Notifications"
+      aria-label={count === 0 ? 'Notifications' : `Notifications, ${label}`}
     >
       <NavIcon name="bell" />
-      <span className="nv-rail__label">Notifications</span>
       {count === 0 ? null : (
-        <>
-          <span className="nv-count nv-rail__count" aria-hidden="true" title={label}>
-            {count > 99 ? '99+' : count}
-          </span>
-          <span className="sr-only">{`, ${label}`}</span>
-        </>
+        <span className="nv-count nv-rail__count" aria-hidden="true" title={label}>
+          {count > 99 ? '99+' : count}
+        </span>
       )}
     </Link>
   );

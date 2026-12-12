@@ -27,5 +27,7 @@ exports[`MCP catalogue (ADR 0026 § 5 and § 9, ADR 0105 § 4) > is pinned: a ch
   "drops_list read:media creator",
   "scripts_list read:media creator",
   "script_steps_get read:script_content creator",
+  "fan_sim_start run:fan_sim creator",
+  "fan_sim_get run:fan_sim creator",
 ]
 `;

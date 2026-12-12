@@ -4,6 +4,7 @@ import './popup.css';
 import type { PlatformAccountId } from '@impera/contracts';
 import { browser } from 'wxt/browser';
 
+import { CheckedInSchema } from '../../lib/check-in';
 import {
   crmOriginOf,
   DEFAULT_CRM_ADDRESS,
@@ -15,6 +16,7 @@ import { linkCrm, type LinkFailure } from '../../lib/crm-link';
 import { GUIDE_PATH, linkOfferOf, type LinkOffer } from '../../lib/crm-link-page';
 import { activeOrigin, BUILT_IN_CRM, saveOrigin } from '../../lib/crm-origin-store';
 import { readCrmSession } from '../../lib/session';
+import { readMyShifts, REPORT_PATH, shiftToTakeOf } from '../../lib/shift';
 import { placeOf } from '../../lib/tab';
 import { isNewer, servedVersion } from '../../lib/version';
 import {
@@ -34,6 +36,7 @@ import { INSTAGRAM_PATTERN } from '../../lib/watch/watch-script';
 import { awayOf, kindOf, watchesInstagram } from '../../lib/who';
 
 import type { Confirm, CopilotView, LinkState, SyncOutcome, SyncView } from './reveal-view';
+import type { ShiftView } from './shift-view';
 import { accountPathOf, render, type Actions, type Screen } from './view';
 import type { WatchNotice, WatchView } from './watch-view';
 
@@ -68,6 +71,8 @@ const installed = browser.runtime.getManifest().version;
 /** A newer version the CRM serves, read once per opening (recette du 04/12, L11-02); null while none is known. */
 let update: string | null = null;
 let updateAsked = false;
+/** The shift to take (maquette du 06/12) and the answer to « Prendre mon poste », read at each opening. */
+let shiftView: ShiftView | null = null;
 
 function show(next: Screen): void {
   // « Retour » from the address screen leads to a screen that stays, never a wait or a question already answered.
@@ -346,6 +351,10 @@ async function refresh(): Promise<void> {
       const copilot = atWork && place === 'reveal' && kind !== 'creator';
       const syncs = copilot && kind === 'owner';
       const sync = syncs ? await syncViewFor() : null;
+      // The post to take, for a member of the team at work (the creator never takes one): the CRM's « mes shifts ».
+      const toTake =
+        atWork && kind !== 'creator' ? shiftToTakeOf(await readMyShifts(origin), new Date()) : null;
+      shiftView = toTake === null ? null : { shift: toTake, state: null, now: new Date() };
       show({
         kind: 'signed_in',
         me: session.me,
@@ -353,6 +362,7 @@ async function refresh(): Promise<void> {
         copilot: copilot ? await copilotViewFor() : null,
         watch: watched ? await watchViewFor() : null,
         sync,
+        shift: shiftView,
       });
       if (sync !== null) void syncAtOpening(sync);
       void askUpdate();
@@ -531,6 +541,41 @@ void browser.windows
  * The copilot beside Reveal: the browser's side panel, or the same page in a small window next to it where the browser
  * has none (ADR 0086 § 1). The window is told which window's tab to follow.
  */
+/** The shift card drawn again with its new state, on the screen as it is. */
+function redrawShift(state: ShiftView['state']): void {
+  if (shiftView === null || screen.kind !== 'signed_in') return;
+  shiftView = { ...shiftView, state, now: new Date() };
+  show({ ...screen, shift: shiftView });
+}
+
+/**
+ * « Prendre mon poste » (Charles 06/12): the side panel opens inside the click, the only moment the browser lets it,
+ * then the service worker takes the post with the link. Taken, the popup closes; refused, it says why and stays.
+ */
+function takePost(shiftId: string): void {
+  if (shiftView?.state === 'taking') return;
+  const atWindow = windowId;
+  const opened =
+    atWindow !== undefined && 'sidePanel' in browser && typeof browser.sidePanel.open === 'function'
+      ? browser.sidePanel.open({ windowId: atWindow }).then(
+          () => true,
+          () => false,
+        )
+      : Promise.resolve(false);
+  redrawShift('taking');
+  void (async () => {
+    const answer = CheckedInSchema.safeParse(await ask({ type: 'popup/check-in', shiftId }));
+    const sent = answer.success ? answer.data.sent : 'unreachable';
+    if (sent !== 'taken') {
+      redrawShift(sent);
+      return;
+    }
+    // No side panel in this browser: the small window beside it (ADR 0086 § 1).
+    if (!(await opened)) openPanel();
+    else window.close();
+  })();
+}
+
 function openPanel(): void {
   if (windowId === undefined) return;
   const atWindow = windowId;
@@ -587,6 +632,10 @@ const actions: Actions = {
     leaving = null;
   },
   revertCrm,
+  shift: {
+    take: takePost,
+    openReport: () => void openCrm(REPORT_PATH),
+  },
   watch: {
     link: (code) => {
       watchDraft = code;

@@ -74,3 +74,10 @@ Il demande aussi que les alertes de pilotage d'un compte (plus de script à envo
 ## Avenant du 03/12/2026 : l'onglet Fans en premier
 
 Décision de Charles du 27/11/2026 (« ok maquette », écran des fans) : la fiche gagne un huitième onglet, « Fans », placé en premier (`onglet=fans`), pour le propriétaire et les managers actifs. Les sept autres ne bougent pas. Une adresse sans onglet ouvre toujours la persona pour le propriétaire et Médias pour un manager ; l'onglet laissé ouvert en dernier reprend ensuite (§ 2).
+
+## Avenant du 10/12/2026 : l'intérieur des onglets Lyah et Compte
+
+Audit de l'intérieur des onglets, maquette validée par Charles le 10/12 (« ok maquette onglets »). L'ordre et le nombre des onglets ne changent pas ici : ils relèvent du lot 4 de la refonte.
+
+- **Lyah** porte tout ce que Lyah applique pour elle, en sept groupes avec un sommaire « Dans cet onglet » : Quand elle répond (heures), Vers la vente (stratégies, réponses aux objections, textes des scripts), Relances, Comment elle écrit, Selon le fan (paliers des fans et de rencontre), Ses limites (règles strictes, mots-clés d'alerte), Pour les chatteurs (copilote). Chaque groupe dit comment il s'enregistre.
+- **Compte** : Profil (nom, teinte, fuseau, qu'on changeait dans les heures), Accès, Part, Fans brûlés, Telegram, puis « L'archiver » en bas, à part. Les paliers et les textes des scripts passent dans Lyah ; le réglage des envies se replie sous les envies.

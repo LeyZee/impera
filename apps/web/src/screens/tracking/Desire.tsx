@@ -7,6 +7,7 @@ import { fetchDesireCurve } from './api';
 
 import { DESIRE_BAND_LABELS, movementOf, signalsLine } from '@/agent/desire';
 import { clockAt, dayOf, shortDay } from '@/scheduling/time';
+import { readoutNext, readoutStep } from '@/shell/figures/readout';
 
 /** The curve follows the reader's pace: a new message of his moves it. */
 const REFRESH_MS = 10_000;
@@ -90,8 +91,6 @@ const CHART = { left: 30, right: 44, top: 10, bottom: 8, height: 132 } as const;
 const TIP_ROOM = 72;
 
 /** Arrow keys walk the points, as the pointer does. */
-const STEPS: Readonly<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowLeft: -1 };
-
 /** What the tip says of a point: when, what moved, and why. */
 interface Reading {
   readonly when: string;
@@ -160,10 +159,10 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
   const reading = hover === null ? undefined : readingOf(hover);
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    const step = STEPS[event.key];
-    if (step === undefined) return;
+    const step = readoutStep(event.key, last + 1);
+    if (step === null) return;
     event.preventDefault();
-    setHover((current) => Math.min(last, Math.max(0, (current ?? last) + step)));
+    setHover((current) => readoutNext(current, step, last + 1));
   };
 
   return (
@@ -172,15 +171,22 @@ function DesireChart({ points, now }: { points: readonly DesirePoint[]; now: num
       ref={box}
       tabIndex={0}
       aria-label="Note de désir au fil de ses messages. Les flèches passent d’un point à l’autre."
+      // The mouse reads the day it passes over; a finger reads the one it touches or slides to, and the reading stays
+      // once it lifts (audit des graphiques, 06/12: a tap alone showed nothing).
       onPointerMove={(event) => {
         const rect = event.currentTarget.getBoundingClientRect();
         setHover(nearestIndex(event.clientX - rect.left - CHART.left, at.length, plotWidth));
       }}
-      onPointerLeave={() => {
-        setHover(null);
+      onPointerDown={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        setHover(nearestIndex(event.clientX - rect.left - CHART.left, at.length, plotWidth));
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setHover(null);
       }}
       onFocus={() => {
-        setHover(last);
+        // A tap focuses after its pointerdown: keep the point it touched.
+        setHover((current) => current ?? last);
       }}
       onBlur={() => {
         setHover(null);

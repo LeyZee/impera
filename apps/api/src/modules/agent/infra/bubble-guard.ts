@@ -1,4 +1,5 @@
 import { checkCare } from '../domain/care';
+import { guardKind } from '../domain/guard-confirm';
 import { checkVoiceOutput, type GuardCode, type GuardContext, type GuardSettings } from '../domain/guards';
 
 /**
@@ -14,6 +15,11 @@ export interface AgentBubbleGuard {
     context?: GuardContext,
     /** A care episode is open (ADR 0088 § 3, § 5): what a care answer never carries blocks a chatter's words too. */
     care?: boolean,
+    /**
+     * Codes of meaning a second look already judged not real on these very bubbles (avenant du 10/12/2026 à l'ADR
+     * 0193): not cut again. A hard line, or a style guard, is cut whatever this list says.
+     */
+    cleared?: readonly GuardCode[],
   ): { readonly isBlocked: boolean; readonly codes: readonly GuardCode[] };
 }
 
@@ -21,12 +27,13 @@ const CHATTER_CALLS: readonly GuardCode[] = ['repetition', 'close_only_word'];
 
 export function createBubbleGuard(settings: GuardSettings): AgentBubbleGuard {
   return {
-    check(bubbles, context = {}, care = false) {
+    check(bubbles, context = {}, care = false, cleared = []) {
       const codes = [...checkVoiceOutput(bubbles, settings, context), ...(care ? checkCare(bubbles) : [])]
         // A line she already sent him, or a word she keeps for close fans (no tier read here), blocks the engine's
         // draft only: the chatter who sees the fan decides.
         .filter((v) => v.severity === 'blocking' && !CHATTER_CALLS.includes(v.code))
-        .map((v) => v.code);
+        .map((v) => v.code)
+        .filter((code) => !(guardKind(code) === 'meaning' && cleared.includes(code)));
       return { isBlocked: codes.length > 0, codes: [...new Set(codes)] };
     },
   };

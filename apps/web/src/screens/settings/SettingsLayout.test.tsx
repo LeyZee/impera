@@ -92,7 +92,6 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
       'Plateformes',
       'Bots Telegram',
       'Modèles IA',
-      'Consommation IA',
       'Agents connectés',
       'Règles de paie',
       'Facturation',
@@ -130,7 +129,7 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
       vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     const lines = await settingsTabs(owner, '/reglages');
-    expect(lines).toHaveLength(11);
+    expect(lines).toHaveLength(10);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Réglages');
     expect(screen.queryByRole('link', { name: '← Réglages' })).toBeNull();
     expect(document.querySelector('.rgl-body')?.hasAttribute('data-open')).toBe(false);
@@ -154,7 +153,7 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
 
 describe('Pages without a screen (recette 05/11, PRO-25)', () => {
   it.each([
-    ['/entrainer/tests', '/entrainer/playground'],
+    ['/entrainer/tests', '/lyah/playground'],
     ['/reglages/appareils', '/reglages/ventes'],
     ['/reglages/mode', '/reglages/ventes'],
   ])('sends %s to %s instead of an « à venir » page', async (address, home) => {

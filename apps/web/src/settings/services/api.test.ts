@@ -31,6 +31,7 @@ const status = {
   settings: {},
   voices: [],
   probe: null,
+  isNotAnswering: false,
   activity: null,
   quota: null,
 };

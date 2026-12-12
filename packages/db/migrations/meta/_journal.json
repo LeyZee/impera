@@ -1709,6 +1709,90 @@
       "when": 1796919694639,
       "tag": "0315_custom_order_deposit_sale",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1796924043561,
+      "tag": "0316_departure_reveal_open",
+      "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1796929235653,
+      "tag": "0317_extension_link_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 246,
+      "version": "7",
+      "when": 1796935119716,
+      "tag": "0318_agent_resume_delay",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1796940737898,
+      "tag": "0319_time_waster_changed",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1796942386831,
+      "tag": "0320_sender_label",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1796948734170,
+      "tag": "0321_mcp_run_fan_sim",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1796950589527,
+      "tag": "0322_cut_verdicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1796952786544,
+      "tag": "0323_fan_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1796954596057,
+      "tag": "0324_script_writer",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1796957581667,
+      "tag": "0325_owner_weekly_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1796961742130,
+      "tag": "0326_owner_weekly_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1796993433576,
+      "tag": "0327_fan_sim_daily_usage",
+      "breakpoints": true
     }
   ]
 }

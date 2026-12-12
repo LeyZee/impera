@@ -1,4 +1,6 @@
 import {
+  DEPARTURE_REVEAL_ALERT_HOURS,
+  JOB_LABELS,
   payPeriodLastDay,
   OWNER_REMOVAL_NOTICE_HOURS,
   type AutomaticMissing,
@@ -54,6 +56,7 @@ export const AGENCY_EVENT_TYPES = [
   'agency_share_changed',
   'sales_feed_signal',
   'account_uncovered',
+  'departure_reveal_open',
   'error',
 ] as const;
 
@@ -688,6 +691,42 @@ export function classify(signal: Signal): Notice | null {
         title: 'Important',
         body: `Compte sans personne chez ${PLATFORM_NAMES[signal.platform]} : le créneau ${slotText(signal)} a commencé sans chatteur, et Lyah n’est pas en Automatique. Des fans ont écrit dans les dernières 24 h.`,
         link: { label: 'Ouvrir le planning', path: '/equipe/planning' },
+      };
+    // Urgent (bilan robustesse 10/12): a safety read was given up on, nothing else would tell. The worker publishes it
+    // once an hour per job and creator at most, so each event rings.
+    case 'safety_job_abandoned':
+      return {
+        kind: 'notice',
+        topic: 'urgent',
+        threadKey: `safety_job_abandoned:${signal.task}`,
+        title: 'URGENT',
+        body: `Une tâche de sécurité a échoué après tous ses essais : « ${JOB_LABELS[signal.task]} ». Ce qu’elle devait lire ne l’a peut-être pas été. Elle reste dans la file : elle se relance depuis le serveur (runbook de déploiement, « Relancer des tâches abandonnées »).`,
+        link: { label: 'Ouvrir le Dashboard', path: '/' },
+      };
+    // Urgent (bilan robustesse 10/12): many jobs given up on at once, a database or a service out, Lyah may be silent.
+    // The worker publishes one per window at most.
+    case 'job_failures_burst':
+      return {
+        kind: 'notice',
+        topic: 'urgent',
+        threadKey: 'job_failures_burst',
+        title: 'URGENT',
+        body: `${String(signal.count)} tâches ont échoué après tous leurs essais en moins de ${String(signal.windowMinutes)} min : la base ou un service ne répond sans doute plus. Lyah peut ne plus répondre. Le Dashboard montre les tâches bloquées ; elles se relancent depuis le serveur une fois la cause réglée (runbook de déploiement, « Relancer des tâches abandonnées »).`,
+        link: { label: 'Ouvrir le Dashboard', path: '/' },
+      };
+    // Important to the owners (ADR 0166 § 8, audit of 06/12): only the owner removes a member's Reveal account and ticks
+    // it; once per departure. No name: the link opens his file.
+    case 'departure_reveal_open':
+      return {
+        kind: 'notice',
+        topic: 'important',
+        threadKey: null,
+        title: 'Important',
+        body:
+          signal.reveal === 'listed'
+            ? `Un membre parti depuis plus de ${String(DEPARTURE_REVEAL_ALERT_HOURS)} h a encore son compte membre Reveal : la liste de l’équipe sur Reveal le montre toujours. Retire-le dans Reveal, puis coche « Accès Reveal retiré » sur sa fiche.`
+            : `Un membre parti depuis plus de ${String(DEPARTURE_REVEAL_ALERT_HOURS)} h n’a pas la coche « Accès Reveal retiré », et Impera ne voit pas son compte Reveal retiré. Vérifie dans Reveal qu’il n’a plus accès, puis coche-le sur sa fiche.`,
+        link: { label: 'Ouvrir sa fiche', path: `/equipe/membres?membre=${signal.memberId}` },
       };
     // Important (L09-07): Reveal changed part of its answers, the read goes on. Each event rings: the poll publishes one
     // per account and new place only (Sécurité 06/12), so a field added weeks later is told again.
