@@ -1,4 +1,5 @@
 import {
+  awaitsTeamRecord,
   SHIFT_REPORT_OPENS_BEFORE_END_MINUTES,
   type Me,
   type MyShift,
@@ -185,6 +186,7 @@ function Day({
             }}
             onFeedbackDue={onReport}
             suiviCalls={!heroCalls && !leads}
+            awaitsRecord={awaitsTeamRecord(user)}
           />
         ) : (
           <MyAwayCard status={away} />
@@ -206,7 +208,14 @@ function Day({
         {/* His own figures, one compact card (CHF-01, ADR 0104 § 2). */}
         {away === null ? <MyFortnightCard manager={user.team?.role === 'manager'} /> : null}
         {/* His money and his next shift before the game (recette 04/12, L03-32). */}
-        <MyReportsCard reports={reports} heroShiftId={heroShift?.id ?? null} zone={zone} onOpen={onReport} />
+        {awaitsTeamRecord(user) ? null : (
+          <MyReportsCard
+            reports={reports}
+            heroShiftId={heroShift?.id ?? null}
+            zone={zone}
+            onOpen={onReport}
+          />
+        )}
         {next === null ? null : <NextCard shift={next} now={now} zone={zone} today={today} />}
         {/* Where he stands in the game, and the way to Moi › Trophées (ADR 0134, lot 1). */}
         <MyProgressCard user={user} />
@@ -243,6 +252,7 @@ function Hero({
   onReport,
   onFeedbackDue,
   suiviCalls,
+  awaitsRecord,
 }: {
   state: DayState;
   now: Date;
@@ -254,7 +264,21 @@ function Hero({
   onReport: () => void;
   /** The feedback of his last shift, owed before « Je prends mon poste » (retour léger, 26/11): it opens at once. */
   onFeedbackDue: (shiftId: string) => void;
+  /** No team record yet (RF-50, 12/12): no shift can be his until the owner files him in Équipe. */
+  awaitsRecord: boolean;
 }): JSX.Element {
+  if (state.kind === 'none' && awaitsRecord) {
+    return (
+      <Panel className="sc-hero sc-hero--none nv-enter">
+        <p className="sc-hero__kicker">Compte en attente</p>
+        <h2 className="nv-h2 sc-hero__title">Bienvenue dans l’équipe</h2>
+        <p className="sc-hero__note">
+          Ton compte attend sa fiche d’équipe. Dès qu’elle est faite, tes shifts, ton planning et tes
+          commissions s’affichent ici. En attendant, Messages reste ouvert.
+        </p>
+      </Panel>
+    );
+  }
   if (state.kind === 'none') {
     return (
       <Panel className="sc-hero sc-hero--none nv-enter">

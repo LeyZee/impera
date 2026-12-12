@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { awaitsTeamRecord, type Me } from '@impera/contracts';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
@@ -34,6 +34,7 @@ export function MyPreferencesPage({ user, onSignOut }: { user: Me; onSignOut: ()
             manager={user.teamScope === 'agency'}
             creator={user.role === 'creator'}
             trophies={playsTheGame(user)}
+            member={!awaitsTeamRecord(user)}
           />
         }
       />
