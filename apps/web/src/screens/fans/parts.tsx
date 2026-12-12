@@ -250,6 +250,9 @@ export function Line({
   );
 }
 
+/** How long the capsule stays disabled after a click, so a double click never sends two switches. */
+const CAPSULE_PAUSE_MS = 600;
+
 /**
  * The capsule (maquette du 27/11): green while the agent answers him, quiet until the line is hovered or focused; a
  * click cuts it (« Annuler » follows) or gives him back. Locked when the code cut it: the server keeps that rule, the
@@ -268,6 +271,17 @@ function AiCapsule({
 }): JSX.Element {
   const tip = useId();
   const [busy, setBusy] = useState(false);
+  // The pause after a click lives in an effect so the line leaving (a page change, the screen closed) clears it:
+  // a timer left running would set the state of a component that is gone.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const timer = window.setTimeout(() => {
+      setBusy(false);
+    }, CAPSULE_PAUSE_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [busy]);
   if (capsule === 'none') return <span className="fa-cap" aria-hidden="true" />;
   if (capsule === 'locked') {
     return (
@@ -303,9 +317,6 @@ function AiCapsule({
         onChange={() => {
           setBusy(true);
           onSwitch(on ? 'off' : 'on');
-          window.setTimeout(() => {
-            setBusy(false);
-          }, 600);
         }}
       />
     </span>
