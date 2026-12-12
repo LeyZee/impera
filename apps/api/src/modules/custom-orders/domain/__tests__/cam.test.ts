@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  CAM_MARGIN_MINUTES,
-  CAM_NOTICE_MINUTES,
   bookedAsBusy,
+  camDelaysOf,
   camSlotOf,
   needsCamSlot,
+  type CamDelays,
   type CamInterval,
   type CamSlotPorts,
 } from '../cam';
@@ -13,6 +13,8 @@ import {
 /* Neutral test instants, never a real creator's week (ADR 0010). */
 const at = (iso: string): Date => new Date(iso);
 const NOW = at('2030-03-04T20:00:00Z');
+/** Invented delays, never the agency's (règle 8 bis). */
+const DELAYS: CamDelays = { noticeMinutes: 11, marginMinutes: 7, soonMinutes: 53 };
 
 /** A port that hands back what it is asked for, and remembers each ask. */
 function ports(over: Partial<CamSlotPorts> & { rooms?: (CamInterval | null)[] }): {
@@ -39,13 +41,13 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
     const { ports: p, asks } = ports({
       rooms: [{ startsAt: at('2030-03-04T20:15:00Z'), endsAt: at('2030-03-04T20:45:00Z') }],
     });
-    expect(await camSlotOf(p, 30, NOW)).toEqual({
+    expect(await camSlotOf(p, 30, NOW, DELAYS)).toEqual({
       startsAt: at('2030-03-04T20:15:00Z'),
       endsAt: at('2030-03-04T20:45:00Z'),
       soon: true,
     });
     // Never sooner than the notice she needs to get ready.
-    expect(asks[0]?.from).toEqual(new Date(NOW.getTime() + CAM_NOTICE_MINUTES * 60_000));
+    expect(asks[0]?.from).toEqual(new Date(NOW.getTime() + DELAYS.noticeMinutes * 60_000));
     expect(asks[0]?.minutes).toBe(30);
   });
 
@@ -53,26 +55,53 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
     const { ports: p } = ports({
       rooms: [{ startsAt: at('2030-03-05T20:00:00Z'), endsAt: at('2030-03-05T20:30:00Z') }],
     });
-    expect((await camSlotOf(p, 30, NOW))?.soon).toBe(false);
+    expect((await camSlotOf(p, 30, NOW, DELAYS))?.soon).toBe(false);
   });
 
   it('promises no hour when no dispo cam has room', async () => {
-    expect(await camSlotOf(ports({ rooms: [null] }).ports, 30, NOW)).toBeNull();
-    expect(await camSlotOf(ports({ rooms: [] }).ports, 0, NOW)).toBeNull();
+    expect(await camSlotOf(ports({ rooms: [null] }).ports, 30, NOW, DELAYS)).toBeNull();
+    expect(await camSlotOf(ports({ rooms: [] }).ports, 0, NOW, DELAYS)).toBeNull();
   });
 
   it('keeps a booked cam and its margin out', async () => {
     const booked = { startsAt: at('2030-03-04T20:30:00Z'), endsAt: at('2030-03-04T21:00:00Z') };
     const { ports: p, asks } = ports({ booked: () => Promise.resolve([booked]), rooms: [null] });
-    await camSlotOf(p, 30, NOW);
-    const margin = CAM_MARGIN_MINUTES * 60_000;
+    await camSlotOf(p, 30, NOW, DELAYS);
+    const margin = DELAYS.marginMinutes * 60_000;
     expect(asks[0]?.busy).toEqual([
       {
         startsAt: new Date(booked.startsAt.getTime() - margin),
         endsAt: new Date(booked.endsAt.getTime() + margin),
       },
     ]);
-    expect(bookedAsBusy([])).toEqual([]);
+    expect(bookedAsBusy([], DELAYS.marginMinutes)).toEqual([]);
+  });
+
+  it('promises no hour while one of her cam delays is not typed (règle 8 bis)', async () => {
+    const room = { startsAt: at('2030-03-04T20:15:00Z'), endsAt: at('2030-03-04T20:45:00Z') };
+    const { ports: p, asks } = ports({ rooms: [room] });
+    expect(await camSlotOf(p, 30, NOW, null)).toBeNull();
+    expect(asks).toHaveLength(0);
+    const typed = {
+      camNoticeMinutes: 11,
+      camMarginMinutes: 7,
+      camSoonMinutes: 53,
+      deliveryDays: null,
+      answerHours: null,
+      camReschedules: null,
+    };
+    expect(camDelaysOf(typed)).toEqual(DELAYS);
+    expect(camDelaysOf({ ...typed, camNoticeMinutes: null })).toBeNull();
+    expect(camDelaysOf({ ...typed, camMarginMinutes: null })).toBeNull();
+    expect(camDelaysOf({ ...typed, camSoonMinutes: null })).toBeNull();
+    expect(camDelaysOf(null)).toBeNull();
+  });
+
+  it('is never « tout de suite » past her « tout de suite » delay', async () => {
+    const { ports: p } = ports({
+      rooms: [{ startsAt: at('2030-03-04T20:54:00Z'), endsAt: at('2030-03-04T21:24:00Z') }],
+    });
+    expect((await camSlotOf(p, 30, NOW, DELAYS))?.soon).toBe(false);
   });
 
   it('steps over her absence to the day after it', async () => {
@@ -85,7 +114,10 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       absence: (instant) =>
         Promise.resolve(instant.getTime() === away.getTime() ? { until: '2030-03-07' } : null),
     });
-    expect(await camSlotOf(p, 30, NOW)).toMatchObject({ startsAt: at('2030-03-08T20:00:00Z'), soon: false });
+    expect(await camSlotOf(p, 30, NOW, DELAYS)).toMatchObject({
+      startsAt: at('2030-03-08T20:00:00Z'),
+      soon: false,
+    });
     expect(asks.map((ask) => ask.after)).toEqual([null, '2030-03-07']);
   });
 
@@ -95,7 +127,7 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       rooms: [room, room, room],
       absence: () => Promise.resolve({ until: '2030-03-04' }),
     });
-    expect(await camSlotOf(p, 30, NOW)).toBeNull();
+    expect(await camSlotOf(p, 30, NOW, DELAYS)).toBeNull();
   });
 
   it('takes a call and a video call, never a video', () => {
