@@ -147,6 +147,15 @@ describe('the brief as code reshapes it', () => {
     expect(offeredBrief(READ, undefined, false, true).replyBrief).toBe(READ.replyBrief);
     expect(offeredBrief(asks, 'paid', false, true).action).toBe('offer');
     expect(offeredBrief(asks, 'free', false, true).replyBrief).toBe(asks.replyBrief);
+    // A brief code already set (here slowing him down, his age unconfirmed) outranks the sale's (réserve sur #1307).
+    const steered = withinCursor(asks, { kind: 'steer_back', reason: 'age_unconfirmed' }, false);
+    expect(offeredBrief(steered, undefined, false, true, true).replyBrief).toBe(
+      STEER_BACK_BRIEF.age_unconfirmed,
+    );
+    expect(offeredBrief(steered, undefined, true, true, true).replyBrief).toBe(
+      STEER_BACK_BRIEF.age_unconfirmed,
+    );
+    expect(offeredBrief({ ...steered, action: 'offer' }, undefined, true, true, true).action).toBe('reply');
   });
 
   it('answers from the care brief first, then from a custom order’s', () => {
