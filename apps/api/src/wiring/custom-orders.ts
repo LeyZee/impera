@@ -17,7 +17,7 @@ export function wireCustomOrders(
 ): {
   readonly module: CustomOrdersModule;
   readonly routes: readonly Routes[];
-  readonly tasks: TasksNamed<'custom_orders.deposit'>;
+  readonly tasks: TasksNamed<'custom_orders.deposit' | 'custom_orders.unanswered'>;
 } {
   const module = createCustomOrdersModule({
     db: shared.db,
@@ -40,6 +40,18 @@ export function wireCustomOrders(
           const outcome = await module.deposit(payload, new Date());
           // The outcome by its name, the event, never an amount nor the fan (methods of the agency).
           context.logger.info({ outcome, event: payload.event }, 'custom-orders: tip read');
+        },
+      ),
+      'custom_orders.unanswered': defineTask(
+        'custom_orders.unanswered',
+        JOB_PAYLOADS['custom_orders.unanswered'],
+        shared.logger,
+        async (_payload, context) => {
+          // How many orders were told, never which fan nor what he asks.
+          context.logger.info(
+            { published: await module.checkUnanswered(new Date(), `job:${context.jobId}`) },
+            'custom-orders: orders without her answer checked',
+          );
         },
       ),
     },
