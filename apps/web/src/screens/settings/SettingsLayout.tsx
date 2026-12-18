@@ -17,7 +17,6 @@ import { newModelsQuery, salesFeedsQuery, stoppedFeeds } from '@/settings/sales-
 import { newModelsLabel } from '@/settings/sales-feed/importing';
 import { ServicesSection } from '@/settings/services/ServicesSection';
 import { TelegramSection } from '@/settings/telegram/TelegramSection';
-import { CompassArt } from '@/shell/art/EmptyArt';
 import { Page, PageHeader } from '@/shell/layout';
 import { screenLabel, type ScreenPath } from '@/shell/nav';
 import { Empty } from '@/shell/states';
@@ -217,7 +216,6 @@ export function SettingsNotFound(): JSX.Element {
     <Empty
       plate
       className="nv-notfound"
-      art={<CompassArt />}
       title="Cette page n’existe pas"
       action={
         <Link to="/reglages" className="nv-btn nv-btn--soft">

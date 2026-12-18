@@ -19,6 +19,8 @@ import {
 } from '@/payroll/model';
 import { followingPeriod, percentText, periodTitle, previousPeriod } from '@/reports/model';
 import { accountLine } from '@/scheduling/model';
+import { Icon } from '@/shell/Icon';
+import type { IconName } from '@/shell/icons';
 import { Empty as StateEmpty, Failure } from '@/shell/states';
 
 /** The pieces Paie's screens and Commissions share (EQ-05). */
@@ -255,16 +257,20 @@ export function Empty({
   whisper,
   text,
   action,
-  art,
+  icon,
 }: {
   whisper: string;
   text: string;
   action?: ReactNode;
-  /** A picture above the sentence, when the whole screen is empty. */
-  art?: ReactNode;
+  /** The icon of the dictionary above the sentence (Nuit pro: no picture). */
+  icon?: IconName;
 }): JSX.Element {
   return (
-    <StateEmpty title={whisper} action={action} art={art}>
+    <StateEmpty
+      title={whisper}
+      action={action}
+      icon={icon === undefined ? undefined : <Icon name={icon} size={20} />}
+    >
       {text}
     </StateEmpty>
   );

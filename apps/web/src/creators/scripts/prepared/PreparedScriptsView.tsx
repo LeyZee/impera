@@ -10,7 +10,7 @@ import { vaultAccounts } from './media';
 import { useEditorMedia } from './useEditorMedia';
 import './prepared.css';
 
-import { ScriptArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Empty, Failure } from '@/shell/states';
 
 /**
@@ -72,7 +72,7 @@ export function PreparedScriptsView({
     }
     if (scripts.data.length === 0)
       return (
-        <Empty plate art={<ScriptArt />} title="Pas encore de script">
+        <Empty plate icon={<Icon name="document" size={20} />} title="Pas encore de script">
           Écris le premier à partir des médias décrits de son coffre : étapes, branches, prix. Il se recopie
           ensuite à la main dans Reveal.
         </Empty>

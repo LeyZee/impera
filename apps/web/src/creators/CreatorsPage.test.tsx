@@ -770,8 +770,8 @@ describe('Créatrices, what a member without the list reads', () => {
     await serve([]);
     renderAt(manager, '/creatrices');
     expect(await screen.findByText('Aucune créatrice ne t’est confiée')).toBeDefined();
-    // The whole screen is empty: its drawing stands above the sentence.
-    expect(document.querySelector('.nv-empty__art svg')).not.toBeNull();
+    // Nuit pro: a sentence, no picture above it.
+    expect(document.querySelector('.nv-empty svg')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Enregistrer une version' })).toBeNull();
   });
 
