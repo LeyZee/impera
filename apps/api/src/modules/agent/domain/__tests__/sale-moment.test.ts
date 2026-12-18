@@ -114,6 +114,7 @@ describe('cardShareOf', () => {
 });
 
 describe('offerDecision in active selling', () => {
+  const newFan = { neverBought: true, relationshipHours: 30, kycMissing: ['Métier'] };
   const base: OfferContext = {
     now: NOW,
     lastOfferAt: null,
@@ -123,13 +124,28 @@ describe('offerDecision in active selling', () => {
     risks: [],
     flags: { ageConfirmedAt: '2026-12-01T10:00:00Z' },
     limits: { cooldownHours: 10, minDesire: 50, activeSelling: SETTINGS, firstSaleKyc: ['Métier'] },
-    firstSale: { neverBought: true, relationshipHours: 30, kycMissing: ['Métier'] },
+    firstSale: newFan,
   };
 
-  it('leaves his heat and her card to the score of the moment', () => {
-    expect(offerDecision(base)).toEqual({ allowed: true });
+  it('leaves his heat to the score of the moment', () => {
+    const known = { ...base, firstSale: { ...newFan, kycMissing: [] } };
+    expect(offerDecision(known)).toEqual({ allowed: true });
     const off = { cooldownHours: 10, minDesire: 50, firstSaleKyc: ['Métier'] };
-    expect(offerDecision({ ...base, limits: off })).toEqual({ allowed: false, reason: 'first_sale' });
+    expect(offerDecision({ ...known, limits: off })).toEqual({ allowed: false, reason: 'low_desire' });
+  });
+
+  it('never weighs her first-sale card in the score: a hard gate, unless he starts it (avenant du 18/12/2026)', () => {
+    expect(offerDecision(base)).toEqual({ allowed: false, reason: 'first_sale' });
+    expect(offerDecision({ ...base, firstSale: { ...newFan, kycMissing: null } })).toEqual({
+      allowed: false,
+      reason: 'first_sale',
+    });
+    expect(offerDecision({ ...base, fanSexualizes: true })).toEqual({ allowed: true });
+    expect(offerDecision({ ...base, fanAsksForPaid: true })).toEqual({ allowed: true });
+    // After his first purchase, the card holds nothing any more.
+    expect(offerDecision({ ...base, firstSale: { ...newFan, neverBought: false } })).toEqual({
+      allowed: true,
+    });
   });
 
   it('keeps every hard stop: his age, the days before a first sale, a risk, money', () => {
