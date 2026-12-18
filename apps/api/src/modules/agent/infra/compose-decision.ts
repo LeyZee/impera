@@ -205,7 +205,11 @@ export function decideTurn(
           relationshipHours: knownHoursOf(situation),
           ageConfirmed,
           noExplicit,
-          fanSexualizes: offerSignals(brief, input.fanText).fanSexualizes,
+          // His asking for her content, his age unconfirmed, is slowed down for his age as his going there is, never
+          // answered « yes, with desire » (Sécurité, passe d'évals de #1300, fan-sexualizes-age-unknown).
+          fanSexualizes:
+            offerSignals(brief, input.fanText).fanSexualizes ||
+            (!ageConfirmed && brief.intent === 'asks_for_media'),
           desire: heat,
           limits: input.sexualization?.limits ?? NO_LIMITS,
           afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
