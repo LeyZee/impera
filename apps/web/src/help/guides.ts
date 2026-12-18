@@ -820,7 +820,7 @@ export const HELP: Readonly<Record<HelpAudience, HelpBook>> = {
             see: 'les rapports qui t’attendent.',
           },
           {
-            do: '« Tout valider (N) » en haut, ou un par un.',
+            do: 'Lis-les, puis « Tout valider (N) » sous la liste, ou un par un.',
             see: '« Validé » sur chacun.',
           },
           {

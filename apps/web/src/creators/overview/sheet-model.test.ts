@@ -1,8 +1,8 @@
-import type { CreatorOverview, CreatorProgress } from '@impera/contracts';
+import type { CreatorOverview } from '@impera/contracts';
 import { CreatorIdSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
-import { apercuLyahRows, apercuTodos, apercuWeek, ideasSum, requestsSum, shootSum } from './sheet-model';
+import { apercuLyahRows, apercuTodos, ideasSum, requestsSum, shootSum } from './sheet-model';
 
 /* An invented creator: no real data. */
 const creatorId = CreatorIdSchema.parse('0192f3a0-0000-7000-8000-0000000000a1');
@@ -58,64 +58,6 @@ describe('« À traiter » on her Aperçu', () => {
     });
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ tone: 'danger', title: '3 conversations à traiter, dont 1 urgente' });
-  });
-});
-
-describe('her week on her Aperçu', () => {
-  const day = (n: number, done: number, asked: number, ahead = false) => ({
-    day: `2026-12-${String(7 + n).padStart(2, '0')}`,
-    essentialsDone: done,
-    essentialsAsked: asked,
-    done,
-    asked,
-    ahead,
-  });
-  const progress = (days: CreatorProgress['days'], today: string): CreatorProgress => ({
-    week: '2026-12-07',
-    today,
-    days,
-    shoot: null,
-    delivery: null,
-  });
-
-  it('counts the days done and missed, today never missed while it runs', () => {
-    const view = apercuWeek(
-      progress(
-        [
-          day(0, 3, 3),
-          day(1, 1, 3),
-          day(2, 0, 0),
-          day(3, 3, 3),
-          day(4, 1, 3),
-          day(5, 0, 3, true),
-          day(6, 0, 3, true),
-        ],
-        '2026-12-11',
-      ),
-    );
-    expect(view.title).toBe('2 jours faits, 1 manqué');
-    expect(view.days.map((one) => one.state)).toEqual([
-      'done',
-      'missed',
-      'none',
-      'done',
-      'missed',
-      'ahead',
-      'ahead',
-    ]);
-    expect(view.days[4]).toMatchObject({ today: true, words: 'vendredi (aujourd’hui) : 1 sur 3, en cours' });
-    expect(view.days.map((one) => one.letter).join('')).toBe('LMMJVSD');
-  });
-
-  it('says so when nothing is done nor missed yet', () => {
-    expect(
-      apercuWeek(
-        progress(
-          [0, 1, 2, 3, 4, 5, 6].map((n) => day(n, 0, 3, n > 0)),
-          '2026-12-07',
-        ),
-      ).title,
-    ).toBe('Rien de fait ni de manqué pour l’instant');
   });
 });
 

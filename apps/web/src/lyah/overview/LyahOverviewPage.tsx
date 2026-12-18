@@ -22,6 +22,8 @@ import {
 import { CAUSE_LABELS } from '@/agent/causes';
 import { useCreators } from '@/creators/api';
 import { useCreatorsOverview } from '@/creators/overview/api';
+import { useLyahCuts } from '@/lyah/cuts/api';
+import { cutCodeLines, judgedText } from '@/lyah/cuts/model';
 import { lyahLinesOf, type CreatorLine } from '@/screens/dashboard/agency/creator-lines';
 import {
   moodOf,
@@ -34,6 +36,7 @@ import {
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
 import { Chevron } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
+import { Icon } from '@/shell/Icon';
 import { Columns, Meter, Spark } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
@@ -80,6 +83,7 @@ export function LyahOverviewPage(): JSX.Element {
         <Handoffs data={data} />
         <Team data={data} />
       </div>
+      <CutCounts period={period} />
       <Creators data={data} lines={lines} />
       <Health data={data} tip={tip} />
       {tip.element}
@@ -346,6 +350,64 @@ function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
               <span className="lyo-bar__value nv-num">{frNumber(one.count)}</span>
             </li>
           ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Her cuts by guard over the period (ADR 0193 § 2): what the code cut most, and how many of them the owner judged
+ * « bête » in À relire. A guard often dumb is one to tighten.
+ */
+function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
+  const cuts = useLyahCuts(period);
+  // Its own read: while it loads or fails, the rest of the page stands and this card holds its place.
+  if (cuts.isPending)
+    return (
+      <Skeleton>
+        <SkeletonCard lines={3} />
+      </Skeleton>
+    );
+  if (cuts.isError)
+    return (
+      <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-cuts-title">
+        <h2 className="nv-h3" id="lyo-cuts-title">
+          Ses coupures, par garde
+        </h2>
+        <Failure inline onRetry={() => void cuts.refetch()} />
+      </section>
+    );
+  const lines = cutCodeLines(cuts.data.byCode);
+  const most = Math.max(1, ...lines.map((one) => one.cuts));
+  return (
+    <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-cuts-title">
+      <div className="lyo-card__head">
+        <h2 className="nv-h3" id="lyo-cuts-title">
+          Ses coupures, par garde
+        </h2>
+        <Link to="/lyah/a-relire" className="nv-btn nv-btn--plain nv-btn--sm lyo-card__go">
+          Juger dans À relire
+          <Icon name="next" />
+        </Link>
+      </div>
+      {lines.length === 0 ? (
+        <p className="lyo-quiet">Aucune coupure sur la période.</p>
+      ) : (
+        <ul className="lyo-bars">
+          {lines.map((one, i) => {
+            const judged = judgedText(one);
+            return (
+              <li key={one.code} className="lyo-bar" style={{ '--nv-i': i }}>
+                <span className="lyo-bar__label">
+                  {one.label}
+                  {judged === null ? null : <span className="lyo-bar__note">{judged}</span>}
+                </span>
+                <Meter percent={(one.cuts / most) * 100} colour={AGENT} />
+                <span className="lyo-bar__value nv-num">{frNumber(one.cuts)}</span>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

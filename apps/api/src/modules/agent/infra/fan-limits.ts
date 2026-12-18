@@ -1,4 +1,11 @@
-import { CreatorIdSchema, FanIdSchema, type AgeAlert, type FanFlags, type Language } from '@impera/contracts';
+import {
+  CreatorIdSchema,
+  FanIdSchema,
+  type AgeAlert,
+  type AgeSignKind,
+  type FanFlags,
+  type Language,
+} from '@impera/contracts';
 
 import type { FansModule } from '../../fans';
 import type { Protection } from '../domain/hold';
@@ -8,6 +15,8 @@ export interface MinorAlert {
   readonly strong: boolean;
   /** A weak signal only (Charles 10/12/2026): she goes on neutral, the chatters free. */
   readonly weak?: boolean;
+  /** A weak signal's kind, said in words on the chatter's band; never his words. */
+  readonly sign?: AgeSignKind;
   readonly alert: AgeAlert;
 }
 
@@ -86,6 +95,7 @@ export function createFanLimits(
             by: 'policy',
             strong: minor?.strong ?? false,
             ...(minor?.weak === true && { weak: true }),
+            ...(minor?.weak === true && minor.sign !== undefined && { sign: minor.sign }),
             ...(minor !== undefined && { alert: minor.alert }),
           },
           command,
