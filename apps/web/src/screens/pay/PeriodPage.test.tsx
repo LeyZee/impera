@@ -469,11 +469,12 @@ describe('Paie › Quinzaine', () => {
     expect(writes).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Clore et valider 4 relevés' }));
 
-    // Held like any validation, five seconds to take it back, then sent.
+    // Held like any validation, five seconds to take it back, then sent. The dialog closes at once, the hold only once
+    // the confirmation is read (`askFirst`, a request): the island is awaited, never read on the closing's heels.
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    expect(text(screen.getByRole('status'))).toContain('Validation de 4 relevés');
+    expect(text(await screen.findByRole('status'))).toContain('Validation de 4 relevés');
     expect(writes).toEqual([]);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5_000);
