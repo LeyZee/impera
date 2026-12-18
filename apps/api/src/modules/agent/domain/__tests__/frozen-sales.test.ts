@@ -118,6 +118,13 @@ describe('checkDeferredSale: no sale promised for later while his sales are froz
     expect(blocked(['ta vidéo peut arriver en retard, le réseau est nul'], 'je rentre du boulot')).toBe(
       false,
     );
+    expect(blocked(['je te montre ça, ça viendra'])).toBe(true);
+    // Another subject than her content (Sécurité, réserve sur #1300).
+    expect(blocked(['personne viendra te donner une vidéo gratuite'], asks)).toBe(false);
+    expect(blocked(['le photographe arrivera à 15h pour les photos du mariage de ma sœur'], asks)).toBe(
+      false,
+    );
+    expect(blocked(['je t’envoie un message quand mon train arrivera'])).toBe(false);
   });
 
   it('reads a promise within one sentence, never across two', () => {

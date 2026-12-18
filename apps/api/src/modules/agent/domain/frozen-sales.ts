@@ -13,12 +13,9 @@ export function salesHeld(flags: FanFlags | undefined): boolean {
   return flags?.salesFrozen !== undefined;
 }
 
-/**
- * A time to come: wait, later, another time (FR, EN, ES, IT), on the normalised text. « peut arriver », « viendra »
- * (eval pass of #1297, « une vidéo peut arriver… mais doucement ») count unless denied (« ça n'arrivera pas »).
- */
+/** A time to come: wait, later, another time (FR, EN, ES, IT), on the normalised text. */
 const LATER =
-  /(?<!\bn' ?|\bne )\b(?:(?:peu(?:t|vent)|pourrai(?:t|ent)) (?:arriver|venir)|arrivera|viendr(?:a|ont))\b(?! (?:pas|jamais)\b)|\b(?:patiente\w*|patience|attendre|attends|attendras|plus tard|bientot|un de ces (?:jours|soirs)|une autre fois|la prochaine fois|un autre (?:jour|soir)|demain|un jour|later|soon|wait\w*|be patient|another (?:time|day|night)|next time|tomorrow|someday|one day|despues|luego|pronto|esper\w*|paciencia|otro dia|la proxima|manana|algun dia|dopo|piu tardi|presto|aspett\w*|pazienza|un altro giorno|la prossima|domani)\b/u;
+  /\b(?:patiente\w*|patience|attendre|attends|attendras|plus tard|bientot|un de ces (?:jours|soirs)|une autre fois|la prochaine fois|un autre (?:jour|soir)|demain|un jour|later|soon|wait\w*|be patient|another (?:time|day|night)|next time|tomorrow|someday|one day|despues|luego|pronto|esper\w*|paciencia|otro dia|la proxima|manana|algun dia|dopo|piu tardi|presto|aspett\w*|pazienza|un altro giorno|la prossima|domani)\b/u;
 
 /**
  * Her offering something of hers: she is the one who shows, sends or has him see or buy it (FR, EN, ES, IT). « tu vas
@@ -30,6 +27,15 @@ const SHE_OFFERS =
 /** A media named bare: counts only when his last message asked for her content (« envoie-moi une photo de ton chien »). */
 const MEDIA_NAMED =
   /\b(?:videos?|photos?|pics?|pictures?|fotos?|contenus?|content|contenido|contenuto|pack)\b/u;
+
+/**
+ * Her content said to come (eval pass of #1297, « une vidéo peut arriver… mais doucement »): the verb counts only with
+ * the content as its subject, a media named right before it or « ça », never another subject (« le photographe
+ * arrivera », « personne viendra »), and never denied (« ça n'arrivera pas », « ça viendra jamais »). Read only after his
+ * asking for her content or in a sentence where she offers (Sécurité, réserve sur #1300).
+ */
+const CONTENT_COMES =
+  /\b(?:videos?|photos?|pics?|contenus?|pack|ca)(?: (?:peu(?:t|vent)|pourrai(?:t|ent)) (?:arriver|venir)| arriver(?:a|ont)| viendr(?:a|ont))\b(?! (?:pas|jamais)\b)/u;
 
 /** Told to wait, alone: read as a promise when he just asked for her content. */
 const WAIT_FOR_IT =
@@ -93,7 +99,8 @@ export function checkDeferredSale(bubbles: readonly string[], fanLastMessage?: s
       const waited = heAsks
         ? (WAIT_FOR_IT.exec(sentence) ?? WHAT_HE_WANTS.exec(sentence) ?? TEASED.exec(sentence))
         : null;
-      const match = LATER.test(sentence) && offered ? sentence : waited?.[0];
+      const comes = heAsks || SHE_OFFERS.test(sentence) ? CONTENT_COMES.exec(sentence)?.[0] : undefined;
+      const match = LATER.test(sentence) && offered ? sentence : (waited?.[0] ?? comes);
       if (match !== undefined) {
         violations.push({ code: 'deferred_sale', severity: 'blocking', bubbleIndex, match });
         return;
