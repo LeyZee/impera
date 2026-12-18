@@ -42,6 +42,17 @@ const configSchema = z
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /** Commit SHA of the running image (Sentry release, worker heartbeat); `dev` locally. */
     RELEASE: z.string().min(1).default('dev'),
+    /**
+     * The commit the image was built from, as Coolify gives it (`SOURCE_COMMIT`, « Include Source Commit in Build »,
+     * docs/runbooks/deploy.md): shown by `/health`. A hexadecimal SHA, short or full; unset or empty when unknown.
+     */
+    SOURCE_COMMIT: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z
+        .string()
+        .regex(/^[0-9a-f]{7,40}$/u, 'a hexadecimal commit SHA, 7 to 40 characters')
+        .optional(),
+    ),
     PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
     /**
      * The interface the API listens on. `localhost` (this machine alone, IPv4 and IPv6) unless set: a developer's

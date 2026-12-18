@@ -12,6 +12,8 @@ x-api-env: &api-env
   NODE_ENV: production
   LOG_LEVEL: ${LOG_LEVEL:-info}
   RELEASE: ${SOURCE_COMMIT:-unknown}
+  # The same commit, shown by the API's /health; empty (null there) when Coolify does not give it.
+  SOURCE_COMMIT: ${SOURCE_COMMIT:-}
   RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
   # Coolify's proxy, then the web container's nginx.
   TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-2}
