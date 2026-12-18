@@ -1,5 +1,10 @@
 import {
   ACTIVE_CUSTOM_ORDER_STATES,
+  AuditEntryIdSchema,
+  CustomOrderIdSchema,
+  EVENT_PAYLOADS,
+  EventIdSchema,
+  newId,
   CreatorCustomOrderSchema,
   CreatorIdSchema,
   CustomDetailsSchema,
@@ -10,6 +15,7 @@ import {
   type CreatorId,
   type CustomOrderId,
   type CustomPriceGrid,
+  type CamOutcomeBody,
   type DecideCustomOrderBody,
   type UserId,
 } from '@impera/contracts';
@@ -26,9 +32,16 @@ import {
   type Transaction,
 } from '@impera/db';
 
-import { decideOrder, type CamAgenda, type CustomOrderMove } from './agency-store';
+import {
+  decideOrder,
+  moveOrder,
+  one,
+  viewOf as agencyViewOf,
+  type CamAgenda,
+  type CustomOrderMove,
+} from './agency-store';
 
-const { customOrders, fans, platformSales } = schema;
+const { auditLog, customOrders, domainEvents, fans, platformSales } = schema;
 
 /** How long a finished order stays in her « Terminées »: a week, then only the agency's list keeps it. */
 const DONE_SHOWN_MS = 7 * 24 * 3_600_000;
@@ -44,6 +57,14 @@ export interface CreatorOrderStore {
     ip: string,
     orderId: CustomOrderId,
     body: DecideCustomOrderBody,
+    now: Date,
+  ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
+  /** How her paid cam went, once it has started: made, or he did not come. */
+  camOutcome(
+    userId: UserId,
+    ip: string,
+    orderId: CustomOrderId,
+    body: CamOutcomeBody,
     now: Date,
   ): Promise<{ readonly move: CustomOrderMove; readonly order: CreatorCustomOrder | null }>;
 }
@@ -139,6 +160,74 @@ function viewOf(row: Row, answerHours: number | null): CreatorCustomOrder {
  * a creator account's own RLS: what she sees is chosen here, field by field). Her answer goes through the same move as
  * the owner's, audited as hers.
  */
+/**
+ * « Le soir de la cam » (maquette « Commandes de fans » v4): a paid cam whose slot has started. `done` closes it as
+ * made. `no_show` is never refunded (Charles 06/12/2026): the slot is freed and the agency told to place another while
+ * her « Reports si le fan ne vient pas » allow (`no_show`), else the order is closed as lost (`lost`). Audited as hers.
+ */
+async function cameOrNot(
+  tx: Transaction,
+  agenda: CamAgenda,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+  outcome: CamOutcomeBody['outcome'],
+  reschedules: number | null,
+  actor: { userId: UserId; ip: string },
+  now: Date,
+): Promise<CustomOrderMove> {
+  const [before] = await tx
+    .select({
+      state: customOrders.state,
+      startsAt: customOrders.camStartsAt,
+      noShows: customOrders.camNoShows,
+    })
+    .from(customOrders)
+    .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)))
+    .for('update');
+  if (before === undefined) return { kind: 'not_found' };
+  const from = CustomOrderStateSchema.parse(before.state);
+  // Only a paid cam with its slot, once it has started: never before, never one the agency still has to place.
+  if (from !== 'deposit_paid' || before.startsAt === null || before.startsAt > now)
+    return { kind: 'refused', state: from };
+  if (outcome === 'done')
+    return moveOrder(tx, agenda, creatorId, orderId, 'delivered', actor, {}, { camOutcome: 'done' });
+  const noShows = before.noShows + 1;
+  const lost = reschedules !== null && noShows > reschedules;
+  await tx
+    .update(customOrders)
+    .set({
+      camStartsAt: null,
+      camEndsAt: null,
+      camNoShows: noShows,
+      updatedAt: now,
+      ...(lost && { state: 'cancelled' }),
+    })
+    .where(and(eq(customOrders.id, orderId), eq(customOrders.creatorId, creatorId)));
+  await tx.insert(auditLog).values({
+    id: newId(AuditEntryIdSchema),
+    userId: actor.userId,
+    action: 'custom_order.cam_outcome',
+    entity: 'custom_order',
+    entityId: orderId,
+    ip: actor.ip,
+    details: { from, outcome, lost },
+  });
+  await tx.insert(domainEvents).values({
+    id: newId(EventIdSchema),
+    creatorId,
+    type: 'custom_order_held',
+    payload: EVENT_PAYLOADS.custom_order_held.parse({
+      orderId: CustomOrderIdSchema.parse(orderId),
+      why: lost ? 'lost' : 'no_show',
+    }),
+    actor: 'human',
+    correlationId: newId(EventIdSchema),
+  });
+  const after = await one(tx, creatorId, orderId);
+  if (after === undefined) throw new Error('custom order vanished after its cam outcome');
+  return { kind: 'moved', order: agencyViewOf(after) };
+}
+
 export function createCreatorOrderStore(
   db: Database,
   agenda: CamAgenda,
@@ -168,6 +257,24 @@ export function createCreatorOrderStore(
         );
         const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
         return { move, order: row === undefined ? null : viewOf(row, hours) };
+      });
+    },
+    camOutcome: async (userId, ip, orderId, body, now) => {
+      const creatorId = await creatorOf(db, userId);
+      const grid = await gridOf(creatorId);
+      return withTenant(db, creatorId, async (tx) => {
+        const move = await cameOrNot(
+          tx,
+          agenda,
+          creatorId,
+          orderId,
+          body.outcome,
+          grid?.delays.camReschedules ?? null,
+          { userId, ip },
+          now,
+        );
+        const [row] = move.kind === 'moved' ? await rows(tx, creatorId, now, orderId) : [];
+        return { move, order: row === undefined ? null : viewOf(row, grid?.delays.answerHours ?? null) };
       });
     },
   };

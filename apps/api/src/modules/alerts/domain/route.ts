@@ -10,7 +10,7 @@ import {
   type PushMessage,
 } from '@impera/contracts';
 
-import type { SaleSaid } from './classify';
+import type { HeldWhy, SaleSaid } from './classify';
 import { creatorAlertLines } from './creator-alerts';
 
 /** The weight of each mode: an agency alert takes, for each role, the loudest of her creators' choices. */
@@ -63,6 +63,7 @@ const TITLES: Readonly<Record<CreatorAlertCode, string>> = {
   offer_proposed: 'Offre proposée',
   custom_order_deposit: 'Acompte reconnu seul',
   custom_order_unanswered: 'Commande sans réponse',
+  custom_order_held: 'Cam à reprendre',
   script_price: 'Prix d’un script changé',
   scripts_exhausted: 'Plus de script pour ce fan',
   her_alerts: 'Alerte',
@@ -82,6 +83,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
     'Un pourboire du fan couvre ce que demande sa commande : « Acompte reçu ». À défaire si ce n’était pas ça.',
   custom_order_unanswered:
     'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : vois avec elle.',
+  custom_order_held: 'Une cam payée revient à l’agence : ouvre ses commandes.',
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',
@@ -92,6 +94,13 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   uncovered_account:
     'Un créneau commence sans chatteur et Lyah n’est pas en Automatique : des fans attendent.',
   shift_not_taken: 'Un shift a commencé et son chatteur n’a pas pris son poste : à joindre ou à remplacer.',
+};
+
+/** A paid cam back to the agency, by why: what a person of the agency does now (Charles 06/12 and 18/12/2026). */
+const HELD_BODIES: Readonly<Record<HeldWhy, string>> = {
+  paused: 'Une cam payée est mise en pause et sortie de son agenda : décide du remboursement.',
+  no_show: 'Le fan n’est pas venu à sa cam : place-lui un autre créneau, sans remboursement.',
+  lost: 'Le fan a manqué sa cam au-delà de ses reports : elle est perdue, sans remboursement.',
 };
 
 /** A tip taken as a deposit, then refunded: the order stays where it is, a person decides (ADR 0159 § 5). */
@@ -142,7 +151,8 @@ export function herWordsNotice(): PushMessage {
 /** Where the notification opens: the planning for a créneau or a shift nobody holds, the conversation otherwise. */
 function urlOf(code: CreatorAlertCode, conversationId: string | null): string {
   if (code === 'uncovered_account' || code === 'shift_not_taken') return '/equipe/planning';
-  if (code === 'custom_order_deposit' || code === 'custom_order_unanswered') return '/creatrices';
+  if (code === 'custom_order_deposit' || code === 'custom_order_unanswered' || code === 'custom_order_held')
+    return '/creatrices';
   return conversationId === null ? '/suivi' : `/suivi?conversation=${conversationId}`;
 }
 
@@ -158,6 +168,8 @@ export function alertMessage(
   minor = false,
   /** A tip taken as a deposit and refunded since: its own words (ADR 0159 § 5). */
   depositRefunded = false,
+  /** Why a paid cam comes back to the agency: its own words. */
+  heldWhy: HeldWhy | null = null,
 ): PushMessage {
   if (code === 'custom_order_deposit' && depositRefunded)
     return {
@@ -193,7 +205,9 @@ export function alertMessage(
         ? sale.by === 'member' && sellerName !== null
           ? `Vendue par ${sellerName}.`
           : SOLD_BY[sale.by]
-        : BODIES[code],
+        : code === 'custom_order_held' && heldWhy !== null
+          ? HELD_BODIES[heldWhy]
+          : BODIES[code],
     url: urlOf(code, conversationId),
     ...(silent && { silent: true }),
   };

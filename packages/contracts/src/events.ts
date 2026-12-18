@@ -351,6 +351,7 @@ export const EVENT_TYPES = [
   'custom_order_deposit_recognized',
   'custom_order_deposit_refunded',
   'custom_order_unanswered',
+  'custom_order_held',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -895,6 +896,16 @@ export const EVENT_PAYLOADS = {
    */
   custom_order_unanswered: z.strictObject({ orderId: CustomOrderIdSchema }),
   /**
+   * A paid cam the agency takes back (maquette « Commandes de fans » v4, Charles 06/12 and 18/12/2026): `paused` when
+   * the fan may no longer be met (the slot is freed, the owner decides of a refund), `no_show` when he did not come and
+   * another slot is owed to him, `lost` when he missed past her « Reports si le fan ne vient pas ». Neither the fan
+   * nor an amount.
+   */
+  custom_order_held: z.strictObject({
+    orderId: CustomOrderIdSchema,
+    why: z.enum(['paused', 'no_show', 'lost']),
+  }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -1042,6 +1053,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('custom_order_deposit_recognized'),
   typedEvent('custom_order_deposit_refunded'),
   typedEvent('custom_order_unanswered'),
+  typedEvent('custom_order_held'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),

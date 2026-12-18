@@ -8,6 +8,7 @@ import {
   CustomOrderListSchema,
   CustomOrderViewSchema,
   emptyCustomPriceGrid,
+  EVENT_PAYLOADS,
   FanIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -483,5 +484,78 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
         })
       ).statusCode,
     ).toBe(404);
+    expect(
+      (await space('POST', `custom-orders/${theirs.id}/cam-outcome`, 'nora', { outcome: 'no_show' }))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('her cam once started: « C’est fait » closes it, « Il n’est pas venu » frees it, then loses it past her reports', async () => {
+    const space = (path: string, body: object) =>
+      server.inject({
+        method: 'POST',
+        url: `/v1/creator-space/${path}`,
+        headers: { cookie: cookies.nora, origin: DASHBOARD_ORIGIN },
+        payload: body,
+      });
+    // One report allowed (an invented count, never the agency's).
+    const grid = CustomPriceGridViewSchema.parse(
+      (await call('GET', `${nora}/custom-prices`, 'owner')).json(),
+    );
+    await call('PUT', `${nora}/custom-prices`, 'owner', {
+      baseVersion: grid.version,
+      grid: { ...grid.grid, delays: { ...grid.grid.delays, camReschedules: 1 } },
+    });
+    /** A cam paid in full, its slot set by hand at `startsAt` (the code books only ahead). */
+    const paidCamAt = async (startsAt: Date): Promise<string> => {
+      const id = await cardReady(CAM);
+      await call('POST', `${nora}/custom-orders/${id}/decision`, 'owner', {
+        decision: 'yes',
+        priceMinor: 5000,
+      });
+      await call('POST', `${nora}/custom-orders/${id}/advance`, 'owner', { to: 'deposit_paid' });
+      await test.admin.db
+        .update(schema.customOrders)
+        .set({ camStartsAt: startsAt, camEndsAt: new Date(startsAt.getTime() + 30 * 60_000) })
+        .where(eq(schema.customOrders.id, id));
+      return id;
+    };
+    const past = new Date(Date.now() - 10 * 60_000);
+    const held = async (id: string) =>
+      (
+        await test.admin.db
+          .select({ payload: schema.domainEvents.payload })
+          .from(schema.domainEvents)
+          .where(eq(schema.domainEvents.type, 'custom_order_held'))
+      )
+        .map((row) => row.payload)
+        .filter((payload) => EVENT_PAYLOADS.custom_order_held.safeParse(payload).data?.orderId === id);
+
+    // Not started yet: nothing to say.
+    const coming = await paidCamAt(new Date(Date.now() + 3_600_000));
+    expect((await space(`custom-orders/${coming}/cam-outcome`, { outcome: 'done' })).statusCode).toBe(409);
+
+    const made = await paidCamAt(past);
+    const done = await space(`custom-orders/${made}/cam-outcome`, { outcome: 'done' });
+    expect(done.statusCode).toBe(200);
+    expect(CreatorCustomOrderSchema.parse(done.json())).toMatchObject({ state: 'delivered', step: 'done' });
+
+    const missed = await paidCamAt(past);
+    const first = await space(`custom-orders/${missed}/cam-outcome`, { outcome: 'no_show' });
+    expect(CreatorCustomOrderSchema.parse(first.json())).toMatchObject({ state: 'deposit_paid', cam: null });
+    expect(await held(missed)).toEqual([{ orderId: missed, why: 'no_show' }]);
+    // Placed again by the agency, missed again: past her one report, the cam is lost, never refunded.
+    await test.admin.db
+      .update(schema.customOrders)
+      .set({ camStartsAt: past, camEndsAt: new Date(past.getTime() + 30 * 60_000) })
+      .where(eq(schema.customOrders.id, missed));
+    const second = await space(`custom-orders/${missed}/cam-outcome`, { outcome: 'no_show' });
+    expect(CreatorCustomOrderSchema.parse(second.json())).toMatchObject({ state: 'cancelled', cam: null });
+    expect(await held(missed)).toEqual([
+      { orderId: missed, why: 'no_show' },
+      { orderId: missed, why: 'lost' },
+    ]);
+    // Said already: the order is no longer a cam to tell.
+    expect((await space(`custom-orders/${made}/cam-outcome`, { outcome: 'no_show' })).statusCode).toBe(409);
   });
 });

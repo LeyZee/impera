@@ -112,7 +112,7 @@ function select(tx: Transaction, where: SQL | undefined, forMove: boolean) {
 type Row = Awaited<ReturnType<typeof select>>[number];
 
 /** A row as the contract has it: written by this module and the agent's turn, still parsed on the way out. */
-function viewOf(row: Row): CustomOrderView {
+export function viewOf(row: Row): CustomOrderView {
   const card = row.card === null ? null : CustomOrderCardSchema.safeParse(row.card);
   const { camStartsAt, camEndsAt, depositSaleId, ...rest } = row;
   return CustomOrderViewSchema.parse({
@@ -130,7 +130,11 @@ function viewOf(row: Row): CustomOrderView {
   });
 }
 
-async function one(tx: Transaction, creatorId: CreatorId, orderId: CustomOrderId): Promise<Row | undefined> {
+export async function one(
+  tx: Transaction,
+  creatorId: CreatorId,
+  orderId: CustomOrderId,
+): Promise<Row | undefined> {
   const [row] = await select(
     tx,
     and(eq(customOrders.creatorId, creatorId), eq(customOrders.id, orderId)),
@@ -226,7 +230,7 @@ export async function bookCam(
  * One order moved by a person (the owner, or herself in her app): the move checked against `CUSTOM_ORDER_MOVES`, a
  * call or a video call paid in full booked in her dispos cam, and the audit, never a price.
  */
-async function moveOrder(
+export async function moveOrder(
   tx: Transaction,
   agenda: CamAgenda,
   creatorId: CreatorId,

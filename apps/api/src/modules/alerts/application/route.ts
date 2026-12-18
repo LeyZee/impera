@@ -210,6 +210,7 @@ export async function routeAlerts(deps: RouterDeps, now: Date): Promise<number> 
               sellerName,
               alert.minor === true,
               alert.depositRefunded === true,
+              alert.heldWhy ?? null,
             ),
           },
           now,
