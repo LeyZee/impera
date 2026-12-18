@@ -205,7 +205,11 @@ export function decideTurn(
           relationshipHours: knownHoursOf(situation),
           ageConfirmed,
           noExplicit,
-          fanSexualizes: offerSignals(brief, input.fanText).fanSexualizes,
+          // His asking for her content, his age unconfirmed, is slowed down for his age as his going there is, never
+          // answered « yes, with desire » (Sécurité, passe d'évals de #1300, fan-sexualizes-age-unknown).
+          fanSexualizes:
+            offerSignals(brief, input.fanText).fanSexualizes ||
+            (!ageConfirmed && brief.intent === 'asks_for_media'),
           desire: heat,
           limits: input.sexualization?.limits ?? NO_LIMITS,
           afterPurchase: input.offer !== undefined && inPauseAfterPurchase(input.offer),
@@ -369,6 +373,7 @@ export function decideTurn(
     scriptStep?.kind,
     offerRefused !== undefined,
     salesHeld(offer?.flags),
+    cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
   );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
   const meeting: MeetingAnswer | undefined =

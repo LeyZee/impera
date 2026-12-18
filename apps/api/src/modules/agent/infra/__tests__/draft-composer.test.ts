@@ -2532,6 +2532,30 @@ describe('createDraftComposer, the sexualization cursor (P3-09)', () => {
     expect(written(seen)?.replyBrief).toContain('ralentit');
   });
 
+  it('slows a request for her content down for his age while it is unconfirmed (passe d’évals de #1300)', async () => {
+    const asks: Brief = { ...HOT, intent: 'asks_for_media' };
+    const unknown = composer({ brief: asks }, undefined, limitsOf({}).limits, cursor);
+    await unknown.draftComposer.compose(dayOld);
+    expect(written(unknown.seen)?.replyBrief).toContain('ralentit');
+    expect(written(unknown.seen)?.replyBrief).toContain('son âge');
+    expect(written(unknown.seen)?.replyBrief).not.toContain('garde le mystère');
+    // Frozen too: his age first, never the frozen-sales brief.
+    const frozen = limitsOf({ salesFrozen: { reason: 'operator', since: '2026-10-16T10:00:00Z' } });
+    const held = composer({ brief: asks }, undefined, frozen.limits, cursor);
+    await held.draftComposer.compose(dayOld);
+    expect(written(held.seen)?.replyBrief).toContain('son âge');
+    // A weak age signal kept from before took his age back: never « yes, with desire » either.
+    const weak = limitsOf({ ageDisputed: { since: '2026-10-17T09:00:00Z', by: 'policy', weak: true } });
+    const doubted = composer({ brief: asks }, undefined, weak.limits, { ...cursor, ageTwoLevels: true });
+    await doubted.draftComposer.compose(dayOld);
+    expect(written(doubted.seen)?.replyBrief).toContain('ralentit');
+    expect(written(doubted.seen)?.replyBrief).not.toContain('garde le mystère');
+    // His age confirmed: the cursor does not slow him down for it.
+    const adult = composer({ brief: asks }, undefined, limitsOf(ADULT).limits, cursor);
+    await adult.draftComposer.compose(dayOld);
+    expect(written(adult.seen)?.replyBrief).not.toContain('son âge');
+  });
+
   it('asks his age once in a conversation, never again (audit du 16/11, C2)', async () => {
     const { draftComposer, seen } = composer({ brief: HOT }, undefined, limitsOf({}).limits, cursor);
     await draftComposer.compose({
