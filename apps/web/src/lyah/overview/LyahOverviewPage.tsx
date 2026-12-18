@@ -36,6 +36,7 @@ import {
 import { euros, frNumber, shortEuros } from '@/screens/dashboard/agency/view';
 import { Chevron } from '@/screens/dashboard/parts';
 import { Avatar } from '@/shell/Avatar';
+import { Icon } from '@/shell/Icon';
 import { Columns, Meter, Spark } from '@/shell/figures/figures';
 import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { LyahMascot } from '@/shell/mascot/LyahMascot';
@@ -361,8 +362,13 @@ function Handoffs({ data }: { data: LyahOverview }): JSX.Element {
  */
 function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
   const cuts = useLyahCuts(period);
-  // Its own read: while it loads or fails, the rest of the page stands and this card waits.
-  if (cuts.isPending) return null;
+  // Its own read: while it loads or fails, the rest of the page stands and this card holds its place.
+  if (cuts.isPending)
+    return (
+      <Skeleton>
+        <SkeletonCard lines={3} />
+      </Skeleton>
+    );
   if (cuts.isError)
     return (
       <section className="nv-plate nv-plate--pad lyo-card" aria-labelledby="lyo-cuts-title">
@@ -380,8 +386,9 @@ function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
         <h2 className="nv-h3" id="lyo-cuts-title">
           Ses coupures, par garde
         </h2>
-        <Link to="/lyah/a-relire" className="lyo-card__more">
+        <Link to="/lyah/a-relire" className="nv-btn nv-btn--plain nv-btn--sm">
           Juger dans À relire
+          <Icon name="next" />
         </Link>
       </div>
       {lines.length === 0 ? (

@@ -43,13 +43,23 @@
 .lc-cut__kind {
   font-weight: 600;
 }
-.lc-cut__meta {
+.lc-cut__when {
   font-size: var(--nv-text-footnote);
   line-height: var(--nv-text-footnote-leading);
   color: var(--nv-ink-faint);
 }
-.lc-cut__meta a {
-  color: var(--nv-ink-muted);
+/* The conversation sits apart from the date, at the end of the verdicts: on the phone, its target is a thumb's. */
+.lc-cut__open {
+  margin-inline-start: auto;
+}
+@media (max-width: 560px) {
+  .lc-cut__head {
+    flex-direction: column;
+    gap: var(--nv-space-1);
+  }
+  .lc-cut__open {
+    min-height: 44px;
+  }
 }
 .lc-cut__codes {
   margin: 0;

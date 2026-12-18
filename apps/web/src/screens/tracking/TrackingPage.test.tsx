@@ -1121,6 +1121,15 @@ describe('the reader of Suivi', () => {
     expect(screen.queryByText('Rien à signaler')).toBeNull();
   });
 
+  it('says who answers him at the head of his conversation, as Aperçu does (audit du 06/12)', async () => {
+    serve({
+      ...withDraft,
+      detail: () => ({ status: 200, body: waiting({ mode: 'copilot', heldBy: null }) }),
+    });
+    renderPage(OPEN);
+    expect((await screen.findByText(/^Répond : /u)).getAttribute('data-who')).toBe('lyah_proposes');
+  });
+
   it('shows a chatter the care mode without « Il va mieux », and a creator nothing of it', async () => {
     serve({
       ...withDraft,

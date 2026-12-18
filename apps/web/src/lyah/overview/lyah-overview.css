@@ -359,7 +359,3 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
-.lyo-card__more {
-  color: var(--nv-ink-muted);
-  font-size: var(--nv-text-footnote);
-}

@@ -5,6 +5,7 @@ import { useState, type JSX } from 'react';
 import { useCutVerdict, useLyahCuts } from './api';
 import { CUT_KIND_LABELS, cutCodesText, cutsOf } from './model';
 
+import { Icon } from '@/shell/Icon';
 import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
 import './cuts.css';
@@ -71,17 +72,7 @@ function CutLine({ cut }: { cut: LyahCut }): JSX.Element {
     <li className="lc-cut" data-verdict={shown ?? undefined}>
       <div className="lc-cut__head">
         <span className="lc-cut__kind">{CUT_KIND_LABELS[cut.kind]}</span>
-        <span className="lc-cut__meta">
-          {cut.conversationId === null ? null : (
-            <>
-              <Link to="/suivi" search={{ conversation: cut.conversationId, creatrice: cut.creatorId }}>
-                Sa conversation
-              </Link>
-              {' · '}
-            </>
-          )}
-          {WHEN.format(new Date(cut.at))}
-        </span>
+        <span className="lc-cut__when">{WHEN.format(new Date(cut.at))}</span>
       </div>
       {codes === '' ? null : <p className="lc-cut__codes">{codes}</p>}
       {cut.fanText === null ? null : <p className="lc-cut__fan">« {cut.fanText} »</p>}
@@ -102,6 +93,16 @@ function CutLine({ cut }: { cut: LyahCut }): JSX.Element {
           </button>
         ))}
         {verdict.isError ? <span className="lc-cut__error">Pas enregistré. Réessaie.</span> : null}
+        {cut.conversationId === null ? null : (
+          <Link
+            to="/suivi"
+            search={{ conversation: cut.conversationId, creatrice: cut.creatorId }}
+            className="nv-btn nv-btn--plain nv-btn--sm lc-cut__open"
+          >
+            Sa conversation
+            <Icon name="next" />
+          </Link>
+        )}
       </div>
     </li>
   );
