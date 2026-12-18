@@ -803,10 +803,16 @@ describe('Équipe › Rapports against the platform (ADR 0073)', () => {
     // 110 + 120 + 130 + 140 €, said for what it is.
     expect(text(document.querySelector('.rp-validate__sum'))).toBe('500,00 € déclarés');
 
-    // The screen's action before anything is ticked: one neon, in the header.
+    // « Tout valider » waits after the list, secondary: never a neon before anything is read (audit UX P5).
     const all = screen.getByRole('button', { name: 'Tout valider (4)' });
-    expect(all.classList.contains('nv-btn--neon')).toBe(true);
-    expect(document.querySelectorAll('.nv-btn--neon')).toHaveLength(1);
+    expect(all.classList.contains('nv-btn--neon')).toBe(false);
+    expect(all.closest('.rp-validate__all')).not.toBeNull();
+    expect(document.querySelector('.nv-page-header, header')?.contains(all) ?? false).toBe(false);
+    const rows = document.querySelectorAll('.rp-review');
+    const last = rows[rows.length - 1];
+    expect(
+      last === undefined ? 0 : last.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // Once some are ticked, « Valider (N) » at the foot takes over: still one neon.
     fireEvent.click(screen.getByLabelText('Tout sélectionner'));
     expect(screen.queryByRole('button', { name: /^Tout valider/u })).toBeNull();

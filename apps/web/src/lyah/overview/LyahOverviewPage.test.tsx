@@ -80,16 +80,27 @@ const VIEW: LyahOverview = LyahOverviewSchema.parse({
 let asked: string[];
 /** The creators' cards (`GET /v1/dashboard/creators`): what Lyah does for each; none by default. */
 let cards: unknown[];
+/** Her cuts by code (`GET /v1/lyah/cuts`, ADR 0193 § 2); none by default. */
+let byCode: unknown[];
 
 beforeEach(() => {
   asked = [];
   cards = [];
+  byCode = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
       if (input === '/v1/dashboard/creators') return json({ creators: cards });
       if (input === '/v1/creators') return json({ creators: [] });
+      if (input.startsWith('/v1/lyah/cuts'))
+        return json({
+          from: '2026-12-01T17:00:00.000Z',
+          to: '2026-12-02T05:00:00.000Z',
+          cuts: [],
+          truncated: false,
+          byCode,
+        });
       asked.push(input);
       return json(VIEW);
     }),
@@ -104,8 +115,9 @@ function renderPage(): void {
   const root = createRootRoute();
   const page = createRoute({ getParentRoute: () => root, path: '/', component: LyahOverviewPage });
   const suivi = createRoute({ getParentRoute: () => root, path: '/suivi' });
+  const relire = createRoute({ getParentRoute: () => root, path: '/lyah/a-relire' });
   const router = createRouter({
-    routeTree: root.addChildren([page, suivi]),
+    routeTree: root.addChildren([page, suivi, relire]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   render(
@@ -203,6 +215,31 @@ describe('Lyah › Aperçu (« ok maquette moniteur », 06/12)', () => {
     const creators = screen.getByRole('region', { name: 'Par créatrice' });
     expect(within(creators).queryByText('personne n’attend Lyah')).toBeNull();
     expect(within(creators).getAllByText('En attente de scripts')).toHaveLength(2);
+  });
+
+  // ADR 0193 § 2: the code's cuts counted by guard, a code said once whatever its kind, the dumb share where judged.
+  it('counts her cuts by guard, the most cut first, with the owner’s verdicts', async () => {
+    byCode = [
+      { kind: 'retry', code: 'ai_disclosure', cuts: 2, dumb: 0, right: 0 },
+      { kind: 'handoff', code: 'minor', cuts: 3, dumb: 1, right: 1 },
+      { kind: 'care', code: 'self_harm', cuts: 1, dumb: 0, right: 0 },
+      { kind: 'handoff', code: 'self_harm', cuts: 1, dumb: 1, right: 0 },
+    ];
+    renderPage();
+    const card = await screen.findByRole('region', { name: 'Ses coupures, par garde' });
+    await within(card).findByText('Mineur possible');
+    const items = within(card)
+      .getAllByRole('listitem')
+      .map((item) => plain(item.textContent));
+    // At equal counts, the guard judged dumber first.
+    expect(items).toEqual([
+      'Mineur possible1 bête sur 2 jugées3',
+      'Détresse1 bête sur 1 jugée2',
+      'Un aveu d’IA2',
+    ]);
+    expect(within(card).getByRole('link', { name: 'Juger dans À relire' }).getAttribute('href')).toBe(
+      '/lyah/a-relire',
+    );
   });
 
   it('asks the server again for another period', async () => {

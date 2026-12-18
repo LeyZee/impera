@@ -11,6 +11,7 @@ import { correctionsError, useDraftCorrections } from './corrections/api';
 import { correctionsHeadline, REASON_COLOURS, wordDiff, type DiffPart } from './corrections/model';
 
 import { useCreators } from '@/creators/api';
+import { CutsSection } from '@/lyah/cuts/CutsSection';
 import { Select } from '@/shell/Select';
 import { Donut, useLit } from '@/shell/figures/figures';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
@@ -71,6 +72,8 @@ export function CorrectionsPage({
         creatorId={creatorId}
         name={list.find((one) => one.id === creatorId)?.displayName ?? null}
       />
+      {/* What the code cut on its own, judged by the owner (ADR 0193 § 2): after what the team corrected. */}
+      <CutsSection key={`cuts-${creatorId}`} creatorId={creatorId} />
     </div>
   );
 }

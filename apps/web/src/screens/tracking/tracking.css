@@ -1059,3 +1059,8 @@
 .nv-status.tr-status--danger {
   --_c: var(--nv-danger);
 }
+
+/* Who answers him now (audit des workflows, point 8): nobody is said in amber, as on Lyah › Aperçu. */
+.nv-meta.tr-reader__answers--nobody {
+  color: var(--nv-warning);
+}

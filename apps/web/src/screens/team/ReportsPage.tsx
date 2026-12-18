@@ -231,23 +231,6 @@ export function ReportsPage({
         title={screenLabel('/equipe/rapports')}
         lead="Les rapports de fin de shift : valide-les en lot, renvoie-en un avec un mot."
         tabs={<TeamNav />}
-        // The screen's action in sight before anything is ticked; once some are, « Valider (N) » at the foot of the
-        // list takes over, the one neon of the page (recette visuelle 16/11, GES-25; EQ-26).
-        {...(chosen.length > 0 || plain.length === 0
-          ? {}
-          : {
-              actions: (
-                <button
-                  type="button"
-                  className="nv-btn nv-btn--neon"
-                  onClick={() => {
-                    validate(plain, new Set());
-                  }}
-                >
-                  Tout valider ({plain.length})
-                </button>
-              ),
-            })}
       />
       {down ? (
         <Failure
@@ -262,7 +245,7 @@ export function ReportsPage({
         {/* The incidents of the mini feedback still open, before anything else (trous béants n° 1). */}
         <IncidentsCard zone={zone} />
         {/* The week's samples waiting for the owner's go (ADR 0170 § 33): his alone, right after the urgency. */}
-        {owner ? <SampleQueuePanel zone={zone} neon={plain.length === 0} /> : null}
+        {owner ? <SampleQueuePanel zone={zone} neon={chosen.length === 0} /> : null}
         <ToValidate
           list={open.data}
           isError={open.isError}
@@ -292,6 +275,10 @@ export function ReportsPage({
           onSelect={setSelected}
           onValidate={() => {
             validate(chosen, new Set(chosen.map((one) => one.id)));
+          }}
+          plain={plain.length}
+          onValidateAll={() => {
+            validate(plain, new Set());
           }}
         />
         <PeriodPanel
@@ -408,6 +395,8 @@ function ToValidate({
   canLink,
   onSelect,
   onValidate,
+  plain,
+  onValidateAll,
 }: {
   list: ShiftReportList | undefined;
   isError: boolean;
@@ -437,6 +426,9 @@ function ToValidate({
   canLink: boolean;
   onSelect: (next: ReadonlySet<string>) => void;
   onValidate: () => void;
+  /** How many of the reviewable reports have no gap: what « Tout valider » would take. */
+  plain: number;
+  onValidateAll: () => void;
 }): JSX.Element | null {
   const id = useId();
   if (isError) {
@@ -590,6 +582,18 @@ function ToValidate({
                 />
               ))}
             </ul>
+            {/* « Tout valider » comes after the list it sweeps, secondary, never as the page's first word: reading
+                comes first (audit UX du 06/12, P5). A report with a gap is never in it. */}
+            {chosen > 0 || plain === 0 ? null : (
+              <div className="rp-validate__all">
+                <span className="rp-validate__chosen nv-num">
+                  {plain === 1 ? '1 rapport sans écart' : `${String(plain)} rapports sans écart`}
+                </span>
+                <button type="button" className="nv-btn nv-btn--soft nv-btn--sm" onClick={onValidateAll}>
+                  Tout valider ({plain})
+                </button>
+              </div>
+            )}
             {/* Only with a choice, at the foot of the list it validates, and kept in sight while it scrolls (EQ-26). */}
             {chosen === 0 ? null : (
               <div className="rp-validate__bar nv-glass nv-swap">

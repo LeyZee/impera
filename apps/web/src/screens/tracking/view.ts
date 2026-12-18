@@ -23,12 +23,6 @@ export const READER_STATE_LABELS: Readonly<Record<ConversationState, string>> = 
   error: 'Pas parti : à envoyer dans Reveal',
 };
 
-/** The mode in a word, said in the reader beside the state. */
-export const MODE_LABELS: Readonly<Record<ConversationMode, string>> = {
-  copilot: 'Copilote',
-  auto: 'Automatique',
-};
-
 /** The design system's class for a state: its values use `_`, the classes `-`. */
 export const statusClass = (state: ConversationState): string => `nv-status--${state.replaceAll('_', '-')}`;
 
