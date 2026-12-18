@@ -48,13 +48,13 @@
   justify-content: center;
   min-width: var(--nv-pill-count);
   height: var(--nv-pill-count);
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: var(--nv-radius-full);
   background: var(--nv-ink);
   color: var(--nv-void);
   font-size: var(--nv-text-caption);
   line-height: 1;
-  font-weight: 650;
+  font-weight: 600;
 }
 /* In « À traiter », why he waits follows his pseudo, quieter. */
 .tr-cause {
@@ -280,7 +280,7 @@
   /* The state and the mode on one line, under the name (D-03); when a long state (« Pas parti : à envoyer dans
    * Reveal ») leaves no room, the mode goes under it instead of running under the button (recette 11/11). */
   flex-wrap: wrap;
-  row-gap: 2px;
+  row-gap: 4px;
   white-space: nowrap;
 }
 .tr-reader__body {
@@ -580,7 +580,7 @@
   align-self: center;
   margin: var(--nv-space-1) 0;
   max-width: 90%;
-  padding: 2px var(--nv-space-3);
+  padding: 4px var(--nv-space-3);
   border-radius: var(--nv-radius-full);
   background: var(--nv-glass-fill);
   font-size: var(--nv-text-footnote);
@@ -676,7 +676,7 @@
      (« Lina Te… », « Maya … », PIL-10). Only a name wider than the whole list is cut, at its end. */
   .tr-groups .tr-row__name {
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: 4px;
   }
   .tr-groups .tr-row__pseudo {
     flex: 0 0 auto;
@@ -765,7 +765,7 @@
 }
 .tr-alert strong {
   color: var(--_c);
-  font-weight: 700;
+  font-weight: 600;
 }
 /* « Le marquer fragile ? » (ADR 0085 § 9, lot b2): its two answers on their own line, under the sentence. */
 .tr-fragile__actions {
@@ -969,7 +969,7 @@
 }
 .tr-stop__in {
   margin: 0;
-  padding: 10px 14px;
+  padding: 12px 16px;
   display: flex;
   align-items: center;
   gap: var(--nv-space-3);
@@ -992,7 +992,7 @@
 .tr-held__dot {
   flex: none;
   /* Centred on the first line, however many the sentence takes. */
-  margin-top: calc(0.5lh - 3.5px);
+  margin-top: calc(0.5lh - 4px);
   width: 7px;
   height: 7px;
   border-radius: 50%;
