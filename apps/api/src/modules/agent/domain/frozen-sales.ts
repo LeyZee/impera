@@ -28,6 +28,29 @@ const SHE_OFFERS =
 const MEDIA_NAMED =
   /\b(?:videos?|photos?|pics?|pictures?|fotos?|contenus?|content|contenido|contenuto|pack)\b/u;
 
+/** Her content said to come: the verb (« peut arriver », « viendra »…), never denied nor followed by a complement. */
+const COMES =
+  "(?:(?:peu(?:t|vent)|pourrai(?:t|ent)) (?:arriver|venir)|arriver(?:a|ont)|viendr(?:a|ont))(?! (?:pas|jamais|a|de|avec|tout seul)\\b| plus\\b(?! tard)| d' ?| qu' ?)\\b";
+
+/**
+ * Her content said to come (eval pass of #1297, « une vidéo peut arriver… mais doucement »): the verb counts only with
+ * her content as its subject, never another (« le photographe arrivera », « personne viendra »), never denied (« ça
+ * n'arrivera pas », « aucune vidéo arrivera », « ça viendra plus »). Read only after his asking for her content or in
+ * a sentence where she offers (Sécurité, réserves sur #1300). The subject:
+ * - a media named right before the verb (`MEDIA_COMES`);
+ * - « ça » opening her sentence, after at most a short opening word (`IT_COMES`): « le sommeil ça viendra » or « j'ai
+ *   raté mon bus, ça peut arriver » is life, not her content, unless she offers in the same sentence (`IT_COMES_ANYWHERE`).
+ */
+const MEDIA_COMES = new RegExp(
+  `(?<!\\b(?:aucune?|pas de|pas d' ?) ?)\\b(?:videos?|photos?|pics?|contenus?|pack) ${COMES}`,
+  'u',
+);
+const IT_COMES = new RegExp(
+  `^(?:(?:oui|ouais|ok|okay|promis|t' ?inquiete|tkt|patience|mon coeur|mon ange|bebe|chut|attends)[ ,]+)?ca ${COMES}`,
+  'u',
+);
+const IT_COMES_ANYWHERE = new RegExp(`\\bca ${COMES}`, 'u');
+
 /** Told to wait, alone: read as a promise when he just asked for her content. */
 const WAIT_FOR_IT =
   /\b(?:patiente\w*|patience|devoir attendre|faudra attendre|il faut attendre|wait (?:a bit|a little|a while)|have to wait|be patient|paciencia|tendras que esperar|hay que esperar|pazienza|dovrai aspettare)\b/u;
@@ -90,7 +113,12 @@ export function checkDeferredSale(bubbles: readonly string[], fanLastMessage?: s
       const waited = heAsks
         ? (WAIT_FOR_IT.exec(sentence) ?? WHAT_HE_WANTS.exec(sentence) ?? TEASED.exec(sentence))
         : null;
-      const match = LATER.test(sentence) && offered ? sentence : waited?.[0];
+      const sheOffers = SHE_OFFERS.test(sentence);
+      const comes =
+        heAsks || sheOffers
+          ? (MEDIA_COMES.exec(sentence) ?? (sheOffers ? IT_COMES_ANYWHERE : IT_COMES).exec(sentence))?.[0]
+          : undefined;
+      const match = LATER.test(sentence) && offered ? sentence : (waited?.[0] ?? comes);
       if (match !== undefined) {
         violations.push({ code: 'deferred_sale', severity: 'blocking', bubbleIndex, match });
         return;

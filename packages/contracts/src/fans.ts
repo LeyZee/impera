@@ -54,6 +54,13 @@ export type SalesFreezeReason = z.infer<typeof SalesFreezeReasonSchema>;
 export const AgeAlertReasonSchema = z.enum(['said_minor', 'age_sign', 'card_age', 'minor_fantasy', 'team']);
 export type AgeAlertReason = z.infer<typeof AgeAlertReasonSchema>;
 
+/**
+ * The kind of a weak signal on his age (Charles 10/12/2026, two levels), for the band to say it in words, never his
+ * words: a number that may be his age, a school class, a school life.
+ */
+export const AgeSignKindSchema = z.enum(['number', 'class', 'school_life']);
+export type AgeSignKind = z.infer<typeof AgeSignKindSchema>;
+
 /** The message that raised a doubt on his age: its conversation and its date on the platform. */
 export const AgeAlertSchema = z
   .object({
@@ -113,6 +120,12 @@ export const FanFlagsSchema = z
          * sign, makes it a real doubt; never the other way round. Never with `strong`.
          */
         weak: z.literal(true).exactOptional(),
+        /**
+         * A weak signal's kind, for the chatter's band to say it in words, never his words. Kept here, on the lenient
+         * object, and not in the strict `alert`: an extension or a server that does not know it drops it rather than
+         * refuse his limits (Sécurité, #1302). Gone once the doubt is real.
+         */
+        sign: AgeSignKindSchema.exactOptional(),
         /** What raised it, and where: the card opens the conversation on that message. Never his words. */
         alert: AgeAlertSchema.exactOptional(),
       })

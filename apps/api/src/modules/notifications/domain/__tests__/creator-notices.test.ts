@@ -2,9 +2,11 @@ import { NotificationRequestSchema } from '@impera/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  camReminderDue,
   creatorNoticeKey,
   creatorNoticeKind,
   creatorNoticeMessage,
+  creatorNoticeReason,
   type CreatorNoticeSubject,
 } from '../creator-notices';
 
@@ -17,23 +19,31 @@ const REQUEST: CreatorNoticeSubject = {
 const SCRIPT: CreatorNoticeSubject = { ...REQUEST, requestId: 'r-2', script: true };
 const PROPOSITION: CreatorNoticeSubject = { kind: 'proposition', suggestionId: 's-1' };
 const WEEK: CreatorNoticeSubject = { kind: 'week', week: '2026-11-30' };
+const ORDER: CreatorNoticeSubject = { kind: 'fan_order', orderId: 'o-1' };
+const CAM: CreatorNoticeSubject = {
+  kind: 'cam_reminder',
+  orderId: 'o-2',
+  startsAt: '2026-12-03T21:00:00.000Z',
+};
 
 describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
   it('rings a request, a script and a proposition as an agency request, her week as the week to validate', () => {
-    expect([REQUEST, SCRIPT, PROPOSITION, WEEK].map(creatorNoticeKind)).toEqual([
+    expect([REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER].map(creatorNoticeKind)).toEqual([
       'agency_request',
       'agency_request',
       'agency_request',
       'week_to_validate',
+      'agency_request',
     ]);
   });
 
   it('keys each thing asked once, whatever run sees it', () => {
-    expect([REQUEST, SCRIPT, PROPOSITION, WEEK].map(creatorNoticeKey)).toEqual([
+    expect([REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER].map(creatorNoticeKey)).toEqual([
       'content_request:r-1',
       'content_request:r-2',
       'proposition:s-1',
       'week:2026-11-30',
+      'fan_order:o-1',
     ]);
   });
 
@@ -56,12 +66,47 @@ describe('what the agency asked of her, on her phone (trou 9 du 21/11)', () => {
     });
   });
 
+  it('tells a fan’s order on her lock screen without his name, what he asks or an amount (audit du 06/12, point 1)', () => {
+    expect(creatorNoticeMessage(ORDER)).toEqual({
+      title: 'Une commande d’un fan t’attend',
+      body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+      url: '/agenda/commandes',
+    });
+  });
+
+  it('reminds her of her paid cam once per slot, generic on the lock screen, through the night (18/12/2026)', () => {
+    expect(creatorNoticeKey(CAM)).toBe('cam_reminder:o-2:2026-12-03T21:00:00.000Z');
+    expect(creatorNoticeKind(CAM)).toBe('agency_request');
+    expect(creatorNoticeMessage(CAM)).toEqual({
+      title: 'Ta cam commence bientôt',
+      body: 'Ouvre ta semaine pour la voir.',
+      url: '/agenda/commandes',
+    });
+    expect([CAM, ORDER, WEEK].map(creatorNoticeReason)).toEqual(['own_cam_start', 'decision', 'decision']);
+  });
+
+  it('finds the reminder due in the window, never before it is paid, never without minutes typed', () => {
+    // Invented minutes, never the agency's.
+    const at = (value: string) => new Date(value);
+    const from = at('2026-12-03T20:00:00Z');
+    const to = at('2026-12-03T20:30:00Z');
+    const cam = { startsAt: at('2026-12-03T20:47:00Z'), paidAt: at('2026-12-03T10:00:00Z'), minutes: 23 };
+    expect(camReminderDue(cam, from, to)).toBe(true);
+    expect(camReminderDue({ ...cam, minutes: null }, from, to)).toBe(false);
+    expect(camReminderDue({ ...cam, minutes: 5 }, from, to)).toBe(false);
+    expect(camReminderDue({ ...cam, minutes: 60 }, from, to)).toBe(false);
+    expect(camReminderDue({ ...cam, paidAt: at('2026-12-03T20:30:00Z') }, from, to)).toBe(false);
+    expect(camReminderDue({ ...cam, startsAt: at('2026-12-03T20:30:00Z'), minutes: 1 }, from, to)).toBe(
+      false,
+    );
+  });
+
   it('builds requests the notifications module accepts', () => {
-    for (const subject of [REQUEST, SCRIPT, PROPOSITION, WEEK])
+    for (const subject of [REQUEST, SCRIPT, PROPOSITION, WEEK, ORDER, CAM])
       expect(() =>
         NotificationRequestSchema.parse({
           userId: 'u-1',
-          reason: 'decision',
+          reason: creatorNoticeReason(subject),
           objectKey: creatorNoticeKey(subject),
           timeZone: 'Europe/Paris',
           message: creatorNoticeMessage(subject),

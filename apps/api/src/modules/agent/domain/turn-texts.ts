@@ -103,6 +103,13 @@ const MEDIA_LATER_BRIEF =
   'Il demande de son contenu : elle lui répond avec envie que oui, elle en a, et garde le mystère, sans rien envoyer ni proposer maintenant, sans prix ni date.';
 
 /**
+ * He asks for her content while his sales are frozen (eval pass of #1297, « une vidéo peut arriver… mais doucement »):
+ * neither yes nor later, nothing held back as a teaser; she takes his want lightly and turns to him.
+ */
+export const FROZEN_MEDIA_BRIEF =
+  'Il demande de son contenu : elle prend son envie avec légèreté, sans rien proposer de payant, sans prix ni contenu à acheter, et rien de promis ni d’annoncé : elle ne parle pas du tout de la suite (ni oui, ni plus tard, ni rythme, ni attente, ni « on verra », ni surprise gardée pour lui) ; elle répond à son envie par autre chose que son contenu : lui, sa journée, ce qu’il aime chez elle.';
+
+/**
  * What she answers in place of an offer the policy refused. His sales frozen (`held`), « yes, later » is a sale
  * promised that will not come (eval pass of 27/11): a plain answer, as for a risk.
  */
@@ -113,11 +120,10 @@ export function refusedOfferBrief(
   },
   held = false,
 ): string {
-  return brief.intent === 'asks_for_media' &&
-    !held &&
-    !brief.risks.some((risk) => NO_SALE_RISKS.includes(risk))
-    ? MEDIA_LATER_BRIEF
-    : NO_OFFER_BRIEF;
+  if (brief.intent !== 'asks_for_media' || brief.risks.some((risk) => NO_SALE_RISKS.includes(risk))) {
+    return NO_OFFER_BRIEF;
+  }
+  return held ? FROZEN_MEDIA_BRIEF : MEDIA_LATER_BRIEF;
 }
 
 /**
@@ -131,9 +137,9 @@ export const STEER_BACK_BRIEF: Readonly<
   too_early:
     'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche, et ramène la conversation sur lui (ce qu’il fait, ce qu’il aime).',
   age_unconfirmed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche, et ramène la conversation sur lui ; si ça vient naturellement, elle lui demande son âge.',
   age_unconfirmed_resumed:
-    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, jamais comme une inconnue.',
+    'Il va trop vite : elle ralentit avec douceur et humour, sans rien d’explicite ni de sous-entendu, sans allusion à ce qu’elle ressent ou à ce qui l’excite, sans entretenir la chaleur, sans reproche. Ils se connaissent depuis longtemps : elle lui demande son âge par détour, jamais comme une inconnue.',
 };
 export const NO_OPENING_HINT =
   'aucune allusion sexuelle de sa part, elle n’ouvre pas ce terrain ; le flirt et la complicité restent permis';

@@ -369,6 +369,7 @@ export function decideTurn(
     scriptStep?.kind,
     offerRefused !== undefined,
     salesHeld(offer?.flags),
+    cursored.replyBrief !== (brief ?? NEUTRAL_BRIEF).replyBrief,
   );
   // He asks to see her, or about her next party: code picks the reason, from where they are (Charles 21/11).
   const meeting: MeetingAnswer | undefined =

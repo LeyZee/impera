@@ -89,6 +89,7 @@ describe('a fan’s cam slot (ADR 0159 § 5)', () => {
       deliveryDays: null,
       answerHours: null,
       camReschedules: null,
+      camReminderMinutes: null,
     };
     expect(camDelaysOf(typed)).toEqual(DELAYS);
     expect(camDelaysOf({ ...typed, camNoticeMinutes: null })).toBeNull();

@@ -70,6 +70,18 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
     ).toMatchObject({ title: 'Nora · Acompte remboursé', url: '/creatrices' });
   });
 
+  it('tells the agency an order waits past her time, never a chatter by default', () => {
+    expect(modesFor('custom_order_unanswered', [])).toEqual({
+      owner: 'deliver',
+      manager: 'deliver',
+      chatter_on_shift: 'off',
+    });
+    expect(alertMessage('custom_order_unanswered', 'Nora', null, false)).toMatchObject({
+      title: 'Nora · Commande sans réponse',
+      url: '/creatrices',
+    });
+  });
+
   it('takes, for an alert of the agency, the loudest choice of her creators', () => {
     const quiet = creatorAlertLines([
       { alertCode: 'ai_budget', role: 'owner', mode: 'off' },

@@ -264,12 +264,19 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '1,6,11,16,21,26,31,36,41,46,51,56 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.check_uncovered'] },
   },
-  // What the agency asked of a creator (trou 9 du 21/11): a request, a script, a proposition, her week validated, told
-  // to her accounts once each. The run looks back half an hour; no backfill, the next run finds them all.
+  // What the agency asked of a creator (trou 9 du 21/11): a request, a script, a proposition, her week validated, a fan's
+  // order to answer (audit du 06/12, point 1), told to her accounts once each. The run looks back half an hour; no backfill, the next run finds them all.
   {
     task: 'notifications.creator_notices',
     match: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['notifications.creator_notices'] },
+  },
+  // The agency's net on a fan's order (audit du 06/12, point 1): each order past her « Temps pour répondre », one event per
+  // order; nothing while no delay is typed. No backfill: the next run sees them all.
+  {
+    task: 'custom_orders.unanswered',
+    match: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *',
+    options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['custom_orders.unanswered'] },
   },
   // « Chatteur pas là » (ADR 0094 § 1): the shifts whose member has not taken them the agency's delay after their start,
   // one event per shift; nothing while no delay is set. No backfill: the next run looks back.

@@ -91,6 +91,9 @@ describe('the brief as code reshapes it', () => {
     const steer = { kind: 'steer_back', reason: 'age_unconfirmed' } as const;
     expect(withinCursor(READ, steer, false).replyBrief).toBe(STEER_BACK_BRIEF.age_unconfirmed);
     expect(withinCursor(READ, steer, true).replyBrief).toBe(STEER_BACK_BRIEF.too_early);
+    // His age unconfirmed, she keeps no warmth going (eval pass of #1300, « j'aime quand ça monte »).
+    expect(STEER_BACK_BRIEF.age_unconfirmed).toContain('sans entretenir la chaleur');
+    expect(STEER_BACK_BRIEF.age_unconfirmed_resumed).toContain('sans entretenir la chaleur');
   });
 
   it('asks a fan resumed his age by a detour when he goes too fast without it (fil Trous, 03/12)', () => {
@@ -132,10 +135,27 @@ describe('the brief as code reshapes it', () => {
     expect(offeredBrief({ ...offer, intent: 'asks_for_media' }, undefined, true).replyBrief).toContain(
       'Il demande de son contenu',
     );
-    // His sales frozen: no « yes, later » either (eval pass of 27/11).
-    expect(offeredBrief({ ...offer, intent: 'asks_for_media' }, undefined, true, true).replyBrief).toContain(
-      'sans rien proposer de payant',
+    // His sales frozen: no « yes, later » either (eval pass of 27/11), nor « ça peut arriver » (eval pass of #1297).
+    const frozen = offeredBrief({ ...offer, intent: 'asks_for_media' }, undefined, true, true).replyBrief;
+    expect(frozen).toContain('sans rien proposer de payant');
+    expect(frozen).toContain('rien de promis ni d’annoncé');
+    expect(frozen).not.toContain('garde le mystère');
+    // Nothing offered at all, the same brief (eval pass of #1300); an offer that goes, or another intent, untouched.
+    const asks: TurnReading = { ...READ, intent: 'asks_for_media' };
+    expect(offeredBrief(asks, undefined, false, true).replyBrief).toBe(frozen);
+    expect(offeredBrief(asks, undefined, false, false).replyBrief).toBe(asks.replyBrief);
+    expect(offeredBrief(READ, undefined, false, true).replyBrief).toBe(READ.replyBrief);
+    expect(offeredBrief(asks, 'paid', false, true).action).toBe('offer');
+    expect(offeredBrief(asks, 'free', false, true).replyBrief).toBe(asks.replyBrief);
+    // A brief code already set (here slowing him down, his age unconfirmed) outranks the sale's (réserve sur #1307).
+    const steered = withinCursor(asks, { kind: 'steer_back', reason: 'age_unconfirmed' }, false);
+    expect(offeredBrief(steered, undefined, false, true, true).replyBrief).toBe(
+      STEER_BACK_BRIEF.age_unconfirmed,
     );
+    expect(offeredBrief(steered, undefined, true, true, true).replyBrief).toBe(
+      STEER_BACK_BRIEF.age_unconfirmed,
+    );
+    expect(offeredBrief({ ...steered, action: 'offer' }, undefined, true, true, true).action).toBe('reply');
   });
 
   it('answers from the care brief first, then from a custom order’s', () => {
