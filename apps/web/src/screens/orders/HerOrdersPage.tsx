@@ -7,10 +7,11 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
-import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, useHerOrders } from './api';
+import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, sayLate, useHerOrders } from './api';
 import {
   beforeWords,
   GROUP_ORDER,
+  leftWords,
   groupsOf,
   isCam,
   leadOf,
@@ -51,10 +52,13 @@ function StepIcon({ step }: { step: CreatorOrderStep }): JSX.Element {
 export function HerOrdersPage({
   selected,
   onSelect,
+  onDeposit = () => undefined,
   now = () => new Date(),
 }: {
   selected: CustomOrderId | null;
   onSelect: (id: CustomOrderId | null) => void;
+  /** « Déposer la vidéo »: her Contenu, where she drops it. */
+  onDeposit?: () => void;
   now?: () => Date;
 }): JSX.Element {
   const query = useHerOrders();
@@ -170,6 +174,7 @@ export function HerOrdersPage({
               onBack={() => {
                 onSelect(null);
               }}
+              onDeposit={onDeposit}
             />
           )}
         </div>
@@ -196,11 +201,13 @@ function OrderDetail({
   zone,
   now,
   onBack,
+  onDeposit,
 }: {
   order: CreatorCustomOrder;
   zone: string;
   now: Date;
   onBack: () => void;
+  onDeposit: () => void;
 }): JSX.Element {
   const id = useId();
   const queryClient = useQueryClient();
@@ -227,6 +234,24 @@ function OrderDetail({
       const after = await sayCamOutcome(order.id, { outcome: told });
       setSaid(told === 'done' ? 'done' : after.state === 'cancelled' ? 'lost' : 'no_show');
       setConfirming(false);
+    } catch (error) {
+      setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
+    } finally {
+      setSending(false);
+      await queryClient.invalidateQueries({ queryKey: HER_ORDERS_KEY });
+    }
+  };
+
+  // A made order of hers to do (maquette v4, « Une vidéo à faire »): its time left, its drop, and « pas à temps ».
+  const madeToDo = order.step === 'todo' && !cam;
+  const left = order.deliverBy === null ? null : leftWords(order.deliverBy, now);
+  const late = order.deliverBy !== null && left === null;
+  const tellLate = async (): Promise<void> => {
+    if (sending) return;
+    setSending(true);
+    setProblem(null);
+    try {
+      await sayLate(order.id);
     } catch (error) {
       setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
     } finally {
@@ -414,6 +439,49 @@ function OrderDetail({
                 Il n’est pas venu
               </button>
             </div>
+          )}
+        </>
+      ) : madeToDo ? (
+        <>
+          {late ? (
+            <p className="nv-note nv-note--danger" role="alert">
+              Le délai de livraison est passé : dépose-la dès que tu peux.
+            </p>
+          ) : left === null ? null : (
+            <p className="ho-muted">
+              {left.charAt(0).toUpperCase()}
+              {left.slice(1)} pour la livrer.
+            </p>
+          )}
+          {problem === null ? null : (
+            <p className="nv-note nv-note--warn" role="alert">
+              {ANSWER_ERRORS[problem]}
+            </p>
+          )}
+          <div className="ho-acts">
+            <button type="button" className="nv-btn nv-btn--neon" onClick={onDeposit}>
+              {order.format === 'photo' ? 'Déposer la photo' : 'Déposer la vidéo'}
+            </button>
+            {order.lateTold ? null : (
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain"
+                disabled={sending}
+                aria-busy={sending}
+                onClick={() => void tellLate()}
+              >
+                Je n’y arriverai pas à temps
+              </button>
+            )}
+          </div>
+          {order.lateTold ? (
+            <p className="nv-note" role="status">
+              L’agence est prévenue : elle voit avec toi et avec le fan.
+            </p>
+          ) : (
+            <p className="ho-muted ho-fine">
+              Ce qu’il demande est juste au-dessus. Déposée, l’agence la lui envoie.
+            </p>
           )}
         </>
       ) : said !== null ? (

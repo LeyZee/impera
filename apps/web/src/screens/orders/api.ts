@@ -62,3 +62,14 @@ export async function sayCamOutcome(id: CustomOrderId, body: CamOutcomeBody): Pr
   if (!response.ok) throw new AnswerRefused('failed');
   return CreatorCustomOrderSchema.parse(await response.json());
 }
+
+/** « Je n'y arriverai pas à temps »: the agency is told once; said again, nothing more. */
+export async function sayLate(id: CustomOrderId): Promise<CreatorCustomOrder> {
+  const response = await fetch(`${BASE}/${id}/late`, {
+    method: 'POST',
+    credentials: 'include',
+  });
+  if (response.status === 409) throw new AnswerRefused('already');
+  if (!response.ok) throw new AnswerRefused('failed');
+  return CreatorCustomOrderSchema.parse(await response.json());
+}

@@ -41,6 +41,10 @@ Le même passage sort de l'agenda une cam payée dont le fan est devenu injoigna
 
 Une fois l'heure de début passée, elle dit dans son app comment la cam s'est passée. « C'est fait » passe la commande à « Livrée ». « Il n'est pas venu » ne rembourse rien : le créneau est libéré, `cam_no_shows` augmente, et l'alerte « Cam à reprendre » (`why: 'no_show'`) dit à l'agence de lui proposer un autre créneau. Au-delà des reports permis par sa grille (`camReschedules`), la cam est perdue : la commande est annulée sans remboursement (`why: 'lost'`) ; sans reports saisis, rien n'est perdu d'office. Les deux sont audités (`custom_order.cam_outcome`) ; avant l'heure, ou hors « Acompte reçu » : 409.
 
+## Une vidéo à faire (`domain/delivery.ts`, maquette « Commandes de fans » v4, § 3)
+
+Une commande faite (pas une cam) est à elle de faire une fois payée, ou dès son oui si rien n'est payé d'avance. Elle est due son « Délai de livraison » plus tard (`delays.deliveryDays`) : son app montre le temps qui reste, puis « En retard ». « Déposer la vidéo » ouvre son Contenu ; « Je n'y arriverai pas à temps » publie `custom_order_late` (`by: 'creator'`). Le passage du filet publie le même événement pour une commande dont le délai est passé (`by: 'overdue'`). Une seule fois par commande (index unique), quelle que soit la source. L'alerte « Vidéo en retard » va au propriétaire et aux managers, jamais à un chatteur. Rien ne bouge dans la commande ; sans délai saisi, rien n'est jamais dû ni en retard.
+
 ## Routes
 
 - `GET /v1/creators/:creatorId/custom-prices` : la grille en vigueur, la grille vide (version 0) avant le premier enregistrement.
@@ -52,6 +56,7 @@ Une fois l'heure de début passée, elle dit dans son app comment la cam s'est p
 - `GET /v1/creator-space/custom-orders` : ses commandes dans son app (maquette « Commandes de fans », 06/12) : en cours, et finies depuis une semaine ; pour chacune l'étape (`decide`, `payment`, `todo`, `done`), ce qu'il demande, le prix proposé par sa grille, ce qu'il lui a payé en tout (remboursements déduits), l'heure avant laquelle répondre (son « Temps pour répondre »), le créneau de la cam. Son Instagram seulement une fois la cam payée ; rien de l'agence. Sa créatrice est lue dans son compte, ses lignes sous sa RLS, la table restant fermée au compte créatrice.
 - `POST /v1/creator-space/custom-orders/:orderId/decision` : sa réponse, oui à un prix ou non, par le même mouvement que celui du propriétaire, audité à son nom (`by: 'creator'`), jamais avec le prix. Déjà répondue : 409 ; commande d'une autre créatrice : 404.
 - `POST /v1/creator-space/custom-orders/:orderId/cam-outcome` : `{ outcome: 'done' | 'no_show' }`, le soir de la cam (voir plus haut). Commande d'une autre créatrice : 404 ; cam pas commencée ou commande ailleurs : 409.
+- `POST /v1/creator-space/custom-orders/:orderId/late` : « Je n'y arriverai pas à temps », pour une commande faite à elle de faire ; redit, rien de plus. Commande d'une autre créatrice : 404 ; cam ou commande ailleurs : 409.
 - Refus : `custom_prices_creator_not_found` (404), aussi pour un compte qui n'est pas le propriétaire de l'agence.
 
 ## Règles tenues par le code

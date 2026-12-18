@@ -291,6 +291,24 @@ export function createCreatorOrderRoutes(
         return order;
       },
     );
+
+    // « Je n'y arriverai pas à temps »: a made order of hers to do, told to the agency once.
+    app.post(
+      '/creator-space/custom-orders/:orderId/late',
+      {
+        ...creatorOnly,
+        schema: { params: HerOrderParams, response: { 200: CreatorCustomOrderSchema } },
+      },
+      async (request) => {
+        const actor = actorOf(request);
+        const { move, order } = await asCreator(() =>
+          store.late(actor.userId, actor.ip, request.params.orderId, clock()),
+        );
+        movedOrThrow(move);
+        if (order === null) throw new CustomOrderNotFound();
+        return order;
+      },
+    );
     return Promise.resolve();
   };
 }

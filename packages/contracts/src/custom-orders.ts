@@ -308,6 +308,13 @@ export const CreatorCustomOrderSchema = z.object({
   /** Before when she answers, by her « Temps pour répondre »; null when no delay is typed or once answered. */
   answerBy: z.iso.datetime().nullable(),
   cam: CustomOrderCamSchema.nullable(),
+  /**
+   * A made order to do (not a cam): before when she delivers it, by her « Délai de livraison » counted from when it
+   * became hers to do; null for a cam, once done, or when no delay is typed.
+   */
+  deliverBy: z.iso.datetime().nullable(),
+  /** She, or the sweep past `deliverBy`, has told the agency this one will be late (`custom_order_late`). */
+  lateTold: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
