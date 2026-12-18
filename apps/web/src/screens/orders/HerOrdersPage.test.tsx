@@ -126,4 +126,29 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
       body: { decision: 'yes', priceMinor: 8000 },
     });
   });
+
+  it('asks how her paid cam went only once it has started, and says it', async () => {
+    const posts = serve();
+    show(PAID);
+    // 20:15 is still ahead at 18:00: nothing to say yet.
+    expect(await screen.findByRole('heading', { name: /Hugo/u })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'C’est fait' })).toBeNull();
+    cleanup();
+    vi.unstubAllGlobals();
+    const later = serve();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <HerOrdersPage selected={PAID} onSelect={vi.fn()} now={() => new Date('2030-03-04T20:30:00.000Z')} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Il n’est pas venu' }));
+    await waitFor(() => {
+      expect(later).toHaveLength(1);
+    });
+    expect(later[0]).toEqual({
+      url: `/v1/creator-space/custom-orders/${PAID}/cam-outcome`,
+      body: { outcome: 'no_show' },
+    });
+    expect(posts).toHaveLength(0);
+  });
 });

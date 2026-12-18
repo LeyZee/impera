@@ -65,6 +65,8 @@ export const customOrders = pgTable(
     /** A call's or a video call's slot in her dispos cam, booked by the code with his full payment (ADR 0159 § 5). */
     camStartsAt: timestampTz('cam_starts_at'),
     camEndsAt: timestampTz('cam_ends_at'),
+    /** How often he missed his cam (« Il n'est pas venu »): never refunded, another slot while her reports allow. */
+    camNoShows: integer('cam_no_shows').notNull().default(0),
     /**
      * The register's line of his tip that was read as this order's deposit (ADR 0159 § 5, Charles 06/12/2026): set by
      * the code alone, never by a person; `null` when nobody or a person said « Acompte reçu ». One tip, one order.

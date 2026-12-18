@@ -235,6 +235,14 @@ export const DecideCustomOrderBodySchema = z.discriminatedUnion('decision', [
 ]);
 export type DecideCustomOrderBody = z.infer<typeof DecideCustomOrderBodySchema>;
 
+/**
+ * How her paid cam went, said by her once it has started (maquette « Commandes de fans » v4, « Le soir de la cam »):
+ * `done` closes it as made; `no_show` he did not come, never refunded (Charles 06/12/2026): another slot is owed to
+ * him while her « Reports si le fan ne vient pas » allow, then the cam is lost.
+ */
+export const CamOutcomeBodySchema = z.strictObject({ outcome: z.enum(['done', 'no_show']) });
+export type CamOutcomeBody = z.infer<typeof CamOutcomeBodySchema>;
+
 /** The next step of an order she said yes to: deposit received, delivered, or cancelled. */
 export const AdvanceCustomOrderBodySchema = z.object({
   to: z.enum(['deposit_paid', 'delivered', 'cancelled']),

@@ -72,6 +72,10 @@ export const domainEvents = pgTable(
     uniqueIndex('domain_events_custom_order_unanswered_unique')
       .on(sql`(${t.payload}->>'orderId')`)
       .where(sql`${t.type} = 'custom_order_unanswered'`),
+    // A cam paused by the sweep is told once; « Il n'est pas venu » may come again, each time told.
+    uniqueIndex('domain_events_custom_order_paused_unique')
+      .on(sql`(${t.payload}->>'orderId')`)
+      .where(sql`${t.type} = 'custom_order_held' and ${t.payload}->>'why' = 'paused'`),
     // A departure whose Reveal access was not seen removed (ADR 0166 § 8): one per departure, so that the hourly job seen
     // again publishes nothing more.
     uniqueIndex('domain_events_departure_reveal_open_unique')

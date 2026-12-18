@@ -1,20 +1,72 @@
 import {
+  ageMutedOf,
   CustomOrderIdSchema,
   EVENT_PAYLOADS,
   EventIdSchema,
+  FanFlagsSchema,
   newId,
   StoredCustomPriceGridSchema,
 } from '@impera/contracts';
-import { and, eq, inArray, schema, sql, withAdmin, type Database } from '@impera/db';
+import { and, eq, inArray, schema, sql, withAdmin, type Database, type Transaction } from '@impera/db';
 
 import { unansweredOrders } from '../../domain/unanswered';
+
+/**
+ * A fan she is no longer pushed towards: his age in real doubt or a « Bloquer et signaler » decided (a weak signal
+ * alone keeps the cam, Charles 10/12/2026), or « Ne plus lui écrire ». Unreadable flags count (fail closed).
+ */
+function unreachable(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
+}
+
+/**
+ * A paid cam still to come with such a fan is paused (Charles 18/12/2026, « Mettre en pause, tu décides »): its slot
+ * is freed, so it leaves her agenda and her orders show « l'heure se cale avec l'agence », and the agency is told once
+ * (`custom_order_held`, why `paused`) to decide of a refund. Nothing else moves. Returns how many were told.
+ */
+async function pauseCams(tx: Transaction, now: Date, correlationId: string): Promise<number> {
+  const orders = schema.customOrders;
+  const coming = await tx
+    .select({ id: orders.id, creatorId: orders.creatorId, flags: schema.fans.flags })
+    .from(orders)
+    .innerJoin(schema.fans, eq(schema.fans.id, orders.fanId))
+    .where(
+      and(eq(orders.state, 'deposit_paid'), sql`${orders.camStartsAt} > ${now.toISOString()}::timestamptz`),
+    );
+  let told = 0;
+  for (const cam of coming.filter((row) => unreachable(row.flags))) {
+    await tx
+      .update(orders)
+      .set({ camStartsAt: null, camEndsAt: null, updatedAt: now })
+      .where(eq(orders.id, cam.id));
+    const rows = await tx
+      .insert(schema.domainEvents)
+      .values({
+        id: newId(EventIdSchema),
+        creatorId: cam.creatorId,
+        type: 'custom_order_held',
+        payload: EVENT_PAYLOADS.custom_order_held.parse({
+          orderId: CustomOrderIdSchema.parse(cam.id),
+          why: 'paused',
+        }),
+        actor: 'system',
+        correlationId,
+      })
+      .onConflictDoNothing()
+      .returning({ id: schema.domainEvents.id });
+    told += rows.length;
+  }
+  return told;
+}
 
 /**
  * `custom_orders.unanswered` (audit des workflows du 06/12, point 1), on the admin connection: every fan's order of a
  * creator not archived that waits for her answer past her « Temps pour répondre » publishes `custom_order_unanswered`
  * once (index `domain_events_custom_order_unanswered_unique`), so a run again publishes nothing new. The alert router
  * (ADR 0150) tells the owner and the managers who follow her; never a chatter. It writes nothing but the outbox: the
- * order stays where it is, a person answers with her or for her. Returns how many were new.
+ * order stays where it is, a person answers with her or for her. The same run pauses a paid cam with a fan she is no
+ * longer pushed towards (`pauseCams`). Returns how many were told.
  */
 export function createUnansweredCheck(adminDb: Database): {
   run(now: Date, correlationId: string): Promise<number>;
@@ -38,7 +90,7 @@ export function createUnansweredCheck(adminDb: Database): {
             ),
           )
           .orderBy(orders.updatedAt, orders.id);
-        if (waiting.length === 0) return 0;
+        if (waiting.length === 0) return pauseCams(tx, now, correlationId);
         const creatorIds = [...new Set(waiting.map((order) => order.creatorId))];
         // Her grid in force: the latest version of each.
         const latest = await tx
@@ -52,7 +104,7 @@ export function createUnansweredCheck(adminDb: Database): {
             return [row.creatorId, grid.success ? grid.data.delays.answerHours : null] as const;
           }),
         );
-        let published = 0;
+        let published = await pauseCams(tx, now, correlationId);
         for (const order of unansweredOrders(waiting, answerHoursOf, now)) {
           const rows = await tx
             .insert(schema.domainEvents)

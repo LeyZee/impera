@@ -28,6 +28,11 @@ export const CREATOR_ALERT_CODES = [
    * the agency is her net, it answers with her or for her. Never to a chatter.
    */
   'custom_order_unanswered',
+  /**
+   * A paid cam the agency takes back: paused, the fan did not come, or lost past her reports (`custom_order_held`).
+   * Never to a chatter: a person of the agency places another slot or decides of a refund.
+   */
+  'custom_order_held',
   /** A script step's price on the platform is no longer the one decided (system alert `script_price`). */
   'script_price',
   /** The agent would open a script and none is playable for this fan (ADR 0150 § C). */
@@ -68,6 +73,7 @@ export const CREATOR_ALERT_FAMILY: Readonly<Record<CreatorAlertCode, CreatorAler
   offer_proposed: 'sales',
   custom_order_deposit: 'sales',
   custom_order_unanswered: 'sales',
+  custom_order_held: 'sales',
   script_price: 'sales',
   scripts_exhausted: 'conversation',
   her_alerts: 'conversation',
@@ -109,6 +115,7 @@ export const CREATOR_ALERT_DEFAULTS: Readonly<Record<CreatorAlertCode, CreatorAl
   offer_proposed: routing('deliver', 'deliver', 'deliver'),
   custom_order_deposit: routing('deliver', 'muted', 'off'),
   custom_order_unanswered: routing('deliver', 'deliver', 'off'),
+  custom_order_held: routing('deliver', 'deliver', 'off'),
   script_price: routing('deliver', 'deliver', 'off'),
   scripts_exhausted: routing('deliver', 'deliver', 'muted'),
   her_alerts: routing('deliver', 'muted', 'deliver'),
@@ -135,6 +142,7 @@ export const CHATTER_CLOSED_CREATOR_ALERTS: readonly CreatorAlertCode[] = [
   'uncovered_account',
   'shift_not_taken',
   'custom_order_unanswered',
+  'custom_order_held',
 ];
 
 export function isClosedToChatters(code: CreatorAlertCode): boolean {

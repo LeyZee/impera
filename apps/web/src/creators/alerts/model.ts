@@ -33,6 +33,11 @@ export const ALERT_TEXT: Readonly<
     sentence:
       'Un pourboire du fan couvre ce que demande sa commande acceptée, ou ce pourboire a été remboursé : à défaire si ce n’était pas ça.',
   },
+  custom_order_held: {
+    title: 'Cam à reprendre',
+    sentence:
+      'Une cam payée revient à l’agence : mise en pause, fan absent (un autre créneau sans remboursement) ou perdue après ses reports.',
+  },
   custom_order_unanswered: {
     title: 'Commande sans réponse',
     sentence:

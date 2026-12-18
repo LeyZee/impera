@@ -7,7 +7,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useState, type JSX } from 'react';
 
-import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, useHerOrders } from './api';
+import { AnswerRefused, decideHerOrder, HER_ORDERS_KEY, sayCamOutcome, useHerOrders } from './api';
 import {
   beforeWords,
   GROUP_ORDER,
@@ -206,6 +206,23 @@ function OrderDetail({
   const cam = isCam(order.format);
   const lines = detailLines(order);
 
+  // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
+  const camStarted =
+    order.step === 'todo' && order.cam !== null && Date.parse(order.cam.startsAt) <= now.getTime();
+  const outcome = async (said: 'done' | 'no_show'): Promise<void> => {
+    if (sending) return;
+    setSending(true);
+    setProblem(null);
+    try {
+      await sayCamOutcome(order.id, { outcome: said });
+    } catch (error) {
+      setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
+    } finally {
+      setSending(false);
+      await queryClient.invalidateQueries({ queryKey: HER_ORDERS_KEY });
+    }
+  };
+
   const answer = async (yes: boolean): Promise<void> => {
     if (sending || (yes && priceMinor === null)) return;
     setSending(true);
@@ -326,6 +343,38 @@ function OrderDetail({
             </button>
           </div>
           <p className="ho-muted ho-fine">Rien n’est dit à {order.fanName} avant ta réponse.</p>
+        </>
+      ) : camStarted ? (
+        <>
+          <p className="ho-muted">Ta cam a commencé : dis-nous comment elle s’est passée.</p>
+          {problem === null ? null : (
+            <p className="nv-note nv-note--warn" role="alert">
+              {ANSWER_ERRORS[problem]}
+            </p>
+          )}
+          <div className="ho-acts">
+            <button
+              type="button"
+              className="nv-btn nv-btn--neon"
+              disabled={sending}
+              aria-busy={sending}
+              onClick={() => void outcome('done')}
+            >
+              C’est fait
+            </button>
+            <button
+              type="button"
+              className="nv-btn nv-btn--plain"
+              disabled={sending}
+              onClick={() => void outcome('no_show')}
+            >
+              Il n’est pas venu
+            </button>
+          </div>
+          <p className="ho-muted ho-fine">
+            S’il n’est pas venu, il n’est pas remboursé : l’agence lui propose un autre créneau tant que ses
+            reports le permettent.
+          </p>
         </>
       ) : order.priceMinor === null ? null : (
         <p className="ho-muted">Ton prix : {euros(order.priceMinor)}.</p>

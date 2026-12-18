@@ -29,6 +29,8 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
     gathering: newId(CustomOrderIdSchema),
     noGrid: newId(CustomOrderIdSchema),
     archived: newId(CustomOrderIdSchema),
+    camKept: newId(CustomOrderIdSchema),
+    camPaused: newId(CustomOrderIdSchema),
   };
 
   beforeAll(async () => {
@@ -56,12 +58,36 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         { creatorId: nora, version: 2, grid: grid(2) },
         { creatorId: zoe, version: 1, grid: grid(2) },
       ]);
-      const orders: { id: string; creatorId: string; state: string; updatedAt: string }[] = [
+      const orders: {
+        id: string;
+        creatorId: string;
+        state: string;
+        updatedAt: string;
+        flags?: object;
+        cam?: true;
+      }[] = [
         { id: ids.late, creatorId: nora, state: 'awaiting_creator', updatedAt: '2026-11-27T09:30:00Z' },
         { id: ids.recent, creatorId: nora, state: 'awaiting_creator', updatedAt: '2026-11-27T11:00:00Z' },
         { id: ids.gathering, creatorId: nora, state: 'gathering', updatedAt: '2026-11-27T06:00:00Z' },
         { id: ids.noGrid, creatorId: lea, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
         { id: ids.archived, creatorId: zoe, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
+        // Two paid cams to come: a fan with a weak signal only keeps his; a real doubt pauses it (Charles 18/12).
+        {
+          id: ids.camKept,
+          creatorId: lea,
+          state: 'deposit_paid',
+          updatedAt: '2026-11-27T08:00:00Z',
+          flags: { ageDisputed: { since: '2026-11-27T09:00:00.000Z', by: 'policy', weak: true } },
+          cam: true,
+        },
+        {
+          id: ids.camPaused,
+          creatorId: lea,
+          state: 'deposit_paid',
+          updatedAt: '2026-11-27T08:00:00Z',
+          flags: { ageDisputed: { since: '2026-11-27T09:00:00.000Z', by: 'human' } },
+          cam: true,
+        },
       ];
       for (const [index, order] of orders.entries()) {
         const account = newId(PlatformAccountIdSchema);
@@ -78,6 +104,7 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
           platformAccountId: account,
           platformFanId: `fan-${String(index)}`,
           displayName: `Fan ${String(index)}`,
+          flags: order.flags ?? {},
         });
         await tx.insert(schema.customOrders).values({
           id: order.id,
@@ -87,6 +114,11 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
           format: 'video',
           lastInboundMessageId: `m-${order.id}`,
           updatedAt: at(order.updatedAt),
+          ...(order.cam === true && {
+            format: 'video_call_talk',
+            camStartsAt: at('2026-11-27T21:00:00Z'),
+            camEndsAt: at('2026-11-27T21:30:00Z'),
+          }),
         });
       }
     });
@@ -98,7 +130,8 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
 
   it('publishes once the order past her « Temps pour répondre », nothing for a creator without one nor archived', async () => {
     const check = createUnansweredCheck(test.admin.db);
-    expect(await check.run(now, 'corr-1')).toBe(1);
+    // The late order, and the paused cam.
+    expect(await check.run(now, 'corr-1')).toBe(2);
     expect(await check.run(now, 'corr-2')).toBe(0);
     const events = await withAdmin(test.admin.db, (tx) =>
       tx
@@ -107,5 +140,23 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         .where(eq(schema.domainEvents.type, 'custom_order_unanswered')),
     );
     expect(events).toEqual([{ creatorId: nora, payload: { orderId: ids.late } }]);
+  });
+
+  it('pauses once a paid cam with a fan in real doubt, its slot freed; a weak signal alone keeps it', async () => {
+    const slots = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ id: schema.customOrders.id, startsAt: schema.customOrders.camStartsAt })
+        .from(schema.customOrders)
+        .where(eq(schema.customOrders.creatorId, lea)),
+    );
+    expect(slots.find((row) => row.id === ids.camPaused)?.startsAt).toBeNull();
+    expect(slots.find((row) => row.id === ids.camKept)?.startsAt).toEqual(at('2026-11-27T21:00:00Z'));
+    const held = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_held')),
+    );
+    expect(held).toEqual([{ payload: { orderId: ids.camPaused, why: 'paused' } }]);
   });
 });

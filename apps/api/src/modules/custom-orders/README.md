@@ -35,6 +35,12 @@ Un pourboire payé d'un fan connu, lu dans le registre, met en file `custom_orde
 
 Toutes les 5 minutes, `custom_orders.unanswered` lit, sur la connexion admin, les commandes « Attend sa réponse » des créatrices non archivées. Une commande qui attend depuis plus que son « Temps pour répondre » (grille en vigueur, `delays.answerHours`) publie `custom_order_unanswered` une seule fois (index unique sur la commande). L'alerte « Commande sans réponse » va au propriétaire et aux managers qui la suivent, jamais à un chatteur (fermée par le code, comme les alertes de pilotage). Sans « Temps pour répondre » saisi, rien ne part : le délai est un réglage de Charles, jamais une valeur du code. Rien ne bouge dans la commande : une personne répond avec elle ou pour elle.
 
+Le même passage sort de l'agenda une cam payée dont le fan est devenu injoignable (doute d'âge réel, signalement, « Ne plus lui écrire ») : le créneau est libéré, la commande reste à « Acompte reçu » et `custom_order_held` (`why: 'paused'`) part une seule fois (index unique). L'alerte « Cam à reprendre » dit à l'agence de décider du remboursement, fait à la main sur la plateforme ; rien n'est remboursé ni annulé par le code (choix de Charles du 18/12/2026).
+
+## Le soir de la cam (`infra/db/creator-store.ts`, maquette « Commandes de fans » v4, § 3)
+
+Une fois l'heure de début passée, elle dit dans son app comment la cam s'est passée. « C'est fait » passe la commande à « Livrée ». « Il n'est pas venu » ne rembourse rien : le créneau est libéré, `cam_no_shows` augmente, et l'alerte « Cam à reprendre » (`why: 'no_show'`) dit à l'agence de lui proposer un autre créneau. Au-delà des reports permis par sa grille (`camReschedules`), la cam est perdue : la commande est annulée sans remboursement (`why: 'lost'`) ; sans reports saisis, rien n'est perdu d'office. Les deux sont audités (`custom_order.cam_outcome`) ; avant l'heure, ou hors « Acompte reçu » : 409.
+
 ## Routes
 
 - `GET /v1/creators/:creatorId/custom-prices` : la grille en vigueur, la grille vide (version 0) avant le premier enregistrement.
@@ -45,6 +51,7 @@ Toutes les 5 minutes, `custom_orders.unanswered` lit, sur la connexion admin, le
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/undo-deposit` : « Ce n'était pas ça », un acompte posé par le code remis à « Elle accepte », la cam libérée. Propriétaire seul ; un acompte saisi par une personne, ou une commande ailleurs : `custom_order_move_conflict` (409).
 - `GET /v1/creator-space/custom-orders` : ses commandes dans son app (maquette « Commandes de fans », 06/12) : en cours, et finies depuis une semaine ; pour chacune l'étape (`decide`, `payment`, `todo`, `done`), ce qu'il demande, le prix proposé par sa grille, ce qu'il lui a payé en tout (remboursements déduits), l'heure avant laquelle répondre (son « Temps pour répondre »), le créneau de la cam. Son Instagram seulement une fois la cam payée ; rien de l'agence. Sa créatrice est lue dans son compte, ses lignes sous sa RLS, la table restant fermée au compte créatrice.
 - `POST /v1/creator-space/custom-orders/:orderId/decision` : sa réponse, oui à un prix ou non, par le même mouvement que celui du propriétaire, audité à son nom (`by: 'creator'`), jamais avec le prix. Déjà répondue : 409 ; commande d'une autre créatrice : 404.
+- `POST /v1/creator-space/custom-orders/:orderId/cam-outcome` : `{ outcome: 'done' | 'no_show' }`, le soir de la cam (voir plus haut). Commande d'une autre créatrice : 404 ; cam pas commencée ou commande ailleurs : 409.
 - Refus : `custom_prices_creator_not_found` (404), aussi pour un compte qui n'est pas le propriétaire de l'agence.
 
 ## Règles tenues par le code
