@@ -1,0 +1,3 @@
+# 2026-12-18 — Points ouverts des audits du 06/12 — en cours
+Fait : Rapports, « Tout valider » passe sous la liste, en bouton secondaire (audit UX P5) ; bandeau « Âge à vérifier » de l'extension : la sorte de signe en mots (`AgeAlert.sign`, gardée par le composeur, jamais ses mots), extension 0.1.26 ; fans brûlés : le silence après une insulte ne compte plus (liste fermée du code, hors mots du sexto) ; Lyah › À relire : « Ses coupures » avec « Coupure bête » / « Coupure juste » ; Lyah › Aperçu : « Ses coupures, par garde ».
+Découvertes : le time waster n'est repéré que sur le chemin de Lyah (`fan_time_waster_changed` écrit par `respond`) ; l'exclure des fans brûlés fausserait Lyah contre les chatteurs : repérage pour tous d'abord (choix de Charles du 18/12).
