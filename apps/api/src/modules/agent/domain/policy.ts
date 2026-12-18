@@ -159,10 +159,10 @@ export function offerDecision(context: OfferContext): OfferDecision {
     return { allowed: false, reason: 'after_purchase' };
   // A new fan (méthode § 10.35): days of relation and his card known before she sells to him first, unless he takes
   // her to the sexting himself.
-  // Active selling: her card only weighs in the score of the moment; the days of relation still hold.
+  // Active selling or not (ADR 0196, avenant du 18/12/2026): both are hard gates before his first sale, never weighed
+  // in the score of the moment.
   const hold = context.fanSexualizes === true ? null : firstSaleHold(context);
-  if (hold === 'too_early' || (hold === 'card_incomplete' && !activeSelling(limits)))
-    return { allowed: false, reason: 'first_sale' };
+  if (hold !== null) return { allowed: false, reason: 'first_sale' };
   // His heat replaces « he sexualizes now » (P3-12): a single flirty line is not a hot fan. In active selling, the
   // score of the moment weighs it with the rest, at the gate before her script (`saleMoment`).
   if (!activeSelling(limits) && context.desire < limits.minDesire)
