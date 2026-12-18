@@ -1865,10 +1865,11 @@
   align-items: center;
   gap: 6px;
   height: var(--nv-pill-choice);
-  padding: 0 13px;
-  border-radius: var(--nv-radius-full);
+  padding: 0 var(--nv-space-3);
+  /* Nuit pro (ADR 0179): a choice is a flat control, rayon 6, never a capsule. */
+  border-radius: var(--nv-radius-control);
   font-size: var(--nv-text-footnote);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   color: var(--nv-ink-muted);
   background: var(--nv-plate);
@@ -1892,11 +1893,13 @@
   transform: scale(0.95);
   transition-duration: var(--nv-dur-instant);
 }
+/* The chosen one stays neutral (Nuit pro: a selection is never a colour, nor a white capsule): a raised ground, the ink,
+   a ring of the faint ink. */
 .nv-chip[aria-checked='true'],
 .nv-chip[aria-pressed='true'] {
-  color: var(--nv-void);
-  background: var(--nv-ink);
-  box-shadow: none;
+  color: var(--nv-ink);
+  background: var(--nv-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--nv-ink-faint);
 }
 .nv-chip:focus-visible {
   outline: 2px solid var(--nv-focus);
