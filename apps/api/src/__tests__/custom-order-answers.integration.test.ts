@@ -484,6 +484,10 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
         })
       ).statusCode,
     ).toBe(404);
+    expect(
+      (await space('POST', `custom-orders/${theirs.id}/cam-outcome`, 'nora', { outcome: 'no_show' }))
+        .statusCode,
+    ).toBe(404);
   });
 
   it('her cam once started: « C’est fait » closes it, « Il n’est pas venu » frees it, then loses it past her reports', async () => {

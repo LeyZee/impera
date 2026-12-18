@@ -7098,22 +7098,6 @@
           "method": "btree",
           "with": {}
         },
-        "domain_events_custom_order_paused_unique": {
-          "name": "domain_events_custom_order_paused_unique",
-          "columns": [
-            {
-              "expression": "(\"payload\"->>'orderId')",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"domain_events\".\"type\" = 'custom_order_held' and \"domain_events\".\"payload\"->>'why' = 'paused'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "domain_events_departure_reveal_open_unique": {
           "name": "domain_events_departure_reveal_open_unique",
           "columns": [

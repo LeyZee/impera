@@ -141,10 +141,18 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
         <HerOrdersPage selected={PAID} onSelect={vi.fn()} now={() => new Date('2030-03-04T20:30:00.000Z')} />
       </QueryClientProvider>,
     );
+    // Heavy: asked twice in the card, and « Annuler » sends nothing.
     fireEvent.click(await screen.findByRole('button', { name: 'Il n’est pas venu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(later).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Il n’est pas venu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, il n’est pas venu' }));
     await waitFor(() => {
       expect(later).toHaveLength(1);
     });
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Noté : l’agence lui propose un autre créneau.',
+    );
     expect(later[0]).toEqual({
       url: `/v1/creator-space/custom-orders/${PAID}/cam-outcome`,
       body: { outcome: 'no_show' },

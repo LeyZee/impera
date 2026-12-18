@@ -178,6 +178,13 @@ export function HerOrdersPage({
   );
 }
 
+/** What she reads once her word on the cam is taken, the order moved where it now stands. */
+const SAID = {
+  done: 'Noté : ta cam est faite, elle passe dans « Fait ».',
+  no_show: 'Noté : l’agence lui propose un autre créneau.',
+  lost: 'Noté : il a manqué trop de fois, sa cam est perdue et la commande fermée.',
+} as const;
+
 const ANSWER_ERRORS = {
   already: 'Cette demande a déjà eu sa réponse : la liste est à jour.',
   failed: 'Ta réponse n’est pas partie. Réessaie dans un instant.',
@@ -209,12 +216,17 @@ function OrderDetail({
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
     order.step === 'todo' && order.cam !== null && Date.parse(order.cam.startsAt) <= now.getTime();
-  const outcome = async (said: 'done' | 'no_show'): Promise<void> => {
+  // « Il n'est pas venu » is heavy (never refunded, the cam goes back to the agency): asked twice, in the card.
+  const [confirming, setConfirming] = useState(false);
+  const [said, setSaid] = useState<keyof typeof SAID | null>(null);
+  const outcome = async (told: 'done' | 'no_show'): Promise<void> => {
     if (sending) return;
     setSending(true);
     setProblem(null);
     try {
-      await sayCamOutcome(order.id, { outcome: said });
+      const after = await sayCamOutcome(order.id, { outcome: told });
+      setSaid(told === 'done' ? 'done' : after.state === 'cancelled' ? 'lost' : 'no_show');
+      setConfirming(false);
     } catch (error) {
       setProblem(error instanceof AnswerRefused ? error.kind : 'failed');
     } finally {
@@ -344,38 +356,70 @@ function OrderDetail({
           </div>
           <p className="ho-muted ho-fine">Rien n’est dit à {order.fanName} avant ta réponse.</p>
         </>
-      ) : camStarted ? (
+      ) : camStarted && said === null ? (
         <>
-          <p className="ho-muted">Ta cam a commencé : dis-nous comment elle s’est passée.</p>
+          <p className="ho-muted">Ta cam a commencé. Quand elle est finie, dis-le ici.</p>
           {problem === null ? null : (
             <p className="nv-note nv-note--warn" role="alert">
               {ANSWER_ERRORS[problem]}
             </p>
           )}
-          <div className="ho-acts">
-            <button
-              type="button"
-              className="nv-btn nv-btn--neon"
-              disabled={sending}
-              aria-busy={sending}
-              onClick={() => void outcome('done')}
-            >
-              C’est fait
-            </button>
-            <button
-              type="button"
-              className="nv-btn nv-btn--plain"
-              disabled={sending}
-              onClick={() => void outcome('no_show')}
-            >
-              Il n’est pas venu
-            </button>
-          </div>
-          <p className="ho-muted ho-fine">
-            S’il n’est pas venu, il n’est pas remboursé : l’agence lui propose un autre créneau tant que ses
-            reports le permettent.
-          </p>
+          {confirming ? (
+            <>
+              <p className="ho-muted ho-fine">
+                Il n’est pas remboursé : l’agence lui propose un autre créneau tant que ses reports le
+                permettent.
+              </p>
+              <div className="ho-acts">
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={sending}
+                  aria-busy={sending}
+                  onClick={() => void outcome('no_show')}
+                >
+                  Oui, il n’est pas venu
+                </button>
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--plain"
+                  disabled={sending}
+                  onClick={() => {
+                    setConfirming(false);
+                  }}
+                >
+                  Annuler
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="ho-acts">
+              <button
+                type="button"
+                className="nv-btn nv-btn--neon"
+                disabled={sending}
+                aria-busy={sending}
+                onClick={() => void outcome('done')}
+              >
+                C’est fait
+              </button>
+              <button
+                type="button"
+                className="nv-btn nv-btn--plain"
+                disabled={sending}
+                onClick={() => {
+                  setConfirming(true);
+                }}
+              >
+                Il n’est pas venu
+              </button>
+            </div>
+          )}
         </>
+      ) : said !== null ? (
+        <p className="nv-note" role="status">
+          {SAID[said]}
+        </p>
       ) : order.priceMinor === null ? null : (
         <p className="ho-muted">Ton prix : {euros(order.priceMinor)}.</p>
       )}

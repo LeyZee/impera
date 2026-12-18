@@ -129,7 +129,7 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
   });
 
   it('publishes once the order past her « Temps pour répondre », nothing for a creator without one nor archived', async () => {
-    const check = createUnansweredCheck(test.admin.db);
+    const check = createUnansweredCheck(test.admin.db, test.app.db);
     // The late order, and the paused cam.
     expect(await check.run(now, 'corr-1')).toBe(2);
     expect(await check.run(now, 'corr-2')).toBe(0);
@@ -158,5 +158,24 @@ describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
         .where(eq(schema.domainEvents.type, 'custom_order_held')),
     );
     expect(held).toEqual([{ payload: { orderId: ids.camPaused, why: 'paused' } }]);
+  });
+
+  it('pauses and tells again a slot the agency places again while the fan is still out of reach', async () => {
+    await withAdmin(test.admin.db, (tx) =>
+      tx
+        .update(schema.customOrders)
+        .set({ camStartsAt: at('2026-11-28T21:00:00Z'), camEndsAt: at('2026-11-28T21:30:00Z') })
+        .where(eq(schema.customOrders.id, ids.camPaused)),
+    );
+    const check = createUnansweredCheck(test.admin.db, test.app.db);
+    expect(await check.run(now, 'corr-3')).toBe(1);
+    expect(await check.run(now, 'corr-4')).toBe(0);
+    const held = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ id: schema.domainEvents.id })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_held')),
+    );
+    expect(held).toHaveLength(2);
   });
 });
