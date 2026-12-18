@@ -30,6 +30,7 @@ import {
   type AgreedCam,
   type CustomOrderStore,
 } from './infra/db/order-store';
+import { createUnansweredCheck } from './infra/db/unanswered';
 import {
   createCreatorOrderRoutes,
   createCustomOrderRoutes,
@@ -73,6 +74,11 @@ export interface CustomOrdersModule {
    * said yes to to « Acompte reçu » when it covers it; its refund is told to the agency. Under her RLS.
    */
   readonly deposit: (payload: JobPayload<'custom_orders.deposit'>, now: Date) => Promise<DepositOutcome>;
+  /**
+   * `custom_orders.unanswered` (audit des workflows du 06/12, point 1): each fan's order past her « Temps pour répondre »
+   * told to the agency once (`custom_order_unanswered`); how many were new. As the service role, outbox only.
+   */
+  readonly checkUnanswered: (now: Date, correlationId: string) => Promise<number>;
 }
 
 export interface CustomOrdersDeps {
@@ -114,6 +120,7 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
     deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
+    checkUnanswered: (now, correlationId) => createUnansweredCheck(deps.adminDb).run(now, correlationId),
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;

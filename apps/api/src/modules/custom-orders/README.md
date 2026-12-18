@@ -4,8 +4,8 @@ Ce que le fan commande en dehors des scripts : une vidéo, une photo, une réact
 
 - **Peut dépendre de** : aucun module (feuille).
 - **Tables possédées** : `custom_price_grids` (migration 0236).
-- **Jobs émis** : aucun. **Job traité** : `custom_orders.deposit` (mis en file par le registre des ventes du module `connectors`).
-- **Événements publiés** : `custom_order_deposit_recognized`, `custom_order_deposit_refunded` (alerte `custom_order_deposit`).
+- **Jobs émis** : aucun. **Jobs traités** : `custom_orders.deposit` (mis en file par le registre des ventes du module `connectors`), `custom_orders.unanswered` (crontab, toutes les 5 minutes).
+- **Événements publiés** : `custom_order_deposit_recognized`, `custom_order_deposit_refunded` (alerte `custom_order_deposit`), `custom_order_unanswered` (alerte du même nom, migration 0330).
 
 ## La grille
 
@@ -30,6 +30,10 @@ Chaque réponse passe sous les gardes `no_commitment` (ni oui, ni prix, ni déla
 ## L'acompte reconnu seul (`infra/db/deposit.ts`, ADR 0159 § 5 amendé le 06/12/2026)
 
 Un pourboire payé d'un fan connu, lu dans le registre, met en file `custom_orders.deposit`. Sous sa RLS, dans une transaction : il passe sa commande à « Acompte reçu » seulement si le fan a une seule commande à `creator_yes`, sans drapeau (doute d'âge, signalement, ventes gelées, « Ne plus lui écrire »), que le pourboire est venu après son oui, en euros, et couvre l'acompte. Une cam prend alors son créneau comme pour un acompte saisi. Le résultat est journalisé par son nom (`DepositOutcome`), jamais avec un montant. Tout autre cas reste à une personne. Un remboursement de ce pourboire est signalé, rien ne bouge seul.
+
+## Le filet de l'agence (`infra/db/unanswered.ts`, audit des workflows du 06/12, point 1)
+
+Toutes les 5 minutes, `custom_orders.unanswered` lit, sur la connexion admin, les commandes « Attend sa réponse » des créatrices non archivées. Une commande qui attend depuis plus que son « Temps pour répondre » (grille en vigueur, `delays.answerHours`) publie `custom_order_unanswered` une seule fois (index unique sur la commande). L'alerte « Commande sans réponse » va au propriétaire et aux managers qui la suivent, jamais à un chatteur (fermée par le code, comme les alertes de pilotage). Sans « Temps pour répondre » saisi, rien ne part : le délai est un réglage de Charles, jamais une valeur du code. Rien ne bouge dans la commande : une personne répond avec elle ou pour elle.
 
 ## Routes
 
