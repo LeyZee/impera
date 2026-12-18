@@ -13,6 +13,7 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
   const requests = schema.contentRequests;
   const suggestions = schema.creatorSuggestions;
   const weeks = schema.creatorWeeks;
+  const orders = schema.customOrders;
   const creators = schema.creators;
   return {
     between: (from, to) =>
@@ -66,6 +67,21 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
           )
           .orderBy(weeks.validatedAt, weeks.id);
 
+        // A fan's order whose card is ready for her answer (audit du 06/12, point 1): its last move falls in the window.
+        // Moved again while it waits, it is seen again, and rings nothing twice (its key is the order's).
+        const awaiting = await tx
+          .select({ id: orders.id, creatorId: orders.creatorId, timeZone: creators.timezone })
+          .from(orders)
+          .innerJoin(creators, eq(creators.id, orders.creatorId))
+          .where(
+            and(
+              open,
+              eq(orders.state, 'awaiting_creator'),
+              sql`${orders.updatedAt} > ${after}::timestamptz and ${orders.updatedAt} <= ${until}::timestamptz`,
+            ),
+          )
+          .orderBy(orders.updatedAt, orders.id);
+
         const found: { creatorId: string; timeZone: string; subject: CreatorNoticeSubject }[] = [
           ...asked.map((row) => ({
             creatorId: row.creatorId,
@@ -86,6 +102,11 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             creatorId: row.creatorId,
             timeZone: row.timeZone,
             subject: { kind: 'week' as const, week: row.week },
+          })),
+          ...awaiting.map((row) => ({
+            creatorId: row.creatorId,
+            timeZone: row.timeZone,
+            subject: { kind: 'fan_order' as const, orderId: row.id },
           })),
         ];
         if (found.length === 0) return [];

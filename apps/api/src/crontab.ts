@@ -264,8 +264,8 @@ const CRON_JOBS: readonly CronJob[] = [
     match: '1,6,11,16,21,26,31,36,41,46,51,56 * * * *',
     options: { backfillPeriod: 0, maxAttempts: JOB_MAX_ATTEMPTS['scheduling.check_uncovered'] },
   },
-  // What the agency asked of a creator (trou 9 du 21/11): a request, a script, a proposition, her week validated, told
-  // to her accounts once each. The run looks back half an hour; no backfill, the next run finds them all.
+  // What the agency asked of a creator (trou 9 du 21/11): a request, a script, a proposition, her week validated, a fan's
+  // order to answer (audit du 06/12, point 1), told to her accounts once each. The run looks back half an hour; no backfill, the next run finds them all.
   {
     task: 'notifications.creator_notices',
     match: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *',
