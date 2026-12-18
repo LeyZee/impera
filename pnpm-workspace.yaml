@@ -41,8 +41,9 @@ overrides:
   # cross-spawn 7 (via eslint, foreground-child and @modelcontextprotocol/sdk, a runtime dependency of apps/api) carries
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, three injections on Windows fixed in 7.1.1. Its
   # 7.1.x releases (28/11 and 29/11/2026) passed the quarantine on 13/12/2026; the three ignore lines are gone.
-  # Remove once the parents ask for ^7.1.1.
-  cross-spawn@7: 7.1.x
+  # Pinned exactly (not 7.1.x) so a newer 7.1 cannot enter without its quarantine. Remove once the parents ask
+  # for ^7.1.1.
+  'cross-spawn@7': 7.1.2
   # Quarantine (14 days) for the tree of vite 8.3.8 (apps/web, and vitest everywhere; fix of GHSA-p4f5-76q4-ffq7): it
   # asks postcss ^8.5.32, whose 8.5.35 is of 11/12/2026; 8.5.34 (27/11) has passed it. Remove on 25/12/2026, once
   # 8.5.35 is 14 days old.
