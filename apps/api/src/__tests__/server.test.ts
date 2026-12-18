@@ -117,7 +117,16 @@ describe('health and readiness', () => {
   it('answers /health outside /v1', async () => {
     const response = await (await server()).inject({ method: 'GET', url: '/health' });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: 'ok' });
+    expect(response.json()).toEqual({ status: 'ok', commit: null });
+  });
+
+  it("gives the build's commit on /health, and nothing else of the configuration", async () => {
+    const commit = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
+    const response = await (
+      await server({ env: { SOURCE_COMMIT: commit, RELEASE: 'release-label' } })
+    ).inject({ method: 'GET', url: '/health' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'ok', commit });
   });
 
   it('answers /ready 200 when every check passes and 503 otherwise, with the checks', async () => {
@@ -486,6 +495,14 @@ describe('logger', () => {
 describe('loadConfig', () => {
   it('rejects an invalid port', () => {
     expect(() => testConfig({ PORT: 'not-a-port' })).toThrow(/PORT/);
+  });
+
+  it('takes a hexadecimal commit SHA, short or full, and counts anything else as unknown without failing', () => {
+    expect(testConfig({}).SOURCE_COMMIT).toBeUndefined();
+    expect(testConfig({ SOURCE_COMMIT: 'abc1234' }).SOURCE_COMMIT).toBe('abc1234');
+    for (const value of ['', 'abc12', 'not-a-commit', `${'a'.repeat(40)}0`, 'ABC1234']) {
+      expect(testConfig({ SOURCE_COMMIT: value }).SOURCE_COMMIT).toBeUndefined();
+    }
   });
 
   it('listens on this machine alone unless told otherwise (audit du 11/11)', () => {
