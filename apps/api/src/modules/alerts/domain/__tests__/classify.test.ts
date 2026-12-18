@@ -196,6 +196,17 @@ describe('which alert of her tab an event is (ADR 0150 § B)', () => {
     expect(classifyEvent('custom_order_unanswered', { ...payload, fanName: 'x' })).toBeNull();
   });
 
+  it('tells a paid cam back to the agency by why, without the fan nor an amount', () => {
+    const orderId = '01900000-0000-7000-8000-0000000000e3';
+    for (const why of ['paused', 'no_show', 'lost'] as const)
+      expect(classifyEvent('custom_order_held', { orderId, why })).toEqual({
+        code: 'custom_order_held',
+        conversationId: null,
+        heldWhy: why,
+      });
+    expect(classifyEvent('custom_order_held', { orderId, why: 'other' })).toBeNull();
+  });
+
   it('rings « Lyah s’est arrêtée » for a stop of the system, never for a case of a person (ADR 0195 § 1)', () => {
     for (const cause of ['guard', 'llm_unavailable', 'budget'])
       expect(classifyEvent('handoff_requested', { conversationId: CONVERSATION, cause })).toEqual({

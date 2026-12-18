@@ -82,6 +82,20 @@ describe('who an alert reaches (ADR 0150 § A)', () => {
     });
   });
 
+  it('says what to do with a paid cam back to the agency, never to a chatter by default', () => {
+    expect(modesFor('custom_order_held', [])).toEqual({
+      owner: 'deliver',
+      manager: 'deliver',
+      chatter_on_shift: 'off',
+    });
+    const said = (why: 'paused' | 'no_show' | 'lost') =>
+      alertMessage('custom_order_held', 'Nora', null, false, undefined, null, false, false, why);
+    expect(said('paused')).toMatchObject({ title: 'Nora · Cam à reprendre', url: '/creatrices' });
+    expect(said('paused').body).toContain('remboursement');
+    expect(said('no_show').body).toContain('autre créneau');
+    expect(said('lost').body).toContain('perdue');
+  });
+
   it('takes, for an alert of the agency, the loudest choice of her creators', () => {
     const quiet = creatorAlertLines([
       { alertCode: 'ai_budget', role: 'owner', mode: 'off' },

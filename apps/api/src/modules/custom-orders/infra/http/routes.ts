@@ -1,5 +1,6 @@
 import {
   AdvanceCustomOrderBodySchema,
+  CamOutcomeBodySchema,
   CreatorCustomOrderSchema,
   CreatorCustomOrdersSchema,
   CreatorIdSchema,
@@ -262,6 +263,28 @@ export function createCreatorOrderRoutes(
         const actor = actorOf(request);
         const { move, order } = await asCreator(() =>
           store.decide(actor.userId, actor.ip, request.params.orderId, request.body, clock()),
+        );
+        movedOrThrow(move);
+        if (order === null) throw new CustomOrderNotFound();
+        return order;
+      },
+    );
+
+    // « Le soir de la cam »: once her paid cam has started, « C'est fait » or « Il n'est pas venu ».
+    app.post(
+      '/creator-space/custom-orders/:orderId/cam-outcome',
+      {
+        ...creatorOnly,
+        schema: {
+          params: HerOrderParams,
+          body: CamOutcomeBodySchema,
+          response: { 200: CreatorCustomOrderSchema },
+        },
+      },
+      async (request) => {
+        const actor = actorOf(request);
+        const { move, order } = await asCreator(() =>
+          store.camOutcome(actor.userId, actor.ip, request.params.orderId, request.body, clock()),
         );
         movedOrThrow(move);
         if (order === null) throw new CustomOrderNotFound();

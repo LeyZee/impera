@@ -120,7 +120,8 @@ export function createCustomOrdersModule(deps: CustomOrdersDeps): CustomOrdersMo
     bookedCamsOf: (creatorId, from, to) =>
       withTenant(deps.db, creatorId, (tx) => bookedCamsBetween(tx, creatorId, from, to)),
     deposit: (payload, now) => readDeposit(deps.db, camAgenda, payload, now),
-    checkUnanswered: (now, correlationId) => createUnansweredCheck(deps.adminDb).run(now, correlationId),
+    checkUnanswered: (now, correlationId) =>
+      createUnansweredCheck(deps.adminDb, deps.db).run(now, correlationId),
     camProposal: async (creatorId, fanId, now) => {
       const cam = await withTenant(deps.db, creatorId, (tx) => agreedCamOf(tx, creatorId, fanId));
       if (cam === null) return null;
