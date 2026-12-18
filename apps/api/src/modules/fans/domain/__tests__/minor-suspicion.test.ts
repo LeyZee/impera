@@ -84,6 +84,30 @@ describe('withMinorSuspicion (ADR 0178 § 1)', () => {
       ).toEqual({ ageDisputed: { since: now.toISOString(), by: 'policy', weak: true, alert: hint } });
     });
 
+    it('keeps the kind of a weak signal beside the alert, and drops it once the doubt is real (Sécurité, #1302)', () => {
+      const kept = withMinorSuspicion(
+        {},
+        { by: 'policy', strong: false, weak: true, sign: 'class', alert: hint },
+        now,
+      );
+      expect(kept).toEqual({
+        ageDisputed: { since: now.toISOString(), by: 'policy', weak: true, sign: 'class', alert: hint },
+      });
+      if (kept === null) throw new Error('not kept');
+      const second = { ...hint, at: '2026-12-03T21:00:00.000Z' };
+      expect(
+        withMinorSuspicion(
+          kept,
+          { by: 'policy', strong: false, weak: true, sign: 'number', alert: second },
+          later,
+        )?.ageDisputed,
+      ).toEqual({ since: now.toISOString(), by: 'policy', alert: second });
+      // Never on a real doubt, whatever the caller says.
+      expect(
+        withMinorSuspicion({}, { by: 'policy', strong: false, sign: 'class', alert: hint }, now)?.ageDisputed,
+      ).toEqual({ since: now.toISOString(), by: 'policy', alert: hint });
+    });
+
     it('changes nothing on the message that opened it, read again', () => {
       expect(
         withMinorSuspicion(weak, { by: 'policy', strong: false, weak: true, alert: hint }, later),

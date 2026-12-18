@@ -1,13 +1,66 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import {
+  AgeAlertSchema,
   FanFlagsSchema,
+  FanFlagsViewSchema,
   FanKycViewSchema,
   KYC_SLOT_LABELS,
   KycSlotSchema,
   SetFanFlagBodySchema,
   SPENDING_LIMIT_MAX_MINOR,
 } from './fans';
+
+describe('the kind of a weak age signal, read by an extension of before (Sécurité, #1302)', () => {
+  // His limits as an extension before 0.1.27 parses them: `flags` strict, `ageDisputed` lenient, `alert` strict.
+  const before = z.object({
+    fanId: z.string(),
+    flags: z
+      .object({
+        ageDisputed: z
+          .object({
+            since: z.iso.datetime(),
+            by: z.enum(['policy', 'human']),
+            strong: z.literal(true).exactOptional(),
+            weak: z.literal(true).exactOptional(),
+            alert: AgeAlertSchema.exactOptional(),
+          })
+          .exactOptional(),
+      })
+      .strict(),
+    mayConfirmDisputedAge: z.boolean(),
+  });
+  const view = FanFlagsViewSchema.parse({
+    fanId: '0199f2a0-0000-7000-8000-0000000000f1',
+    flags: {
+      ageDisputed: {
+        since: '2026-12-03T20:00:10.000Z',
+        by: 'policy',
+        weak: true,
+        sign: 'class',
+        alert: { reason: 'age_sign', at: '2026-12-03T20:00:00.000Z' },
+      },
+    },
+    mayConfirmDisputedAge: false,
+  });
+
+  it('is served beside the alert, never in it', () => {
+    expect(view.flags.ageDisputed?.sign).toBe('class');
+    expect(view.flags.ageDisputed?.alert).toEqual({ reason: 'age_sign', at: '2026-12-03T20:00:00.000Z' });
+  });
+
+  it('never makes an extension of before refuse his limits: it drops the kind and keeps the weak signal', () => {
+    const read = before.safeParse(JSON.parse(JSON.stringify(view)));
+    expect(read.success).toBe(true);
+    expect(read.data?.flags.ageDisputed).toEqual({
+      since: '2026-12-03T20:00:10.000Z',
+      by: 'policy',
+      weak: true,
+      alert: { reason: 'age_sign', at: '2026-12-03T20:00:00.000Z' },
+    });
+  });
+});
 
 describe('fans', () => {
   it('names each KYC slot as the notes canvas does', () => {
