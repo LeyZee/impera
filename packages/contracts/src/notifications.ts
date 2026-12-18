@@ -162,6 +162,11 @@ export const NOTIFICATION_REASONS = [
    * the daily cap, so that a change he did not make is heard before a transfer.
    */
   'payout_change',
+  /**
+   * Her own paid cam about to start, as far ahead as her « Rappel avant la cam » says (Charles, 18/12/2026): it rings
+   * even in the quiet hours and outside the daily cap, like the start of one's own shift; a cam is often at night.
+   */
+  'own_cam_start',
 ] as const;
 export const NotificationReasonSchema = z.enum(NOTIFICATION_REASONS);
 export type NotificationReason = z.infer<typeof NotificationReasonSchema>;

@@ -1,0 +1,4 @@
+-- « Rappel avant la cam » (Charles, 18/12/2026) : the reason `own_cam_start` joins the closed list of notification
+-- reasons. Additive: the check widens its list, no row is touched. Number provisional, Bilan renumbers.
+ALTER TABLE "notification_deliveries" DROP CONSTRAINT "notification_deliveries_reason_check";--> statement-breakpoint
+ALTER TABLE "notification_deliveries" ADD CONSTRAINT "notification_deliveries_reason_check" CHECK ("notification_deliveries"."reason" in ('sale', 'own_shift_start', 'own_shift_end', 'reminder', 'routine', 'streak', 'team', 'agency_share', 'creator_alert', 'safety_alert', 'owner_change', 'decision', 'payout_change', 'agency_alert', 'agency_urgent', 'agent_stopped', 'own_cam_start'));

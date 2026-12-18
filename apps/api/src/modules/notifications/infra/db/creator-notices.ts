@@ -1,6 +1,12 @@
+import {
+  ageMutedOf,
+  CUSTOM_DELAY_MINUTES_MAX,
+  FanFlagsSchema,
+  StoredCustomPriceGridSchema,
+} from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withAdmin, type Database } from '@impera/db';
 
-import type { CreatorNotice, CreatorNoticeSubject } from '../../domain/creator-notices';
+import { camReminderDue, type CreatorNotice, type CreatorNoticeSubject } from '../../domain/creator-notices';
 import type { CreatorNoticeSource } from '../../domain/ports';
 
 /**
@@ -9,6 +15,16 @@ import type { CreatorNoticeSource } from '../../domain/ports';
  * row only what her phone says (no request's words, no proposition's title). Her accounts are the ones whose role is
  * `creator` and whose only creator is hers (one link per account since CR-02).
  */
+/**
+ * A fan she is never pushed towards (Sécurité, #1309): his age in real doubt or a « Bloquer et signaler » decided
+ * (`ageMutedOf`; a weak signal alone keeps the reminder, Charles 10/12/2026), or « Ne plus lui écrire ». Flags the
+ * contract cannot read mute him (fail closed).
+ */
+function mutedFan(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
+}
+
 export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSource {
   const requests = schema.contentRequests;
   const suggestions = schema.creatorSuggestions;
@@ -82,6 +98,59 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
           )
           .orderBy(orders.updatedAt, orders.id);
 
+        // Her paid cams about to start (« Rappel avant la cam », 18/12/2026): a slot booked with his payment, starting
+        // after the window and at most the longest reminder away; her minutes are read from her grid in force.
+        const comingCams = await tx
+          .select({
+            id: orders.id,
+            creatorId: orders.creatorId,
+            timeZone: creators.timezone,
+            startsAt: orders.camStartsAt,
+            paidAt: orders.updatedAt,
+            fanFlags: schema.fans.flags,
+          })
+          .from(orders)
+          .innerJoin(creators, eq(creators.id, orders.creatorId))
+          .innerJoin(schema.fans, eq(schema.fans.id, orders.fanId))
+          .where(
+            and(
+              open,
+              eq(orders.state, 'deposit_paid'),
+              sql`${orders.camStartsAt} > ${until}::timestamptz`,
+              sql`${orders.camStartsAt} <= ${until}::timestamptz + make_interval(mins => ${CUSTOM_DELAY_MINUTES_MAX})`,
+            ),
+          )
+          .orderBy(orders.camStartsAt, orders.id);
+        const camCreators = [...new Set(comingCams.map((cam) => cam.creatorId))];
+        const grids =
+          camCreators.length === 0
+            ? []
+            : await tx
+                .selectDistinctOn([schema.customPriceGrids.creatorId], {
+                  creatorId: schema.customPriceGrids.creatorId,
+                  grid: schema.customPriceGrids.grid,
+                })
+                .from(schema.customPriceGrids)
+                .where(inArray(schema.customPriceGrids.creatorId, camCreators))
+                .orderBy(schema.customPriceGrids.creatorId, sql`${schema.customPriceGrids.version} desc`);
+        const reminderOf = new Map(
+          grids.map((row) => {
+            const grid = StoredCustomPriceGridSchema.safeParse(row.grid);
+            return [row.creatorId, grid.success ? grid.data.delays.camReminderMinutes : null] as const;
+          }),
+        );
+        const reminded = comingCams.flatMap((cam) =>
+          cam.startsAt !== null &&
+          !mutedFan(cam.fanFlags) &&
+          camReminderDue(
+            { startsAt: cam.startsAt, paidAt: cam.paidAt, minutes: reminderOf.get(cam.creatorId) ?? null },
+            from,
+            to,
+          )
+            ? [{ ...cam, startsAt: cam.startsAt }]
+            : [],
+        );
+
         const found: { creatorId: string; timeZone: string; subject: CreatorNoticeSubject }[] = [
           ...asked.map((row) => ({
             creatorId: row.creatorId,
@@ -107,6 +176,11 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             creatorId: row.creatorId,
             timeZone: row.timeZone,
             subject: { kind: 'fan_order' as const, orderId: row.id },
+          })),
+          ...reminded.map((row) => ({
+            creatorId: row.creatorId,
+            timeZone: row.timeZone,
+            subject: { kind: 'cam_reminder' as const, orderId: row.id, startsAt: row.startsAt.toISOString() },
           })),
         ];
         if (found.length === 0) return [];

@@ -4,6 +4,7 @@ import {
   ContentRequestIdSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
+  emptyCustomPriceGrid,
   FanIdSchema,
   newId,
   PlatformAccountIdSchema,
@@ -41,6 +42,8 @@ describe('creator notices (trou 9 du 21/11)', () => {
     stillGathering: newId(CustomOrderIdSchema),
     answered: newId(CustomOrderIdSchema),
     awaitingOld: newId(CustomOrderIdSchema),
+    cam: newId(CustomOrderIdSchema),
+    camDisputed: newId(CustomOrderIdSchema),
   };
 
   beforeAll(async () => {
@@ -138,6 +141,8 @@ describe('creator notices (trou 9 du 21/11)', () => {
         newId(FanIdSchema),
         newId(FanIdSchema),
         newId(FanIdSchema),
+        newId(FanIdSchema),
+        newId(FanIdSchema),
       ] as const;
       await tx.insert(schema.fans).values(
         fanIds.map((id, index) => ({
@@ -146,6 +151,8 @@ describe('creator notices (trou 9 du 21/11)', () => {
           platformAccountId: account,
           platformFanId: `fan-${String(index)}`,
           displayName: `Fan ${String(index)}`,
+          // The last one's age is in real doubt since he paid (Sécurité, #1309): his cam is never reminded.
+          flags: index === 5 ? { ageDisputed: { since: '2026-11-27T09:30:00.000Z', by: 'human' } } : {},
         })),
       );
       const order = (id: string, fanId: string, state: string, updatedAt: string) => ({
@@ -157,14 +164,34 @@ describe('creator notices (trou 9 du 21/11)', () => {
         lastInboundMessageId: `m-${id}`,
         updatedAt: at(updatedAt),
       });
-      await tx
-        .insert(schema.customOrders)
-        .values([
-          order(ids.awaiting, fanIds[0], 'awaiting_creator', '2026-11-27T10:59:00Z'),
-          order(ids.stillGathering, fanIds[1], 'gathering', '2026-11-27T10:59:00Z'),
-          order(ids.answered, fanIds[2], 'creator_yes', '2026-11-27T10:59:00Z'),
-          order(ids.awaitingOld, fanIds[3], 'awaiting_creator', '2026-11-27T10:00:00Z'),
-        ]);
+      await tx.insert(schema.customOrders).values([
+        order(ids.awaiting, fanIds[0], 'awaiting_creator', '2026-11-27T10:59:00Z'),
+        order(ids.stillGathering, fanIds[1], 'gathering', '2026-11-27T10:59:00Z'),
+        order(ids.answered, fanIds[2], 'creator_yes', '2026-11-27T10:59:00Z'),
+        order(ids.awaitingOld, fanIds[3], 'awaiting_creator', '2026-11-27T10:00:00Z'),
+        // A paid cam at 11:10, her reminder (invented minutes) at 10:50: in the window.
+        {
+          ...order(ids.cam, fanIds[4], 'deposit_paid', '2026-11-27T09:00:00Z'),
+          format: 'video_call_talk',
+          camStartsAt: at('2026-11-27T11:10:00Z'),
+          camEndsAt: at('2026-11-27T11:25:00Z'),
+        },
+        {
+          ...order(ids.camDisputed, fanIds[5], 'deposit_paid', '2026-11-27T09:00:00Z'),
+          format: 'video_call_talk',
+          camStartsAt: at('2026-11-27T11:10:00Z'),
+          camEndsAt: at('2026-11-27T11:25:00Z'),
+        },
+      ]);
+      const grid = emptyCustomPriceGrid();
+      await tx.insert(schema.customPriceGrids).values([
+        { creatorId: nora, version: 1, grid: { ...grid, delays: { ...grid.delays, camReminderMinutes: 5 } } },
+        {
+          creatorId: nora,
+          version: 2,
+          grid: { ...grid, delays: { ...grid.delays, camReminderMinutes: 20 } },
+        },
+      ]);
     });
   });
 
@@ -172,7 +199,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
     await test.close();
   });
 
-  it('reads the last half hour: her open requests, the agency’s propositions, her week validated, a fan’s order to answer, with her accounts', async () => {
+  it('reads the last half hour: her open requests, the agency’s propositions, her week validated, a fan’s order to answer, her cam coming, with her accounts', async () => {
     const notices = await createCreatorNoticeSource(test.service.db).between(
       at('2026-11-27T10:30:00Z'),
       at('2026-11-27T11:00:00Z'),
@@ -183,6 +210,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
       { kind: 'proposition', suggestionId: ids.proposed },
       { kind: 'week', week: '2026-11-30' },
       { kind: 'fan_order', orderId: ids.awaiting },
+      { kind: 'cam_reminder', orderId: ids.cam, startsAt: '2026-11-27T11:10:00.000Z' },
     ]);
     for (const notice of notices) {
       expect(notice.timeZone).toBe('Europe/Paris');

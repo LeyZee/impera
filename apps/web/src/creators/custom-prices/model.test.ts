@@ -48,9 +48,16 @@ describe('her order delays (règle 8 bis)', () => {
       camReschedules: 2,
     });
     expect(changesBetween(draft, typed)).toBe(2);
-    const wrong = { ...draft, delays: { ...draft.delays, deliveryDays: '0', answerHours: 'abc' } };
+    const wrong = {
+      ...draft,
+      delays: { ...draft.delays, camReminderMinutes: '0', deliveryDays: '0', answerHours: 'abc' },
+    };
     expect(readDraft(wrong).grid).toBeNull();
-    expect([...readDraft(wrong).problems.keys()]).toEqual(['delays.deliveryDays', 'delays.answerHours']);
+    expect([...readDraft(wrong).problems.keys()]).toEqual([
+      'delays.camReminderMinutes',
+      'delays.deliveryDays',
+      'delays.answerHours',
+    ]);
     // Saved then read back: the same fields, nothing lost when the prices are saved again.
     expect(draftOf(readDraft(typed).grid ?? emptyCustomPriceGrid()).delays).toEqual(typed.delays);
   });
