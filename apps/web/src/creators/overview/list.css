@@ -201,7 +201,7 @@
 .cl-card__step::after {
   content: '';
   position: absolute;
-  inset: -12px 0;
+  inset: -10px 0;
 }
 .cl-card__step:hover {
   background: var(--nv-fill-track);

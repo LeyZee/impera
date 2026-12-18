@@ -992,7 +992,7 @@
 .tr-held__dot {
   flex: none;
   /* Centred on the first line, however many the sentence takes. */
-  margin-top: calc(0.5lh - 4px);
+  margin-top: calc(0.5lh - 3.5px);
   width: 7px;
   height: 7px;
   border-radius: 50%;

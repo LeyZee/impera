@@ -640,7 +640,7 @@
 /* « Tous mes rapports » on the card's text edge, as « Ta commission… » above it: the summary's own padding (14px)
    goes outside (recette ADR 0073). « Renvoyés aux membres », in Équipe › Rapports, keeps its place. */
 .rp-mine .rp-mine__all {
-  margin: 0 -16px;
+  margin: 0 -14px;
 }
 .rp-lines {
   margin: 0;
@@ -917,7 +917,7 @@
   place-items: center;
   width: var(--nv-target-min);
   height: var(--nv-target-min);
-  margin: -8px 0;
+  margin: -6px 0;
   cursor: pointer;
 }
 .rp-review__main {

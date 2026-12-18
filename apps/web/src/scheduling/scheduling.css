@@ -474,7 +474,7 @@ button.sc-duty__one:active {
 .sc-chip[data-phase='live']::after {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: -2px;
   border: 2px solid var(--sc-color);
   border-radius: calc(var(--nv-radius-sm) + 2px);
   opacity: 0.85;
@@ -872,7 +872,7 @@ button.sc-duty__one:active {
   .sc-chip__repeat {
     top: 50%;
     right: 10px;
-    margin-top: -4px;
+    margin-top: -5.5px;
   }
   .sc-add {
     min-height: 36px;

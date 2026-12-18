@@ -12,6 +12,8 @@ import { useOnline } from '@/pwa/online';
  * Nothing here yet (COH-04, Nuit pro): an icon of the dictionary, one sentence, at most one line under it, one soft button
  * (`nv-btn nv-btn--soft`, a link or a button). On a card of its own with `plate`, inside the card it stands in for
  * otherwise.
+ * The icon goes where the empty state holds the screen or a pane (an empty reading pane of Messages takes `message`);
+ * none for a line inside a card that holds something else.
  */
 export function Empty({
   title,

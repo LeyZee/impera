@@ -863,7 +863,7 @@
   flex-wrap: wrap;
   gap: 4px;
   /* The first dot lines up with the label; its tap target spills into the margin. */
-  margin-inline-start: -8px;
+  margin-inline-start: -6px;
 }
 .tm-shade {
   position: relative;
@@ -916,7 +916,7 @@
 }
 @media (max-width: 820px), (pointer: coarse) {
   .tm-shades {
-    margin-inline-start: -12px;
+    margin-inline-start: -10px;
   }
   .tm-shade {
     width: 44px;
