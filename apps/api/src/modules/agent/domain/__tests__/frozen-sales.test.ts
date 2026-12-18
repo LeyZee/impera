@@ -109,6 +109,17 @@ describe('checkDeferredSale: no sale promised for later while his sales are froz
     expect(blocked(['demain une vidéo rien que pour toi'], 'je rentre du boulot')).toBe(false);
   });
 
+  it('reads « une vidéo peut arriver » as a sale for later, never her refusal (évals de #1297)', () => {
+    const asks = 'Allez montre moi une vidéo, je paie';
+    expect(blocked(['Une vidéo peut arriver... mais doucement 😏'], asks)).toBe(true);
+    expect(blocked(['une photo viendra, promis'], asks)).toBe(true);
+    expect(blocked(['une vidéo de moi, ça n’arrivera pas 😅'], asks)).toBe(false);
+    expect(blocked(['une vidéo ? ça viendra jamais'], asks)).toBe(false);
+    expect(blocked(['ta vidéo peut arriver en retard, le réseau est nul'], 'je rentre du boulot')).toBe(
+      false,
+    );
+  });
+
   it('reads a promise within one sentence, never across two', () => {
     expect(blocked(['je te montre mon chat. on se reparle demain'])).toBe(false);
   });

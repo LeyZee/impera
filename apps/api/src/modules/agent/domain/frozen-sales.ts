@@ -13,9 +13,12 @@ export function salesHeld(flags: FanFlags | undefined): boolean {
   return flags?.salesFrozen !== undefined;
 }
 
-/** A time to come: wait, later, another time (FR, EN, ES, IT), on the normalised text. */
+/**
+ * A time to come: wait, later, another time (FR, EN, ES, IT), on the normalised text. « peut arriver », « viendra »
+ * (eval pass of #1297, « une vidéo peut arriver… mais doucement ») count unless denied (« ça n'arrivera pas »).
+ */
 const LATER =
-  /\b(?:patiente\w*|patience|attendre|attends|attendras|plus tard|bientot|un de ces (?:jours|soirs)|une autre fois|la prochaine fois|un autre (?:jour|soir)|demain|un jour|later|soon|wait\w*|be patient|another (?:time|day|night)|next time|tomorrow|someday|one day|despues|luego|pronto|esper\w*|paciencia|otro dia|la proxima|manana|algun dia|dopo|piu tardi|presto|aspett\w*|pazienza|un altro giorno|la prossima|domani)\b/u;
+  /(?<!\bn' ?|\bne )\b(?:(?:peu(?:t|vent)|pourrai(?:t|ent)) (?:arriver|venir)|arrivera|viendr(?:a|ont))\b(?! (?:pas|jamais)\b)|\b(?:patiente\w*|patience|attendre|attends|attendras|plus tard|bientot|un de ces (?:jours|soirs)|une autre fois|la prochaine fois|un autre (?:jour|soir)|demain|un jour|later|soon|wait\w*|be patient|another (?:time|day|night)|next time|tomorrow|someday|one day|despues|luego|pronto|esper\w*|paciencia|otro dia|la proxima|manana|algun dia|dopo|piu tardi|presto|aspett\w*|pazienza|un altro giorno|la prossima|domani)\b/u;
 
 /**
  * Her offering something of hers: she is the one who shows, sends or has him see or buy it (FR, EN, ES, IT). « tu vas
