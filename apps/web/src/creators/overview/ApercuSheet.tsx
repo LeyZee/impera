@@ -226,7 +226,7 @@ function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }
         <p className="ap-card__quiet">{progress.isError ? 'Sa semaine ne se charge pas.' : '…'}</p>
       ) : (
         <>
-          <p className="ap-card__lead">{week.title}</p>
+          <p className="ap-card__lead">{week.line}</p>
           <ProgressDays days={week.days} />
         </>
       )}
