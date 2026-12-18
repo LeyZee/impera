@@ -11,7 +11,7 @@ import './sales.css';
 import { initialOf } from '@/lib/utils';
 import { readerZone } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { ChatArt, FansArt } from '@/shell/art/EmptyArt';
+import { Icon } from '@/shell/Icon';
 import { Page, PageHeader, Panel, PanelSection } from '@/shell/layout';
 import { Empty, Failure, Skeleton, SkeletonCard } from '@/shell/states';
 
@@ -69,7 +69,7 @@ export function CreatorSalesPage({
               <Panel className="nv-enter" title="Tes fans">
                 <PanelSection>
                   {list.length === 0 ? (
-                    <Empty art={<FansArt />} title="Aucun fan pour l’instant.">
+                    <Empty icon={<Icon name="fans" size={20} />} title="Aucun fan pour l’instant.">
                       Ils arrivent ici dès leur premier message.
                     </Empty>
                   ) : (
@@ -108,7 +108,11 @@ export function CreatorSalesPage({
           </div>
           <div className="vt-side">
             {selected === null ? (
-              <Empty plate art={<ChatArt />} title="Choisis un fan pour lire sa conversation." />
+              <Empty
+                plate
+                icon={<Icon name="message" size={20} />}
+                title="Choisis un fan pour lire sa conversation."
+              />
             ) : (
               <CreatorReader
                 key={selected}

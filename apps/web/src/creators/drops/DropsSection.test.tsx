@@ -208,6 +208,7 @@ describe('Créatrices › Contenu (recette créatrice 1 et 6)', () => {
     serve({ [CONTENT]: () => ({ status: 200, body: { requests: [], drops: [SCRIPT], redone: [] } }) });
     show();
     expect(await screen.findByText('Aucun dépôt')).toBeDefined();
-    expect(document.querySelector('.nv-empty__art svg')).not.toBeNull();
+    // Nuit pro: the icon of the dictionary above the sentence, no picture.
+    expect(document.querySelector('.nv-empty__icon svg')).not.toBeNull();
   });
 });

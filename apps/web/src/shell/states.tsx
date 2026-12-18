@@ -9,7 +9,7 @@ import { useOnline } from '@/pwa/online';
  */
 
 /**
- * Nothing here yet (COH-04): one sentence in the whisper face, at most one line under it, at most one soft button
+ * Nothing here yet (COH-04, Nuit pro): an icon of the dictionary, one sentence, at most one line under it, one soft button
  * (`nv-btn nv-btn--soft`, a link or a button). On a card of its own with `plate`, inside the card it stands in for
  * otherwise.
  */
@@ -18,7 +18,6 @@ export function Empty({
   children,
   action,
   icon,
-  art,
   plate = false,
   className,
 }: {
@@ -28,13 +27,8 @@ export function Empty({
   children?: ReactNode;
   /** One soft button, never a neon one: the screen keeps its own neon. */
   action?: ReactNode;
-  /** A pictogram above the sentence, in a round of glass (the compass of a page that leads nowhere). */
+  /** An icon of the dictionary above the sentence (`<Icon name=… size={20} />`): no picture (Nuit pro, ADR 0179). */
   icon?: ReactNode;
-  /**
-   * A picture above the sentence (`shell/art`), in place of the pictogram: for a screen that is empty as a whole, never
-   * for a line inside a card that holds other things.
-   */
-  art?: ReactNode;
   /** On a card of its own, when nothing else on the screen holds it. */
   plate?: boolean;
   className?: string;
@@ -43,12 +37,7 @@ export function Empty({
   const Title = plate ? 'h2' : 'p';
   const body = (
     <div className={cn('nv-empty', plate ? undefined : className)}>
-      {art === undefined ? null : (
-        <span className="nv-empty__art" aria-hidden="true">
-          {art}
-        </span>
-      )}
-      {icon === undefined || art !== undefined ? null : (
+      {icon === undefined ? null : (
         <span className="nv-empty__icon" aria-hidden="true">
           {icon}
         </span>
