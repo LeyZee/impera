@@ -3,4 +3,5 @@ Fait : dans Commandes de fans, une commande faite à elle de faire montre son d�
 Tests : domaine du délai (`delivery.test.ts`), routeur d'alertes, intégration `custom-order-answers` (délai lu, « pas à temps » une fois, 409 avant paiement et pour une cam, 404 pour une autre créatrice) et `custom-order-unanswered` (vidéo en retard prévenue une fois), modèle et page web.
 Décisions : le délai court depuis le paiement, ou depuis son oui quand rien n'est payé d'avance ; sans « Délai de livraison » saisi, rien n'est dû ; la livraison reste marquée par l'agence (« Livrée »).
 Reste : rien sur la part de la modèle des commandes ; captures à valider par Design.
-Découvertes : aucune.
+Dans le même lot (remarque de Design sur #1310) : « C'est fait » n'est proposé et accepté qu'une fois le créneau de la cam fini ; « Il n'est pas venu » reste possible dès la première minute.
+Découvertes : le délai de livraison d'une commande payée court depuis sa dernière modification ; si un jour une écriture touche une commande payée, l'échéance reculerait (remarque de Sécurité).

@@ -206,6 +206,7 @@ async function cameOrNot(
     .select({
       state: customOrders.state,
       startsAt: customOrders.camStartsAt,
+      endsAt: customOrders.camEndsAt,
       noShows: customOrders.camNoShows,
     })
     .from(customOrders)
@@ -215,6 +216,9 @@ async function cameOrNot(
   const from = CustomOrderStateSchema.parse(before.state);
   // Only a paid cam with its slot, once it has started: never before, never one the agency still has to place.
   if (from !== 'deposit_paid' || before.startsAt === null || before.startsAt > now)
+    return { kind: 'refused', state: from };
+  // Made only once its slot is over (Design, 18/12/2026); he may be seen missing from its first minute.
+  if (outcome === 'done' && before.endsAt !== null && before.endsAt > now)
     return { kind: 'refused', state: from };
   if (outcome === 'done')
     return moveOrder(tx, agenda, creatorId, orderId, 'delivered', actor, {}, { camOutcome: 'done' });

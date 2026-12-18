@@ -223,6 +223,8 @@ function OrderDetail({
   // Her paid cam has started: she says how it went (maquette v4, « Le soir de la cam »).
   const camStarted =
     order.step === 'todo' && order.cam !== null && Date.parse(order.cam.startsAt) <= now.getTime();
+  // « C'est fait » once its slot is over; « Il n'est pas venu » from its first minute.
+  const camOver = order.cam !== null && Date.parse(order.cam.endsAt) <= now.getTime();
   // « Il n'est pas venu » is heavy (never refunded, the cam goes back to the agency): asked twice, in the card.
   const [confirming, setConfirming] = useState(false);
   const [said, setSaid] = useState<keyof typeof SAID | null>(null);
@@ -383,7 +385,11 @@ function OrderDetail({
         </>
       ) : camStarted && said === null ? (
         <>
-          <p className="ho-muted">Ta cam a commencé. Quand elle est finie, dis-le ici.</p>
+          <p className="ho-muted">
+            {camOver
+              ? 'Ta cam est finie : dis-le ici.'
+              : 'Ta cam a commencé. Quand elle est finie, dis-le ici.'}
+          </p>
           {problem === null ? null : (
             <p className="nv-note nv-note--warn" role="alert">
               {ANSWER_ERRORS[problem]}
@@ -419,15 +425,17 @@ function OrderDetail({
             </>
           ) : (
             <div className="ho-acts">
-              <button
-                type="button"
-                className="nv-btn nv-btn--neon"
-                disabled={sending}
-                aria-busy={sending}
-                onClick={() => void outcome('done')}
-              >
-                C’est fait
-              </button>
+              {camOver ? (
+                <button
+                  type="button"
+                  className="nv-btn nv-btn--neon"
+                  disabled={sending}
+                  aria-busy={sending}
+                  onClick={() => void outcome('done')}
+                >
+                  C’est fait
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="nv-btn nv-btn--plain"

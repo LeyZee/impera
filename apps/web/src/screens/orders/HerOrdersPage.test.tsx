@@ -144,6 +144,8 @@ describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () =
       </QueryClientProvider>,
     );
     // Heavy: asked twice in the card, and « Annuler » sends nothing.
+    // Over at 20:25: « C'est fait » is offered.
+    expect(await screen.findByRole('button', { name: 'C’est fait' })).toBeDefined();
     fireEvent.click(await screen.findByRole('button', { name: 'Il n’est pas venu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
     expect(later).toHaveLength(0);

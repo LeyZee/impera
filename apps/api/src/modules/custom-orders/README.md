@@ -39,7 +39,7 @@ Le même passage sort de l'agenda une cam payée dont le fan est devenu injoigna
 
 ## Le soir de la cam (`infra/db/creator-store.ts`, maquette « Commandes de fans » v4, § 3)
 
-Une fois l'heure de début passée, elle dit dans son app comment la cam s'est passée. « C'est fait » passe la commande à « Livrée ». « Il n'est pas venu » ne rembourse rien : le créneau est libéré, `cam_no_shows` augmente, et l'alerte « Cam à reprendre » (`why: 'no_show'`) dit à l'agence de lui proposer un autre créneau. Au-delà des reports permis par sa grille (`camReschedules`), la cam est perdue : la commande est annulée sans remboursement (`why: 'lost'`) ; sans reports saisis, rien n'est perdu d'office. Les deux sont audités (`custom_order.cam_outcome`) ; avant l'heure, ou hors « Acompte reçu » : 409.
+Une fois l'heure de début passée, elle dit dans son app comment la cam s'est passée. « C'est fait », une fois le créneau fini, passe la commande à « Livrée ». « Il n'est pas venu » ne rembourse rien : le créneau est libéré, `cam_no_shows` augmente, et l'alerte « Cam à reprendre » (`why: 'no_show'`) dit à l'agence de lui proposer un autre créneau. Au-delà des reports permis par sa grille (`camReschedules`), la cam est perdue : la commande est annulée sans remboursement (`why: 'lost'`) ; sans reports saisis, rien n'est perdu d'office. Les deux sont audités (`custom_order.cam_outcome`) ; avant l'heure, ou hors « Acompte reçu » : 409.
 
 ## Une vidéo à faire (`domain/delivery.ts`, maquette « Commandes de fans » v4, § 3)
 

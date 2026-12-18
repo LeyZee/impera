@@ -536,7 +536,11 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     const coming = await paidCamAt(new Date(Date.now() + 3_600_000));
     expect((await space(`custom-orders/${coming}/cam-outcome`, { outcome: 'done' })).statusCode).toBe(409);
 
-    const made = await paidCamAt(past);
+    // Still on: not made yet (he may be seen missing, below).
+    const running = await paidCamAt(past);
+    expect((await space(`custom-orders/${running}/cam-outcome`, { outcome: 'done' })).statusCode).toBe(409);
+
+    const made = await paidCamAt(new Date(Date.now() - 40 * 60_000));
     const done = await space(`custom-orders/${made}/cam-outcome`, { outcome: 'done' });
     expect(done.statusCode).toBe(200);
     expect(CreatorCustomOrderSchema.parse(done.json())).toMatchObject({ state: 'delivered', step: 'done' });
