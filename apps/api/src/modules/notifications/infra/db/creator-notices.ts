@@ -1,4 +1,9 @@
-import { CUSTOM_DELAY_MINUTES_MAX, StoredCustomPriceGridSchema } from '@impera/contracts';
+import {
+  ageMutedOf,
+  CUSTOM_DELAY_MINUTES_MAX,
+  FanFlagsSchema,
+  StoredCustomPriceGridSchema,
+} from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withAdmin, type Database } from '@impera/db';
 
 import { camReminderDue, type CreatorNotice, type CreatorNoticeSubject } from '../../domain/creator-notices';
@@ -10,6 +15,16 @@ import type { CreatorNoticeSource } from '../../domain/ports';
  * row only what her phone says (no request's words, no proposition's title). Her accounts are the ones whose role is
  * `creator` and whose only creator is hers (one link per account since CR-02).
  */
+/**
+ * A fan she is never pushed towards (Sécurité, #1309): his age in real doubt or a « Bloquer et signaler » decided
+ * (`ageMutedOf`; a weak signal alone keeps the reminder, Charles 10/12/2026), or « Ne plus lui écrire ». Flags the
+ * contract cannot read mute him (fail closed).
+ */
+function mutedFan(flags: unknown): boolean {
+  const read = FanFlagsSchema.safeParse(flags);
+  return !read.success || ageMutedOf(flags) || read.data.doNotContact === true;
+}
+
 export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSource {
   const requests = schema.contentRequests;
   const suggestions = schema.creatorSuggestions;
@@ -92,9 +107,11 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             timeZone: creators.timezone,
             startsAt: orders.camStartsAt,
             paidAt: orders.updatedAt,
+            fanFlags: schema.fans.flags,
           })
           .from(orders)
           .innerJoin(creators, eq(creators.id, orders.creatorId))
+          .innerJoin(schema.fans, eq(schema.fans.id, orders.fanId))
           .where(
             and(
               open,
@@ -124,6 +141,7 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
         );
         const reminded = comingCams.flatMap((cam) =>
           cam.startsAt !== null &&
+          !mutedFan(cam.fanFlags) &&
           camReminderDue(
             { startsAt: cam.startsAt, paidAt: cam.paidAt, minutes: reminderOf.get(cam.creatorId) ?? null },
             from,

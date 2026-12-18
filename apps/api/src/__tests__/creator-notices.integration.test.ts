@@ -43,6 +43,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
     answered: newId(CustomOrderIdSchema),
     awaitingOld: newId(CustomOrderIdSchema),
     cam: newId(CustomOrderIdSchema),
+    camDisputed: newId(CustomOrderIdSchema),
   };
 
   beforeAll(async () => {
@@ -141,6 +142,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
         newId(FanIdSchema),
         newId(FanIdSchema),
         newId(FanIdSchema),
+        newId(FanIdSchema),
       ] as const;
       await tx.insert(schema.fans).values(
         fanIds.map((id, index) => ({
@@ -149,6 +151,8 @@ describe('creator notices (trou 9 du 21/11)', () => {
           platformAccountId: account,
           platformFanId: `fan-${String(index)}`,
           displayName: `Fan ${String(index)}`,
+          // The last one's age is in real doubt since he paid (Sécurité, #1309): his cam is never reminded.
+          flags: index === 5 ? { ageDisputed: { since: '2026-11-27T09:30:00.000Z', by: 'human' } } : {},
         })),
       );
       const order = (id: string, fanId: string, state: string, updatedAt: string) => ({
@@ -168,6 +172,12 @@ describe('creator notices (trou 9 du 21/11)', () => {
         // A paid cam at 11:10, her reminder (invented minutes) at 10:50: in the window.
         {
           ...order(ids.cam, fanIds[4], 'deposit_paid', '2026-11-27T09:00:00Z'),
+          format: 'video_call_talk',
+          camStartsAt: at('2026-11-27T11:10:00Z'),
+          camEndsAt: at('2026-11-27T11:25:00Z'),
+        },
+        {
+          ...order(ids.camDisputed, fanIds[5], 'deposit_paid', '2026-11-27T09:00:00Z'),
           format: 'video_call_talk',
           camStartsAt: at('2026-11-27T11:10:00Z'),
           camEndsAt: at('2026-11-27T11:25:00Z'),
