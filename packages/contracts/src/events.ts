@@ -350,6 +350,7 @@ export const EVENT_TYPES = [
   'departure_reveal_open',
   'custom_order_deposit_recognized',
   'custom_order_deposit_refunded',
+  'custom_order_unanswered',
   'connection_state_changed',
   'security_alert',
   'content_drop_received',
@@ -888,6 +889,12 @@ export const EVENT_PAYLOADS = {
    */
   custom_order_deposit_refunded: z.strictObject({ orderId: CustomOrderIdSchema }),
   /**
+   * The agency's net (audit des workflows du 06/12, point 1): a fan's order waits for her answer past her « Temps pour
+   * répondre » (`answerHours`, typed by Charles). Published once per order by `custom_orders.unanswered`; neither the
+   * fan, nor what he asks, nor an amount.
+   */
+  custom_order_unanswered: z.strictObject({ orderId: CustomOrderIdSchema }),
+  /**
    * CRM-04 lot d3 (ADR 0054 § 2, question 5): on the fortnight just over, a creator's part as the platform reads it
    * (`modelRevenue`) differs from the agency's percentage set for her by more than one cent per sale and per refund, on
    * one account and in one currency. Only the days a percentage covers are compared, each with its own; `sales` and
@@ -1034,6 +1041,7 @@ export const EventBodySchema = z.discriminatedUnion('type', [
   typedEvent('departure_reveal_open'),
   typedEvent('custom_order_deposit_recognized'),
   typedEvent('custom_order_deposit_refunded'),
+  typedEvent('custom_order_unanswered'),
   typedEvent('connection_state_changed'),
   typedEvent('security_alert'),
   typedEvent('content_drop_received'),

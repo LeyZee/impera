@@ -327,7 +327,11 @@ export async function buildServer(deps: ServerDeps): Promise<Server> {
   });
 
   // Outside `/v1` (api.md): liveness and readiness, for Coolify and the uptime check.
-  server.get('/health', { config: { rateLimit: false } }, () => ({ status: 'ok' }));
+  // `commit`: which build answers (Coolify's `SOURCE_COMMIT`), nothing else of the configuration; `null` when unknown.
+  server.get('/health', { config: { rateLimit: false } }, () => ({
+    status: 'ok',
+    commit: config.SOURCE_COMMIT ?? null,
+  }));
   server.get('/ready', { config: { rateLimit: false } }, async (_request, reply) => {
     const readiness = await deps.readiness();
     return reply.code(readiness.isReady ? 200 : 503).send({

@@ -1,0 +1,111 @@
+import {
+  CreatorIdSchema,
+  CustomOrderIdSchema,
+  emptyCustomPriceGrid,
+  FanIdSchema,
+  newId,
+  PlatformAccountIdSchema,
+} from '@impera/contracts';
+import { eq, schema, withAdmin } from '@impera/db';
+import { createTestDb, type TestDb } from '@impera/db/testing';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+
+import { createUnansweredCheck } from '../modules/custom-orders/infra/db/unanswered';
+
+/**
+ * The agency's net under a fan's order left without her answer (audit des workflows du 06/12, point 1), on a real base
+ * through the admin connection. Everything is invented (ADR 0010), the hours too: they are not the agency's.
+ */
+describe('custom orders left unanswered (audit du 06/12, point 1)', () => {
+  let test: TestDb;
+  const nora = newId(CreatorIdSchema);
+  const lea = newId(CreatorIdSchema);
+  const zoe = newId(CreatorIdSchema);
+  const at = (value: string) => new Date(value);
+  const now = at('2026-11-27T12:00:00Z');
+  const ids = {
+    late: newId(CustomOrderIdSchema),
+    recent: newId(CustomOrderIdSchema),
+    gathering: newId(CustomOrderIdSchema),
+    noGrid: newId(CustomOrderIdSchema),
+    archived: newId(CustomOrderIdSchema),
+  };
+
+  beforeAll(async () => {
+    test = await createTestDb(inject('pgSuperuserUrl'));
+    await withAdmin(test.admin.db, async (tx) => {
+      for (const [creatorId, name, archivedAt] of [
+        [nora, 'nora', null],
+        [lea, 'lea', null],
+        [zoe, 'zoe', at('2026-11-01T00:00:00Z')],
+      ] as const)
+        await tx.insert(schema.creators).values({
+          id: creatorId,
+          nameKey: `creatrice_${name}`,
+          displayName: `Créatrice ${name}`,
+          timezone: 'Europe/Paris',
+          archivedAt,
+        });
+      const grid = (answerHours: number) => {
+        const empty = emptyCustomPriceGrid();
+        return { ...empty, delays: { ...empty.delays, answerHours } };
+      };
+      // Her grid in force is the latest version: the older one would let every order wait.
+      await tx.insert(schema.customPriceGrids).values([
+        { creatorId: nora, version: 1, grid: grid(99) },
+        { creatorId: nora, version: 2, grid: grid(2) },
+        { creatorId: zoe, version: 1, grid: grid(2) },
+      ]);
+      const orders: { id: string; creatorId: string; state: string; updatedAt: string }[] = [
+        { id: ids.late, creatorId: nora, state: 'awaiting_creator', updatedAt: '2026-11-27T09:30:00Z' },
+        { id: ids.recent, creatorId: nora, state: 'awaiting_creator', updatedAt: '2026-11-27T11:00:00Z' },
+        { id: ids.gathering, creatorId: nora, state: 'gathering', updatedAt: '2026-11-27T06:00:00Z' },
+        { id: ids.noGrid, creatorId: lea, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
+        { id: ids.archived, creatorId: zoe, state: 'awaiting_creator', updatedAt: '2026-11-27T01:00:00Z' },
+      ];
+      for (const [index, order] of orders.entries()) {
+        const account = newId(PlatformAccountIdSchema);
+        const fan = newId(FanIdSchema);
+        await tx.insert(schema.platformAccounts).values({
+          id: account,
+          creatorId: order.creatorId,
+          platform: 'reveal',
+          handle: `demo-${String(index)}`,
+        });
+        await tx.insert(schema.fans).values({
+          id: fan,
+          creatorId: order.creatorId,
+          platformAccountId: account,
+          platformFanId: `fan-${String(index)}`,
+          displayName: `Fan ${String(index)}`,
+        });
+        await tx.insert(schema.customOrders).values({
+          id: order.id,
+          creatorId: order.creatorId,
+          fanId: fan,
+          state: order.state,
+          format: 'video',
+          lastInboundMessageId: `m-${order.id}`,
+          updatedAt: at(order.updatedAt),
+        });
+      }
+    });
+  });
+
+  afterAll(async () => {
+    await test.close();
+  });
+
+  it('publishes once the order past her « Temps pour répondre », nothing for a creator without one nor archived', async () => {
+    const check = createUnansweredCheck(test.admin.db);
+    expect(await check.run(now, 'corr-1')).toBe(1);
+    expect(await check.run(now, 'corr-2')).toBe(0);
+    const events = await withAdmin(test.admin.db, (tx) =>
+      tx
+        .select({ creatorId: schema.domainEvents.creatorId, payload: schema.domainEvents.payload })
+        .from(schema.domainEvents)
+        .where(eq(schema.domainEvents.type, 'custom_order_unanswered')),
+    );
+    expect(events).toEqual([{ creatorId: nora, payload: { orderId: ids.late } }]);
+  });
+});

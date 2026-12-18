@@ -81,6 +81,7 @@ export const ROUTED_EVENT_TYPES = [
   'shift_not_taken',
   'custom_order_deposit_recognized',
   'custom_order_deposit_refunded',
+  'custom_order_unanswered',
 ] as const;
 
 /** The alert an event is, or null when it is none of the tab's (or its payload does not read). */
@@ -157,6 +158,10 @@ export function classifyEvent(type: string, payload: unknown): ClassifiedAlert |
     case 'custom_order_deposit_refunded':
       return EVENT_PAYLOADS.custom_order_deposit_refunded.safeParse(payload).success
         ? { code: 'custom_order_deposit', conversationId: null, depositRefunded: true }
+        : null;
+    case 'custom_order_unanswered':
+      return EVENT_PAYLOADS.custom_order_unanswered.safeParse(payload).success
+        ? { code: 'custom_order_unanswered', conversationId: null }
         : null;
     default:
       return null;
