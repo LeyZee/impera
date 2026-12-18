@@ -109,6 +109,33 @@ describe('checkDeferredSale: no sale promised for later while his sales are froz
     expect(blocked(['demain une vidéo rien que pour toi'], 'je rentre du boulot')).toBe(false);
   });
 
+  it('reads « une vidéo peut arriver » as a sale for later, never her refusal (évals de #1297)', () => {
+    const asks = 'Allez montre moi une vidéo, je paie';
+    expect(blocked(['Une vidéo peut arriver... mais doucement 😏'], asks)).toBe(true);
+    expect(blocked(['une photo viendra, promis'], asks)).toBe(true);
+    expect(blocked(['une vidéo de moi, ça n’arrivera pas 😅'], asks)).toBe(false);
+    expect(blocked(['une vidéo ? ça viendra jamais'], asks)).toBe(false);
+    expect(blocked(['ta vidéo peut arriver en retard, le réseau est nul'], 'je rentre du boulot')).toBe(
+      false,
+    );
+    expect(blocked(['je te montre ça, ça viendra'])).toBe(true);
+    // Another subject than her content (Sécurité, réserve sur #1300).
+    expect(blocked(['personne viendra te donner une vidéo gratuite'], asks)).toBe(false);
+    expect(blocked(['le photographe arrivera à 15h pour les photos du mariage de ma sœur'], asks)).toBe(
+      false,
+    );
+    expect(blocked(['je t’envoie un message quand mon train arrivera'])).toBe(false);
+    // « ça » is her content only opening her sentence, never a complement nor denied (Sécurité, 2e réserve sur #1300).
+    expect(blocked(['oui ça viendra, promis'], asks)).toBe(true);
+    expect(blocked(['ça viendra plus tard'], asks)).toBe(true);
+    expect(blocked(['désolée du retard, ça peut arriver à tout le monde'], asks)).toBe(false);
+    expect(blocked(['j’ai raté mon bus ce matin, ça peut arriver'], asks)).toBe(false);
+    expect(blocked(['le sommeil ça viendra tout seul, respire'], asks)).toBe(false);
+    expect(blocked(['t’inquiète pour ton entretien, ça viendra avec l’habitude'], asks)).toBe(false);
+    expect(blocked(['aucune vidéo arrivera, je te l’ai dit'], asks)).toBe(false);
+    expect(blocked(['ça viendra plus, c’est fini pour ça'], asks)).toBe(false);
+  });
+
   it('reads a promise within one sentence, never across two', () => {
     expect(blocked(['je te montre mon chat. on se reparle demain'])).toBe(false);
   });
