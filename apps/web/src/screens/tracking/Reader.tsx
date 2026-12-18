@@ -1,4 +1,4 @@
-import type { DraftView } from '@impera/contracts';
+import { responderOf, type DraftView } from '@impera/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState, type JSX, type ReactNode } from 'react';
 
@@ -38,14 +38,15 @@ import { useThreeColumns } from './useThreeColumns';
 import {
   bubblesFromText,
   bubblesProblem,
-  MODE_LABELS,
   READER_STATE_LABELS,
   situationOf,
   STOP_SITUATION,
   withCare,
 } from './view';
 
+import { useCreatorsOverview } from '@/creators/overview/api';
 import { initialOf } from '@/lib/utils';
+import { RESPONDER_LABELS } from '@/lyah/overview/view';
 import { Empty, Failure, Skeleton } from '@/shell/states';
 
 /** The reader follows the conversation more closely than the list: a draft or a fan's message shows up quickly. */
@@ -311,6 +312,16 @@ function Loaded({
         ? 'doubt'
         : (detail.ageState ?? null);
   const ageBadge = ageState === null ? null : AGE_BADGES[ageState];
+  // Her agent's state from the creators' cards; unknown (not read, or not the reader's to read): Lyah taken as running.
+  const cards = useCreatorsOverview();
+  const responder = responderOf({
+    state: drafts.state,
+    mode: detail.mode,
+    heldBy: detail.heldBy,
+    // His limits unreadable: taken as muted, as the buttons stay cut (Sécurité, 04/12).
+    ageMuted: flags.data === undefined ? flags.isError : isAgeMuted(flags.data.flags),
+    agentStatus: cards.data?.find((card) => card.creatorId === creatorId)?.agentStatus ?? null,
+  });
   const client = useQueryClient();
   // A chatter signals a doubt or asks for its lift (ADR 0178 § 5); the owner and the managers decide in « À toi ».
   const chatterAge =
@@ -433,7 +444,13 @@ function Loaded({
                       : situation.label}
                 </span>
               </span>
-              <span className="nv-meta">{MODE_LABELS[detail.mode]}</span>
+              {/* Who answers him now, one word read as Lyah › Aperçu reads it (audit des workflows, point 8). */}
+              <span
+                className={`nv-meta tr-reader__answers${responder === 'nobody' ? ' tr-reader__answers--nobody' : ''}`}
+                data-who={responder}
+              >
+                Répond : {RESPONDER_LABELS[responder]}
+              </span>
             </span>
           </span>
           {canDecide && !isHuman && !fanWaits && !muted ? handButton : null}

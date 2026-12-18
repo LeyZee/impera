@@ -350,3 +350,19 @@
     grid-row: 2;
   }
 }
+
+/* Her cuts by guard (ADR 0193 § 2): the judged share under the guard's name, the way to judge them in À relire. */
+.lyo-bar__note {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+
+/* Under the title on the phone: its words on the card's left edge, not its padding's (Design, 18/12). */
+@media (max-width: 560px) {
+  .lyo-card__head > .lyo-card__go {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+}

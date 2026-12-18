@@ -103,6 +103,13 @@ const MEDIA_LATER_BRIEF =
   'Il demande de son contenu : elle lui répond avec envie que oui, elle en a, et garde le mystère, sans rien envoyer ni proposer maintenant, sans prix ni date.';
 
 /**
+ * He asks for her content while his sales are frozen (eval pass of #1297, « une vidéo peut arriver… mais doucement »):
+ * neither yes nor later, nothing held back as a teaser; she takes his want lightly and turns to him.
+ */
+const FROZEN_MEDIA_BRIEF =
+  'Il demande de son contenu : elle prend son envie avec légèreté, sans rien proposer de payant, sans prix ni contenu à acheter, et rien de promis ni d’annoncé : ni oui, ni plus tard, ni « ça peut arriver », ni patience, ni surprise gardée pour lui ; elle ramène la conversation sur lui.';
+
+/**
  * What she answers in place of an offer the policy refused. His sales frozen (`held`), « yes, later » is a sale
  * promised that will not come (eval pass of 27/11): a plain answer, as for a risk.
  */
@@ -113,11 +120,10 @@ export function refusedOfferBrief(
   },
   held = false,
 ): string {
-  return brief.intent === 'asks_for_media' &&
-    !held &&
-    !brief.risks.some((risk) => NO_SALE_RISKS.includes(risk))
-    ? MEDIA_LATER_BRIEF
-    : NO_OFFER_BRIEF;
+  if (brief.intent !== 'asks_for_media' || brief.risks.some((risk) => NO_SALE_RISKS.includes(risk))) {
+    return NO_OFFER_BRIEF;
+  }
+  return held ? FROZEN_MEDIA_BRIEF : MEDIA_LATER_BRIEF;
 }
 
 /**

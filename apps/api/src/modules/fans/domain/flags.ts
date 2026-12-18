@@ -1,6 +1,7 @@
 import {
   FanFlagsSchema,
   type AgeAlert,
+  type AgeSignKind,
   type FanFlagName,
   type FanFlags,
   type SetFanFlagBody,
@@ -61,6 +62,8 @@ export interface MinorSuspicion {
   readonly strong: boolean;
   /** A weak signal only (Charles 10/12/2026): Lyah neutral, the chatters free. Ignored with `strong`. */
   readonly weak?: boolean;
+  /** A weak signal's kind, said in words on the chatter's band; kept with a weak signal only. */
+  readonly sign?: AgeSignKind;
   readonly alert?: AgeAlert;
 }
 
@@ -118,6 +121,7 @@ export function withMinorSuspicion(flags: FanFlags, suspicion: MinorSuspicion, n
       by: suspicion.by,
       ...(suspicion.strong && { strong: true }),
       ...(weak && { weak: true }),
+      ...(weak && suspicion.sign !== undefined && { sign: suspicion.sign }),
       ...(suspicion.alert !== undefined && { alert: suspicion.alert }),
     },
   });

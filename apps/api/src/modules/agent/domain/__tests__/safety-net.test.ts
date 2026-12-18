@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asksSchoolRole, safetySigns, statesMinor } from '../safety-net';
+import { ageHintOf, asksSchoolRole, safetySigns, statesMinor } from '../safety-net';
 
 describe('safetySigns (recette AGT-01)', () => {
   it.each([
@@ -510,5 +510,20 @@ describe('statesMinor: a strong suspicion (ADR 0178 § 1)', () => {
     'bientôt 18 h',
   ])('« %s » is not one (a doubt at most)', (text) => {
     expect(statesMinor(text)).toBe(false);
+  });
+});
+
+describe('ageHintOf: the kind of a weak signal, for the chatter’s band (audit du 06/12)', () => {
+  it.each([
+    ['17', 'number'],
+    ['en seconde', 'class'],
+    ['j’ai un contrôle de maths demain', 'school_life'],
+  ] as const)('reads « %s » as %s, the same text safetySigns reads as a weak signal', (text, kind) => {
+    expect(safetySigns(text)).toContain('minor_hint');
+    expect(ageHintOf(text)).toBe(kind);
+  });
+
+  it('reads nothing in an ordinary message', () => {
+    expect(ageHintOf('je rentre du boulot, crevé')).toBeNull();
   });
 });
