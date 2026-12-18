@@ -28,17 +28,24 @@ describe('where things stand with him (ADR 0086 § 3.1)', () => {
   it('tells a weak signal from a real doubt, with when he wrote the message, never his words', () => {
     const at = '2026-12-09T21:41:00.000Z';
     const weak = standingOf(
-      { ageDisputed: { since: at, by: 'policy', weak: true, alert: { reason: 'age_sign', at } } },
+      {
+        ageDisputed: {
+          since: at,
+          by: 'policy',
+          weak: true,
+          alert: { reason: 'age_sign', sign: 'class', at },
+        },
+      },
       'hot',
     );
     expect(weak).toMatchObject({
       stops: [],
       ageDisputed: false,
-      ageCheck: { level: 'weak', at: new Date(at) },
+      ageCheck: { level: 'weak', at: new Date(at), sign: 'class' },
     });
     expect(withheldOf(weak)).toBeNull();
     const real = standingOf({ ageDisputed: { since: at, by: 'human' } }, null);
-    expect(real).toMatchObject({ ageDisputed: true, ageCheck: { level: 'real', at: null } });
+    expect(real).toMatchObject({ ageDisputed: true, ageCheck: { level: 'real', at: null, sign: null } });
     expect(standingOf({}, null).ageCheck).toBeNull();
     expect(standingOf('unread', null).ageCheck).toBeNull();
   });

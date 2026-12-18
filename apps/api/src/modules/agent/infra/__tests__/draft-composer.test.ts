@@ -1710,7 +1710,12 @@ describe('createDraftComposer, his limits (P3-02)', () => {
       const turn = await draftComposer.compose(says(['17', '2026-10-17T09:59:30Z']));
       expect(turn.kind).toBe('draft');
       expect(kept.marks).toMatchObject([
-        { strong: false, weak: true, alert: { reason: 'age_sign', at: '2026-10-17T09:59:30.000Z' } },
+        {
+          strong: false,
+          weak: true,
+          // Its kind kept for the chatter's band, never his words (audit du 06/12).
+          alert: { reason: 'age_sign', sign: 'number', at: '2026-10-17T09:59:30.000Z' },
+        },
       ]);
       // Nothing confirms his age any more: no offer, nothing explicit (the policy and the guards read it).
       expect(kept.flags().ageConfirmedAt).toBeUndefined();

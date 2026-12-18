@@ -1,4 +1,4 @@
-import type { DesireBand, FanFlags, RejectReason } from '@impera/contracts';
+import type { AgeSignKind, DesireBand, FanFlags, RejectReason } from '@impera/contracts';
 
 /**
  * « Où on en est », in one line on top of the panel (ADR 0086 § 3.1): in red what forbids the sale, in amber what holds
@@ -35,6 +35,8 @@ export interface Standing {
 export interface AgeCheck {
   readonly level: 'weak' | 'real';
   readonly at: Date | null;
+  /** A weak signal's kind, said in words on the band; null when the server kept none. Never his words. */
+  readonly sign: AgeSignKind | null;
 }
 
 /**
@@ -89,6 +91,7 @@ export function standingOf(flags: FanFlags | 'unread', band: DesireBand | null):
         : {
             level: disputed ? 'real' : 'weak',
             at: age.alert?.at === undefined ? null : new Date(age.alert.at),
+            sign: age.alert?.sign ?? null,
           },
   };
 }

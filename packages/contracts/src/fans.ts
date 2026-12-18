@@ -54,10 +54,19 @@ export type SalesFreezeReason = z.infer<typeof SalesFreezeReasonSchema>;
 export const AgeAlertReasonSchema = z.enum(['said_minor', 'age_sign', 'card_age', 'minor_fantasy', 'team']);
 export type AgeAlertReason = z.infer<typeof AgeAlertReasonSchema>;
 
+/**
+ * The kind of a weak signal on his age (Charles 10/12/2026, two levels), for the band to say it in words, never his
+ * words: a number that may be his age, a school class, a school life.
+ */
+export const AgeSignKindSchema = z.enum(['number', 'class', 'school_life']);
+export type AgeSignKind = z.infer<typeof AgeSignKindSchema>;
+
 /** The message that raised a doubt on his age: its conversation and its date on the platform. */
 export const AgeAlertSchema = z
   .object({
     reason: AgeAlertReasonSchema,
+    /** A weak signal's kind (`age_sign` only); absent before it was kept, or for any other reason. */
+    sign: AgeSignKindSchema.exactOptional(),
     conversationId: ConversationIdSchema.exactOptional(),
     /** When he wrote it on the platform; absent when no message raised it (his card, a person). */
     at: z.iso.datetime().exactOptional(),

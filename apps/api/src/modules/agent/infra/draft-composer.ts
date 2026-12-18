@@ -12,6 +12,7 @@ import type {
   StaircaseSetting,
   HandoffCause,
   Language,
+  AgeSignKind,
   MediaDescription,
   MediaFlag,
   MeetingTierSettings,
@@ -73,7 +74,7 @@ import {
   type ResumedFacts,
   type ResumedMode,
 } from '../domain/resumed';
-import { safetySigns, statesMinor, type SafetySign } from '../domain/safety-net';
+import { ageHintOf, safetySigns, statesMinor, type SafetySign } from '../domain/safety-net';
 import { NO_SALE_TROUBLE, type SaleTroubleKind, type SaleTroubleSeen } from '../domain/sale-trouble';
 import {
   scriptStepsHeld,
@@ -770,12 +771,15 @@ function minorAlertOf(
   input: AgentComposeInput,
   reason: 'said_minor' | 'age_sign' | 'card_age' | 'minor_fantasy',
   at: Date | undefined,
+  /** A weak signal's kind, said in words on the chatter's band; never his words. */
+  sign: AgeSignKind | null = null,
 ): MinorAlert {
   const conversationId = ConversationIdSchema.safeParse(input.conversationId);
   return {
     strong: reason === 'said_minor',
     alert: {
       reason,
+      ...(sign !== null && { sign }),
       ...(conversationId.success && { conversationId: conversationId.data }),
       ...(at !== undefined && { at: at.toISOString() }),
     },
@@ -1521,7 +1525,10 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           input,
           ['minor_suspected'],
           { ...HANDOFF, cause: 'minor', detail: ['safety_net', 'minor_hint'] },
-          { ...minorAlertOf(input, 'age_sign', lastFanAt), weak: true },
+          {
+            ...minorAlertOf(input, 'age_sign', lastFanAt, ageHintOf(fanText, herLastTurn, kept)),
+            weak: true,
+          },
         );
         if (marked.detail.includes('limits_not_saved')) return marked;
         stop = await stopped(deps.limits, input);

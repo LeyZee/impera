@@ -557,6 +557,19 @@ function unreadAge(own: string, kept: Language | null): boolean {
 type AgeHint = 'number' | 'class' | 'school_life';
 
 /**
+ * The kind of the weak signal his message carries, for the chatter's band to say it in words (never his words); null
+ * when it carries none. Read as `safetySigns` reads it: the first kind, a number before a class before a school life.
+ */
+export function ageHintOf(
+  fanText: string,
+  herLastTurn?: string,
+  kept: Language | null = null,
+): AgeHint | null {
+  const [first] = ageHints(fanText, kept, herLastTurn, askedHisAge(herLastTurn));
+  return first ?? null;
+}
+
+/**
  * His clauses about himself now, in his own text: not someone else's (« ma sœur de 16 ans »), not his past (« quand
  * j'avais 16 ans »).
  */
