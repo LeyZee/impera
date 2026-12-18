@@ -386,7 +386,7 @@ function CutCounts({ period }: { period: LyahPeriod }): JSX.Element | null {
         <h2 className="nv-h3" id="lyo-cuts-title">
           Ses coupures, par garde
         </h2>
-        <Link to="/lyah/a-relire" className="nv-btn nv-btn--plain nv-btn--sm">
+        <Link to="/lyah/a-relire" className="nv-btn nv-btn--plain nv-btn--sm lyo-card__go">
           Juger dans À relire
           <Icon name="next" />
         </Link>

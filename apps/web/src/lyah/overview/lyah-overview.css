@@ -359,3 +359,10 @@
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);
 }
+
+/* Under the title on the phone: its words on the card's left edge, not its padding's (Design, 18/12). */
+@media (max-width: 560px) {
+  .lyo-card__head > .lyo-card__go {
+    margin-inline-start: calc(-1 * var(--nv-space-3));
+  }
+}

@@ -1061,6 +1061,6 @@
 }
 
 /* Who answers him now (audit des workflows, point 8): nobody is said in amber, as on Lyah › Aperçu. */
-.tr-reader__answers--nobody {
+.nv-meta.tr-reader__answers--nobody {
   color: var(--nv-warning);
 }

@@ -49,7 +49,7 @@
   color: var(--nv-ink-faint);
 }
 /* The conversation sits apart from the date, at the end of the verdicts: on the phone, its target is a thumb's. */
-.lc-cut__open {
+.lc-cut__verdict > .lc-cut__open {
   margin-inline-start: auto;
 }
 @media (max-width: 560px) {
@@ -57,8 +57,10 @@
     flex-direction: column;
     gap: var(--nv-space-1);
   }
-  .lc-cut__open {
+  /* Alone on its line: its words on the card's left edge, not its padding's (Design, 18/12, as .ap-card__go). */
+  .lc-cut__verdict > .lc-cut__open {
     min-height: 44px;
+    margin-inline-start: calc(-1 * var(--nv-space-3));
   }
 }
 .lc-cut__codes {
