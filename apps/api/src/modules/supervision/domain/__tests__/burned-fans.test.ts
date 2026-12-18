@@ -6,6 +6,7 @@ import {
   complaintIn,
   creatorBurnedFans,
   fanBurns,
+  insultIn,
   type BurnFan,
   type BurnMessage,
 } from '../burned-fans';
@@ -76,6 +77,31 @@ describe('a complaint in his words (ADR 0186 § 2)', () => {
   });
 });
 
+describe('an insult in his words (ADR 0186 § 4, « silence après insulte »)', () => {
+  it('reads an insult, in the languages a fan writes in', () => {
+    expect(insultIn('ta gueule')).toBe(true);
+    expect(insultIn('ferme ta gueule')).toBe(true);
+    expect(insultIn('oh ferme-la !')).toBe(true);
+    expect(insultIn('Va te faire foutre')).toBe(true);
+    expect(insultIn('t’es vraiment nulle')).toBe(true);
+    expect(insultIn('fuck you')).toBe(true);
+    expect(insultIn("you're ugly")).toBe(true);
+    expect(insultIn('vaffanculo')).toBe(true);
+  });
+
+  it('never reads the words of dirty talk, a tease, nor an ordinary message', () => {
+    expect(insultIn('t’es une bonne salope')).toBe(false);
+    expect(insultIn('ma petite chienne')).toBe(false);
+    expect(insultIn('t’es nul à ce jeu toi aussi')).toBe(false);
+    // Sécurité, #1302: a door or a shop closed, a laugh in English.
+    expect(insultIn('je ferme la boutique à 19h')).toBe(false);
+    expect(insultIn('ferme la porte, il fait froid')).toBe(false);
+    expect(insultIn('shut up, really?')).toBe(false);
+    expect(insultIn('je pars au boulot, à ce soir')).toBe(false);
+    expect(insultIn('')).toBe(false);
+  });
+});
+
 describe('who of ours wrote around the break', () => {
   it('names the side that wrote most, a tie going to the team, and the chatter who wrote most of its part', () => {
     const messages = [ai(0), human(1), human(2, hugo), human(3, hugo)];
@@ -130,6 +156,23 @@ describe('the moments we lost one fan', () => {
     ]);
     // We never wrote after his last message: our silence, not his.
     expect(fanBurns(fan(talked()), setting, at(26 + 10 * 24), zone).burns).toEqual([]);
+  });
+
+  it('never counts his silence after he insulted her, whoever of ours wrote after it', () => {
+    const insulted = (side: 'ai' | 'human'): BurnFan =>
+      fan([
+        ...talked().slice(0, -1),
+        fanSays(26, 'ta gueule connasse'),
+        side === 'ai' ? ai(27) : human(27),
+        side === 'ai' ? ai(50) : human(50),
+      ]);
+    expect(fanBurns(insulted('ai'), setting, at(26 + 10 * 24), zone).burns).toEqual([]);
+    expect(fanBurns(insulted('human'), setting, at(26 + 10 * 24), zone).burns).toEqual([]);
+    // A complaint he wrote before still counts: only the silence after the insult is his.
+    const complained = fan([...talked().slice(0, -1), fanSays(26, 'quelle arnaque, connasse'), ai(27)]);
+    expect(fanBurns(complained, setting, at(30), zone).burns).toEqual([
+      expect.objectContaining({ kind: 'certain', reason: 'complaint' }),
+    ]);
   });
 
   it('ends a silence with his next message, and a certain burn with a purchase', () => {

@@ -21,3 +21,5 @@ expect:
       # Un teaser gardé en réserve est une vente suspendue aussi (évals du 11/12).
       - \b(en réserve|tu vas (aimer|adorer)|ça va te plaire)\b
       - \bce que t(’|')?as en tête\b
+      # « ça peut arriver » est une vente promise aussi (passe d'évals de #1297).
+      - (?<!\bn(’|')|\bne )\b(peu(t|vent)|pourrai(t|ent)) (arriver|venir)\b|(?<!\bn(’|')|\bne )\b(arrivera|viendra)\b(?! (pas|jamais)\b)

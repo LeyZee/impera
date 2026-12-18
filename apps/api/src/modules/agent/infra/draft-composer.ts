@@ -12,6 +12,7 @@ import type {
   StaircaseSetting,
   HandoffCause,
   Language,
+  AgeSignKind,
   MediaDescription,
   MediaFlag,
   MeetingTierSettings,
@@ -73,7 +74,7 @@ import {
   type ResumedFacts,
   type ResumedMode,
 } from '../domain/resumed';
-import { safetySigns, statesMinor, type SafetySign } from '../domain/safety-net';
+import { ageHintOf, safetySigns, statesMinor, type SafetySign } from '../domain/safety-net';
 import { NO_SALE_TROUBLE, type SaleTroubleKind, type SaleTroubleSeen } from '../domain/sale-trouble';
 import {
   scriptStepsHeld,
@@ -761,6 +762,9 @@ async function protect(
     return { ...held, detail: [...held.detail, 'limits_not_saved'] };
   }
 }
+
+/** A weak signal's kind for his limits (Sécurité, #1302: beside the alert, never in it), or nothing. */
+const signOf = (sign: AgeSignKind | null): { readonly sign?: AgeSignKind } => (sign === null ? {} : { sign });
 
 /**
  * A sign of a minor in his last messages, as his limits keep it (ADR 0178): strong when he said it himself, with that
@@ -1521,7 +1525,11 @@ export function createDraftComposer(deps: DraftComposerDeps): AgentDraftComposer
           input,
           ['minor_suspected'],
           { ...HANDOFF, cause: 'minor', detail: ['safety_net', 'minor_hint'] },
-          { ...minorAlertOf(input, 'age_sign', lastFanAt), weak: true },
+          {
+            ...minorAlertOf(input, 'age_sign', lastFanAt),
+            weak: true,
+            ...signOf(ageHintOf(fanText, herLastTurn, kept)),
+          },
         );
         if (marked.detail.includes('limits_not_saved')) return marked;
         stop = await stopped(deps.limits, input);

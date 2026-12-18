@@ -789,6 +789,14 @@
   border-radius: var(--nv-radius-full);
   box-shadow: var(--nv-shadow-lift);
 }
+.rp-validate__all {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--nv-space-3);
+  margin-top: var(--nv-space-3);
+}
+
 .rp-validate__chosen {
   color: var(--nv-ink-muted);
   font-size: var(--nv-text-footnote);

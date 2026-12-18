@@ -3,13 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { JSX } from 'react';
 
+import { ProgressDays } from '../progress/ProgressBand';
 import { useCreatorProgress } from '../progress/api';
+import { progressOf } from '../progress/model';
 import { usePreparedScripts } from '../scripts/prepared/api';
 import { creatorsSearch, type CreatorSheet } from '../search';
 
 import { useCreatorsOverview } from './api';
 import { hasActivePersonaOf, salesOf } from './model';
-import { apercuLyahRows, apercuTodos, apercuWeek, type ApercuTodo } from './sheet-model';
+import { apercuLyahRows, apercuTodos, type ApercuTodo } from './sheet-model';
 import './apercu.css';
 import '@/screens/dashboard/dashboard.css';
 
@@ -211,10 +213,10 @@ function Fortnight({ sales }: { sales: NonNullable<Parameters<typeof salesOf>[0]
   );
 }
 
-/** Her week, a box a day: ink and a tick when done, amber when missed, today ringed, to come an outline. */
+/** Her week in the rings of Semaine, the one drawing of it (« Anneaux partout », Charles, 18/12). */
 function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }): JSX.Element {
   const progress = useCreatorProgress(creator.id, mondayOf(today));
-  const week = progress.data === undefined ? null : apercuWeek(progress.data);
+  const week = progress.data === undefined ? null : progressOf(progress.data);
   return (
     <article className="nv-plate ap-card ap-card--week" aria-labelledby="ap-week">
       <h2 id="ap-week" className="nv-eyebrow">
@@ -224,25 +226,8 @@ function WeekCard({ creator, today }: { creator: CreatorSummary; today: string }
         <p className="ap-card__quiet">{progress.isError ? 'Sa semaine ne se charge pas.' : '…'}</p>
       ) : (
         <>
-          <p className="ap-card__lead">{week.title}</p>
-          <ol className="ap-days" aria-label="Ses sept jours">
-            {week.days.map((day) => (
-              <li
-                key={day.day}
-                className="ap-day"
-                data-state={day.state}
-                data-today={day.today || undefined}
-                aria-label={day.words}
-              >
-                <span className="ap-day__letter" aria-hidden="true">
-                  {day.letter}
-                </span>
-                <span className="ap-day__box" aria-hidden="true">
-                  {day.state === 'done' ? <Icon name="done" /> : null}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <p className="ap-card__lead">{week.line}</p>
+          <ProgressDays days={week.days} />
         </>
       )}
       <GoLink creator={creator} sheet="agenda">
