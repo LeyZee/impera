@@ -1,0 +1,72 @@
+/* Lyah › À relire, « Ses coupures » (ADR 0193 § 2), and the counts by guard of Aperçu. */
+.lc-cuts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-3);
+}
+.lc-cuts__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-1);
+}
+.lc-cuts__lead {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+}
+.lc-cuts__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lc-cut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nv-space-2);
+  padding-block: var(--nv-space-3);
+  border-top: 1px solid var(--nv-hairline);
+}
+.lc-cut:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.lc-cut__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--nv-space-2);
+}
+.lc-cut__kind {
+  font-weight: 600;
+}
+.lc-cut__meta {
+  font-size: var(--nv-text-footnote);
+  line-height: var(--nv-text-footnote-leading);
+  color: var(--nv-ink-faint);
+}
+.lc-cut__meta a {
+  color: var(--nv-ink-muted);
+}
+.lc-cut__codes {
+  margin: 0;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lc-cut__fan {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.lc-cut__verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nv-space-2);
+}
+.lc-cut__error {
+  color: var(--nv-danger);
+  font-size: var(--nv-text-footnote);
+}

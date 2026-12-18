@@ -1,0 +1,108 @@
+import type { LyahCut, LyahCutVerdict } from '@impera/contracts';
+import { Link } from '@tanstack/react-router';
+import { useState, type JSX } from 'react';
+
+import { useCutVerdict, useLyahCuts } from './api';
+import { CUT_KIND_LABELS, cutCodesText, cutsOf } from './model';
+
+import { Failure, Skeleton, SkeletonCard } from '@/shell/states';
+
+import './cuts.css';
+
+const WHEN = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+const VERDICTS: readonly { readonly value: LyahCutVerdict; readonly label: string }[] = [
+  { value: 'dumb', label: 'Coupure bête' },
+  { value: 'right', label: 'Coupure juste' },
+];
+
+/**
+ * Lyah › À relire, « Ses coupures » (ADR 0193 § 2): what the code did on its own to this creator's conversations over
+ * seven days, each with his message before it, and the owner's verdict, « Coupure bête » or « Coupure juste ». The
+ * verdict undoes nothing by itself: lifting a freeze or closing care stay the gestures of the conversation.
+ */
+export function CutsSection({ creatorId }: { creatorId: string }): JSX.Element {
+  const cuts = useLyahCuts('week');
+  if (cuts.isPending)
+    return (
+      <Skeleton>
+        <SkeletonCard lines={3} />
+      </Skeleton>
+    );
+  if (cuts.isError) return <Failure inline onRetry={() => void cuts.refetch()} />;
+  const mine = cutsOf(cuts.data.cuts, creatorId);
+  const judged = mine.filter((cut) => cut.verdict !== null).length;
+  return (
+    <section className="nv-plate nv-plate--pad lc-cuts" aria-labelledby="lc-cuts-title">
+      <div className="lc-cuts__head">
+        <h2 className="nv-h3" id="lc-cuts-title">
+          Ses coupures
+        </h2>
+        <p className="lc-cuts__lead">
+          {mine.length === 0
+            ? 'Aucune coupure ces 7 derniers jours.'
+            : `${String(mine.length)} sur 7 jours${cuts.data.truncated ? ', les plus récentes' : ''} · ${String(judged)} jugée${judged > 1 ? 's' : ''}. Dis si chacune était bête ou juste : une garde souvent bête est à resserrer.`}
+        </p>
+      </div>
+      {mine.length === 0 ? null : (
+        <ul className="lc-cuts__list">
+          {mine.map((cut) => (
+            <CutLine key={`${cut.kind}-${cut.id}`} cut={cut} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function CutLine({ cut }: { cut: LyahCut }): JSX.Element {
+  const verdict = useCutVerdict();
+  // Shown at once; the server's answer replaces it when the list is read again.
+  const [asked, setAsked] = useState<LyahCutVerdict | null>(null);
+  const shown = verdict.isError ? cut.verdict : (asked ?? cut.verdict);
+  const codes = cutCodesText(cut);
+  return (
+    <li className="lc-cut" data-verdict={shown ?? undefined}>
+      <div className="lc-cut__head">
+        <span className="lc-cut__kind">{CUT_KIND_LABELS[cut.kind]}</span>
+        <span className="lc-cut__meta">
+          {cut.conversationId === null ? null : (
+            <>
+              <Link to="/suivi" search={{ conversation: cut.conversationId, creatrice: cut.creatorId }}>
+                Sa conversation
+              </Link>
+              {' · '}
+            </>
+          )}
+          {WHEN.format(new Date(cut.at))}
+        </span>
+      </div>
+      {codes === '' ? null : <p className="lc-cut__codes">{codes}</p>}
+      {cut.fanText === null ? null : <p className="lc-cut__fan">« {cut.fanText} »</p>}
+      <div className="lc-cut__verdict" role="group" aria-label="Ton avis sur cette coupure">
+        {VERDICTS.map((one) => (
+          <button
+            key={one.value}
+            type="button"
+            className="nv-chip"
+            aria-pressed={shown === one.value}
+            disabled={verdict.isPending}
+            onClick={() => {
+              setAsked(one.value);
+              verdict.mutate({ kind: cut.kind, id: cut.id, creatorId: cut.creatorId, verdict: one.value });
+            }}
+          >
+            {one.label}
+          </button>
+        ))}
+        {verdict.isError ? <span className="lc-cut__error">Pas enregistré. Réessaie.</span> : null}
+      </div>
+    </li>
+  );
+}

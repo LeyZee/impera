@@ -350,3 +350,16 @@
     grid-row: 2;
   }
 }
+
+/* Her cuts by guard (ADR 0193 § 2): the judged share under the guard's name, the way to judge them in À relire. */
+.lyo-bar__note {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
+.lyo-card__more {
+  color: var(--nv-ink-muted);
+  font-size: var(--nv-text-footnote);
+}
