@@ -7,6 +7,7 @@ import {
   CustomPriceGridSchema,
   StoredCustomPriceGridSchema,
   emptyCustomOrderDelays,
+  type CustomOrderDelays,
   emptyCustomPriceGrid,
   quoteCustomOrder,
   readyVideoPriceMinor,
@@ -149,6 +150,16 @@ describe('the videos already shot (ADR 0159 § C)', () => {
     expect(CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, extra: 1 } }).success).toBe(
       false,
     );
+    // The reminder before a cam came later (18/12/2026): a grid saved without it reads it empty; 0 is no reminder.
+    const beforeTheReminder: Partial<CustomOrderDelays> = emptyCustomOrderDelays();
+    delete beforeTheReminder.camReminderMinutes;
+    expect(
+      StoredCustomPriceGridSchema.parse({ ...grid(), delays: beforeTheReminder }).delays.camReminderMinutes,
+    ).toBeNull();
+    expect(
+      CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, camReminderMinutes: 0 } })
+        .success,
+    ).toBe(false);
   });
 
   it('reads a grid saved before the list existed as having none', () => {

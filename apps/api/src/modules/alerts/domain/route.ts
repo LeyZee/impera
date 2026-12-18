@@ -81,7 +81,7 @@ const BODIES: Readonly<Record<CreatorAlertCode, string>> = {
   custom_order_deposit:
     'Un pourboire du fan couvre ce que demande sa commande : « Acompte reçu ». À défaire si ce n’était pas ça.',
   custom_order_unanswered:
-    'Une commande de fan attend sa réponse au-delà de son temps pour répondre : vois avec elle, ou réponds pour elle.',
+    'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : vois avec elle.',
   script_price: 'Le prix d’une étape n’est plus celui décidé : rien ne part avant correction.',
   scripts_exhausted: 'Ce fan est chaud mais n’a plus de script jouable.',
   her_alerts: 'Une de ses alertes s’est déclenchée.',

@@ -19,6 +19,11 @@ export type CreatorNoticeSubject =
   | { readonly kind: 'proposition'; readonly suggestionId: string }
   /** A fan's order or cam ready for her answer (audit des workflows du 06/12, point 1): she answers in her app. */
   | { readonly kind: 'fan_order'; readonly orderId: string }
+  /**
+   * Her paid cam about to start (« Rappel avant la cam », Charles 18/12/2026): once per slot, so a cam moved rings again
+   * for its new slot. Its start (ISO) is only in the key, never on the lock screen.
+   */
+  | { readonly kind: 'cam_reminder'; readonly orderId: string; readonly startsAt: string }
   | {
       readonly kind: 'week';
       /** Her Monday (`YYYY-MM-DD`). */
@@ -54,6 +59,34 @@ export function creatorNoticeKind(subject: CreatorNoticeSubject): NotificationKi
   return subject.kind === 'week' ? 'week_to_validate' : 'agency_request';
 }
 
+/**
+ * The reason it rings for: her own cam about to start passes the quiet hours and the cap (a cam is often at night);
+ * every other notice is a question of hers, held at night and capped.
+ */
+export function creatorNoticeReason(subject: CreatorNoticeSubject): 'own_cam_start' | 'decision' {
+  return subject.kind === 'cam_reminder' ? 'own_cam_start' : 'decision';
+}
+
+/**
+ * Whether her reminder before a paid cam falls in the window (after `from`, at or before `to`): `minutes` before its
+ * start, the cam not started yet at `to`, and paid before that moment (a cam paid closer to its start than her
+ * reminder rings nothing: she has just seen it). No minutes typed, no reminder.
+ */
+export function camReminderDue(
+  cam: { readonly startsAt: Date; readonly paidAt: Date; readonly minutes: number | null },
+  from: Date,
+  to: Date,
+): boolean {
+  if (cam.minutes === null) return false;
+  const remindAt = cam.startsAt.getTime() - cam.minutes * 60_000;
+  return (
+    remindAt > from.getTime() &&
+    remindAt <= to.getTime() &&
+    cam.startsAt.getTime() > to.getTime() &&
+    cam.paidAt.getTime() <= remindAt
+  );
+}
+
 /** Once per account and thing asked: a replayed job, or the next run seeing it again, rings nothing twice. */
 export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
   switch (subject.kind) {
@@ -65,6 +98,8 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `week:${subject.week}`;
     case 'fan_order':
       return `fan_order:${subject.orderId}`;
+    case 'cam_reminder':
+      return `cam_reminder:${subject.orderId}:${subject.startsAt}`;
   }
 }
 
@@ -93,6 +128,13 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
       return {
         title: 'Une commande d’un fan t’attend',
         body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+        url: ORDERS_SCREEN,
+      };
+    case 'cam_reminder':
+      // Generic too: neither his name, nor the hour, nor an amount; the hour is in the app, at the top of her orders.
+      return {
+        title: 'Ta cam commence bientôt',
+        body: 'Ouvre ta semaine pour la voir.',
         url: ORDERS_SCREEN,
       };
     case 'week':
