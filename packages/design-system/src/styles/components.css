@@ -82,20 +82,20 @@
 /*
  * Nuit pro (ADR 0179): the glass leaves the page's content and its controls. Inside the page a glass block is a flat
  * plate with a hairline (a control rayon 6, a card 10); what floats above the page (menus, sheets, the install card,
- * a thick glass) keeps its glass.
+ * a thick glass, a floating bar such as the save of a sheet) keeps its glass.
  */
-.nv-stage .nv-glass:not(.nv-glass--thick, .nv-float) {
+.nv-stage .nv-glass:not(.nv-glass--thick, .nv-glass--float, .nv-float) {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: var(--nv-plate);
   box-shadow: var(--nv-ring-hairline);
   border-radius: var(--nv-radius-card);
 }
-.nv-stage .nv-glass--thin:not(.nv-float) {
+.nv-stage .nv-glass--thin:not(.nv-glass--float, .nv-float) {
   border-radius: var(--nv-radius-control);
 }
-.nv-stage .nv-glass:not(.nv-glass--thick, .nv-float)::before,
-.nv-stage .nv-glass:not(.nv-glass--thick, .nv-float)::after {
+.nv-stage .nv-glass:not(.nv-glass--thick, .nv-glass--float, .nv-float)::before,
+.nv-stage .nv-glass:not(.nv-glass--thick, .nv-glass--float, .nv-float)::after {
   display: none;
 }
 /* Specular rim: the light catches the top edge and, softer, the bottom one, as on a lens. */
@@ -159,9 +159,39 @@
   background: linear-gradient(180deg, var(--nv-glass-fill) 0%, transparent 40%), var(--nv-glass-thick);
   box-shadow: var(--nv-shadow-float);
 }
-/* Glass that floats above the page (sidebar, menus, sheets): deeper shadow, same material. */
+/* Glass that floats above the page (menus, sheets, a save bar): deeper shadow and a dense veil, so the lines the page
+   scrolls under it are never legible through its own text (Design, 10/12: the save bar read through). */
 .nv-glass--float {
+  --_blur: var(--nv-blur-thick);
+  background: linear-gradient(180deg, var(--nv-glass-fill-strong) 0%, transparent 46%), var(--nv-glass-thick);
   box-shadow: var(--nv-shadow-float);
+}
+
+/*
+ * The phone's tab bar (Charles, 06/12: on a phone what floats over the page is liquid glass; on a computer the rail is
+ * flat). A capsule that floats at the foot of the screen, the page scrolling under it: the thick blur, the dense veil of
+ * a floating glass, a bright rim along its top edge. Nothing on a computer.
+ */
+@media (max-width: 820px) {
+  .nv-glass-bar {
+    isolation: isolate;
+    border-radius: var(--nv-radius-full);
+    background:
+      linear-gradient(180deg, var(--nv-glass-fill-strong) 0%, transparent 46%), var(--nv-glass-thick);
+    -webkit-backdrop-filter: blur(var(--nv-blur-thick)) saturate(190%) brightness(1.06);
+    backdrop-filter: blur(var(--nv-blur-thick)) saturate(190%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 var(--nv-glass-edge),
+      0 0 0 1px var(--nv-hairline),
+      var(--nv-shadow-float);
+  }
+}
+@media (max-width: 820px) and (prefers-reduced-transparency: reduce) {
+  .nv-glass-bar {
+    background: var(--nv-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .nv-glass--neon {
   background:

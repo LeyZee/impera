@@ -484,7 +484,7 @@ export function RailNav({
 
   return (
     <nav
-      className="nv-rail"
+      className="nv-rail nv-glass-bar"
       ref={railRef}
       aria-label="Navigation"
       data-tabs={rail.items.length + (rail.settings === null ? 0 : 1)}

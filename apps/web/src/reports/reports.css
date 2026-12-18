@@ -1310,7 +1310,7 @@ a.sc-sheet__report:focus-visible,
 @media (max-width: 820px) {
   .rp-islands {
     /* Above the floating tab bar (shell.css, « Phone »). */
-    bottom: calc(14px + 64px + 12px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--nv-above-tabbar) + var(--nv-space-3));
   }
   /* Under the shell's breakpoint (a phone, upright or not, a tablet, a folded rail), where the computer's columns
      would cut the day: the shift's day is whole on the first line, its action at the end of it; its amount, what
