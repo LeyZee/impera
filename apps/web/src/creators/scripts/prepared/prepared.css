@@ -1682,6 +1682,21 @@ body {
 .se-copy__edit {
   justify-self: start;
 }
+.se-copy__done {
+  display: grid;
+  gap: var(--nv-space-3);
+}
+.se-copy__done-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--nv-space-2);
+}
+.se-copy__done-list li {
+  display: grid;
+  gap: var(--nv-space-1);
+}
 .se-warns {
   margin: 0;
   padding: 0;

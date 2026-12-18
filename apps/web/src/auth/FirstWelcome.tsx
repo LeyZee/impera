@@ -182,7 +182,7 @@ function CreatorWelcome({
           action="Activer"
           done={hasKey ? 'Activée' : null}
           onClick={() => {
-            onGo('/moi/securite');
+            onGo('/moi/compte');
           }}
         />
         {/* Recette navigation 27/11 (MOD-03) : sur iPhone, les notifications n'arrivent que dans Impera posée sur
@@ -267,10 +267,10 @@ function ChatterWelcome({
         <Step
           n={2}
           title="Relie-la à ton compte"
-          text="Dans Sécurité, « Relier l’extension » : un code à coller dans l’extension, une fois par navigateur."
+          text="Dans Moi › Compte, « Relier l’extension » : un code à coller dans l’extension, une fois par navigateur."
           action="Relier"
           onClick={() => {
-            onGo('/moi/securite');
+            onGo('/moi/compte');
           }}
         />
         <Step
@@ -357,7 +357,7 @@ function ManagerWelcome({
         />
         <Step
           n={2}
-          title="Suivi, pendant les shifts"
+          title="Messages, pendant les shifts"
           text="Les conversations en direct, et la main à reprendre quand Lyah s’arrête."
           action="Ouvrir"
           onClick={() => {
@@ -403,7 +403,7 @@ function ManagerWelcome({
           {asked === null ? 'Ouvrir le Dashboard' : 'Continuer'}
         </button>
         <p className="fw__note">
-          L’extension t’attend dans « À faire » : elle sert aussi à reprendre une conversation.
+          L’extension s’installe depuis Moi › Aide : elle sert aussi à reprendre une conversation.
         </p>
       </div>
     </>

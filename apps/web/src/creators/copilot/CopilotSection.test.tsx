@@ -9,7 +9,7 @@ import { CopilotSection } from './CopilotSection';
 /* An invented creator: no real person. */
 const CREATOR = '0192f3a0-0000-7000-8000-0000000000c1';
 
-/** A fake `/v1/creators/:id/copilot` that keeps the switches and answers with both; `fail` refuses every PUT. */
+/** A fake `/v1/creators/:id/copilot` that keeps the switch and answers with it; `fail` refuses every PUT. */
 function serve(start: CopilotSwitches, { fail = false } = {}): unknown[] {
   let switches = start;
   const puts: unknown[] = [];
@@ -49,28 +49,28 @@ afterEach(() => {
 });
 
 describe('Créatrices › IA › Copilote dans l’extension (trous béants, 21/11)', () => {
-  it('says first that the drafts stay in Suivi while the extension’s are off, in the neutral ink (L03-28)', async () => {
-    serve({ fanCard: true, drafts: false });
+  it('says first what the chatters get, the drafts always there, with the card switch alone (avenant 10/12)', async () => {
+    serve({ fanCard: true });
     show();
     const line = await screen.findByText(
-      'Pas de brouillon dans l’extension : les chatteurs de Lune y ont la fiche du fan, les brouillons de Lyah restent dans Suivi.',
+      'Les chatteurs de Lune ont la fiche du fan et les brouillons de Lyah.',
     );
-    expect(line.dataset['tone']).toBe('off');
-    expect(checked(screen.getByRole('switch', { name: 'Brouillons de Lyah : éteints' }))).toBe(false);
+    expect(line.dataset['tone']).toBe('on');
+    expect(screen.getAllByRole('switch')).toHaveLength(1);
     expect(checked(screen.getByRole('switch', { name: 'Fiche du fan : allumée' }))).toBe(true);
   });
 
-  it('turns the drafts on at once, the other switch kept, and says what the chatters now get', async () => {
-    const puts = serve({ fanCard: true, drafts: false });
+  it('turns the card off at once and says what the chatters now get', async () => {
+    const puts = serve({ fanCard: true });
     show();
-    fireEvent.click(await screen.findByRole('switch', { name: 'Brouillons de Lyah : éteints' }));
-    await screen.findByText('Les chatteurs de Lune ont la fiche du fan et les brouillons de Lyah.');
-    expect(puts).toEqual([{ drafts: true }]);
-    expect(checked(screen.getByRole('switch', { name: 'Brouillons de Lyah : allumés' }))).toBe(true);
+    fireEvent.click(await screen.findByRole('switch', { name: 'Fiche du fan : allumée' }));
+    await screen.findByText('Les chatteurs de Lune ont les brouillons de Lyah, sans la fiche du fan.');
+    expect(puts).toEqual([{ fanCard: false }]);
+    expect(checked(screen.getByRole('switch', { name: 'Fiche du fan : éteinte' }))).toBe(false);
   });
 
   it('keeps the switch as it was and says why when the server refuses', async () => {
-    serve({ fanCard: false, drafts: false }, { fail: true });
+    serve({ fanCard: false }, { fail: true });
     show();
     fireEvent.click(await screen.findByRole('switch', { name: 'Fiche du fan : éteinte' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
@@ -79,6 +79,6 @@ describe('Créatrices › IA › Copilote dans l’extension (trous béants, 21/
     await waitFor(() => {
       expect(checked(screen.getByRole('switch', { name: 'Fiche du fan : éteinte' }))).toBe(false);
     });
-    expect(screen.getByText(/Rien dans l’extension/u).dataset['tone']).toBe('off');
+    expect(screen.getByText(/sans la fiche du fan/u).dataset['tone']).toBe('off');
   });
 });

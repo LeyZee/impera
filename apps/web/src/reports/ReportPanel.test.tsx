@@ -568,7 +568,7 @@ describe('Mes rapports', () => {
     renderPage();
     const mine = await screen.findByText('Tous mes rapports');
     const text = (mine.closest('section')?.textContent ?? '').replaceAll(/\s/gu, ' ');
-    expect(text).toContain('Ventes déclarées, en attente80,00 $US');
+    expect(text).toContain('Brut en attente80,00 $US');
     expect(text).not.toContain('Validé');
   });
 
@@ -584,8 +584,8 @@ describe('Mes rapports', () => {
     renderPage();
     const mine = await screen.findByText('Tous mes rapports');
     const text = (mine.closest('section')?.textContent ?? '').replaceAll(/\s/gu, ' ');
-    expect(text).toContain('Ventes validées0,00 €');
-    expect(text).toContain('Ventes déclarées, en attente15,00 €');
+    expect(text).toContain('Brut validé0,00 €');
+    expect(text).toContain('Brut en attente15,00 €');
     expect(text).toContain('1 validé · 1 en attente');
   });
 
@@ -605,8 +605,8 @@ describe('Mes rapports', () => {
     const mine = await screen.findByText('Tous mes rapports');
     const card = mine.closest('section');
     const text = (card?.textContent ?? '').replaceAll(/\s/gu, ' ');
-    expect(text).toContain('Ventes validées80,00 €');
-    expect(text).toContain('Ventes déclarées, en attente15,00 €');
+    expect(text).toContain('Brut validé80,00 €');
+    expect(text).toContain('Brut en attente15,00 €');
     expect(text).toContain('Renvoyé40,00 €');
     // Report by report: the correction waiting is said on its line, not counted as a report.
     expect(text).toContain('1 validé · 1 renvoyé');

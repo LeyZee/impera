@@ -99,6 +99,7 @@ Branche : task/<id>-<slug>
 | EQ-27 | Retour de fin de shift léger | équipe | in_review | ADR 0170, EQ-23 |
 | EQ-28 | Mon bilan : cartes de faute, niveaux, contestation | équipe | in_review | ADR 0170, EQ-27 |
 | EQ-29 | L'échantillon de la semaine dans « Mon bilan » | équipe | in_review | ADR 0170 § 33, EQ-28 |
+| EQ-30 | Les repères du chatteur et le nouvel écran « Mon bilan » | équipe | in_progress | ADR 0170 §§ 40 à 48, EQ-28, EQ-29 |
 | CR-01 | Socle de l'application installable : manifeste, service worker, notifications, clés d'accès | espaces | todo | ADR 0042, EQ-11 |
 | CR-02 | Accès de la créatrice : invitation, son compte en lecture, rien de l'équipe | espaces | todo | CR-01, ADR 0042, EQ-11 |
 | CR-03 | Ventes saisies par le chatteur et rapport de fin de shift qui les reprend | espaces | blocked (pas construite pour Reveal avant une autre plateforme : ADR 0050 § 10, recommandation acceptée par Charles le 02/11/2026) | EQ-03, EQ-04, CR-01 (téléphone) |

@@ -87,6 +87,8 @@ function dtoOf(view: PreparedScriptView): PreparedScriptDto {
     warnings: [...view.warnings],
     matchedPlatformScriptId: view.matchedPlatformScriptId,
     copyDifferences: view.copyDifferences === null ? null : [...view.copyDifferences],
+    matchedAt: view.matchedAt?.toISOString() ?? null,
+    lastImportAt: view.lastImportAt?.toISOString() ?? null,
     createdAt: view.createdAt.toISOString(),
     updatedAt: view.updatedAt.toISOString(),
   };

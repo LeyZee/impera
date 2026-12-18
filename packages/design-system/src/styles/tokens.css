@@ -100,7 +100,8 @@
   --nv-series-2: #3d8ce6;
   --nv-series-3: #d46a98;
   --nv-series-4: #9c9630;
-  --nv-series-other: rgba(246, 238, 241, 0.32);
+  /* « Autres »: a plain grey, opaque so that it reads the same on every plate (15.9 from the copper, validator). */
+  --nv-series-other: #625b63;
   /*
    * The categories of content (the vault, the model's week): ten hues in a fixed order (blue, pink, green, olive,
    * violet, gold, orange, cyan, magenta, slate), one per category, the same on every screen. An identity, not a
@@ -139,11 +140,10 @@
   --nv-identity-none: #8f858c;
   /*
    * The intensity of one measure (Dashboard de l'agence, « Quand ça vend »: the hours map and the ten biggest fans'
-   * bar, Charles 20/11): one violet-fuchsia, mixed toward --nv-fill-track from pale to vivid. Never a state nor a
-   * category. Apart from the creators' rose, the agent's violet and the agency's blue for full colour vision, and at
-   * 3:1 on the plate, Nuit and Jour (dataviz validator).
+   * bar, Charles 20/11): the data's ink, mixed toward --nv-fill-track from pale to full. Never a state nor a category:
+   * its violet-fuchsia of 20/11 read as the agent's violet (« ok maquette graphiques », 11/12).
    */
-  --nv-heat: #a64ff0;
+  --nv-heat: var(--nv-data-1);
   /*
    * Where the money goes (ADR 0106 § 10, avenant du 17/11): the creator's part rose, the agency's blue, the same on
    * every block of the Dashboard; the fans' VAT and the platform's commission take --nv-series-other (the second
@@ -163,14 +163,30 @@
   --nv-trend-up-text: var(--nv-trend-up);
   --nv-trend-down-text: var(--nv-trend-down);
   /*
-   * The kinds of sale (subscriptions, PPV, tips, others): one cyan, light to dark (Charles's choice B, 19/11), apart
-   * from the money's rose and blue and the trend's green by its hue and its steps (dataviz validator, ordinal, Nuit and
-   * Jour). Each step is labelled in the legend and the tip, never colour alone.
+   * The sources of money, one true hue each (Charles, 11/12, « ok maquette graphiques », replacing the cyan ramp of
+   * his choice B of 19/11): 1 PPV copper, 2 subscriptions sky (also the fans' and subscribers' colour), 3 tips pink,
+   * 4 mass DMs indigo; « Autres » folds into --nv-series-other. Fixed order, following the source, never its rank.
+   * Dataviz validator: 15.9 apart at least between them and from « Autres », 8.3 for colour-blind readers, 15 and
+   * more from the warning, success, switch, danger, neon and the ink. Never in one figure with what they come near:
+   * tips with the creator's part or the agent, mass DMs with the agency's part. Labelled in the legend and the tip.
    */
-  --nv-kind-1: #b3eef2;
-  --nv-kind-2: #5fd3dd;
-  --nv-kind-3: #21a7b4;
-  --nv-kind-4: #137582;
+  --nv-kind-1: #a97339;
+  --nv-kind-2: #6fd0ff;
+  --nv-kind-3: #f27cc9;
+  --nv-kind-4: #6d6cd0;
+  /*
+   * One colour, one meaning, on every figure (audit des graphiques, Charles 06/12 and 11/12): a new figure picks its
+   * meaning here, never « the third series ». Turnover in the data's ink (its trend says itself in the pill), the
+   * money's parts, the agent, the team in grey so that the agent stands out, the fans and subscribers in the
+   * subscriptions' sky. Statuses are never a series; the neon never sits on a figure.
+   */
+  --nv-mean-revenue: var(--nv-data-1);
+  --nv-mean-creator: var(--nv-money-creator);
+  --nv-mean-agency: var(--nv-money-agency);
+  --nv-mean-lyah: var(--nv-agent);
+  --nv-mean-team: #8f858c;
+  --nv-mean-fans: var(--nv-kind-2);
+  --nv-mean-other: var(--nv-series-other);
 
   /* Shadows */
   --nv-shadow-glass:
@@ -272,7 +288,8 @@
   --nv-series-2: #2a6fc9;
   --nv-series-3: #c2457e;
   --nv-series-4: #7a7414;
-  --nv-series-other: rgba(60, 10, 30, 0.26);
+  /* « Autres » by day: 3:1 on the white plate (Design, 11/12). */
+  --nv-series-other: #696164;
   /* The ten categories of content, stepped darker for the day plate. */
   --nv-content-1: #2a6fc9;
   --nv-content-2: #c2457e;
@@ -302,19 +319,24 @@
   --nv-identity-7: #3d5cb0;
   --nv-identity-8: #6b2633;
   --nv-identity-none: #7a6e75;
-  --nv-heat: #b040d8;
+  --nv-heat: var(--nv-data-1);
   --nv-money-creator: #b8406f;
-  /* The Impera logo's navy itself, Charles's value (19/11), unretouched. */
-  --nv-money-agency: #001a33;
+  /*
+   * The agency's part by day: the logo's navy (#001a33, 19/11) read as the turnover's ink (ΔE 11); a true blue, 29.7
+   * from the ink (planche des graphiques, Design, « ok maquette graphiques » de Charles, 11/12).
+   */
+  --nv-money-agency: #2a6fc9;
   --nv-trend-up: #2aa866;
   /* A stroke's amber on the day plate (3:1 on it, dataviz validator); the warning's own is made for text, and drew brown. */
   --nv-trend-down: #c27400;
   --nv-trend-up-text: #1b7a49;
   --nv-trend-down-text: var(--nv-warning);
-  --nv-kind-1: #0a3e45;
-  --nv-kind-2: #146a75;
-  --nv-kind-3: #2ea6b3;
-  --nv-kind-4: #4fbfcb;
+  /* The same hues by day, only their lightness moved (16.1 apart at least, 10.4 colour-blind). */
+  --nv-kind-1: #ac8455;
+  --nv-kind-2: #32b1f0;
+  --nv-kind-3: #7c0f5f;
+  --nv-kind-4: #7374d1;
+  --nv-mean-team: #7a7076;
 
   --nv-shadow-glass:
     inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(80, 10, 30, 0.07),

@@ -18,7 +18,7 @@ import {
   type ScriptBranchView,
 } from './branch-choice';
 import type { ScriptCarriesView } from './fantasy-match';
-import { offerDecision, sameEvening, type OfferBlock, type OfferContext } from './policy';
+import { activeSelling, offerDecision, sameEvening, type OfferBlock, type OfferContext } from './policy';
 import type { DayPart } from './situation';
 import { stepPriceChoice, type StepPriceChoice } from './step-price';
 import type { StepTexts } from './step-texts';
@@ -822,6 +822,8 @@ function startDecision(input: NextScriptStepInput, history: ScriptHistoryView): 
   if (!decision.allowed && decision.reason !== 'low_desire') return { kind: 'none', reason: decision.reason };
   // Hot, sexualizing and free, or no teaser: a teaser sent spends the script, which never plays again (Charles, 13/11).
   const gate = input.startGate;
+  // Active selling: the score of the moment replaced his desire in the policy; without it read, nothing opens.
+  if (gate === undefined && activeSelling(input.offer.limits)) return { kind: 'none', reason: 'low_desire' };
   // Closed without a reason never happens; it stays closed if it did (fail closed).
   if (gate !== undefined && !gate.open) {
     return { kind: 'wait', reason: gate.missing[0] ?? 'availability_unconfirmed' };

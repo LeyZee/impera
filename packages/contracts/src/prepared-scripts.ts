@@ -179,6 +179,13 @@ export const PreparedScriptViewSchema = z.object({
   matchedPlatformScriptId: PlatformScriptIdSchema.nullable(),
   /** « Prêt à copier » only: what differs from Reveal for now (`name_not_found` until it is copied); `null` otherwise. */
   copyDifferences: z.array(CopyDifferenceSchema).nullable(),
+  /** When an import recognised it (ADR 0112 § 23); `null` until then. */
+  matchedAt: z.iso.datetime().nullable(),
+  /**
+   * « Prêt à copier » only: the last import of its account's scripts, so that the screen says whether its differences
+   * are the verdict of an import made since it was ready, or still to come; `null` otherwise, or never imported.
+   */
+  lastImportAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

@@ -29,11 +29,15 @@ const NOTES_PER_FAN = 5;
 const timestamp = z.union([z.date(), z.string()]).transform((value) => new Date(value));
 /**
  * Since when the fan waits (recette L01-02): his last message, while nothing was sent after it; `null` once answered.
- * The same wait as « À répondre » (`to-talk.ts`), so the Dashboard never says 4 minutes for a fan who waits a day.
+ * On the platform's clock, as Messages reads it (`conversations/infra/db/reader.ts`): `last_inbound_at` is when Impera
+ * read it, hours late after a read cut or a capture of his history, and « À toi » then said 1 minute for a fan who
+ * waited a day (recette finale 12/12, RF-01). The column still decides whether he waits: the order of arrival.
  */
 const FAN_WAITS = sql`case when c.last_inbound_at is not null
                              and (c.last_outbound_at is null or c.last_outbound_at < c.last_inbound_at)
-                           then c.last_inbound_at end as fan_waiting_since`;
+                           then coalesce((select max(m.platform_created_at) from messages m
+                                          where m.conversation_id = c.id and m.direction = 'inbound'),
+                                         c.last_inbound_at) end as fan_waiting_since`;
 const waitRow = {
   conversation_id: z.string(),
   fan_id: z.string(),
@@ -347,8 +351,9 @@ async function facts(
   // her or Reveal is not read, the Dashboard already says so.
   const unanswered = await rows(
     tx,
-    z.object({ conversation_id: z.string(), fan_id: z.string(), fan_name: z.string(), since: timestamp }),
-    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, c.last_inbound_at as since
+    z.object(waitRow),
+    sql`select c.id as conversation_id, c.fan_id, f.display_name as fan_name, c.last_inbound_at as since,
+               ${FAN_WAITS}
         from conversations c
         join fans f on f.id = c.fan_id
         where c.state in ('idle', 'pending', 'drafting')
@@ -518,6 +523,8 @@ async function facts(
                 fanName: u.fan_name,
                 kind: 'unanswered' as const,
                 since,
+                // Shown from his message on Reveal (RF-01); the net itself still opens on Impera's reading.
+                fanWaitingSince: u.fan_waiting_since,
               },
             ];
       }),

@@ -1,5 +1,7 @@
 import {
   AdvanceCustomOrderBodySchema,
+  CreatorCustomOrderSchema,
+  CreatorCustomOrdersSchema,
   CreatorIdSchema,
   CustomOrderIdSchema,
   CustomOrderListQuerySchema,
@@ -14,12 +16,14 @@ import {
   type CustomPriceErrorCode,
   type UserRole,
 } from '@impera/contracts';
+import { NotACreatorAccount } from '@impera/db';
 import type { FastifyRequest, preValidationAsyncHookHandler } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 
 import type { CustomPriceActor, CustomPriceGridStore } from '../../domain/ports';
 import type { CustomOrderAgencyStore, CustomOrderMove } from '../db/agency-store';
+import type { CreatorOrderStore } from '../db/creator-store';
 
 /** The composition root's `requireRole`: 401 without a session, 403 with another role; sets `request.user`. */
 export type RequireRole = (...roles: UserRole[]) => preValidationAsyncHookHandler;
@@ -202,6 +206,67 @@ export function createCustomOrderRoutes(
         movedOrThrow(
           await store.undoDeposit(request.params.creatorId, request.params.orderId, actorOf(request)),
         ),
+    );
+    return Promise.resolve();
+  };
+}
+
+/** A `creator` session whose account is not linked to exactly one creator (the base forbids it): refused. */
+class CreatorAccountForbidden extends DomainError {
+  constructor() {
+    super('creator_forbidden', 'Ce compte n’est lié à aucune créatrice');
+  }
+}
+
+async function asCreator<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (error instanceof NotACreatorAccount) throw new CreatorAccountForbidden();
+    throw error;
+  }
+}
+
+const HerOrderParams = z.object({ orderId: CustomOrderIdSchema });
+
+/**
+ * `/v1/creator-space/custom-orders` (maquette « Commandes de fans », Charles 06/12/2026): her own orders in her app,
+ * and her answer to one (yes at a price, or no). Her creator is read in her account, never from the request.
+ */
+export function createCreatorOrderRoutes(
+  store: CreatorOrderStore,
+  requireRole: RequireRole,
+  clock: () => Date = () => new Date(),
+): FastifyPluginAsyncZod {
+  return (app) => {
+    const creatorOnly = { preValidation: requireRole('creator') };
+    app.get(
+      '/creator-space/custom-orders',
+      { ...creatorOnly, schema: { response: { 200: CreatorCustomOrdersSchema } } },
+      async (request) => ({
+        orders: await asCreator(() => store.list(actorOf(request).userId, clock())),
+      }),
+    );
+
+    app.post(
+      '/creator-space/custom-orders/:orderId/decision',
+      {
+        ...creatorOnly,
+        schema: {
+          params: HerOrderParams,
+          body: DecideCustomOrderBodySchema,
+          response: { 200: CreatorCustomOrderSchema },
+        },
+      },
+      async (request) => {
+        const actor = actorOf(request);
+        const { move, order } = await asCreator(() =>
+          store.decide(actor.userId, actor.ip, request.params.orderId, request.body, clock()),
+        );
+        movedOrThrow(move);
+        if (order === null) throw new CustomOrderNotFound();
+        return order;
+      },
     );
     return Promise.resolve();
   };

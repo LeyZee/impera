@@ -1,7 +1,10 @@
 import {
+  awaitsTeamRecord,
   ContentDropIdSchema,
   CreatorIdSchema,
+  CustomOrderIdSchema,
   type CreatorId,
+  type CustomOrderId,
   type DropCategory,
   type Me,
 } from '@impera/contracts';
@@ -18,7 +21,6 @@ import { useEffect, type JSX } from 'react';
 import { followCreator } from './agent/followed';
 import { scopeTo, scopedCreatorId, scopedOf, useCreatorScope } from './agent/scope';
 import { CreatorsPage } from './creators/CreatorsPage';
-import { MyPersonaPage } from './creators/MyPersonaPage';
 import { useCreators } from './creators/api';
 import {
   CREATOR_GONE,
@@ -28,7 +30,7 @@ import {
   sheetOf,
   sheetsFor,
 } from './creators/search';
-import { HelpContent, HelpPage } from './help/HelpPage';
+import { HelpPage } from './help/HelpPage';
 import { LyahOverviewPage } from './lyah/overview/LyahOverviewPage';
 import { parsePaySearch } from './payroll/model';
 import { ExtensionLinkPage } from './pwa/ExtensionLinkPage';
@@ -57,14 +59,16 @@ import {
 } from './screens/dashboard/logic';
 import { AnswerPage, type Open as AnswerOpen } from './screens/fans/AnswerPage';
 import { HerProfilePage } from './screens/me/HerProfilePage';
+import { meReaderOf, meScreens } from './screens/me/MeNav';
+import { MyAccountPage } from './screens/me/MyAccountPage';
 import { MyCalendarLinkPage } from './screens/me/MyCalendarLinkPage';
 import { MyFilePage } from './screens/me/MyFilePage';
 import { MyLinksPage } from './screens/me/MyLinksPage';
 import { MyOwnInvoicesPage } from './screens/me/MyOwnInvoicesPage';
-import { MyPreferencesPage } from './screens/me/MyPreferencesPage';
-import { MyProfilePage } from './screens/me/MyProfilePage';
-import { MySecurityPage } from './screens/me/MySecurityPage';
+import { MyReviewPage } from './screens/me/MyReviewPage';
 import { MyTrophiesPage } from './screens/me/MyTrophiesPage';
+import { HerOrdersEntry } from './screens/orders/HerOrdersEntry';
+import { HerOrdersPage } from './screens/orders/HerOrdersPage';
 import { CommissionsPage } from './screens/pay/CommissionsPage';
 import { EntriesPage } from './screens/pay/EntriesPage';
 import { ExportsPage } from './screens/pay/ExportsPage';
@@ -120,7 +124,15 @@ import { scopesCreators } from './shell/CreatorScope';
 import { ErrorPage } from './shell/ErrorPage';
 import { NotFoundPage } from './shell/NotFoundPage';
 import { Vitrine } from './shell/Vitrine';
-import { ACCOUNT_SECURITY, canOpen, railOf, sectionOf, securityPathOf } from './shell/nav';
+import {
+  ACCOUNT_SECURITY,
+  canOpen,
+  HELP_PATH,
+  railOf,
+  sectionOf,
+  securityPathOf,
+  type ScreenPath,
+} from './shell/nav';
 import { MyStockPage } from './stock/MyStockPage';
 import { TO_VALIDATE, parseStockSearch } from './stock/search';
 import { WeeklyReviewPage } from './weekly-review/WeeklyReviewPage';
@@ -280,9 +292,9 @@ const creators = createRoute({
     }
     const sheets = sheetsFor(context.user);
     const first = sheets[0];
-    // No tab named opens the persona; a member whose sheet opens elsewhere (an active manager) lands there instead.
+    // No tab named opens Aperçu; a member without it (a chatter reads her persona alone) lands on his first sheet.
     // Only on her sheet: the list has no tab, and an address of the list never carries one (NAV-10).
-    const landsElsewhere = search.onglet === undefined && first !== 'persona';
+    const landsElsewhere = search.onglet === undefined && first !== 'overview';
     if (
       first !== undefined &&
       search.creatrice !== undefined &&
@@ -590,6 +602,7 @@ const agenda = createRoute({
         <AgendaPage
           day={search.jour ?? null}
           view={viewOf(search)}
+          orders={<HerOrdersEntry />}
           onDay={(day) =>
             void navigate({
               search: ({ vue }) => ({
@@ -609,6 +622,28 @@ const agenda = createRoute({
           }
         />
       </>
+    );
+  },
+});
+/**
+ * Agenda › Commandes de fans, the creator's alone (maquette « Commandes de fans », Charles 06/12/2026): her fans' orders,
+ * one opened by `?commande=`. Under Agenda's rail, so any other account is sent home by the root.
+ */
+const herOrders = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/agenda/commandes',
+  validateSearch: (search: Record<string, unknown>): { readonly commande?: CustomOrderId } => {
+    const parsed = CustomOrderIdSchema.safeParse(search['commande']);
+    return parsed.success ? { commande: parsed.data } : {};
+  },
+  component: function HerOrders() {
+    const { commande } = herOrders.useSearch();
+    const navigate = herOrders.useNavigate();
+    return (
+      <HerOrdersPage
+        selected={commande ?? null}
+        onSelect={(id) => void navigate({ search: id === null ? {} : { commande: id } })}
+      />
     );
   },
 });
@@ -1075,11 +1110,10 @@ const me = createRoute({ getParentRoute: () => rootRoute, path: '/moi' });
 const meIndex = createRoute({
   getParentRoute: () => me,
   path: '/',
-  beforeLoad: () => {
-    // Everyone's Moi opens on a short profile: a team member's file, a task of once in a while, is the next tab
-    // (CHAT-30); a creator's persona, the longest page of the app, too (recette visuelle 16/11, CRE-03).
+  beforeLoad: ({ context }) => {
+    // Moi opens on its first tab (names of 06/12): her Profil, his Trophées or his review, Compte without a record.
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-    throw redirect({ to: '/moi/profil', replace: true });
+    throw redirect({ to: meHomeOf(context.user), replace: true });
   },
 });
 /**
@@ -1088,22 +1122,30 @@ const meIndex = createRoute({
  */
 /** Said once to who opens the old address of Moi › Calendrier: where the link went. */
 const CALENDAR_MOVED = 'Ton lien de calendrier est ici maintenant : « Dans mon téléphone ».';
+/** The first tab of an account's Moi (names of 06/12), where a page of Moi that is not his sends him. */
+const meHomeOf = (user: Me): ScreenPath => meScreens(meReaderOf(user))[0] ?? '/moi/compte';
 const creatorAway = ({ context }: { context: RouterContext }): void => {
   if (context.user.role === 'creator') {
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
     throw redirect({ to: '/moi/profil', replace: true, state: { notice: NOT_YOURS } });
   }
 };
+/** Moi › Mon bilan and Dossier: nothing to show an account the owner has not filed in Équipe yet (RF-50, 12/12). */
+const teamRecordAway = ({ context }: { context: RouterContext }): void => {
+  creatorAway({ context });
+  if (awaitsTeamRecord(context.user)) {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/moi/compte', replace: true, state: { notice: NOT_YOURS } });
+  }
+};
+// Her persona is read in her Profil since the names of 06/12 (one thing: who she is): the old address leads there.
 const mePersona = createRoute({
   getParentRoute: () => me,
   path: '/persona',
-  beforeLoad: ({ context }) => {
-    if (context.user.role !== 'creator') {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/moi/profil', replace: true, state: { notice: NOT_YOURS } });
-    }
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/moi/profil', replace: true });
   },
-  component: MyPersonaPage,
 });
 // Moi › Mes liens (INS-03, ADR 0121 § 1): hers alone; anyone else is sent to his profile.
 const meLinks = createRoute({
@@ -1112,7 +1154,7 @@ const meLinks = createRoute({
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'creator') {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/moi/profil', replace: true, state: { notice: NOT_YOURS } });
+      throw redirect({ to: meHomeOf(context.user), replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: MyLinksPage,
@@ -1120,20 +1162,26 @@ const meLinks = createRoute({
 const meProfile = createRoute({
   getParentRoute: () => me,
   path: '/profil',
-  // Its return type is written: inferred from a choice on the context, it made the route tree's types circular.
-  component: function MyProfile(): JSX.Element {
+  // A team member's profile heads his Dossier since the names of 06/12: the old address leads there.
+  beforeLoad: ({ context }) => {
+    if (context.user.role !== 'creator') {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+      throw redirect({ to: '/moi/dossier', replace: true });
+    }
+  },
+  component: function HerProfile(): JSX.Element {
     const { user } = rootRoute.useRouteContext();
-    return user.role === 'creator' ? <HerProfilePage user={user} /> : <MyProfilePage user={user} />;
+    return <HerProfilePage user={user} />;
   },
 });
-// Moi › Trophées (ADR 0108): the chatter's trophy case, or the creator's; anyone else is sent to his profile.
+// Moi › Trophées (ADR 0108): the chatter's trophy case, or the creator's; anyone else is sent to his first tab of Moi.
 const meTrophies = createRoute({
   getParentRoute: () => me,
   path: '/trophees',
   beforeLoad: ({ context }) => {
     if (context.user.role !== 'creator' && !playsTheGame(context.user)) {
       // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/moi/profil', replace: true, state: { notice: NOT_YOURS } });
+      throw redirect({ to: meHomeOf(context.user), replace: true, state: { notice: NOT_YOURS } });
     }
   },
   component: function MyTrophies() {
@@ -1141,10 +1189,20 @@ const meTrophies = createRoute({
     return <MyTrophiesPage user={user} />;
   },
 });
+// Moi › Mon bilan (ADR 0170 § 45): a team member's review of a period; a creator is sent to her profile.
+const meReview = createRoute({
+  getParentRoute: () => me,
+  path: '/bilan',
+  beforeLoad: teamRecordAway,
+  component: function MyReview() {
+    const { user } = rootRoute.useRouteContext();
+    return <MyReviewPage user={user} />;
+  },
+});
 const meFile = createRoute({
   getParentRoute: () => me,
   path: '/dossier',
-  beforeLoad: creatorAway,
+  beforeLoad: teamRecordAway,
   component: function MyFile() {
     const { user } = rootRoute.useRouteContext();
     return <MyFilePage user={user} />;
@@ -1185,23 +1243,41 @@ const meCalendar = createRoute({
   },
 });
 
+/**
+ * Moi › Compte (names of 06/12): one tab for everyone's password, devices, notifications and appearance, ex Sécurité
+ * and Préférences, whose addresses lead here.
+ */
+const meAccount = createRoute({
+  getParentRoute: () => me,
+  path: '/compte',
+  component: function MyAccount() {
+    const { user, onSignOut } = rootRoute.useRouteContext();
+    return <MyAccountPage user={user} onSignOut={onSignOut} />;
+  },
+});
 const meSecurity = createRoute({
   getParentRoute: () => me,
   path: '/securite',
-  component: function MySecurity() {
-    const { user } = rootRoute.useRouteContext();
-    return <MySecurityPage user={user} />;
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/moi/compte', replace: true });
   },
 });
 
-/**
- * Moi › Aide (demande de Charles du 21/11) : the person's guide, a chatter's, a manager's or a creator's by the rail's
- * kind; an operator without a team reads the chatter's. The owner's is in Réglages › Aide.
- */
+// Moi › Aide left the tabs (names of 06/12): the guide is at /aide, from the account's menu and Moi › Compte.
 const meHelp = createRoute({
   getParentRoute: () => me,
   path: '/aide',
-  component: function MyHelp() {
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: HELP_PATH, replace: true });
+  },
+});
+/** Aide (names of 06/12): everyone's guide, by the rail's kind, outside the rail. */
+const help = createRoute({
+  getParentRoute: () => rootRoute,
+  path: HELP_PATH,
+  component: function Help() {
     const { user } = rootRoute.useRouteContext();
     return <HelpPage user={user} />;
   },
@@ -1210,9 +1286,9 @@ const meHelp = createRoute({
 const mePreferences = createRoute({
   getParentRoute: () => me,
   path: '/preferences',
-  component: function MyPreferences() {
-    const { user, onSignOut } = rootRoute.useRouteContext();
-    return <MyPreferencesPage user={user} onSignOut={onSignOut} />;
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: '/moi/compte', replace: true });
   },
 });
 
@@ -1427,18 +1503,13 @@ const backups = createRoute({
   },
   component: BackupsPage,
 });
-/** Réglages › Aide: the owner's guide, his alone like the rest of Réglages. */
+// Réglages › Aide left Réglages (names of 06/12): the owner's guide is at /aide too.
 const settingsHelp = createRoute({
   getParentRoute: () => settings,
   path: '/aide',
-  beforeLoad: ({ context }) => {
-    if (context.user.role !== 'owner') {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
-      throw redirect({ to: '/reglages', replace: true, state: { notice: NOT_YOURS } });
-    }
-  },
-  component: function OwnerHelp() {
-    return <HelpContent audience="owner" />;
+  beforeLoad: () => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- TanStack Router redirects by throwing.
+    throw redirect({ to: HELP_PATH, replace: true });
   },
 });
 const payRules = createRoute({
@@ -1590,6 +1661,7 @@ const vitrine = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
+  herOrders,
   vitrine,
   weeklyReview,
   installHelp,
@@ -1641,15 +1713,18 @@ const routeTree = rootRoute.addChildren([
     mePersona,
     meProfile,
     meTrophies,
+    meReview,
     meFile,
     meInvoices,
     meCalendar,
     meLinks,
+    meAccount,
     meSecurity,
     meHelp,
     mePreferences,
   ]),
   accountSecurity,
+  help,
   settings.addChildren([
     settingsIndex,
     aiModels,

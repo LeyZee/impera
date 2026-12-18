@@ -8,7 +8,7 @@ describe('CreatorSettings', () => {
       llm: { roles: {}, contextBudgetTokens: 12_000 },
       autoApproveCategories: [],
       retention: { factMonthsAfterLastContact: 12, fanMediaDays: 30 },
-      copilot: { fanCard: true, drafts: false },
+      copilot: { fanCard: true },
       fanTiers: { goodFromMinor: 5_000, veryGoodFromMinor: 20_000, whaleFromMinor: 50_000 },
       staircase: {},
       scriptTexts: {

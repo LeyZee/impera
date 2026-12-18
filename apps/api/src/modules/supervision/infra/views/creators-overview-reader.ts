@@ -1,4 +1,4 @@
-import { agentHoursNow, CreatorSettingsSchema, DropCategorySchema, PlatformSchema } from '@impera/contracts';
+import { agentHoursNow, DropCategorySchema, PlatformSchema } from '@impera/contracts';
 import { sql, withTenantMember, type Database } from '@impera/db';
 import { z } from 'zod';
 
@@ -9,18 +9,12 @@ import { herHours } from './her-hours';
 const CreatorSchema = z.object({
   timezone: z.string().min(1),
   agent_hours: z.unknown(),
-  settings: z.unknown(),
 });
 const ScriptsSchema = z.object({
   day: z.coerce.number().int().nonnegative(),
   night: z.coerce.number().int().nonnegative(),
 });
 
-/** Her « Brouillons de l'IA » (ADR 0086 § 6); settings that no longer read give the default, off. */
-function draftsOnOf(settings: unknown): boolean {
-  const parsed = CreatorSettingsSchema.safeParse(settings ?? {});
-  return (parsed.success ? parsed.data : CreatorSettingsSchema.parse({})).copilot.drafts;
-}
 const SwitchSchema = z.object({
   scope: z.string(),
   active: z.boolean(),
@@ -46,7 +40,7 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
     read: (creatorId, userId) =>
       withTenantMember(db, creatorId, userId, async (tx, scope) => {
         const creator = await tx.execute(
-          sql`select timezone, agent_hours, settings from creators where id = ${creatorId}::uuid and archived_at is null`,
+          sql`select timezone, agent_hours from creators where id = ${creatorId}::uuid and archived_at is null`,
         );
         const [her] = z.array(CreatorSchema).parse(creator.rows);
         if (her === undefined) return undefined;
@@ -86,7 +80,6 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
         const pausedUntil = stopped.find((s) => s.scope === 'creator' && s.active)?.active_until ?? null;
         const hours = await herHours(tx, creatorId, her.timezone, her.agent_hours);
         const hoursNow = agentHoursNow(hours.hours, hours.timeZone, new Date(), hours.exceptions);
-        const draftsOn = draftsOnOf(her.settings);
         if (scope === 'self') {
           return {
             timezone: her.timezone,
@@ -99,7 +92,6 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
             expiredSessions,
             // Her scripts are the agency's to read (RLS `team_read`): unknown here, never « none ».
             scripts: null,
-            draftsOn,
             requests: [],
             names: new Map(),
           };
@@ -141,7 +133,6 @@ export function createCreatorsOverviewReader(db: Database): CreatorOverviewView 
           hasActivePersona: counts?.persona ?? false,
           expiredSessions,
           scripts: scripts ?? { day: 0, night: 0 },
-          draftsOn,
           requests: requests.map((row) => ({ category: row.category, dueOn: row.due_on })),
           names: new Map(members.map((row) => [row.id, row.display_name] as const)),
         };

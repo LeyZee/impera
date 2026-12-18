@@ -29,6 +29,9 @@ Mesurer si l'agent lit un fan, trouve son fantasme et vend au bon moment sur des
 - [ ] Après déploiement : Charles saisit `FAN_SIM_RESERVE_EUR` et `FAN_SIM_PER_DAY`, crée un accès « Fans simulés » lié à la créatrice, puis la phase 1 (12 fans × 3 jours) passe par cet accès.
 - [ ] Semaine 1 des 9 fans sur le PC, sur le mot de Charles dans le fil Bilan ; puis 30 jours pour 2 ou 3.
 
+- [x] Conserver le quota quotidien des simulations serveur dans PostgreSQL, par jour civil à Paris, avec réservation atomique avant les appels IA (avenant du 11/12/2026).
+- [ ] Vérifier ce quota sur l’API de production après déploiement.
+
 ## Résultat
 
 En cours.

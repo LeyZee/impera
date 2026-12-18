@@ -36,6 +36,26 @@ describe('what the owner types', () => {
   });
 });
 
+describe('her order delays (règle 8 bis)', () => {
+  it('stay empty until typed, read whole numbers in their bounds, and count each change', () => {
+    const draft = draftOf(emptyCustomPriceGrid());
+    expect(Object.values(draft.delays).every((value) => value === '')).toBe(true);
+    // Invented values, never the agency's.
+    const typed = { ...draft, delays: { ...draft.delays, camNoticeMinutes: '11', camReschedules: '2' } };
+    expect(readDraft(typed).grid?.delays).toMatchObject({
+      camNoticeMinutes: 11,
+      camMarginMinutes: null,
+      camReschedules: 2,
+    });
+    expect(changesBetween(draft, typed)).toBe(2);
+    const wrong = { ...draft, delays: { ...draft.delays, deliveryDays: '0', answerHours: 'abc' } };
+    expect(readDraft(wrong).grid).toBeNull();
+    expect([...readDraft(wrong).problems.keys()]).toEqual(['delays.deliveryDays', 'delays.answerHours']);
+    // Saved then read back: the same fields, nothing lost when the prices are saved again.
+    expect(draftOf(readDraft(typed).grid ?? emptyCustomPriceGrid()).delays).toEqual(typed.delays);
+  });
+});
+
 describe('the videos already shot', () => {
   it('needs a name and a whole range, low end first, at least 1 €', () => {
     const draft = draftOf(emptyCustomPriceGrid());
@@ -74,6 +94,7 @@ describe('the draft of the grid', () => {
       ),
       supplements: [...draft.supplements, { ...newSupplement(), percent: '20' }],
       readyVideos: draft.readyVideos,
+      delays: draft.delays,
     };
     const read = readDraft(typed);
     expect(read.grid).toBeNull();

@@ -13,7 +13,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import { CountUp, Section, type FloatingTip } from '../parts';
+import { CountUp, Section } from '../parts';
 
 import { ObjectivesCard, objectivesSub } from './Objectives';
 import { PeriodBar } from './PeriodBar';
@@ -76,6 +76,7 @@ import './agency.css';
 import { initialOf } from '@/lib/utils';
 import { Select, type SelectOption } from '@/shell/Select';
 import { Columns, Donut, Spark } from '@/shell/figures/figures';
+import { type FloatingTip, type TipContent } from '@/shell/figures/tip';
 import { Failure } from '@/shell/states';
 
 /*
@@ -879,6 +880,8 @@ export function Ring({
             slices={shown.map((slice) => ({ key: slice.key, colour: slice.colour, value: slice.cents }))}
             lit={lit}
             onLit={setLit}
+            tip={tip}
+            tipOf={(i) => sliceTip(shown[i], shares[i] ?? 0)}
           >
             {litSlice === null || litSlice === undefined ? (
               <>
@@ -955,6 +958,18 @@ export function Ring({
       )}
     </article>
   );
+}
+
+/** What a slice says in the floating tip: its amount, its share and how it moved against the period before. */
+function sliceTip(slice: Slice | undefined, share: number): TipContent {
+  if (slice === undefined) return { title: '' };
+  const rows: [string, string][] = [
+    ['Montant', euros(slice.cents)],
+    ['Part', `${String(share)}\u00a0%`],
+  ];
+  if (slice.sales > 0) rows.push(['Ventes', String(slice.sales)]);
+  rows.push(['Période d’avant', euros(slice.previousCents)]);
+  return { title: slice.label, rows };
 }
 
 const SELLER_MARK: Readonly<Record<'agent' | 'unlinked' | 'none', string>> = {

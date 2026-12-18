@@ -537,14 +537,14 @@ describe('App on the screens of a contractor’s file', () => {
     );
   }
 
-  it('leads Moi to his profile (CHAT-30), and a chatter’s own invoices to Commissions, where he reads them', async () => {
+  it('leads his old profile to his Dossier (names of 06/12), and a chatter’s own invoices to Commissions', async () => {
     serveAs(member('chatter'));
-    window.history.replaceState(null, '', '/moi');
+    window.history.replaceState(null, '', '/moi/profil');
     render(<App />);
     // The coque names the section; the sub-tab says which screen (Nuit pro, lot 1).
     expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Profil', current: 'page' })).toBeDefined();
-    expect(window.location.pathname).toBe('/moi/profil');
+    expect(screen.getByRole('link', { name: 'Dossier', current: 'page' })).toBeDefined();
+    expect(window.location.pathname).toBe('/moi/dossier');
     cleanup();
     window.history.replaceState(null, '', '/moi/factures');
     render(<App />);
@@ -560,7 +560,7 @@ describe('App on the screens of a contractor’s file', () => {
     window.history.replaceState(null, '', '/moi/factures');
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Moi' })).toBeDefined();
-    expect(screen.getByRole('link', { name: 'Factures', current: 'page' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Mes factures', current: 'page' })).toBeDefined();
     expect(window.location.pathname).toBe('/moi/factures');
     cleanup();
     window.history.replaceState(null, '', '/equipe/membres/0199f2a0-0000-7000-8000-000000000021/dossier');

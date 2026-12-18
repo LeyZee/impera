@@ -1,6 +1,6 @@
 /*
  * Réglages › Consommation IA (ADR 0091). Built on the Dashboard's charts (`ins-*`, agency.css) and the design system's
- * figures (`nv-donut`, `nv-breakdown`): the same plates, columns, rings and tips. The services take --nv-series-* (validated Nuit and Jour); amber and red only say when to
+ * figures (`nv-donut`, `nv-breakdown`): the same plates, columns, rings and tips. The services take --nv-series-* (validated Nuit and Jour), the AI's spend and the chatting the agent's violet (--nv-mean-lyah, 11/12); amber and red only say when to
  * recharge. Tokens only. A rule that overrides a design-system class takes two classes.
  */
 
@@ -517,7 +517,7 @@
   gap: var(--nv-card-gap);
 }
 .cia-curve {
-  --_c: var(--nv-series-1);
+  --_c: var(--nv-mean-lyah);
   height: 200px;
   border-radius: var(--nv-radius-md);
 }
@@ -586,22 +586,22 @@
   width: 14px;
   height: 2px;
   border-radius: 1px;
-  background: var(--nv-series-1);
+  background: var(--nv-mean-lyah);
 }
 .cia-curve__keys li[data-k='pace']::before {
-  background: repeating-linear-gradient(90deg, var(--nv-series-1) 0 4px, transparent 4px 7px);
+  background: repeating-linear-gradient(90deg, var(--nv-mean-lyah) 0 4px, transparent 4px 7px);
 }
 .cia-curve__keys li[data-k='planned']::before {
   height: 10px;
   background: repeating-linear-gradient(
     45deg,
-    color-mix(in srgb, var(--nv-series-1) 45%, transparent) 0 1.2px,
+    color-mix(in srgb, var(--nv-mean-lyah) 45%, transparent) 0 1.2px,
     transparent 1.2px 4px
   );
 }
 .cia-curve__keys li[data-k='band']::before {
   height: 10px;
-  background: color-mix(in srgb, var(--nv-series-1) 18%, transparent);
+  background: color-mix(in srgb, var(--nv-mean-lyah) 18%, transparent);
 }
 .cia-curve__keys li[data-k='cap']::before {
   background: repeating-linear-gradient(90deg, var(--nv-warning) 0 3px, transparent 3px 6px);
@@ -665,7 +665,7 @@
 }
 /* A creator's span in the chatting's colour (85 % of the spend, Design 21/11), the realistic mark in ink. */
 .cia-fc-row--creator .cia-band__span {
-  background: var(--nv-series-1);
+  background: var(--nv-mean-lyah);
 }
 .cia-fc-row .cia-band {
   grid-column: 1 / -1;

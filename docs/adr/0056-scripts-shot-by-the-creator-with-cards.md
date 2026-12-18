@@ -69,7 +69,7 @@ Lu dans le dépôt de l'ancien outil (concepts seulement, jamais le code, `docs/
 
 Le serveur nomme et range chaque fichier de façon déterministe, pour que **l'ordre alphabétique soit l'ordre du script**, partout : dans le stockage, dans l'export, dans le coffre Reveal.
 
-- Dossier : `S<nnn>-<moment>-<thème>` ; `<nnn>` est le numéro du script de la créatrice, sur trois chiffres, séquentiel et sans trou ; `<moment>` vaut `jour` ou `nuit` ; `<thème>` est le nom de la structure, en minuscules ASCII et tirets.
+- Dossier : `S<nnn>-<moment>-<thème>` ; `<nnn>` est le numéro du script de la créatrice, sur trois chiffres, séquentiel et sans trou ; `<moment>` vaut `jour`, `nuit` ou `jour-nuit` (avenant du 10/12/2026) ; `<thème>` est le nom de la structure, en minuscules ASCII et tirets.
 - Fichier : `<pp>-<code>-<ii>-<sorte>.<ext>` :
   - `<pp>` est la position du segment dans le script, sur deux chiffres (01, 02…) ;
   - `<code>` vaut `E<n>` pour une étape (avec la lettre de variante : `E1A`), `P<n><m>` pour un pont ;
@@ -95,6 +95,10 @@ Le serveur nomme et range chaque fichier de façon déterministe, pour que **l'o
 - À l'acceptation de l'agence, le connecteur crée le dossier, téléverse **un fichier à la fois, dans l'ordre des noms**, chacun avec sa clé d'idempotence, puis crée le script natif s'il le sait. La garde d'écriture de l'ADR 0018 s'applique. Un échec ne relance jamais à l'aveugle : le script passe en ambre à la position atteinte, et la reprise repart de là.
 - **Sans la capacité** (avant la capture, ou si Reveal ne la permet pas) : un **export ZIP** du dossier, dans l'ordre, et une fiche à recopier étape par étape, cochée par l'équipe.
 - Les originaux suivent l'ADR 0044 § 2 : effacés 30 jours après leur téléversement dans Reveal (ou après l'export confirmé).
+
+### Avenant du 10/12/2026 : scripts polyvalents
+
+L'agence vise des scripts polyvalents, dont la lumière ne trahit ni le jour ni la nuit et qui se jouent à toute heure (Charles, 10/12/2026, « on va essayer d'avoir au maximum des scripts qui passent jour et nuit »). Une structure « les deux » est donc tournée **Jour et nuit** (`content_requests.moment = 'both'`) : l'alternance du « ok alternance » (06/11) ne s'applique plus. Ses cartons, sa fiche et son dossier disent « Jour et nuit » (`S<nnn>-jour-nuit-<thème>`), la carte de la créatrice lui rappelle une lumière neutre, et « Jour et nuit » est le moment par défaut d'une nouvelle structure et d'un nouveau script en préparation. Une structure de jour ou de nuit reste tournée comme elle.
 
 ## Conséquences
 

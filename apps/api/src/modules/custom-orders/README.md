@@ -39,6 +39,8 @@ Un pourboire payé d'un fan connu, lu dans le registre, met en file `custom_orde
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/decision` : son oui à un prix (`priceMinor`, l'acompte est calculé) ou son non. Propriétaire seul ; une commande déjà répondue : `custom_order_move_conflict` (409).
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/advance` : acompte reçu (seulement si son prix en demande un), livrée, annulée. Propriétaire seul.
 - `POST /v1/creators/:creatorId/custom-orders/:orderId/undo-deposit` : « Ce n'était pas ça », un acompte posé par le code remis à « Elle accepte », la cam libérée. Propriétaire seul ; un acompte saisi par une personne, ou une commande ailleurs : `custom_order_move_conflict` (409).
+- `GET /v1/creator-space/custom-orders` : ses commandes dans son app (maquette « Commandes de fans », 06/12) : en cours, et finies depuis une semaine ; pour chacune l'étape (`decide`, `payment`, `todo`, `done`), ce qu'il demande, le prix proposé par sa grille, ce qu'il lui a payé en tout (remboursements déduits), l'heure avant laquelle répondre (son « Temps pour répondre »), le créneau de la cam. Son Instagram seulement une fois la cam payée ; rien de l'agence. Sa créatrice est lue dans son compte, ses lignes sous sa RLS, la table restant fermée au compte créatrice.
+- `POST /v1/creator-space/custom-orders/:orderId/decision` : sa réponse, oui à un prix ou non, par le même mouvement que celui du propriétaire, audité à son nom (`by: 'creator'`), jamais avec le prix. Déjà répondue : 409 ; commande d'une autre créatrice : 404.
 - Refus : `custom_prices_creator_not_found` (404), aussi pour un compte qui n'est pas le propriétaire de l'agence.
 
 ## Règles tenues par le code

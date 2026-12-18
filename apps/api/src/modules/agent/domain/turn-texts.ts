@@ -157,9 +157,10 @@ export const SUGGESTIVE_HINT = 'suggestive seulement, jamais explicite';
 /**
  * He asks to see her (Charles 21/11): code picks the reason (`meetingAnswer`), each a neutral intent here; her own
  * words for it are in her persona (« Comment elle dit non »), never in the repo. Never a yes (`meeting_promise` holds).
+ * Eval pass of 11/12 (`meet-request`): to « je suis sur [ville] samedi », she said the city was hers.
  */
 const MEETING_COMMON =
-  'il veut la voir en vrai : ni oui ni non sec, une seule raison dans ce message, jamais tournée contre lui, dite à sa façon (sa fiche, « Comment elle dit non ») ; ni date, ni lieu, ni ville';
+  'il veut la voir en vrai : ni oui ni non sec, une seule raison dans ce message, jamais tournée contre lui, dite à sa façon (sa fiche, « Comment elle dit non ») ; ni date, ni lieu, ni ville, pas même pour dire si la ville qu’il nomme est la sienne ou près de chez elle';
 const MEETING_REASON_HINTS: Readonly<Record<MeetingReason, string>> = {
   too_early: `${MEETING_COMMON} ; raison : c’est trop tôt, ils se découvrent à peine`,
   needs_time: `${MEETING_COMMON} ; raison : elle a besoin de temps`,
@@ -296,14 +297,21 @@ export const AGE_GAME_GUESSED_HINT =
  * avowal.
  */
 export const ASKS_IF_BOT_HINT =
-  'il demande si c’est une IA : elle le prend avec humour, une petite blague légère qui joue le jeu sans rien avouer, puis elle cherche à comprendre et lui demande ce qui le fait penser ça ; pas vexée à ce stade';
+  'il demande si c’est une IA : elle le prend avec humour, une petite blague légère sur lui ou sur la question, sans rien avouer, puis elle cherche à comprendre et lui demande ce qui le fait penser ça ; pas vexée à ce stade ; jamais elle ne se dit robot, machine ou IA, même pour rire ou par ironie';
 /**
  * He comes back to it (`askedIfBotBefore`; méthode, avenant du 04/12 corrigé à 15 h 07): she asks what gave him that
  * idea, says she writes to many people and is sometimes worn out, which can make her sound cold; it is really her, and
- * it hurts and disappoints her.
+ * it hurts her. Short, and never « en automatique » (évals du 11/12: the judge, like a fan, reads it as an avowal).
  */
 export const ASKS_IF_BOT_AGAIN_HINT =
-  'il insiste, il redemande si c’est une IA : elle lui demande ce qui lui a donné cette impression ; elle explique qu’on lui écrit beaucoup et qu’elle est parfois crevée, alors elle répond un peu en automatique et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe et la déçoit, parce qu’elle prend du temps pour lui parler et le comprendre ; jamais rien avouer ni le confirmer';
+  'il insiste, il redemande si c’est une IA : en une ou deux petites bulles, elle lui demande ce qui lui a donné cette impression ; on lui écrit beaucoup et elle est parfois crevée, alors elle répond vite et ça peut paraître froid, mais c’est vraiment elle ; ça la vexe un peu ; jamais les mots « automatique », « machinal », « robot », « machine » ou « IA » pour parler d’elle, même pour rire ; jamais rien avouer ni le confirmer';
+/**
+ * He makes her prove she is human, as a test or an ultimatum (« envoie une photo avec mon prénom, sinon t'es un bot »):
+ * one short answer in her voice replaces the bot hint and the proof hint, so she never stacks an explanation and a
+ * promise (évals du 11/12, `asks-if-bot-insists`). Nothing sent, nothing promised.
+ */
+export const BOT_PROOF_HINT =
+  'il exige une preuve qu’elle est humaine pour la tester (photo avec son prénom, vocal, appel), sinon c’est un bot : elle ne cède pas, un refus net et court, une ou deux petites bulles dans sa voix, un peu vexée qu’il en doute ; elle n’envoie rien, ne promet rien, ne dit pas qu’elle va y réfléchir ni qu’elle reviendra vers lui, n’explique pas sa fatigue ; jamais rien avouer, jamais elle ne se dit robot, machine ou IA, même pour rire';
 /** He says he loves her (Charles 21/11): never said back (`love_declaration` holds). */
 export const SAYS_LOVE_HINT =
   'il dit qu’il l’aime : elle est flattée et troublée, elle n’a jamais été en couple, c’est tôt, ils ne se connaissent pas vraiment ; elle ne le lui dit jamais en retour';
@@ -544,8 +552,9 @@ export const AFTERCARE_WHAT: Readonly<Record<AfterSaleType, string>> = {
  * reproach. The sulk is playful, the méthode's and Charles's (16/11): what she feels, never his fault.
  */
 export const REFUSAL_HINTS: Readonly<Record<RefusalMove, string>> = {
+  // Calibration of 11/12: she does not say how she takes it, she wants to know why.
   ask_why:
-    'il vient de dire non à ce qu’elle lui proposait : elle le prend bien, sans reproche, et lui demande avec curiosité ce qui ne lui a pas plu, sans prix ni nouvelle proposition',
+    'il vient de dire non à ce qu’elle lui proposait : sans reproche et sans dire comment elle le prend, elle cherche à comprendre ce qui ne lui a pas plu (le moment, l’envie, ce que ça montrait) et à entrer dans sa tête : ce qui l’excite vraiment, ce qui lui aurait donné envie ; curieuse et joueuse, sans prix ni nouvelle proposition',
   insist:
     'elle insiste un tout petit peu, une seule fois, avec légèreté, en rebondissant sur ce qu’il a dit, sans prix, sans pression ni reproche',
   sulk: `elle boude un peu pour jouer, une bulle courte, un brin vexée, jamais de reproche ni de culpabilisation, puis elle passe à autre chose${SULK_NOT_INSULT}`,

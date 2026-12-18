@@ -1,0 +1,141 @@
+import {
+  CREATOR_ORDER_STEPS,
+  type CreatorCustomOrder,
+  type CreatorOrderStep,
+  type CustomFormat,
+} from '@impera/contracts';
+
+import { euros } from '@/creators/custom-prices/model';
+import { clockAt, dayOf, dayWordOf } from '@/scheduling/time';
+
+/*
+ * Her fans' orders as her app says them (maquette « Commandes de fans » v4, Charles 06/12/2026): the pipeline, the
+ * groups by what she must do, the most urgent first, and the sentence on top. Pure, so each sentence is tested once.
+ */
+
+export const STEP_LABELS: Readonly<Record<CreatorOrderStep, string>> = {
+  decide: 'À décider',
+  payment: 'Il doit payer',
+  todo: 'À faire',
+  done: 'Fait',
+};
+
+/** What each group says under its title. */
+export const STEP_HINTS: Readonly<Record<CreatorOrderStep, string>> = {
+  decide: 'Le fan attend ta réponse',
+  payment: 'Rien n’est bloqué dans ton agenda',
+  todo: 'C’est à toi',
+  done: 'Cette semaine',
+};
+
+/** The groups in the order she reads them: what she must answer, then do, then what waits on him. */
+export const GROUP_ORDER: readonly CreatorOrderStep[] = ['decide', 'todo', 'payment', 'done'];
+
+/** Her words for a format, shorter than the agency's. */
+export const HER_FORMAT_WORDS: Readonly<Record<CustomFormat, string>> = {
+  photo: 'photo',
+  video: 'vidéo',
+  reaction_video: 'vidéo de réaction',
+  rating: 'note de sa photo',
+  call: 'appel',
+  video_call_talk: 'cam pour parler',
+  video_call_dressed: 'cam habillée',
+  video_call_sexual: 'cam sexuelle',
+};
+
+/** A call or a video call: she meets him, at an hour. */
+export const isCam = (format: CustomFormat | null): boolean =>
+  format === 'call' ||
+  format === 'video_call_talk' ||
+  format === 'video_call_dressed' ||
+  format === 'video_call_sexual';
+
+/** « cam habillée, 15 min ». */
+/** The kind alone, without its minutes (when the fan's own words already say how long). */
+export const formatWords = (format: CustomFormat | null): string =>
+  format === null ? 'demande à préciser' : HER_FORMAT_WORDS[format];
+
+export function whatOf(order: Pick<CreatorCustomOrder, 'format' | 'minutes'>): string {
+  const what = formatWords(order.format);
+  return order.minutes === null ? what : `${what}, ${String(order.minutes)} min`;
+}
+
+/** « Nathan · cam habillée, 15 min ». */
+export const titleOf = (order: Pick<CreatorCustomOrder, 'fanName' | 'format' | 'minutes'>): string =>
+  `${order.fanName} · ${whatOf(order)}`;
+
+/** The instant that orders a group: her answer's limit, the cam's start; else the newest first. */
+function urgencyOf(order: CreatorCustomOrder): number {
+  if (order.step === 'decide' && order.answerBy !== null) return Date.parse(order.answerBy);
+  if (order.step === 'todo' && order.cam !== null) return Date.parse(order.cam.startsAt);
+  return Number.MAX_SAFE_INTEGER - Date.parse(order.updatedAt);
+}
+
+/** Her orders by step, each group the most urgent first. */
+export function groupsOf(
+  orders: readonly CreatorCustomOrder[],
+): Record<CreatorOrderStep, CreatorCustomOrder[]> {
+  const groups: Record<CreatorOrderStep, CreatorCustomOrder[]> = {
+    decide: [],
+    payment: [],
+    todo: [],
+    done: [],
+  };
+  for (const order of orders) groups[order.step].push(order);
+  for (const step of CREATOR_ORDER_STEPS) groups[step].sort((a, b) => urgencyOf(a) - urgencyOf(b));
+  return groups;
+}
+
+/** « avant 22 h », « avant demain 10 h », « avant mar. 9 à 10 h »: when she answers by, in her time. */
+export function beforeWords(instant: string, zone: string, now: Date): string {
+  const today = dayOf(now, zone);
+  const word = dayWordOf(instant, zone, today);
+  const clock = clockAt(instant, zone);
+  if (word === 'Aujourd’hui') return `avant ${clock}`;
+  if (word === 'Demain') return `avant demain ${clock}`;
+  return `avant ${word.toLowerCase()} à ${clock}`;
+}
+
+/** « ce soir 21 h 15 », « demain 21 h », « mardi 9 décembre 21 h »: a cam's start, in her time. */
+export function camWords(instant: string, zone: string, now: Date): string {
+  const word = dayWordOf(instant, zone, dayOf(now, zone));
+  const clock = clockAt(instant, zone);
+  if (word === 'Aujourd’hui') return `aujourd’hui ${clock}`;
+  return `${word.toLowerCase()} ${clock}`;
+}
+
+/** The sentence on top: how many answers to give and the first limit, then a cam of today, if any. */
+export function leadOf(
+  groups: Record<CreatorOrderStep, readonly CreatorCustomOrder[]>,
+  zone: string,
+  now: Date,
+): string {
+  const asks = groups.decide.length;
+  const first = groups.decide.find((order) => order.answerBy !== null)?.answerBy ?? null;
+  const answers =
+    asks === 0
+      ? 'Aucune réponse à donner.'
+      : `${asks === 1 ? '1 réponse à donner' : `${String(asks)} réponses à donner`}${
+          first === null ? '.' : `, la première ${beforeWords(first, zone, now)}.`
+        }`;
+  const today = dayOf(now, zone);
+  const cam = groups.todo
+    .flatMap((order) => (order.cam === null ? [] : [order.cam.startsAt]))
+    .find((startsAt) => dayOf(startsAt, zone) === today);
+  return cam === undefined ? answers : `${answers} Aujourd’hui : une cam à ${clockAt(cam, zone)}.`;
+}
+
+/** The second line of a row: what she must keep in mind for it. */
+export function rowLine(order: CreatorCustomOrder, zone: string, now: Date): string {
+  if (order.step === 'decide')
+    return isCam(order.format) ? 'L’heure se fixe quand il paie' : 'Un prix, puis il paie';
+  if (order.step === 'payment')
+    return order.priceMinor === null
+      ? 'L’heure se fixe quand il paie'
+      : `Tu as dit oui à ${euros(order.priceMinor)} · ${isCam(order.format) ? 'l’heure se fixe quand il paie' : 'à faire quand il paie'}`;
+  if (order.step === 'todo') {
+    if (order.cam !== null) return `Cam ${camWords(order.cam.startsAt, zone, now)} · sur ton Instagram`;
+    return isCam(order.format) ? 'Payée · l’heure se cale avec l’agence' : 'Payé, à faire';
+  }
+  return order.state === 'delivered' ? 'Faite' : order.state === 'creator_no' ? 'Tu as dit non' : 'Fermée';
+}

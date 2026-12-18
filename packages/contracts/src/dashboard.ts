@@ -29,8 +29,7 @@ export type AgentMode = z.infer<typeof AgentModeSchema>;
  * What her agent actually does now, decided by the server from what runs (recette 27/11, G18): one word per state, the
  * first that holds in this order. `global_stop`, `paused`, `stopped`: an Arrêt. `session_expired`: a Reveal session to
  * capture again. `no_persona`: no active persona, it writes nothing. `no_scripts`: no script ready in Reveal, it has
- * nothing to offer. `off_hours`: out of her hours. `drafts_off`: Copilote with the drafts off in the extension, the
- * chatters write alone. `copilot`, `auto`: it runs in that mode.
+ * nothing to offer. `off_hours`: out of her hours. `copilot`, `auto`: it runs in that mode.
  */
 export const AgentStatusSchema = z.enum([
   'global_stop',
@@ -40,7 +39,6 @@ export const AgentStatusSchema = z.enum([
   'no_persona',
   'no_scripts',
   'off_hours',
-  'drafts_off',
   'copilot',
   'auto',
 ]);

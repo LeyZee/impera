@@ -58,7 +58,8 @@ const GROUPS: readonly SettingsGroup[] = [
   { title: 'Connexions', items: [item('/reglages/ventes'), item('/reglages/telegram')] },
   {
     title: 'IA',
-    // What the AI costs moved to Lyah › Coût (navigation validée le 06/12): it is read, not set.
+    // What the AI costs moved to Lyah › Coût (navigation validée le 06/12): it is read, not set. The guide left
+    // Réglages for /aide, from the account's menu (names of 06/12).
     items: [item('/reglages/modeles-ia'), item('/reglages/agents-connectes')],
   },
   { title: 'Argent', items: [item('/reglages/regles-de-paie'), item('/reglages/facturation')] },
@@ -66,7 +67,6 @@ const GROUPS: readonly SettingsGroup[] = [
     title: 'Protection',
     items: [item('/reglages/alertes'), item('/reglages/sauvegardes'), item('/reglages/securite')],
   },
-  { title: 'Aide', items: [item('/reglages/aide')] },
 ];
 
 /** The section Réglages opens on, on a computer: the list's first. */

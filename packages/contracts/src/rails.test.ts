@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  awaitsTeamRecord,
   CRM_RAILS,
   CRM_SECTIONS,
   crmSectionLabel,
   POPUP_SHORTCUTS_MAX,
   railKindOf,
   type RailKind,
+  WITHOUT_TEAM_RECORD,
 } from './rails';
 
 const KINDS = Object.keys(CRM_RAILS);
@@ -75,5 +77,14 @@ describe('the table of the CRM menus (ADR 0024, ADR 0066 § 6)', () => {
   ] as const)('gives %o the %s menu', (me, kind) => {
     expect(railKindOf(me)).toBe(kind);
     expect(KINDS).toContain(kind);
+  });
+
+  it('keeps Aujourd’hui, Messages and Moi for an agency account without a team record (Charles, 12/12)', () => {
+    expect(awaitsTeamRecord({ role: 'operator', team: null })).toBe(true);
+    expect(awaitsTeamRecord({ role: 'operator', team: { role: 'chatter', status: 'active' } })).toBe(false);
+    expect(awaitsTeamRecord({ role: 'owner', team: null })).toBe(false);
+    expect(awaitsTeamRecord({ role: 'creator', team: null })).toBe(false);
+    for (const section of WITHOUT_TEAM_RECORD)
+      expect(CRM_RAILS.chatter.sections.map(([to]) => to)).toContain(section);
   });
 });

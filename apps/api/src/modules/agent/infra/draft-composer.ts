@@ -1221,6 +1221,7 @@ const copilotOf = (
     catalogue: scripts.catalogue,
     latest: scripts.latest,
     ...(composed.scriptStart !== undefined && { scriptStart: composed.scriptStart }),
+    ...(composed.momentScore !== undefined && { momentScore: composed.momentScore }),
     ...(composed.desireRead !== undefined && { desireRead: composed.desireRead }),
     care: composed.care === true,
     rewritten: composed.rewritten === true,

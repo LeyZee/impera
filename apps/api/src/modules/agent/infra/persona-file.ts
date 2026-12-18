@@ -24,7 +24,7 @@ import { parse, stringify } from 'yaml';
 import { DEFAULT_MIN_DESIRE_TO_OPEN, DEFAULT_SCRIPT_MIN_DESIRE } from '../domain/desire';
 import { resolveForm } from '../domain/form';
 import { DEFAULT_GUARD_SETTINGS, type GuardSettings } from '../domain/guards';
-import { askableSlots } from '../domain/kyc';
+import { askableSlots, firstSaleLinesFirst } from '../domain/kyc';
 import type { OwnAccountHandles } from '../domain/own-accounts';
 import { DEFAULT_AFTER_PURCHASE_HOURS } from '../domain/policy';
 import type { OfferLimits } from '../domain/policy';
@@ -200,7 +200,13 @@ export function personaForModels(
   const strategies = approach(agent.strategies);
   const rules = agent.rules;
   // Only what she may ask (ADR 0085 § 2): `desires` stays in a stored persona, never in what the brain may name.
-  const kycSlots = askableSlots(agent.strategies.kyc.collect ?? KycSlotSchema.options);
+  const asked = askableSlots(agent.strategies.kyc.collect ?? KycSlotSchema.options);
+  // With active selling on, what holds the first sale is learnt first (ADR 0196, lot 2); off, her order as she set it.
+  const launch = agent.strategies.script_launch;
+  const kycSlots =
+    activeSellingOf(launch).activeSelling === undefined
+      ? asked
+      : firstSaleLinesFirst(asked, launch.first_sale_kyc ?? []);
   const forModels = {
     ...sheetForModels(sheet, today, omitted),
     // Réglages de l'agent the prompts name by key: code applies them, the model is told them so as not to go against.
@@ -233,6 +239,8 @@ export function personaForModels(
       afterPurchaseHours: agent.strategies.script_launch.after_purchase_hours ?? DEFAULT_AFTER_PURCHASE_HOURS,
       // The first sale to a new fan (méthode § 10.35): her settings only, absent = no wait.
       ...firstSaleLimits(agent.strategies.script_launch),
+      // Active selling (ADR 0196): her settings only, all six or none; absent = off.
+      ...activeSellingOf(agent.strategies.script_launch),
     },
     sexualizationLimits: {
       initiateAfterHours: agent.strategies.sexualization.initiate_after_hours,
@@ -365,6 +373,39 @@ function firstSaleLimits(launch: {
       firstSaleAfterHours: launch.first_sale_after_hours,
     }),
     ...(lines.length > 0 && { firstSaleKyc: lines }),
+  };
+}
+
+/** Her active selling (ADR 0196): on only once every one of its settings is entered, never a value of code's own. */
+function activeSellingOf(launch: {
+  readonly moment_threshold?: number | undefined;
+  readonly moment_weight_desire?: number | undefined;
+  readonly moment_weight_sexting?: number | undefined;
+  readonly moment_weight_availability?: number | undefined;
+  readonly moment_weight_card?: number | undefined;
+  readonly moment_unknown_percent?: number | undefined;
+}): Pick<OfferLimits, 'activeSelling'> {
+  const threshold = launch.moment_threshold;
+  const desire = launch.moment_weight_desire;
+  const sexting = launch.moment_weight_sexting;
+  const availability = launch.moment_weight_availability;
+  const card = launch.moment_weight_card;
+  const unknown = launch.moment_unknown_percent;
+  if (
+    threshold === undefined ||
+    desire === undefined ||
+    sexting === undefined ||
+    availability === undefined ||
+    card === undefined ||
+    unknown === undefined
+  )
+    return {};
+  return {
+    activeSelling: {
+      threshold,
+      weights: { desire, sexting, availability, card },
+      unknownShare: unknown / 100,
+    },
   };
 }
 

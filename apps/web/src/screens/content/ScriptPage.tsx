@@ -113,7 +113,7 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
               void script.refetch();
             }}
           >
-            Rien n’est perdu : ce que tu as envoyé est gardé.
+            Rien n’est perdu : ce que tu as déposé est gardé.
           </Failure>
         )}
       </Page>
@@ -249,7 +249,7 @@ export function ScriptPage({ dropId, onBack }: { dropId: ContentDropId; onBack: 
 
       <div className="sk-body">
         {!filling ? (
-          <p className="sk-gone">Ce script est déjà envoyé : tu le suis dans Contenu, « En route ».</p>
+          <p className="sk-gone">Ce script est déjà déposé : tu le suis dans Contenu, « En route ».</p>
         ) : card === undefined ? (
           <Preview
             dropId={dropId}

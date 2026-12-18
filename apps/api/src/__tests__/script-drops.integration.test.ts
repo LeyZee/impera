@@ -486,7 +486,7 @@ describe('/v1/creator-space/content/script-drops', () => {
     expect(version?.frozen).toBe(true);
   });
 
-  it('fixes each script’s moment when it is asked: its structure’s, or for a « both » one the other than her last (« ok alternance »)', async () => {
+  it('fixes each script’s moment when it is asked: its structure’s, « jour et nuit » kept (scripts polyvalents, 10/12)', async () => {
     const [first] = await test.admin.db
       .select({ moment: schema.contentRequests.moment })
       .from(schema.contentRequests)
@@ -512,42 +512,26 @@ describe('/v1/creator-space/content/script-drops', () => {
       expect(asked.statusCode, asked.body).toBe(200);
       return ContentRequestSchema.parse(asked.json());
     };
-    // Her last scripts were of night: this one is of day, the next of night again.
-    const day = await ask();
-    expect(day.moment).toBe('day');
-    // Cancelled, it is not her last script.
-    expect(
-      (await call('DELETE', `/v1/creators/${nora}/content-requests/${day.id}`, 'owner')).statusCode,
-    ).toBe(204);
-    expect((await ask()).moment).toBe('day');
-    const night = await ask();
-    expect(night.moment).toBe('night');
-    // Begun, her « both » script is drawn as the night its request fixed, never « Jour et nuit » (recette MED-05)…
+    // No more alternance: each « both » script is shot « jour et nuit », whatever came before.
+    const polyvalent = await ask();
+    expect(polyvalent.moment).toBe('both');
+    expect((await ask()).moment).toBe('both');
+    // Begun, her script is drawn « Jour et nuit », as its request fixed (recette MED-05)…
     const begun = newId(ContentDropIdSchema);
-    const started = await call('POST', base, 'nora', { id: begun, requestId: night.id });
+    const started = await call('POST', base, 'nora', { id: begun, requestId: polyvalent.id });
     expect(started.statusCode, started.body).toBe(200);
     const segmentKey = ScriptDropSchema.parse(started.json()).segments[0]?.key ?? 'none';
     const card = await call('GET', `${base}/${begun}/cards/${segmentKey}`, 'nora');
     expect(card.statusCode, card.body).toBe(200);
-    expect(card.body).toContain('>NUIT</text>');
-    expect(card.body).not.toContain('JOUR ET NUIT');
+    expect(card.body).toContain('JOUR ET NUIT');
     // …and the agency no longer cancels it under her (recette MED-07): she would go on shooting a request gone.
-    const cancel = await call('DELETE', `/v1/creators/${nora}/content-requests/${night.id}`, 'owner');
+    const cancel = await call('DELETE', `/v1/creators/${nora}/content-requests/${polyvalent.id}`, 'owner');
     expect([cancel.statusCode, codeOf(cancel.body).code]).toEqual([409, 'content_request_closed_conflict']);
     // Withdrawn first, it is the agency's to cancel again.
     expect((await call('DELETE', `/v1/creator-space/drops/${begun}`, 'nora')).statusCode).toBe(204);
     expect(
-      (await call('DELETE', `/v1/creators/${nora}/content-requests/${night.id}`, 'owner')).statusCode,
+      (await call('DELETE', `/v1/creators/${nora}/content-requests/${polyvalent.id}`, 'owner')).statusCode,
     ).toBe(204);
-    // Another creator's turn is her own: Ines's first « both » script is of night.
-    const hers = await call('POST', `/v1/creators/${ines}/content-requests`, 'owner', {
-      id: newId(ContentRequestIdSchema),
-      category: 'script',
-      dueOn: DUE_ON,
-      reason: 'Son premier script',
-      structureId: both.id,
-    });
-    expect(ContentRequestSchema.parse(hers.json()).moment).toBe('night');
   });
 
   it('gives the agency her sent script as a ZIP in its order, once every file is settled (SC-03 c)', async () => {

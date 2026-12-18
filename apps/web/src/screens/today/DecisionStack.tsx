@@ -68,6 +68,7 @@ export function DecisionStack({
   who,
   due,
   notice,
+  bare = false,
 }: {
   decisions: readonly CreatorDecision[];
   /** Keeps her answer; what she reads back. */
@@ -82,6 +83,8 @@ export function DecisionStack({
   due?: (decision: CreatorDecision) => DecisionDue | undefined;
   /** Between the head and the question: the owner's « Tu réponds à la place de … ». */
   notice?: (decision: CreatorDecision) => ReactNode;
+  /** Opened under a line of « À toi » (ADR 0188): no plate of its own, never a card in a card (Design, 11/12). */
+  bare?: boolean;
 }): JSX.Element | null {
   const [done, setDone] = useState(0);
   const [noted, setNoted] = useState<{ readonly id: string; readonly text: string } | null>(null);
@@ -109,7 +112,7 @@ export function DecisionStack({
   return (
     <section
       key={noted?.id ?? current?.id}
-      className="nv-plate nv-enter ag-scope"
+      className={bare ? 'nv-plate nv-plate--bare nv-enter ag-scope' : 'nv-plate nv-enter ag-scope'}
       aria-labelledby="sc-ask-eyebrow"
     >
       <div className="sc-ask" data-cat={current?.category ?? 'post'} aria-busy={busy}>
@@ -127,7 +130,7 @@ export function DecisionStack({
                   <img src={shownWho.avatarUrl} alt="" decoding="async" />
                 )}
               </span>
-              {shownWho.name}
+              <span className="sc-ask__name">{shownWho.name}</span>
             </span>
           )}
           {total > 1 ? (

@@ -92,7 +92,6 @@ function viewOf(creatorId: CreatorId, read: CopilotRead, now: Date): CopilotDraf
     standing: read.standing,
     cams: [...read.cams],
   };
-  if (!read.switches.drafts) return { state: 'off', conversation };
   if (read.draft !== null)
     return {
       state: 'ready',

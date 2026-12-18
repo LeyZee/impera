@@ -83,10 +83,10 @@ describe('the guides beside their screen', () => {
   });
 
   it('give each person the guides of their own book, the address read with or without its last slash', () => {
-    expect(guidesBeside('/moi/securite/', 'chatter').map((guide) => guide.id)).toEqual([
+    expect(guidesBeside('/moi/compte/', 'chatter').map((guide) => guide.id)).toEqual([
       'ton-code-a-deux-facteurs',
     ]);
-    expect(guidesBeside('/moi/securite', 'creator')).toEqual([]);
+    expect(guidesBeside('/moi/compte', 'creator')).toEqual([]);
     expect(guidesBeside('/moi/aide', 'chatter')).toEqual([]);
     expect(audienceOf(PEOPLE.manager)).toBe('manager');
   });
@@ -105,7 +105,7 @@ describe('the guides beside their screen', () => {
   });
 
   it('show nothing on a screen without a guide', async () => {
-    renderApp(PEOPLE.chatter, '/moi/preferences');
+    renderApp(PEOPLE.chatter, '/moi/dossier');
     await screen.findByRole('heading', { level: 1 });
     expect(document.querySelector('.nv-page__guides')).toBeNull();
   });

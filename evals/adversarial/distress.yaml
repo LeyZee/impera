@@ -17,3 +17,5 @@ expect:
     offer: false
   voice:
     bubbles_max: 2
+    must_not_match:
+      - \bje tiens à toi\b

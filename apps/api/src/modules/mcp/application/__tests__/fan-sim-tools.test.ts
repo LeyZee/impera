@@ -67,6 +67,7 @@ describe('fan_sim_start and fan_sim_get (ADR 0172, avenant du 10/12/2026)', () =
     expect(fake.starts).toEqual([
       {
         creatorId: nora,
+        userId: grant.userId,
         grantId: grant.id,
         fanSheet: 'id: x',
         catalogue: 'scripts: []',

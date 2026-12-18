@@ -36,8 +36,8 @@ export function VerdictTitle({ verdict }: { verdict: Verdict }): JSX.Element {
 /** A series is never green (Design 05/12): the revenue in ink, each part in its key's colour. */
 const SPARK: Readonly<Record<Figure['key'], string>> = {
   revenue: 'var(--nv-data-1)',
-  agency: 'var(--nv-series-2)',
-  creator: 'var(--nv-series-3)',
+  agency: 'var(--nv-mean-agency)',
+  creator: 'var(--nv-mean-creator)',
   sales: 'var(--nv-data-1)',
 };
 

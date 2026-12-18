@@ -13,7 +13,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import demoYaml from '../../../../personas/demo/v0.3.0.yaml?raw';
 
-import { MyPersonaPage } from './MyPersonaPage';
+import { HerPersona } from './MyPersonaPage';
 import { parsePersonaYaml } from './persona/source';
 
 const CREATOR = '0199f2a0-0000-7000-8000-0000000000c1';
@@ -83,7 +83,7 @@ function serve(): void {
 
 function renderPage(): void {
   const root = createRootRoute();
-  const page = createRoute({ getParentRoute: () => root, path: '/moi/persona', component: MyPersonaPage });
+  const page = createRoute({ getParentRoute: () => root, path: '/moi/persona', component: HerPersona });
   const others = ['/moi/securite', '/moi/preferences'].map((path) =>
     createRoute({ getParentRoute: () => root, path, component: () => null }),
   );

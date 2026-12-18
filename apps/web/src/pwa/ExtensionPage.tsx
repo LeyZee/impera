@@ -50,6 +50,8 @@ function LinkSteps({
   readonly knowsCrm: boolean;
   readonly security: SecurityPath;
 }): JSX.Element {
+  // The team's own sign-in is in Moi › Compte since the names of 06/12; the owner's in Réglages › Sécurité.
+  const where = security === '/moi/compte' ? 'Compte' : 'Sécurité';
   return (
     <Panel title="Relier l’extension">
       <PanelSection>
@@ -68,11 +70,11 @@ function LinkSteps({
             <span className="nv-help-ext__address">
               <span>
                 {/* « À ton compte » only beside « À ce CRM »: alone, the step says where to go. */}
-                {knowsCrm ? 'Dans' : 'À ton compte : dans'} Sécurité, «&nbsp;Relier l’extension&nbsp;», puis
+                {knowsCrm ? 'Dans' : 'À ton compte : dans'} {where}, «&nbsp;Relier l’extension&nbsp;», puis
                 «&nbsp;Copier le code&nbsp;».
               </span>
               <Link to={security} className="nv-btn nv-btn--soft nv-btn--sm">
-                Ouvrir Sécurité
+                Ouvrir {where}
               </Link>
             </span>
           </li>

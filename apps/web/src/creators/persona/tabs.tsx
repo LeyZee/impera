@@ -1,4 +1,5 @@
 import {
+  ACTIVE_SELLING_FIELDS,
   BANKED_OBJECTION_KINDS,
   DESIRE_BAND_FLOORS,
   KycSlotSchema,
@@ -32,6 +33,9 @@ import {
   TextInput,
 } from './fields';
 import {
+  activeSellingMissingLabel,
+  activeSellingSet,
+  activeSellingSummary,
   collectOrAll,
   desireHint,
   emojiKey,
@@ -505,6 +509,43 @@ export function StrategyFold({
             />
           </Field>
           <Field
+            label="Première vente, après au moins"
+            id={`${id}-fsh`}
+            hint="Temps de relation avec un nouveau fan avant qu’elle ouvre elle-même son premier script. Vide : pas d’attente."
+            path="strategies.script_launch.first_sale_after_hours"
+          >
+            <NumberInput
+              id={`${id}-fsh`}
+              unit="h"
+              nullable
+              bounds={PERSONA_BOUNDS.scriptFirstSaleAfterHours}
+              value={s.script_launch.first_sale_after_hours ?? null}
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, first_sale_after_hours: v ?? undefined });
+              }}
+            />
+          </Field>
+          <Field
+            label="Infos à connaître avant la première vente"
+            id={`${id}-fsk`}
+            hint="Parmi les infos à collecter. Vide : aucune."
+            path="strategies.script_launch.first_sale_kyc"
+          >
+            <Picker
+              id={`${id}-fsk`}
+              label="Infos à connaître avant la première vente"
+              options={PERSONA_OPTIONS.kycSlots.filter((option) =>
+                (s.kyc.collect ?? KycSlotSchema.options).includes(option.value),
+              )}
+              values={s.script_launch.first_sale_kyc ?? []}
+              placeholder="Ajouter une info"
+              empty="Aucune info de ce nom"
+              onChange={(v) => {
+                set('script_launch', { ...s.script_launch, first_sale_kyc: v.length === 0 ? undefined : v });
+              }}
+            />
+          </Field>
+          <Field
             label="Hausse légère des prix dès l’étape"
             id={`${id}-slr`}
             hint="À partir de cette étape, l’éditeur de scripts ne signale plus les fortes hausses de prix ; chaque étape payante doit seulement rester plus chère que la précédente. Vide : il les signale à toutes les étapes."
@@ -521,6 +562,123 @@ export function StrategyFold({
               }}
             />
           </Field>
+          <Fold
+            title="Vente active"
+            summary={activeSellingSummary(s.script_launch)}
+            open={
+              activeSellingSet(s.script_launch) > 0 || openIf('script_launch.moment_threshold')
+                ? true
+                : undefined
+            }
+          >
+            <p className="ps-hint">
+              Chaque condition remplie apporte ses points ; le total, ramené sur 100, est comparé au score
+              d’ouverture. Une info qui manque apporte seulement le pourcentage choisi de ses points. Tout
+              vide : vente active éteinte.
+            </p>
+            {activeSellingSet(s.script_launch) > 0 &&
+            activeSellingSet(s.script_launch) < ACTIVE_SELLING_FIELDS.length ? (
+              <div className="nv-note nv-note--warn" role="status">
+                {activeSellingMissingLabel(ACTIVE_SELLING_FIELDS.length - activeSellingSet(s.script_launch))}
+              </div>
+            ) : null}
+            <Field
+              label="Ouvrir un script dès un score de"
+              id={`${id}-m-threshold`}
+              path="strategies.script_launch.moment_threshold"
+            >
+              <NumberInput
+                id={`${id}-m-threshold`}
+                unit="sur 100"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentThreshold}
+                value={s.script_launch.moment_threshold ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_threshold: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
+              label="Poids de son désir"
+              id={`${id}-m-weightdesire`}
+              path="strategies.script_launch.moment_weight_desire"
+            >
+              <NumberInput
+                id={`${id}-m-weightdesire`}
+                unit="points"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentWeight}
+                value={s.script_launch.moment_weight_desire ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_weight_desire: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
+              label="Poids de sa sexualisation"
+              id={`${id}-m-weightsexting`}
+              path="strategies.script_launch.moment_weight_sexting"
+            >
+              <NumberInput
+                id={`${id}-m-weightsexting`}
+                unit="points"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentWeight}
+                value={s.script_launch.moment_weight_sexting ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_weight_sexting: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
+              label="Poids de sa disponibilité"
+              id={`${id}-m-weightavailability`}
+              path="strategies.script_launch.moment_weight_availability"
+            >
+              <NumberInput
+                id={`${id}-m-weightavailability`}
+                unit="points"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentWeight}
+                value={s.script_launch.moment_weight_availability ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_weight_availability: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
+              label="Poids de ce qu’elle sait de lui"
+              id={`${id}-m-weightcard`}
+              path="strategies.script_launch.moment_weight_card"
+            >
+              <NumberInput
+                id={`${id}-m-weightcard`}
+                unit="points"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentWeight}
+                value={s.script_launch.moment_weight_card ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_weight_card: v ?? undefined });
+                }}
+              />
+            </Field>
+            <Field
+              label="Une info qui manque compte pour"
+              id={`${id}-m-unknownpercent`}
+              path="strategies.script_launch.moment_unknown_percent"
+            >
+              <NumberInput
+                id={`${id}-m-unknownpercent`}
+                unit="% de son poids"
+                nullable
+                bounds={PERSONA_BOUNDS.scriptMomentUnknownPercent}
+                value={s.script_launch.moment_unknown_percent ?? null}
+                onChange={(v) => {
+                  set('script_launch', { ...s.script_launch, moment_unknown_percent: v ?? undefined });
+                }}
+              />
+            </Field>
+          </Fold>
         </Fold>
       );
     case 'post_offer':

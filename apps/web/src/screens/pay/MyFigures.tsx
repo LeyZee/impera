@@ -39,8 +39,9 @@ import { Medal } from '@/rewards/Medal';
 import { tierMedals } from '@/rewards/metals';
 import { cityOf, dayNumber, longDay } from '@/scheduling/time';
 import { sharesOf } from '@/screens/dashboard/agency/view';
-import { Chevron, CountUp, useFloatingTip, type FloatingTip } from '@/screens/dashboard/parts';
+import { Chevron, CountUp } from '@/screens/dashboard/parts';
 import { Donut, useLit } from '@/shell/figures/figures';
+import { useFloatingTip, type FloatingTip } from '@/shell/figures/tip';
 import { Panel } from '@/shell/layout';
 
 /*
@@ -253,10 +254,10 @@ const hasFortnight = (figures: MyFigures, period: PayrollPeriod | undefined): bo
  * Aujourd'hui › « Ma quinzaine » (ADR 0104 § 2, § 3, § 4): one compact card under the shift, what the member has
  * earned so far, the fortnight day by day and the way to the next tier. Nothing shows before their first line.
  */
-/** « 0,00 € de net · prime +30,00 € · malus −5,00 € »: what « Ma quinzaine » adds up to, net first. */
+/** « 0,00 € de net vendu · prime +30,00 € · malus −5,00 € »: what « Ma quinzaine » adds up to, net first. */
 const partsOf = (statement: CommissionStatement): string => {
   const others = besidesLine(statement);
-  return `${amountText(statement.netMinor, 'EUR')} de net${others === null ? '' : ` · ${others}`}`;
+  return `${amountText(statement.netMinor, 'EUR')} de net vendu${others === null ? '' : ` · ${others}`}`;
 };
 
 export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX.Element | null {
@@ -340,8 +341,8 @@ export function MyFortnightCard({ manager = false }: { manager?: boolean }): JSX
             <Change change={fortnightChange(figures, currency)} />
           ) : (
             <p className="mf-figure__waiting nv-num">
-              + {waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes en
-              attente de validation : ton gain montera avec elles.
+              + {waiting.map((sum) => amountText(sum.waitingMinor, sum.currency)).join(' et ')} de ventes
+              déclarées (brut) en attente de validation : ton gain montera avec elles.
             </p>
           )}
           {recordToday(figures) ? (
@@ -496,6 +497,19 @@ function Money({ figures, currency }: { figures: MyFigures; currency: Currency }
               slices={slices.map((slice) => ({ key: slice.key, colour: slice.colour, value: slice.cents }))}
               lit={lit}
               onLit={setLit}
+              tipOf={(i) => {
+                const slice = slices[i];
+                return slice === undefined
+                  ? { title: '' }
+                  : {
+                      title: slice.label,
+                      rows: [
+                        ['Net', roundAmountText(slice.cents, currency)],
+                        ['Part', `${String(shares[i] ?? 0)}\u00a0%`],
+                        ['Ventes', String(slice.sales)],
+                      ],
+                    };
+              }}
             >
               {litSlice === undefined ? (
                 <>

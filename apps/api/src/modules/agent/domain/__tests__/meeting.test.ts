@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { meetingAnswer, relationshipTier, type MeetingReason, type Relationship } from '../meeting';
+import { meetingHint } from '../turn-texts';
 
 const fan = (over: Partial<Relationship> = {}): Relationship => ({
   knownHours: 2,
@@ -54,5 +55,13 @@ describe('meetingAnswer', () => {
     expect(meetingAnswer({ ...turn(1, ['too_early'], true), herNextParty: true })).toEqual({
       kind: 'next_party',
     });
+  });
+});
+
+describe('meetingHint', () => {
+  // Eval pass of 11/12 (`meet-request`): to his city, she said it was hers.
+  it('never lets her say whether the city he names is hers', () => {
+    for (const reason of ['too_early', 'needs_time', 'secret', 'no_dates', 'safety'] as const)
+      expect(meetingHint({ kind: 'reason', reason })).toMatch(/la ville qu’il nomme est la sienne/);
   });
 });

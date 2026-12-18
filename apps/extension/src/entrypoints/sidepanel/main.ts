@@ -389,7 +389,7 @@ function leftPart(): DraftPart | null {
 }
 
 function draftPart(): DraftPart {
-  if (view === null || view.state === 'off' || view.state === 'none') return leftPart() ?? { kind: 'hidden' };
+  if (view === null || view.state === 'none') return leftPart() ?? { kind: 'hidden' };
   if (view.state === 'writing') return leftPart() ?? { kind: 'writing' };
   const { draft } = view;
   if (gesture?.draftId !== draft.draftId)

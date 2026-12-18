@@ -120,7 +120,7 @@ describe('copilot assist (ADR 0141 lot a)', () => {
       nameKey: nora.creatorId,
       displayName: 'nora',
       timezone: 'Europe/Paris',
-      settings: { copilot: { fanCard: true, drafts: true } },
+      settings: { copilot: { fanCard: true } },
     });
     await activateDemoPersona(app, nora.creatorId);
     await test.admin.db.insert(schema.platformAccounts).values({

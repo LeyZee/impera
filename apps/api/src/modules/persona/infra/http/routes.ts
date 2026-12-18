@@ -156,8 +156,8 @@ export function createCreatorRoutes(
       },
     );
 
-    // Créatrices › (elle) › Agent: her two switches of the extension's copilot panel (ADR 0086 § 6). Neither changes
-    // the agent's mode, nor sends anything: no second sign-in asked.
+    // Créatrices › (elle) › Agent: her switch of the extension's copilot panel (ADR 0086 § 6). It changes neither
+    // the agent's mode nor sends anything: no second sign-in asked.
     app.get(
       '/creators/:id/copilot',
       {

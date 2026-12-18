@@ -32,7 +32,7 @@ Ce qui bloque tout, quel que soit le choix : Impera ne lit pas encore la convers
 
 5. **Ce qui est parti fait foi, pas le clic.** Quand le connecteur lit le message sortant, l'API le rapproche du brouillon de cette conversation : identique, c'est un brouillon validé ; différent, c'est un brouillon corrigé, avec le texte réellement envoyé ; rien dans les 15 minutes, le brouillon expire. Le panneau ne dit « Envoyé » qu'après ce rapprochement. Chaque verdict écrit une note de calibrage `live` dans la même transaction (taux en réel, ADR 0019). Un message rapproché d'un brouillon ne met pas la conversation en main humaine (ADR 0025) ; un message qui ne ressemble à aucun brouillon, si.
 
-6. **Deux interrupteurs par créatrice, dans Créatrices › (elle) › Agent.** « Fiche du fan dans l'extension » (allumé par défaut dès que le lot (a) de l'ADR 0085 est livré) et « Brouillons de l'agent dans l'extension » (éteint par défaut). On peut donc donner la fiche aux chatteurs sans leur imposer les brouillons d'un agent pas encore entraîné. Les deux ne changent rien au mode de l'agent (Automatique, Copilote, Arrêt), qui reste le bouton unique du CRM (ADR 0019).
+6. **Deux interrupteurs par créatrice, dans Créatrices › (elle) › Agent** (un seul depuis l'amendement du 10/12/2026, § 17). « Fiche du fan dans l'extension » (allumé par défaut dès que le lot (a) de l'ADR 0085 est livré) et « Brouillons de l'agent dans l'extension » (éteint par défaut). On peut donc donner la fiche aux chatteurs sans leur imposer les brouillons d'un agent pas encore entraîné. Les deux ne changent rien au mode de l'agent (Automatique, Copilote, Arrêt), qui reste le bouton unique du CRM (ADR 0019).
 
 7. **Seulement pendant le shift.** Le panneau ne montre une créatrice qu'à un chatteur en poste sur elle, marge comprise, par la même garde du serveur (`shiftCreatorIds`, ADR 0025). Hors shift : « Tu n'es pas en poste sur cette créatrice. » Le propriétaire et un manager actif ne sont pas bornés. Chaque fiche ouverte entre au journal d'audit, sans son contenu (ADR 0025). La créatrice n'a pas de panneau (ADR 0063).
 
@@ -85,6 +85,13 @@ Demande de Charles du 21/11/2026, 16 h 01 : le copilote se lisait mal, « on doi
 14. **Ce qu'il ne veut pas est épinglé en ambre au-dessus de chaque onglet**, avec ses mots et ce qui attend une vérification. Il reste lu quand son âge est contesté.
 15. **Une valeur courte (vingt caractères au plus) est une pastille teintée de la couleur de son groupe ; une valeur plus longue est une puce de la même couleur**, à la taille du texte courant. La source d'une valeur n'est plus dite, sauf « deviné », en pointillé.
 16. **Le § 10 « le panneau garde ce choix » devient : le panneau ouvre chaque conversation sur « L'essentiel ».** L'onglet choisi tient pour la conversation en cours, comme l'était le détail de la vente.
+
+## Amendement du 10/12/2026 : plus d'interrupteur « Brouillons » (accepté, Charles 10/12/2026 à 19 h 43, point 17 de l'audit des workflows du 06/12)
+
+Constat de l'audit : éteint par défaut, l'interrupteur « Brouillons de l'agent dans l'extension » cachait au chatteur le brouillon, mais aussi la jauge, « C'est le moment », le prix de l'étape et « Ensuite », qui viennent avec lui. Il ne coupait aucun coût d'IA : en Copilote, le brouillon est écrit de toute façon et attendait dans Suivi. Charles : « je veux bien qu'on le supprime s'il ne sert plus à rien ».
+
+17. **Le § 6 garde un seul interrupteur, « Fiche du fan dans l'extension ».** En Copilote, le brouillon de l'agent est toujours dans le panneau du chatteur en poste ; le mode de l'agent (Automatique, Copilote, Arrêt, ADR 0019) reste le seul bouton qui décide si l'agent écrit. L'ancienne valeur rangée dans ses réglages est ignorée à la lecture et disparaît à la prochaine écriture de l'interrupteur ; aucune migration. L'état `off` du panneau et le statut `drafts_off` du Dashboard disparaissent.
+18. **Un brouillon, un endroit par rôle** (à venir, maquette d'abord) : le chatteur décide le brouillon dans l'extension, le propriétaire et le manager dans Suivi.
 
 ## Alternatives rejetées
 

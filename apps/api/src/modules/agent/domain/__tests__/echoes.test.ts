@@ -61,6 +61,36 @@ describe('hisEchoOf (méthode § 10.33, partie 2)', () => {
   });
 });
 
+describe('hisEchoOf: his dry word (étalonnage du 11/12)', () => {
+  const told = [...SITTING, her('je sors d’un partiel, j’en peux plus')];
+  const asked = [...SITTING, her('tu veux que je te raconte ?')];
+
+  it('sees a dry word or a closed face answering her', () => {
+    for (const text of ['bof', 'Bof.', 'mouais', 'jsp', '😐', '🙄🙄', 'bof\n😑']) {
+      expect(hisEchoOf(text, told), text).toEqual({ kind: 'closed' });
+    }
+    expect(hisEchoOf('bof', asked)).toEqual({ kind: 'closed' });
+  });
+
+  it('lets a plain ok, a real answer, a warm face and the sexting through', () => {
+    expect(hisEchoOf('ok', asked)).toBeNull();
+    expect(hisEchoOf('ouais', asked)).toBeNull();
+    expect(hisEchoOf('rien', [...SITTING, her('tu fais quoi ce soir ?')])).toBeNull();
+    for (const herLine of [
+      'je file sous la douche, je reviens',
+      'j’ai un truc à te montrer ce soir',
+      'bonne nuit',
+    ]) {
+      expect(hisEchoOf('ok', [...SITTING, her(herLine)]), herLine).toBeNull();
+      expect(hisEchoOf('ah ok', [...SITTING, her(herLine)]), herLine).toBeNull();
+    }
+    expect(hisEchoOf('ok ça marche, bon courage pour la suite', told)).toBeNull();
+    expect(hisEchoOf('😍', told)).toBeNull();
+    expect(hisEchoOf('bof', told, true)).toBeNull();
+    expect(hisEchoOf('ok', [fan('salut')])).toBeNull();
+  });
+});
+
 describe('memoryProbeOf', () => {
   it('reads his memory tests and the memories he lends', () => {
     expect(memoryProbeOf('comment je m’appelle ?')).toBe('quiz_on_him');
@@ -85,6 +115,8 @@ describe('memoryProbeOf', () => {
 describe('echoHintsOf', () => {
   it('climbs with his repeats, and says nothing when nothing was seen', () => {
     expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/déjà répondu/);
+    // Eval pass of 11/12: « je t'ai déjà dit que… » followed by the answer still gives it again.
+    expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/même en rappel/);
     // Whether she answered is hers to see: after a dodge, she answers at last.
     expect(echoHintsOf({ kind: 'asked_again', times: 1 }, null)[0]).toMatch(/elle lui répond enfin/);
     expect(echoHintsOf(null, 'lends_her_words')[0]).toMatch(/ne le confirme ni ne le nie/);

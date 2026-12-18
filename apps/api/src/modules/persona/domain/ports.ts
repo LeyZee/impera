@@ -70,11 +70,11 @@ export interface CreatorDirectory {
    */
   setAgentHours(id: CreatorId, hours: AgentHours | null, userId: string): Promise<boolean>;
   /**
-   * Her two switches of the extension's copilot panel (ADR 0086 § 6), the defaults when none is stored or the stored
+   * Her switch of the extension's copilot panel (ADR 0086 § 6), the default when none is stored or the stored
    * settings no longer read; `null` when she does not exist.
    */
   copilotSwitches(id: CreatorId): Promise<CopilotSwitches | null>;
-  /** Changes the switches named, keeps the other, audited with the owner who set them; `null` when she does not exist. */
+  /** Changes her switch, audited with the owner who set it; `null` when she does not exist. */
   setCopilotSwitches(
     id: CreatorId,
     change: Partial<CopilotSwitches>,

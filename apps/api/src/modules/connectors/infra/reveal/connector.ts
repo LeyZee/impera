@@ -201,6 +201,13 @@ interface Prior {
   readonly done: SendResult | null;
 }
 
+/** The places of added fields kept between two reads (L09-07): enough for a real change of shape, bounded. */
+const DRIFT_PLACES_MAX = 20;
+/** A key named as a field, not as an identifier: a letter or `_` first, then letters, digits or `_`. */
+const PLAIN_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/u;
+/** Stands for an added key whose name may be an identifier. */
+const UNNAMED_FIELD = '(unnamed field)';
+
 const isAfter = (iso: string | null, since: Date | undefined): boolean =>
   since === undefined || (iso !== null && Date.parse(iso) > since.getTime());
 
@@ -273,9 +280,21 @@ export class RevealApiConnector implements PlatformConnector {
             sleep: this.sleep,
             log: options.log ?? (() => undefined),
             onUnknownFields: (route, fields) => {
-              for (const field of fields) this.unknownFields.add(`${route}:${field}`);
+              for (const field of fields) this.notePlace(route, field);
             },
           });
+  }
+
+  /**
+   * Keeps the place of a field Reveal added (L09-07, suite Sécurité du 10/12). Only plain key names are kept by name: a
+   * key that looks like an identifier (an object indexed by id) is told as an unnamed field, so no identifier reaches the
+   * alert or the logs; and at most `DRIFT_PLACES_MAX` places between two reads, so keys that change each time cannot
+   * grow the set without bound.
+   */
+  private notePlace(route: string, field: string): void {
+    if (this.unknownFields.size >= DRIFT_PLACES_MAX) return;
+    const plain = field.split('.').every((segment) => segment === '*' || PLAIN_KEY.test(segment));
+    this.unknownFields.add(plain ? `${route}:${field}` : `${route}:${UNNAMED_FIELD}`);
   }
 
   /** What the reads since the last call could not take whole, then forgotten (L09-07). */
@@ -1012,7 +1031,7 @@ export class RevealApiConnector implements PlatformConnector {
           this.passOver(raw);
           continue;
         }
-        for (const field of read.unknownFields) this.unknownFields.add(`conversations.list:data.*.${field}`);
+        for (const field of read.unknownFields) this.notePlace('conversations.list', `data.*.${field}`);
         this.conversationOfFan.set(read.data.member.id, read.data.conversation.id);
         if (!keep(read.data)) return;
       }

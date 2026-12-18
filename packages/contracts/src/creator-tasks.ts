@@ -40,14 +40,16 @@ export const CREATOR_TASK_CATEGORY_LABELS: Readonly<Record<CreatorTaskCategory, 
 
 /**
  * A category at a glance (Charles, 03/11): its emoji, on her screens and in front of a title in the calendar of her
- * phone (her calendar link, CR-05 lot c2).
+ * phone (her calendar link, CR-05 lot c2). One emoji, one meaning across her screens (audit des icônes, Charles 10/12):
+ * 🖼️ is « Photo Insta » in Contenu, so a publication is the one that goes out (📤); 💬 read as her fans' messages, so
+ * « Réseaux » is the web (🌐); every line of the agenda is a date, so a rendez-vous is a place (📍).
  */
 export const CREATOR_TASK_CATEGORY_EMOJI: Readonly<Record<CreatorTaskCategory, string>> = {
   shoot: '🎬',
   live: '📡',
-  post: '🖼️',
-  socials: '💬',
-  appointment: '📅',
+  post: '📤',
+  socials: '🌐',
+  appointment: '📍',
   personal: '🌿',
 };
 

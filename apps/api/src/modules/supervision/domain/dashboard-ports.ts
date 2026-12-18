@@ -201,8 +201,6 @@ export interface CreatorOverviewFacts {
    * of one's own, which does not read them (RLS).
    */
   readonly scripts: { readonly day: number; readonly night: number } | null;
-  /** « Brouillons de l'IA » in the extension (ADR 0086 § 6), from her settings. */
-  readonly draftsOn: boolean;
   /** Her open requests with nothing dropped, the first due first; empty for a scope of one's own (RLS). */
   readonly requests: readonly { readonly category: DropCategory; readonly dueOn: string }[];
   /** Member id to display name (the team's, read by the owner and an active manager). */

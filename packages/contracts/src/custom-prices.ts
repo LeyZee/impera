@@ -92,6 +92,46 @@ export const CustomFormatLineSchema = z
   );
 export type CustomFormatLine = z.infer<typeof CustomFormatLineSchema>;
 
+/** Highest of her order delays, in minutes (a week). */
+export const CUSTOM_DELAY_MINUTES_MAX = 10_080;
+/** Highest delivery delay of a made order, in days. */
+export const CUSTOM_DELIVERY_DAYS_MAX = 60;
+/** Highest time she has to answer a request, in hours (a week). */
+export const CUSTOM_ANSWER_HOURS_MAX = 168;
+/** Highest number of times a cam a fan missed is put off. */
+export const CUSTOM_RESCHEDULES_MAX = 20;
+
+const DelayMinutesSchema = z.number().int().min(0).max(CUSTOM_DELAY_MINUTES_MAX);
+
+/**
+ * Her order delays, as Charles types them (« Les commandes de … », règle 8 bis): never a value of the code. Each is
+ * null until typed. `camNoticeMinutes` before a cam starts after the question, `camMarginMinutes` around a booked
+ * cam, `camSoonMinutes` within which a cam is « tout de suite »: while one of the three is empty, no cam slot is
+ * proposed nor booked by the code. `deliveryDays` to deliver a made order, `answerHours` for her to answer a
+ * request, `camReschedules` how often a cam the fan missed is put off (never refunded, Charles 06/12/2026).
+ */
+export const CustomOrderDelaysSchema = z
+  .object({
+    camNoticeMinutes: DelayMinutesSchema.nullable(),
+    camMarginMinutes: DelayMinutesSchema.nullable(),
+    camSoonMinutes: DelayMinutesSchema.nullable(),
+    deliveryDays: z.number().int().min(1).max(CUSTOM_DELIVERY_DAYS_MAX).nullable(),
+    answerHours: z.number().int().min(1).max(CUSTOM_ANSWER_HOURS_MAX).nullable(),
+    camReschedules: z.number().int().min(0).max(CUSTOM_RESCHEDULES_MAX).nullable(),
+  })
+  .strict();
+export type CustomOrderDelays = z.infer<typeof CustomOrderDelaysSchema>;
+
+/** Delays never typed: every one empty. */
+export const emptyCustomOrderDelays = (): CustomOrderDelays => ({
+  camNoticeMinutes: null,
+  camMarginMinutes: null,
+  camSoonMinutes: null,
+  deliveryDays: null,
+  answerHours: null,
+  camReschedules: null,
+});
+
 /** A supplement's id: `sup_` and eight lowercase hex digits, drawn once by the screen and never reused. */
 export const CustomSupplementIdSchema = z.string().regex(/^sup_[0-9a-f]{8}$/u);
 export type CustomSupplementId = z.infer<typeof CustomSupplementIdSchema>;
@@ -163,6 +203,7 @@ export const CustomPriceGridSchema = z
     formats: z.array(CustomFormatLineSchema).length(CUSTOM_FORMATS.length),
     supplements: z.array(CustomSupplementLineSchema).max(CUSTOM_SUPPLEMENTS_MAX),
     readyVideos: z.array(ReadyVideoLineSchema).max(READY_VIDEOS_MAX).default([]),
+    delays: CustomOrderDelaysSchema.default(emptyCustomOrderDelays),
   })
   .strict()
   .refine((grid) => grid.formats.every((line, index) => line.format === CUSTOM_FORMATS[index]), {
@@ -215,6 +256,7 @@ export function emptyCustomPriceGrid(): CustomPriceGrid {
     })),
     supplements: [],
     readyVideos: [],
+    delays: emptyCustomOrderDelays(),
   };
 }
 

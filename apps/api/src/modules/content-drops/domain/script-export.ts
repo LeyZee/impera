@@ -83,7 +83,11 @@ const ACCESS: Readonly<Record<'free' | 'paid', string>> = { free: 'GRATUIT', pai
  * that it waits for one. The texts and the prices are not in it yet: they come with the sales texts (SC-05) and the
  * agency's price grid (P6-01), never invented here.
  */
-const SHEET_MOMENTS: Readonly<Record<ShotMoment, string>> = { day: 'Jour', night: 'Nuit' };
+const SHEET_MOMENTS: Readonly<Record<ShotMoment, string>> = {
+  day: 'Jour',
+  night: 'Nuit',
+  both: 'Jour et nuit',
+};
 
 function sheetOf(
   folder: string,

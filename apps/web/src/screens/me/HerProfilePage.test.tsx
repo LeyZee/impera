@@ -33,15 +33,9 @@ function renderPage(): void {
     path: '/moi/profil',
     component: () => <HerProfilePage user={NORA_ME} />,
   });
-  const others = [
-    '/moi/persona',
-    '/moi/liens',
-    '/moi/trophees',
-    '/moi/securite',
-    '/moi/aide',
-    '/moi/preferences',
-    '/notifications',
-  ].map((path) => createRoute({ getParentRoute: () => root, path, component: () => null }));
+  const others = ['/moi/liens', '/moi/trophees', '/moi/compte'].map((path) =>
+    createRoute({ getParentRoute: () => root, path, component: () => null }),
+  );
   const router = createRouter({
     routeTree: root.addChildren([page, ...others]),
     history: createMemoryHistory({ initialEntries: ['/moi/profil'] }),
@@ -77,26 +71,23 @@ describe('Moi › Profil, the creator’s (recette visuelle 16/11, CRE-03)', () 
     if (card === null) throw new Error('no card');
     expect(within(card).getByText('nora@example.test')).toBeDefined();
     expect(within(card).getByText('Créatrice')).toBeDefined();
-    // Her account is read by every screen: this one asks the server nothing of its own.
-    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('leads to each of her other screens of Moi, one line each, none left out (MOD-07)', async () => {
+  it('holds her persona under her account, one thing: who she is (names of 06/12)', async () => {
     renderPage();
-    const list = (await screen.findByRole('heading', { level: 2, name: 'Dans Moi' })).closest('section');
-    if (list === null) throw new Error('no list');
+    await screen.findByRole('heading', { level: 1, name: 'Profil' });
+    // Her sheet is read from her creators' list, below the card (ex Moi › Persona).
+    await vi.waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
     expect(
-      within(list)
+      vi.mocked(fetch).mock.calls.some(([url]) => typeof url === 'string' && url.includes('/v1/creators')),
+    ).toBe(true);
+    const tabs = screen.getByRole('navigation', { name: 'Moi' });
+    expect(
+      within(tabs)
         .getAllByRole('link')
-        .map((link) => link.getAttribute('href')),
-    ).toEqual([
-      '/moi/persona',
-      '/moi/liens',
-      '/moi/trophees',
-      '/moi/securite',
-      '/moi/aide',
-      '/moi/preferences',
-      '/notifications',
-    ]);
+        .map((link) => link.textContent),
+    ).toEqual(['Profil', 'Liens', 'Trophées', 'Compte']);
   });
 });

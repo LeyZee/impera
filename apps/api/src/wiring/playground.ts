@@ -7,6 +7,7 @@ import type { PersonaModule } from '../modules/persona';
 import {
   createDbCalibrationStore,
   createDbDesireMarkStore,
+  createDbFanSimQuota,
   createDbVoiceBankStore,
   createDbVoiceExampleBank,
   startPlaygroundModule,
@@ -70,6 +71,7 @@ export async function wirePlayground(
         ageTwoLevels: shared.config.AGE_TWO_LEVELS === 'on',
         // The simulated fans on the server (ADR 0172, avenant du 10/12/2026): Charles's settings, the real fans first.
         fanSim: {
+          reserveDailySlot: createDbFanSimQuota(shared.db),
           settings: () => ({
             reserveEur: shared.config.FAN_SIM_RESERVE_EUR ?? null,
             perDay: shared.config.FAN_SIM_PER_DAY ?? null,
@@ -79,7 +81,7 @@ export async function wirePlayground(
           onError: (error) => {
             logger.error(
               { errorName: error instanceof Error ? error.name : typeof error },
-              'simulated fan run failed',
+              'simulated fan operation failed',
             );
           },
         },

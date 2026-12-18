@@ -27,7 +27,6 @@ describe('responderOf', () => {
   it('gives it to the person who holds it, whatever her agent does', () => {
     expect(of({ state: 'human', heldBy: 'you' })).toBe('chatter');
     expect(of({ heldBy: 'other', agentStatus: 'stopped' })).toBe('chatter');
-    expect(of({ agentStatus: 'drafts_off' })).toBe('chatter');
   });
 
   it('says nobody when no one will answer him unless someone acts', () => {

@@ -1,12 +1,17 @@
 import {
   AvailabilityIdSchema,
   CreatorAgendaSchema,
+  CreatorCustomOrderSchema,
+  CreatorCustomOrdersSchema,
+  CustomPriceGridViewSchema,
   CreatorIdSchema,
   CustomOrderListSchema,
   CustomOrderViewSchema,
+  emptyCustomPriceGrid,
   FanIdSchema,
   newId,
   PlatformAccountIdSchema,
+  SalesLineIdSchema,
   TeamMemberIdSchema,
   type CreatorId,
   type FanId,
@@ -50,7 +55,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     nora: '',
   };
 
-  const call = (method: 'GET' | 'POST', path: string, who: keyof typeof cookies, body?: object) =>
+  const call = (method: 'GET' | 'POST' | 'PUT', path: string, who: keyof typeof cookies, body?: object) =>
     server.inject({
       method,
       url: `/v1/creators/${path}`,
@@ -267,6 +272,28 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
       },
     });
     expect(dispo.statusCode).toBe(200);
+    // Her cam delays not typed yet: no slot is proposed nor booked, a person fixes the hour (règle 8 bis).
+    const untyped = await cardReady(CAM);
+    await call('POST', `${nora}/custom-orders/${untyped}/decision`, 'owner', {
+      decision: 'yes',
+      priceMinor: 5000,
+    });
+    expect((await app.modules.customOrders.camProposal(nora, fan, new Date()))?.slot).toBeNull();
+    const unbooked = await call('POST', `${nora}/custom-orders/${untyped}/advance`, 'owner', {
+      to: 'deposit_paid',
+    });
+    expect(CustomOrderViewSchema.parse(unbooked.json()).cam).toBeNull();
+    await call('POST', `${nora}/custom-orders/${untyped}/advance`, 'owner', { to: 'delivered' });
+    // Charles types them (invented values, never the agency's).
+    const empty = emptyCustomPriceGrid();
+    const typed = await call('PUT', `${nora}/custom-prices`, 'owner', {
+      baseVersion: 0,
+      grid: {
+        ...empty,
+        delays: { ...empty.delays, camNoticeMinutes: 11, camMarginMinutes: 10, camSoonMinutes: 53 },
+      },
+    });
+    expect(typed.statusCode).toBe(200);
     const paidCam = async (): Promise<unknown> => {
       const id = await cardReady(CAM);
       // Before her yes, no slot exists for him: no hour can reach him (Charles, 26/11).
@@ -289,7 +316,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     };
     const at = (minutes: number): string => new Date(opens.getTime() + minutes * 60_000).toISOString();
     expect(await paidCam()).toEqual({ startsAt: at(0), endsAt: at(30) });
-    expect(await paidCam()).toEqual({ startsAt: at(45), endsAt: at(75) });
+    expect(await paidCam()).toEqual({ startsAt: at(40), endsAt: at(70) });
     // Her agenda shows both cams, when and with whom, never the price (Charles, 27/11).
     const day = opens.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
     const agenda = await server.inject({
@@ -300,7 +327,7 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     expect(agenda.statusCode).toBe(200);
     expect(CreatorAgendaSchema.parse(agenda.json()).cams).toEqual([
       { startsAt: at(0), endsAt: at(30), fanName: 'Basile' },
-      { startsAt: at(45), endsAt: at(75), fanName: 'Basile' },
+      { startsAt: at(40), endsAt: at(70), fanName: 'Basile' },
     ]);
   });
 
@@ -325,5 +352,136 @@ describe('/v1/creators/:creatorId/custom-orders', () => {
     ).toBe(404);
     const listed = CustomOrderListSchema.parse((await call('GET', `${ines}/custom-orders`, 'owner')).json());
     expect(listed.orders).toEqual([]);
+  });
+  it('her own app lists her orders and takes her answer, never another creator’s (maquette « Commandes de fans »)', async () => {
+    const space = (method: 'GET' | 'POST', path: string, who: keyof typeof cookies, body?: object) =>
+      server.inject({
+        method,
+        url: `/v1/creator-space/${path}`,
+        headers: { cookie: cookies[who], origin: DASHBOARD_ORIGIN },
+        ...(body === undefined ? {} : { payload: body }),
+      });
+    // Her « Temps pour répondre », typed by the owner (an invented value).
+    const grid = CustomPriceGridViewSchema.parse(
+      (await call('GET', `${nora}/custom-prices`, 'owner')).json(),
+    );
+    const saved = await call('PUT', `${nora}/custom-prices`, 'owner', {
+      baseVersion: grid.version,
+      grid: { ...grid.grid, delays: { ...grid.grid.delays, answerHours: 5 } },
+    });
+    expect(saved.statusCode).toBe(200);
+    // What he paid her: a tip and a refunded one, invented.
+    const [own] = await test.admin.db
+      .select({ id: schema.platformAccounts.id })
+      .from(schema.platformAccounts)
+      .where(eq(schema.platformAccounts.creatorId, nora));
+    if (own === undefined) throw new Error('no account');
+    const line = (event: 'sale' | 'refund', platformSaleId: string, grossMinor: number) => ({
+      id: newId(SalesLineIdSchema),
+      creatorId: nora,
+      platformAccountId: own.id,
+      platform: 'reveal' as const,
+      platformSaleId,
+      event,
+      saleType: 'tip' as const,
+      status: event === 'sale' ? ('paid' as const) : ('refunded' as const),
+      occurredAt: new Date(),
+      platformModelId: 'model-demo',
+      platformFanId: 'fan-1',
+      currency: 'EUR' as const,
+      grossInclVatMinor: grossMinor,
+      grossExclVatMinor: grossMinor,
+      netMinor: grossMinor,
+      agencyMinor: 0,
+      creatorMinor: grossMinor,
+      position: `p-${platformSaleId}-${event}`,
+      inputsHash: `h-${platformSaleId}-${event}`,
+    });
+    await withAdmin(test.admin.db, (tx) =>
+      tx
+        .insert(schema.platformSales)
+        .values([line('sale', 'her-1', 4200), line('sale', 'her-2', 1000), line('refund', 'her-2', 1000)]),
+    );
+
+    const id = await cardReady();
+    const listed = await space('GET', 'custom-orders', 'nora');
+    expect(listed.statusCode).toBe(200);
+    const mine = CreatorCustomOrdersSchema.parse(listed.json()).orders.find((one) => one.id === id);
+    expect(mine).toMatchObject({ fanName: 'Basile', step: 'decide', priceMinor: null });
+    expect(mine?.fanSpentMinor).toBeGreaterThanOrEqual(4200);
+    expect(mine?.answerBy).toBe(
+      mine === undefined ? null : new Date(new Date(mine.updatedAt).getTime() + 5 * 3_600_000).toISOString(),
+    );
+    // The agency's side stays the agency's: her app never opens the agency's list, the agency never opens hers.
+    expect((await space('GET', 'custom-orders', 'owner')).statusCode).toBe(403);
+
+    const yes = await space('POST', `custom-orders/${id}/decision`, 'nora', {
+      decision: 'yes',
+      priceMinor: 6000,
+    });
+    expect(yes.statusCode).toBe(200);
+    expect(CreatorCustomOrderSchema.parse(yes.json())).toMatchObject({
+      step: 'payment',
+      priceMinor: 6000,
+      answerBy: null,
+    });
+    const [audit] = await test.admin.db
+      .select({ details: schema.auditLog.details, userId: schema.auditLog.userId })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.entityId, id));
+    expect(audit?.details).toMatchObject({ from: 'awaiting_creator', to: 'creator_yes', by: 'creator' });
+    expect(JSON.stringify(audit?.details)).not.toContain('6000');
+    // Answered once: a second answer is refused.
+    expect((await space('POST', `custom-orders/${id}/decision`, 'nora', { decision: 'no' })).statusCode).toBe(
+      409,
+    );
+
+    // An order of Ines is invisible to Nora, by list and by id.
+    const inesFan = newId(FanIdSchema);
+    const inesAccount = newId(PlatformAccountIdSchema);
+    await withAdmin(test.admin.db, async (tx) => {
+      await tx
+        .insert(schema.platformAccounts)
+        .values({ id: inesAccount, creatorId: ines, platform: 'reveal', handle: 'ines-demo' });
+      await tx.insert(schema.fans).values({
+        id: inesFan,
+        creatorId: ines,
+        platformAccountId: inesAccount,
+        platformFanId: 'fan-1',
+        displayName: 'Autre',
+      });
+    });
+    const turn = customOrderTurn({
+      asksForService: true,
+      reading: VIDEO,
+      order: null,
+      stop: 'none',
+      chatterOnShift: false,
+      grid: null,
+    });
+    await withTenant(test.app.db, ines, (tx) =>
+      orderStore.record(tx, {
+        creatorId: ines,
+        fanId: inesFan,
+        inboundMessageId: 'm-ines',
+        turn,
+        at: new Date(),
+      }),
+    );
+    const [theirs] = await test.admin.db
+      .select({ id: schema.customOrders.id })
+      .from(schema.customOrders)
+      .where(eq(schema.customOrders.creatorId, ines));
+    if (theirs === undefined) throw new Error('no order of Ines');
+    const hers = CreatorCustomOrdersSchema.parse((await space('GET', 'custom-orders', 'nora')).json()).orders;
+    expect(hers.some((one) => one.id === theirs.id)).toBe(false);
+    expect(
+      (
+        await space('POST', `custom-orders/${theirs.id}/decision`, 'nora', {
+          decision: 'yes',
+          priceMinor: 6000,
+        })
+      ).statusCode,
+    ).toBe(404);
   });
 });

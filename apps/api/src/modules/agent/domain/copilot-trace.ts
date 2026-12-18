@@ -29,6 +29,8 @@ export interface CopilotTraceInput {
   readonly catalogue: readonly PlatformScriptView[];
   readonly latest: ScriptRun | null;
   readonly scriptStart?: ScriptStart;
+  /** The moment score the gate read, with active selling on only (ADR 0196). */
+  readonly momentScore?: number;
   readonly desireRead?: DesireReading;
   readonly care: boolean;
   /** Her first answer was refused by a guard and written once more. */
@@ -236,7 +238,8 @@ function momentOf(
   const decision = input.scripts?.decision;
   const offered =
     (decision?.kind === 'start' || decision?.kind === 'send_step') && decision.step.kind === 'paid';
-  if (offered) return { verdict: 'good', conditions: [] };
+  const score = input.momentScore === undefined ? {} : { score: input.momentScore };
+  if (offered) return { verdict: 'good', conditions: [], ...score };
   const conditions = [...missing].slice(0, 3).map((code) => ({ code, met: false }));
   // A refusal no condition names still counts as one thing missing: the engine refuses, never « Bon moment ».
   const unnamed =
@@ -245,6 +248,7 @@ function momentOf(
   return {
     verdict: reading?.lasts === 'tonight' || count > 1 ? 'not_yet' : count === 1 ? 'soon' : 'good',
     conditions,
+    ...score,
   };
 }
 

@@ -12,8 +12,9 @@ import { ForecastChart, daysBetween, type CurveDay } from './ForecastChart';
 import { countText, eurText } from './view';
 
 import { OTHER, SERIES } from '@/screens/dashboard/agency/view';
-import { CountUp, type FloatingTip } from '@/screens/dashboard/parts';
+import { CountUp } from '@/screens/dashboard/parts';
 import { Donut, useLit } from '@/shell/figures/figures';
+import type { FloatingTip, TipContent } from '@/shell/figures/tip';
 
 /*
  * The forecast (ADR 0091 § 8): what the AI will cost this month and next, for the owner's cash flow. Every figure is
@@ -164,6 +165,20 @@ function Lines({
   const total = lines.reduce((sum, l) => sum + l.nextMonth.realistic, 0);
   const share = (eur: number): string => shareText(total === 0 ? 0 : eur / total);
   const litLine = lit === null ? undefined : lines[lit];
+  // One content for the slice and its legend row: the same tip under the mouse, the finger or the keyboard.
+  const lineTip = (l: (typeof lines)[number] | undefined): TipContent =>
+    l === undefined
+      ? { title: '' }
+      : {
+          title: LINE_LABELS[l.line],
+          rows: [
+            [`En ${next}`, forecastEur(l.nextMonth.realistic)],
+            ['Bas – haut', `${forecastEur(l.nextMonth.low)} – ${forecastEur(l.nextMonth.high)}`],
+            ['Par jour', forecastEur(l.perDay.realistic)],
+            ['Déjà ce mois-ci', forecastEur(l.monthSoFarEur)],
+          ],
+          aside: LINE_NOTES[l.line],
+        };
   return (
     <article className="nv-plate ins-ring-card">
       <h3 className="nv-h3 ins-card__title">{`Par usage, en ${next}`}</h3>
@@ -180,6 +195,8 @@ function Lines({
             }))}
             lit={lit}
             onLit={setLit}
+            tip={tip}
+            tipOf={(i) => lineTip(lines[i])}
           >
             {litLine === undefined ? (
               <>
@@ -195,16 +212,7 @@ function Lines({
           </Donut>
           <ul className="nv-breakdown cia-legend cia-fc-legend">
             {lines.map((l, i) => {
-              const bound = tip.bind({
-                title: LINE_LABELS[l.line],
-                rows: [
-                  [`En ${next}`, forecastEur(l.nextMonth.realistic)],
-                  ['Bas – haut', `${forecastEur(l.nextMonth.low)} – ${forecastEur(l.nextMonth.high)}`],
-                  ['Par jour', forecastEur(l.perDay.realistic)],
-                  ['Déjà ce mois-ci', forecastEur(l.monthSoFarEur)],
-                ],
-                aside: LINE_NOTES[l.line],
-              });
+              const bound = tip.bind(lineTip(l));
               const lighting = row(i);
               return (
                 <li key={l.line}>

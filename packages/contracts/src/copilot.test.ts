@@ -28,7 +28,7 @@ describe('the copilot panel’s contract (ADR 0086)', () => {
       creatorId: CREATOR,
       conversationId: DRAFT,
       fanId: DRAFT,
-      switches: { fanCard: true, drafts: true },
+      switches: { fanCard: true },
       standing: null,
     };
     expect(CopilotDraftViewSchema.safeParse({ state: 'none', conversation }).success).toBe(true);
@@ -57,11 +57,14 @@ describe('the copilot panel’s contract (ADR 0086)', () => {
     expect(CopilotVerdictBodySchema.safeParse({ kind: 'validated', creatorId: CREATOR }).success).toBe(false);
   });
 
-  it('turns her switches one at a time, the card on and the drafts off by default', () => {
-    expect(CreatorSettingsSchema.parse({}).copilot).toEqual({ fanCard: true, drafts: false });
-    expect(SetCopilotSwitchesBodySchema.parse({ drafts: true })).toEqual({ drafts: true });
+  it('keeps the card switch alone, on by default, and drops the old drafts switch (avenant du 10/12/2026)', () => {
+    expect(CreatorSettingsSchema.parse({}).copilot).toEqual({ fanCard: true });
+    expect(CreatorSettingsSchema.parse({ copilot: { fanCard: false, drafts: true } }).copilot).toEqual({
+      fanCard: false,
+    });
+    expect(SetCopilotSwitchesBodySchema.parse({ fanCard: false })).toEqual({ fanCard: false });
     expect(SetCopilotSwitchesBodySchema.safeParse({}).success).toBe(false);
-    expect(SetCopilotSwitchesBodySchema.safeParse({ drafts: 'yes' }).success).toBe(false);
+    expect(SetCopilotSwitchesBodySchema.safeParse({ drafts: true }).success).toBe(false);
   });
 
   it('reads what the agent computed (ADR 0141), and still takes a view from a server that does not send it', () => {
@@ -69,7 +72,7 @@ describe('the copilot panel’s contract (ADR 0086)', () => {
       creatorId: CREATOR,
       conversationId: DRAFT,
       fanId: DRAFT,
-      switches: { fanCard: true, drafts: true },
+      switches: { fanCard: true },
     };
     const assist = {
       nextMove: { kind: 'offer_step', label: 'Proposer Étape 2 à 15 €', priceMinor: 1500, block: null },
@@ -133,7 +136,7 @@ describe('the copilot panel’s contract (ADR 0086)', () => {
       creatorId: CREATOR,
       conversationId: DRAFT,
       fanId: DRAFT,
-      switches: { fanCard: true, drafts: true },
+      switches: { fanCard: true },
       standing: null,
     };
     const none = CopilotDraftViewSchema.parse({ state: 'none', conversation });

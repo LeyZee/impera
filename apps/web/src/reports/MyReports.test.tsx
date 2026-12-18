@@ -128,10 +128,10 @@ afterEach(() => {
 describe('Aujourd’hui › Mes rapports (recette 05/11)', () => {
   it('names the figure for what it is, the gross of his sales, and sends to Commissions for his due (CHAT-20)', async () => {
     renderCard();
-    const label = await screen.findByText('Ventes validées');
+    const label = await screen.findByText('Brut validé');
     expect(label.nextElementSibling?.textContent.replace(/[\u00a0\u202f]/gu, ' ')).toBe('1 234,56 €');
     expect([...document.querySelectorAll('.rp-figures__label')].map((one) => one.textContent)).toEqual([
-      'Ventes validées',
+      'Brut validé',
     ]);
     expect(
       screen.getByRole('link', { name: 'Ta commission est dans Commissions' }).getAttribute('href'),

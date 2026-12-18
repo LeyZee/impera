@@ -371,11 +371,12 @@ export interface FanSimRunEntry {
 
 /**
  * The simulated fans on the server (`playground.fanSim`, ADR 0172, avenant du 10/12/2026): starts a run on her active
- * persona and reads it back, for the access that started it only. Nothing is written but the calls' journal.
+ * persona and reads it back, for the access that started it only. The calls and the daily count are persisted.
  */
 export interface FanSimRunnerPort {
   start(input: {
     readonly creatorId: string;
+    readonly userId: string;
     readonly grantId: string;
     readonly fanSheet: string;
     readonly catalogue: string;

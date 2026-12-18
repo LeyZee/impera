@@ -7,6 +7,7 @@ import {
   type CreatorId,
   type MemberDeparture,
   type OnDuty,
+  type PreparedScriptView,
   type SalesFeedStatus,
   type ShiftReport,
 } from '@impera/contracts';
@@ -16,6 +17,8 @@ import type { BackupBanner } from './backups';
 import type { PaperworkLine } from './paperwork';
 
 import { sharesOffRate } from '@/creators/rate/model';
+import { COPY_WAIT_HOURS, copyVerdictShort, waitingCopies } from '@/creators/scripts/prepared/model';
+import type { CreatorSheet } from '@/creators/search';
 import { awaitsDecision, gapWaits, hasGap } from '@/reports/model';
 import { lateCheckIn, lateWords } from '@/scheduling/model';
 import { platformName } from '@/scheduling/model';
@@ -57,6 +60,8 @@ export interface TodoItem {
   readonly more: boolean;
   /** With `/creatrices`: whose sheet it opens (her Compte, where her percentage is set). */
   readonly creatorId?: CreatorId;
+  /** With `creatorId`: the view of her sheet it opens; her percentage (`rate`) when absent. */
+  readonly sheet?: CreatorSheet;
 }
 
 const plural = (count: number, one: string, many: string): string =>
@@ -362,6 +367,45 @@ export function agencyShareItems(
       ];
 }
 
+/** Scripts named under a line of scripts to copy, at most: the rest is on her « À copier dans Reveal ». */
+const COPY_NAMED = 3;
+
+/**
+ * Her scripts « prêt à copier » for more than a day (audit métier 06/12): one amber line per creator, to her « À copier
+ * dans Reveal », each script named with a few words of what the last import said; the detail is on « À copier ».
+ */
+export function copyWaitItems(
+  lists: readonly {
+    readonly creatorId: CreatorId;
+    readonly name: string;
+    readonly scripts: readonly PreparedScriptView[] | undefined;
+  }[],
+  now: Date,
+): TodoItem[] {
+  return lists.flatMap(({ creatorId, name, scripts }) => {
+    const waiting = waitingCopies(scripts ?? [], now);
+    if (waiting.length === 0) return [];
+    const named = waiting
+      .slice(0, COPY_NAMED)
+      .map((view) => `${view.content.name} : ${copyVerdictShort(view) ?? ''}`);
+    const rest = waiting.length - named.length;
+    return [
+      {
+        key: `copy-${creatorId}`,
+        tone: 'warn',
+        title: `${plural(waiting.length, 'script', 'scripts')} de ${name} à copier dans Reveal depuis plus de ${String(COPY_WAIT_HOURS)} h`,
+        detail: rest === 0 ? named : [...named, `Et ${plural(rest, 'autre', 'autres')}`],
+        to: '/creatrices',
+        where: 'À copier',
+        members: [],
+        more: false,
+        creatorId,
+        sheet: 'copy',
+      },
+    ];
+  });
+}
+
 /**
  * A member gone whose Reveal access is not ticked removed (ADR 0166 § 3 and § 8, audit of 06/12): one line as long as
  * the tick is missing, each member's file one tap away, where the owner ticks it once he removed the account in Reveal.
@@ -405,12 +449,15 @@ export function todoItems(
   late: readonly TodoItem[] = [],
   money: readonly TodoItem[] = [],
   salesFeeds: readonly TodoItem[] = [],
+  copies: readonly TodoItem[] = [],
 ): TodoItem[] {
   const items: TodoItem[] = [
     ...salesFeeds,
     // Someone missing on a shift under way comes first among the warnings: it costs now.
     ...late,
     ...money,
+    // A script that waits in Impera sells nothing at Reveal: after the money, before the paperwork.
+    ...copies,
     ...(firstPayout === null ? [] : [firstPayout]),
     ...paperwork.map((line, index): TodoItem => ({
       key: `paper-${String(index)}`,

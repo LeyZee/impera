@@ -1,4 +1,5 @@
 import {
+  ACTIVE_SELLING_FIELDS,
   BANKED_OBJECTION_KINDS,
   desireBandOf,
   KycSlotSchema,
@@ -261,6 +262,13 @@ const FIELD_UNITS: Readonly<Record<string, string>> = {
   'agent.strategies.script_launch.cooldown_hours': 'h',
   'agent.strategies.script_launch.min_desire': 'sur 100',
   'agent.strategies.script_launch.light_rise_from_step': 'de l’éditeur',
+  'agent.strategies.script_launch.moment_threshold': 'sur 100',
+  'agent.strategies.script_launch.first_sale_after_hours': 'h',
+  'agent.strategies.script_launch.moment_weight_desire': 'points',
+  'agent.strategies.script_launch.moment_weight_sexting': 'points',
+  'agent.strategies.script_launch.moment_weight_availability': 'points',
+  'agent.strategies.script_launch.moment_weight_card': 'points',
+  'agent.strategies.script_launch.moment_unknown_percent': '% de son poids',
   'agent.strategies.post_offer.delay_days': 'jours',
   'agent.follow_ups.delays_hours': 'h',
   'agent.follow_ups.nudges.delay_minutes': 'min',
@@ -732,4 +740,27 @@ export function stillRefused(refused: RefusedLines, draft: Draft): FieldIssue[] 
   return replies?.bank === JSON.stringify(draft.agent.objection_replies)
     ? [...lines, ...replies.issues]
     : lines;
+}
+
+type ScriptLaunch = PersonaStrategies['script_launch'];
+
+/** How many of the six settings of active selling (ADR 0196) are entered. */
+export function activeSellingSet(launch: ScriptLaunch): number {
+  return ACTIVE_SELLING_FIELDS.filter((field) => launch[field] !== undefined).length;
+}
+
+/** The fold's summary: off, missing settings, or the score she opens a script from. */
+export function activeSellingSummary(launch: ScriptLaunch): string {
+  const set = activeSellingSet(launch);
+  if (set === 0) return 'éteinte';
+  if (set < ACTIVE_SELLING_FIELDS.length || launch.moment_threshold === undefined)
+    return 'incomplète, éteinte';
+  return `dès ${String(launch.moment_threshold)} sur 100`;
+}
+
+/** Some settings entered, not all: active selling stays off, and the screen says how many are missing. */
+export function activeSellingMissingLabel(missing: number): string {
+  return missing === 1
+    ? 'Il manque 1 réglage : la vente active reste éteinte.'
+    : `Il manque ${String(missing)} réglages : la vente active reste éteinte.`;
 }

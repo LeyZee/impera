@@ -86,19 +86,18 @@ describe('Réglages’ list', () => {
 });
 
 describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
-  it('groups its sections in titled groups: Connexions, IA, Argent, Protection (ADR 0134 § 6, renamed 21/11), then Aide', async () => {
+  it('groups its sections in titled groups: Connexions, IA, Argent, Protection (ADR 0134 § 6, names of 06/12)', async () => {
     const lines = await settingsTabs(owner);
     expect(lines).toEqual([
       'Plateformes',
       'Bots Telegram',
-      'Modèles IA',
-      'Agents connectés',
+      'Modèles et budget',
+      'Assistants connectés',
       'Règles de paie',
       'Facturation',
-      'Alertes',
+      'Qui prévenir',
       'Sauvegardes',
       'Sécurité',
-      'Aide',
     ]);
     const nav = screen.getByRole('navigation', { name: 'Réglages' });
     expect([...nav.querySelectorAll('.rgl-list__group')].map((title) => title.textContent)).toEqual([
@@ -106,7 +105,6 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
       'IA',
       'Argent',
       'Protection',
-      'Aide',
     ]);
   });
 
@@ -129,7 +127,7 @@ describe('Réglages as a list (recette visuelle 16/11, GES-04)', () => {
       vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     const lines = await settingsTabs(owner, '/reglages');
-    expect(lines).toHaveLength(10);
+    expect(lines).toHaveLength(9);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Réglages');
     expect(screen.queryByRole('link', { name: '← Réglages' })).toBeNull();
     expect(document.querySelector('.rgl-body')?.hasAttribute('data-open')).toBe(false);

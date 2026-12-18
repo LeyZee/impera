@@ -123,7 +123,7 @@ type ShortcutIcon =
   | 'content';
 
 export interface Shortcut {
-  readonly path: string;
+  readonly path: CrmSection;
   readonly label: string;
   readonly icon: ShortcutIcon;
 }

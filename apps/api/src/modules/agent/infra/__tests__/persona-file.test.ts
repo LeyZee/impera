@@ -50,6 +50,42 @@ describe('her switch spaced out (Charles 04/12)', () => {
   });
 });
 
+describe('her first-sale lines learnt first with active selling on (ADR 0196, lot 2)', () => {
+  const demoText = readFileSync(
+    fileURLToPath(new URL('../../../../../../../personas/demo/v0.8.0.yaml', import.meta.url)),
+    'utf8',
+  );
+  // Invented values: the six settings on together, and two lines to know before his first script.
+  const ACTIVE = [
+    '      first_sale_kyc: [job, situation]',
+    '      moment_threshold: 50',
+    '      moment_weight_desire: 1',
+    '      moment_weight_sexting: 1',
+    '      moment_weight_availability: 1',
+    '      moment_weight_card: 1',
+    '      moment_unknown_percent: 50',
+  ];
+  const read = (lines: readonly string[]) =>
+    readPersonaFile(
+      demoText.replace('      min_desire: 75\n', ['      min_desire: 75', ...lines, ''].join('\n')),
+      'Demo',
+      '2026-11-26',
+    );
+
+  it('puts them first in what the brain reads, only once active selling is on', () => {
+    expect(read(ACTIVE).kycSlots).toEqual(['job', 'situation', 'first_name', 'age', 'location', 'hobbies']);
+    expect(read(ACTIVE).personaSheet).toMatch(/kyc_collect:\n\s+- Métier/u);
+    expect(read(ACTIVE.slice(0, 1)).kycSlots).toEqual([
+      'first_name',
+      'age',
+      'location',
+      'job',
+      'situation',
+      'hobbies',
+    ]);
+  });
+});
+
 describe('« devine mon âge » behind her switch (Charles 04/12)', () => {
   const demoText = readFileSync(
     fileURLToPath(new URL('../../../../../../../personas/demo/v0.8.0.yaml', import.meta.url)),

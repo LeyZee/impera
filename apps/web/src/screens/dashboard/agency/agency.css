@@ -1,7 +1,7 @@
 /*
- * « L'agence en chiffres » (ADR 0078). Content on plates, one palette per axis: the kinds of sale take the cyan
- * ramp --nv-kind-* (apart from the money's rose and blue), the curves the trend's, who sold the team's ink, the agent's violet and the data gold, a total and a ramp the data
- * ink alone. Thin marks with rounded ends, a 2px gap between stacked parts, the money in Geist tabular figures. Tokens
+ * « L'agence en chiffres » (ADR 0078). Content on plates, one palette per axis: the kinds of sale one true hue
+ * each (--nv-kind-*, ADR 0106 avenant du 11/12), the curves the money's ink, who sold the team's ink, the agent's
+ * violet and the team's grey, a total and a ramp the data ink alone. Thin marks with rounded ends, a 2px gap between stacked parts, the money in Geist tabular figures. Tokens
  * only. The screen's styles load before components.css: a rule that overrides a design-system class takes two classes.
  */
 
@@ -39,11 +39,11 @@
   font-size: clamp(40px, 5vw, var(--nv-text-hero));
   line-height: 1.04;
 }
-/* The curve under the lead figure (ADR 0146 § 5): the period's revenue in the trend's colour over a soft fill (green
-   above the period compared or with nothing to compare, amber below, never red: lot couleurs 17/11), the comparison
-   as a quiet dashed line behind, a hairline and a dot following the pointer, the last day's dot at rest. */
+/* The curve under the lead figure (ADR 0146 § 5): the period's revenue in the money's ink over a soft fill, whatever
+   its trend (the pill beside the figure says it, « ok maquette graphiques » 11/12, avenant à l'ADR 0106), the
+   comparison as a quiet dashed line behind, a hairline and a dot following the pointer, the last day's dot at rest. */
 .ins-curve {
-  --_trend: var(--nv-trend-up);
+  --_trend: var(--nv-mean-revenue);
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -73,7 +73,7 @@
   stroke-linejoin: round;
 }
 .ins-curve--down {
-  --_trend: var(--nv-trend-down);
+  --_trend: var(--nv-mean-revenue);
 }
 .ins-curve__compared {
   fill: none;
@@ -503,7 +503,7 @@
   --_c: var(--nv-agent);
 }
 .ins-rank__row[data-kind='unlinked'] {
-  --_c: var(--nv-data-2);
+  --_c: var(--nv-mean-team);
 }
 /* A chatter nobody linked: an amber line under his row, and « Relier » (ADM-06). */
 .ins-rank__fix {

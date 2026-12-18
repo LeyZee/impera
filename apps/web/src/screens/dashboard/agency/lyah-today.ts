@@ -60,17 +60,33 @@ function measured(pillar: LyahPillar & { available: true }, active: boolean): bo
   return true;
 }
 
-export function pillarLines(pillars: readonly LyahPillar[], active: boolean): PillarLine[] {
-  return pillars.map((pillar) =>
-    pillar.available
+/**
+ * Her lights. `stopped` is the state of the page while she runs for no creator (recette finale 12/12, RF-10): « Répond »
+ * then never says green « personne n'attend Lyah », since nobody can wait for her; it takes the page's colour and says
+ * that she answers nobody.
+ */
+export function pillarLines(
+  pillars: readonly LyahPillar[],
+  active: boolean,
+  stopped: StoppedLyah | null = null,
+): PillarLine[] {
+  return pillars.map((pillar) => {
+    if (pillar.key === 'responds' && stopped !== null)
+      return {
+        key: pillar.key,
+        label: LABELS[pillar.key],
+        tone: stopped.tone,
+        value: 'ne répond à personne',
+      };
+    return pillar.available
       ? {
           key: pillar.key,
           label: LABELS[pillar.key],
           tone: measured(pillar, active) ? pillar.state : null,
           value: valueOf(pillar.key, pillar.value),
         }
-      : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' },
-  );
+      : { key: pillar.key, label: LABELS[pillar.key], tone: null, value: 'pas encore mesuré' };
+  });
 }
 
 /** Her face follows the lights (Charles, 06/12): at rest when all is well, calling when one is amber or red. */
@@ -119,6 +135,14 @@ function lower(text: string): string {
  * says of what, without a full stop. One reason for all: « Lyah en attente de scripts » ; else each reason with its
  * creators, « Lyah en attente de scripts pour A, de sa persona pour B ».
  */
+/** A state word that names Lyah's own state reads after « Lyah »; one that names something else (« Session Reveal
+ * expirée ») stands as its own sentence: « Lyah session Reveal expirée » is not French (Design, 12/12). */
+const standsAlone = (text: string): boolean => text.startsWith('Session ');
+
+function clause(text: string): string {
+  return standsAlone(text) ? text : `Lyah ${lower(text)}`;
+}
+
 function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
   const groups = new Map<string, string[]>();
   for (const line of lines) {
@@ -127,16 +151,26 @@ function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
   }
   const reasons = [...groups.entries()];
   const only = reasons[0];
-  if (only === undefined) return `Lyah ${lower(word)}`;
-  if (reasons.length === 1) return `Lyah ${lower(only[0])}`;
-  const shown = reasons.slice(0, 3).map(([text, names], index) => {
-    const said = lower(text);
-    // « en attente de scripts pour A, de sa persona pour B »: the shared words once.
-    const short = index > 0 && said.startsWith('en attente ') ? said.slice('en attente '.length) : said;
-    return `${short} pour ${names.join(' et ')}`;
-  });
+  if (only === undefined) return clause(word);
+  if (reasons.length === 1) return clause(only[0]);
+  const shown = reasons.slice(0, 3);
+  // Each reason about something else its own sentence first, then Lyah's own states in one: « Lyah en attente de
+  // scripts pour A, de sa persona pour B », the shared words once.
+  const alone = shown
+    .filter(([text]) => standsAlone(text))
+    .map(([text, names]) => `${text} pour ${names.join(' et ')}`);
+  const hers = shown
+    .filter(([text]) => !standsAlone(text))
+    .map(([text, names], index) => {
+      const said = lower(text);
+      const short = index > 0 && said.startsWith('en attente ') ? said.slice('en attente '.length) : said;
+      return `${short} pour ${names.join(' et ')}`;
+    });
   const more = reasons.length - shown.length;
-  return `Lyah ${shown.join(', ')}${more > 0 ? ` et ${String(more)} autre${more > 1 ? 's' : ''}` : ''}`;
+  const tail = more > 0 ? ` et ${String(more)} autre${more > 1 ? 's' : ''}` : '';
+  const sentences = [...alone, ...(hers.length === 0 ? [] : [`Lyah ${hers.join(', ')}`])];
+  if (sentences.length === 1) return `${sentences[0] ?? ''}${tail}`;
+  return `${sentences.join('. ')}${tail}.`;
 }
 
 /**
@@ -146,15 +180,30 @@ function stoppedSentence(word: string, lines: readonly CreatorLine[]): string {
  * night.
  */
 export function nightVerdict(today: LyahToday, lines: readonly CreatorLine[]): NightVerdict {
-  const running = lyahSummaryOf(lines);
-  if (running !== null && running.tone !== 'ok' && !running.text.startsWith('active')) {
-    const tone = running.tone === 'calm' ? null : running.tone;
-    return {
-      tone,
-      text: stoppedSentence(running.text, lines),
-      mood: tone === null ? 'idle' : 'needs_you',
-      calm: tone === null,
-    };
-  }
+  const stopped = stoppedOf(lines);
+  if (stopped !== null) return stoppedVerdict(stopped);
   return { tone: today.state, text: today.headline, mood: moodOf(today.state), calm: today.state === 'ok' };
+}
+
+/** She runs for no creator: why, in a sentence, and its colour (`null`: grey, a pause someone chose). */
+export interface StoppedLyah {
+  readonly tone: DashboardTone | null;
+  readonly text: string;
+}
+
+/** Whether she runs for no creator, from the creators' lines; `null` while she runs for one, or nothing is read. */
+export function stoppedOf(lines: readonly CreatorLine[]): StoppedLyah | null {
+  const running = lyahSummaryOf(lines);
+  if (running === null || running.tone === 'ok' || running.text.startsWith('active')) return null;
+  return { tone: running.tone === 'calm' ? null : running.tone, text: stoppedSentence(running.text, lines) };
+}
+
+/** A stopped state as a verdict: its sentence, its colour, her face calling unless it is a chosen pause. */
+export function stoppedVerdict(stopped: StoppedLyah): NightVerdict {
+  return {
+    tone: stopped.tone,
+    text: stopped.text,
+    mood: stopped.tone === null ? 'idle' : 'needs_you',
+    calm: stopped.tone === null,
+  };
 }

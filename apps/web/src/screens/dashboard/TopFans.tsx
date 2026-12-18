@@ -2,9 +2,10 @@ import type { JSX } from 'react';
 
 import { eur } from './logic';
 import type { Fan } from './model';
-import { Chevron, type FloatingTip } from './parts';
+import { Chevron } from './parts';
 
 import { initialOf } from '@/lib/utils';
+import { type FloatingTip } from '@/shell/figures/tip';
 
 /**
  * Level 3: the best fans by what they spent, split agent / chatters. Each one opens his conversation in Suivi when the
@@ -61,12 +62,15 @@ export function TopFans({
                   ],
                 })}
               >
-                <i className="nv-split__part" style={{ '--nv-w': `${String((fan.byAgent / max) * 100)}%` }} />
+                <i
+                  className="nv-split__part"
+                  style={{ '--nv-w': `${String((fan.byAgent / max) * 100)}%`, '--_c': 'var(--nv-mean-lyah)' }}
+                />
                 <i
                   className="nv-split__part"
                   style={{
                     '--nv-w': `${String(((fan.spent - fan.byAgent) / max) * 100)}%`,
-                    '--_c': 'var(--nv-data-2)',
+                    '--_c': 'var(--nv-mean-team)',
                   }}
                 />
               </span>

@@ -2,7 +2,9 @@ import { funnelSteps } from '@impera/design-system';
 import type { JSX } from 'react';
 
 import { signed } from './logic';
-import { CountUp, type FloatingTip } from './parts';
+import { CountUp } from './parts';
+
+import { type FloatingTip } from '@/shell/figures/tip';
 
 /** One step of a path, in the trade's words, with what it means. */
 export interface FunnelLabel {

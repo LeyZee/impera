@@ -364,9 +364,3 @@ export function programOf(
 /** Her suggestions that found no room: she places them herself. */
 export const undatedOf = (agenda: CreatorAgenda): CreatorSuggestion[] =>
   agenda.suggestions.filter((suggestion) => suggestion.when === null);
-
-/** The routines the agency proposes for a week of hers, decided once at the top of « Ma semaine » (CREA-15). */
-export const proposedRoutinesOf = (agenda: CreatorAgenda, monday: string): CreatorSuggestion[] =>
-  agenda.suggestions.filter(
-    (suggestion) => suggestion.when?.kind === 'routine' && suggestion.week === monday,
-  );

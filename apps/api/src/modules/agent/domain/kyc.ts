@@ -17,6 +17,16 @@ export function askableSlots(collect: readonly KycSlot[]): KycSlot[] {
   return collect.filter((slot) => KYC_ASKABLE.includes(slot));
 }
 
+/**
+ * Her canvas lines with active selling on (ADR 0196, lot 2): the lines she must know before his first script come
+ * first, in her order, then the others. The brain names what to learn next in that order, so she goes and gets what
+ * holds the first sale before anything else; the slots are the same, only their order moves.
+ */
+export function firstSaleLinesFirst(slots: readonly KycSlot[], firstSale: readonly KycSlot[]): KycSlot[] {
+  const needed = new Set(firstSale);
+  return [...slots.filter((slot) => needed.has(slot)), ...slots.filter((slot) => !needed.has(slot))];
+}
+
 /** The brain's reading with only what she may ask left in `kycMissing`: the voice never brings up the rest. */
 export function askableOnly<T extends { readonly kycMissing: readonly string[] }>(brief: T): T {
   return { ...brief, kycMissing: brief.kycMissing.filter((slot) => ASKABLE_WORDS.has(normalized(slot))) };

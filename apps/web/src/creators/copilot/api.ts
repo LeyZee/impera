@@ -2,7 +2,7 @@ import { CopilotSwitchesSchema, type CopilotSwitches } from '@impera/contracts';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 /**
- * `/v1/creators/:id/copilot` (ADR 0086 § 6), the owner's alone: her two switches of the extension's copilot panel.
+ * `/v1/creators/:id/copilot` (ADR 0086 § 6), the owner's alone: her switch of the extension's copilot panel.
  * Neither changes the agent's mode nor sends anything, so no second sign-in. Every answer is parsed with the contract:
  * a shape the page does not expect reads as « Le serveur ne répond pas », never as a guess.
  */
@@ -63,10 +63,10 @@ export function useCopilotSwitches(creatorId: string): UseQueryResult<CopilotSwi
   });
 }
 
-/** Turns one switch on or off; the other keeps its value. Answers with both, as the panel now reads them. */
+/** Turns her switch on or off. Answers with it as the panel now reads it. */
 export const saveCopilotSwitch = (
   creatorId: string,
-  change: { readonly fanCard: boolean } | { readonly drafts: boolean },
+  change: { readonly fanCard: boolean },
 ): Promise<CopilotSwitches> =>
   call(creatorId, {
     method: 'PUT',

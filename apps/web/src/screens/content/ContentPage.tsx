@@ -46,6 +46,7 @@ import {
   mayWithdrawHere,
   linesOf,
   routeFirst,
+  shotMomentHint,
   shotMomentOf,
   stateTone,
   stateWord,
@@ -183,7 +184,7 @@ export function ContentPage({
     <Page className="ct-page" width="narrow">
       <PageHeader
         title="Contenu"
-        lead="Ce qu’on te demande, et ce que tu envoies."
+        lead="Ce qu’on te demande, et ce que tu déposes."
         actions={
           onOpenStock === undefined ? undefined : (
             <button type="button" className="nv-btn nv-btn--sm nv-btn--soft" onClick={onOpenStock}>
@@ -263,7 +264,7 @@ export function ContentPage({
             {/* Not « Déposer », the word of every request's button above: these tiles send without a request (CRE-13). */}
             <h2 id="ct-drop" className="nv-h2 ct-section__title">
               {/* « Autre chose » only beside a request; alone, nothing to be other than (recette MOD-09). */}
-              {asked.length === 0 ? 'Envoyer un contenu' : 'Envoyer autre chose'}
+              {asked.length === 0 ? 'Déposer un contenu' : 'Déposer autre chose'}
             </h2>
             {DROP_OUTPUTS.map((output) => (
               <div key={output.name} className="ct-output">
@@ -389,6 +390,7 @@ function RequestCard({
         </span>
       </div>
       <p className="ct-card__why">{request.reason}</p>
+      {shotMomentHint(request) === null ? null : <p className="ct-note">{shotMomentHint(request)}</p>}
       {request.redo === null || request.dropId !== null ? null : (
         <RedoNote sentence={request.redo.sentence} />
       )}
@@ -469,7 +471,7 @@ function RedoneCard({
         <CategoryIcon category={redone.category} />
         <span className="ct-card__titles">
           <span className="ct-card__name">{DROP_CATEGORY_LABELS[redone.category]}</span>
-          <span className="ct-due">Ton dernier envoi est revenu</span>
+          <span className="ct-due">Ton dernier dépôt est revenu</span>
         </span>
       </div>
       <RedoNote sentence={redone.redo.sentence} />

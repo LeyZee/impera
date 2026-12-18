@@ -40,7 +40,7 @@ export function NewScriptDialog({
   const id = useId();
   const [name, setName] = useState('');
   const [idea, setIdea] = useState('');
-  const [moment, setMoment] = useState<PreparedScriptMoment>('night');
+  const [moment, setMoment] = useState<PreparedScriptMoment>('both');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Under one id for the whole panel: a send replayed after a cut answers the same script.

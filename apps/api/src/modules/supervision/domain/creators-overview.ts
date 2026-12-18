@@ -36,7 +36,6 @@ export function creatorAgentStatus(facts: CreatorOverviewFacts): AgentStatus {
     hasActivePersona: facts.hasActivePersona,
     scripts: facts.scripts,
     hoursOpen: facts.hoursNow.open,
-    draftsOn: facts.draftsOn,
   });
 }
 

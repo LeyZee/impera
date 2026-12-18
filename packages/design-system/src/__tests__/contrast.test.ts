@@ -88,6 +88,28 @@ function grounds(theme: Theme): Grounds {
 }
 
 const AA_TEXT = 4.5;
+/** Distance between two colours in OKLab, ×100 (the dataviz validator's ΔE): under 15, two series read as one. */
+function deltaE(a: Rgba, b: Rgba): number {
+  const lab = ([r, g, bl]: Rgba): readonly [number, number, number] => {
+    const lin = (c: number): number => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const [x, y, z] = [lin(r), lin(g), lin(bl)];
+    const l = Math.cbrt(0.4122214708 * x + 0.5363325363 * y + 0.0514459929 * z);
+    const m = Math.cbrt(0.2119034982 * x + 0.6806995451 * y + 0.1073969566 * z);
+    const s = Math.cbrt(0.0883024619 * x + 0.2817188376 * y + 0.6299787005 * z);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const [l1, a1, b1] = lab(a);
+  const [l2, a2, b2] = lab(b);
+  return 100 * Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+}
+
 const AA_NON_TEXT = 3;
 
 describe.each<Theme>(['dark', 'light'])('%s theme', (theme) => {
@@ -138,6 +160,34 @@ describe.each<Theme>(['dark', 'light'])('%s theme', (theme) => {
     '%s, a data series, stands out from void',
     (series) => {
       expect(contrast(token(theme, series), ground.void)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    },
+  );
+
+  const SOURCES = ['kind-1', 'kind-2', 'kind-3', 'kind-4', 'series-other'];
+
+  it('the sources of money (and « Autres ») are told apart: 15 at least between any two', () => {
+    for (const [index, one] of SOURCES.entries()) {
+      for (const other of SOURCES.slice(index + 1)) {
+        expect(deltaE(token(theme, one), token(theme, other)), `${one} / ${other}`).toBeGreaterThanOrEqual(
+          15,
+        );
+      }
+    }
+  });
+
+  it.each(['kind-1', 'kind-2', 'kind-3', 'kind-4'])(
+    '%s, a source of money, never reads as a state, the neon or the ink',
+    (kind) => {
+      for (const state of ['warning', 'success', 'switch-on', 'danger', 'neon', 'data-1']) {
+        expect(deltaE(token(theme, kind), token(theme, state)), state).toBeGreaterThanOrEqual(15);
+      }
+    },
+  );
+
+  it.each(['kind-1', 'kind-3', 'kind-4', 'series-other'])(
+    '%s, a source of money, stands out from void',
+    (kind) => {
+      expect(contrast(token(theme, kind), ground.void)).toBeGreaterThanOrEqual(AA_NON_TEXT);
     },
   );
 

@@ -22,6 +22,7 @@ const SHEET = read('evals/fans/julien.yaml');
 const CATALOGUE = read('evals/fans/catalogue.yaml');
 
 const START: FanSimStart = {
+  userId: 'owner-invented',
   creatorId: 'creator-invented',
   grantId: 'grant-a',
   fanSheet: SHEET,
@@ -128,6 +129,7 @@ function bench(
   const clock = { at: new Date('2026-12-10T10:00:00.000Z') };
   const now = (): Date => clock.at;
   const serverLog = createInMemoryCallLog();
+  const startsByDay = new Map<string, number>();
   let fanCalls = 0;
   let judgeCalls = 0;
   const deps: FanSimRunnerDeps = {
@@ -171,6 +173,12 @@ function bench(
       reserveEur: options.reserveEur === undefined ? 5 : options.reserveEur,
       perDay: options.perDay === undefined ? 3 : options.perDay,
     }),
+    reserveDailySlot: (_userId, day, limit) => {
+      const starts = startsByDay.get(day) ?? 0;
+      if (starts >= limit) return Promise.resolve(false);
+      startsByDay.set(day, starts + 1);
+      return Promise.resolve(true);
+    },
     workerLateSeconds: () => Promise.resolve(options.late === undefined ? 0 : options.late()),
     onError: (error) => {
       throw error;
@@ -250,12 +258,40 @@ describe('the simulated fans on the server (ADR 0172, avenant du 10/12/2026)', (
 
   it('plays one at a time, the runs a day counted', async () => {
     const runner = createFanSimRunner(bench({ perDay: 1 }).deps);
-    const first = await runner.start(START);
+    const [first, second] = await Promise.all([runner.start(START), runner.start(START)]);
     expect(first.ok).toBe(true);
-    expect(await runner.start(START)).toEqual({ ok: false, refusal: 'fan_sim_busy' });
+    expect(second).toEqual({ ok: false, refusal: 'fan_sim_busy' });
     if (!first.ok) throw new Error('refused');
     await finished(() => runner.get(first.runId, START.grantId));
     expect(await runner.start(START)).toEqual({ ok: false, refusal: 'fan_sim_daily_limit' });
+  });
+
+  it('takes the next place at Paris midnight, while it is still the previous day in UTC', async () => {
+    const b = bench({ perDay: 1 });
+    b.clock.at = new Date('2026-06-10T21:59:59Z');
+    const runner = createFanSimRunner(b.deps);
+    const first = await runner.start(START);
+    if (!first.ok) throw new Error('refused');
+    await finished(() => runner.get(first.runId, START.grantId));
+    expect(await runner.start(START)).toEqual({ ok: false, refusal: 'fan_sim_daily_limit' });
+    b.clock.at = new Date('2026-06-10T22:00:00Z');
+    const second = await runner.start(START);
+    if (!second.ok) throw new Error('refused');
+    await finished(() => runner.get(second.runId, START.grantId));
+  });
+
+  it('fails closed before any model is called when it cannot reserve a place', async () => {
+    const b = bench();
+    const onError = vi.fn();
+    const error = new Error('database unavailable');
+    const runner = createFanSimRunner({
+      ...b.deps,
+      reserveDailySlot: () => Promise.reject(error),
+      onError,
+    });
+    expect(await runner.start(START)).toEqual({ ok: false, refusal: 'unavailable' });
+    expect(b.fanCalls()).toBe(0);
+    expect(onError).toHaveBeenCalledWith(error);
   });
 
   it('gives the result to the access that started it only, and forgets it after a day', async () => {

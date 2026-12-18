@@ -120,9 +120,16 @@ describe('vault description on FakeReveal (ADR 0113)', () => {
       { creatorId, platformAccountId: accountId, correlationId: 'test' },
       logger,
     );
+  /**
+   * One pass of the worker over her queued description. graphile-worker writes a finished job's end (the row deleted,
+   * the account's queue unlocked) without waiting for it, so `runOnce` could return before that write landed: the job
+   * still seen as queued, or the next lot skipped behind a queue still locked. Batched with no delay, those writes are
+   * flushed before `runOnce` returns, so each pass ends with the base as the job left it.
+   */
   const work = () =>
     runOnce({
       pgPool: test.admin.pool,
+      preset: { worker: { completeJobBatchDelay: 0, failJobBatchDelay: 0 } },
       taskList: {
         'media.describe_vault': app.tasks['media.describe_vault'],
       },

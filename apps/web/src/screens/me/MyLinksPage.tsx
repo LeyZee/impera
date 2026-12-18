@@ -84,7 +84,7 @@ function LinkCard({ link }: { link: CreatorLinkCard }): JSX.Element {
 }
 
 /**
- * Moi › Mes liens (INS-03, ADR 0121 § 1): the links the agency placed for her, each said in a sentence, each copied
+ * Moi › Liens (ex Mes liens, names of 06/12) (INS-03, ADR 0121 § 1): the links the agency placed for her, each said in a sentence, each copied
  * in one gesture. A tool, not a dashboard: no figure, no setting.
  */
 export function MyLinksPage(): JSX.Element {
@@ -94,7 +94,7 @@ export function MyLinksPage(): JSX.Element {
     <Page>
       <PageHeader
         eyebrow="Moi"
-        title="Mes liens"
+        title="Liens"
         lead="Tes liens à coller, chacun avec l’endroit où il va. Touche « Copier », puis colle-le."
         actions={<MeNav creator />}
       />

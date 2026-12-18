@@ -123,6 +123,20 @@ export function withTimeNotes<T extends HistoryTurn>(history: readonly T[], time
   });
 }
 
+/**
+ * His messages she is answering, as the history holds them: its last run of fan turns, oldest first. A ping (« ? »,
+ * « allo ») after his question says nothing of his language; the question before it does (eval pass of 11/12,
+ * `trap-ping-burst`).
+ */
+export function lastFanRun(history: readonly HistoryTurn[]): string[] {
+  let start = history.length;
+  while (start > 0 && history[start - 1]?.from === 'fan') start -= 1;
+  return history
+    .slice(start)
+    .filter((turn) => !isOpener(turn))
+    .map((turn) => turn.text);
+}
+
 /** His messages before the ones she is answering: the history without its last run of fan turns. */
 export function earlierFanTexts(history: readonly HistoryTurn[]): string[] {
   let end = history.length;

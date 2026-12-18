@@ -1,0 +1,50 @@
+import {
+  CreatorCustomOrderSchema,
+  CreatorCustomOrdersSchema,
+  type CreatorCustomOrder,
+  type CustomOrderId,
+  type DecideCustomOrderBody,
+} from '@impera/contracts';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+
+/* Her fans' orders in her app (maquette « Commandes de fans », Charles 06/12/2026). The server holds the truth. */
+
+const BASE = '/v1/creator-space/custom-orders';
+export const HER_ORDERS_KEY = ['creator-space', 'custom-orders'] as const;
+
+/** `GET /v1/creator-space/custom-orders`: read again each minute, a request may arrive or be paid. */
+export function useHerOrders(): UseQueryResult<CreatorCustomOrder[]> {
+  return useQuery({
+    queryKey: HER_ORDERS_KEY,
+    queryFn: async () => {
+      const response = await fetch(BASE, { credentials: 'include' });
+      if (!response.ok) throw new Error(`GET ${BASE}: ${String(response.status)}`);
+      return CreatorCustomOrdersSchema.parse(await response.json()).orders;
+    },
+    refetchInterval: 60_000,
+    retry: 1,
+  });
+}
+
+/** Why her answer did not go: already answered elsewhere (409), or anything else. */
+export class AnswerRefused extends Error {
+  constructor(readonly kind: 'already' | 'failed') {
+    super(kind);
+  }
+}
+
+/** Her answer: yes at a price, or no; the order as it now stands. */
+export async function decideHerOrder(
+  id: CustomOrderId,
+  body: DecideCustomOrderBody,
+): Promise<CreatorCustomOrder> {
+  const response = await fetch(`${BASE}/${id}/decision`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 409) throw new AnswerRefused('already');
+  if (!response.ok) throw new AnswerRefused('failed');
+  return CreatorCustomOrderSchema.parse(await response.json());
+}

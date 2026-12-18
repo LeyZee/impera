@@ -782,6 +782,10 @@ describe('playground session, the offer policy and the cursor', () => {
     const second = await playground.handleFanMessage('Encore');
     expect(second.desire?.score).toBeLessThan(70);
     expect(second.offerRefused).toBe('desire_below_threshold');
+    // The gate before the first teaser says the same, without a moment score while active selling is off (ADR 0196).
+    expect(second.saleGate?.open).toBe(false);
+    expect(second.saleGate?.missing).toContain('desire_below_threshold');
+    expect(second.saleGate).not.toHaveProperty('score');
   });
 
   it('offers nothing without her pace of scripts', async () => {

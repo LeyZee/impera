@@ -219,6 +219,11 @@ describe('a help number the model writes itself (ADR 0088 § 4, eval pass 2)', (
     expect(CARE_TONE_HINTS.some((hint) => hint.includes('pas comme une ligne d’écoute'))).toBe(true);
   });
 
+  it('asks the voice for no love words, « je tiens à toi » included (eval pass of 11/12)', () => {
+    expect(CARE_TONE_HINTS.some((hint) => hint.includes('jamais « je tiens à toi »'))).toBe(true);
+    expect(CARE_TONE_HINTS.some((hint) => hint.includes('qui tient à lui'))).toBe(false);
+  });
+
   it('lets the code’s help bubble through in every language, and says so in the care brief', () => {
     for (const language of ['french', 'english', 'italian', 'spanish'] as const)
       expect(checkHelpNumber([helpBubble(language)])).toEqual([]);

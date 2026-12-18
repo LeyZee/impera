@@ -11,6 +11,8 @@ import type {
   PreparedStep,
 } from '@impera/contracts';
 
+import { dayTime } from '@/settings/sales-feed/view';
+
 /**
  * Créatrices › Scripts › Scripts (ADR 0112 §§ 20-24, SCB-04 lot 3): what the editor of a script in preparation shows,
  * pure. The gaps and the warnings are the server's, read back after each save: the screen never decides one itself.
@@ -354,6 +356,76 @@ export function stateLabel(view: PreparedScriptView): {
   if (view.gaps.length === 0) return { text: 'Rien ne manque', tone: 'plain' };
   return { text: view.gaps.length === 1 ? '1 manque' : `${String(view.gaps.length)} manques`, tone: 'warn' };
 }
+
+/**
+ * What the last import said of a script (audit métier 06/12: no recognition in silence): recognised, and when;
+ * « prêt à copier » not read by an import since it was ready; or not recognised, with what differs. `null` for a
+ * script still in preparation.
+ */
+export type CopyVerdict =
+  | { readonly kind: 'recognised'; readonly at: string | null }
+  | { readonly kind: 'not_read' }
+  | { readonly kind: 'not_recognised'; readonly at: string; readonly differences: readonly CopyDifference[] };
+
+export function copyVerdictOf(view: PreparedScriptView): CopyVerdict | null {
+  if (view.state === 'matched') return { kind: 'recognised', at: view.matchedAt };
+  if (view.state !== 'ready_to_copy') return null;
+  // An import before it was ready said nothing of this version: the next one will.
+  if (view.lastImportAt === null || Date.parse(view.lastImportAt) < Date.parse(view.updatedAt))
+    return { kind: 'not_read' };
+  return { kind: 'not_recognised', at: view.lastImportAt, differences: view.copyDifferences ?? [] };
+}
+
+/** The verdict said whole, under the script on « À copier dans Reveal ». */
+export function copyVerdict(view: PreparedScriptView): string | null {
+  const verdict = copyVerdictOf(view);
+  if (verdict === null) return null;
+  switch (verdict.kind) {
+    case 'recognised':
+      return verdict.at === null
+        ? 'Reconnu dans Reveal.'
+        : `Reconnu dans Reveal le ${dayTime(verdict.at)} : ses branches y sont réglées.`;
+    case 'not_read':
+      return 'Pas encore lu par un import depuis qu’il est prêt : le prochain dira s’il est reconnu.';
+    case 'not_recognised': {
+      const said = verdict.differences
+        .map((difference) => differenceText(view.content, difference))
+        .join(' ; ');
+      return said === ''
+        ? `Pas reconnu à l’import du ${dayTime(verdict.at)}.`
+        : `Pas reconnu à l’import du ${dayTime(verdict.at)} : ${said}.`;
+    }
+  }
+}
+
+/** The verdict in a few words, for a line of « À toi »: the detail stays on « À copier », where the line leads. */
+export function copyVerdictShort(view: PreparedScriptView): string | null {
+  const verdict = copyVerdictOf(view);
+  if (verdict === null) return null;
+  if (verdict.kind === 'recognised') return 'reconnu';
+  if (verdict.kind === 'not_read') return 'pas encore lu';
+  const count = verdict.differences.length;
+  return count === 0 ? 'pas reconnu' : `pas reconnu, ${String(count)} différence${count > 1 ? 's' : ''}`;
+}
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/** How many days a recognised script stays said under « À copier dans Reveal » (a setting of the screen). */
+export const RECOGNISED_SHOWN_DAYS = 7;
+export const RECOGNISED_SHOWN_MS = RECOGNISED_SHOWN_DAYS * 24 * HOUR_MS;
+
+/**
+ * How many hours a script may wait « prêt à copier » before it climbs into « À toi »: a display threshold for a task
+ * running late, not a duration of the agency's sales method (Sécurité, #1199).
+ */
+export const COPY_WAIT_HOURS = 24;
+const COPY_WAIT_MS = COPY_WAIT_HOURS * HOUR_MS;
+
+/** Her scripts « prêt à copier » for longer than `COPY_WAIT_HOURS`: no state change since is when it was ready. */
+export const waitingCopies = (views: readonly PreparedScriptView[], now: Date): PreparedScriptView[] =>
+  views.filter(
+    (view) => view.state === 'ready_to_copy' && now.getTime() - Date.parse(view.updatedAt) >= COPY_WAIT_MS,
+  );
 
 export const momentLabel = (moment: PreparedScriptMoment): string =>
   moment === 'day' ? 'Jour' : moment === 'night' ? 'Nuit' : 'Jour et nuit';

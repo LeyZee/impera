@@ -55,6 +55,15 @@ describe('« Lyah aujourd’hui »', () => {
     expect(quiet.map((line) => line.tone)).toEqual([null, null, 'ok']);
   });
 
+  it('never says « Répond » green while she runs for no creator (recette finale 12/12, RF-10)', () => {
+    const responds = { key: 'responds', available: true, state: 'ok', value: 0 } as const;
+    expect(pillarLines([responds], true, { tone: 'warn', text: 'Lyah en attente de scripts' })).toEqual([
+      { key: 'responds', label: 'Répond', tone: 'warn', value: 'ne répond à personne' },
+    ]);
+    // A pause someone chose: grey, not amber.
+    expect(pillarLines([responds], true, { tone: null, text: 'Lyah en pause' })[0]?.tone).toBeNull();
+  });
+
   it('puts her face at rest when all is well, calling as soon as a light is amber or red', () => {
     expect(moodOf('ok')).toBe('idle');
     expect(moodOf('warn')).toBe('needs_you');
@@ -83,6 +92,12 @@ describe('« Lyah aujourd’hui »', () => {
     });
     expect(nightVerdict(night, [line('Alice', scripts), line('Bea', persona)]).text).toBe(
       'Lyah en attente de scripts pour Alice, de sa persona pour Bea',
+    );
+    // A session expired is not Lyah's state: its own sentence, never « Lyah session Reveal expirée » (Design, 12/12).
+    const expired = { text: 'Session Reveal expirée', tone: 'bad' } as const;
+    expect(nightVerdict(night, [line('Alice', expired)]).text).toBe('Session Reveal expirée');
+    expect(nightVerdict(night, [line('Alice', expired), line('Bea', persona)]).text).toBe(
+      'Session Reveal expirée pour Alice. Lyah en attente de sa persona pour Bea.',
     );
     expect(
       nightVerdict(night, [line('Alice', { text: 'Active · Automatique', tone: 'ok' }), line('Bea', persona)])

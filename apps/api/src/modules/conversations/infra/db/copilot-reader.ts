@@ -31,7 +31,7 @@ import type { CustomOrderStorePort } from './unit-of-work';
 /** A fan's message waits for the agent: queued, or being written. */
 const WRITING_STATES = new Set(['pending', 'drafting']);
 
-/** Her switches; a stored setting that does not read leaves the defaults (the card on, the drafts off). */
+/** Her switch; a stored setting that does not read leaves the default (the card on). */
 function switchesOf(settings: unknown) {
   const parsed = CreatorSettingsSchema.safeParse(settings);
   return (parsed.success ? parsed.data : CreatorSettingsSchema.parse({})).copilot;

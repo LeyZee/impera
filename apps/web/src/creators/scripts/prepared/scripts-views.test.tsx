@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { CreatePreparedScriptBodySchema, SavePreparedScriptBodySchema } from '@impera/contracts';
+import {
+  CreatePreparedScriptBodySchema,
+  PreparedScriptIdSchema,
+  SavePreparedScriptBodySchema,
+} from '@impera/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
@@ -9,6 +13,9 @@ import { SAVE_AFTER_MS } from './PreparedEditor';
 import { PreparedScriptsView } from './PreparedScriptsView';
 import { ScriptsToCopyView } from './ScriptsToCopyView';
 import { CHOICES, CONTENT, CREATOR, SCRIPT, VAULT, viewOf } from './fixtures';
+
+const OTHER_SCRIPT = PreparedScriptIdSchema.parse('0192f3a0-0000-7000-8000-0000000000e2');
+const RECOGNISED_SCRIPT = PreparedScriptIdSchema.parse('0192f3a0-0000-7000-8000-0000000000e3');
 
 interface Reply {
   readonly status: number;
@@ -318,7 +325,27 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
       ...vaultRoutes,
       [`GET ${BASE}`]: () => ({
         status: 200,
-        body: [viewOf({ state: 'ready_to_copy', copyDifferences: [{ code: 'name_not_found' }] })],
+        body: [
+          viewOf({
+            state: 'ready_to_copy',
+            copyDifferences: [{ code: 'name_not_found' }],
+            lastImportAt: '2026-11-20T10:00:00.000Z',
+          }),
+          // Another one, ready after the last import: nothing to say yet but that the next import will.
+          viewOf({
+            id: OTHER_SCRIPT,
+            state: 'ready_to_copy',
+            content: { ...CONTENT, name: 'Autre soirée inventée' },
+            lastImportAt: '2026-11-20T08:00:00.000Z',
+          }),
+          // Recognised a moment ago: said below, never in silence.
+          viewOf({
+            id: RECOGNISED_SCRIPT,
+            state: 'matched',
+            content: { ...CONTENT, name: 'Soirée reconnue inventée' },
+            matchedAt: new Date(Date.now() - 60_000).toISOString(),
+          }),
+        ],
       }),
     });
     show(
@@ -329,9 +356,24 @@ describe('Créatrices › Scripts › Scripts (SCB-04 lot 3)', () => {
         onOpen={() => undefined}
       />,
     );
-    expect(await screen.findByText('Aucun script de ce nom dans Reveal pour l’instant')).toBeDefined();
+    expect(
+      await screen.findByText(
+        /^Pas reconnu à l’import du .+ : Aucun script de ce nom dans Reveal pour l’instant\.$/u,
+      ),
+    ).toBeDefined();
+    expect(
+      screen.getByText(
+        'Pas encore lu par un import depuis qu’il est prêt : le prochain dira s’il est reconnu.',
+      ),
+    ).toBeDefined();
+    const done = screen.getByRole('region', { name: 'Reconnus ces 7 derniers jours' });
+    expect(within(done).getByText('Soirée reconnue inventée')).toBeDefined();
+    expect(
+      within(done).getByText(/^Reconnu dans Reveal le .+ : ses branches y sont réglées\.$/u),
+    ).toBeDefined();
     expect(screen.getByText('Scripts envoyés')).toBeDefined();
-    const name = screen.getByText('Nom').closest<HTMLElement>('.se-copy__row');
+    const first = screen.getByRole('region', { name: CONTENT.name });
+    const name = within(first).getByText('Nom').closest<HTMLElement>('.se-copy__row');
     if (name === null) throw new Error('no name row');
     fireEvent.click(within(name).getByRole('button', { name: 'Copier' }));
     await waitFor(() => {

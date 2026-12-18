@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /*
- * « Ils t'attendent »: a read that fails must never look like « nobody waits » (grande recette 04/12).
+ * The fans who wait, in « À toi » (ADR 0188): a read that fails must never look like « nobody waits » (grande recette
+ * 04/12).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -20,10 +21,11 @@ const owner = {
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
   useNavigate: () => () => undefined,
+  useRouterState: () => undefined,
   useRouteContext: () => ({ user: owner }),
 }));
 
-const { UrgentCard } = await import('./Urgent');
+const { Inbox } = await import('@/inbox/Inbox');
 
 afterEach(() => {
   cleanup();
@@ -38,7 +40,7 @@ function renderCard(response: Response): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <UrgentCard opensTracking />
+      <Inbox forOwner={false} reviewsReports={false} opensTracking creators={[]} quiet={false} />
     </QueryClientProvider>,
   );
   return client;

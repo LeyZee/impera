@@ -13,8 +13,12 @@ import {
  * moment, its media and where its archive stands. Pure, so that what the screen offers is tested without it.
  */
 
-export const MOMENT_LABELS: Readonly<Record<ShotMoment, string>> = { day: 'Jour', night: 'Nuit' };
-export const MOMENT_EMOJIS: Readonly<Record<ShotMoment, string>> = { day: '☀️', night: '🌙' };
+export const MOMENT_LABELS: Readonly<Record<ShotMoment, string>> = {
+  day: 'Jour',
+  night: 'Nuit',
+  both: 'Jour et nuit',
+};
+export const MOMENT_EMOJIS: Readonly<Record<ShotMoment, string>> = { day: '☀️', night: '🌙', both: '☀️🌙' };
 
 /** Why the archive of a script is not offered yet, or not at all; each one is a server refusal never sent for. */
 export type ExportBlocker = 'not_ready' | 'moment_unknown' | 'too_large';
@@ -64,7 +68,8 @@ export function sentScripts(
       const request = drop.requestId === null ? undefined : requests.get(drop.requestId);
       const structure = request?.structureId == null ? undefined : library.get(request.structureId);
       const ownMoment = structure?.current.moment;
-      // The moment its request fixed (« ok alternance »); before it, its structure's, never guessed for « both ».
+      // The moment its request fixed; before it, its structure's, never guessed for « both » (a script of then
+      // alternated, and only the request said which turn it took).
       const moment = request?.moment ?? (ownMoment === 'day' || ownMoment === 'night' ? ownMoment : null);
       const kept = drop.files.filter((file) => file.slotKey !== null && file.state !== 'refused');
       const bytes = kept.reduce((total, file) => total + file.bytes, 0);

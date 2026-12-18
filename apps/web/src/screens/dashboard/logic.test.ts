@@ -18,7 +18,6 @@ import {
   parseDashboardSearch,
   sharePercent,
   signed,
-  trendSeries,
 } from './logic';
 import type { AgentCard, AgentState, Lever, Todo } from './model';
 
@@ -97,14 +96,11 @@ describe('leverView', () => {
     });
     expect(leverView(lever('time-to-first-offer', 60, 150)).better).toBe(false);
   });
-});
 
-describe('trendSeries', () => {
-  it('runs from the value before to the current one', () => {
-    const trend = trendSeries(34, 31, 1);
-    expect(trend).toHaveLength(12);
-    expect(trend[0]).toBe(34);
-    expect(trend[11]).toBe(31);
+  it('writes the period before in the card’s own unit, never a curve it does not have', () => {
+    expect(leverView(lever('first-offer-bought', 31, 34)).before).toBe('34 %');
+    expect(leverView(lever('time-to-first-offer', 140, 200)).before).toBe('3 h 20');
+    expect(leverView(lever('blocked-at-payment', 4, 6)).before).toBe('6 fans');
   });
 });
 

@@ -6,6 +6,7 @@ import {
   CUSTOM_PRICE_ERROR_CODES,
   CustomPriceGridSchema,
   StoredCustomPriceGridSchema,
+  emptyCustomOrderDelays,
   emptyCustomPriceGrid,
   quoteCustomOrder,
   readyVideoPriceMinor,
@@ -33,6 +34,7 @@ function grid(): CustomPriceGrid {
       { id: 'rv_0000000a', label: 'Type A', offered: true, minMinor: 2_000, maxMinor: 4_000 },
       { id: 'rv_0000000b', label: 'Type B', offered: false, minMinor: 1_000, maxMinor: 1_000 },
     ],
+    delays: empty.delays,
   };
 }
 
@@ -128,6 +130,27 @@ describe('quoteCustomOrder', () => {
 });
 
 describe('the videos already shot (ADR 0159 § C)', () => {
+  it('reads a grid saved before its delays as having none typed, and refuses a delay out of bounds (règle 8 bis)', () => {
+    const { formats, supplements, readyVideos } = grid();
+    const old = { formats, supplements, readyVideos };
+    expect(StoredCustomPriceGridSchema.parse(old).delays).toEqual(emptyCustomOrderDelays());
+    const typed = {
+      ...grid(),
+      delays: { ...emptyCustomOrderDelays(), camNoticeMinutes: 11, camReschedules: 2 },
+    };
+    expect(CustomPriceGridSchema.parse(typed).delays.camNoticeMinutes).toBe(11);
+    expect(
+      CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, camNoticeMinutes: -1 } })
+        .success,
+    ).toBe(false);
+    expect(
+      CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, deliveryDays: 0 } }).success,
+    ).toBe(false);
+    expect(CustomPriceGridSchema.safeParse({ ...typed, delays: { ...typed.delays, extra: 1 } }).success).toBe(
+      false,
+    );
+  });
+
   it('reads a grid saved before the list existed as having none', () => {
     const { formats, supplements } = grid();
     const older = { formats, supplements };

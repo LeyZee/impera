@@ -30,6 +30,8 @@ const keys = (segments: readonly ScriptSegment[]): string[] => segments.map((seg
 describe('the workshop draft', () => {
   it('starts a new structure that the contract takes', () => {
     expect(issuesOf(emptyDraft()).size).toBe(0);
+    // « Jour et nuit » by default: the agency aims for polyvalent scripts (10/12).
+    expect(emptyDraft().moment).toBe('both');
     expect(issuesOf(starter()).size).toBe(0);
   });
 

@@ -301,6 +301,8 @@ export interface ComposedTurn {
   readonly availability?: { readonly record: FanAvailabilityRecord; readonly changed: boolean };
   /** The gate before the first teaser at this message: open, or the conditions missing (ADR 0103 § 11). */
   readonly scriptStart?: ScriptStart;
+  /** The moment score (0-100) the gate read, with active selling on only (ADR 0196); absent otherwise. */
+  readonly momentScore?: number;
   /** A sale gone wrong at this message: she answers it, or the same trouble again goes to a human (ADR 0156). */
   readonly saleTrouble?: SaleTroubleOutcome;
   /** She teased him about the run he left (Charles 20/11): one `script_abandon_teased`, counted against what is due. */

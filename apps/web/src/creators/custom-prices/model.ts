@@ -1,11 +1,16 @@
 import {
+  CUSTOM_ANSWER_HOURS_MAX,
+  CUSTOM_DELAY_MINUTES_MAX,
+  CUSTOM_DELIVERY_DAYS_MAX,
   CUSTOM_MINUTES_MAX,
   CUSTOM_PERCENT_MAX,
   CUSTOM_PRICE_MAX_MINOR,
+  CUSTOM_RESCHEDULES_MAX,
   CustomPriceGridSchema,
   isPerMinute,
   READY_VIDEO_MIN_MINOR,
   type CustomFormat,
+  type CustomOrderDelays,
   type CustomPriceGrid,
   type CustomQuote,
 } from '@impera/contracts';
@@ -118,10 +123,75 @@ export interface ReadyVideoDraft {
   readonly max: string;
 }
 
+export type DelayKey = keyof CustomOrderDelays;
+
+/**
+ * Her order delays as the « Les commandes de … » card shows them (maquette « Commandes de fans », Charles 06/12/2026):
+ * each typed by the owner, never a value of the code (règle 8 bis). Empty: no slot proposed, no delay promised.
+ */
+export const DELAY_FIELDS: readonly {
+  readonly key: DelayKey;
+  readonly label: string;
+  readonly hint: string;
+  readonly unit: string;
+  readonly min: number;
+  readonly max: number;
+}[] = [
+  {
+    key: 'camNoticeMinutes',
+    label: 'Préavis',
+    hint: 'Une cam ne commence jamais plus tôt après la demande.',
+    unit: 'min',
+    min: 0,
+    max: CUSTOM_DELAY_MINUTES_MAX,
+  },
+  {
+    key: 'camMarginMinutes',
+    label: 'Marge entre deux cams',
+    hint: 'De chaque côté d’une cam déjà prise.',
+    unit: 'min',
+    min: 0,
+    max: CUSTOM_DELAY_MINUTES_MAX,
+  },
+  {
+    key: 'camSoonMinutes',
+    label: '« Tout de suite »',
+    hint: 'Si elle peut commencer dans ce délai, Lyah propose « tout de suite ».',
+    unit: 'min',
+    min: 0,
+    max: CUSTOM_DELAY_MINUTES_MAX,
+  },
+  {
+    key: 'deliveryDays',
+    label: 'Délai de livraison d’une vidéo',
+    hint: 'Dit au fan avec le prix ; vide, aucun délai n’est promis.',
+    unit: 'jours',
+    min: 1,
+    max: CUSTOM_DELIVERY_DAYS_MAX,
+  },
+  {
+    key: 'answerHours',
+    label: 'Temps pour répondre',
+    hint: 'Sans réponse d’elle dans ce délai, la demande revient à l’agence.',
+    unit: 'h',
+    min: 1,
+    max: CUSTOM_ANSWER_HOURS_MAX,
+  },
+  {
+    key: 'camReschedules',
+    label: 'Reports si le fan ne vient pas',
+    hint: 'Autres créneaux proposés sans remboursement ; après, la cam est perdue.',
+    unit: 'fois',
+    min: 0,
+    max: CUSTOM_RESCHEDULES_MAX,
+  },
+];
+
 export interface GridDraft {
   readonly formats: readonly FormatDraft[];
   readonly supplements: readonly SupplementDraft[];
   readonly readyVideos: readonly ReadyVideoDraft[];
+  readonly delays: Readonly<Record<DelayKey, string>>;
 }
 
 const text = (value: number | null): string => (value === null ? '' : String(value));
@@ -149,6 +219,14 @@ export function draftOf(grid: CustomPriceGrid): GridDraft {
       min: eurosOfMinor(line.minMinor),
       max: eurosOfMinor(line.maxMinor),
     })),
+    delays: {
+      camNoticeMinutes: text(grid.delays.camNoticeMinutes),
+      camMarginMinutes: text(grid.delays.camMarginMinutes),
+      camSoonMinutes: text(grid.delays.camSoonMinutes),
+      deliveryDays: text(grid.delays.deliveryDays),
+      answerHours: text(grid.delays.answerHours),
+      camReschedules: text(grid.delays.camReschedules),
+    },
   };
 }
 
@@ -220,8 +298,22 @@ export function readDraft(draft: GridDraft): { grid: CustomPriceGrid | null; pro
     else if (min !== null && max < min) problems.set(`${line.id}.max`, 'Au moins le bas de la fourchette.');
     return { id: line.id, label, offered: line.offered, minMinor: min ?? 0, maxMinor: max ?? 0 };
   });
+  const delays: Record<DelayKey, number | null> = {
+    camNoticeMinutes: null,
+    camMarginMinutes: null,
+    camSoonMinutes: null,
+    deliveryDays: null,
+    answerHours: null,
+    camReschedules: null,
+  };
+  for (const field of DELAY_FIELDS) {
+    const value = wholeOf(draft.delays[field.key], field.min, field.max);
+    if (value === 'invalid')
+      problems.set(`delays.${field.key}`, `De ${String(field.min)} à ${String(field.max)} ${field.unit}.`);
+    delays[field.key] = known(value);
+  }
   if (problems.size > 0) return { grid: null, problems };
-  const parsed = CustomPriceGridSchema.safeParse({ formats, supplements, readyVideos });
+  const parsed = CustomPriceGridSchema.safeParse({ formats, supplements, readyVideos, delays });
   return parsed.success
     ? { grid: parsed.data, problems }
     : { grid: null, problems: new Map([['grid', 'Cette grille ne passe pas : vérifie chaque ligne.']]) };
@@ -267,7 +359,8 @@ export function changesBetween(saved: GridDraft, draft: GridDraft): number {
   return (
     formats +
     listChanges(saved.supplements, draft.supplements) +
-    listChanges(saved.readyVideos, draft.readyVideos)
+    listChanges(saved.readyVideos, draft.readyVideos) +
+    DELAY_FIELDS.filter((field) => saved.delays[field.key] !== draft.delays[field.key]).length
   );
 }
 

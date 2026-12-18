@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import type { AddPreset } from './AddDialog';
+import { DayDispos } from './DayDispos';
 import { DayReplies } from './ReplyLines';
 import { SuggestionCard, UndatedSuggestions } from './SuggestionCard';
 import { useWaiting } from './api';
@@ -46,8 +47,8 @@ import {
 } from '@/rewards/creator-art';
 import { addDays, clockOf, dayNumber, lengthOf, minuteOf, weekOf } from '@/scheduling/time';
 import { useNow } from '@/scheduling/useNow';
-import { useFloatingTip } from '@/screens/dashboard/parts';
 import { Ring } from '@/shell/figures/figures';
+import { useFloatingTip } from '@/shell/figures/tip';
 
 const WEEKDAY_SHORT = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'] as const;
 const MINUTE_MS = 60_000;
@@ -163,6 +164,7 @@ export function DayView({
             onSuggestion={onSuggestion}
             {...actions}
           />
+          <DayDispos windows={plan.windows} agenda={agenda} />
           <DayReplies lines={repliesOn(shifts, day, agenda.timeZone)} />
         </section>
       </div>

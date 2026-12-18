@@ -14,11 +14,11 @@ describe('the colours of « Qui sont tes fans »', () => {
     expect(css).not.toMatch(/--nv-agent\b/u);
   });
 
-  it('heats « Quand ils t’écrivent » in gold, like the other series', () => {
+  it('heats « Quand ils t’écrivent » in the heat’s ink, like the hours’ map (graphiques, 11/12)', () => {
     const cell = css.slice(
       css.indexOf('.fi-heat__cell {'),
       css.indexOf('}', css.indexOf('.fi-heat__cell {')),
     );
-    expect(cell).toContain('var(--nv-data-2)');
+    expect(cell).toContain('var(--nv-heat)');
   });
 });

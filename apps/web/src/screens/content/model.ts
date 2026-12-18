@@ -30,20 +30,22 @@ import { MOMENT_EMOJIS, MOMENT_LABELS } from '@/creators/scripts/model';
 
 /**
  * One emoji per category, as the agenda has one per kind of task (Charles, 05/11): she finds hers at a glance. 🎬 is the
- * agenda's « Tournage » only: one emoji never says two things (recette L04-05).
+ * agenda's « Tournage » only: one emoji never says two things (recette L04-05). ✨ is Lyah's, so the
+ * Reveal story has the ring of a story (⭕); 🎙️ is her real voice, the beep's message is the answering machine's 📞
+ * (audit des icônes, Charles 10/12).
  */
 export const CATEGORY_EMOJIS: Readonly<Record<DropCategory, string>> = {
   feed_shoot: '📸',
   feed_video: '🎥',
   script: '📜',
   mass_dm: '💌',
-  reveal_story: '✨',
+  reveal_story: '⭕',
   instagram_story: '📱',
   instagram_reel: '🎞️',
   instagram_post: '🖼️',
   telegram_post: '📣',
   whale_gift: '🎁',
-  voice_beep: '🎙️',
+  voice_beep: '📞',
   voice_real: '🎙️',
   sale_video: '🔒',
 };
@@ -444,12 +446,21 @@ export function remainingOf(seconds: number): string {
 }
 
 /**
- * When a script asked of her is shot, as its request fixed (SC-03, « ok alternance »): on her card, before she begins,
+ * When a script asked of her is shot, as its request fixed (SC-03): on her card, before she begins,
  * as the agency reads it in Créatrices › Scripts (recette MED-05). `null` (a script asked before) says nothing.
  */
 export function shotMomentOf(request: ContentRequest): string | null {
   if (request.category !== 'script' || request.moment === null) return null;
   return `${MOMENT_EMOJIS[request.moment]} ${MOMENT_LABELS[request.moment]}`;
+}
+
+/**
+ * What a « jour et nuit » script asks of her light: played at any hour, so nothing
+ * in it says the time. `null` for a script of day or of night, and outside a script.
+ */
+export function shotMomentHint(request: ContentRequest): string | null {
+  if (request.category !== 'script' || request.moment !== 'both') return null;
+  return 'Il se joue à toute heure : une lumière qui ne dit ni le jour ni la nuit, sans fenêtre au soleil ni nuit noire.';
 }
 
 /** Whether her card offers « Retirer »: a state she may still withdraw, never a script copied into Reveal (MED-08). */

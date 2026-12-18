@@ -206,6 +206,14 @@ describe('Aujourd’hui', () => {
     expect(await screen.findByRole('heading', { name: 'Rien pour l’instant' })).toBeTruthy();
   });
 
+  it('tells an account without a team record that it awaits it, without his reports (recette finale 12/12, RF-50)', async () => {
+    serve({ current: null, next: null, ended: null });
+    renderPage({ ...THEO_ME, team: null });
+    expect(await screen.findByRole('heading', { name: 'Bienvenue dans l’équipe' })).toBeTruthy();
+    expect(screen.getByText(/Ton compte attend sa fiche d’équipe/u)).toBeTruthy();
+    expect(screen.queryByText(/Mes rapports/u)).toBeNull();
+  });
+
   it('says what waits on his invoices: one to answer, a document to renew (EQ-06 lot 8d)', async () => {
     const pending = invoiceOf(1, THEO, OCT2, {
       acceptance: { state: 'pending', deadline: '2026-11-09T22:59:00.000Z', reason: null },

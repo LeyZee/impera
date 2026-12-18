@@ -18,7 +18,7 @@ import type { AgencySelection } from './agency/period';
 import { agentRuns, litParts } from './logic';
 import { MinorCases } from './minor/MinorCases';
 import type { Fan, Period, Todo, Tone } from './model';
-import { Section, TONE_COLOR, useFloatingTip } from './parts';
+import { Section, TONE_COLOR } from './parts';
 import { useDashboard, type DashboardView } from './useDashboard';
 import './dashboard.css';
 
@@ -26,6 +26,7 @@ import { useAgentModeWriter } from '@/agent/write';
 import { CreatorFace } from '@/creators/CreatorFace';
 import { useCreators } from '@/creators/api';
 import { initialOf } from '@/lib/utils';
+import { useFloatingTip } from '@/shell/figures/tip';
 import { PageHeader } from '@/shell/layout';
 import { Failure } from '@/shell/states';
 

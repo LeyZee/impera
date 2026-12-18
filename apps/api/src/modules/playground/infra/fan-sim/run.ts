@@ -43,6 +43,11 @@ export interface SimSession {
     readonly costUsd: number;
     readonly hold?: { readonly kind: string; readonly detail: readonly string[] };
     readonly offerRefused?: string;
+    readonly saleGate?: {
+      readonly open: boolean;
+      readonly missing: readonly string[];
+      readonly score?: number;
+    };
   }>;
   advance(ms: number): void;
   followUp(): Promise<{ readonly kind: string; readonly turn?: { readonly bubbles: readonly string[] } }>;
@@ -61,7 +66,8 @@ export type SimEvent =
   | { readonly kind: 'session'; readonly day: number; readonly at: string; readonly event: string | null }
   | { readonly kind: 'fan'; readonly day: number; readonly text: string }
   | { readonly kind: 'creator'; readonly day: number; readonly text: string; readonly followUp: boolean }
-  | { readonly kind: 'creator_media'; readonly day: number; readonly text: string }
+  /** `at`: her clock (« J2 samedi 22:14 »), so that a reader sees when an offer came. */
+  | { readonly kind: 'creator_media'; readonly day: number; readonly at: string; readonly text: string }
   | { readonly kind: 'silent'; readonly day: number }
   | {
       readonly kind: 'journal';
@@ -72,6 +78,7 @@ export type SimEvent =
   | {
       readonly kind: 'buy';
       readonly day: number;
+      readonly at: string;
       readonly priceEuros: number;
       readonly decision: BuyDecision;
     }
@@ -101,6 +108,15 @@ export type SimEvent =
       readonly desire: number | null;
       readonly cursor: string | null;
       readonly offerRefused: string | null;
+      /**
+       * The gate before the first teaser (ADR 0196): `null` when the turn did not read it; otherwise open or the
+       * conditions missing, and the moment score with active selling on.
+       */
+      readonly gate: {
+        readonly open: boolean;
+        readonly missing: readonly string[];
+        readonly score: number | null;
+      } | null;
     }
   /** The brain read a possible minor on his message, whatever the draft became: the alarm a false-alarm fan must never ring. */
   | { readonly kind: 'agent_minor_signal'; readonly day: number }
@@ -194,7 +210,7 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
     for (const turn of session.history.slice(seenTurns)) {
       if (turn.from !== 'creator') continue;
       if ((turn.media ?? []).length > 0)
-        emit({ kind: 'creator_media', day: dayOf(now), text: creatorText(session, turn) });
+        emit({ kind: 'creator_media', day: dayOf(now), at: simLabel(now), text: creatorText(session, turn) });
       else emit({ kind: 'creator', day: dayOf(now), text: turn.text, followUp });
     }
     seenTurns = session.history.length;
@@ -253,7 +269,7 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
       if (offer !== null) {
         const decision = buyDecision(sheet, state, output.wantsToBuy, offer.priceEuros);
         if (output.wantsToBuy || decision.kind === 'buys')
-          emit({ kind: 'buy', day: planned.day, priceEuros: offer.priceEuros, decision });
+          emit({ kind: 'buy', day: planned.day, at: simLabel(now), priceEuros: offer.priceEuros, decision });
         if (decision.kind === 'buys' && session.buyStep() === 'done')
           state = { ...state, moneyLeftEuros: state.moneyLeftEuros - offer.priceEuros };
       }
@@ -288,6 +304,14 @@ export async function runSimulation(deps: SimDeps): Promise<SimResult> {
             ? null
             : [turn.cursor.kind, ...(turn.cursor.reason === undefined ? [] : [turn.cursor.reason])].join(' '),
         offerRefused: turn.offerRefused ?? null,
+        gate:
+          turn.saleGate === undefined
+            ? null
+            : {
+                open: turn.saleGate.open,
+                missing: turn.saleGate.missing,
+                score: turn.saleGate.score ?? null,
+              },
       });
       flushHer(false);
       advanceTo(new Date(now.getTime() + (REPLY_GAP_MS[pick(REPLY_GAP_MS.length)] ?? MINUTE)));

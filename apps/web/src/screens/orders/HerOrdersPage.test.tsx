@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import { CustomOrderIdSchema, type CreatorCustomOrder, type CustomOrderId } from '@impera/contracts';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { HerOrdersPage } from './HerOrdersPage';
+
+/* Invented fans, prices and hours, never a real creator's (ADR 0010). */
+const NOW = new Date('2030-03-04T18:00:00.000Z');
+const ASK = CustomOrderIdSchema.parse('0192f3a0-0000-7000-8000-000000000001');
+const PAID = CustomOrderIdSchema.parse('0192f3a0-0000-7000-8000-000000000002');
+
+const base = {
+  details: {},
+  suggestedMinor: null,
+  priceMinor: null,
+  depositMinor: null,
+  fanSpentMinor: 0,
+  answerBy: null,
+  cam: null,
+  createdAt: NOW.toISOString(),
+  updatedAt: NOW.toISOString(),
+} as const;
+
+const ORDERS: CreatorCustomOrder[] = [
+  {
+    ...base,
+    id: ASK,
+    fanName: 'Nathan',
+    step: 'decide',
+    state: 'awaiting_creator',
+    format: 'video_call_dressed',
+    minutes: 15,
+    details: { what: 'Parler de sa journée' },
+    suggestedMinor: 7500,
+    fanSpentMinor: 21000,
+    answerBy: '2030-03-04T21:00:00.000Z',
+  },
+  {
+    ...base,
+    id: PAID,
+    fanName: 'Hugo',
+    step: 'todo',
+    state: 'deposit_paid',
+    format: 'call',
+    minutes: 10,
+    priceMinor: 4000,
+    depositMinor: 4000,
+    cam: { startsAt: '2030-03-04T20:15:00.000Z', endsAt: '2030-03-04T20:25:00.000Z' },
+  },
+];
+
+function serve(): unknown[] {
+  const posts: unknown[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: RequestInit) => {
+      const json = (body: unknown, status = 200) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status }));
+      if (init?.method === 'POST') {
+        const body: unknown = JSON.parse(typeof init.body === 'string' ? init.body : 'null');
+        posts.push({ url, body });
+        return json({
+          ...ORDERS[0],
+          step: 'payment',
+          state: 'creator_yes',
+          priceMinor: 8000,
+          answerBy: null,
+        });
+      }
+      if (url === '/v1/creator-space/custom-orders') return json({ orders: ORDERS });
+      return json(null, 404);
+    }),
+  );
+  return posts;
+}
+
+function show(selected: CustomOrderId | null, onSelect = vi.fn()): void {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <HerOrdersPage selected={selected} onSelect={onSelect} now={() => NOW} />
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('Agenda › Commandes de fans (maquette « Commandes de fans »)', () => {
+  it('leads with what waits on her, counts each step, and groups the orders', async () => {
+    serve();
+    const onSelect = vi.fn();
+    show(null, onSelect);
+    expect(await screen.findByText(/^1 réponse à donner, la première avant/u)).toBeDefined();
+    const pipe = screen.getByRole('list', { name: 'Où en sont tes commandes' });
+    expect(within(pipe).getByRole('button', { name: /1\s*À décider/u })).toBeDefined();
+    expect(within(pipe).getByRole('button', { name: /0\s*Il doit payer/u })).toBeDefined();
+    expect(screen.getByRole('region', { name: 'À décider' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Nathan · cam habillée, 15 min/u }));
+    expect(onSelect).toHaveBeenCalledWith(ASK);
+    // A step touched shows it alone; « Tout voir » brings everything back.
+    fireEvent.click(within(pipe).getByRole('button', { name: /À faire/u }));
+    expect(screen.queryByRole('region', { name: 'À décider' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tout voir' }));
+    expect(screen.getByRole('region', { name: 'À décider' })).toBeDefined();
+  });
+
+  it('opens a request with what he wants and what he spent, and sends her yes at her price', async () => {
+    const posts = serve();
+    show(ASK);
+    expect(await screen.findByRole('heading', { name: 'Nathan veut une cam avec toi' })).toBeDefined();
+    expect(screen.getByText('210 € dépensés chez toi')).toBeDefined();
+    expect(screen.getByText('Parler de sa journée')).toBeDefined();
+    const price = screen.getByLabelText('Ton prix');
+    expect(price).toHaveProperty('value', '75');
+    fireEvent.change(price, { target: { value: '80' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, à 80 €' }));
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]).toEqual({
+      url: `/v1/creator-space/custom-orders/${ASK}/decision`,
+      body: { decision: 'yes', priceMinor: 8000 },
+    });
+  });
+});

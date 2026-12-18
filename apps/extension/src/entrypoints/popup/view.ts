@@ -1,4 +1,4 @@
-import type { Me } from '@impera/contracts';
+import { awaitsTeamRecord, WITHOUT_TEAM_RECORD, type Me } from '@impera/contracts';
 
 import { DEFAULT_CRM_ADDRESS, shortAddress } from '../../lib/crm-address';
 import type { LinkOffer } from '../../lib/crm-link-page';
@@ -341,7 +341,10 @@ function signedIn(
 ): readonly HTMLElement[] {
   const { me } = screen;
   const first = firstNameOf(me);
-  const shortcuts = shortcutsFor(kindOf(me));
+  // An account without a team record keeps Aujourd'hui, Messages and Moi (recette finale 12/12, RF-50).
+  const shortcuts = shortcutsFor(kindOf(me)).filter(
+    (shortcut) => !awaitsTeamRecord(me) || WITHOUT_TEAM_RECORD.includes(shortcut.path),
+  );
   const cards = cardsOf(screen, actions);
   // With a card, the popup holds under the browser's 600 px (EXT-12, V-EXT-01): no greeting, the shortcuts on one row,
   // and « Ouvrir le CRM » left to them.

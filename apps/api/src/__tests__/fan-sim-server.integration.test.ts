@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { CreatorIdSchema, newId, ok, type CreatorId } from '@impera/contracts';
-import { schema, sql } from '@impera/db';
+import { createDbClient, schema, sql } from '@impera/db';
 import { createTestDb, type TestDb } from '@impera/db/testing';
 import {
   createPersistentCallLog,
@@ -12,10 +12,11 @@ import {
 } from '@impera/llm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 
+import { createOwner } from '../auth';
 import { createApp, type App } from '../composition-root';
 import { createLogger } from '../logger';
 import { activePersonaForModels } from '../modules/agent';
-import { createFanSimRunner } from '../modules/playground';
+import { createDbFanSimQuota, createFanSimRunner } from '../modules/playground';
 import { readWorkerLateSeconds } from '../readiness';
 
 import { testConfig } from './support/config';
@@ -27,13 +28,14 @@ const read = (path: string): string =>
 
 /**
  * The simulated fans on the server (ADR 0172, avenant du 10/12/2026; Sécurité, 10/12, point 3): a whole run, her
- * active persona read from the database, writes nothing but the calls' journal: no fan, no conversation, no
- * calibration, no voice example. Models faked; the fan, the catalogue and the persona are invented (ADR 0010).
+ * active persona read from the database, writes only the calls' journal and the daily counter: no fan, no conversation,
+ * no calibration, no voice example. Models faked; the fan, the catalogue and the persona are invented (ADR 0010).
  */
 describe('a simulated fan on the server', () => {
   let test: TestDb;
   let app: App;
   let nora: CreatorId;
+  let ownerId: string;
   let log: PersistentCallLog;
 
   /** Every table of the database with its number of rows, `llm_calls` included. */
@@ -64,6 +66,11 @@ describe('a simulated fan on the server', () => {
       .insert(schema.creators)
       .values({ id: nora, nameKey: nora, displayName: 'Nora', timezone: 'Europe/Paris' });
     await activateDemoPersona(app, nora);
+    ({ userId: ownerId } = await createOwner(app.auth, app.db.db, {
+      name: 'Owner of the invented agency',
+      email: 'fan-sim-owner@example.test',
+      password: 'a-test-password-for-the-fan-simulation',
+    }));
     log = await createPersistentCallLog(app.llmCalls, {
       timeZone: DEFAULT_LLM_CONFIG.dailyBudget.timeZone,
       onError: (error) => {
@@ -78,9 +85,9 @@ describe('a simulated fan on the server', () => {
     await test.close();
   });
 
-  it('plays a whole run and writes nothing but the calls’ journal', async () => {
+  it('writes only the journal and the daily count, and a fresh runner still refuses the second launch', async () => {
     let fanCalls = 0;
-    const runner = createFanSimRunner({
+    const deps: Parameters<typeof createFanSimRunner>[0] = {
       serverLog: log,
       gateways: ({ runLog }) => {
         const fan: FanSimulationGateway = {
@@ -136,17 +143,20 @@ describe('a simulated fan on the server', () => {
           at,
         ),
       settings: () => ({ reserveEur: 1, perDay: 1 }),
+      reserveDailySlot: createDbFanSimQuota(app.db.db),
       workerLateSeconds: () => readWorkerLateSeconds(app.adminDb.db),
       onError: (error) => {
         throw error;
       },
-    });
+    };
+    const runner = createFanSimRunner(deps);
     // Nothing waits in the worker's queue of this database: the run does not wait.
     expect(await readWorkerLateSeconds(app.adminDb.db)).toBe(0);
 
     const before = await rowsOfEveryTable();
-    const started = await runner.start({
+    const input = {
       creatorId: nora,
+      userId: ownerId,
       grantId: 'grant-invented',
       fanSheet: read('evals/fans/julien.yaml'),
       catalogue: read('evals/fans/catalogue.yaml'),
@@ -155,7 +165,8 @@ describe('a simulated fan on the server', () => {
       capEur: 1,
       naturalForm: true,
       ageTwoLevels: true,
-    });
+    };
+    const started = await runner.start(input);
     if (!started.ok) throw new Error(`refused: ${started.refusal}`);
     const view = await vi.waitFor(
       () => {
@@ -177,6 +188,33 @@ describe('a simulated fan on the server', () => {
     );
     const after = await rowsOfEveryTable();
     const changed = Object.keys({ ...before, ...after }).filter((table) => before[table] !== after[table]);
-    expect(changed).toEqual(['public.llm_calls']);
+    expect(changed.sort()).toEqual(['public.fan_sim_daily_usage', 'public.llm_calls']);
+
+    const freshConnection = createDbClient(test.appUrl);
+    try {
+      const restarted = createFanSimRunner({
+        ...deps,
+        reserveDailySlot: createDbFanSimQuota(freshConnection.db),
+      });
+      expect(await restarted.start(input)).toEqual({ ok: false, refusal: 'fan_sim_daily_limit' });
+    } finally {
+      await freshConnection.close();
+    }
+  });
+
+  it('allows exactly one of two concurrent reservations from independent pools', async () => {
+    const otherConnection = createDbClient(test.appUrl);
+    try {
+      const reserve = createDbFanSimQuota(app.db.db);
+      const otherReserve = createDbFanSimQuota(otherConnection.db);
+      const day = '2041-03-31';
+      const results = await Promise.all([reserve(ownerId, day, 1), otherReserve(ownerId, day, 1)]);
+      expect(results.filter(Boolean)).toHaveLength(1);
+      await expect(otherReserve(ownerId, day, 1)).resolves.toBe(false);
+      await expect(otherReserve(ownerId, '2041-04-01', 1)).resolves.toBe(true);
+      await expect(reserve('unknown-account', '2041-04-02', 1)).rejects.toThrow();
+    } finally {
+      await otherConnection.close();
+    }
   });
 });

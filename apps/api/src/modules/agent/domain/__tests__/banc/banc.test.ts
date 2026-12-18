@@ -93,8 +93,13 @@ function fanReadings(text: string, language: Language): string[] {
 }
 
 /** Ce que les gardes bloquent dans sa réponse à un moment donné, et dans une relance écrite seule. */
-function lyahBlocks(text: string, moment: Moment, language: Language): string[] {
-  const checks = checksFor(moment, language);
+function lyahBlocks(
+  text: string,
+  moment: Moment,
+  language: Language,
+  extra: Partial<LyahCut> = {},
+): string[] {
+  const checks = checksFor(moment, language, extra);
   const answer = answerViolations([text], SETTINGS, checks).filter((v) => v.severity === 'blocking');
   const followUp =
     moment === 'quotidien' || moment === 'flirt'
@@ -127,7 +132,7 @@ describe('banc, côté Lyah : une phrase ordinaire part, à chaque moment où el
         const known = lyahKnown.has(text);
         (known ? it.fails : it)(`${known ? '[connue] ' : ''}${text}`, () => {
           for (const moment of group.moments)
-            expect(lyahBlocks(text, moment, group.language), `${moment} : ${text}`).toEqual([]);
+            expect(lyahBlocks(text, moment, group.language, group), `${moment} : ${text}`).toEqual([]);
         });
       }
     });

@@ -8,10 +8,10 @@ import { clockOf } from '@/scheduling/time';
  */
 
 /**
- * One palette per axis, none shared between blocks (relecture 06/11): the kinds of sale take the cyan ramp
- * (`--nv-kind-1..4`, light to dark, apart from the money's rose and blue, avenant du 17/11 à l'ADR 0106 § 10, choix B
- * de Charles le 19/11), then « Autres ventes » the neutral fold; who sold takes the team's ink, the agent's violet and the data gold; a total, the
- * creators' bars and the hours' ramp take the data ink alone.
+ * One palette per axis, none shared between blocks (relecture 06/11): the kinds of sale take one true hue each
+ * (`--nv-kind-1..4`: PPV copper, subscriptions sky, tips pink, mass DMs indigo, ADR 0106 avenant du 11/12), then
+ * « Autres ventes » the grey fold; who sold takes the team's ink, the agent's violet and the team's grey; a total,
+ * the creators' bars and the hours' ramp take the data ink alone.
  */
 export const KINDS = [
   'var(--nv-kind-1)',

@@ -196,7 +196,7 @@ describe('Lien de calendrier de la créatrice (CR-05 lot c2)', () => {
         .replace(/[-:]/gu, '')
         .replace(/\.\d{3}/u, '')}`,
     );
-    expect(lines).toContain('SUMMARY:🖼️ Post du soir');
+    expect(lines).toContain('SUMMARY:📤 Post du soir');
     expect(lines).toContain(`DTSTART;VALUE=DATE:${addDays(today, 2).replace(/-/gu, '')}`);
     expect(response.body).not.toContain('Story');
     expect(response.body).not.toContain('Ines');

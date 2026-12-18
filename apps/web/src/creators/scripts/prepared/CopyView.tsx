@@ -2,16 +2,26 @@ import type { CreatorId, PreparedScriptView } from '@impera/contracts';
 import { useState, type JSX } from 'react';
 
 import { placeLine, type EditorMedia } from './media';
-import { conditionLabel, differenceText, priceLabel, priceText } from './model';
+import {
+  conditionLabel,
+  copyVerdict,
+  copyVerdictOf,
+  priceLabel,
+  priceText,
+  RECOGNISED_SHOWN_DAYS,
+  RECOGNISED_SHOWN_MS,
+} from './model';
 import { MediaTile } from './parts';
 
+import { useNow } from '@/scheduling/useNow';
 import { ScriptArt } from '@/shell/art/EmptyArt';
 import { Empty } from '@/shell/states';
 
 /**
  * « À copier dans Reveal » (ADR 0112 § 21): each script « prêt à copier », step by step, what to type into Reveal and
  * a button to copy each text. Impera writes nothing at Reveal: a person copies, and the next import recognises it. What
- * still differs from Reveal is said under the script, from the server's reading.
+ * still differs from Reveal is said under the script, from the server's reading; what the last imports recognised is
+ * said below, one sentence each, so that no recognition goes in silence (audit métier 06/12).
  */
 export function CopyView({
   creatorId,
@@ -24,18 +34,40 @@ export function CopyView({
   media: ReadonlyMap<string, EditorMedia>;
   onOpen: (view: PreparedScriptView) => void;
 }): JSX.Element {
+  const now = useNow();
   const ready = scripts.filter((view) => view.state === 'ready_to_copy');
-  if (ready.length === 0)
-    return (
-      <Empty plate art={<ScriptArt />} title="Rien à recopier">
-        Un script passe ici quand rien ne lui manque et que tu le dis « Prêt à copier dans Reveal ».
-      </Empty>
-    );
+  const recognised = scripts.filter(
+    (view) =>
+      view.state === 'matched' &&
+      view.matchedAt !== null &&
+      now.getTime() - Date.parse(view.matchedAt) < RECOGNISED_SHOWN_MS,
+  );
   return (
     <div className="se-copy-list">
-      {ready.map((view) => (
-        <CopyScript key={view.id} creatorId={creatorId} view={view} media={media} onOpen={onOpen} />
-      ))}
+      {ready.length === 0 ? (
+        <Empty plate art={<ScriptArt />} title="Rien à recopier">
+          Un script passe ici quand rien ne lui manque et que tu le dis « Prêt à copier dans Reveal ».
+        </Empty>
+      ) : (
+        ready.map((view) => (
+          <CopyScript key={view.id} creatorId={creatorId} view={view} media={media} onOpen={onOpen} />
+        ))
+      )}
+      {recognised.length === 0 ? null : (
+        <section className="nv-plate nv-plate--pad se-copy__done" aria-labelledby="se-copy-done">
+          <h2 className="nv-h3" id="se-copy-done">
+            Reconnus ces {RECOGNISED_SHOWN_DAYS} derniers jours
+          </h2>
+          <ul className="se-copy__done-list">
+            {recognised.map((view) => (
+              <li key={view.id}>
+                <b>{view.content.name}</b>
+                <span className="se-note">{copyVerdict(view)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -102,15 +134,15 @@ function CopyScript({
           <span className="se-copy__v">{view.content.name}</span>
           {button('name', view.content.name)}
         </div>
-        {view.copyDifferences !== null && view.copyDifferences.length > 0 ? (
-          <ul className="se-warns" aria-label="Ce qui diffère encore dans Reveal">
-            {view.copyDifferences.map((difference, at) => (
-              <li key={`${difference.code}-${String(at)}`} className="se-warn">
-                {differenceText(view.content, difference)}
-              </li>
-            ))}
+        {/* What the last import said of it, in one sentence: amber only when it was not recognised, since then
+            there is something to fix; not read yet is plain, nothing to do but wait (avis Design, #1199). */}
+        {copyVerdictOf(view)?.kind === 'not_recognised' ? (
+          <ul className="se-warns" aria-label="Ce que dit le dernier import">
+            <li className="se-warn">{copyVerdict(view)}</li>
           </ul>
-        ) : null}
+        ) : (
+          <p className="se-note">{copyVerdict(view)}</p>
+        )}
         <button
           type="button"
           className="nv-btn nv-btn--plain nv-btn--sm se-flush se-copy__edit"

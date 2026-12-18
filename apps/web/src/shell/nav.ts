@@ -2,12 +2,14 @@ import {
   CRM_RAILS,
   CRM_SECTION_LABELS,
   CRM_SECTIONS,
+  awaitsTeamRecord,
   crmSectionLabel,
   railKindOf,
   type CrmSection,
   type Me,
   type RailFamily,
   type RailKind,
+  WITHOUT_TEAM_RECORD,
 } from '@impera/contracts';
 
 import type { NavIconName } from './NavIcon';
@@ -140,7 +142,9 @@ export interface Rail {
 /** The rail of the signed-in account, with the screens that exist today. */
 export function railOf(me: Me): Rail {
   const kind = railKindOf(me);
-  const layout = layoutRail(kind, isReady);
+  // An account without a team record keeps Aujourd'hui, Messages and Moi only (recette finale 12/12, RF-50).
+  const kept = awaitsTeamRecord(me) ? WITHOUT_TEAM_RECORD : null;
+  const layout = layoutRail(kind, (section) => isReady(section) && (kept === null || kept.includes(section)));
   const item = (to: ReadySection, family: Family | null): NavItem => ({
     to,
     family,
@@ -170,9 +174,16 @@ export function sectionOf(pathname: string): Section | null {
 /** « Ta semaine », the owner's weekly review (ADR 0194): no entry of its own in the rail, a card of the Aperçu. */
 export const WEEKLY_REVIEW_PATH = '/la-semaine';
 
+/**
+ * The person's guide (« Aide »), outside every tab since the names of 06/12: the owner's, a manager's, a chatter's or a
+ * creator's by the rail's kind, reached from the account's menu and from Moi › Compte.
+ */
+export const HELP_PATH = '/aide';
+
 /** Pages outside the rail that Moi › Préférences leads to (recette 11/11, CHA-26, CRE-28). */
 const OFF_RAIL_OF_MOI: ReadonlySet<string> = new Set([
   '/notifications',
+  HELP_PATH,
   '/aide/installer',
   '/aide/extension',
   '/extension/lier',
@@ -180,6 +191,7 @@ const OFF_RAIL_OF_MOI: ReadonlySet<string> = new Set([
 
 /** The guides (recette visuelle 16/11, T9): under Moi for whoever has it, under Réglages for the owner. */
 const GUIDES: ReadonlySet<string> = new Set([
+  HELP_PATH,
   '/aide/installer',
   '/aide/extension',
   '/extension/lier',
@@ -245,25 +257,22 @@ const SCREENS = {
   '/lyah/cout': 'Coût',
   '/commissions/factures': 'Factures',
   '/moi/profil': 'Profil',
+  '/moi/bilan': 'Mon bilan',
   '/moi/trophees': 'Trophées',
   '/moi/dossier': 'Dossier',
-  '/moi/persona': 'Persona',
-  '/moi/liens': 'Mes liens',
-  '/moi/factures': 'Factures',
+  '/moi/liens': 'Liens',
+  '/moi/factures': 'Mes factures',
   '/moi/calendrier': 'Calendrier',
-  '/moi/securite': 'Sécurité',
-  '/moi/aide': 'Aide',
-  '/moi/preferences': 'Préférences',
-  '/reglages/modeles-ia': 'Modèles IA',
+  '/moi/compte': 'Compte',
+  '/reglages/modeles-ia': 'Modèles et budget',
   '/reglages/ventes': 'Plateformes',
-  '/reglages/agents-connectes': 'Agents connectés',
-  '/reglages/alertes': 'Alertes',
+  '/reglages/agents-connectes': 'Assistants connectés',
+  '/reglages/alertes': 'Qui prévenir',
   '/reglages/telegram': 'Bots Telegram',
   '/reglages/regles-de-paie': 'Règles de paie',
   '/reglages/facturation': 'Facturation',
   '/reglages/sauvegardes': 'Sauvegardes',
   '/reglages/securite': 'Sécurité',
-  '/reglages/aide': 'Aide',
 } as const;
 export type ScreenPath = keyof typeof SCREENS;
 
@@ -272,9 +281,9 @@ export type ScreenPath = keyof typeof SCREENS;
  * a chatter or a creator in Moi; a page outside the rail for a menu without Moi.
  */
 export const ACCOUNT_SECURITY = '/compte/securite';
-export function securityPathOf(me: Me): '/reglages/securite' | '/moi/securite' | typeof ACCOUNT_SECURITY {
+export function securityPathOf(me: Me): '/reglages/securite' | '/moi/compte' | typeof ACCOUNT_SECURITY {
   if (me.role === 'owner') return '/reglages/securite';
-  return canOpen(railOf(me), '/moi') ? '/moi/securite' : ACCOUNT_SECURITY;
+  return canOpen(railOf(me), '/moi') ? '/moi/compte' : ACCOUNT_SECURITY;
 }
 
 /** The name of a screen inside its section, for its sub-tab. */
@@ -294,6 +303,7 @@ const OFF_RAIL_TITLES: ReadonlyMap<string, string> = new Map([
   ['/extension/lier', 'Relier l’extension'],
   ['/aide/reveal', 'Reconnecter Reveal'],
   ['/notifications', 'Notifications'],
+  [HELP_PATH, 'Aide'],
   [WEEKLY_REVIEW_PATH, 'Ta semaine'],
   [ACCOUNT_SECURITY, 'Sécurité'],
 ]);

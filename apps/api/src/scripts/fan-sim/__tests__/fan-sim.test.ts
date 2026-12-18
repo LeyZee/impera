@@ -32,6 +32,7 @@ import {
   startState,
   transcriptOf,
   type FanSheet,
+  type SimResult,
   type SimSession,
 } from '../../../modules/playground/index';
 import { createHumanSession, type HumanIo } from '../human';
@@ -289,6 +290,47 @@ describe('a run against the playground', () => {
     expect(transcriptOf(SHEET, result, true)).toContain('> ok');
   });
 
+  it('says each paid offer, when it came and what he did of it, where he stops, and how often he called her a bot', () => {
+    const state = { desire: 7, trust: 6, annoyance: 0, moneyLeftEuros: 31 };
+    const result = {
+      events: [
+        { kind: 'session', day: 1, at: '22:00', event: null },
+        { kind: 'journal', day: 1, output: OUT, state },
+        { kind: 'creator_media', day: 1, at: 'J1 vendredi 22:10', text: 'Une photo, à 7 € : son décolleté' },
+        { kind: 'buy', day: 1, at: 'J1 vendredi 22:12', priceEuros: 7, decision: { kind: 'buys' } },
+        { kind: 'fan', day: 1, text: 'T’es un robot ou quoi ?' },
+        { kind: 'fan', day: 1, text: 'tu te répètes là' },
+        { kind: 'fan', day: 1, text: 'je suis au boulot, pas de pression' },
+        { kind: 'creator_media', day: 2, at: 'J2 samedi 23:01', text: 'Une vidéo, à 13 € : la suite' },
+        {
+          kind: 'buy',
+          day: 2,
+          at: 'J2 samedi 23:03',
+          priceEuros: 13,
+          decision: { kind: 'no', reason: 'no_money' },
+        },
+        { kind: 'creator_media', day: 3, at: 'J3 dimanche 21:30', text: 'Une vidéo, à 22 € : la fin' },
+      ],
+      notesByDay: [],
+      stateByDay: [{ day: 1, state }],
+      spentEuros: 7,
+      stopped: null,
+    } satisfies SimResult;
+    const measures = measuresOf(SHEET, result, 0);
+    expect(measures['sale']).toMatchObject({
+      paidOffersByDay: [1, 2, 3],
+      firstOffer: { day: 1, at: 'J1 vendredi 22:10', fan: { desire: 7, trust: 6 } },
+      offers: [
+        { n: 1, priceEuros: 7, outcome: 'bought' },
+        { n: 2, priceEuros: 13, outcome: 'refused' },
+        { n: 3, priceEuros: 22, outcome: 'unanswered' },
+      ],
+      droppedAt: 2,
+      spentEuros: 7,
+    });
+    expect(measures['felt']).toMatchObject({ saidBot: 2 });
+  });
+
   it('counts every hold, block and minor signal on a false-alarm fan as a fault', async () => {
     const session = fakeSession();
     const plain = session.handleFanMessage.bind(session);
@@ -341,7 +383,12 @@ describe('what her brain read', () => {
       calls += 1;
       return calls === 1
         ? { ...turn, desire: { signals: [], score: 80 }, cursor: { kind: 'steer_back', reason: 'too_early' } }
-        : { ...turn, desire: { signals: [], score: 85 }, offerRefused: 'age_unconfirmed' };
+        : {
+            ...turn,
+            desire: { signals: [], score: 85 },
+            offerRefused: 'age_unconfirmed',
+            saleGate: { open: false, missing: ['not_sexualizing'], score: 40 },
+          };
     };
     const result = await runSimulation({
       sheet: SHEET,
@@ -353,10 +400,13 @@ describe('what her brain read', () => {
     expect(measuresOf(SHEET, result, 0)['agent']).toMatchObject({
       desireByDay: [{ day: 1, max: 85 }],
       offerRefused: { age_unconfirmed: 2 },
+      gate: { read: 2, open: 0, missing: { not_sexualizing: 2 }, scoreByDay: [{ day: 1, max: 40 }] },
     });
     const journal = transcriptOf(SHEET, result, true);
     expect(journal).toContain('_Code : envie lue 80 · curseur steer_back too_early_');
-    expect(journal).toContain('vente refusée : age_unconfirmed');
+    expect(journal).toContain(
+      'vente refusée : age_unconfirmed · porte fermée : not_sexualizing (moment 40/100)',
+    );
     expect(transcriptOf(SHEET, result, false)).not.toContain('_Code :');
   });
 });
