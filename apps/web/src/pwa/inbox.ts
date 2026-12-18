@@ -43,6 +43,7 @@ export const FAMILY_OF: Readonly<Record<NotificationReason, InboxFamily>> = {
   agency_alert: 'alert',
   agency_urgent: 'alert',
   payout_change: 'safety',
+  own_cam_start: 'day',
 };
 
 export const FAMILY_WORDS: Readonly<Record<InboxFamily, string>> = {

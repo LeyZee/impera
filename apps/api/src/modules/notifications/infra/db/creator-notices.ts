@@ -1,6 +1,7 @@
+import { CUSTOM_DELAY_MINUTES_MAX, StoredCustomPriceGridSchema } from '@impera/contracts';
 import { and, eq, inArray, schema, sql, withAdmin, type Database } from '@impera/db';
 
-import type { CreatorNotice, CreatorNoticeSubject } from '../../domain/creator-notices';
+import { camReminderDue, type CreatorNotice, type CreatorNoticeSubject } from '../../domain/creator-notices';
 import type { CreatorNoticeSource } from '../../domain/ports';
 
 /**
@@ -82,6 +83,56 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
           )
           .orderBy(orders.updatedAt, orders.id);
 
+        // Her paid cams about to start (« Rappel avant la cam », 18/12/2026): a slot booked with his payment, starting
+        // after the window and at most the longest reminder away; her minutes are read from her grid in force.
+        const comingCams = await tx
+          .select({
+            id: orders.id,
+            creatorId: orders.creatorId,
+            timeZone: creators.timezone,
+            startsAt: orders.camStartsAt,
+            paidAt: orders.updatedAt,
+          })
+          .from(orders)
+          .innerJoin(creators, eq(creators.id, orders.creatorId))
+          .where(
+            and(
+              open,
+              eq(orders.state, 'deposit_paid'),
+              sql`${orders.camStartsAt} > ${until}::timestamptz`,
+              sql`${orders.camStartsAt} <= ${until}::timestamptz + make_interval(mins => ${CUSTOM_DELAY_MINUTES_MAX})`,
+            ),
+          )
+          .orderBy(orders.camStartsAt, orders.id);
+        const camCreators = [...new Set(comingCams.map((cam) => cam.creatorId))];
+        const grids =
+          camCreators.length === 0
+            ? []
+            : await tx
+                .selectDistinctOn([schema.customPriceGrids.creatorId], {
+                  creatorId: schema.customPriceGrids.creatorId,
+                  grid: schema.customPriceGrids.grid,
+                })
+                .from(schema.customPriceGrids)
+                .where(inArray(schema.customPriceGrids.creatorId, camCreators))
+                .orderBy(schema.customPriceGrids.creatorId, sql`${schema.customPriceGrids.version} desc`);
+        const reminderOf = new Map(
+          grids.map((row) => {
+            const grid = StoredCustomPriceGridSchema.safeParse(row.grid);
+            return [row.creatorId, grid.success ? grid.data.delays.camReminderMinutes : null] as const;
+          }),
+        );
+        const reminded = comingCams.flatMap((cam) =>
+          cam.startsAt !== null &&
+          camReminderDue(
+            { startsAt: cam.startsAt, paidAt: cam.paidAt, minutes: reminderOf.get(cam.creatorId) ?? null },
+            from,
+            to,
+          )
+            ? [{ ...cam, startsAt: cam.startsAt }]
+            : [],
+        );
+
         const found: { creatorId: string; timeZone: string; subject: CreatorNoticeSubject }[] = [
           ...asked.map((row) => ({
             creatorId: row.creatorId,
@@ -107,6 +158,11 @@ export function createCreatorNoticeSource(adminDb: Database): CreatorNoticeSourc
             creatorId: row.creatorId,
             timeZone: row.timeZone,
             subject: { kind: 'fan_order' as const, orderId: row.id },
+          })),
+          ...reminded.map((row) => ({
+            creatorId: row.creatorId,
+            timeZone: row.timeZone,
+            subject: { kind: 'cam_reminder' as const, orderId: row.id, startsAt: row.startsAt.toISOString() },
           })),
         ];
         if (found.length === 0) return [];

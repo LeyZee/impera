@@ -1,6 +1,11 @@
 import type { NotificationOutcome, NotificationRequest } from '@impera/contracts';
 
-import { creatorNoticeKey, creatorNoticeKind, creatorNoticeMessage } from '../domain/creator-notices';
+import {
+  creatorNoticeKey,
+  creatorNoticeKind,
+  creatorNoticeMessage,
+  creatorNoticeReason,
+} from '../domain/creator-notices';
 import type { CreatorNoticeSource } from '../domain/ports';
 
 export interface CreatorNoticesDeps {
@@ -32,7 +37,7 @@ export async function notifyCreatorNotices(
         await deps.notify(
           {
             userId,
-            reason: 'decision',
+            reason: creatorNoticeReason(notice.subject),
             objectKey: creatorNoticeKey(notice.subject),
             timeZone: notice.timeZone,
             message,
