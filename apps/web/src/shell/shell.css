@@ -68,8 +68,13 @@
   flex-direction: column;
   gap: 2px;
   padding: var(--nv-space-4) var(--nv-space-3) var(--nv-space-3);
-  background: var(--nv-void);
-  border-right: 1px solid var(--nv-hairline);
+}
+/* A computer: flat on the ground of the night, a hairline on its right (Nuit pro). A phone: the glass bar. */
+@media (min-width: 821px) {
+  .nv-rail {
+    background: var(--nv-void);
+    border-right: 1px solid var(--nv-hairline);
+  }
 }
 .nv-rail__brand {
   display: flex;
@@ -1062,8 +1067,8 @@
 
 /* ── « Plus », the phone's fifth place, and its sheet ── */
 :root {
-  /* The top of the phone's tab bar (14 px from the bottom, 64 px high): sheets and cards float above it. */
-  --nv-above-tabbar: calc(14px + 64px + env(safe-area-inset-bottom, 0px));
+  /* The top of the phone's tab bar (12 px from the bottom, 64 px high): sheets and cards float above it. */
+  --nv-above-tabbar: calc(12px + 64px + env(safe-area-inset-bottom, 0px));
   /* The install card as it lays out on a phone (two lines of text, its buttons, padding), measured (CR-01); the card
      keeps at least this height, so the room the page leaves for it is never short. */
   --nv-install-height: 138px;
@@ -1850,7 +1855,7 @@
 @media (max-width: 820px) {
   .nv-app {
     /* The room the stage keeps under the page for the tab bar, and above it. */
-    --nv-tabbar-room: calc(88px + env(safe-area-inset-bottom, 0px));
+    --nv-tabbar-room: calc(var(--nv-above-tabbar) + var(--nv-space-4));
     /* Installed on an iPhone, the page runs under the clock and the notch (viewport-fit=cover): it starts below. */
     --nv-stage-top: calc(8px + env(safe-area-inset-top, 0px));
     height: auto;
@@ -1866,29 +1871,25 @@
      both, never behind them (CR-01, passe téléphone). The same room as --nv-stage-top and --nv-tabbar-room. */
   :root:has(.nv-app) {
     scroll-padding-top: calc(8px + env(safe-area-inset-top, 0px));
-    scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--nv-above-tabbar) + var(--nv-space-4));
   }
   /* A fill page takes exactly the screen above the tab bar: its own column scrolls, never the composer away. */
   .nv-page--fill {
     height: calc(100dvh - var(--nv-stage-top) - var(--nv-tabbar-room));
     min-height: 0;
   }
-  /* A flat bar across the foot of the screen, a hairline above it (Nuit pro): opaque, so no line of the page
-     behind can be read through its labels (recette persona-fiche v1). */
+  /* A glass capsule floating at the foot of the screen (Charles, 06/12: liquid glass on a phone), the page scrolling
+     under it; its material is the design system's `.nv-glass-bar`, dense enough that no line behind can be read
+     through its labels (recette persona-fiche v1). Its top is --nv-above-tabbar: 64 px high, 12 px over the edge. */
   .nv-rail {
     position: fixed;
     z-index: 30;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: max(var(--nv-space-3), env(safe-area-inset-left, 0px));
+    right: max(var(--nv-space-3), env(safe-area-inset-right, 0px));
+    bottom: calc(var(--nv-space-3) + env(safe-area-inset-bottom, 0px));
     flex-direction: row;
     justify-content: space-around;
-    padding: var(--nv-space-1) max(var(--nv-space-2), env(safe-area-inset-right, 0px))
-      calc(var(--nv-space-2) + env(safe-area-inset-bottom, 0px))
-      max(var(--nv-space-2), env(safe-area-inset-left, 0px));
-    border-right: 0;
-    border-top: 1px solid var(--nv-hairline);
-    background: var(--nv-void);
+    padding: var(--nv-space-1);
   }
   .nv-rail__brand,
   .nv-rail__head,
@@ -1923,6 +1924,9 @@
   /* A rail of one to three tabs (a chatter or a manager, before their screens): a capsule fitted to them, centred. */
   .nv-rail:is([data-tabs='1'], [data-tabs='2'], [data-tabs='3']) {
     justify-content: center;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
   }
   .nv-rail:is([data-tabs='1'], [data-tabs='2'], [data-tabs='3']) .nv-rail__item {
     flex: none;
@@ -1933,7 +1937,7 @@
     flex-direction: column;
     justify-content: center;
     gap: var(--nv-space-1);
-    height: 52px;
+    height: 56px;
     padding: 0;
     /* The guide's floor for a label (recette visuelle 16/11, CRE-23). */
     font-size: 11px;
@@ -2189,7 +2193,7 @@
 }
 @media (max-width: 820px) {
   .nv-app:has(.nv-offline) {
-    --nv-tabbar-room: calc(88px + 56px + env(safe-area-inset-bottom, 0px));
+    --nv-tabbar-room: calc(var(--nv-above-tabbar) + var(--nv-space-4) + 56px);
   }
 }
 @media (min-width: 821px) {
