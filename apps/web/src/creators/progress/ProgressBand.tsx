@@ -2,7 +2,7 @@ import type { CreatorId } from '@impera/contracts';
 import type { JSX } from 'react';
 
 import { useCreatorProgress } from './api';
-import { progressOf } from './model';
+import { progressOf, type ProgressView } from './model';
 import './progress.css';
 
 import { Donut, Meter } from '@/shell/figures/figures';
@@ -33,32 +33,7 @@ export function ProgressBand({
         </h2>
         <p className="pg-band__line">{view.line}</p>
       </div>
-      <ol className="pg-days" aria-label="Ses sept jours">
-        {view.days.map((day) => (
-          <li
-            key={day.day}
-            className="pg-day"
-            data-today={day.today || undefined}
-            data-ahead={day.ahead || undefined}
-            data-held={day.held || undefined}
-          >
-            <span className="pg-day__name">{day.today ? 'Auj.' : day.weekday}</span>
-            <Donut
-              label={day.words}
-              of={Math.max(day.asked, 1)}
-              slices={day.ahead ? [] : [{ key: 'essentials', colour: 'var(--nv-series-1)', value: day.done }]}
-            />
-            <span className="pg-day__count nv-num" aria-hidden="true">
-              {day.ahead ? '·' : `${String(day.done)}/${String(day.asked)}`}
-            </span>
-            {day.extra > 0 ? (
-              <span className="pg-day__extra nv-num" aria-hidden="true">
-                +{day.extra}
-              </span>
-            ) : null}
-          </li>
-        ))}
-      </ol>
+      <ProgressDays days={view.days} />
       <p className="pg-band__key">L’anneau : ses essentiels du jour. +N : ce qu’elle a fait en bonus.</p>
       {view.rows.length === 0 ? (
         <p className="pg-band__none">Pas de semaine de tournage validée pour ces jours.</p>
@@ -83,5 +58,40 @@ export function ProgressBand({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Her seven days as rings (her essentials) with her bonus beside: the one drawing of her week, in Semaine and on her
+ * Aperçu (« Anneaux partout », Charles, 18/12).
+ */
+export function ProgressDays({ days }: { days: ProgressView['days'] }): JSX.Element {
+  return (
+    <ol className="pg-days" aria-label="Ses sept jours">
+      {days.map((day) => (
+        <li
+          key={day.day}
+          className="pg-day"
+          data-today={day.today || undefined}
+          data-ahead={day.ahead || undefined}
+          data-held={day.held || undefined}
+        >
+          <span className="pg-day__name">{day.today ? 'Auj.' : day.weekday}</span>
+          <Donut
+            label={day.words}
+            of={Math.max(day.asked, 1)}
+            slices={day.ahead ? [] : [{ key: 'essentials', colour: 'var(--nv-series-1)', value: day.done }]}
+          />
+          <span className="pg-day__count nv-num" aria-hidden="true">
+            {day.ahead ? '·' : `${String(day.done)}/${String(day.asked)}`}
+          </span>
+          {day.extra > 0 ? (
+            <span className="pg-day__extra nv-num" aria-hidden="true">
+              +{day.extra}
+            </span>
+          ) : null}
+        </li>
+      ))}
+    </ol>
   );
 }
