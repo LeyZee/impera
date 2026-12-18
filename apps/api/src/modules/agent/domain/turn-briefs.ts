@@ -20,6 +20,7 @@ import {
   COMPLIMENT_BRIEF,
   COMPLIMENT_TONE_HINTS,
   FLIRT_HINT,
+  FROZEN_MEDIA_BRIEF,
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
   NO_OPENING_HINT,
@@ -305,9 +306,15 @@ export function offeredBrief<B extends ShapedBrief>(
     scriptStepKind === undefined
       ? cursored
       : { ...cursored, action: scriptStepKind === 'paid' ? 'offer' : 'reply' };
-  return !refused
-    ? decidedBrief
-    : { ...cursored, action: 'reply', replyBrief: refusedOfferBrief(cursored, salesHeld) };
+  if (refused) return { ...cursored, action: 'reply', replyBrief: refusedOfferBrief(cursored, salesHeld) };
+  // His sales frozen, he asks for her content and nothing is offered: the same brief, whether the brain proposed an
+  // offer or not (eval pass of #1300, « on va y aller à mon rythme »).
+  return salesHeld &&
+    scriptStepKind === undefined &&
+    decidedBrief.action === 'reply' &&
+    cursored.intent === 'asks_for_media'
+    ? { ...decidedBrief, replyBrief: FROZEN_MEDIA_BRIEF }
+    : decidedBrief;
 }
 
 /** What the voice writes in the care mode: the code's brief, whatever the brain or a trap suggested (ADR 0088 § 3). */
