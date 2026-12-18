@@ -497,13 +497,12 @@ describe('loadConfig', () => {
     expect(() => testConfig({ PORT: 'not-a-port' })).toThrow(/PORT/);
   });
 
-  it('takes a hexadecimal commit SHA, short or full, and counts an empty one as unset', () => {
+  it('takes a hexadecimal commit SHA, short or full, and counts anything else as unknown without failing', () => {
     expect(testConfig({}).SOURCE_COMMIT).toBeUndefined();
-    expect(testConfig({ SOURCE_COMMIT: '' }).SOURCE_COMMIT).toBeUndefined();
     expect(testConfig({ SOURCE_COMMIT: 'abc1234' }).SOURCE_COMMIT).toBe('abc1234');
-    expect(() => testConfig({ SOURCE_COMMIT: 'abc12' })).toThrow(/SOURCE_COMMIT/);
-    expect(() => testConfig({ SOURCE_COMMIT: 'not-a-commit' })).toThrow(/SOURCE_COMMIT/);
-    expect(() => testConfig({ SOURCE_COMMIT: `${'a'.repeat(40)}0` })).toThrow(/SOURCE_COMMIT/);
+    for (const value of ['', 'abc12', 'not-a-commit', `${'a'.repeat(40)}0`, 'ABC1234']) {
+      expect(testConfig({ SOURCE_COMMIT: value }).SOURCE_COMMIT).toBeUndefined();
+    }
   });
 
   it('listens on this machine alone unless told otherwise (audit du 11/11)', () => {
