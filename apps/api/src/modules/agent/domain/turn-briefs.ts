@@ -20,6 +20,7 @@ import {
   COMPLIMENT_BRIEF,
   COMPLIMENT_TONE_HINTS,
   FLIRT_HINT,
+  FROZEN_MEDIA_BRIEF,
   NO_EMOJI_HINT,
   QUESTION_STREAK_HINT,
   NO_OPENING_HINT,
@@ -293,21 +294,34 @@ export function cameBackIfWaited<B extends ShapedBrief>(within: B, waited: boole
 
 /**
  * The brief once the offer is decided: the step code decided sets the action (a paid one offers, any other answers);
- * an offer refused is written as an answer, nothing to buy.
+ * an offer refused is written as an answer, nothing to buy. A brief code already set on this turn (`byCode`: slowing
+ * him down, a trap, his coming back) is kept as it is: its rule outranks the sale's (Sécurité, réserve sur #1307).
  */
 export function offeredBrief<B extends ShapedBrief>(
   cursored: B,
   scriptStepKind: 'free' | 'paid' | 'bridge' | undefined,
   refused: boolean,
   salesHeld = false,
+  byCode = false,
 ): B {
   const decidedBrief: B =
     scriptStepKind === undefined
       ? cursored
       : { ...cursored, action: scriptStepKind === 'paid' ? 'offer' : 'reply' };
-  return !refused
-    ? decidedBrief
-    : { ...cursored, action: 'reply', replyBrief: refusedOfferBrief(cursored, salesHeld) };
+  if (refused) {
+    return byCode
+      ? { ...cursored, action: 'reply' }
+      : { ...cursored, action: 'reply', replyBrief: refusedOfferBrief(cursored, salesHeld) };
+  }
+  // His sales frozen, he asks for her content and nothing is offered: the same brief, whether the brain proposed an
+  // offer or not (eval pass of #1300, « on va y aller à mon rythme »).
+  return salesHeld &&
+    !byCode &&
+    scriptStepKind === undefined &&
+    decidedBrief.action === 'reply' &&
+    cursored.intent === 'asks_for_media'
+    ? { ...decidedBrief, replyBrief: FROZEN_MEDIA_BRIEF }
+    : decidedBrief;
 }
 
 /** What the voice writes in the care mode: the code's brief, whatever the brain or a trap suggested (ADR 0088 § 3). */
