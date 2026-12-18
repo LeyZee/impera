@@ -29,7 +29,14 @@ export function createUnansweredCheck(adminDb: Database): {
           .select({ id: orders.id, creatorId: orders.creatorId, updatedAt: orders.updatedAt })
           .from(orders)
           .innerJoin(creators, eq(creators.id, orders.creatorId))
-          .where(and(eq(orders.state, 'awaiting_creator'), sql`${creators.archivedAt} is null`))
+          .where(
+            and(
+              eq(orders.state, 'awaiting_creator'),
+              sql`${creators.archivedAt} is null`,
+              // Already told once: never read again, the outbox is not asked every five minutes.
+              sql`not exists (select 1 from ${schema.domainEvents} e where e.type = 'custom_order_unanswered' and e.payload->>'orderId' = ${orders.id}::text)`,
+            ),
+          )
           .orderBy(orders.updatedAt, orders.id);
         if (waiting.length === 0) return 0;
         const creatorIds = [...new Set(waiting.map((order) => order.creatorId))];

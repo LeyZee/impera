@@ -36,7 +36,7 @@ export const ALERT_TEXT: Readonly<
   custom_order_unanswered: {
     title: 'Commande sans réponse',
     sentence:
-      'Une commande de fan attend sa réponse au-delà de son temps pour répondre : l’agence voit avec elle, ou répond pour elle.',
+      'Une commande de fan attend sa réponse depuis plus longtemps que le délai prévu : l’agence voit avec elle.',
   },
   script_price: {
     title: 'Prix d’un script changé',
