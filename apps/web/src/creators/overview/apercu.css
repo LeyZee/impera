@@ -1,7 +1,7 @@
 /*
  * Aperçu, the first tab of her sheet (« ok maquette fiche », 12/12): what waits on her across the top, then four cards
  * on a grid of twelve (Lyah, her fortnight, who is on shift, her week); with nothing waiting, three across and her week
- * the whole width. Flat plates, no coloured bar: a dot or an ink box says the state.
+ * the whole width. Flat plates, no coloured bar: a dot or a ring says the state.
  */
 .ap-page {
   display: flex;
@@ -110,58 +110,6 @@
 }
 
 /* Her week: a box a day, the day's letter above; done = ink and a tick, missed = amber, today ringed. */
-.ap-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 44px));
-  gap: var(--nv-space-2);
-  margin: var(--nv-space-1) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--nv-space-1);
-}
-.ap-day__letter {
-  font-size: var(--nv-text-caption);
-  font-weight: 600;
-  color: var(--nv-ink-faint);
-}
-.ap-day[data-today] .ap-day__letter {
-  color: var(--nv-ink);
-}
-.ap-day__box {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 1;
-  max-width: 44px;
-  border: 1px solid transparent;
-  border-radius: var(--nv-radius-xs);
-  background: var(--nv-fill-soft);
-}
-.ap-day__box {
-  color: var(--nv-void);
-}
-.ap-day[data-state='done'] .ap-day__box {
-  background: var(--nv-ink);
-}
-.ap-day[data-state='missed'] .ap-day__box {
-  border-color: var(--nv-warning);
-  background: color-mix(in srgb, var(--nv-warning) 22%, transparent);
-}
-.ap-day[data-state='ahead'] .ap-day__box,
-.ap-day[data-state='none'] .ap-day__box {
-  border-color: var(--nv-hairline);
-  background: transparent;
-}
-.ap-day[data-today] .ap-day__box {
-  outline: 2px solid var(--nv-ink);
-  outline-offset: 2px;
-}
-
 @media (max-width: 900px) {
   .ap-card {
     grid-column: span 6;
@@ -175,9 +123,4 @@
   .ap-card {
     grid-column: 1 / -1;
   }
-}
-/* Today is never missed while it runs: an outline and its ring until it is done. */
-.ap-day[data-today][data-state='missed'] .ap-day__box {
-  border-color: var(--nv-hairline);
-  background: transparent;
 }

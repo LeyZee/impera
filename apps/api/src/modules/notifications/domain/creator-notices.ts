@@ -1,9 +1,10 @@
 import type { NotificationKind, PushMessage } from '@impera/contracts';
 
 /**
- * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Four things ring:
+ * What the agency asked of a creator, told on her phone (trou 9 du 21/11, ADR 0150 § 16 ter), pure. Five things ring:
  * a request for content (the agency's, the stock's or a trend idea's), a script the cadence asks, a proposition of the
- * agency for her agenda, and her week validated by the owner, ready for her to accept. Each one is told once per
+ * agency for her agenda, her week validated by the owner, ready for her to accept, and a fan's order or cam waiting for
+ * her answer (audit des workflows du 06/12, point 1). Each one is told once per
  * account (its object key), on the sort she may turn off. The lock screen says what to do and by when, never what the
  * request says: its words stay in the app.
  */
@@ -16,6 +17,8 @@ export type CreatorNoticeSubject =
       readonly dueOn: string;
     }
   | { readonly kind: 'proposition'; readonly suggestionId: string }
+  /** A fan's order or cam ready for her answer (audit des workflows du 06/12, point 1): she answers in her app. */
+  | { readonly kind: 'fan_order'; readonly orderId: string }
   | {
       readonly kind: 'week';
       /** Her Monday (`YYYY-MM-DD`). */
@@ -34,6 +37,8 @@ export interface CreatorNotice {
 const CONTENT_SCREEN = '/contenu';
 const AGENDA_SCREEN = '/agenda';
 const WEEK_SCREEN = '/agenda?vue=semaine';
+/** Semaine › Commandes de fans, where she answers (maquette « Commandes de fans », 06/12/2026). */
+const ORDERS_SCREEN = '/agenda/commandes';
 
 /** A calendar day as she reads it: « jeudi 3 décembre ». The day is hers already, so it is formatted as is. */
 const DAY = new Intl.DateTimeFormat('fr-FR', {
@@ -58,6 +63,8 @@ export function creatorNoticeKey(subject: CreatorNoticeSubject): string {
       return `proposition:${subject.suggestionId}`;
     case 'week':
       return `week:${subject.week}`;
+    case 'fan_order':
+      return `fan_order:${subject.orderId}`;
   }
 }
 
@@ -80,6 +87,13 @@ export function creatorNoticeMessage(subject: CreatorNoticeSubject): PushMessage
         title: 'Nouvelle proposition pour ton agenda',
         body: 'Ouvre ton agenda pour l’accepter ou la refuser.',
         url: AGENDA_SCREEN,
+      };
+    case 'fan_order':
+      // Generic on the lock screen (Charles 06/12/2026): neither his name, nor what he asks, nor an amount.
+      return {
+        title: 'Une commande d’un fan t’attend',
+        body: 'Ouvre tes commandes pour l’accepter ou la refuser.',
+        url: ORDERS_SCREEN,
       };
     case 'week':
       return {

@@ -3,7 +3,10 @@ import { randomUUID } from 'node:crypto';
 import {
   ContentRequestIdSchema,
   CreatorIdSchema,
+  CustomOrderIdSchema,
+  FanIdSchema,
   newId,
+  PlatformAccountIdSchema,
   SuggestionIdSchema,
   UserIdSchema,
 } from '@impera/contracts';
@@ -34,6 +37,10 @@ describe('creator notices (trou 9 du 21/11)', () => {
     proposed: newId(SuggestionIdSchema),
     byTheAi: newId(SuggestionIdSchema),
     frame: newId(SuggestionIdSchema),
+    awaiting: newId(CustomOrderIdSchema),
+    stillGathering: newId(CustomOrderIdSchema),
+    answered: newId(CustomOrderIdSchema),
+    awaitingOld: newId(CustomOrderIdSchema),
   };
 
   beforeAll(async () => {
@@ -121,6 +128,43 @@ describe('creator notices (trou 9 du 21/11)', () => {
           computedAt: at('2026-11-27T10:58:00Z'),
         },
       ]);
+      // His orders (audit du 06/12, point 1): one card ready in the window, one still asking, one answered, one older.
+      const account = newId(PlatformAccountIdSchema);
+      await tx
+        .insert(schema.platformAccounts)
+        .values({ id: account, creatorId: nora, platform: 'reveal', handle: 'nora-demo' });
+      const fanIds = [
+        newId(FanIdSchema),
+        newId(FanIdSchema),
+        newId(FanIdSchema),
+        newId(FanIdSchema),
+      ] as const;
+      await tx.insert(schema.fans).values(
+        fanIds.map((id, index) => ({
+          id,
+          creatorId: nora,
+          platformAccountId: account,
+          platformFanId: `fan-${String(index)}`,
+          displayName: `Fan ${String(index)}`,
+        })),
+      );
+      const order = (id: string, fanId: string, state: string, updatedAt: string) => ({
+        id,
+        creatorId: nora,
+        fanId,
+        state,
+        format: 'video',
+        lastInboundMessageId: `m-${id}`,
+        updatedAt: at(updatedAt),
+      });
+      await tx
+        .insert(schema.customOrders)
+        .values([
+          order(ids.awaiting, fanIds[0], 'awaiting_creator', '2026-11-27T10:59:00Z'),
+          order(ids.stillGathering, fanIds[1], 'gathering', '2026-11-27T10:59:00Z'),
+          order(ids.answered, fanIds[2], 'creator_yes', '2026-11-27T10:59:00Z'),
+          order(ids.awaitingOld, fanIds[3], 'awaiting_creator', '2026-11-27T10:00:00Z'),
+        ]);
     });
   });
 
@@ -128,7 +172,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
     await test.close();
   });
 
-  it('reads the last half hour: her open requests, the agency’s propositions, her week validated, with her accounts', async () => {
+  it('reads the last half hour: her open requests, the agency’s propositions, her week validated, a fan’s order to answer, with her accounts', async () => {
     const notices = await createCreatorNoticeSource(test.service.db).between(
       at('2026-11-27T10:30:00Z'),
       at('2026-11-27T11:00:00Z'),
@@ -138,6 +182,7 @@ describe('creator notices (trou 9 du 21/11)', () => {
       { kind: 'content_request', requestId: ids.fromAnIdea, script: false, dueOn: '2026-12-03' },
       { kind: 'proposition', suggestionId: ids.proposed },
       { kind: 'week', week: '2026-11-30' },
+      { kind: 'fan_order', orderId: ids.awaiting },
     ]);
     for (const notice of notices) {
       expect(notice.timeZone).toBe('Europe/Paris');
